@@ -34,6 +34,7 @@ import {
   type MenuParts,
   type MenuSpec,
   type Step,
+  STEPS_TIMEOUT,
 } from "./menus";
 import {
   body,
@@ -204,35 +205,39 @@ const everything: MenuSpec = {
   ],
 };
 
-describe("KozmosMenu behaves as React's Menu", () => {
-  const fruit: MenuSpec = {
-    page: true,
-    nodes: [
-      { item: "Apple" },
-      { item: "Banana", props: { disabled: true } },
-      { item: "Blueberry" },
-      { item: "Cherry pie", props: { textValue: "Cherry" } },
-      { sub: "More", items: [{ item: "Deep" }, { item: "Deeper" }] },
-      { item: "Date" },
-    ],
-  };
+describe(
+  "KozmosMenu behaves as React's Menu",
+  { timeout: STEPS_TIMEOUT },
+  () => {
+    const fruit: MenuSpec = {
+      page: true,
+      nodes: [
+        { item: "Apple" },
+        { item: "Banana", props: { disabled: true } },
+        { item: "Blueberry" },
+        { item: "Cherry pie", props: { textValue: "Cherry" } },
+        { sub: "More", items: [{ item: "Deep" }, { item: "Deeper" }] },
+        { item: "Date" },
+      ],
+    };
 
-  it("opens on the pointer's press without the trigger taking focus, and the keys move as Radix's", async () => {
-    const seen = await inBoth(draw(fruit, { root: ["openChange"] }), [
-      { ...pressTrigger, dom: true },
-      { ...pressKey("ArrowDown"), dom: true },
-      pressKey("ArrowDown"),
-      pressKey("ArrowDown"),
-      { ...pressKey("End"), dom: true },
-      pressKey("Home"),
-      pressKey("ArrowUp"),
-      pressKey("PageDown"),
-      pressKey("PageUp"),
-      pressKey("Tab"),
-      pressKey("Escape"),
-    ]);
-    expect(seen.react.map((step) => (step as { focus: string }).focus)).toEqual(
-      [
+    it("opens on the pointer's press without the trigger taking focus, and the keys move as Radix's", async () => {
+      const seen = await inBoth(draw(fruit, { root: ["openChange"] }), [
+        { ...pressTrigger, dom: true },
+        { ...pressKey("ArrowDown"), dom: true },
+        pressKey("ArrowDown"),
+        pressKey("ArrowDown"),
+        { ...pressKey("End"), dom: true },
+        pressKey("Home"),
+        pressKey("ArrowUp"),
+        pressKey("PageDown"),
+        pressKey("PageUp"),
+        pressKey("Tab"),
+        pressKey("Escape"),
+      ]);
+      expect(
+        seen.react.map((step) => (step as { focus: string }).focus),
+      ).toEqual([
         "menu",
         "menuitem Apple",
         "menuitem Blueberry",
@@ -244,398 +249,408 @@ describe("KozmosMenu behaves as React's Menu", () => {
         "menuitem Apple",
         "menuitem Apple",
         "button Open",
-      ],
-    );
-    expect(seen.vue).toEqual(seen.react);
-  });
-
-  it("loops with `loop`", async () => {
-    const seen = await inBoth(draw({ ...fruit, content: { loop: true } }), [
-      pressTrigger,
-      pressKey("ArrowUp"),
-      pressKey("ArrowDown"),
-      pressKey("ArrowUp"),
-      pressKey("ArrowUp"),
-    ]);
-    expect(seen.vue).toEqual(seen.react);
-  });
-
-  it(
-    "type-ahead skips disabled rows, reads text-value, cycles a repeated letter, and Space while typing ahead chooses nothing",
-    { timeout: 20_000 },
-    async () => {
-      const wait = (ms: number): Step => ({
-        name: `wait ${ms}`,
-        act: () => new Promise((resolve) => setTimeout(resolve, ms)),
-      });
-      const seen = await inBoth(draw(fruit), [
-        {
-          name: "Enter on the trigger",
-          act: () => (button("Open")!.focus(), key(button("Open")!, "Enter")),
-        },
-        pressKey("b"),
-        pressKey("b"),
-        wait(1100),
-        pressKey("c"),
-        pressKey("h"),
-        pressKey(" "),
-        wait(1100),
-        pressKey("d"),
-        pressKey(" "),
-      ]);
-      expect(
-        seen.react.map((step) => (step as { focus: string }).focus),
-      ).toEqual([
-        "menuitem Apple",
-        "menuitem Blueberry",
-        "menuitem Blueberry",
-        "menuitem Blueberry",
-        "menuitem Cherry pie",
-        "menuitem Cherry pie",
-        "menuitem Cherry pie",
-        "menuitem Cherry pie",
-        "menuitem Date",
-        "menuitem Date",
       ]);
       expect(seen.vue).toEqual(seen.react);
-    },
-  );
-
-  it("a submenu opens on ArrowRight, Enter and its row's pointer, and closes on ArrowLeft and Escape", async () => {
-    const hover = (words: string): Step => ({
-      name: `rest on ${words}`,
-      act: async () => {
-        const target = row(words);
-        target.dispatchEvent(
-          new PointerEvent("pointermove", {
-            bubbles: true,
-            pointerType: "mouse",
-            clientX: 5,
-          }),
-        );
-        await new Promise((resolve) => setTimeout(resolve, 150));
-      },
     });
-    const seen = await inBoth(
-      draw(fruit, { subOpen: true, sub: ["escapeKeyDown"] }),
-      [
+
+    it("loops with `loop`", async () => {
+      const seen = await inBoth(draw({ ...fruit, content: { loop: true } }), [
+        pressTrigger,
+        pressKey("ArrowUp"),
+        pressKey("ArrowDown"),
+        pressKey("ArrowUp"),
+        pressKey("ArrowUp"),
+      ]);
+      expect(seen.vue).toEqual(seen.react);
+    });
+
+    it(
+      "type-ahead skips disabled rows, reads text-value, cycles a repeated letter, and Space while typing ahead chooses nothing",
+      { timeout: 20_000 },
+      async () => {
+        const wait = (ms: number): Step => ({
+          name: `wait ${ms}`,
+          act: () => new Promise((resolve) => setTimeout(resolve, ms)),
+        });
+        const seen = await inBoth(draw(fruit), [
+          {
+            name: "Enter on the trigger",
+            act: () => (button("Open")!.focus(), key(button("Open")!, "Enter")),
+          },
+          pressKey("b"),
+          pressKey("b"),
+          wait(1100),
+          pressKey("c"),
+          pressKey("h"),
+          pressKey(" "),
+          wait(1100),
+          pressKey("d"),
+          pressKey(" "),
+        ]);
+        expect(
+          seen.react.map((step) => (step as { focus: string }).focus),
+        ).toEqual([
+          "menuitem Apple",
+          "menuitem Blueberry",
+          "menuitem Blueberry",
+          "menuitem Blueberry",
+          "menuitem Cherry pie",
+          "menuitem Cherry pie",
+          "menuitem Cherry pie",
+          "menuitem Cherry pie",
+          "menuitem Date",
+          "menuitem Date",
+        ]);
+        expect(seen.vue).toEqual(seen.react);
+      },
+    );
+
+    it("a submenu opens on ArrowRight, Enter and its row's pointer, and closes on ArrowLeft and Escape", async () => {
+      const hover = (words: string): Step => ({
+        name: `rest on ${words}`,
+        act: async () => {
+          const target = row(words);
+          target.dispatchEvent(
+            new PointerEvent("pointermove", {
+              bubbles: true,
+              pointerType: "mouse",
+              clientX: 5,
+            }),
+          );
+          await new Promise((resolve) => setTimeout(resolve, 150));
+        },
+      });
+      const seen = await inBoth(
+        draw(fruit, { subOpen: true, sub: ["escapeKeyDown"] }),
+        [
+          pressTrigger,
+          pressKey("m"),
+          { ...pressKey("ArrowRight"), dom: true },
+          { ...pressKey("ArrowDown"), dom: true },
+          { ...pressKey("ArrowLeft"), dom: true },
+          pressKey("Enter"),
+          pressKey("Escape"),
+          pressTrigger,
+          hover("More"),
+          hover("Date"),
+        ],
+      );
+      expect(
+        seen.react.map((step) => (step as { menus: number }).menus),
+      ).toEqual([1, 1, 2, 2, 1, 2, 0, 1, 2, 1]);
+      expect(seen.vue).toEqual(seen.react);
+    });
+
+    it("right to left, a submenu opens on ArrowLeft and closes on ArrowRight", async () => {
+      const seen = await inBoth(draw({ ...fruit, root: { dir: "rtl" } }), [
         pressTrigger,
         pressKey("m"),
-        { ...pressKey("ArrowRight"), dom: true },
-        { ...pressKey("ArrowDown"), dom: true },
-        { ...pressKey("ArrowLeft"), dom: true },
-        pressKey("Enter"),
-        pressKey("Escape"),
-        pressTrigger,
-        hover("More"),
-        hover("Date"),
-      ],
-    );
-    expect(seen.react.map((step) => (step as { menus: number }).menus)).toEqual(
-      [1, 1, 2, 2, 1, 2, 0, 1, 2, 1],
-    );
-    expect(seen.vue).toEqual(seen.react);
-  });
-
-  it("right to left, a submenu opens on ArrowLeft and closes on ArrowRight", async () => {
-    const seen = await inBoth(draw({ ...fruit, root: { dir: "rtl" } }), [
-      pressTrigger,
-      pressKey("m"),
-      pressKey("ArrowRight"),
-      pressKey("ArrowLeft"),
-      pressKey("ArrowLeft"),
-      pressKey("ArrowRight"),
-    ]);
-    expect(seen.react.map((step) => (step as { menus: number }).menus)).toEqual(
-      [1, 1, 1, 2, 2, 1],
-    );
-    expect(seen.vue).toEqual(seen.react);
-  });
-
-  it("chooses a row by press, Enter and Space, closes and gives focus back; select's preventDefault keeps it open; a disabled row runs nothing", async () => {
-    const spec: MenuSpec = {
-      page: true,
-      nodes: [
-        { item: "Rename" },
-        { item: "Pin", keepOpen: true },
-        { item: "Archive", props: { disabled: true } },
-        { item: "Delete" },
-      ],
-    };
-    const seen = await inBoth(
-      draw(spec, { root: ["openChange"], content: ["closeAutoFocus"] }),
-      [
-        pressTrigger,
-        pressRow("Pin"),
-        pressRow("Archive"),
-        pressRow("Rename"),
-        { name: "Enter on the trigger", act: () => key(at(), "Enter") },
-        pressKey("ArrowDown"),
-        pressKey("Enter"),
-        pressKey("ArrowDown"),
-        pressKey("ArrowDown"),
-        pressKey(" "),
-      ],
-    );
-    expect(seen.react.at(-1)).toMatchObject({ focus: "button Open", menus: 0 });
-    expect(
-      (seen.react.at(-1) as { log: string[] }).log.filter((line) =>
-        line.startsWith("select:"),
-      ),
-    ).toEqual([
-      "select:Pin (prevented)",
-      "select:Rename",
-      "select:Pin (prevented)",
-      "select:Delete",
-    ]);
-    expect(seen.vue).toEqual(seen.react);
-    // menu_item_selected, once a choice, as React's.
-    expect(seen.events.react).toHaveLength(4);
-    expect(seen.events.vue).toEqual(seen.events.react);
-  });
-
-  it("checkbox and radio items: v-model:checked and v-model hear what onCheckedChange and onValueChange hear", async () => {
-    const spec: MenuSpec = {
-      nodes: [
-        { checkbox: "Show grid" },
-        { checkbox: "Show floors", checked: "indeterminate" },
-        {
-          radio: [
-            ["map", "Map"],
-            ["list", "List"],
-          ],
-          value: "map",
-        },
-      ],
-    };
-    const seen = await inBoth(draw(spec), [
-      pressTrigger,
-      pressRow("Show grid"),
-      pressTrigger,
-      pressRow("Show grid"),
-      pressTrigger,
-      pressRow("Show floors"),
-      pressTrigger,
-      { ...pressRow("List"), dom: true },
-      pressTrigger,
-      { name: "drawn", act: () => {}, dom: true },
-    ]);
-    expect((seen.react.at(-1) as { log: string[] }).log).toEqual([
-      "select:Show grid",
-      "checked:Show grid true",
-      "select:Show grid",
-      "checked:Show grid false",
-      "select:Show floors",
-      "checked:Show floors true",
-      "select:list",
-      'value "list"',
-    ]);
-    expect(seen.vue).toEqual(seen.react);
-  });
-
-  it("the panels' events: Escape, a press outside, focus outside a menu that is not modal, and a submenu's", async () => {
-    const content = [
-      "escapeKeyDown",
-      "pointerDownOutside",
-      "focusOutside",
-      "interactOutside",
-      "closeAutoFocus",
-    ];
-    for (const modal of [true, false]) {
-      const seen = await inBoth(
-        draw(
-          { ...fruit, root: { modal } },
-          {
-            root: ["openChange"],
-            content,
-            sub: [
-              "escapeKeyDown",
-              "pointerDownOutside",
-              "focusOutside",
-              "interactOutside",
-            ],
-            subOpen: true,
-          },
-        ),
-        [
-          enterTrigger,
-          pressKey("Escape"),
-          enterTrigger,
-          {
-            name: "press outside",
-            act: () => press(document.getElementById("host")!),
-          },
-          enterTrigger,
-          pressKey("m"),
-          pressKey("ArrowRight"),
-          pressKey("Escape"),
-          ...(modal
-            ? []
-            : [
-                enterTrigger,
-                {
-                  name: "focus outside",
-                  act: () => document.getElementById("undo")!.focus(),
-                },
-              ]),
-        ],
-      );
-      expect((seen.react.at(-1) as { log: string[] }).log).toContain(
-        "content:escapeKeyDown",
-      );
-      expect((seen.react.at(-1) as { log: string[] }).log).toContain(
-        "sub:escapeKeyDown",
-      );
-      expect(seen.vue).toEqual(seen.react);
-    }
-  });
-
-  it("focus moving into a Dialog opened beside it is outside, as Radix's tree says: focusOutside unprevented, interactOutside prevented if modal, and a menu that is not modal, and a submenu, close", async () => {
-    for (const modal of [true, false]) {
-      const seen = await inBoth(
-        draw(
-          { ...fruit, dialogBeside: true, root: { modal } },
-          {
-            root: ["openChange"],
-            content: ["focusOutside", "interactOutside"],
-            sub: ["focusOutside", "interactOutside"],
-            subOpen: true,
-          },
-        ),
-        [
-          enterTrigger,
-          pressKey("m"),
-          pressKey("ArrowRight"),
-          { name: "a Dialog opens beside it", act: () => openBeside() },
-        ],
-      );
-      expect((seen.react.at(-1) as { log: string[] }).log).toEqual(
-        modal
-          ? [
-              "root:openChange true",
-              "sub:openChange true",
-              "content:focusOutside",
-              "content:interactOutside (prevented)",
-              "sub:focusOutside",
-              "sub:interactOutside",
-              "sub:openChange false",
-            ]
-          : [
-              "root:openChange true",
-              "sub:openChange true",
-              "content:focusOutside",
-              "content:interactOutside",
-              "sub:focusOutside",
-              "sub:interactOutside",
-              "sub:openChange false",
-              "root:openChange false",
-            ],
-      );
-      expect(seen.vue).toEqual(seen.react);
-    }
-  });
-
-  it("makes the page inert while a modal menu is open, apart from live regions, and gives it back; a menu that is not modal makes nothing inert (GAP-193)", async () => {
-    for (const modal of [true, false]) {
-      const seen = await inBoth(draw({ ...fruit, root: { modal } }), [
-        modal ? pressTrigger : enterTrigger,
-        {
-          name: "the live region",
-          act: () => {},
-        },
-        pressKey("Escape"),
+        pressKey("ArrowRight"),
+        pressKey("ArrowLeft"),
+        pressKey("ArrowLeft"),
+        pressKey("ArrowRight"),
       ]);
-      expect((seen.react[0] as { inert: boolean }).inert).toBe(modal);
-      expect(seen.vue).toEqual(seen.react);
-    }
-    // The live region's button stays in reach, as React's.
-    const tree = trees(
-      PARTS,
-      { ...fruit, root: { defaultOpen: true } },
-      () => () => {},
-    );
-    for (const mount of [
-      () => mountReact(tree.react),
-      () => mountVue(tree.vue),
-    ]) {
-      await mount();
-      expect(document.getElementById("undo")!.closest("[inert]")).toBeNull();
       expect(
-        document.querySelector('[role="menu"]')!.closest("[inert]"),
-      ).toBeNull();
-    }
-  });
+        seen.react.map((step) => (step as { menus: number }).menus),
+      ).toEqual([1, 1, 1, 2, 2, 1]);
+      expect(seen.vue).toEqual(seen.react);
+    });
 
-  it("v-model:open hears what onOpenChange hears, and a controlled menu opens only as its owner says", async () => {
-    const seen = await inBoth(
-      draw({ ...fruit, root: { open: false } }, { root: ["openChange"] }),
-      [pressTrigger, pressKey("Enter")],
-    );
-    expect((seen.react.at(-1) as { log: string[] }).log).toEqual([
-      "root:openChange true",
-      "root:openChange true",
-    ]);
-    expect((seen.react.at(-1) as { menus: number }).menus).toBe(0);
-    expect(seen.vue).toEqual(seen.react);
-  });
-});
+    it("chooses a row by press, Enter and Space, closes and gives focus back; select's preventDefault keeps it open; a disabled row runs nothing", async () => {
+      const spec: MenuSpec = {
+        page: true,
+        nodes: [
+          { item: "Rename" },
+          { item: "Pin", keepOpen: true },
+          { item: "Archive", props: { disabled: true } },
+          { item: "Delete" },
+        ],
+      };
+      const seen = await inBoth(
+        draw(spec, { root: ["openChange"], content: ["closeAutoFocus"] }),
+        [
+          pressTrigger,
+          pressRow("Pin"),
+          pressRow("Archive"),
+          pressRow("Rename"),
+          { name: "Enter on the trigger", act: () => key(at(), "Enter") },
+          pressKey("ArrowDown"),
+          pressKey("Enter"),
+          pressKey("ArrowDown"),
+          pressKey("ArrowDown"),
+          pressKey(" "),
+        ],
+      );
+      expect(seen.react.at(-1)).toMatchObject({
+        focus: "button Open",
+        menus: 0,
+      });
+      expect(
+        (seen.react.at(-1) as { log: string[] }).log.filter((line) =>
+          line.startsWith("select:"),
+        ),
+      ).toEqual([
+        "select:Pin (prevented)",
+        "select:Rename",
+        "select:Pin (prevented)",
+        "select:Delete",
+      ]);
+      expect(seen.vue).toEqual(seen.react);
+      // menu_item_selected, once a choice, as React's.
+      expect(seen.events.react).toHaveLength(4);
+      expect(seen.events.vue).toEqual(seen.events.react);
+    });
 
-describe("MenuItem external (decision 152), in both", () => {
-  const open = async (nodes: MenuSpec["nodes"]) =>
-    mounted({ root: { defaultOpen: true }, nodes });
-
-  it("draws the new-tab icon and words, the product's own or none, and around an app's link a new tab", async () => {
-    for (const nodes of [
-      [{ item: "Settings" }],
-      [{ item: "Documentation", props: { external: true } }],
-      [
-        {
-          item: "Dokumentation",
-          props: { external: true, externalLabel: "öffnet in einem neuen Tab" },
-        },
-        { item: "Pointr", props: { external: true, externalLabel: "" } },
-      ],
-      [
-        {
-          item: "Documentation",
-          props: { external: true },
-          link: { href: "https://docs.example.com" },
-        },
-      ],
-      [
-        {
-          item: "Documentation",
-          props: { external: true },
-          link: {
-            href: "https://docs.example.com",
-            target: "docs",
-            rel: "noopener",
+    it("checkbox and radio items: v-model:checked and v-model hear what onCheckedChange and onValueChange hear", async () => {
+      const spec: MenuSpec = {
+        nodes: [
+          { checkbox: "Show grid" },
+          { checkbox: "Show floors", checked: "indeterminate" },
+          {
+            radio: [
+              ["map", "Map"],
+              ["list", "List"],
+            ],
+            value: "map",
           },
-        },
-      ],
-      [
-        {
-          item: "Documentation",
-          props: { external: true },
-          link: { href: "https://docs.example.com", target: "docs" },
-        },
-      ],
-      ...["_self", "_TOP", "_parent", ""].map((target) => [
-        {
-          item: "Documentation",
-          props: { external: true },
-          link: { href: "/docs", target },
-        },
-      ]),
-      [{ item: "Settings", link: { href: "/settings" } }],
-    ] as MenuSpec["nodes"][]) {
-      const { react, vue } = await open(nodes);
-      expect(vue).toBe(react);
-    }
-  });
-});
+        ],
+      };
+      const seen = await inBoth(draw(spec), [
+        pressTrigger,
+        pressRow("Show grid"),
+        pressTrigger,
+        pressRow("Show grid"),
+        pressTrigger,
+        pressRow("Show floors"),
+        pressTrigger,
+        { ...pressRow("List"), dom: true },
+        pressTrigger,
+        { name: "drawn", act: () => {}, dom: true },
+      ]);
+      expect((seen.react.at(-1) as { log: string[] }).log).toEqual([
+        "select:Show grid",
+        "checked:Show grid true",
+        "select:Show grid",
+        "checked:Show grid false",
+        "select:Show floors",
+        "checked:Show floors true",
+        "select:list",
+        'value "list"',
+      ]);
+      expect(seen.vue).toEqual(seen.react);
+    });
 
-describe("a native Menu in a native Dialog", () => {
+    it("the panels' events: Escape, a press outside, focus outside a menu that is not modal, and a submenu's", async () => {
+      const content = [
+        "escapeKeyDown",
+        "pointerDownOutside",
+        "focusOutside",
+        "interactOutside",
+        "closeAutoFocus",
+      ];
+      for (const modal of [true, false]) {
+        const seen = await inBoth(
+          draw(
+            { ...fruit, root: { modal } },
+            {
+              root: ["openChange"],
+              content,
+              sub: [
+                "escapeKeyDown",
+                "pointerDownOutside",
+                "focusOutside",
+                "interactOutside",
+              ],
+              subOpen: true,
+            },
+          ),
+          [
+            enterTrigger,
+            pressKey("Escape"),
+            enterTrigger,
+            {
+              name: "press outside",
+              act: () => press(document.getElementById("host")!),
+            },
+            enterTrigger,
+            pressKey("m"),
+            pressKey("ArrowRight"),
+            pressKey("Escape"),
+            ...(modal
+              ? []
+              : [
+                  enterTrigger,
+                  {
+                    name: "focus outside",
+                    act: () => document.getElementById("undo")!.focus(),
+                  },
+                ]),
+          ],
+        );
+        expect((seen.react.at(-1) as { log: string[] }).log).toContain(
+          "content:escapeKeyDown",
+        );
+        expect((seen.react.at(-1) as { log: string[] }).log).toContain(
+          "sub:escapeKeyDown",
+        );
+        expect(seen.vue).toEqual(seen.react);
+      }
+    });
+
+    it("focus moving into a Dialog opened beside it is outside, as Radix's tree says: focusOutside unprevented, interactOutside prevented if modal, and a menu that is not modal, and a submenu, close", async () => {
+      for (const modal of [true, false]) {
+        const seen = await inBoth(
+          draw(
+            { ...fruit, dialogBeside: true, root: { modal } },
+            {
+              root: ["openChange"],
+              content: ["focusOutside", "interactOutside"],
+              sub: ["focusOutside", "interactOutside"],
+              subOpen: true,
+            },
+          ),
+          [
+            enterTrigger,
+            pressKey("m"),
+            pressKey("ArrowRight"),
+            { name: "a Dialog opens beside it", act: () => openBeside() },
+          ],
+        );
+        expect((seen.react.at(-1) as { log: string[] }).log).toEqual(
+          modal
+            ? [
+                "root:openChange true",
+                "sub:openChange true",
+                "content:focusOutside",
+                "content:interactOutside (prevented)",
+                "sub:focusOutside",
+                "sub:interactOutside",
+                "sub:openChange false",
+              ]
+            : [
+                "root:openChange true",
+                "sub:openChange true",
+                "content:focusOutside",
+                "content:interactOutside",
+                "sub:focusOutside",
+                "sub:interactOutside",
+                "sub:openChange false",
+                "root:openChange false",
+              ],
+        );
+        expect(seen.vue).toEqual(seen.react);
+      }
+    });
+
+    it("makes the page inert while a modal menu is open, apart from live regions, and gives it back; a menu that is not modal makes nothing inert (GAP-193)", async () => {
+      for (const modal of [true, false]) {
+        const seen = await inBoth(draw({ ...fruit, root: { modal } }), [
+          modal ? pressTrigger : enterTrigger,
+          {
+            name: "the live region",
+            act: () => {},
+          },
+          pressKey("Escape"),
+        ]);
+        expect((seen.react[0] as { inert: boolean }).inert).toBe(modal);
+        expect(seen.vue).toEqual(seen.react);
+      }
+      // The live region's button stays in reach, as React's.
+      const tree = trees(
+        PARTS,
+        { ...fruit, root: { defaultOpen: true } },
+        () => () => {},
+      );
+      for (const mount of [
+        () => mountReact(tree.react),
+        () => mountVue(tree.vue),
+      ]) {
+        await mount();
+        expect(document.getElementById("undo")!.closest("[inert]")).toBeNull();
+        expect(
+          document.querySelector('[role="menu"]')!.closest("[inert]"),
+        ).toBeNull();
+      }
+    });
+
+    it("v-model:open hears what onOpenChange hears, and a controlled menu opens only as its owner says", async () => {
+      const seen = await inBoth(
+        draw({ ...fruit, root: { open: false } }, { root: ["openChange"] }),
+        [pressTrigger, pressKey("Enter")],
+      );
+      expect((seen.react.at(-1) as { log: string[] }).log).toEqual([
+        "root:openChange true",
+        "root:openChange true",
+      ]);
+      expect((seen.react.at(-1) as { menus: number }).menus).toBe(0);
+      expect(seen.vue).toEqual(seen.react);
+    });
+  },
+);
+
+describe(
+  "MenuItem external (decision 152), in both",
+  { timeout: STEPS_TIMEOUT },
+  () => {
+    const open = async (nodes: MenuSpec["nodes"]) =>
+      mounted({ root: { defaultOpen: true }, nodes });
+
+    it("draws the new-tab icon and words, the product's own or none, and around an app's link a new tab", async () => {
+      for (const nodes of [
+        [{ item: "Settings" }],
+        [{ item: "Documentation", props: { external: true } }],
+        [
+          {
+            item: "Dokumentation",
+            props: {
+              external: true,
+              externalLabel: "öffnet in einem neuen Tab",
+            },
+          },
+          { item: "Pointr", props: { external: true, externalLabel: "" } },
+        ],
+        [
+          {
+            item: "Documentation",
+            props: { external: true },
+            link: { href: "https://docs.example.com" },
+          },
+        ],
+        [
+          {
+            item: "Documentation",
+            props: { external: true },
+            link: {
+              href: "https://docs.example.com",
+              target: "docs",
+              rel: "noopener",
+            },
+          },
+        ],
+        [
+          {
+            item: "Documentation",
+            props: { external: true },
+            link: { href: "https://docs.example.com", target: "docs" },
+          },
+        ],
+        ...["_self", "_TOP", "_parent", ""].map((target) => [
+          {
+            item: "Documentation",
+            props: { external: true },
+            link: { href: "/docs", target },
+          },
+        ]),
+        [{ item: "Settings", link: { href: "/settings" } }],
+      ] as MenuSpec["nodes"][]) {
+        const { react, vue } = await open(nodes);
+        expect(vue).toBe(react);
+      }
+    });
+  },
+);
+
+describe("a native Menu in a native Dialog", { timeout: STEPS_TIMEOUT }, () => {
   it("stays inside the Dialog's layer: an item's press closes the menu, not the Dialog; Escape closes the menu first, then the Dialog", async () => {
     const reactTree = () =>
       e(
@@ -706,228 +721,256 @@ describe("a native Menu in a native Dialog", () => {
   });
 });
 
-describe("the theme provider holds what the menu draws", () => {
-  it("draws inside KozmosThemeProvider's portal", async () => {
-    await mountVue(() =>
-      h(KozmosThemeProvider, null, () =>
-        h(KozmosMenu, { defaultOpen: true }, () => [
-          h(KozmosMenuTrigger, null, () => "Open"),
-          h(KozmosMenuContent, null, () =>
-            h(KozmosMenuItem, null, () => "Rename"),
-          ),
-        ]),
-      ),
-    );
-    expect(
-      document.querySelector('[role="menu"]')!.closest("[data-kozmos-portal]"),
-    ).not.toBeNull();
-    expect(body()).toContain("Rename");
-  });
-});
+describe(
+  "the theme provider holds what the menu draws",
+  { timeout: STEPS_TIMEOUT },
+  () => {
+    it("draws inside KozmosThemeProvider's portal", async () => {
+      await mountVue(() =>
+        h(KozmosThemeProvider, null, () =>
+          h(KozmosMenu, { defaultOpen: true }, () => [
+            h(KozmosMenuTrigger, null, () => "Open"),
+            h(KozmosMenuContent, null, () =>
+              h(KozmosMenuItem, null, () => "Rename"),
+            ),
+          ]),
+        ),
+      );
+      expect(
+        document
+          .querySelector('[role="menu"]')!
+          .closest("[data-kozmos-portal]"),
+      ).not.toBeNull();
+      expect(body()).toContain("Rename");
+    });
+  },
+);
 
-describe("every event fires as React's callback", () => {
-  it("v-model:open, the panels' events, select, v-model:checked, v-model and a submenu's v-model:open", async () => {
-    const seen: Record<string, string[]> = { react: [], vue: [] };
-    const open = () => enterTrigger.act();
-    const steps = [
-      open,
-      () => press(row("Rename")),
-      open,
-      () => press(row("Show grid")),
-      open,
-      () => press(row("List")),
-      open,
-      () => void key(at(), "End"),
-      () => void key(at(), "ArrowRight"),
-      () => press(document.getElementById("host")!),
-      open,
-      () => void key(at(), "End"),
-      () => void key(at(), "ArrowRight"),
-      () => void key(at(), "Escape"),
-      open,
-      () => void key(at(), "Escape"),
-      open,
-      () => document.getElementById("host")!.focus(),
-    ];
-    for (const side of ["react", "vue"] as const) {
-      const log = seen[side];
-      const hear = (name: string) => (payload?: unknown) =>
-        log.push(
-          payload instanceof Event || payload === undefined
-            ? name
-            : `${name} ${JSON.stringify(payload)}`,
-        );
-      if (side === "react") {
-        function Tree() {
-          const [checked, setChecked] = React.useState(false);
-          const [value, setValue] = React.useState("map");
-          return e(
-            React.Fragment,
-            null,
-            e("button", { type: "button", id: "host" }, "Host"),
-            e(
-              KozmosReact.Menu,
-              { modal: false, onOpenChange: hear("open") },
-              e(KozmosReact.MenuTrigger, null, "Open"),
+describe(
+  "every event fires as React's callback",
+  { timeout: STEPS_TIMEOUT },
+  () => {
+    it("v-model:open, the panels' events, select, v-model:checked, v-model and a submenu's v-model:open", async () => {
+      const seen: Record<string, string[]> = { react: [], vue: [] };
+      const open = () => enterTrigger.act();
+      const steps = [
+        open,
+        () => press(row("Rename")),
+        open,
+        () => press(row("Show grid")),
+        open,
+        () => press(row("List")),
+        open,
+        () => void key(at(), "End"),
+        () => void key(at(), "ArrowRight"),
+        () => press(document.getElementById("host")!),
+        open,
+        () => void key(at(), "End"),
+        () => void key(at(), "ArrowRight"),
+        () => void key(at(), "Escape"),
+        open,
+        () => void key(at(), "Escape"),
+        open,
+        () => document.getElementById("host")!.focus(),
+      ];
+      for (const side of ["react", "vue"] as const) {
+        const log = seen[side];
+        const hear = (name: string) => (payload?: unknown) =>
+          log.push(
+            payload instanceof Event || payload === undefined
+              ? name
+              : `${name} ${JSON.stringify(payload)}`,
+          );
+        if (side === "react") {
+          function Tree() {
+            const [checked, setChecked] = React.useState(false);
+            const [value, setValue] = React.useState("map");
+            return e(
+              React.Fragment,
+              null,
+              e("button", { type: "button", id: "host" }, "Host"),
               e(
-                KozmosReact.MenuContent,
-                {
-                  onCloseAutoFocus: hear("closeAutoFocus"),
-                  onEscapeKeyDown: hear("escapeKeyDown"),
-                  onPointerDownOutside: hear("pointerDownOutside"),
-                  onFocusOutside: hear("focusOutside"),
-                  onInteractOutside: hear("interactOutside"),
-                },
-                e(KozmosReact.MenuItem, { onSelect: hear("select") }, "Rename"),
+                KozmosReact.Menu,
+                { modal: false, onOpenChange: hear("open") },
+                e(KozmosReact.MenuTrigger, null, "Open"),
                 e(
-                  KozmosReact.MenuCheckboxItem,
+                  KozmosReact.MenuContent,
                   {
-                    checked,
-                    onCheckedChange: (next: boolean) => {
-                      hear("checked")(next);
-                      setChecked(next);
-                    },
-                    onSelect: hear("select checkbox"),
-                  },
-                  "Show grid",
-                ),
-                e(
-                  KozmosReact.MenuRadioGroup,
-                  {
-                    value,
-                    onValueChange: (next: string) => {
-                      hear("value")(next);
-                      setValue(next);
-                    },
+                    onCloseAutoFocus: hear("closeAutoFocus"),
+                    onEscapeKeyDown: hear("escapeKeyDown"),
+                    onPointerDownOutside: hear("pointerDownOutside"),
+                    onFocusOutside: hear("focusOutside"),
+                    onInteractOutside: hear("interactOutside"),
                   },
                   e(
-                    KozmosReact.MenuRadioItem,
-                    { value: "map", onSelect: hear("select map") },
-                    "Map",
+                    KozmosReact.MenuItem,
+                    { onSelect: hear("select") },
+                    "Rename",
                   ),
                   e(
-                    KozmosReact.MenuRadioItem,
-                    { value: "list", onSelect: hear("select list") },
-                    "List",
-                  ),
-                ),
-                e(
-                  KozmosReact.MenuSub,
-                  { onOpenChange: hear("sub open") },
-                  e(KozmosReact.MenuSubTrigger, null, "More"),
-                  e(
-                    KozmosReact.MenuSubContent,
+                    KozmosReact.MenuCheckboxItem,
                     {
-                      onEscapeKeyDown: hear("sub escapeKeyDown"),
-                      onPointerDownOutside: hear("sub pointerDownOutside"),
-                      onFocusOutside: hear("sub focusOutside"),
-                      onInteractOutside: hear("sub interactOutside"),
+                      checked,
+                      onCheckedChange: (next: boolean) => {
+                        hear("checked")(next);
+                        setChecked(next);
+                      },
+                      onSelect: hear("select checkbox"),
                     },
-                    e(KozmosReact.MenuItem, null, "Deep"),
+                    "Show grid",
+                  ),
+                  e(
+                    KozmosReact.MenuRadioGroup,
+                    {
+                      value,
+                      onValueChange: (next: string) => {
+                        hear("value")(next);
+                        setValue(next);
+                      },
+                    },
+                    e(
+                      KozmosReact.MenuRadioItem,
+                      { value: "map", onSelect: hear("select map") },
+                      "Map",
+                    ),
+                    e(
+                      KozmosReact.MenuRadioItem,
+                      { value: "list", onSelect: hear("select list") },
+                      "List",
+                    ),
+                  ),
+                  e(
+                    KozmosReact.MenuSub,
+                    { onOpenChange: hear("sub open") },
+                    e(KozmosReact.MenuSubTrigger, null, "More"),
+                    e(
+                      KozmosReact.MenuSubContent,
+                      {
+                        onEscapeKeyDown: hear("sub escapeKeyDown"),
+                        onPointerDownOutside: hear("sub pointerDownOutside"),
+                        onFocusOutside: hear("sub focusOutside"),
+                        onInteractOutside: hear("sub interactOutside"),
+                      },
+                      e(KozmosReact.MenuItem, null, "Deep"),
+                    ),
                   ),
                 ),
               ),
-            ),
-          );
-        }
-        await mountReact(Tree);
-      } else {
-        const checked = ref(false);
-        const value = ref("map");
-        await mountVue(() => [
-          h("button", { type: "button", id: "host" }, "Host"),
-          h(KozmosMenu, { modal: false, "onUpdate:open": hear("open") }, () => [
-            h(KozmosMenuTrigger, null, () => "Open"),
+            );
+          }
+          await mountReact(Tree);
+        } else {
+          const checked = ref(false);
+          const value = ref("map");
+          await mountVue(() => [
+            h("button", { type: "button", id: "host" }, "Host"),
             h(
-              KozmosMenuContent,
-              {
-                onCloseAutoFocus: hear("closeAutoFocus"),
-                onEscapeKeyDown: hear("escapeKeyDown"),
-                onPointerDownOutside: hear("pointerDownOutside"),
-                onFocusOutside: hear("focusOutside"),
-                onInteractOutside: hear("interactOutside"),
-              },
+              KozmosMenu,
+              { modal: false, "onUpdate:open": hear("open") },
               () => [
-                h(KozmosMenuItem, { onSelect: hear("select") }, () => "Rename"),
+                h(KozmosMenuTrigger, null, () => "Open"),
                 h(
-                  KozmosMenuCheckboxItem,
+                  KozmosMenuContent,
                   {
-                    checked: checked.value,
-                    "onUpdate:checked": (next: boolean) => {
-                      hear("checked")(next);
-                      checked.value = next;
-                    },
-                    onSelect: hear("select checkbox"),
-                  },
-                  () => "Show grid",
-                ),
-                h(
-                  KozmosMenuRadioGroup,
-                  {
-                    modelValue: value.value,
-                    "onUpdate:modelValue": (next: string) => {
-                      hear("value")(next);
-                      value.value = next;
-                    },
+                    onCloseAutoFocus: hear("closeAutoFocus"),
+                    onEscapeKeyDown: hear("escapeKeyDown"),
+                    onPointerDownOutside: hear("pointerDownOutside"),
+                    onFocusOutside: hear("focusOutside"),
+                    onInteractOutside: hear("interactOutside"),
                   },
                   () => [
                     h(
-                      KozmosMenuRadioItem,
-                      { value: "map", onSelect: hear("select map") },
-                      () => "Map",
+                      KozmosMenuItem,
+                      { onSelect: hear("select") },
+                      () => "Rename",
                     ),
                     h(
-                      KozmosMenuRadioItem,
-                      { value: "list", onSelect: hear("select list") },
-                      () => "List",
+                      KozmosMenuCheckboxItem,
+                      {
+                        checked: checked.value,
+                        "onUpdate:checked": (next: boolean) => {
+                          hear("checked")(next);
+                          checked.value = next;
+                        },
+                        onSelect: hear("select checkbox"),
+                      },
+                      () => "Show grid",
+                    ),
+                    h(
+                      KozmosMenuRadioGroup,
+                      {
+                        modelValue: value.value,
+                        "onUpdate:modelValue": (next: string) => {
+                          hear("value")(next);
+                          value.value = next;
+                        },
+                      },
+                      () => [
+                        h(
+                          KozmosMenuRadioItem,
+                          { value: "map", onSelect: hear("select map") },
+                          () => "Map",
+                        ),
+                        h(
+                          KozmosMenuRadioItem,
+                          { value: "list", onSelect: hear("select list") },
+                          () => "List",
+                        ),
+                      ],
+                    ),
+                    h(
+                      KozmosMenuSub,
+                      { "onUpdate:open": hear("sub open") },
+                      () => [
+                        h(KozmosMenuSubTrigger, null, () => "More"),
+                        h(
+                          KozmosMenuSubContent,
+                          {
+                            onEscapeKeyDown: hear("sub escapeKeyDown"),
+                            onPointerDownOutside: hear(
+                              "sub pointerDownOutside",
+                            ),
+                            onFocusOutside: hear("sub focusOutside"),
+                            onInteractOutside: hear("sub interactOutside"),
+                          },
+                          () => h(KozmosMenuItem, null, () => "Deep"),
+                        ),
+                      ],
                     ),
                   ],
                 ),
-                h(KozmosMenuSub, { "onUpdate:open": hear("sub open") }, () => [
-                  h(KozmosMenuSubTrigger, null, () => "More"),
-                  h(
-                    KozmosMenuSubContent,
-                    {
-                      onEscapeKeyDown: hear("sub escapeKeyDown"),
-                      onPointerDownOutside: hear("sub pointerDownOutside"),
-                      onFocusOutside: hear("sub focusOutside"),
-                      onInteractOutside: hear("sub interactOutside"),
-                    },
-                    () => h(KozmosMenuItem, null, () => "Deep"),
-                  ),
-                ]),
               ],
             ),
-          ]),
-        ]);
+          ]);
+        }
+        for (const step of steps) {
+          if (side === "react") await act(async () => void (await step()));
+          else await step();
+          await settle();
+          await settle();
+        }
       }
-      for (const step of steps) {
-        if (side === "react") await act(async () => void (await step()));
-        else await step();
-        await settle();
-        await settle();
-      }
-    }
-    for (const event of [
-      "open true",
-      "open false",
-      "select",
-      "closeAutoFocus",
-      "select checkbox",
-      "checked true",
-      "select list",
-      'value "list"',
-      "sub open true",
-      "pointerDownOutside",
-      "interactOutside",
-      "sub escapeKeyDown",
-      "escapeKeyDown",
-      "focusOutside",
-    ])
-      expect(seen.react).toContain(event);
-    expect(seen.vue).toEqual(seen.react);
-  });
-});
+      for (const event of [
+        "open true",
+        "open false",
+        "select",
+        "closeAutoFocus",
+        "select checkbox",
+        "checked true",
+        "select list",
+        'value "list"',
+        "sub open true",
+        "pointerDownOutside",
+        "interactOutside",
+        "sub escapeKeyDown",
+        "escapeKeyDown",
+        "focusOutside",
+      ])
+        expect(seen.react).toContain(event);
+      expect(seen.vue).toEqual(seen.react);
+    });
+  },
+);
 
 // Last: a server render runs Reka's menu setup, whose shared keyboard
 // tracker (useIsUsingKeyboard) starts listening only once mounted, and is
@@ -935,7 +978,7 @@ describe("every event fires as React's callback", () => {
 // menu mounted after it in this module deaf to the keyboard, so a key's open
 // focused the panel and not its first row. Apps render on a server in a
 // realm of their own.
-describe("Menu's stories, drawn in both", () => {
+describe("Menu's stories, drawn in both", { timeout: STEPS_TIMEOUT }, () => {
   it("Default: closed, as a server draws it, and open", async () => {
     const closed = await server(defaultStory);
     expect(closed.vue).toBe(closed.react);
@@ -974,82 +1017,86 @@ describe("Menu's stories, drawn in both", () => {
   });
 });
 
-describe("KozmosMenu draws what React's Menu draws", () => {
-  it("every part, open, with an app's attributes: modal, and not", async () => {
-    for (const modal of [true, false]) {
-      const { react, vue } = await mounted({
-        ...everything,
-        root: { defaultOpen: true, modal },
-      });
-      expect(react).toContain('role="menuitemcheckbox"');
-      expect(react).toContain('aria-checked="mixed"');
-      expect(vue).toBe(react);
-    }
-  });
-
-  it("a trigger of its own and of the app's, closed and open, with its attributes and its `disabled`", async () => {
-    for (const trigger of [
-      { className: "kozmos-parity", id: "account", "aria-label": "Account" },
-      { disabled: true },
-    ]) {
-      const closed = await server({ trigger, nodes: [{ item: "Rename" }] });
-      expect(closed.vue).toBe(closed.react);
-    }
-    const open = await mounted({
-      root: { defaultOpen: true },
-      trigger: { "data-app": "trigger" },
-      triggerChild: BUTTON,
-      nodes: [{ item: "Rename" }],
+describe(
+  "KozmosMenu draws what React's Menu draws",
+  { timeout: STEPS_TIMEOUT },
+  () => {
+    it("every part, open, with an app's attributes: modal, and not", async () => {
+      for (const modal of [true, false]) {
+        const { react, vue } = await mounted({
+          ...everything,
+          root: { defaultOpen: true, modal },
+        });
+        expect(react).toContain('role="menuitemcheckbox"');
+        expect(react).toContain('aria-checked="mixed"');
+        expect(vue).toBe(react);
+      }
     });
-    expect(open.vue).toBe(open.react);
-  });
 
-  it("a portal of the theme's, and the app's own portal container", async () => {
-    const tree = (react: boolean, holder: HTMLElement) =>
-      react
-        ? e(
-            KozmosReact.Menu,
-            { defaultOpen: true },
-            e(KozmosReact.MenuTrigger, null, "Open"),
-            e(
-              KozmosReact.MenuPortal,
-              null,
-              e("p", { id: "in-portal" }, "In the portal"),
-            ),
-            e(
-              KozmosReact.MenuContent,
-              { portalContainer: holder },
-              e(KozmosReact.MenuItem, null, "Rename"),
-            ),
-          )
-        : h(KozmosMenu, { defaultOpen: true }, () => [
-            h(KozmosMenuTrigger, null, () => "Open"),
-            h(KozmosMenuPortal, null, () =>
-              h("p", { id: "in-portal" }, "In the portal"),
-            ),
-            h(KozmosMenuContent, { portalContainer: holder }, () =>
-              h(KozmosMenuItem, null, () => "Rename"),
-            ),
-          ]);
-    const seen: string[] = [];
-    for (const react of [true, false]) {
-      // The app's own container, in the page.
-      const holder = document.createElement("div");
-      const mount = react
-        ? mountReact(tree(true, holder))
-        : mountVue(() => tree(false, holder));
-      document.body.append(holder);
-      await mount;
-      await settle();
-      seen.push(
-        `${holder.innerHTML.includes('role="menu"')} ${
-          document
-            .getElementById("in-portal")
-            ?.closest("[data-kozmos-portal]") !== null
-        }`,
-      );
-    }
-    expect(seen[0]).toBe("true true");
-    expect(seen[1]).toBe(seen[0]);
-  });
-});
+    it("a trigger of its own and of the app's, closed and open, with its attributes and its `disabled`", async () => {
+      for (const trigger of [
+        { className: "kozmos-parity", id: "account", "aria-label": "Account" },
+        { disabled: true },
+      ]) {
+        const closed = await server({ trigger, nodes: [{ item: "Rename" }] });
+        expect(closed.vue).toBe(closed.react);
+      }
+      const open = await mounted({
+        root: { defaultOpen: true },
+        trigger: { "data-app": "trigger" },
+        triggerChild: BUTTON,
+        nodes: [{ item: "Rename" }],
+      });
+      expect(open.vue).toBe(open.react);
+    });
+
+    it("a portal of the theme's, and the app's own portal container", async () => {
+      const tree = (react: boolean, holder: HTMLElement) =>
+        react
+          ? e(
+              KozmosReact.Menu,
+              { defaultOpen: true },
+              e(KozmosReact.MenuTrigger, null, "Open"),
+              e(
+                KozmosReact.MenuPortal,
+                null,
+                e("p", { id: "in-portal" }, "In the portal"),
+              ),
+              e(
+                KozmosReact.MenuContent,
+                { portalContainer: holder },
+                e(KozmosReact.MenuItem, null, "Rename"),
+              ),
+            )
+          : h(KozmosMenu, { defaultOpen: true }, () => [
+              h(KozmosMenuTrigger, null, () => "Open"),
+              h(KozmosMenuPortal, null, () =>
+                h("p", { id: "in-portal" }, "In the portal"),
+              ),
+              h(KozmosMenuContent, { portalContainer: holder }, () =>
+                h(KozmosMenuItem, null, () => "Rename"),
+              ),
+            ]);
+      const seen: string[] = [];
+      for (const react of [true, false]) {
+        // The app's own container, in the page.
+        const holder = document.createElement("div");
+        const mount = react
+          ? mountReact(tree(true, holder))
+          : mountVue(() => tree(false, holder));
+        document.body.append(holder);
+        await mount;
+        await settle();
+        seen.push(
+          `${holder.innerHTML.includes('role="menu"')} ${
+            document
+              .getElementById("in-portal")
+              ?.closest("[data-kozmos-portal]") !== null
+          }`,
+        );
+      }
+      expect(seen[0]).toBe("true true");
+      expect(seen[1]).toBe(seen[0]);
+    });
+  },
+);

@@ -515,6 +515,13 @@ export interface Step {
 }
 
 /**
+ * How long a parity test of steps may take. Each step settles twice, at
+ * least 80 ms of timers, on both sides: ten steps take about 2 s on a Mac and
+ * over 5 s, vitest's default, on CI's runner.
+ */
+export const STEPS_TIMEOUT = 20_000;
+
+/**
  * The same steps on React's menu, then on Vue's, each mounted alone in the
  * page: what each step leaves (and the document, where a step asks), and
  * the analytics each sent.
@@ -550,21 +557,5 @@ export async function inBoth(
     }
     seen.events[side] = read(events);
   }
-  if (process.env.MENUS_DEBUG)
-    (await import("node:fs")).appendFileSync(
-      process.env.MENUS_DEBUG,
-      JSON.stringify((globalThis as any).__dbg) + "\n",
-    );
-  if (process.env.MENUS_DEBUG)
-    (await import("node:fs")).appendFileSync(
-      process.env.MENUS_DEBUG,
-      steps
-        .map((step, i) => {
-          const r = JSON.stringify(seen.react[i]);
-          const v = JSON.stringify(seen.vue[i]);
-          return r === v ? `  ${r}` : `≠ R ${r}\n  V ${v}`;
-        })
-        .join("\n") + "\n\n",
-    );
   return seen;
 }
