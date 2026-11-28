@@ -785,11 +785,11 @@
       "minimum": 4.5,
       "sources": [
         {
-          "file": "packages/react/src/components/NavigationItem/NavigationItem.tsx",
+          "file": "packages/react/src/recipes/navigation-item.ts",
           "contains": "selected: \"bg-muted text-primary\""
         },
         {
-          "file": "packages/react/src/components/BottomNavigation/BottomNavigation.tsx",
+          "file": "packages/react/src/recipes/bottom-navigation.ts",
           "contains": "true: \"bg-muted text-primary\""
         },
         {
