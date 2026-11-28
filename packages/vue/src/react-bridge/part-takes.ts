@@ -53,7 +53,6 @@ import {
   RouteSummary,
   RoutingInputGroup,
   SaveLocationCard,
-  ScrollArea,
   UserLocationMarker,
   AdaptiveMapShell,
   BrowseCategoriesPanel,
@@ -194,7 +193,6 @@ export const PART_TAKES: ReadonlyMap<unknown, Takes> = new Map<unknown, Takes>([
     SaveLocationCard,
     { dom: true, own: ["onEditNote", "onRouteToLocation", "onSaveToggle"] },
   ],
-  [ScrollArea, D],
   [UserLocationMarker, D],
   [
     AdaptiveMapShell,
@@ -413,7 +411,6 @@ export const PART_BOOLEANS: ReadonlyMap<unknown, Booleans> = new Map<
   [RouteSummary, H],
   [RoutingInputGroup, H],
   [SaveLocationCard, html(["isSaved"])],
-  [ScrollArea, html(["hideScrollbar"])],
   [UserLocationMarker, html(["compact", "offFloor", "showHeading"])],
   [
     AdaptiveMapShell,

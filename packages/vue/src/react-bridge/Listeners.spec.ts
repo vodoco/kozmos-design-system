@@ -810,7 +810,6 @@ const IN_PLACE: Record<string, InPlace> = {
     },
   },
   KozmosSaveLocationCard: {},
-  KozmosScrollArea: { slot: true },
   KozmosUserLocationMarker: {},
   KozmosAdaptiveMapShell: { props: { panel: "Gate 4" } },
   KozmosBrowseCategoriesPanel: {

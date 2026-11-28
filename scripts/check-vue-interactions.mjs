@@ -1478,6 +1478,56 @@ const INTERACTIONS = {
     return "Tab to the strip; End, Home and ArrowRight scroll it";
   },
 
+  /**
+   * A ScrollArea: Tab reaches its viewport, which draws the keyboard's
+   * ring; the arrow keys scroll it the way it scrolls (sideways or down),
+   * and Home takes it back to its start, as the browser scrolls a focused
+   * box.
+   */
+  async "scroll-area"(page) {
+    const viewport = controls(
+      page,
+      ".overflow-hidden > [tabindex='0']",
+    ).first();
+    await focusStart(page);
+    const rest = await lookOf(viewport);
+    await page.keyboard.press("Tab");
+    await settle(page);
+    assert.equal(
+      await viewport.evaluate((el) => el === document.activeElement),
+      true,
+      `Tab reaches the viewport (focus is on ${await focused(page)})`,
+    );
+    assert(!same(rest, await lookOf(viewport)), "it draws the keyboard's ring");
+    const sideways = await viewport.evaluate(
+      (el) =>
+        el.scrollWidth > el.clientWidth && el.scrollHeight <= el.clientHeight,
+    );
+    const at = () =>
+      viewport.evaluate(
+        (el, x) => Math.abs(x ? el.scrollLeft : el.scrollTop),
+        sideways,
+      );
+    assert.equal(await at(), 0, "it starts at its start");
+    await page.keyboard.press(sideways ? "ArrowRight" : "ArrowDown");
+    await page.waitForFunction(
+      ([selector, x]) => {
+        const el = document.querySelector(selector);
+        return !!el && (x ? el.scrollLeft : el.scrollTop) !== 0;
+      },
+      [".kozmos-story-surface .overflow-hidden > [tabindex='0']", sideways],
+    );
+    await page.keyboard.press("Home");
+    await page.waitForFunction(
+      ([selector, x]) => {
+        const el = document.querySelector(selector);
+        return !!el && (x ? el.scrollLeft : el.scrollTop) === 0;
+      },
+      [".kozmos-story-surface .overflow-hidden > [tabindex='0']", sideways],
+    );
+    return `Tab to the viewport, its ring drawn; ${sideways ? "ArrowRight" : "ArrowDown"} scrolled it, Home took it back`;
+  },
+
   /** The Backdrop's cut-out lets the target through and catches the rest. */
   async "backdrop-target"(page) {
     const target = controls(page, "button").first();

@@ -954,6 +954,12 @@ export const VUE_STORIES = {
   "vue-core-actions-togglebutton--in-tooltip": { interaction: "toggle-button" },
   "vue-core-actions-togglebutton--default": { interaction: "toggle-button" },
   "vue-core-actions-togglebutton--on": { interaction: "toggle-button" },
+  "vue-core-layout-scrollarea--horizontal-quick-access": {
+    interaction: "scroll-area",
+  },
+  "vue-core-layout-scrollarea--vertical-content": {
+    interaction: "scroll-area",
+  },
 };
 
 /** What every Vue story's id starts with, and no React story's. */

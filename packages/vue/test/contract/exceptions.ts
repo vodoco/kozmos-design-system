@@ -160,6 +160,10 @@ export const EXCEPTIONS: Record<string, string> = {
     "Radix's default ['F8'] is an array the contract cannot read as a literal; Vue's default is ['F8'] too, and toast.parity.spec.ts moves focus to the viewport with F8 in both",
   "KozmosToaster.style:type":
     "React's React.CSSProperties is Vue's CSSProperties: csstype's properties in both, Vue's with their hyphenated names and custom properties beside them; toast.parity.spec.ts moves the list with a logical offset in both",
+  // ScrollArea's viewportProps are its viewport's attributes, React's
+  // HTMLAttributes; Vue's are its own.
+  "KozmosScrollArea.viewportProps:type":
+    "React's React.HTMLAttributes<HTMLDivElement> is Vue's HTMLAttributes (with React's className beside Vue's class): the viewport's attributes in either framework's spelling; scroll-area.parity.spec.ts names the viewport and gives it a class and a style in both",
   // Tooltip's delays: Radix documents 700 and false, the provider's, which
   // a Tooltip takes when it sets none. Vue's are unset, so the provider's
   // reach it, as they reach React's.

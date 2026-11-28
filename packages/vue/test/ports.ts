@@ -2013,6 +2013,17 @@ export const PORTS: Port[] = [
       resetMixed: "parity/toggle-button.parity.spec.ts",
     },
   },
+  {
+    vue: "KozmosScrollArea",
+    react: "ScrollArea",
+    stories: "components/ScrollArea/ScrollArea.stories.tsx",
+    elsewhere: {
+      HorizontalQuickAccess: "parity/scroll-area.parity.spec.ts",
+      VerticalContent: "parity/scroll-area.parity.spec.ts",
+    },
+    drawnIn: "parity/scroll-area.parity.spec.ts",
+    sample: { children: "Scroll Item 1" },
+  },
 ];
 
 /**

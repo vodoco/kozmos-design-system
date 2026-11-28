@@ -60,6 +60,7 @@ export * from "./popover";
 export * from "./progress";
 export * from "./radio";
 export * from "./rating";
+export * from "./scroll-area";
 export * from "./scrollbar";
 export * from "./search";
 export * from "./segmented-control";

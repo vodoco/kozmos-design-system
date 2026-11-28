@@ -52,7 +52,6 @@ import {
   RouteSummary,
   RoutingInputGroup,
   SaveLocationCard,
-  ScrollArea,
   UserLocationMarker,
   AdaptiveMapShell,
   DEFAULT_PANEL_DETENTS,
@@ -224,7 +223,6 @@ export const KozmosNavigationAnnouncer = createVueWrapper(NavigationAnnouncer);
 export const KozmosRouteSummary = createVueWrapper(RouteSummary);
 export const KozmosRoutingInputGroup = createVueWrapper(RoutingInputGroup);
 export const KozmosSaveLocationCard = createVueWrapper(SaveLocationCard);
-export const KozmosScrollArea = createVueWrapper(ScrollArea);
 export const KozmosUserLocationMarker = createVueWrapper(UserLocationMarker);
 
 // ----------------------------------------------------------------------
