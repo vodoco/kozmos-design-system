@@ -1531,21 +1531,30 @@ const INTERACTIONS = {
     const backdrop = page.locator(".kozmos-backdrop");
     const ring = await page.locator(".kozmos-backdrop-ring").boundingBox();
     assert(ring && ring.width > 0, "the cut-out is ringed");
-    const middle = { x: ring.x + ring.width / 2, y: ring.y + ring.height / 2 };
-    const target = controls(page, "button");
+    // The first button inside the ring: a list's cut-out is the box round
+    // them all, its middle perhaps between two.
     const lit = await page.evaluate(
-      ({ x, y }) =>
+      (box) =>
         [
           ...document.querySelectorAll(".kozmos-story-surface button"),
         ].findIndex((button) => {
-          const box = button.getBoundingClientRect();
+          const at = button.getBoundingClientRect();
           return (
-            x >= box.left && x <= box.right && y >= box.top && y <= box.bottom
+            at.left >= box.x &&
+            at.right <= box.x + box.width &&
+            at.top >= box.y &&
+            at.bottom <= box.y + box.height
           );
         }),
-      middle,
+      ring,
     );
-    assert(lit >= 0, "a button is under the cut-out's middle");
+    assert(lit >= 0, "a button is inside the cut-out's ring");
+    const target = controls(page, "button");
+    const litBox = await target.nth(lit).boundingBox();
+    const middle = {
+      x: litBox.x + litBox.width / 2,
+      y: litBox.y + litBox.height / 2,
+    };
     const button = target.nth(lit);
     let before = await clicks(page);
     await page.mouse.click(middle.x, middle.y);
