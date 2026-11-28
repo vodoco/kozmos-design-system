@@ -37,6 +37,7 @@ import { KozmosIconButton } from "../IconButton/IconButton";
 import {
   KozmosWithoutGenericClick,
   layerEscape,
+  provideOverlayContainer,
   useOverlayPortal,
 } from "../shared/layers";
 import type { KozmosDialogContentSize } from "./types";
@@ -204,6 +205,9 @@ export const KozmosDialogContent = defineComponent({
   slots: Object as SlotsType<{ default?: () => VNode[] }>,
   setup(props, { attrs, emit, slots }) {
     const portal = useOverlayPortal(() => props.portalContainer);
+    // A Backdrop drawn inside is drawn in this content, not beside it, where
+    // the modal would make it inert (shared/layers.ts).
+    const setContainer = provideOverlayContainer();
     return () => {
       const to = portal.to.value;
       // Not in the body briefly and again once the provider's portal exists.
@@ -218,6 +222,7 @@ export const KozmosDialogContent = defineComponent({
         h(
           RekaDialogContent,
           {
+            ref: setContainer,
             "data-size": props.size,
             class: cn(
               DIALOG_CONTENT_CLASS,

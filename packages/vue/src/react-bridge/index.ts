@@ -34,7 +34,6 @@ import {
   Toast,
   Pagination,
   Stepper,
-  Backdrop,
   SettingsRow,
   Table,
   Tree,
@@ -118,16 +117,7 @@ export type {
 // ----------------------------------------------------------------------
 // Custom Adapters for Complex Multi-Part Components (Inputs)
 // ----------------------------------------------------------------------
-// Backdrop's target may be a template ref on a component, or a ref() in a
-// list: React is handed the element each names (GAP-189).
-const BackdropAdapter = ({ target, ...props }: any) =>
-  React.createElement(Backdrop, {
-    ...props,
-    target: target === undefined ? undefined : toReactTarget(target),
-  });
-BackdropAdapter.displayName = "Backdrop";
-
-// TourStep's target is read as Backdrop's is: a template ref on a component
+// TourStep's target may be a template ref on a component
 // is its element (GAP-188). One part, so the card, its Backdrop and its
 // anchor share one React root. Named slots reach React as the props of
 // their names (#title, #body, #instruction, #tourLabel), the default slot as
@@ -143,14 +133,8 @@ TourStepAdapter.displayName = "TourStep";
 
 // What each adapter hands on, as React's types read the parts it hands it
 // to (part-takes.ts).
-describeParts([
-  [BackdropAdapter, ADAPTER_TAKES.BackdropAdapter],
-  [TourStepAdapter, ADAPTER_TAKES.TourStepAdapter],
-]);
-describeBooleans([
-  [BackdropAdapter, ADAPTER_BOOLEANS.BackdropAdapter],
-  [TourStepAdapter, ADAPTER_BOOLEANS.TourStepAdapter],
-]);
+describeParts([[TourStepAdapter, ADAPTER_TAKES.TourStepAdapter]]);
+describeBooleans([[TourStepAdapter, ADAPTER_BOOLEANS.TourStepAdapter]]);
 
 // ----------------------------------------------------------------------
 // v-model, wrapper by wrapper (react-adapter.ts, VModel.spec.ts): React's
@@ -187,12 +171,6 @@ export const KozmosStepper = createVueWrapper(Stepper);
 // React and never written onto the wrapper's element as an attribute, as Vue
 // writes every undeclared one (GAP-191).
 Object.assign(KozmosStepper, { props: { positionLabel: null } });
-export const KozmosBackdrop = createVueWrapper(BackdropAdapter);
-// `target` is declared as a prop, so Vue never writes it onto the wrapper's
-// element as an attribute: it does that with every undeclared attribute, and
-// a component instance cannot be written as one ("Cannot convert object to
-// primitive value"). The wrapper hands its props to React with its attrs.
-Object.assign(KozmosBackdrop, { props: { target: null } });
 // GAP-040: #control is the setting's control, @reset its Reset to default.
 export const KozmosSettingsRow = createVueWrapper(SettingsRow);
 // Its rows are React's, as `children` (GAP-016), so its selection reaches

@@ -8,7 +8,9 @@ import {
   inject,
   onBeforeUnmount,
   provide,
+  shallowRef,
   watch,
+  type InjectionKey,
   type Ref,
   type ComputedRef,
   type SlotsType,
@@ -46,7 +48,56 @@ import {
  *   or the part's `portal-container`, carrying the density where it opened
  *   (`useOverlayPortal`), as React's ThemePortal; never in the body briefly
  *   while the provider's portal is still mounting.
+ * - **Inside a modal.** A modal (Dialog, Drawer, BottomSheet) makes all
+ *   outside its content inert, so a part that draws in a portal of its own
+ *   and must stay inside it, Backdrop (and TourStep's), is drawn in the
+ *   modal's content instead (`provideOverlayContainer`,
+ *   `useOverlayContainer`), as React's OverlayContainerContext; and a part
+ *   opening a layer of its own there, TourStep's card, waits for that
+ *   content, so it opens above the modal's layer, focus trap and hiding of
+ *   the rest (GAP-298).
  */
+
+/**
+ * The content element of the modal something is drawn inside: undefined
+ * outside every modal, null while the modal's content is mounting.
+ */
+const OverlayContainerKey: InjectionKey<
+  Readonly<Ref<HTMLElement | null | undefined>>
+> = Symbol("KozmosOverlayContainer");
+
+/** The modal content a part is drawn inside (`OverlayContainerKey`). */
+export function useOverlayContainer():
+  | Readonly<Ref<HTMLElement | null | undefined>>
+  | undefined {
+  return inject(OverlayContainerKey, undefined);
+}
+
+/**
+ * A modal's content gives the parts inside it its element: returns the
+ * vnode ref to set on the content (Reka's, whose `$el` is the element).
+ * While `inModal()` is false (a Drawer drawn as a panel, which is no modal)
+ * the parts inside it are given the container outside it, as React's panel
+ * provides none.
+ */
+export function provideOverlayContainer(inModal: () => boolean = () => true) {
+  const outer = useOverlayContainer();
+  const element = shallowRef<HTMLElement | null>(null);
+  provide(
+    OverlayContainerKey,
+    computed(() => (inModal() ? element.value : outer?.value)),
+  );
+  return (instance: unknown) => {
+    const node =
+      instance && typeof instance === "object" && "$el" in instance
+        ? (instance as { $el: unknown }).$el
+        : instance;
+    element.value =
+      typeof HTMLElement !== "undefined" && node instanceof HTMLElement
+        ? node
+        : null;
+  };
+}
 
 /** Where an overlay is drawn, and the density it carries there. */
 export function useOverlayPortal(

@@ -9,6 +9,7 @@
 export { cn, mergeAriaIds } from "../utils";
 export * from "./alert";
 export * from "./avatar";
+export * from "./backdrop";
 export * from "./badge";
 export * from "./bottom-sheet";
 export * from "./breadcrumb";

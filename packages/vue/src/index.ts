@@ -271,6 +271,13 @@ export type {
 } from "./components/Chip/types";
 export { KozmosMultiSelect } from "./components/MultiSelect/MultiSelect";
 export { KozmosChipInput } from "./components/ChipInput/ChipInput";
+export { KozmosBackdrop } from "./components/Backdrop/Backdrop";
+export type {
+  KozmosBackdropRect,
+  KozmosBackdropTarget,
+  KozmosBackdropTargetItem,
+  KozmosBackdropVirtualElement,
+} from "./components/Backdrop/types";
 export {
   KozmosDialog,
   KozmosDialogTrigger,

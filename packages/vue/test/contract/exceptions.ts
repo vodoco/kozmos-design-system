@@ -135,6 +135,11 @@ export const EXCEPTIONS: Record<string, string> = {
   // takes the same `{ current }` object, a Vue ref, or the rect itself.
   "KozmosPopoverAnchor.virtualRef:type":
     "React's RefObject<Measurable> is Vue's { current } object of the same rect, or a Vue ref of it, or the rect: popover.parity.spec.ts anchors to a rect and to an element through { current } in both",
+  // Wave V3's overlays. Backdrop's target (GAP-189) is React's, with a
+  // React RefObject among its items; Vue has no React ref, and lights what a
+  // template ref names: a component's element, or a ref() of one.
+  "KozmosBackdrop.target:type":
+    "React's BackdropTarget, an element, a RefObject, a virtual element, a rect or a list, is Vue's with a component instance and a Vue ref beside React's { current } object, each read as the element it names each frame: backdrop.parity.spec.ts lights a template ref on KozmosButton, a list and a rect in both",
   // Tooltip's delays: Radix documents 700 and false, the provider's, which
   // a Tooltip takes when it sets none. Vue's are unset, so the provider's
   // reach it, as they reach React's.

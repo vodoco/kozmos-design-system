@@ -38,7 +38,6 @@ export const TABLE = path.join(REPOSITORY, BRIDGE, "part-takes.ts");
  * its props to: their own props are typed `any`.
  */
 export const ADAPTERS = {
-  BackdropAdapter: ["Backdrop"],
   TourStepAdapter: ["TourStep"],
 };
 

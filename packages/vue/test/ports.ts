@@ -1868,6 +1868,20 @@ export const PORTS: Port[] = [
       clear: "parity/search.parity.spec.ts",
     },
   },
+  {
+    vue: "KozmosBackdrop",
+    react: "Backdrop",
+    stories: "components/Backdrop/Backdrop.stories.tsx",
+    elsewhere: {
+      Default: "parity/backdrop.parity.spec.ts",
+      Target: "parity/backdrop.parity.spec.ts",
+      TargetList: "parity/backdrop.parity.spec.ts",
+      MovingTarget: "parity/backdrop.parity.spec.ts",
+    },
+    drawnIn: "parity/backdrop.parity.spec.ts",
+    // Inline, so it is drawn in place, where an app's attributes are seen.
+    sample: { placement: "inline" },
+  },
 ];
 
 /**
