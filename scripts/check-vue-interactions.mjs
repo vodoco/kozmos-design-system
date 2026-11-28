@@ -513,7 +513,8 @@ const INTERACTIONS = {
    * exactly when it is selected, and the story marks one so. A selected rail
    * item's 2px bar runs down its inline end: its right edge left to right,
    * its left edge right to left. The other controls (a Navbar's Buttons) are
-   * pressed and hovered, as `controls-in-order` presses them.
+   * pressed and hovered, as `controls-in-order` presses them, and a story's
+   * own plain element pressed only.
    */
   async "navigation-items"(page) {
     await stayOnPage(page);
@@ -542,8 +543,24 @@ const INTERACTIONS = {
         current: el.getAttribute("aria-current"),
       }));
       if (!item.is) {
-        if (item.link) await followLink(page, control);
-        else await pressButton(page, control, { tabbed: true });
+        // A Kozmos control (a Button) is pressed and hovered; the story's own
+        // plain element (Contextual's context switcher, a bare <button> in
+        // React's story too) draws no hover of its own, so it is pressed by
+        // Enter, Space and a click only.
+        if (await control.evaluate((el) => /\bkozmos-/.test(el.className)))
+          if (item.link) await followLink(page, control);
+          else await pressButton(page, control, { tabbed: true });
+        else
+          for (const key of item.link ? ["Enter"] : ["Enter", "Space"]) {
+            const before = await clicks(page);
+            await page.keyboard.press(key);
+            await settle(page);
+            assert.equal(
+              (await clicks(page)) - before,
+              1,
+              `${key} on ${name} fires one click`,
+            );
+          }
         done.other++;
         await control.focus();
         continue;
