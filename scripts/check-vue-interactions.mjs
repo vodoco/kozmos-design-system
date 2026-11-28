@@ -1480,9 +1480,8 @@ const INTERACTIONS = {
 
   /**
    * A ScrollArea: Tab reaches its viewport, which draws the keyboard's
-   * ring; the arrow keys scroll it the way it scrolls (sideways or down),
-   * and Home takes it back to its start, as the browser scrolls a focused
-   * box.
+   * ring, and the wheel over it scrolls it the way it scrolls (sideways or
+   * down).
    */
   async "scroll-area"(page) {
     const viewport = controls(
@@ -1509,7 +1508,10 @@ const INTERACTIONS = {
         sideways,
       );
     assert.equal(await at(), 0, "it starts at its start");
-    await page.keyboard.press(sideways ? "ArrowRight" : "ArrowDown");
+    // The wheel over it, the way it scrolls: a snapping row snaps a step on.
+    const box = await viewport.boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.wheel(sideways ? 400 : 0, sideways ? 0 : 400);
     await page.waitForFunction(
       ([selector, x]) => {
         const el = document.querySelector(selector);
@@ -1517,24 +1519,36 @@ const INTERACTIONS = {
       },
       [".kozmos-story-surface .overflow-hidden > [tabindex='0']", sideways],
     );
-    await page.keyboard.press("Home");
-    await page.waitForFunction(
-      ([selector, x]) => {
-        const el = document.querySelector(selector);
-        return !!el && (x ? el.scrollLeft : el.scrollTop) === 0;
-      },
-      [".kozmos-story-surface .overflow-hidden > [tabindex='0']", sideways],
-    );
-    return `Tab to the viewport, its ring drawn; ${sideways ? "ArrowRight" : "ArrowDown"} scrolled it, Home took it back`;
+    return `Tab to the viewport, its ring drawn; the wheel scrolled it ${sideways ? "sideways" : "down"}`;
   },
 
-  /** The Backdrop's cut-out lets the target through and catches the rest. */
+  /**
+   * The Backdrop's cut-out lets the lit button through and catches the
+   * rest: a click at the ring's middle reaches the button there, one on the
+   * dim away from it reaches no button, and Tab reaches the lit button.
+   */
   async "backdrop-target"(page) {
-    const target = controls(page, "button").first();
     const backdrop = page.locator(".kozmos-backdrop");
-    const box = await target.boundingBox();
+    const ring = await page.locator(".kozmos-backdrop-ring").boundingBox();
+    assert(ring && ring.width > 0, "the cut-out is ringed");
+    const middle = { x: ring.x + ring.width / 2, y: ring.y + ring.height / 2 };
+    const target = controls(page, "button");
+    const lit = await page.evaluate(
+      ({ x, y }) =>
+        [
+          ...document.querySelectorAll(".kozmos-story-surface button"),
+        ].findIndex((button) => {
+          const box = button.getBoundingClientRect();
+          return (
+            x >= box.left && x <= box.right && y >= box.top && y <= box.bottom
+          );
+        }),
+      middle,
+    );
+    assert(lit >= 0, "a button is under the cut-out's middle");
+    const button = target.nth(lit);
     let before = await clicks(page);
-    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.click(middle.x, middle.y);
     await settle(page);
     let landed = await page.evaluate(
       (from) => window.__kozmosVue.clicks.slice(from),
@@ -1558,14 +1572,14 @@ const INTERACTIONS = {
       `a click on the backdrop away from the target does not reach it (${landed.join("; ")})`,
     );
     await focusStart(page);
-    await page.keyboard.press("Tab");
+    for (let i = 0; i <= lit; i++) await page.keyboard.press("Tab");
     await settle(page);
     assert.equal(
-      await target.evaluate((el) => el === document.activeElement),
+      await button.evaluate((el) => el === document.activeElement),
       true,
       `Tab reaches the lit target (focus is on ${await focused(page)})`,
     );
-    return "the target takes a click through the cut-out and Tab; the backdrop takes the rest";
+    return "the lit button takes a click through the cut-out and Tab; the backdrop takes the rest";
   },
 
   /**

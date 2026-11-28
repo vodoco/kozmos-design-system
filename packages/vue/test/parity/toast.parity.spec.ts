@@ -146,13 +146,16 @@ function vueTree(spec: Spec, heard: string[] = []): () => VNode {
 }
 
 /**
- * The page, the announcements last: each is a hidden status in the body,
- * which Radix's portal appends as it mounts, before or after the theme's
- * portal as React 18 or 19 commits, and Vue's Teleport after it.
+ * The page, the announcements last: each is a hidden status, which Radix's
+ * portal appends to the body (before or after the theme's portal as React
+ * 18 or 19 commits) and Vue's draws in the theme's portal, in its ink, as
+ * every Kozmos part is drawn (React's is outside every Kozmos root).
  */
 function page() {
   const copy = document.body.cloneNode(true) as HTMLElement;
-  for (const status of copy.querySelectorAll(':scope > span[role="status"]'))
+  for (const status of copy.querySelectorAll(
+    'span[role="status"][style*="clip"]',
+  ))
     copy.append(status);
   return alike(copy.innerHTML);
 }

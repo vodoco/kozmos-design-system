@@ -63,7 +63,7 @@ import type {
  * moves focus to the viewport, the focus proxies that Tab into and out of
  * the toasts newest first, pausing while the toasts are hovered or focused
  * or the window is in the background, swiping, the announcement read once
- * by a polite or assertive status in the body, and the alternative text an
+ * by a polite or assertive status in the theme's portal, and the alternative text an
  * action is announced by.
  */
 
@@ -418,7 +418,7 @@ function announceText(container: Element): string[] {
 }
 
 /**
- * Radix's announcement: a hidden status in the body, given the provider's
+ * Radix's announcement: a hidden status, given the provider's
  * label and the toast's words two frames after it mounts, so a reader hears
  * it, and gone a second later.
  */
@@ -430,6 +430,9 @@ const ToastAnnounce = defineComponent({
   },
   setup(props) {
     const context = useProvider("ToastAnnounce");
+    // In the theme's portal, in its ink, as everything Kozmos draws is:
+    // Radix's portal puts it in the body, outside every Kozmos root.
+    const theme = inject(ThemeKey, undefined);
     const shown = ref(false);
     const announced = ref(false);
     let first = 0;
@@ -450,7 +453,7 @@ const ToastAnnounce = defineComponent({
     return () =>
       announced.value
         ? null
-        : h(Teleport, { to: "body" }, [
+        : h(Teleport, { to: theme?.portalContainer.value ?? "body" }, [
             h(
               "span",
               {

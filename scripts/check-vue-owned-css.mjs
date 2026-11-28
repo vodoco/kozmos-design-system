@@ -63,6 +63,15 @@ const MARKERS = {
   // .kozmos-multiselect-input's rule.
   "kozmos-chip-input":
     "React's ChipInput's mark on its field; its input's rule is .kozmos-multiselect-input",
+  // TourStep's (React's and Vue's, from recipes/tour-step.ts): hooks its
+  // tests and scripts/check-tour-step.mjs read, drawn by Backdrop's, Text's
+  // and Notice's own rules.
+  "kozmos-tour-step-backdrop":
+    "TourStep's mark on its Backdrop, which draws with .kozmos-backdrop-*; check-tour-step.mjs finds the cut-out by it",
+  "kozmos-tour-step-body":
+    "TourStep's mark on its body, a Text drawn by .kozmos-text-*; check-tour-step.mjs measures it",
+  "kozmos-tour-step-instruction":
+    "TourStep's mark on its instruction, a Notice drawn by its utilities; the step's tests find it by it",
 };
 
 /**
