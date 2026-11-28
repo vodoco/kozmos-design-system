@@ -7,6 +7,7 @@
  * holds this folder, and `cn` in `../utils`, to framework-free imports.
  */
 export { cn, mergeAriaIds } from "../utils";
+export * from "./accordion";
 export * from "./alert";
 export * from "./avatar";
 export * from "./backdrop";

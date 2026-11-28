@@ -307,6 +307,16 @@ export type {
   KozmosBackdropVirtualElement,
 } from "./components/Backdrop/types";
 export {
+  KozmosAccordion,
+  KozmosAccordionItem,
+  KozmosAccordionTrigger,
+  KozmosAccordionContent,
+} from "./components/Accordion/Accordion";
+export type {
+  KozmosAccordionHeadingLevel,
+  KozmosAccordionVariant,
+} from "./components/Accordion/types";
+export {
   KozmosDialog,
   KozmosDialogTrigger,
   KozmosDialogContent,

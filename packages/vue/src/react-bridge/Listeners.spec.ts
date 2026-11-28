@@ -770,7 +770,6 @@ const IN_PLACE: Record<string, InPlace> = {
   // A table cannot hold the slot's box.
   KozmosTable: { click: first("table") },
   KozmosTree: { props: { data: [{ id: "1", name: "a.ts" }] } },
-  KozmosAccordion: { slot: true },
   KozmosMapView: { slot: true },
   KozmosLocationPin: {},
   KozmosWayfindingCard: { slot: true },

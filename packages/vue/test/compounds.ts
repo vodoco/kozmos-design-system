@@ -23,17 +23,6 @@ const part = (
   ...children: (VNode | string)[]
 ) => h(B[`Kozmos${name}`], props, children.length ? () => children : undefined);
 
-const accordion = () =>
-  part(
-    "Accordion",
-    { type: "single", collapsible: true, defaultValue: "a" },
-    part(
-      "AccordionItem",
-      { value: "a" },
-      part("AccordionTrigger", {}, "Opening hours"),
-      part("AccordionContent", {}, "9 to 5"),
-    ),
-  );
 const tabs = () =>
   part(
     "Tabs",
@@ -49,9 +38,6 @@ const tabs = () =>
   );
 
 export const IN_A_COMPOUND: Record<string, InACompound> = {
-  KozmosAccordionItem: { render: accordion, drawn: "[data-state=open]" },
-  KozmosAccordionTrigger: { render: accordion, drawn: "button" },
-  KozmosAccordionContent: { render: accordion, drawn: "[role=region]" },
   KozmosTabsList: { render: tabs, drawn: "[role=tablist]" },
   KozmosTabsTrigger: { render: tabs, drawn: "[role=tab]" },
   KozmosTabsContent: { render: tabs, drawn: "[role=tabpanel]:not([hidden])" },

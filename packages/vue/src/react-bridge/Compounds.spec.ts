@@ -35,38 +35,27 @@ describe("each part of a part made of parts draws inside its compound", () => {
 });
 
 describe("a compound is one React tree", () => {
-  it("Accordion: v-model is the item opened, and each item is its accordion's", async () => {
-    const level = ref("1");
-    const item = (value: string, title: string) =>
-      h(Bridge.KozmosAccordionItem, { value }, () => [
-        h(Bridge.KozmosAccordionTrigger, {}, () => title),
-        h(Bridge.KozmosAccordionContent, {}, () => `${title} opens`),
-      ]);
+  // A map overlay's React tree, its slot holding bridged parts: each is
+  // drawn in that tree, and Vue's own state still drives it.
+  it("v-model of a part in another's tree: the part's own model", async () => {
+    const stepFree = ref(false);
     mount(() =>
-      h(
-        Bridge.KozmosAccordion,
-        {
-          type: "single",
-          collapsible: true,
-          modelValue: level.value,
-          "onUpdate:modelValue": (value: string) => (level.value = value),
-        },
-        () => [item("1", "Level 1"), item("2", "Level 2")],
-      ),
+      h(Bridge.KozmosMapOverlay, null, () => [
+        h(Bridge.KozmosMapControlsGroup, {
+          label: "Map controls",
+          stepFree: stepFree.value,
+          "onUpdate:stepFree": (value: boolean) => (stepFree.value = value),
+        }),
+      ]),
     );
-    const triggers = await until(() => {
-      const found = $$<HTMLButtonElement>("button[aria-expanded]");
-      return found.length === 2 && found;
-    });
-    expect(
-      triggers.map((trigger) => trigger.getAttribute("aria-expanded")),
-    ).toEqual(["true", "false"]);
-    triggers[1].click();
-    await eventually(() => expect(level.value).toBe("2"));
+    const toggle = await until(() => $("button[aria-pressed]"));
+    expect(toggle.getAttribute("aria-pressed")).toBe("false");
+    toggle.click();
+    await eventually(() => expect(stepFree.value).toBe(true));
     await eventually(() =>
-      expect(
-        triggers.map((trigger) => trigger.getAttribute("aria-expanded")),
-      ).toEqual(["false", "true"]),
+      expect($("button[aria-pressed]")!.getAttribute("aria-pressed")).toBe(
+        "true",
+      ),
     );
   });
 
@@ -88,27 +77,15 @@ describe("a compound is one React tree", () => {
     );
   });
 
-  it("Accordion: a trigger opens and closes its item's content", async () => {
-    mount(IN_A_COMPOUND.KozmosAccordionTrigger.render);
-    const trigger = await until(() => byText("button", "Opening hours"));
-    expect(trigger.getAttribute("aria-expanded")).toBe("true");
-    trigger.click();
-    await eventually(() =>
-      expect(trigger.getAttribute("aria-expanded")).toBe("false"),
-    );
-  });
-
   it("a listener on a part of a compound runs once, given the native event", async () => {
     const click = vi.fn();
     mount(() =>
-      h(Bridge.KozmosAccordion, { type: "single", collapsible: true }, () => [
-        h(Bridge.KozmosAccordionItem, { value: "1" }, () => [
-          h(Bridge.KozmosAccordionTrigger, { onClick: click }, () => "Level 1"),
-        ]),
+      h(Bridge.KozmosMapOverlay, null, () => [
+        h(Bridge.KozmosLocationPin, { label: "Desk 4", onClick: click }),
       ]),
     );
-    const trigger = await until(() => $("button[aria-expanded]"));
-    trigger.click();
+    const pin = await until(() => $('[aria-label="Desk 4"]'));
+    pin.click();
     await settle();
     expect(click).toHaveBeenCalledTimes(1);
     expect(click.mock.calls[0][0]).toBeInstanceOf(MouseEvent);
@@ -116,26 +93,26 @@ describe("a compound is one React tree", () => {
 
   it("a part leaves its compound's tree when Vue takes it away", async () => {
     const shown = ref(true);
-    const item = (value: string) =>
-      h(Bridge.KozmosAccordionItem, { value }, () => [
-        h(Bridge.KozmosAccordionTrigger, {}, () => `Level ${value}`),
-      ]);
+    const pin = (value: string) =>
+      h(Bridge.KozmosLocationPin, { label: `Desk ${value}` });
     mount(() =>
-      h(Bridge.KozmosAccordion, { type: "single", collapsible: true }, () => [
-        item("1"),
-        shown.value ? item("2") : null,
-        item("3"),
+      h(Bridge.KozmosMapOverlay, null, () => [
+        pin("1"),
+        shown.value ? pin("2") : null,
+        pin("3"),
       ]),
     );
-    const third = await until(() => $$("button[aria-expanded]")[2]);
+    const pins = () => $$("[role=img][aria-label^='Desk']");
+    const third = await until(() => pins()[2]);
     shown.value = false;
     await nextTick();
     await eventually(() =>
-      expect(
-        $$("button[aria-expanded]").map((trigger) => trigger.textContent),
-      ).toEqual(["Level 1", "Level 3"]),
+      expect(pins().map((pin) => pin.getAttribute("aria-label"))).toEqual([
+        "Desk 1",
+        "Desk 3",
+      ]),
     );
-    // The item after it is the one it was: not drawn again.
-    expect($$("button[aria-expanded]")[1]).toBe(third);
+    // The pin after it is the one it was: not drawn again.
+    expect(pins()[1]).toBe(third);
   });
 });

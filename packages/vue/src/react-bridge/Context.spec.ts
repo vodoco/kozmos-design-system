@@ -134,29 +134,33 @@ describe("KozmosAnalyticsProvider", () => {
 
   it("hears a part drawn in a compound's tree", async () => {
     batches.length = 0;
+    // A map overlay's React tree holds the controls and, inside a native
+    // box in its slot, the pin: each reports through the one provider (the
+    // zoom button as a Button too).
     mount(() =>
       provider(
-        h(Bridge.KozmosAccordion, { type: "single", collapsible: true }, () => [
-          h(Bridge.KozmosAccordionItem, { value: "1" }, () => [
-            h(Bridge.KozmosAccordionTrigger, {}, () => "Level 1"),
-            h(KozmosBoxProbe, null, () => [
-              h(Bridge.KozmosLocationPin, {
-                label: "Desk 4",
-                onClick: () => {},
-              }),
-            ]),
+        h(Bridge.KozmosMapOverlay, null, () => [
+          h(Bridge.KozmosMapControlsGroup, {
+            label: "Map controls",
+            onZoomIn: () => {},
+          }),
+          h(KozmosBoxProbe, null, () => [
+            h(Bridge.KozmosLocationPin, {
+              label: "Desk 4",
+              onClick: () => {},
+            }),
           ]),
         ]),
       ),
     );
     (await until(() => $('[aria-label="Desk 4"]'))).click();
-    (await until(() => $("button[aria-expanded]"))).click();
+    (await until(() => $('[aria-label="Zoom in"]'))).click();
     await eventually(() =>
       expect(
         reported()
           .map((event) => event.eventName)
           .sort(),
-      ).toEqual(["accordion_toggled", "location_pin_clicked"]),
+      ).toEqual(["button_clicked", "location_pin_clicked", "zoom_in"]),
     );
   });
 

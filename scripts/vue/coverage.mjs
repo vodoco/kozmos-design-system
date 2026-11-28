@@ -984,6 +984,16 @@ export const VUE_STORIES = {
   "vue-core-layout-bottomnavigation--default": {
     interaction: "navigation-items",
   },
+  "vue-core-data-display-accordion--default": { interaction: "accordion" },
+  "vue-core-data-display-accordion--boxed": {
+    interaction: "accordion-boxed",
+  },
+  "vue-core-data-display-accordion--boxed-loading": {
+    interaction: "accordion",
+  },
+  "vue-core-data-display-accordion--boxed-states": {
+    interaction: "accordion",
+  },
 };
 
 /** What every Vue story's id starts with, and no React story's. */

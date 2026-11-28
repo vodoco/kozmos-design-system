@@ -183,6 +183,12 @@ export const EXCEPTIONS: Record<string, string> = {
     "Radix's 700 is the provider's default, which a Tooltip with none of its own takes: Vue's is unset, so a KozmosTooltipProvider's delay reaches it, as it reaches React's",
   "KozmosTooltip.disableHoverableContent:default":
     "Radix's false is the provider's default, which a Tooltip with none of its own takes: Vue's is unset, so a KozmosTooltipProvider's reaches it, as it reaches React's",
+  // Wave V3's disclosure. Radix documents Accordion's orientation default
+  // as `vertical`, unquoted in its JSDoc, which the contract cannot read
+  // as a literal: Vue's default is the same "vertical", and
+  // accordion.parity.spec.ts draws the root's data-orientation in both.
+  "KozmosAccordion.orientation:default":
+    'Radix documents `vertical`, unquoted, which the contract cannot read as a literal; Vue\'s default is the same "vertical" (accordion.parity.spec.ts draws data-orientation in both, unset and horizontal)',
   // KozmosAnchoredPopover (GAP-190) is Vue's own: React's Popover, a
   // PopoverAnchor on `anchor` and a PopoverContent in one part, as the
   // bridge's was. It takes the content's props and events, and beside them

@@ -1544,6 +1544,141 @@ const INTERACTIONS = {
   },
 
   /**
+   * An accordion's triggers (KozmosAccordion): Tab reaches the first;
+   * Enter opens its section, its region shown and measured
+   * (`--radix-collapsible-content-height` set, as React's keyframes read
+   * it), and Space closes it; ArrowDown, End and Home move focus along
+   * the triggers that can be pressed, past a disabled or loading one; a
+   * click opens another. A story whose sections close only by opening
+   * another is `accordion-boxed`'s.
+   */
+  async accordion(page) {
+    const triggers = controls(page, "button[aria-expanded]");
+    const count = await triggers.count();
+    assert(count > 1, "the story draws its triggers");
+    const usable = await triggers.evaluateAll((all) =>
+      all.map((el, index) => (el.disabled ? -1 : index)).filter((i) => i >= 0),
+    );
+    assert(usable.length > 1, "two triggers or more can be pressed");
+    const at = () =>
+      triggers.evaluateAll((all) => all.indexOf(document.activeElement));
+    const expanded = (index) =>
+      triggers
+        .nth(index)
+        .evaluate((el) => el.getAttribute("aria-expanded") === "true");
+    const region = (index) =>
+      triggers.nth(index).evaluate((el) => {
+        const content = document.getElementById(
+          el.getAttribute("aria-controls"),
+        );
+        return {
+          hidden: !content || content.hidden,
+          height: content?.getBoundingClientRect().height ?? 0,
+          measured:
+            content?.style.getPropertyValue(
+              "--radix-collapsible-content-height",
+            ) ?? "",
+        };
+      });
+    const first = usable[0];
+    await focusStart(page);
+    await page.keyboard.press("Tab");
+    await settle(page);
+    assert.equal(
+      await at(),
+      first,
+      `Tab reaches the first trigger (focus is on ${await focused(page)})`,
+    );
+    if (await expanded(first)) {
+      await page.keyboard.press("Enter");
+      await settle(page);
+    }
+    assert.equal(await expanded(first), false, "the first section is closed");
+    await page.keyboard.press("Enter");
+    await settle(page);
+    assert.equal(await expanded(first), true, "Enter opens the section");
+    const open = await region(first);
+    assert.equal(open.hidden, false, "the open section's region is shown");
+    assert(open.height > 0, "the open section's region has its height");
+    assert.match(
+      open.measured,
+      /^\d+(\.\d+)?px$/,
+      "the region is measured for React's keyframes",
+    );
+    await page.keyboard.press("Space");
+    await settle(page);
+    assert.equal(await expanded(first), false, "Space closes the section");
+    assert.equal((await region(first)).hidden, true, "its region is hidden");
+    await page.keyboard.press("ArrowDown");
+    await settle(page);
+    assert.equal(
+      await at(),
+      usable[1],
+      `ArrowDown moves to the next trigger that can be pressed (focus is on ${await focused(page)})`,
+    );
+    await page.keyboard.press("End");
+    await settle(page);
+    assert.equal(await at(), usable.at(-1), "End moves to the last");
+    await page.keyboard.press("Home");
+    await settle(page);
+    assert.equal(await at(), first, "Home moves to the first");
+    await triggers.nth(usable[1]).click();
+    await settle(page);
+    assert.equal(await expanded(usable[1]), true, "a click opens a section");
+    return `Tab to the first of ${count} triggers; Enter opened it, measured, Space closed it; ArrowDown, End and Home moved over the ${usable.length} that can be pressed; a click opened another`;
+  },
+
+  /**
+   * The boxed story's building flow (React's GAP-209 check): Tab from the
+   * open section's trigger reaches its field and Continue; Enter on
+   * Continue opens the next section, closes this one, and puts focus on
+   * the next section's trigger.
+   */
+  async "accordion-boxed"(page) {
+    const triggers = controls(page, "button[aria-expanded]");
+    const expanded = () =>
+      triggers.evaluateAll((all) =>
+        all.map((el) => el.getAttribute("aria-expanded") === "true"),
+      );
+    assert.deepEqual(
+      (await expanded()).slice(0, 2),
+      [true, false],
+      "the first section is open",
+    );
+    await focusStart(page);
+    await page.keyboard.press("Tab");
+    await settle(page);
+    assert.equal(
+      await triggers.first().evaluate((el) => el === document.activeElement),
+      true,
+      `Tab reaches the first trigger (focus is on ${await focused(page)})`,
+    );
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Tab");
+    await settle(page);
+    const onContinue = await page.evaluate(
+      () => document.activeElement?.textContent?.trim() === "Continue",
+    );
+    assert(
+      onContinue,
+      `Tab reaches Continue (focus is on ${await focused(page)})`,
+    );
+    await page.keyboard.press("Enter");
+    await settle(page);
+    assert.deepEqual(
+      (await expanded()).slice(0, 2),
+      [false, true],
+      "Continue opens the next section and closes this one",
+    );
+    assert.equal(
+      await triggers.nth(1).evaluate((el) => el === document.activeElement),
+      true,
+      `focus goes to the next section's trigger (focus is on ${await focused(page)})`,
+    );
+    return "Tab to the trigger, its field and Continue; Enter opened the next section, closed this one and took focus to its trigger";
+  },
+
+  /**
    * Map Persona Visibility's rows: each row's checkbox, by the pointer and
    * by Space, ticks and unticks it, and the row's tint (data-selected)
    * follows, held in the story's Vue state.

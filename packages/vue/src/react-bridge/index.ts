@@ -27,7 +27,6 @@ import {
   SettingsRow,
   Table,
   Tree,
-  Accordion,
   MapView,
   LocationPin,
   WayfindingCard,
@@ -67,9 +66,6 @@ import {
   RoutePreviewPanel,
   // The parts of the parts made of parts (GAP-230): each is drawn in its
   // compound's React tree.
-  AccordionItem,
-  AccordionTrigger,
-  AccordionContent,
   TabsList,
   TabsTrigger,
   TabsContent,
@@ -159,12 +155,6 @@ Object.assign(KozmosTree, {
     ariaLabel: { type: String, default: undefined },
   },
 });
-export const KozmosAccordion = createVueWrapper(Accordion, {
-  modelValue: {
-    prop: "value",
-    callback: "onValueChange",
-    empty: ({ type }) => (type === "multiple" ? [] : ""),
-  },
 });
 export const KozmosMapView = createVueWrapper(MapView);
 export const KozmosLocationPin = createVueWrapper(LocationPin);
@@ -324,9 +314,6 @@ export const KozmosDateRangePicker = createVueWrapper(DateRangePicker, {
 // a Vue element (a slot is drawn in a box of its own), so open what it
 // opens from a KozmosButton by its `v-model` instead.
 // ----------------------------------------------------------------------
-export const KozmosAccordionItem = createVueWrapper(AccordionItem);
-export const KozmosAccordionTrigger = createVueWrapper(AccordionTrigger);
-export const KozmosAccordionContent = createVueWrapper(AccordionContent);
 export const KozmosTabsList = createVueWrapper(TabsList);
 export const KozmosTabsTrigger = createVueWrapper(TabsTrigger);
 export const KozmosTabsContent = createVueWrapper(TabsContent);

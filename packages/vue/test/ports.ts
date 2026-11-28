@@ -2074,6 +2074,49 @@ export const PORTS: Port[] = [
     drawnIn: "parity/bottom-navigation.parity.spec.ts",
     sample: { items: [{ icon: "•", label: "Home", active: true }] },
   },
+  {
+    vue: "KozmosAccordion",
+    react: "Accordion",
+    stories: "components/Accordion/Accordion.stories.tsx",
+    // Its stories draw the parts by hand: accordion.parity.spec.ts draws
+    // each in both, and mounted, its presses, keys and v-model.
+    elsewhere: {
+      Default: "parity/accordion.parity.spec.ts",
+      Boxed: "parity/accordion.parity.spec.ts",
+      BoxedLoading: "parity/accordion.parity.spec.ts",
+      BoxedStates: "parity/accordion.parity.spec.ts",
+    },
+    drawnIn: "parity/accordion.parity.spec.ts",
+    // Its item open, so the content its parts draw inside is in the page.
+    sample: { type: "single", collapsible: true, defaultValue: "hours" },
+    events: {
+      "update:modelValue": "parity/accordion.parity.spec.ts",
+    },
+  },
+  {
+    vue: "KozmosAccordionItem",
+    react: "AccordionItem",
+    stories: null,
+    drawnIn: "parity/accordion.parity.spec.ts",
+    within: "Accordion",
+    sample: { value: "hours" },
+  },
+  {
+    vue: "KozmosAccordionTrigger",
+    react: "AccordionTrigger",
+    stories: null,
+    drawnIn: "parity/accordion.parity.spec.ts",
+    within: "AccordionItem",
+    sample: { children: "Opening hours" },
+  },
+  {
+    vue: "KozmosAccordionContent",
+    react: "AccordionContent",
+    stories: null,
+    drawnIn: "parity/accordion.parity.spec.ts",
+    within: "AccordionItem",
+    sample: { children: "9 to 5" },
+  },
 ];
 
 /**
