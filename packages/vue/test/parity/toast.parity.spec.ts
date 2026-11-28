@@ -17,7 +17,7 @@ import {
   toast,
 } from "../../src/index";
 import {
-  body,
+  alike,
   button,
   e,
   focused,
@@ -145,6 +145,18 @@ function vueTree(spec: Spec, heard: string[] = []): () => VNode {
     ]);
 }
 
+/**
+ * The page, the announcements last: each is a hidden status in the body,
+ * which Radix's portal appends as it mounts, before or after the theme's
+ * portal as React 18 or 19 commits, and Vue's Teleport after it.
+ */
+function page() {
+  const copy = document.body.cloneNode(true) as HTMLElement;
+  for (const status of copy.querySelectorAll(':scope > span[role="status"]'))
+    copy.append(status);
+  return alike(copy.innerHTML);
+}
+
 /** Real time passing, for timers and frames, inside React's act when it is drawn. */
 const pass = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -159,7 +171,7 @@ async function inBoth(spec: Spec, steps: (() => unknown)[] = []) {
     if (side === "react") await act(() => pass(60));
     else await pass(60);
     await settle();
-    const look = () => ({ page: body(), focus: focused(), heard: [...heard] });
+    const look = () => ({ page: page(), focus: focused(), heard: [...heard] });
     seen[side].push(look());
     for (const step of steps) {
       if (side === "react") await act(async () => void (await step()));
@@ -295,18 +307,18 @@ describe("KozmosToast draws what React's Toast draws", () => {
     ];
     const pages = { react: [] as string[], vue: [] as string[] };
     await mountReact(e(ReactDefault));
-    pages.react.push(body());
+    pages.react.push(page());
     for (const step of steps) {
       await act(async () => void (await step()));
       await settle();
-      pages.react.push(body());
+      pages.react.push(page());
     }
     await mountVue(vueDefault);
-    pages.vue.push(body());
+    pages.vue.push(page());
     for (const step of steps) {
       await step();
       await settle();
-      pages.vue.push(body());
+      pages.vue.push(page());
     }
     expect(pages.react[0]).not.toContain("<li");
     expect(pages.react[2]).toContain("Scheduled: Catch up");
@@ -489,7 +501,7 @@ describe("KozmosToaster and toast() draw what React's draw", () => {
         if (side === "react") await act(() => pass(60));
         else await pass(60);
         await settle();
-        seen[side].push({ page: body(), focus: focused() });
+        seen[side].push({ page: page(), focus: focused() });
       }
       show.dismiss();
       await settle();
