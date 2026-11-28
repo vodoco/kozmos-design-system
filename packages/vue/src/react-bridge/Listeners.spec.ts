@@ -764,7 +764,6 @@ const IN_PLACE: Record<string, InPlace> = {
     props: { placeholder: "Where to?" },
     click: first("input"),
   },
-  KozmosPagination: { slot: true },
   KozmosSettingsRow: { props: { label: "Analytics" } },
   // A table cannot hold the slot's box.
   KozmosTable: { click: first("table") },

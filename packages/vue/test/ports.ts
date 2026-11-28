@@ -2175,6 +2175,60 @@ export const PORTS: Port[] = [
     // attributes land.
     sample: { steps: ["Pick", "Pay"], currentStep: 0 },
   },
+  {
+    vue: "KozmosPagination",
+    react: "Pagination",
+    stories: "components/Pagination/Pagination.stories.tsx",
+    // Its story composes the parts by hand: pagination.parity.spec.ts draws
+    // it in both, and mounted, its clicks.
+    elsewhere: {
+      Default: "parity/pagination.parity.spec.ts",
+    },
+    drawnIn: "parity/pagination.parity.spec.ts",
+    sample: { children: "Pages" },
+  },
+  {
+    vue: "KozmosPaginationContent",
+    react: "PaginationContent",
+    stories: null,
+    drawnIn: "parity/pagination.parity.spec.ts",
+    sample: { children: "Pages" },
+  },
+  {
+    vue: "KozmosPaginationItem",
+    react: "PaginationItem",
+    stories: null,
+    drawnIn: "parity/pagination.parity.spec.ts",
+    sample: { children: "1" },
+  },
+  {
+    vue: "KozmosPaginationLink",
+    react: "PaginationLink",
+    stories: null,
+    drawnIn: "parity/pagination.parity.spec.ts",
+    sample: { href: "/2", isActive: true, children: "2" },
+  },
+  {
+    vue: "KozmosPaginationPrevious",
+    react: "PaginationPrevious",
+    stories: null,
+    drawnIn: "parity/pagination.parity.spec.ts",
+    sample: { href: "/1" },
+  },
+  {
+    vue: "KozmosPaginationNext",
+    react: "PaginationNext",
+    stories: null,
+    drawnIn: "parity/pagination.parity.spec.ts",
+    sample: { href: "/3" },
+  },
+  {
+    vue: "KozmosPaginationEllipsis",
+    react: "PaginationEllipsis",
+    stories: null,
+    drawnIn: "parity/pagination.parity.spec.ts",
+    sample: {},
+  },
 ];
 
 /**

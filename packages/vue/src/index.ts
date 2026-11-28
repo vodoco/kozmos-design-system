@@ -308,6 +308,16 @@ export type {
 } from "./components/Backdrop/types";
 export { KozmosStepper } from "./components/Stepper/Stepper";
 export {
+  KozmosPagination,
+  KozmosPaginationContent,
+  KozmosPaginationItem,
+  KozmosPaginationLink,
+  KozmosPaginationPrevious,
+  KozmosPaginationNext,
+  KozmosPaginationEllipsis,
+} from "./components/Pagination/Pagination";
+export type { KozmosPaginationLinkSize } from "./components/Pagination/types";
+export {
   KozmosTabs,
   KozmosTabsList,
   KozmosTabsTrigger,

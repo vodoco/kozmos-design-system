@@ -33,44 +33,25 @@ React part draws the slot, so it finds the context its compound gives it:
 <script setup>
 import { ref } from "vue";
 import {
-  KozmosAccordion,
-  KozmosAccordionContent,
-  KozmosAccordionItem,
-  KozmosAccordionTrigger,
-  KozmosTabs,
-  KozmosTabsList,
-  KozmosTabsTrigger,
+  KozmosLocationPin,
+  KozmosMapControlsGroup,
+  KozmosMapOverlay,
 } from "@kozmos-ds/vue/react-bridge";
-const level = ref("1");
+const stepFree = ref(false);
 </script>
 
 <template>
-  <KozmosTabs v-model="level">
-    <KozmosTabsList aria-label="Level">
-      <KozmosTabsTrigger value="1">Level 1</KozmosTabsTrigger>
-      <KozmosTabsTrigger value="2">Level 2</KozmosTabsTrigger>
-    </KozmosTabsList>
-  </KozmosTabs>
-  <KozmosAccordion v-model="level" type="single">
-    <KozmosAccordionItem value="1">
-      <KozmosAccordionTrigger>Level 1</KozmosAccordionTrigger>
-      <KozmosAccordionContent>Its rooms</KozmosAccordionContent>
-    </KozmosAccordionItem>
-    <KozmosAccordionItem value="2">
-      <KozmosAccordionTrigger>Level 2</KozmosAccordionTrigger>
-      <KozmosAccordionContent>Its rooms</KozmosAccordionContent>
-    </KozmosAccordionItem>
-  </KozmosAccordion>
+  <KozmosMapOverlay position="top-end">
+    <KozmosMapControlsGroup v-model:step-free="stepFree" label="Map controls" />
+    <KozmosLocationPin label="Desk 4" />
+  </KozmosMapOverlay>
 </template>
 ```
 
-The parts of Accordion and Tabs are bridged. Toast and its parts, `KozmosToaster` and `toast()`
-are native, in the main entry: Vue's `toast()` is a queue of its own, which a `KozmosToaster` draws.
-A slot the React part does not
-draw (an inactive tab's panel) shows nothing. Two things are not bridged: a trigger cannot take a Vue
-element as its child (`as-child`), so it draws its own button (open what it opens from a
-`KozmosButton` by its `v-model`); and Table's rows and cells, since a `<table>` holds no box a Vue
-slot is drawn in.
+The compounds that were bridged are native now, in the main entry: Accordion and Tabs with their
+parts, and Toast with its parts, `KozmosToaster` and `toast()` (Vue's `toast()` is a queue of its
+own, which a `KozmosToaster` draws). A slot the React part does not draw shows nothing. Table's rows
+and cells are not bridged, since a `<table>` holds no box a Vue slot is drawn in.
 
 **Vue's providers reach the React parts (decision 172).** Every React root the bridge mounts is drawn
 inside React's providers, given what the nearest Vue provider holds, and follows its changes:

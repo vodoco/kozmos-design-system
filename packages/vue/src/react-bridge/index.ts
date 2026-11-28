@@ -22,7 +22,6 @@ import {
 import { PART_BOOLEANS, PART_TAKES } from "./part-takes";
 import {
   SearchBar,
-  Pagination,
   SettingsRow,
   Table,
   Tree,
@@ -107,7 +106,6 @@ const textField = {
 export const KozmosSearchBar = createVueWrapper(SearchBar, {
   modelValue: { prop: "value", callback: "onChange", empty: "" },
 });
-export const KozmosPagination = createVueWrapper(Pagination);
 // GAP-040: #control is the setting's control, @reset its Reset to default.
 export const KozmosSettingsRow = createVueWrapper(SettingsRow);
 // Its rows are React's, as `children` (GAP-016), so its selection reaches

@@ -58,6 +58,7 @@ export * from "./number-input";
 export * from "./option";
 export * from "./otp-input";
 export * from "./page-header";
+export * from "./pagination";
 export * from "./password-input";
 export * from "./persona-mark";
 export * from "./popover";

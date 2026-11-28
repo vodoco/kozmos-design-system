@@ -1014,6 +1014,9 @@ export const VUE_STORIES = {
   "vue-core-layout-stepper--dots-interactive": {
     interaction: "stepper-buttons",
   },
+  "vue-core-layout-pagination--default": {
+    interaction: "controls-in-order",
+  },
 };
 
 /** What every Vue story's id starts with, and no React story's. */
