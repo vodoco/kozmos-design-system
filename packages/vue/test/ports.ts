@@ -2024,6 +2024,56 @@ export const PORTS: Port[] = [
     drawnIn: "parity/scroll-area.parity.spec.ts",
     sample: { children: "Scroll Item 1" },
   },
+  {
+    vue: "KozmosNavigationItem",
+    react: "NavigationItem",
+    stories: "components/NavigationItem/NavigationItem.stories.tsx",
+    elsewhere: {
+      Side: "parity/navigation-item.parity.spec.ts",
+      Top: "parity/navigation-item.parity.spec.ts",
+      Rail: "parity/navigation-item.parity.spec.ts",
+      RailRightToLeft: "parity/navigation-item.parity.spec.ts",
+      DashboardRail: "parity/navigation-item.parity.spec.ts",
+    },
+    drawnIn: "parity/navigation-item.parity.spec.ts",
+    sample: { children: "Overview", selected: true },
+  },
+  {
+    vue: "KozmosSidebar",
+    react: "Sidebar",
+    stories: "components/Sidebar/Sidebar.stories.tsx",
+    elsewhere: {
+      Default: "parity/sidebar.parity.spec.ts",
+      Rail: "parity/sidebar.parity.spec.ts",
+      Flush: "parity/sidebar.parity.spec.ts",
+    },
+    drawnIn: "parity/sidebar.parity.spec.ts",
+    sample: { header: "Workspace", children: "Explore" },
+  },
+  {
+    vue: "KozmosNavbar",
+    react: "Navbar",
+    stories: "components/Navbar/Navbar.stories.tsx",
+    elsewhere: {
+      Default: "parity/navbar.parity.spec.ts",
+      Contextual: "parity/navbar.parity.spec.ts",
+      NarrowContainer: "parity/navbar.parity.spec.ts",
+      NavigationAlign: "parity/navbar.parity.spec.ts",
+      LogoInset: "parity/navbar.parity.spec.ts",
+    },
+    drawnIn: "parity/navbar.parity.spec.ts",
+    sample: { logo: "Kozmos", children: "Maps", account: "Account" },
+  },
+  {
+    vue: "KozmosBottomNavigation",
+    react: "BottomNavigation",
+    stories: "components/BottomNavigation/BottomNavigation.stories.tsx",
+    elsewhere: {
+      Default: "parity/bottom-navigation.parity.spec.ts",
+    },
+    drawnIn: "parity/bottom-navigation.parity.spec.ts",
+    sample: { items: [{ icon: "•", label: "Home", active: true }] },
+  },
 ];
 
 /**

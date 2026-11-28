@@ -18,12 +18,14 @@
 // reads a `[String, Boolean]` one. Every spelling is React's prop. A prop
 // that takes any ReactNode is a slot, and none of them.
 import {
+  Search,
   SearchBar,
-  BottomNavigation,
-  Navbar,
-  Sidebar,
+  Menu,
+  ContextMenu,
+  Toast,
   Pagination,
   Stepper,
+  Backdrop,
   SettingsRow,
   Table,
   Tree,
@@ -40,6 +42,8 @@ import {
   DatePicker,
   TimePicker,
   FloatingActionButton,
+  SplitButton,
+  ToggleButton,
   Tabs,
   MapOverlay,
   DynamicIsland,
@@ -49,6 +53,7 @@ import {
   RouteSummary,
   RoutingInputGroup,
   SaveLocationCard,
+  ScrollArea,
   UserLocationMarker,
   AdaptiveMapShell,
   BrowseCategoriesPanel,
@@ -56,39 +61,76 @@ import {
   ColorPicker,
   DateRangePicker,
   MapControlButton,
-  NavigationItem,
   POIDetailPanel,
   POIMediaGallery,
   POIResultCard,
   POIResultList,
   RouteOptionCard,
   RoutePreviewPanel,
+  TourStep,
   AccordionItem,
   AccordionTrigger,
   AccordionContent,
   TabsList,
   TabsTrigger,
   TabsContent,
+  Toaster,
+  ToastProvider,
+  ToastViewport,
+  ToastTitle,
+  ToastDescription,
+  ToastAction,
+  ToastClose,
 } from "@kozmos-ds/react";
 import type { Booleans, Takes } from "./react-adapter";
 
 /** Every React DOM event, and nothing of its own: most parts. */
 const D: Takes = { dom: true, own: [] };
+const searchTakes: Takes = { dom: true, own: ["onClear"] };
+const menuTakes: Takes = { dom: false, own: ["onOpenChange"] };
 const accordionTakes: Takes = { dom: true, own: ["onValueChange"] };
 const datePickerTakes: Takes = {
   dom: true,
   own: ["onOpenChange", "onResetMixed"],
 };
+const navigationAnnouncerTakes: Takes = { dom: false, own: [] };
 const categoryTileTakes: Takes = { dom: true, except: ["onClick"], own: [] };
+const tourStepTakes: Takes = {
+  dom: true,
+  own: [
+    "onBack",
+    "onClose",
+    "onDismiss",
+    "onInteractOutside",
+    "onNext",
+    "onSecondary",
+  ],
+};
 
 /** By React part. */
 export const PART_TAKES: ReadonlyMap<unknown, Takes> = new Map<unknown, Takes>([
-  [SearchBar, { dom: true, own: ["onClear"] }],
-  [BottomNavigation, D],
-  [Navbar, D],
-  [Sidebar, D],
+  [Search, searchTakes],
+  [SearchBar, searchTakes],
+  [Menu, menuTakes],
+  [ContextMenu, menuTakes],
+  [
+    Toast,
+    {
+      dom: true,
+      own: [
+        "onEscapeKeyDown",
+        "onOpenChange",
+        "onResume",
+        "onSwipeCancel",
+        "onSwipeEnd",
+        "onSwipeMove",
+        "onSwipeStart",
+      ],
+    },
+  ],
   [Pagination, D],
   [Stepper, D],
+  [Backdrop, D],
   [SettingsRow, D],
   [Table, { dom: true, own: ["onSelectedIdsChange"] }],
   [
@@ -126,6 +168,8 @@ export const PART_TAKES: ReadonlyMap<unknown, Takes> = new Map<unknown, Takes>([
   [DatePicker, datePickerTakes],
   [TimePicker, datePickerTakes],
   [FloatingActionButton, D],
+  [SplitButton, { dom: true, own: ["onMainClick"] }],
+  [ToggleButton, { dom: true, own: ["onPressedChange", "onResetMixed"] }],
   [Tabs, accordionTakes],
   [MapOverlay, D],
   [
@@ -170,7 +214,7 @@ export const PART_TAKES: ReadonlyMap<unknown, Takes> = new Map<unknown, Takes>([
       ],
     },
   ],
-  [NavigationAnnouncer, { dom: false, own: [] }],
+  [NavigationAnnouncer, navigationAnnouncerTakes],
   [RouteSummary, { dom: true, own: ["onEndRoute", "onStartNavigation"] }],
   [
     RoutingInputGroup,
@@ -183,6 +227,7 @@ export const PART_TAKES: ReadonlyMap<unknown, Takes> = new Map<unknown, Takes>([
     SaveLocationCard,
     { dom: true, own: ["onEditNote", "onRouteToLocation", "onSaveToggle"] },
   ],
+  [ScrollArea, D],
   [UserLocationMarker, D],
   [
     AdaptiveMapShell,
@@ -209,7 +254,6 @@ export const PART_TAKES: ReadonlyMap<unknown, Takes> = new Map<unknown, Takes>([
     },
   ],
   [MapControlButton, D],
-  [NavigationItem, D],
   [
     POIDetailPanel,
     {
@@ -234,16 +278,27 @@ export const PART_TAKES: ReadonlyMap<unknown, Takes> = new Map<unknown, Takes>([
     RoutePreviewPanel,
     { dom: true, own: ["onBack", "onContinue", "onOptionSelect"] },
   ],
+  [TourStep, tourStepTakes],
   [AccordionItem, D],
   [AccordionTrigger, D],
   [AccordionContent, D],
   [TabsList, D],
   [TabsTrigger, D],
   [TabsContent, D],
+  [Toaster, navigationAnnouncerTakes],
+  [ToastProvider, navigationAnnouncerTakes],
+  [ToastViewport, D],
+  [ToastTitle, D],
+  [ToastDescription, D],
+  [ToastAction, D],
+  [ToastClose, D],
 ]);
 
 /** By the adapter in index.ts that hands its props on to React parts. */
-export const ADAPTER_TAKES: Readonly<Record<string, Takes>> = {};
+export const ADAPTER_TAKES: Readonly<Record<string, Takes>> = {
+  BackdropAdapter: D,
+  TourStepAdapter: tourStepTakes,
+};
 
 /**
  * React's `HTMLAttributes`' boolean props, which most parts take: `flags`,
@@ -296,6 +351,8 @@ const html = (
 
 /** React's `HTMLAttributes`' booleans, and none of its own: most parts. */
 const H = html();
+const backdropBooleans = html(["visible"]);
+const settingsRowBooleans = html(["disabled"]);
 const datePickerBooleans = html(
   [
     "checked",
@@ -311,14 +368,34 @@ const datePickerBooleans = html(
   ["capture"],
   ["error"],
 );
+const tabsBooleans = html(["asChild"]);
 const categoryTileBooleans = html(["disabled", "formNoValidate"]);
+const tourStepBooleans = html(["nextDisabled", "open"]);
 const accordionContentBooleans = html(["asChild", "forceMount"]);
+const tabsTriggerBooleans = html(["asChild", "disabled", "formNoValidate"]);
+const toasterBooleans = { flags: [], unions: [], texts: [] };
 
 /** By React part. */
 export const PART_BOOLEANS: ReadonlyMap<unknown, Booleans> = new Map<
   unknown,
   Booleans
 >([
+  [
+    Search,
+    html(
+      [
+        "checked",
+        "clearable",
+        "disabled",
+        "formNoValidate",
+        "multiple",
+        "readOnly",
+        "required",
+      ],
+      ["capture"],
+      ["error"],
+    ),
+  ],
   [
     SearchBar,
     html(
@@ -333,12 +410,13 @@ export const PART_BOOLEANS: ReadonlyMap<unknown, Booleans> = new Map<
       ["capture"],
     ),
   ],
-  [BottomNavigation, html(["inset"])],
-  [Navbar, html(["logoInset"])],
-  [Sidebar, html(["collapsed", "collapsible"])],
+  [Menu, { flags: ["defaultOpen", "modal", "open"], unions: [], texts: [] }],
+  [ContextMenu, { flags: ["modal"], unions: [], texts: [] }],
+  [Toast, html(["asChild", "defaultOpen", "forceMount", "open"])],
   [Pagination, H],
   [Stepper, H],
-  [SettingsRow, html(["disabled"])],
+  [Backdrop, backdropBooleans],
+  [SettingsRow, settingsRowBooleans],
   [Table, html(["framed", "selectable"])],
   [Tree, html(["checkable", "divided", "virtualized"])],
   [Accordion, html(["asChild", "collapsible", "disabled"])],
@@ -354,7 +432,19 @@ export const PART_BOOLEANS: ReadonlyMap<unknown, Booleans> = new Map<
   [DatePicker, datePickerBooleans],
   [TimePicker, datePickerBooleans],
   [FloatingActionButton, html(["disabled", "formNoValidate", "isLoading"])],
-  [Tabs, html(["asChild"])],
+  [SplitButton, settingsRowBooleans],
+  [
+    ToggleButton,
+    html([
+      "asChild",
+      "defaultPressed",
+      "disabled",
+      "formNoValidate",
+      "mixed",
+      "pressed",
+    ]),
+  ],
+  [Tabs, tabsBooleans],
   [MapOverlay, H],
   [
     DynamicIsland,
@@ -381,6 +471,7 @@ export const PART_BOOLEANS: ReadonlyMap<unknown, Booleans> = new Map<
   [RouteSummary, H],
   [RoutingInputGroup, H],
   [SaveLocationCard, html(["isSaved"])],
+  [ScrollArea, html(["hideScrollbar"])],
   [UserLocationMarker, html(["compact", "offFloor", "showHeading"])],
   [
     AdaptiveMapShell,
@@ -434,13 +525,13 @@ export const PART_BOOLEANS: ReadonlyMap<unknown, Booleans> = new Map<
       "showLabel",
     ]),
   ],
-  [NavigationItem, html(["asChild", "disabled", "focusVisible", "selected"])],
   [POIDetailPanel, H],
   [POIMediaGallery, H],
   [POIResultCard, html(["numbered"])],
   [POIResultList, html(["numbered", "scrollSelectedIntoView"])],
   [RouteOptionCard, categoryTileBooleans],
   [RoutePreviewPanel, H],
+  [TourStep, tourStepBooleans],
   [AccordionItem, html(["asChild", "disabled"])],
   [
     AccordionTrigger,
@@ -448,9 +539,19 @@ export const PART_BOOLEANS: ReadonlyMap<unknown, Booleans> = new Map<
   ],
   [AccordionContent, accordionContentBooleans],
   [TabsList, html(["asChild", "loop"])],
-  [TabsTrigger, html(["asChild", "disabled", "formNoValidate"])],
+  [TabsTrigger, tabsTriggerBooleans],
   [TabsContent, accordionContentBooleans],
+  [Toaster, toasterBooleans],
+  [ToastProvider, toasterBooleans],
+  [ToastViewport, html(["asChild", "reversed"])],
+  [ToastTitle, tabsBooleans],
+  [ToastDescription, tabsBooleans],
+  [ToastAction, tabsTriggerBooleans],
+  [ToastClose, tabsTriggerBooleans],
 ]);
 
 /** By the adapter in index.ts that hands its props on to React parts. */
-export const ADAPTER_BOOLEANS: Readonly<Record<string, Booleans>> = {};
+export const ADAPTER_BOOLEANS: Readonly<Record<string, Booleans>> = {
+  BackdropAdapter: backdropBooleans,
+  TourStepAdapter: tourStepBooleans,
+};

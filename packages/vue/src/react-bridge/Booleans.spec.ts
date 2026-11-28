@@ -33,7 +33,7 @@ import {
 } from "../../test/react-bridge-harness";
 
 // Boolean props through the React bridge (react-adapter.ts). A bare
-// attribute in a template (`<KozmosNavigationItem disabled>`) reaches the
+// attribute in a template (`<KozmosLocationPin disabled>`) reaches the
 // wrapper as `disabled: ""`, and React reads "" as false: the part was not
 // disabled. A boolean prop now follows Vue's rule for a declared Boolean
 // prop: absent, React is not given it, so React's default applies; bare, or
@@ -106,22 +106,23 @@ interface Case {
 }
 
 const CASES: Case[] = [
+  // A bridged pin: NavigationItem was the example until its port (wave V3).
   {
-    name: "KozmosNavigationItem",
-    part: KozmosReact.NavigationItem,
+    name: "KozmosLocationPin",
+    part: KozmosReact.LocationPin,
     prop: "disabled",
     attribute: "disabled",
-    template: (a) => `<KozmosNavigationItem ${a}>Gates</KozmosNavigationItem>`,
-    drawn: () => $("button")!.getAttribute("aria-disabled") === "true",
+    template: (a) => `<KozmosLocationPin label="Gate 12" ${a} />`,
+    drawn: () => $(".kozmos-location-pin")!.hasAttribute("data-disabled"),
     byDefault: false,
   },
   {
-    name: "KozmosNavigationItem",
-    part: KozmosReact.NavigationItem,
+    name: "KozmosLocationPin",
+    part: KozmosReact.LocationPin,
     prop: "selected",
     attribute: "selected",
-    template: (a) => `<KozmosNavigationItem ${a}>Gates</KozmosNavigationItem>`,
-    drawn: () => $("button")!.hasAttribute("data-selected"),
+    template: (a) => `<KozmosLocationPin label="Gate 12" ${a} />`,
+    drawn: () => $(".kozmos-location-pin")!.hasAttribute("data-selected"),
     byDefault: false,
   },
   {

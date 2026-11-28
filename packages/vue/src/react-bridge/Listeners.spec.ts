@@ -764,11 +764,6 @@ const IN_PLACE: Record<string, InPlace> = {
     props: { placeholder: "Where to?" },
     click: first("input"),
   },
-  KozmosBottomNavigation: {
-    props: { items: [{ icon: e("span"), label: "Home" }] },
-  },
-  KozmosNavbar: { slot: true },
-  KozmosSidebar: { slot: true },
   KozmosPagination: { slot: true },
   KozmosStepper: { props: { steps: ["Pick", "Pay"], currentStep: 0 } },
   KozmosSettingsRow: { props: { label: "Analytics" } },
@@ -817,7 +812,6 @@ const IN_PLACE: Record<string, InPlace> = {
   },
   KozmosCategoryTile: { props: { category: tile, icon: null, onSelect: noop } },
   KozmosMapControlButton: {},
-  KozmosNavigationItem: { slot: true },
   KozmosPOIDetailPanel: {
     props: {
       poi,
@@ -1013,27 +1007,6 @@ describe("the part decides what runs its listener", () => {
     element.click();
     await settle();
     expect(heardSoFar()).toEqual({ click: 0, open: 0 });
-  });
-
-  it("NavigationItem: a link runs @click, and a disabled one runs nothing", async () => {
-    for (const [disabled, times] of [
-      [false, 1],
-      [true, 0],
-    ] as const) {
-      const click = vi.fn();
-      mount(
-        page(
-          `<KozmosNavigationItem href="#gates" :disabled="disabled" @click="click">Gates</KozmosNavigationItem>`,
-          { click, disabled },
-        ),
-      );
-      const link = await until(() => $<HTMLElement>("a"));
-      await settle();
-      link.click();
-      await settle();
-      expect.soft(click, `disabled ${disabled}`).toHaveBeenCalledTimes(times);
-      unmount();
-    }
   });
 
   it.each([

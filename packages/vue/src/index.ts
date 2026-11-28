@@ -404,3 +404,17 @@ export type {
   KozmosSplitButtonMenuSeparator,
 } from "./components/SplitButton/types";
 export { KozmosSearch } from "./components/Search/Search";
+export { KozmosNavigationItem } from "./components/NavigationItem/NavigationItem";
+export type {
+  KozmosNavigationItemContent,
+  KozmosNavigationItemDensity,
+  KozmosNavigationItemPlacement,
+  KozmosNavigationItemState,
+} from "./components/NavigationItem/types";
+export { KozmosSidebar } from "./components/Sidebar/Sidebar";
+export { KozmosNavbar } from "./components/Navbar/Navbar";
+export { KozmosBottomNavigation } from "./components/BottomNavigation/BottomNavigation";
+export type {
+  KozmosBottomNavigationDensity,
+  KozmosBottomNavigationItem,
+} from "./components/BottomNavigation/types";

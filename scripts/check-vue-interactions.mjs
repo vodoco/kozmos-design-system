@@ -504,6 +504,129 @@ const INTERACTIONS = {
   },
 
   /**
+   * Navigation (NavigationItem, Sidebar, Navbar, BottomNavigation): every
+   * link and button, Tab after Tab in reading order. An item (a
+   * NavigationItem or a bar's item) draws a focus that differs from its
+   * rest; Enter fires one click, and Space a button's; a click fires one;
+   * the pointer's hover changes its look but on the selected item, which
+   * keeps its fill as React's does. It is the page (`aria-current="page"`)
+   * exactly when it is selected, and the story marks one so. A selected rail
+   * item's 2px bar runs down its inline end: its right edge left to right,
+   * its left edge right to left. The other controls (a Navbar's Buttons) are
+   * pressed and hovered, as `controls-in-order` presses them.
+   */
+  async "navigation-items"(page) {
+    await stayOnPage(page);
+    const all = await controls(
+      page,
+      ":is(a[href], button:not([disabled]))",
+    ).all();
+    assert(all.length > 0, "the story draws a link or a button");
+    await focusStart(page);
+    const done = { items: 0, current: 0, bars: 0, other: 0 };
+    for (const control of all) {
+      await page.keyboard.press("Tab");
+      await settle(page);
+      const name = await control.evaluate((el) =>
+        window.__kozmosVue.describe(el),
+      );
+      assert.equal(
+        await control.evaluate((el) => el === document.activeElement),
+        true,
+        `Tab reaches ${name} (focus is on ${await focused(page)})`,
+      );
+      const item = await control.evaluate((el) => ({
+        is: el.matches("[data-placement], [data-slot=bottom-navigation-item]"),
+        link: el.localName === "a",
+        selected: el.hasAttribute("data-selected"),
+        current: el.getAttribute("aria-current"),
+      }));
+      if (!item.is) {
+        if (item.link) await followLink(page, control);
+        else await pressButton(page, control, { tabbed: true });
+        done.other++;
+        await control.focus();
+        continue;
+      }
+      assert.equal(
+        item.current === "page",
+        item.selected,
+        `${name} is the page exactly when it is selected (aria-current ${item.current})`,
+      );
+      if (item.selected) done.current++;
+      await page.mouse.move(0, 0);
+      const focusLook = await lookOf(control);
+      await control.evaluate((el) => el.blur());
+      await settle(page);
+      const rest = await lookOf(control);
+      assert(
+        !same(focusLook, rest),
+        `${name} draws no focus: its look is the same focused from the keyboard and at rest`,
+      );
+      await control.focus();
+      for (const key of item.link ? ["Enter"] : ["Enter", "Space"]) {
+        const before = await clicks(page);
+        await page.keyboard.press(key);
+        await settle(page);
+        assert.equal(
+          (await clicks(page)) - before,
+          1,
+          `${key} on ${name} fires one click`,
+        );
+      }
+      await control.evaluate((el) => el.blur());
+      const box = await control.boundingBox();
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await settle(page);
+      if (!item.selected)
+        assert(
+          !same(await lookOf(control), rest),
+          `${name} draws no hover: its look is the same under the pointer and at rest`,
+        );
+      const before = await clicks(page);
+      await page.mouse.down();
+      await page.mouse.up();
+      await settle(page);
+      assert.equal(
+        (await clicks(page)) - before,
+        1,
+        `a click on ${name} fires one click`,
+      );
+      await page.mouse.move(0, 0);
+      const bar = await control.evaluate((el) => {
+        const indicator = el.querySelector(
+          "[data-slot=navigation-item-indicator]",
+        );
+        if (!indicator) return null;
+        const own = el.getBoundingClientRect();
+        const drawn = indicator.getBoundingClientRect();
+        return {
+          rtl: getComputedStyle(el).direction === "rtl",
+          width: drawn.width,
+          height: drawn.height - own.height,
+          start: drawn.left - own.left,
+          end: own.right - drawn.right,
+        };
+      });
+      if (bar) {
+        assert(
+          Math.abs(bar.width - 2) < 0.5 && Math.abs(bar.height) < 0.5,
+          `${name}'s bar is 2px wide and its full height (${JSON.stringify(bar)})`,
+        );
+        assert(
+          Math.abs(bar.rtl ? bar.start : bar.end) < 0.5,
+          `${name}'s bar runs down its inline end, the ${bar.rtl ? "left" : "right"} (${JSON.stringify(bar)})`,
+        );
+        done.bars++;
+      }
+      done.items++;
+      await control.focus();
+    }
+    assert(done.current > 0, "the story marks the current page");
+    return `${done.items} item(s), ${done.current} the page, ${done.bars} bar(s) at the inline end, and ${done.other} other control(s), Tab after Tab in reading order`;
+  },
+
+  /**
    * The buttons at fields' ends (GAP-154, GAP-212): Enter on each fires one
    * click, and a toggle's pressed state flips; then each field is typed
    * into, a read-only one holding its value. An edit the story answers by

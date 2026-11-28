@@ -68,6 +68,18 @@ export const EXCEPTIONS: Record<string, string> = {
   // (SegmentedControl/types.ts).
   "KozmosSegmentedControl.items:type":
     "Vue's segment is React's SegmentedControlItem but for its label, text or a VNode where React's is a ReactNode; the same segment is drawn (segmented-control.parity.spec.ts)",
+  // React's BottomNavigation item takes its icon and badge as ReactNodes;
+  // Vue has no ReactNode, so an item's icon and badge are text or a VNode
+  // (an icon drawn with `h`), what Vue draws inside the item. Its label,
+  // href, disabled, active and onClick are React's to the letter
+  // (BottomNavigation/types.ts).
+  "KozmosBottomNavigation.items:type":
+    "Vue's item is React's BottomNavigation item but for its icon and badge, text or a VNode where React's are ReactNodes; the same bar is drawn (bottom-navigation.parity.spec.ts)",
+  // React's Sidebar defaults `variant` in its parameter list to an
+  // expression of `collapsed`, which the contract cannot read as a literal.
+  // Vue's is unset and read the same way (the recipe's sidebarVariant).
+  "KozmosSidebar.variant:default":
+    'React\'s default is `collapsed ? "rail" : "expanded"`, an expression the contract cannot read as a literal; Vue\'s is unset and resolved by the same rule, the recipe\'s sidebarVariant (sidebar.parity.spec.ts draws each pair)',
   // React's formatValue(value) is a render prop; Vue's is the scoped slot
   // formatValue, given one props object, `{ value }`, as a Vue slot is.
   // What it draws as text alone is what the thumb says (aria-valuetext), as

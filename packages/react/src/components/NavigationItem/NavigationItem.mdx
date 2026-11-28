@@ -29,6 +29,18 @@ export function Example() {
   );
 }
     `}
+    vue={`
+<script setup>
+import { KozmosIcon, KozmosNavigationItem } from "@kozmos-ds/vue"
+</script>
+
+<template>
+  <KozmosNavigationItem href="/explore" selected>
+    <template #icon><KozmosIcon name="search-md" /></template>
+    Explore
+  </KozmosNavigationItem>
+</template>
+    `}
     swift={`
 import SwiftUI
 

@@ -960,6 +960,30 @@ export const VUE_STORIES = {
   "vue-core-layout-scrollarea--vertical-content": {
     interaction: "scroll-area",
   },
+  "vue-core-layout-navigationitem--side": { interaction: "navigation-items" },
+  "vue-core-layout-navigationitem--top": { interaction: "navigation-items" },
+  "vue-core-layout-navigationitem--rail": { interaction: "navigation-items" },
+  "vue-core-layout-navigationitem--rail-right-to-left": {
+    interaction: "navigation-items",
+  },
+  "vue-core-layout-navigationitem--dashboard-rail": {
+    interaction: "navigation-items",
+  },
+  "vue-core-layout-sidebar--default": { interaction: "navigation-items" },
+  "vue-core-layout-sidebar--rail": { interaction: "navigation-items" },
+  "vue-core-layout-sidebar--flush": { interaction: "navigation-items" },
+  "vue-core-layout-navbar--default": { interaction: "navigation-items" },
+  "vue-core-layout-navbar--contextual": { interaction: "navigation-items" },
+  "vue-core-layout-navbar--narrow-container": {
+    interaction: "navigation-items",
+  },
+  "vue-core-layout-navbar--navigation-align": {
+    interaction: "navigation-items",
+  },
+  "vue-core-layout-navbar--logo-inset": { interaction: "navigation-items" },
+  "vue-core-layout-bottomnavigation--default": {
+    interaction: "navigation-items",
+  },
 };
 
 /** What every Vue story's id starts with, and no React story's. */
