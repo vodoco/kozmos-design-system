@@ -5,5 +5,6 @@ import * as Bridge from "@kozmos-ds/vue/react-bridge";
 export const parts = [
   Kozmos.KozmosButton,
   Kozmos.KozmosAnchoredPopover,
-  Bridge.KozmosTourStep,
+  Kozmos.KozmosTourStep,
+  Bridge.KozmosTable,
 ];

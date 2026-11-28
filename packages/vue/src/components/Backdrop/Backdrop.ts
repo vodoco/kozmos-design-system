@@ -47,7 +47,7 @@ function element(value: unknown): unknown {
  * component, or a `ref()`, read as the element it names each time the
  * cut-out is drawn, so one filled later is lit (GAP-189).
  */
-export function cutoutTarget(target: unknown): CutoutTarget {
+export function cutoutTarget(target: unknown): unknown {
   const item = (value: unknown): unknown =>
     isRef(value) ||
     (value &&
@@ -61,7 +61,7 @@ export function cutoutTarget(target: unknown): CutoutTarget {
         }
       : value;
   const raw = toRaw(target);
-  return (Array.isArray(raw) ? raw.map(item) : item(raw)) as CutoutTarget;
+  return Array.isArray(raw) ? raw.map(item) : item(raw);
 }
 
 /**
@@ -117,7 +117,9 @@ export const KozmosBackdrop = defineComponent({
         root.value,
         scrim.value,
         ring.value,
-        props.target === undefined ? undefined : cutoutTarget(props.target),
+        props.target === undefined
+          ? undefined
+          : (cutoutTarget(props.target) as CutoutTarget),
         props.targetPadding,
         props.targetRadius,
       );
