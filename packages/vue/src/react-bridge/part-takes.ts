@@ -46,7 +46,6 @@ import {
   FloatingActionButton,
   SplitButton,
   ToggleButton,
-  Tabs,
   MapOverlay,
   DynamicIsland,
   FeedbackCard,
@@ -71,9 +70,6 @@ import {
   RouteOptionCard,
   RoutePreviewPanel,
   TourStep,
-  TabsList,
-  TabsTrigger,
-  TabsContent,
   Toaster,
   ToastProvider,
   ToastViewport,
@@ -171,7 +167,6 @@ export const PART_TAKES: ReadonlyMap<unknown, Takes> = new Map<unknown, Takes>([
   [FloatingActionButton, D],
   [SplitButton, { dom: true, own: ["onMainClick"] }],
   [ToggleButton, { dom: true, own: ["onPressedChange", "onResetMixed"] }],
-  [Tabs, { dom: true, own: ["onValueChange"] }],
   [MapOverlay, D],
   [
     DynamicIsland,
@@ -281,9 +276,6 @@ export const PART_TAKES: ReadonlyMap<unknown, Takes> = new Map<unknown, Takes>([
     { dom: true, own: ["onBack", "onContinue", "onOptionSelect"] },
   ],
   [TourStep, tourStepTakes],
-  [TabsList, D],
-  [TabsTrigger, D],
-  [TabsContent, D],
   [Toaster, navigationAnnouncerTakes],
   [ToastProvider, navigationAnnouncerTakes],
   [ToastViewport, D],
@@ -367,11 +359,11 @@ const datePickerBooleans = html(
   ["capture"],
   ["error"],
 );
-const tabsBooleans = html(["asChild"]);
 const categoryTileBooleans = html(["disabled", "formNoValidate"]);
 const tourStepBooleans = html(["nextDisabled", "open"]);
-const tabsTriggerBooleans = html(["asChild", "disabled", "formNoValidate"]);
 const toasterBooleans = { flags: [], unions: [], texts: [] };
+const toastTitleBooleans = html(["asChild"]);
+const toastActionBooleans = html(["asChild", "disabled", "formNoValidate"]);
 
 /** By React part. */
 export const PART_BOOLEANS: ReadonlyMap<unknown, Booleans> = new Map<
@@ -444,7 +436,6 @@ export const PART_BOOLEANS: ReadonlyMap<unknown, Booleans> = new Map<
       "pressed",
     ]),
   ],
-  [Tabs, tabsBooleans],
   [MapOverlay, H],
   [
     DynamicIsland,
@@ -533,16 +524,13 @@ export const PART_BOOLEANS: ReadonlyMap<unknown, Booleans> = new Map<
   [RouteOptionCard, categoryTileBooleans],
   [RoutePreviewPanel, H],
   [TourStep, tourStepBooleans],
-  [TabsList, html(["asChild", "loop"])],
-  [TabsTrigger, tabsTriggerBooleans],
-  [TabsContent, html(["asChild", "forceMount"])],
   [Toaster, toasterBooleans],
   [ToastProvider, toasterBooleans],
   [ToastViewport, html(["asChild", "reversed"])],
-  [ToastTitle, tabsBooleans],
-  [ToastDescription, tabsBooleans],
-  [ToastAction, tabsTriggerBooleans],
-  [ToastClose, tabsTriggerBooleans],
+  [ToastTitle, toastTitleBooleans],
+  [ToastDescription, toastTitleBooleans],
+  [ToastAction, toastActionBooleans],
+  [ToastClose, toastActionBooleans],
 ]);
 
 /** By the adapter in index.ts that hands its props on to React parts. */

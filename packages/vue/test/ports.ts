@@ -2117,6 +2117,49 @@ export const PORTS: Port[] = [
     within: "AccordionItem",
     sample: { children: "9 to 5" },
   },
+  {
+    vue: "KozmosTabs",
+    react: "Tabs",
+    stories: "components/Tabs/Tabs.stories.tsx",
+    // Its stories draw the parts by hand: tabs.parity.spec.ts draws each in
+    // both, and mounted, its presses, keys and v-model.
+    elsewhere: {
+      Default: "parity/tabs.parity.spec.ts",
+      IconOverLabel: "parity/tabs.parity.spec.ts",
+      IconOverLabelRightToLeft: "parity/tabs.parity.spec.ts",
+      ManyTabsNarrow: "parity/tabs.parity.spec.ts",
+      ManyTabsNarrowRightToLeft: "parity/tabs.parity.spec.ts",
+    },
+    drawnIn: "parity/tabs.parity.spec.ts",
+    sample: { defaultValue: "map" },
+    events: {
+      "update:modelValue": "parity/tabs.parity.spec.ts",
+    },
+  },
+  {
+    vue: "KozmosTabsList",
+    react: "TabsList",
+    stories: null,
+    drawnIn: "parity/tabs.parity.spec.ts",
+    within: "Tabs",
+    sample: { "aria-label": "View" },
+  },
+  {
+    vue: "KozmosTabsTrigger",
+    react: "TabsTrigger",
+    stories: null,
+    drawnIn: "parity/tabs.parity.spec.ts",
+    within: "TabsList",
+    sample: { value: "map", children: "Map" },
+  },
+  {
+    vue: "KozmosTabsContent",
+    react: "TabsContent",
+    stories: null,
+    drawnIn: "parity/tabs.parity.spec.ts",
+    within: "Tabs",
+    sample: { value: "map", children: "The map" },
+  },
 ];
 
 /**

@@ -448,18 +448,19 @@ describe("KozmosAccordion, mounted, as React's", () => {
     rootProps: Record<string, unknown>,
     options: { disabled?: string; loading?: string } = {},
   ) => {
-    const sectionsOf = () =>
-      ["a", "b", "c"].map((value) =>
-        section(value, `Section ${value}`, [`Body ${value}`], {
-          itemProps: options.disabled === value ? { disabled: true } : {},
-          triggerProps: options.loading === value ? { loading: true } : {},
-        }),
-      );
+    // Drawn once: a slotted trigger is a component of its own, and one made
+    // again on each drawing would be a new part each time, drawn afresh.
+    const sections = ["a", "b", "c"].map((value) =>
+      section(value, `Section ${value}`, [`Body ${value}`], {
+        itemProps: options.disabled === value ? { disabled: true } : {},
+        triggerProps: options.loading === value ? { loading: true } : {},
+      }),
+    );
     const reactPart = (props: Record<string, unknown>) =>
       React.createElement(
         KozmosReact.Accordion,
         props as never,
-        ...sectionsOf().map((node) => toReact(node)),
+        ...sections.map((node) => toReact(node)),
       );
     const vuePart = defineComponent({
       inheritAttrs: false,
@@ -467,7 +468,7 @@ describe("KozmosAccordion, mounted, as React's", () => {
         (_, { attrs }) =>
         () =>
           h(KozmosAccordion, attrs as never, () =>
-            sectionsOf().map((node) => toVue(node)),
+            sections.map((node) => toVue(node)),
           ),
     });
     return { react: reactPart, vue: vuePart, props: rootProps };

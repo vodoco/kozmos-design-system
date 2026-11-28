@@ -786,7 +786,6 @@ const IN_PLACE: Record<string, InPlace> = {
   KozmosDatePicker: { props: { "aria-label": "Date" }, click: first("input") },
   KozmosTimePicker: { props: { "aria-label": "Time" }, click: first("input") },
   KozmosFloatingActionButton: { slot: true },
-  KozmosTabs: { slot: true },
   KozmosMapOverlay: { slot: true },
   // Its island, inside the theme scope it draws round it.
   KozmosDynamicIsland: { click: first("[data-kozmos-root] > *") },

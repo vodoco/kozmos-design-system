@@ -6,7 +6,6 @@ import { IN_A_COMPOUND } from "../../test/compounds";
 import {
   $,
   $$,
-  byText,
   eventually,
   mount,
   settle,
@@ -56,24 +55,6 @@ describe("a compound is one React tree", () => {
       expect($("button[aria-pressed]")!.getAttribute("aria-pressed")).toBe(
         "true",
       ),
-    );
-  });
-
-  it("Tabs: a trigger shows its panel, and a panel not shown draws nothing of its slot", async () => {
-    mount(IN_A_COMPOUND.KozmosTabsTrigger.render);
-    const list = await until(() => byText("[role=tab]", "List"));
-    expect($("[role=tabpanel]:not([hidden])")!.textContent).toBe("The map");
-    // The hidden panel's words are in no box the page draws.
-    const boxes = [...document.querySelectorAll("div")].filter(
-      (box) => box.textContent === "The list",
-    );
-    const hidden = boxes.at(-1)!;
-    expect(hidden.closest("[style*='display: none']")).not.toBeNull();
-    list.dispatchEvent(
-      new MouseEvent("mousedown", { bubbles: true, button: 0 }),
-    );
-    await eventually(() =>
-      expect($("[role=tabpanel]:not([hidden])")!.textContent).toBe("The list"),
     );
   });
 

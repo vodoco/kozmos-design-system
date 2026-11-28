@@ -23,22 +23,4 @@ const part = (
   ...children: (VNode | string)[]
 ) => h(B[`Kozmos${name}`], props, children.length ? () => children : undefined);
 
-const tabs = () =>
-  part(
-    "Tabs",
-    { defaultValue: "map" },
-    part(
-      "TabsList",
-      { "aria-label": "View" },
-      part("TabsTrigger", { value: "map" }, "Map"),
-      part("TabsTrigger", { value: "list" }, "List"),
-    ),
-    part("TabsContent", { value: "map" }, "The map"),
-    part("TabsContent", { value: "list" }, "The list"),
-  );
-
-export const IN_A_COMPOUND: Record<string, InACompound> = {
-  KozmosTabsList: { render: tabs, drawn: "[role=tablist]" },
-  KozmosTabsTrigger: { render: tabs, drawn: "[role=tab]" },
-  KozmosTabsContent: { render: tabs, drawn: "[role=tabpanel]:not([hidden])" },
-};
+export const IN_A_COMPOUND: Record<string, InACompound> = {};

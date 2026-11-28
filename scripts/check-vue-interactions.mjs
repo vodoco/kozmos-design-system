@@ -1679,6 +1679,122 @@ const INTERACTIONS = {
   },
 
   /**
+   * Tabs (KozmosTabs): Tab lands on the chosen tab; the arrows move focus
+   * along the list in its writing direction and choose as they go
+   * (automatic activation), the chosen tab's panel shown and the others
+   * hidden; End and Home go to the last and the first; a click chooses
+   * another; Tab from a tab leaves the list for its panel.
+   */
+  async tabs(page) {
+    const tabs = controls(page, "[role=tab]");
+    const count = await tabs.count();
+    assert(count > 1, "the story draws its tabs");
+    const at = () =>
+      tabs.evaluateAll((all) => all.indexOf(document.activeElement));
+    const chosenAt = () =>
+      tabs.evaluateAll((all) =>
+        all.findIndex((el) => el.getAttribute("aria-selected") === "true"),
+      );
+    const panelShown = (index) =>
+      tabs.nth(index).evaluate((el) => {
+        const panel = document.getElementById(el.getAttribute("aria-controls"));
+        return !!panel && !panel.hidden;
+      });
+    const rtl = await tabs
+      .first()
+      .evaluate((el) => getComputedStyle(el).direction === "rtl");
+    const next = rtl ? "ArrowLeft" : "ArrowRight";
+    const back = rtl ? "ArrowRight" : "ArrowLeft";
+    const chosen = await chosenAt();
+    await focusStart(page);
+    await page.keyboard.press("Tab");
+    await settle(page);
+    assert.equal(
+      await at(),
+      chosen,
+      `Tab lands on the chosen tab (focus is on ${await focused(page)})`,
+    );
+    assert.equal(await panelShown(chosen), true, "its panel is shown");
+    await page.keyboard.press(next);
+    await settle(page);
+    const after = (chosen + 1) % count;
+    assert.equal(await at(), after, `${next} moves focus to the next tab`);
+    assert.equal(await chosenAt(), after, `${next} chooses it`);
+    assert.equal(await panelShown(after), true, "its panel is shown");
+    assert.equal(await panelShown(chosen), false, "the last one's is hidden");
+    await page.keyboard.press(back);
+    await settle(page);
+    assert.equal(await chosenAt(), chosen, `${back} chooses the one before`);
+    await page.keyboard.press("End");
+    await settle(page);
+    assert.equal(await chosenAt(), count - 1, "End chooses the last tab");
+    await page.keyboard.press("Home");
+    await settle(page);
+    assert.equal(await chosenAt(), 0, "Home chooses the first tab");
+    await tabs.nth(count - 1).click();
+    await settle(page);
+    assert.equal(await chosenAt(), count - 1, "a click chooses a tab");
+    await page.keyboard.press("Tab");
+    await settle(page);
+    const inPanel = await page.evaluate(
+      () => !!document.activeElement?.closest("[role=tabpanel]"),
+    );
+    assert(
+      inPanel,
+      `Tab leaves the list for the panel (focus is on ${await focused(page)})`,
+    );
+    return `Tab to the chosen of ${count} tabs; ${next} and ${back} moved and chose, End and Home too, each panel shown alone; a click chose; Tab left for the panel`;
+  },
+
+  /**
+   * Tabs wider than their column (GAP-254, decision 182; the 12 Nov
+   * ruling): the list scrolls inside its own track, not the page; the
+   * chosen tab is in view as it draws, and End brings the last tab into
+   * view by scrolling the track, the page left where it was.
+   */
+  async "tabs-scroll"(page) {
+    const list = controls(page, "[role=tablist]").first();
+    const tabs = controls(page, "[role=tab]");
+    const inView = (index) =>
+      tabs.nth(index).evaluate((tab) => {
+        const track = tab.closest("[role=tablist]").getBoundingClientRect();
+        const box = tab.getBoundingClientRect();
+        return box.left >= track.left - 1 && box.right <= track.right + 1;
+      });
+    assert.equal(
+      await list.evaluate((el) => el.hasAttribute("data-scrollable")),
+      true,
+      "the list is marked scrollable",
+    );
+    assert.equal(
+      await list.evaluate((el) => el.scrollWidth > el.clientWidth),
+      true,
+      "the list is wider than its track",
+    );
+    const chosen = await tabs.evaluateAll((all) =>
+      all.findIndex((el) => el.getAttribute("aria-selected") === "true"),
+    );
+    assert.equal(await inView(chosen), true, "the chosen tab is in view");
+    const page0 = await page.evaluate(() => [scrollX, scrollY]);
+    const count = await tabs.count();
+    await tabs.nth(chosen).focus();
+    await page.keyboard.press("End");
+    await settle(page);
+    await page.waitForTimeout(400);
+    assert.equal(await inView(count - 1), true, "End brings the last tab in");
+    assert.deepEqual(
+      await page.evaluate(() => [scrollX, scrollY]),
+      page0,
+      "the page does not scroll",
+    );
+    await page.keyboard.press("Home");
+    await settle(page);
+    await page.waitForTimeout(400);
+    assert.equal(await inView(0), true, "Home brings the first tab in");
+    return `the list scrolls in its track: the chosen tab in view, End and Home brought the last and the first in, the page still`;
+  },
+
+  /**
    * Map Persona Visibility's rows: each row's checkbox, by the pointer and
    * by Space, ticks and unticks it, and the row's tint (data-selected)
    * follows, held in the story's Vue state.

@@ -2,8 +2,8 @@
  * `@kozmos-ds/vue/react-bridge`: the Kozmos parts that have no Vue port yet,
  * each mounting its React component. A wrapper in no other wrapper's slot
  * is a React root; one in another's slot is drawn in that one's React tree,
- * so a part made of parts (`KozmosTabs` and its list, triggers and panels)
- * is one React tree, and the Vue
+ * so a part made of parts (`KozmosToastProvider` and its toasts) is one
+ * React tree, and the Vue
  * providers around it (KozmosThemeProvider, KozmosDensityScope,
  * KozmosAnalyticsProvider) reach every part it draws (GAP-230, decision
  * 172; react-adapter.ts). It needs `react`, `react-dom` and
@@ -39,7 +39,6 @@ import {
   DatePicker,
   TimePicker,
   FloatingActionButton,
-  Tabs,
   MapOverlay,
   DynamicIsland,
   FeedbackCard,
@@ -66,9 +65,6 @@ import {
   RoutePreviewPanel,
   // The parts of the parts made of parts (GAP-230): each is drawn in its
   // compound's React tree.
-  TabsList,
-  TabsTrigger,
-  TabsContent,
 } from "@kozmos-ds/react";
 
 // Which `on…` props each React part takes, read from React's types
@@ -193,8 +189,6 @@ export const KozmosTimePicker = createVueWrapper(TimePicker, {
 });
 export const KozmosFloatingActionButton =
   createVueWrapper(FloatingActionButton);
-export const KozmosTabs = createVueWrapper(Tabs, {
-  modelValue: { prop: "value", callback: "onValueChange", empty: "" },
 });
 export const KozmosMapOverlay = createVueWrapper(MapOverlay);
 export const KozmosDynamicIsland = createVueWrapper(DynamicIsland);
@@ -304,16 +298,10 @@ export const KozmosDateRangePicker = createVueWrapper(DateRangePicker, {
 // drawn in the React tree of the wrapper whose slot it is in, so it finds
 // the context its compound gives it, as a React child does:
 //
-//   <KozmosTabs v-model="level">
-//     <KozmosTabsList>
-//       <KozmosTabsTrigger value="1">Level 1</KozmosTabsTrigger>
-//     </KozmosTabsList>
-//   </KozmosTabs>
-//
-// A trigger draws its own button: `as-child` cannot hand its behaviour to
-// a Vue element (a slot is drawn in a box of its own), so open what it
-// opens from a KozmosButton by its `v-model` instead.
+//   <KozmosToastProvider>
+//     <KozmosToast v-model:open="saved">
+//       <KozmosToastTitle>Saved</KozmosToastTitle>
+//     </KozmosToast>
+//     <KozmosToastViewport />
+//   </KozmosToastProvider>
 // ----------------------------------------------------------------------
-export const KozmosTabsList = createVueWrapper(TabsList);
-export const KozmosTabsTrigger = createVueWrapper(TabsTrigger);
-export const KozmosTabsContent = createVueWrapper(TabsContent);

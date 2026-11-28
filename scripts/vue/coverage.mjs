@@ -994,6 +994,15 @@ export const VUE_STORIES = {
   "vue-core-data-display-accordion--boxed-states": {
     interaction: "accordion",
   },
+  "vue-core-layout-tabs--default": { interaction: "tabs" },
+  "vue-core-layout-tabs--icon-over-label": { interaction: "tabs" },
+  "vue-core-layout-tabs--icon-over-label-right-to-left": {
+    interaction: "tabs",
+  },
+  "vue-core-layout-tabs--many-tabs-narrow": { interaction: "tabs-scroll" },
+  "vue-core-layout-tabs--many-tabs-narrow-right-to-left": {
+    interaction: "tabs-scroll",
+  },
 };
 
 /** What every Vue story's id starts with, and no React story's. */

@@ -10,7 +10,6 @@ import {
   type Component,
 } from "vue";
 import React from "react";
-import { TabsContent, TabsList, TabsTrigger } from "@kozmos-ds/react";
 import * as KozmosReact from "@kozmos-ds/react";
 import * as Bridge from "./index";
 import { KozmosSearch } from "../../test/bridged-parts";
@@ -368,35 +367,6 @@ const PARTS: Part[] = [
     nothing: "",
     listener: "onDestinationChange",
     alone: "Lounge",
-  },
-  {
-    // Radix's Tabs choose a tab on mousedown.
-    name: "KozmosTabs",
-    props: {
-      children: [
-        e(
-          TabsList,
-          { key: "list" },
-          ["a", "b"].map((value) =>
-            e(TabsTrigger, { key: value, value }, `Tab ${value}`),
-          ),
-        ),
-        ...["a", "b"].map((value) =>
-          e(TabsContent, { key: value, value }, `Panel ${value}`),
-        ),
-      ],
-    },
-    start: "a",
-    before: "Tab a",
-    field: () => byText("[role=tab]", "Tab b"),
-    change: (tab) =>
-      tab.dispatchEvent(new MouseEvent("mousedown", { bubbles: true })),
-    next: "b",
-    shown: () => $("[role=tab][aria-selected=true]")?.textContent,
-    shows: "Tab b",
-    nothing: undefined,
-    listener: "onValueChange",
-    alone: "Tab b",
   },
   {
     // Drawn only with a listener: the product always holds it.

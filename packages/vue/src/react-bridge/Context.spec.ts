@@ -246,19 +246,18 @@ describe("KozmosThemeProvider", () => {
   it("a bridged part takes its direction", async () => {
     mount(() =>
       h(KozmosThemeProvider, { dir: "rtl" }, () => [
-        h(Bridge.KozmosTabs, { defaultValue: "1" }, () => [
-          h(Bridge.KozmosTabsList, { "aria-label": "Level" }, () => [
-            h(Bridge.KozmosTabsTrigger, { value: "1" }, () => "Level 1"),
-          ]),
-        ]),
+        h(Bridge.KozmosLocationPin, { label: "Desk 4" }),
       ]),
     );
-    // Radix's tabs read their direction from React's DirectionProvider, and
-    // write it on their root, around the list its slot draws.
-    const list = await until(() => $("[role=tablist]"));
-    expect(
-      list.parentElement?.closest("[data-orientation]")?.getAttribute("dir"),
-    ).toBe("rtl");
+    // The React ThemeProvider the bridge draws round the part is given the
+    // Vue provider's direction, which its DirectionProvider hands Radix's
+    // parts, and writes it on its own root, inside the Vue provider's.
+    const pin = await until(() => $('[aria-label="Desk 4"]'));
+    const outer = $("[data-kozmos-root]")!;
+    const root = pin.closest("[data-kozmos-root]")!;
+    expect(root).not.toBe(outer);
+    expect(outer.contains(root)).toBe(true);
+    expect(root.getAttribute("dir")).toBe("rtl");
   });
 });
 

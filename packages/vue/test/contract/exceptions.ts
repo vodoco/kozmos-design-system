@@ -189,6 +189,13 @@ export const EXCEPTIONS: Record<string, string> = {
   // accordion.parity.spec.ts draws the root's data-orientation in both.
   "KozmosAccordion.orientation:default":
     'Radix documents `vertical`, unquoted, which the contract cannot read as a literal; Vue\'s default is the same "vertical" (accordion.parity.spec.ts draws data-orientation in both, unset and horizontal)',
+  // Tabs' two, the same: Radix documents `horizontal` and `automatic`,
+  // unquoted; Vue's defaults are the same strings, and tabs.parity.spec.ts
+  // draws both, and the other of each, in both.
+  "KozmosTabs.orientation:default":
+    'Radix documents `horizontal`, unquoted, which the contract cannot read as a literal; Vue\'s default is the same "horizontal" (tabs.parity.spec.ts draws it and vertical in both)',
+  "KozmosTabs.activationMode:default":
+    'Radix documents `automatic`, unquoted, which the contract cannot read as a literal; Vue\'s default is the same "automatic" (tabs.parity.spec.ts: the arrows choose as they move, and with manual only Enter and Space do)',
   // KozmosAnchoredPopover (GAP-190) is Vue's own: React's Popover, a
   // PopoverAnchor on `anchor` and a PopoverContent in one part, as the
   // bridge's was. It takes the content's props and events, and beside them

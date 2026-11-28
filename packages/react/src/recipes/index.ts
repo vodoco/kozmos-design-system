@@ -79,6 +79,7 @@ export * from "./sprite-icon";
 export * from "./stack";
 export * from "./surface";
 export * from "./switch";
+export * from "./tabs";
 export * from "./tag";
 export * from "./text";
 export * from "./textarea";

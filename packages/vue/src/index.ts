@@ -307,6 +307,13 @@ export type {
   KozmosBackdropVirtualElement,
 } from "./components/Backdrop/types";
 export {
+  KozmosTabs,
+  KozmosTabsList,
+  KozmosTabsTrigger,
+  KozmosTabsContent,
+} from "./components/Tabs/Tabs";
+export type { KozmosTabsActivationMode } from "./components/Tabs/types";
+export {
   KozmosAccordion,
   KozmosAccordionItem,
   KozmosAccordionTrigger,
