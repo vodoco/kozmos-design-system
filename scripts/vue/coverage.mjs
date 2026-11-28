@@ -946,6 +946,11 @@ export const VUE_STORIES = {
   "vue-core-overlays-tourstep--with-content": { interaction: "tour-step" },
   "vue-core-overlays-tourstep--coachmark": { interaction: "tour-step" },
   "vue-core-overlays-tourstep--right-to-left": { interaction: "tour-step" },
+  "vue-core-feedback-toast--default": { interaction: "toast" },
+  "vue-core-feedback-toast--open": { interaction: "toast" },
+  "vue-core-feedback-toast--close-always-visible": { interaction: "toast" },
+  "vue-core-feedback-toast--from-a-call": { interaction: "toast" },
+  "vue-core-feedback-toast--tones": { interaction: "toast" },
 };
 
 /** What every Vue story's id starts with, and no React story's. */

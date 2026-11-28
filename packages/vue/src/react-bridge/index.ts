@@ -25,7 +25,6 @@ import {
   BottomNavigation,
   Navbar,
   Sidebar,
-  Toast,
   Pagination,
   Stepper,
   SettingsRow,
@@ -80,13 +79,6 @@ import {
   TabsList,
   TabsTrigger,
   TabsContent,
-  Toaster,
-  ToastProvider,
-  ToastViewport,
-  ToastTitle,
-  ToastDescription,
-  ToastAction,
-  ToastClose,
 } from "@kozmos-ds/react";
 
 // Which `on…` props each React part takes, read from React's types
@@ -133,7 +125,6 @@ export const KozmosSearchBar = createVueWrapper(SearchBar, {
 export const KozmosBottomNavigation = createVueWrapper(BottomNavigation);
 export const KozmosNavbar = createVueWrapper(Navbar);
 export const KozmosSidebar = createVueWrapper(Sidebar);
-export const KozmosToast = createVueWrapper(Toast);
 export const KozmosPagination = createVueWrapper(Pagination);
 export const KozmosStepper = createVueWrapper(Stepper);
 // `positionLabel` may be a function: declared as a prop, it is handed to
@@ -353,14 +344,3 @@ export const KozmosAccordionContent = createVueWrapper(AccordionContent);
 export const KozmosTabsList = createVueWrapper(TabsList);
 export const KozmosTabsTrigger = createVueWrapper(TabsTrigger);
 export const KozmosTabsContent = createVueWrapper(TabsContent);
-// Mount one KozmosToaster, inside a KozmosThemeProvider, and call `toast()`
-// from anywhere: its toasts are drawn in the provider's theme, as React's.
-// The parts below compose a toast by hand, as React's do.
-export const KozmosToaster = createVueWrapper(Toaster);
-export { toast } from "@kozmos-ds/react";
-export const KozmosToastProvider = createVueWrapper(ToastProvider);
-export const KozmosToastViewport = createVueWrapper(ToastViewport);
-export const KozmosToastTitle = createVueWrapper(ToastTitle);
-export const KozmosToastDescription = createVueWrapper(ToastDescription);
-export const KozmosToastAction = createVueWrapper(ToastAction);
-export const KozmosToastClose = createVueWrapper(ToastClose);

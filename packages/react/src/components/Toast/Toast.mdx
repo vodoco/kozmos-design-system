@@ -1,8 +1,7 @@
-
 import { Canvas, Meta, Story, Source } from "@storybook/blocks";
 import { Controls } from "../DocumentationControls";
-import * as ToastStories from './Toast.stories';
-import { PlatformSnippets } from '../PlatformSnippets';
+import * as ToastStories from "./Toast.stories";
+import { PlatformSnippets } from "../PlatformSnippets";
 
 <Meta of={ToastStories} />
 
@@ -102,26 +101,26 @@ import { Button, Toaster, toast } from "@kozmos-ds/react";
 // Inside your ThemeProvider. One call shows a toast; the second, given the
 // first's id, replaces it where it is and is announced again.
 export function save(place: string): void {
-  const id = toast("Saving", { duration: Infinity });
-  fetch("/api/places/" + place, { method: "PUT" }).then(
-    () =>
-      toast("Location saved", {
-        id,
-        tone: "success",
-        description: "Find it in your saved places.",
-      }),
-    () =>
-      toast("Could not save", {
-        id,
-        tone: "critical",
-        description: "Check your connection and try again.",
-        action: {
-          label: "Retry",
-          altText: "Save again from the place's card",
-          onClick: () => save(place),
-        },
-      }),
-  );
+const id = toast("Saving", { duration: Infinity });
+fetch("/api/places/" + place, { method: "PUT" }).then(
+() =>
+toast("Location saved", {
+id,
+tone: "success",
+description: "Find it in your saved places.",
+}),
+() =>
+toast("Could not save", {
+id,
+tone: "critical",
+description: "Check your connection and try again.",
+action: {
+label: "Retry",
+altText: "Save again from the place's card",
+onClick: () => save(place),
+},
+}),
+);
 }
 
 export function Example() {
@@ -135,8 +134,7 @@ export function Example() {
     `}
     vue={`
 <script setup>
-import { KozmosButton } from "@kozmos-ds/vue"
-import { KozmosToaster, toast } from "@kozmos-ds/vue/react-bridge"
+import { KozmosButton, KozmosToaster, toast } from "@kozmos-ds/vue"
 // Inside your KozmosThemeProvider. One call shows a toast; the second, given
 // the first's id, replaces it where it is and is announced again.
 function save(place) {
@@ -186,34 +184,34 @@ import kotlin.time.Duration
 // where it is and is announced again. Call this as the request starts, and
 // what it returns with whether the place was saved.
 fun startSavingPlace(retry: () -> Unit): (Boolean) -> Unit {
-    val id = toast("Saving", duration = Duration.INFINITE)
-    return { saved ->
-        if (saved) {
-            toast(
-                "Location saved",
-                id = id,
-                tone = KozmosToastTone.Success,
-                description = "Find it in your saved places."
-            )
-        } else {
-            toast(
-                "Could not save",
-                id = id,
-                tone = KozmosToastTone.Critical,
-                description = "Check your connection and try again.",
-                action = KozmosToastAction("Retry", onClick = retry)
-            )
-        }
-    }
+val id = toast("Saving", duration = Duration.INFINITE)
+return { saved ->
+if (saved) {
+toast(
+"Location saved",
+id = id,
+tone = KozmosToastTone.Success,
+description = "Find it in your saved places."
+)
+} else {
+toast(
+"Could not save",
+id = id,
+tone = KozmosToastTone.Critical,
+description = "Check your connection and try again.",
+action = KozmosToastAction("Retry", onClick = retry)
+)
+}
+}
 }
 
 // One KozmosToaster over the screen's content draws them, at its bottom end.
 @Composable
 fun SavePlaceScreen(onSave: () -> Unit) {
-    Box(modifier = Modifier.fillMaxSize()) {
-        KozmosButton(onClick = onSave) { Text("Save") }
-        KozmosToaster(closeLabel = "Dismiss notification")
-    }
+Box(modifier = Modifier.fillMaxSize()) {
+KozmosButton(onClick = onSave) { Text("Save") }
+KozmosToaster(closeLabel = "Dismiss notification")
+}
 }
 `}
 />
@@ -272,15 +270,15 @@ export function Example() {
     vue={`
 <script setup>
 import { ref } from "vue"
-import { KozmosButton } from "@kozmos-ds/vue"
 import {
+  KozmosButton,
   KozmosToast,
   KozmosToastClose,
   KozmosToastDescription,
   KozmosToastProvider,
   KozmosToastTitle,
   KozmosToastViewport,
-} from "@kozmos-ds/vue/react-bridge"
+} from "@kozmos-ds/vue"
 const open = ref(false)
 </script>
 
@@ -307,7 +305,7 @@ import Kozmos
 // at its close button, named by closeLabel, "Dismiss notification" unless you
 // pass your own. Its tone, success here, draws the tone's mark at its start.
 struct LocationSavedToast: View {
-    @State private var isPresented = false
+@State private var isPresented = false
 
     var body: some View {
         ZStack {
@@ -320,6 +318,7 @@ struct LocationSavedToast: View {
             )
         }
     }
+
 }
 `}
     kotlin={`
@@ -345,20 +344,20 @@ import com.kozmos.tokens.KozmosDimensions
 // with a message, an action and a close button, but no description.
 @Composable
 fun LocationSavedToast() {
-    var isOpen by remember { mutableStateOf(false) }
-    Box(modifier = Modifier.fillMaxSize()) {
-        KozmosButton(onClick = { isOpen = true }) { Text("Show toast") }
-        if (isOpen) {
-            KozmosToast(
-                title = "Location saved",
-                description = "Find it in your saved places.",
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(KozmosDimensions.primitivesLayoutSpacing300),
-                onDismiss = { isOpen = false }
-            )
-        }
-    }
+var isOpen by remember { mutableStateOf(false) }
+Box(modifier = Modifier.fillMaxSize()) {
+KozmosButton(onClick = { isOpen = true }) { Text("Show toast") }
+if (isOpen) {
+KozmosToast(
+title = "Location saved",
+description = "Find it in your saved places.",
+modifier = Modifier
+.align(Alignment.BottomCenter)
+.padding(KozmosDimensions.primitivesLayoutSpacing300),
+onDismiss = { isOpen = false }
+)
+}
+}
 }
 `}
 />

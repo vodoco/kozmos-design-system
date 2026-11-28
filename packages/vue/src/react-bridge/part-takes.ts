@@ -25,7 +25,6 @@ import {
   Sidebar,
   Menu,
   ContextMenu,
-  Toast,
   Pagination,
   Stepper,
   SettingsRow,
@@ -76,13 +75,6 @@ import {
   TabsList,
   TabsTrigger,
   TabsContent,
-  Toaster,
-  ToastProvider,
-  ToastViewport,
-  ToastTitle,
-  ToastDescription,
-  ToastAction,
-  ToastClose,
 } from "@kozmos-ds/react";
 import type { Booleans, Takes } from "./react-adapter";
 
@@ -95,7 +87,6 @@ const datePickerTakes: Takes = {
   dom: true,
   own: ["onOpenChange", "onResetMixed"],
 };
-const navigationAnnouncerTakes: Takes = { dom: false, own: [] };
 const categoryTileTakes: Takes = { dom: true, except: ["onClick"], own: [] };
 
 /** By React part. */
@@ -107,21 +98,6 @@ export const PART_TAKES: ReadonlyMap<unknown, Takes> = new Map<unknown, Takes>([
   [Sidebar, D],
   [Menu, menuTakes],
   [ContextMenu, menuTakes],
-  [
-    Toast,
-    {
-      dom: true,
-      own: [
-        "onEscapeKeyDown",
-        "onOpenChange",
-        "onResume",
-        "onSwipeCancel",
-        "onSwipeEnd",
-        "onSwipeMove",
-        "onSwipeStart",
-      ],
-    },
-  ],
   [Pagination, D],
   [Stepper, D],
   [SettingsRow, D],
@@ -207,7 +183,7 @@ export const PART_TAKES: ReadonlyMap<unknown, Takes> = new Map<unknown, Takes>([
       ],
     },
   ],
-  [NavigationAnnouncer, navigationAnnouncerTakes],
+  [NavigationAnnouncer, { dom: false, own: [] }],
   [RouteSummary, { dom: true, own: ["onEndRoute", "onStartNavigation"] }],
   [
     RoutingInputGroup,
@@ -278,13 +254,6 @@ export const PART_TAKES: ReadonlyMap<unknown, Takes> = new Map<unknown, Takes>([
   [TabsList, D],
   [TabsTrigger, D],
   [TabsContent, D],
-  [Toaster, navigationAnnouncerTakes],
-  [ToastProvider, navigationAnnouncerTakes],
-  [ToastViewport, D],
-  [ToastTitle, D],
-  [ToastDescription, D],
-  [ToastAction, D],
-  [ToastClose, D],
 ]);
 
 /** By the adapter in index.ts that hands its props on to React parts. */
@@ -357,11 +326,8 @@ const datePickerBooleans = html(
   ["capture"],
   ["error"],
 );
-const tabsBooleans = html(["asChild"]);
 const categoryTileBooleans = html(["disabled", "formNoValidate"]);
 const accordionContentBooleans = html(["asChild", "forceMount"]);
-const tabsTriggerBooleans = html(["asChild", "disabled", "formNoValidate"]);
-const toasterBooleans = { flags: [], unions: [], texts: [] };
 
 /** By React part. */
 export const PART_BOOLEANS: ReadonlyMap<unknown, Booleans> = new Map<
@@ -403,7 +369,6 @@ export const PART_BOOLEANS: ReadonlyMap<unknown, Booleans> = new Map<
   [Sidebar, html(["collapsed", "collapsible"])],
   [Menu, { flags: ["defaultOpen", "modal", "open"], unions: [], texts: [] }],
   [ContextMenu, { flags: ["modal"], unions: [], texts: [] }],
-  [Toast, html(["asChild", "defaultOpen", "forceMount", "open"])],
   [Pagination, H],
   [Stepper, H],
   [SettingsRow, settingsRowBooleans],
@@ -434,7 +399,7 @@ export const PART_BOOLEANS: ReadonlyMap<unknown, Booleans> = new Map<
       "pressed",
     ]),
   ],
-  [Tabs, tabsBooleans],
+  [Tabs, html(["asChild"])],
   [MapOverlay, H],
   [
     DynamicIsland,
@@ -529,15 +494,8 @@ export const PART_BOOLEANS: ReadonlyMap<unknown, Booleans> = new Map<
   ],
   [AccordionContent, accordionContentBooleans],
   [TabsList, html(["asChild", "loop"])],
-  [TabsTrigger, tabsTriggerBooleans],
+  [TabsTrigger, html(["asChild", "disabled", "formNoValidate"])],
   [TabsContent, accordionContentBooleans],
-  [Toaster, toasterBooleans],
-  [ToastProvider, toasterBooleans],
-  [ToastViewport, html(["asChild", "reversed"])],
-  [ToastTitle, tabsBooleans],
-  [ToastDescription, tabsBooleans],
-  [ToastAction, tabsTriggerBooleans],
-  [ToastClose, tabsTriggerBooleans],
 ]);
 
 /** By the adapter in index.ts that hands its props on to React parts. */

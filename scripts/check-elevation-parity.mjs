@@ -241,7 +241,7 @@ for (const mode of ["light", "dark"]) {
 
   // Toast is the one role assignment worth pinning by name, because it is the
   // call that distinguishes a status message from a modal on all four platforms.
-  const toast = read(`${dir}/Toast/Toast.tsx`);
+  const toast = read("packages/react/src/recipes/toast.ts");
   if (/shadow-floating/.test(toast))
     ok("web: Toast reads shadow-floating — a status message, not a modal");
   else fail("web: Toast does not read shadow-floating");

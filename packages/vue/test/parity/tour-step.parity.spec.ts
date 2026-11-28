@@ -12,7 +12,6 @@ import {
 } from "../../src/index";
 import {
   alike,
-  body,
   button,
   e,
   focused,

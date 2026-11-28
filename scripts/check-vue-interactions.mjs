@@ -2468,6 +2468,55 @@ const INTERACTIONS = {
     return `open, named "${title}", focus in it; Escape ${closes ? "closed it" : "left it open (no Close)"}`;
   },
 
+  /**
+   * Toasts (Radix's, drawn by hand): drawn open, or shown from the story's
+   * first button (Show Toast, or toast()); F8 moves focus to the list, Tab
+   * to the newest toast, and Escape closes it, the others staying.
+   */
+  async toast(page) {
+    const toasts = page.locator("[role=region] ol > li");
+    if ((await toasts.count()) === 0) {
+      const first = controls(page, "button").first();
+      await first.focus();
+      await page.keyboard.press("Enter");
+      await settle(page);
+    }
+    const before = await toasts.count();
+    assert(before > 0, "a toast is shown");
+    await page.keyboard.press("F8");
+    await settle(page);
+    assert.equal(
+      await page.evaluate(
+        () =>
+          document.activeElement?.closest("[role=region]") !== null &&
+          document.activeElement?.tagName === "OL",
+      ),
+      true,
+      `F8 moves focus to the toasts (focus is on ${await focused(page)})`,
+    );
+    await page.keyboard.press("Tab");
+    await settle(page);
+    assert.equal(
+      await page.evaluate(
+        () =>
+          document.activeElement ===
+          document.querySelector("[role=region] ol > li:last-of-type"),
+      ),
+      true,
+      `Tab moves to the newest toast (focus is on ${await focused(page)})`,
+    );
+    await page.keyboard.press("Escape");
+    await settle(page);
+    await page.waitForFunction(
+      (count) =>
+        document.querySelectorAll("[role=region] ol > li[data-state=open]")
+          .length ===
+        count - 1,
+      before,
+    );
+    return `${before} shown, F8 to the list, Tab to the newest, Escape closed it`;
+  },
+
   /** A popover beside a rect on a map: drawn open, beside the map, with no anchor element. */
   async "popover-rect"(page) {
     const hint = page.locator('[role=dialog][aria-label="Reception desk"]');

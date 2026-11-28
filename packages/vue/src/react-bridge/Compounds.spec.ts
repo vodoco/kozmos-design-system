@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from "vitest";
-import { defineComponent, h, nextTick, ref } from "vue";
-import { KozmosThemeProvider } from "../index";
+import { h, nextTick, ref } from "vue";
 import * as Bridge from "./index";
 import { IN_A_COMPOUND } from "../../test/compounds";
 import {
@@ -138,28 +137,5 @@ describe("a compound is one React tree", () => {
     );
     // The item after it is the one it was: not drawn again.
     expect($$("button[aria-expanded]")[1]).toBe(third);
-  });
-});
-
-describe("toast()", () => {
-  it("a KozmosToaster draws what toast() shows, in the Vue provider's theme", async () => {
-    mount(
-      defineComponent({
-        render: () =>
-          h(KozmosThemeProvider, { theme: "dark" }, () => [
-            h(Bridge.KozmosToaster),
-          ]),
-      }),
-    );
-    await settle();
-    Bridge.toast("Level 2 saved");
-    const words = await until(() =>
-      [...document.querySelectorAll("li")].find((item) =>
-        item.textContent?.includes("Level 2 saved"),
-      ),
-    );
-    expect(
-      words.closest("[data-kozmos-portal]")?.getAttribute("data-theme"),
-    ).toBe("dark");
   });
 });

@@ -302,7 +302,7 @@ describe("which on… props each part takes", () => {
     expect(undescribed).toEqual([]);
   });
 
-  it("the parts that take no onClick: the element-less ones, Toaster, and two whose props omit it", () => {
+  it("the parts that take no onClick: the element-less ones, and two whose props omit it", () => {
     const none = bridgedParts()
       .filter(({ bridge }) => !takesProp(bridge!.takes!, "onClick"))
       .map(({ name }) => name)
@@ -310,8 +310,6 @@ describe("which on… props each part takes", () => {
     expect(none).toEqual(
       [
         ...ELEMENTLESS,
-        // Its props are its own: where its toasts go, and their words.
-        "KozmosToaster",
         // Their props omit onClick: each draws a button whose click is its
         // onSelect.
         "KozmosCategoryTile",
@@ -872,13 +870,6 @@ const IN_PLACE: Record<string, InPlace> = {
     props: { label: "Stay" },
     click: (drawn) => drawn.querySelector("[role=group]")?.children[1],
   },
-  // Its list, drawn in place outside a theme provider.
-  KozmosToaster: {},
-  KozmosToastProvider: { slot: true },
-  KozmosToastTitle: { slot: true },
-  KozmosToastDescription: { slot: true },
-  KozmosToastAction: { props: { altText: "Undo" }, slot: true },
-  KozmosToastClose: {},
 };
 
 /**
@@ -894,7 +885,7 @@ const IN_A_PORTAL: string[] = [];
 const CANNOT_DRAW_ALONE = IN_A_COMPOUND;
 
 /** The parts the review named, which draw no element of their own. */
-const ELEMENTLESS = ["KozmosNavigationAnnouncer", "KozmosToastProvider"];
+const ELEMENTLESS = ["KozmosNavigationAnnouncer"];
 
 /** The first element React drew inside a wrapper's root that draws a box. */
 function firstDrawn(drawn: Element) {

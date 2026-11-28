@@ -64,8 +64,9 @@ const level = ref("1");
 </template>
 ```
 
-The parts of Accordion, Tabs and Toast are bridged, and
-`KozmosToaster` draws what `toast()` (React's own, exported here) shows. A slot the React part does not
+The parts of Accordion and Tabs are bridged. Toast and its parts, `KozmosToaster` and `toast()`
+are native, in the main entry: Vue's `toast()` is a queue of its own, which a `KozmosToaster` draws.
+A slot the React part does not
 draw (an inactive tab's panel) shows nothing. Two things are not bridged: a trigger cannot take a Vue
 element as its child (`as-child`), so it draws its own button (open what it opens from a
 `KozmosButton` by its `v-model`); and Table's rows and cells, since a `<table>` holds no box a Vue

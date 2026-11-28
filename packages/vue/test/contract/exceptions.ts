@@ -146,6 +146,20 @@ export const EXCEPTIONS: Record<string, string> = {
     "React's TourStepTarget, Backdrop's item with a RefObject, is Vue's KozmosBackdropTargetItem, with a component instance and a Vue ref beside React's { current } object: tour-step.parity.spec.ts lights a template ref on KozmosButton and a rect in both",
   "KozmosTourStep.anchor:type":
     "React's TourStepTarget, Backdrop's item with a RefObject, is Vue's KozmosBackdropTargetItem, with a component instance and a Vue ref beside React's { current } object, as `target` takes (decision 198)",
+  // Toast's swipe events carry Radix's SwipeEvent, whose originalEvent is
+  // React's synthetic PointerEvent; Vue's carries the DOM's.
+  "KozmosToast.onSwipeStart:payload":
+    "React's SwipeEvent wraps a React.PointerEvent, which Vue has not: Vue's KozmosToastSwipeEvent is the same CustomEvent with the DOM's PointerEvent and the same delta; toast.parity.spec.ts swipes in both and hears each event",
+  "KozmosToast.onSwipeMove:payload":
+    "React's SwipeEvent wraps a React.PointerEvent, which Vue has not: Vue's KozmosToastSwipeEvent is the same CustomEvent with the DOM's PointerEvent and the same delta",
+  "KozmosToast.onSwipeCancel:payload":
+    "React's SwipeEvent wraps a React.PointerEvent, which Vue has not: Vue's KozmosToastSwipeEvent is the same CustomEvent with the DOM's PointerEvent and the same delta",
+  "KozmosToast.onSwipeEnd:payload":
+    "React's SwipeEvent wraps a React.PointerEvent, which Vue has not: Vue's KozmosToastSwipeEvent is the same CustomEvent with the DOM's PointerEvent and the same delta",
+  "KozmosToastViewport.hotkey:default":
+    "Radix's default ['F8'] is an array the contract cannot read as a literal; Vue's default is ['F8'] too, and toast.parity.spec.ts moves focus to the viewport with F8 in both",
+  "KozmosToaster.style:type":
+    "React's React.CSSProperties is Vue's CSSProperties: csstype's properties in both, Vue's with their hyphenated names and custom properties beside them; toast.parity.spec.ts moves the list with a logical offset in both",
   // Tooltip's delays: Radix documents 700 and false, the provider's, which
   // a Tooltip takes when it sets none. Vue's are unset, so the provider's
   // reach it, as they reach React's.
