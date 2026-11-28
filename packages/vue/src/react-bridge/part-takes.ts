@@ -44,7 +44,6 @@ import {
   TimePicker,
   FloatingActionButton,
   SplitButton,
-  ToggleButton,
   Tabs,
   MapOverlay,
   DynamicIsland,
@@ -138,7 +137,6 @@ export const PART_TAKES: ReadonlyMap<unknown, Takes> = new Map<unknown, Takes>([
   [TimePicker, datePickerTakes],
   [FloatingActionButton, D],
   [SplitButton, { dom: true, own: ["onMainClick"] }],
-  [ToggleButton, { dom: true, own: ["onPressedChange", "onResetMixed"] }],
   [Tabs, accordionTakes],
   [MapOverlay, D],
   [
@@ -388,17 +386,6 @@ export const PART_BOOLEANS: ReadonlyMap<unknown, Booleans> = new Map<
   [TimePicker, datePickerBooleans],
   [FloatingActionButton, html(["disabled", "formNoValidate", "isLoading"])],
   [SplitButton, settingsRowBooleans],
-  [
-    ToggleButton,
-    html([
-      "asChild",
-      "defaultPressed",
-      "disabled",
-      "formNoValidate",
-      "mixed",
-      "pressed",
-    ]),
-  ],
   [Tabs, html(["asChild"])],
   [MapOverlay, H],
   [

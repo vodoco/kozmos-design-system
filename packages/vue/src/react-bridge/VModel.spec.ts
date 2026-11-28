@@ -431,21 +431,6 @@ const PARTS: Part[] = [
     alone: "Tab b",
   },
   {
-    name: "KozmosToggleButton",
-    model: "pressed",
-    props: { "aria-label": "Bold" },
-    start: false,
-    before: "false",
-    field: () => $("button"),
-    change: (button) => button.click(),
-    next: true,
-    shown: () => $("button")?.getAttribute("aria-pressed"),
-    shows: "true",
-    nothing: "false",
-    listener: "onPressedChange",
-    alone: "true",
-  },
-  {
     // Drawn only with a listener: the product always holds it.
     name: "KozmosMapControlsGroup",
     model: "stepFree",

@@ -962,6 +962,62 @@ const INTERACTIONS = {
   },
 
   /**
+   * A ToggleButton: Tab reaches it and draws a focus that differs from its
+   * rest; Space and Enter each flip aria-pressed, and a click flips it back
+   * and forth, its pressed look differing from its unpressed one.
+   */
+  async "toggle-button"(page) {
+    const toggle = controls(page, "button[aria-pressed]").first();
+    await focusStart(page);
+    await page.keyboard.press("Tab");
+    await settle(page);
+    assert.equal(
+      await toggle.evaluate((el) => el === document.activeElement),
+      true,
+      `Tab reaches the toggle (focus is on ${await focused(page)})`,
+    );
+    const focusLook = await lookOf(toggle);
+    const start = await toggle.getAttribute("aria-pressed");
+    const flipped = start === "true" ? "false" : "true";
+    await page.keyboard.press("Space");
+    await settle(page);
+    assert.equal(
+      await toggle.getAttribute("aria-pressed"),
+      flipped,
+      "Space flips it",
+    );
+    await page.keyboard.press("Enter");
+    await settle(page);
+    assert.equal(
+      await toggle.getAttribute("aria-pressed"),
+      start,
+      "Enter flips it back",
+    );
+    await toggle.evaluate((el) => el.blur());
+    await page.mouse.move(0, 0);
+    await settle(page);
+    const rest = await lookOf(toggle);
+    assert(
+      !same(focusLook, rest),
+      "it draws a focus that differs from its rest",
+    );
+    await toggle.click();
+    await page.mouse.move(0, 0);
+    await toggle.evaluate((el) => el.blur());
+    await settle(page);
+    assert.equal(
+      await toggle.getAttribute("aria-pressed"),
+      flipped,
+      "a click flips it",
+    );
+    assert(
+      !same(rest, await lookOf(toggle)),
+      "pressed, it looks unlike unpressed",
+    );
+    return `Tab reached it, Space and Enter flipped aria-pressed from ${start}, a click flipped it again, each look its own`;
+  },
+
+  /**
    * Filter chips and a removable one (Chip's Default): Tab reaches each
    * toggle in reading order and draws a focus; Enter presses it, which the
    * story answers by selecting it (aria-pressed true); a click presses

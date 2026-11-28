@@ -1995,6 +1995,24 @@ export const PORTS: Port[] = [
     drawnIn: "parity/toast.parity.spec.ts",
     sample: {},
   },
+  {
+    vue: "KozmosToggleButton",
+    react: "ToggleButton",
+    stories: "components/ToggleButton/ToggleButton.stories.tsx",
+    // Their label is the bold mark, JSX: toggle-button.parity.spec.ts
+    // draws each in both.
+    elsewhere: {
+      Default: "parity/toggle-button.parity.spec.ts",
+      On: "parity/toggle-button.parity.spec.ts",
+      InTooltip: "parity/toggle-button.parity.spec.ts",
+    },
+    drawnIn: "parity/toggle-button.parity.spec.ts",
+    sample: { "aria-label": "Toggle bold", children: "B" },
+    events: {
+      "update:pressed": "parity/toggle-button.parity.spec.ts",
+      resetMixed: "parity/toggle-button.parity.spec.ts",
+    },
+  },
 ];
 
 /**

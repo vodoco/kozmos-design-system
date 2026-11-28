@@ -95,15 +95,16 @@ import {
   KozmosThemeProvider,
   type KozmosAnalyticsEvent,
 } from "@kozmos-ds/vue";
-import { KozmosToggleButton } from "@kozmos-ds/vue/react-bridge";
+import { KozmosLocationPin } from "@kozmos-ds/vue/react-bridge";
 const send = (events: KozmosAnalyticsEvent[]) => console.log(events);
+const select = () => {};
 </script>
 
 <template>
   <KozmosThemeProvider theme="dark" density="compact">
     <KozmosAnalyticsProvider @dispatch="send">
-      <!-- reports toggle_pressed -->
-      <KozmosToggleButton aria-label="Step-free">S</KozmosToggleButton>
+      <!-- a bridged part: reports location_pin_clicked -->
+      <KozmosLocationPin label="Desk 4" @click="select" />
       <!-- reports button_clicked -->
       <KozmosButton>Save</KozmosButton>
     </KozmosAnalyticsProvider>

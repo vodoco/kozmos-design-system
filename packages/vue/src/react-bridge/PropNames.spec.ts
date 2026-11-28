@@ -155,8 +155,8 @@ describe("every prop React's types name reaches React by its name, in either cas
 describe("the names the bridge keeps", () => {
   it("passes aria-* and data-* as they are", async () => {
     const given = await givenTo(
-      Bridge.KozmosToggleButton,
-      KozmosReact.ToggleButton,
+      Bridge.KozmosFloatingActionButton,
+      KozmosReact.FloatingActionButton,
       {
         "aria-label": "Two new",
         "data-test-id": "counter",

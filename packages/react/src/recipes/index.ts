@@ -78,5 +78,6 @@ export * from "./text";
 export * from "./textarea";
 export * from "./timeline";
 export * from "./toast";
+export * from "./toggle-button";
 export * from "./tooltip";
 export * from "./tour-step";

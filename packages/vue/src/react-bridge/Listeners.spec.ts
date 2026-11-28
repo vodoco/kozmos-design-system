@@ -792,7 +792,6 @@ const IN_PLACE: Record<string, InPlace> = {
   KozmosDatePicker: { props: { "aria-label": "Date" }, click: first("input") },
   KozmosTimePicker: { props: { "aria-label": "Time" }, click: first("input") },
   KozmosFloatingActionButton: { slot: true },
-  KozmosToggleButton: { slot: true },
   KozmosTabs: { slot: true },
   KozmosMapOverlay: { slot: true },
   // Its island, inside the theme scope it draws round it.
@@ -1040,7 +1039,6 @@ describe("the part decides what runs its listener", () => {
 
   it.each([
     ["KozmosFloatingActionButton", { "aria-label": "Go" }, "button"],
-    ["KozmosToggleButton", { "aria-label": "Bold" }, "button"],
   ] as const)(
     "%s disabled: React runs no onClick of a disabled button",
     async (name, props, selector) => {
@@ -1163,7 +1161,7 @@ describe("what a part draws in a portal", () => {
 // --------------------------------------------------------------------------
 
 describe("a wrapper inside another", () => {
-  it("ScrollArea > ToggleButton: each @click runs once, and .stop on the inner silences the outer", async () => {
+  it("MapOverlay > FloatingActionButton: each @click runs once, and .stop on the inner silences the outer", async () => {
     for (const [modifier, outerTimes] of [
       ["", 1],
       [".stop", 0],
@@ -1172,7 +1170,7 @@ describe("a wrapper inside another", () => {
       const inner = vi.fn();
       mount(
         page(
-          `<KozmosScrollArea @click="outer"><KozmosToggleButton aria-label="Go" @click${modifier}="inner">x</KozmosToggleButton></KozmosScrollArea>`,
+          `<KozmosMapOverlay @click="outer"><KozmosFloatingActionButton aria-label="Go" @click${modifier}="inner">x</KozmosFloatingActionButton></KozmosMapOverlay>`,
           { outer, inner },
         ),
       );
@@ -1426,15 +1424,15 @@ describe("a listener's event is of its own type, and its modifiers act on it", (
     const clicked = vi.fn();
     mount(
       page(
-        `<KozmosToggleButton aria-label="Bold" @click.prevent="clicked">B</KozmosToggleButton>`,
+        `<KozmosAccordion type="single" collapsible><KozmosAccordionItem value="a"><KozmosAccordionTrigger @click.prevent="clicked">Hours</KozmosAccordionTrigger><KozmosAccordionContent>9 to 5</KozmosAccordionContent></KozmosAccordionItem></KozmosAccordion>`,
         { clicked },
       ),
     );
-    const box = await until(() => $<HTMLElement>("button[aria-pressed]"));
+    const box = await until(() => $<HTMLElement>("button[aria-expanded]"));
     box.click();
     await settle();
     expect(clicked).toHaveBeenCalledTimes(1);
-    expect(box.getAttribute("aria-pressed")).toBe("false");
+    expect(box.getAttribute("aria-expanded")).toBe("false");
   });
 
   it(".self is the element the part gives the listener to, and currentTarget is restored after", async () => {

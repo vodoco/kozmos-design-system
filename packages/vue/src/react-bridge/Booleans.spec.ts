@@ -338,11 +338,9 @@ describe("a model whose React prop is a boolean", () => {
 
   it("the declared ones, each bound with its listener: React is given the model's value", async () => {
     expect(booleanModels()).toEqual([
-      "KozmosToggleButton pressed → pressed",
       "KozmosMapControlsGroup stepFree → stepFree",
     ]);
     for (const [name, model] of [
-      ["KozmosToggleButton", "pressed"],
       ["KozmosMapControlsGroup", "stepFree"],
     ] as const)
       for (const value of [false, true]) {
@@ -372,15 +370,6 @@ describe("a model whose React prop is a boolean", () => {
     template: (attribute: string) => string;
     drawn?: () => boolean;
   }[] = [
-    {
-      name: "KozmosToggleButton",
-      part: KozmosReact.ToggleButton,
-      attribute: "pressed",
-      prop: "pressed",
-      template: (a) =>
-        `<KozmosToggleButton aria-label="Bold" ${a}>B</KozmosToggleButton>`,
-      drawn: () => $("button")!.getAttribute("aria-pressed") === "true",
-    },
     {
       name: "KozmosMapControlsGroup",
       part: KozmosReact.MapControlsGroup,
@@ -419,12 +408,12 @@ describe("a union, read Boolean first as Vue reads a [Boolean, String] prop", ()
     ["aria-hidden", true, "true"],
     ['aria-hidden="false"', "false", "false"],
   ] as const)(
-    "KozmosToggleButton %s: React is given %s, the DOM aria-hidden=%s",
+    "KozmosFloatingActionButton %s: React is given %s, the DOM aria-hidden=%s",
     async (attribute, expected, dom) => {
-      const given = await propsOf(KozmosReact.ToggleButton, () =>
+      const given = await propsOf(KozmosReact.FloatingActionButton, () =>
         mount(
           page(
-            `<KozmosToggleButton aria-label="Bold" ${attribute}>B</KozmosToggleButton>`,
+            `<KozmosFloatingActionButton aria-label="Add" ${attribute}>B</KozmosFloatingActionButton>`,
           ),
         ),
       );

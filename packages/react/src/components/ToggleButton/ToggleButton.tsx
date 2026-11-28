@@ -3,6 +3,11 @@ import { cn } from "../../utils";
 import * as TogglePrimitive from "@radix-ui/react-toggle";
 import { Minus } from "@kozmos-ds/icons";
 import { useKozmosAnalytics } from "../../utils/analytics";
+import {
+  TOGGLE_BUTTON_MIXED_DASH_CLASS,
+  TOGGLE_BUTTON_RESET_CLASS,
+  toggleButtonClasses,
+} from "../../recipes/toggle-button";
 
 export interface ToggleButtonProps extends React.ComponentPropsWithoutRef<
   typeof TogglePrimitive.Root
@@ -68,22 +73,9 @@ const ToggleButton = React.forwardRef<
     const toggle = (
       <TogglePrimitive.Root
         ref={toggleRef}
-        className={cn(
-          // Its look is owned CSS, kozmos-toggle-button (GAP-262), so the
-          // pressed fill, the focus ring and the disabled half-strength hold
-          // in a host where no @scope rule applies. Pressed is read from
-          // aria-pressed, never data-state (GAP-261): a trigger this button
-          // is the child of (TooltipTrigger asChild) writes its own
-          // data-state over Toggle's "on", and the pressed fill was lost.
-          // Mixed is aria-pressed="mixed", which ARIA gives a toggle button.
-          // The sizes stay utilities.
-          "kozmos-toggle-button",
-          variant === "outline" && "kozmos-toggle-button-outline",
-          size === "default" && "h-9 px-3",
-          size === "sm" && "h-8 px-2",
-          size === "lg" && "h-10 px-3",
-          className,
-        )}
+        // Its look is owned CSS, pressed read from aria-pressed (GAP-261,
+        // GAP-262: recipes/toggle-button.ts).
+        className={cn(toggleButtonClasses(variant, size), className)}
         onPressedChange={(pressed) => {
           trackEvent("ToggleButton", "toggle_pressed", { pressed });
           setUncontrolledPressed(pressed);
@@ -98,7 +90,7 @@ const ToggleButton = React.forwardRef<
           <Minus
             aria-hidden="true"
             data-slot="mixed-dash"
-            className="h-4 w-4 shrink-0"
+            className={TOGGLE_BUTTON_MIXED_DASH_CLASS}
           />
         ) : null}
         {children}
@@ -110,7 +102,7 @@ const ToggleButton = React.forwardRef<
         {toggle}
         <button
           type="button"
-          className="kozmos-reset kozmos-field-reset"
+          className={TOGGLE_BUTTON_RESET_CLASS}
           data-slot="reset-mixed"
           onClick={() => {
             // The button goes as the toggle turns mixed again: focus goes to

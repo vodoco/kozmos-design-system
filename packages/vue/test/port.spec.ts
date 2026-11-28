@@ -116,19 +116,22 @@ describe("port <Name>", { timeout: 30_000 }, () => {
   });
 
   it("names a v-model, an event and a slot as the contract names them", () => {
-    // ToggleButton, still bridged (Switch, the example before, is native).
-    const plan = planPort("ToggleButton", scratch());
-    const part = file(plan, "src/components/ToggleButton/ToggleButton.ts");
-    // `pressed` with `onPressedChange` is a v-model: a prop and update:pressed.
-    expect(part).toMatch(/\n {4}pressed: \{ type: Boolean/);
-    expect(part).toContain('"update:pressed": (_pressed: boolean) => true');
-    expect(part).not.toMatch(/\n {4}onPressedChange:/);
-    // Another callback is a camelCase event.
-    expect(part).toContain('"resetMixed": () => true');
-    // React's defaults, and a union of primitives.
-    expect(part).toContain(
-      'resetMixedLabel: { type: String, default: "Reset to multiple values" }',
+    // MapControlsGroup, still bridged (ToggleButton, the example before, is
+    // native).
+    const plan = planPort("MapControlsGroup", scratch());
+    const part = file(
+      plan,
+      "src/components/MapControlsGroup/MapControlsGroup.ts",
     );
+    // `stepFree` with `onStepFreeChange` is a v-model: a prop and
+    // update:stepFree.
+    expect(part).toMatch(/\n {4}stepFree: \{ type: Boolean/);
+    expect(part).toContain('"update:stepFree": (_stepFree: boolean) => true');
+    expect(part).not.toMatch(/\n {4}onStepFreeChange:/);
+    // Another callback is a camelCase event.
+    expect(part).toContain('"zoomIn": () => true');
+    // React's defaults, and a union of primitives.
+    expect(part).toContain('zoomInLabel: { type: String, default: "Zoom in" }');
     expect(
       file(
         planPort("FileUpload", scratch()),
@@ -141,11 +144,11 @@ describe("port <Name>", { timeout: 30_000 }, () => {
     // The events are named in ports.ts, each with the spec that fires it,
     // and that spec fails until the porter writes it.
     expect(file(plan, "test/ports.ts")).toContain(
-      '"update:pressed": "parity/toggle-button.parity.spec.ts"',
+      '"update:stepFree": "parity/map-controls-group.parity.spec.ts"',
     );
-    expect(file(plan, "test/parity/toggle-button.parity.spec.ts")).toContain(
-      'throw new Error("TODO(port): update:pressed fires',
-    );
+    expect(
+      file(plan, "test/parity/map-controls-group.parity.spec.ts"),
+    ).toContain('throw new Error("TODO(port): update:stepFree fires');
   });
 
   it("gives the stories React's layout", () => {

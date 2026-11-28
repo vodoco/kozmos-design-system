@@ -273,6 +273,7 @@ export { KozmosMultiSelect } from "./components/MultiSelect/MultiSelect";
 export { KozmosChipInput } from "./components/ChipInput/ChipInput";
 export { KozmosBackdrop } from "./components/Backdrop/Backdrop";
 export { KozmosTourStep } from "./components/TourStep/TourStep";
+export { KozmosToggleButton } from "./components/ToggleButton/ToggleButton";
 export type {
   KozmosTourStepAlign,
   KozmosTourStepInstructionTone,

@@ -2,7 +2,7 @@
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { createApp, h, nextTick, ref, type App } from "vue";
 import { KozmosAnchoredPopover, KozmosButton } from "../../index";
-import { KozmosToggleButton } from "../../react-bridge";
+import { KozmosFloatingActionButton } from "../../react-bridge";
 
 // GAP-190: the anchored popover, native since wave V2, mounted beside an
 // element Vue draws (or a bridged part's), opened and closed through
@@ -232,7 +232,7 @@ describe("KozmosAnchoredPopover", () => {
     app = createApp({
       setup: () => () => [
         h(
-          KozmosToggleButton,
+          KozmosFloatingActionButton,
           { ref: target, "aria-label": "Desk" },
           { default: () => "D" },
         ),

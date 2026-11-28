@@ -951,6 +951,9 @@ export const VUE_STORIES = {
   "vue-core-feedback-toast--close-always-visible": { interaction: "toast" },
   "vue-core-feedback-toast--from-a-call": { interaction: "toast" },
   "vue-core-feedback-toast--tones": { interaction: "toast" },
+  "vue-core-actions-togglebutton--in-tooltip": { interaction: "toggle-button" },
+  "vue-core-actions-togglebutton--default": { interaction: "toggle-button" },
+  "vue-core-actions-togglebutton--on": { interaction: "toggle-button" },
 };
 
 /** What every Vue story's id starts with, and no React story's. */

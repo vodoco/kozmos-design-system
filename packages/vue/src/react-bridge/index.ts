@@ -43,7 +43,6 @@ import {
   DatePicker,
   TimePicker,
   FloatingActionButton,
-  ToggleButton,
   Tabs,
   MapOverlay,
   DynamicIsland,
@@ -212,9 +211,6 @@ export const KozmosTimePicker = createVueWrapper(TimePicker, {
 });
 export const KozmosFloatingActionButton =
   createVueWrapper(FloatingActionButton);
-export const KozmosToggleButton = createVueWrapper(ToggleButton, {
-  pressed: { prop: "pressed", callback: "onPressedChange", empty: false },
-});
 export const KozmosTabs = createVueWrapper(Tabs, {
   modelValue: { prop: "value", callback: "onValueChange", empty: "" },
 });

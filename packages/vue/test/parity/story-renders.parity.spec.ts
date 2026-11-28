@@ -133,7 +133,11 @@ function drawn(mounted: HTMLElement) {
       ((node as Text).data ? text : gone).push(node as Text);
   for (const node of gone) node.parentNode?.removeChild(node);
   for (const node of text) node.data = `⟦${node.data}⟧`;
-  return normalizeHtml(host.innerHTML);
+  // Reka's tooltip trigger marks its element for its hoverable content
+  // (`data-grace-area-trigger`), which Radix's does not and no app reads:
+  // a story with a tooltip on a native part (ToggleButton's InTooltip)
+  // draws alike without it, as overlays.ts's `alike` reads it.
+  return normalizeHtml(host.innerHTML, { ignore: ["data-grace-area-trigger"] });
 }
 
 const host = () => document.body.appendChild(document.createElement("div"));
