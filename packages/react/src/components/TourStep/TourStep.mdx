@@ -156,7 +156,7 @@ export function DrawingStep({ onNext }: { onNext: () => void }) {
     vue={`
 <script setup>
 import { ref } from "vue"
-import { KozmosTourStep } from "@kozmos-ds/vue/react-bridge"
+import { KozmosTourStep } from "@kozmos-ds/vue"
 
 const map = ref(null)
 const editor = ref(null)
@@ -169,11 +169,12 @@ const editor = ref(null)
       :target="map"
       :anchor="editor"
       side="right"
-      tourLabel="Draw a level"
       :step="5"
-      :stepCount="7"
-      title="Draw the outline"
-    />
+      :step-count="7"
+    >
+      <template #tourLabel>Draw a level</template>
+      <template #title>Draw the outline</template>
+    </KozmosTourStep>
   </div>
 </template>
     `}
@@ -289,8 +290,7 @@ export function SitesTour() {
     vue={`
 <script setup>
 import { ref } from "vue"
-import { KozmosButton } from "@kozmos-ds/vue"
-import { KozmosTourStep } from "@kozmos-ds/vue/react-bridge"
+import { KozmosButton, KozmosTourStep } from "@kozmos-ds/vue"
 
 const site = ref(null)
 const step = ref(1)
@@ -301,16 +301,18 @@ const step = ref(1)
   <KozmosTourStep
     v-if="step"
     :target="site"
-    tourLabel="How Pointr Cloud is organised"
     :step="step"
-    :stepCount="5"
-    title="Open a site"
-    instruction="Open a site, or select Next to open the first one."
+    :step-count="5"
     @next="step = step + 1"
     @close="step = 0"
   >
+    <template #tourLabel>How Pointr Cloud is organised</template>
+    <template #title>Open a site</template>
     <template #body>
       Each site in this client is listed here. Open one to see its buildings.
+    </template>
+    <template #instruction>
+      Open a site, or select Next to open the first one.
     </template>
   </KozmosTourStep>
 </template>

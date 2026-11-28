@@ -1882,6 +1882,36 @@ export const PORTS: Port[] = [
     // Inline, so it is drawn in place, where an app's attributes are seen.
     sample: { placement: "inline" },
   },
+  {
+    vue: "KozmosTourStep",
+    react: "TourStep",
+    stories: "components/TourStep/TourStep.stories.tsx",
+    elsewhere: {
+      Default: "parity/tour-step.parity.spec.ts",
+      Welcome: "parity/tour-step.parity.spec.ts",
+      Step: "parity/tour-step.parity.spec.ts",
+      DoStep: "parity/tour-step.parity.spec.ts",
+      LastStep: "parity/tour-step.parity.spec.ts",
+      Warning: "parity/tour-step.parity.spec.ts",
+      NoTarget: "parity/tour-step.parity.spec.ts",
+      Ending: "parity/tour-step.parity.spec.ts",
+      WithContent: "parity/tour-step.parity.spec.ts",
+      Coachmark: "parity/tour-step.parity.spec.ts",
+      RightToLeft: "parity/tour-step.parity.spec.ts",
+    },
+    drawnIn: "parity/tour-step.parity.spec.ts",
+    // Open, with what follows its instruction: its card takes the app's
+    // attributes, in the theme's portal.
+    sample: { children: "Each site holds its buildings." },
+    events: {
+      back: "parity/tour-step.parity.spec.ts",
+      next: "parity/tour-step.parity.spec.ts",
+      secondary: "parity/tour-step.parity.spec.ts",
+      dismiss: "parity/tour-step.parity.spec.ts",
+      close: "parity/tour-step.parity.spec.ts",
+      interactOutside: "parity/tour-step.parity.spec.ts",
+    },
+  },
 ];
 
 /**

@@ -13,19 +13,13 @@
  * `KozmosAnalyticsProvider` left in 0.17.0), so one name is never two
  * components.
  */
-import React from "react";
 import {
   createVueWrapper,
   describeBooleans,
   describeParts,
   eventValue,
 } from "./react-adapter";
-import {
-  ADAPTER_BOOLEANS,
-  ADAPTER_TAKES,
-  PART_BOOLEANS,
-  PART_TAKES,
-} from "./part-takes";
+import { PART_BOOLEANS, PART_TAKES } from "./part-takes";
 import {
   SearchBar,
   BottomNavigation,
@@ -78,7 +72,6 @@ import {
   POIResultList,
   RouteOptionCard,
   RoutePreviewPanel,
-  TourStep,
   // The parts of the parts made of parts (GAP-230): each is drawn in its
   // compound's React tree.
   AccordionItem,
@@ -96,8 +89,6 @@ import {
   ToastClose,
 } from "@kozmos-ds/react";
 
-import { toReactTarget } from "./targets";
-
 // Which `on…` props each React part takes, read from React's types
 // (part-takes.ts): a listener whose prop the part takes is the part's, and
 // any other a native listener on the wrapper's box (react-adapter.ts). And
@@ -113,28 +104,6 @@ export type {
   ModelBindings,
   WrapperOptions,
 } from "./react-adapter";
-
-// ----------------------------------------------------------------------
-// Custom Adapters for Complex Multi-Part Components (Inputs)
-// ----------------------------------------------------------------------
-// TourStep's target may be a template ref on a component
-// is its element (GAP-188). One part, so the card, its Backdrop and its
-// anchor share one React root. Named slots reach React as the props of
-// their names (#title, #body, #instruction, #tourLabel), the default slot as
-// the content after the instruction, and @back, @next, @secondary, @dismiss
-// and @close as onBack, onNext, onSecondary, onDismiss and onClose: without
-// one of them there is no such button.
-const TourStepAdapter = ({ target, ...props }: any) =>
-  React.createElement(TourStep, {
-    ...props,
-    target: target === undefined ? undefined : toReactTarget(target),
-  });
-TourStepAdapter.displayName = "TourStep";
-
-// What each adapter hands on, as React's types read the parts it hands it
-// to (part-takes.ts).
-describeParts([[TourStepAdapter, ADAPTER_TAKES.TourStepAdapter]]);
-describeBooleans([[TourStepAdapter, ADAPTER_BOOLEANS.TourStepAdapter]]);
 
 // ----------------------------------------------------------------------
 // v-model, wrapper by wrapper (react-adapter.ts, VModel.spec.ts): React's
@@ -207,15 +176,6 @@ Object.assign(KozmosTree, {
     ...(KozmosTree as unknown as { props: object }).props,
     ariaLabel: { type: String, default: undefined },
   },
-});
-// Its attrs are React's alone, as every wrapper's are: Vue would
-// write each onto the wrapper's own box, where a component given as target
-// or a function as positionLabel cannot be written, and title would be a
-// native tooltip. The two are declared as props as well, as Backdrop's is.
-export const KozmosTourStep = createVueWrapper(TourStepAdapter);
-Object.assign(KozmosTourStep, {
-  inheritAttrs: false,
-  props: { target: null, positionLabel: null },
 });
 export const KozmosAccordion = createVueWrapper(Accordion, {
   modelValue: {

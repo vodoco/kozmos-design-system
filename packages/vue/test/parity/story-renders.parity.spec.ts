@@ -41,6 +41,11 @@ const NOT_DRAWN: Record<string, string> = {
   // Navbar above the panel is still bridged, a React root drawn after
   // Vue's: drawer.parity.spec.ts draws the inline panel in both.
   "Drawer/Inline": "draws Navbar, not yet ported to Vue",
+  // React's story draws a Table after the Tags in the step: Table has no
+  // Vue part, and its rows cannot be bridged (a <table> holds no box a Vue
+  // slot is drawn in). tour-step.parity.spec.ts draws the step's content in
+  // both.
+  "TourStep/WithContent": "draws Table, not yet ported to Vue",
 };
 
 /**

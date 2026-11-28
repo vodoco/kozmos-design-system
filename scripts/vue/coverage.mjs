@@ -935,6 +935,17 @@ export const VUE_STORIES = {
   "vue-core-feedback-backdrop--moving-target": {
     interaction: "backdrop-target",
   },
+  "vue-core-overlays-tourstep--default": { interaction: "tour-step" },
+  "vue-core-overlays-tourstep--welcome": { interaction: "tour-step" },
+  "vue-core-overlays-tourstep--step": { interaction: "tour-step" },
+  "vue-core-overlays-tourstep--do-step": { interaction: "tour-step" },
+  "vue-core-overlays-tourstep--last-step": { interaction: "tour-step" },
+  "vue-core-overlays-tourstep--warning": { interaction: "tour-step" },
+  "vue-core-overlays-tourstep--no-target": { interaction: "tour-step" },
+  "vue-core-overlays-tourstep--ending": { interaction: "tour-step" },
+  "vue-core-overlays-tourstep--with-content": { interaction: "tour-step" },
+  "vue-core-overlays-tourstep--coachmark": { interaction: "tour-step" },
+  "vue-core-overlays-tourstep--right-to-left": { interaction: "tour-step" },
 };
 
 /** What every Vue story's id starts with, and no React story's. */

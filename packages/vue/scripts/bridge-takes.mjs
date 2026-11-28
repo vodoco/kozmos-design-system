@@ -37,9 +37,7 @@ export const TABLE = path.join(REPOSITORY, BRIDGE, "part-takes.ts");
  * The adapters `index.ts` defines, by name, with the React parts each hands
  * its props to: their own props are typed `any`.
  */
-export const ADAPTERS = {
-  TourStepAdapter: ["TourStep"],
-};
+export const ADAPTERS = {};
 
 /**
  * The parts `index.ts` imports from @kozmos-ds/react, in its order: each

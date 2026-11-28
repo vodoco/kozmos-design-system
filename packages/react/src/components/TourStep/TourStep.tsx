@@ -3,11 +3,7 @@ import * as PopoverPrimitive from "@radix-ui/react-popover";
 import { Cursor02, X } from "@kozmos-ds/icons";
 import { cn } from "../../utils";
 import { OverlayContainerContext } from "../../theme/overlay-container";
-import {
-  Backdrop,
-  type BackdropRect,
-  type BackdropTargetItem,
-} from "../Backdrop/Backdrop";
+import { Backdrop, type BackdropTargetItem } from "../Backdrop/Backdrop";
 import { Button } from "../Button/Button";
 import { Heading } from "../Heading/Heading";
 import { IconButton } from "../IconButton/IconButton";
@@ -20,6 +16,36 @@ import {
 } from "../Popover/Popover";
 import { ProgressBar } from "../Progress/ProgressBar";
 import { Text } from "../Text/Text";
+import {
+  TOUR_STEP_ACTIONS_CLASS,
+  TOUR_STEP_ARROW_CLASS,
+  TOUR_STEP_ARROW_HEIGHT,
+  TOUR_STEP_ARROW_WIDTH,
+  TOUR_STEP_BACKDROP_CLASS,
+  TOUR_STEP_BODY_CLASS,
+  TOUR_STEP_CLASS,
+  TOUR_STEP_CLOSE_CLASS,
+  TOUR_STEP_CONTENT_CLASS,
+  TOUR_STEP_DISMISS_CLASS,
+  TOUR_STEP_EDGE_PADDING,
+  TOUR_STEP_EYEBROW_CLASS,
+  TOUR_STEP_FOOTER_CLASS,
+  TOUR_STEP_HEADER_CLASS,
+  TOUR_STEP_INSTRUCTION_CLASS,
+  TOUR_STEP_POINTER_CLASS,
+  TOUR_STEP_PROGRESS_BAR_CLASS,
+  TOUR_STEP_PROGRESS_CLASS,
+  TOUR_STEP_PROGRESS_TEXT_CLASS,
+  TOUR_STEP_SECTIONS_CLASS,
+  TOUR_STEP_STATUS_CLASS,
+  TOUR_STEP_TARGET_OFFSET,
+  TOUR_STEP_TITLE_CLASS,
+  createTourAnchor,
+  formatTourPosition,
+  tourPlacing,
+  tourStepCount,
+  type TourMeasurable,
+} from "../../recipes/tour-step";
 
 /**
  * What a step points at (GAP-188): an element, a ref to one, a virtual
@@ -163,105 +189,11 @@ export interface TourStepProps extends Omit<
   onInteractOutside?: (event: TourStepOutsideEvent) => void;
 }
 
-// The arrow's tip from what it points at, past Backdrop's cut-out: the
-// cut-out's padding (Backdrop's default, layout.spacing.100), the 2 of its
-// focus ring, and 3 between the ring and the tip, as the MAP-64 boards
-// draw the arrow beside their ring (09, 22 and 43, measured). PopoverArrow
-// overlaps the card by 1, over its border (site GAP-74), so Radix, which
-// sets the card the arrow's 12 past its offset, sets it 14 past the ring.
-// scripts/check-tour-step.mjs measures the 3 against the drawn ring.
-const CUTOUT_PADDING = 8;
-const CUTOUT_RING = 2;
-const ARROW_GAP = 3;
-const ARROW_OVERLAP = 1;
-const TARGET_OFFSET = CUTOUT_PADDING + CUTOUT_RING + ARROW_GAP - ARROW_OVERLAP;
-// The arrow: 24 across and 12 deep, as the boards draw it.
-const ARROW_WIDTH = 24;
-const ARROW_HEIGHT = 12;
-// From the window's edges, the card keeps layout.spacing.200.
-const EDGE_PADDING = 16;
-
 const useIsomorphicLayoutEffect =
   typeof window === "undefined" ? React.useEffect : React.useLayoutEffect;
 
-type Measurable = { getBoundingClientRect(): DOMRect };
-
-const isElement = (value: unknown): value is Element =>
-  !!value && (value as Node).nodeType === 1;
-
-const measures = (value: unknown): value is Measurable =>
-  typeof (value as Measurable | null)?.getBoundingClientRect === "function";
-
-/** What a target names now: a ref is read as it stands. */
-function read(
-  target: TourStepTarget,
-): Element | Measurable | BackdropRect | null {
-  let item: unknown = target;
-  if (item && typeof item === "object" && !isElement(item) && "current" in item)
-    item = (item as React.RefObject<unknown>).current;
-  if (isElement(item) || measures(item)) return item;
-  if (item && Number.isFinite((item as BackdropRect).width))
-    return item as BackdropRect;
-  return null;
-}
-
-/** The elements that draw an element's box, as Backdrop reads them. */
-function drawers(element: Element): Element[] {
-  const view = element.ownerDocument.defaultView;
-  return view?.getComputedStyle(element).display === "contents"
-    ? Array.from(element.children).flatMap(drawers)
-    : [element];
-}
-
-function rect(left: number, top: number, width: number, height: number) {
-  return {
-    x: left,
-    y: top,
-    left,
-    top,
-    width,
-    height,
-    right: left + width,
-    bottom: top + height,
-    toJSON: () => ({}),
-  } as DOMRect;
-}
-
-/**
- * Where the target is, as Backdrop lights it: an element's box (or, for one
- * with `display: contents`, the box round its children), a virtual element's
- * rect, or a rect. Null when it is not on the page.
- */
-function boxOf(source: Element | Measurable | BackdropRect | null) {
-  if (!source) return null;
-  if (isElement(source)) {
-    const boxes = drawers(source)
-      .map((element) => element.getBoundingClientRect())
-      .filter((box) => box.width > 0 || box.height > 0);
-    if (boxes.length === 0) return null;
-    const left = Math.min(...boxes.map((box) => box.left));
-    const top = Math.min(...boxes.map((box) => box.top));
-    const right = Math.max(...boxes.map((box) => box.right));
-    const bottom = Math.max(...boxes.map((box) => box.bottom));
-    return rect(left, top, right - left, bottom - top);
-  }
-  const box = measures(source) ? source.getBoundingClientRect() : source;
-  return rect(box.left, box.top, box.width, box.height);
-}
-
 const hasContent = (node: React.ReactNode) =>
   node !== undefined && node !== null && node !== false && node !== "";
-
-function formatPosition(
-  label: TourStepProps["positionLabel"],
-  step: number,
-  count: number,
-) {
-  if (typeof label === "function") return label(step, count);
-  return (label ?? "{step} of {count}")
-    .replace(/\{step\}/g, String(step))
-    .replace(/\{count\}/g, String(count));
-}
 
 /**
  * One step of a product tour (GAP-188), as the MAP-64 design draws it: a card
@@ -340,51 +272,21 @@ const TourStep = React.forwardRef<HTMLDivElement, TourStepProps>(
       [forwardedRef],
     );
 
-    // The anchor Radix places the card by. An element with a box of its own
-    // is handed over as itself, so it is the anchor focus can go back to, as
-    // is the one element a display: contents wrapper draws; a virtual
-    // element, a rect, or an element drawn by several children, through one
-    // measuring stand-in that reads the target as it is now; nothing, or a
-    // target with no box, through a point in the middle of the window.
+    // The anchor Radix places the card by (recipes/tour-step.ts), read
+    // as it stands: the anchor when it is on the page, else the target
+    // (decision 198).
     const latest = React.useRef(target);
     latest.current = target;
     const latestAnchor = React.useRef(placeBy);
     latestAnchor.current = placeBy;
-    // What the card is placed by, read as it stands: the anchor when it is
-    // on the page, else the target (decision 198).
-    const placing = React.useCallback(() => {
-      const anchored = read(latestAnchor.current);
-      return boxOf(anchored) ? anchored : read(latest.current);
-    }, []);
-    const [measured] = React.useState<Measurable>(() => ({
-      getBoundingClientRect: () => boxOf(placing()) ?? rect(0, 0, 0, 0),
-    }));
-    const [middle] = React.useState<Measurable>(() => ({
-      getBoundingClientRect: () => {
-        const view = card.current?.ownerDocument.defaultView ?? window;
-        const root = view.document.documentElement;
-        return rect(
-          (root.clientWidth || view.innerWidth) / 2,
-          (root.clientHeight || view.innerHeight) / 2,
-          0,
-          0,
-        );
-      },
-    }));
-    const resolve = React.useCallback((): Measurable => {
-      if (typeof window === "undefined") return middle;
-      const source = placing();
-      if (!boxOf(source)) return middle;
-      if (isElement(source)) {
-        // One element draws it (itself, or the one child of a wrapper with
-        // display: contents, as a Vue component's is): that element.
-        const drawn = drawers(source);
-        if (drawn.length === 1) return drawn[0] as unknown as Measurable;
-      }
-      return measured;
-    }, [measured, middle, placing]);
-    const [anchor, setAnchor] = React.useState<Measurable>(middle);
-    const anchorRef = React.useRef<Measurable>(anchor);
+    const [{ middle, resolve }] = React.useState(() =>
+      createTourAnchor(
+        () => tourPlacing(latestAnchor.current, latest.current),
+        () => card.current?.ownerDocument.defaultView,
+      ),
+    );
+    const [anchor, setAnchor] = React.useState<TourMeasurable>(middle);
+    const anchorRef = React.useRef<TourMeasurable>(anchor);
     anchorRef.current = anchor;
     // After every render, and every frame while the step is open: a ref
     // filled later, or a target that leaves the page, moves the card.
@@ -410,14 +312,9 @@ const TourStep = React.forwardRef<HTMLDivElement, TourStepProps>(
     // the trap and is not hidden, as a popover opened in a modal is.
     const modal = React.useContext(OverlayContainerContext);
 
-    const count =
-      typeof stepCount === "number" && Number.isFinite(stepCount)
-        ? Math.max(0, Math.floor(stepCount))
-        : 0;
-    const at = Number.isFinite(step) ? Math.floor(step) : 1;
-    const shown = Math.min(Math.max(at, 1), count);
+    const { count, at, shown } = tourStepCount(stepCount, step);
     const position =
-      count > 0 ? formatPosition(positionLabel, shown, count) : null;
+      count > 0 ? formatTourPosition(positionLabel, shown, count) : null;
 
     const hasTour = hasContent(tourLabel);
     const hasBody = hasContent(body);
@@ -447,7 +344,7 @@ const TourStep = React.forwardRef<HTMLDivElement, TourStepProps>(
         {/* Drawn in the theme's portal by Backdrop itself, beside the card,
             one layer under it. */}
         <Backdrop
-          className="kozmos-tour-step-backdrop"
+          className={TOUR_STEP_BACKDROP_CLASS}
           visible={open}
           target={target ?? null}
         />
@@ -465,13 +362,13 @@ const TourStep = React.forwardRef<HTMLDivElement, TourStepProps>(
             data-width={onDismiss ? "wide" : undefined}
             side={placed ? "bottom" : side}
             align={placed ? "center" : align}
-            sideOffset={placed ? 0 : TARGET_OFFSET}
+            sideOffset={placed ? 0 : TOUR_STEP_TARGET_OFFSET}
             avoidCollisions={!placed}
-            collisionPadding={EDGE_PADDING}
+            collisionPadding={TOUR_STEP_EDGE_PADDING}
             // The target is read every frame, as Backdrop reads it, so the card
             // and the cut-out move together, whatever moves the target.
             updatePositionStrategy="always"
-            className={cn("kozmos-tour-step", className)}
+            className={cn(TOUR_STEP_CLASS, className)}
             onOpenAutoFocus={(event) => {
               event.preventDefault();
               // A disabled Next takes no focus: the card does.
@@ -488,24 +385,24 @@ const TourStep = React.forwardRef<HTMLDivElement, TourStepProps>(
           >
             {placed ? null : (
               <PopoverArrow
-                width={ARROW_WIDTH}
-                height={ARROW_HEIGHT}
-                className="kozmos-tour-step-arrow"
+                width={TOUR_STEP_ARROW_WIDTH}
+                height={TOUR_STEP_ARROW_HEIGHT}
+                className={TOUR_STEP_ARROW_CLASS}
               />
             )}
             {/* The sections scroll inside the card, so the arrow, drawn
                 outside the card's box, is never clipped by the scroll. */}
-            <div className="kozmos-tour-step-sections">
+            <div className={TOUR_STEP_SECTIONS_CLASS}>
               {/* Close takes no row: it is out of the flow in the card's
                   corner, between the eyebrow and the title for the keyboard
                   and a reader (owned-tour-step.css). */}
-              <div className="kozmos-tour-step-header">
+              <div className={TOUR_STEP_HEADER_CLASS}>
                 {hasEyebrow ? (
                   <Text
                     size="xs"
                     weight="semibold"
                     color="primary"
-                    className="kozmos-tour-step-eyebrow"
+                    className={TOUR_STEP_EYEBROW_CLASS}
                   >
                     {hasTour ? <span id={tourId}>{tourLabel}</span> : null}
                     {hasTour && position ? (
@@ -522,7 +419,7 @@ const TourStep = React.forwardRef<HTMLDivElement, TourStepProps>(
                     type="button"
                     variant="ghost"
                     size="icon"
-                    className="kozmos-tour-step-close"
+                    className={TOUR_STEP_CLOSE_CLASS}
                     aria-label={closeLabel}
                     onClick={onClose}
                   >
@@ -533,7 +430,7 @@ const TourStep = React.forwardRef<HTMLDivElement, TourStepProps>(
                   level={4}
                   as="h2"
                   id={titleId}
-                  className="kozmos-tour-step-title"
+                  className={TOUR_STEP_TITLE_CLASS}
                 >
                   {title}
                 </Heading>
@@ -544,7 +441,7 @@ const TourStep = React.forwardRef<HTMLDivElement, TourStepProps>(
                   size="sm"
                   color="muted"
                   id={bodyId}
-                  className="kozmos-tour-step-body"
+                  className={TOUR_STEP_BODY_CLASS}
                 >
                   {body}
                 </Text>
@@ -559,7 +456,7 @@ const TourStep = React.forwardRef<HTMLDivElement, TourStepProps>(
                 id={statusId}
                 role="status"
                 aria-live="polite"
-                className="kozmos-tour-step-status"
+                className={TOUR_STEP_STATUS_CLASS}
               >
                 {hasInstruction ? (
                   <Notice
@@ -570,7 +467,7 @@ const TourStep = React.forwardRef<HTMLDivElement, TourStepProps>(
                         <Cursor02
                           aria-hidden="true"
                           size={16}
-                          className="h-4 w-4"
+                          className={TOUR_STEP_POINTER_CLASS}
                         />
                       )
                     }
@@ -579,15 +476,15 @@ const TourStep = React.forwardRef<HTMLDivElement, TourStepProps>(
                     live="off"
                     summary={instruction}
                     data-tone={instructionTone}
-                    className="kozmos-tour-step-instruction"
+                    className={TOUR_STEP_INSTRUCTION_CLASS}
                   />
                 ) : null}
               </div>
               {hasContentAfter ? (
-                <div className="kozmos-tour-step-content">{children}</div>
+                <div className={TOUR_STEP_CONTENT_CLASS}>{children}</div>
               ) : null}
               {count > 0 ? (
-                <div className="kozmos-tour-step-progress">
+                <div className={TOUR_STEP_PROGRESS_CLASS}>
                   {/* Progress's bar alone: TourStep has no ring to carry. */}
                   <ProgressBar
                     value={shown}
@@ -596,7 +493,7 @@ const TourStep = React.forwardRef<HTMLDivElement, TourStepProps>(
                     aria-label={progressLabel}
                     // Read as the position, "2 of 5", not as a percentage.
                     getValueLabel={() => position ?? ""}
-                    className="kozmos-tour-step-progress-bar"
+                    className={TOUR_STEP_PROGRESS_BAR_CLASS}
                   />
                   {/* The bar's own value and the eyebrow say it to a reader. */}
                   <Text
@@ -604,27 +501,27 @@ const TourStep = React.forwardRef<HTMLDivElement, TourStepProps>(
                     size="xs"
                     color="muted"
                     aria-hidden="true"
-                    className="kozmos-tour-step-progress-text"
+                    className={TOUR_STEP_PROGRESS_TEXT_CLASS}
                   >
                     {position}
                   </Text>
                 </div>
               ) : null}
               {onDismiss || hasActions ? (
-                <div className="kozmos-tour-step-footer">
+                <div className={TOUR_STEP_FOOTER_CLASS}>
                   {onDismiss ? (
                     <Button
                       type="button"
                       variant="link"
                       size="sm"
-                      className="kozmos-tour-step-dismiss"
+                      className={TOUR_STEP_DISMISS_CLASS}
                       onClick={onDismiss}
                     >
                       {dismissLabel}
                     </Button>
                   ) : null}
                   {hasActions ? (
-                    <div className="kozmos-tour-step-actions">
+                    <div className={TOUR_STEP_ACTIONS_CLASS}>
                       {onBack ? (
                         <Button
                           type="button"

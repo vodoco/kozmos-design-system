@@ -70,7 +70,6 @@ import {
   POIResultList,
   RouteOptionCard,
   RoutePreviewPanel,
-  TourStep,
   AccordionItem,
   AccordionTrigger,
   AccordionContent,
@@ -98,17 +97,6 @@ const datePickerTakes: Takes = {
 };
 const navigationAnnouncerTakes: Takes = { dom: false, own: [] };
 const categoryTileTakes: Takes = { dom: true, except: ["onClick"], own: [] };
-const tourStepTakes: Takes = {
-  dom: true,
-  own: [
-    "onBack",
-    "onClose",
-    "onDismiss",
-    "onInteractOutside",
-    "onNext",
-    "onSecondary",
-  ],
-};
 
 /** By React part. */
 export const PART_TAKES: ReadonlyMap<unknown, Takes> = new Map<unknown, Takes>([
@@ -284,7 +272,6 @@ export const PART_TAKES: ReadonlyMap<unknown, Takes> = new Map<unknown, Takes>([
     RoutePreviewPanel,
     { dom: true, own: ["onBack", "onContinue", "onOptionSelect"] },
   ],
-  [TourStep, tourStepTakes],
   [AccordionItem, D],
   [AccordionTrigger, D],
   [AccordionContent, D],
@@ -301,9 +288,7 @@ export const PART_TAKES: ReadonlyMap<unknown, Takes> = new Map<unknown, Takes>([
 ]);
 
 /** By the adapter in index.ts that hands its props on to React parts. */
-export const ADAPTER_TAKES: Readonly<Record<string, Takes>> = {
-  TourStepAdapter: tourStepTakes,
-};
+export const ADAPTER_TAKES: Readonly<Record<string, Takes>> = {};
 
 /**
  * React's `HTMLAttributes`' boolean props, which most parts take: `flags`,
@@ -374,7 +359,6 @@ const datePickerBooleans = html(
 );
 const tabsBooleans = html(["asChild"]);
 const categoryTileBooleans = html(["disabled", "formNoValidate"]);
-const tourStepBooleans = html(["nextDisabled", "open"]);
 const accordionContentBooleans = html(["asChild", "forceMount"]);
 const tabsTriggerBooleans = html(["asChild", "disabled", "formNoValidate"]);
 const toasterBooleans = { flags: [], unions: [], texts: [] };
@@ -538,7 +522,6 @@ export const PART_BOOLEANS: ReadonlyMap<unknown, Booleans> = new Map<
   [POIResultList, html(["numbered", "scrollSelectedIntoView"])],
   [RouteOptionCard, categoryTileBooleans],
   [RoutePreviewPanel, H],
-  [TourStep, tourStepBooleans],
   [AccordionItem, html(["asChild", "disabled"])],
   [
     AccordionTrigger,
@@ -558,6 +541,4 @@ export const PART_BOOLEANS: ReadonlyMap<unknown, Booleans> = new Map<
 ]);
 
 /** By the adapter in index.ts that hands its props on to React parts. */
-export const ADAPTER_BOOLEANS: Readonly<Record<string, Booleans>> = {
-  TourStepAdapter: tourStepBooleans,
-};
+export const ADAPTER_BOOLEANS: Readonly<Record<string, Booleans>> = {};

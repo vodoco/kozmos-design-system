@@ -140,6 +140,12 @@ export const EXCEPTIONS: Record<string, string> = {
   // template ref names: a component's element, or a ref() of one.
   "KozmosBackdrop.target:type":
     "React's BackdropTarget, an element, a RefObject, a virtual element, a rect or a list, is Vue's with a component instance and a Vue ref beside React's { current } object, each read as the element it names each frame: backdrop.parity.spec.ts lights a template ref on KozmosButton, a list and a rect in both",
+  // TourStep's target and anchor are Backdrop's target items, one at a time
+  // (GAP-188, decision 198).
+  "KozmosTourStep.target:type":
+    "React's TourStepTarget, Backdrop's item with a RefObject, is Vue's KozmosBackdropTargetItem, with a component instance and a Vue ref beside React's { current } object: tour-step.parity.spec.ts lights a template ref on KozmosButton and a rect in both",
+  "KozmosTourStep.anchor:type":
+    "React's TourStepTarget, Backdrop's item with a RefObject, is Vue's KozmosBackdropTargetItem, with a component instance and a Vue ref beside React's { current } object, as `target` takes (decision 198)",
   // Tooltip's delays: Radix documents 700 and false, the provider's, which
   // a Tooltip takes when it sets none. Vue's are unset, so the provider's
   // reach it, as they reach React's.

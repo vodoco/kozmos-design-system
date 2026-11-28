@@ -78,3 +78,4 @@ export * from "./text";
 export * from "./textarea";
 export * from "./timeline";
 export * from "./tooltip";
+export * from "./tour-step";

@@ -885,7 +885,7 @@ const IN_PLACE: Record<string, InPlace> = {
  * Exports that draw nothing in place, and take onClick: what they draw in a
  * portal is theirs, and the portal tests hear it.
  */
-const IN_A_PORTAL = ["KozmosTourStep"];
+const IN_A_PORTAL: string[] = [];
 
 /**
  * Exports that draw only inside their compound, as their React parts do:
@@ -1098,8 +1098,6 @@ const IN_PORTALS: [string, number, Record<string, unknown>, boolean][] = [
     },
     true,
   ],
-  // They take onClick, and give it to what they draw in a portal.
-  ["KozmosTourStep", 1, { title: "Step", children: probe() }, false],
 ];
 
 describe("what a part draws in a portal", () => {

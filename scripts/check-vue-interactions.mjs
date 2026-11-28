@@ -2424,6 +2424,50 @@ const INTERACTIONS = {
     return "plain anchor, Got it closed the step, Show the step opened it, Escape closed it back to Show the step";
   },
 
+  /**
+   * A tour's step (GAP-188): drawn open (Default opens from "Start the
+   * tour"), a non-modal dialog named by its title, with focus in it, on
+   * Next or on the card; the cut-out lit beside it. With a Close, Escape
+   * closes it; with none (the welcome card), Escape leaves it open.
+   */
+  async "tour-step"(page) {
+    const step = page.locator("[role=dialog].kozmos-tour-step");
+    if ((await step.count()) === 0) {
+      const start = controls(page, "button").filter({
+        hasText: "Start the tour",
+      });
+      await start.focus();
+      await page.keyboard.press("Enter");
+      await settle(page);
+    }
+    assert.equal(await step.count(), 1, "the step is drawn open");
+    const title = await step.evaluate(
+      (card) =>
+        document.getElementById(card.getAttribute("aria-labelledby") ?? "")
+          ?.textContent,
+    );
+    assert(title, "the step is named by its title");
+    assert.equal(
+      await step.evaluate((card) => card.contains(document.activeElement)),
+      true,
+      `focus is in the step (focus is on ${await focused(page)})`,
+    );
+    assert.equal(
+      await page.locator(".kozmos-tour-step-backdrop").count(),
+      1,
+      "the cut-out's dim is drawn beside it",
+    );
+    const closes = (await step.locator(".kozmos-tour-step-close").count()) > 0;
+    await page.keyboard.press("Escape");
+    await settle(page);
+    assert.equal(
+      await step.count(),
+      closes ? 0 : 1,
+      closes ? "Escape closes it" : "with no Close, Escape leaves it open",
+    );
+    return `open, named "${title}", focus in it; Escape ${closes ? "closed it" : "left it open (no Close)"}`;
+  },
+
   /** A popover beside a rect on a map: drawn open, beside the map, with no anchor element. */
   async "popover-rect"(page) {
     const hint = page.locator('[role=dialog][aria-label="Reception desk"]');
