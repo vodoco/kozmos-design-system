@@ -2160,6 +2160,21 @@ export const PORTS: Port[] = [
     within: "Tabs",
     sample: { value: "map", children: "The map" },
   },
+  {
+    vue: "KozmosStepper",
+    react: "Stepper",
+    stories: "components/Stepper/Stepper.stories.tsx",
+    elsewhere: {
+      Default: "parity/stepper.parity.spec.ts",
+      Interactive: "parity/stepper.parity.spec.ts",
+      Dots: "parity/stepper.parity.spec.ts",
+      DotsInteractive: "parity/stepper.parity.spec.ts",
+    },
+    drawnIn: "parity/stepper.parity.spec.ts",
+    // Its stories draw it with arrays and functions: these, to see where
+    // attributes land.
+    sample: { steps: ["Pick", "Pay"], currentStep: 0 },
+  },
 ];
 
 /**

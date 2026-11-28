@@ -1,6 +1,22 @@
 import React from "react";
 import { Check } from "@kozmos-ds/icons";
 import { cn } from "../../utils";
+import {
+  STEPPER_CHECK_CLASS,
+  STEPPER_CIRCLE_CLASS,
+  STEPPER_CIRCLE_STATE_CLASSES,
+  STEPPER_CLASS,
+  STEPPER_CONNECTOR_CLASS,
+  STEPPER_CONNECTOR_STATE_CLASSES,
+  STEPPER_DOT_CLASS,
+  STEPPER_DOT_NAME_CLASS,
+  STEPPER_DOTS_CLASS,
+  STEPPER_DOTS_LIST_CLASS,
+  STEPPER_LABEL_CLASS,
+  STEPPER_LABEL_STATE_CLASSES,
+  STEPPER_STEP_CLASS,
+  stepperDots,
+} from "../../recipes/stepper";
 
 /**
  * How the steps are drawn: `numbered`, a numbered circle over each step's
@@ -46,21 +62,15 @@ const Stepper = React.forwardRef<HTMLDivElement, StepperProps>(
         return (
           <div
             ref={ref}
-            className={cn("kozmos-stepper-dots", className)}
+            className={cn(STEPPER_DOTS_CLASS, className)}
             {...props}
           />
         );
-      // A step that is not a number is before the first, as the numbered
-      // stepper reads it: nothing done and nothing current. The position
-      // names the first step then, and the last once every step is done.
-      const at = Number.isFinite(currentStep) ? currentStep : -1;
-      const step = Math.min(Math.max(Math.floor(at) + 1, 1), count);
-      const position =
-        typeof positionLabel === "function"
-          ? positionLabel(step, count)
-          : positionLabel
-              .replace(/\{step\}/g, String(step))
-              .replace(/\{count\}/g, String(count));
+      const { position, stateOf } = stepperDots(
+        count,
+        currentStep,
+        positionLabel,
+      );
       // The dots draw no label, so the group says where the tour is and each
       // dot is named by its step, in text a screen reader reads and the page
       // never shows. The current dot is the long one, so its shape says it
@@ -71,21 +81,20 @@ const Stepper = React.forwardRef<HTMLDivElement, StepperProps>(
           ref={ref}
           role="group"
           aria-label={position}
-          className={cn("kozmos-stepper-dots", className)}
+          className={cn(STEPPER_DOTS_CLASS, className)}
           {...props}
         >
-          <ol className="kozmos-stepper-dots-list">
+          <ol className={STEPPER_DOTS_LIST_CLASS}>
             {steps.map((name, index) => {
-              const state =
-                index < at ? "done" : index === at ? "current" : "pending";
+              const state = stateOf(index);
               return (
                 <li
                   key={index}
-                  className="kozmos-stepper-dot"
+                  className={STEPPER_DOT_CLASS}
                   data-state={state}
                   aria-current={state === "current" ? "step" : undefined}
                 >
-                  <span className="kozmos-stepper-dot-name">{name}</span>
+                  <span className={STEPPER_DOT_NAME_CLASS}>{name}</span>
                 </li>
               );
             })}
@@ -94,11 +103,7 @@ const Stepper = React.forwardRef<HTMLDivElement, StepperProps>(
       );
     }
     return (
-      <div
-        ref={ref}
-        className={cn("flex w-full items-center", className)}
-        {...props}
-      >
+      <div ref={ref} className={cn(STEPPER_CLASS, className)} {...props}>
         {steps.map((step, index) => {
           const isCompleted = index < currentStep;
           const isCurrent = index === currentStep;
@@ -113,38 +118,33 @@ const Stepper = React.forwardRef<HTMLDivElement, StepperProps>(
                   so a screen reader hears which step the visitor is on: it
                   set none until 2026-10-21. */}
               <div
-                className="flex min-w-0 flex-col items-center gap-2"
+                className={STEPPER_STEP_CLASS}
                 aria-current={isCurrent ? "step" : undefined}
               >
                 <div
                   className={cn(
-                    "flex h-8 w-8 items-center justify-center rounded-pill border text-sm font-medium transition-colors",
-                    // The current and completed steps' ring is 2, a pending
-                    // one's 1, as the plugin paints them; the current step's
-                    // was 1 until 2026-09-22. A completed step is a
-                    // prominent fill: the theme fill with the theme
-                    // foreground on it, the same in both themes (decision
-                    // 59). The current step's ring stays a border, theme 600,
-                    // and so does the connector, a line, as Progress is.
+                    STEPPER_CIRCLE_CLASS,
+                    // The rings and fills by state (recipes/stepper.ts).
                     isCompleted
-                      ? "border-2 border-theme-fill bg-theme-fill text-theme-fill-foreground"
+                      ? STEPPER_CIRCLE_STATE_CLASSES.completed
                       : isCurrent
-                        ? "border-2 border-primary text-foreground"
-                        : // A pending step's ring is its glyph: foreground/500,
-                          // as Figma and the natives draw it. `border-muted`
-                          // read 1.2:1 on the page until 2026-09-22.
-                          "border-[color:var(--primitives-colors-foreground-500)] text-muted-foreground",
+                        ? STEPPER_CIRCLE_STATE_CLASSES.current
+                        : STEPPER_CIRCLE_STATE_CLASSES.pending,
                   )}
                 >
-                  {isCompleted ? <Check className="h-4 w-4" /> : index + 1}
+                  {isCompleted ? (
+                    <Check className={STEPPER_CHECK_CLASS} />
+                  ) : (
+                    index + 1
+                  )}
                 </div>
                 <span
                   title={step}
                   className={cn(
-                    "max-w-full truncate text-xs",
+                    STEPPER_LABEL_CLASS,
                     isCurrent
-                      ? "font-medium text-foreground"
-                      : "text-muted-foreground",
+                      ? STEPPER_LABEL_STATE_CLASSES.current
+                      : STEPPER_LABEL_STATE_CLASSES.other,
                   )}
                 >
                   {step}
@@ -153,10 +153,10 @@ const Stepper = React.forwardRef<HTMLDivElement, StepperProps>(
               {!isLast && (
                 <div
                   className={cn(
-                    // 8 a side on a phone, 16 from sm: three connectors at 16
-                    // took 96 of a 288-wide row.
-                    "mx-2 h-[1px] flex-1 sm:mx-4",
-                    index < currentStep ? "bg-primary" : "bg-border",
+                    STEPPER_CONNECTOR_CLASS,
+                    index < currentStep
+                      ? STEPPER_CONNECTOR_STATE_CLASSES.done
+                      : STEPPER_CONNECTOR_STATE_CLASSES.pending,
                   )}
                 />
               )}

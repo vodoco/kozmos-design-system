@@ -765,7 +765,6 @@ const IN_PLACE: Record<string, InPlace> = {
     click: first("input"),
   },
   KozmosPagination: { slot: true },
-  KozmosStepper: { props: { steps: ["Pick", "Pay"], currentStep: 0 } },
   KozmosSettingsRow: { props: { label: "Analytics" } },
   // A table cannot hold the slot's box.
   KozmosTable: { click: first("table") },

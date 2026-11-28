@@ -77,6 +77,7 @@ export * from "./spinner";
 export * from "./spinner-arc";
 export * from "./sprite-icon";
 export * from "./stack";
+export * from "./stepper";
 export * from "./surface";
 export * from "./switch";
 export * from "./tabs";

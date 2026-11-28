@@ -1795,6 +1795,60 @@ const INTERACTIONS = {
   },
 
   /**
+   * A stepper and its buttons (KozmosStepper's interactive stories): the
+   * first step is current and the back button disabled, so Tab reaches
+   * Next first; Enter on Next moves the current step on (the dots' group
+   * says the new position), and the back button, now enabled, a click
+   * moves it back.
+   */
+  async "stepper-buttons"(page) {
+    const buttons = controls(page, "button");
+    // The current step, by its words: the numbered step's label, or the
+    // dot's name, and the dots' group's position.
+    const current = () =>
+      page.evaluate(() => {
+        const surface = document.querySelector(".kozmos-story-surface");
+        const marked = [...surface.querySelectorAll('[aria-current="step"]')];
+        return {
+          count: marked.length,
+          step: marked[0]?.textContent ?? null,
+          name:
+            surface.querySelector("[role=group]")?.getAttribute("aria-label") ??
+            null,
+        };
+      });
+    const start = await current();
+    assert.equal(start.count, 1, "one step is current");
+    const back = buttons.first();
+    const next = buttons.last();
+    assert.equal(await back.isDisabled(), true, "the back button is disabled");
+    await focusStart(page);
+    await page.keyboard.press("Tab");
+    await settle(page);
+    assert.equal(
+      await next.evaluate((el) => el === document.activeElement),
+      true,
+      `Tab reaches Next (focus is on ${await focused(page)})`,
+    );
+    await page.keyboard.press("Enter");
+    await settle(page);
+    const moved = await current();
+    assert.equal(moved.count, 1, "one step is current");
+    assert.notEqual(moved.step, start.step, "Enter on Next moves the step on");
+    if (start.name !== null)
+      assert.notEqual(moved.name, start.name, "the dots say the new position");
+    assert.equal(await back.isDisabled(), false, "the back button is enabled");
+    await back.click();
+    await settle(page);
+    assert.equal(
+      (await current()).step,
+      start.step,
+      "a click on it moves back",
+    );
+    return `Tab to Next; Enter moved the step on${start.name !== null ? ", its position said" : ""}; a click on the back button moved it back`;
+  },
+
+  /**
    * Map Persona Visibility's rows: each row's checkbox, by the pointer and
    * by Space, ticks and unticks it, and the row's tint (data-selected)
    * follows, held in the story's Vue state.

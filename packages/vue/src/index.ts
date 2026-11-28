@@ -306,6 +306,7 @@ export type {
   KozmosBackdropTargetItem,
   KozmosBackdropVirtualElement,
 } from "./components/Backdrop/types";
+export { KozmosStepper } from "./components/Stepper/Stepper";
 export {
   KozmosTabs,
   KozmosTabsList,
