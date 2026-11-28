@@ -207,24 +207,14 @@ describe("GAP-298: a Backdrop and a TourStep inside a native Dialog are inside i
       focusInDialog: true,
       heard: ["close"],
     });
-    // Where in the Dialog focus lands differs, and only that: Radix's focus
-    // scope takes it to the Dialog's content when the step's cut-out leaves
-    // the content with focus lost (a MutationObserver Reka's scope does not
-    // act on), before Radix tells the card's close a task later; Reka tells
-    // it at once, and KozmosPopoverContent gives focus back to what had it
-    // as the step opened, the Dialog's first control.
-    const without = (states: unknown[]) =>
-      states.map((state, i) =>
-        i === 3 ? { ...(state as object), focus: undefined } : state,
-      );
-    expect(without(seen.vue)).toEqual(without(seen.react));
+    // Focus lost as the step goes is the Dialog's content's: Radix's focus
+    // scope takes it there when the cut-out leaves the content with focus
+    // on the body, before the card's close is told, a task later
+    // (shared/layers.ts matches both for Reka's scopes).
     expect(seen.react[3]).toMatchObject({
       focus: "SitesEvery site of this client.Healthcare Center",
     });
-    expect(seen.vue[3]).toMatchObject({
-      focus: "Healthcare Center",
-      focusInDialog: true,
-    });
+    expect(seen.vue).toEqual(seen.react);
   });
 
   it("TourStep: the Dialog's focus trap leaves focus on the card, and focus moved to the Dialog stays in it", async () => {

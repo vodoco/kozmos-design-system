@@ -269,7 +269,10 @@ export const KozmosDrawerContent = defineComponent({
     // A Backdrop drawn inside is drawn in this content, not beside it, where
     // the modal would make it inert (shared/layers.ts). A panel is no modal:
     // its Backdrop goes to the portal, and reaches over the header.
-    const setContainer = provideOverlayContainer(() => !drawer.panel.value);
+    const setContainer = provideOverlayContainer(
+      () => !drawer.panel.value,
+      () => !drawer.panel.value && drawer.modal.value,
+    );
     const panelElement = ref<HTMLElement | null>(null);
     // The panel as last drawn, which its unmount still asks about.
     let lastPanel: HTMLElement | null = null;

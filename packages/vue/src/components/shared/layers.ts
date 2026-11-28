@@ -80,13 +80,17 @@ export function useOverlayContainer():
  * the parts inside it are given the container outside it, as React's panel
  * provides none.
  */
-export function provideOverlayContainer(inModal: () => boolean = () => true) {
+export function provideOverlayContainer(
+  inModal: () => boolean = () => true,
+  trapped: () => boolean = inModal,
+) {
   const outer = useOverlayContainer();
   const element = shallowRef<HTMLElement | null>(null);
   provide(
     OverlayContainerKey,
     computed(() => (inModal() ? element.value : outer?.value)),
   );
+  useRefocusOnRemoval(element, trapped);
   return (instance: unknown) => {
     const node =
       instance && typeof instance === "object" && "$el" in instance
@@ -97,6 +101,49 @@ export function provideOverlayContainer(inModal: () => boolean = () => true) {
         ? node
         : null;
   };
+}
+
+/**
+ * Radix's FocusScope, where Reka's differs (GAP-298): while a scope traps
+ * focus, nodes leaving it with focus on the body give the scope's
+ * container focus, whatever else went (react-focus-scope's
+ * handleMutations). Reka's refocuses only when the element it last
+ * focused has gone (reka-ui dist/FocusScope/FocusScope.js, handleMutations:
+ * `if (!isLastFocusedElementExist) focus(container)`), so a TourStep closed
+ * in a Dialog, its cut-out leaving the Dialog's content, left focus lost
+ * for the step's close to give back elsewhere. Every modal content's scope
+ * runs this, through provideOverlayContainer.
+ */
+function useRefocusOnRemoval(
+  element: Ref<HTMLElement | null>,
+  enabled: () => boolean,
+) {
+  watch(
+    [element, enabled],
+    ([container, on], _, onCleanup) => {
+      if (!container || !on || typeof MutationObserver === "undefined") return;
+      const doc = container.ownerDocument;
+      const observer = new MutationObserver((mutations) => {
+        if (doc.activeElement !== doc.body) return;
+        if (mutations.some((mutation) => mutation.removedNodes.length > 0))
+          container.focus({ preventScroll: true });
+      });
+      observer.observe(container, { childList: true, subtree: true });
+      onCleanup(() => observer.disconnect());
+    },
+    { immediate: true, flush: "post" },
+  );
+}
+
+/**
+ * Runs `give` as Radix tells a closing scope's closeAutoFocus: a task after
+ * it unmounts (react-focus-scope's `setTimeout(..., 0)`), so a focus scope
+ * under it has already taken focus lost to the body (useRefocusOnRemoval)
+ * and `give` sees focus where Radix's handler sees it. Reka tells it at
+ * once, as the scope unmounts.
+ */
+export function afterScopeUnmount(give: () => void) {
+  setTimeout(give, 0);
 }
 
 /** Where an overlay is drawn, and the density it carries there. */

@@ -216,6 +216,14 @@ const TWO: Spec = {
 };
 const li = (n = 0) => document.querySelectorAll<HTMLElement>("ol > li")[n];
 
+/*
+ * Not matched, and left for the lead's shared fix of layer branches after
+ * wave V3: Radix's ToastViewport is a DismissableLayer.Branch, so a press on
+ * a toast is never outside an open layer (a non-modal Popover stays open).
+ * Reka keeps its layers' branches internal (no export to join), so in Vue a
+ * press on a toast is outside an open Popover, which closes. No spec here
+ * holds that press to React's until the shared fix lands.
+ */
 useOverlayPage();
 // Radix's swipe captures the pointer, which jsdom cannot.
 beforeAll(() => {

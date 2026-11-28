@@ -37,6 +37,7 @@ import { CONTENT_EVENTS, contentListeners } from "../Dialog/Dialog";
 import { POPPER_PROPS, popperProps } from "../Tooltip/Tooltip";
 import {
   layerEscape,
+  afterScopeUnmount,
   radixArrow,
   triggerChild,
   useOverlayPortal,
@@ -344,8 +345,9 @@ export const KozmosPopoverContent = defineComponent({
             onCloseAutoFocus: once("onCloseAutoFocus", (event: Event) => {
               emit("closeAutoFocus", event);
               if (event.defaultPrevented) return;
-              // After Reka's own handler, which gives a trigger its focus.
-              queueMicrotask(() => {
+              // After Reka's own handler, which gives a trigger its focus,
+              // a task later, as Radix tells it (shared/layers.ts).
+              afterScopeUnmount(() => {
                 if (pressedOutside) return;
                 const active = document.activeElement;
                 // Only lost focus: a next step that took it keeps it.

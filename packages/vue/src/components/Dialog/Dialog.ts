@@ -207,7 +207,12 @@ export const KozmosDialogContent = defineComponent({
     const portal = useOverlayPortal(() => props.portalContainer);
     // A Backdrop drawn inside is drawn in this content, not beside it, where
     // the modal would make it inert (shared/layers.ts).
-    const setContainer = provideOverlayContainer();
+    // Its focus scope traps focus while modal, as Radix's does.
+    const dialogRoot = injectDialogRootContext();
+    const setContainer = provideOverlayContainer(
+      () => true,
+      () => dialogRoot.modal.value,
+    );
     return () => {
       const to = portal.to.value;
       // Not in the body briefly and again once the provider's portal exists.
