@@ -29,6 +29,7 @@ import {
   KozmosThemeProvider,
 } from "../../src/index";
 import { inBoth, keyOn, standIns, unmountBoth } from "./mounted-both";
+import { STEPS_TIMEOUT } from "./overlays";
 import { renderBoth, toReact, toVue, type Drawn } from "./render";
 import { slotted } from "./slotted";
 
@@ -439,296 +440,308 @@ describe("KozmosAccordion draws what React's Accordion draws", () => {
   });
 });
 
-describe("KozmosAccordion, mounted, as React's", () => {
-  beforeAll(standIns);
-  afterEach(unmountBoth);
+// Its key walks are many steps, each settled in both: up to 1.66 s a test on a
+// Mac, so past vitest's 5 s on CI's runner.
+describe(
+  "KozmosAccordion, mounted, as React's",
+  { timeout: STEPS_TIMEOUT },
+  () => {
+    beforeAll(standIns);
+    afterEach(unmountBoth);
 
-  /** An accordion of three sections, its model held as an app holds it. */
-  const ofThree = (
-    rootProps: Record<string, unknown>,
-    options: { disabled?: string; loading?: string } = {},
-  ) => {
-    // Drawn once: a slotted trigger is a component of its own, and one made
-    // again on each drawing would be a new part each time, drawn afresh.
-    const sections = ["a", "b", "c"].map((value) =>
-      section(value, `Section ${value}`, [`Body ${value}`], {
-        itemProps: options.disabled === value ? { disabled: true } : {},
-        triggerProps: options.loading === value ? { loading: true } : {},
-      }),
-    );
-    const reactPart = (props: Record<string, unknown>) =>
-      React.createElement(
-        KozmosReact.Accordion,
-        props as never,
-        ...sections.map((node) => toReact(node)),
+    /** An accordion of three sections, its model held as an app holds it. */
+    const ofThree = (
+      rootProps: Record<string, unknown>,
+      options: { disabled?: string; loading?: string } = {},
+    ) => {
+      // Drawn once: a slotted trigger is a component of its own, and one made
+      // again on each drawing would be a new part each time, drawn afresh.
+      const sections = ["a", "b", "c"].map((value) =>
+        section(value, `Section ${value}`, [`Body ${value}`], {
+          itemProps: options.disabled === value ? { disabled: true } : {},
+          triggerProps: options.loading === value ? { loading: true } : {},
+        }),
       );
-    const vuePart = defineComponent({
-      inheritAttrs: false,
-      setup:
-        (_, { attrs }) =>
-        () =>
-          h(KozmosAccordion, attrs as never, () =>
-            sections.map((node) => toVue(node)),
-          ),
-    });
-    return { react: reactPart, vue: vuePart, props: rootProps };
-  };
-
-  const triggers = () => [
-    ...document.querySelectorAll<HTMLButtonElement>("[aria-expanded]"),
-  ];
-  const press = (index: number) => () => triggers()[index].click();
-  const focusOn = (index: number) => () => triggers()[index].focus();
-  const key =
-    (name: string, init: KeyboardEventInit = {}) =>
-    () =>
-      keyOn(document.activeElement!, name, init);
-  const focusedIndex = () => () =>
-    triggers().indexOf(document.activeElement as HTMLButtonElement);
-
-  it("single, collapsible: a press opens, another closes, each reported", async () => {
-    const own = ofThree({ type: "single", collapsible: true });
-    const { heard, shots } = await inBoth({
-      ...own,
-      vueProps: { type: "single", collapsible: true },
-      models: [
-        {
-          prop: "value",
-          callback: "onValueChange",
-          vueProp: "modelValue",
-          listener: "onUpdate:modelValue",
-          start: "",
-        },
-      ],
-      steps: [press(0), press(0), press(1), press(2)],
-    });
-    expect(heard.react.models.value).toEqual([["a"], [""], ["b"], ["c"]]);
-    expect(heard.vue).toEqual(heard.react);
-    expect(heard.react.events[0]).toEqual({
-      component: "Accordion",
-      eventName: "accordion_toggled",
-      properties: { value: "a" },
-    });
-    expect(shots.vue).toEqual(shots.react);
-  });
-
-  it("single, not collapsible: pressing the open item keeps it open, unreported", async () => {
-    const own = ofThree({ type: "single" });
-    const { heard, shots } = await inBoth({
-      ...own,
-      vueProps: { type: "single" },
-      models: [
-        {
-          prop: "value",
-          callback: "onValueChange",
-          vueProp: "modelValue",
-          listener: "onUpdate:modelValue",
-          start: "a",
-        },
-      ],
-      steps: [press(0), press(1)],
-    });
-    expect(heard.react.models.value).toEqual([["b"]]);
-    expect(heard.vue).toEqual(heard.react);
-    expect(shots.vue).toEqual(shots.react);
-  });
-
-  it("multiple, held by the app: each press adds or takes away", async () => {
-    const own = ofThree({ type: "multiple" });
-    const { heard, shots } = await inBoth({
-      ...own,
-      vueProps: { type: "multiple" },
-      models: [
-        {
-          prop: "value",
-          callback: "onValueChange",
-          vueProp: "modelValue",
-          listener: "onUpdate:modelValue",
-          start: [],
-        },
-      ],
-      steps: [press(0), press(2), press(0)],
-    });
-    expect(heard.react.models.value).toEqual([[["a"]], [["a", "c"]], [["c"]]]);
-    expect(heard.vue).toEqual(heard.react);
-    expect(shots.vue).toEqual(shots.react);
-  });
-
-  it("multiple, its own: opens from default-value and reports each change", async () => {
-    const own = ofThree({ type: "multiple", defaultValue: ["b"] });
-    const { heard, shots } = await inBoth({
-      ...own,
-      vueProps: { type: "multiple", defaultValue: ["b"] },
-      models: [
-        {
-          prop: "value",
-          callback: "onValueChange",
-          vueProp: "modelValue",
-          listener: "onUpdate:modelValue",
-          start: undefined,
-          own: true,
-        },
-      ],
-      steps: [press(1), press(0)],
-    });
-    expect(heard.react.models.value).toEqual([[[]], [["a"]]]);
-    expect(heard.vue).toEqual(heard.react);
-    expect(shots.vue).toEqual(shots.react);
-  });
-
-  it("update:modelValue, heard on the part, is what React's onValueChange hears", async () => {
-    const reactHeard: unknown[][] = [];
-    const vueHeard: unknown[][] = [];
-    const host = () => document.body.appendChild(document.createElement("div"));
-    const reactRoot = createRoot(host());
-    await act(async () =>
-      reactRoot.render(
+      const reactPart = (props: Record<string, unknown>) =>
         React.createElement(
           KozmosReact.Accordion,
-          {
-            type: "multiple",
-            onValueChange: (...args: unknown[]) => reactHeard.push(args),
-          },
-          toReact(section("a", "Section a", ["Body a"])),
-        ),
-      ),
-    );
-    await act(async () => triggers()[0].click());
-    act(() => reactRoot.unmount());
-    document.body.replaceChildren();
-    const app = createApp({
-      render: () =>
-        h(
-          KozmosAccordion,
-          {
-            type: "multiple",
-            "onUpdate:modelValue": (...args: unknown[]) => vueHeard.push(args),
-          },
-          () => [toVue(section("a", "Section a", ["Body a"]))],
-        ),
-    });
-    app.mount(host());
-    await nextTick();
-    triggers()[0].click();
-    await nextTick();
-    app.unmount();
-    expect(reactHeard).toEqual([[["a"]]]);
-    expect(vueHeard).toEqual(reactHeard);
-  });
-
-  /** Where focus goes after each key, read in both. */
-  async function focusPath(
-    rootProps: Record<string, unknown>,
-    keys: [string, KeyboardEventInit?][],
-    options: { disabled?: string; loading?: string } = {},
-  ) {
-    const own = ofThree(rootProps, options);
-    const path = { react: [] as number[], vue: [] as number[] };
-    let side: "react" | "vue" = "react";
-    const read = () => {
-      path[side].push(focusedIndex()());
+          props as never,
+          ...sections.map((node) => toReact(node)),
+        );
+      const vuePart = defineComponent({
+        inheritAttrs: false,
+        setup:
+          (_, { attrs }) =>
+          () =>
+            h(KozmosAccordion, attrs as never, () =>
+              sections.map((node) => toVue(node)),
+            ),
+      });
+      return { react: reactPart, vue: vuePart, props: rootProps };
     };
-    await inBoth({
-      ...own,
-      vueProps: rootProps,
-      models: [],
-      steps: [
-        focusOn(0),
-        ...keys.flatMap(([name, init]) => [key(name, init), read]),
-        () => {
-          side = "vue";
-        },
-      ],
+
+    const triggers = () => [
+      ...document.querySelectorAll<HTMLButtonElement>("[aria-expanded]"),
+    ];
+    const press = (index: number) => () => triggers()[index].click();
+    const focusOn = (index: number) => () => triggers()[index].focus();
+    const key =
+      (name: string, init: KeyboardEventInit = {}) =>
+      () =>
+        keyOn(document.activeElement!, name, init);
+    const focusedIndex = () => () =>
+      triggers().indexOf(document.activeElement as HTMLButtonElement);
+
+    it("single, collapsible: a press opens, another closes, each reported", async () => {
+      const own = ofThree({ type: "single", collapsible: true });
+      const { heard, shots } = await inBoth({
+        ...own,
+        vueProps: { type: "single", collapsible: true },
+        models: [
+          {
+            prop: "value",
+            callback: "onValueChange",
+            vueProp: "modelValue",
+            listener: "onUpdate:modelValue",
+            start: "",
+          },
+        ],
+        steps: [press(0), press(0), press(1), press(2)],
+      });
+      expect(heard.react.models.value).toEqual([["a"], [""], ["b"], ["c"]]);
+      expect(heard.vue).toEqual(heard.react);
+      expect(heard.react.events[0]).toEqual({
+        component: "Accordion",
+        eventName: "accordion_toggled",
+        properties: { value: "a" },
+      });
+      expect(shots.vue).toEqual(shots.react);
     });
-    return path;
-  }
 
-  it("the arrows, Home and End move along the triggers, looping, skipping a disabled one", async () => {
-    const path = await focusPath(
-      { type: "single" },
-      [
-        ["ArrowDown"],
-        ["ArrowDown"],
-        ["ArrowDown"],
-        ["ArrowUp"],
-        ["End"],
-        ["Home"],
-        ["ArrowRight"],
-      ],
-      { disabled: "b" },
-    );
-    expect(path.react).toEqual([2, 0, 2, 0, 2, 0, 0]);
-    expect(path.vue).toEqual(path.react);
-  });
-
-  it("a loading trigger is passed by the arrows, and takes no press", async () => {
-    const path = await focusPath(
-      { type: "single" },
-      [["ArrowDown"], ["ArrowUp"]],
-      { loading: "b" },
-    );
-    expect(path.react).toEqual([2, 0]);
-    expect(path.vue).toEqual(path.react);
-    const own = ofThree(
-      { type: "single", collapsible: true },
-      { loading: "b" },
-    );
-    const { heard } = await inBoth({
-      ...own,
-      vueProps: { type: "single", collapsible: true },
-      models: [
-        {
-          prop: "value",
-          callback: "onValueChange",
-          vueProp: "modelValue",
-          listener: "onUpdate:modelValue",
-          start: "",
-        },
-      ],
-      steps: [press(1)],
+    it("single, not collapsible: pressing the open item keeps it open, unreported", async () => {
+      const own = ofThree({ type: "single" });
+      const { heard, shots } = await inBoth({
+        ...own,
+        vueProps: { type: "single" },
+        models: [
+          {
+            prop: "value",
+            callback: "onValueChange",
+            vueProp: "modelValue",
+            listener: "onUpdate:modelValue",
+            start: "a",
+          },
+        ],
+        steps: [press(0), press(1)],
+      });
+      expect(heard.react.models.value).toEqual([["b"]]);
+      expect(heard.vue).toEqual(heard.react);
+      expect(shots.vue).toEqual(shots.react);
     });
-    expect(heard.react.models.value).toEqual([]);
-    expect(heard.vue).toEqual(heard.react);
-  });
 
-  it("horizontal, right to left: the left arrow is next; up and down move nothing", async () => {
-    const path = await focusPath(
-      { type: "single", orientation: "horizontal", dir: "rtl" },
-      [["ArrowLeft"], ["ArrowLeft"], ["ArrowRight"], ["ArrowDown"]],
-    );
-    expect(path.react).toEqual([1, 2, 1, 1]);
-    expect(path.vue).toEqual(path.react);
-  });
-
-  it("a disabled accordion moves no focus", async () => {
-    const path = await focusPath({ type: "single", disabled: true }, [
-      ["ArrowDown"],
-    ]);
-    expect(path.vue).toEqual(path.react);
-  });
-
-  it("a key with the app's listener preventing it moves nothing", async () => {
-    const prevent = (event: Event) => event.preventDefault();
-    const own = ofThree({ type: "single", onKeyDown: prevent });
-    const path = { react: [] as number[], vue: [] as number[] };
-    let side: "react" | "vue" = "react";
-    await inBoth({
-      ...own,
-      vueProps: { type: "single", onKeydown: prevent },
-      models: [],
-      steps: [
-        focusOn(0),
-        key("ArrowDown"),
-        () => path[side].push(focusedIndex()()),
-        () => {
-          side = "vue";
-        },
-      ],
+    it("multiple, held by the app: each press adds or takes away", async () => {
+      const own = ofThree({ type: "multiple" });
+      const { heard, shots } = await inBoth({
+        ...own,
+        vueProps: { type: "multiple" },
+        models: [
+          {
+            prop: "value",
+            callback: "onValueChange",
+            vueProp: "modelValue",
+            listener: "onUpdate:modelValue",
+            start: [],
+          },
+        ],
+        steps: [press(0), press(2), press(0)],
+      });
+      expect(heard.react.models.value).toEqual([
+        [["a"]],
+        [["a", "c"]],
+        [["c"]],
+      ]);
+      expect(heard.vue).toEqual(heard.react);
+      expect(shots.vue).toEqual(shots.react);
     });
-    expect(path.react).toEqual([0]);
-    expect(path.vue).toEqual(path.react);
-  });
-});
+
+    it("multiple, its own: opens from default-value and reports each change", async () => {
+      const own = ofThree({ type: "multiple", defaultValue: ["b"] });
+      const { heard, shots } = await inBoth({
+        ...own,
+        vueProps: { type: "multiple", defaultValue: ["b"] },
+        models: [
+          {
+            prop: "value",
+            callback: "onValueChange",
+            vueProp: "modelValue",
+            listener: "onUpdate:modelValue",
+            start: undefined,
+            own: true,
+          },
+        ],
+        steps: [press(1), press(0)],
+      });
+      expect(heard.react.models.value).toEqual([[[]], [["a"]]]);
+      expect(heard.vue).toEqual(heard.react);
+      expect(shots.vue).toEqual(shots.react);
+    });
+
+    it("update:modelValue, heard on the part, is what React's onValueChange hears", async () => {
+      const reactHeard: unknown[][] = [];
+      const vueHeard: unknown[][] = [];
+      const host = () =>
+        document.body.appendChild(document.createElement("div"));
+      const reactRoot = createRoot(host());
+      await act(async () =>
+        reactRoot.render(
+          React.createElement(
+            KozmosReact.Accordion,
+            {
+              type: "multiple",
+              onValueChange: (...args: unknown[]) => reactHeard.push(args),
+            },
+            toReact(section("a", "Section a", ["Body a"])),
+          ),
+        ),
+      );
+      await act(async () => triggers()[0].click());
+      act(() => reactRoot.unmount());
+      document.body.replaceChildren();
+      const app = createApp({
+        render: () =>
+          h(
+            KozmosAccordion,
+            {
+              type: "multiple",
+              "onUpdate:modelValue": (...args: unknown[]) =>
+                vueHeard.push(args),
+            },
+            () => [toVue(section("a", "Section a", ["Body a"]))],
+          ),
+      });
+      app.mount(host());
+      await nextTick();
+      triggers()[0].click();
+      await nextTick();
+      app.unmount();
+      expect(reactHeard).toEqual([[["a"]]]);
+      expect(vueHeard).toEqual(reactHeard);
+    });
+
+    /** Where focus goes after each key, read in both. */
+    async function focusPath(
+      rootProps: Record<string, unknown>,
+      keys: [string, KeyboardEventInit?][],
+      options: { disabled?: string; loading?: string } = {},
+    ) {
+      const own = ofThree(rootProps, options);
+      const path = { react: [] as number[], vue: [] as number[] };
+      let side: "react" | "vue" = "react";
+      const read = () => {
+        path[side].push(focusedIndex()());
+      };
+      await inBoth({
+        ...own,
+        vueProps: rootProps,
+        models: [],
+        steps: [
+          focusOn(0),
+          ...keys.flatMap(([name, init]) => [key(name, init), read]),
+          () => {
+            side = "vue";
+          },
+        ],
+      });
+      return path;
+    }
+
+    it("the arrows, Home and End move along the triggers, looping, skipping a disabled one", async () => {
+      const path = await focusPath(
+        { type: "single" },
+        [
+          ["ArrowDown"],
+          ["ArrowDown"],
+          ["ArrowDown"],
+          ["ArrowUp"],
+          ["End"],
+          ["Home"],
+          ["ArrowRight"],
+        ],
+        { disabled: "b" },
+      );
+      expect(path.react).toEqual([2, 0, 2, 0, 2, 0, 0]);
+      expect(path.vue).toEqual(path.react);
+    });
+
+    it("a loading trigger is passed by the arrows, and takes no press", async () => {
+      const path = await focusPath(
+        { type: "single" },
+        [["ArrowDown"], ["ArrowUp"]],
+        { loading: "b" },
+      );
+      expect(path.react).toEqual([2, 0]);
+      expect(path.vue).toEqual(path.react);
+      const own = ofThree(
+        { type: "single", collapsible: true },
+        { loading: "b" },
+      );
+      const { heard } = await inBoth({
+        ...own,
+        vueProps: { type: "single", collapsible: true },
+        models: [
+          {
+            prop: "value",
+            callback: "onValueChange",
+            vueProp: "modelValue",
+            listener: "onUpdate:modelValue",
+            start: "",
+          },
+        ],
+        steps: [press(1)],
+      });
+      expect(heard.react.models.value).toEqual([]);
+      expect(heard.vue).toEqual(heard.react);
+    });
+
+    it("horizontal, right to left: the left arrow is next; up and down move nothing", async () => {
+      const path = await focusPath(
+        { type: "single", orientation: "horizontal", dir: "rtl" },
+        [["ArrowLeft"], ["ArrowLeft"], ["ArrowRight"], ["ArrowDown"]],
+      );
+      expect(path.react).toEqual([1, 2, 1, 1]);
+      expect(path.vue).toEqual(path.react);
+    });
+
+    it("a disabled accordion moves no focus", async () => {
+      const path = await focusPath({ type: "single", disabled: true }, [
+        ["ArrowDown"],
+      ]);
+      expect(path.vue).toEqual(path.react);
+    });
+
+    it("a key with the app's listener preventing it moves nothing", async () => {
+      const prevent = (event: Event) => event.preventDefault();
+      const own = ofThree({ type: "single", onKeyDown: prevent });
+      const path = { react: [] as number[], vue: [] as number[] };
+      let side: "react" | "vue" = "react";
+      await inBoth({
+        ...own,
+        vueProps: { type: "single", onKeydown: prevent },
+        models: [],
+        steps: [
+          focusOn(0),
+          key("ArrowDown"),
+          () => path[side].push(focusedIndex()()),
+          () => {
+            side = "vue";
+          },
+        ],
+      });
+      expect(path.react).toEqual([0]);
+      expect(path.vue).toEqual(path.react);
+    });
+  },
+);
 
 describe("KozmosAccordion is drawn as Radix's, not on Reka UI's AccordionRoot", () => {
   // What React's stylesheet and Radix's attributes need, which Reka's

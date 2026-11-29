@@ -32,6 +32,7 @@ import {
   KozmosThemeProvider,
 } from "../../src/index";
 import { inBoth, keyOn, standIns, unmountBoth } from "./mounted-both";
+import { STEPS_TIMEOUT } from "./overlays";
 import { renderBoth, toReact, toVue, type Drawn } from "./render";
 import { element, slotted } from "./slotted";
 
@@ -368,7 +369,9 @@ describe("KozmosTabs draws what React's Tabs draws", () => {
   });
 });
 
-describe("KozmosTabs, mounted, as React's", () => {
+// Its key walks are many steps, each settled in both: 1.17 to 1.75 s a test on a
+// Mac, so past vitest's 5 s on CI's runner.
+describe("KozmosTabs, mounted, as React's", { timeout: STEPS_TIMEOUT }, () => {
   beforeAll(standIns);
   afterEach(unmountBoth);
 
