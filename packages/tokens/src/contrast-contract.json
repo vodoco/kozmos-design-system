@@ -834,7 +834,7 @@
     },
     {
       "name": "FileUpload's disabled zone holds its muted fill under the pointer: not a hover",
-      "file": "packages/react/src/components/FileUpload/FileUpload.tsx",
+      "file": "packages/react/src/recipes/file-upload.ts",
       "count": 1
     }
   ]
