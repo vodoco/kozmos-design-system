@@ -173,14 +173,15 @@ describe("port <Name>", { timeout: 30_000 }, () => {
   it("names the stories React draws by hand, for the porter to draw", () => {
     const plan = planPort("RouteOptionCard", scratch());
     expect(plan.next.join("\n")).toContain("src/react-bridge/index.ts:");
-    // Table, still bridged (Tabs, the example before, is native).
-    const table = planPort("Table", scratch());
-    expect(file(table, "test/ports.ts")).toContain(
-      'Default: "parity/table.parity.spec.ts"',
+    // DatePicker, still bridged (Tabs, then Table, the examples before, are
+    // native).
+    const picker = planPort("DatePicker", scratch());
+    expect(file(picker, "test/ports.ts")).toContain(
+      'Default: "parity/date-picker.parity.spec.ts"',
     );
-    expect(file(table, "src/components/Table/Table.stories.ts")).toContain(
-      "TODO(port): React's Default is not drawn from its args",
-    );
+    expect(
+      file(picker, "src/components/DatePicker/DatePicker.stories.ts"),
+    ).toContain("TODO(port): React's Default is not drawn from its args");
   });
 });
 

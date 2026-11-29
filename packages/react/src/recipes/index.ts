@@ -97,3 +97,4 @@ export * from "./toggle-button";
 export * from "./tooltip";
 export * from "./tour-step";
 export * from "./user-message";
+export * from "./tree";

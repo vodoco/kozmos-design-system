@@ -38,11 +38,6 @@ const NOT_DRAWN: Record<string, string> = {
   // story in both, closed and open.
   "Tooltip/Default":
     "React's Tooltip throws outside its meta's TooltipProvider decorator",
-  // React's story draws a Table after the Tags in the step: Table has no
-  // Vue part, and its rows cannot be bridged (a <table> holds no box a Vue
-  // slot is drawn in). tour-step.parity.spec.ts draws the step's content in
-  // both.
-  "TourStep/WithContent": "draws Table, not yet ported to Vue",
 };
 
 /**

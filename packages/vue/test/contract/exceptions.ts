@@ -232,4 +232,41 @@ export const EXCEPTIONS: Record<string, string> = {
   // Vue ref, each handed the hidden input.
   "KozmosFileUpload.inputRef:type":
     "React's Ref<HTMLInputElement> is Vue's function or { current } object of the same input, or a Vue ref of it: file-upload.parity.spec.ts hands the input to each in both",
+  // Wave V4's data parts. Table's selectionAnnouncement defaults to the
+  // recipe's English words (recipes/table.ts), the function React's
+  // parameter list names.
+  "KozmosTable.selectionAnnouncement:default":
+    "React's default is defaultSelectionAnnouncement, the recipe's defaultTableSelectionAnnouncement, a function the contract cannot read as a literal; Vue's default is the same function, and table.parity.spec.ts hears the status say each count in both",
+  // React's TreeItem takes `name` and its slots (icon, count, meta,
+  // actions) as ReactNodes, or functions of the row's context returning
+  // them; Vue has no ReactNode, so Vue's KozmosTreeItem takes text, a
+  // number or a VNode, or a function returning one (Tree/types.ts). Every
+  // other field is React's to the letter, and tree.parity.spec.ts draws
+  // every React story's data in both.
+  "KozmosTree.data:type":
+    "Vue's KozmosTreeItem is React's TreeItem but for its name and slots, text, a number or a VNode (or a function of the row's context returning one) where React's are ReactNodes; tree.parity.spec.ts draws every story's data in both",
+  "KozmosTree.onSelectionChange:payload":
+    "Vue's selectionChange is given the KozmosTreeItem chosen, React's TreeItem with Vue's nodes; tree.parity.spec.ts hears the same item chosen in both",
+  "KozmosTree.onItemContextMenu:payload":
+    "Vue's itemContextMenu is given the KozmosTreeItem and the native MouseEvent where React's is given its TreeItem and React's synthetic MouseEvent; tree.parity.spec.ts opens the menu on a row in both",
+  // React's renderIcon, renderMeta and renderActions are render props of
+  // the row's context; Vue's are the scoped slots render-icon, render-meta
+  // and render-actions, given that context (KozmosTreeItemRenderContext,
+  // React's TreeItemRenderContext) as the slot's props.
+  "KozmosTree.renderIcon:render-prop":
+    "React's renderIcon(context) is Vue's render-icon scoped slot, given the row's KozmosTreeItemRenderContext as its props; a slot that draws nothing is React's null, and tree.parity.spec.ts draws it in both",
+  "KozmosTree.renderMeta:render-prop":
+    "React's renderMeta(context) is Vue's render-meta scoped slot, given the row's KozmosTreeItemRenderContext as its props; a slot that draws nothing is React's null, and tree.parity.spec.ts draws it in both",
+  "KozmosTree.renderActions:render-prop":
+    "React's renderActions(context) is Vue's render-actions scoped slot, given the row's KozmosTreeItemRenderContext as its props; a slot that draws nothing is React's null, and tree.parity.spec.ts draws it in both",
+  // React's scrollerRef is a React ref; Vue's takes a Vue ref or a
+  // function, which is set to the same scroller element.
+  "KozmosTree.scrollerRef:type":
+    "React's scrollerRef is a React ref (an object or a callback); Vue's is a Vue Ref or a function, set to the same scroller element, as tree.parity.spec.ts reads it in both",
+  "KozmosTreeItemRow.onDisclosureClick:payload":
+    "Vue's disclosureClick is given the native MouseEvent where React's onDisclosureClick is given React's synthetic MouseEvent; tree.parity.spec.ts presses the disclosure in both",
+  "KozmosTreeParentItemRow.onDisclosureClick:payload":
+    "Vue's disclosureClick is given the native MouseEvent where React's onDisclosureClick is given React's synthetic MouseEvent; tree.parity.spec.ts presses the disclosure in both",
+  "KozmosTreeChildItemRow.onDisclosureClick:payload":
+    "Vue's disclosureClick is given the native MouseEvent where React's onDisclosureClick is given React's synthetic MouseEvent; tree.parity.spec.ts presses the (empty) disclosure in both",
 };

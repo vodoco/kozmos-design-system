@@ -19,8 +19,7 @@
 // that takes any ReactNode is a slot, and none of them.
 import {
   SearchBar,
-  Table,
-  Tree,
+  SettingsRow,
   MapView,
   LocationPin,
   WayfindingCard,
@@ -28,11 +27,14 @@ import {
   DirectionStep,
   FloorSelector,
   POICard,
+  FileUpload,
   ImageCropper,
   DatePicker,
   TimePicker,
+  FloatingActionButton,
   MapOverlay,
   DynamicIsland,
+  FeedbackCard,
   MapControlsGroup,
   NavigationAnnouncer,
   RouteSummary,
@@ -65,20 +67,7 @@ const categoryTileTakes: Takes = { dom: true, except: ["onClick"], own: [] };
 /** By React part. */
 export const PART_TAKES: ReadonlyMap<unknown, Takes> = new Map<unknown, Takes>([
   [SearchBar, { dom: true, own: ["onClear"] }],
-  [Table, { dom: true, own: ["onSelectedIdsChange"] }],
-  [
-    Tree,
-    {
-      dom: true,
-      except: ["onSelect"],
-      own: [
-        "onExpandedChange",
-        "onItemContextMenu",
-        "onSelectedIdsChange",
-        "onSelectionChange",
-      ],
-    },
-  ],
+  [SettingsRow, D],
   [MapView, D],
   [LocationPin, { dom: true, own: ["onOpen"] }],
   [WayfindingCard, { dom: true, own: ["onClose"] }],
@@ -90,11 +79,16 @@ export const PART_TAKES: ReadonlyMap<unknown, Takes> = new Map<unknown, Takes>([
   [FloorSelector, { dom: true, own: ["onFloorSelect"] }],
   [POICard, D],
   [
+    FileUpload,
+    { dom: true, except: ["onChange"], own: ["onFileSelect", "onFilesChange"] },
+  ],
+  [
     ImageCropper,
     { dom: true, except: ["onChange"], own: ["onCrop", "onImageLoad"] },
   ],
   [DatePicker, datePickerTakes],
   [TimePicker, datePickerTakes],
+  [FloatingActionButton, D],
   [MapOverlay, D],
   [
     DynamicIsland,
@@ -124,6 +118,7 @@ export const PART_TAKES: ReadonlyMap<unknown, Takes> = new Map<unknown, Takes>([
       ],
     },
   ],
+  [FeedbackCard, { dom: true, own: ["onSubmitFeedback"] }],
   [
     MapControlsGroup,
     {
@@ -292,8 +287,7 @@ export const PART_BOOLEANS: ReadonlyMap<unknown, Booleans> = new Map<
       ["capture"],
     ),
   ],
-  [Table, html(["framed", "selectable"])],
-  [Tree, html(["checkable", "divided", "virtualized"])],
+  [SettingsRow, html(["disabled"])],
   [MapView, H],
   [LocationPin, html(["disabled", "featured", "place", "selected"])],
   [WayfindingCard, H],
@@ -301,9 +295,11 @@ export const PART_BOOLEANS: ReadonlyMap<unknown, Booleans> = new Map<
   [DirectionStep, H],
   [FloorSelector, html(["showResultCounts"])],
   [POICard, H],
+  [FileUpload, html(["disabled", "multiple"], [], ["error"])],
   [ImageCropper, html(["disabled", "showZoomControls"])],
   [DatePicker, datePickerBooleans],
   [TimePicker, datePickerBooleans],
+  [FloatingActionButton, html(["disabled", "formNoValidate", "isLoading"])],
   [MapOverlay, H],
   [
     DynamicIsland,
@@ -324,6 +320,7 @@ export const PART_BOOLEANS: ReadonlyMap<unknown, Booleans> = new Map<
       ["animate", "dragElastic", "initial"],
     ),
   ],
+  [FeedbackCard, html(["isSubmitting"])],
   [MapControlsGroup, html(["locationRevealOnChange", "stepFree"])],
   [NavigationAnnouncer, { flags: ["isActive"], unions: [], texts: [] }],
   [RouteSummary, H],

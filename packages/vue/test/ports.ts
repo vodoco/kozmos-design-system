@@ -2290,6 +2290,164 @@ export const PORTS: Port[] = [
       "update:value": "parity/file-upload.parity.spec.ts",
     },
   },
+  {
+    vue: "KozmosTable",
+    react: "Table",
+    stories: "components/Table/Table.stories.tsx",
+    // Its stories compose the parts by hand: table.parity.spec.ts draws
+    // each in both, and mounted, the selection and the sort.
+    elsewhere: {
+      Default: "parity/table.parity.spec.ts",
+      Framed: "parity/table.parity.spec.ts",
+      Selectable: "parity/table.parity.spec.ts",
+      SortableNumeric: "parity/table.parity.spec.ts",
+    },
+    drawnIn: "parity/table.parity.spec.ts",
+    // Selectable, so the selection parts drawn inside it draw their boxes.
+    sample: { selectable: true, "aria-label": "Places" },
+    events: {
+      "update:selectedIds": "parity/table.parity.spec.ts",
+    },
+  },
+  {
+    vue: "KozmosTableHeader",
+    react: "TableHeader",
+    stories: null,
+    drawnIn: "parity/table.parity.spec.ts",
+    sample: {},
+    within: "Table",
+  },
+  {
+    vue: "KozmosTableBody",
+    react: "TableBody",
+    stories: null,
+    drawnIn: "parity/table.parity.spec.ts",
+    sample: {},
+    within: "Table",
+  },
+  {
+    vue: "KozmosTableFooter",
+    react: "TableFooter",
+    stories: null,
+    drawnIn: "parity/table.parity.spec.ts",
+    sample: {},
+    within: "Table",
+  },
+  {
+    vue: "KozmosTableRow",
+    react: "TableRow",
+    stories: null,
+    drawnIn: "parity/table.parity.spec.ts",
+    sample: { rowId: "ada", highlight: "new" },
+    within: "TableBody",
+  },
+  {
+    vue: "KozmosTableHead",
+    react: "TableHead",
+    stories: null,
+    drawnIn: "parity/table.parity.spec.ts",
+    sample: { numeric: true, children: "Visitors" },
+    within: "TableRow",
+    events: {
+      sort: "parity/table.parity.spec.ts",
+    },
+  },
+  {
+    vue: "KozmosTableCell",
+    react: "TableCell",
+    stories: null,
+    drawnIn: "parity/table.parity.spec.ts",
+    sample: { numeric: true, children: "412" },
+    within: "TableRow",
+  },
+  {
+    vue: "KozmosTableCaption",
+    react: "TableCaption",
+    stories: null,
+    drawnIn: "parity/table.parity.spec.ts",
+    sample: { children: "Places in this venue" },
+    within: "Table",
+  },
+  {
+    vue: "KozmosTableSelectAll",
+    react: "TableSelectAll",
+    stories: null,
+    drawnIn: "parity/table.parity.spec.ts",
+    sample: { label: "Select every place" },
+    within: "TableHead",
+  },
+  {
+    vue: "KozmosTableRowSelect",
+    react: "TableRowSelect",
+    stories: null,
+    drawnIn: "parity/table.parity.spec.ts",
+    sample: { label: "Select Reception" },
+    within: "TableRow",
+  },
+  {
+    vue: "KozmosTree",
+    react: "Tree",
+    stories: "components/Tree/Tree.stories.tsx",
+    // Its stories draw it from data with nodes, or compose its rows by
+    // hand: tree.parity.spec.ts draws each in both, and mounted, its
+    // keyboard, pointer, selection, checks and virtualisation.
+    elsewhere: {
+      Default: "parity/tree.parity.spec.ts",
+      WithRowActions: "parity/tree.parity.spec.ts",
+      Composed: "parity/tree.parity.spec.ts",
+      RowPrimitive: "parity/tree.parity.spec.ts",
+      Divided: "parity/tree.parity.spec.ts",
+      SectionsAndRanges: "parity/tree.parity.spec.ts",
+      Virtualized: "parity/tree.parity.spec.ts",
+      VirtualizedInPanel: "parity/tree.parity.spec.ts",
+      Checkable: "parity/tree.parity.spec.ts",
+    },
+    drawnIn: "parity/tree.parity.spec.ts",
+    sample: { ariaLabel: "Files", data: [{ id: "1", name: "a.ts" }] },
+    events: {
+      "update:selectedIds": "parity/tree.parity.spec.ts",
+      itemContextMenu: "parity/tree.parity.spec.ts",
+      expandedChange: "parity/tree.parity.spec.ts",
+      selectionChange: "parity/tree.parity.spec.ts",
+    },
+  },
+  {
+    vue: "KozmosTreeItemRow",
+    react: "TreeItemRow",
+    stories: null,
+    drawnIn: "parity/tree.parity.spec.ts",
+    sample: { name: "Terminal A", depth: 1, hasChildren: true },
+    events: {
+      disclosureClick: "parity/tree.parity.spec.ts",
+    },
+  },
+  {
+    vue: "KozmosTreeParentItemRow",
+    react: "TreeParentItemRow",
+    stories: null,
+    drawnIn: "parity/tree.parity.spec.ts",
+    sample: { name: "Terminal A", expanded: true },
+    events: {
+      disclosureClick: "parity/tree.parity.spec.ts",
+    },
+  },
+  {
+    vue: "KozmosTreeChildItemRow",
+    react: "TreeChildItemRow",
+    stories: null,
+    drawnIn: "parity/tree.parity.spec.ts",
+    sample: { name: "Level 1", selected: true },
+    events: {
+      disclosureClick: "parity/tree.parity.spec.ts",
+    },
+  },
+  {
+    vue: "KozmosTreeSectionRow",
+    react: "TreeSectionRow",
+    stories: null,
+    drawnIn: "parity/tree.parity.spec.ts",
+    sample: { name: "POI", count: 3 },
+  },
 ];
 
 /**
@@ -2308,10 +2466,6 @@ export const LEAVING_BRIDGE: Record<string, string> = {};
  */
 export type Wave = "V3" | "V4" | "V5" | "SDK" | "never";
 
-const TABLE_PARTS =
-  "a part of Table, which the bridge mounts only as a whole: a Vue app cannot compose rows, cells or selection until Table and its parts are ported";
-const TREE_PARTS =
-  "a row of Tree, which the bridge mounts only as a whole: a Vue app cannot compose Tree's rows until Tree and its rows are ported";
 const SDK_PART =
   "an SDK part with no Vue port and no bridge entry; the SDK parts come after every core part";
 const NOT_EXPORTED_OVERLAY =
@@ -2333,27 +2487,6 @@ export const NOT_IN_VUE: Record<string, { wave: Wave; why: string }> = {
   DialogOverlay: { wave: "never", why: NOT_EXPORTED_OVERLAY },
   DrawerPortal: { wave: "never", why: NOT_EXPORTED_OVERLAY },
   DrawerOverlay: { wave: "never", why: NOT_EXPORTED_OVERLAY },
-  ...Object.fromEntries(
-    [
-      "TableBody",
-      "TableCaption",
-      "TableCell",
-      "TableFooter",
-      "TableHead",
-      "TableHeader",
-      "TableRow",
-      "TableRowSelect",
-      "TableSelectAll",
-    ].map((name) => [name, { wave: "V4", why: TABLE_PARTS }]),
-  ),
-  ...Object.fromEntries(
-    [
-      "TreeChildItemRow",
-      "TreeItemRow",
-      "TreeParentItemRow",
-      "TreeSectionRow",
-    ].map((name) => [name, { wave: "V4", why: TREE_PARTS }]),
-  ),
   Calendar: {
     wave: "V5",
     why: "a core picker with no bridge entry of its own: DatePicker and DateRangePicker are bridged, the month grid they draw is not",

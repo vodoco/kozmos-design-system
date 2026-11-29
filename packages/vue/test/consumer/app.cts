@@ -7,5 +7,5 @@ export const parts = [
   Kozmos.KozmosButton,
   Kozmos.KozmosAnchoredPopover,
   Kozmos.KozmosTourStep,
-  Bridge.KozmosTable,
+  Bridge.KozmosFloorSelector,
 ];

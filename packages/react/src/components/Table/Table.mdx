@@ -42,7 +42,7 @@ it; take it away and give it again to play it again. Under reduced motion, the s
 tint shows and clears at the same time with no fade. The tint is for the eye: announce the new row in words where it
 matters, as a toast does.
 
-Vue's bridge has `KozmosTable` but no rows of its own, so it cannot give one a highlight yet. SwiftUI's
+Vue's `KozmosTableRow` takes `highlight="new"` too, drawn from the same recipe. SwiftUI's
 `KozmosTableRow(highlight: .new)` and Compose's `KozmosTableRow(highlight = KozmosTableRowHighlight.New)` draw
 the same, with the same times, and clear with no fade under Reduce Motion or with the system's animations off.
 
@@ -137,9 +137,8 @@ rows" and "Select row" by default.
 On SwiftUI, `KozmosTable(data, selection:)` draws each row's checkbox and a first row with the select-all box; the
 count is that box's value and is announced when it changes. On Compose, `KozmosTableRow(selected:, onSelectedChange:)`
 draws a row's checkbox and `KozmosTableSelectAllCell` the header's, with the count in a polite live region. Vue's
-bridge takes `v-model:selectedIds`; the rows are React's, given as `children` (GAP-016): the bridge draws a part made
-of parts as one React tree (GAP-230), but a `<table>` holds no box a Vue slot is drawn in, so Table's rows and cells
-are not bridged.
+`KozmosTable` is native, with React's parts: `v-model:selected-ids` holds the selected rows' `row-id`s, and
+`KozmosTableRowSelect` and `KozmosTableSelectAll` draw the boxes.
 
 <Canvas>
   <Story of={TableStories.Selectable} />
@@ -193,16 +192,42 @@ export function UserSelection() {
     vue={`
 <script setup>
 import { ref } from "vue"
-import { KozmosTable } from "@kozmos-ds/vue/react-bridge"
+import {
+  KozmosTable,
+  KozmosTableBody,
+  KozmosTableCell,
+  KozmosTableHead,
+  KozmosTableHeader,
+  KozmosTableRow,
+  KozmosTableRowSelect,
+  KozmosTableSelectAll,
+} from "@kozmos-ds/vue"
 
-// The selected rows' rowIds. The rows themselves are React's TableRow,
-// TableRowSelect and TableSelectAll, given as children (GAP-016): a <table>
-// holds no box a Vue slot is drawn in, so they are not bridged.
+const users = [
+  { id: "ada", name: "Ada Lovelace" },
+  { id: "grace", name: "Grace Hopper" },
+]
+// The selected rows' row-ids.
 const selected = ref([])
 </script>
 
 <template>
-  <KozmosTable selectable v-model:selectedIds="selected" aria-label="Users" />
+  <KozmosTable selectable v-model:selected-ids="selected">
+    <KozmosTableHeader>
+      <KozmosTableRow>
+        <KozmosTableHead><KozmosTableSelectAll /></KozmosTableHead>
+        <KozmosTableHead>Name</KozmosTableHead>
+      </KozmosTableRow>
+    </KozmosTableHeader>
+    <KozmosTableBody>
+      <KozmosTableRow v-for="user in users" :key="user.id" :row-id="user.id">
+        <KozmosTableCell>
+          <KozmosTableRowSelect :label="'Select ' + user.name" />
+        </KozmosTableCell>
+        <KozmosTableCell>{{ user.name }}</KozmosTableCell>
+      </KozmosTableRow>
+    </KozmosTableBody>
+  </KozmosTable>
 </template>
     `}
     swift={`
@@ -346,15 +371,48 @@ export function FloorCounts() {
     `}
     vue={`
 <script setup>
-import { KozmosTable } from "@kozmos-ds/vue/react-bridge"
+import { computed, ref } from "vue"
+import {
+  KozmosTable,
+  KozmosTableBody,
+  KozmosTableCell,
+  KozmosTableHead,
+  KozmosTableHeader,
+  KozmosTableRow,
+} from "@kozmos-ds/vue"
 
-// The headers and cells are React's TableHead (onSort, sortDirection,
-// numeric) and TableCell (numeric), given as children (GAP-016): a <table>
-// holds no box a Vue slot is drawn in, so they are not bridged.
+const floors = [
+  { name: "Ground", pois: 1204 },
+  { name: "Roof", pois: 3 },
+]
+const direction = ref("descending")
+const rows = computed(() =>
+  [...floors].sort((a, b) =>
+    direction.value === "ascending" ? a.pois - b.pois : b.pois - a.pois,
+  ),
+)
+// Listened to with @sort, a header sorts its column.
+const sort = () =>
+  (direction.value = direction.value === "ascending" ? "descending" : "ascending")
 </script>
 
 <template>
-  <KozmosTable aria-label="Floors" />
+  <KozmosTable>
+    <KozmosTableHeader>
+      <KozmosTableRow>
+        <KozmosTableHead>Floor</KozmosTableHead>
+        <KozmosTableHead numeric :sort-direction="direction" @sort="sort">
+          POIs
+        </KozmosTableHead>
+      </KozmosTableRow>
+    </KozmosTableHeader>
+    <KozmosTableBody>
+      <KozmosTableRow v-for="floor in rows" :key="floor.name">
+        <KozmosTableCell>{{ floor.name }}</KozmosTableCell>
+        <KozmosTableCell numeric>{{ floor.pois.toLocaleString() }}</KozmosTableCell>
+      </KozmosTableRow>
+    </KozmosTableBody>
+  </KozmosTable>
 </template>
     `}
     swift={`
@@ -450,11 +508,33 @@ export function Example() {
     `}
     vue={`
 <script setup>
-import { KozmosTable } from "@kozmos-ds/vue/react-bridge"
+import {
+  KozmosTable,
+  KozmosTableBody,
+  KozmosTableCaption,
+  KozmosTableCell,
+  KozmosTableHead,
+  KozmosTableHeader,
+  KozmosTableRow,
+} from "@kozmos-ds/vue"
 </script>
 
 <template>
-  <KozmosTable />
+  <KozmosTable framed>
+    <KozmosTableCaption>Places in this venue</KozmosTableCaption>
+    <KozmosTableHeader>
+      <KozmosTableRow>
+        <KozmosTableHead>Name</KozmosTableHead>
+        <KozmosTableHead>Floor</KozmosTableHead>
+      </KozmosTableRow>
+    </KozmosTableHeader>
+    <KozmosTableBody>
+      <KozmosTableRow>
+        <KozmosTableCell>Reception</KozmosTableCell>
+        <KozmosTableCell>Ground</KozmosTableCell>
+      </KozmosTableRow>
+    </KozmosTableBody>
+  </KozmosTable>
 </template>
     `}
     swift={`

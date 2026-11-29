@@ -6,6 +6,12 @@ import {
   KozmosDensityScope,
   KozmosIconButton,
   KozmosStack,
+  KozmosTable,
+  KozmosTableBody,
+  KozmosTableCell,
+  KozmosTableHead,
+  KozmosTableHeader,
+  KozmosTableRow,
   KozmosTag,
   KozmosThemeProvider,
   KozmosTourStep,
@@ -17,9 +23,7 @@ import {
  * KozmosThemeProvider the Storybook's decorator gives every story. A
  * template ref on a KozmosButton is the step's target. Each opens shut on
  * the docs page, where an open step would dim the page's text.
- * test/parity/tour-step.parity.spec.ts draws them in both. WithContent's
- * Table is React's, which has no Vue part yet (its rows cannot be bridged):
- * the story draws its Tags.
+ * test/parity/tour-step.parity.spec.ts draws them in both.
  */
 type Args = Record<string, unknown>;
 type Instance = ComponentPublicInstance | null;
@@ -496,7 +500,7 @@ export const WithContent: Story = {
                 "The index is the level’s place in the building’s stack.",
               instruction: () =>
                 "Plan indexes the same way across the buildings of a site.",
-              default: () =>
+              default: () => [
                 h(
                   KozmosStack,
                   { direction: "row", gap: 1, wrap: "wrap" },
@@ -507,6 +511,28 @@ export const WithContent: Story = {
                     h(KozmosTag, { variant: "outline" }, () => "Level"),
                   ],
                 ),
+                h(KozmosTable, null, () => [
+                  h(KozmosTableHeader, null, () =>
+                    h(KozmosTableRow, null, () =>
+                      ["Index", "UK", "US"].map((text) =>
+                        h(KozmosTableHead, null, () => text),
+                      ),
+                    ),
+                  ),
+                  h(KozmosTableBody, null, () =>
+                    [
+                      ["1", "First floor", "Second floor"],
+                      ["0", "Ground floor", "First floor"],
+                    ].map((cells) =>
+                      h(KozmosTableRow, null, () =>
+                        cells.map((text) =>
+                          h(KozmosTableCell, null, () => text),
+                        ),
+                      ),
+                    ),
+                  ),
+                ]),
+              ],
             },
           ),
         ]);

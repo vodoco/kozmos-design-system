@@ -442,6 +442,43 @@ export type {
 export { KozmosSidebar } from "./components/Sidebar/Sidebar";
 export { KozmosNavbar } from "./components/Navbar/Navbar";
 export { KozmosBottomNavigation } from "./components/BottomNavigation/BottomNavigation";
+export {
+  KozmosTable,
+  KozmosTableBody,
+  KozmosTableCaption,
+  KozmosTableCell,
+  KozmosTableFooter,
+  KozmosTableHead,
+  KozmosTableHeader,
+  KozmosTableRow,
+  KozmosTableRowSelect,
+  KozmosTableSelectAll,
+} from "./components/Table/Table";
+export type {
+  KozmosTableRowHighlight,
+  KozmosTableSelectionAnnouncement,
+  KozmosTableSortDirection,
+} from "./components/Table/types";
+export {
+  KozmosTree,
+  KozmosTreeChildItemRow,
+  KozmosTreeItemRow,
+  KozmosTreeParentItemRow,
+  KozmosTreeSectionRow,
+} from "./components/Tree/Tree";
+export type {
+  KozmosTreeActivationMode,
+  KozmosTreeCheckRule,
+  KozmosTreeDensity,
+  KozmosTreeDisclosurePosition,
+  KozmosTreeItem,
+  KozmosTreeItemChecked,
+  KozmosTreeItemRenderContext,
+  KozmosTreeItemSlot,
+  KozmosTreeMetaPlacement,
+  KozmosTreeRowFill,
+  KozmosTreeSelectionMode,
+} from "./components/Tree/types";
 export type {
   KozmosBottomNavigationDensity,
   KozmosBottomNavigationItem,

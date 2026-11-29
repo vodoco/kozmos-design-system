@@ -89,7 +89,10 @@ server. `packages/vue/PORTING.md` is how a part is ported.
 The navigation parts are native too: `KozmosNavigationItem`, `KozmosSidebar`,
 `KozmosNavbar` and `KozmosBottomNavigation`; and so are `KozmosActionCard`,
 `KozmosUserMessage`, `KozmosFloatingActionButton`, `KozmosFeedbackCard`,
-`KozmosSettingsRow` and `KozmosFileUpload`.
+`KozmosSettingsRow` and `KozmosFileUpload`. So are the data parts: `KozmosTable` with
+its header, body, footer, rows, head and body cells, caption, `KozmosTableSelectAll` and
+`KozmosTableRowSelect`, and `KozmosTree` with `KozmosTreeItemRow`,
+`KozmosTreeParentItemRow`, `KozmosTreeChildItemRow` and `KozmosTreeSectionRow`.
 The parts not yet ported are in `@kozmos-ds/vue/react-bridge`, whose adapters mount
 the React parts inside Vue wrappers: they need React and React DOM as well as Vue,
 and do not render on the server.
