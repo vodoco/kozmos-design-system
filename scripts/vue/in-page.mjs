@@ -890,8 +890,13 @@ export function installVueProbes() {
     /%|\bauto\b|\d(?:v[hwbi]|vmin|vmax|dv[hw]|sv[hw]|lv[hw]|cq[whib])\b/;
   const FROM_THE_PARENT =
     /\binherit\b|\bunset\b|\brevert(?:-layer)?\b|currentcolor|\d(?:em|ex|ch|lh|cap)\b|\b(?:bolder|lighter|larger|smaller)\b/i;
+  // A font size in percent is the parent's, as one in em is: a field's
+  // `.kozmos-reset { font-size: 100% }` inside a box sized by a utility
+  // (the boxed Accordion's text-sm content) takes the box's size.
+  const PARENT_PERCENT = /^font-size$/;
   const relative = (property, value) =>
     FROM_THE_PARENT.test(value) ||
+    (PARENT_PERCENT.test(property) && /%/.test(value)) ||
     (LAYOUT_RESOLVED.test(property) && RESOLVED_BY_LAYOUT.test(value));
 
   /**

@@ -9,7 +9,11 @@ import ts from "typescript";
 import { IconButton, MenuContent } from "@kozmos-ds/react";
 import * as KozmosReact from "@kozmos-ds/react";
 import * as Bridge from "./index";
-import { KozmosMenu, KozmosSearch } from "../../test/bridged-parts";
+import {
+  KozmosMenu,
+  KozmosSearch,
+  KozmosToggleButton,
+} from "../../test/bridged-parts";
 import { ADAPTER_TAKES, PART_TAKES } from "./part-takes";
 import {
   HEARD_ON_THE_WAY_DOWN,
@@ -25,7 +29,6 @@ import {
   type Takes,
 } from "./react-adapter";
 import { REPOSITORY, computeTakes } from "../../scripts/bridge-takes.mjs";
-import { IN_A_COMPOUND } from "../../test/compounds";
 import {
   $,
   $$,
@@ -67,11 +70,12 @@ const page = (template: string, state: Record<string, unknown> = {}) =>
     template,
   });
 /**
- * The bridge's exports, and React's Search and Menu through its adapter as
- * it mounted them before their native ports (test/bridged-parts.ts): the
- * specs' text field and its element-less part that opens in a portal.
+ * The bridge's exports, and React's Search, Menu and ToggleButton through
+ * its adapter as it mounted them before their native ports
+ * (test/bridged-parts.ts): the specs' text field, its element-less part
+ * that opens in a portal, and its Radix part that takes its own onClick.
  */
-const Specs = { ...Bridge, KozmosSearch, KozmosMenu };
+const Specs = { ...Bridge, KozmosSearch, KozmosMenu, KozmosToggleButton };
 const e = React.createElement;
 const noop = () => {};
 
@@ -764,13 +768,10 @@ const IN_PLACE: Record<string, InPlace> = {
     props: { placeholder: "Where to?" },
     click: first("input"),
   },
-  KozmosPagination: { slot: true },
-  KozmosStepper: { props: { steps: ["Pick", "Pay"], currentStep: 0 } },
   KozmosSettingsRow: { props: { label: "Analytics" } },
   // A table cannot hold the slot's box.
   KozmosTable: { click: first("table") },
   KozmosTree: { props: { data: [{ id: "1", name: "a.ts" }] } },
-  KozmosAccordion: { slot: true },
   KozmosMapView: { slot: true },
   KozmosLocationPin: {},
   KozmosWayfindingCard: { slot: true },
@@ -787,7 +788,6 @@ const IN_PLACE: Record<string, InPlace> = {
   KozmosDatePicker: { props: { "aria-label": "Date" }, click: first("input") },
   KozmosTimePicker: { props: { "aria-label": "Time" }, click: first("input") },
   KozmosFloatingActionButton: { slot: true },
-  KozmosTabs: { slot: true },
   KozmosMapOverlay: { slot: true },
   // Its island, inside the theme scope it draws round it.
   KozmosDynamicIsland: { click: first("[data-kozmos-root] > *") },
@@ -870,12 +870,6 @@ const IN_PLACE: Record<string, InPlace> = {
  */
 const IN_A_PORTAL: string[] = [];
 
-/**
- * Exports that draw only inside their compound, as their React parts do:
- * Compounds.spec.ts draws each there (test/compounds.ts).
- */
-const CANNOT_DRAW_ALONE = IN_A_COMPOUND;
-
 /** The parts the review named, which draw no element of their own. */
 const ELEMENTLESS = ["KozmosNavigationAnnouncer"];
 
@@ -888,11 +882,7 @@ function firstDrawn(drawn: Element) {
 
 describe("every Kozmos* export hears its listeners where it should", () => {
   it("lists each export once: drawn in place, in a portal, or not alone", () => {
-    const listed = [
-      ...Object.keys(IN_PLACE),
-      ...IN_A_PORTAL,
-      ...Object.keys(CANNOT_DRAW_ALONE),
-    ];
+    const listed = [...Object.keys(IN_PLACE), ...IN_A_PORTAL];
     expect(new Set(listed).size).toBe(listed.length);
     expect(listed.sort()).toEqual(
       Object.keys(Bridge)
@@ -1396,15 +1386,15 @@ describe("a listener's event is of its own type, and its modifiers act on it", (
     const clicked = vi.fn();
     mount(
       page(
-        `<KozmosAccordion type="single" collapsible><KozmosAccordionItem value="a"><KozmosAccordionTrigger @click.prevent="clicked">Hours</KozmosAccordionTrigger><KozmosAccordionContent>9 to 5</KozmosAccordionContent></KozmosAccordionItem></KozmosAccordion>`,
+        `<KozmosToggleButton aria-label="Bold" @click.prevent="clicked">B</KozmosToggleButton>`,
         { clicked },
       ),
     );
-    const box = await until(() => $<HTMLElement>("button[aria-expanded]"));
+    const box = await until(() => $<HTMLElement>("button[aria-pressed]"));
     box.click();
     await settle();
     expect(clicked).toHaveBeenCalledTimes(1);
-    expect(box.getAttribute("aria-expanded")).toBe("false");
+    expect(box.getAttribute("aria-pressed")).toBe("false");
   });
 
   it(".self is the element the part gives the listener to, and currentTarget is restored after", async () => {

@@ -4,6 +4,19 @@ import { ChevronDown } from "@kozmos-ds/icons";
 import { cn } from "../../utils";
 import { useKozmosAnalytics } from "../../utils/analytics";
 import { SpinnerArc } from "../Spinner/SpinnerArc";
+import {
+  ACCORDION_BOXED_CLASS,
+  ACCORDION_DEFAULT_HEADING_LEVEL,
+  ACCORDION_ITEM_CLASS,
+  ACCORDION_LABEL_CLASS,
+  ACCORDION_TEXT_CLASS,
+  accordionBodyClass,
+  accordionChevronClass,
+  accordionContentClass,
+  accordionHeaderClass,
+  accordionSpinner,
+  accordionTriggerClass,
+} from "../../recipes/accordion";
 
 interface AccordionProps {
   /**
@@ -49,7 +62,7 @@ const Accordion = React.forwardRef<HTMLDivElement, AccordionRootProps>(
     const form = {
       ref,
       ...(boxed && {
-        className: cn("kozmos-accordion-boxed", props.className),
+        className: cn(ACCORDION_BOXED_CLASS, props.className),
       }),
     };
 
@@ -90,7 +103,7 @@ const AccordionItem = React.forwardRef<
   return (
     <AccordionPrimitive.Item
       ref={ref}
-      className={boxed ? className : cn("border-b", className)}
+      className={boxed ? className : cn(ACCORDION_ITEM_CLASS, className)}
       {...props}
     />
   );
@@ -130,16 +143,11 @@ const AccordionTrigger = React.forwardRef<
   ) => {
     const boxed = React.useContext(BoxedContext);
     const rootLevel = React.useContext(HeadingLevelContext);
-    const level = headingLevel ?? rootLevel ?? 3;
+    const level = headingLevel ?? rootLevel ?? ACCORDION_DEFAULT_HEADING_LEVEL;
     const trigger = (
       <AccordionPrimitive.Trigger
         ref={ref}
-        className={cn(
-          boxed
-            ? "kozmos-reset kozmos-accordion-trigger"
-            : "flex flex-1 items-center justify-between py-4 font-medium transition-all hover:underline [&[aria-expanded=true]>svg]:rotate-180",
-          className,
-        )}
+        className={cn(accordionTriggerClass(boxed), className)}
         {...props}
         // Radix passes a disabled item's state as this same attribute, and
         // reads it to skip a trigger by keyboard. After the caller's props,
@@ -150,9 +158,9 @@ const AccordionTrigger = React.forwardRef<
         {boxed ? (
           <>
             {icon}
-            <span className="kozmos-accordion-text">
+            <span className={ACCORDION_TEXT_CLASS}>
               {(label || label === 0) && (
-                <span className="kozmos-accordion-label">{label}</span>
+                <span className={ACCORDION_LABEL_CLASS}>{label}</span>
               )}
               {/* Keeps the two lines apart in the trigger's name: WebKit runs
                   one block into the next without it. */}{" "}
@@ -164,21 +172,15 @@ const AccordionTrigger = React.forwardRef<
         )}
         {loading ? (
           <SpinnerArc
-            className={boxed ? undefined : "h-4 w-4 shrink-0"}
-            size={boxed ? 20 : 16}
+            className={accordionSpinner(boxed).className}
+            size={accordionSpinner(boxed).size}
           />
         ) : (
-          <ChevronDown
-            className={
-              boxed
-                ? "kozmos-accordion-chevron"
-                : "kozmos-accordion-chevron h-4 w-4 shrink-0"
-            }
-          />
+          <ChevronDown className={accordionChevronClass(boxed)} />
         )}
       </AccordionPrimitive.Trigger>
     );
-    const headerClass = boxed ? "kozmos-reset" : "flex";
+    const headerClass = accordionHeaderClass(boxed);
     if (level === 3) {
       return (
         <AccordionPrimitive.Header className={headerClass}>
@@ -206,20 +208,12 @@ const AccordionContent = React.forwardRef<
   return (
     <AccordionPrimitive.Content
       ref={ref}
-      className={
-        // The boxed form holds a form: it clips only while it moves (the
-        // keyframes carry the overflow), so a field's focus ring draws whole.
-        boxed
-          ? "kozmos-accordion-content text-sm data-[state=closed]:animate-accordion-up data-[state=open]:animate-accordion-down"
-          : "kozmos-accordion-content overflow-hidden text-sm transition-all data-[state=closed]:animate-accordion-up data-[state=open]:animate-accordion-down"
-      }
+      // The boxed form holds a form: it clips only while it moves (the
+      // keyframes carry the overflow), so a field's focus ring draws whole.
+      className={accordionContentClass(boxed)}
       {...props}
     >
-      <div
-        className={cn(boxed ? "kozmos-accordion-body" : "pb-4 pt-0", className)}
-      >
-        {children}
-      </div>
+      <div className={cn(accordionBodyClass(boxed), className)}>{children}</div>
     </AccordionPrimitive.Content>
   );
 });

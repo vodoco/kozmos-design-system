@@ -164,9 +164,9 @@ import {
  * A wrapper in no other wrapper's slot is a React root. A wrapper in
  * another's slot is drawn by that one's tree, through a portal into its own
  * box, where the part it is in draws the slot: React's context reaches it
- * as it reaches a React child, so a KozmosTabsTrigger finds its
- * KozmosTabs, a KozmosAccordionItem its KozmosAccordion, and every part
- * the context its compound gives its children. Each slot is a Host: the
+ * as it reaches a React child, so a KozmosToast finds its
+ * KozmosToastProvider, and every part the context its compound gives its
+ * children. Each slot is a Host: the
  * wrappers inside it register their portals with it (SlotHost provides it
  * to them), and the slot's React element draws them.
  *

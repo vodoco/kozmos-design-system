@@ -22,7 +22,7 @@ Each trigger is a heading, an `h3` unless you say otherwise (GAP-248). Give the 
 `headingLevel`, 2 to 6, so its sections follow the page's own headings: `headingLevel={2}` under a
 page whose only heading is its `h1`, where an `h3` would skip a level and axe reports it. A
 trigger's own `headingLevel` wins over the Accordion's. The level changes what assistive
-technology hears, not how the trigger looks. Vue's bridged Accordion takes the same prop. SwiftUI's
+technology hears, not how the trigger looks. Vue's Accordion takes the same prop. SwiftUI's
 and Compose's triggers are not headings, so they have no level to set.
 
 ## Implementation
@@ -59,7 +59,7 @@ import {
   KozmosAccordionContent,
   KozmosAccordionItem,
   KozmosAccordionTrigger,
-} from "@kozmos-ds/vue/react-bridge"
+} from "@kozmos-ds/vue"
 </script>
 
 <template>

@@ -260,8 +260,9 @@ for (const [file, needle, label] of [
     "border-left: 1px solid var(--semantics-border-subtle);",
     "Timeline rail",
   ],
+  // Stepper's classes are its recipe's, shared with Vue's KozmosStepper.
   [
-    "packages/react/src/components/Stepper/Stepper.tsx",
+    "packages/react/src/recipes/stepper.ts",
     '"bg-border"',
     "Stepper connector",
   ],
@@ -420,7 +421,7 @@ const NATIVE_MARKS_ALLOWED = {
       "web: tailwind.config.js leaves a bare `border` Tailwind's gray-200; set theme.extend.borderColor.DEFAULT to var(--semantics-border-subtle)",
     );
   const WEB_MARKS_ALLOWED = {
-    "Stepper.tsx": "foreground-500",
+    "stepper.ts": "foreground-500",
   };
   const webOffenders = [];
   let webFiles = 0;

@@ -2074,6 +2074,161 @@ export const PORTS: Port[] = [
     drawnIn: "parity/bottom-navigation.parity.spec.ts",
     sample: { items: [{ icon: "•", label: "Home", active: true }] },
   },
+  {
+    vue: "KozmosAccordion",
+    react: "Accordion",
+    stories: "components/Accordion/Accordion.stories.tsx",
+    // Its stories draw the parts by hand: accordion.parity.spec.ts draws
+    // each in both, and mounted, its presses, keys and v-model.
+    elsewhere: {
+      Default: "parity/accordion.parity.spec.ts",
+      Boxed: "parity/accordion.parity.spec.ts",
+      BoxedLoading: "parity/accordion.parity.spec.ts",
+      BoxedStates: "parity/accordion.parity.spec.ts",
+    },
+    drawnIn: "parity/accordion.parity.spec.ts",
+    // Its item open, so the content its parts draw inside is in the page.
+    sample: { type: "single", collapsible: true, defaultValue: "hours" },
+    events: {
+      "update:modelValue": "parity/accordion.parity.spec.ts",
+    },
+  },
+  {
+    vue: "KozmosAccordionItem",
+    react: "AccordionItem",
+    stories: null,
+    drawnIn: "parity/accordion.parity.spec.ts",
+    within: "Accordion",
+    sample: { value: "hours" },
+  },
+  {
+    vue: "KozmosAccordionTrigger",
+    react: "AccordionTrigger",
+    stories: null,
+    drawnIn: "parity/accordion.parity.spec.ts",
+    within: "AccordionItem",
+    sample: { children: "Opening hours" },
+  },
+  {
+    vue: "KozmosAccordionContent",
+    react: "AccordionContent",
+    stories: null,
+    drawnIn: "parity/accordion.parity.spec.ts",
+    within: "AccordionItem",
+    sample: { children: "9 to 5" },
+  },
+  {
+    vue: "KozmosTabs",
+    react: "Tabs",
+    stories: "components/Tabs/Tabs.stories.tsx",
+    // Its stories draw the parts by hand: tabs.parity.spec.ts draws each in
+    // both, and mounted, its presses, keys and v-model.
+    elsewhere: {
+      Default: "parity/tabs.parity.spec.ts",
+      IconOverLabel: "parity/tabs.parity.spec.ts",
+      IconOverLabelRightToLeft: "parity/tabs.parity.spec.ts",
+      ManyTabsNarrow: "parity/tabs.parity.spec.ts",
+      ManyTabsNarrowRightToLeft: "parity/tabs.parity.spec.ts",
+    },
+    drawnIn: "parity/tabs.parity.spec.ts",
+    sample: { defaultValue: "map" },
+    events: {
+      "update:modelValue": "parity/tabs.parity.spec.ts",
+    },
+  },
+  {
+    vue: "KozmosTabsList",
+    react: "TabsList",
+    stories: null,
+    drawnIn: "parity/tabs.parity.spec.ts",
+    within: "Tabs",
+    sample: { "aria-label": "View" },
+  },
+  {
+    vue: "KozmosTabsTrigger",
+    react: "TabsTrigger",
+    stories: null,
+    drawnIn: "parity/tabs.parity.spec.ts",
+    within: "TabsList",
+    sample: { value: "map", children: "Map" },
+  },
+  {
+    vue: "KozmosTabsContent",
+    react: "TabsContent",
+    stories: null,
+    drawnIn: "parity/tabs.parity.spec.ts",
+    within: "Tabs",
+    sample: { value: "map", children: "The map" },
+  },
+  {
+    vue: "KozmosStepper",
+    react: "Stepper",
+    stories: "components/Stepper/Stepper.stories.tsx",
+    elsewhere: {
+      Default: "parity/stepper.parity.spec.ts",
+      Interactive: "parity/stepper.parity.spec.ts",
+      Dots: "parity/stepper.parity.spec.ts",
+      DotsInteractive: "parity/stepper.parity.spec.ts",
+    },
+    drawnIn: "parity/stepper.parity.spec.ts",
+    // Its stories draw it with arrays and functions: these, to see where
+    // attributes land.
+    sample: { steps: ["Pick", "Pay"], currentStep: 0 },
+  },
+  {
+    vue: "KozmosPagination",
+    react: "Pagination",
+    stories: "components/Pagination/Pagination.stories.tsx",
+    // Its story composes the parts by hand: pagination.parity.spec.ts draws
+    // it in both, and mounted, its clicks.
+    elsewhere: {
+      Default: "parity/pagination.parity.spec.ts",
+    },
+    drawnIn: "parity/pagination.parity.spec.ts",
+    sample: { children: "Pages" },
+  },
+  {
+    vue: "KozmosPaginationContent",
+    react: "PaginationContent",
+    stories: null,
+    drawnIn: "parity/pagination.parity.spec.ts",
+    sample: { children: "Pages" },
+  },
+  {
+    vue: "KozmosPaginationItem",
+    react: "PaginationItem",
+    stories: null,
+    drawnIn: "parity/pagination.parity.spec.ts",
+    sample: { children: "1" },
+  },
+  {
+    vue: "KozmosPaginationLink",
+    react: "PaginationLink",
+    stories: null,
+    drawnIn: "parity/pagination.parity.spec.ts",
+    sample: { href: "/2", isActive: true, children: "2" },
+  },
+  {
+    vue: "KozmosPaginationPrevious",
+    react: "PaginationPrevious",
+    stories: null,
+    drawnIn: "parity/pagination.parity.spec.ts",
+    sample: { href: "/1" },
+  },
+  {
+    vue: "KozmosPaginationNext",
+    react: "PaginationNext",
+    stories: null,
+    drawnIn: "parity/pagination.parity.spec.ts",
+    sample: { href: "/3" },
+  },
+  {
+    vue: "KozmosPaginationEllipsis",
+    react: "PaginationEllipsis",
+    stories: null,
+    drawnIn: "parity/pagination.parity.spec.ts",
+    sample: {},
+  },
 ];
 
 /**
@@ -2092,8 +2247,6 @@ export const LEAVING_BRIDGE: Record<string, string> = {};
  */
 export type Wave = "V3" | "V4" | "V5" | "SDK" | "never";
 
-const PAGINATION_PARTS =
-  "a part of Pagination, which the bridge mounts only as a whole: a Vue app cannot compose its own pager from these until Pagination and its parts are ported";
 const TABLE_PARTS =
   "a part of Table, which the bridge mounts only as a whole: a Vue app cannot compose rows, cells or selection until Table and its parts are ported";
 const TREE_PARTS =
@@ -2119,16 +2272,6 @@ export const NOT_IN_VUE: Record<string, { wave: Wave; why: string }> = {
   DialogOverlay: { wave: "never", why: NOT_EXPORTED_OVERLAY },
   DrawerPortal: { wave: "never", why: NOT_EXPORTED_OVERLAY },
   DrawerOverlay: { wave: "never", why: NOT_EXPORTED_OVERLAY },
-  ...Object.fromEntries(
-    [
-      "PaginationContent",
-      "PaginationEllipsis",
-      "PaginationItem",
-      "PaginationLink",
-      "PaginationNext",
-      "PaginationPrevious",
-    ].map((name) => [name, { wave: "V4", why: PAGINATION_PARTS }]),
-  ),
   ...Object.fromEntries(
     [
       "TableBody",
