@@ -404,6 +404,28 @@ export function reactAxes(component) {
   // status live in Input/inputVariants.ts (GAP-154), so the analysis read no
   // axis on Input once they moved there. And with the shared recipes it
   // imports (packages/react/src/recipes, Vue 3 Phase 0): Button's moved there.
+  // The recipes are followed from every module in the folder, not the main
+  // file alone: Menu's parts, Spinner's arc and Label's ControlText each
+  // import a recipe of their own, and a cva block moved into one would
+  // otherwise leave the analysis blind to it.
+  const folder = path.join(REACT_DIR, component);
+  const modules = fs
+    .readdirSync(folder)
+    .filter(
+      (name) =>
+        /\.tsx?$/.test(name) && !/\.(?:test|spec|stories|figma)\./.test(name),
+    )
+    .sort()
+    .map((name) => fs.readFileSync(path.join(folder, name), "utf8"));
+  const recipes = [
+    ...new Set(
+      modules.flatMap((text) =>
+        [...text.matchAll(/from "\.\.\/\.\.\/recipes\/([\w-]+)"/g)].map(
+          (m) => m[1],
+        ),
+      ),
+    ),
+  ];
   const file = [
     own,
     ...[...own.matchAll(/from "\.\/([\w-]+)"/g)].map(
@@ -412,9 +434,9 @@ export function reactAxes(component) {
         readIfExists(path.join(REACT_DIR, component, `${m[1]}.tsx`)) ??
         "",
     ),
-    ...[...own.matchAll(/from "\.\.\/\.\.\/recipes\/([\w-]+)"/g)].map(
-      (m) =>
-        readIfExists(path.join(REACT_DIR, "..", "recipes", `${m[1]}.ts`)) ?? "",
+    ...recipes.map(
+      (name) =>
+        readIfExists(path.join(REACT_DIR, "..", "recipes", `${name}.ts`)) ?? "",
     ),
   ].join("\n");
 
