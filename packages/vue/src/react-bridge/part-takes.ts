@@ -18,13 +18,10 @@
 // reads a `[String, Boolean]` one. Every spelling is React's prop. A prop
 // that takes any ReactNode is a slot, and none of them.
 import {
-  Search,
   SearchBar,
   BottomNavigation,
   Navbar,
   Sidebar,
-  Menu,
-  ContextMenu,
   Pagination,
   Stepper,
   SettingsRow,
@@ -43,7 +40,6 @@ import {
   DatePicker,
   TimePicker,
   FloatingActionButton,
-  SplitButton,
   Tabs,
   MapOverlay,
   DynamicIsland,
@@ -78,8 +74,6 @@ import type { Booleans, Takes } from "./react-adapter";
 
 /** Every React DOM event, and nothing of its own: most parts. */
 const D: Takes = { dom: true, own: [] };
-const searchTakes: Takes = { dom: true, own: ["onClear"] };
-const menuTakes: Takes = { dom: false, own: ["onOpenChange"] };
 const accordionTakes: Takes = { dom: true, own: ["onValueChange"] };
 const datePickerTakes: Takes = {
   dom: true,
@@ -89,13 +83,10 @@ const categoryTileTakes: Takes = { dom: true, except: ["onClick"], own: [] };
 
 /** By React part. */
 export const PART_TAKES: ReadonlyMap<unknown, Takes> = new Map<unknown, Takes>([
-  [Search, searchTakes],
-  [SearchBar, searchTakes],
+  [SearchBar, { dom: true, own: ["onClear"] }],
   [BottomNavigation, D],
   [Navbar, D],
   [Sidebar, D],
-  [Menu, menuTakes],
-  [ContextMenu, menuTakes],
   [Pagination, D],
   [Stepper, D],
   [SettingsRow, D],
@@ -135,7 +126,6 @@ export const PART_TAKES: ReadonlyMap<unknown, Takes> = new Map<unknown, Takes>([
   [DatePicker, datePickerTakes],
   [TimePicker, datePickerTakes],
   [FloatingActionButton, D],
-  [SplitButton, { dom: true, own: ["onMainClick"] }],
   [Tabs, accordionTakes],
   [MapOverlay, D],
   [
@@ -306,7 +296,6 @@ const html = (
 
 /** React's `HTMLAttributes`' booleans, and none of its own: most parts. */
 const H = html();
-const settingsRowBooleans = html(["disabled"]);
 const datePickerBooleans = html(
   [
     "checked",
@@ -331,22 +320,6 @@ export const PART_BOOLEANS: ReadonlyMap<unknown, Booleans> = new Map<
   Booleans
 >([
   [
-    Search,
-    html(
-      [
-        "checked",
-        "clearable",
-        "disabled",
-        "formNoValidate",
-        "multiple",
-        "readOnly",
-        "required",
-      ],
-      ["capture"],
-      ["error"],
-    ),
-  ],
-  [
     SearchBar,
     html(
       [
@@ -363,11 +336,9 @@ export const PART_BOOLEANS: ReadonlyMap<unknown, Booleans> = new Map<
   [BottomNavigation, html(["inset"])],
   [Navbar, html(["logoInset"])],
   [Sidebar, html(["collapsed", "collapsible"])],
-  [Menu, { flags: ["defaultOpen", "modal", "open"], unions: [], texts: [] }],
-  [ContextMenu, { flags: ["modal"], unions: [], texts: [] }],
   [Pagination, H],
   [Stepper, H],
-  [SettingsRow, settingsRowBooleans],
+  [SettingsRow, html(["disabled"])],
   [Table, html(["framed", "selectable"])],
   [Tree, html(["checkable", "divided", "virtualized"])],
   [Accordion, html(["asChild", "collapsible", "disabled"])],
@@ -383,7 +354,6 @@ export const PART_BOOLEANS: ReadonlyMap<unknown, Booleans> = new Map<
   [DatePicker, datePickerBooleans],
   [TimePicker, datePickerBooleans],
   [FloatingActionButton, html(["disabled", "formNoValidate", "isLoading"])],
-  [SplitButton, settingsRowBooleans],
   [Tabs, html(["asChild"])],
   [MapOverlay, H],
   [
