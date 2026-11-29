@@ -2,7 +2,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { h, nextTick, ref } from "vue";
 import * as Bridge from "./index";
-import { IN_A_COMPOUND } from "../../test/compounds";
 import {
   $,
   $$,
@@ -18,20 +17,9 @@ import {
 // the context its compound gives it, as a React child does. Before, each
 // wrapper was a React root of its own, and an item inside its group (a
 // KozmosRadioGroupItem in its KozmosRadioGroup, since ported to Vue) threw:
-// it could not find its group.
-
-describe("each part of a part made of parts draws inside its compound", () => {
-  it.each(Object.entries(IN_A_COMPOUND))(
-    "%s",
-    async (_name, { render, drawn }) => {
-      mount(render);
-      // The harness fails the test on anything React or Vue says: a part
-      // that cannot find its compound throws, and React says so.
-      await until(() => $(drawn));
-      await settle();
-    },
-  );
-});
+// it could not find its group. Every part that drew only inside its
+// compound (Accordion's, Tabs' and Toast's) is native now: the bridge
+// exports none, and Listeners.spec.ts mounts every export alone.
 
 describe("a compound is one React tree", () => {
   // A map overlay's React tree, its slot holding bridged parts: each is
