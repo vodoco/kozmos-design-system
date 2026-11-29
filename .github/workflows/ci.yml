@@ -1106,6 +1106,81 @@ jobs:
       - name: Vue Browser Suites
         run: ADAPTIVE_BROWSER=${{ matrix.shard.browser }} VUE_SUITES=${{ matrix.shard.suites }} pnpm test:vue-stories
 
+  # The Vue suites on a phone (ADAPTIVE_DEVICE=phone, scripts/vue/
+  # stories.mjs): an iPhone in WebKit and a Pixel in Chromium, each with the
+  # device's viewport, pixel ratio, mobile user agent and touch, because the
+  # SDK parts the Vue port takes on next (map controls, sheets, route
+  # panels) are mostly used on phones. The interactions suite taps where the
+  # desktop clicks and holds every control it reaches to a 44 × 44 tap
+  # target; the themes suite reads the densities at the phone's width and
+  # fails a story that scrolls the page sideways. Playwright has no mobile
+  # Firefox. One suite to a shard, as each runs about as long as a desktop
+  # shard's two. Not in vue-required: the required checks are the repo's
+  # settings, and these lanes are new.
+  vue-phones:
+    name: ${{ matrix.shard.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      # One red phone must not hide the other.
+      fail-fast: false
+      matrix:
+        shard:
+          - name: Vue Phone Suites (webkit, themes)
+            browser: webkit
+            suites: themes
+          - name: Vue Phone Suites (webkit, interactions)
+            browser: webkit
+            suites: interactions
+          - name: Vue Phone Suites (chromium, themes)
+            browser: chromium
+            suites: themes
+          - name: Vue Phone Suites (chromium, interactions)
+            browser: chromium
+            suites: interactions
+    # The web job's container, fonts and shell: why is written there.
+    container:
+      image: mcr.microsoft.com/playwright:v1.58.2-noble
+      options: --user 1001 --ipc=host
+      volumes:
+        - /usr/share/fonts/truetype/dejavu:/usr/share/fonts/truetype/dejavu:ro
+        - /usr/share/fonts/truetype/lato:/usr/share/fonts/truetype/lato:ro
+    defaults:
+      run:
+        shell: bash -e {0}
+    steps:
+      - name: Checkout Repo
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5.0.0
+
+      - name: Setup Node
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 20
+          cache: "pnpm"
+
+      - name: Install Dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build @kozmos-ds/vue And The Packages It Needs
+        run: pnpm --filter "@kozmos-ds/vue..." build
+
+      - name: Build The Vue Storybook
+        run: pnpm --filter @kozmos-ds/docs build-storybook:vue
+
+      # As in the web job: the image's own builds, nothing from apt.
+      - name: Install Playwright
+        run: pnpm --filter @kozmos-ds/react exec playwright install ${{ matrix.shard.browser }}
+
+      - name: Verify The Browsers Have The Runner's Fonts
+        if: runner.os == 'Linux'
+        run: bash scripts/ci/check-runner-fonts.sh
+
+      - name: Vue Phone Suites
+        run: ADAPTIVE_BROWSER=${{ matrix.shard.browser }} ADAPTIVE_DEVICE=phone VUE_SUITES=${{ matrix.shard.suites }} pnpm test:vue-stories
+
   # The required check, by its name: it passes only when the Vue job and
   # every browser shard passed. It runs when either failed too (a skipped
   # required check would not block a merge), and not when the run was
