@@ -2408,16 +2408,33 @@ const INTERACTIONS = {
   /**
    * A virtualised tree of 13,031 rows (GAP-151): Tab reaches its first row;
    * End reaches the last, out of view, and draws it focused; Home the
-   * first; only the rows in view are drawn.
+   * first; only the rows in view are drawn. Firefox makes the tree's
+   * scroller, a scroll container with no tabindex, a Tab stop of its own
+   * before the row: React's tree draws the same scroller, so it stops there
+   * too (a React defect the V4 port recorded, not Vue's); the next Tab
+   * reaches the row.
    */
   async "tree-virtual"(page) {
     const words = () =>
+      page.evaluate(() =>
+        document.activeElement?.getAttribute("role") === "treeitem"
+          ? document.activeElement.querySelector(".truncate")?.textContent
+          : null,
+      );
+    const onScroller = () =>
       page.evaluate(
-        () => document.activeElement?.querySelector(".truncate")?.textContent,
+        () =>
+          document.activeElement?.hasAttribute("data-tree-scroller") ?? false,
       );
     await focusStart(page);
     await page.keyboard.press("Tab");
     await settle(page);
+    let stops = "";
+    if (await onScroller()) {
+      stops = " past the scroller's own stop";
+      await page.keyboard.press("Tab");
+      await settle(page);
+    }
     assert.equal(await words(), "Level 1", "Tab reaches the first row");
     await page.keyboard.press("End");
     await settle(page);
@@ -2427,7 +2444,7 @@ const INTERACTIONS = {
     await page.keyboard.press("Home");
     await settle(page);
     assert.equal(await words(), "Level 1", "Home goes back to the first");
-    return `Tab to Level 1, End to Virtual 31 with ${drawn} rows drawn, Home back`;
+    return `Tab to Level 1${stops}, End to Virtual 31 with ${drawn} rows drawn, Home back`;
   },
 
   /**
