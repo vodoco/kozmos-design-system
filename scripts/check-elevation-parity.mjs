@@ -205,38 +205,71 @@ for (const mode of ["light", "dark"]) {
 // one literal. Scan everything; name only the exceptions.
 {
   const dir = "packages/react/src/components";
+  // The class recipes are where a part's classes live once React and Vue
+  // share them (#628 moved SegmentedControl's there): a shadow moved out of a
+  // component into a recipe is still the system speaking. Their tests are
+  // fixtures. Vue's parts write classes of their own too, so every source
+  // under packages/vue/src is read, its specs and stories aside, and the
+  // bridge's generated part-takes.ts.
+  const RECIPES = "packages/react/src/recipes";
+  const VUE_SRC = "packages/vue/src";
   // shadow-none is not a literal elevation — it is the absence of one, the way
-  // KozmosShadows.none is on iOS.
-  const RAW = /\bshadow-(?:sm|md|lg|xl|2xl|inner)\b|\bshadow-\[/g;
+  // KozmosShadows.none is on iOS. A class starts after whitespace, a quote or
+  // a variant colon, so the custom properties design-config.ts sets
+  // (`--shadow-sm`) are not read as classes.
+  const RAW =
+    /(?<![\w-])shadow-(?:sm|md|lg|xl|2xl|inner)\b|(?<![\w-])shadow-\[/g;
   const ALLOWED = {
     ColorPicker:
       "the handle's hard ring, which must stay visible on any colour beneath it",
     FloatingActionButton:
       "heavier than any step on purpose — the exemption Figma and iOS both record",
   };
-  const offenders = [];
-  let raw = 0;
-  let roleReaders = 0;
+  const sources = [];
   for (const entry of fs.readdirSync(path.join(ROOT, dir), {
     withFileTypes: true,
   })) {
     if (!entry.isDirectory()) continue;
     const file = `${dir}/${entry.name}/${entry.name}.tsx`;
-    if (!fs.existsSync(path.join(ROOT, file))) continue;
+    if (fs.existsSync(path.join(ROOT, file))) sources.push([entry.name, file]);
+  }
+  for (const name of fs.readdirSync(path.join(ROOT, RECIPES)).sort()) {
+    if (!/\.tsx?$/.test(name) || /\.(?:test|spec|stories)\./.test(name))
+      continue;
+    sources.push([`${RECIPES}/${name}`, `${RECIPES}/${name}`]);
+  }
+  const vue = (dir) =>
+    fs
+      .readdirSync(path.join(ROOT, dir), { withFileTypes: true })
+      .flatMap((entry) => {
+        const rel = `${dir}/${entry.name}`;
+        if (entry.isDirectory()) return vue(rel);
+        return /\.tsx?$/.test(entry.name) &&
+          !/\.(?:test|spec|stories)\./.test(entry.name) &&
+          !rel.endsWith("react-bridge/part-takes.ts")
+          ? [rel]
+          : [];
+      });
+  if (fs.existsSync(path.join(ROOT, VUE_SRC)))
+    for (const file of vue(VUE_SRC).sort()) sources.push([file, file]);
+  const offenders = [];
+  let raw = 0;
+  let roleReaders = 0;
+  for (const [name, file] of sources) {
     const src = read(file);
     if (/shadow-(?:raised|floating|overlay)\b/.test(src)) roleReaders += 1;
     const hits = (src.match(RAW) || []).length;
     if (hits === 0) continue;
     raw += hits;
-    if (!ALLOWED[entry.name]) offenders.push(`${entry.name} (${hits})`);
+    if (!ALLOWED[name]) offenders.push(`${name} (${hits})`);
   }
   if (offenders.length === 0)
     ok(
-      `web: ${roleReaders} component(s) read an elevation role; the only raw shadows left are ${Object.keys(ALLOWED).length} named exception(s), ${raw} class(es)`,
+      `web: ${roleReaders} component(s), recipe(s) and Vue source(s) read an elevation role; the only raw shadows left are ${Object.keys(ALLOWED).length} named exception(s), ${raw} class(es)`,
     );
   else
     fail(
-      `web: ${offenders.length} component(s) still pick a raw Tailwind shadow — ${offenders.sort().join(", ")}`,
+      `web: ${offenders.length} component(s), recipe(s) or Vue source(s) still pick a raw Tailwind shadow — ${offenders.sort().join(", ")}`,
     );
 
   // Toast is the one role assignment worth pinning by name, because it is the

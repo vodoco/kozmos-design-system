@@ -393,6 +393,36 @@ function importedCvaVariants(repoPath, sourceFile) {
   return found;
 }
 
+/**
+ * The other modules in a component's folder, tests, stories and Code Connect
+ * files aside. A recipe imported by one of them (Menu's menu-parts.tsx,
+ * Spinner's SpinnerArc.tsx, Label's ControlText.tsx) is still the
+ * component's, so its cva variants are followed from there too, not only
+ * from the main file.
+ */
+function siblingModules(repoPath) {
+  const dir = path.posix.dirname(repoPath);
+  return fs
+    .readdirSync(path.join(ROOT_DIR, dir))
+    .filter(
+      (name) =>
+        /\.tsx?$/.test(name) && !/\.(?:test|spec|stories|figma)\./.test(name),
+    )
+    .sort()
+    .map((name) => `${dir}/${name}`)
+    .filter((file) => file !== repoPath);
+}
+
+function parseModule(repoPath) {
+  return ts.createSourceFile(
+    repoPath,
+    read(repoPath),
+    ts.ScriptTarget.Latest,
+    true,
+    repoPath.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
+  );
+}
+
 function collectPropTypeDefinitions(sourceFile) {
   const definitions = new Map();
 
@@ -880,6 +910,9 @@ function extractProps(repoPath, componentName) {
     definitions: collectPropTypeDefinitions(sourceFile),
     cvaVariants: new Map([
       ...collectCvaVariants(sourceFile),
+      ...siblingModules(repoPath).flatMap((sibling) => [
+        ...importedCvaVariants(sibling, parseModule(sibling)),
+      ]),
       ...importedCvaVariants(repoPath, sourceFile),
     ]),
     variants: {},

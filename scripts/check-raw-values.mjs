@@ -7,8 +7,9 @@
  * 29 components the check did not name; the same blind spot covers radius and
  * colour today.
  *
- * So this one names nothing. It scans every component and counts what bypasses
- * a role, against a recorded baseline.
+ * So this one names nothing. It scans every component, every class recipe,
+ * every Vue source and every stylesheet, and counts what bypasses a role,
+ * against a recorded baseline.
  *
  * The baseline is a ratchet, not a pass mark. It is deliberately the count that
  * existed on 2026-09-09, and the check fails when a number goes UP. That freezes
@@ -42,7 +43,11 @@ const BASELINE = {
   // being Tailwind's red-300 / red-50 / red-400 and took the destructive roles.
   colour: { total: 15, components: 5 },
   // 6 across 5 until 2026-09-22, when the four map cards took the panel role.
-  radius: { total: 0, components: 0 },
+  // 2 across 1 since: SegmentedControl's rounded-[16px] track and
+  // rounded-[12px] segment. #628 moved them into recipes/segmented-control.ts,
+  // which this check did not read, and lowered this to 0 in the same commit;
+  // the debt was never fixed, so it is counted again where it now lives.
+  radius: { total: 2, components: 1 },
 };
 
 console.log("Raw values that bypass a role\n");
@@ -74,6 +79,34 @@ const recipes = [
   return [path.relative(ROOT, file), classes.join(" ")];
 });
 
+// The class recipes (packages/react/src/recipes) are where a part's classes
+// live once React and Vue share them: a literal moved out of a component into
+// a recipe is still the system speaking, so it still counts. So is a class a
+// Vue part writes itself, so every source under packages/vue/src is read too.
+// Tests (Vue's are `.spec.ts`) and stories are fixtures, as a component's
+// are, and the bridge's part-takes.ts is generated data, never classes.
+const FIXTURE =
+  /\.(?:test|spec|stories)\.[jt]sx?$|react-bridge\/part-takes\.ts$/;
+const RECIPES = "packages/react/src/recipes";
+const VUE_SRC = "packages/vue/src";
+function tsSources(dir, deep, result = []) {
+  if (!fs.existsSync(path.join(ROOT, dir))) return result;
+  for (const entry of fs.readdirSync(path.join(ROOT, dir), {
+    withFileTypes: true,
+  })) {
+    const file = `${dir}/${entry.name}`;
+    if (entry.isDirectory()) {
+      if (deep) tsSources(file, deep, result);
+    } else if (/\.tsx?$/.test(entry.name) && !FIXTURE.test(file)) {
+      result.push(file);
+    }
+  }
+  return result;
+}
+const classRecipes = [...tsSources(RECIPES, false), ...tsSources(VUE_SRC, true)]
+  .sort()
+  .map((file) => [file, fs.readFileSync(path.join(ROOT, file), "utf8")]);
+
 for (const [kind, pattern] of Object.entries(PATTERNS)) {
   const byComponent = new Map();
   let total = 0;
@@ -88,7 +121,7 @@ for (const [kind, pattern] of Object.entries(PATTERNS)) {
     byComponent.set(entry.name, hits);
     total += hits;
   }
-  for (const [file, text] of recipes) {
+  for (const [file, text] of [...classRecipes, ...recipes]) {
     const hits = (text.match(pattern) || []).length;
     if (hits) {
       byComponent.set(file, hits);
