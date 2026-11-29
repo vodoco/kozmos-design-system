@@ -1356,3 +1356,52 @@ UTC.
 | Installed consumer      | `npm install @kozmos-ds/vue@next vue` into an empty project installed no React and `@kozmos-ds/styles` 0.17.2; the main entry exports 62 names and renders a `KozmosCard` holding a `KozmosText` on the server. `npm audit signatures` verified 47 registry signatures and 32 attestations.                                                                                 |
 | Tags / GitHub releases  | `pnpm release:tag --dry-run` first, then `@kozmos-ds/vue@0.17.2-next.0` at `3c35a35c`, a prerelease, never Latest.                                                                                                                                                                                                                                                          |
 | `latest` on npm         | Still `0.17.0-next.0`, set on the name's first publish (above): `npm install @kozmos-ds/vue` without a tag installs the oldest prerelease. Moving it is the owner's, with their npm login.                                                                                                                                                                                  |
+
+### 0.17.3
+
+A patch, published on 2026-11-28 from `733622e85c110099ac46ee627fee384958e657b6`, the version merge
+[#629](https://github.com/vodoco/kozmos-design-system/pull/629) (merged at 09:55). React 0.17.3 and
+`@kozmos-ds/styles` 0.17.3 move together; tokens 0.10.0, icons 0.11.0 and product-contracts 0.11.0 did not change
+and were not in the plan. It carries GAP-292, a chosen radio card's or tile's edge in Safari 26.0–26.3
+([#627](https://github.com/vodoco/kozmos-design-system/pull/627)), and the recipes wave V2 of the Vue port shares
+with React ([#625](https://github.com/vodoco/kozmos-design-system/pull/625),
+[#626](https://github.com/vodoco/kozmos-design-system/pull/626) and
+[#628](https://github.com/vodoco/kozmos-design-system/pull/628)), and it was released so that `@kozmos-ds/vue`'s
+next prerelease could pin them (below).
+
+The owner granted the dispatch and the `npm-release` approval for 0.17.3 only (27 Nov). It was not standing, and it
+is spent. Times are UTC.
+
+| Evidence               | Verified result                                                                                                                                                                                                                                                                                                                                                                      |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Versions               | React 0.17.3 and `@kozmos-ds/styles` 0.17.3 on npm `latest`. React pins styles 0.17.3, tokens 0.10.0, icons 0.11.0 and product-contracts 0.11.0 exactly.                                                                                                                                                                                                                             |
+| Exact main-push CI     | [46132756112](https://github.com/vodoco/kozmos-design-system/actions/runs/46132756112), on `733622e8`, attempt 1, its 25 jobs green at 11:23. Bundle Size Analysis, Visual Regression, Lighthouse CI, Site and Pages on the commit succeeded.                                                                                                                                        |
+| Publication            | [46139730354](https://github.com/vodoco/kozmos-design-system/actions/runs/46139730354), dispatched at 11:24, succeeded: guard and prepare approved the candidate, the `npm-release` deployment was approved ("0.17.3: approved under the owner's grant for this release"), and publish ran from 11:27 to 11:32. Nothing merged to `main` between the version merge and the dispatch. |
+| Registry readback      | Both are on `latest` at 0.17.3, published at 11:32, each with SLSA v1 provenance.                                                                                                                                                                                                                                                                                                    |
+| Tags / GitHub releases | `@kozmos-ds/styles@0.17.3` and `@kozmos-ds/react@0.17.3` at `733622e8`, each with its GitHub Release. React 0.17.3 is Latest.                                                                                                                                                                                                                                                        |
+
+Change details: [React](../packages/react/CHANGELOG.md#0173), [styles](../packages/styles/CHANGELOG.md#0173) and
+the [generated AI changelog](../.ai-skills/api-changelog.md). Upgrading from 0.17.2 changes no export; the recipe
+moves leave the published declarations and `style.css` byte-identical, and `style.css` changes for GAP-292 alone,
+which draws nothing different with `@scope` or in Chromium and Firefox. SwiftUI and Compose changed no source; their
+changelogs' `0.17.3 — repository snapshot` says so.
+
+### `@kozmos-ds/vue` 0.17.3-next.0
+
+Wave V2 of the Vue port on npm's `next` tag, published on 2026-11-28 from
+`6245a81725f2999cc8e9699983ba30ccf5987f7a`, its plan's merge
+[#632](https://github.com/vodoco/kozmos-design-system/pull/632) (merged at 16:44), after React 0.17.3's release. It
+pins `@kozmos-ds/styles` 0.17.3 exactly and names `@kozmos-ds/react` 0.17.3 as an optional peer, for
+`./react-bridge` alone. 59 of the core's 88 parts are native Vue; 51 bridge exports left `@kozmos-ds/vue/react-bridge`
+for the main entry, and the native parts' models follow React's controlled pairs, both breaking for
+`0.17.2-next.0`, as its [changelog](../packages/vue/CHANGELOG.md) lists. The `npm-release` gate was approved under
+Olcay's standing approval for `@kozmos-ds/vue` on `next` (19 Nov). Times are UTC.
+
+| Evidence               | Verified result                                                                                                                                                                                                                                                                                                       |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Version                | `0.17.3-next.0` on npm `next`. `dependencies` pin `@kozmos-ds/styles` 0.17.3 and `reka-ui` 2.11.0; `peerDependencies` name `@kozmos-ds/react` 0.17.3, React and React DOM optional, and Vue `^3.5.0`.                                                                                                                 |
+| Exact main-push CI     | [46166767609](https://github.com/vodoco/kozmos-design-system/actions/runs/46166767609), on `6245a817`, attempt 2, its 25 jobs green at 19:00. Bundle Size Analysis, Visual Regression, Lighthouse CI, Site and Pages on the commit succeeded.                                                                         |
+| Publication            | [46178935976](https://github.com/vodoco/kozmos-design-system/actions/runs/46178935976), dispatched at 19:01, succeeded: guard and prepare approved the candidate, the `npm-release` deployment was approved, and publish ran from 19:04 to 19:07. Nothing merged to `main` between the plan's merge and the dispatch. |
+| Registry readback      | `next` is `0.17.3-next.0`, published at 19:06, with SLSA v1 provenance.                                                                                                                                                                                                                                               |
+| Tags / GitHub releases | `@kozmos-ds/vue@0.17.3-next.0` at `6245a817`, a prerelease, never Latest.                                                                                                                                                                                                                                             |
+| `latest` on npm        | Still `0.17.0-next.0`, set on the name's first publish (above): `npm install @kozmos-ds/vue` without a tag installs the oldest prerelease. Moving it is the owner's, with their npm login.                                                                                                                            |
