@@ -1868,6 +1868,162 @@ export const PORTS: Port[] = [
       clear: "parity/search.parity.spec.ts",
     },
   },
+  {
+    vue: "KozmosBackdrop",
+    react: "Backdrop",
+    stories: "components/Backdrop/Backdrop.stories.tsx",
+    elsewhere: {
+      Default: "parity/backdrop.parity.spec.ts",
+      Target: "parity/backdrop.parity.spec.ts",
+      TargetList: "parity/backdrop.parity.spec.ts",
+      MovingTarget: "parity/backdrop.parity.spec.ts",
+    },
+    drawnIn: "parity/backdrop.parity.spec.ts",
+    // Inline, so it is drawn in place, where an app's attributes are seen.
+    sample: { placement: "inline" },
+  },
+  {
+    vue: "KozmosTourStep",
+    react: "TourStep",
+    stories: "components/TourStep/TourStep.stories.tsx",
+    elsewhere: {
+      Default: "parity/tour-step.parity.spec.ts",
+      Welcome: "parity/tour-step.parity.spec.ts",
+      Step: "parity/tour-step.parity.spec.ts",
+      DoStep: "parity/tour-step.parity.spec.ts",
+      LastStep: "parity/tour-step.parity.spec.ts",
+      Warning: "parity/tour-step.parity.spec.ts",
+      NoTarget: "parity/tour-step.parity.spec.ts",
+      Ending: "parity/tour-step.parity.spec.ts",
+      WithContent: "parity/tour-step.parity.spec.ts",
+      Coachmark: "parity/tour-step.parity.spec.ts",
+      RightToLeft: "parity/tour-step.parity.spec.ts",
+    },
+    drawnIn: "parity/tour-step.parity.spec.ts",
+    // Open, with what follows its instruction: its card takes the app's
+    // attributes, in the theme's portal.
+    sample: { children: "Each site holds its buildings." },
+    events: {
+      back: "parity/tour-step.parity.spec.ts",
+      next: "parity/tour-step.parity.spec.ts",
+      secondary: "parity/tour-step.parity.spec.ts",
+      dismiss: "parity/tour-step.parity.spec.ts",
+      close: "parity/tour-step.parity.spec.ts",
+      interactOutside: "parity/tour-step.parity.spec.ts",
+    },
+  },
+  {
+    vue: "KozmosToast",
+    react: "Toast",
+    stories: "components/Toast/Toast.stories.tsx",
+    // Its stories draw the parts by hand, and toast() with a Toaster:
+    // toast.parity.spec.ts draws each in both, mounted.
+    elsewhere: {
+      Default: "parity/toast.parity.spec.ts",
+      Open: "parity/toast.parity.spec.ts",
+      CloseAlwaysVisible: "parity/toast.parity.spec.ts",
+      FromACall: "parity/toast.parity.spec.ts",
+      Tones: "parity/toast.parity.spec.ts",
+    },
+    drawnIn: "parity/toast.parity.spec.ts",
+    within: "ToastProvider",
+    sample: { children: "Saved" },
+    // A toast is drawn in its provider's viewport, and the attribute checks
+    // draw it in a provider alone, which has none: drawn in neither.
+    unmarked: {
+      why: "a toast is drawn in its provider's viewport, and a provider with no viewport draws it nowhere, in both",
+      drawnIn: "parity/toast.parity.spec.ts",
+    },
+    events: {
+      "update:open": "parity/toast.parity.spec.ts",
+      pause: "parity/toast.parity.spec.ts",
+      escapeKeyDown: "parity/toast.parity.spec.ts",
+      resume: "parity/toast.parity.spec.ts",
+      swipeStart: "parity/toast.parity.spec.ts",
+      swipeMove: "parity/toast.parity.spec.ts",
+      swipeCancel: "parity/toast.parity.spec.ts",
+      swipeEnd: "parity/toast.parity.spec.ts",
+    },
+  },
+  {
+    vue: "KozmosToastProvider",
+    react: "ToastProvider",
+    stories: null,
+    drawnIn: "parity/toast.parity.spec.ts",
+    sample: { children: "Notified" },
+  },
+  {
+    vue: "KozmosToastViewport",
+    react: "ToastViewport",
+    stories: null,
+    drawnIn: "parity/toast.parity.spec.ts",
+    within: "ToastProvider",
+    sample: {},
+  },
+  {
+    vue: "KozmosToastTitle",
+    react: "ToastTitle",
+    stories: null,
+    drawnIn: "parity/toast.parity.spec.ts",
+    sample: { children: "Scheduled: Catch up" },
+  },
+  {
+    vue: "KozmosToastDescription",
+    react: "ToastDescription",
+    stories: null,
+    drawnIn: "parity/toast.parity.spec.ts",
+    sample: { children: "Friday, February 10, 2023 at 5:57 PM" },
+  },
+  {
+    vue: "KozmosToastAction",
+    react: "ToastAction",
+    stories: null,
+    drawnIn: "parity/toast.parity.spec.ts",
+    sample: { altText: "Goto schedule", children: "Undo" },
+  },
+  {
+    vue: "KozmosToastClose",
+    react: "ToastClose",
+    stories: null,
+    drawnIn: "parity/toast.parity.spec.ts",
+    sample: {},
+  },
+  {
+    vue: "KozmosToaster",
+    react: "Toaster",
+    stories: null,
+    drawnIn: "parity/toast.parity.spec.ts",
+    sample: {},
+  },
+  {
+    vue: "KozmosToggleButton",
+    react: "ToggleButton",
+    stories: "components/ToggleButton/ToggleButton.stories.tsx",
+    // Their label is the bold mark, JSX: toggle-button.parity.spec.ts
+    // draws each in both.
+    elsewhere: {
+      Default: "parity/toggle-button.parity.spec.ts",
+      On: "parity/toggle-button.parity.spec.ts",
+      InTooltip: "parity/toggle-button.parity.spec.ts",
+    },
+    drawnIn: "parity/toggle-button.parity.spec.ts",
+    sample: { "aria-label": "Toggle bold", children: "B" },
+    events: {
+      "update:pressed": "parity/toggle-button.parity.spec.ts",
+      resetMixed: "parity/toggle-button.parity.spec.ts",
+    },
+  },
+  {
+    vue: "KozmosScrollArea",
+    react: "ScrollArea",
+    stories: "components/ScrollArea/ScrollArea.stories.tsx",
+    elsewhere: {
+      HorizontalQuickAccess: "parity/scroll-area.parity.spec.ts",
+      VerticalContent: "parity/scroll-area.parity.spec.ts",
+    },
+    drawnIn: "parity/scroll-area.parity.spec.ts",
+    sample: { children: "Scroll Item 1" },
+  },
 ];
 
 /**
@@ -1991,6 +2147,16 @@ export const COMPOSABLES: { vue: string; react: string }[] = [
   { vue: "useTheme", react: "useTheme" },
   { vue: "useKozmosAnalytics", react: "useKozmosAnalytics" },
   { vue: "useDesignConfig", react: "useDesignConfig" },
+];
+
+/**
+ * Functions the main entry exports beside its parts and composables, with
+ * the React export each answers to, and the spec that calls both: Vue's
+ * toast() is a queue of its own, which KozmosToaster draws, as React's is
+ * React's Toaster's.
+ */
+export const FUNCTIONS: { vue: string; react: string; drawnIn: string }[] = [
+  { vue: "toast", react: "toast", drawnIn: "parity/toast.parity.spec.ts" },
 ];
 
 export const REPOSITORY = path.resolve(__dirname, "../../..");

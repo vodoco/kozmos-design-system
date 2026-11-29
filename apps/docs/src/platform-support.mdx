@@ -78,7 +78,10 @@ title, description and close, `KozmosPopover` with its trigger, anchor, content 
 arrow, `KozmosAnchoredPopover`, `KozmosTooltip` with its provider, trigger and
 content, `KozmosMenu` and `KozmosContextMenu` with their trigger, content, portal,
 items, checkbox and radio items, radio group, group, label, separator, shortcut and
-submenu, `KozmosSplitButton`, and `KozmosSearch` so far), which
+submenu, `KozmosSplitButton`, `KozmosSearch`, `KozmosBackdrop`, `KozmosTourStep`, and
+`KozmosToast` with its provider, viewport, title, description, action and close,
+`KozmosToaster` and `toast()`, and `KozmosToggleButton` and `KozmosScrollArea` so
+far), which
 draw the element their React counterparts draw, import no React and render on the
 server. `packages/vue/PORTING.md` is how a part is ported.
 The parts not yet ported are in `@kozmos-ds/vue/react-bridge`, whose adapters mount
@@ -86,9 +89,8 @@ the React parts inside Vue wrappers: they need React and React DOM as well as Vu
 and do not render on the server.
 
 A bridged part in no other bridged part's slot is a React root. One in another's slot
-is drawn in that part's React tree, so a part made of parts (Accordion, Tabs and
-Toast with theirs, and `KozmosToaster` with
-`toast()`) works as it does in React. These Vue providers reach every bridged part
+is drawn in that part's React tree, so a part made of parts (Accordion and Tabs
+with theirs) works as it does in React. These Vue providers reach every bridged part
 inside them (GAP-230, decision 172):
 
 - `KozmosThemeProvider`: its theme, direction, density and tokens, as React's

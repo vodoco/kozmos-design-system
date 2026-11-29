@@ -103,13 +103,13 @@ describe("KozmosAnalyticsProvider", () => {
     mount(() =>
       providerWithin(
         1000,
-        h(Bridge.KozmosToggleButton, { "aria-label": "Step-free" }, () => "S"),
-        h(KozmosButton, null, () => "Save"),
+        h(Bridge.KozmosLocationPin, { label: "Desk 4", onClick: () => {} }),
+        h(KozmosButton, { "data-native": "" }, () => "Save"),
       ),
     );
-    const control = await until(() => $("button[aria-pressed]"));
+    const control = await until(() => $('[aria-label="Desk 4"]'));
     control.click();
-    $("button:not([aria-pressed])")!.click();
+    $("button[data-native]")!.click();
     // The bridged part's event reaches the provider a task after the native
     // one (React's AnalyticsProvider hands it on in a timeout), in the same
     // batch.
@@ -123,9 +123,9 @@ describe("KozmosAnalyticsProvider", () => {
           properties: { variant: "default", emotion: null },
         },
         {
-          component: "ToggleButton",
-          eventName: "toggle_pressed",
-          properties: { pressed: true },
+          component: "LocationPin",
+          eventName: "location_pin_clicked",
+          properties: expect.any(Object),
         },
       ]),
     );
@@ -140,24 +140,23 @@ describe("KozmosAnalyticsProvider", () => {
           h(Bridge.KozmosAccordionItem, { value: "1" }, () => [
             h(Bridge.KozmosAccordionTrigger, {}, () => "Level 1"),
             h(KozmosBoxProbe, null, () => [
-              h(
-                Bridge.KozmosToggleButton,
-                { "aria-label": "Step-free" },
-                () => "S",
-              ),
+              h(Bridge.KozmosLocationPin, {
+                label: "Desk 4",
+                onClick: () => {},
+              }),
             ]),
           ]),
         ]),
       ),
     );
-    (await until(() => $("button[aria-pressed]"))).click();
+    (await until(() => $('[aria-label="Desk 4"]'))).click();
     (await until(() => $("button[aria-expanded]"))).click();
     await eventually(() =>
       expect(
         reported()
           .map((event) => event.eventName)
           .sort(),
-      ).toEqual(["accordion_toggled", "toggle_pressed"]),
+      ).toEqual(["accordion_toggled", "location_pin_clicked"]),
     );
   });
 
@@ -175,17 +174,16 @@ describe("KozmosAnalyticsProvider", () => {
                 inner.push(events),
             },
             () => [
-              h(
-                Bridge.KozmosToggleButton,
-                { "aria-label": "Step-free" },
-                () => "S",
-              ),
+              h(Bridge.KozmosLocationPin, {
+                label: "Desk 4",
+                onClick: () => {},
+              }),
             ],
           ),
         ]),
       ),
     );
-    (await until(() => $("button[aria-pressed]"))).click();
+    (await until(() => $('[aria-label="Desk 4"]'))).click();
     await eventually(() => expect(inner.flat()).toHaveLength(1));
     await settle();
     expect(batches).toEqual([]);

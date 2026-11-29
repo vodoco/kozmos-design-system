@@ -69,7 +69,7 @@ export function BoldAcrossSelection({ bold }: { bold: boolean[] }) {
     `}
     vue={`
 <script setup>
-import { KozmosToggleButton } from "@kozmos-ds/vue/react-bridge"
+import { KozmosToggleButton } from "@kozmos-ds/vue"
 import { computed, ref } from "vue"
 
 const props = defineProps({ bold: Array })
@@ -156,7 +156,7 @@ export function Example() {
     `}
     vue={`
 <script setup>
-import { KozmosToggleButton } from "@kozmos-ds/vue/react-bridge"
+import { KozmosToggleButton } from "@kozmos-ds/vue"
 </script>
 
 <template>

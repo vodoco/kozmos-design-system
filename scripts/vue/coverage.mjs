@@ -49,7 +49,6 @@ export const VUE_SUITES = [
  * @type {Record<string, { interaction: string | null, exempt?: Record<string, string> }>}
  */
 export const VUE_STORIES = {
-  "vue-backdrop--target": { interaction: "backdrop-target" },
   "vue-core-actions-button--default": { interaction: "button" },
   "vue-core-actions-button--destructive": { interaction: "button" },
   "vue-core-actions-button--outline": { interaction: "button" },
@@ -922,6 +921,45 @@ export const VUE_STORIES = {
   "vue-core-actions-splitbutton--default": { interaction: "split-button" },
   "vue-core-inputs-search--default": { interaction: "search-typing" },
   "vue-core-inputs-search--clearable": { interaction: "search-clear" },
+  "vue-core-feedback-backdrop--default": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "A scrim over words with nothing to focus or press under it, as React's story: no interaction; axe scans it",
+    },
+  },
+  "vue-core-feedback-backdrop--target": { interaction: "backdrop-target" },
+  "vue-core-feedback-backdrop--target-list": {
+    interaction: "backdrop-target",
+  },
+  "vue-core-feedback-backdrop--moving-target": {
+    interaction: "backdrop-target",
+  },
+  "vue-core-overlays-tourstep--default": { interaction: "tour-step" },
+  "vue-core-overlays-tourstep--welcome": { interaction: "tour-step" },
+  "vue-core-overlays-tourstep--step": { interaction: "tour-step" },
+  "vue-core-overlays-tourstep--do-step": { interaction: "tour-step" },
+  "vue-core-overlays-tourstep--last-step": { interaction: "tour-step" },
+  "vue-core-overlays-tourstep--warning": { interaction: "tour-step" },
+  "vue-core-overlays-tourstep--no-target": { interaction: "tour-step" },
+  "vue-core-overlays-tourstep--ending": { interaction: "tour-step" },
+  "vue-core-overlays-tourstep--with-content": { interaction: "tour-step" },
+  "vue-core-overlays-tourstep--coachmark": { interaction: "tour-step" },
+  "vue-core-overlays-tourstep--right-to-left": { interaction: "tour-step" },
+  "vue-core-feedback-toast--default": { interaction: "toast" },
+  "vue-core-feedback-toast--open": { interaction: "toast" },
+  "vue-core-feedback-toast--close-always-visible": { interaction: "toast" },
+  "vue-core-feedback-toast--from-a-call": { interaction: "toast" },
+  "vue-core-feedback-toast--tones": { interaction: "toast" },
+  "vue-core-actions-togglebutton--in-tooltip": { interaction: "toggle-button" },
+  "vue-core-actions-togglebutton--default": { interaction: "toggle-button" },
+  "vue-core-actions-togglebutton--on": { interaction: "toggle-button" },
+  "vue-core-layout-scrollarea--horizontal-quick-access": {
+    interaction: "scroll-area",
+  },
+  "vue-core-layout-scrollarea--vertical-content": {
+    interaction: "scroll-area",
+  },
 };
 
 /** What every Vue story's id starts with, and no React story's. */

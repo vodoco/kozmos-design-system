@@ -41,6 +41,11 @@ const NOT_DRAWN: Record<string, string> = {
   // Navbar above the panel is still bridged, a React root drawn after
   // Vue's: drawer.parity.spec.ts draws the inline panel in both.
   "Drawer/Inline": "draws Navbar, not yet ported to Vue",
+  // React's story draws a Table after the Tags in the step: Table has no
+  // Vue part, and its rows cannot be bridged (a <table> holds no box a Vue
+  // slot is drawn in). tour-step.parity.spec.ts draws the step's content in
+  // both.
+  "TourStep/WithContent": "draws Table, not yet ported to Vue",
 };
 
 /**
@@ -128,7 +133,11 @@ function drawn(mounted: HTMLElement) {
       ((node as Text).data ? text : gone).push(node as Text);
   for (const node of gone) node.parentNode?.removeChild(node);
   for (const node of text) node.data = `⟦${node.data}⟧`;
-  return normalizeHtml(host.innerHTML);
+  // Reka's tooltip trigger marks its element for its hoverable content
+  // (`data-grace-area-trigger`), which Radix's does not and no app reads:
+  // a story with a tooltip on a native part (ToggleButton's InTooltip)
+  // draws alike without it, as overlays.ts's `alike` reads it.
+  return normalizeHtml(host.innerHTML, { ignore: ["data-grace-area-trigger"] });
 }
 
 const host = () => document.body.appendChild(document.createElement("div"));

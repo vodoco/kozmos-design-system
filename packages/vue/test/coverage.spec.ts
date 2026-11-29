@@ -7,6 +7,7 @@ import * as KozmosVue from "../src/index";
 import * as KozmosBridge from "../src/react-bridge/index";
 import {
   COMPOSABLES,
+  FUNCTIONS,
   LEAVING_BRIDGE,
   NOT_IN_VUE,
   PORTS,
@@ -31,9 +32,22 @@ describe("every Vue export answers to React", () => {
     const known = [
       ...PORTS.map((port) => port.vue),
       ...COMPOSABLES.map((pair) => pair.vue),
+      ...FUNCTIONS.map((pair) => pair.vue),
     ];
     expect(new Set(known).size).toBe(known.length);
     expect(exported(KozmosVue)).toEqual([...known].sort());
+  });
+
+  it("calls each function in both, in the spec it names", () => {
+    for (const pair of FUNCTIONS) {
+      const source = fs.readFileSync(path.join(TEST, pair.drawnIn), "utf8");
+      expect(source, `${pair.drawnIn} calls no ${pair.vue}`).toMatch(
+        new RegExp(`\\b${pair.vue}\\(`),
+      );
+      expect(source, `${pair.drawnIn} calls no React ${pair.react}`).toMatch(
+        new RegExp(`KozmosReact\\.${pair.react}\\b`),
+      );
+    }
   });
 
   it("names a React export that exists", () => {
@@ -41,6 +55,7 @@ describe("every Vue export answers to React", () => {
     for (const name of [
       ...PORTS.map((port) => port.react),
       ...COMPOSABLES.map((pair) => pair.react),
+      ...FUNCTIONS.map((pair) => pair.react),
     ])
       expect(react.has(name), `@kozmos-ds/react exports no ${name}`).toBe(true);
   });

@@ -271,6 +271,41 @@ export type {
 } from "./components/Chip/types";
 export { KozmosMultiSelect } from "./components/MultiSelect/MultiSelect";
 export { KozmosChipInput } from "./components/ChipInput/ChipInput";
+export { KozmosBackdrop } from "./components/Backdrop/Backdrop";
+export { KozmosTourStep } from "./components/TourStep/TourStep";
+export { KozmosToggleButton } from "./components/ToggleButton/ToggleButton";
+export { KozmosScrollArea } from "./components/ScrollArea/ScrollArea";
+export type {
+  KozmosTourStepAlign,
+  KozmosTourStepInstructionTone,
+  KozmosTourStepOutsideEvent,
+  KozmosTourStepSide,
+  KozmosTourStepTarget,
+} from "./components/TourStep/types";
+export {
+  KozmosToast,
+  KozmosToastProvider,
+  KozmosToastViewport,
+  KozmosToastTitle,
+  KozmosToastDescription,
+  KozmosToastAction,
+  KozmosToastClose,
+} from "./components/Toast/Toast";
+export { KozmosToaster, toast } from "./components/Toast/Toaster";
+export type {
+  KozmosToastCloseVisibility,
+  KozmosToastFunction,
+  KozmosToastOptions,
+  KozmosToastSwipeDirection,
+  KozmosToastSwipeEvent,
+  KozmosToastTone,
+} from "./components/Toast/types";
+export type {
+  KozmosBackdropRect,
+  KozmosBackdropTarget,
+  KozmosBackdropTargetItem,
+  KozmosBackdropVirtualElement,
+} from "./components/Backdrop/types";
 export {
   KozmosDialog,
   KozmosDialogTrigger,

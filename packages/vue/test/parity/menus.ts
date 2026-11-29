@@ -514,12 +514,8 @@ export interface Step {
   dom?: boolean;
 }
 
-/**
- * How long a parity test of steps may take. Each step settles twice, at
- * least 80 ms of timers, on both sides: ten steps take about 2 s on a Mac and
- * over 5 s, vitest's default, on CI's runner.
- */
-export const STEPS_TIMEOUT = 20_000;
+/** How long a parity test of steps may take (overlays.ts). */
+export { STEPS_TIMEOUT } from "./overlays";
 
 /**
  * The same steps on React's menu, then on Vue's, each mounted alone in the

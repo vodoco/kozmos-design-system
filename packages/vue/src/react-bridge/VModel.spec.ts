@@ -431,21 +431,6 @@ const PARTS: Part[] = [
     alone: "Tab b",
   },
   {
-    name: "KozmosToggleButton",
-    model: "pressed",
-    props: { "aria-label": "Bold" },
-    start: false,
-    before: "false",
-    field: () => $("button"),
-    change: (button) => button.click(),
-    next: true,
-    shown: () => $("button")?.getAttribute("aria-pressed"),
-    shows: "true",
-    nothing: "false",
-    listener: "onPressedChange",
-    alone: "true",
-  },
-  {
     // Drawn only with a listener: the product always holds it.
     name: "KozmosMapControlsGroup",
     model: "stepFree",
@@ -1453,14 +1438,12 @@ describe("a model's change goes through Vue's emit", () => {
 });
 
 describe("the bridge's entry", () => {
-  it("exports the wrappers, createVueWrapper and React's toast(), and none of the bridge's own", () => {
+  it("exports the wrappers and createVueWrapper, and none of the bridge's own", () => {
     expect(
       Object.keys(Bridge)
         .filter((name) => !name.startsWith("Kozmos"))
         .sort(),
-    ).toEqual(["createVueWrapper", "toast"]);
-    // React's own: a KozmosToaster draws what it shows (GAP-230).
-    expect(Bridge.toast).toBe(KozmosReact.toast);
+    ).toEqual(["createVueWrapper"]);
   });
 });
 

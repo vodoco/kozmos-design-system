@@ -3,6 +3,13 @@ import { Portal } from "@radix-ui/react-portal";
 import { createThemePortal } from "../../theme/ThemePortal";
 import { OverlayContainerContext } from "../../theme/overlay-container";
 import { cn } from "../../utils";
+import {
+  BACKDROP_POSITIONING,
+  BACKDROP_RING_CLASS,
+  BACKDROP_SCRIM_CLASS,
+  backdropClasses,
+  backdropPositionedWarning,
+} from "../../recipes/backdrop";
 import { createCutout, type BackdropTarget } from "./cutout";
 
 export type {
@@ -64,11 +71,6 @@ const BackdropPortal = createThemePortal(function BackdropPortalRoot({
   );
 });
 
-// A class that positions it: the way a backdrop was kept to one box before
-// it was portalled (className="absolute"), which, drawn in the portal,
-// positions it against the document instead.
-const POSITIONING = /(?:^|\s)(?:absolute|relative|static|sticky)(?:\s|$)/;
-
 /** Warns once, in development, when a fixed backdrop is given a position. */
 function useWarnPositioned(placement: string, className: string | undefined) {
   const warned = React.useRef(false);
@@ -78,13 +80,11 @@ function useWarnPositioned(placement: string, className: string | undefined) {
       warned.current ||
       placement !== "fixed" ||
       !className ||
-      !POSITIONING.test(className)
+      !BACKDROP_POSITIONING.test(className)
     )
       return;
     warned.current = true;
-    console.warn(
-      `Backdrop: className "${className}" positions a backdrop drawn in the theme's portal, against the document. To dim one box, pass placement="inline".`,
-    );
+    console.warn(backdropPositionedWarning(className));
   }, [placement, className]);
 }
 
@@ -145,11 +145,7 @@ const Backdrop = React.forwardRef<HTMLDivElement, BackdropProps>(
     // utilities alone, collapsed there and drew no scrim, and one with a
     // target lost the place its scrim fills. Fixed over the window, or
     // absolute over its box inline, on layer 50; a caller's utilities still
-    // outweigh both.
-    const layer = cn(
-      "kozmos-backdrop-layer",
-      placement === "inline" && "kozmos-backdrop-inline",
-    );
+    // outweigh both (recipes/backdrop.ts).
     // With no target, the one scrim it always was, its children inside.
     // With one, the dim is an inner scrim that the cut-out is cut from and
     // that takes the pointer outside it; the backdrop's own children sit
@@ -158,7 +154,7 @@ const Backdrop = React.forwardRef<HTMLDivElement, BackdropProps>(
       target === undefined ? (
         <div
           ref={setRef}
-          className={cn(layer, "kozmos-backdrop-solid", className)}
+          className={cn(backdropClasses(placement, false), className)}
           {...props}
         >
           {children}
@@ -166,11 +162,11 @@ const Backdrop = React.forwardRef<HTMLDivElement, BackdropProps>(
       ) : (
         <div
           ref={setRef}
-          className={cn("kozmos-backdrop", layer, className)}
+          className={cn(backdropClasses(placement, true), className)}
           {...props}
         >
-          <div ref={scrim} aria-hidden="true" className="kozmos-backdrop-scrim">
-            <div ref={ring} className="kozmos-backdrop-ring" />
+          <div ref={scrim} aria-hidden="true" className={BACKDROP_SCRIM_CLASS}>
+            <div ref={ring} className={BACKDROP_RING_CLASS} />
           </div>
           {children}
         </div>

@@ -132,6 +132,14 @@ export async function wait() {
   }
 }
 
+/**
+ * How long a parity test of steps may take. Each step settles twice, at
+ * least 80 ms of timers, on both sides: ten steps take about 2 s on a Mac and
+ * over 5 s, vitest's default, on CI's runner. A test that waits out a
+ * toast's real timers (its announcement, gone a second later) takes as long.
+ */
+export const STEPS_TIMEOUT = 20_000;
+
 let reactRoot: Root | undefined;
 let vueApp: App | undefined;
 /** While React is drawn, each wait is an act of its own. */

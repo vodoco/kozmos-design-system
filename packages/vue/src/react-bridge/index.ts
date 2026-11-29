@@ -13,28 +13,20 @@
  * `KozmosAnalyticsProvider` left in 0.17.0), so one name is never two
  * components.
  */
-import React from "react";
 import {
   createVueWrapper,
   describeBooleans,
   describeParts,
   eventValue,
 } from "./react-adapter";
-import {
-  ADAPTER_BOOLEANS,
-  ADAPTER_TAKES,
-  PART_BOOLEANS,
-  PART_TAKES,
-} from "./part-takes";
+import { PART_BOOLEANS, PART_TAKES } from "./part-takes";
 import {
   SearchBar,
   BottomNavigation,
   Navbar,
   Sidebar,
-  Toast,
   Pagination,
   Stepper,
-  Backdrop,
   SettingsRow,
   Table,
   Tree,
@@ -51,7 +43,6 @@ import {
   DatePicker,
   TimePicker,
   FloatingActionButton,
-  ToggleButton,
   Tabs,
   MapOverlay,
   DynamicIsland,
@@ -61,7 +52,6 @@ import {
   RouteSummary,
   RoutingInputGroup,
   SaveLocationCard,
-  ScrollArea,
   UserLocationMarker,
   AdaptiveMapShell,
   DEFAULT_PANEL_DETENTS,
@@ -79,7 +69,6 @@ import {
   POIResultList,
   RouteOptionCard,
   RoutePreviewPanel,
-  TourStep,
   // The parts of the parts made of parts (GAP-230): each is drawn in its
   // compound's React tree.
   AccordionItem,
@@ -88,16 +77,7 @@ import {
   TabsList,
   TabsTrigger,
   TabsContent,
-  Toaster,
-  ToastProvider,
-  ToastViewport,
-  ToastTitle,
-  ToastDescription,
-  ToastAction,
-  ToastClose,
 } from "@kozmos-ds/react";
-
-import { toReactTarget } from "./targets";
 
 // Which `on…` props each React part takes, read from React's types
 // (part-takes.ts): a listener whose prop the part takes is the part's, and
@@ -114,43 +94,6 @@ export type {
   ModelBindings,
   WrapperOptions,
 } from "./react-adapter";
-
-// ----------------------------------------------------------------------
-// Custom Adapters for Complex Multi-Part Components (Inputs)
-// ----------------------------------------------------------------------
-// Backdrop's target may be a template ref on a component, or a ref() in a
-// list: React is handed the element each names (GAP-189).
-const BackdropAdapter = ({ target, ...props }: any) =>
-  React.createElement(Backdrop, {
-    ...props,
-    target: target === undefined ? undefined : toReactTarget(target),
-  });
-BackdropAdapter.displayName = "Backdrop";
-
-// TourStep's target is read as Backdrop's is: a template ref on a component
-// is its element (GAP-188). One part, so the card, its Backdrop and its
-// anchor share one React root. Named slots reach React as the props of
-// their names (#title, #body, #instruction, #tourLabel), the default slot as
-// the content after the instruction, and @back, @next, @secondary, @dismiss
-// and @close as onBack, onNext, onSecondary, onDismiss and onClose: without
-// one of them there is no such button.
-const TourStepAdapter = ({ target, ...props }: any) =>
-  React.createElement(TourStep, {
-    ...props,
-    target: target === undefined ? undefined : toReactTarget(target),
-  });
-TourStepAdapter.displayName = "TourStep";
-
-// What each adapter hands on, as React's types read the parts it hands it
-// to (part-takes.ts).
-describeParts([
-  [BackdropAdapter, ADAPTER_TAKES.BackdropAdapter],
-  [TourStepAdapter, ADAPTER_TAKES.TourStepAdapter],
-]);
-describeBooleans([
-  [BackdropAdapter, ADAPTER_BOOLEANS.BackdropAdapter],
-  [TourStepAdapter, ADAPTER_BOOLEANS.TourStepAdapter],
-]);
 
 // ----------------------------------------------------------------------
 // v-model, wrapper by wrapper (react-adapter.ts, VModel.spec.ts): React's
@@ -180,19 +123,12 @@ export const KozmosSearchBar = createVueWrapper(SearchBar, {
 export const KozmosBottomNavigation = createVueWrapper(BottomNavigation);
 export const KozmosNavbar = createVueWrapper(Navbar);
 export const KozmosSidebar = createVueWrapper(Sidebar);
-export const KozmosToast = createVueWrapper(Toast);
 export const KozmosPagination = createVueWrapper(Pagination);
 export const KozmosStepper = createVueWrapper(Stepper);
 // `positionLabel` may be a function: declared as a prop, it is handed to
 // React and never written onto the wrapper's element as an attribute, as Vue
 // writes every undeclared one (GAP-191).
 Object.assign(KozmosStepper, { props: { positionLabel: null } });
-export const KozmosBackdrop = createVueWrapper(BackdropAdapter);
-// `target` is declared as a prop, so Vue never writes it onto the wrapper's
-// element as an attribute: it does that with every undeclared attribute, and
-// a component instance cannot be written as one ("Cannot convert object to
-// primitive value"). The wrapper hands its props to React with its attrs.
-Object.assign(KozmosBackdrop, { props: { target: null } });
 // GAP-040: #control is the setting's control, @reset its Reset to default.
 export const KozmosSettingsRow = createVueWrapper(SettingsRow);
 // Its rows are React's, as `children` (GAP-016), so its selection reaches
@@ -229,15 +165,6 @@ Object.assign(KozmosTree, {
     ...(KozmosTree as unknown as { props: object }).props,
     ariaLabel: { type: String, default: undefined },
   },
-});
-// Its attrs are React's alone, as every wrapper's are: Vue would
-// write each onto the wrapper's own box, where a component given as target
-// or a function as positionLabel cannot be written, and title would be a
-// native tooltip. The two are declared as props as well, as Backdrop's is.
-export const KozmosTourStep = createVueWrapper(TourStepAdapter);
-Object.assign(KozmosTourStep, {
-  inheritAttrs: false,
-  props: { target: null, positionLabel: null },
 });
 export const KozmosAccordion = createVueWrapper(Accordion, {
   modelValue: {
@@ -283,9 +210,6 @@ export const KozmosTimePicker = createVueWrapper(TimePicker, {
 });
 export const KozmosFloatingActionButton =
   createVueWrapper(FloatingActionButton);
-export const KozmosToggleButton = createVueWrapper(ToggleButton, {
-  pressed: { prop: "pressed", callback: "onPressedChange", empty: false },
-});
 export const KozmosTabs = createVueWrapper(Tabs, {
   modelValue: { prop: "value", callback: "onValueChange", empty: "" },
 });
@@ -299,7 +223,6 @@ export const KozmosNavigationAnnouncer = createVueWrapper(NavigationAnnouncer);
 export const KozmosRouteSummary = createVueWrapper(RouteSummary);
 export const KozmosRoutingInputGroup = createVueWrapper(RoutingInputGroup);
 export const KozmosSaveLocationCard = createVueWrapper(SaveLocationCard);
-export const KozmosScrollArea = createVueWrapper(ScrollArea);
 export const KozmosUserLocationMarker = createVueWrapper(UserLocationMarker);
 
 // ----------------------------------------------------------------------
@@ -415,14 +338,3 @@ export const KozmosAccordionContent = createVueWrapper(AccordionContent);
 export const KozmosTabsList = createVueWrapper(TabsList);
 export const KozmosTabsTrigger = createVueWrapper(TabsTrigger);
 export const KozmosTabsContent = createVueWrapper(TabsContent);
-// Mount one KozmosToaster, inside a KozmosThemeProvider, and call `toast()`
-// from anywhere: its toasts are drawn in the provider's theme, as React's.
-// The parts below compose a toast by hand, as React's do.
-export const KozmosToaster = createVueWrapper(Toaster);
-export { toast } from "@kozmos-ds/react";
-export const KozmosToastProvider = createVueWrapper(ToastProvider);
-export const KozmosToastViewport = createVueWrapper(ToastViewport);
-export const KozmosToastTitle = createVueWrapper(ToastTitle);
-export const KozmosToastDescription = createVueWrapper(ToastDescription);
-export const KozmosToastAction = createVueWrapper(ToastAction);
-export const KozmosToastClose = createVueWrapper(ToastClose);

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { createToastQueue } from "../../recipes/toast";
 
 /**
  * Notice's tones (warning, info, critical), with the success GAP-160 asks
@@ -66,53 +67,14 @@ export interface ToastRecord extends ToastOptions {
   dismissals: (() => void)[];
 }
 
-// One queue for the page. Nothing is added on the server: there is no one
-// there to show a toast to, and a module's state on a server is shared by
-// every request it renders.
-let records: ToastRecord[] = [];
-const none: ToastRecord[] = [];
-const listeners = new Set<() => void>();
-// The toasts a Toaster has drawn, so one dismissed before it is drawn (queued,
-// or with no Toaster) goes at once, and one drawn goes once it has animated out.
-const drawn = new Set<string>();
-// The Toasters mounted for each id, in mount order: the first draws.
-const owners = new Map<string, object[]>();
-let made = 0;
+// One queue for the page (recipes/toast.ts). Nothing is added on the
+// server: there is no one there to show a toast to, and a module's state on
+// a server is shared by every request it renders.
+const queue = createToastQueue();
 
-function emit(next: ToastRecord[]) {
-  records = next;
-  listeners.forEach((listener) => listener());
-}
-
-export const subscribe = (listener: () => void) => {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-};
-export const snapshot = () => records;
-export const serverSnapshot = () => none;
-
-function dismiss(id?: string) {
-  const closing = records.filter(
-    (record) => record.open && (id === undefined || record.id === id),
-  );
-  if (!closing.length) return;
-  emit(
-    records.flatMap((record) =>
-      !closing.includes(record)
-        ? [record]
-        : drawn.has(record.id)
-          ? [{ ...record, open: false }]
-          : [],
-    ),
-  );
-  // After the queue has changed, so a callback that shows the next toast
-  // adds to it rather than being overwritten.
-  closing.forEach((record) =>
-    record.dismissals.forEach((onDismiss) => onDismiss()),
-  );
-}
+export const subscribe = queue.subscribe;
+export const snapshot = queue.snapshot as () => ToastRecord[];
+export const serverSnapshot = queue.serverSnapshot as () => ToastRecord[];
 
 export interface ToastFunction {
   /**
@@ -125,66 +87,12 @@ export interface ToastFunction {
   dismiss(id?: string): void;
 }
 
-export const toast: ToastFunction = Object.assign(
-  (title: ReactNode, options: ToastOptions = {}) => {
-    const id = options.id ?? `kozmos-toast-${++made}`;
-    if (typeof document !== "undefined") {
-      // A toast still showing keeps the callbacks it was given; one already
-      // closing has run them.
-      const replaced = records.find((other) => other.id === id && other.open);
-      const dismissals = [...(replaced?.dismissals ?? [])];
-      if (options.onDismiss && !dismissals.includes(options.onDismiss))
-        dismissals.push(options.onDismiss);
-      const record = {
-        ...options,
-        id,
-        key: `${id}:${++made}`,
-        title,
-        open: true,
-        dismissals,
-      };
-      emit(
-        records.some((other) => other.id === id)
-          ? records.map((other) => (other.id === id ? record : other))
-          : [...records, record],
-      );
-    }
-    return id;
-  },
-  { dismiss },
-);
+export const toast: ToastFunction = queue.toast;
 
 /** A Toaster's toast was drawn (a node) or taken away (null). */
-export function track(id: string, node: unknown) {
-  if (node) drawn.add(id);
-  else {
-    drawn.delete(id);
-    // Radix's toast hands React a new ref each time it renders, and React
-    // detaches the old one (null) and attaches the new in one commit: as a
-    // toast starts to close, too. Only a toast still undrawn once that commit
-    // is done has gone; letting it go at the null took it away before its
-    // exit animation had run.
-    queueMicrotask(() => {
-      if (
-        !drawn.has(id) &&
-        records.some((record) => record.id === id && !record.open)
-      )
-        emit(records.filter((record) => record.id !== id));
-    });
-  }
-}
+export const track = queue.track;
 
 /** A Toaster mounts for `id`; returns its unmount. The first one draws. */
-export function claim(id: string, token: object) {
-  owners.set(id, [...(owners.get(id) ?? []), token]);
-  emit([...records]);
-  return () => {
-    owners.set(
-      id,
-      (owners.get(id) ?? []).filter((other) => other !== token),
-    );
-    emit([...records]);
-  };
-}
+export const claim = queue.claim;
 
-export const owner = (id: string) => owners.get(id)?.[0];
+export const owner = queue.owner;

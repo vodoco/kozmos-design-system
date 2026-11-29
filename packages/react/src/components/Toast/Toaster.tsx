@@ -22,6 +22,11 @@ import {
   track,
   type ToastRecord,
 } from "./toast-store";
+import {
+  TOASTER_TOAST_CLASS,
+  TOASTER_WORDS_CLASS,
+  toastType,
+} from "../../recipes/toast";
 
 export { toast } from "./toast-store";
 export type { ToastFunction, ToastOptions, ToastTone } from "./toast-store";
@@ -93,18 +98,14 @@ function ToasterItem({
       // Radix's announcement: assertive for a foreground toast, polite for a
       // background one, on a role="status" region that says its aria-live
       // out loud, as every Kozmos live part does (GAP-193).
-      type={
-        (live ?? (tone === "critical" ? "assertive" : "polite")) === "assertive"
-          ? "foreground"
-          : "background"
-      }
+      type={toastType(live, tone)}
       tone={tone ?? "neutral"}
-      className="kozmos-toast"
+      className={TOASTER_TOAST_CLASS}
     >
       {/* The spaces are for the announcement, which Radix joins from the
           toast's text with nothing between: "Could not saveTry again." A
           flex or grid box draws no space of its own. */}
-      <div className="grid min-w-0 gap-1">
+      <div className={TOASTER_WORDS_CLASS}>
         <ToastTitle>{title}</ToastTitle>
         {description && " "}
         {description && <ToastDescription>{description}</ToastDescription>}

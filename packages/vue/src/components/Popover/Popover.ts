@@ -37,6 +37,7 @@ import { CONTENT_EVENTS, contentListeners } from "../Dialog/Dialog";
 import { POPPER_PROPS, popperProps } from "../Tooltip/Tooltip";
 import {
   layerEscape,
+  afterScopeUnmount,
   radixArrow,
   triggerChild,
   useOverlayPortal,
@@ -273,15 +274,19 @@ export const KozmosPopoverContent = defineComponent({
     const portal = useOverlayPortal(() => props.portalContainer);
     const root = injectPopoverRootContext();
     // Radix names the panel only as an app does; Reka names it by its
-    // trigger, which would outrank an app's aria-label.
+    // trigger, which would outrank an app's aria-label, and writes its
+    // trigger's id over an app's own aria-labelledby (empty, with no
+    // trigger: TourStep's card, named by its title).
     const tidy = () =>
-      nextTick(() =>
-        unwrite(
-          root.contentId ? document.getElementById(root.contentId) : null,
-          ["aria-labelledby"],
-          attrs,
-        ),
-      );
+      nextTick(() => {
+        const element = root.contentId
+          ? document.getElementById(root.contentId)
+          : null;
+        unwrite(element, ["aria-labelledby"], attrs);
+        const own = attrs["aria-labelledby"];
+        if (element && typeof own === "string")
+          element.setAttribute("aria-labelledby", own);
+      });
     watch(() => root.open.value, tidy);
     onMounted(tidy);
     onUpdated(tidy);
@@ -340,8 +345,9 @@ export const KozmosPopoverContent = defineComponent({
             onCloseAutoFocus: once("onCloseAutoFocus", (event: Event) => {
               emit("closeAutoFocus", event);
               if (event.defaultPrevented) return;
-              // After Reka's own handler, which gives a trigger its focus.
-              queueMicrotask(() => {
+              // After Reka's own handler, which gives a trigger its focus,
+              // a task later, as Radix tells it (shared/layers.ts).
+              afterScopeUnmount(() => {
                 if (pressedOutside) return;
                 const active = document.activeElement;
                 // Only lost focus: a next step that took it keeps it.

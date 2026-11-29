@@ -111,7 +111,7 @@ import {
  * small letters; the bridge's own extension) and `read-only`. React's own
  * wins when two are given; of two others, the last. A model whose React
  * prop is a boolean is read the same way, by the model's name: bare
- * `<KozmosToggleButton pressed>` is `true`. Which props are booleans, and
+ * `<KozmosMapControlsGroup step-free>` is `true`. Which props are booleans, and
  * of which kind, is read from React's types, as listeners' props are:
  * part-takes.ts, which Booleans.spec.ts holds to them. A prop that takes any
  * ReactNode is a slot, not a boolean. A part `createVueWrapper` has no

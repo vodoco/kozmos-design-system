@@ -962,6 +962,62 @@ const INTERACTIONS = {
   },
 
   /**
+   * A ToggleButton: Tab reaches it and draws a focus that differs from its
+   * rest; Space and Enter each flip aria-pressed, and a click flips it back
+   * and forth, its pressed look differing from its unpressed one.
+   */
+  async "toggle-button"(page) {
+    const toggle = controls(page, "button[aria-pressed]").first();
+    await focusStart(page);
+    await page.keyboard.press("Tab");
+    await settle(page);
+    assert.equal(
+      await toggle.evaluate((el) => el === document.activeElement),
+      true,
+      `Tab reaches the toggle (focus is on ${await focused(page)})`,
+    );
+    const focusLook = await lookOf(toggle);
+    const start = await toggle.getAttribute("aria-pressed");
+    const flipped = start === "true" ? "false" : "true";
+    await page.keyboard.press("Space");
+    await settle(page);
+    assert.equal(
+      await toggle.getAttribute("aria-pressed"),
+      flipped,
+      "Space flips it",
+    );
+    await page.keyboard.press("Enter");
+    await settle(page);
+    assert.equal(
+      await toggle.getAttribute("aria-pressed"),
+      start,
+      "Enter flips it back",
+    );
+    await toggle.evaluate((el) => el.blur());
+    await page.mouse.move(0, 0);
+    await settle(page);
+    const rest = await lookOf(toggle);
+    assert(
+      !same(focusLook, rest),
+      "it draws a focus that differs from its rest",
+    );
+    await toggle.click();
+    await page.mouse.move(0, 0);
+    await toggle.evaluate((el) => el.blur());
+    await settle(page);
+    assert.equal(
+      await toggle.getAttribute("aria-pressed"),
+      flipped,
+      "a click flips it",
+    );
+    assert(
+      !same(rest, await lookOf(toggle)),
+      "pressed, it looks unlike unpressed",
+    );
+    return `Tab reached it, Space and Enter flipped aria-pressed from ${start}, a click flipped it again, each look its own`;
+  },
+
+  /**
    * Filter chips and a removable one (Chip's Default): Tab reaches each
    * toggle in reading order and draws a focus; Enter presses it, which the
    * story answers by selecting it (aria-pressed true); a click presses
@@ -1422,13 +1478,86 @@ const INTERACTIONS = {
     return "Tab to the strip; End, Home and ArrowRight scroll it";
   },
 
-  /** The Backdrop's cut-out lets the target through and catches the rest. */
+  /**
+   * A ScrollArea: Tab reaches its viewport, which draws the keyboard's
+   * ring, and the wheel over it scrolls it the way it scrolls (sideways or
+   * down).
+   */
+  async "scroll-area"(page) {
+    const viewport = controls(
+      page,
+      ".overflow-hidden > [tabindex='0']",
+    ).first();
+    await focusStart(page);
+    const rest = await lookOf(viewport);
+    await page.keyboard.press("Tab");
+    await settle(page);
+    assert.equal(
+      await viewport.evaluate((el) => el === document.activeElement),
+      true,
+      `Tab reaches the viewport (focus is on ${await focused(page)})`,
+    );
+    assert(!same(rest, await lookOf(viewport)), "it draws the keyboard's ring");
+    const sideways = await viewport.evaluate(
+      (el) =>
+        el.scrollWidth > el.clientWidth && el.scrollHeight <= el.clientHeight,
+    );
+    const at = () =>
+      viewport.evaluate(
+        (el, x) => Math.abs(x ? el.scrollLeft : el.scrollTop),
+        sideways,
+      );
+    assert.equal(await at(), 0, "it starts at its start");
+    // The wheel over it, the way it scrolls: a snapping row snaps a step on.
+    const box = await viewport.boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.wheel(sideways ? 400 : 0, sideways ? 0 : 400);
+    await page.waitForFunction(
+      ([selector, x]) => {
+        const el = document.querySelector(selector);
+        return !!el && (x ? el.scrollLeft : el.scrollTop) !== 0;
+      },
+      [".kozmos-story-surface .overflow-hidden > [tabindex='0']", sideways],
+    );
+    return `Tab to the viewport, its ring drawn; the wheel scrolled it ${sideways ? "sideways" : "down"}`;
+  },
+
+  /**
+   * The Backdrop's cut-out lets the lit button through and catches the
+   * rest: a click at the ring's middle reaches the button there, one on the
+   * dim away from it reaches no button, and Tab reaches the lit button.
+   */
   async "backdrop-target"(page) {
-    const target = controls(page, "button").first();
     const backdrop = page.locator(".kozmos-backdrop");
-    const box = await target.boundingBox();
+    const ring = await page.locator(".kozmos-backdrop-ring").boundingBox();
+    assert(ring && ring.width > 0, "the cut-out is ringed");
+    // The first button inside the ring: a list's cut-out is the box round
+    // them all, its middle perhaps between two.
+    const lit = await page.evaluate(
+      (box) =>
+        [
+          ...document.querySelectorAll(".kozmos-story-surface button"),
+        ].findIndex((button) => {
+          const at = button.getBoundingClientRect();
+          return (
+            at.left >= box.x &&
+            at.right <= box.x + box.width &&
+            at.top >= box.y &&
+            at.bottom <= box.y + box.height
+          );
+        }),
+      ring,
+    );
+    assert(lit >= 0, "a button is inside the cut-out's ring");
+    const target = controls(page, "button");
+    const litBox = await target.nth(lit).boundingBox();
+    const middle = {
+      x: litBox.x + litBox.width / 2,
+      y: litBox.y + litBox.height / 2,
+    };
+    const button = target.nth(lit);
     let before = await clicks(page);
-    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.click(middle.x, middle.y);
     await settle(page);
     let landed = await page.evaluate(
       (from) => window.__kozmosVue.clicks.slice(from),
@@ -1452,14 +1581,14 @@ const INTERACTIONS = {
       `a click on the backdrop away from the target does not reach it (${landed.join("; ")})`,
     );
     await focusStart(page);
-    await page.keyboard.press("Tab");
+    for (let i = 0; i <= lit; i++) await page.keyboard.press("Tab");
     await settle(page);
     assert.equal(
-      await target.evaluate((el) => el === document.activeElement),
+      await button.evaluate((el) => el === document.activeElement),
       true,
       `Tab reaches the lit target (focus is on ${await focused(page)})`,
     );
-    return "the target takes a click through the cut-out and Tab; the backdrop takes the rest";
+    return "the lit button takes a click through the cut-out and Tab; the backdrop takes the rest";
   },
 
   /**
@@ -2422,6 +2551,99 @@ const INTERACTIONS = {
       `focus goes back to what opened it (focus is on ${await focused(page)})`,
     );
     return "plain anchor, Got it closed the step, Show the step opened it, Escape closed it back to Show the step";
+  },
+
+  /**
+   * A tour's step (GAP-188): drawn open (Default opens from "Start the
+   * tour"), a non-modal dialog named by its title, with focus in it, on
+   * Next or on the card; the cut-out lit beside it. With a Close, Escape
+   * closes it; with none (the welcome card), Escape leaves it open.
+   */
+  async "tour-step"(page) {
+    const step = page.locator("[role=dialog].kozmos-tour-step");
+    if ((await step.count()) === 0) {
+      const start = controls(page, "button").filter({
+        hasText: "Start the tour",
+      });
+      await start.focus();
+      await page.keyboard.press("Enter");
+      await settle(page);
+    }
+    assert.equal(await step.count(), 1, "the step is drawn open");
+    const title = await step.evaluate(
+      (card) =>
+        document.getElementById(card.getAttribute("aria-labelledby") ?? "")
+          ?.textContent,
+    );
+    assert(title, "the step is named by its title");
+    assert.equal(
+      await step.evaluate((card) => card.contains(document.activeElement)),
+      true,
+      `focus is in the step (focus is on ${await focused(page)})`,
+    );
+    assert.equal(
+      await page.locator(".kozmos-tour-step-backdrop").count(),
+      1,
+      "the cut-out's dim is drawn beside it",
+    );
+    const closes = (await step.locator(".kozmos-tour-step-close").count()) > 0;
+    await page.keyboard.press("Escape");
+    await settle(page);
+    assert.equal(
+      await step.count(),
+      closes ? 0 : 1,
+      closes ? "Escape closes it" : "with no Close, Escape leaves it open",
+    );
+    return `open, named "${title}", focus in it; Escape ${closes ? "closed it" : "left it open (no Close)"}`;
+  },
+
+  /**
+   * Toasts (Radix's, drawn by hand): drawn open, or shown from the story's
+   * first button (Show Toast, or toast()); F8 moves focus to the list, Tab
+   * to the newest toast, and Escape closes it, the others staying.
+   */
+  async toast(page) {
+    const toasts = page.locator("[role=region] ol > li");
+    if ((await toasts.count()) === 0) {
+      const first = controls(page, "button").first();
+      await first.focus();
+      await page.keyboard.press("Enter");
+      await settle(page);
+    }
+    const before = await toasts.count();
+    assert(before > 0, "a toast is shown");
+    await page.keyboard.press("F8");
+    await settle(page);
+    assert.equal(
+      await page.evaluate(
+        () =>
+          document.activeElement?.closest("[role=region]") !== null &&
+          document.activeElement?.tagName === "OL",
+      ),
+      true,
+      `F8 moves focus to the toasts (focus is on ${await focused(page)})`,
+    );
+    await page.keyboard.press("Tab");
+    await settle(page);
+    assert.equal(
+      await page.evaluate(
+        () =>
+          document.activeElement ===
+          document.querySelector("[role=region] ol > li:last-of-type"),
+      ),
+      true,
+      `Tab moves to the newest toast (focus is on ${await focused(page)})`,
+    );
+    await page.keyboard.press("Escape");
+    await settle(page);
+    await page.waitForFunction(
+      (count) =>
+        document.querySelectorAll("[role=region] ol > li[data-state=open]")
+          .length ===
+        count - 1,
+      before,
+    );
+    return `${before} shown, F8 to the list, Tab to the newest, Escape closed it`;
   },
 
   /** A popover beside a rect on a map: drawn open, beside the map, with no anchor element. */

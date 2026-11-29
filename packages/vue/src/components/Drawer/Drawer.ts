@@ -49,6 +49,7 @@ import { useKozmosAnalytics } from "../AnalyticsProvider/AnalyticsProvider";
 import { CONTENT_EVENTS, contentListeners } from "../Dialog/Dialog";
 import {
   layerAbove,
+  provideOverlayContainer,
   useOutsideInteractions,
   useOverlayPortal,
   type OutsideEvent,
@@ -265,6 +266,13 @@ export const KozmosDrawerContent = defineComponent({
   setup(props, { attrs, emit, slots }) {
     const drawer = useDrawer();
     const portal = useOverlayPortal(() => props.portalContainer);
+    // A Backdrop drawn inside is drawn in this content, not beside it, where
+    // the modal would make it inert (shared/layers.ts). A panel is no modal:
+    // its Backdrop goes to the portal, and reaches over the header.
+    const setContainer = provideOverlayContainer(
+      () => !drawer.panel.value,
+      () => !drawer.panel.value && drawer.modal.value,
+    );
     const panelElement = ref<HTMLElement | null>(null);
     // The panel as last drawn, which its unmount still asks about.
     let lastPanel: HTMLElement | null = null;
@@ -445,6 +453,7 @@ export const KozmosDrawerContent = defineComponent({
       const content = h(
         RekaDialogContent,
         {
+          ref: setContainer,
           class: shape,
           "data-side": props.side,
           asChild: props.asChild,

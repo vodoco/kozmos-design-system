@@ -64,8 +64,9 @@ const level = ref("1");
 </template>
 ```
 
-The parts of Accordion, Tabs and Toast are bridged, and
-`KozmosToaster` draws what `toast()` (React's own, exported here) shows. A slot the React part does not
+The parts of Accordion and Tabs are bridged. Toast and its parts, `KozmosToaster` and `toast()`
+are native, in the main entry: Vue's `toast()` is a queue of its own, which a `KozmosToaster` draws.
+A slot the React part does not
 draw (an inactive tab's panel) shows nothing. Two things are not bridged: a trigger cannot take a Vue
 element as its child (`as-child`), so it draws its own button (open what it opens from a
 `KozmosButton` by its `v-model`); and Table's rows and cells, since a `<table>` holds no box a Vue
@@ -94,15 +95,16 @@ import {
   KozmosThemeProvider,
   type KozmosAnalyticsEvent,
 } from "@kozmos-ds/vue";
-import { KozmosToggleButton } from "@kozmos-ds/vue/react-bridge";
+import { KozmosLocationPin } from "@kozmos-ds/vue/react-bridge";
 const send = (events: KozmosAnalyticsEvent[]) => console.log(events);
+const select = () => {};
 </script>
 
 <template>
   <KozmosThemeProvider theme="dark" density="compact">
     <KozmosAnalyticsProvider @dispatch="send">
-      <!-- reports toggle_pressed -->
-      <KozmosToggleButton aria-label="Step-free">S</KozmosToggleButton>
+      <!-- a bridged part: reports location_pin_clicked -->
+      <KozmosLocationPin label="Desk 4" @click="select" />
       <!-- reports button_clicked -->
       <KozmosButton>Save</KozmosButton>
     </KozmosAnalyticsProvider>

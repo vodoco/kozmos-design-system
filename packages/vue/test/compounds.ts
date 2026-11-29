@@ -47,20 +47,6 @@ const tabs = () =>
     part("TabsContent", { value: "map" }, "The map"),
     part("TabsContent", { value: "list" }, "The list"),
   );
-const toast = () =>
-  part(
-    "ToastProvider",
-    {},
-    part(
-      "Toast",
-      { open: true },
-      part("ToastTitle", {}, "Saved"),
-      part("ToastDescription", {}, "Level 2 is renamed."),
-      part("ToastAction", { altText: "Undo the rename" }, "Undo"),
-      part("ToastClose", {}),
-    ),
-    part("ToastViewport", {}),
-  );
 
 export const IN_A_COMPOUND: Record<string, InACompound> = {
   KozmosAccordionItem: { render: accordion, drawn: "[data-state=open]" },
@@ -69,6 +55,4 @@ export const IN_A_COMPOUND: Record<string, InACompound> = {
   KozmosTabsList: { render: tabs, drawn: "[role=tablist]" },
   KozmosTabsTrigger: { render: tabs, drawn: "[role=tab]" },
   KozmosTabsContent: { render: tabs, drawn: "[role=tabpanel]:not([hidden])" },
-  KozmosToast: { render: toast, drawn: "li[data-state=open]" },
-  KozmosToastViewport: { render: toast, drawn: "ol" },
 };
