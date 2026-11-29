@@ -1114,9 +1114,10 @@ jobs:
   # desktop clicks and holds every control it reaches to a 44 × 44 tap
   # target; the themes suite reads the densities at the phone's width and
   # fails a story that scrolls the page sideways. Playwright has no mobile
-  # Firefox. One suite to a shard, as each runs about as long as a desktop
-  # shard's two. Not in vue-required: the required checks are the repo's
-  # settings, and these lanes are new.
+  # Firefox. One suite to a shard: on a Mac, phone interactions took 14 to
+  # 16 minutes and phone themes 6 to 7, so each shard has room as stories
+  # grow. Not in vue-required: the required checks are the repo's settings,
+  # and these lanes are new.
   vue-phones:
     name: ${{ matrix.shard.name }}
     runs-on: ubuntu-latest
