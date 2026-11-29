@@ -1,5 +1,13 @@
 import React from "react";
 import { cn } from "../../utils";
+// The recipe is shared with Vue's KozmosSidebar (recipes/sidebar.ts).
+import {
+  SIDEBAR_FOOTER_CLASS,
+  SIDEBAR_HEADER_CLASS,
+  SIDEBAR_TOOLS_CLASS,
+  sidebarClass,
+  sidebarNavigationClass,
+} from "../../recipes/sidebar";
 
 export interface SidebarProps extends Omit<
   React.HTMLAttributes<HTMLElement>,
@@ -50,46 +58,33 @@ const Sidebar = React.forwardRef<HTMLElement, SidebarProps>(
         data-slot="sidebar"
         data-collapsed={variant === "rail" ? "true" : undefined}
         data-collapsible={collapsible ? "true" : undefined}
-        className={cn(
-          // On the surface, its edge at the inline end: the right in LTR,
-          // the left in RTL.
-          "flex h-full flex-col border-e bg-surface-0 py-6",
-          inset === "flush" && "pt-0",
-          // The rail is 96px and its NavigationItems fill it (decision 42),
-          // so it has no inline padding; its header and footer stay centred.
-          variant === "rail" ? "w-24 items-center" : "w-64 px-4",
-          collapsible && "transition-[width]",
-          className,
-        )}
+        className={cn(sidebarClass({ collapsible, inset, variant }), className)}
         {...props}
       >
         {header ? (
-          <div data-slot="sidebar-header" className="shrink-0">
+          <div data-slot="sidebar-header" className={SIDEBAR_HEADER_CLASS}>
             {header}
           </div>
         ) : null}
         {navigationContent ? (
           <nav
             data-slot="sidebar-navigation"
-            className={cn(
-              "min-h-0 flex-1 overflow-y-auto py-4",
-              // A flush rail's first item at the edge: rail items ring their
-              // focus inside themselves, where this scroller cannot clip it.
-              // An expanded sidebar's items ring outside, so it keeps 16.
-              inset === "flush" && !header && variant === "rail" && "pt-0",
-              variant === "rail" && "self-stretch",
-            )}
+            className={sidebarNavigationClass({
+              hasHeader: Boolean(header),
+              inset,
+              variant,
+            })}
           >
             {navigationContent}
           </nav>
         ) : null}
         {tools ? (
-          <div data-slot="sidebar-tools" className="shrink-0 border-t py-3">
+          <div data-slot="sidebar-tools" className={SIDEBAR_TOOLS_CLASS}>
             {tools}
           </div>
         ) : null}
         {footer ? (
-          <div data-slot="sidebar-footer" className="shrink-0 border-t pt-3">
+          <div data-slot="sidebar-footer" className={SIDEBAR_FOOTER_CLASS}>
             {footer}
           </div>
         ) : null}

@@ -279,16 +279,16 @@ describe("which on… props each part takes", () => {
           wrong.push(`${name} ${prop}: ${handlers.has(prop)}`);
     }
     // It read the bridge's parts, not nothing: fewer as each port leaves it
-    // (97 after wave V2's choices and selects).
-    expect(entries.length).toBeGreaterThan(50);
+    // (47 after wave V3's menus, overlays and navigation).
+    expect(entries.length).toBeGreaterThan(30);
     expect(wrong).toEqual([]);
   }, 60_000);
 
   it("describes every Kozmos* export's part", () => {
     const parts = bridgedParts();
     // It read the bridge's parts, not nothing: fewer as each port leaves it
-    // (67 after wave V2's chips and overlays).
-    expect(parts.length).toBeGreaterThan(50);
+    // (47 after wave V3's menus, overlays and navigation).
+    expect(parts.length).toBeGreaterThan(30);
     const undescribed = parts
       .filter(({ bridge }) => {
         const part = bridge?.part as { name?: string } | undefined;
@@ -764,11 +764,6 @@ const IN_PLACE: Record<string, InPlace> = {
     props: { placeholder: "Where to?" },
     click: first("input"),
   },
-  KozmosBottomNavigation: {
-    props: { items: [{ icon: e("span"), label: "Home" }] },
-  },
-  KozmosNavbar: { slot: true },
-  KozmosSidebar: { slot: true },
   KozmosPagination: { slot: true },
   KozmosStepper: { props: { steps: ["Pick", "Pay"], currentStep: 0 } },
   KozmosSettingsRow: { props: { label: "Analytics" } },
@@ -817,7 +812,6 @@ const IN_PLACE: Record<string, InPlace> = {
   },
   KozmosCategoryTile: { props: { category: tile, icon: null, onSelect: noop } },
   KozmosMapControlButton: {},
-  KozmosNavigationItem: { slot: true },
   KozmosPOIDetailPanel: {
     props: {
       poi,
@@ -1013,27 +1007,6 @@ describe("the part decides what runs its listener", () => {
     element.click();
     await settle();
     expect(heardSoFar()).toEqual({ click: 0, open: 0 });
-  });
-
-  it("NavigationItem: a link runs @click, and a disabled one runs nothing", async () => {
-    for (const [disabled, times] of [
-      [false, 1],
-      [true, 0],
-    ] as const) {
-      const click = vi.fn();
-      mount(
-        page(
-          `<KozmosNavigationItem href="#gates" :disabled="disabled" @click="click">Gates</KozmosNavigationItem>`,
-          { click, disabled },
-        ),
-      );
-      const link = await until(() => $<HTMLElement>("a"));
-      await settle();
-      link.click();
-      await settle();
-      expect.soft(click, `disabled ${disabled}`).toHaveBeenCalledTimes(times);
-      unmount();
-    }
   });
 
   it.each([

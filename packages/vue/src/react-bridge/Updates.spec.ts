@@ -88,19 +88,20 @@ describe("what a wrapper given nothing is given later", () => {
     await eventually(() => expect(given).not.toHaveProperty("onClick"));
   });
 
-  it("KozmosNavigationItem bound to an object that starts empty draws what it is given", async () => {
+  // A bridged pin: NavigationItem was the example until its port (wave V3).
+  it("KozmosLocationPin bound to an object that starts empty draws what it is given", async () => {
     const onClick = vi.fn();
     const state = reactive({ bound: {} as Record<string, unknown> });
     mount(
       defineComponent({
-        components: { KozmosNavigationItem: Bridge.KozmosNavigationItem },
+        components: { KozmosLocationPin: Bridge.KozmosLocationPin },
         setup: () => state,
-        template: `<KozmosNavigationItem v-bind="bound" />`,
+        template: `<KozmosLocationPin v-bind="bound" />`,
       }),
     );
-    const item = await until(() => $("button"));
+    const pin = await until(() => $(".kozmos-location-pin"));
     await settle();
-    expect(item.hasAttribute("data-disabled")).toBe(false);
+    expect(pin.hasAttribute("data-disabled")).toBe(false);
     state.bound = { title: "t", disabled: true };
     await eventually(() => {
       const drawn = $("[title=t]")!;
@@ -109,7 +110,7 @@ describe("what a wrapper given nothing is given later", () => {
     });
     state.bound = { onClick };
     await eventually(() => expect($("[title=t]")).toBeNull());
-    $("button")!.click();
+    $<HTMLElement>(".kozmos-location-pin")!.click();
     await settle();
     expect(onClick).toHaveBeenCalledTimes(1);
   });

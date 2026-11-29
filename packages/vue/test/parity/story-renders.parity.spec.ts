@@ -38,9 +38,6 @@ const NOT_DRAWN: Record<string, string> = {
   // story in both, closed and open.
   "Tooltip/Default":
     "React's Tooltip throws outside its meta's TooltipProvider decorator",
-  // Navbar above the panel is still bridged, a React root drawn after
-  // Vue's: drawer.parity.spec.ts draws the inline panel in both.
-  "Drawer/Inline": "draws Navbar, not yet ported to Vue",
   // React's story draws a Table after the Tags in the step: Table has no
   // Vue part, and its rows cannot be bridged (a <table> holds no box a Vue
   // slot is drawn in). tour-step.parity.spec.ts draws the step's content in
@@ -241,7 +238,7 @@ describe("each Vue story draws what React's story of its name draws", () => {
         ),
       ).toEqual([]);
       // A stories file that draws a bridged part beside a native one
-      // (Drawer's Inline, Navbar) loads the bridge, and React, first.
+      // loads the bridge, and React, first.
     }, 20_000);
 
   it("names in NOT_DRAWN only stories that exist", async () => {

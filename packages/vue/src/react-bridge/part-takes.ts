@@ -19,9 +19,6 @@
 // that takes any ReactNode is a slot, and none of them.
 import {
   SearchBar,
-  BottomNavigation,
-  Navbar,
-  Sidebar,
   Pagination,
   Stepper,
   SettingsRow,
@@ -56,7 +53,6 @@ import {
   ColorPicker,
   DateRangePicker,
   MapControlButton,
-  NavigationItem,
   POIDetailPanel,
   POIMediaGallery,
   POIResultCard,
@@ -84,9 +80,6 @@ const categoryTileTakes: Takes = { dom: true, except: ["onClick"], own: [] };
 /** By React part. */
 export const PART_TAKES: ReadonlyMap<unknown, Takes> = new Map<unknown, Takes>([
   [SearchBar, { dom: true, own: ["onClear"] }],
-  [BottomNavigation, D],
-  [Navbar, D],
-  [Sidebar, D],
   [Pagination, D],
   [Stepper, D],
   [SettingsRow, D],
@@ -209,7 +202,6 @@ export const PART_TAKES: ReadonlyMap<unknown, Takes> = new Map<unknown, Takes>([
     },
   ],
   [MapControlButton, D],
-  [NavigationItem, D],
   [
     POIDetailPanel,
     {
@@ -333,9 +325,6 @@ export const PART_BOOLEANS: ReadonlyMap<unknown, Booleans> = new Map<
       ["capture"],
     ),
   ],
-  [BottomNavigation, html(["inset"])],
-  [Navbar, html(["logoInset"])],
-  [Sidebar, html(["collapsed", "collapsible"])],
   [Pagination, H],
   [Stepper, H],
   [SettingsRow, html(["disabled"])],
@@ -434,7 +423,6 @@ export const PART_BOOLEANS: ReadonlyMap<unknown, Booleans> = new Map<
       "showLabel",
     ]),
   ],
-  [NavigationItem, html(["asChild", "disabled", "focusVisible", "selected"])],
   [POIDetailPanel, H],
   [POIMediaGallery, H],
   [POIResultCard, html(["numbered"])],

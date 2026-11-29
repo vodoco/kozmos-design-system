@@ -9,17 +9,16 @@ import {
   KozmosDrawerHeader,
   KozmosDrawerTitle,
   KozmosDrawerTrigger,
+  KozmosNavbar,
   type KozmosDrawerSide,
 } from "../../index";
-import { KozmosNavbar } from "../../react-bridge";
 
 /**
  * Vue's Drawer: the stories React's has, with the same names and args, each
  * drawn as React's story draws it, inside the KozmosThemeProvider the
  * Storybook's decorator gives every story. test/parity/drawer.parity.spec.ts
- * draws each in both, closed and open. Inline draws React's Navbar above the
- * panel, as React's story does: Navbar has no Vue port yet, so it is the
- * bridge's (the panel is native).
+ * draws each in both, closed and open. Inline draws the Navbar above the
+ * panel, as React's story does.
  */
 type Args = Record<string, unknown>;
 const sides: KozmosDrawerSide[] = ["right", "left", "top", "bottom"];

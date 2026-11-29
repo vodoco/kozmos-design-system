@@ -83,11 +83,20 @@ export function Example() {
     `}
     vue={`
 <script setup>
-import { KozmosNavbar } from "@kozmos-ds/vue/react-bridge"
+import { KozmosButton, KozmosNavbar, KozmosNavigationItem } from "@kozmos-ds/vue"
 </script>
 
 <template>
-  <KozmosNavbar />
+  <KozmosNavbar>
+    <template #logo>Kozmos</template>
+    <template #navigation>
+      <KozmosNavigationItem href="/overview" placement="top" selected>Overview</KozmosNavigationItem>
+      <KozmosNavigationItem href="/explore" placement="top">Explore</KozmosNavigationItem>
+    </template>
+    <template #primaryAction>
+      <KozmosButton>Publish</KozmosButton>
+    </template>
+  </KozmosNavbar>
 </template>
     `}
     swift={`

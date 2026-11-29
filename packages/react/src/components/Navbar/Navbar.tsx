@@ -1,5 +1,16 @@
 import React from "react";
 import { cn } from "../../utils";
+// The recipe is shared with Vue's KozmosNavbar (recipes/navbar.ts).
+import {
+  NAVBAR_CLASS,
+  NAVBAR_CONTEXT_CLASS,
+  NAVBAR_LEADING_CLASS,
+  NAVBAR_LOGO_CLASS,
+  NAVBAR_NAVIGATION_CLASS,
+  NAVBAR_PRIMARY_ACTION_CLASS,
+  NAVBAR_TRAILING_CLASS,
+  NAVBAR_TRAILING_GROUP_CLASS,
+} from "../../recipes/navbar";
 
 export interface NavbarProps extends React.HTMLAttributes<HTMLElement> {
   /** Accessible name for the navigation landmark. */
@@ -60,34 +71,28 @@ const Navbar = React.forwardRef<HTMLElement, NavbarProps>(
       <header
         ref={ref}
         data-slot="navbar"
-        className={cn("kozmos-reset kozmos-navbar", className)}
+        className={cn(NAVBAR_CLASS, className)}
         {...props}
       >
-        <div
-          data-slot="navbar-leading"
-          className="kozmos-reset kozmos-navbar-leading"
-        >
+        <div data-slot="navbar-leading" className={NAVBAR_LEADING_CLASS}>
           {logo ? (
             <div
               data-slot="navbar-logo"
               data-inset={logoInset || undefined}
-              className="kozmos-reset kozmos-navbar-logo"
+              className={NAVBAR_LOGO_CLASS}
             >
               {logo}
             </div>
           ) : null}
           {contextContent ? (
-            <div
-              data-slot="navbar-context"
-              className="kozmos-reset kozmos-navbar-context"
-            >
+            <div data-slot="navbar-context" className={NAVBAR_CONTEXT_CLASS}>
               {contextContent}
             </div>
           ) : null}
           {primaryAction ? (
             <div
               data-slot="navbar-primary-action"
-              className="kozmos-reset kozmos-navbar-primary-action"
+              className={NAVBAR_PRIMARY_ACTION_CLASS}
             >
               {primaryAction}
             </div>
@@ -97,29 +102,35 @@ const Navbar = React.forwardRef<HTMLElement, NavbarProps>(
               data-slot="navbar-navigation"
               aria-label={navigationLabel}
               data-align={navigationAlign}
-              className="kozmos-reset kozmos-navbar-navigation"
+              className={NAVBAR_NAVIGATION_CLASS}
             >
               {navigationContent}
             </nav>
           ) : null}
         </div>
         {hasTrailing ? (
-          <div
-            data-slot="navbar-trailing"
-            className="kozmos-reset kozmos-navbar-trailing"
-          >
+          <div data-slot="navbar-trailing" className={NAVBAR_TRAILING_CLASS}>
             {actions ? (
-              <div data-slot="navbar-actions" className="contents">
+              <div
+                data-slot="navbar-actions"
+                className={NAVBAR_TRAILING_GROUP_CLASS}
+              >
                 {actions}
               </div>
             ) : null}
             {utilities ? (
-              <div data-slot="navbar-utilities" className="contents">
+              <div
+                data-slot="navbar-utilities"
+                className={NAVBAR_TRAILING_GROUP_CLASS}
+              >
                 {utilities}
               </div>
             ) : null}
             {account ? (
-              <div data-slot="navbar-account" className="contents">
+              <div
+                data-slot="navbar-account"
+                className={NAVBAR_TRAILING_GROUP_CLASS}
+              >
                 {account}
               </div>
             ) : null}

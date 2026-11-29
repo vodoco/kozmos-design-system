@@ -104,7 +104,10 @@ const MAX_BUTTON_GZIP_KB = 2;
 // and 119.80 on a Mac), so size the budget from CI's number.
 // After wave V2's choices, selects, chips and overlays batches, Everything
 // measured 122.00 KB in CI's bundle job (121.54 on a Mac), so 122.50.
-const MAX_TOTAL_GZIP_KB = 122.5;
+// After wave V3's navigation batch (NavigationItem, Sidebar, Navbar and
+// BottomNavigation on shared recipes), Everything measured 122.66 KB in CI's
+// bundle job (122.26 on a Mac), so 123.16.
+const MAX_TOTAL_GZIP_KB = 123.16;
 // Olcay approved 30.5 KB on 2026-10-02 for the SDK result presentation.
 // The candidate measured 30.12 KB CSS gzip; a lossless selector simplification
 // saved only 14 bytes. JavaScript total/per-export/Button limits stay unchanged.
@@ -151,8 +154,9 @@ const MIN_ESM_MODULES = 50;
 // the recipes are 71 of the 275 KB minified (React ships the same ones), and
 // Toast (13 KB) and Menu's parts (12.7 KB) carry what makes them behave as
 // Radix's. So, as decision 229 does for React: CI's measurement plus 0.5 KB
-// per Vue wave, until the core is done and the cap is re-sized.
-const MAX_VUE_GZIP_KB = 80.61;
+// per Vue wave, until the core is done and the cap is re-sized. The
+// navigation batch (72 of 88 parts) measured 82.59 KB in CI's job, so 83.09.
+const MAX_VUE_GZIP_KB = 83.09;
 // KozmosButton alone, the canary for Vue's per-module output, as Button is
 // React's (MAX_BUTTON_GZIP_KB). While Vue's ES build was one file, with no
 // sideEffects declared and its top-level calls unmarked, every export alone

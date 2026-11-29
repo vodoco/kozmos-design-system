@@ -54,11 +54,17 @@ export function Example() {
     `}
     vue={`
 <script setup>
-import { KozmosBottomNavigation } from "@kozmos-ds/vue/react-bridge"
+import { h } from "vue"
+import { KozmosBottomNavigation, KozmosIcon } from "@kozmos-ds/vue"
+
+const items = [
+  { label: "Explore", href: "/explore", icon: h(KozmosIcon, { name: "search" }), active: true },
+  { label: "Saved", href: "/saved", icon: h(KozmosIcon, { name: "bookmark" }) },
+]
 </script>
 
 <template>
-  <KozmosBottomNavigation />
+  <KozmosBottomNavigation :items="items" />
 </template>
     `}
     swift={`

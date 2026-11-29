@@ -1,6 +1,15 @@
 import React from "react";
-import { cva } from "class-variance-authority";
 import { cn } from "../../utils";
+// The recipe is shared with Vue's KozmosBottomNavigation
+// (recipes/bottom-navigation.ts).
+import {
+  BOTTOM_NAVIGATION_BADGE_CLASS,
+  BOTTOM_NAVIGATION_CLASS,
+  BOTTOM_NAVIGATION_ICON_CLASS,
+  BOTTOM_NAVIGATION_LABEL,
+  BOTTOM_NAVIGATION_LABEL_CLASS,
+  bottomNavigationItemVariants,
+} from "../../recipes/bottom-navigation";
 import { useKozmosAnalytics } from "../../utils/analytics";
 
 export interface BottomNavigationProps extends React.HTMLAttributes<HTMLElement> {
@@ -28,39 +37,10 @@ export interface BottomNavigationProps extends React.HTMLAttributes<HTMLElement>
   inset?: boolean;
 }
 
-// The bar's own items (decision 42). They were NavigationItem's compact rail
-// tiles until the rail took the dashboard side menu's design; the bar keeps
-// the tile it had: an icon over an 11px label on 14px lines, sharing the
-// bar's width, 6px in from its edges (8px at the default density), a selected
-// one on the muted fill.
-const bottomNavigationItemVariants = cva(
-  "relative inline-flex h-full w-auto min-w-0 flex-1 select-none flex-col items-center justify-center gap-1 rounded-control text-center text-[11px] font-medium outline-none ring-offset-background transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
-  {
-    variants: {
-      density: {
-        default: "min-h-[72px] px-2 py-2",
-        compact: "min-h-16 px-1.5 py-1.5",
-      },
-      selected: {
-        // A named exception (contrast-contract.json's hoverFillExceptions):
-        // selected keeps muted, as its theme 600 label reads 3.83:1 on the
-        // dark hover fill: the owner's ruling of 9 Nov (decision 173).
-        true: "bg-muted text-primary",
-        false:
-          "text-foreground hover:bg-hover-fill/70 hover:text-foreground active:bg-hover-fill",
-      },
-    },
-    defaultVariants: {
-      density: "compact",
-      selected: false,
-    },
-  },
-);
-
 const BottomNavigation = React.forwardRef<HTMLElement, BottomNavigationProps>(
   (
     {
-      "aria-label": ariaLabel = "Bottom navigation",
+      "aria-label": ariaLabel = BOTTOM_NAVIGATION_LABEL,
       className,
       density = "compact",
       inset = false,
@@ -76,16 +56,7 @@ const BottomNavigation = React.forwardRef<HTMLElement, BottomNavigationProps>(
         aria-label={ariaLabel}
         data-slot="bottom-navigation"
         data-inset={inset ? "" : undefined}
-        // As Figma's bar: as tall as its items, 64 compact and 72 at the
-        // default density, with its top line drawn inside, over the items
-        // (.kozmos-bottom-navigation). A fixed 64 with a border on top held
-        // the default density's 72 items spilling out of it, over its top
-        // edge, and the compact 64 ones by half a pixel (site GAP-68). The
-        // same rule keeps the items above the bottom safe area.
-        className={cn(
-          "kozmos-bottom-navigation fixed bottom-0 left-0 right-0 z-50 flex min-h-16 items-center justify-around gap-1 bg-background px-2",
-          className,
-        )}
+        className={cn(BOTTOM_NAVIGATION_CLASS, className)}
         {...props}
       >
         {items.map((item, index) => {
@@ -119,17 +90,14 @@ const BottomNavigation = React.forwardRef<HTMLElement, BottomNavigationProps>(
               tabIndex={disabled ? -1 : undefined}
               type={item.href ? undefined : "button"}
             >
-              <span
-                aria-hidden="true"
-                className="flex h-6 w-6 shrink-0 items-center justify-center text-current"
-              >
+              <span aria-hidden="true" className={BOTTOM_NAVIGATION_ICON_CLASS}>
                 {item.icon}
               </span>
-              <span className="line-clamp-2 min-w-0 max-w-full text-balance leading-[14px]">
+              <span className={BOTTOM_NAVIGATION_LABEL_CLASS}>
                 {item.label}
               </span>
               {item.badge ? (
-                <span className="inline-flex shrink-0 items-center justify-center rounded-pill border border-border bg-background px-1.5 text-xs leading-5 text-foreground">
+                <span className={BOTTOM_NAVIGATION_BADGE_CLASS}>
                   {item.badge}
                 </span>
               ) : null}

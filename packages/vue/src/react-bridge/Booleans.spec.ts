@@ -33,7 +33,7 @@ import {
 } from "../../test/react-bridge-harness";
 
 // Boolean props through the React bridge (react-adapter.ts). A bare
-// attribute in a template (`<KozmosNavigationItem disabled>`) reaches the
+// attribute in a template (`<KozmosLocationPin disabled>`) reaches the
 // wrapper as `disabled: ""`, and React reads "" as false: the part was not
 // disabled. A boolean prop now follows Vue's rule for a declared Boolean
 // prop: absent, React is not given it, so React's default applies; bare, or
@@ -106,22 +106,23 @@ interface Case {
 }
 
 const CASES: Case[] = [
+  // A bridged pin: NavigationItem was the example until its port (wave V3).
   {
-    name: "KozmosNavigationItem",
-    part: KozmosReact.NavigationItem,
+    name: "KozmosLocationPin",
+    part: KozmosReact.LocationPin,
     prop: "disabled",
     attribute: "disabled",
-    template: (a) => `<KozmosNavigationItem ${a}>Gates</KozmosNavigationItem>`,
-    drawn: () => $("button")!.getAttribute("aria-disabled") === "true",
+    template: (a) => `<KozmosLocationPin label="Gate 12" ${a} />`,
+    drawn: () => $(".kozmos-location-pin")!.hasAttribute("data-disabled"),
     byDefault: false,
   },
   {
-    name: "KozmosNavigationItem",
-    part: KozmosReact.NavigationItem,
+    name: "KozmosLocationPin",
+    part: KozmosReact.LocationPin,
     prop: "selected",
     attribute: "selected",
-    template: (a) => `<KozmosNavigationItem ${a}>Gates</KozmosNavigationItem>`,
-    drawn: () => $("button")!.hasAttribute("data-selected"),
+    template: (a) => `<KozmosLocationPin label="Gate 12" ${a} />`,
+    drawn: () => $(".kozmos-location-pin")!.hasAttribute("data-selected"),
     byDefault: false,
   },
   {
@@ -494,8 +495,8 @@ describe("which props of each part are booleans", () => {
 
   it("part-takes.ts's booleans are what React's types say (else run pnpm --filter @kozmos-ds/vue bridge:takes)", () => {
     // The table read the bridge's parts, not nothing: fewer as each port
-    // leaves it (100 after wave V2's selects).
-    expect(Object.keys(table.booleans.parts).length).toBeGreaterThan(50);
+    // leaves it (47 after wave V3's menus, overlays and navigation).
+    expect(Object.keys(table.booleans.parts).length).toBeGreaterThan(30);
     expect(byName()).toEqual(table.booleans.parts);
     expect(
       Object.fromEntries(
@@ -582,16 +583,16 @@ describe("which props of each part are booleans", () => {
         }
     }
     // It read the bridge's parts, not nothing: fewer as each port leaves it
-    // (97 after wave V2's choices and selects).
-    expect(entries.length).toBeGreaterThan(50);
+    // (47 after wave V3's menus, overlays and navigation).
+    expect(entries.length).toBeGreaterThan(30);
     expect(wrong).toEqual([]);
   }, 60_000);
 
   it("describes every Kozmos* export's part", () => {
     const parts = bridgedParts();
     // It read the bridge's parts, not nothing: fewer as each port leaves it
-    // (67 after wave V2's chips and overlays).
-    expect(parts.length).toBeGreaterThan(50);
+    // (47 after wave V3's menus, overlays and navigation).
+    expect(parts.length).toBeGreaterThan(30);
     const undescribed = parts
       .filter(({ bridge }) => {
         const part = bridge?.part as { name?: string } | undefined;

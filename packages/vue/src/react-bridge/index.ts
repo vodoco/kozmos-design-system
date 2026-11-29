@@ -22,9 +22,6 @@ import {
 import { PART_BOOLEANS, PART_TAKES } from "./part-takes";
 import {
   SearchBar,
-  BottomNavigation,
-  Navbar,
-  Sidebar,
   Pagination,
   Stepper,
   SettingsRow,
@@ -62,7 +59,6 @@ import {
   ColorPicker,
   DateRangePicker,
   MapControlButton,
-  NavigationItem,
   POIDetailPanel,
   POIMediaGallery,
   POIResultCard,
@@ -120,9 +116,6 @@ const textField = {
 export const KozmosSearchBar = createVueWrapper(SearchBar, {
   modelValue: { prop: "value", callback: "onChange", empty: "" },
 });
-export const KozmosBottomNavigation = createVueWrapper(BottomNavigation);
-export const KozmosNavbar = createVueWrapper(Navbar);
-export const KozmosSidebar = createVueWrapper(Sidebar);
 export const KozmosPagination = createVueWrapper(Pagination);
 export const KozmosStepper = createVueWrapper(Stepper);
 // `positionLabel` may be a function: declared as a prop, it is handed to
@@ -280,7 +273,6 @@ export const KozmosBrowseCategoriesPanel = createVueWrapper(
 );
 export const KozmosCategoryTile = createVueWrapper(CategoryTile);
 export const KozmosMapControlButton = createVueWrapper(MapControlButton);
-export const KozmosNavigationItem = createVueWrapper(NavigationItem);
 export const KozmosPOIDetailPanel = createVueWrapper(POIDetailPanel);
 export const KozmosPOIMediaGallery = createVueWrapper(POIMediaGallery, {
   activeIndex: {
