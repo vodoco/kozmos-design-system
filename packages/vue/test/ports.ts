@@ -2409,6 +2409,8 @@ export const PORTS: Port[] = [
       itemContextMenu: "parity/tree.parity.spec.ts",
       expandedChange: "parity/tree.parity.spec.ts",
       selectionChange: "parity/tree.parity.spec.ts",
+      "update:expandedIds": "parity/tree.parity.spec.ts",
+      "update:selectedId": "parity/tree.parity.spec.ts",
     },
   },
   {

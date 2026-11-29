@@ -870,6 +870,56 @@ describe("KozmosTree, mounted, as React's", { timeout: STEPS_TIMEOUT }, () => {
     vueHeard = [];
   });
 
+  it("v-model:selected-id and v-model:expanded-ids, held by an app, hear what onSelectionChange and onExpandedChange hear", async () => {
+    // React's app holds the chosen row's id from onSelectionChange's row;
+    // Vue's holds what update:selectedId carries.
+    const Picking = ({ onPick, ...props }: Record<string, unknown>) =>
+      e(KozmosReact.Tree, {
+        ...props,
+        onSelectionChange: (item: { id: string }) =>
+          (onPick as (id: string) => void)(item.id),
+      } as never);
+    const picked: Model = {
+      prop: "selectedId",
+      callback: "onPick",
+      vueProp: "selectedId",
+      listener: "onUpdate:selectedId",
+      start: "7",
+    };
+    const opened: Model = {
+      prop: "expandedIds",
+      callback: "onExpandedChange",
+      vueProp: "expandedIds",
+      listener: "onUpdate:expandedIds",
+      start: ["1"],
+    };
+    const { heard, shots } = await inBoth({
+      react: Picking,
+      vue: KozmosTree as Component,
+      props: { data: files },
+      vueProps: { data: files },
+      models: [picked, opened],
+      steps: [
+        click("App.tsx"),
+        click("src"),
+        () => rowOf("src").focus(),
+        key("ArrowRight"),
+        key("ArrowDown"),
+        key("ArrowRight"),
+        key("Enter"),
+      ],
+    });
+    expect(heard.react.models.selectedId).toEqual([["5"], ["1"], ["2"]]);
+    expect(heard.react.models.expandedIds).toEqual([
+      [[]],
+      [["1"]],
+      [["1", "2"]],
+      [["1"]],
+    ]);
+    expect(heard.vue).toEqual(heard.react);
+    expect(shots.vue).toEqual(shots.react);
+  });
+
   it("the tab stop moves off a row that goes, or is disabled, in the update that says so (GAP-231)", async () => {
     const without = files.map((item) =>
       item.id === "7" ? { ...item, disabled: true } : item,
@@ -986,6 +1036,7 @@ describe("KozmosTree, mounted, as React's", { timeout: STEPS_TIMEOUT }, () => {
 
   it("each event, by name on each part, as React's callback", async () => {
     const heard = { react: [] as unknown[], vue: [] as unknown[] };
+    const order: string[] = [];
     const host = document.body.appendChild(document.createElement("div"));
     const root = createRoot(host);
     await act(async () =>
@@ -1037,8 +1088,18 @@ describe("KozmosTree, mounted, as React's", { timeout: STEPS_TIMEOUT }, () => {
           data: files,
           selectionMode: "multiple",
           "onUpdate:selectedIds": (ids: string[]) => heard.vue.push(ids),
-          onExpandedChange: (ids: string[]) => heard.vue.push(ids),
-          onSelectionChange: (item: KozmosTreeItem) => heard.vue.push(item.id),
+          onExpandedChange: (ids: string[]) => {
+            heard.vue.push(ids);
+            order.push(`expandedChange ${ids}`);
+          },
+          onSelectionChange: (item: KozmosTreeItem) => {
+            heard.vue.push(item.id);
+            order.push(`selectionChange ${item.id}`);
+          },
+          "onUpdate:selectedId": (id: string) =>
+            order.push(`update:selectedId ${id}`),
+          "onUpdate:expandedIds": (ids: string[]) =>
+            order.push(`update:expandedIds ${ids}`),
           onItemContextMenu: (item: KozmosTreeItem) =>
             heard.vue.push(`menu ${item.id}`),
         }),
@@ -1083,29 +1144,54 @@ describe("KozmosTree, mounted, as React's", { timeout: STEPS_TIMEOUT }, () => {
       "child",
     ]);
     expect(heard.vue).toEqual(heard.react);
+    // Each v-model's update comes just before its React-named event.
+    expect(order).toEqual([
+      "update:selectedId 1",
+      "selectionChange 1",
+      "update:expandedIds 1",
+      "expandedChange 1",
+      "update:selectedId 7",
+      "selectionChange 7",
+    ]);
   });
 
-  it("composed rows' slots are their nodes, kept out of a server's words", async () => {
-    // A slot drawing nothing is React's null: no icon box. A count that is
-    // a number is grouped.
+  it("composed rows' slots are their nodes; a count is grouped only when it is a number, as React's", async () => {
+    // A slot drawing nothing is React's null: no icon box. A count the slot
+    // returns as a number is grouped; words, a numeral among them, are not.
     const nodes = (vnodes: VNode[]) => vnodes;
     const { react, vue } = await serverBoth(
-      e(KozmosReact.TreeChildItemRow, {
-        name: "N",
-        icon: null,
-        count: 2048,
-        meta: null,
-        actions: undefined,
-      }),
-      () =>
+      e(
+        React.Fragment,
+        null,
+        e(KozmosReact.TreeChildItemRow, {
+          name: "N",
+          icon: null,
+          count: 2048,
+          meta: null,
+        }),
+        e(KozmosReact.TreeChildItemRow, { name: "W", count: "2048" }),
+        e(KozmosReact.TreeSectionRow, { name: "S", count: 3257 }),
+        e(KozmosReact.TreeSectionRow, { name: "T", count: "3257" }),
+      ),
+      () => [
         h(KozmosTreeChildItemRow, null, {
           name: () => "N",
           icon: () => nodes([]),
-          count: () => "2048",
+          count: () => 2048,
           meta: () => [],
         }),
+        h(KozmosTreeChildItemRow, null, {
+          name: () => "W",
+          count: () => "2048",
+        }),
+        h(KozmosTreeSectionRow, null, { name: () => "S", count: () => 3257 }),
+        h(KozmosTreeSectionRow, null, { name: () => "T", count: () => "3257" }),
+      ],
     );
     expect(react).toContain("2,048");
+    // The words stay as written: one grouped count of each, not two.
+    expect(react.split("2,048").length).toBe(2);
+    expect(react.split("3,257").length).toBe(2);
     expect(vue).toBe(react);
   });
 });

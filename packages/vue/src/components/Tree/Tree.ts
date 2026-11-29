@@ -1,9 +1,9 @@
 import {
   Comment,
   Fragment,
-  Text,
   computed,
   defineComponent,
+  getCurrentInstance,
   h,
   inject,
   isRef,
@@ -143,20 +143,33 @@ const drewNothing = (nodes: VNode[]): boolean =>
 
 /**
  * A composed row's slot as React's prop: not given is undefined; given and
- * drawing nothing (`<template #icon />`) is null, as React's `icon={null}`;
- * a lone text that is a number (`<template #count>1204</template>`) is that
- * number, which React's `count={1204}` groups in the tree's locale.
+ * drawing nothing (`<template #icon />`) is null, as React's `icon={null}`.
  */
 const slotNode = (slot: (() => VNode[]) | undefined): Node => {
   if (!slot) return undefined;
   const nodes = slot();
-  if (drewNothing(nodes)) return null;
-  if (nodes.length === 1 && nodes[0].type === Text) {
-    const text = String(nodes[0].children).trim();
-    if (/^-?\d+(\.\d+)?$/.test(text)) return Number(text);
-  }
-  return nodes;
+  return drewNothing(nodes) ? null : nodes;
 };
+
+/**
+ * A composed row's count, as React's `count`: a number only when the slot's
+ * own function returns one (`count: () => 1204` in a render function), which
+ * is grouped in the tree's locale as React's `count={1204}` is; words, a
+ * template's text among them (`<template #count>1204</template>`), are drawn
+ * as given, as React's `count="1204"` is.
+ */
+function useCountSlot() {
+  const instance = getCurrentInstance();
+  return (slot: (() => VNode[]) | undefined): Node => {
+    const raw = (instance?.vnode.children as Record<string, unknown> | null)
+      ?.count;
+    if (typeof raw === "function") {
+      const given = (raw as () => unknown)();
+      if (typeof given === "number") return given;
+    }
+    return slotNode(slot);
+  };
+}
 
 /** A count as drawn: a number grouped in the tree's locale, else as given. */
 const shownCount = (count: Node, locale: string) =>
@@ -533,6 +546,7 @@ const composedRow =
   ) => {
     const tree = inject(TREE_ROWS, OUTSIDE_TREE);
     const listens = useListens("onDisclosureClick");
+    const countOf = useCountSlot();
     return () =>
       drawTreeItemRow(
         {
@@ -540,7 +554,7 @@ const composedRow =
           actions: slotNode(slots.actions),
           actionsVisibility: props.actionsVisibility ?? "auto",
           checked: props.checked,
-          count: slotNode(slots.count),
+          count: countOf(slots.count),
           density: props.density ?? "default",
           depth: props.depth ?? 0,
           disabled: props.disabled ?? false,
@@ -570,8 +584,9 @@ const composedRow =
  * `has-children`, `selected` its `aria-selected`, `checked` its
  * `aria-checked` and `disabled` its `aria-disabled`. Its name, icon, count,
  * meta and actions are slots; a slot given and drawing nothing is React's
- * `null` (`<template #icon />` draws no icon box), and a count that is a
- * number is grouped in the tree's locale. A caller's own `role` or `aria-*`
+ * `null` (`<template #icon />` draws no icon box), and a count the slot
+ * returns as a number (`count: () => 1204`) is grouped in the tree's locale,
+ * as React's `count={1204}` is; words are drawn as written. A caller's own `role` or `aria-*`
  * wins; with another role the row adds no tree state.
  *
  * KozmosTree draws these rows itself from `data`. To compose a tree, put
@@ -663,11 +678,12 @@ export const KozmosTreeSectionRow = defineComponent({
   }>,
   setup(props, { attrs, slots }) {
     const tree = inject(TREE_ROWS, OUTSIDE_TREE);
+    const countOf = useCountSlot();
     return () =>
       drawTreeSectionRow(
         {
           name: slotNode(slots.name),
-          count: slotNode(slots.count),
+          count: countOf(slots.count),
           density: props.density,
           depth: props.depth,
           indent: props.indent,
@@ -747,11 +763,12 @@ const renderSlot = (
  * each row (GAP-277, GAP-279, `check-rule`). `virtualized` draws only the
  * rows in view (GAP-151): give it a height.
  *
- * Its models are React's names: `v-model:selected-ids` is a multiple or
- * checkable tree's set (`onSelectedIdsChange`); `selected-id` and
- * `@selection-change` (the item chosen) a single tree's row, and
- * `expanded-ids` and `@expanded-change` the open rows, as React's
- * `onSelectionChange` and `onExpandedChange` are named. `@item-context-menu`
+ * Its models: `v-model:selected-ids` is a multiple or checkable tree's set
+ * (React's `onSelectedIdsChange`); `v-model:selected-id` a single tree's
+ * row, by id, and `v-model:expanded-ids` the open rows, React's controlled
+ * pairs with `onSelectionChange` and `onExpandedChange`. Each update comes
+ * just before React's `@selection-change` (the row itself) and
+ * `@expanded-change`, which a Vue app may listen to instead. `@item-context-menu`
  * hears a right click or the menu key on a row (GAP-155). `#render-icon`,
  * `#render-meta` and `#render-actions` are React's render props, given the
  * row's context.
@@ -838,8 +855,19 @@ export const KozmosTree = defineComponent({
     "update:selectedIds": (_ids: string[]) => true,
     /** React's onItemContextMenu: a right click or the menu key on a row. */
     itemContextMenu: (_item: KozmosTreeItem, _event: MouseEvent) => true,
+    /**
+     * v-model:expanded-ids: React's expandedIds with onExpandedChange, a
+     * controlled pair, emitted with the same ids just before expandedChange.
+     */
+    "update:expandedIds": (_ids: string[]) => true,
     /** React's onExpandedChange: the open rows. */
     expandedChange: (_ids: string[]) => true,
+    /**
+     * v-model:selected-id: React's selectedId with onSelectionChange, a
+     * controlled pair: the chosen row's id, emitted just before
+     * selectionChange, which carries the row itself.
+     */
+    "update:selectedId": (_id: string) => true,
     /** React's onSelectionChange: the row chosen. */
     selectionChange: (_item: KozmosTreeItem) => true,
   },
@@ -902,7 +930,9 @@ export const KozmosTree = defineComponent({
 
     const setExpandedSet = (next: Set<string>) => {
       if (props.expandedIds === undefined) internalExpandedIds.value = next;
-      emit("expandedChange", Array.from(next));
+      const ids = Array.from(next);
+      emit("update:expandedIds", ids);
+      emit("expandedChange", ids);
     };
     const setSelectedSet = (next: Set<string>) => {
       if (props.selectedIds === undefined) internalSelectedIds.value = next;
@@ -943,6 +973,7 @@ export const KozmosTree = defineComponent({
       if (multiple()) setSelectedSet(new Set([item.id]));
       else if (props.selectedId === undefined)
         internalSelectedId.value = item.id;
+      emit("update:selectedId", item.id);
       emit("selectionChange", item);
     };
     const selectRange = (toId: string, add = false) => {

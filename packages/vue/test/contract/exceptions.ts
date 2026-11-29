@@ -269,4 +269,14 @@ export const EXCEPTIONS: Record<string, string> = {
     "Vue's disclosureClick is given the native MouseEvent where React's onDisclosureClick is given React's synthetic MouseEvent; tree.parity.spec.ts presses the disclosure in both",
   "KozmosTreeChildItemRow.onDisclosureClick:payload":
     "Vue's disclosureClick is given the native MouseEvent where React's onDisclosureClick is given React's synthetic MouseEvent; tree.parity.spec.ts presses the (empty) disclosure in both",
+  // React's expandedIds with onExpandedChange and selectedId with
+  // onSelectionChange are controlled pairs (PORTING.md §4), though their
+  // callbacks are not named on…Change after the prop, so the contract reads
+  // a value and an event. Vue's v-model:expanded-ids and v-model:selected-id
+  // are those pairs, as the bridge named them: each update is emitted at the
+  // same moment, just before the React-named event, which stays.
+  "KozmosTree.update:expandedIds:extra-event":
+    "v-model:expanded-ids is React's expandedIds with onExpandedChange, a controlled pair whose callback the contract cannot read as one: update:expandedIds carries onExpandedChange's ids at the same moment as expandedChange, which stays; tree.parity.spec.ts holds v-model:expanded-ids to what onExpandedChange hears",
+  "KozmosTree.update:selectedId:extra-event":
+    "v-model:selected-id is React's selectedId with onSelectionChange, a controlled pair whose callback passes the row: update:selectedId carries that row's id at the same moment as selectionChange, which stays with the row; tree.parity.spec.ts holds v-model:selected-id to what onSelectionChange hears",
 };
