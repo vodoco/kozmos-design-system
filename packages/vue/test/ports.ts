@@ -2247,8 +2247,6 @@ export const LEAVING_BRIDGE: Record<string, string> = {};
  */
 export type Wave = "V3" | "V4" | "V5" | "SDK" | "never";
 
-const PAGINATION_PARTS =
-  "a part of Pagination, which the bridge mounts only as a whole: a Vue app cannot compose its own pager from these until Pagination and its parts are ported";
 const TABLE_PARTS =
   "a part of Table, which the bridge mounts only as a whole: a Vue app cannot compose rows, cells or selection until Table and its parts are ported";
 const TREE_PARTS =
@@ -2274,16 +2272,6 @@ export const NOT_IN_VUE: Record<string, { wave: Wave; why: string }> = {
   DialogOverlay: { wave: "never", why: NOT_EXPORTED_OVERLAY },
   DrawerPortal: { wave: "never", why: NOT_EXPORTED_OVERLAY },
   DrawerOverlay: { wave: "never", why: NOT_EXPORTED_OVERLAY },
-  ...Object.fromEntries(
-    [
-      "PaginationContent",
-      "PaginationEllipsis",
-      "PaginationItem",
-      "PaginationLink",
-      "PaginationNext",
-      "PaginationPrevious",
-    ].map((name) => [name, { wave: "V4", why: PAGINATION_PARTS }]),
-  ),
   ...Object.fromEntries(
     [
       "TableBody",
