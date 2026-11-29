@@ -65,28 +65,16 @@ const TAP_TARGET_PX = 44;
  * Controls drawn smaller than TAP_TARGET_PX on a phone that are not held to
  * it, each matched by a selector, with the reason. Any other control under
  * it fails; an exception no story draws fails too, so none outlives its
- * part.
+ * part. Only a control whose real target is 44 belongs here (the field that
+ * takes its input's tap): Kozmos holds a 44 target on touch for every
+ * control, its look unchanged, and what does not yet is GAP-313's list,
+ * failing here until it is fixed.
  */
 const TAP_TARGET_EXCEPTIONS = [
   {
     selector: ".kozmos-multiselect-input",
     reason:
       "MultiSelect's and ChipInput's input is the field less its padding (32 of touch's 44, the theme suite's allowance), and the field is its target: a press anywhere on the 44-tall field focuses the input (MultiSelect.ts and ChipInput.ts, the field's onClick)",
-  },
-  {
-    selector: ".kozmos-chip-remove",
-    reason:
-      "Chip's remove is 24 drawn with a ::after target 44 tall and only as wide as the mark (packages/styles/src/styles/owned-components.css, `.kozmos-chip-remove::after`): 44 wide would reach past the 8px gap into the next chip and take its presses, so the width keeps WCAG 2.5.8's 24 by design",
-  },
-  {
-    selector: ".kozmos-tag-remove",
-    reason:
-      "Tag's remove is a 16 mark with a ::after target 24 wide and the Tag's own 22 tall (packages/styles/src/styles/owned-components.css, `.kozmos-tag-remove::after`): it meets WCAG 2.5.8 with the spacing a 24 circle needs, and a taller target would reach past the Tag and scroll a flush row of Tags",
-  },
-  {
-    selector: ".kozmos-input.kozmos-wayfinding-input",
-    reason:
-      "WayfindingInputRow's route fields are 40 tall in every density by decision 89 (packages/styles/src/styles/owned-native-fields.css, h-10 inside the row's touch DensityScope), as the theme suite allows: a named design choice for the stacked route row, 4 under the 44 target and over WCAG 2.5.8's 24",
   },
 ];
 
