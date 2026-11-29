@@ -220,6 +220,13 @@ export const EXCEPTIONS: Record<string, string> = {
     "React's and Vue's default are the same function, the recipe's defaultTooLargeLabel; file-upload.parity.spec.ts refuses a file over max-size in both and compares the words",
   "KozmosFileUpload.notImageLabel:default":
     "React's and Vue's default are the same function, the recipe's defaultNotImageLabel; file-upload.parity.spec.ts refuses a file that is not an image in both and compares the words",
+  // React's value with onFilesChange is a controlled pair (PORTING.md §4),
+  // though its callback is not named onValueChange, so the contract reads a
+  // value and an event. Vue's v-model:value is that pair: update:value is
+  // emitted with onFilesChange's files, just before filesChange, which
+  // stays for React's callback (the bridge's v-model becomes v-model:value).
+  "KozmosFileUpload.update:value:extra-event":
+    "v-model:value is React's value with onFilesChange, a controlled pair whose callback the contract cannot read as one: update:value carries onFilesChange's files at the same moment as filesChange, which stays; file-upload.parity.spec.ts holds v-model:value to what onFilesChange hears",
   // React's inputRef is a React ref; Vue has no React ref. Vue's takes a
   // function, as React's callback ref, React's { current } object, or a
   // Vue ref, each handed the hidden input.

@@ -349,6 +349,72 @@ describe(
       alike(drawn);
     });
 
+    it("v-model:value hears exactly what onFilesChange hears, as it is heard", async () => {
+      // React's value and onFilesChange are a controlled pair (PORTING.md
+      // §4): Vue's v-model:value is that pair, and @files-change is still
+      // heard beside it, with the same files at the same moment.
+      const heard = {
+        react: [] as unknown[][],
+        model: [] as unknown[][],
+        event: [] as unknown[][],
+        order: [] as string[],
+      };
+      function Owner() {
+        const [files, setFiles] = React.useState<File[]>([]);
+        return React.createElement(KozmosReact.FileUpload, {
+          multiple: true,
+          value: files,
+          onFilesChange: (...args: unknown[]) => {
+            heard.react.push(args);
+            setFiles(args[0] as File[]);
+          },
+        });
+      }
+      const reactHost = document.body.appendChild(
+        document.createElement("div"),
+      );
+      reactRoot = createRoot(reactHost);
+      await act(async () => reactRoot!.render(React.createElement(Owner)));
+      const files = ref<File[]>([]);
+      const vueHost = document.body.appendChild(document.createElement("div"));
+      vueApp = createApp({
+        render: () =>
+          h(KozmosFileUpload, {
+            multiple: true,
+            value: files.value,
+            "onUpdate:value": (...args: unknown[]) => {
+              heard.model.push(args);
+              heard.order.push("update:value");
+              files.value = args[0] as File[];
+            },
+            onFilesChange: (...args: unknown[]) => {
+              heard.event.push(args);
+              heard.order.push("filesChange");
+            },
+          }),
+      });
+      vueApp.mount(vueHost);
+      await nextTick();
+      const drawn = { reactHost, vueHost };
+      await inBoth(drawn, pick([plan, notes]));
+      alike(drawn);
+      await inBoth(drawn, (root) =>
+        button(root, /^Remove file: notes/).click(),
+      );
+      alike(drawn);
+      expect(heard.react).toEqual([[[plan, notes]], [[plan]]]);
+      expect(heard.model).toEqual(heard.react);
+      expect(heard.event).toEqual(heard.react);
+      // Each change is one moment: the model, then the event.
+      expect(heard.order).toEqual([
+        "update:value",
+        "filesChange",
+        "update:value",
+        "filesChange",
+      ]);
+      expect(files.value).toEqual([plan]);
+    });
+
     it("holds the files the app holds", async () => {
       const drawn = await drawBoth({}, { controlled: true, start: [notes] });
       alike(drawn);

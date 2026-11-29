@@ -75,11 +75,12 @@ const elementOf = (instance: ComponentPublicInstance | null) =>
  * past `max-files`, over `max-size`, or not an image in the preview, it is
  * refused in the product's words and said as the field's error.
  *
- * The files are React's: `value` holds them when given (an app sets it from
- * `@files-change`), `default-files` starts them otherwise. Each pick or drop
- * taken emits `filesChange` with the files, then `fileSelect` with the
- * first, and reports `files_selected`; a removal emits `filesChange` and
- * reports `file_removed`, as React's. `input-ref` is handed the hidden
+ * The files are React's: `value` holds them when given, and `v-model:value`
+ * binds them (React's `value` with `onFilesChange`); `default-files` starts
+ * them otherwise. Each pick or drop taken emits `update:value` and then
+ * `filesChange` with the files, then `fileSelect` with the first, and
+ * reports `files_selected`; a removal emits `update:value` and
+ * `filesChange` and reports `file_removed`, as React's. `input-ref` is handed the hidden
  * input. Focus follows a pick or a removal that redrew the control it was
  * on, to Change or back to the drop area.
  */
@@ -148,6 +149,11 @@ export const KozmosFileUpload = defineComponent({
   emits: {
     /** React's onFileSelect: the first file of a pick or drop taken. */
     fileSelect: (_file: File) => true,
+    /**
+     * `v-model:value`: React's `value` with `onFilesChange`, a controlled
+     * pair. Emitted with the same files, just before `filesChange`.
+     */
+    "update:value": (_files: File[]) => true,
     /** React's onFilesChange: the files held after a pick, drop or removal. */
     filesChange: (_files: File[]) => true,
   },
@@ -214,6 +220,7 @@ export const KozmosFileUpload = defineComponent({
 
     const updateFiles = (next: File[]) => {
       if (!Array.isArray(props.value)) uncontrolled.value = next;
+      emit("update:value", next);
       emit("filesChange", next);
       if (next[0]) emit("fileSelect", next[0]);
     };

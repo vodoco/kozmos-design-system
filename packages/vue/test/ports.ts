@@ -2287,6 +2287,7 @@ export const PORTS: Port[] = [
     events: {
       fileSelect: "parity/file-upload.parity.spec.ts",
       filesChange: "parity/file-upload.parity.spec.ts",
+      "update:value": "parity/file-upload.parity.spec.ts",
     },
   },
 ];
