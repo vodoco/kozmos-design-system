@@ -172,11 +172,12 @@ describe("port <Name>", { timeout: 30_000 }, () => {
   it("names the stories React draws by hand, for the porter to draw", () => {
     const plan = planPort("RouteOptionCard", scratch());
     expect(plan.next.join("\n")).toContain("src/react-bridge/index.ts:");
-    const tabs = planPort("Tabs", scratch());
-    expect(file(tabs, "test/ports.ts")).toContain(
-      'Default: "parity/tabs.parity.spec.ts"',
+    // Table, still bridged (Tabs, the example before, is native).
+    const table = planPort("Table", scratch());
+    expect(file(table, "test/ports.ts")).toContain(
+      'Default: "parity/table.parity.spec.ts"',
     );
-    expect(file(tabs, "src/components/Tabs/Tabs.stories.ts")).toContain(
+    expect(file(table, "src/components/Table/Table.stories.ts")).toContain(
       "TODO(port): React's Default is not drawn from its args",
     );
   });

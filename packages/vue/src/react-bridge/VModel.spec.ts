@@ -10,14 +10,6 @@ import {
   type Component,
 } from "vue";
 import React from "react";
-import {
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from "@kozmos-ds/react";
 import * as KozmosReact from "@kozmos-ds/react";
 import * as Bridge from "./index";
 import { KozmosSearch } from "../../test/bridged-parts";
@@ -377,60 +369,6 @@ const PARTS: Part[] = [
     alone: "Lounge",
   },
   {
-    name: "KozmosAccordion",
-    props: {
-      type: "single",
-      collapsible: true,
-      children: ["a", "b"].map((value) =>
-        e(
-          AccordionItem,
-          { key: value, value },
-          e(AccordionTrigger, null, `Item ${value}`),
-          e(AccordionContent, null, `Body ${value}`),
-        ),
-      ),
-    },
-    start: "a",
-    before: ["Item a"],
-    field: () => byText("button", "Item b"),
-    change: (trigger) => trigger.click(),
-    next: "b",
-    shown: () => texts("button[aria-expanded=true]"),
-    shows: ["Item b"],
-    nothing: [],
-    listener: "onValueChange",
-    alone: ["Item b"],
-  },
-  {
-    // Radix's Tabs choose a tab on mousedown.
-    name: "KozmosTabs",
-    props: {
-      children: [
-        e(
-          TabsList,
-          { key: "list" },
-          ["a", "b"].map((value) =>
-            e(TabsTrigger, { key: value, value }, `Tab ${value}`),
-          ),
-        ),
-        ...["a", "b"].map((value) =>
-          e(TabsContent, { key: value, value }, `Panel ${value}`),
-        ),
-      ],
-    },
-    start: "a",
-    before: "Tab a",
-    field: () => byText("[role=tab]", "Tab b"),
-    change: (tab) =>
-      tab.dispatchEvent(new MouseEvent("mousedown", { bubbles: true })),
-    next: "b",
-    shown: () => $("[role=tab][aria-selected=true]")?.textContent,
-    shows: "Tab b",
-    nothing: undefined,
-    listener: "onValueChange",
-    alone: "Tab b",
-  },
-  {
     // Drawn only with a listener: the product always holds it.
     name: "KozmosMapControlsGroup",
     model: "stepFree",
@@ -651,33 +589,6 @@ const PARTS: Part[] = [
     fromNothing: { next: 2, shows: "3 of 3" },
     listener: "onActiveIndexChange",
     alone: "3 of 3",
-  },
-  {
-    // Several open at once: nothing is an empty array (`empty` reads `type`).
-    name: "KozmosAccordion",
-    variant: "multiple",
-    props: {
-      type: "multiple",
-      children: ["a", "b"].map((value) =>
-        e(
-          AccordionItem,
-          { key: value, value },
-          e(AccordionTrigger, null, `Item ${value}`),
-          e(AccordionContent, null, `Body ${value}`),
-        ),
-      ),
-    },
-    start: ["a"],
-    before: ["Item a"],
-    field: () => byText("button", "Item b"),
-    change: (trigger) => trigger.click(),
-    next: ["a", "b"],
-    shown: () => texts("button[aria-expanded=true]"),
-    shows: ["Item a", "Item b"],
-    nothing: [],
-    fromNothing: { next: ["b"], shows: ["Item b"] },
-    listener: "onValueChange",
-    alone: ["Item b"],
   },
   {
     // Where it rests unless told is its default.
@@ -1203,8 +1114,6 @@ describe("a model's nothing, read from React's props", () => {
   };
 
   it.each([
-    ["KozmosAccordion", "modelValue", { type: "multiple" }, []],
-    ["KozmosAccordion", "modelValue", { type: "single" }, ""],
     ["KozmosPOIMediaGallery", "activeIndex", { defaultActiveIndex: 2 }, 2],
     ["KozmosPOIMediaGallery", "activeIndex", {}, 0],
     ["KozmosColorPicker", "alpha", { defaultAlpha: 60 }, 60],
@@ -1264,22 +1173,6 @@ describe("a model's nothing, read from React's props", () => {
       await eventually(() => expect(given[binding.prop]).toEqual(nothing));
     },
   );
-
-  it("KozmosAccordion type=multiple from null: emits [b], then [b, a], and a reset to null shows nothing", async () => {
-    const part = PARTS_BY["KozmosAccordion (multiple)"];
-    const { model, emitted } = mountPart(part, { vModel: true, start: null });
-    await until(part.field);
-    await showing(part, []);
-    byText("button", "Item b")!.click();
-    await settle();
-    byText("button", "Item a")!.click();
-    // A fixed wait: each change is emitted once, and no more.
-    await settle();
-    expect(emitted).toEqual([["b"], ["b", "a"]]);
-    await eventually(() => expect(part.shown()).toEqual(["Item a", "Item b"]));
-    model.value = null;
-    await eventually(() => expect(part.shown()).toEqual([]));
-  });
 });
 
 // --------------------------------------------------------------------------

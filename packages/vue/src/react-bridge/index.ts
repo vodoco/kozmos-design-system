@@ -2,8 +2,8 @@
  * `@kozmos-ds/vue/react-bridge`: the Kozmos parts that have no Vue port yet,
  * each mounting its React component. A wrapper in no other wrapper's slot
  * is a React root; one in another's slot is drawn in that one's React tree,
- * so a part made of parts (`KozmosTabs` and its list, triggers and panels)
- * is one React tree, and the Vue
+ * so a map overlay and the controls and pins in its slot are one React
+ * tree, and the Vue
  * providers around it (KozmosThemeProvider, KozmosDensityScope,
  * KozmosAnalyticsProvider) reach every part it draws (GAP-230, decision
  * 172; react-adapter.ts). It needs `react`, `react-dom` and
@@ -22,12 +22,9 @@ import {
 import { PART_BOOLEANS, PART_TAKES } from "./part-takes";
 import {
   SearchBar,
-  Pagination,
-  Stepper,
   SettingsRow,
   Table,
   Tree,
-  Accordion,
   MapView,
   LocationPin,
   WayfindingCard,
@@ -40,7 +37,6 @@ import {
   DatePicker,
   TimePicker,
   FloatingActionButton,
-  Tabs,
   MapOverlay,
   DynamicIsland,
   FeedbackCard,
@@ -65,14 +61,6 @@ import {
   POIResultList,
   RouteOptionCard,
   RoutePreviewPanel,
-  // The parts of the parts made of parts (GAP-230): each is drawn in its
-  // compound's React tree.
-  AccordionItem,
-  AccordionTrigger,
-  AccordionContent,
-  TabsList,
-  TabsTrigger,
-  TabsContent,
 } from "@kozmos-ds/react";
 
 // Which `on…` props each React part takes, read from React's types
@@ -116,12 +104,6 @@ const textField = {
 export const KozmosSearchBar = createVueWrapper(SearchBar, {
   modelValue: { prop: "value", callback: "onChange", empty: "" },
 });
-export const KozmosPagination = createVueWrapper(Pagination);
-export const KozmosStepper = createVueWrapper(Stepper);
-// `positionLabel` may be a function: declared as a prop, it is handed to
-// React and never written onto the wrapper's element as an attribute, as Vue
-// writes every undeclared one (GAP-191).
-Object.assign(KozmosStepper, { props: { positionLabel: null } });
 // GAP-040: #control is the setting's control, @reset its Reset to default.
 export const KozmosSettingsRow = createVueWrapper(SettingsRow);
 // Its rows are React's, as `children` (GAP-016), so its selection reaches
@@ -157,13 +139,6 @@ Object.assign(KozmosTree, {
   props: {
     ...(KozmosTree as unknown as { props: object }).props,
     ariaLabel: { type: String, default: undefined },
-  },
-});
-export const KozmosAccordion = createVueWrapper(Accordion, {
-  modelValue: {
-    prop: "value",
-    callback: "onValueChange",
-    empty: ({ type }) => (type === "multiple" ? [] : ""),
   },
 });
 export const KozmosMapView = createVueWrapper(MapView);
@@ -203,9 +178,6 @@ export const KozmosTimePicker = createVueWrapper(TimePicker, {
 });
 export const KozmosFloatingActionButton =
   createVueWrapper(FloatingActionButton);
-export const KozmosTabs = createVueWrapper(Tabs, {
-  modelValue: { prop: "value", callback: "onValueChange", empty: "" },
-});
 export const KozmosMapOverlay = createVueWrapper(MapOverlay);
 export const KozmosDynamicIsland = createVueWrapper(DynamicIsland);
 export const KozmosFeedbackCard = createVueWrapper(FeedbackCard);
@@ -309,24 +281,3 @@ export const KozmosDateRangePicker = createVueWrapper(DateRangePicker, {
     empty: { start: "", end: "" },
   },
 });
-// ----------------------------------------------------------------------
-// The parts of the parts made of parts (GAP-230, decision 172). Each is
-// drawn in the React tree of the wrapper whose slot it is in, so it finds
-// the context its compound gives it, as a React child does:
-//
-//   <KozmosTabs v-model="level">
-//     <KozmosTabsList>
-//       <KozmosTabsTrigger value="1">Level 1</KozmosTabsTrigger>
-//     </KozmosTabsList>
-//   </KozmosTabs>
-//
-// A trigger draws its own button: `as-child` cannot hand its behaviour to
-// a Vue element (a slot is drawn in a box of its own), so open what it
-// opens from a KozmosButton by its `v-model` instead.
-// ----------------------------------------------------------------------
-export const KozmosAccordionItem = createVueWrapper(AccordionItem);
-export const KozmosAccordionTrigger = createVueWrapper(AccordionTrigger);
-export const KozmosAccordionContent = createVueWrapper(AccordionContent);
-export const KozmosTabsList = createVueWrapper(TabsList);
-export const KozmosTabsTrigger = createVueWrapper(TabsTrigger);
-export const KozmosTabsContent = createVueWrapper(TabsContent);

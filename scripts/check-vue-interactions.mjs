@@ -1544,6 +1544,311 @@ const INTERACTIONS = {
   },
 
   /**
+   * An accordion's triggers (KozmosAccordion): Tab reaches the first;
+   * Enter opens its section, its region shown and measured
+   * (`--radix-collapsible-content-height` set, as React's keyframes read
+   * it), and Space closes it; ArrowDown, End and Home move focus along
+   * the triggers that can be pressed, past a disabled or loading one; a
+   * click opens another. A story whose sections close only by opening
+   * another is `accordion-boxed`'s.
+   */
+  async accordion(page) {
+    const triggers = controls(page, "button[aria-expanded]");
+    const count = await triggers.count();
+    assert(count > 1, "the story draws its triggers");
+    const usable = await triggers.evaluateAll((all) =>
+      all.map((el, index) => (el.disabled ? -1 : index)).filter((i) => i >= 0),
+    );
+    assert(usable.length > 1, "two triggers or more can be pressed");
+    const at = () =>
+      triggers.evaluateAll((all) => all.indexOf(document.activeElement));
+    const expanded = (index) =>
+      triggers
+        .nth(index)
+        .evaluate((el) => el.getAttribute("aria-expanded") === "true");
+    const region = (index) =>
+      triggers.nth(index).evaluate((el) => {
+        const content = document.getElementById(
+          el.getAttribute("aria-controls"),
+        );
+        return {
+          hidden: !content || content.hidden,
+          height: content?.getBoundingClientRect().height ?? 0,
+          measured:
+            content?.style.getPropertyValue(
+              "--radix-collapsible-content-height",
+            ) ?? "",
+        };
+      });
+    const first = usable[0];
+    await focusStart(page);
+    await page.keyboard.press("Tab");
+    await settle(page);
+    assert.equal(
+      await at(),
+      first,
+      `Tab reaches the first trigger (focus is on ${await focused(page)})`,
+    );
+    if (await expanded(first)) {
+      await page.keyboard.press("Enter");
+      await settle(page);
+    }
+    assert.equal(await expanded(first), false, "the first section is closed");
+    await page.keyboard.press("Enter");
+    await settle(page);
+    assert.equal(await expanded(first), true, "Enter opens the section");
+    const open = await region(first);
+    assert.equal(open.hidden, false, "the open section's region is shown");
+    assert(open.height > 0, "the open section's region has its height");
+    assert.match(
+      open.measured,
+      /^\d+(\.\d+)?px$/,
+      "the region is measured for React's keyframes",
+    );
+    await page.keyboard.press("Space");
+    await settle(page);
+    assert.equal(await expanded(first), false, "Space closes the section");
+    assert.equal((await region(first)).hidden, true, "its region is hidden");
+    await page.keyboard.press("ArrowDown");
+    await settle(page);
+    assert.equal(
+      await at(),
+      usable[1],
+      `ArrowDown moves to the next trigger that can be pressed (focus is on ${await focused(page)})`,
+    );
+    await page.keyboard.press("End");
+    await settle(page);
+    assert.equal(await at(), usable.at(-1), "End moves to the last");
+    await page.keyboard.press("Home");
+    await settle(page);
+    assert.equal(await at(), first, "Home moves to the first");
+    await triggers.nth(usable[1]).click();
+    await settle(page);
+    assert.equal(await expanded(usable[1]), true, "a click opens a section");
+    return `Tab to the first of ${count} triggers; Enter opened it, measured, Space closed it; ArrowDown, End and Home moved over the ${usable.length} that can be pressed; a click opened another`;
+  },
+
+  /**
+   * The boxed story's building flow (React's GAP-209 check): Tab from the
+   * open section's trigger reaches its field and Continue; Enter on
+   * Continue opens the next section, closes this one, and puts focus on
+   * the next section's trigger.
+   */
+  async "accordion-boxed"(page) {
+    const triggers = controls(page, "button[aria-expanded]");
+    const expanded = () =>
+      triggers.evaluateAll((all) =>
+        all.map((el) => el.getAttribute("aria-expanded") === "true"),
+      );
+    assert.deepEqual(
+      (await expanded()).slice(0, 2),
+      [true, false],
+      "the first section is open",
+    );
+    await focusStart(page);
+    await page.keyboard.press("Tab");
+    await settle(page);
+    assert.equal(
+      await triggers.first().evaluate((el) => el === document.activeElement),
+      true,
+      `Tab reaches the first trigger (focus is on ${await focused(page)})`,
+    );
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Tab");
+    await settle(page);
+    const onContinue = await page.evaluate(
+      () => document.activeElement?.textContent?.trim() === "Continue",
+    );
+    assert(
+      onContinue,
+      `Tab reaches Continue (focus is on ${await focused(page)})`,
+    );
+    await page.keyboard.press("Enter");
+    await settle(page);
+    assert.deepEqual(
+      (await expanded()).slice(0, 2),
+      [false, true],
+      "Continue opens the next section and closes this one",
+    );
+    assert.equal(
+      await triggers.nth(1).evaluate((el) => el === document.activeElement),
+      true,
+      `focus goes to the next section's trigger (focus is on ${await focused(page)})`,
+    );
+    return "Tab to the trigger, its field and Continue; Enter opened the next section, closed this one and took focus to its trigger";
+  },
+
+  /**
+   * Tabs (KozmosTabs): Tab lands on the chosen tab; the arrows move focus
+   * along the list in its writing direction and choose as they go
+   * (automatic activation), the chosen tab's panel shown and the others
+   * hidden; End and Home go to the last and the first; a click chooses
+   * another; Tab from a tab leaves the list for its panel.
+   */
+  async tabs(page) {
+    const tabs = controls(page, "[role=tab]");
+    const count = await tabs.count();
+    assert(count > 1, "the story draws its tabs");
+    const at = () =>
+      tabs.evaluateAll((all) => all.indexOf(document.activeElement));
+    const chosenAt = () =>
+      tabs.evaluateAll((all) =>
+        all.findIndex((el) => el.getAttribute("aria-selected") === "true"),
+      );
+    const panelShown = (index) =>
+      tabs.nth(index).evaluate((el) => {
+        const panel = document.getElementById(el.getAttribute("aria-controls"));
+        return !!panel && !panel.hidden;
+      });
+    const rtl = await tabs
+      .first()
+      .evaluate((el) => getComputedStyle(el).direction === "rtl");
+    const next = rtl ? "ArrowLeft" : "ArrowRight";
+    const back = rtl ? "ArrowRight" : "ArrowLeft";
+    const chosen = await chosenAt();
+    await focusStart(page);
+    await page.keyboard.press("Tab");
+    await settle(page);
+    assert.equal(
+      await at(),
+      chosen,
+      `Tab lands on the chosen tab (focus is on ${await focused(page)})`,
+    );
+    assert.equal(await panelShown(chosen), true, "its panel is shown");
+    await page.keyboard.press(next);
+    await settle(page);
+    const after = (chosen + 1) % count;
+    assert.equal(await at(), after, `${next} moves focus to the next tab`);
+    assert.equal(await chosenAt(), after, `${next} chooses it`);
+    assert.equal(await panelShown(after), true, "its panel is shown");
+    assert.equal(await panelShown(chosen), false, "the last one's is hidden");
+    await page.keyboard.press(back);
+    await settle(page);
+    assert.equal(await chosenAt(), chosen, `${back} chooses the one before`);
+    await page.keyboard.press("End");
+    await settle(page);
+    assert.equal(await chosenAt(), count - 1, "End chooses the last tab");
+    await page.keyboard.press("Home");
+    await settle(page);
+    assert.equal(await chosenAt(), 0, "Home chooses the first tab");
+    await tabs.nth(count - 1).click();
+    await settle(page);
+    assert.equal(await chosenAt(), count - 1, "a click chooses a tab");
+    await page.keyboard.press("Tab");
+    await settle(page);
+    const inPanel = await page.evaluate(
+      () => !!document.activeElement?.closest("[role=tabpanel]"),
+    );
+    assert(
+      inPanel,
+      `Tab leaves the list for the panel (focus is on ${await focused(page)})`,
+    );
+    return `Tab to the chosen of ${count} tabs; ${next} and ${back} moved and chose, End and Home too, each panel shown alone; a click chose; Tab left for the panel`;
+  },
+
+  /**
+   * Tabs wider than their column (GAP-254, decision 182; the 12 Nov
+   * ruling): the list scrolls inside its own track, not the page; the
+   * chosen tab is in view as it draws, and End brings the last tab into
+   * view by scrolling the track, the page left where it was.
+   */
+  async "tabs-scroll"(page) {
+    const list = controls(page, "[role=tablist]").first();
+    const tabs = controls(page, "[role=tab]");
+    const inView = (index) =>
+      tabs.nth(index).evaluate((tab) => {
+        const track = tab.closest("[role=tablist]").getBoundingClientRect();
+        const box = tab.getBoundingClientRect();
+        return box.left >= track.left - 1 && box.right <= track.right + 1;
+      });
+    assert.equal(
+      await list.evaluate((el) => el.hasAttribute("data-scrollable")),
+      true,
+      "the list is marked scrollable",
+    );
+    assert.equal(
+      await list.evaluate((el) => el.scrollWidth > el.clientWidth),
+      true,
+      "the list is wider than its track",
+    );
+    const chosen = await tabs.evaluateAll((all) =>
+      all.findIndex((el) => el.getAttribute("aria-selected") === "true"),
+    );
+    assert.equal(await inView(chosen), true, "the chosen tab is in view");
+    const page0 = await page.evaluate(() => [scrollX, scrollY]);
+    const count = await tabs.count();
+    await tabs.nth(chosen).focus();
+    await page.keyboard.press("End");
+    await settle(page);
+    await page.waitForTimeout(400);
+    assert.equal(await inView(count - 1), true, "End brings the last tab in");
+    assert.deepEqual(
+      await page.evaluate(() => [scrollX, scrollY]),
+      page0,
+      "the page does not scroll",
+    );
+    await page.keyboard.press("Home");
+    await settle(page);
+    await page.waitForTimeout(400);
+    assert.equal(await inView(0), true, "Home brings the first tab in");
+    return `the list scrolls in its track: the chosen tab in view, End and Home brought the last and the first in, the page still`;
+  },
+
+  /**
+   * A stepper and its buttons (KozmosStepper's interactive stories): the
+   * first step is current and the back button disabled, so Tab reaches
+   * Next first; Enter on Next moves the current step on (the dots' group
+   * says the new position), and the back button, now enabled, a click
+   * moves it back.
+   */
+  async "stepper-buttons"(page) {
+    const buttons = controls(page, "button");
+    // The current step, by its words: the numbered step's label, or the
+    // dot's name, and the dots' group's position.
+    const current = () =>
+      page.evaluate(() => {
+        const surface = document.querySelector(".kozmos-story-surface");
+        const marked = [...surface.querySelectorAll('[aria-current="step"]')];
+        return {
+          count: marked.length,
+          step: marked[0]?.textContent ?? null,
+          name:
+            surface.querySelector("[role=group]")?.getAttribute("aria-label") ??
+            null,
+        };
+      });
+    const start = await current();
+    assert.equal(start.count, 1, "one step is current");
+    const back = buttons.first();
+    const next = buttons.last();
+    assert.equal(await back.isDisabled(), true, "the back button is disabled");
+    await focusStart(page);
+    await page.keyboard.press("Tab");
+    await settle(page);
+    assert.equal(
+      await next.evaluate((el) => el === document.activeElement),
+      true,
+      `Tab reaches Next (focus is on ${await focused(page)})`,
+    );
+    await page.keyboard.press("Enter");
+    await settle(page);
+    const moved = await current();
+    assert.equal(moved.count, 1, "one step is current");
+    assert.notEqual(moved.step, start.step, "Enter on Next moves the step on");
+    if (start.name !== null)
+      assert.notEqual(moved.name, start.name, "the dots say the new position");
+    assert.equal(await back.isDisabled(), false, "the back button is enabled");
+    await back.click();
+    await settle(page);
+    assert.equal(
+      (await current()).step,
+      start.step,
+      "a click on it moves back",
+    );
+    return `Tab to Next; Enter moved the step on${start.name !== null ? ", its position said" : ""}; a click on the back button moved it back`;
+  },
+
+  /**
    * Map Persona Visibility's rows: each row's checkbox, by the pointer and
    * by Space, ticks and unticks it, and the row's tint (data-selected)
    * follows, held in the story's Vue state.

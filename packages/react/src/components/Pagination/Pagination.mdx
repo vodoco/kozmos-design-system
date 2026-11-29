@@ -60,11 +60,29 @@ export function Example() {
     `}
     vue={`
 <script setup>
-import { KozmosPagination } from "@kozmos-ds/vue/react-bridge"
+import {
+  KozmosPagination,
+  KozmosPaginationContent,
+  KozmosPaginationItem,
+  KozmosPaginationLink,
+  KozmosPaginationNext,
+} from "@kozmos-ds/vue"
 </script>
 
 <template>
-  <KozmosPagination />
+  <KozmosPagination>
+    <KozmosPaginationContent>
+      <KozmosPaginationItem>
+        <KozmosPaginationLink href="?page=1" is-active>1</KozmosPaginationLink>
+      </KozmosPaginationItem>
+      <KozmosPaginationItem>
+        <KozmosPaginationLink href="?page=2">2</KozmosPaginationLink>
+      </KozmosPaginationItem>
+      <KozmosPaginationItem>
+        <KozmosPaginationNext href="?page=2" />
+      </KozmosPaginationItem>
+    </KozmosPaginationContent>
+  </KozmosPagination>
 </template>
     `}
     swift={`

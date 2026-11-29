@@ -7,6 +7,7 @@
  * holds this folder, and `cn` in `../utils`, to framework-free imports.
  */
 export { cn, mergeAriaIds } from "../utils";
+export * from "./accordion";
 export * from "./alert";
 export * from "./avatar";
 export * from "./backdrop";
@@ -57,6 +58,7 @@ export * from "./number-input";
 export * from "./option";
 export * from "./otp-input";
 export * from "./page-header";
+export * from "./pagination";
 export * from "./password-input";
 export * from "./persona-mark";
 export * from "./popover";
@@ -76,8 +78,10 @@ export * from "./spinner";
 export * from "./spinner-arc";
 export * from "./sprite-icon";
 export * from "./stack";
+export * from "./stepper";
 export * from "./surface";
 export * from "./switch";
+export * from "./tabs";
 export * from "./tag";
 export * from "./text";
 export * from "./textarea";

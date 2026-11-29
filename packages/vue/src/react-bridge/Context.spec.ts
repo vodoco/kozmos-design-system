@@ -134,29 +134,33 @@ describe("KozmosAnalyticsProvider", () => {
 
   it("hears a part drawn in a compound's tree", async () => {
     batches.length = 0;
+    // A map overlay's React tree holds the controls and, inside a native
+    // box in its slot, the pin: each reports through the one provider (the
+    // zoom button as a Button too).
     mount(() =>
       provider(
-        h(Bridge.KozmosAccordion, { type: "single", collapsible: true }, () => [
-          h(Bridge.KozmosAccordionItem, { value: "1" }, () => [
-            h(Bridge.KozmosAccordionTrigger, {}, () => "Level 1"),
-            h(KozmosBoxProbe, null, () => [
-              h(Bridge.KozmosLocationPin, {
-                label: "Desk 4",
-                onClick: () => {},
-              }),
-            ]),
+        h(Bridge.KozmosMapOverlay, null, () => [
+          h(Bridge.KozmosMapControlsGroup, {
+            label: "Map controls",
+            onZoomIn: () => {},
+          }),
+          h(KozmosBoxProbe, null, () => [
+            h(Bridge.KozmosLocationPin, {
+              label: "Desk 4",
+              onClick: () => {},
+            }),
           ]),
         ]),
       ),
     );
     (await until(() => $('[aria-label="Desk 4"]'))).click();
-    (await until(() => $("button[aria-expanded]"))).click();
+    (await until(() => $('[aria-label="Zoom in"]'))).click();
     await eventually(() =>
       expect(
         reported()
           .map((event) => event.eventName)
           .sort(),
-      ).toEqual(["accordion_toggled", "location_pin_clicked"]),
+      ).toEqual(["button_clicked", "location_pin_clicked", "zoom_in"]),
     );
   });
 
@@ -242,19 +246,18 @@ describe("KozmosThemeProvider", () => {
   it("a bridged part takes its direction", async () => {
     mount(() =>
       h(KozmosThemeProvider, { dir: "rtl" }, () => [
-        h(Bridge.KozmosTabs, { defaultValue: "1" }, () => [
-          h(Bridge.KozmosTabsList, { "aria-label": "Level" }, () => [
-            h(Bridge.KozmosTabsTrigger, { value: "1" }, () => "Level 1"),
-          ]),
-        ]),
+        h(Bridge.KozmosLocationPin, { label: "Desk 4" }),
       ]),
     );
-    // Radix's tabs read their direction from React's DirectionProvider, and
-    // write it on their root, around the list its slot draws.
-    const list = await until(() => $("[role=tablist]"));
-    expect(
-      list.parentElement?.closest("[data-orientation]")?.getAttribute("dir"),
-    ).toBe("rtl");
+    // The React ThemeProvider the bridge draws round the part is given the
+    // Vue provider's direction, which its DirectionProvider hands Radix's
+    // parts, and writes it on its own root, inside the Vue provider's.
+    const pin = await until(() => $('[aria-label="Desk 4"]'));
+    const outer = $("[data-kozmos-root]")!;
+    const root = pin.closest("[data-kozmos-root]")!;
+    expect(root).not.toBe(outer);
+    expect(outer.contains(root)).toBe(true);
+    expect(root.getAttribute("dir")).toBe("rtl");
   });
 });
 

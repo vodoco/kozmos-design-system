@@ -109,17 +109,6 @@ export const VUE_STORIES = {
   "vue-poicard--inside-map-overlay": { interaction: "buttons-in-order" },
   "vue-searchbar--floating-overlay": { interaction: "search-typing" },
   "vue-searchbar--inline": { interaction: "search-typing" },
-  "vue-stepper--dots": {
-    interaction: null,
-    exempt: {
-      // Drawn by every other suite, and scanned by axe in this one. Its
-      // dots are a status: a list with the current step marked, nothing a
-      // visitor can focus or press. Choosing a step is GAP-173 (#427), not
-      // on main; it gets an interaction when it lands.
-      interactions:
-        "Stepper's dots take no input: a list with the current step marked, nothing to focus or press",
-    },
-  },
   "vue-wayfindingcard--wayfinding-flow": { interaction: "wayfinding-swap" },
   "vue-wayfindingcard--inside-map-overlay": {
     interaction: "wayfinding-swap",
@@ -983,6 +972,50 @@ export const VUE_STORIES = {
   "vue-core-layout-navbar--logo-inset": { interaction: "navigation-items" },
   "vue-core-layout-bottomnavigation--default": {
     interaction: "navigation-items",
+  },
+  "vue-core-data-display-accordion--default": { interaction: "accordion" },
+  "vue-core-data-display-accordion--boxed": {
+    interaction: "accordion-boxed",
+  },
+  "vue-core-data-display-accordion--boxed-loading": {
+    interaction: "accordion",
+  },
+  "vue-core-data-display-accordion--boxed-states": {
+    interaction: "accordion",
+  },
+  "vue-core-layout-tabs--default": { interaction: "tabs" },
+  "vue-core-layout-tabs--icon-over-label": { interaction: "tabs" },
+  "vue-core-layout-tabs--icon-over-label-right-to-left": {
+    interaction: "tabs",
+  },
+  "vue-core-layout-tabs--many-tabs-narrow": { interaction: "tabs-scroll" },
+  "vue-core-layout-tabs--many-tabs-narrow-right-to-left": {
+    interaction: "tabs-scroll",
+  },
+  "vue-core-layout-stepper--default": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "Stepper is a status: the steps drawn, the current one marked, nothing a visitor can focus or press; axe scans it",
+    },
+  },
+  "vue-core-layout-stepper--interactive": {
+    interaction: "stepper-buttons",
+  },
+  "vue-core-layout-stepper--dots": {
+    interaction: null,
+    exempt: {
+      // Choosing a step is GAP-173 (#427), not on main; it gets an
+      // interaction when it lands.
+      interactions:
+        "Stepper's dots take no input: a list with the current step marked, nothing to focus or press; axe scans it",
+    },
+  },
+  "vue-core-layout-stepper--dots-interactive": {
+    interaction: "stepper-buttons",
+  },
+  "vue-core-layout-pagination--default": {
+    interaction: "controls-in-order",
   },
 };
 

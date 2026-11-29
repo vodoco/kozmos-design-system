@@ -19,12 +19,9 @@
 // that takes any ReactNode is a slot, and none of them.
 import {
   SearchBar,
-  Pagination,
-  Stepper,
   SettingsRow,
   Table,
   Tree,
-  Accordion,
   MapView,
   LocationPin,
   WayfindingCard,
@@ -37,7 +34,6 @@ import {
   DatePicker,
   TimePicker,
   FloatingActionButton,
-  Tabs,
   MapOverlay,
   DynamicIsland,
   FeedbackCard,
@@ -59,18 +55,11 @@ import {
   POIResultList,
   RouteOptionCard,
   RoutePreviewPanel,
-  AccordionItem,
-  AccordionTrigger,
-  AccordionContent,
-  TabsList,
-  TabsTrigger,
-  TabsContent,
 } from "@kozmos-ds/react";
 import type { Booleans, Takes } from "./react-adapter";
 
 /** Every React DOM event, and nothing of its own: most parts. */
 const D: Takes = { dom: true, own: [] };
-const accordionTakes: Takes = { dom: true, own: ["onValueChange"] };
 const datePickerTakes: Takes = {
   dom: true,
   own: ["onOpenChange", "onResetMixed"],
@@ -80,8 +69,6 @@ const categoryTileTakes: Takes = { dom: true, except: ["onClick"], own: [] };
 /** By React part. */
 export const PART_TAKES: ReadonlyMap<unknown, Takes> = new Map<unknown, Takes>([
   [SearchBar, { dom: true, own: ["onClear"] }],
-  [Pagination, D],
-  [Stepper, D],
   [SettingsRow, D],
   [Table, { dom: true, own: ["onSelectedIdsChange"] }],
   [
@@ -97,7 +84,6 @@ export const PART_TAKES: ReadonlyMap<unknown, Takes> = new Map<unknown, Takes>([
       ],
     },
   ],
-  [Accordion, accordionTakes],
   [MapView, D],
   [LocationPin, { dom: true, own: ["onOpen"] }],
   [WayfindingCard, { dom: true, own: ["onClose"] }],
@@ -119,7 +105,6 @@ export const PART_TAKES: ReadonlyMap<unknown, Takes> = new Map<unknown, Takes>([
   [DatePicker, datePickerTakes],
   [TimePicker, datePickerTakes],
   [FloatingActionButton, D],
-  [Tabs, accordionTakes],
   [MapOverlay, D],
   [
     DynamicIsland,
@@ -226,12 +211,6 @@ export const PART_TAKES: ReadonlyMap<unknown, Takes> = new Map<unknown, Takes>([
     RoutePreviewPanel,
     { dom: true, own: ["onBack", "onContinue", "onOptionSelect"] },
   ],
-  [AccordionItem, D],
-  [AccordionTrigger, D],
-  [AccordionContent, D],
-  [TabsList, D],
-  [TabsTrigger, D],
-  [TabsContent, D],
 ]);
 
 /** By the adapter in index.ts that hands its props on to React parts. */
@@ -304,7 +283,6 @@ const datePickerBooleans = html(
   ["error"],
 );
 const categoryTileBooleans = html(["disabled", "formNoValidate"]);
-const accordionContentBooleans = html(["asChild", "forceMount"]);
 
 /** By React part. */
 export const PART_BOOLEANS: ReadonlyMap<unknown, Booleans> = new Map<
@@ -325,12 +303,9 @@ export const PART_BOOLEANS: ReadonlyMap<unknown, Booleans> = new Map<
       ["capture"],
     ),
   ],
-  [Pagination, H],
-  [Stepper, H],
   [SettingsRow, html(["disabled"])],
   [Table, html(["framed", "selectable"])],
   [Tree, html(["checkable", "divided", "virtualized"])],
-  [Accordion, html(["asChild", "collapsible", "disabled"])],
   [MapView, H],
   [LocationPin, html(["disabled", "featured", "place", "selected"])],
   [WayfindingCard, H],
@@ -343,7 +318,6 @@ export const PART_BOOLEANS: ReadonlyMap<unknown, Booleans> = new Map<
   [DatePicker, datePickerBooleans],
   [TimePicker, datePickerBooleans],
   [FloatingActionButton, html(["disabled", "formNoValidate", "isLoading"])],
-  [Tabs, html(["asChild"])],
   [MapOverlay, H],
   [
     DynamicIsland,
@@ -429,15 +403,6 @@ export const PART_BOOLEANS: ReadonlyMap<unknown, Booleans> = new Map<
   [POIResultList, html(["numbered", "scrollSelectedIntoView"])],
   [RouteOptionCard, categoryTileBooleans],
   [RoutePreviewPanel, H],
-  [AccordionItem, html(["asChild", "disabled"])],
-  [
-    AccordionTrigger,
-    html(["asChild", "disabled", "formNoValidate", "loading"]),
-  ],
-  [AccordionContent, accordionContentBooleans],
-  [TabsList, html(["asChild", "loop"])],
-  [TabsTrigger, html(["asChild", "disabled", "formNoValidate"])],
-  [TabsContent, accordionContentBooleans],
 ]);
 
 /** By the adapter in index.ts that hands its props on to React parts. */

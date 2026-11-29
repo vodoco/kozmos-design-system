@@ -306,6 +306,34 @@ export type {
   KozmosBackdropTargetItem,
   KozmosBackdropVirtualElement,
 } from "./components/Backdrop/types";
+export { KozmosStepper } from "./components/Stepper/Stepper";
+export {
+  KozmosPagination,
+  KozmosPaginationContent,
+  KozmosPaginationItem,
+  KozmosPaginationLink,
+  KozmosPaginationPrevious,
+  KozmosPaginationNext,
+  KozmosPaginationEllipsis,
+} from "./components/Pagination/Pagination";
+export type { KozmosPaginationLinkSize } from "./components/Pagination/types";
+export {
+  KozmosTabs,
+  KozmosTabsList,
+  KozmosTabsTrigger,
+  KozmosTabsContent,
+} from "./components/Tabs/Tabs";
+export type { KozmosTabsActivationMode } from "./components/Tabs/types";
+export {
+  KozmosAccordion,
+  KozmosAccordionItem,
+  KozmosAccordionTrigger,
+  KozmosAccordionContent,
+} from "./components/Accordion/Accordion";
+export type {
+  KozmosAccordionHeadingLevel,
+  KozmosAccordionVariant,
+} from "./components/Accordion/types";
 export {
   KozmosDialog,
   KozmosDialogTrigger,
