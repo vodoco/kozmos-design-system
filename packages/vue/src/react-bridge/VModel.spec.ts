@@ -25,7 +25,6 @@ import {
   press,
   select,
   settle,
-  texts,
   type,
   unmount,
   until,
