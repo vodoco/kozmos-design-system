@@ -14,7 +14,28 @@
  * it, when nothing it opened may sit outside a Kozmos root either. axe
  * must find nothing, and the page must throw nothing.
  *
+ * On a phone (ADAPTIVE_DEVICE=phone, scripts/vue/stories.mjs) the same
+ * interactions run by touch: every press the desktop makes with the mouse
+ * is a tap on the touchscreen (the click it fires is the click the checks
+ * count, so "a click" in a message is that tap's), and nothing is pointed
+ * at between presses. Touch has no hover, so a check of what the pointer's
+ * hover or rest draws is not made, and each one not made is named, with
+ * that reason, under its story's PASS line; what Playwright cannot do by
+ * touch in an engine (a swipe or a long press in WebKit) is named so too.
+ * Each story is also held to its tap targets, light only (a theme changes
+ * no length): every control the suite taps, and every control drawn as the
+ * story draws and after its interaction, is a target at least
+ * TAP_TARGET_PX square (WCAG 2.5.5, Apple's 44 pt, and Kozmos's touch
+ * density, whose controls are 44), measured on the control's own box or a
+ * <label> of it, the larger. A control in a sentence (WCAG's inline
+ * exception) or under a compact density mark (compact is the desktop's
+ * density, touch the phone's) is counted and not held; one TAP_TARGET_EXCEPTIONS
+ * names is held to nothing, with its reason, and an exception no story
+ * draws fails, so none outlives its part.
+ *
  *   ADAPTIVE_BROWSER=chromium|firefox|webkit VUE_STORYBOOK_URL=… \
+ *     node scripts/check-vue-interactions.mjs
+ *   ADAPTIVE_BROWSER=webkit|chromium ADAPTIVE_DEVICE=phone \
  *     node scripts/check-vue-interactions.mjs
  */
 import assert from "node:assert/strict";
@@ -22,6 +43,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { settleLayout } from "./lib/built-react-fixture.mjs";
 import { VUE_STORIES } from "./vue/coverage.mjs";
 import {
+  device,
   finish,
   launch,
   newStoryPage,
@@ -31,6 +53,43 @@ import {
 
 const SUITE = "interactions";
 
+/** On a phone (ADAPTIVE_DEVICE=phone): press by touch, and hold tap targets. */
+const PHONE = device() !== null;
+const ENGINE = process.env.ADAPTIVE_BROWSER ?? "chromium";
+const CHROMIUM = ENGINE === "chromium" || ENGINE === "chrome";
+
+/** The least side of a tap target on a phone, in CSS px (WCAG 2.5.5, Apple's 44 pt). */
+const TAP_TARGET_PX = 44;
+
+/**
+ * Controls drawn smaller than TAP_TARGET_PX on a phone that are not held to
+ * it, each matched by a selector, with the reason. Any other control under
+ * it fails; an exception no story draws fails too, so none outlives its
+ * part.
+ */
+const TAP_TARGET_EXCEPTIONS = [
+  {
+    selector: ".kozmos-multiselect-input",
+    reason:
+      "MultiSelect's and ChipInput's input is the field less its padding (32 of touch's 44, the theme suite's allowance), and the field is its target: a press anywhere on the 44-tall field focuses the input (MultiSelect.ts and ChipInput.ts, the field's onClick)",
+  },
+  {
+    selector: ".kozmos-chip-remove",
+    reason:
+      "Chip's remove is 24 drawn with a ::after target 44 tall and only as wide as the mark (packages/styles/src/styles/owned-components.css, `.kozmos-chip-remove::after`): 44 wide would reach past the 8px gap into the next chip and take its presses, so the width keeps WCAG 2.5.8's 24 by design",
+  },
+  {
+    selector: ".kozmos-tag-remove",
+    reason:
+      "Tag's remove is a 16 mark with a ::after target 24 wide and the Tag's own 22 tall (packages/styles/src/styles/owned-components.css, `.kozmos-tag-remove::after`): it meets WCAG 2.5.8 with the spacing a 24 circle needs, and a taller target would reach past the Tag and scroll a flush row of Tags",
+  },
+  {
+    selector: ".kozmos-input.kozmos-wayfinding-input",
+    reason:
+      "WayfindingInputRow's route fields are 40 tall in every density by decision 89 (packages/styles/src/styles/owned-native-fields.css, h-10 inside the row's touch DensityScope), as the theme suite allows: a named design choice for the stacked route row, 4 under the 44 target and over WCAG 2.5.8's 24",
+  },
+];
+
 /** The story's drawn controls of a role, in document order. */
 const controls = (page, selector) =>
   page.locator(`.kozmos-story-surface ${selector}`);
@@ -39,6 +98,150 @@ const clicks = (page) => page.evaluate(() => window.__kozmosVue.clicks.length);
 const lookOf = (locator) =>
   locator.evaluate((element) => window.__kozmosVue.look(element));
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+/**
+ * What a phone run did not check in the story being run, and why (touch
+ * has no hover; Playwright has no touch swipe or long press in an engine),
+ * printed under its PASS line.
+ */
+const notChecked = [];
+const skip = (what, why) => notChecked.push({ what, why });
+const NO_HOVER = "touch has no hover";
+
+/**
+ * The tap targets the story being run draws, by control (light only), each
+ * held to TAP_TARGET_PX once the story has run. Null when they are not read:
+ * on the desktop, and in the dark theme.
+ */
+let targets = null;
+
+/** Reads the tap targets at `read` (a probe's answer) into `targets`. */
+function noteTargets(read) {
+  if (!targets) return;
+  for (const target of read)
+    if (target && !targets.has(target.element))
+      targets.set(target.element, target);
+}
+
+const exceptionSelectors = TAP_TARGET_EXCEPTIONS.map(
+  ({ selector }) => selector,
+);
+
+/** The tap target of the control a locator names (its first, as a tap takes). */
+const targetOf = (locator) =>
+  locator
+    .first()
+    .evaluate(
+      (element, selectors) => window.__kozmosVue.tapTarget(element, selectors),
+      exceptionSelectors,
+    )
+    .catch(() => null);
+
+/**
+ * A press on a control: a click on the desktop, a tap on a phone, where the
+ * control's tap target is read first.
+ */
+async function press(locator, options) {
+  if (!PHONE) return locator.click(options);
+  noteTargets([await targetOf(locator)]);
+  // A finger scrolls what it means to tap into view first: mobile WebKit's
+  // tap does not scroll an option inside a scrolling list (Select's With
+  // Scroll) into view, where a click does.
+  await locator
+    .first()
+    .evaluate((element) =>
+      element.scrollIntoView({ block: "nearest", inline: "nearest" }),
+    )
+    .catch(() => {});
+  return locator.tap(options);
+}
+
+/** A press at a point: the mouse's click on the desktop, a tap on a phone. */
+async function pressAt(page, x, y, options) {
+  if (!PHONE) return page.mouse.click(x, y, options);
+  noteTargets([
+    await page.evaluate(
+      ([x, y, selectors]) => {
+        const at = document.elementFromPoint(x, y);
+        return at ? window.__kozmosVue.tapTarget(at, selectors) : null;
+      },
+      [x, y, exceptionSelectors],
+    ),
+  ]);
+  return page.touchscreen.tap(x, y);
+}
+
+/** Takes the pointer away from the story; on a phone nothing points. */
+async function away(page) {
+  if (!PHONE) await page.mouse.move(0, 0);
+}
+
+/**
+ * Where the next pressHere presses: the mouse moves there on the desktop
+ * (and hovers), and a phone only remembers it, since a finger hovers over
+ * nothing before it touches.
+ */
+let pointed = null;
+async function pointAt(page, x, y) {
+  if (PHONE) pointed = { x, y };
+  else await page.mouse.move(x, y);
+}
+
+/** A press where pointAt pointed: the mouse's down and up, or a tap. */
+async function pressHere(page) {
+  if (!PHONE) {
+    await page.mouse.down();
+    await page.mouse.up();
+    return;
+  }
+  await pressAt(page, pointed.x, pointed.y);
+}
+
+/** Every control the story draws now, as tap targets. */
+const drawnTargets = (page) =>
+  page.evaluate(
+    (selectors) => window.__kozmosVue.tapTargets(selectors),
+    exceptionSelectors,
+  );
+
+/**
+ * A finger held on a point (Chromium's own touch input, through the
+ * DevTools protocol: Playwright's touchscreen only taps), long enough for a
+ * long press to open what it opens (Reka's ContextMenu waits 700 ms).
+ */
+async function longPress(page, x, y) {
+  const cdp = await page.context().newCDPSession(page);
+  try {
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchStart",
+      touchPoints: [{ x, y }],
+    });
+    await page.waitForTimeout(900);
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchEnd",
+      touchPoints: [],
+    });
+  } finally {
+    await cdp.detach();
+  }
+}
+
+/** A finger's swipe over a point (Chromium's own touch gesture, as longPress). */
+async function swipe(page, x, y, dx, dy) {
+  const cdp = await page.context().newCDPSession(page);
+  try {
+    await cdp.send("Input.synthesizeScrollGesture", {
+      x,
+      y,
+      xDistance: dx,
+      yDistance: dy,
+      gestureSourceType: "touch",
+      speed: 800,
+    });
+  } finally {
+    await cdp.detach();
+  }
+}
 
 /** Settles hover and focus: the transitions they start, and a frame. */
 async function settle(page) {
@@ -86,7 +289,19 @@ async function focusStart(page) {
     document.activeElement?.blur?.();
     window.getSelection()?.removeAllRanges();
   });
-  await page.mouse.move(0, 0);
+  // A tap moves WebKit's sequential focus starting point to where it
+  // landed, and a blur leaves it there: a tap on the backdrop sends the next
+  // Tab out of the page. On a phone, focus a stand-in at the page's start
+  // and take it away, so the next Tab starts from the top again.
+  if (PHONE)
+    await page.evaluate(() => {
+      const start = document.createElement("span");
+      start.tabIndex = -1;
+      document.body.prepend(start);
+      start.focus();
+      start.remove();
+    });
+  await away(page);
 }
 
 /** The element focus is on, as the probes name it. */
@@ -104,7 +319,7 @@ const focused = (page) =>
  */
 async function pressButton(page, button, { tabbed = false } = {}) {
   const name = await button.evaluate((el) => window.__kozmosVue.describe(el));
-  await page.mouse.move(0, 0);
+  await away(page);
   if (!tabbed) {
     await focusStart(page);
     await page.keyboard.press("Tab");
@@ -136,22 +351,23 @@ async function pressButton(page, button, { tabbed = false } = {}) {
   }
   await button.evaluate((el) => el.blur());
   const box = await button.boundingBox();
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await pointAt(page, box.x + box.width / 2, box.y + box.height / 2);
   await settle(page);
-  assert(
-    !same(await lookOf(button), rest),
-    `${name} draws no hover: its look is the same under the pointer and at rest`,
-  );
+  if (PHONE) skip(`${name}'s hover`, NO_HOVER);
+  else
+    assert(
+      !same(await lookOf(button), rest),
+      `${name} draws no hover: its look is the same under the pointer and at rest`,
+    );
   const before = await clicks(page);
-  await page.mouse.down();
-  await page.mouse.up();
+  await pressHere(page);
   await settle(page);
   assert.equal(
     (await clicks(page)) - before,
     1,
     `a click on ${name} fires one click`,
   );
-  await page.mouse.move(0, 0);
+  await away(page);
   return name;
 }
 
@@ -169,7 +385,7 @@ async function unavailable(page) {
   );
   const box = await button.boundingBox();
   const before = await clicks(page);
-  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await pressAt(page, box.x + box.width / 2, box.y + box.height / 2);
   await settle(page);
   const landed = await page.evaluate(
     (from) => window.__kozmosVue.clicks.slice(from),
@@ -190,7 +406,7 @@ async function unavailable(page) {
  */
 async function followLink(page, link) {
   const name = await link.evaluate((el) => window.__kozmosVue.describe(el));
-  await page.mouse.move(0, 0);
+  await away(page);
   await settle(page);
   const focusLook = await lookOf(link);
   await link.evaluate((el) => el.blur());
@@ -212,22 +428,23 @@ async function followLink(page, link) {
   );
   await link.evaluate((el) => el.blur());
   const box = await link.boundingBox();
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await pointAt(page, box.x + box.width / 2, box.y + box.height / 2);
   await settle(page);
-  assert(
-    !same(await lookOf(link), rest),
-    `${name} draws no hover: its look is the same under the pointer and at rest`,
-  );
+  if (PHONE) skip(`${name}'s hover`, NO_HOVER);
+  else
+    assert(
+      !same(await lookOf(link), rest),
+      `${name} draws no hover: its look is the same under the pointer and at rest`,
+    );
   before = await clicks(page);
-  await page.mouse.down();
-  await page.mouse.up();
+  await pressHere(page);
   await settle(page);
   assert.equal(
     (await clicks(page)) - before,
     1,
     `a click on ${name} fires one click`,
   );
-  await page.mouse.move(0, 0);
+  await away(page);
   return name;
 }
 
@@ -324,10 +541,10 @@ async function modal(page, closeName) {
     true,
     `Escape hands focus back to the trigger (focus is on ${await focused(page)})`,
   );
-  await trigger.click();
+  await press(trigger);
   await settle(page);
   assert.equal(await overlay.count(), 1, "a click opens it");
-  await overlay.getByRole("button", { name: closeName }).click();
+  await press(overlay.getByRole("button", { name: closeName }));
   await settle(page);
   assert.equal(await overlay.count(), 0, `a click on ${closeName} closes it`);
   return `Tab to the trigger, Enter opened it with focus inside, Tab stayed inside, Escape closed it to the trigger, a click opened it and ${closeName} closed it`;
@@ -571,7 +788,7 @@ const INTERACTIONS = {
         `${name} is the page exactly when it is selected (aria-current ${item.current})`,
       );
       if (item.selected) done.current++;
-      await page.mouse.move(0, 0);
+      await away(page);
       const focusLook = await lookOf(control);
       await control.evaluate((el) => el.blur());
       await settle(page);
@@ -593,23 +810,24 @@ const INTERACTIONS = {
       }
       await control.evaluate((el) => el.blur());
       const box = await control.boundingBox();
-      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await pointAt(page, box.x + box.width / 2, box.y + box.height / 2);
       await settle(page);
-      if (!item.selected)
+      if (PHONE) {
+        if (!item.selected) skip(`${name}'s hover`, NO_HOVER);
+      } else if (!item.selected)
         assert(
           !same(await lookOf(control), rest),
           `${name} draws no hover: its look is the same under the pointer and at rest`,
         );
       const before = await clicks(page);
-      await page.mouse.down();
-      await page.mouse.up();
+      await pressHere(page);
       await settle(page);
       assert.equal(
         (await clicks(page)) - before,
         1,
         `a click on ${name} fires one click`,
       );
-      await page.mouse.move(0, 0);
+      await away(page);
       const bar = await control.evaluate((el) => {
         const indicator = el.querySelector(
           "[data-slot=navigation-item-indicator]",
@@ -815,7 +1033,7 @@ const INTERACTIONS = {
       .locator(".kozmos-option-label")
       .textContent();
     const held = (await chosen()).includes(otherLabel);
-    await rows.nth(other).click();
+    await press(rows.nth(other));
     await settle(page);
     // A multiple list's click toggles the row; a single list's chooses it.
     assert.equal(
@@ -876,14 +1094,14 @@ const INTERACTIONS = {
     );
     assert.equal(await words(), row, `the trigger shows ${row}`);
     assert.notEqual(await words(), before, "the choice changed the value");
-    await trigger.click();
+    await press(trigger);
     await settle(page);
     assert.equal(await list.count(), 1, "a click opens the list");
     const last = list.locator("[role=option]").last();
     const lastWords = (
       await last.locator(".kozmos-option-content").textContent()
     ).trim();
-    await last.click();
+    await press(last);
     await settle(page);
     assert.equal(await list.count(), 0, "a click on a row closes the list");
     assert.equal(await words(), lastWords, `a click chose ${lastWords}`);
@@ -903,7 +1121,7 @@ const INTERACTIONS = {
       "Tab passes the disabled trigger",
     );
     const box = await trigger.boundingBox();
-    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await pressAt(page, box.x + box.width / 2, box.y + box.height / 2);
     await settle(page);
     assert.equal(
       await page.locator("[role=listbox]").count(),
@@ -1134,15 +1352,15 @@ const INTERACTIONS = {
       "Enter flips it back",
     );
     await toggle.evaluate((el) => el.blur());
-    await page.mouse.move(0, 0);
+    await away(page);
     await settle(page);
     const rest = await lookOf(toggle);
     assert(
       !same(focusLook, rest),
       "it draws a focus that differs from its rest",
     );
-    await toggle.click();
-    await page.mouse.move(0, 0);
+    await press(toggle);
+    await away(page);
     await toggle.evaluate((el) => el.blur());
     await settle(page);
     assert.equal(
@@ -1444,7 +1662,7 @@ const INTERACTIONS = {
       );
       await toggle.focus();
     }
-    await toggles[0].click();
+    await press(toggles[0]);
     await settle(page);
     assert.equal(
       await toggles[0].getAttribute("aria-pressed"),
@@ -1642,7 +1860,7 @@ const INTERACTIONS = {
       "the label names its field (for = the field's id)",
     );
     await focusStart(page);
-    await label.click();
+    await press(label);
     await settle(page);
     assert.equal(
       await field.evaluate((el) => el === document.activeElement),
@@ -1657,7 +1875,7 @@ const INTERACTIONS = {
     const [origin, destination] = await values(page);
     assert(origin && destination, "the card shows an origin and a destination");
     const swap = page.getByRole("button", { name: /swap/i });
-    await swap.click();
+    await press(swap);
     await settle(page);
     assert.deepEqual(
       await values(page),
@@ -1681,7 +1899,7 @@ const INTERACTIONS = {
       "Gate 42",
       "the origin field holds what was typed",
     );
-    await swap.click();
+    await press(swap);
     await settle(page);
     assert.deepEqual(
       await values(page),
@@ -1776,8 +1994,8 @@ const INTERACTIONS = {
     const steps = [
       ["Enter", () => page.keyboard.press("Enter")],
       ["Space", () => page.keyboard.press("Space")],
-      ["a click", () => more.click()],
-      ["a second click", () => more.click()],
+      ["a click", () => press(more)],
+      ["a second click", () => press(more)],
     ];
     for (const [how, act] of steps) {
       await act();
@@ -1871,7 +2089,7 @@ const INTERACTIONS = {
     await page.keyboard.press("Home");
     await settle(page);
     assert.equal(await at(), first, "Home moves to the first");
-    await triggers.nth(usable[1]).click();
+    await press(triggers.nth(usable[1]));
     await settle(page);
     assert.equal(await expanded(usable[1]), true, "a click opens a section");
     return `Tab to the first of ${count} triggers; Enter opened it, measured, Space closed it; ArrowDown, End and Home moved over the ${usable.length} that can be pressed; a click opened another`;
@@ -1980,7 +2198,7 @@ const INTERACTIONS = {
     await page.keyboard.press("Home");
     await settle(page);
     assert.equal(await chosenAt(), 0, "Home chooses the first tab");
-    await tabs.nth(count - 1).click();
+    await press(tabs.nth(count - 1));
     await settle(page);
     assert.equal(await chosenAt(), count - 1, "a click chooses a tab");
     await page.keyboard.press("Tab");
@@ -2087,7 +2305,7 @@ const INTERACTIONS = {
     if (start.name !== null)
       assert.notEqual(moved.name, start.name, "the dots say the new position");
     assert.equal(await back.isDisabled(), false, "the back button is enabled");
-    await back.click();
+    await press(back);
     await settle(page);
     assert.equal(
       (await current()).step,
@@ -2113,7 +2331,7 @@ const INTERACTIONS = {
     for (const box of boxes) {
       const before = await look(box);
       assert.equal(before.tinted, before.checked, "a ticked row is tinted");
-      await box.click();
+      await press(box);
       await settle(page);
       assert.deepEqual(
         await look(box),
@@ -2532,9 +2750,28 @@ const INTERACTIONS = {
       );
     assert.equal(await at(), 0, "it starts at its start");
     // The wheel over it, the way it scrolls: a snapping row snaps a step on.
+    // On a phone, a finger's swipe (toward the start, to scroll on), which
+    // Playwright gives only Chromium.
     const box = await viewport.boundingBox();
-    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-    await page.mouse.wheel(sideways ? 400 : 0, sideways ? 0 : 400);
+    if (PHONE && !CHROMIUM) {
+      skip(
+        "the swipe that scrolls it",
+        `Playwright has no touch swipe in ${ENGINE} (its touchscreen only taps, and mobile WebKit takes no wheel); Chromium's phone run swipes it`,
+      );
+      return `Tab to the viewport, its ring drawn; no swipe in ${ENGINE}`;
+    }
+    if (PHONE)
+      await swipe(
+        page,
+        box.x + box.width / 2,
+        box.y + box.height / 2,
+        sideways ? -Math.min(400, box.width / 2) : 0,
+        sideways ? 0 : -Math.min(400, box.height / 2),
+      );
+    else {
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await page.mouse.wheel(sideways ? 400 : 0, sideways ? 0 : 400);
+    }
     await page.waitForFunction(
       ([selector, x]) => {
         const el = document.querySelector(selector);
@@ -2542,7 +2779,7 @@ const INTERACTIONS = {
       },
       [".kozmos-story-surface .overflow-hidden > [tabindex='0']", sideways],
     );
-    return `Tab to the viewport, its ring drawn; the wheel scrolled it ${sideways ? "sideways" : "down"}`;
+    return `Tab to the viewport, its ring drawn; ${PHONE ? "a swipe" : "the wheel"} scrolled it ${sideways ? "sideways" : "down"}`;
   },
 
   /**
@@ -2580,7 +2817,7 @@ const INTERACTIONS = {
     };
     const button = target.nth(lit);
     let before = await clicks(page);
-    await page.mouse.click(middle.x, middle.y);
+    await pressAt(page, middle.x, middle.y);
     await settle(page);
     let landed = await page.evaluate(
       (from) => window.__kozmosVue.clicks.slice(from),
@@ -2593,7 +2830,7 @@ const INTERACTIONS = {
     );
     const area = await backdrop.boundingBox();
     before = await clicks(page);
-    await page.mouse.click(area.x + area.width - 24, area.y + area.height - 24);
+    await pressAt(page, area.x + area.width - 24, area.y + area.height - 24);
     await settle(page);
     landed = await page.evaluate(
       (from) => window.__kozmosVue.clicks.slice(from),
@@ -2647,12 +2884,12 @@ const INTERACTIONS = {
     await page.keyboard.press("Enter");
     await settle(page);
     assert.equal(await checked(), flipped, "Enter does not toggle it");
-    await box.click();
+    await press(box);
     await settle(page);
     assert.equal(await checked(), start, "a click toggles it back");
     const label = controls(page, "label");
     if (await label.count()) {
-      await label.first().click();
+      await press(label.first());
       await settle(page);
       assert.equal(await checked(), flipped, "a click on its label toggles it");
     }
@@ -2676,7 +2913,7 @@ const INTERACTIONS = {
     );
     const held = await box.getAttribute("aria-checked");
     await page.keyboard.press("Space");
-    await box.click();
+    await press(box);
     await settle(page);
     assert.equal(
       await box.getAttribute("aria-checked"),
@@ -2699,7 +2936,7 @@ const INTERACTIONS = {
       "Tab passes the disabled checkbox",
     );
     const before = await box.getAttribute("aria-checked");
-    await box.click({ force: true });
+    await press(box, { force: true });
     await settle(page);
     assert.equal(
       await box.getAttribute("aria-checked"),
@@ -2779,7 +3016,7 @@ const INTERACTIONS = {
       true,
       `Tab reaches the first thumb (focus is on ${await focused(page)})`,
     );
-    await radios.nth(1).click();
+    await press(radios.nth(1));
     await settle(page);
     assert.equal(
       await radios.nth(1).getAttribute("aria-checked"),
@@ -2787,7 +3024,7 @@ const INTERACTIONS = {
       "a click chooses the thumb",
     );
     assert.match(await words(), /value: 2 \(up\)/, "v-model holds up");
-    await radios.nth(1).click();
+    await press(radios.nth(1));
     await settle(page);
     assert.match(await words(), /value: 0/, "a second click clears it");
     await radios.nth(0).focus();
@@ -2842,12 +3079,12 @@ const INTERACTIONS = {
     await page.keyboard.press("Enter");
     await settle(page);
     assert.equal(await checked(), start, "Enter toggles it back");
-    await track.click();
+    await press(track);
     await settle(page);
     assert.equal(await checked(), flipped, "a click toggles it");
     const label = controls(page, "label");
     if (await label.count()) {
-      await label.first().click();
+      await press(label.first());
       await settle(page);
       assert.equal(await checked(), start, "a click on its label toggles it");
     }
@@ -2867,7 +3104,7 @@ const INTERACTIONS = {
       "Tab passes the disabled switch",
     );
     const before = await track.getAttribute("aria-checked");
-    await track.click({ force: true });
+    await press(track, { force: true });
     await settle(page);
     assert.equal(
       await track.getAttribute("aria-checked"),
@@ -2920,7 +3157,7 @@ const INTERACTIONS = {
         next,
         "the option an arrow reaches is chosen",
       );
-      await radios.nth(from).click();
+      await press(radios.nth(from));
       await settle(page);
       assert.equal(await chosenAt(), from, "a click chooses an option");
       await radios.nth(from).focus();
@@ -2954,7 +3191,7 @@ const INTERACTIONS = {
     const before = await radios.evaluateAll((all) =>
       all.map((el) => el.getAttribute("aria-checked")),
     );
-    await radios.last().click({ force: true });
+    await press(radios.last(), { force: true });
     await settle(page);
     assert.deepEqual(
       await radios.evaluateAll((all) =>
@@ -3016,10 +3253,10 @@ const INTERACTIONS = {
     await page.keyboard.press("Enter");
     await settle(page);
     assert.equal(await chosenAt(), chosen, "Enter chooses the focused segment");
-    await segments.nth(next).click();
+    await press(segments.nth(next));
     await settle(page);
     assert.equal(await chosenAt(), next, "a click chooses a segment");
-    await segments.nth(next).click();
+    await press(segments.nth(next));
     await settle(page);
     assert.equal(
       await chosenAt(),
@@ -3052,7 +3289,7 @@ const INTERACTIONS = {
       true,
       `Tab reaches the chosen segment (focus is on ${await focused(page)})`,
     );
-    await segments.nth((chosen + 1) % (await segments.count())).click();
+    await press(segments.nth((chosen + 1) % (await segments.count())));
     await settle(page);
     assert.equal(await chosenAt(), chosen, "the choice stays its owner's");
     return "Tab to the chosen segment; a click leaves the choice its owner holds";
@@ -3077,7 +3314,7 @@ const INTERACTIONS = {
     const before = await segments.evaluateAll((all) =>
       all.map((el) => el.getAttribute("aria-checked")),
     );
-    await segments.last().click({ force: true });
+    await press(segments.last(), { force: true });
     await settle(page);
     assert.deepEqual(
       await segments.evaluateAll((all) =>
@@ -3137,7 +3374,7 @@ const INTERACTIONS = {
       const track = slider.locator(":scope > [data-orientation]").first();
       const box = await track.boundingBox();
       const before = await now(last);
-      await page.mouse.click(box.x + box.width - 2, box.y + box.height / 2);
+      await pressAt(page, box.x + box.width - 2, box.y + box.height / 2);
       await settle(page);
       assert(
         (await now(last)) > before,
@@ -3196,7 +3433,7 @@ const INTERACTIONS = {
       "opened by the page, it took no focus",
     );
     const help = page.getByRole("button", { name: "Help" });
-    await help.click();
+    await press(help);
     await settle(page);
     assert.equal(await panel.count(), 1, "a press on the page leaves it open");
     await panel.getByRole("button", { name: "Close drawer" }).focus();
@@ -3209,7 +3446,7 @@ const INTERACTIONS = {
       true,
       `closing hands focus to its trigger (focus is on ${await focused(page)})`,
     );
-    await trigger.click();
+    await press(trigger);
     await settle(page);
     assert.equal(await panel.count(), 1, "its trigger opens it again");
     return "open without focus, a press on the page left it open, Escape from inside closed it to its trigger, a click opened it";
@@ -3268,10 +3505,10 @@ const INTERACTIONS = {
       true,
       `Escape hands focus back to the trigger (focus is on ${await focused(page)})`,
     );
-    await trigger.click();
+    await press(trigger);
     await settle(page);
     assert.equal(await menu.count(), 1, "a click opens it");
-    await menu.locator("[role=menuitem]").first().click();
+    await press(menu.locator("[role=menuitem]").first());
     await settle(page);
     assert.equal(await menu.count(), 0, "a click on a row closes it");
     return `Tab to the trigger, Enter opened it on ${first}, ArrowDown to ${second}, End to ${last}, Home back, Escape closed it to the trigger, a click opened it and a click on a row chose it`;
@@ -3366,6 +3603,39 @@ const INTERACTIONS = {
     await settle(page);
     assert.equal(await menus.count(), 0, "Escape closes the menu");
     const box = await area.boundingBox();
+    if (PHONE) {
+      // A finger has no right button, and rests on no row: a long press
+      // opens the menu, a tap on a row its submenu, and a tap chooses.
+      if (!CHROMIUM) {
+        skip(
+          "the long press that opens it, and the taps in it",
+          `Playwright has no long press in ${ENGINE} (its touchscreen only taps); Chromium's phone run long-presses it`,
+        );
+        return `Tab to the area, Shift+F10 opened it on ${first}, ${open} into ${sub}'s submenu and ${close} out, Escape closed it; no long press in ${ENGINE}`;
+      }
+      noteTargets([await targetOf(area)]);
+      await longPress(page, box.x + 24, box.y + 24);
+      await settle(page);
+      assert.equal(await menus.count(), 1, "a long press opens the menu");
+      await press(subRow);
+      await settle(page);
+      assert.equal(
+        await menus.count(),
+        2,
+        "a tap on its row opens the submenu",
+      );
+      skip("the pointer's grace area into the submenu", NO_HOVER);
+      const deep = menus.nth(1).locator("[role=menuitem]").last();
+      const deepWords = (await deep.textContent()).trim();
+      await press(deep);
+      await settle(page);
+      assert.equal(
+        await menus.count(),
+        0,
+        `a tap on ${deepWords} closes the menu`,
+      );
+      return `Tab to the area, Shift+F10 opened it on ${first}, ${open} into ${sub}'s submenu and ${close} out, Escape closed it; a long press opened it, a tap on ${sub} opened its submenu, and a tap on ${deepWords} chose it`;
+    }
     await page.mouse.click(box.x + 24, box.y + 24, { button: "right" });
     await settle(page);
     assert.equal(await menus.count(), 1, "a right click opens the menu");
@@ -3393,7 +3663,7 @@ const INTERACTIONS = {
     );
     const deep = menus.nth(1).locator("[role=menuitem]").last();
     const deepWords = (await deep.textContent()).trim();
-    await deep.click();
+    await press(deep);
     await settle(page);
     assert.equal(
       await menus.count(),
@@ -3469,10 +3739,10 @@ const INTERACTIONS = {
       true,
       `Escape hands focus back to the chevron (focus is on ${await focused(page)})`,
     );
-    await chevron.click();
+    await press(chevron);
     await settle(page);
     assert.equal(await menu.count(), 1, "a click opens it");
-    await menu.locator("[role=menuitem]").first().click();
+    await press(menu.locator("[role=menuitem]").first());
     await settle(page);
     assert.equal(await menu.count(), 0, "a click on an item closes it");
     return "Tab to the main half and Enter pressed it, Tab to the chevron and Enter opened its menu on an item, Escape closed it to the chevron, a click opened it and a click chose an item";
@@ -3506,7 +3776,7 @@ const INTERACTIONS = {
     await page.keyboard.type("Gate 4");
     await settle(page);
     assert.equal(await clear.count(), 1, "typing draws the clear again");
-    await clear.click();
+    await press(clear);
     await settle(page);
     assert.equal(await field.inputValue(), "", "the clear empties the field");
     assert.equal(
@@ -3520,7 +3790,7 @@ const INTERACTIONS = {
   async popover(page) {
     const trigger = controls(page, "button").first();
     const panel = page.locator("[role=dialog]");
-    await trigger.click();
+    await press(trigger);
     await settle(page);
     assert.equal(await panel.count(), 1, "a click opens it");
     await page.keyboard.press("Escape");
@@ -3531,10 +3801,10 @@ const INTERACTIONS = {
       true,
       `Escape hands focus back to the trigger (focus is on ${await focused(page)})`,
     );
-    await trigger.click();
+    await press(trigger);
     await settle(page);
     assert.equal(await panel.count(), 1, "a click opens it again");
-    await page.mouse.click(2, 2);
+    await pressAt(page, 2, 2);
     await settle(page);
     assert.equal(await panel.count(), 0, "a click outside closes it");
     return "a click opened it, Escape closed it to its trigger, a click outside closed it";
@@ -3555,7 +3825,7 @@ const INTERACTIONS = {
         null,
         `Add desk carries no ${attribute}`,
       );
-    await step.getByRole("button", { name: "Got it" }).click();
+    await press(step.getByRole("button", { name: "Got it" }));
     await settle(page);
     assert.equal(await step.count(), 0, "Got it closes the step");
     const show = controls(page, "button").filter({ hasText: "Show the step" });
@@ -3691,15 +3961,18 @@ const INTERACTIONS = {
   async tooltip(page) {
     const trigger = controls(page, "button").first();
     const tip = page.locator("[role=tooltip]");
-    const box = await trigger.boundingBox();
-    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-    await page.waitForTimeout(900);
-    await settle(page);
-    assert.equal(await tip.count(), 1, "resting on the trigger opens it");
-    await page.keyboard.press("Escape");
-    await settle(page);
-    assert.equal(await tip.count(), 0, "Escape closes it");
-    await page.mouse.move(0, 0);
+    if (PHONE) skip("the pointer resting on the trigger", NO_HOVER);
+    else {
+      const box = await trigger.boundingBox();
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await page.waitForTimeout(900);
+      await settle(page);
+      assert.equal(await tip.count(), 1, "resting on the trigger opens it");
+      await page.keyboard.press("Escape");
+      await settle(page);
+      assert.equal(await tip.count(), 0, "Escape closes it");
+      await away(page);
+    }
     await focusStart(page);
     await page.keyboard.press("Tab");
     await settle(page);
@@ -3715,7 +3988,9 @@ const INTERACTIONS = {
     );
     await page.keyboard.press("Escape");
     await settle(page);
-    return "the pointer resting opened it, Escape closed it; Tab opened it, describing the trigger";
+    return PHONE
+      ? "Tab opened it, describing the trigger"
+      : "the pointer resting opened it, Escape closed it; Tab opened it, describing the trigger";
   },
 
   /**
@@ -3731,10 +4006,10 @@ const INTERACTIONS = {
     const before = await hosts.count();
     const field = page.locator("button[role=combobox]");
     const list = page.locator("[role=listbox]");
-    await field.click();
+    await press(field);
     await settle(page);
     assert.equal(await list.count(), 1, "a click opens the Select's list");
-    await list.locator("[role=option]").filter({ hasText: "Banana" }).click();
+    await press(list.locator("[role=option]").filter({ hasText: "Banana" }));
     await settle(page);
     assert.equal(await list.count(), 0, "a click on a row closes the list");
     assert.equal(
@@ -3773,10 +4048,10 @@ const INTERACTIONS = {
     const before = await hosts.count();
     const field = page.locator("input[role=combobox]");
     const list = page.locator("[role=listbox]");
-    await field.click();
+    await press(field);
     await settle(page);
     assert.equal(await list.count(), 1, "a click on the field opens its list");
-    await list.locator("[role=option]").filter({ hasText: "Banana" }).click();
+    await press(list.locator("[role=option]").filter({ hasText: "Banana" }));
     await settle(page);
     assert.equal(await field.inputValue(), "Banana", "the click chose Banana");
     assert.equal(await hosts.count(), before, "the overlay stays open");
@@ -3842,10 +4117,35 @@ for (const id of covered) {
   }
 }
 
-const browser = await launch({ pointer: "mouse" });
+const browser = await launch({ pointer: PHONE ? "touch" : "mouse" });
 const failures = [];
 let scans = 0;
 let interactions = 0;
+const held = { targets: 0, inline: 0, compact: 0 };
+const excepted = new Map(
+  TAP_TARGET_EXCEPTIONS.map((exception) => [exception, 0]),
+);
+
+/**
+ * Holds the tap targets a story drew (`targets`) to TAP_TARGET_PX: each
+ * under it fails, but a control in a sentence, one under a compact mark,
+ * and one an exception names.
+ */
+function holdTargets(id) {
+  for (const target of targets.values()) {
+    const exception = TAP_TARGET_EXCEPTIONS.find(({ selector }) =>
+      target.matches.includes(selector),
+    );
+    if (exception) excepted.set(exception, excepted.get(exception) + 1);
+    else if (target.inline) held.inline++;
+    else if (target.density === "compact") held.compact++;
+    else if (Math.min(target.width, target.height) < TAP_TARGET_PX - 0.5)
+      failures.push(
+        `${id} tap target: ${target.element} is ${target.width.toFixed(1)}×${target.height.toFixed(1)} (${target.from}), under ${TAP_TARGET_PX}×${TAP_TARGET_PX}`,
+      );
+    else held.targets++;
+  }
+}
 try {
   for (const theme of ["light", "dark"]) {
     const { context, page, errors } = await newStoryPage(browser, base);
@@ -3854,10 +4154,13 @@ try {
         const { interaction } = VUE_STORIES[id];
         const at = `${id} ${theme}`;
         let step = "as it draws";
+        notChecked.length = 0;
+        targets = PHONE && theme === "light" ? new Map() : null;
         try {
           await openStory(page, base, id, { theme });
-          await page.mouse.move(0, 0);
+          await away(page);
           await settle(page);
+          if (targets) noteTargets(await drawnTargets(page));
           const atRest = await axeFinds(page);
           assert(
             !atRest.length,
@@ -3868,8 +4171,9 @@ try {
           if (interaction) {
             step = interaction;
             did = await INTERACTIONS[interaction](page);
-            await page.mouse.move(0, 0);
+            await away(page);
             await settle(page);
+            if (targets) noteTargets(await drawnTargets(page));
             const outside = await page.evaluate(() =>
               window.__kozmosVue.outsideRoots(),
             );
@@ -3894,6 +4198,15 @@ try {
           failures.push(`${at} ${step}: ${error.message.split("\n")[0]}`);
           errors.splice(0);
         }
+        // What a phone did not check, a line to a reason.
+        const byReason = new Map();
+        for (const { what, why } of notChecked)
+          byReason.set(why, [...(byReason.get(why) ?? []), what]);
+        for (const [why, what] of byReason)
+          console.log(
+            `  not checked on a phone, ${at}: ${what.join("; ")} (${why})`,
+          );
+        if (targets) holdTargets(id);
       }
     } finally {
       await context.close();
@@ -3905,4 +4218,22 @@ try {
 console.log(
   `${interactions} interaction(s) run and ${scans} axe scan(s) clean, over ${ids.length} stories light and dark`,
 );
+if (PHONE) {
+  for (const [exception, count] of excepted)
+    if (count)
+      console.log(
+        `${count} tap target(s) under ${TAP_TARGET_PX} allowed by an exception (${exception.selector}): ${exception.reason}`,
+      );
+    else
+      failures.push(
+        `no story drew ${exception.selector}: remove its exception from TAP_TARGET_EXCEPTIONS`,
+      );
+  console.log(
+    `${held.targets} tap target(s) at least ${TAP_TARGET_PX}×${TAP_TARGET_PX}; ${held.inline} in a sentence (WCAG 2.5.5's inline exception) and ${held.compact} under a compact mark, not held`,
+  );
+  if (!held.targets)
+    failures.push(
+      "no tap target was measured: the tap-target check read nothing",
+    );
+}
 finish(SUITE, ids, failures);

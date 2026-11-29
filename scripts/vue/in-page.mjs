@@ -1133,6 +1133,8 @@ export function installVueProbes() {
     if (style.pointerEvents === "none" || style.visibility === "hidden")
       return null;
     const boxes = [["its box", control.getBoundingClientRect()]];
+    const hit = hitArea(control);
+    if (hit) boxes.push(["where a press hits it", hit]);
     for (const label of control.labels ?? [])
       boxes.push(["its label", label.getBoundingClientRect()]);
     const [from, box] = boxes.reduce((best, next) =>
@@ -1159,6 +1161,40 @@ export function installVueProbes() {
           ?.getAttribute("data-kozmos-density") ?? "touch",
       matches: selectors.filter((selector) => control.matches(selector)),
     };
+  }
+
+  /**
+   * Where a press lands on a control, through its middle: from the middle
+   * along each axis, while the point hit is the control (or in it, or a
+   * label of it), in CSS px. A hit area Kozmos draws larger than the box
+   * (a ::after of 44, as .kozmos-chip-remove's) is found so; one covered by
+   * another element is found smaller. Null when the middle is outside the
+   * viewport or does not hit the control, which leaves the box.
+   */
+  function hitArea(control) {
+    const box = control.getBoundingClientRect();
+    const x = box.left + box.width / 2;
+    const y = box.top + box.height / 2;
+    const hits = (px, py) => {
+      if (px < 0 || py < 0 || px >= innerWidth || py >= innerHeight)
+        return false;
+      const at = document.elementFromPoint(px, py);
+      if (!at) return false;
+      if (control.contains(at)) return true;
+      return at.closest("label")?.control === control;
+    };
+    if (!hits(x, y)) return null;
+    const reach = (dx, dy) => {
+      let step = 0;
+      while (step < 200 && hits(x + dx * (step + 1), y + dy * (step + 1)))
+        step++;
+      return step;
+    };
+    const left = reach(-1, 0);
+    const right = reach(1, 0);
+    const up = reach(0, -1);
+    const down = reach(0, 1);
+    return { width: left + right + 1, height: up + down + 1 };
   }
 
   /** The tap target of every drawn control. */
