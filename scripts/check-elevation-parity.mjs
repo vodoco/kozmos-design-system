@@ -222,8 +222,9 @@ for (const mode of ["light", "dark"]) {
   const ALLOWED = {
     ColorPicker:
       "the handle's hard ring, which must stay visible on any colour beneath it",
-    FloatingActionButton:
-      "heavier than any step on purpose — the exemption Figma and iOS both record",
+    // Its classes live in its recipe, shared with Vue, since wave V4.
+    "packages/react/src/recipes/floating-action-button.ts":
+      "FloatingActionButton's shadow, heavier than any step on purpose — the exemption Figma and iOS both record",
   };
   const sources = [];
   for (const entry of fs.readdirSync(path.join(ROOT, dir), {
