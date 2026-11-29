@@ -132,10 +132,11 @@ describe("port <Name>", { timeout: 30_000 }, () => {
     expect(part).toContain('"zoomIn": () => true');
     // React's defaults, and a union of primitives.
     expect(part).toContain('zoomInLabel: { type: String, default: "Zoom in" }');
+    // DatePicker, still bridged (FileUpload, the example before, is native).
     expect(
       file(
-        planPort("FileUpload", scratch()),
-        "src/components/FileUpload/FileUpload.ts",
+        planPort("DatePicker", scratch()),
+        "src/components/DatePicker/DatePicker.ts",
       ),
     ).toContain(
       "error: { type: [Boolean, String] as PropType<boolean | string>",

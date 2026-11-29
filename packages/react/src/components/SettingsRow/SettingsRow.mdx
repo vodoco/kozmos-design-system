@@ -79,8 +79,7 @@ export function BannerSetting() {
     vue={`
 <script setup>
 import { ref } from "vue"
-import { KozmosList, KozmosSwitch } from "@kozmos-ds/vue"
-import { KozmosSettingsRow } from "@kozmos-ds/vue/react-bridge"
+import { KozmosList, KozmosSettingsRow, KozmosSwitch } from "@kozmos-ds/vue"
 
 const on = ref(false)
 const state = ref("inherited")
@@ -96,7 +95,9 @@ function reset() {
 
 <template>
   <KozmosList>
-    <KozmosSettingsRow label="Show the banner" description="A message above the map." :state="state" @reset="reset">
+    <KozmosSettingsRow :state="state" @reset="reset">
+      <template #label>Show the banner</template>
+      <template #description>A message above the map.</template>
       <template #control>
         <KozmosSwitch :checked="on" @update:checked="change" />
       </template>

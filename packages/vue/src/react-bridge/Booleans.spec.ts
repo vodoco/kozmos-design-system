@@ -409,12 +409,13 @@ describe("a union, read Boolean first as Vue reads a [Boolean, String] prop", ()
     ["aria-hidden", true, "true"],
     ['aria-hidden="false"', "false", "false"],
   ] as const)(
-    "KozmosFloatingActionButton %s: React is given %s, the DOM aria-hidden=%s",
+    // A bridged button (FloatingActionButton, the case before, is native).
+    "KozmosMapControlButton %s: React is given %s, the DOM aria-hidden=%s",
     async (attribute, expected, dom) => {
-      const given = await propsOf(KozmosReact.FloatingActionButton, () =>
+      const given = await propsOf(KozmosReact.MapControlButton, () =>
         mount(
           page(
-            `<KozmosFloatingActionButton aria-label="Add" ${attribute}>B</KozmosFloatingActionButton>`,
+            `<KozmosMapControlButton label="Add" ${attribute}><template #icon>B</template></KozmosMapControlButton>`,
           ),
         ),
       );
@@ -495,7 +496,7 @@ describe("which props of each part are booleans", () => {
 
   it("part-takes.ts's booleans are what React's types say (else run pnpm --filter @kozmos-ds/vue bridge:takes)", () => {
     // The table read the bridge's parts, not nothing: fewer as each port
-    // leaves it (47 after wave V3's menus, overlays and navigation).
+    // leaves it (43 after wave V4's content parts).
     expect(Object.keys(table.booleans.parts).length).toBeGreaterThan(30);
     expect(byName()).toEqual(table.booleans.parts);
     expect(
@@ -583,7 +584,7 @@ describe("which props of each part are booleans", () => {
         }
     }
     // It read the bridge's parts, not nothing: fewer as each port leaves it
-    // (47 after wave V3's menus, overlays and navigation).
+    // (43 after wave V4's content parts).
     expect(entries.length).toBeGreaterThan(30);
     expect(wrong).toEqual([]);
   }, 60_000);
@@ -591,7 +592,7 @@ describe("which props of each part are booleans", () => {
   it("describes every Kozmos* export's part", () => {
     const parts = bridgedParts();
     // It read the bridge's parts, not nothing: fewer as each port leaves it
-    // (47 after wave V3's menus, overlays and navigation).
+    // (43 after wave V4's content parts).
     expect(parts.length).toBeGreaterThan(30);
     const undescribed = parts
       .filter(({ bridge }) => {

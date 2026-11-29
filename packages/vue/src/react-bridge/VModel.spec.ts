@@ -19,7 +19,6 @@ import {
   $$,
   bridgedParts,
   byText,
-  choose,
   commit,
   eventually,
   heard,
@@ -68,7 +67,6 @@ const WrappedCheckbox = createVueWrapper(KozmosReact.Checkbox, {
 // so typing stopped filtering, typed MultiSelect's array into a string, and
 // dropped a user's `@change`.
 
-const plan = new File(["%PDF"], "plan.pdf", { type: "application/pdf" });
 const tree = [
   { id: "1", name: "src", children: [{ id: "2", name: "a.ts" }] },
   { id: "3", name: "b.ts" },
@@ -307,20 +305,6 @@ const PARTS: Part[] = [
     listener: "onCrop",
     // Its own frame starts in the middle.
     alone: "-26.6667%",
-  },
-  {
-    name: "KozmosFileUpload",
-    props: { label: "Floor plan" },
-    start: [],
-    before: [],
-    field: () => $("input[type=file]"),
-    change: (input) => choose(input, [plan]),
-    next: [plan],
-    shown: () => texts("li p:first-child"),
-    shows: ["plan.pdf"],
-    nothing: [],
-    listener: "onFilesChange",
-    alone: ["plan.pdf"],
   },
   {
     name: "KozmosDateRangePicker",
@@ -814,7 +798,7 @@ describe("every controlled pair is a model", () => {
   it("has a model for each pair each React part has", () => {
     // Every wrapper's React part is read, and every exception says why.
     // It read the bridge's parts, not nothing: fewer as each port leaves it
-    // (47 after wave V3's menus, overlays and navigation).
+    // (43 after wave V4's content parts).
     expect(parts.length).toBeGreaterThan(30);
     expect(
       parts

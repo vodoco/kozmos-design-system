@@ -2229,6 +2229,66 @@ export const PORTS: Port[] = [
     drawnIn: "parity/pagination.parity.spec.ts",
     sample: {},
   },
+  {
+    vue: "KozmosActionCard",
+    react: "ActionCard",
+    stories: "components/ActionCard/ActionCard.stories.tsx",
+  },
+  {
+    vue: "KozmosUserMessage",
+    react: "UserMessage",
+    stories: "components/UserMessage/UserMessage.stories.tsx",
+  },
+  {
+    vue: "KozmosFloatingActionButton",
+    react: "FloatingActionButton",
+    stories: "components/FloatingActionButton/FloatingActionButton.stories.tsx",
+  },
+  {
+    vue: "KozmosFeedbackCard",
+    react: "FeedbackCard",
+    stories: "components/FeedbackCard/FeedbackCard.stories.tsx",
+    events: {
+      submitFeedback: "parity/feedback-card.parity.spec.ts",
+    },
+  },
+  {
+    vue: "KozmosSettingsRow",
+    react: "SettingsRow",
+    stories: "components/SettingsRow/SettingsRow.stories.tsx",
+    elsewhere: {
+      Default: "parity/settings-row.parity.spec.ts",
+      SdkConfiguration: "parity/settings-row.parity.spec.ts",
+      Compact: "parity/settings-row.parity.spec.ts",
+    },
+    drawnIn: "parity/settings-row.parity.spec.ts",
+    sample: {
+      label: "Analytics",
+      description: "Send anonymous usage events to Pointr.",
+      state: "inherited",
+    },
+    events: {
+      reset: "parity/settings-row.parity.spec.ts",
+    },
+  },
+  {
+    vue: "KozmosFileUpload",
+    react: "FileUpload",
+    stories: "components/FileUpload/FileUpload.stories.tsx",
+    elsewhere: {
+      Default: "parity/file-upload.parity.spec.ts",
+      Multiple: "parity/file-upload.parity.spec.ts",
+      Error: "parity/file-upload.parity.spec.ts",
+      ImagePreview: "parity/file-upload.parity.spec.ts",
+      ImagePreviewEmpty: "parity/file-upload.parity.spec.ts",
+    },
+    drawnIn: "parity/file-upload.parity.spec.ts",
+    sample: { label: "Floor plan", helperText: "PDF, up to 10 MB." },
+    events: {
+      fileSelect: "parity/file-upload.parity.spec.ts",
+      filesChange: "parity/file-upload.parity.spec.ts",
+    },
+  },
 ];
 
 /**
@@ -2293,14 +2353,6 @@ export const NOT_IN_VUE: Record<string, { wave: Wave; why: string }> = {
       "TreeSectionRow",
     ].map((name) => [name, { wave: "V4", why: TREE_PARTS }]),
   ),
-  ActionCard: {
-    wave: "V4",
-    why: "a core part (rich content in an assistant's turn) with no Vue port and no bridge entry",
-  },
-  UserMessage: {
-    wave: "V4",
-    why: "a core part (the visitor's turn in a conversation) with no Vue port and no bridge entry",
-  },
   Calendar: {
     wave: "V5",
     why: "a core picker with no bridge entry of its own: DatePicker and DateRangePicker are bridged, the month grid they draw is not",

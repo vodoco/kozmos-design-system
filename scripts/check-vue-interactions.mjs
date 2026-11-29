@@ -1158,6 +1158,247 @@ const INTERACTIONS = {
   },
 
   /**
+   * A FeedbackCard: Tab reaches the scale's one stop, a second Tab the
+   * comment, which holds what is typed, and the submit stays disabled until
+   * a click chooses an answer. Then Enter on the submit thanks the visitor,
+   * the question gone, and a Submitting card's submit stays disabled
+   * whatever is chosen.
+   */
+  async "feedback-card"(page) {
+    const radios = controls(page, "[role=radio]");
+    const comment = controls(page, "textarea");
+    const submit = controls(page, "button").last();
+    assert((await radios.count()) >= 2, "the card draws a scale");
+    assert.equal(
+      await submit.isDisabled(),
+      true,
+      "the submit waits for an answer",
+    );
+    await focusStart(page);
+    await page.keyboard.press("Tab");
+    await settle(page);
+    assert.equal(
+      await radios.evaluateAll((all) => all.includes(document.activeElement)),
+      true,
+      `Tab reaches the scale (focus is on ${await focused(page)})`,
+    );
+    await page.keyboard.press("Tab");
+    await settle(page);
+    assert.equal(
+      await comment.evaluate((el) => el === document.activeElement),
+      true,
+      `a second Tab reaches the comment (focus is on ${await focused(page)})`,
+    );
+    await page.keyboard.type("Clear signage.");
+    await settle(page);
+    assert.equal(
+      await comment.inputValue(),
+      "Clear signage.",
+      "the comment holds what was typed",
+    );
+    await radios.last().click();
+    await settle(page);
+    assert.equal(
+      await radios.last().getAttribute("aria-checked"),
+      "true",
+      "a click chooses the answer",
+    );
+    const words = (await submit.textContent()).trim();
+    if (/Submitting/.test(words)) {
+      assert.equal(
+        await submit.isDisabled(),
+        true,
+        "a submitting card's submit stays disabled",
+      );
+      return "Tab to the scale, then the comment, typed into; a click chose the top answer, and the submitting card's submit stayed disabled";
+    }
+    assert.equal(
+      await submit.isDisabled(),
+      false,
+      "answered, the submit can be pressed",
+    );
+    await submit.focus();
+    await page.keyboard.press("Enter");
+    await settle(page);
+    assert.equal(await radios.count(), 0, "sent, the question goes");
+    assert.equal(
+      await controls(page, ":is(h2, h3, h4, h5, h6)").count(),
+      1,
+      "sent, the card thanks the visitor under its heading",
+    );
+    return `Tab to the scale, then the comment, typed into; a click chose the top answer, and Enter on "${words}" sent it, the thanks in its place`;
+  },
+
+  /**
+   * SettingsRow: each row's control is named by its row's name and
+   * described by its description and state; Tab reaches each enabled
+   * control and each Reset to default in reading order, and a disabled
+   * row's control is passed. Enter on a reset hands focus to its control
+   * and, where the row then turns inherited, the reset goes.
+   */
+  async "settings-row"(page) {
+    const rows = await controls(page, "li.kozmos-settings-row").all();
+    assert(rows.length > 0, "the story draws a settings row");
+    const named = [];
+    for (const row of rows) {
+      const read = await row.evaluate((li) => {
+        const field = li.querySelector(
+          '.kozmos-settings-row-control :is(input, button, [role="switch"])',
+        );
+        const text = (ids) =>
+          (ids ?? "")
+            .split(/\s+/)
+            .filter(Boolean)
+            .map((id) => document.getElementById(id)?.textContent ?? "")
+            .join(" | ");
+        return {
+          name: text(field?.getAttribute("aria-labelledby")),
+          label: li.querySelector("[data-slot=title] span")?.textContent,
+          described: text(field?.getAttribute("aria-describedby")),
+          state: li.querySelector(".kozmos-settings-row-state")?.textContent,
+          disabled: field?.disabled ?? false,
+          rowDisabled: li.hasAttribute("data-disabled"),
+        };
+      });
+      assert.equal(
+        read.name,
+        read.label,
+        `the control is named "${read.label}"`,
+      );
+      if (read.state)
+        assert(
+          read.described.includes(read.state),
+          `"${read.label}" is described by its state, ${read.state} (${read.described})`,
+        );
+      assert.equal(
+        read.disabled,
+        read.rowDisabled,
+        `"${read.label}"'s control is disabled exactly when its row is`,
+      );
+      named.push(read.label);
+    }
+    const stops = await controls(
+      page,
+      ".kozmos-settings-row :is(button:not([disabled]), input:not([disabled]))",
+    ).all();
+    await focusStart(page);
+    for (const stop of stops) {
+      await page.keyboard.press("Tab");
+      await settle(page);
+      assert.equal(
+        await stop.evaluate((el) => el === document.activeElement),
+        true,
+        `Tab reaches ${await stop.evaluate((el) => window.__kozmosVue.describe(el))} (focus is on ${await focused(page)})`,
+      );
+    }
+    const resets = controls(page, "button[data-slot=reset]");
+    let reset = 0;
+    while ((await resets.count()) > reset) {
+      const button = resets.nth(reset);
+      const row = button.locator("xpath=ancestor::li[1]");
+      const control = row.locator(
+        '.kozmos-settings-row-control :is(input, button, [role="switch"])',
+      );
+      await button.focus();
+      await page.keyboard.press("Enter");
+      await settle(page);
+      assert.equal(
+        await control.evaluate((el) => el === document.activeElement),
+        true,
+        `Enter on Reset to default hands focus to the row's control (focus is on ${await focused(page)})`,
+      );
+      if ((await row.getAttribute("data-state")) === "overridden") reset++;
+      else
+        assert.equal(
+          await row.locator("button[data-slot=reset]").count(),
+          0,
+          "inherited again, the row offers no reset",
+        );
+      if (reset > 8) break;
+    }
+    return `${rows.length} row(s) named by their names and described by their states (${named.join(", ")}); Tab reached ${stops.length} stop(s) in order; each reset handed focus to its control`;
+  },
+
+  /**
+   * FileUpload: Tab reaches its control (the drop area, or Change on a
+   * chosen image) and draws a focus; Enter opens the picker, and the files
+   * chosen there are listed (or previewed), each with its remove button;
+   * removing the last brings back what picks. An error says so on the
+   * control (aria-invalid). Every file chosen is small and of the kind
+   * asked for.
+   */
+  async "file-upload"(page) {
+    const control = () =>
+      controls(page, "button:not([aria-label^='Remove'])").first();
+    const removes = controls(page, "button[aria-label^='Remove']");
+    const invalid = await control().getAttribute("aria-invalid");
+    const errorShown = (await controls(page, "[role=alert]").count()) > 0;
+    assert.equal(
+      invalid === "true",
+      errorShown,
+      "the control is invalid exactly when the field says an error",
+    );
+    await focusStart(page);
+    await page.keyboard.press("Tab");
+    await settle(page);
+    assert.equal(
+      await control().evaluate((el) => el === document.activeElement),
+      true,
+      `Tab reaches the control (focus is on ${await focused(page)})`,
+    );
+    const focusLook = await lookOf(control());
+    await control().evaluate((el) => el.blur());
+    await settle(page);
+    assert(
+      !same(focusLook, await lookOf(control())),
+      "the control draws no focus: its look is the same focused and at rest",
+    );
+    const image = await controls(page, "input[type=file]").getAttribute(
+      "accept",
+    );
+    const file = /image/.test(image ?? "")
+      ? {
+          name: "plan.svg",
+          mimeType: "image/svg+xml",
+          buffer: Buffer.from(
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 4"><rect width="4" height="4"/></svg>',
+          ),
+        }
+      : {
+          name: "plan.pdf",
+          mimeType: "application/pdf",
+          buffer: Buffer.from("%PDF"),
+        };
+    const before = await removes.count();
+    await control().focus();
+    const [chooser] = await Promise.all([
+      page.waitForEvent("filechooser"),
+      page.keyboard.press("Enter"),
+    ]);
+    await chooser.setFiles(file);
+    await settle(page);
+    assert.equal(
+      (await controls(page, `button[aria-label$=': ${file.name}']`).count()) >
+        0,
+      true,
+      `${file.name} is shown with its remove button`,
+    );
+    const after = await removes.count();
+    assert(after >= 1, "the file chosen can be removed");
+    while ((await removes.count()) > 0) {
+      await removes.first().click();
+      await settle(page);
+    }
+    assert.equal(
+      await controls(page, "ul[aria-label='Selected files']").count(),
+      0,
+      "with each removed, no file is listed",
+    );
+    assert.equal(await control().isVisible(), true, "what picks is back");
+    return `Tab to the control, a focus of its own; Enter opened the picker, ${file.name} was shown (${before} remove button(s) before, ${after} after), and removing brought back what picks`;
+  },
+
+  /**
    * Filter chips and a removable one (Chip's Default): Tab reaches each
    * toggle in reading order and draws a focus; Enter presses it, which the
    * story answers by selecting it (aria-pressed true); a click presses

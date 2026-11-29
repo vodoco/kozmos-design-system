@@ -283,7 +283,7 @@ describe("which on… props each part takes", () => {
           wrong.push(`${name} ${prop}: ${handlers.has(prop)}`);
     }
     // It read the bridge's parts, not nothing: fewer as each port leaves it
-    // (47 after wave V3's menus, overlays and navigation).
+    // (43 after wave V4's content parts).
     expect(entries.length).toBeGreaterThan(30);
     expect(wrong).toEqual([]);
   }, 60_000);
@@ -291,7 +291,7 @@ describe("which on… props each part takes", () => {
   it("describes every Kozmos* export's part", () => {
     const parts = bridgedParts();
     // It read the bridge's parts, not nothing: fewer as each port leaves it
-    // (47 after wave V3's menus, overlays and navigation).
+    // (43 after wave V4's content parts).
     expect(parts.length).toBeGreaterThan(30);
     const undescribed = parts
       .filter(({ bridge }) => {
@@ -768,7 +768,6 @@ const IN_PLACE: Record<string, InPlace> = {
     props: { placeholder: "Where to?" },
     click: first("input"),
   },
-  KozmosSettingsRow: { props: { label: "Analytics" } },
   // A table cannot hold the slot's box.
   KozmosTable: { click: first("table") },
   KozmosTree: { props: { data: [{ id: "1", name: "a.ts" }] } },
@@ -780,18 +779,12 @@ const IN_PLACE: Record<string, InPlace> = {
   KozmosFloorSelector: { props: { floors: ["1", "2"], label: "Floor" } },
   // Its onClick is its button's; its other props go on the card.
   KozmosPOICard: { props: { title: "Gate 4" }, click: first("button") },
-  KozmosFileUpload: {
-    props: { label: "Floor plan" },
-    click: (drawn) => drawn.querySelector("input[type=file]")?.parentElement,
-  },
   KozmosImageCropper: { props: { src: "logo.png", alt: "Logo" } },
   KozmosDatePicker: { props: { "aria-label": "Date" }, click: first("input") },
   KozmosTimePicker: { props: { "aria-label": "Time" }, click: first("input") },
-  KozmosFloatingActionButton: { slot: true },
   KozmosMapOverlay: { slot: true },
   // Its island, inside the theme scope it draws round it.
   KozmosDynamicIsland: { click: first("[data-kozmos-root] > *") },
-  KozmosFeedbackCard: {},
   KozmosMapControlsGroup: {},
   KozmosNavigationAnnouncer: { props: { message: "Turn left" } },
   KozmosRouteSummary: {},
@@ -1000,7 +993,9 @@ describe("the part decides what runs its listener", () => {
   });
 
   it.each([
-    ["KozmosFloatingActionButton", { "aria-label": "Go" }, "button"],
+    // A plain button still bridged (FloatingActionButton, the case
+    // before, is native).
+    ["KozmosMapControlButton", { label: "Go" }, "button"],
   ] as const)(
     "%s disabled: React runs no onClick of a disabled button",
     async (name, props, selector) => {
@@ -1009,7 +1004,7 @@ describe("the part decides what runs its listener", () => {
         h(
           Bridge[name] as Component,
           { ...props, disabled: true, onClick: click },
-          { default: () => "Go" },
+          { icon: () => "+" },
         ),
       );
       const button = await until(() => $<HTMLButtonElement>(selector));
@@ -1123,7 +1118,9 @@ describe("what a part draws in a portal", () => {
 // --------------------------------------------------------------------------
 
 describe("a wrapper inside another", () => {
-  it("MapOverlay > FloatingActionButton: each @click runs once, and .stop on the inner silences the outer", async () => {
+  // MapControlButton, a bridged button (FloatingActionButton, the case
+  // before, is native).
+  it("MapOverlay > MapControlButton: each @click runs once, and .stop on the inner silences the outer", async () => {
     for (const [modifier, outerTimes] of [
       ["", 1],
       [".stop", 0],
@@ -1132,7 +1129,7 @@ describe("a wrapper inside another", () => {
       const inner = vi.fn();
       mount(
         page(
-          `<KozmosMapOverlay @click="outer"><KozmosFloatingActionButton aria-label="Go" @click${modifier}="inner">x</KozmosFloatingActionButton></KozmosMapOverlay>`,
+          `<KozmosMapOverlay @click="outer"><KozmosMapControlButton label="Go" @click${modifier}="inner"><template #icon>x</template></KozmosMapControlButton></KozmosMapOverlay>`,
           { outer, inner },
         ),
       );

@@ -210,4 +210,19 @@ export const EXCEPTIONS: Record<string, string> = {
     "React's Popover's `modal`, the root this one part draws round its content",
   "KozmosAnchoredPopover.update:open:extra-event":
     "React's Popover's onOpenChange, the root this one part draws round its content (v-model:open)",
+  // FileUpload's refusals default to React's own functions
+  // (recipes/file-upload.ts, defaultTooManyFilesLabel and the rest), which
+  // Vue's props default to as well: a function is no literal the contract
+  // reads. file-upload.parity.spec.ts refuses a pick in both with each.
+  "KozmosFileUpload.tooManyFilesLabel:default":
+    "React's and Vue's default are the same function, the recipe's defaultTooManyFilesLabel; file-upload.parity.spec.ts refuses too many files in both and compares the words",
+  "KozmosFileUpload.tooLargeLabel:default":
+    "React's and Vue's default are the same function, the recipe's defaultTooLargeLabel; file-upload.parity.spec.ts refuses a file over max-size in both and compares the words",
+  "KozmosFileUpload.notImageLabel:default":
+    "React's and Vue's default are the same function, the recipe's defaultNotImageLabel; file-upload.parity.spec.ts refuses a file that is not an image in both and compares the words",
+  // React's inputRef is a React ref; Vue has no React ref. Vue's takes a
+  // function, as React's callback ref, React's { current } object, or a
+  // Vue ref, each handed the hidden input.
+  "KozmosFileUpload.inputRef:type":
+    "React's Ref<HTMLInputElement> is Vue's function or { current } object of the same input, or a Vue ref of it: file-upload.parity.spec.ts hands the input to each in both",
 };

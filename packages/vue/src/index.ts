@@ -446,3 +446,14 @@ export type {
   KozmosBottomNavigationDensity,
   KozmosBottomNavigationItem,
 } from "./components/BottomNavigation/types";
+export { KozmosActionCard } from "./components/ActionCard/ActionCard";
+export { KozmosUserMessage } from "./components/UserMessage/UserMessage";
+export { KozmosFloatingActionButton } from "./components/FloatingActionButton/FloatingActionButton";
+export { KozmosFeedbackCard } from "./components/FeedbackCard/FeedbackCard";
+export { KozmosSettingsRow } from "./components/SettingsRow/SettingsRow";
+export { KozmosFileUpload } from "./components/FileUpload/FileUpload";
+export type { KozmosSettingsRowState } from "./components/SettingsRow/types";
+export type {
+  KozmosFileUploadPreview,
+  KozmosFileUploadVariant,
+} from "./components/FileUpload/types";

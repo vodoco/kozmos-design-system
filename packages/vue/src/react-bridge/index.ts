@@ -22,7 +22,6 @@ import {
 import { PART_BOOLEANS, PART_TAKES } from "./part-takes";
 import {
   SearchBar,
-  SettingsRow,
   Table,
   Tree,
   MapView,
@@ -32,14 +31,11 @@ import {
   DirectionStep,
   FloorSelector,
   POICard,
-  FileUpload as ReactFileUpload,
   ImageCropper,
   DatePicker,
   TimePicker,
-  FloatingActionButton,
   MapOverlay,
   DynamicIsland,
-  FeedbackCard,
   MapControlsGroup,
   NavigationAnnouncer,
   RouteSummary,
@@ -104,8 +100,6 @@ const textField = {
 export const KozmosSearchBar = createVueWrapper(SearchBar, {
   modelValue: { prop: "value", callback: "onChange", empty: "" },
 });
-// GAP-040: #control is the setting's control, @reset its Reset to default.
-export const KozmosSettingsRow = createVueWrapper(SettingsRow);
 // Its rows are React's, as `children` (GAP-016), so its selection reaches
 // them: v-model:selectedIds is the selected rows' rowIds (GAP-171). Its row
 // parts are not bridged: a <table> holds no box a Vue slot is drawn in.
@@ -162,9 +156,6 @@ export const KozmosFloorSelector = createVueWrapper(FloorSelector, {
   },
 });
 export const KozmosPOICard = createVueWrapper(POICard);
-export const KozmosFileUpload = createVueWrapper(ReactFileUpload, {
-  modelValue: { prop: "value", callback: "onFilesChange", empty: [] },
-});
 // v-model is the frame, as fractions of the image (React's value and
 // onCrop); null frames the middle at 100%.
 export const KozmosImageCropper = createVueWrapper(ImageCropper, {
@@ -176,11 +167,8 @@ export const KozmosDatePicker = createVueWrapper(DatePicker, {
 export const KozmosTimePicker = createVueWrapper(TimePicker, {
   modelValue: textField,
 });
-export const KozmosFloatingActionButton =
-  createVueWrapper(FloatingActionButton);
 export const KozmosMapOverlay = createVueWrapper(MapOverlay);
 export const KozmosDynamicIsland = createVueWrapper(DynamicIsland);
-export const KozmosFeedbackCard = createVueWrapper(FeedbackCard);
 export const KozmosMapControlsGroup = createVueWrapper(MapControlsGroup, {
   stepFree: { prop: "stepFree", callback: "onStepFreeChange", empty: false },
 });

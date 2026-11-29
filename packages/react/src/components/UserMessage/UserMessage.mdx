@@ -1,5 +1,6 @@
 import { Meta, Canvas } from "@storybook/blocks";
 import { Controls } from "../DocumentationControls";
+import { PlatformSnippets } from "../PlatformSnippets";
 import * as Stories from "./UserMessage.stories";
 
 <Meta of={Stories} />
@@ -18,3 +19,27 @@ see it.
 
 <Canvas of={Stories.Default} />
 <Controls />
+
+## Implementation
+
+<div className="subheading">Code</div>
+
+<PlatformSnippets
+    react={`
+import { UserMessage } from "@kozmos-ds/react";
+export function Turn() {
+  return (
+    <UserMessage speakerLabel="Sie sagten">Wo ist der Aufzug?</UserMessage>
+  );
+}
+    `}
+    vue={`
+<script setup>
+import { KozmosUserMessage } from "@kozmos-ds/vue"
+</script>
+
+<template>
+  <KozmosUserMessage speaker-label="Sie sagten">Wo ist der Aufzug?</KozmosUserMessage>
+</template>
+    `}
+/>

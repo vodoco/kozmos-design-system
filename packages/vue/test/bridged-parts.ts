@@ -46,9 +46,10 @@ describeBooleans([
   ],
 ]);
 
-// A plain button's booleans (FloatingActionButton's, but for isLoading),
-// and ToggleButton's own.
-const button = PART_BOOLEANS.get(KozmosReact.FloatingActionButton)!;
+// A plain button's booleans (CategoryTile's: FloatingActionButton's, the
+// part read before it went native, but for isLoading), and ToggleButton's
+// own.
+const button = PART_BOOLEANS.get(KozmosReact.CategoryTile)!;
 describeParts([
   [
     KozmosReact.ToggleButton,
@@ -59,13 +60,7 @@ describeBooleans([
   [
     KozmosReact.ToggleButton,
     {
-      flags: [
-        ...button.flags.filter((flag) => flag !== "isLoading"),
-        "asChild",
-        "defaultPressed",
-        "mixed",
-        "pressed",
-      ],
+      flags: [...button.flags, "asChild", "defaultPressed", "mixed", "pressed"],
       unions: button.unions,
       texts: button.texts,
     },
