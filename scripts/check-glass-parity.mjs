@@ -179,6 +179,53 @@ const EDGE_COLOUR = {
     else if (/bg-white\/70|backdrop-blur-3xl|bg-background\/90|kozmos-surface-glass/.test(src)) fail(`consumer: ${file} still hand-rolls glass`);
     else ok(`consumer: ${path.basename(file)} takes its surface from Surface`);
   }
+  // Glass hand-rolled anywhere else. The list above names the parts that were
+  // moved onto the role; a part nobody named could still write its own
+  // translucent fill and blur, so every source file is read — components and
+  // recipes, tests, stories and Code Connect files aside — bar the two that
+  // define the role (the Surface recipe and the design config's glass
+  // switch). A site is a line holding the pattern.
+  const HAND_ROLLED = /bg-white\/70|bg-background\/90|backdrop-blur|kozmos-surface-glass/;
+  const ROLE_FILES = new Set(["packages/react/src/recipes/surface.ts", "packages/react/src/recipes/design-config.ts"]);
+  const SCANNED = ["packages/react/src"];
+  // The debt as it stood on 2026-11-29: a ratchet, as in check-raw-values.mjs.
+  // Lower a count when a site moves onto the role; never raise one.
+  const GLASS_BASELINE = {
+    // GAP-301: the floor list's and the floor stepper's fill and blur.
+    "packages/react/src/components/FloorSelector/FloorSelector.tsx": 2,
+    // GAP-301: the map's message overlay.
+    "packages/react/src/components/AdaptiveMapShell/AdaptiveMapShell.tsx": 1,
+  };
+  const sources = (dir) =>
+    fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true }).flatMap((entry) => {
+      const rel = `${dir}/${entry.name}`;
+      if (entry.isDirectory()) return entry.name === "__tests__" ? [] : sources(rel);
+      return /\.tsx?$/.test(entry.name) && !/\.(?:test|spec|stories|figma)\.tsx?$/.test(entry.name) ? [rel] : [];
+    });
+  const sites = new Map();
+  let scanned = 0;
+  for (const file of SCANNED.flatMap(sources).sort()) {
+    if (ROLE_FILES.has(file)) continue;
+    scanned += 1;
+    const lines = read(file).split("\n");
+    const hits = lines.map((line, i) => (HAND_ROLLED.test(line) ? i + 1 : 0)).filter(Boolean);
+    if (hits.length) sites.set(file, hits);
+  }
+  const grown = [];
+  const shrunk = [];
+  for (const [file, lines] of sites) {
+    const base = GLASS_BASELINE[file] ?? 0;
+    if (lines.length > base) grown.push(`${file}:${lines.join(",")} (${lines.length}, baseline ${base})`);
+  }
+  for (const [file, base] of Object.entries(GLASS_BASELINE)) {
+    const now = sites.get(file)?.length ?? 0;
+    if (now < base) shrunk.push(`${file} (${now}, baseline ${base})`);
+  }
+  const total = [...sites.values()].reduce((sum, lines) => sum + lines.length, 0);
+  const named = Object.entries(GLASS_BASELINE).map(([file, n]) => `${path.basename(file)} (${n})`).join(", ");
+  if (grown.length) fail(`web: glass hand-rolled outside the role — ${grown.join("; ")}. Take the surface from Surface (surfaceClass) instead.`);
+  else if (shrunk.length) fail(`web: hand-rolled glass down — ${shrunk.join("; ")}. Lower GLASS_BASELINE in this file to lock the gain in.`);
+  else ok(`web: ${scanned} source file(s) read under ${SCANNED.join(" and ")}; the only hand-rolled glass is the GAP-301 baseline, ${total} site(s) — ${named}`);
   // ManoeuvreCard reaches the role through the guidance surface it shares with
   // the other guidance parts (Utilities/GuidanceAppearance.swift, since #193),
   // so that modifier is held to the role and the card to the modifier.
