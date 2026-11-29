@@ -2,8 +2,8 @@
  * `@kozmos-ds/vue/react-bridge`: the Kozmos parts that have no Vue port yet,
  * each mounting its React component. A wrapper in no other wrapper's slot
  * is a React root; one in another's slot is drawn in that one's React tree,
- * so a part made of parts (`KozmosToastProvider` and its toasts) is one
- * React tree, and the Vue
+ * so a map overlay and the controls and pins in its slot are one React
+ * tree, and the Vue
  * providers around it (KozmosThemeProvider, KozmosDensityScope,
  * KozmosAnalyticsProvider) reach every part it draws (GAP-230, decision
  * 172; react-adapter.ts). It needs `react`, `react-dom` and
@@ -61,8 +61,6 @@ import {
   POIResultList,
   RouteOptionCard,
   RoutePreviewPanel,
-  // The parts of the parts made of parts (GAP-230): each is drawn in its
-  // compound's React tree.
 } from "@kozmos-ds/react";
 
 // Which `on…` props each React part takes, read from React's types
@@ -143,7 +141,6 @@ Object.assign(KozmosTree, {
     ariaLabel: { type: String, default: undefined },
   },
 });
-});
 export const KozmosMapView = createVueWrapper(MapView);
 export const KozmosLocationPin = createVueWrapper(LocationPin);
 export const KozmosWayfindingCard = createVueWrapper(WayfindingCard);
@@ -181,7 +178,6 @@ export const KozmosTimePicker = createVueWrapper(TimePicker, {
 });
 export const KozmosFloatingActionButton =
   createVueWrapper(FloatingActionButton);
-});
 export const KozmosMapOverlay = createVueWrapper(MapOverlay);
 export const KozmosDynamicIsland = createVueWrapper(DynamicIsland);
 export const KozmosFeedbackCard = createVueWrapper(FeedbackCard);
@@ -285,15 +281,3 @@ export const KozmosDateRangePicker = createVueWrapper(DateRangePicker, {
     empty: { start: "", end: "" },
   },
 });
-// ----------------------------------------------------------------------
-// The parts of the parts made of parts (GAP-230, decision 172). Each is
-// drawn in the React tree of the wrapper whose slot it is in, so it finds
-// the context its compound gives it, as a React child does:
-//
-//   <KozmosToastProvider>
-//     <KozmosToast v-model:open="saved">
-//       <KozmosToastTitle>Saved</KozmosToastTitle>
-//     </KozmosToast>
-//     <KozmosToastViewport />
-//   </KozmosToastProvider>
-// ----------------------------------------------------------------------
