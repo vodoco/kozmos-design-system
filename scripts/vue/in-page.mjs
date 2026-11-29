@@ -694,9 +694,12 @@ export function installVueProbes() {
    * the glass edge, the one colour once allowed without a token (decision
    * 167), reads its colour token since decision 208 (GAP-229). A colour
    * that moves with a part's data property instead (DATA_COLOURS) is
-   * `fromData`: the product's, not the theme's.
+   * `fromData`: the product's, not the theme's. A colour written in that
+   * an allowance names (scripts/vue/raw-colours.mjs: its element, its
+   * property and its exact colour in the element's theme) is `allowed`,
+   * the allowance's index: nothing else is.
    */
-  function colourProvenance() {
+  function colourProvenance(allowances = []) {
     const elements = drawn();
     const tokens = themeTokens();
     const still = addStyle(
@@ -735,17 +738,29 @@ export function installVueProbes() {
         () => colourReadings(elements),
       );
       const colours = {};
-      for (const [key, { text, colour }] of before) {
+      for (const [key, { text, colour, element, pseudo, property }] of before) {
         const moved = after.get(key);
         const fromToken = !moved || !sameColour(colour, moved.colour);
         const asData = data.get(key);
         const fromData =
           !fromToken && !!asData && !sameColour(colour, asData.colour);
+        const theme =
+          element.closest(ROOT)?.getAttribute("data-theme") ?? "light";
+        const allowance =
+          fromToken || fromData || pseudo
+            ? -1
+            : allowances.findIndex(
+                (allowed) =>
+                  allowed.property === property &&
+                  element.matches(allowed.selector) &&
+                  sameColour(colour, readColour(allowed.colours[theme])),
+              );
         colours[key] = {
           text,
           sentinel: moved?.text ?? "nothing",
           fromToken,
           fromData,
+          ...(allowance >= 0 ? { allowed: allowance } : {}),
         };
       }
       return { tokens: tokens.size, colours };
@@ -755,11 +770,16 @@ export function installVueProbes() {
   }
 
   /** Every colour a drawn element paints that no colour token of the theme gives it. */
-  function hardCodedColours() {
-    const { tokens, colours } = colourProvenance();
+  function hardCodedColours(allowances = []) {
+    const { tokens, colours } = colourProvenance(allowances);
     const problems = [];
-    for (const [key, { text, fromToken, fromData }] of Object.entries(colours))
-      if (!fromToken && !fromData)
+    const allowed = allowances.map(() => 0);
+    for (const [
+      key,
+      { text, fromToken, fromData, allowed: index },
+    ] of Object.entries(colours))
+      if (index !== undefined) allowed[index]++;
+      else if (!fromToken && !fromData)
         problems.push(
           `${key.slice(key.indexOf(" ") + 1)} is ${text}, and stays ${text} when every colour token of the theme changes: it is written in, not taken from a token`,
         );
@@ -767,6 +787,7 @@ export function installVueProbes() {
       problems,
       colours: Object.keys(colours).length,
       tokens,
+      allowed,
     };
   }
 

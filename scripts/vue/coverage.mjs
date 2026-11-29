@@ -48,16 +48,6 @@ export const VUE_SUITES = [
 /**
  * @type {Record<string, { interaction: string | null, exempt?: Record<string, string> }>}
  */
-/**
- * FeedbackCard's comment sits on a raw wash (black at 5% light, white at 10%
- * dark), React's own (recipes/feedback-card.ts) and counted as debt by
- * tokens:raw:check: no token holds it, so the colour suites cannot follow
- * it. Vue draws it as React does; the wash wants a role (a gap, not a
- * workaround).
- */
-const FEEDBACK_WASH =
-  "FeedbackCard's comment is on React's raw wash (bg-black/5, dark:bg-white/10, recipes/feedback-card.ts), which no token holds and tokens:raw:check counts as debt: the colour suites cannot follow it until the wash has a role";
-
 export const VUE_STORIES = {
   "vue-core-actions-button--default": { interaction: "button" },
   "vue-core-actions-button--destructive": { interaction: "button" },
@@ -1044,24 +1034,12 @@ export const VUE_STORIES = {
   "vue-core-actions-floatingactionbutton--default": { interaction: "button" },
   "vue-core-feedback-feedbackcard--default": {
     interaction: "feedback-card",
-    exempt: {
-      themes: FEEDBACK_WASH,
-      "token-references": FEEDBACK_WASH,
-    },
   },
   "vue-core-feedback-feedbackcard--submitting": {
     interaction: "feedback-card",
-    exempt: {
-      themes: FEEDBACK_WASH,
-      "token-references": FEEDBACK_WASH,
-    },
   },
   "vue-core-feedback-feedbackcard--thumbs-with-a-counted-comment": {
     interaction: "feedback-card",
-    exempt: {
-      themes: FEEDBACK_WASH,
-      "token-references": FEEDBACK_WASH,
-    },
   },
   "vue-core-data-display-settingsrow--default": { interaction: "settings-row" },
   "vue-core-data-display-settingsrow--sdk-configuration": {
