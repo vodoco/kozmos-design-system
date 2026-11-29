@@ -7,7 +7,7 @@
  * and Android drew their glass buttons as white at 16 % with no blur at all.
  * The glass surface role composes from the token; this
  * asserts the token, its native emission, the web's rule and the consumers
- * still agree.
+ * still agree, and that no source, React's or Vue's, hand-rolls glass.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -187,7 +187,8 @@ const EDGE_COLOUR = {
   // switch). A site is a line holding the pattern.
   const HAND_ROLLED = /bg-white\/70|bg-background\/90|backdrop-blur|kozmos-surface-glass/;
   const ROLE_FILES = new Set(["packages/react/src/recipes/surface.ts", "packages/react/src/recipes/design-config.ts"]);
-  const SCANNED = ["packages/react/src"];
+  // Vue's parts write their own classes too, so its source is read as well.
+  const SCANNED = ["packages/react/src", "packages/vue/src"];
   // The debt as it stood on 2026-11-29: a ratchet, as in check-raw-values.mjs.
   // Lower a count when a site moves onto the role; never raise one.
   const GLASS_BASELINE = {

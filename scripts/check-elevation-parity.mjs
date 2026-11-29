@@ -208,8 +208,11 @@ for (const mode of ["light", "dark"]) {
   // The class recipes are where a part's classes live once React and Vue
   // share them (#628 moved SegmentedControl's there): a shadow moved out of a
   // component into a recipe is still the system speaking. Their tests are
-  // fixtures.
+  // fixtures. Vue's parts write classes of their own too, so every source
+  // under packages/vue/src is read, its specs and stories aside, and the
+  // bridge's generated part-takes.ts.
   const RECIPES = "packages/react/src/recipes";
+  const VUE_SRC = "packages/vue/src";
   // shadow-none is not a literal elevation — it is the absence of one, the way
   // KozmosShadows.none is on iOS. A class starts after whitespace, a quote or
   // a variant colon, so the custom properties design-config.ts sets
@@ -235,6 +238,20 @@ for (const mode of ["light", "dark"]) {
       continue;
     sources.push([`${RECIPES}/${name}`, `${RECIPES}/${name}`]);
   }
+  const vue = (dir) =>
+    fs
+      .readdirSync(path.join(ROOT, dir), { withFileTypes: true })
+      .flatMap((entry) => {
+        const rel = `${dir}/${entry.name}`;
+        if (entry.isDirectory()) return vue(rel);
+        return /\.tsx?$/.test(entry.name) &&
+          !/\.(?:test|spec|stories)\./.test(entry.name) &&
+          !rel.endsWith("react-bridge/part-takes.ts")
+          ? [rel]
+          : [];
+      });
+  if (fs.existsSync(path.join(ROOT, VUE_SRC)))
+    for (const file of vue(VUE_SRC).sort()) sources.push([file, file]);
   const offenders = [];
   let raw = 0;
   let roleReaders = 0;
@@ -248,11 +265,11 @@ for (const mode of ["light", "dark"]) {
   }
   if (offenders.length === 0)
     ok(
-      `web: ${roleReaders} component(s) and recipe(s) read an elevation role; the only raw shadows left are ${Object.keys(ALLOWED).length} named exception(s), ${raw} class(es)`,
+      `web: ${roleReaders} component(s), recipe(s) and Vue source(s) read an elevation role; the only raw shadows left are ${Object.keys(ALLOWED).length} named exception(s), ${raw} class(es)`,
     );
   else
     fail(
-      `web: ${offenders.length} component(s) or recipe(s) still pick a raw Tailwind shadow — ${offenders.sort().join(", ")}`,
+      `web: ${offenders.length} component(s), recipe(s) or Vue source(s) still pick a raw Tailwind shadow — ${offenders.sort().join(", ")}`,
     );
 
   // Toast is the one role assignment worth pinning by name, because it is the

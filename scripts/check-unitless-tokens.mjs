@@ -15,7 +15,8 @@
  * property whose name says nothing (`backdrop-filter: blur(…)`); and a
  * Tailwind arbitrary value, which never reaches a stylesheet as CSS.
  *
- * Every `.css` and `.ts`/`.tsx` under the React package's `src` is read, not a
+ * Every `.css` and `.ts`/`.tsx` under the React package's `src` (and every
+ * `.ts` under Vue's) is read, not a
  * named list, so a stylesheet added tomorrow is covered without anyone
  * remembering. The deciding is in `scripts/lib/unitless-tokens.mjs`, and
  * `scripts/lib/unitless-tokens.test.mjs` holds its controls.
@@ -35,6 +36,8 @@ const TOKEN_CSS = [
   "packages/tokens/dist/css/variables-dark.css",
 ];
 const SRC = "packages/react/src";
+// Vue's parts write Tailwind arbitrary values too, into the same stylesheet.
+const VUE_SRC = "packages/vue/src";
 
 for (const rel of TOKEN_CSS) {
   if (!fs.existsSync(path.join(ROOT, rel))) {
@@ -72,13 +75,16 @@ const STYLES_SRC = "packages/styles/src";
 const stylesheets = [...walk(SRC, [".css"]), ...walk(STYLES_SRC, [".css"])].map(
   read,
 );
-const sources = walk(SRC, [".ts", ".tsx"]).map(read);
+const sources = [
+  ...walk(SRC, [".ts", ".tsx"]),
+  ...walk(VUE_SRC, [".ts", ".tsx"]),
+].map(read);
 const problems = findUnitlessLengths({ unitless, stylesheets, sources });
 
 console.log("Unitless tokens used as lengths\n");
 console.log(
   `  ${unitless.size} custom properties are bare numbers; ` +
-    `${stylesheets.length} stylesheet(s) and ${sources.length} source file(s) read under ${SRC} and ${STYLES_SRC}.\n`,
+    `${stylesheets.length} stylesheet(s) and ${sources.length} source file(s) read under ${SRC}, ${VUE_SRC} and ${STYLES_SRC}.\n`,
 );
 for (const problem of problems) {
   console.log(`  FAIL  ${problem.file}:${problem.line}  ${problem.message}`);

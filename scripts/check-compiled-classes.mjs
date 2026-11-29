@@ -13,7 +13,8 @@
  * colour it can take apart — so `bg-black/5` compiles and `bg-background/90`
  * does not, and neither says so.
  *
- * So this names nothing. It reads every string literal in packages/react/src —
+ * So this names nothing. It reads every string literal in packages/react/src
+ * and packages/vue/src —
  * through the TypeScript scanner, so a class mentioned in a comment is not a
  * class — takes each token carrying a slash modifier (`/50`, `/[0.35]`), and
  * asks whether the built stylesheet has a rule for it. A class assembled at
@@ -39,6 +40,9 @@ const SRC = "packages/react/src";
 // The owned stylesheets and the build are @kozmos-ds/styles's since 5 Nov
 // 2026 (Vue 3 Phase 0); react ships a byte-identical copy of its style.css.
 const STYLES_SRC = "packages/styles/src";
+// Vue's parts write classes too, into the same stylesheet: one written there
+// compiles to nothing as silently as one in React.
+const VUE_SRC = "packages/vue/src";
 const CSS = "packages/styles/dist/style.css";
 const problems = [];
 const ok = (m) => console.log(`  ok    ${m}`);
@@ -55,7 +59,10 @@ const fail = (m) => {
 // Token-alpha colour callbacks close the remaining 58/38/25 baseline. Keep zero.
 const BASELINE = { occurrences: 0, classes: 0, files: 0 };
 
-const FIXTURE = /\.(?:test|stories|figma)\.[jt]sx?$|[\\/]__tests__[\\/]/;
+// Vue's tests are `.spec.ts`; the bridge's part-takes.ts is generated data
+// (the React parts' `on…` props), never classes, as tailwind.config.js says.
+const FIXTURE =
+  /\.(?:test|spec|stories|figma)\.[jt]sx?$|[\\/]__tests__[\\/]|react-bridge[\\/]part-takes\.ts$/;
 
 // A class carrying a slash modifier, behind any variants: `bg-muted/50`,
 // `hover:ring-primary/20`, `data-[state=open]:bg-accent/10`, `w-1/2`. The
@@ -160,6 +167,7 @@ if (!fs.existsSync(cssPath)) {
 const sources = [
   ...walk(path.join(ROOT, SRC)),
   ...walk(path.join(ROOT, STYLES_SRC)),
+  ...walk(path.join(ROOT, VUE_SRC)),
 ];
 const cssTime = fs.statSync(cssPath).mtimeMs;
 const newer = sources.filter((file) => fs.statSync(file).mtimeMs > cssTime);
@@ -202,7 +210,10 @@ const classDetail = [...inert.entries()]
   .join(", ");
 const fileDetail = [...byFile.entries()]
   .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-  .map(([file, n]) => `${path.relative(SRC, file)} (${n})`)
+  .map(
+    ([file, n]) =>
+      `${file.startsWith(`${SRC}/`) ? path.relative(SRC, file) : file} (${n})`,
+  )
   .join(", ");
 
 const keys = ["occurrences", "classes", "files"];
