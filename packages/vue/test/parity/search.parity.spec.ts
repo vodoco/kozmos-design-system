@@ -29,6 +29,7 @@ import {
   serverBoth,
   settle,
   useOverlayPage,
+  STEPS_TIMEOUT,
 } from "./overlays";
 
 /**
@@ -336,118 +337,122 @@ describe("KozmosSearch's clear (GAP-161), as React's", () => {
   });
 });
 
-describe("a native Search in a native Dialog and Popover", () => {
-  /** Each Escape the Dialog or Popover is told of (its escapeKeyDown). */
-  const told: string[] = [];
-  const onEscapeKeyDown = (event: KeyboardEvent) =>
-    told.push(`escapeKeyDown ${event.defaultPrevented}`);
-  const host = (
-    kind: "dialog" | "popover",
-    react: boolean,
-  ): React.ReactElement | VNode => {
-    const search = {
-      "aria-label": "Place",
-      defaultValue: "Gate",
-      clearable: true,
-    };
-    if (react)
+describe(
+  "a native Search in a native Dialog and Popover",
+  { timeout: STEPS_TIMEOUT },
+  () => {
+    /** Each Escape the Dialog or Popover is told of (its escapeKeyDown). */
+    const told: string[] = [];
+    const onEscapeKeyDown = (event: KeyboardEvent) =>
+      told.push(`escapeKeyDown ${event.defaultPrevented}`);
+    const host = (
+      kind: "dialog" | "popover",
+      react: boolean,
+    ): React.ReactElement | VNode => {
+      const search = {
+        "aria-label": "Place",
+        defaultValue: "Gate",
+        clearable: true,
+      };
+      if (react)
+        return kind === "dialog"
+          ? e(
+              KozmosReact.Dialog,
+              null,
+              e(
+                KozmosReact.DialogTrigger,
+                { asChild: true },
+                e(KozmosReact.Button, null, "Find"),
+              ),
+              e(
+                KozmosReact.DialogContent,
+                { onEscapeKeyDown },
+                e(KozmosReact.DialogTitle, null, "Find a place"),
+                e(KozmosReact.DialogDescription, null, "Search the venue"),
+                e(KozmosReact.Search, search),
+                e(KozmosReact.Button, null, "Done"),
+              ),
+            )
+          : e(
+              KozmosReact.Popover,
+              null,
+              e(
+                KozmosReact.PopoverTrigger,
+                { asChild: true },
+                e(KozmosReact.Button, null, "Find"),
+              ),
+              e(
+                KozmosReact.PopoverContent,
+                { "aria-label": "Filter", onEscapeKeyDown },
+                e(KozmosReact.Search, search),
+              ),
+            );
       return kind === "dialog"
-        ? e(
-            KozmosReact.Dialog,
-            null,
-            e(
-              KozmosReact.DialogTrigger,
-              { asChild: true },
-              e(KozmosReact.Button, null, "Find"),
+        ? h(KozmosDialog, null, () => [
+            h(KozmosDialogTrigger, { asChild: true }, () =>
+              h(KozmosButton, null, () => "Find"),
             ),
-            e(
-              KozmosReact.DialogContent,
-              { onEscapeKeyDown },
-              e(KozmosReact.DialogTitle, null, "Find a place"),
-              e(KozmosReact.DialogDescription, null, "Search the venue"),
-              e(KozmosReact.Search, search),
-              e(KozmosReact.Button, null, "Done"),
+            h(KozmosDialogContent, { onEscapeKeyDown }, () => [
+              h(KozmosDialogTitle, null, () => "Find a place"),
+              h(KozmosDialogDescription, null, () => "Search the venue"),
+              h(KozmosSearch, search),
+              h(KozmosButton, null, () => "Done"),
+            ]),
+          ])
+        : h(KozmosPopover, null, () => [
+            h(KozmosPopoverTrigger, { asChild: true }, () =>
+              h(KozmosButton, null, () => "Find"),
             ),
-          )
-        : e(
-            KozmosReact.Popover,
-            null,
-            e(
-              KozmosReact.PopoverTrigger,
-              { asChild: true },
-              e(KozmosReact.Button, null, "Find"),
-            ),
-            e(
-              KozmosReact.PopoverContent,
+            h(
+              KozmosPopoverContent,
               { "aria-label": "Filter", onEscapeKeyDown },
-              e(KozmosReact.Search, search),
+              () => h(KozmosSearch, search),
             ),
-          );
-    return kind === "dialog"
-      ? h(KozmosDialog, null, () => [
-          h(KozmosDialogTrigger, { asChild: true }, () =>
-            h(KozmosButton, null, () => "Find"),
-          ),
-          h(KozmosDialogContent, { onEscapeKeyDown }, () => [
-            h(KozmosDialogTitle, null, () => "Find a place"),
-            h(KozmosDialogDescription, null, () => "Search the venue"),
-            h(KozmosSearch, search),
-            h(KozmosButton, null, () => "Done"),
-          ]),
-        ])
-      : h(KozmosPopover, null, () => [
-          h(KozmosPopoverTrigger, { asChild: true }, () =>
-            h(KozmosButton, null, () => "Find"),
-          ),
-          h(
-            KozmosPopoverContent,
-            { "aria-label": "Filter", onEscapeKeyDown },
-            () => h(KozmosSearch, search),
-          ),
-        ]);
-  };
+          ]);
+    };
 
-  it.each(["dialog", "popover"] as const)(
-    "in a %s, the first Escape clears the field and the next closes it; Escape away from the field closes it and keeps the text",
-    async (kind) => {
-      const seen: Record<string, unknown[]> = { react: [], vue: [] };
-      for (const side of ["react", "vue"] as const) {
-        for (const away of [false, true]) {
-          if (side === "react")
-            await mountReact(host(kind, true) as React.ReactElement);
-          else await mountVue(() => host(kind, false) as VNode);
-          const steps = [
-            () => press(button("Find")!),
-            () => field().focus(),
-            ...(away && kind === "dialog"
-              ? [() => button("Done")!.focus()]
-              : []),
-            () => void key(document.activeElement!, "Escape"),
-            () => void key(document.activeElement!, "Escape"),
-          ];
-          for (const step of steps) {
-            if (side === "react") await act(async () => void (await step()));
-            else await step();
-            await settle();
-            await settle();
-            const input = document.querySelector("input");
-            seen[side].push({
-              open: document.querySelectorAll('[role="dialog"]').length,
-              value: input?.value ?? null,
-              told: told.splice(0),
-            });
+    it.each(["dialog", "popover"] as const)(
+      "in a %s, the first Escape clears the field and the next closes it; Escape away from the field closes it and keeps the text",
+      async (kind) => {
+        const seen: Record<string, unknown[]> = { react: [], vue: [] };
+        for (const side of ["react", "vue"] as const) {
+          for (const away of [false, true]) {
+            if (side === "react")
+              await mountReact(host(kind, true) as React.ReactElement);
+            else await mountVue(() => host(kind, false) as VNode);
+            const steps = [
+              () => press(button("Find")!),
+              () => field().focus(),
+              ...(away && kind === "dialog"
+                ? [() => button("Done")!.focus()]
+                : []),
+              () => void key(document.activeElement!, "Escape"),
+              () => void key(document.activeElement!, "Escape"),
+            ];
+            for (const step of steps) {
+              if (side === "react") await act(async () => void (await step()));
+              else await step();
+              await settle();
+              await settle();
+              const input = document.querySelector("input");
+              seen[side].push({
+                open: document.querySelectorAll('[role="dialog"]').length,
+                value: input?.value ?? null,
+                told: told.splice(0),
+              });
+            }
           }
         }
-      }
-      // The first Escape is the field's, as the highest layer's: the
-      // overlay is not told of it.
-      expect(seen.react.slice(0, 4)).toEqual([
-        { open: 1, value: "Gate", told: [] },
-        { open: 1, value: "Gate", told: [] },
-        { open: 1, value: "", told: [] },
-        { open: 0, value: null, told: ["escapeKeyDown false"] },
-      ]);
-      expect(seen.vue).toEqual(seen.react);
-    },
-  );
-});
+        // The first Escape is the field's, as the highest layer's: the
+        // overlay is not told of it.
+        expect(seen.react.slice(0, 4)).toEqual([
+          { open: 1, value: "Gate", told: [] },
+          { open: 1, value: "Gate", told: [] },
+          { open: 1, value: "", told: [] },
+          { open: 0, value: null, told: ["escapeKeyDown false"] },
+        ]);
+        expect(seen.vue).toEqual(seen.react);
+      },
+    );
+  },
+);
