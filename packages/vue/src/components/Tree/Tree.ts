@@ -1284,14 +1284,21 @@ export const KozmosTree = defineComponent({
     };
 
     let observer: ResizeObserver | undefined;
+    let resizeTimer = 0;
     const observe = () => {
       observer?.disconnect();
       observer = undefined;
       const box = scroller.value;
       if (!props.virtualized || !box || typeof ResizeObserver === "undefined")
         return;
+      // In a task after the observer's delivery, as React's state update
+      // from it renders: Vue's update would land inside the delivery, and a
+      // view whose rows move its size would be a ResizeObserver loop.
       observer = new ResizeObserver(() => {
-        viewportHeight.value = box.clientHeight;
+        window.clearTimeout(resizeTimer);
+        resizeTimer = window.setTimeout(() => {
+          viewportHeight.value = box.clientHeight;
+        });
       });
       observer.observe(box);
     };
@@ -1317,6 +1324,7 @@ export const KozmosTree = defineComponent({
     onUpdated(afterUpdate);
     onBeforeUnmount(() => {
       window.clearTimeout(typeahead.timer);
+      window.clearTimeout(resizeTimer);
       observer?.disconnect();
     });
 
