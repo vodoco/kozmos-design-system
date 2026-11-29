@@ -141,7 +141,18 @@ const MIN_ESM_MODULES = 50;
 // about 140 parts), and every export alone under the export cap React's use
 // (MAX_EXPORT_GZIP_KB, decision 231), so no one import pulls in the rest. Re-measured and
 // re-sized when the core is done.
-const MAX_VUE_GZIP_KB = 75;
+//
+// Wave V3 passed 75 KB with its overlays batch: the main entry measured 80.11 KB
+// in CI's bundle job (79.99 on a Mac) with 68 of the core's 88 parts native.
+// Measured before raising it (29 Nov 2026, Olcay's choice): no dependency is
+// counted (every bare import is left out, @floating-ui/dom too) and no module
+// is held twice. A Vue part costs more than a React one because Radix's work
+// sits outside React's figure while Reka leaves some of it in Kozmos's code:
+// the recipes are 71 of the 275 KB minified (React ships the same ones), and
+// Toast (13 KB) and Menu's parts (12.7 KB) carry what makes them behave as
+// Radix's. So, as decision 229 does for React: CI's measurement plus 0.5 KB
+// per Vue wave, until the core is done and the cap is re-sized.
+const MAX_VUE_GZIP_KB = 80.61;
 // KozmosButton alone, the canary for Vue's per-module output, as Button is
 // React's (MAX_BUTTON_GZIP_KB). While Vue's ES build was one file, with no
 // sideEffects declared and its top-level calls unmarked, every export alone
