@@ -1,8 +1,14 @@
 import React from "react";
 import { cn } from "../../utils";
+import {
+  ACTION_CARD_CLASS,
+  ACTION_CARD_TITLE_CLASS,
+} from "../../recipes/action-card";
 
-export interface ActionCardProps
-  extends Omit<React.HTMLAttributes<HTMLDivElement>, "title"> {
+export interface ActionCardProps extends Omit<
+  React.HTMLAttributes<HTMLDivElement>,
+  "title"
+> {
   /** An optional heading above the content, e.g. "2 results". */
   title?: React.ReactNode;
 }
@@ -15,10 +21,8 @@ export interface ActionCardProps
  */
 const ActionCard = React.forwardRef<HTMLDivElement, ActionCardProps>(
   ({ className, title, children, ...props }, ref) => (
-    <div className={cn("flex w-full flex-col gap-2", className)} ref={ref} {...props}>
-      {title && (
-        <p className="text-xs font-semibold text-muted-foreground">{title}</p>
-      )}
+    <div className={cn(ACTION_CARD_CLASS, className)} ref={ref} {...props}>
+      {title && <p className={ACTION_CARD_TITLE_CLASS}>{title}</p>}
       {children}
     </div>
   ),

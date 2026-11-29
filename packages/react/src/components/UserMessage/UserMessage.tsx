@@ -1,5 +1,10 @@
 import React from "react";
 import { cn } from "../../utils";
+import {
+  USER_MESSAGE_BUBBLE_CLASS,
+  USER_MESSAGE_ROW_CLASS,
+  USER_MESSAGE_SPEAKER_CLASS,
+} from "../../recipes/user-message";
 
 export interface UserMessageProps extends React.HTMLAttributes<HTMLDivElement> {
   /**
@@ -20,19 +25,16 @@ export interface UserMessageProps extends React.HTMLAttributes<HTMLDivElement> {
  */
 const UserMessage = React.forwardRef<HTMLDivElement, UserMessageProps>(
   ({ className, children, speakerLabel = "You said", ...props }, ref) => (
-    <div
-      className={cn("flex w-full justify-end", className)}
-      ref={ref}
-      {...props}
-    >
-      {/* The visitor's bubble is a prominent fill: the theme fill with the
-          theme foreground on it, the same in both themes (decision 59). */}
-      <div className="max-w-[85%] rounded-container bg-theme-fill px-4 py-3 text-sm text-theme-fill-foreground">
+    <div className={cn(USER_MESSAGE_ROW_CLASS, className)} ref={ref} {...props}>
+      {/* The visitor's bubble is a prominent fill (recipes/user-message.ts). */}
+      <div className={USER_MESSAGE_BUBBLE_CLASS}>
         {/* The space keeps the label a word of its own in WebKit, which runs
             a hidden span into the text after it; it is never drawn. */}
         {speakerLabel && (
           <>
-            <span className="sr-only">{speakerLabel}</span>{" "}
+            <span className={USER_MESSAGE_SPEAKER_CLASS}>
+              {speakerLabel}
+            </span>{" "}
           </>
         )}
         {children}

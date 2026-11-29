@@ -163,7 +163,8 @@ const EDGE_COLOUR = {
   const web = [
     "packages/react/src/components/ManoeuvreCard/ManoeuvreCard.tsx",
     "packages/react/src/components/RouteSummary/RouteSummary.tsx",
-    "packages/react/src/components/FeedbackCard/FeedbackCard.tsx",
+    // FeedbackCard draws its card from its recipe, shared with Vue.
+    "packages/react/src/recipes/feedback-card.ts",
     "packages/react/src/components/SaveLocationCard/SaveLocationCard.tsx",
     "packages/react/src/components/RoutingInputGroup/RoutingInputGroup.tsx",
   ];

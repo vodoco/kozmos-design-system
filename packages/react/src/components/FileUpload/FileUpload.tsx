@@ -5,6 +5,34 @@ import { useKozmosAnalytics } from "../../utils/analytics";
 import { Button } from "../Button";
 import { FieldWrapper, type FieldStatus } from "../FieldWrapper";
 import { WithoutGenericClick } from "../../utils/generic-click";
+import {
+  defaultNotImageLabel,
+  defaultTooLargeLabel,
+  defaultTooManyFilesLabel,
+  FILE_UPLOAD_BUTTON_ICON_CLASS,
+  FILE_UPLOAD_CLASS,
+  FILE_UPLOAD_DEFAULTS,
+  FILE_UPLOAD_DROPZONE_BROWSE_CLASS,
+  FILE_UPLOAD_DROPZONE_HINT_CLASS,
+  FILE_UPLOAD_DROPZONE_ICON_CLASS,
+  FILE_UPLOAD_DROPZONE_TEXT_CLASS,
+  FILE_UPLOAD_FILE_NAME_CLASS,
+  FILE_UPLOAD_FILE_SIZE_CLASS,
+  FILE_UPLOAD_FILE_TEXT_CLASS,
+  FILE_UPLOAD_ITEM_CLASS,
+  FILE_UPLOAD_ITEM_ICON_CLASS,
+  FILE_UPLOAD_LIST_CLASS,
+  FILE_UPLOAD_REMOVE_ICON_CLASS,
+  FILE_UPLOAD_THUMBNAIL_CLASS,
+  FILE_UPLOAD_THUMBNAIL_IMAGE_CLASS,
+  fileUploadButtonClass,
+  fileUploadDropzoneClass,
+  fileUploadHint,
+  fileUploadMaxFiles,
+  fileUploadPreviewClass,
+  fileUploadRefusal,
+  formatBytes,
+} from "../../recipes/file-upload";
 
 export interface FileUploadProps extends Omit<
   React.HTMLAttributes<HTMLDivElement>,
@@ -92,27 +120,6 @@ export interface FileUploadProps extends Omit<
   wrapperClassName?: string;
 }
 
-/** React's refusal messages, each a label prop's default (GAP-258, GAP-280). */
-const defaultTooManyFilesLabel = (maxFiles: number) =>
-  `Select up to ${maxFiles} ${maxFiles === 1 ? "file" : "files"}.`;
-const defaultTooLargeLabel = (fileName: string, maxSize: string) =>
-  `${fileName} exceeds ${maxSize}.`;
-const defaultNotImageLabel = (fileName: string) =>
-  `${fileName} is not an image.`;
-
-function formatBytes(bytes: number) {
-  if (bytes === 0) return "0 B";
-  const units = ["B", "KB", "MB", "GB"];
-  const exponent = Math.min(
-    Math.floor(Math.log(bytes) / Math.log(1024)),
-    units.length - 1,
-  );
-  const value = bytes / 1024 ** exponent;
-  return `${value.toFixed(value >= 10 || exponent === 0 ? 0 : 1)} ${
-    units[exponent]
-  }`;
-}
-
 function filesFromList(files: FileList | File[]) {
   return Array.from(files);
 }
@@ -197,7 +204,10 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
     // The drop area's words lead into "or drag and drop"; a button says
     // what it does on its own.
     const browseLabel =
-      browseLabelProp ?? (isButton ? "Choose file" : "Click to upload");
+      browseLabelProp ??
+      (isButton
+        ? FILE_UPLOAD_DEFAULTS.browseButton
+        : FILE_UPLOAD_DEFAULTS.browseDropzone);
     const { trackEvent } = useKozmosAnalytics();
     const defaultInputId = React.useId();
     const descriptionId = React.useId();
@@ -217,9 +227,11 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
     const previewUrl = useObjectUrl(previewFile);
     const resolvedError = internalError || error;
     const resolvedStatus: FieldStatus = resolvedError ? "error" : status;
-    const resolvedMaxFiles = isImagePreview
-      ? 1
-      : (maxFiles ?? (multiple ? Infinity : 1));
+    const resolvedMaxFiles = fileUploadMaxFiles(
+      isImagePreview,
+      maxFiles,
+      multiple,
+    );
     const resolvedAccept = accept ?? (isImagePreview ? "image/*" : undefined);
     const describedBy = [
       description ? descriptionId : null,
@@ -250,34 +262,15 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
     );
 
     const validateFiles = React.useCallback(
-      (nextFiles: File[]) => {
-        if (
-          Number.isFinite(resolvedMaxFiles) &&
-          nextFiles.length > resolvedMaxFiles
-        ) {
-          return tooManyFilesLabel(resolvedMaxFiles);
-        }
-
-        if (isImagePreview) {
-          // A drop skips the picker's `accept`, so the preview checks what
-          // it was given: it can show only an image.
-          const notImage = nextFiles.find(
-            (file) => !file.type.startsWith("image/"),
-          );
-          if (notImage) {
-            return notImageLabel(notImage.name);
-          }
-        }
-
-        if (maxSize) {
-          const oversized = nextFiles.find((file) => file.size > maxSize);
-          if (oversized) {
-            return tooLargeLabel(oversized.name, formatBytes(maxSize));
-          }
-        }
-
-        return null;
-      },
+      (nextFiles: File[]) =>
+        fileUploadRefusal(nextFiles, {
+          maxFiles: resolvedMaxFiles,
+          isImagePreview,
+          maxSize,
+          tooManyFilesLabel,
+          notImageLabel,
+          tooLargeLabel,
+        }),
       [
         isImagePreview,
         maxSize,
@@ -384,7 +377,7 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
         label={label}
         status={resolvedStatus}
       >
-        <div ref={ref} className={cn("w-full", className)} {...props}>
+        <div ref={ref} className={cn(FILE_UPLOAD_CLASS, className)} {...props}>
           <input
             ref={setInputRef}
             id={`${inputId}-file`}
@@ -402,28 +395,23 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
           />
           {previewFile ? (
             <div
-              className={cn(
-                "flex min-h-11 min-w-0 items-center gap-3 rounded-container border bg-card px-3 py-2",
-                resolvedStatus === "error" && "border-destructive",
-                resolvedStatus === "warning" && "border-warning",
-                resolvedStatus === "success" && "border-success",
-              )}
+              className={fileUploadPreviewClass(resolvedStatus)}
               data-kozmos-file-preview="image"
             >
-              <span className="relative flex h-10 w-10 shrink-0 overflow-hidden rounded-pill bg-muted">
+              <span className={FILE_UPLOAD_THUMBNAIL_CLASS}>
                 {previewUrl && (
                   <img
                     src={previewUrl}
                     alt={previewAlt ?? previewFile.name}
-                    className="aspect-square h-full w-full object-cover"
+                    className={FILE_UPLOAD_THUMBNAIL_IMAGE_CLASS}
                   />
                 )}
               </span>
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium text-foreground">
+              <div className={FILE_UPLOAD_FILE_TEXT_CLASS}>
+                <p className={FILE_UPLOAD_FILE_NAME_CLASS}>
                   {previewFile.name}
                 </p>
-                <p className="text-xs text-muted-foreground">
+                <p className={FILE_UPLOAD_FILE_SIZE_CLASS}>
                   {formatBytes(previewFile.size)}
                 </p>
               </div>
@@ -455,7 +443,10 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
                   disabled={disabled}
                   onClick={() => removeFile(previewFile)}
                 >
-                  <X className="h-4 w-4" aria-hidden="true" />
+                  <X
+                    className={FILE_UPLOAD_REMOVE_ICON_CLASS}
+                    aria-hidden="true"
+                  />
                 </Button>
               </WithoutGenericClick>
             </div>
@@ -474,22 +465,17 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
                 aria-labelledby={ariaLabelledBy}
                 aria-describedby={mergeAriaIds(callerDescribedBy, describedBy)}
                 aria-invalid={resolvedStatus === "error" || undefined}
-                className={cn(
-                  dragActive && "border-primary bg-primary/5",
-                  resolvedStatus === "error" &&
-                    "border-destructive focus-visible:ring-destructive",
-                  resolvedStatus === "warning" &&
-                    "border-warning focus-visible:ring-warning",
-                  resolvedStatus === "success" &&
-                    "border-success focus-visible:ring-success",
-                )}
+                className={fileUploadButtonClass(dragActive, resolvedStatus)}
                 onClick={openPicker}
                 onDragEnter={handleDrag}
                 onDragLeave={handleDrag}
                 onDragOver={handleDrag}
                 onDrop={handleDrop}
               >
-                <Upload aria-hidden="true" className="h-4 w-4" />
+                <Upload
+                  aria-hidden="true"
+                  className={FILE_UPLOAD_BUTTON_ICON_CLASS}
+                />
                 {browseLabel}
               </Button>
             </WithoutGenericClick>
@@ -505,18 +491,10 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
               aria-labelledby={ariaLabelledBy}
               aria-describedby={mergeAriaIds(callerDescribedBy, describedBy)}
               aria-invalid={resolvedStatus === "error" || undefined}
-              className={cn(
-                "flex min-h-36 w-full cursor-pointer flex-col items-center justify-center rounded-container border border-dashed bg-background px-4 py-6 text-center ring-offset-background transition-colors",
-                "border-input hover:bg-hover-fill/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
-                dragActive && "border-primary bg-primary/5",
-                disabled &&
-                  "cursor-not-allowed bg-muted text-muted-foreground opacity-80 hover:bg-muted",
-                resolvedStatus === "error" &&
-                  "border-destructive focus-visible:ring-destructive",
-                resolvedStatus === "warning" &&
-                  "border-warning focus-visible:ring-warning",
-                resolvedStatus === "success" &&
-                  "border-success focus-visible:ring-success",
+              className={fileUploadDropzoneClass(
+                dragActive,
+                disabled,
+                resolvedStatus,
               )}
               onClick={openPicker}
               onDragEnter={handleDrag}
@@ -526,43 +504,38 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
             >
               <Upload
                 aria-hidden="true"
-                className="mb-3 h-7 w-7 text-muted-foreground"
+                className={FILE_UPLOAD_DROPZONE_ICON_CLASS}
               />
-              <span className="text-sm text-muted-foreground">
-                <span className="font-semibold text-foreground">
+              <span className={FILE_UPLOAD_DROPZONE_TEXT_CLASS}>
+                <span className={FILE_UPLOAD_DROPZONE_BROWSE_CLASS}>
                   {browseLabel}
                 </span>{" "}
                 {dropLabel}
               </span>
               {(emptyDescription || accept || maxSize) && (
-                <span className="mt-1 text-xs leading-5 text-muted-foreground">
-                  {emptyDescription ||
-                    [accept, maxSize ? `Max ${formatBytes(maxSize)}` : null]
-                      .filter(Boolean)
-                      .join(" · ")}
+                <span className={FILE_UPLOAD_DROPZONE_HINT_CLASS}>
+                  {fileUploadHint(emptyDescription, accept, maxSize)}
                 </span>
               )}
             </button>
           )}
           {!isImagePreview && files.length > 0 && (
             <ul
-              className="mt-3 grid min-w-0 grid-cols-1 gap-2"
-              aria-label="Selected files"
+              className={FILE_UPLOAD_LIST_CLASS}
+              aria-label={FILE_UPLOAD_DEFAULTS.listLabel}
             >
               {files.map((file) => (
                 <li
                   key={`${file.name}-${file.size}-${file.lastModified}`}
-                  className="flex min-h-11 min-w-0 items-center gap-3 rounded-container border bg-card px-3 py-2"
+                  className={FILE_UPLOAD_ITEM_CLASS}
                 >
                   <FileIcon
                     aria-hidden="true"
-                    className="h-5 w-5 shrink-0 text-primary"
+                    className={FILE_UPLOAD_ITEM_ICON_CLASS}
                   />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium text-foreground">
-                      {file.name}
-                    </p>
-                    <p className="text-xs text-muted-foreground">
+                  <div className={FILE_UPLOAD_FILE_TEXT_CLASS}>
+                    <p className={FILE_UPLOAD_FILE_NAME_CLASS}>{file.name}</p>
+                    <p className={FILE_UPLOAD_FILE_SIZE_CLASS}>
                       {formatBytes(file.size)}
                     </p>
                   </div>
@@ -575,7 +548,10 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
                       disabled={disabled}
                       onClick={() => removeFile(file)}
                     >
-                      <X className="h-4 w-4" aria-hidden="true" />
+                      <X
+                        className={FILE_UPLOAD_REMOVE_ICON_CLASS}
+                        aria-hidden="true"
+                      />
                     </Button>
                   </WithoutGenericClick>
                 </li>

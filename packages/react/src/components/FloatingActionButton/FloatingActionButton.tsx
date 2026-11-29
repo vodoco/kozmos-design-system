@@ -2,17 +2,14 @@ import React from "react";
 import { Plus } from "@kozmos-ds/icons";
 import { cn } from "../../utils";
 import { Button, type ButtonProps } from "../Button/Button";
+import {
+  FLOATING_ACTION_BUTTON_PLUS_CLASS,
+  floatingActionButtonClass,
+} from "../../recipes/floating-action-button";
 
 export interface FloatingActionButtonProps extends ButtonProps {
   placement?: "inline" | "fixed";
 }
-
-const floatingActionButtonSizeClass = {
-  sm: "h-12 w-12",
-  default: "h-14 w-14",
-  lg: "h-16 w-16",
-  icon: "h-14 w-14",
-} as const;
 
 const FloatingActionButton = React.forwardRef<
   HTMLButtonElement,
@@ -34,17 +31,10 @@ const FloatingActionButton = React.forwardRef<
         ref={ref}
         variant={variant}
         size={size}
-        className={cn(
-          "rounded-pill p-0 shadow-lg",
-          floatingActionButtonSizeClass[
-            size as keyof typeof floatingActionButtonSizeClass
-          ] || floatingActionButtonSizeClass.icon,
-          placement === "fixed" && "fixed bottom-6 right-6 z-50",
-          className,
-        )}
+        className={cn(floatingActionButtonClass(size, placement), className)}
         {...props}
       >
-        {children || <Plus className="h-6 w-6" />}
+        {children || <Plus className={FLOATING_ACTION_BUTTON_PLUS_CLASS} />}
       </Button>
     );
   },

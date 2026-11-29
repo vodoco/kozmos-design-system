@@ -274,6 +274,7 @@ const files = {
   reactMapControlButtonFigma:
     "packages/react/src/components/MapControlButton/MapControlButton.figma.tsx",
   reactFileUpload: "packages/react/src/components/FileUpload/FileUpload.tsx",
+  reactFileUploadRecipe: "packages/react/src/recipes/file-upload.ts",
   reactListboxFigma: "packages/react/src/components/Listbox/Listbox.figma.tsx",
   reactPasswordInput:
     "packages/react/src/components/PasswordInput/PasswordInput.tsx",
@@ -12133,16 +12134,17 @@ for (const token of [
 }
 
 // A file row is a small card. Both surfaces draw it at the container radius,
-// and the list sits 12 under the dropzone on both.
+// and the list sits 12 under the dropzone on both. The web's classes are
+// FileUpload's recipe, shared with Vue (wave V4).
 assertContains(
-  files.reactFileUpload,
-  source.reactFileUpload,
-  "rounded-container",
+  files.reactFileUploadRecipe,
+  source.reactFileUploadRecipe,
+  /FILE_UPLOAD_ITEM_CLASS =\s*"[^"]*\brounded-container\b/,
   "FileUpload row uses the container radius on the web",
 );
 assertContains(
-  files.reactFileUpload,
-  source.reactFileUpload,
+  files.reactFileUploadRecipe,
+  source.reactFileUploadRecipe,
   "mt-3 grid min-w-0 grid-cols-1 gap-2",
   "FileUpload list sits 12 under the dropzone on the web",
 );
