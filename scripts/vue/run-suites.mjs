@@ -12,6 +12,10 @@
  * VUE_SUITES runs some of them, by name (`themes,owned-css`): CI splits
  * each browser's four suites across two shards, so no shard nears its time
  * limit as the stories grow. A name that is not a suite fails the run.
+ *
+ * ADAPTIVE_DEVICE=phone runs them on a phone, an iPhone in WebKit and a
+ * Pixel in Chromium (scripts/vue/stories.mjs): CI's phone lanes run the
+ * themes and interactions suites so.
  */
 import { spawnSync } from "node:child_process";
 
@@ -49,8 +53,9 @@ const results = chosen.map((suite) => {
   return { suite, status, seconds: Math.round((Date.now() - started) / 1000) };
 });
 
+const device = process.env.ADAPTIVE_DEVICE;
 console.log(
-  `\nVue browser suites (${process.env.ADAPTIVE_BROWSER ?? "chromium"}):`,
+  `\nVue browser suites (${process.env.ADAPTIVE_BROWSER ?? "chromium"}${device && device !== "desktop" ? `, ${device}` : ""}):`,
 );
 for (const { suite, status, seconds } of results)
   console.log(`  ${status === 0 ? "PASS" : "FAIL"}  ${suite}  ${seconds}s`);

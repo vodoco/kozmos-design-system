@@ -1055,8 +1055,173 @@ export function installVueProbes() {
     };
   }
 
+  /**
+   * What a finger can press, for the interaction suite's tap targets on a
+   * phone: the native controls, the ARIA widgets' roles, and anything else
+   * Tab stops on.
+   */
+  const INTERACTIVE = [
+    "a[href]",
+    "button",
+    "input:not([type=hidden])",
+    "select",
+    "textarea",
+    "summary",
+    ...[
+      "button",
+      "link",
+      "checkbox",
+      "radio",
+      "switch",
+      "tab",
+      "menuitem",
+      "menuitemcheckbox",
+      "menuitemradio",
+      "option",
+      "slider",
+      "combobox",
+      "spinbutton",
+      "treeitem",
+    ].map((role) => `[role=${role}]`),
+    "[tabindex]:not([tabindex^='-'])",
+  ].join(", ");
+
+  /**
+   * What Tab may stop on but a finger does not press: a composite widget's
+   * container (a tablist, a radiogroup, a menu, a list; its items are the
+   * targets) and a tab's panel, which Reka makes focusable to read.
+   */
+  const NOT_A_TARGET = [
+    "tablist",
+    "tabpanel",
+    "radiogroup",
+    "group",
+    "toolbar",
+    "menu",
+    "menubar",
+    "listbox",
+    "grid",
+    "tree",
+    "region",
+    "dialog",
+    "alertdialog",
+    "status",
+  ]
+    .map((role) => `[role=${role}]`)
+    .join(", ");
+
+  /**
+   * The tap target of the control at or above an element: the larger of
+   * the control's own box and each drawn <label> of it (a tap on its label
+   * presses it), by its shorter side. Null for no control, or one a finger
+   * cannot press: disabled, inert, hidden from assistive technology (Reka's
+   * form-mirroring inputs), taking no pointer events, a composite widget's
+   * container (NOT_A_TARGET), or visually hidden (a pixel or less). `inline` is a
+   * control laid out in a sentence (WCAG 2.5.5's inline exception), and
+   * `density` the nearest density mark's.
+   */
+  function tapTarget(element, selectors = []) {
+    const control = element.closest?.(INTERACTIVE);
+    if (!control || isStorybookMount(control)) return null;
+    if (control.matches(NOT_A_TARGET)) return null;
+    if (
+      control.matches(":disabled, [aria-disabled=true]") ||
+      control.closest("[inert], [aria-hidden=true]")
+    )
+      return null;
+    const style = getComputedStyle(control);
+    if (style.pointerEvents === "none" || style.visibility === "hidden")
+      return null;
+    const boxes = [["its box", control.getBoundingClientRect()]];
+    for (const label of control.labels ?? [])
+      boxes.push(["its label", label.getBoundingClientRect()]);
+    const [from, box] = boxes.reduce((best, next) =>
+      Math.min(next[1].width, next[1].height) >
+      Math.min(best[1].width, best[1].height)
+        ? next
+        : best,
+    );
+    // A box of a pixel or less is visually hidden (a Toast's focus proxy,
+    // an sr-only stand-in): nothing is drawn for a finger to find.
+    if (box.width <= 1 && box.height <= 1) return null;
+    const sentence = control.parentElement?.textContent?.trim() ?? "";
+    return {
+      element: describe(control),
+      width: box.width,
+      height: box.height,
+      from,
+      inline:
+        style.display === "inline" &&
+        sentence.length > (control.textContent?.trim().length ?? 0),
+      density:
+        control
+          .closest("[data-kozmos-density]")
+          ?.getAttribute("data-kozmos-density") ?? "touch",
+      matches: selectors.filter((selector) => control.matches(selector)),
+    };
+  }
+
+  /** The tap target of every drawn control. */
+  function tapTargets(selectors = []) {
+    return drawn()
+      .filter((element) => element.matches(INTERACTIVE))
+      .map((element) => tapTarget(element, selectors))
+      .filter(Boolean);
+  }
+
+  /**
+   * Whether the document scrolls sideways, for the theme suite on a phone:
+   * its width, the viewport's, and the outermost drawn elements past the
+   * viewport's inline end that no scroller of their own holds (the ones
+   * that widen the document), by name.
+   */
+  function overflow() {
+    const root = document.documentElement;
+    const width = root.clientWidth;
+    const scrollWidth = Math.max(root.scrollWidth, document.body.scrollWidth);
+    const rtl = getComputedStyle(root).direction === "rtl";
+    const held = (element) => {
+      for (
+        let at = element.parentElement;
+        at && at !== document.body && at !== root;
+        at = at.parentElement
+      )
+        if (getComputedStyle(at).overflowX !== "visible") return true;
+      return false;
+    };
+    const past = (element) => {
+      const box = element.getBoundingClientRect();
+      return rtl ? box.left < -1 : box.right > width + 1;
+    };
+    const wide =
+      scrollWidth > width + 1
+        ? drawn()
+            .filter(
+              (element) =>
+                getComputedStyle(element).position !== "fixed" &&
+                past(element) &&
+                !held(element),
+            )
+            .filter(
+              (element, _, all) =>
+                !all.some(
+                  (other) => other !== element && other.contains(element),
+                ),
+            )
+            .slice(0, 4)
+            .map((element) => {
+              const box = element.getBoundingClientRect();
+              return `${describe(element)} (${Math.round(box.left)} to ${Math.round(box.right)})`;
+            })
+        : [];
+    return { width, scrollWidth, wide };
+  }
+
   window.__kozmosVue = {
     clicks,
+    tapTarget,
+    tapTargets,
+    overflow,
     look,
     describe,
     drawn,
