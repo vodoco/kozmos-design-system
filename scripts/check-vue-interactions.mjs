@@ -2343,25 +2343,41 @@ const INTERACTIONS = {
 
   /**
    * A tree of sections with a set of rows (GAP-151) in a ContextMenu
-   * (GAP-155): Tab reaches the first selected row; Shift with ArrowDown
-   * takes a range; Ctrl+A selects every enabled row; a right click on the
-   * focused row opens the menu for the set, and Escape closes it.
+   * (GAP-155): Tab reaches its first row, the tab stop of a set the app
+   * holds, as React's; ArrowDown passes over a section's heading; Shift
+   * with ArrowDown takes a range; Ctrl+A selects every enabled row; a right
+   * click on the focused row opens the menu for the set, and Escape closes
+   * it.
    */
   async "tree-multiple"(page) {
     const selected = () =>
       controls(page, "[role=treeitem][aria-selected=true]").count();
     const enabled = controls(page, "[role=treeitem]:not([aria-disabled])");
     const menus = page.locator("[role=menu]");
+    const words = () =>
+      page.evaluate(
+        () => document.activeElement?.querySelector(".truncate")?.textContent,
+      );
+    const first = await controls(page, "[role=treeitem]")
+      .first()
+      .locator(".truncate")
+      .first()
+      .textContent();
     await focusStart(page);
     await page.keyboard.press("Tab");
     await settle(page);
-    const start = await focused(page);
+    const start = await words();
     assert.equal(
-      await page.evaluate(() =>
-        document.activeElement?.getAttribute("aria-selected"),
-      ),
-      "true",
-      `Tab reaches a selected row (focus is on ${start})`,
+      start,
+      first,
+      `Tab reaches the first row (focus is on ${await focused(page)})`,
+    );
+    await page.keyboard.press("ArrowDown");
+    await settle(page);
+    const next = await words();
+    assert(
+      next && next !== start,
+      `ArrowDown passes over the heading to a row (focus is on ${await focused(page)})`,
     );
     await page.keyboard.press("ArrowDown");
     await page.keyboard.press("Shift+ArrowDown");
