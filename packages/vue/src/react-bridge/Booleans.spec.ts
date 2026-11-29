@@ -495,8 +495,8 @@ describe("which props of each part are booleans", () => {
 
   it("part-takes.ts's booleans are what React's types say (else run pnpm --filter @kozmos-ds/vue bridge:takes)", () => {
     // The table read the bridge's parts, not nothing: fewer as each port
-    // leaves it (100 after wave V2's selects).
-    expect(Object.keys(table.booleans.parts).length).toBeGreaterThan(50);
+    // leaves it (47 after wave V3's menus, overlays and navigation).
+    expect(Object.keys(table.booleans.parts).length).toBeGreaterThan(30);
     expect(byName()).toEqual(table.booleans.parts);
     expect(
       Object.fromEntries(
@@ -583,16 +583,16 @@ describe("which props of each part are booleans", () => {
         }
     }
     // It read the bridge's parts, not nothing: fewer as each port leaves it
-    // (97 after wave V2's choices and selects).
-    expect(entries.length).toBeGreaterThan(50);
+    // (47 after wave V3's menus, overlays and navigation).
+    expect(entries.length).toBeGreaterThan(30);
     expect(wrong).toEqual([]);
   }, 60_000);
 
   it("describes every Kozmos* export's part", () => {
     const parts = bridgedParts();
     // It read the bridge's parts, not nothing: fewer as each port leaves it
-    // (67 after wave V2's chips and overlays).
-    expect(parts.length).toBeGreaterThan(50);
+    // (47 after wave V3's menus, overlays and navigation).
+    expect(parts.length).toBeGreaterThan(30);
     const undescribed = parts
       .filter(({ bridge }) => {
         const part = bridge?.part as { name?: string } | undefined;

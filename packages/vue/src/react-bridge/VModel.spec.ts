@@ -903,8 +903,8 @@ describe("every controlled pair is a model", () => {
   it("has a model for each pair each React part has", () => {
     // Every wrapper's React part is read, and every exception says why.
     // It read the bridge's parts, not nothing: fewer as each port leaves it
-    // (67 after wave V2's chips and overlays).
-    expect(parts.length).toBeGreaterThan(50);
+    // (47 after wave V3's menus, overlays and navigation).
+    expect(parts.length).toBeGreaterThan(30);
     expect(
       parts
         .filter((part) => !part.bridge || !part.react)

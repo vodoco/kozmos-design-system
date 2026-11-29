@@ -279,16 +279,16 @@ describe("which on… props each part takes", () => {
           wrong.push(`${name} ${prop}: ${handlers.has(prop)}`);
     }
     // It read the bridge's parts, not nothing: fewer as each port leaves it
-    // (97 after wave V2's choices and selects).
-    expect(entries.length).toBeGreaterThan(50);
+    // (47 after wave V3's menus, overlays and navigation).
+    expect(entries.length).toBeGreaterThan(30);
     expect(wrong).toEqual([]);
   }, 60_000);
 
   it("describes every Kozmos* export's part", () => {
     const parts = bridgedParts();
     // It read the bridge's parts, not nothing: fewer as each port leaves it
-    // (67 after wave V2's chips and overlays).
-    expect(parts.length).toBeGreaterThan(50);
+    // (47 after wave V3's menus, overlays and navigation).
+    expect(parts.length).toBeGreaterThan(30);
     const undescribed = parts
       .filter(({ bridge }) => {
         const part = bridge?.part as { name?: string } | undefined;
