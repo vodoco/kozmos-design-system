@@ -2,6 +2,31 @@ import React from "react";
 import { ArrowDown, ArrowUp, SwitchVertical01 } from "@kozmos-ds/icons";
 import { cn } from "../../utils";
 import { scrollHorizontalWithKeyboard } from "../../utils/keyboard-scroll";
+import {
+  defaultTableSelectionAnnouncement,
+  TABLE_BODY_CLASS,
+  TABLE_CAPTION_CLASS,
+  TABLE_CELL_CLASS,
+  TABLE_CHECKBOX_WRAPPER_CLASS,
+  TABLE_CLASS,
+  TABLE_FOOTER_CLASS,
+  TABLE_FRAMED_CLASS,
+  TABLE_HEAD_CLASS,
+  TABLE_HEADER_CLASS,
+  TABLE_NUMERIC_CLASS,
+  TABLE_ROW_CLASS,
+  TABLE_ROW_HIGHLIGHT_CLASS,
+  TABLE_SCROLLER_CLASS,
+  TABLE_SCROLLER_FRAMED_CLASS,
+  TABLE_SORT_BUTTON_CLASS,
+  TABLE_SORT_BUTTON_NUMERIC_CLASS,
+  TABLE_SORT_BUTTON_SORTED_CLASS,
+  TABLE_SORT_ICON_CLASS,
+  TABLE_SORT_ICON_UNSORTED_CLASS,
+  tableAllSelection,
+  tableRowSelection,
+  tableSelectAllChecked,
+} from "../../recipes/table";
 import { Checkbox } from "../Checkbox/Checkbox";
 
 /**
@@ -13,12 +38,8 @@ export type TableSelectionAnnouncement = (
   total: number,
 ) => string;
 
-const defaultSelectionAnnouncement: TableSelectionAnnouncement = (count) =>
-  count === 0
-    ? "No rows selected"
-    : count === 1
-      ? "1 row selected"
-      : `${count} rows selected`;
+const defaultSelectionAnnouncement: TableSelectionAnnouncement =
+  defaultTableSelectionAnnouncement;
 
 interface TableSelectionValue {
   /** The selected ids, the table's rows' and any it no longer draws. */
@@ -114,20 +135,15 @@ const Table = React.forwardRef<HTMLTableElement, TableProps>(
     }, []);
     const setRowSelected = React.useCallback(
       (id: string, on: boolean) => {
-        const current = latest.current.selected;
-        if (on === current.includes(id)) return;
-        commit(on ? [...current, id] : current.filter((other) => other !== id));
+        const next = tableRowSelection(latest.current.selected, id, on);
+        if (next) commit(next);
       },
       [commit],
     );
     const setAllSelected = React.useCallback(
       (on: boolean) => {
         const { selected: current, rowIds: rows } = latest.current;
-        commit(
-          on
-            ? [...current, ...rows.filter((id) => !current.includes(id))]
-            : current.filter((id) => !rows.includes(id)),
-        );
+        commit(tableAllSelection(current, rows, on));
       },
       [commit],
     );
@@ -144,18 +160,14 @@ const Table = React.forwardRef<HTMLTableElement, TableProps>(
         tabIndex={0}
         onKeyDown={scrollHorizontalWithKeyboard}
         className={cn(
-          "relative w-full overflow-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
-          framed && "rounded-control border border-border",
+          TABLE_SCROLLER_CLASS,
+          framed && TABLE_SCROLLER_FRAMED_CLASS,
         )}
       >
         <TableSelectionContext.Provider value={selection}>
           <table
             ref={ref}
-            className={cn(
-              "w-full caption-bottom text-sm",
-              framed && "[&>caption]:mb-4",
-              className,
-            )}
+            className={cn(TABLE_CLASS, framed && TABLE_FRAMED_CLASS, className)}
             {...props}
           />
         </TableSelectionContext.Provider>
@@ -174,7 +186,7 @@ const TableHeader = React.forwardRef<
   HTMLTableSectionElement,
   React.HTMLAttributes<HTMLTableSectionElement>
 >(({ className, ...props }, ref) => (
-  <thead ref={ref} className={cn("[&_tr]:border-b", className)} {...props} />
+  <thead ref={ref} className={cn(TABLE_HEADER_CLASS, className)} {...props} />
 ));
 TableHeader.displayName = "TableHeader";
 
@@ -182,11 +194,7 @@ const TableBody = React.forwardRef<
   HTMLTableSectionElement,
   React.HTMLAttributes<HTMLTableSectionElement>
 >(({ className, ...props }, ref) => (
-  <tbody
-    ref={ref}
-    className={cn("[&_tr:last-child]:border-0", className)}
-    {...props}
-  />
+  <tbody ref={ref} className={cn(TABLE_BODY_CLASS, className)} {...props} />
 ));
 TableBody.displayName = "TableBody";
 
@@ -194,14 +202,7 @@ const TableFooter = React.forwardRef<
   HTMLTableSectionElement,
   React.HTMLAttributes<HTMLTableSectionElement>
 >(({ className, ...props }, ref) => (
-  <tfoot
-    ref={ref}
-    className={cn(
-      "border-t bg-muted/50 font-medium [&>tr]:last:border-b-0",
-      className,
-    )}
-    {...props}
-  />
+  <tfoot ref={ref} className={cn(TABLE_FOOTER_CLASS, className)} {...props} />
 ));
 TableFooter.displayName = "TableFooter";
 
@@ -253,10 +254,8 @@ const TableRow = React.forwardRef<HTMLTableRowElement, TableRowProps>(
           ref={ref}
           data-highlight={highlight}
           className={cn(
-            // Decision 207 (GAP-250): no divider under a selected row, whose
-            // fill is the divider's own colour in dark; its 1px stays, clear.
-            "border-b transition-colors hover:bg-hover-fill/50 data-[state=selected]:border-b-transparent data-[state=selected]:bg-hover-fill",
-            highlight && "kozmos-table-row-highlight",
+            TABLE_ROW_CLASS,
+            highlight && TABLE_ROW_HIGHLIGHT_CLASS,
             className,
           )}
           {...props}
@@ -311,8 +310,8 @@ const TableHead = React.forwardRef<HTMLTableCellElement, TableHeadProps>(
         ref={ref}
         aria-sort={sortable ? direction : undefined}
         className={cn(
-          "h-12 px-4 text-left align-middle text-xs font-medium text-muted-foreground [&:has([role=checkbox])]:pr-0",
-          numeric && "text-end tabular-nums",
+          TABLE_HEAD_CLASS,
+          numeric && TABLE_NUMERIC_CLASS,
           className,
         )}
         {...props}
@@ -322,9 +321,9 @@ const TableHead = React.forwardRef<HTMLTableCellElement, TableHeadProps>(
             type="button"
             onClick={onSort}
             className={cn(
-              "-mx-2 inline-flex min-h-8 items-center gap-1 rounded-control px-2 font-medium hover:bg-hover-fill hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-              numeric && "flex-row-reverse",
-              direction !== "none" && "text-foreground",
+              TABLE_SORT_BUTTON_CLASS,
+              numeric && TABLE_SORT_BUTTON_NUMERIC_CLASS,
+              direction !== "none" && TABLE_SORT_BUTTON_SORTED_CLASS,
             )}
           >
             {children}
@@ -332,8 +331,8 @@ const TableHead = React.forwardRef<HTMLTableCellElement, TableHeadProps>(
               aria-hidden="true"
               data-sort-icon={direction}
               className={cn(
-                "h-4 w-4 shrink-0",
-                direction === "none" && "opacity-60",
+                TABLE_SORT_ICON_CLASS,
+                direction === "none" && TABLE_SORT_ICON_UNSORTED_CLASS,
               )}
             />
           </button>
@@ -356,8 +355,8 @@ const TableCell = React.forwardRef<HTMLTableCellElement, TableCellProps>(
     <td
       ref={ref}
       className={cn(
-        "p-4 align-middle [&:has([role=checkbox])]:pr-0",
-        numeric && "text-end tabular-nums",
+        TABLE_CELL_CLASS,
+        numeric && TABLE_NUMERIC_CLASS,
         className,
       )}
       {...props}
@@ -382,15 +381,7 @@ const TableSelectAll = React.forwardRef<HTMLButtonElement, TableSelectAllProps>(
   ({ label = "Select all rows", className, disabled }, ref) => {
     const selection = React.useContext(TableSelectionContext);
     if (!selection) return null;
-    const count = selection.rowIds.filter((id) =>
-      selection.selected.includes(id),
-    ).length;
-    const checked =
-      count === 0
-        ? false
-        : count === selection.rowIds.length
-          ? true
-          : ("indeterminate" as const);
+    const checked = tableSelectAllChecked(selection.selected, selection.rowIds);
     return (
       <Checkbox
         ref={ref}
@@ -400,7 +391,7 @@ const TableSelectAll = React.forwardRef<HTMLButtonElement, TableSelectAllProps>(
         // A mixed box a click checks: Radix reports true, as decision 188's.
         onCheckedChange={(next) => selection.setAllSelected(next === true)}
         className={className}
-        wrapperClassName="w-auto -my-3"
+        wrapperClassName={TABLE_CHECKBOX_WRAPPER_CLASS}
       />
     );
   },
@@ -436,7 +427,7 @@ const TableRowSelect = React.forwardRef<HTMLButtonElement, TableRowSelectProps>(
           selection.setRowSelected(rowId, next === true)
         }
         className={className}
-        wrapperClassName="w-auto -my-3"
+        wrapperClassName={TABLE_CHECKBOX_WRAPPER_CLASS}
       />
     );
   },
@@ -449,7 +440,7 @@ const TableCaption = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <caption
     ref={ref}
-    className={cn("mt-4 text-sm text-muted-foreground", className)}
+    className={cn(TABLE_CAPTION_CLASS, className)}
     {...props}
   />
 ));
