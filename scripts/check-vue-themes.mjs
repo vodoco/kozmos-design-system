@@ -82,6 +82,15 @@ const SIZED_OVER_DENSITY = [
   },
 ];
 
+for (const property of ["height", "width"])
+  SIZED_OVER_DENSITY.push({
+    selector: ".kozmos-button.rounded-pill.shadow-lg.h-14.w-14",
+    property,
+    px: 56,
+    reason:
+      "FloatingActionButton is a 56 circle at its `icon` size in every density: its recipe (packages/react/src/recipes/floating-action-button.ts) sets h-14 w-14 over Button's --density-icon-control-size-md, heavier than any control on purpose, as React's, SwiftUI's and Compose's are",
+  });
+
 const { base, covered } = await storiesFor(SUITE);
 const tokens = densityTokens();
 const toPx = (value, rootFontSize) =>
