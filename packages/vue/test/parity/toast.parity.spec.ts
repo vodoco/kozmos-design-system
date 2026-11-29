@@ -28,6 +28,7 @@ import {
   read,
   serverBoth,
   settle,
+  STEPS_TIMEOUT,
   useOverlayPage,
 } from "./overlays";
 import type { KozmosAnalyticsEvent } from "../../src/theme/injection";
@@ -234,241 +235,252 @@ afterEach(() => {
   toast.dismiss();
 });
 
-describe("KozmosToast draws what React's Toast draws", () => {
-  it("draws nothing on a server, as React's: the viewport's region only", async () => {
-    const { react, vue } = await serverBoth(reactTree(OPEN), vueTree(OPEN));
-    expect(react).toContain('role="region"');
-    expect(vue).toBe(react);
-  });
+// Its announcement tests wait out a second of real timers on both sides:
+// about 2.7 s each on a Mac, so past vitest's 5 s on CI's runner.
+describe(
+  "KozmosToast draws what React's Toast draws",
+  { timeout: STEPS_TIMEOUT },
+  () => {
+    it("draws nothing on a server, as React's: the viewport's region only", async () => {
+      const { react, vue } = await serverBoth(reactTree(OPEN), vueTree(OPEN));
+      expect(react).toContain('role="region"');
+      expect(vue).toBe(react);
+    });
 
-  it.each<[string, Spec]>([
-    ["Open", OPEN],
-    ["Close always visible", TWO],
-    [
-      "each tone, foreground and background, an app's class and attributes",
-      {
-        provider: { duration: Infinity, label: "Benachrichtigung" },
-        viewport: { label: "Meldungen ({hotkey})", hotkey: ["altKey", "KeyT"] },
-        items: (
-          ["success", "info", "warning", "critical", "neutral"] as const
-        ).map((tone, i) => ({
-          props: {
-            defaultOpen: true,
-            tone,
-            type: i % 2 ? "background" : "foreground",
-            className: "kozmos-toast",
-            "data-parity": tone,
+    it.each<[string, Spec]>([
+      ["Open", OPEN],
+      ["Close always visible", TWO],
+      [
+        "each tone, foreground and background, an app's class and attributes",
+        {
+          provider: { duration: Infinity, label: "Benachrichtigung" },
+          viewport: {
+            label: "Meldungen ({hotkey})",
+            hotkey: ["altKey", "KeyT"],
           },
-          title: `A ${tone} toast`,
-        })),
+          items: (
+            ["success", "info", "warning", "critical", "neutral"] as const
+          ).map((tone, i) => ({
+            props: {
+              defaultOpen: true,
+              tone,
+              type: i % 2 ? "background" : "foreground",
+              className: "kozmos-toast",
+              "data-parity": tone,
+            },
+            title: `A ${tone} toast`,
+          })),
+        },
+      ],
+    ])(
+      "%s: mounted, announced, and the announcement gone a second later, as React's",
+      async (_name, spec) => {
+        const seen = await inBoth(spec, [() => pass(1100)]);
+        const [announced, after] = seen.react as { page: string }[];
+        expect(announced.page).toContain('role="status"');
+        expect(after.page).not.toContain('role="status"');
+        expect(seen.vue).toEqual(seen.react);
       },
-    ],
-  ])(
-    "%s: mounted, announced, and the announcement gone a second later, as React's",
-    async (_name, spec) => {
-      const seen = await inBoth(spec, [() => pass(1100)]);
-      const [announced, after] = seen.react as { page: string }[];
-      expect(announced.page).toContain('role="status"');
-      expect(after.page).not.toContain('role="status"');
-      expect(seen.vue).toEqual(seen.react);
-    },
-  );
+    );
 
-  it("Default: closed, and opened by Show Toast; its action closes it, as React's", async () => {
-    function ReactDefault() {
-      const [open, setOpen] = React.useState(false);
-      return e(
-        KozmosReact.ToastProvider,
-        null,
-        e(KozmosReact.Button, { onClick: () => setOpen(true) }, "Show Toast"),
-        e(
-          KozmosReact.Toast,
-          { open, onOpenChange: setOpen },
-          e(KozmosReact.ToastTitle, null, "Scheduled: Catch up"),
-          e(KozmosReact.ToastAction, { altText: "Goto schedule" }, "Undo"),
-        ),
-        e(KozmosReact.ToastViewport),
-      );
-    }
-    const open = ref(false);
-    const vueDefault = () =>
-      h(KozmosToastProvider, null, () => [
-        h(
-          KozmosButton,
-          { onClick: () => (open.value = true) },
-          () => "Show Toast",
-        ),
-        h(
-          KozmosToast,
-          {
-            open: open.value,
-            "onUpdate:open": (next: boolean) => (open.value = next),
-          },
-          () => [
-            h(KozmosToastTitle, null, () => "Scheduled: Catch up"),
-            h(KozmosToastAction, { altText: "Goto schedule" }, () => "Undo"),
-          ],
-        ),
-        h(KozmosToastViewport),
-      ]);
-    const steps = [
-      () => press(button("Show Toast")!),
-      () => pass(60),
-      () => press(button("Undo")!),
-    ];
-    const pages = { react: [] as string[], vue: [] as string[] };
-    await mountReact(e(ReactDefault));
-    pages.react.push(page());
-    for (const step of steps) {
-      await act(async () => void (await step()));
-      await settle();
+    it("Default: closed, and opened by Show Toast; its action closes it, as React's", async () => {
+      function ReactDefault() {
+        const [open, setOpen] = React.useState(false);
+        return e(
+          KozmosReact.ToastProvider,
+          null,
+          e(KozmosReact.Button, { onClick: () => setOpen(true) }, "Show Toast"),
+          e(
+            KozmosReact.Toast,
+            { open, onOpenChange: setOpen },
+            e(KozmosReact.ToastTitle, null, "Scheduled: Catch up"),
+            e(KozmosReact.ToastAction, { altText: "Goto schedule" }, "Undo"),
+          ),
+          e(KozmosReact.ToastViewport),
+        );
+      }
+      const open = ref(false);
+      const vueDefault = () =>
+        h(KozmosToastProvider, null, () => [
+          h(
+            KozmosButton,
+            { onClick: () => (open.value = true) },
+            () => "Show Toast",
+          ),
+          h(
+            KozmosToast,
+            {
+              open: open.value,
+              "onUpdate:open": (next: boolean) => (open.value = next),
+            },
+            () => [
+              h(KozmosToastTitle, null, () => "Scheduled: Catch up"),
+              h(KozmosToastAction, { altText: "Goto schedule" }, () => "Undo"),
+            ],
+          ),
+          h(KozmosToastViewport),
+        ]);
+      const steps = [
+        () => press(button("Show Toast")!),
+        () => pass(60),
+        () => press(button("Undo")!),
+      ];
+      const pages = { react: [] as string[], vue: [] as string[] };
+      await mountReact(e(ReactDefault));
       pages.react.push(page());
-    }
-    await mountVue(vueDefault);
-    pages.vue.push(page());
-    for (const step of steps) {
-      await step();
-      await settle();
+      for (const step of steps) {
+        await act(async () => void (await step()));
+        await settle();
+        pages.react.push(page());
+      }
+      await mountVue(vueDefault);
       pages.vue.push(page());
-    }
-    expect(pages.react[0]).not.toContain("<li");
-    expect(pages.react[2]).toContain("Scheduled: Catch up");
-    expect(pages.react[3]).not.toContain("<li");
-    expect(pages.vue).toEqual(pages.react);
-  });
+      for (const step of steps) {
+        await step();
+        await settle();
+        pages.vue.push(page());
+      }
+      expect(pages.react[0]).not.toContain("<li");
+      expect(pages.react[2]).toContain("Scheduled: Catch up");
+      expect(pages.react[3]).not.toContain("<li");
+      expect(pages.vue).toEqual(pages.react);
+    });
 
-  it("F8 moves focus to the viewport; Tab goes to the newest toast first; focus there pauses them, and leaving resumes them", async () => {
-    const outside = () => document.querySelector<HTMLElement>("ol")!;
-    const seen = await inBoth(TWO, [
-      () =>
-        void document.body.dispatchEvent(
-          new KeyboardEvent("keydown", {
-            key: "F8",
-            code: "F8",
-            bubbles: true,
-          }),
-        ),
-      () =>
-        document.activeElement?.dispatchEvent(
-          new KeyboardEvent("keydown", {
-            key: "Tab",
-            bubbles: true,
-            cancelable: true,
-          }),
-        ),
-      () => {
-        outside().blur();
-        document.body.dispatchEvent(
-          new FocusEvent("focusin", { bubbles: true }),
-        );
-      },
-    ]);
-    const steps = seen.react as { focus: string; heard: string[] }[];
-    // The viewport, an <ol> named by nothing, read by its words.
-    expect(steps[1].focus).toContain("Units merged");
-    expect(steps[2].focus).toContain("Hover it to show its close.");
-    expect(steps[2].heard).toEqual(["0 pause", "1 pause"]);
-    expect(seen.vue).toEqual(seen.react);
-  });
+    it("F8 moves focus to the viewport; Tab goes to the newest toast first; focus there pauses them, and leaving resumes them", async () => {
+      const outside = () => document.querySelector<HTMLElement>("ol")!;
+      const seen = await inBoth(TWO, [
+        () =>
+          void document.body.dispatchEvent(
+            new KeyboardEvent("keydown", {
+              key: "F8",
+              code: "F8",
+              bubbles: true,
+            }),
+          ),
+        () =>
+          document.activeElement?.dispatchEvent(
+            new KeyboardEvent("keydown", {
+              key: "Tab",
+              bubbles: true,
+              cancelable: true,
+            }),
+          ),
+        () => {
+          outside().blur();
+          document.body.dispatchEvent(
+            new FocusEvent("focusin", { bubbles: true }),
+          );
+        },
+      ]);
+      const steps = seen.react as { focus: string; heard: string[] }[];
+      // The viewport, an <ol> named by nothing, read by its words.
+      expect(steps[1].focus).toContain("Units merged");
+      expect(steps[2].focus).toContain("Hover it to show its close.");
+      expect(steps[2].heard).toEqual(["0 pause", "1 pause"]);
+      expect(seen.vue).toEqual(seen.react);
+    });
 
-  it("Escape closes the newest toast, then the next; its close closes it, each telling v-model:open", async () => {
-    const escape = () => void key(document.body, "Escape");
-    const seen = await inBoth(TWO, [escape, escape]);
-    expect((seen.react[1] as { heard: string[] }).heard).toEqual([
-      "1 escapeKeyDown",
-      "1 open false",
-    ]);
-    expect((seen.react[2] as { heard: string[] }).heard).toEqual([
-      "1 escapeKeyDown",
-      "1 open false",
-      "0 escapeKeyDown",
-      "0 open false",
-    ]);
-    expect(seen.vue).toEqual(seen.react);
-    const closed = await inBoth(TWO, [
-      () => press(button("Dismiss notification")!),
-    ]);
-    // The press focuses the close, in the toasts: they pause first.
-    expect((closed.react[1] as { heard: string[] }).heard).toEqual([
-      "0 pause",
-      "1 pause",
-      "0 open false",
-    ]);
-    expect(closed.vue).toEqual(closed.react);
-  });
+    it("Escape closes the newest toast, then the next; its close closes it, each telling v-model:open", async () => {
+      const escape = () => void key(document.body, "Escape");
+      const seen = await inBoth(TWO, [escape, escape]);
+      expect((seen.react[1] as { heard: string[] }).heard).toEqual([
+        "1 escapeKeyDown",
+        "1 open false",
+      ]);
+      expect((seen.react[2] as { heard: string[] }).heard).toEqual([
+        "1 escapeKeyDown",
+        "1 open false",
+        "0 escapeKeyDown",
+        "0 open false",
+      ]);
+      expect(seen.vue).toEqual(seen.react);
+      const closed = await inBoth(TWO, [
+        () => press(button("Dismiss notification")!),
+      ]);
+      // The press focuses the close, in the toasts: they pause first.
+      expect((closed.react[1] as { heard: string[] }).heard).toEqual([
+        "0 pause",
+        "1 pause",
+        "0 open false",
+      ]);
+      expect(closed.vue).toEqual(closed.react);
+    });
 
-  it("closes on its own once its time runs out", async () => {
-    const spec: Spec = {
-      items: [{ props: { defaultOpen: true, duration: 120 }, title: "Saved" }],
-    };
-    const seen = await inBoth(spec, [() => pass(200)]);
-    expect((seen.react[1] as { heard: string[] }).heard).toEqual([
-      "0 open false",
-    ]);
-    expect(seen.vue).toEqual(seen.react);
-  });
+    it("closes on its own once its time runs out", async () => {
+      const spec: Spec = {
+        items: [
+          { props: { defaultOpen: true, duration: 120 }, title: "Saved" },
+        ],
+      };
+      const seen = await inBoth(spec, [() => pass(200)]);
+      expect((seen.react[1] as { heard: string[] }).heard).toEqual([
+        "0 open false",
+      ]);
+      expect(seen.vue).toEqual(seen.react);
+    });
 
-  it("a swipe toward the inline end closes it; a short one is cancelled; the way is the provider's", async () => {
-    const swipe = (to: number) => async () => {
-      const toast = li();
-      const at = (x: number, type: string) =>
-        toast.dispatchEvent(
-          new PointerEvent(type, {
-            bubbles: true,
-            cancelable: true,
-            clientX: x,
-            clientY: 10,
-            button: 0,
-            pointerType: "mouse",
-          }),
-        );
-      at(100, "pointerdown");
-      at(110, "pointermove");
-      at(100 + to, "pointermove");
-      at(100 + to, "pointerup");
-    };
-    const spec: Spec = {
-      provider: { duration: Infinity },
-      items: [{ props: { defaultOpen: true }, title: "Saved" }],
-    };
-    const seen = await inBoth(spec, [swipe(20), swipe(90)]);
-    // The pointer moving on the toasts pauses them, as it starts.
-    expect((seen.react[1] as { heard: string[] }).heard).toEqual([
-      "0 swipeStart",
-      "0 pause",
-      "0 swipeMove",
-      "0 swipeCancel",
-    ]);
-    expect((seen.react[2] as { heard: string[] }).heard).toContain(
-      "0 swipeEnd",
-    );
-    expect((seen.react[2] as { heard: string[] }).heard).toContain(
-      "0 open false",
-    );
-    expect(seen.vue).toEqual(seen.react);
-    // Up, as the provider says: a sideways swipe never starts.
-    const up = await inBoth(
-      { ...spec, provider: { duration: Infinity, swipeDirection: "up" } },
-      [swipe(90)],
-    );
-    expect((up.react[1] as { heard: string[] }).heard).toEqual(["0 pause"]);
-    expect(up.vue).toEqual(up.react);
-  });
+    it("a swipe toward the inline end closes it; a short one is cancelled; the way is the provider's", async () => {
+      const swipe = (to: number) => async () => {
+        const toast = li();
+        const at = (x: number, type: string) =>
+          toast.dispatchEvent(
+            new PointerEvent(type, {
+              bubbles: true,
+              cancelable: true,
+              clientX: x,
+              clientY: 10,
+              button: 0,
+              pointerType: "mouse",
+            }),
+          );
+        at(100, "pointerdown");
+        at(110, "pointermove");
+        at(100 + to, "pointermove");
+        at(100 + to, "pointerup");
+      };
+      const spec: Spec = {
+        provider: { duration: Infinity },
+        items: [{ props: { defaultOpen: true }, title: "Saved" }],
+      };
+      const seen = await inBoth(spec, [swipe(20), swipe(90)]);
+      // The pointer moving on the toasts pauses them, as it starts.
+      expect((seen.react[1] as { heard: string[] }).heard).toEqual([
+        "0 swipeStart",
+        "0 pause",
+        "0 swipeMove",
+        "0 swipeCancel",
+      ]);
+      expect((seen.react[2] as { heard: string[] }).heard).toContain(
+        "0 swipeEnd",
+      );
+      expect((seen.react[2] as { heard: string[] }).heard).toContain(
+        "0 open false",
+      );
+      expect(seen.vue).toEqual(seen.react);
+      // Up, as the provider says: a sideways swipe never starts.
+      const up = await inBoth(
+        { ...spec, provider: { duration: Infinity, swipeDirection: "up" } },
+        [swipe(90)],
+      );
+      expect((up.react[1] as { heard: string[] }).heard).toEqual(["0 pause"]);
+      expect(up.vue).toEqual(up.react);
+    });
 
-  it("reports toast_shown as React's does, and nothing else", async () => {
-    const events = {
-      react: [] as KozmosAnalyticsEvent[],
-      vue: [] as KozmosAnalyticsEvent[],
-    };
-    await mountReact(reactTree(OPEN), events.react);
-    await act(() => press(button("Undo")!));
-    await settle();
-    await mountVue(vueTree(OPEN), events.vue);
-    await press(button("Undo")!);
-    await settle();
-    expect(read(events.vue)).toEqual(read(events.react));
-  });
-});
+    it("reports toast_shown as React's does, and nothing else", async () => {
+      const events = {
+        react: [] as KozmosAnalyticsEvent[],
+        vue: [] as KozmosAnalyticsEvent[],
+      };
+      await mountReact(reactTree(OPEN), events.react);
+      await act(() => press(button("Undo")!));
+      await settle();
+      await mountVue(vueTree(OPEN), events.vue);
+      await press(button("Undo")!);
+      await settle();
+      expect(read(events.vue)).toEqual(read(events.react));
+    });
+  },
+);
 
 describe("KozmosToaster and toast() draw what React's draw", () => {
   const TONED: [string, Record<string, unknown>][] = [
