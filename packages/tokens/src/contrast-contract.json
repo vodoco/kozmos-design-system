@@ -739,12 +739,12 @@
     },
     {
       "name": "a selected Tree row draws the hover fill at full strength, under the pointer too; the hover's half step is for rows not selected (decision 173)",
-      "file": "packages/react/src/components/Tree/Tree.tsx",
+      "file": "packages/react/src/recipes/tree.ts",
       "contains": "selected ? \"bg-hover-fill text-foreground\" : \"hover:bg-hover-fill/50\""
     },
     {
       "name": "a selected Table row draws the hover fill at full strength (decision 173)",
-      "file": "packages/react/src/components/Table/Table.tsx",
+      "file": "packages/react/src/recipes/table.ts",
       "contains": "data-[state=selected]:bg-hover-fill"
     },
     {
