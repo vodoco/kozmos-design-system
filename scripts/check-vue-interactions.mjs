@@ -1295,7 +1295,15 @@ const INTERACTIONS = {
     let reset = 0;
     while ((await resets.count()) > reset) {
       const button = resets.nth(reset);
-      const row = button.locator("xpath=ancestor::li[1]");
+      // The row by its place, not through the reset, which may go.
+      const at = await button.evaluate((el) =>
+        [
+          ...document.querySelectorAll(
+            ".kozmos-story-surface li.kozmos-settings-row",
+          ),
+        ].indexOf(el.closest("li")),
+      );
+      const row = controls(page, "li.kozmos-settings-row").nth(at);
       const control = row.locator(
         '.kozmos-settings-row-control :is(input, button, [role="switch"])',
       );
