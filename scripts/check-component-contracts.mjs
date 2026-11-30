@@ -222,6 +222,8 @@ const files = {
     "packages/react/src/components/CategoryTile/CategoryTile.tsx",
   reactCategoryField:
     "packages/react/src/components/CategoryField/CategoryField.tsx",
+  // The tint's inline styles, shared with Vue's category parts (SDK S0).
+  reactCategoryTintRecipe: "packages/react/src/recipes/category-tint.ts",
   reactLocationPin: "packages/react/src/components/LocationPin/LocationPin.tsx",
   reactPOIDetailCss: "packages/styles/src/styles/owned-poi-detail.css",
   reactBadgeFigma: "packages/react/src/components/Badge/Badge.figma.tsx",
@@ -607,6 +609,18 @@ const files = {
 const source = Object.fromEntries(
   Object.entries(files).map(([key, filePath]) => [key, read(filePath)]),
 );
+/**
+ * The category tint recipe's text for one part: CategoryTile's functions
+ * (`categoryTile…`) or CategoryField's (`categoryField…`), so each part's
+ * assertion reads only its own styles.
+ */
+const categoryTintSource = (part) =>
+  source.reactCategoryTintRecipe
+    .split(/\n(?=export )/)
+    .filter((block) => block.includes(`function category${part}`))
+    .join("\n");
+const categoryTileTintSource = categoryTintSource("Tile");
+const categoryFieldTintSource = categoryTintSource("Field");
 const tokensLight = JSON.parse(source.tokensLight);
 const tokensDark = JSON.parse(source.tokensDark);
 const figmaFoundationsPayload = JSON.parse(source.figmaFoundationsPayload);
@@ -2483,8 +2497,8 @@ for (const [folder, parts] of [
     `React CategoryField clear ${field.clearSize}`,
   );
   assertContains(
-    files.reactCategoryField,
-    source.reactCategoryField,
+    files.reactCategoryTintRecipe,
+    categoryFieldTintSource,
     `${Math.round(field.washOpacity * 100)}%, transparent`,
     `React CategoryField wash at ${field.washOpacity}`,
   );
@@ -2595,8 +2609,8 @@ for (const [folder, parts] of [
       "React CategoryField label and clear in the foreground",
     );
     assertNotContains(
-      files.reactCategoryField,
-      source.reactCategoryField,
+      files.reactCategoryTintRecipe,
+      categoryFieldTintSource,
       /color: "var\(--kozmos-category-tint\)",\s*borderColor/,
       "React CategoryField's text inheriting the category colour",
     );
@@ -10548,14 +10562,14 @@ assertContains(
       "iOS CategoryTile icon in the tint, theme 600 by default (decision 59)",
     );
     assertContains(
-      files.reactCategoryTile,
-      source.reactCategoryTile,
+      files.reactCategoryTintRecipe,
+      categoryTileTintSource,
       "backgroundColor: tint.fill, color: tint.onFill",
       "React CategoryTile counter in the tint",
     );
     assertContains(
-      files.reactCategoryTile,
-      source.reactCategoryTile,
+      files.reactCategoryTintRecipe,
+      categoryTileTintSource,
       '"--kozmos-category-tint": tint.accent',
       "React CategoryTile tint variable",
     );
