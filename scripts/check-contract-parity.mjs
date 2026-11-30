@@ -44,58 +44,30 @@ const read = (p) => fs.readFileSync(path.join(root, p), "utf8");
 
 const WEB = "packages/product-contracts/src/index.ts";
 const IOS = "packages/ios/Sources/ProductContracts/ProductContracts.swift";
-const DROID =
-  "packages/android/src/main/java/com/kozmos/contracts/ProductContracts.kt";
+const DROID = "packages/android/src/main/java/com/kozmos/contracts/ProductContracts.kt";
 
 /**
  * Web types with no native counterpart, each for a stated reason. A native
  * platform that grows one of these should lose its entry here, not keep it.
  */
 const WEB_ONLY = new Map([
-  [
-    "AdaptiveMapLayout",
-    "the web shell's own geometry; SwiftUI and Compose lay the panel out themselves",
-  ],
+  ["AdaptiveMapLayout", "the web shell's own geometry; SwiftUI and Compose lay the panel out themselves"],
   ["AdaptiveMapLayoutSnapshot", "as AdaptiveMapLayout"],
   ["MapLayoutRect", "as AdaptiveMapLayout"],
   ["MapOcclusion", "as AdaptiveMapLayout"],
   ["MapPanelPresentation", "as AdaptiveMapLayout"],
-  [
-    "AIMessageStatus",
-    "the assistant parts' turn status, shared by React and Vue; SwiftUI and Compose have no AIMessage yet (decision 70 brings it)",
-  ],
-  [
-    "AIVoiceState",
-    "the AI input bar's voice state, shared by React and Vue; SwiftUI and Compose have no AIInputBar yet (decision 70 brings it)",
-  ],
+  ["AIMessageStatus", "the assistant parts' turn status, shared by React and Vue; SwiftUI and Compose have no AIMessage yet (decision 70 brings it)"],
+  ["AIVoiceState", "the AI input bar's voice state, shared by React and Vue; SwiftUI and Compose have no AIInputBar yet (decision 70 brings it)"],
 ]);
 
 /** Native types with no web counterpart, each for a stated reason. */
 const NATIVE_ONLY = new Map([
-  [
-    "POILogoPresentation",
-    "the web declares the logo inline on POIPresentation; Swift and Kotlin need a named type for it",
-  ],
-  [
-    "POIDetailSummaryKind",
-    "the web declares the kinds inline on POIDetailSummary.kind; Kotlin needs a named enumeration for them",
-  ],
-  [
-    "POIDetailTone",
-    "the web declares the tones inline on POIDetailSummary.tone; Kotlin needs a named enumeration for them",
-  ],
-  [
-    "POIOpeningHoursRow",
-    "the web declares a row inline on POIOpeningHoursPresentation.rows; Kotlin needs a named type for it",
-  ],
-  [
-    "POIDetailDescription",
-    "the web declares the description inline on POIDetailsPresentation; Kotlin needs a named type for it",
-  ],
-  [
-    "POISupplementaryActionPresentation",
-    "the web declares an item inline on POIDetailsPresentation.supplementaryActions; Kotlin needs a named type for it",
-  ],
+  ["POILogoPresentation", "the web declares the logo inline on POIPresentation; Swift and Kotlin need a named type for it"],
+  ["POIDetailSummaryKind", "the web declares the kinds inline on POIDetailSummary.kind; Kotlin needs a named enumeration for them"],
+  ["POIDetailTone", "the web declares the tones inline on POIDetailSummary.tone; Kotlin needs a named enumeration for them"],
+  ["POIOpeningHoursRow", "the web declares a row inline on POIOpeningHoursPresentation.rows; Kotlin needs a named type for it"],
+  ["POIDetailDescription", "the web declares the description inline on POIDetailsPresentation; Kotlin needs a named type for it"],
+  ["POISupplementaryActionPresentation", "the web declares an item inline on POIDetailsPresentation.supplementaryActions; Kotlin needs a named type for it"],
 ]);
 
 /**
@@ -111,45 +83,13 @@ const NATIVE_ONLY = new Map([
  * cannot go missing beside the panel unseen. An entry goes when iOS takes the
  * web's shape in its contracts.
  */
-const IOS_DETAILS =
-  "packages/ios/Sources/Components/POIDetailPanel/POIDetailsPresentation.swift";
+const IOS_DETAILS = "packages/ios/Sources/Components/POIDetailPanel/POIDetailsPresentation.swift";
 const IOS_ELSEWHERE = new Map([
-  [
-    "POIDetailsPresentation",
-    {
-      swift: "KozmosPOIDetailsPresentation",
-      fields: true,
-      why: "the same eight fields, declared beside the SwiftUI panel; their types are SwiftUI's own",
-    },
-  ],
-  [
-    "POIDetailSummary",
-    {
-      swift: "KozmosPOIDetailSummary",
-      why: "no kind: SwiftUI takes an SF Symbol name, systemImage, for the icon",
-    },
-  ],
-  [
-    "POIDetailAttributeGroup",
-    {
-      swift: "KozmosPOIDetailAttributeGroup",
-      why: "its items are KozmosPOIDetailTag, not the service shape: its iconName, iconUrl and iconMonochrome, an SF Symbol name, systemImage, as well, and no kind",
-    },
-  ],
-  [
-    "POIOpeningHoursPresentation",
-    {
-      swift: "KozmosPOIOpeningHours",
-      why: "named KozmosPOIOpeningHours, its rows a nested Row",
-    },
-  ],
-  [
-    "POISupplementaryAction",
-    {
-      swift: null,
-      why: "a String on SwiftUI's KozmosPOIDetailAction, not an enumeration, so its values go unchecked there",
-    },
-  ],
+  ["POIDetailsPresentation", { swift: "KozmosPOIDetailsPresentation", fields: true, why: "the same eight fields, declared beside the SwiftUI panel; their types are SwiftUI's own" }],
+  ["POIDetailSummary", { swift: "KozmosPOIDetailSummary", why: "no kind: SwiftUI takes an SF Symbol name, systemImage, for the icon" }],
+  ["POIDetailAttributeGroup", { swift: "KozmosPOIDetailAttributeGroup", why: "its items are KozmosPOIDetailTag, not the service shape: its iconName, iconUrl and iconMonochrome, an SF Symbol name, systemImage, as well, and no kind" }],
+  ["POIOpeningHoursPresentation", { swift: "KozmosPOIOpeningHours", why: "named KozmosPOIOpeningHours, its rows a nested Row" }],
+  ["POISupplementaryAction", { swift: null, why: "a String on SwiftUI's KozmosPOIDetailAction, not an enumeration, so its values go unchecked there" }],
 ]);
 
 const problems = [];
@@ -242,10 +182,9 @@ function swiftStructs(source, { vars = false } = {}) {
       initAt === -1 ? "" : body.slice(initAt, body.indexOf(") {", initAt));
     const fields = new Map();
     for (const name of names) {
-      const param = new RegExp(
-        `(?:^|[(,]\\s*)${name}:\\s*([^,\\n]+)`,
-        "m",
-      ).exec(signature);
+      const param = new RegExp(`(?:^|[(,]\\s*)${name}:\\s*([^,\\n]+)`, "m").exec(
+        signature,
+      );
       fields.set(name, param ? /=/.test(param[1]) : false);
     }
     out.set(m[1], fields);
@@ -258,9 +197,9 @@ function swiftEnums(source) {
   const re = /^public enum Kozmos(\w+): String[^{]*\{([\s\S]*?)^\}/gm;
   let m;
   while ((m = re.exec(source))) {
-    const values = [
-      ...m[2].matchAll(/^\s*case (\w+)(?:\s*=\s*"([^"]+)")?/gm),
-    ].map((c) => c[2] ?? c[1]);
+    const values = [...m[2].matchAll(/^\s*case (\w+)(?:\s*=\s*"([^"]+)")?/gm)].map(
+      (c) => c[2] ?? c[1],
+    );
     out.set(m[1], values.sort());
   }
   return out;
@@ -291,9 +230,7 @@ function kotlinEnums(source) {
   const re = /^enum class Kozmos(\w+)\(val value: String\) \{([\s\S]*?)^\}/gm;
   let m;
   while ((m = re.exec(source))) {
-    const values = [...m[2].matchAll(/^\s*\w+\("([^"]+)"\)/gm)].map(
-      (c) => c[1],
-    );
+    const values = [...m[2].matchAll(/^\s*\w+\("([^"]+)"\)/gm)].map((c) => c[1]);
     out.set(m[1], values.sort());
   }
   return out;
@@ -311,45 +248,27 @@ const droidNames = new Set([...d.structs.keys(), ...d.enums.keys()]);
 
 for (const name of webNames) {
   if (WEB_ONLY.has(name)) continue;
-  if (!iosNames.has(name) && !IOS_ELSEWHERE.has(name))
-    fail(name, "on the web, missing on iOS");
+  if (!iosNames.has(name) && !IOS_ELSEWHERE.has(name)) fail(name, "on the web, missing on iOS");
   if (!droidNames.has(name)) fail(name, "on the web, missing on Android");
 }
 for (const name of new Set([...iosNames, ...droidNames])) {
   if (NATIVE_ONLY.has(name)) continue;
   if (!webNames.has(name))
-    fail(
-      name,
-      `on ${iosNames.has(name) ? "iOS" : "Android"}, missing on the web`,
-    );
+    fail(name, `on ${iosNames.has(name) ? "iOS" : "Android"}, missing on the web`);
 }
 for (const [name, why] of WEB_ONLY) {
-  if (!webNames.has(name))
-    fail(name, `listed in WEB_ONLY ("${why}") but no longer a web type`);
+  if (!webNames.has(name)) fail(name, `listed in WEB_ONLY ("${why}") but no longer a web type`);
   if (iosNames.has(name) || droidNames.has(name))
-    fail(
-      name,
-      "listed in WEB_ONLY but a native platform now has it - remove the entry",
-    );
+    fail(name, "listed in WEB_ONLY but a native platform now has it - remove the entry");
 }
 const iosDetails = read(IOS_DETAILS);
 const iosDetailsStructs = swiftStructs(iosDetails, { vars: true });
 for (const [name, { swift, why }] of IOS_ELSEWHERE) {
-  if (!webNames.has(name))
-    fail(name, `listed in IOS_ELSEWHERE ("${why}") but no longer a web type`);
+  if (!webNames.has(name)) fail(name, `listed in IOS_ELSEWHERE ("${why}") but no longer a web type`);
   if (iosNames.has(name))
-    fail(
-      name,
-      `listed in IOS_ELSEWHERE but ${IOS} now has it - remove the entry`,
-    );
-  if (
-    swift &&
-    !new RegExp(`^public (?:struct|enum) ${swift}\\b`, "m").test(iosDetails)
-  )
-    fail(
-      name,
-      `listed in IOS_ELSEWHERE as ${swift}, which ${IOS_DETAILS} no longer declares`,
-    );
+    fail(name, `listed in IOS_ELSEWHERE but ${IOS} now has it - remove the entry`);
+  if (swift && !new RegExp(`^public (?:struct|enum) ${swift}\\b`, "m").test(iosDetails))
+    fail(name, `listed in IOS_ELSEWHERE as ${swift}, which ${IOS_DETAILS} no longer declares`);
 }
 
 // An IOS_ELSEWHERE entry with the web's fields is compared as iOS's own.
@@ -362,10 +281,7 @@ for (const [name, { swift, fields }] of IOS_ELSEWHERE) {
 
 for (const [name, fields] of w.structs) {
   if (WEB_ONLY.has(name)) continue;
-  for (const [platform, structs] of [
-    ["iOS", iosCompared],
-    ["Android", d.structs],
-  ]) {
+  for (const [platform, structs] of [["iOS", iosCompared], ["Android", d.structs]]) {
     const theirs = structs.get(name);
     if (!theirs) continue; // already reported as a missing type
     for (const [field, optional] of fields) {
@@ -390,17 +306,13 @@ for (const [name, fields] of w.structs) {
         );
     }
     for (const field of theirs.keys())
-      if (!fields.has(field))
-        fail(`${name}.${field}`, `on ${platform}, missing on the web`);
+      if (!fields.has(field)) fail(`${name}.${field}`, `on ${platform}, missing on the web`);
   }
 }
 
 for (const [name, values] of w.enums) {
   if (WEB_ONLY.has(name)) continue;
-  for (const [platform, enums] of [
-    ["iOS", i.enums],
-    ["Android", d.enums],
-  ]) {
+  for (const [platform, enums] of [["iOS", i.enums], ["Android", d.enums]]) {
     const theirs = enums.get(name);
     if (!theirs) continue;
     if (theirs.join("|") !== values.join("|"))
