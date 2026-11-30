@@ -15,6 +15,7 @@ import {
   type PropType,
   type ShallowRef,
   type SlotsType,
+  type StyleValue,
   type VNode,
   useId,
 } from "vue";
@@ -233,6 +234,24 @@ export const KozmosPopoverAnchor = defineComponent({
   },
 });
 
+/**
+ * Radix's names for the sizes React's owned rules read on a panel
+ * (TimePicker's list is the field's width, `--radix-popover-trigger-width`,
+ * and its height what fits, `--radix-popover-content-available-height`),
+ * each as Radix defines it, from Reka's popper: the parity specs read Reka's
+ * own beside it as the same declaration.
+ */
+const RADIX_VARIABLES = {
+  "--radix-popover-content-transform-origin":
+    "var(--reka-popper-transform-origin)",
+  "--radix-popover-content-available-width":
+    "var(--reka-popper-available-width)",
+  "--radix-popover-content-available-height":
+    "var(--reka-popper-available-height)",
+  "--radix-popover-trigger-width": "var(--reka-popper-anchor-width)",
+  "--radix-popover-trigger-height": "var(--reka-popper-anchor-height)",
+};
+
 /** What a popover's panel takes, React's PopoverContent's props. */
 const CONTENT_PROPS = {
   portalContainer: {
@@ -312,7 +331,11 @@ export const KozmosPopoverContent = defineComponent({
     return () => {
       const to = portal.to.value;
       if (to === null) return null;
-      const { class: className, ...rest } = attrs as Record<string, unknown>;
+      const {
+        class: className,
+        style,
+        ...rest
+      } = attrs as Record<string, unknown>;
       return h(RekaPopoverPortal, { to: to as HTMLElement | string }, () => [
         h(
           RekaPopoverContent,
@@ -323,6 +346,7 @@ export const KozmosPopoverContent = defineComponent({
             asChild: props.asChild,
             forceMount: props.forceMount,
             class: cn(POPOVER_CONTENT_CLASS, normalizeClass(className)),
+            style: [RADIX_VARIABLES, style as StyleValue],
             "data-kozmos-density": portal.density.value,
             onOpenAutoFocus: once("onOpenAutoFocus", (event: Event) => {
               invoker =
