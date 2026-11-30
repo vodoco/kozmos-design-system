@@ -58,7 +58,8 @@ The classes, custom properties and drawings React's part builds its element from
 the `.tsx` into a framework-free module, `packages/react/src/recipes/<name>.ts`, exported
 from `recipes/index.ts`. React imports it by path; Vue builds it in through the
 `#kozmos-recipes` alias. `recipes.framework-free.test.ts` allows only
-`class-variance-authority`, `clsx` and `tailwind-merge`.
+`class-variance-authority`, `clsx`, `tailwind-merge` and `@kozmos-ds/product-contracts`
+(the SDK's presentation types, which both packages depend on).
 
 - Move, never copy: `badgeVariants`, `counterVariants`, `separatorClasses`, Badge's icon
   class and counter helpers all left their components for `recipes/`.
