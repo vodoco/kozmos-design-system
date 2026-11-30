@@ -1,11 +1,16 @@
 import { Container, Link, Separator, Stack, Text } from "@kozmos-ds/react";
 import { PACKAGES_PUBLISHED } from "../lib/site";
 import { SiteLink } from "./links";
-import { primaryNavigation, storybookNavigation } from "./SiteHeader";
+import {
+  primaryNavigation,
+  storybookNavigation,
+  vueStorybookNavigation,
+} from "./SiteHeader";
 
 /**
  * The header's pages, and the roadmap, which the header has no room for;
- * then Storybook, which is a plain link (src/lib/storybook.ts).
+ * then Storybook and Vue's Storybook, which are plain links
+ * (src/lib/storybook.ts).
  */
 const footerNavigation = [
   ...primaryNavigation,
@@ -38,11 +43,13 @@ export function SiteFooter() {
                   </SiteLink>
                 </Text>
               ))}
-              <Text as="span" size="sm">
-                <Link href={storybookNavigation.href} variant="subtle">
-                  {storybookNavigation.label}
-                </Link>
-              </Text>
+              {[storybookNavigation, vueStorybookNavigation].map((item) => (
+                <Text key={item.href} as="span" size="sm">
+                  <Link href={item.href} variant="subtle">
+                    {item.label}
+                  </Link>
+                </Text>
+              ))}
             </nav>
           </Stack>
         </Stack>

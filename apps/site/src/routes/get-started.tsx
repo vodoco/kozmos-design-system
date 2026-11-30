@@ -14,6 +14,7 @@ import {
   RELEASES_PAGE,
   storybookHref,
   storybookPageHref,
+  vueStorybookHref,
 } from "../lib/storybook";
 import { CodeBlock } from "../site/CodeBlock";
 import { PageHeader, Section } from "../site/Section";
@@ -231,6 +232,12 @@ export default function GetStarted() {
             </Text>
           </ListItem>
         </List>
+        {/* Published inside Storybook's folder, and no route of the site
+            either: a plain link (src/lib/storybook.ts). */}
+        <Text size="sm">
+          Every Vue part’s stories and controls, ported and bridged, are in{" "}
+          <Link href={vueStorybookHref()}>Vue’s Storybook</Link>.
+        </Text>
       </Section>
 
       <Section

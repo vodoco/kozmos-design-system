@@ -362,6 +362,15 @@ links and checks that a new document loaded. Outside the Pages artifact —
 the dev server, the e2e tests' server — `/storybook/` is the site's 404
 page.
 
+**Vue's Storybook's link.** Vue's Storybook is published inside
+Storybook's folder, at `storybook/vue/` (Deploying), and is no route
+either. The header has no room for it (GAP-41), so the footer links it
+("Vue’s Storybook"), the components page has an "Open Vue’s Storybook"
+button beside "Open Storybook", and Get started's Vue section names it.
+`vueStorybookHref()` and `VUE_STORYBOOK_TO` in `src/lib/storybook.ts`
+address it as Storybook's are addressed, and the same test clicks all
+three.
+
 **The logo.** `src/brand/kozmos-logo.svg` is the logo as supplied on
 2026-09-22, its canvas trimmed to the artwork (its paths untouched). Kozmos
 cannot draw an image (GAP-10), so the header paints a `Box` (`role="img"`,
@@ -442,7 +451,7 @@ and rise on the motion tokens as they come into view, only after hydration
 | `/get-started` | Install, set-up, using a component, dark mode, right to left, button-styled links, tokens in your own CSS, analytics, browser support, iOS and Android, working inside the repository, and what every pull request runs (`#checks`).                                                                                                                                                                                                                                                                                                                                                                          |
 | `/roadmap`     | What Kozmos cannot do yet, as work for the design system: every item in `GAPS.md` under the priority `DS-HANDOFF.md` gives it (P0 to P3), with its status — open, worked around, shown as is, fixed — its lane and the examples it shows in. Linked from the footer, the search, the home page and every example.                                                                                                                                                                                                                                                                                             |
 | `/foundations` | Seven pages, each drawn from the tokens: colour (every ramp and role, the contrast contract measured in both themes, the component layer), typography, layout, elevation and effects, motion, icons, theming.                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `/components`  | Every component and where it exists: the status matrix, one table per lane with React, SwiftUI, Compose and Figma, each _Implemented_ (or _Linked_), _Not yet_ or _Not expected_, what those marks mean and do not, a search and lane filters, and a link to Storybook. Then one short page per component, at its old address: its description, "Open in Storybook", its lane and its four answers, a platform to a row.                                                                                                                                                                                      |
+| `/components`  | Every component and where it exists: the status matrix, one table per lane with React, SwiftUI, Compose and Figma, each _Implemented_ (or _Linked_), _Not yet_ or _Not expected_, what those marks mean and do not, a search and lane filters, and links to Storybook and to Vue’s Storybook. Then one short page per component, at its old address: its description, "Open in Storybook", its lane and its four answers, a platform to a row.                                                                                                                                                                |
 | `/examples`    | The index; each example on its own canvas with its source and its Kozmos parts, and a link to the roadmap for what it found Kozmos cannot do. SDK flows: wayfinding, the phone search sheet, the kiosk directory, the venue explorer. Product pages: sign in, the operations dashboard, room booking, the notifications inbox, onboarding, account settings. Patterns: loading, empty, error and offline states; the feedback survey; saved places.                                                                                                                                                           |
 
 ## Add an example
@@ -766,13 +775,17 @@ through `asset()` (`src/lib/asset.ts`), which hangs it off that base.
 **Storybook is published with it** (decision 34): the same workflow builds
 `apps/docs` and puts it in the artifact's `storybook/` folder, so it is
 served at <https://vodoco.github.io/kozmos-design-system/storybook/>, and a
-docs page at `…/storybook/?path=/docs/<id>--docs`. A repository has one
+docs page at `…/storybook/?path=/docs/<id>--docs`. Vue's Storybook
+(`build-storybook:vue`, into `apps/docs/storybook-internal/vue`) goes in
+`storybook/vue/`, served at
+<https://vodoco.github.io/kozmos-design-system/storybook/vue/>. A repository has one
 Pages deployment — a second workflow deploying would replace this one — so
 this workflow is the only one. Storybook needs no base of its own: its
 build addresses everything from its own page (its Vite base is `./`), so it
-works in any folder. The assembly fails if the site ever has a page at
-`storybook/`, if Storybook's build is missing a file it needs, or if its
-pages address the domain's root. A push to `main` that touches `apps/site`,
+works in any folder, and so does Vue's. The assembly fails if the site ever
+has a page at `storybook/`, if React's Storybook has a `vue/` of its own, if
+either Storybook's build is missing a file it needs, or if either's pages
+address the domain's root. A push to `main` that touches `apps/site`,
 `apps/docs`, `packages` or the lockfile deploys both.
 
 - **Output:** `apps/site/build/client` — one `index.html` per route, assets
@@ -784,15 +797,16 @@ pages address the domain's root. A push to `main` that touches `apps/site`,
   workflow, and serve it under the subpath.
 
   ```sh
-  pnpm turbo run build --filter=@kozmos-ds/site^... --filter=@kozmos-ds/react...
+  pnpm turbo run build --filter=@kozmos-ds/site^... --filter=@kozmos-ds/docs^...
   BASE_PATH=/kozmos-design-system/ pnpm --filter @kozmos-ds/site build
   pnpm --filter @kozmos-ds/docs build-storybook
+  pnpm --filter @kozmos-ds/docs build-storybook:vue
   node -e 'const w = require("yaml").parse(require("fs").readFileSync(".github/workflows/pages.yml", "utf8")); process.stdout.write(w.jobs.build.steps.find((s) => s.name === "Assemble the artifact").run)' > /tmp/assemble.sh
   BASE_PATH=/kozmos-design-system/ bash /tmp/assemble.sh
   rm -rf /tmp/pages-root && mkdir /tmp/pages-root
   cp -R apps/site/build/pages /tmp/pages-root/kozmos-design-system
   python3 -m http.server 6320 --bind 127.0.0.1 --directory /tmp/pages-root
-  # http://127.0.0.1:6320/kozmos-design-system/ and …/kozmos-design-system/storybook/
+  # http://127.0.0.1:6320/kozmos-design-system/, …/storybook/ and …/storybook/vue/
   ```
 
 - **Until the launch** every page says `noindex` (`SITE_INDEXABLE` in
