@@ -98,7 +98,7 @@ export function Example() {
   `}
   vue={`
 <script setup>
-import { KozmosDateRangePicker } from "@kozmos-ds/vue/react-bridge"
+import { KozmosDateRangePicker } from "@kozmos-ds/vue"
 import { ref } from "vue"
 
 const period = ref({ start: "", end: "" })
@@ -106,11 +106,10 @@ const period = ref({ start: "", end: "" })
 
 <template>
   <KozmosDateRangePicker
+    v-model="period"
     label="Reporting period"
-    startLabel="From"
-    endLabel="To"
-    :value="period"
-    @rangeChange="(range) => (period = range)"
+    start-label="From"
+    end-label="To"
   />
 </template>
   `}
@@ -199,7 +198,7 @@ export function ClosureAcrossSelection({ closures }: { closures: DateRangeValue[
   `}
   vue={`
 <script setup>
-import { KozmosDateRangePicker } from "@kozmos-ds/vue/react-bridge"
+import { KozmosDateRangePicker } from "@kozmos-ds/vue"
 import { computed, ref } from "vue"
 
 const props = defineProps({ closures: Array })
@@ -214,10 +213,10 @@ const differs = computed(() =>
 <template>
   <KozmosDateRangePicker
     label="Closed"
-    :value="edit ?? (differs ? { start: '', end: '' } : closures[0])"
+    :model-value="edit ?? (differs ? { start: '', end: '' } : closures[0])"
     :mixed="differs && edit === undefined"
-    @valueChange="(range) => (edit = range)"
-    @resetMixed="edit = undefined"
+    @update:model-value="(range) => (edit = range)"
+    @reset-mixed="edit = undefined"
   />
 </template>
   `}

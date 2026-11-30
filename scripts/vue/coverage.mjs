@@ -1080,6 +1080,42 @@ export const VUE_STORIES = {
     interaction: "tree-virtual",
   },
   "vue-core-data-display-tree--checkable": { interaction: "tree-checkable" },
+  "vue-core-inputs-calendar--default": { interaction: "calendar" },
+  "vue-core-inputs-calendar--range": { interaction: "calendar-range" },
+  "vue-core-inputs-calendar--two-months": { interaction: "calendar-range" },
+  "vue-core-inputs-calendar--bounds": { interaction: "calendar" },
+  "vue-core-inputs-calendar--unavailable": { interaction: "calendar" },
+  "vue-core-inputs-calendar--right-to-left": { interaction: "calendar-range" },
+  "vue-core-inputs-calendar--locale": { interaction: "calendar" },
+  "vue-core-inputs-datepicker--default": { interaction: "date-picker" },
+  "vue-core-inputs-datepicker--open": { interaction: "date-picker-open" },
+  "vue-core-inputs-datepicker--date-range": {
+    interaction: "date-range-picker",
+  },
+  "vue-core-inputs-datepicker--validation-states": {
+    interaction: "date-picker",
+  },
+  "vue-core-inputs-daterangepicker--default": {
+    interaction: "date-range-picker",
+  },
+  "vue-core-inputs-daterangepicker--open": {
+    interaction: "date-range-picker-open",
+  },
+  "vue-core-inputs-daterangepicker--one-month": {
+    interaction: "date-range-picker-open",
+  },
+  "vue-core-inputs-daterangepicker--one-label": {
+    interaction: "date-range-picker",
+  },
+  "vue-core-inputs-daterangepicker--responsive-stack": {
+    interaction: "date-range-picker",
+  },
+  "vue-core-inputs-daterangepicker--validation-states": {
+    interaction: "date-range-picker",
+  },
+  "vue-core-inputs-timepicker--default": { interaction: "time-picker" },
+  "vue-core-inputs-timepicker--open": { interaction: "time-picker-open" },
+  "vue-core-inputs-timepicker--error": { interaction: "time-picker" },
 };
 
 /** What every Vue story's id starts with, and no React story's. */

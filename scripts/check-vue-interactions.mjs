@@ -591,6 +591,162 @@ async function modal(page, closeName) {
   return `Tab to the trigger, Enter opened it with focus inside, Tab stayed inside, Escape closed it to the trigger, a click opened it and ${closeName} closed it`;
 }
 
+/** The day focus is on in a calendar (`data-day`), or null. */
+const focusedDay = (page) =>
+  page.evaluate(
+    () => document.activeElement?.closest?.("[data-day]")?.dataset.day ?? null,
+  );
+
+/** A `YYYY-MM-DD` day `by` days on, read as UTC. */
+const daysOn = (day, by) =>
+  new Date(Date.parse(`${day}T00:00:00Z`) + by * 86_400_000)
+    .toISOString()
+    .slice(0, 10);
+
+/**
+ * A Calendar story's keyboard and pointer (wave V5): Tab reaches the grid's
+ * one stop; forward (ArrowRight, ArrowLeft right to left) a day, ArrowDown
+ * a week; then, one day chosen, Enter chooses it unless closed; a range,
+ * a click starts it, the pointer over a later day draws the days between,
+ * a click ends it. Page Down then shows the next month with focus on its
+ * date, and the previous month's button shows this month again.
+ */
+async function calendarSteps(page, { range }) {
+  const grid = controls(page, "[role=grid]").first();
+  const title = controls(page, ".kozmos-calendar-title").first();
+  await focusStart(page);
+  for (let i = 0; i < 4 && !(await focusedDay(page)); i++) {
+    await page.keyboard.press("Tab");
+    await settle(page);
+  }
+  const start = await focusedDay(page);
+  assert(start, `Tab reaches a day (focus is on ${await focused(page)})`);
+  assert.equal(
+    await page.evaluate(() => document.activeElement?.getAttribute("tabindex")),
+    "0",
+    "the day Tab reaches is the grid's one stop",
+  );
+  const rtl = await grid.evaluate(
+    (el) => getComputedStyle(el).direction === "rtl",
+  );
+  await page.keyboard.press(rtl ? "ArrowLeft" : "ArrowRight");
+  await settle(page);
+  assert.equal(
+    await focusedDay(page),
+    daysOn(start, 1),
+    `${rtl ? "ArrowLeft, right to left," : "ArrowRight"} moves a day on`,
+  );
+  await page.keyboard.press("ArrowDown");
+  await settle(page);
+  const reached = daysOn(start, 8);
+  assert.equal(await focusedDay(page), reached, "ArrowDown moves a week on");
+  const cell = (day) => page.locator(`[data-day="${day}"]`).first();
+  let did;
+  if (!range) {
+    await page.keyboard.press("Enter");
+    await settle(page);
+    const closed =
+      (await cell(reached).getAttribute("aria-disabled")) === "true";
+    assert.equal(
+      await cell(reached).getAttribute("aria-selected"),
+      closed ? "false" : "true",
+      closed
+        ? `Enter leaves ${reached}, closed, unchosen`
+        : `Enter chooses ${reached}`,
+    );
+    did = `Enter ${closed ? "left closed" : "chose"} ${reached}`;
+  } else {
+    const days = controls(page, "[data-day]:not([aria-disabled])");
+    const first = await days.nth(2).getAttribute("data-day");
+    const last = daysOn(first, 4);
+    await cell(first).click();
+    await settle(page);
+    assert.equal(
+      await cell(first).getAttribute("data-selected"),
+      "true",
+      `a click starts the range on ${first}`,
+    );
+    await cell(last).hover();
+    await settle(page);
+    assert.equal(
+      await cell(daysOn(first, 2)).getAttribute("data-in-range"),
+      "true",
+      "the pointer over a later day draws the days between",
+    );
+    await cell(last).click();
+    await settle(page);
+    for (let by = 0; by <= 4; by++)
+      assert.equal(
+        await cell(daysOn(first, by)).getAttribute("aria-selected"),
+        "true",
+        `a second click ends it: ${daysOn(first, by)} is chosen`,
+      );
+    did = `a click started a range on ${first}, the pointer drew it, a click ended it on ${last}`;
+    await cell(last).focus();
+  }
+  const month = await title.textContent();
+  const from = await focusedDay(page);
+  await page.keyboard.press("PageDown");
+  await settle(page);
+  const next = await focusedDay(page);
+  // A month on, or as far as the latest day allows (Bounds).
+  assert(next > from, `Page Down moves focus on from ${from} (to ${next})`);
+  if ((await title.textContent()) !== month) {
+    await controls(page, "button.kozmos-calendar-nav-button").first().click();
+    await settle(page);
+    assert.equal(
+      await title.textContent(),
+      month,
+      "the previous month's button shows the month again",
+    );
+  }
+  return `Tab to ${start}, ${rtl ? "ArrowLeft" : "ArrowRight"} and ArrowDown to ${reached}, ${did}, Page Down to ${next}, the previous month's button back to ${month}`;
+}
+
+/**
+ * The browser's own date field, where its picker button cannot give way
+ * (Firefox 146): no button of Kozmos's is drawn, and Tab reaches the field.
+ */
+async function browserDateField(page, field) {
+  assert.equal(
+    await controls(page, ".kozmos-date-picker-trigger").count(),
+    0,
+    "the browser's field draws no button of Kozmos's",
+  );
+  await focusStart(page);
+  for (let i = 0; i < 3; i++) {
+    if (await field.evaluate((el) => el === document.activeElement)) break;
+    await page.keyboard.press("Tab");
+    await settle(page);
+  }
+  assert.equal(
+    await field.evaluate((el) => el === document.activeElement),
+    true,
+    `Tab reaches the field (focus is on ${await focused(page)})`,
+  );
+  return "the browser's own field, with no button of Kozmos's: Tab reaches it";
+}
+
+/** A calendar drawn open, focus on `day`; Escape closes it to `trigger`. */
+async function openOnItsDay(page, trigger, day, what) {
+  const panel = page.locator("[role=dialog]");
+  assert.equal(await panel.count(), 1, "the calendar is drawn open");
+  assert.equal(
+    await focusedDay(page),
+    day,
+    `it opens on ${what}, ${day} (focus is on ${await focused(page)})`,
+  );
+  await page.keyboard.press("Escape");
+  await settle(page);
+  assert.equal(await panel.count(), 0, "Escape closes it");
+  assert.equal(
+    await trigger.evaluate((el) => el === document.activeElement),
+    true,
+    `Escape hands focus to the button (focus is on ${await focused(page)})`,
+  );
+  return `open on ${what}, ${day}, with focus there; Escape closed it to the button`;
+}
+
 const INTERACTIONS = {
   /** The story's one button, by keyboard and pointer. */
   async button(page) {
@@ -4149,6 +4305,253 @@ const INTERACTIONS = {
       "the next Escape closes the Dialog",
     );
     return "the tooltip opened on focus in the Dialog, Escape closed it, then the Dialog";
+  },
+  /**
+   * A month grid, one day chosen (Calendar, wave V5): Tab reaches its one
+   * stop, a day; the arrow that reads forward in the page's direction moves
+   * a day on (ArrowLeft right to left), ArrowDown a week; Enter chooses the
+   * day it reached unless the product closed it; Page Down shows the next
+   * month with focus on the same date; the previous month's button shows
+   * this month again.
+   */
+  async calendar(page) {
+    return calendarSteps(page, { range: false });
+  },
+
+  /**
+   * A range in a month grid (Calendar, wave V5): the keyboard as
+   * `calendar`'s, then a click starts the range, the pointer over a later
+   * day draws the days between, and a click there ends it, every day of it
+   * chosen.
+   */
+  async "calendar-range"(page) {
+    return calendarSteps(page, { range: true });
+  },
+
+  /**
+   * A date field (DatePicker, wave V5). Where the browser's picker button
+   * gives way (Chromium, WebKit), its button opens Kozmos's calendar, modal,
+   * focus on a day; Escape closes it, focus back on the button; Alt+Down
+   * Arrow in the field opens it again, ArrowRight and Enter choose the next
+   * day, which the field then holds, closing it with focus on the button.
+   * Firefox's field is its own: no button is drawn, and Tab reaches it.
+   */
+  async "date-picker"(page) {
+    const field = controls(page, "input[type=date]").first();
+    const trigger = controls(page, ".kozmos-date-picker-trigger").first();
+    if (!(await trigger.count())) return browserDateField(page, field);
+    const panel = page.locator("[role=dialog]");
+    await trigger.click();
+    await settle(page);
+    assert.equal(
+      await panel.count(),
+      1,
+      "a click on its button opens the calendar",
+    );
+    assert.equal(
+      await focusedDay(page),
+      await page.evaluate(() => {
+        const now = new Date();
+        return new Date(
+          Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()),
+        )
+          .toISOString()
+          .slice(0, 10);
+      }),
+      `an empty field's calendar opens on today (focus is on ${await focused(page)})`,
+    );
+    await page.keyboard.press("Escape");
+    await settle(page);
+    assert.equal(await panel.count(), 0, "Escape closes it");
+    assert.equal(
+      await trigger.evaluate((el) => el === document.activeElement),
+      true,
+      `Escape hands focus back to the button (focus is on ${await focused(page)})`,
+    );
+    await field.focus();
+    await page.keyboard.press("Alt+ArrowDown");
+    await settle(page);
+    assert.equal(
+      await panel.count(),
+      1,
+      "Alt+Down Arrow in the field opens it",
+    );
+    await page.keyboard.press("ArrowRight");
+    await settle(page);
+    const day = await focusedDay(page);
+    await page.keyboard.press("Enter");
+    await settle(page);
+    assert.equal(await panel.count(), 0, "Enter on a day closes it");
+    assert.equal(await field.inputValue(), day, `the field holds ${day}`);
+    assert.equal(
+      await trigger.evaluate((el) => el === document.activeElement),
+      true,
+      `a choice hands focus back to the button (focus is on ${await focused(page)})`,
+    );
+    return `its button opened the calendar on today, Escape closed it to the button, Alt+Down Arrow opened it, ArrowRight and Enter put ${day} in the field and closed it to the button`;
+  },
+
+  /**
+   * A date field drawn open (DatePicker's Open, wave V5): Kozmos's calendar
+   * is open on the field's day, which has focus, and Escape closes it to
+   * the field's button. Firefox's field is its own, holding the day.
+   */
+  async "date-picker-open"(page) {
+    const field = controls(page, "input[type=date]").first();
+    const trigger = controls(page, ".kozmos-date-picker-trigger").first();
+    const value = await field.inputValue();
+    if (!(await trigger.count())) return browserDateField(page, field);
+    return openOnItsDay(page, trigger, value, "the field's day");
+  },
+
+  /**
+   * A range's fields (DateRangePicker, wave V5). Where the browser's picker
+   * button gives way, the start field's button opens one calendar for the
+   * range; a click on a day starts it and a click on a later day ends it,
+   * filling both fields and closing it with focus back on that button.
+   * Firefox's fields are its own: Tab reaches each in turn.
+   */
+  async "date-range-picker"(page) {
+    const fields = controls(page, "input[type=date]");
+    const trigger = controls(page, ".kozmos-date-picker-trigger").first();
+    if (!(await trigger.count())) {
+      await browserDateField(page, fields.first());
+      await page.keyboard.press("Tab");
+      await settle(page);
+      assert.equal(
+        await fields.nth(1).evaluate((el) => el === document.activeElement),
+        true,
+        `Tab goes on to the end field (focus is on ${await focused(page)})`,
+      );
+      return "the browser's own fields: Tab reaches the start, then the end";
+    }
+    const panel = page.locator("[role=dialog]");
+    await trigger.click();
+    await settle(page);
+    assert.equal(
+      await panel.count(),
+      1,
+      "the start field's button opens the calendar",
+    );
+    const days = panel.locator("[data-day]:not([aria-disabled])");
+    const first = await days.nth(3).getAttribute("data-day");
+    const last = await days.nth(9).getAttribute("data-day");
+    await days.nth(3).click();
+    await settle(page);
+    assert.equal(
+      await fields.first().inputValue(),
+      first,
+      `the first day chosen starts the range: ${first}`,
+    );
+    assert.equal(await panel.count(), 1, "the calendar stays open for the end");
+    await panel.locator(`[data-day="${last}"]`).click();
+    await settle(page);
+    assert.equal(await panel.count(), 0, "the second day closes it");
+    assert.deepEqual(
+      await values(page),
+      [first, last],
+      "both fields hold the range",
+    );
+    assert.equal(
+      await trigger.evaluate((el) => el === document.activeElement),
+      true,
+      `focus goes back to the button it opened from (focus is on ${await focused(page)})`,
+    );
+    return `the start's button opened the calendar, a click started the range on ${first}, a click ended it on ${last}, both fields filled, focus back on the button`;
+  },
+
+  /**
+   * A range drawn open (DateRangePicker's Open and OneMonth, wave V5): the
+   * calendar is open on the start's day, which has focus, and Escape closes
+   * it to the start field's button. Firefox's fields are its own.
+   */
+  async "date-range-picker-open"(page) {
+    const fields = controls(page, "input[type=date]");
+    const trigger = controls(page, ".kozmos-date-picker-trigger").first();
+    const start = await fields.first().inputValue();
+    if (!(await trigger.count())) return browserDateField(page, fields.first());
+    return openOnItsDay(page, trigger, start, "the start's day");
+  },
+
+  /**
+   * A time field (TimePicker, wave V5): its button opens the list of times,
+   * focus in it; ArrowDown and Enter choose a time, which the field then
+   * holds, closing the list with focus back on the button; Escape closes it
+   * again opened, changing nothing.
+   */
+  async "time-picker"(page) {
+    const field = controls(page, "input[type=time]").first();
+    const trigger = controls(page, ".kozmos-date-picker-trigger").first();
+    const list = page.locator("[role=listbox]");
+    await trigger.click();
+    await settle(page);
+    assert.equal(await list.count(), 1, "a click on its button opens the list");
+    assert.equal(
+      await list.evaluate((el) => el === document.activeElement),
+      true,
+      `focus moves into the list (focus is on ${await focused(page)})`,
+    );
+    const before = await field.inputValue();
+    await page.keyboard.press("ArrowDown");
+    await settle(page);
+    const active = await list.getAttribute("aria-activedescendant");
+    const label = (
+      await page.locator(`[id="${active}"] .kozmos-option-label`).textContent()
+    )?.trim();
+    await page.keyboard.press("Enter");
+    await settle(page);
+    assert.equal(await list.count(), 0, "Enter closes the list");
+    const value = await field.inputValue();
+    assert.match(value, /^\d\d:\d\d/, `the field holds ${label}'s time`);
+    assert.notEqual(
+      value,
+      before,
+      `the field holds ${label}'s time, not ${before || "nothing"}`,
+    );
+    assert.equal(
+      await trigger.evaluate((el) => el === document.activeElement),
+      true,
+      `a choice hands focus back to the button (focus is on ${await focused(page)})`,
+    );
+    await trigger.click();
+    await settle(page);
+    await page.keyboard.press("Escape");
+    await settle(page);
+    assert.equal(await list.count(), 0, "Escape closes it");
+    assert.equal(await field.inputValue(), value, "and changes nothing");
+    return `its button opened the list with focus in it, ArrowDown and Enter put ${value} in the field and closed it to the button, Escape closed it again`;
+  },
+
+  /**
+   * A time field drawn open (TimePicker's Open, wave V5): the list is open
+   * on the field's time, the list has focus, and Escape closes it to the
+   * field's button.
+   */
+  async "time-picker-open"(page) {
+    const field = controls(page, "input[type=time]").first();
+    const trigger = controls(page, ".kozmos-date-picker-trigger").first();
+    const list = page.locator("[role=listbox]");
+    assert.equal(await list.count(), 1, "the list is drawn open");
+    const value = await field.inputValue();
+    assert.equal(
+      await list.locator("[role=option][aria-selected=true]").count(),
+      1,
+      `the field's time, ${value}, is chosen in it`,
+    );
+    assert.equal(
+      await list.evaluate((el) => el === document.activeElement),
+      true,
+      `the list has focus (focus is on ${await focused(page)})`,
+    );
+    await page.keyboard.press("Escape");
+    await settle(page);
+    assert.equal(await list.count(), 0, "Escape closes it");
+    assert.equal(
+      await trigger.evaluate((el) => el === document.activeElement),
+      true,
+      `Escape hands focus to the button (focus is on ${await focused(page)})`,
+    );
+    return `open on ${value} with the list focused, Escape closed it to the button`;
   },
 };
 

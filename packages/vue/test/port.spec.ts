@@ -42,6 +42,31 @@ function scratch() {
   return root;
 }
 
+/**
+ * The scratch package as it was before `vue`'s port: its export out of
+ * src/index.ts and its entry out of test/ports.ts' reach, so the scaffold
+ * plans it again.
+ */
+function before(root: string, vue: string) {
+  const index = path.join(root, "src/index.ts");
+  fs.writeFileSync(
+    index,
+    fs
+      .readFileSync(index, "utf8")
+      .split("\n")
+      .filter((line) => !new RegExp(`\\b${vue}\\b`).test(line))
+      .join("\n"),
+  );
+  const ports = path.join(root, "test/ports.ts");
+  fs.writeFileSync(
+    ports,
+    fs
+      .readFileSync(ports, "utf8")
+      .replace(`vue: "${vue}"`, `vue: "${vue}Ported"`),
+  );
+  return root;
+}
+
 const file = (plan: ReturnType<typeof planPort>, name: string) =>
   plan.files.find((f) => f.file === name)?.content ?? "";
 
@@ -132,10 +157,12 @@ describe("port <Name>", { timeout: 30_000 }, () => {
     expect(part).toContain('"zoomIn": () => true');
     // React's defaults, and a union of primitives.
     expect(part).toContain('zoomInLabel: { type: String, default: "Zoom in" }');
-    // DatePicker, still bridged (FileUpload, the example before, is native).
+    // A union of primitives, Boolean first. No part still to port has one
+    // (FileUpload, then DatePicker, the examples before, are native), so
+    // DatePicker is planned in a scratch package from before its port.
     expect(
       file(
-        planPort("DatePicker", scratch()),
+        planPort("DatePicker", before(scratch(), "KozmosDatePicker")),
         "src/components/DatePicker/DatePicker.ts",
       ),
     ).toContain(
@@ -173,14 +200,14 @@ describe("port <Name>", { timeout: 30_000 }, () => {
   it("names the stories React draws by hand, for the porter to draw", () => {
     const plan = planPort("RouteOptionCard", scratch());
     expect(plan.next.join("\n")).toContain("src/react-bridge/index.ts:");
-    // DatePicker, still bridged (Tabs, then Table, the examples before, are
-    // native).
-    const picker = planPort("DatePicker", scratch());
-    expect(file(picker, "test/ports.ts")).toContain(
-      'Default: "parity/date-picker.parity.spec.ts"',
+    // POIResultCard, an SDK part still bridged (Tabs, Table, then
+    // DatePicker, the examples before, are native).
+    const card = planPort("POIResultCard", scratch());
+    expect(file(card, "test/ports.ts")).toContain(
+      'Default: "parity/poiresult-card.parity.spec.ts"',
     );
     expect(
-      file(picker, "src/components/DatePicker/DatePicker.stories.ts"),
+      file(card, "src/components/POIResultCard/POIResultCard.stories.ts"),
     ).toContain("TODO(port): React's Default is not drawn from its args");
   });
 });

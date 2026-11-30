@@ -116,6 +116,25 @@ export function Example() {
   );
 }
     `}
+    vue={`
+<script setup>
+import { KozmosCalendar } from "@kozmos-ds/vue"
+import { ref } from "vue"
+
+const day = ref("2026-05-25")
+const stay = ref({})
+</script>
+
+<template>
+  <KozmosCalendar v-model="day" min="2026-05-01" />
+  <KozmosCalendar
+    v-model="stay"
+    mode="range"
+    :months="2"
+    :is-date-unavailable="(date) => date.endsWith('-01')"
+  />
+</template>
+    `}
     swift={`
 // SwiftUI has no Calendar of its own (decision 104): iOS keeps the system's
 // date picker, its platform convention. KozmosDatePicker opens it in a
