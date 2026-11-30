@@ -34,12 +34,20 @@
  *   drawn at another size in either density fails, unless SIZED_OVER_DENSITY
  *   names it, with the size a rule of its part gives it instead and why;
  *   that one is held to that size in both.
+ * - On a phone (ADAPTIVE_DEVICE=phone, scripts/vue/stories.mjs) all of the
+ *   above is read at the phone's width, touch's 44 among it, and no story
+ *   scrolls the page sideways: at touch, light and dark, the document is no
+ *   wider than the viewport (a pixel over, for subpixel layout). What
+ *   widens it is named. A story that may is one SCROLLS_SIDEWAYS names, with
+ *   why; a wide part in a scroller of its own (a Table in its overflow box)
+ *   widens nothing, and passes. An exception no story needs fails.
  *
  *   ADAPTIVE_BROWSER=chromium|firefox|webkit VUE_STORYBOOK_URL=… \
  *     node scripts/check-vue-themes.mjs
  */
 import {
   densityTokens,
+  device,
   finish,
   launch,
   newStoryPage,
@@ -92,6 +100,14 @@ for (const property of ["height", "width"])
       "FloatingActionButton is a 56 circle at its `icon` size in every density: its recipe (packages/react/src/recipes/floating-action-button.ts) sets h-14 w-14 over Button's --density-icon-control-size-md, heavier than any control on purpose, as React's, SwiftUI's and Compose's are",
   });
 
+/**
+ * Stories that may scroll the page sideways on a phone, by id, with the
+ * reason. Any other story that does fails; an exception for a story that
+ * does not fails too, so none outlives its story.
+ */
+const SCROLLS_SIDEWAYS = [];
+
+const phone = device();
 const { base, covered } = await storiesFor(SUITE);
 const tokens = densityTokens();
 const toPx = (value, rootFontSize) =>
@@ -104,6 +120,8 @@ const browser = await launch();
 const failures = [];
 const allowed = new Map(SIZED_OVER_DENSITY.map((allowance) => [allowance, 0]));
 const rawAllowed = RAW_COLOURS.map(() => 0);
+const sideways = new Map(SCROLLS_SIDEWAYS.map((exception) => [exception, 0]));
+let narrow = 0;
 let followed = 0;
 let themed = 0;
 try {
@@ -111,6 +129,8 @@ try {
   try {
     for (const id of covered) {
       const colours = {};
+      // On a phone: each theme's sideways scroll, at touch.
+      const wide = {};
       for (const theme of ["light", "dark"]) {
         const measured = { touch: new Map(), compact: new Map() };
         for (const density of ["touch", "compact"]) {
@@ -119,21 +139,31 @@ try {
           try {
             await openStory(page, base, id, { theme, density });
             // Colours are read at touch: the density changes sizes alone.
-            const { roots, outside, sized, painted } = await page.evaluate(
-              ({ selectors, readColours, allowances }) => ({
-                roots: window.__kozmosVue.roots(),
-                outside: window.__kozmosVue.outsideRoots(),
-                sized: window.__kozmosVue.densityControls(selectors),
-                painted: readColours
-                  ? window.__kozmosVue.colourProvenance(allowances)
-                  : null,
-              }),
-              {
-                selectors: SIZED_OVER_DENSITY.map(({ selector }) => selector),
-                readColours: density === "touch",
-                allowances: RAW_COLOURS,
-              },
-            );
+            const { roots, outside, sized, painted, overflow } =
+              await page.evaluate(
+                ({ selectors, readColours, allowances, readOverflow }) => ({
+                  roots: window.__kozmosVue.roots(),
+                  outside: window.__kozmosVue.outsideRoots(),
+                  sized: window.__kozmosVue.densityControls(selectors),
+                  painted: readColours
+                    ? window.__kozmosVue.colourProvenance(allowances)
+                    : null,
+                  overflow: readOverflow ? window.__kozmosVue.overflow() : null,
+                }),
+                {
+                  selectors: SIZED_OVER_DENSITY.map(({ selector }) => selector),
+                  readColours: density === "touch",
+                  allowances: RAW_COLOURS,
+                  readOverflow: !!phone && density === "touch",
+                },
+              );
+            if (overflow) {
+              if (overflow.width !== phone.options.viewport.width)
+                failures.push(
+                  `${at}: the page lays out ${overflow.width} wide, not the ${phone.name}'s ${phone.options.viewport.width}`,
+                );
+              wide[theme] = overflow;
+            }
             if (painted) colours[theme] = painted.colours;
             for (const element of outside)
               failures.push(
@@ -268,6 +298,23 @@ try {
               );
         }
       }
+      // On a phone: no sideways scroll, in either theme, but where an
+      // exception names the story.
+      if (phone && wide.light && wide.dark) {
+        const scrolls = ["light", "dark"].filter(
+          (theme) => wide[theme].scrollWidth > wide[theme].width + 1,
+        );
+        const exception = SCROLLS_SIDEWAYS.find((e) => e.id === id);
+        if (exception) {
+          if (scrolls.length)
+            sideways.set(exception, sideways.get(exception) + 1);
+        } else if (scrolls.length) {
+          const read = wide[scrolls[0]];
+          failures.push(
+            `${id} ${scrolls.join(" and ")}: the page scrolls sideways on the ${phone.name}, ${read.scrollWidth} wide in a ${read.width} viewport${read.wide.length ? `, widened by ${read.wide.join("; ")}` : ""}`,
+          );
+        } else narrow++;
+      }
       // The same colours, light and dark, from the same tokens: each taken
       // from a token in both, and reading the same sentinel in both.
       if (colours.light && colours.dark) {
@@ -337,12 +384,30 @@ RAW_COLOURS.forEach((allowance, index) => {
 console.log(
   `${themed} colour(s) drawn light and dark from the same token, each moving with it`,
 );
+if (phone) {
+  for (const [exception, count] of sideways)
+    if (count)
+      console.log(
+        `${exception.id} scrolls the page sideways on the ${phone.name}, by an exception: ${exception.reason}`,
+      );
+    else
+      failures.push(
+        `${exception.id} does not scroll the page sideways on the ${phone.name}: remove its exception from SCROLLS_SIDEWAYS`,
+      );
+  console.log(
+    `${narrow} story(ies) no wider than the ${phone.name}'s ${phone.options.viewport.width}px viewport, light and dark`,
+  );
+  if (!narrow)
+    failures.push(
+      "no story was measured for sideways scroll: the check read nothing",
+    );
+}
 if (!followed)
   failures.push(
     "no story drew a control that follows the density: the density check measured nothing",
   );
 else
   console.log(
-    `${followed} control reading(s) followed the density, touch and compact`,
+    `${followed} control reading(s) followed the density, touch and compact${phone ? `, at the ${phone.name}'s ${phone.options.viewport.width}px` : ""}`,
   );
 finish(SUITE, covered, failures);
