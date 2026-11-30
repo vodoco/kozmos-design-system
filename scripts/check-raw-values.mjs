@@ -44,7 +44,10 @@ const BASELINE = {
   // 15 across 6 since wave V4: the same 15, FeedbackCard's five now read in
   // two files, one in FeedbackCard.tsx (a comment naming its old success
   // mark) and its comment box's wash in recipes/feedback-card.ts (GAP-311).
-  colour: { total: 15, components: 6 },
+  // 11 across 5 since 2026-11-30, when the comment box's wash (its four
+  // black and white utilities) took the field wash, --kozmos-field-wash, as
+  // the owned .kozmos-washed-field rule draws it (GAP-311).
+  colour: { total: 11, components: 5 },
   // 6 across 5 until 2026-09-22, when the four map cards took the panel role.
   // 2 across 1 since: SegmentedControl's rounded-[16px] track and
   // rounded-[12px] segment. #628 moved them into recipes/segmented-control.ts,

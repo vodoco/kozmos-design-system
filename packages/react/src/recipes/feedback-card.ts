@@ -42,11 +42,12 @@ export const FEEDBACK_CARD_RATING_CLASS = "flex justify-center py-4";
 /** The comment and the submit. */
 export const FEEDBACK_CARD_FORM_CLASS = "flex flex-col gap-3";
 /**
- * The comment on a wash with no edge, not resizable. The owned classes draw
- * it in WebKit, which applies no scoped utility to a textarea (GAP-174);
- * the utilities stay, as the wash is a raw colour with no role, and
- * tokens:raw:check counts it here.
+ * The comment on the field wash with no edge, not resizable. The owned
+ * `.kozmos-washed-field` rule draws the wash from `--kozmos-field-wash`, and
+ * focused from `--kozmos-field-wash-focus`, in every browser (GAP-311): it
+ * was black at 5 % and white at 10 % written in as utilities (10 and 20
+ * focused), which no token held.
  */
 export const FEEDBACK_CARD_COMMENT_CLASS =
-  "kozmos-washed-field kozmos-feedback-comment min-h-[80px] resize-none bg-black/5 dark:bg-white/10 border-transparent focus-visible:bg-black/10 dark:focus-visible:bg-white/20 transition-all duration-300";
+  "kozmos-washed-field kozmos-feedback-comment min-h-[80px] resize-none border-transparent transition-all duration-300";
 export const FEEDBACK_CARD_SUBMIT_CLASS = "w-full font-medium";

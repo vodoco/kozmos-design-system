@@ -138,3 +138,15 @@ describe("FeedbackCard's children (GAP-310)", () => {
     expect(screen.queryByText("Never drawn")).toBeNull();
   });
 });
+
+describe("FeedbackCard's comment box (GAP-311)", () => {
+  it("is on the field wash, as the owned washed-field rule draws it, with no raw colour of its own", () => {
+    render(<FeedbackCard />);
+    const comment = screen.getByRole("textbox");
+    expect(comment).toHaveClass("kozmos-washed-field");
+    const raw = [...comment.classList].filter((name) =>
+      /(^|:)bg-(black|white)\//.test(name),
+    );
+    expect(raw).toEqual([]);
+  });
+});
