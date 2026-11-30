@@ -2387,6 +2387,12 @@
     width: max(100%, var(--kozmos-tap-target, 2.75rem));
     height: max(100%, var(--kozmos-tap-target, 2.75rem));
   }
+  /* A link in running text keeps its own box (WCAG 2.5.5's exception for a
+     target in a sentence): a target there would lie over the lines above
+     and below it, and their links. */
+  :is(p, .kozmos-text, blockquote, figcaption, dd) > .kozmos-tap-target::after {
+    content: none;
+  }
   /* A Navbar's context switcher, the app's own button or link in the
      context slot: the same target, in the bar's row, which is 44 at least. */
   .kozmos-navbar-context > :is(button, a[href]) {
@@ -2469,19 +2475,13 @@
     min-block-size: var(--kozmos-tap-target, 2.75rem);
   }
   .kozmos-chip-group {
-    row-gap: max(
-      0.5rem,
-      calc(var(--kozmos-tap-target, 2.75rem) - 1.75rem)
-    );
+    row-gap: max(0.5rem, calc(var(--kozmos-tap-target, 2.75rem) - 1.75rem));
   }
   /* A Tree row's actions, the app's own buttons in the row's action slot
      (28 in Kozmos's stories): each a 44 target in the row, and 16 apart on
      touch, so two 28 actions' targets meet and do not cross. */
   .kozmos-tree-actions {
-    column-gap: max(
-      0.25rem,
-      calc(var(--kozmos-tap-target, 2.75rem) - 1.75rem)
-    );
+    column-gap: max(0.25rem, calc(var(--kozmos-tap-target, 2.75rem) - 1.75rem));
   }
   .kozmos-tree-actions > :is(button, a[href]) {
     position: relative;
