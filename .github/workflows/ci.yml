@@ -1117,19 +1117,12 @@ jobs:
   # Firefox. One suite to a shard: on a Mac, phone interactions took 14 to
   # 16 minutes and phone themes 6 to 7, so each shard has room as stories
   # grow. Not in vue-required: the required checks are the repo's settings,
-  # and these lanes are new.
-  #
-  # Advisory until the defects they find are fixed: a red phone shard does
-  # not fail the run, so the merge queue is not stopped. They fail today on
-  # the tap targets under 44 x 44 in docs/product-design-gap-register.md
-  # GAP-313, Select's list on an iPhone (GAP-314) and Popover's tap outside
-  # in WebKit (GAP-315). Take continue-on-error out when those rows are
-  # fixed and both phones' runs are green.
+  # and these lanes are new. A red phone shard fails the run (GAP-313 to
+  # GAP-315 fixed, 30 Nov).
   vue-phones:
     name: ${{ matrix.shard.name }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    continue-on-error: true
     strategy:
       # One red phone must not hide the other.
       fail-fast: false
