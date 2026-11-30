@@ -1683,6 +1683,9 @@ export const KozmosTree = defineComponent({
                 {
                   ref: setScroller,
                   "data-tree-scroller": "",
+                  // Out of the Tab order, as React's (GAP-312): Firefox made
+                  // the scroll box a Tab stop of its own, before the rows.
+                  tabindex: "-1",
                   class: TREE_SCROLLER_CLASS,
                   ...((props.divided || props.rowFill === "band") &&
                   props.bleed !== undefined
