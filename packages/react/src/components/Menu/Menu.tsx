@@ -2,6 +2,7 @@ import { createThemePortal } from "../../theme/ThemePortal";
 import React from "react";
 import * as DropdownMenuPrimitive from "@radix-ui/react-dropdown-menu";
 import { cn } from "../../utils";
+import { useTouchClicksRef } from "../../utils/touch-clicks";
 import { Check, ChevronRight, Circle } from "@kozmos-ds/icons";
 import { useKozmosAnalytics } from "../../utils/analytics";
 import { inertOutside } from "../../utils/modal-inert";
@@ -100,10 +101,12 @@ const MenuContent = React.forwardRef<
     },
     [ref, modal, props.forceMount],
   );
+  // A tap outside heard in mobile WebKit (GAP-315).
+  const touchRef = useTouchClicksRef(contentRef);
   return (
     <MenuPortal container={portalContainer}>
       <DropdownMenuPrimitive.Content
-        ref={contentRef}
+        ref={touchRef}
         sideOffset={sideOffset}
         className={cn(menuContentClass, className)}
         {...props}

@@ -39,6 +39,7 @@ import {
   layerEscape,
   provideOverlayContainer,
   useOverlayPortal,
+  useTouchClicks,
 } from "../shared/layers";
 import type { KozmosDialogContentSize } from "./types";
 
@@ -209,6 +210,8 @@ export const KozmosDialogContent = defineComponent({
     // the modal would make it inert (shared/layers.ts).
     // Its focus scope traps focus while modal, as Radix's does.
     const dialogRoot = injectDialogRootContext();
+    // A tap outside heard in mobile WebKit (GAP-315).
+    useTouchClicks(() => dialogRoot.open.value);
     const setContainer = provideOverlayContainer(
       () => true,
       () => dialogRoot.modal.value,

@@ -52,6 +52,7 @@ import {
   provideOverlayContainer,
   useOutsideInteractions,
   useOverlayPortal,
+  useTouchClicks,
   type OutsideEvent,
 } from "../shared/layers";
 import type { KozmosDrawerPlacement, KozmosDrawerSide } from "./types";
@@ -266,6 +267,8 @@ export const KozmosDrawerContent = defineComponent({
   setup(props, { attrs, emit, slots }) {
     const drawer = useDrawer();
     const portal = useOverlayPortal(() => props.portalContainer);
+    // A tap outside heard in mobile WebKit (GAP-315).
+    useTouchClicks(() => drawer.open.value);
     // A Backdrop drawn inside is drawn in this content, not beside it, where
     // the modal would make it inert (shared/layers.ts). A panel is no modal:
     // its Backdrop goes to the portal, and reaches over the header.

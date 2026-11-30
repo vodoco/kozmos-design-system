@@ -54,7 +54,11 @@ import {
 } from "#kozmos-recipes";
 import { useKozmosAnalytics } from "../AnalyticsProvider/AnalyticsProvider";
 import { useKozmosDensity } from "../../theme/injection";
-import { layerEscape, useOverlayPortal } from "../shared/layers";
+import {
+  layerEscape,
+  useOverlayPortal,
+  useTouchClicks,
+} from "../shared/layers";
 
 /**
  * What Menu's and ContextMenu's parts share (GAP-155): a context menu is
@@ -588,6 +592,8 @@ export function usePanel(options: {
 }) {
   const { props, emit } = options;
   const portal = useOverlayPortal(() => props.portalContainer as never);
+  // A tap outside heard in mobile WebKit (GAP-315).
+  useTouchClicks(options.open);
   const keys = useRadixKeys(options.loop);
   const once = onceEach();
   const element = options.element;
