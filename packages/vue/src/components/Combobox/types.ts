@@ -1,4 +1,4 @@
-import type { Component, InjectionKey, VNode } from "vue";
+import type { Component, VNode } from "vue";
 
 /**
  * A command a Combobox's popup lists after its options (React's
@@ -15,16 +15,3 @@ export interface KozmosComboboxPopupAction {
   disabled?: boolean;
   onAction: () => void;
 }
-
-/**
- * How the map shell presents its panel (`bottom`, a sheet on a phone, or
- * beside or apart from the map), as React's MapShellPresentationContext:
- * parts that scroll draw their scrollbar the way the presentation does
- * (decision 75, GAP-138/139). Null outside a shell. Internal: the shell is
- * not a Vue part yet, so nothing provides it, and a Vue list draws the thin
- * scrollbar it draws outside a shell; this is the key a native shell will
- * provide.
- */
-export const MapShellPresentationKey: InjectionKey<string | null> = Symbol(
-  "KozmosMapShellPresentation",
-);
