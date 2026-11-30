@@ -789,7 +789,8 @@ component's docs, stories, controls and code on every platform.
 Vue's Storybook (`pnpm --filter @kozmos-ds/docs build-storybook:vue`, into
 `apps/docs/storybook-internal/vue`) is published by the same job inside it, at
 <https://vodoco.github.io/kozmos-design-system/storybook/vue/>. It is a Storybook of its own,
-not composed into React's sidebar; React's Platform support page and the website link to it.
+not composed into React's sidebar; React's Platform support page and the website link to it,
+and its brand ("Kozmos for Vue", `.storybook-vue/manager.ts`) links back up to React's at `../`.
 
 ---
 
