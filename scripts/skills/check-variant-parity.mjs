@@ -25,6 +25,7 @@ import prettier from "prettier";
 
 const ROOT = process.cwd();
 const REACT_DIR = path.join(ROOT, "packages/react/src/components");
+const CONTRACTS = path.join(ROOT, "packages/product-contracts/src/index.ts");
 const IOS_DIR = path.join(ROOT, "packages/ios/Sources/Components");
 const ANDROID_DIR = path.join(
   ROOT,
@@ -483,7 +484,27 @@ export function reactAxes(component) {
   // Both were found by asking why `Rating.variant` did not appear in the
   // report the hour it was added.
   const aliases = {};
-  for (const alias of file.matchAll(
+  // A union the component publishes from the shared contracts is its own,
+  // as when it declared it: AIMessage's status and AIInputBar's voice state
+  // moved to @kozmos-ds/product-contracts for Vue (SDK S0), and React
+  // re-exports them (`export type { AIMessageStatus };`). Only those names:
+  // a contract type a prop merely uses is not read as an axis, as before.
+  const published = new Set(
+    [...file.matchAll(/^export type \{([^}]*)\};?$/gm)].flatMap((m) =>
+      m[1].split(",").map((name) => name.trim()),
+    ),
+  );
+  const contracts = published.size
+    ? (readIfExists(CONTRACTS) ?? "")
+        .split("\n\n")
+        .filter((block) =>
+          [...published].some((name) =>
+            new RegExp(`^export type ${name}\\b`, "m").test(block),
+          ),
+        )
+        .join("\n\n")
+    : "";
+  for (const alias of `${file}\n${contracts}`.matchAll(
     /^(?:export )?type (\w+)\s*=\s*((?:\s*\|?\s*["'][^"']+["'])+)\s*;/gm,
   )) {
     const values = [...alias[2].matchAll(/["']([^"']+)["']/g)].map((v) => v[1]);
