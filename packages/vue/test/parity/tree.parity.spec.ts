@@ -264,13 +264,15 @@ describe("KozmosTree draws what React's Tree draws", () => {
     expect(vue).toBe(react);
   });
 
-  it("virtualized: its scroller is no Tab stop (GAP-312)", async () => {
+  it("virtualized: its scroller is no Tab stop, and the group its rows sit in (GAP-312)", async () => {
     const { react, vue } = await tree({
       data: sections,
       defaultExpandedIds: ["level-1"],
       virtualized: true,
     });
-    expect(react).toMatch(/data-tree-scroller[^>]*tabindex="-1"/);
+    expect(react).toMatch(
+      /data-tree-scroller[^>]*role="group"[^>]*tabindex="-1"/,
+    );
     expect(vue).toBe(react);
   });
 

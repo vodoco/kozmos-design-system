@@ -1142,9 +1142,15 @@ const Tree = React.forwardRef<HTMLDivElement, TreeProps>(
                       // stop of its own, before the rows, and its End then
                       // scrolled the box, not the tree (GAP-312). The rows
                       // hold the tree's one stop and scroll it themselves.
+                      // Focusable, a bare box inside a tree is a child no
+                      // tree may own (axe's aria-required-children): it is
+                      // the group its rows sit in, which each row's own
+                      // aria-level, aria-setsize and aria-posinset leave as
+                      // they are.
                       <div
                         ref={setScrollerRef}
                         data-tree-scroller=""
+                        role="group"
                         tabIndex={-1}
                         className={TREE_SCROLLER_CLASS}
                         style={
