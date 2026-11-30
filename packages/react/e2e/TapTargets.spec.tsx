@@ -190,3 +190,46 @@ test("a tap on empty space outside React's root closes a Popover (GAP-315)", asy
   await page.touchscreen.tap(outside.x, outside.y);
   await expect(content).toBeHidden();
 });
+
+// The owner's ruling (30 Nov): the spacing that changes the look (Rating's
+// 44 stars, a 44-tall Slider, ChipGroup's rows 16 apart) is a real touch
+// device's alone. A fine pointer at the touch density draws them as before,
+// while the invisible targets stay.
+test.describe("under a fine pointer at the touch density", () => {
+  test.use({
+    hasTouch: false,
+    isMobile: false,
+    viewport: { width: 1280, height: 800 },
+    deviceScaleFactor: 1,
+  });
+
+  test("the parts are spaced as before, and the targets stay (GAP-313)", async ({
+    mount,
+    page,
+  }) => {
+    await mount(<TapTargetsFixture />);
+    await page.locator(".kozmos-field-reset").waitFor();
+    const read = await page.evaluate(() => {
+      const box = (selector: string) =>
+        document.querySelector(selector)!.getBoundingClientRect();
+      return {
+        coarse: matchMedia("(pointer: coarse)").matches,
+        star: Math.round(box(".kozmos-rating-option").width),
+        slider: Math.round(box(".kozmos-slider").height),
+        rowGap: getComputedStyle(document.querySelector(".kozmos-chip-group")!)
+          .rowGap,
+        checkboxTarget: getComputedStyle(
+          document.querySelector("[role=checkbox]")!,
+          "::after",
+        ).height,
+      };
+    });
+    expect(read).toEqual({
+      coarse: false,
+      star: 24,
+      slider: 8,
+      rowGap: "8px",
+      checkboxTarget: "44px",
+    });
+  });
+});

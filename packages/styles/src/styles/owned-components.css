@@ -2460,46 +2460,70 @@
     z-index: 1;
   }
   /* Where controls stand closer than 44 apart, no invisible target fits
-     between them, and the touch density spaces them instead (GAP-313): a
-     menu's rows, a Tree's rows and Rating's stars are 44 on touch, and a
-     ChipGroup's wrapped rows 16 apart (a 28 chip's 44 target and the next
-     row's meet, not cross). Under the compact mark each is drawn as before. */
-  .kozmos-menu-row {
-    min-block-size: var(--kozmos-tap-target, 2.75rem);
-  }
-  .kozmos-tree-row {
-    min-block-size: max(2.5rem, var(--kozmos-tap-target, 2.75rem));
+     between them, and touch spaces them instead (GAP-313): a menu's rows, a
+     Tree's rows, Rating's stars and a Slider are 44, and a ChipGroup's
+     wrapped rows and a Tree row's actions 16 apart. By the owner's ruling
+     (30 Nov) that look is a real touch device's alone: a coarse pointer
+     under the touch density. A fine pointer, and the compact mark, draw
+     each as before. */
+  .kozmos-menu-row,
+  .kozmos-slider {
+    min-block-size: auto;
   }
   .kozmos-rating-option {
-    min-inline-size: var(--kozmos-tap-target, 2.75rem);
-    min-block-size: var(--kozmos-tap-target, 2.75rem);
+    min-inline-size: auto;
+    min-block-size: auto;
+  }
+  .kozmos-tree-row {
+    min-block-size: 2.5rem;
   }
   .kozmos-chip-group {
-    row-gap: max(0.5rem, calc(var(--kozmos-tap-target, 2.75rem) - 1.75rem));
+    row-gap: 0.5rem;
   }
-  /* A Tree row's actions, the app's own buttons in the row's action slot
-     (28 in Kozmos's stories): each a 44 target in the row, and 16 apart on
-     touch, so two 28 actions' targets meet and do not cross. */
   .kozmos-tree-actions {
-    column-gap: max(0.25rem, calc(var(--kozmos-tap-target, 2.75rem) - 1.75rem));
+    column-gap: 0.25rem;
   }
-  .kozmos-tree-actions > :is(button, a[href]) {
-    position: relative;
-  }
-  .kozmos-tree-actions > :is(button, a[href])::after {
-    content: "";
-    position: absolute;
-    top: calc(50% - max(50%, var(--kozmos-tap-target, 2.75rem) / 2));
-    left: calc(50% - max(50%, var(--kozmos-tap-target, 2.75rem) / 2));
-    width: max(100%, var(--kozmos-tap-target, 2.75rem));
-    height: max(100%, var(--kozmos-tap-target, 2.75rem));
-  }
-  /* Slider's thumbs are 20, on a track 8 tall that the thumbs overhang by 6.
-     On touch the slider is 44 tall, the track and thumbs centred in it, so
-     a thumb's 44 target lies inside the slider, which takes a press
-     anywhere along it to the nearest thumb (Radix's and Reka's). */
-  .kozmos-slider {
-    min-block-size: var(--kozmos-tap-target, 2.75rem);
+  @media (pointer: coarse) {
+    .kozmos-menu-row {
+      min-block-size: var(--kozmos-tap-target, 2.75rem);
+    }
+    .kozmos-tree-row {
+      min-block-size: max(2.5rem, var(--kozmos-tap-target, 2.75rem));
+    }
+    .kozmos-rating-option {
+      min-inline-size: var(--kozmos-tap-target, 2.75rem);
+      min-block-size: var(--kozmos-tap-target, 2.75rem);
+    }
+    .kozmos-chip-group {
+      row-gap: max(0.5rem, calc(var(--kozmos-tap-target, 2.75rem) - 1.75rem));
+    }
+    /* Slider's thumbs are 20, on a track 8 tall that they overhang by 6: 44
+       tall, a thumb's 44 target lies inside the slider, which takes a press
+       anywhere along it to the nearest thumb (Radix's and Reka's). */
+    .kozmos-slider {
+      min-block-size: var(--kozmos-tap-target, 2.75rem);
+    }
+    /* A Tree row's actions, the app's own buttons in its action slot (28 in
+       Kozmos's stories): each a 44 target, 16 apart, so two 28 actions'
+       targets meet and do not cross. Only here: 4 apart under a fine
+       pointer, their targets would cover each other's drawn boxes. */
+    .kozmos-tree-actions {
+      column-gap: max(
+        0.25rem,
+        calc(var(--kozmos-tap-target, 2.75rem) - 1.75rem)
+      );
+    }
+    .kozmos-tree-actions > :is(button, a[href]) {
+      position: relative;
+    }
+    .kozmos-tree-actions > :is(button, a[href])::after {
+      content: "";
+      position: absolute;
+      top: calc(50% - max(50%, var(--kozmos-tap-target, 2.75rem) / 2));
+      left: calc(50% - max(50%, var(--kozmos-tap-target, 2.75rem) / 2));
+      width: max(100%, var(--kozmos-tap-target, 2.75rem));
+      height: max(100%, var(--kozmos-tap-target, 2.75rem));
+    }
   }
 }
 /* Information is a separate task, not a detent of the browse/POI sheet. */
