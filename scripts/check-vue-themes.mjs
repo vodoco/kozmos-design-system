@@ -46,6 +46,7 @@ import {
   openStory,
   storiesFor,
 } from "./vue/stories.mjs";
+import { describeRawColour, RAW_COLOURS } from "./vue/raw-colours.mjs";
 
 const SUITE = "themes";
 
@@ -82,6 +83,15 @@ const SIZED_OVER_DENSITY = [
   },
 ];
 
+for (const property of ["height", "width"])
+  SIZED_OVER_DENSITY.push({
+    selector: ".kozmos-button.rounded-pill.shadow-lg.h-14.w-14",
+    property,
+    px: 56,
+    reason:
+      "FloatingActionButton is a 56 circle at its `icon` size in every density: its recipe (packages/react/src/recipes/floating-action-button.ts) sets h-14 w-14 over Button's --density-icon-control-size-md, heavier than any control on purpose, as React's, SwiftUI's and Compose's are",
+  });
+
 const { base, covered } = await storiesFor(SUITE);
 const tokens = densityTokens();
 const toPx = (value, rootFontSize) =>
@@ -93,6 +103,7 @@ const toPx = (value, rootFontSize) =>
 const browser = await launch();
 const failures = [];
 const allowed = new Map(SIZED_OVER_DENSITY.map((allowance) => [allowance, 0]));
+const rawAllowed = RAW_COLOURS.map(() => 0);
 let followed = 0;
 let themed = 0;
 try {
@@ -109,17 +120,18 @@ try {
             await openStory(page, base, id, { theme, density });
             // Colours are read at touch: the density changes sizes alone.
             const { roots, outside, sized, painted } = await page.evaluate(
-              ({ selectors, readColours }) => ({
+              ({ selectors, readColours, allowances }) => ({
                 roots: window.__kozmosVue.roots(),
                 outside: window.__kozmosVue.outsideRoots(),
                 sized: window.__kozmosVue.densityControls(selectors),
                 painted: readColours
-                  ? window.__kozmosVue.colourProvenance()
+                  ? window.__kozmosVue.colourProvenance(allowances)
                   : null,
               }),
               {
                 selectors: SIZED_OVER_DENSITY.map(({ selector }) => selector),
                 readColours: density === "touch",
+                allowances: RAW_COLOURS,
               },
             );
             if (painted) colours[theme] = painted.colours;
@@ -270,6 +282,13 @@ try {
             );
             continue;
           }
+          // A raw colour an allowance names, at its exact colour in each
+          // theme (scripts/vue/raw-colours.mjs), is allowed in both or not
+          // at all.
+          if (light.allowed !== undefined && light.allowed === dark.allowed) {
+            rawAllowed[light.allowed]++;
+            continue;
+          }
           const written = [
             ["light", light],
             ["dark", dark],
@@ -305,6 +324,16 @@ for (const [allowance, count] of allowed)
     failures.push(
       `no story drew ${allowance.selector}'s ${allowance.property}: remove its allowance from SIZED_OVER_DENSITY`,
     );
+RAW_COLOURS.forEach((allowance, index) => {
+  if (rawAllowed[index])
+    console.log(
+      `${rawAllowed[index]} colour(s) drawn as ${describeRawColour(allowance)}, allowed without a token: ${allowance.reason}`,
+    );
+  else
+    failures.push(
+      `no story drew ${describeRawColour(allowance)}: remove its allowance from scripts/vue/raw-colours.mjs`,
+    );
+});
 console.log(
   `${themed} colour(s) drawn light and dark from the same token, each moving with it`,
 );

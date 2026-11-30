@@ -1,5 +1,6 @@
 import { Meta, Canvas } from "@storybook/blocks";
 import { Controls } from "../DocumentationControls";
+import { PlatformSnippets } from "../PlatformSnippets";
 import * as Stories from "./ActionCard.stories";
 
 <Meta of={Stories} />
@@ -15,3 +16,30 @@ true while this does not reimplement a row.
 
 <Canvas of={Stories.Default} />
 <Controls />
+
+## Implementation
+
+<div className="subheading">Code</div>
+
+<PlatformSnippets
+    react={`
+import type { ReactNode } from "react";
+import { ActionCard } from "@kozmos-ds/react";
+// The results are the product's: a POIResultList, as Agentic Search draws it.
+export function Results({ children }: { children: ReactNode }) {
+  return <ActionCard title="2 results">{children}</ActionCard>;
+}
+    `}
+    vue={`
+<script setup>
+import { KozmosActionCard } from "@kozmos-ds/vue"
+</script>
+
+<template>
+  <KozmosActionCard>
+    <template #title>2 results</template>
+    <slot />
+  </KozmosActionCard>
+</template>
+    `}
+/>

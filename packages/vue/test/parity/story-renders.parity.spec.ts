@@ -109,6 +109,15 @@ beforeAll(() => {
     disconnect() {}
   } as unknown as typeof ResizeObserver;
 });
+// An object URL is a new random one each call, so FileUpload's
+// ImagePreview would draw its thumbnail at another src in each framework:
+// a stand-in names the blob by its file, the same in both.
+beforeAll(() => {
+  vi.spyOn(URL, "createObjectURL").mockImplementation(
+    (blob) => `blob:kozmos/${(blob as File).name ?? "blob"}`,
+  );
+  vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+});
 afterAll(() => vi.restoreAllMocks());
 
 /**

@@ -1,0 +1,5 @@
+---
+"@kozmos-ds/react": patch
+---
+
+ActionCard's, UserMessage's, FloatingActionButton's, FeedbackCard's, SettingsRow's and FileUpload's classes move into the package's shared `recipes` module (ActionCard's box and heading; UserMessage's row, bubble and speaker; the FloatingActionButton's round box at each size and its fixed place; FeedbackCard's card, question, thanks and comment wash; SettingsRow's row, state tag, reason, reset and control box, and how it names and disables its control; FileUpload's drop area, button trigger, preview, list and rows, how it writes a size and how it refuses a pick), which `@kozmos-ds/vue` builds its own six parts from, so the two draw the same element and refuse the same files (wave V4, content). Nothing changes for a product: every export and default is as before, `dist/index.d.ts`, `index.d.mts`, `index.d.cts`, `style.css` and `dashboard.css` are byte-identical to the base's (cmp), and the parts' tests pass unchanged. The published files gain `dist/esm/recipes/action-card.mjs`, `feedback-card.mjs`, `file-upload.mjs`, `floating-action-button.mjs`, `settings-row.mjs` and `user-message.mjs`.

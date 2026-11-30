@@ -107,7 +107,10 @@ const MAX_BUTTON_GZIP_KB = 2;
 // After wave V3's navigation batch (NavigationItem, Sidebar, Navbar and
 // BottomNavigation on shared recipes), Everything measured 122.66 KB in CI's
 // bundle job (122.26 on a Mac), so 123.16.
-const MAX_TOTAL_GZIP_KB = 123.16;
+// After wave V4's content batch (ActionCard, UserMessage, FloatingActionButton,
+// FeedbackCard, SettingsRow and FileUpload on shared recipes), Everything
+// measured 123.58 KB in CI's bundle job (123.22 on a Mac), so 124.08.
+const MAX_TOTAL_GZIP_KB = 124.08;
 // Olcay approved 30.5 KB on 2026-10-02 for the SDK result presentation.
 // The candidate measured 30.12 KB CSS gzip; a lossless selector simplification
 // saved only 14 bytes. JavaScript total/per-export/Button limits stay unchanged.
@@ -157,8 +160,9 @@ const MIN_ESM_MODULES = 50;
 // per Vue wave, until the core is done and the cap is re-sized. The
 // navigation batch (72 of 88 parts) measured 82.59 KB in CI's job, so 83.09.
 // The disclosure batch (Accordion, Tabs, Stepper and Pagination with their
-// parts, 76 of 88) measured 87.66 KB in CI's job, so 88.16.
-const MAX_VUE_GZIP_KB = 88.16;
+// parts, 76 of 88) measured 87.66 KB in CI's job, so 88.16. Wave V4's
+// content batch (six parts) measured 92.40 KB in CI's job, so 92.90.
+const MAX_VUE_GZIP_KB = 92.9;
 // KozmosButton alone, the canary for Vue's per-module output, as Button is
 // React's (MAX_BUTTON_GZIP_KB). While Vue's ES build was one file, with no
 // sideEffects declared and its top-level calls unmarked, every export alone

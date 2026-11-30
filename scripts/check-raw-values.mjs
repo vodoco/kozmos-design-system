@@ -41,7 +41,10 @@ const BASELINE = {
   // a re-themed product got here and nowhere else — and took the success role.
   // 18 across 6 until 2026-10-16, when a destructive Toast's close stopped
   // being Tailwind's red-300 / red-50 / red-400 and took the destructive roles.
-  colour: { total: 15, components: 5 },
+  // 15 across 6 since wave V4: the same 15, FeedbackCard's five now read in
+  // two files, one in FeedbackCard.tsx (a comment naming its old success
+  // mark) and its comment box's wash in recipes/feedback-card.ts (GAP-311).
+  colour: { total: 15, components: 6 },
   // 6 across 5 until 2026-09-22, when the four map cards took the panel role.
   // 2 across 1 since: SegmentedControl's rounded-[16px] track and
   // rounded-[12px] segment. #628 moved them into recipes/segmented-control.ts,

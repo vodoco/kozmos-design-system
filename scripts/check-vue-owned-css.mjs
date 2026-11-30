@@ -72,6 +72,12 @@ const MARKERS = {
     "TourStep's mark on its body, a Text drawn by .kozmos-text-*; check-tour-step.mjs measures it",
   "kozmos-tour-step-instruction":
     "TourStep's mark on its instruction, a Notice drawn by its utilities; the step's tests find it by it",
+  // SettingsRow's (React's and Vue's, from recipes/settings-row.ts): the
+  // mark on its state Tag, which draws with Tag's own rules;
+  // SettingsRow.test.tsx and the settings-row interaction find the state
+  // by it.
+  "kozmos-settings-row-state":
+    "SettingsRow's mark on its state Tag, drawn by .kozmos-tag's rules; SettingsRow.test.tsx and the settings-row interaction find the state by it",
 };
 
 /**

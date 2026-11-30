@@ -1017,6 +1017,42 @@ export const VUE_STORIES = {
   "vue-core-layout-pagination--default": {
     interaction: "controls-in-order",
   },
+  "vue-core-data-display-actioncard--default": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "ActionCard holds content and takes no input of its own: nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-core-feedback-usermessage--default": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "UserMessage, a visitor's turn, holds content and takes no input of its own: nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-core-actions-floatingactionbutton--default": { interaction: "button" },
+  "vue-core-feedback-feedbackcard--default": {
+    interaction: "feedback-card",
+  },
+  "vue-core-feedback-feedbackcard--submitting": {
+    interaction: "feedback-card",
+  },
+  "vue-core-feedback-feedbackcard--thumbs-with-a-counted-comment": {
+    interaction: "feedback-card",
+  },
+  "vue-core-data-display-settingsrow--default": { interaction: "settings-row" },
+  "vue-core-data-display-settingsrow--sdk-configuration": {
+    interaction: "settings-row",
+  },
+  "vue-core-data-display-settingsrow--compact": { interaction: "settings-row" },
+  "vue-core-inputs-fileupload--default": { interaction: "file-upload" },
+  "vue-core-inputs-fileupload--multiple": { interaction: "file-upload" },
+  "vue-core-inputs-fileupload--error": { interaction: "file-upload" },
+  "vue-core-inputs-fileupload--image-preview": { interaction: "file-upload" },
+  "vue-core-inputs-fileupload--image-preview-empty": {
+    interaction: "file-upload",
+  },
 };
 
 /** What every Vue story's id starts with, and no React story's. */

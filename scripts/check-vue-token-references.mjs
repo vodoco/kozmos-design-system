@@ -36,6 +36,7 @@ import {
   openStory,
   storiesFor,
 } from "./vue/stories.mjs";
+import { describeRawColour, RAW_COLOURS } from "./vue/raw-colours.mjs";
 
 const SUITE = "token-references";
 
@@ -46,9 +47,11 @@ const SUITE = "token-references";
 const UNSET_BY_DESIGN = {
   // None: every story is drawn inside a KozmosDesignConfigProvider, which
   // sets the glass spotlight's position (GAP-291), as React's preview is.
-};const { base, covered } = await storiesFor(SUITE);
+};
+const { base, covered } = await storiesFor(SUITE);
 const browser = await launch();
 const failures = [];
+const rawAllowed = RAW_COLOURS.map(() => 0);
 try {
   const { context, page, errors } = await newStoryPage(browser, base);
   try {
@@ -57,10 +60,16 @@ try {
         const at = `${id} ${theme}`;
         try {
           await openStory(page, base, id, { theme });
-          const { references, colours } = await page.evaluate(() => ({
-            references: window.__kozmosVue.unresolvedReferences(),
-            colours: window.__kozmosVue.hardCodedColours(),
-          }));
+          const { references, colours } = await page.evaluate(
+            (allowances) => ({
+              references: window.__kozmosVue.unresolvedReferences(),
+              colours: window.__kozmosVue.hardCodedColours(allowances),
+            }),
+            RAW_COLOURS,
+          );
+          colours.allowed.forEach((count, index) => {
+            rawAllowed[index] += count;
+          });
           const unset = references.problems.filter(
             ({ name }) => !Object.hasOwn(UNSET_BY_DESIGN, name),
           );
@@ -87,4 +96,14 @@ try {
 } finally {
   await browser.close();
 }
+RAW_COLOURS.forEach((allowance, index) => {
+  if (rawAllowed[index])
+    console.log(
+      `${rawAllowed[index]} reading(s) of ${describeRawColour(allowance)} allowed without a token: ${allowance.reason}`,
+    );
+  else
+    failures.push(
+      `no story drew ${describeRawColour(allowance)}: remove its allowance from scripts/vue/raw-colours.mjs`,
+    );
+});
 finish(SUITE, covered, failures);
