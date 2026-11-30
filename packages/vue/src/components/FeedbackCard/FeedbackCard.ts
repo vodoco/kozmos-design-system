@@ -7,7 +7,6 @@ import {
   watch,
   type PropType,
   type SlotsType,
-  type VNode,
 } from "vue";
 import { CheckCircle } from "@kozmos-ds/icons/vue";
 import {
@@ -89,10 +88,10 @@ export const KozmosFeedbackCard = defineComponent({
     /** React's onSubmitFeedback: the rating and the comment. */
     submitFeedback: (_rating: number, _comment: string) => true,
   },
-  slots: Object as SlotsType<{
-    /** React's `children`, which its card never draws: neither does this. */
-    default?: () => VNode[];
-  }>,
+  // It takes no content: React's takes no children (GAP-310). `{}` is how
+  // the contract reads "no slots" (read-contract.ts).
+  // eslint-disable-next-line @typescript-eslint/no-empty-object-type
+  slots: Object as SlotsType<{}>,
   setup(props, { attrs, emit }) {
     const { trackEvent } = useKozmosAnalytics();
     const rating = ref(0);

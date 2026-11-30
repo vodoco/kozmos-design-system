@@ -168,8 +168,6 @@ export const KozmosFileUpload = defineComponent({
   slots: Object as SlotsType<{
     /** Supporting guidance under the label, as React's `description`. */
     description?: () => VNode[];
-    /** React's `children`, which FileUpload never draws: neither does this. */
-    default?: () => VNode[];
   }>,
   setup(props, { attrs, emit, slots }) {
     const { trackEvent } = useKozmosAnalytics();

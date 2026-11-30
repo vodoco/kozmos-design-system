@@ -126,3 +126,15 @@ describe("FeedbackCard after submit (GAP-309)", () => {
     expect(document.activeElement).toBe(elsewhere);
   });
 });
+
+describe("FeedbackCard's children (GAP-310)", () => {
+  it("takes none: it draws its own content, so the types refuse them", () => {
+    render(
+      // @ts-expect-error FeedbackCard takes no children (GAP-310).
+      <FeedbackCard>
+        <span>Never drawn</span>
+      </FeedbackCard>,
+    );
+    expect(screen.queryByText("Never drawn")).toBeNull();
+  });
+});

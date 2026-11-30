@@ -23,7 +23,14 @@ import type { CharacterCount } from "../FieldWrapper/characterCount";
 import { useKozmosAnalytics } from "../../utils/analytics";
 import { WithoutGenericClick } from "../../utils/generic-click";
 
-export interface FeedbackCardProps extends React.HTMLAttributes<HTMLDivElement> {
+/**
+ * FeedbackCard draws its own content, so it takes no `children`: they were
+ * taken and never drawn (GAP-310).
+ */
+export interface FeedbackCardProps extends Omit<
+  React.HTMLAttributes<HTMLDivElement>,
+  "children"
+> {
   /** What the card sits on: solid by default, glass where the product asks for it. */
   surface?: SurfaceVariant;
   title?: string;

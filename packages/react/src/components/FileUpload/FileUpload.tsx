@@ -35,9 +35,13 @@ import {
   formatBytes,
 } from "../../recipes/file-upload";
 
+/**
+ * FileUpload draws its own content, so it takes no `children`: they were
+ * taken and never drawn (GAP-310).
+ */
 export interface FileUploadProps extends Omit<
   React.HTMLAttributes<HTMLDivElement>,
-  "onChange"
+  "onChange" | "children"
 > {
   accept?: string;
   /**

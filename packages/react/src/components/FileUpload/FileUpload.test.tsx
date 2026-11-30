@@ -595,3 +595,15 @@ describe("FileUpload's words in the product's language (GAP-307)", () => {
     expect(screen.getByText(".pdf · En çok 2.0 MB")).toBeInTheDocument();
   });
 });
+
+describe("FileUpload's children (GAP-310)", () => {
+  it("takes none: it draws its own content, so the types refuse them", () => {
+    render(
+      // @ts-expect-error FileUpload takes no children (GAP-310).
+      <FileUpload label="Plans">
+        <span>Never drawn</span>
+      </FileUpload>,
+    );
+    expect(screen.queryByText("Never drawn")).toBeNull();
+  });
+});
