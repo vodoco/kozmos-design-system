@@ -3,7 +3,13 @@ import { join } from "node:path";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { assetPath } from "./asset";
-import { RELEASES_PAGE, storybookPath, storybookTo } from "./storybook";
+import {
+  RELEASES_PAGE,
+  storybookPath,
+  storybookTo,
+  VUE_STORYBOOK_TO,
+  vueStorybookPath,
+} from "./storybook";
 
 test("a path from public/ hangs off the base, whatever the base is", () => {
   assert.equal(assetPath("/", "/media/a.svg"), "/media/a.svg");
@@ -31,6 +37,16 @@ test("Storybook hangs off the base, in its own folder beside the pages", () => {
   );
   // The Releases guide's id, as Storybook names a docs page from its title.
   assert.equal(RELEASES_PAGE, "/docs/guides-releases--docs");
+});
+
+test("Vue's Storybook hangs off the base, in a folder inside Storybook's", () => {
+  assert.equal(vueStorybookPath("/"), "/storybook/vue/");
+  // Where pages.yml publishes it.
+  assert.equal(
+    vueStorybookPath("/kozmos-design-system/"),
+    "/kozmos-design-system/storybook/vue/",
+  );
+  assert.equal(VUE_STORYBOOK_TO, "/storybook/vue/");
 });
 
 /** Every .ts and .tsx under src/, so the scan below cannot miss a new file. */

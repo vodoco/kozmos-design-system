@@ -143,8 +143,11 @@ export default function Components() {
         title="Components"
         lead={`${total} components in ${lanesInWords}, and where each one exists: React, SwiftUI, Compose and Figma. Each one’s docs, stories and controls, and its code on every platform, are in Storybook.`}
       >
-        <Stack direction="row">
+        <Stack direction="row" wrap="wrap" gap={3}>
           <StorybookButtonLink>Open Storybook</StorybookButtonLink>
+          <StorybookButtonLink vue variant="outline">
+            Open Vue’s Storybook
+          </StorybookButtonLink>
         </Stack>
         <Text size="sm" color="muted">
           {`All ${total}: ${counts(componentIndex.components)}.`}
