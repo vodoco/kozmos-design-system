@@ -40,7 +40,7 @@ export const TABLE_NUMERIC_CLASS = "text-end tabular-nums";
 
 /** A sortable header's button (GAP-037). */
 export const TABLE_SORT_BUTTON_CLASS =
-  "-mx-2 inline-flex min-h-8 items-center gap-1 rounded-control px-2 font-medium hover:bg-hover-fill hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  "kozmos-tap-target -mx-2 inline-flex min-h-8 items-center gap-1 rounded-control px-2 font-medium hover:bg-hover-fill hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 /** A numeric header's button puts its arrow before its words. */
 export const TABLE_SORT_BUTTON_NUMERIC_CLASS = "flex-row-reverse";
 /** A sorted header's button. */

@@ -155,7 +155,7 @@ export function chipContentClass(
   return pressable
     ? cn(
         content,
-        "cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+        "kozmos-tap-target cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
       )
     : content;
 }
@@ -220,7 +220,7 @@ export function chipLabelText(text: string | undefined) {
 
 /** ChipGroup's row, with the caller's class last. */
 export function chipGroupClass(className?: string) {
-  return cn("flex flex-wrap gap-2", className);
+  return cn("kozmos-chip-group flex flex-wrap gap-x-2", className);
 }
 
 export type ChipGroupSelectionMode = "multiple" | "single";

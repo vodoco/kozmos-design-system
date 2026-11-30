@@ -52,7 +52,7 @@ export const RATING_CLASS = "flex items-center gap-1";
 /** An option: a radio, 44 square on the thumbs. */
 export function ratingItemClass(thumbs: boolean) {
   return cn(
-    "kozmos-reset flex cursor-pointer items-center justify-center rounded-pill bg-transparent p-0 transition-colors duration-200",
+    "kozmos-reset kozmos-rating-option flex cursor-pointer items-center justify-center rounded-pill bg-transparent p-0 transition-colors duration-200",
     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
     thumbs && "h-11 w-11",
   );

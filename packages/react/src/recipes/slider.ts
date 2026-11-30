@@ -21,7 +21,7 @@ export function sliderClass({
   className?: string;
 }) {
   return cn(
-    "relative flex w-full touch-none select-none items-center",
+    "kozmos-slider relative flex w-full touch-none select-none items-center",
     hasError && "ring-1 ring-destructive rounded-pill",
     showValue ? "min-w-0 flex-1" : className,
   );
@@ -54,7 +54,7 @@ export function sliderRangeClass(hasError: boolean) {
 /** A thumb. */
 export function sliderThumbClass(hasError: boolean) {
   return cn(
-    "relative block h-5 w-5 rounded-pill border-2 border-primary bg-background ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
+    "kozmos-tap-target relative block h-5 w-5 rounded-pill border-2 border-primary bg-background ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
     hasError && "border-destructive",
   );
 }

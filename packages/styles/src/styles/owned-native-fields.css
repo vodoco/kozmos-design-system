@@ -283,6 +283,15 @@
   .kozmos-input.kozmos-wayfinding-input {
     @apply h-10 pe-16 border-none shadow-raised bg-muted/50 focus-visible:ring-1;
   }
+  /* Each field's label (GAP-313): the field and 2 above and below it, in
+     the 8 between the two, so a tap there reaches the field (its target is
+     44) and the column is the height it was. The label names nothing: the
+     field's aria-label does. */
+  .kozmos-wayfinding-field {
+    display: block;
+    margin-block: -0.125rem;
+    padding-block: 0.125rem;
+  }
   /* Slider's readout (GAP-163): the value at the row's end, beside the
      track, at rest as well as while it moves. Tabular figures, so the track
      does not shift as the digits change width; it never wraps or shrinks,

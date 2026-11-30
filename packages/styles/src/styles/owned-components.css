@@ -438,6 +438,11 @@
   .kozmos-searchbar-input {
     @apply min-w-0 flex-1 bg-transparent border-none outline-none text-[15px] placeholder:text-muted-foreground;
     -webkit-appearance: textfield;
+    /* The bar's full height, its 1px edges too (GAP-313): a tap anywhere
+       across the 44 bar's line reaches the field, whose words stay centred
+       in it. The field draws nothing, so nothing moves. */
+    align-self: stretch;
+    margin-block: -1px;
   }
   /* The browser's own clear, hidden.
      A `type="search"` input draws a second × in Chrome, Edge and Safari
@@ -2294,10 +2299,13 @@
      that failed, the control is still its drawn size and still clickable.
 
      Chip's remove: 24px drawn (it was 20, under WCAG 2.5.8's 24), in a chip
-     28 to 36px tall. The target is 44 tall but only as wide as the mark —
-     44 wide would reach past the 8px gap into the chip alongside and start
-     taking its clicks, which trades one 2.5.8 failure for a worse bug. Tall
-     is free: it lands in the gap between wrapped rows, where nothing sits. */
+     28 to 36px tall. The target is 44 tall, and on touch 44 wide too
+     (GAP-313): centred on the mark it reaches 10 past it, 5 past the chip's
+     end, which stops short of the chip alongside in a ChipGroup (8 apart, 3
+     to spare) and in MultiSelect's field (6 apart, 1 to spare); inward it
+     covers the chip's own words. Under the compact mark it is the mark's
+     width, as it was. Tall: it lands in the gap between wrapped rows, which
+     ChipGroup opens to hold it on touch (kozmos-chip-group). */
   .kozmos-chip-remove,
   .kozmos-notice-more {
     position: relative;
@@ -2312,7 +2320,7 @@
     transform: translate(-50%, -50%);
   }
   .kozmos-chip-remove::after {
-    width: 100%;
+    width: max(100%, var(--kozmos-tap-target, 2.75rem));
   }
   /* The notice's "More" sits at the end of its row with free space beside it,
      so here the target can be square.
@@ -2329,9 +2337,12 @@
      and the Tag's own 22 tall round the mark (it was the mark's own 16). With
      the spacing a 24 circle round the mark needs, that meets WCAG 2.2's
      2.5.8. The 4px it reaches past the mark at each side lands in the Tag's
-     own 10px end padding and the 4px gap before its words; it never reaches
-     past the Tag, where a 24 square stood 1px above and below and made a
-     flush row of Tags that scrolls scroll a pixel. */
+     own 10px end padding and the 4px gap before its words. That is the
+     compact density's target. On touch it is 44 square (GAP-313): a 22-tall
+     Tag cannot hold it, so it reaches 11 above and below the Tag and 13
+     past its end, onto no control (a Tag's body takes no press), and never
+     back over the Tag's words. A row of Tags in a scroller of its own
+     scrolls by the 11 it reaches past them; Kozmos draws no such row. */
   .kozmos-tag-remove {
     position: relative;
   }
@@ -2340,9 +2351,155 @@
     position: absolute;
     top: 50%;
     left: 50%;
-    width: 24px;
-    height: 22px;
+    width: max(24px, var(--kozmos-tap-target, 2.75rem));
+    height: max(22px, var(--kozmos-tap-target, 2.75rem));
     transform: translate(-50%, -50%);
+  }
+  /* Every control's tap target, 44 x 44 on touch (GAP-313, the owner's
+     ruling of 29 Nov: a 44 hit area for every control, its look unchanged).
+     Touch is where the density says it is, as every other touch size: the
+     touch density (decision 82, the default, on :root and under
+     data-kozmos-density="touch") holds the target; under the compact mark
+     the target is the control's own box, as its drawn size is compact's.
+     A custom property, so the nearest mark wins as the density tokens'
+     do; an element outside every mark reads the fallback, touch's 44.
+
+     kozmos-tap-target draws it: an invisible ::after, centred on the
+     control and never smaller than it, so nothing moves and no row grows.
+     A press on it is a press on the control (a pseudo-element hits as its
+     element). Each part that carries it is measured beside its neighbours
+     (GAP-313): the target lands in its own row, its own padding or the gap
+     beside it, and never on another control's. */
+  [data-kozmos-density="touch"] {
+    --kozmos-tap-target: 2.75rem;
+  }
+  [data-kozmos-density="compact"] {
+    --kozmos-tap-target: 0px;
+  }
+  .kozmos-tap-target {
+    position: relative;
+  }
+  .kozmos-tap-target::after {
+    content: "";
+    position: absolute;
+    top: calc(50% - max(50%, var(--kozmos-tap-target, 2.75rem) / 2));
+    left: calc(50% - max(50%, var(--kozmos-tap-target, 2.75rem) / 2));
+    width: max(100%, var(--kozmos-tap-target, 2.75rem));
+    height: max(100%, var(--kozmos-tap-target, 2.75rem));
+  }
+  /* A Navbar's context switcher, the app's own button or link in the
+     context slot: the same target, in the bar's row, which is 44 at least. */
+  .kozmos-navbar-context > :is(button, a[href]) {
+    position: relative;
+  }
+  .kozmos-navbar-context > :is(button, a[href])::after {
+    content: "";
+    position: absolute;
+    top: calc(50% - max(50%, var(--kozmos-tap-target, 2.75rem) / 2));
+    left: calc(50% - max(50%, var(--kozmos-tap-target, 2.75rem) / 2));
+    width: max(100%, var(--kozmos-tap-target, 2.75rem));
+    height: max(100%, var(--kozmos-tap-target, 2.75rem));
+  }
+  /* A field's reset (GAP-153) sits 6 under its field, the field's gap. Its
+     target starts at the field's edge, never over it, and runs 44 down,
+     past the 20 drawn, into the room under it, where the field's message is
+     words and the next field is 16 or more away. */
+  .kozmos-field-reset {
+    position: relative;
+  }
+  .kozmos-field-reset::after {
+    content: "";
+    position: absolute;
+    top: calc(-1 * min(0.375rem, var(--kozmos-tap-target, 2.75rem)));
+    left: 50%;
+    width: max(100%, var(--kozmos-tap-target, 2.75rem));
+    height: max(100%, var(--kozmos-tap-target, 2.75rem));
+    transform: translateX(-50%);
+  }
+  /* SettingsRow's reset sits under the row's words, near the foot of a row
+     that a list may clip: its target ends 8 under it, in the row's own
+     padding, and runs up over the words, never beside them to the row's
+     control. */
+  .kozmos-settings-row .kozmos-field-reset::after {
+    top: auto;
+    bottom: calc(-1 * min(0.5rem, var(--kozmos-tap-target, 2.75rem)));
+  }
+  /* SplitButton's menu half: 32 wide beside the main half, which takes its
+     own presses. Its target grows away from the main half, past the
+     button's end. */
+  .kozmos-split-button-menu {
+    position: relative;
+  }
+  .kozmos-split-button-menu::after {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    width: max(100%, var(--kozmos-tap-target, 2.75rem));
+  }
+  /* Toast's close, 24 drawn, 8 in from the toast's top and inline end: its
+     target is the toast's 44 square corner, held inside the toast (which
+     clips what passes it). An action under it keeps its own box where the
+     two meet (a short toast's action reaches 4 into the corner): the
+     action is drawn over the close's target. */
+  .kozmos-toast-close::after {
+    content: "";
+    position: absolute;
+    top: calc(-1 * min(0.5rem, var(--kozmos-tap-target, 2.75rem)));
+    inset-inline-end: calc(-1 * min(0.5rem, var(--kozmos-tap-target, 2.75rem)));
+    width: max(100%, var(--kozmos-tap-target, 2.75rem));
+    height: max(100%, var(--kozmos-tap-target, 2.75rem));
+  }
+  .kozmos-toast-action {
+    z-index: 1;
+  }
+  /* Where controls stand closer than 44 apart, no invisible target fits
+     between them, and the touch density spaces them instead (GAP-313): a
+     menu's rows, a Tree's rows and Rating's stars are 44 on touch, and a
+     ChipGroup's wrapped rows 16 apart (a 28 chip's 44 target and the next
+     row's meet, not cross). Under the compact mark each is drawn as before. */
+  .kozmos-menu-row {
+    min-block-size: var(--kozmos-tap-target, 2.75rem);
+  }
+  .kozmos-tree-row {
+    min-block-size: max(2.5rem, var(--kozmos-tap-target, 2.75rem));
+  }
+  .kozmos-rating-option {
+    min-inline-size: var(--kozmos-tap-target, 2.75rem);
+    min-block-size: var(--kozmos-tap-target, 2.75rem);
+  }
+  .kozmos-chip-group {
+    row-gap: max(
+      0.5rem,
+      calc(var(--kozmos-tap-target, 2.75rem) - 1.75rem)
+    );
+  }
+  /* A Tree row's actions, the app's own buttons in the row's action slot
+     (28 in Kozmos's stories): each a 44 target in the row, and 16 apart on
+     touch, so two 28 actions' targets meet and do not cross. */
+  .kozmos-tree-actions {
+    column-gap: max(
+      0.25rem,
+      calc(var(--kozmos-tap-target, 2.75rem) - 1.75rem)
+    );
+  }
+  .kozmos-tree-actions > :is(button, a[href]) {
+    position: relative;
+  }
+  .kozmos-tree-actions > :is(button, a[href])::after {
+    content: "";
+    position: absolute;
+    top: calc(50% - max(50%, var(--kozmos-tap-target, 2.75rem) / 2));
+    left: calc(50% - max(50%, var(--kozmos-tap-target, 2.75rem) / 2));
+    width: max(100%, var(--kozmos-tap-target, 2.75rem));
+    height: max(100%, var(--kozmos-tap-target, 2.75rem));
+  }
+  /* Slider's thumbs are 20, on a track 8 tall that the thumbs overhang by 6.
+     On touch the slider is 44 tall, the track and thumbs centred in it, so
+     a thumb's 44 target lies inside the slider, which takes a press
+     anywhere along it to the nearest thumb (Radix's and Reka's). */
+  .kozmos-slider {
+    min-block-size: var(--kozmos-tap-target, 2.75rem);
   }
 }
 /* Information is a separate task, not a detent of the browse/POI sheet. */

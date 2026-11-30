@@ -64,7 +64,8 @@ export const treeItemRowClasses = ({
 }) => [
   "group/treeitem flex w-full cursor-pointer items-center gap-2 px-2 text-start outline-none transition-colors",
   !band && "rounded-control",
-  compact ? "min-h-8 py-1" : "min-h-10 py-1.5",
+  // On touch a full row is 44 (kozmos-tree-row, GAP-313), else 40.
+  compact ? "min-h-8 py-1" : "kozmos-tree-row py-1.5",
   "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
   // Divided, the ring is drawn inside the row: outside it, the next row's
   // surface covered it, and a panel's edge could cut it.
@@ -149,7 +150,7 @@ export const TREE_META_INLINE_CLASS = "shrink-0 text-xs text-muted-foreground";
 
 /** A row's actions: shown on hover, focus and selection, or always. */
 export const treeActionsClasses = (visibility: "auto" | "always") => [
-  "ms-auto flex shrink-0 items-center gap-1 transition-opacity",
+  "kozmos-tree-actions ms-auto flex shrink-0 items-center transition-opacity",
   visibility === "auto" &&
     "opacity-0 group-hover/treeitem:opacity-100 group-focus-within/treeitem:opacity-100 group-data-[focus-visible=true]/treeitem:opacity-100 group-data-[selected=true]/treeitem:opacity-100 motion-reduce:transition-none",
   visibility === "always" && "opacity-100",
