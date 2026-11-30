@@ -3,6 +3,8 @@ import {
   h,
   normalizeClass,
   ref,
+  shallowRef,
+  watch,
   type PropType,
   type SlotsType,
   type VNode,
@@ -96,13 +98,30 @@ export const KozmosFeedbackCard = defineComponent({
     const rating = ref(0);
     const comment = ref("");
     const submitted = ref(false);
-    const submit = () => {
+    // Submit leaves the page with the form: focus it held, or focus that was
+    // nowhere, moves to the thanks, as React's does (GAP-309).
+    const thanks = shallowRef<HTMLElement | null>(null);
+    let focusThanks = false;
+    const submit = (event: MouseEvent) => {
+      const button = event.currentTarget as HTMLElement | null;
+      const active = button?.ownerDocument.activeElement;
+      focusThanks =
+        !active || active === button || active === button?.ownerDocument.body;
       trackEvent("FeedbackCard", "feedback_submitted", {
         rating: rating.value,
       });
       emit("submitFeedback", rating.value, comment.value);
       submitted.value = true;
     };
+    watch(
+      submitted,
+      (done) => {
+        if (!done || !focusThanks) return;
+        focusThanks = false;
+        thanks.value?.focus();
+      },
+      { flush: "post" },
+    );
     return () => {
       const { class: className, ...rest } = attrs;
       const heading = `h${props.titleLevel}`;
@@ -126,7 +145,11 @@ export const KozmosFeedbackCard = defineComponent({
                 ]),
                 h(
                   heading,
-                  { class: FEEDBACK_CARD_SUCCESS_HEADING_CLASS },
+                  {
+                    ref: thanks,
+                    tabindex: "-1",
+                    class: FEEDBACK_CARD_SUCCESS_HEADING_CLASS,
+                  },
                   props.successMessage,
                 ),
               ]),

@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { FeedbackCard } from "./FeedbackCard";
 
@@ -94,5 +95,34 @@ describe("FeedbackCard", () => {
     const description = screen.getByText("Tell us how it went.");
     expect(description.classList.contains("kozmos-muted-text")).toBe(true);
     expect(description.className).not.toMatch(/\btext-muted-foreground\b/);
+  });
+});
+
+describe("FeedbackCard after submit (GAP-309)", () => {
+  it("moves focus from Submit to the thanks, which is read on focus", async () => {
+    const user = userEvent.setup();
+    render(<FeedbackCard />);
+    await user.click(screen.getAllByRole("radio")[3]);
+    const submit = screen.getByRole("button", { name: "Submit Feedback" });
+    submit.focus();
+    await user.keyboard("{Enter}");
+    const thanks = screen.getByRole("heading", {
+      name: "Thank you for the feedback!",
+    });
+    expect(document.activeElement).toBe(thanks);
+  });
+
+  it("takes no focus that was elsewhere", () => {
+    render(
+      <>
+        <input aria-label="Elsewhere" />
+        <FeedbackCard />
+      </>,
+    );
+    fireEvent.click(screen.getAllByRole("radio")[3]);
+    const elsewhere = screen.getByRole("textbox", { name: "Elsewhere" });
+    elsewhere.focus();
+    fireEvent.click(screen.getByRole("button", { name: "Submit Feedback" }));
+    expect(document.activeElement).toBe(elsewhere);
   });
 });

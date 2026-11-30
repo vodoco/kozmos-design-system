@@ -22,8 +22,12 @@ export const FEEDBACK_CARD_SUCCESS_CLASS =
 export const FEEDBACK_CARD_SUCCESS_MARK_CLASS =
   "mb-2 flex h-12 w-12 items-center justify-center rounded-pill bg-success/10 text-success-text";
 export const FEEDBACK_CARD_SUCCESS_ICON_CLASS = "h-6 w-6";
+/**
+ * The thanks' heading. Focused after a submit, as a place to read and not a
+ * control, so it draws no ring (GAP-309).
+ */
 export const FEEDBACK_CARD_SUCCESS_HEADING_CLASS =
-  "font-semibold text-foreground text-lg";
+  "font-semibold text-foreground text-lg outline-none";
 
 /** The question: its heading and its description. */
 export const FEEDBACK_CARD_QUESTION_CLASS = "flex flex-col gap-1.5 text-center";
