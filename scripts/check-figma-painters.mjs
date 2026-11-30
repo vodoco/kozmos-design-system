@@ -1622,24 +1622,22 @@ section("Content fits the box it is drawn in");
 // The set says it is generated from the React DynamicIsland API, and it was
 // drawn at 240×48, 360×180 and 64×48 at 24 while React and Compose draw a
 // 240×44 pill, a 360×160 card at 32 and a 56 circle. The sizes are read from
-// the React source, so the two cannot part again without this failing.
+// the React source (its shared recipe since GAP-293), so the two cannot part
+// again without this failing.
 section("DynamicIsland");
 {
   const react = fs.readFileSync(
-    path.join(
-      ROOT,
-      "packages/react/src/components/DynamicIsland/DynamicIsland.tsx",
-    ),
+    path.join(ROOT, "packages/react/src/recipes/dynamic-island.ts"),
     "utf8",
   );
   const width = react.match(
-    /width:\s*islandState === "expanded"\s*\?\s*"calc\(100vw - 32px\)"\s*:\s*islandState === "minimal"\s*\?\s*(\d+)\s*:\s*(\d+),\s*maxWidth:\s*(\d+)/,
+    /width:\s*state === "expanded"\s*\?\s*"calc\(100vw - 32px\)"\s*:\s*state === "minimal"\s*\?\s*"(\d+)px"\s*:\s*"(\d+)px",\s*maxWidth:\s*"(\d+)px"/,
   );
   const height = react.match(
-    /height:\s*islandState === "expanded"\s*\?\s*(\d+)\s*:\s*islandState === "minimal"\s*\?\s*(\d+)\s*:\s*(\d+)/,
+    /height:\s*state === "expanded"\s*\?\s*"(\d+)px"\s*:\s*state === "minimal"\s*\?\s*"(\d+)px"\s*:\s*"(\d+)px"/,
   );
   const radius = react.match(
-    /borderRadius:\s*islandState === "expanded"\s*\?\s*(\d+)\s*:\s*(\d+)/,
+    /borderRadius:\s*state === "expanded"\s*\?\s*"(\d+)px"\s*:\s*"(\d+)px"/,
   );
   ok(
     Boolean(width && height && radius),

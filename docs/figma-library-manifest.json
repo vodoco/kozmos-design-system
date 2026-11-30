@@ -17659,11 +17659,19 @@
           "unmappedProps": []
         },
         "props": [
+          "aria-describedby",
+          "aria-invalid",
+          "aria-label",
+          "children",
           "compactLeading",
           "compactTrailing",
           "expandedContent",
+          "id",
           "islandState",
-          "minimalContent"
+          "minimalContent",
+          "role",
+          "tabIndex",
+          "title"
         ],
         "variants": {}
       },

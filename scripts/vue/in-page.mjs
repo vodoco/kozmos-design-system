@@ -791,10 +791,14 @@ export function installVueProbes() {
     };
   }
 
-  /** Each Kozmos root and portal, with its theme and density marks. */
-  function roots() {
+  /**
+   * Each Kozmos root and portal, with its theme and density marks, and
+   * which of `selectors` (a suite's allowances) it matches.
+   */
+  function roots(selectors = []) {
     return [...document.querySelectorAll(ROOT)].map((root) => ({
       portal: root.hasAttribute("data-kozmos-portal"),
+      matches: selectors.filter((selector) => root.matches(selector)),
       theme: root.getAttribute("data-theme"),
       density: root.getAttribute("data-kozmos-density"),
       // The density this root inherits: the nearest mark above it.
