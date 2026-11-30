@@ -16,8 +16,10 @@ export const defaultTooLargeLabel = (fileName: string, maxSize: string) =>
   `${fileName} exceeds ${maxSize}.`;
 export const defaultNotImageLabel = (fileName: string) =>
   `${fileName} is not an image.`;
+/** The hint's size, given the limit as written ("2 MB"): "Max 2 MB". */
+export const defaultMaxSizeLabel = (maxSize: string) => `Max ${maxSize}`;
 
-/** React's words that no prop gives. */
+/** React's words where a product gives none. */
 export const FILE_UPLOAD_DEFAULTS = {
   /** The drop area's words lead into "or drag and drop". */
   browseDropzone: "Click to upload",
@@ -135,10 +137,11 @@ export function fileUploadHint(
   emptyDescription: string | undefined,
   accept: string | undefined,
   maxSize: number | undefined,
+  maxSizeLabel: (maxSize: string) => string = defaultMaxSizeLabel,
 ) {
   return (
     emptyDescription ||
-    [accept, maxSize ? `Max ${formatBytes(maxSize)}` : null]
+    [accept, maxSize ? maxSizeLabel(formatBytes(maxSize)) : null]
       .filter(Boolean)
       .join(" · ")
   );

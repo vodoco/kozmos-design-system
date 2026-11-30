@@ -6,6 +6,7 @@ import { Button } from "../Button";
 import { FieldWrapper, type FieldStatus } from "../FieldWrapper";
 import { WithoutGenericClick } from "../../utils/generic-click";
 import {
+  defaultMaxSizeLabel,
   defaultNotImageLabel,
   defaultTooLargeLabel,
   defaultTooManyFilesLabel,
@@ -58,12 +59,22 @@ export interface FileUploadProps extends Omit<
   helperText?: string;
   label?: string;
   /**
+   * The name of the list of chosen files, in the product's language:
+   * "Selected files" by default (GAP-307).
+   */
+  listLabel?: string;
+  /**
    * How many files one pick or drop may hold: more, and FileUpload refuses
    * them with `tooManyFilesLabel`. One by default, none with `multiple`.
    */
   maxFiles?: number;
   /** The largest file, in bytes: a larger one is refused with `tooLargeLabel`. */
   maxSize?: number;
+  /**
+   * The drop area's hint for `maxSize`, given the limit as written ("2 MB"),
+   * in the product's language: "Max 2 MB" by default (GAP-307).
+   */
+  maxSizeLabel?: (maxSize: string) => string;
   /**
    * Whether the picker takes several files. Unset, it does when `maxFiles` is
    * over 1; `false` keeps it to one file whatever `maxFiles` says, so a
@@ -158,8 +169,10 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
       helperText,
       id,
       label,
+      listLabel = FILE_UPLOAD_DEFAULTS.listLabel,
       maxFiles,
       maxSize,
+      maxSizeLabel = defaultMaxSizeLabel,
       multiple,
       tooManyFilesLabel = defaultTooManyFilesLabel,
       tooLargeLabel = defaultTooLargeLabel,
@@ -233,7 +246,12 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
       multiple,
     );
     const resolvedAccept = accept ?? (isImagePreview ? "image/*" : undefined);
-    const hint = fileUploadHint(emptyDescription, accept, maxSize);
+    const hint = fileUploadHint(
+      emptyDescription,
+      accept,
+      maxSize,
+      maxSizeLabel,
+    );
     const describedBy = [
       description ? descriptionId : null,
       resolvedError && typeof resolvedError === "string"
@@ -521,10 +539,7 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
             </button>
           )}
           {!isImagePreview && files.length > 0 && (
-            <ul
-              className={FILE_UPLOAD_LIST_CLASS}
-              aria-label={FILE_UPLOAD_DEFAULTS.listLabel}
-            >
+            <ul className={FILE_UPLOAD_LIST_CLASS} aria-label={listLabel}>
               {files.map((file) => (
                 <li
                   key={`${file.name}-${file.size}-${file.lastModified}`}

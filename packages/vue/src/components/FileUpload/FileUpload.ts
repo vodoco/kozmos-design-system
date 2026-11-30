@@ -21,6 +21,7 @@ import {
 } from "@kozmos-ds/icons/vue";
 import {
   cn,
+  defaultMaxSizeLabel,
   defaultNotImageLabel,
   defaultTooLargeLabel,
   defaultTooManyFilesLabel,
@@ -103,10 +104,17 @@ export const KozmosFileUpload = defineComponent({
     },
     helperText: { type: String, default: undefined },
     label: { type: String, default: undefined },
+    /** The list of chosen files' name: "Selected files" by default. */
+    listLabel: { type: String, default: FILE_UPLOAD_DEFAULTS.listLabel },
     /** How many files one pick or drop may hold. */
     maxFiles: { type: Number, default: undefined },
     /** The largest file, in bytes. */
     maxSize: { type: Number, default: undefined },
+    /** The hint's size, given the limit as written: "Max 2 MB" by default. */
+    maxSizeLabel: {
+      type: Function as PropType<(maxSize: string) => string>,
+      default: defaultMaxSizeLabel,
+    },
     /** Whether the picker takes several files. */
     multiple: { type: Boolean, default: undefined },
     tooManyFilesLabel: {
@@ -360,6 +368,7 @@ export const KozmosFileUpload = defineComponent({
         props.emptyDescription,
         props.accept,
         props.maxSize,
+        props.maxSizeLabel,
       );
       const resolvedError = internalError.value || props.error;
       const status: KozmosFieldStatus = resolvedError ? "error" : props.status;
@@ -541,7 +550,7 @@ export const KozmosFileUpload = defineComponent({
                       "ul",
                       {
                         class: FILE_UPLOAD_LIST_CLASS,
-                        "aria-label": FILE_UPLOAD_DEFAULTS.listLabel,
+                        "aria-label": props.listLabel,
                       },
                       held.map((file) =>
                         h(

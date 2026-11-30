@@ -175,6 +175,21 @@ describe("KozmosFileUpload draws what React's FileUpload draws", () => {
     expect(vue).toBe(react);
   });
 
+  it("its list's name and its size's words, in the product's language (GAP-307)", async () => {
+    const { react, vue } = await both(
+      upload({
+        accept: ".pdf",
+        maxSize: 2 * 1024 * 1024,
+        defaultFiles: [plan],
+        listLabel: "Seçilen dosyalar",
+        maxSizeLabel: (size: string) => `En çok ${size}`,
+      }),
+    );
+    expect(react).toContain('aria-label="Seçilen dosyalar"');
+    expect(react).toContain('".pdf · En çok 2.0 MB"');
+    expect(vue).toBe(react);
+  });
+
   it("a description under its label, describing the control", async () => {
     const { react, vue } = await both({
       react: () =>

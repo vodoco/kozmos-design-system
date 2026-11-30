@@ -569,3 +569,29 @@ describe("FileUpload's hint (GAP-306)", () => {
     expect(dropzone.textContent).toBe("Click to upload or drag and drop");
   });
 });
+
+describe("FileUpload's words in the product's language (GAP-307)", () => {
+  const plan = new File(["%PDF"], "plan.pdf", { type: "application/pdf" });
+
+  it('names the list of chosen files with listLabel, "Selected files" by default', () => {
+    const { rerender } = render(<FileUpload defaultFiles={[plan]} />);
+    expect(screen.getByRole("list")).toHaveAccessibleName("Selected files");
+    rerender(<FileUpload defaultFiles={[plan]} listLabel="Seçilen dosyalar" />);
+    expect(screen.getByRole("list")).toHaveAccessibleName("Seçilen dosyalar");
+  });
+
+  it('words the size with maxSizeLabel, "Max …" by default', () => {
+    const { rerender } = render(
+      <FileUpload accept=".pdf" maxSize={2 * 1024 * 1024} />,
+    );
+    expect(screen.getByText(".pdf · Max 2.0 MB")).toBeInTheDocument();
+    rerender(
+      <FileUpload
+        accept=".pdf"
+        maxSize={2 * 1024 * 1024}
+        maxSizeLabel={(size) => `En çok ${size}`}
+      />,
+    );
+    expect(screen.getByText(".pdf · En çok 2.0 MB")).toBeInTheDocument();
+  });
+});
