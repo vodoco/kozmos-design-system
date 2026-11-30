@@ -1977,7 +1977,7 @@ for (const viewport of [
   });
 }
 
-test("Storybook's link leaves the app, from the header, the drawer and the footer", async ({
+test("Storybook's links leave the app, from the header, the drawer, the footer and the pages", async ({
   page,
 }) => {
   // Storybook is published beside the site, in a folder of its own
@@ -1985,13 +1985,13 @@ test("Storybook's link leaves the app, from the header, the drawer and the foote
   // load a new document, never ask the router, which would find the
   // not-found page. This server has no Storybook, so the new document is
   // the site's own 404 page; that it is a new one is the point.
-  const leaves = async (link: Locator) => {
-    await expect(link).toHaveAttribute("href", "/storybook/");
+  const leaves = async (link: Locator, href = "/storybook/") => {
+    await expect(link).toHaveAttribute("href", href);
     await page.evaluate(() => {
       (window as unknown as { sameDocument: boolean }).sameDocument = true;
     });
     await link.click();
-    await page.waitForURL(/\/storybook\/$/);
+    await page.waitForURL((url) => url.pathname === href);
     expect(
       await page.evaluate(
         () => (window as unknown as { sameDocument?: boolean }).sameDocument,
@@ -2010,7 +2010,31 @@ test("Storybook's link leaves the app, from the header, the drawer and the foote
   await leaves(
     page
       .getByRole("navigation", { name: "Footer" })
-      .getByRole("link", { name: "Storybook" }),
+      .getByRole("link", { name: "Storybook", exact: true }),
+  );
+  // Vue's Storybook, in a folder inside Storybook's: from the footer, the
+  // components page and Get started's Vue section.
+  await page.goto("/components");
+  await hydrated(page);
+  await leaves(
+    page
+      .getByRole("navigation", { name: "Footer" })
+      .getByRole("link", { name: "Vue’s Storybook", exact: true }),
+    "/storybook/vue/",
+  );
+  await page.goto("/components");
+  await hydrated(page);
+  await leaves(
+    page.getByRole("link", { name: "Open Vue’s Storybook" }),
+    "/storybook/vue/",
+  );
+  await page.goto("/get-started");
+  await hydrated(page);
+  await leaves(
+    page
+      .getByRole("main")
+      .getByRole("link", { name: "Vue’s Storybook", exact: true }),
+    "/storybook/vue/",
   );
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/components");

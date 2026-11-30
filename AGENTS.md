@@ -18,7 +18,8 @@ Figma library they come from. This file is what a coding agent needs before chan
   <https://vodoco.github.io/kozmos-design-system/>, and Storybook, built from `apps/docs`, with it
   at <https://vodoco.github.io/kozmos-design-system/storybook/>. Storybook is the component
   reference — each component's docs, stories, controls and code on every platform; the site is
-  the front door and says where each component exists.
+  the front door and says where each component exists. Vue's Storybook (`apps/docs/.storybook-vue`)
+  publishes inside it, at <https://vodoco.github.io/kozmos-design-system/storybook/vue/>.
 
 ## Where things are
 
