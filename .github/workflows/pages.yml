@@ -7,11 +7,12 @@
 # published root is what Pages serves at the subpath.
 #
 # Storybook, the component reference (decision 44), goes in the same
-# artifact, in storybook/: a repository has one Pages deployment, so this is
-# the only workflow that deploys, and a second would replace the first.
-# Storybook's build addresses everything from its own page (its Vite base is
-# "./"), so it works in any folder with no base of its own; the assembly
-# checks that it still does.
+# artifact, in storybook/, and Vue's Storybook (@kozmos-ds/vue's stories, from
+# apps/docs/.storybook-vue) in storybook/vue/: a repository has one Pages
+# deployment, so this is the only workflow that deploys, and a second would
+# replace the first. Each Storybook's build addresses everything from its own
+# page (its Vite base is "./"), so it works in any folder with no base of its
+# own; the assembly checks that both still do.
 #
 # Pages resolves a directory to its index.html and serves 404.html for a miss,
 # which is what the prerendered build expects. (A plain blob container does
@@ -78,16 +79,25 @@ jobs:
       - name: Install
         run: pnpm install --frozen-lockfile
 
-      # The site's packages, and React's, whose stylesheet Storybook loads
-      # from its dist (the stories themselves read the source).
-      - name: Build the packages the site and Storybook use
-        run: pnpm turbo run build --filter=@kozmos-ds/site^... --filter=@kozmos-ds/react...
+      # The site's packages, and both Storybooks': React's stylesheet, which
+      # React's Storybook loads from its dist (the stories themselves read the
+      # source), and the packages Vue's stories draw from — the stylesheet,
+      # the icons' Vue entry and React for the bridged parts. apps/docs's
+      # dependencies are all of them, @kozmos-ds/vue included, as CI's Vue
+      # job builds it before its Storybook.
+      - name: Build the packages the site and the Storybooks use
+        run: pnpm turbo run build --filter=@kozmos-ds/site^... --filter=@kozmos-ds/docs^...
 
       - name: Build the site for its subpath
         run: pnpm --filter @kozmos-ds/site build
 
       - name: Build Storybook
         run: pnpm --filter @kozmos-ds/docs build-storybook
+
+      # Into apps/docs/storybook-internal/vue, the folder CI's Vue suites and
+      # the visual review read; the assembly puts it at storybook/vue/.
+      - name: Build Vue's Storybook
+        run: pnpm --filter @kozmos-ds/docs build-storybook:vue
 
       # The site's component pages link into this Storybook: none may name a
       # page it does not have (the site's workflow runs the same check on
@@ -96,13 +106,14 @@ jobs:
         run: pnpm --filter @kozmos-ds/site exec node scripts/check-storybook-links.mjs
 
       # The pages sit under the prefix; the assets do not. The artifact is the
-      # site's root, so both belong at the top of it, and Storybook in its
-      # folder beside the pages.
+      # site's root, so both belong at the top of it, Storybook in its folder
+      # beside the pages, and Vue's Storybook in a folder inside it.
       - name: Assemble the artifact
         run: |
           set -euo pipefail
           client="apps/site/build/client"
           storybook="apps/docs/storybook-static"
+          vue="apps/docs/storybook-internal/vue"
           out="apps/site/build/pages"
           # The folder React Router wrote the pages into is the prefix itself,
           # so it is read from BASE_PATH rather than spelled twice.
@@ -123,23 +134,35 @@ jobs:
             echo "The site has a page at storybook/, which is Storybook's folder."
             exit 1
           fi
-          for file in index.html iframe.html index.json; do
-            if [ ! -f "$storybook/$file" ]; then
-              echo "Storybook's build has no $file."
+          for build in "$storybook" "$vue"; do
+            for file in index.html iframe.html index.json; do
+              if [ ! -f "$build/$file" ]; then
+                echo "$build has no $file."
+                exit 1
+              fi
+            done
+          done
+          # Likewise vue/ inside Storybook's folder is Vue's Storybook's alone.
+          if [ -e "$storybook/vue" ]; then
+            echo "React's Storybook has a vue/ of its own, which is Vue's Storybook's folder."
+            exit 1
+          fi
+          cp -R "$storybook" "$out/storybook"
+          cp -R "$vue" "$out/storybook/vue"
+          # Served from a folder, a Storybook must address nothing from the
+          # domain's root: /assets/… would ask vodoco.github.io for a file
+          # that only exists under the folder.
+          for folder in storybook storybook/vue; do
+            stray=$(grep -ho -E '(href|src)="/[^"]*"' "$out/$folder/index.html" "$out/$folder/iframe.html" | sort -u || true)
+            if [ -n "$stray" ]; then
+              echo "$folder/ addresses the domain's root, not its folder:"
+              echo "$stray"
               exit 1
             fi
           done
-          cp -R "$storybook" "$out/storybook"
-          # Served from a folder, Storybook must address nothing from the
-          # domain's root: /assets/… would ask vodoco.github.io for a file
-          # that only exists under the folder.
-          stray=$(grep -ho -E '(href|src)="/[^"]*"' "$out/storybook/index.html" "$out/storybook/iframe.html" | sort -u || true)
-          if [ -n "$stray" ]; then
-            echo "Storybook addresses the domain's root, not its folder:"
-            echo "$stray"
-            exit 1
-          fi
-          echo "artifact: $(find "$out" -type f | wc -l | tr -d ' ') files, $(find "$out/storybook" -type f | wc -l | tr -d ' ') of them Storybook's"
+          vue_files=$(find "$out/storybook/vue" -type f | wc -l | tr -d ' ')
+          storybook_files=$(( $(find "$out/storybook" -type f | wc -l | tr -d ' ') - vue_files ))
+          echo "artifact: $(find "$out" -type f | wc -l | tr -d ' ') files, $(du -sh "$out" | cut -f1); Storybook's $storybook_files, Vue's Storybook's $vue_files"
 
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
 
