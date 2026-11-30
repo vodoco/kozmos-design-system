@@ -348,6 +348,22 @@ There is no React Native package: Kozmos is built for React, SwiftUI and Jetpack
 
 Vue is being built: `@kozmos-ds/vue` (Vue 3 Phase 0; unported parts mount their React components through `@kozmos-ds/vue/react-bridge`) is published only as prereleases on npm's `next` tag (`<styles version>-next.<n>`, never `latest`), from its first `next` release, and there are no Lit Web Components to test. Each Vue port is held to its React part by `packages/vue/test` (Vitest, in `pnpm test`): the API contract (`test/contract`: props, types, defaults, `v-model`, events and slots against React's built declarations), the DOM parity check (`test/parity`: each React args story and an app's attributes drawn in both, the server renders compared, ids by what refers to what but an app's own ids as written, and an app's listeners mounted in both, found anywhere in the document and held to the element they land on; a part whose content React portals draws nothing on the server, so its stories name a mounted spec), and `test/coverage.spec.ts`, which fails when a port is not registered in `test/ports.ts`, or leaves a story, a part or an event without a spec that draws it in both. Build React and Vue first: the contract reads both `dist` folders. What this section held, from the original scope, is kept as a proposal in [docs/proposals/other-platforms.md](../docs/proposals/other-platforms.md).
 
+### The Vue browser suites
+
+Four suites read the built Vue Storybook in a real browser (`scripts/check-vue-{themes,owned-css,token-references,interactions}.mjs`, run together by `pnpm test:vue-stories`; `scripts/vue/coverage.mjs` says what each holds): build it with `pnpm --filter @kozmos-ds/docs build-storybook:vue`, and pick the engine with `ADAPTIVE_BROWSER=chromium|firefox|webkit` and the suites with `VUE_SUITES=themes,interactions`. Each draws at a 1280 × 800 desktop with a mouse.
+
+`ADAPTIVE_DEVICE=phone` draws them on a phone instead (`scripts/vue/stories.mjs`): Playwright's `iPhone 15` in WebKit and `Pixel 7` in Chromium, with the device's viewport, pixel ratio, mobile user agent and touch. Firefox has no mobile emulation in Playwright, and phone mode refuses it. On a phone:
+
+- **interactions** presses by tap where the desktop clicks, points at nothing between presses, and makes no hover check (touch has none): each check it does not make is named under its story's PASS line, with the reason, and so is what Playwright cannot do by touch in WebKit (a swipe, a long press), which Chromium's phone run does through the DevTools protocol. Every control the suite taps, and every control drawn as a story draws and after its interaction, must be a tap target at least 44 × 44 (WCAG 2.5.5, Apple's 44 pt, the touch density's 44), its own box or its `<label>`'s, the larger; a control in a sentence or under a compact density mark is counted and not held. A smaller one that may stay so goes in `TAP_TARGET_EXCEPTIONS` with its selector and why; an exception no story draws fails.
+- **themes** reads its density sizes at the phone's width, and fails a story that scrolls the page sideways (the document wider than the viewport by more than a pixel), naming what widens it. A part in its own scroller widens nothing; a story that may scroll sideways goes in `SCROLLS_SIDEWAYS` with why.
+- **owned-css** and **token-references** run as they are.
+
+```bash
+ADAPTIVE_BROWSER=webkit ADAPTIVE_DEVICE=phone VUE_SUITES=themes,interactions pnpm test:vue-stories
+```
+
+CI runs the phone lanes as their own jobs, `Vue Phone Suites (<browser>, <suite>)` (`.ai-skills/ci-cd-configuration.md`).
+
 ---
 
 ## 7. Visual Regression Testing

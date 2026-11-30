@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import { createServer } from "node:http";
 import path from "node:path";
+import { devices } from "playwright";
 import {
   launchFixtureBrowser,
   settleLayout,
@@ -21,8 +22,72 @@ import { installVueProbes } from "./in-page.mjs";
  *   ADAPTIVE_BROWSER=chromium|firefox|webkit node scripts/check-vue-<suite>.mjs
  *
  * VUE_STORYBOOK_URL points a suite at a Storybook served elsewhere instead.
+ *
+ * ADAPTIVE_DEVICE=phone draws every story on a phone instead of a desktop:
+ * Playwright's emulation of an iPhone in WebKit and of a Pixel in Chromium
+ * (PHONES: its viewport, pixel ratio, mobile user agent, isMobile and
+ * touch), so the suites read what a phone lays out. The interaction suite
+ * presses by touch there, and checks its tap targets; the theme suite
+ * checks the page does not scroll sideways. Firefox has no mobile emulation
+ * in Playwright, so phone mode refuses it. ADAPTIVE_DEVICE unset, or
+ * `desktop`, is the desktop every suite drew before.
+ *
+ *   ADAPTIVE_BROWSER=webkit|chromium ADAPTIVE_DEVICE=phone \
+ *     node scripts/check-vue-<suite>.mjs
  */
 const BUILD = "apps/docs/storybook-internal/vue";
+
+/**
+ * The phone each engine emulates in phone mode, by its name in Playwright's
+ * device list (playwright-core's lib/server/deviceDescriptorsSource.json,
+ * at the Playwright the repo pins).
+ */
+const PHONES = { webkit: "iPhone 15", chromium: "Pixel 7", chrome: "Pixel 7" };
+
+/**
+ * The device the suites draw on: `null` for the desktop, or a phone's name
+ * and Playwright's context options for it. A device that is not `phone` or
+ * `desktop`, or a phone in an engine Playwright cannot make one of, exits
+ * before any browser starts.
+ */
+export function device() {
+  const asked = process.env.ADAPTIVE_DEVICE ?? "desktop";
+  if (asked === "desktop") return null;
+  if (asked !== "phone") {
+    console.error(
+      `Unsupported ADAPTIVE_DEVICE: ${asked} (the devices: desktop, phone)`,
+    );
+    process.exit(1);
+  }
+  const engine = process.env.ADAPTIVE_BROWSER ?? "chromium";
+  if (engine === "firefox") {
+    console.error(
+      "ADAPTIVE_DEVICE=phone has no Firefox: Playwright emulates no mobile Firefox (it supports no isMobile there), so run phone mode with ADAPTIVE_BROWSER=webkit (an iPhone) or chromium (a Pixel)",
+    );
+    process.exit(1);
+  }
+  const name = PHONES[engine];
+  if (!name || !devices[name]) {
+    console.error(
+      `ADAPTIVE_DEVICE=phone has no phone for ADAPTIVE_BROWSER=${engine}${name ? ` (Playwright has no "${name}")` : ""}`,
+    );
+    process.exit(1);
+  }
+  // The engine is ADAPTIVE_BROWSER's: the descriptor's own is not an option.
+  const options = { ...devices[name] };
+  delete options.defaultBrowserType;
+  return { name, options };
+}
+
+/** Whether the suites draw on a phone (ADAPTIVE_DEVICE=phone). */
+export const onPhone = () => device() !== null;
+
+/** The engine and, on a phone, the phone: what a suite's result names. */
+export function drawnOn() {
+  const browser = process.env.ADAPTIVE_BROWSER ?? "chromium";
+  const phone = device();
+  return phone ? `${browser}, ${phone.name}` : browser;
+}
 
 const TYPES = {
   ".css": "text/css",
@@ -82,6 +147,7 @@ async function serveBuild() {
  * nothing covers fails every suite.
  */
 export async function storiesFor(suite) {
+  device();
   const base = process.env.VUE_STORYBOOK_URL ?? (await serveBuild());
   let index;
   try {
@@ -133,7 +199,13 @@ const outsideImage = Buffer.from(
 
 /** A browser for the suite: ADAPTIVE_BROWSER's engine, as React's suites take it. */
 export async function launch(options) {
-  return launchFixtureBrowser(options);
+  const phone = device();
+  const browser = await launchFixtureBrowser(options);
+  if (phone)
+    console.log(
+      `Device: ${phone.name} (${phone.options.viewport.width}×${phone.options.viewport.height} at ${phone.options.deviceScaleFactor}x, touch, mobile)`,
+    );
+  return browser;
 }
 
 /**
@@ -144,6 +216,7 @@ export async function newStoryPage(browser, base, contextOptions = {}) {
   const context = await browser.newContext({
     viewport: { width: 1280, height: 800 },
     reducedMotion: "reduce",
+    ...device()?.options,
     ...contextOptions,
   });
   const page = await context.newPage();
@@ -242,7 +315,7 @@ export function densityTokens() {
 
 /** Prints the result: every failure, or the stories it covered by name. */
 export function finish(suite, covered, failures) {
-  const browser = process.env.ADAPTIVE_BROWSER ?? "chromium";
+  const browser = drawnOn();
   if (failures.length) {
     for (const failure of failures) console.error(`FAIL ${failure}`);
     console.error(
