@@ -31,7 +31,7 @@
 - A push to `main` runs the four again, except that CI, Lighthouse CI and the bundle check skip a
   push that changes only documentation (`**.md`, `docs/**`, `.vscode/**`, `LICENSE`). When it
   changes the website, Storybook or a package, Pages (`pages.yml`) publishes the website and
-  Storybook to GitHub Pages (§4).
+  both Storybooks, React's and Vue's, to GitHub Pages (§4).
 - No package publishes on a merge. A release is a manual dispatch of `release.yml` that Olcay
   approves (§9), and only the npm packages are published (§6).
 
@@ -169,6 +169,9 @@ token files into the iOS and Android packages (`pnpm tokens:native:copy`, checke
 Storybook lives in `apps/docs` (package `@kozmos-ds/docs`). `pages.yml` publishes it with the
 website on GitHub Pages, at <https://vodoco.github.io/kozmos-design-system/storybook/>, as the
 component reference (decision 44). CI, Visual Regression and Lighthouse CI build it too, to test it.
+Vue's Storybook (`apps/docs/.storybook-vue`, `build-storybook:vue`) is built by the same job and
+published inside it, at <https://vodoco.github.io/kozmos-design-system/storybook/vue/>; CI's Vue
+jobs and Visual Regression build it to test it.
 
 ---
 

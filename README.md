@@ -70,7 +70,8 @@ measured gaps — publishes from `main` to
 [`apps/site`](./apps/site/README.md). Storybook, the component reference —
 each component's docs, stories, controls and code on every platform —
 publishes with it, to <https://vodoco.github.io/kozmos-design-system/storybook/>,
-from [`apps/docs`](./apps/docs).
+from [`apps/docs`](./apps/docs), and Vue's Storybook, every `@kozmos-ds/vue` story,
+to <https://vodoco.github.io/kozmos-design-system/storybook/vue/>.
 
 [`docs/README.md`](./docs/README.md) maps the written documentation, with a
 line on when to read each document: how the styles, Figma, the map shell and

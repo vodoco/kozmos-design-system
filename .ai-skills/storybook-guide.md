@@ -62,7 +62,7 @@ apps/docs/
 │   ├── preview.tsx          # Global decorators & parameters
 │   ├── preview-head.html    # Custom head elements
 │   └── preview.css
-├── .storybook-vue/          # @kozmos-ds/vue's Storybook
+├── .storybook-vue/          # @kozmos-ds/vue's Storybook, published at storybook/vue/
 ├── src/                     # Documentation pages and stories
 └── stories/                 # Example stories
 packages/react/src/components/Button/
@@ -785,6 +785,11 @@ CI, Visual Regression and Lighthouse CI build it this way to test it.
 Storybook is published with the website on GitHub Pages, from `main`, by `pages.yml`, at
 <https://vodoco.github.io/kozmos-design-system/storybook/>. It is the component reference: each
 component's docs, stories, controls and code on every platform.
+
+Vue's Storybook (`pnpm --filter @kozmos-ds/docs build-storybook:vue`, into
+`apps/docs/storybook-internal/vue`) is published by the same job inside it, at
+<https://vodoco.github.io/kozmos-design-system/storybook/vue/>. It is a Storybook of its own,
+not composed into React's sidebar; React's Platform support page and the website link to it.
 
 ---
 
