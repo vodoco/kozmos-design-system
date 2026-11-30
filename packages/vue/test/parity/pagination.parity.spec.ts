@@ -152,6 +152,16 @@ describe("KozmosPagination draws what React's Pagination draws", () => {
   });
 });
 
+describe("KozmosPaginationEllipsis is read as React's (GAP-305)", () => {
+  it('hides its mark and not its words: "More pages" is read', async () => {
+    const { react, vue } = await both(ellipsis());
+    // The box is not hidden; the mark is, and the words are there.
+    expect(react).toMatch(/<span class="[^"]*">\s*<svg aria-hidden="true"/);
+    expect(react).toMatch(/class="sr-only">\s*"More pages"/);
+    expect(vue).toBe(react);
+  });
+});
+
 describe("KozmosPagination, mounted, as React's", () => {
   let reactRoot: Root | undefined;
   let vueApp: App | undefined;

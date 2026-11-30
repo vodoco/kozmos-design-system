@@ -198,6 +198,26 @@ for (const reducedMotion of [true, false]) {
 }
 
 await scenario(
+  "GAP-312: Tab reaches a virtualised tree's first row, with no stop on its scroller",
+  "tree-virtual",
+  async (page) => {
+    await page.getByTestId("before").focus();
+    await page.keyboard.press("Tab");
+    await settleLayout(page);
+    const focused = await page.evaluate(() => ({
+      role: document.activeElement?.getAttribute("role"),
+      scroller: document.activeElement?.hasAttribute("data-tree-scroller"),
+      text: document.activeElement?.textContent?.trim(),
+    }));
+    assert.deepEqual(
+      { role: focused.role, scroller: focused.scroller },
+      { role: "treeitem", scroller: false },
+      `Tab goes from the button to the first row (focus is on ${JSON.stringify(focused)})`,
+    );
+    assert.match(focused.text ?? "", /^Row 1\b/);
+  },
+);
+await scenario(
   "F2: turned on later, the list brings in the selection it was told to leave",
   "reveal-later",
   async (page) => {

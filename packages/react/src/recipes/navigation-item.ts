@@ -112,20 +112,23 @@ export type NavigationItemContentValue =
   | "trailing";
 
 /**
- * The state an item is drawn in: a forced `state` first (disabled, then
- * selected, then focus), then `selected` and `focusVisible`, then a forced
- * hover.
+ * The state an item is drawn in: disabled first, forced by `state` or by
+ * the `disabled` prop, then a forced `state` (selected, then focus), then
+ * `selected` and `focusVisible`, then a forced hover.
  */
 export function navigationItemVisualState({
+  disabled = false,
   focusVisible,
   selected,
   state,
 }: {
+  /** The `disabled` prop: drawn as `state="disabled"` is, over selected (GAP-303). */
+  disabled?: boolean;
   focusVisible: boolean;
   selected: boolean;
   state: NavigationItemStateValue;
 }): NavigationItemStateValue {
-  if (state === "disabled") return "disabled";
+  if (state === "disabled" || disabled) return "disabled";
   if (state === "selected" || selected) return "selected";
   if (state === "focus" || focusVisible) return "focus";
   return state === "hover" ? "hover" : "default";

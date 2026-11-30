@@ -142,3 +142,34 @@ export function sliderThumbLabel({
       : single)
   );
 }
+
+/**
+ * Whether a slider's thumbs are named: a range's always are (its own names
+ * or Kozmos's), a single thumb only by `thumbLabels`, `aria-label`,
+ * `aria-labelledby` or `label` (GAP-297).
+ */
+export function sliderThumbsNamed({
+  count,
+  thumbLabels,
+  ariaLabel,
+  ariaLabelledBy,
+  label,
+}: {
+  count: number;
+  thumbLabels?: string[];
+  ariaLabel?: string;
+  ariaLabelledBy?: string;
+  label?: string;
+}) {
+  return (
+    count > 1 ||
+    Boolean(thumbLabels?.[0] || ariaLabel || ariaLabelledBy || label)
+  );
+}
+
+/**
+ * What a slider whose single thumb has no name says in development, once a
+ * page: nothing names it to a screen reader (GAP-297).
+ */
+export const UNNAMED_SLIDER_WARNING =
+  "Slider: a single thumb has no name, so nothing names it to a screen reader. Pass label, aria-label, aria-labelledby or thumbLabels.";

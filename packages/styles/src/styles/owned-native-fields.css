@@ -248,12 +248,13 @@
   .kozmos-ai-input {
     @apply min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:text-muted-foreground;
   }
-  /* RoutingInputGroup's and FeedbackCard's fields: no edge, on a wash that is
-     black at 5 % on light and white at 10 % on dark, 10 and 20 focused. The
-     theme is the nearest root's, as the dark: variant reads it: a root sets
-     the wash for what is inside it, a nested root its own. The wash has no
-     role; its utilities stay on the fields, where tokens:raw:check counts it,
-     and this repeats them for WebKit. */
+  /* RoutingInputGroup's and FeedbackCard's fields: no edge, on the field
+     wash, black at 5 % on light and white at 10 % on dark, 10 and 20
+     focused. The theme is the nearest root's, as the dark: variant reads it:
+     a root sets the wash for what is inside it, a nested root its own.
+     FeedbackCard's comment takes it from here alone (GAP-311);
+     RoutingInputGroup's fields still repeat it as utilities, where
+     tokens:raw:check counts them, and this draws it for WebKit. */
   [data-kozmos-root] {
     --kozmos-field-wash: rgb(0 0 0 / theme(opacity.5));
     --kozmos-field-wash-focus: rgb(0 0 0 / theme(opacity.10));

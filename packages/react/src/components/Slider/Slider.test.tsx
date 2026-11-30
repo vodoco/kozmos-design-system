@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { Slider } from "./Slider";
 import "@testing-library/jest-dom/vitest";
 
@@ -225,5 +225,35 @@ describe("Slider", () => {
       expect(container.querySelector(".kozmos-slider-row")).toBeNull();
       expect(container.querySelector(".touch-none")).toHaveClass("w-3/5");
     });
+  });
+});
+
+describe("a single thumb with no name (GAP-297)", () => {
+  it("warns once in development, and not for a thumb that is named", async () => {
+    vi.resetModules();
+    const { Slider: Fresh } = await import("./Slider");
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const unnamed = () =>
+      warn.mock.calls.filter((call) =>
+        String(call[0]).includes("Slider: a single thumb has no name"),
+      );
+    render(
+      <>
+        <Fresh defaultValue={[20]} label="Volume" />
+        <Fresh defaultValue={[20]} aria-label="Volume" />
+        <Fresh defaultValue={[20]} aria-labelledby="elsewhere" />
+        <Fresh defaultValue={[20]} thumbLabels={["Volume"]} />
+        <Fresh defaultValue={[20, 80]} />
+      </>,
+    );
+    expect(unnamed()).toHaveLength(0);
+    render(
+      <>
+        <Fresh defaultValue={[20]} />
+        <Fresh defaultValue={[40]} />
+      </>,
+    );
+    expect(unnamed()).toHaveLength(1);
+    warn.mockRestore();
   });
 });

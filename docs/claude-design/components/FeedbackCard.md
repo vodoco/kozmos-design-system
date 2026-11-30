@@ -34,7 +34,7 @@ export function FeedbackCardExample() {
 
 ## FeedbackCard
 
-It forwards its ref to `HTMLDivElement`. Its props are `FeedbackCardProps`, which extends `React.HTMLAttributes<HTMLDivElement>`.
+It forwards its ref to `HTMLDivElement`. Its props are `FeedbackCardProps`, which extends `Omit<React.HTMLAttributes<HTMLDivElement>, "children">`.
 
 - `surface`: `SurfaceVariant`, optional, default `"solid"`.
 
@@ -67,8 +67,6 @@ It forwards its ref to `HTMLDivElement`. Its props are `FeedbackCardProps`, whic
   The heading level the card's title takes. A card can be a section of a
   page or the whole of a dialog, and the level has to follow whatever
   heading sits above it.
-
-- `children`: `ReactNode`, optional.
 
 It also takes the attributes React's DOM types give it (`className`, `style`, `id`, `aria-*`, the event handlers among them).
 

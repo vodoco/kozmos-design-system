@@ -16,7 +16,9 @@ import {
   POIResultList,
   SegmentedControl,
   ThemeProvider,
+  Tree,
   type POIResultListItem,
+  type TreeItem,
 } from "@kozmos-ds/react";
 
 /**
@@ -439,6 +441,7 @@ const scenarios: Record<string, () => ReactElement> = {
   "assistant-flow": () => <AssistantCover placement="flow" />,
   "assistant-fixed": () => <AssistantCover placement="fixed" />,
   "multi-select": () => <ToolsSelect />,
+  "tree-virtual": () => <VirtualTree />,
   "assistant-mount-to-open": () => <AssistantMountToOpen />,
   "assistant-responsive": () => <AssistantResponsive />,
   "assistant-responsive-reachable": () => (
@@ -465,6 +468,32 @@ function ResultActionTargets() {
         onAction={(action) => setPressed(action)}
       />
       <output data-testid="action-received">{pressed}</output>
+    </div>
+  );
+}
+
+/**
+ * GAP-312: a virtualised tree after a button, its rows in a scroller of its
+ * own. Tab from the button reaches the first row in every browser: Firefox
+ * made the scroller a Tab stop of its own.
+ */
+const virtualRows: TreeItem[] = Array.from({ length: 200 }, (_, index) => ({
+  id: `row-${index + 1}`,
+  name: `Row ${index + 1}`,
+  icon: null,
+}));
+function VirtualTree() {
+  return (
+    <div>
+      <button type="button" data-testid="before">
+        Before
+      </button>
+      <Tree
+        ariaLabel="Rows"
+        data={virtualRows}
+        virtualized
+        style={{ height: 240 }}
+      />
     </div>
   );
 }

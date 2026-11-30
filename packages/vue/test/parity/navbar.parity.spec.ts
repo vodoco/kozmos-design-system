@@ -111,6 +111,14 @@ describe("KozmosNavbar draws what React's Navbar draws", () => {
       expect(vue).toBe(react);
     });
 
+  it("Contextual: its context switcher is a Kozmos Button, with a hover (GAP-304)", async () => {
+    const { react, vue } = await story("Contextual");
+    expect(react).toMatch(
+      /data-slot="navbar-context"[^>]*>\s*<button[^>]*class="[^"]*kozmos-button[^"]*kozmos-button-ghost/,
+    );
+    expect(vue).toBe(react);
+  });
+
   it("draws what React's Navbar draws", async () => {
     const { react, vue } = await navbar(
       {},

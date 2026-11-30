@@ -34,7 +34,7 @@ export function FileUploadExample() {
 
 ## FileUpload
 
-It forwards its ref to `HTMLDivElement`. Its props are `FileUploadProps`, which extends `Omit<React.HTMLAttributes<HTMLDivElement>, "onChange">`.
+It forwards its ref to `HTMLDivElement`. Its props are `FileUploadProps`, which extends `Omit<React.HTMLAttributes<HTMLDivElement>, "onChange" | "children">`.
 
 - `accept`: `string`, optional.
 - `browseLabel`: `string`, optional.
@@ -55,6 +55,11 @@ It forwards its ref to `HTMLDivElement`. Its props are `FileUploadProps`, which 
 - `error`: `boolean | string`, optional.
 - `helperText`: `string`, optional.
 - `label`: `string`, optional.
+- `listLabel`: `string`, optional, default `"Selected files"`.
+
+  The name of the list of chosen files, in the product's language:
+  "Selected files" by default (GAP-307).
+
 - `maxFiles`: `number`, optional.
 
   How many files one pick or drop may hold: more, and FileUpload refuses
@@ -63,6 +68,11 @@ It forwards its ref to `HTMLDivElement`. Its props are `FileUploadProps`, which 
 - `maxSize`: `number`, optional.
 
   The largest file, in bytes: a larger one is refused with `tooLargeLabel`.
+
+- `maxSizeLabel`: `(maxSize: string) => string`, optional, default `defaultMaxSizeLabel`.
+
+  The drop area's hint for `maxSize`, given the limit as written ("2 MB"),
+  in the product's language: "Max 2 MB" by default (GAP-307).
 
 - `multiple`: `boolean`, optional.
 
@@ -120,13 +130,12 @@ It forwards its ref to `HTMLDivElement`. Its props are `FileUploadProps`, which 
 - `value`: `File[]`, optional.
 - `defaultFiles`: `File[]`, optional.
 - `wrapperClassName`: `string`, optional.
-- `children`: `ReactNode`, optional.
 
 It also takes the attributes React's DOM types give it (`className`, `style`, `id`, `aria-*`, the event handlers among them).
 
 ## DropZone
 
-It forwards its ref to `HTMLDivElement`. Its props are `FileUploadProps`, which extends `Omit<React.HTMLAttributes<HTMLDivElement>, "onChange">`.
+It forwards its ref to `HTMLDivElement`. Its props are `FileUploadProps`, which extends `Omit<React.HTMLAttributes<HTMLDivElement>, "onChange" | "children">`.
 
 - `accept`: `string`, optional.
 - `browseLabel`: `string`, optional.
@@ -147,6 +156,11 @@ It forwards its ref to `HTMLDivElement`. Its props are `FileUploadProps`, which 
 - `error`: `boolean | string`, optional.
 - `helperText`: `string`, optional.
 - `label`: `string`, optional.
+- `listLabel`: `string`, optional.
+
+  The name of the list of chosen files, in the product's language:
+  "Selected files" by default (GAP-307).
+
 - `maxFiles`: `number`, optional.
 
   How many files one pick or drop may hold: more, and FileUpload refuses
@@ -155,6 +169,11 @@ It forwards its ref to `HTMLDivElement`. Its props are `FileUploadProps`, which 
 - `maxSize`: `number`, optional.
 
   The largest file, in bytes: a larger one is refused with `tooLargeLabel`.
+
+- `maxSizeLabel`: `(maxSize: string) => string`, optional.
+
+  The drop area's hint for `maxSize`, given the limit as written ("2 MB"),
+  in the product's language: "Max 2 MB" by default (GAP-307).
 
 - `multiple`: `boolean`, optional.
 
@@ -212,7 +231,6 @@ It forwards its ref to `HTMLDivElement`. Its props are `FileUploadProps`, which 
 - `value`: `File[]`, optional.
 - `defaultFiles`: `File[]`, optional.
 - `wrapperClassName`: `string`, optional.
-- `children`: `ReactNode`, optional.
 
 It also takes the attributes React's DOM types give it (`className`, `style`, `id`, `aria-*`, the event handlers among them).
 

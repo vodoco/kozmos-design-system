@@ -134,7 +134,6 @@ describe("KozmosFileUpload draws what React's FileUpload draws", () => {
     ["its own words", { browseLabel: "Choose", dropLabel: "or drop it here" }],
     ["a hint from accept alone", { accept: "application/pdf" }],
     ["a hint from max-size alone", { maxSize: 1536 }],
-    ["a max-size of 0, drawn as React's", { maxSize: 0 }],
     ["an error with no words", { error: true, helperText: "PDF" }],
     ["warning", { status: "warning", helperText: "Large" }],
     ["success", { status: "success" }],
@@ -165,6 +164,29 @@ describe("KozmosFileUpload draws what React's FileUpload draws", () => {
     ["an app's classes", { className: "max-w-sm", wrapperClassName: "mt-2" }],
   ] as const)("%s", async (_name, props) => {
     const { react, vue } = await both(upload(props as Record<string, unknown>));
+    expect(vue).toBe(react);
+  });
+
+  it("a max-size of 0 draws no hint and no 0 (GAP-306)", async () => {
+    const { react, vue } = await both(upload({ maxSize: 0 }));
+    // The drop area ends with its words: no hint, no bare "0".
+    expect(react).toMatch(/" or drag and drop"\s*$/);
+    expect(react).not.toMatch(/^\s*"0"$/m);
+    expect(vue).toBe(react);
+  });
+
+  it("its list's name and its size's words, in the product's language (GAP-307)", async () => {
+    const { react, vue } = await both(
+      upload({
+        accept: ".pdf",
+        maxSize: 2 * 1024 * 1024,
+        defaultFiles: [plan],
+        listLabel: "Seçilen dosyalar",
+        maxSizeLabel: (size: string) => `En çok ${size}`,
+      }),
+    );
+    expect(react).toContain('aria-label="Seçilen dosyalar"');
+    expect(react).toContain('".pdf · En çok 2.0 MB"');
     expect(vue).toBe(react);
   });
 
