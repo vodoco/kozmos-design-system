@@ -356,6 +356,11 @@ export const KozmosFileUpload = defineComponent({
       const held = files();
       const previewFile = imagePreview ? held[0] : undefined;
       const description = drawn(slots.description?.());
+      const hint = fileUploadHint(
+        props.emptyDescription,
+        props.accept,
+        props.maxSize,
+      );
       const resolvedError = internalError.value || props.error;
       const status: KozmosFieldStatus = resolvedError ? "error" : props.status;
       const describedBy = [
@@ -484,21 +489,10 @@ export const KozmosFileUpload = defineComponent({
               " ",
               props.dropLabel,
             ]),
-            // React draws while any of the three is truthy, and a 0
-            // max-size as its own text, as React's `&&` does.
-            props.emptyDescription || props.accept || props.maxSize
-              ? h(
-                  "span",
-                  { class: FILE_UPLOAD_DROPZONE_HINT_CLASS },
-                  fileUploadHint(
-                    props.emptyDescription,
-                    props.accept,
-                    props.maxSize,
-                  ),
-                )
-              : props.maxSize === 0
-                ? "0"
-                : null,
+            // Drawn only when it has words, as React's (GAP-306).
+            hint
+              ? h("span", { class: FILE_UPLOAD_DROPZONE_HINT_CLASS }, hint)
+              : null,
           ],
         );
 

@@ -561,3 +561,11 @@ describe("FileUpload variant=button", () => {
     });
   });
 });
+
+describe("FileUpload's hint (GAP-306)", () => {
+  it("is drawn only when it has words: a max size of 0 draws none, and no 0", () => {
+    render(<FileUpload label="Plans" maxSize={0} />);
+    const dropzone = screen.getByRole("button", { name: /Plans/ });
+    expect(dropzone.textContent).toBe("Click to upload or drag and drop");
+  });
+});

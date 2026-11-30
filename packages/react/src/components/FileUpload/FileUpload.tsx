@@ -233,6 +233,7 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
       multiple,
     );
     const resolvedAccept = accept ?? (isImagePreview ? "image/*" : undefined);
+    const hint = fileUploadHint(emptyDescription, accept, maxSize);
     const describedBy = [
       description ? descriptionId : null,
       resolvedError && typeof resolvedError === "string"
@@ -512,10 +513,10 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
                 </span>{" "}
                 {dropLabel}
               </span>
-              {(emptyDescription || accept || maxSize) && (
-                <span className={FILE_UPLOAD_DROPZONE_HINT_CLASS}>
-                  {fileUploadHint(emptyDescription, accept, maxSize)}
-                </span>
+              {/* Drawn only when it has words: a max size of 0 drew a
+                  bare "0" (GAP-306). */}
+              {hint && (
+                <span className={FILE_UPLOAD_DROPZONE_HINT_CLASS}>{hint}</span>
               )}
             </button>
           )}
