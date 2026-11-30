@@ -20,7 +20,9 @@
  *   story or event that fails until the porter draws it in both.
  *
  * It refuses a part that is already native, a name React does not export,
- * and any file that already exists: it never overwrites. Build React first
+ * and any file that already exists: it never overwrites, but for a stories
+ * file that drew the bridge's wrapper while the part was bridged, which it
+ * replaces with React's stories, naming what it drew. Build React first
  * (`pnpm --filter "@kozmos-ds/react..." build`): it reads React's `dist`.
  */
 import fs from "node:fs";
@@ -254,6 +256,59 @@ export function storiesLayout(file: string | null): string | null {
   );
 }
 
+/**
+ * A register entry's span in `scripts/vue/coverage.mjs`: from its key to the
+ * comma after its closing brace, or null when the register has none.
+ */
+function registerEntry(register: string, id: string) {
+  const start = register.indexOf(`\n  ${JSON.stringify(id)}: {`);
+  if (start < 0) return null;
+  let depth = 0;
+  for (let i = register.indexOf("{", start); i < register.length; i++) {
+    if (register[i] === "{") depth++;
+    else if (register[i] === "}" && --depth === 0) {
+      const end = register[i + 1] === "," ? i + 2 : i + 1;
+      return { start, end, text: register.slice(start, end) };
+    }
+  }
+  return null;
+}
+
+/**
+ * The stories a bridged part already had in Vue, or null: a stories file at
+ * the port's path that draws the bridge's wrapper (`Kozmos<Name>` imported
+ * from `react-bridge`). POICard, SearchBar and WayfindingCard had one before
+ * they were ported. The port replaces it with React's stories, under React's
+ * title, and takes its stories out of the register; each is named, with the
+ * interaction the Vue suites drove it with, for the porter to carry over.
+ * Any other file at that path is the porter's, and is never overwritten.
+ */
+function bridgedStories(
+  root: string,
+  file: string,
+  vue: string,
+  register: string,
+): { name: string; id: string; interaction: string | null }[] | null {
+  const full = path.join(root, file);
+  if (!fs.existsSync(full)) return null;
+  const source = fs.readFileSync(full, "utf8");
+  const fromBridge = new RegExp(
+    `import\\s*\\{[^}]*\\b${vue}\\b[^}]*\\}\\s*from\\s*["'](?:\\.\\.?/)+react-bridge["']`,
+  );
+  if (!fromBridge.test(source)) return null;
+  const title = source.match(/\btitle:\s*["'`]([^"'`]+)["'`]/)?.[1];
+  if (!title) return null;
+  return [...source.matchAll(/^export const (\w+)\b/gm)].map(([, name]) => {
+    const id = `${storyId(title)}--${storyNameId(name)}`;
+    const entry = registerEntry(register, id);
+    return {
+      name,
+      id,
+      interaction: entry?.text.match(/\binteraction:\s*"([^"]+)"/)?.[1] ?? null,
+    };
+  });
+}
+
 /** Plans a port; `root` is the package to write into (tests pass a copy). */
 export function planPort(react: string, root = PACKAGE): PortPlan {
   if (!/^[A-Z][A-Za-z0-9]*$/.test(react))
@@ -481,22 +536,32 @@ ${[
   lines.splice(last + 1, 0, exportLine);
   const newIndex = lines.join("\n");
 
+  // A bridged part's old stories file is replaced, and its stories leave
+  // the register.
+  const storiesPath = `src/components/${react}/${react}.stories.ts`;
+  const bridged = bridgedStories(root, storiesPath, vue, register);
+  let kept = register;
+  for (const { id } of bridged ?? []) {
+    const entry = registerEntry(kept, id);
+    if (entry) kept = kept.slice(0, entry.start) + kept.slice(entry.end);
+  }
+
   // scripts/vue/coverage.mjs: each new story, for the Vue browser suites.
   const storyIds = [...drawable.map((s) => s.name), ...elsewhere].map(
     (name) => `${storyId(title)}--${storyNameId(name)}`,
   );
-  const registerAt = register.indexOf(
+  const registerAt = kept.indexOf(
     "\n};",
-    register.indexOf("export const VUE_STORIES"),
+    kept.indexOf("export const VUE_STORIES"),
   );
   if (registerAt < 0)
     throw new PortRefusal(`${REGISTER} has no VUE_STORIES register to add to.`);
-  const newRegister = `${register.slice(0, registerAt)}\n${storyIds
+  const newRegister = `${kept.slice(0, registerAt)}\n${storyIds
     .map(
       (id) =>
         `  ${JSON.stringify(id)}: {\n    interaction: null,\n    exempt: {\n      interactions:\n        "TODO(port): name its interaction (scripts/check-vue-interactions.mjs), or say why it takes no input",\n    },\n  },`,
     )
-    .join("\n")}${register.slice(registerAt)}`;
+    .join("\n")}${kept.slice(registerAt)}`;
 
   const files: PortFile[] = [
     {
@@ -504,11 +569,7 @@ ${[
       content: component,
       edit: false,
     },
-    {
-      file: `src/components/${react}/${react}.stories.ts`,
-      content: storiesSource,
-      edit: false,
-    },
+    { file: storiesPath, content: storiesSource, edit: bridged !== null },
     { file: "src/index.ts", content: newIndex, edit: true },
     { file: "test/ports.ts", content: newPorts, edit: true },
     { file: REGISTER, content: newRegister, edit: true },
@@ -591,6 +652,18 @@ ${cases
     ...(bridgeLine >= 0
       ? [
           `4. Take ${vue} out of the bridge: src/react-bridge/index.ts:${bridgeLine + 1} and its import, its cases in the bridge's specs, then bridge:takes. (while another session owns the bridge, name it in test/ports.ts' LEAVING_BRIDGE, with why, instead)`,
+        ]
+      : []),
+    ...(bridged
+      ? [
+          `4a. ${storiesPath} drew the bridge's ${vue}: it is replaced by React's stories, and its stories leave the register. Carry what they drew and checked to the new ones: ${bridged.map((b) => `${b.name} (${b.interaction ?? "no interaction"})`).join(", ")}.`,
+        ]
+      : []),
+    ...(fs.existsSync(
+      path.join(root, `src/components/${react}/${react}.spec.ts`),
+    )
+      ? [
+          `4b. src/components/${react}/${react}.spec.ts exists: it tested the bridge's ${vue}; move its checks onto the native part.`,
         ]
       : []),
     `5. Point the Vue tab of packages/react/src/components/${react}/${react}.mdx at "@kozmos-ds/vue".`,
