@@ -1137,9 +1137,13 @@ export function installVueProbes() {
     if (hit) boxes.push(["where a press hits it", hit]);
     for (const label of control.labels ?? [])
       boxes.push(["its label", label.getBoundingClientRect()]);
+    // The larger by its shorter side, then by its area: Chip's remove is
+    // 24 x 24 drawn and 24 x 44 where a press hits it, and is the latter.
+    const side = (b) => Math.min(b.width, b.height);
     const [from, box] = boxes.reduce((best, next) =>
-      Math.min(next[1].width, next[1].height) >
-      Math.min(best[1].width, best[1].height)
+      side(next[1]) > side(best[1]) ||
+      (side(next[1]) === side(best[1]) &&
+        next[1].width * next[1].height > best[1].width * best[1].height)
         ? next
         : best,
     );

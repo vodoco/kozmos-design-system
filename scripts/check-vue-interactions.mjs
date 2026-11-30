@@ -165,6 +165,27 @@ async function away(page) {
 }
 
 /**
+ * Where a press on a control lands: its box's middle on the desktop. On a
+ * phone, the middle of its first line box: a link that wraps in a sentence
+ * (Link's External In Text, "Terms of Service" over two lines in WebKit's
+ * iPhone) has its box's middle on the words between its two fragments, and
+ * a tap there reaches the paragraph, not the link. Chromium's touch
+ * adjustment snaps such a tap to the link; WebKit's does not.
+ */
+async function middleOf(locator) {
+  const box = await locator.boundingBox();
+  const middle = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  if (!PHONE) return middle;
+  const first = await locator.evaluate((element) => {
+    const line = element.getClientRects()[0];
+    return (
+      line && { x: line.left + line.width / 2, y: line.top + line.height / 2 }
+    );
+  });
+  return first ?? middle;
+}
+
+/**
  * Where the next pressHere presses: the mouse moves there on the desktop
  * (and hovers), and a phone only remembers it, since a finger hovers over
  * nothing before it touches.
@@ -214,10 +235,40 @@ async function longPress(page, x, y) {
   }
 }
 
-/** A finger's swipe over a point (Chromium's own touch gesture, as longPress). */
-async function swipe(page, x, y, dx, dy) {
+/**
+ * A finger's swipe over a point, through Chromium's own touch input (as
+ * longPress): a finger drawn across it in ten moves, and, if that has not
+ * scrolled `scrolled()` within a second, Chromium's synthesized touch
+ * scroll gesture. Linux's headless Chromium in CI scrolled nothing for the
+ * gesture alone (#640's Pixel shard), where the Mac's did. Says which one
+ * scrolled it, or null for neither.
+ */
+async function swipe(page, x, y, dx, dy, scrolled) {
+  const moved = async () => {
+    for (let i = 0; i < 10; i++) {
+      if (await scrolled()) return true;
+      await page.waitForTimeout(100);
+    }
+    return scrolled();
+  };
   const cdp = await page.context().newCDPSession(page);
   try {
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchStart",
+      touchPoints: [{ x, y }],
+    });
+    for (let step = 1; step <= 10; step++) {
+      await cdp.send("Input.dispatchTouchEvent", {
+        type: "touchMove",
+        touchPoints: [{ x: x + (dx * step) / 10, y: y + (dy * step) / 10 }],
+      });
+      await page.waitForTimeout(16);
+    }
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchEnd",
+      touchPoints: [],
+    });
+    if (await moved()) return "a finger's drag";
     await cdp.send("Input.synthesizeScrollGesture", {
       x,
       y,
@@ -226,6 +277,8 @@ async function swipe(page, x, y, dx, dy) {
       gestureSourceType: "touch",
       speed: 800,
     });
+    if (await moved()) return "Chromium's touch scroll gesture";
+    return null;
   } finally {
     await cdp.detach();
   }
@@ -338,8 +391,8 @@ async function pressButton(page, button, { tabbed = false } = {}) {
     );
   }
   await button.evaluate((el) => el.blur());
-  const box = await button.boundingBox();
-  await pointAt(page, box.x + box.width / 2, box.y + box.height / 2);
+  const at = await middleOf(button);
+  await pointAt(page, at.x, at.y);
   await settle(page);
   if (PHONE) skip(`${name}'s hover`, NO_HOVER);
   else
@@ -415,8 +468,8 @@ async function followLink(page, link) {
     `Enter on ${name} fires one click`,
   );
   await link.evaluate((el) => el.blur());
-  const box = await link.boundingBox();
-  await pointAt(page, box.x + box.width / 2, box.y + box.height / 2);
+  const at = await middleOf(link);
+  await pointAt(page, at.x, at.y);
   await settle(page);
   if (PHONE) skip(`${name}'s hover`, NO_HOVER);
   else
@@ -797,8 +850,8 @@ const INTERACTIONS = {
         );
       }
       await control.evaluate((el) => el.blur());
-      const box = await control.boundingBox();
-      await pointAt(page, box.x + box.width / 2, box.y + box.height / 2);
+      const at = await middleOf(control);
+      await pointAt(page, at.x, at.y);
       await settle(page);
       if (PHONE) {
         if (!item.selected) skip(`${name}'s hover`, NO_HOVER);
@@ -2748,18 +2801,23 @@ const INTERACTIONS = {
       );
       return `Tab to the viewport, its ring drawn; no swipe in ${ENGINE}`;
     }
-    if (PHONE)
-      await swipe(
+    if (PHONE) {
+      const by = await swipe(
         page,
         box.x + box.width / 2,
         box.y + box.height / 2,
         sideways ? -Math.min(400, box.width / 2) : 0,
         sideways ? 0 : -Math.min(400, box.height / 2),
+        async () => (await at()) !== 0,
       );
-    else {
-      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-      await page.mouse.wheel(sideways ? 400 : 0, sideways ? 0 : 400);
+      assert(
+        by,
+        `neither a finger's drag nor Chromium's touch scroll gesture scrolls it ${sideways ? "sideways" : "down"}`,
+      );
+      return `Tab to the viewport, its ring drawn; ${by} scrolled it ${sideways ? "sideways" : "down"}`;
     }
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.wheel(sideways ? 400 : 0, sideways ? 0 : 400);
     await page.waitForFunction(
       ([selector, x]) => {
         const el = document.querySelector(selector);
@@ -2767,7 +2825,7 @@ const INTERACTIONS = {
       },
       [".kozmos-story-surface .overflow-hidden > [tabindex='0']", sideways],
     );
-    return `Tab to the viewport, its ring drawn; ${PHONE ? "a swipe" : "the wheel"} scrolled it ${sideways ? "sideways" : "down"}`;
+    return `Tab to the viewport, its ring drawn; the wheel scrolled it ${sideways ? "sideways" : "down"}`;
   },
 
   /**
