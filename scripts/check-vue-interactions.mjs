@@ -4150,6 +4150,136 @@ const INTERACTIONS = {
     );
     return "the tooltip opened on focus in the Dialog, Escape closed it, then the Dialog";
   },
+
+  /**
+   * DynamicIsland's motion (GAP-293), driven by the story's `islandState`
+   * arg as an app drives the prop: drawn still at its state's size; under
+   * reduced motion (the suite's pages reduce it) a move is a cut, the old
+   * layer gone at once; with motion, the island's width and height
+   * transition on the motion tokens while the old layer stays drawn,
+   * closed, leaving, and the new one enters, until the island rests at the
+   * new size with one layer.
+   */
+  async "dynamic-island-motion"(page) {
+    const read = () =>
+      page.evaluate(() => {
+        const island = document.querySelector(".kozmos-dynamic-island");
+        const style = getComputedStyle(island);
+        const box = island.getBoundingClientRect();
+        const running = (el) =>
+          el.getAnimations().filter((a) => a.playState === "running");
+        return {
+          width: Math.round(box.width),
+          height: Math.round(box.height),
+          duration: style.transitionDuration,
+          timing: style.transitionTimingFunction,
+          moving: running(island)
+            .map((a) => a.transitionProperty)
+            .filter((p) => p === "width" || p === "height")
+            .sort(),
+          layers: [
+            ...island.querySelectorAll(".kozmos-dynamic-island-layer"),
+          ].map((layer) => ({
+            layer: /kozmos-dynamic-island-(compact|expanded|minimal)\b/.exec(
+              layer.className,
+            )[1],
+            state: layer.dataset.state,
+            animation: getComputedStyle(layer).animationName,
+            running: running(layer).length,
+          })),
+        };
+      });
+    // The story's args, as Storybook's controls change them.
+    const setState = (islandState) =>
+      page.evaluate(async (islandState) => {
+        const storyId = new URLSearchParams(location.search).get("id");
+        window.__STORYBOOK_ADDONS_CHANNEL__.emit("updateStoryArgs", {
+          storyId,
+          updatedArgs: { islandState },
+        });
+        for (let i = 0; i < 2; i++)
+          await new Promise((resolve) => requestAnimationFrame(resolve));
+      }, islandState);
+    const SIZE = {
+      compact: [240, 44],
+      minimal: [56, 56],
+      expanded: [
+        Math.min(360, (await page.evaluate(() => innerWidth)) - 32),
+        160,
+      ],
+    };
+    const atRest = (rest, state) => {
+      assert.deepEqual(
+        [rest.width, rest.height],
+        SIZE[state],
+        `${state} rests at its size`,
+      );
+      assert.deepEqual(
+        rest.layers.map(({ layer, state: s, running }) => [layer, s, running]),
+        [[state, "open", 0]],
+        `${state} draws its one layer, open and still`,
+      );
+    };
+
+    const first = await read();
+    const from = first.layers[0]?.layer;
+    assert(from, "the island draws a layer");
+    atRest(first, from);
+    const to = from === "expanded" ? "compact" : "expanded";
+    try {
+      // The suite's pages reduce motion (stories.mjs): a move is a cut.
+      await setState(to);
+      const cut = await read();
+      assert.equal(
+        cut.duration,
+        "0s",
+        "under reduced motion the island has no transition",
+      );
+      assert.deepEqual(cut.moving, [], "under reduced motion nothing moves");
+      atRest(cut, to);
+
+      // With motion, back: the size moves on the tokens, and the old layer
+      // leaves while the new one enters.
+      await page.emulateMedia({ reducedMotion: "no-preference" });
+      const still = await read();
+      assert.equal(
+        still.duration,
+        "0.28s, 0.28s, 0.28s",
+        "the island moves in the standard duration",
+      );
+      assert.equal(still.timing.split(", cubic").length, 3, "on three easings");
+      assert.match(
+        still.timing,
+        /^cubic-bezier\(0\.34, 1\.56, 0\.64, 1\)/,
+        "the emphasised easing",
+      );
+      await setState(from);
+      const moving = await read();
+      assert.deepEqual(
+        moving.moving,
+        ["height", "width"],
+        `${to} to ${from}: the width and height move`,
+      );
+      const leaving = moving.layers.find((l) => l.layer === to);
+      const entering = moving.layers.find((l) => l.layer === from);
+      assert.equal(leaving?.state, "closed", `${to}'s layer stays, closed`);
+      assert.equal(leaving.running, 1, `${to}'s layer leaves by its animation`);
+      assert.equal(entering?.state, "open", `${from}'s layer is open`);
+      assert.equal(
+        entering.running,
+        1,
+        `${from}'s layer enters by its animation`,
+      );
+      await settle(page);
+      atRest(await read(), from);
+    } finally {
+      // The suite's own setting, and the story's own state.
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await setState(from);
+      await settle(page);
+    }
+    return `drawn still at ${from}; under reduced motion to ${to} at once; with motion back to ${from}, the island's size moved on the motion tokens while ${to}'s layer left and ${from}'s entered, then rested`;
+  },
 };
 
 const { base, ids, covered } = await storiesFor(SUITE);

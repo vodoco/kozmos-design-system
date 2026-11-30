@@ -46,24 +46,27 @@ export const DYNAMIC_ISLAND_COMPACT_SLOT_CLASS =
 /**
  * The size each state draws, written on the island's `style` so a caller's
  * `style` cannot override it (framer-motion's animated values won the same
- * way). Expanded fills the window less 16 on each side, up to 360.
+ * way). Expanded fills the window less 16 on each side, up to 360. Each is
+ * a CSS length, so a framework that adds no unit to a number (Vue) writes
+ * what React writes.
  */
 export function dynamicIslandSize(state: DynamicIslandStateName): {
-  width: number | string;
-  maxWidth: number;
-  height: number;
-  borderRadius: number;
+  width: string;
+  maxWidth: string;
+  height: string;
+  borderRadius: string;
 } {
   return {
     width:
       state === "expanded"
         ? "calc(100vw - 32px)"
         : state === "minimal"
-          ? 56
-          : 240,
-    maxWidth: 360,
-    height: state === "expanded" ? 160 : state === "minimal" ? 56 : 44,
-    borderRadius: state === "expanded" ? 32 : 100,
+          ? "56px"
+          : "240px",
+    maxWidth: "360px",
+    height:
+      state === "expanded" ? "160px" : state === "minimal" ? "56px" : "44px",
+    borderRadius: state === "expanded" ? "32px" : "100px",
   };
 }
 

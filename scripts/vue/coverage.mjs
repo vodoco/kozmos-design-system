@@ -1080,6 +1080,15 @@ export const VUE_STORIES = {
     interaction: "tree-virtual",
   },
   "vue-core-data-display-tree--checkable": { interaction: "tree-checkable" },
+  "vue-core-layout-dynamicisland--compact": {
+    interaction: "dynamic-island-motion",
+  },
+  "vue-core-layout-dynamicisland--expanded": {
+    interaction: "dynamic-island-motion",
+  },
+  "vue-core-layout-dynamicisland--minimal": {
+    interaction: "dynamic-island-motion",
+  },
 };
 
 /** What every Vue story's id starts with, and no React story's. */

@@ -1,5 +1,6 @@
 import { Meta, Canvas } from "@storybook/blocks";
 import * as DynamicIslandStories from "./DynamicIsland.stories";
+import { PlatformSnippets } from "../PlatformSnippets";
 
 <Meta of={DynamicIslandStories} />
 
@@ -36,6 +37,39 @@ import { ArrowRight, NavigationPointer01 } from "@kozmos-ds/icons";
   }
 />;
 ```
+
+## Vue
+
+`KozmosDynamicIsland` is native in `@kozmos-ds/vue`, drawn from React's recipe: React's
+node props are slots of the same names, and it moves and stops under reduced motion as
+React's does.
+
+<PlatformSnippets
+    vue={`
+<script setup>
+import { KozmosDynamicIsland, KozmosIcon } from "@kozmos-ds/vue"
+</script>
+
+<template>
+  <KozmosDynamicIsland island-state="compact">
+    <template #compactLeading>
+      <KozmosIcon name="navigation-pointer-01" size="sm" />
+    </template>
+    <template #compactTrailing>
+      <span class="text-xs font-semibold">1.2 km</span>
+    </template>
+  </KozmosDynamicIsland>
+</template>
+    `}
+/>
+
+## Motion
+
+The island's width, height and corner move in the standard duration on the emphasised
+easing, and each state's content enters and leaves on the motion tokens (compact and
+minimal grow in, expanded rises in). The first state is drawn still. Under
+`prefers-reduced-motion: reduce`, or the design config's `motion: "reduced"`, nothing
+moves and the content changes at once.
 
 ## Native Apple SwiftUI
 

@@ -30,7 +30,6 @@ import {
   DatePicker,
   TimePicker,
   MapOverlay,
-  DynamicIsland,
   MapControlsGroup,
   NavigationAnnouncer,
   RouteSummary,
@@ -80,7 +79,6 @@ export const PART_TAKES: ReadonlyMap<unknown, Takes> = new Map<unknown, Takes>([
   [DatePicker, datePickerTakes],
   [TimePicker, datePickerTakes],
   [MapOverlay, D],
-  [DynamicIsland, D],
   [
     MapControlsGroup,
     {
@@ -260,7 +258,6 @@ export const PART_BOOLEANS: ReadonlyMap<unknown, Booleans> = new Map<
   [DatePicker, datePickerBooleans],
   [TimePicker, datePickerBooleans],
   [MapOverlay, H],
-  [DynamicIsland, H],
   [MapControlsGroup, html(["locationRevealOnChange", "stepFree"])],
   [NavigationAnnouncer, { flags: ["isActive"], unions: [], texts: [] }],
   [RouteSummary, H],
