@@ -1,0 +1,5 @@
+---
+"@kozmos-ds/react": patch
+---
+
+The SDK parts' framework-free rules move into the package's shared `recipes` module, which `@kozmos-ds/vue` builds its own SDK parts from, so the two run one implementation (Vue SDK S0): the bottom sheet's panel detents and the adaptive map layout's geometry (`panel-detents`, `adaptive-map-layout`), the travel estimate's breakdown line, the safe link rule (`safeHref`), the category tint's type and inline styles, the double-tap timing rule (`createDoubleTapGate`, which React's `useDoubleTapGate` holds one of per part), an instruction's text and its secondary part's class, and the destination picture's classes. Nothing changes for a product: every export is as before, `dist/index.d.ts`, `index.d.mts` and `index.d.cts` change only by the three re-exported contract types (`sdk-shared-types-in-product-contracts.md`), `style.css`, `dashboard.css` and `reset.css` are byte-identical to main's, and the parts' tests pass unchanged. The published files gain `dist/esm/recipes/` modules for each.

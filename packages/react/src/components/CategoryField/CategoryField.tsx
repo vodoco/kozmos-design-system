@@ -1,4 +1,9 @@
 import type { CategoryTint } from "../CategoryTile/CategoryTint";
+import {
+  CATEGORY_FIELD_DEFAULT_TINT,
+  categoryFieldCounterStyle,
+  categoryFieldTintStyle,
+} from "../../recipes/category-tint";
 import React from "react";
 import { X } from "@kozmos-ds/icons";
 import { cn } from "../../utils";
@@ -62,12 +67,7 @@ const CategoryField = React.forwardRef<HTMLDivElement, CategoryFieldProps>(
       // The accent is the icon and the edge on the surface, theme 600; the
       // count pill is the theme fill with the theme foreground on it, the
       // same in both themes (decision 59).
-      tint = {
-        accent: "var(--primitives-colors-theme-600)",
-        fill: "var(--components-primary-buttons-themed-button-background-idle)",
-        onFill:
-          "var(--components-primary-buttons-themed-button-foreground-content-idle)",
-      },
+      tint = CATEGORY_FIELD_DEFAULT_TINT,
       icon,
       clearLabel = "Clear category",
       onClear,
@@ -98,10 +98,7 @@ const CategoryField = React.forwardRef<HTMLDivElement, CategoryFieldProps>(
           )}
           style={
             {
-              "--kozmos-category-tint": tint.accent,
-              borderColor: "var(--kozmos-category-tint)",
-              background:
-                "color-mix(in srgb, var(--kozmos-category-tint) 12%, transparent)",
+              ...categoryFieldTintStyle(tint),
               ...style,
             } as React.CSSProperties
           }
@@ -123,7 +120,7 @@ const CategoryField = React.forwardRef<HTMLDivElement, CategoryFieldProps>(
             <Counter
               tone="brand"
               className="h-[22px] min-w-[22px] shrink-0"
-              style={{ background: tint.fill, color: tint.onFill }}
+              style={categoryFieldCounterStyle(tint)}
               aria-hidden="true"
             >
               {count}
