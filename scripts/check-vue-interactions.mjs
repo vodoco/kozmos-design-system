@@ -4416,14 +4416,20 @@ const INTERACTIONS = {
     const trigger = controls(page, ".kozmos-date-picker-trigger").first();
     if (!(await trigger.count())) {
       await browserDateField(page, fields.first());
-      await page.keyboard.press("Tab");
-      await settle(page);
+      // Firefox's date field stops Tab at each of its segments, a month,
+      // a day and a year, before the next field.
+      const atEnd = () =>
+        fields.nth(1).evaluate((el) => el === document.activeElement);
+      for (let i = 0; i < 4 && !(await atEnd()); i++) {
+        await page.keyboard.press("Tab");
+        await settle(page);
+      }
       assert.equal(
         await fields.nth(1).evaluate((el) => el === document.activeElement),
         true,
         `Tab goes on to the end field (focus is on ${await focused(page)})`,
       );
-      return "the browser's own fields: Tab reaches the start, then the end";
+      return "the browser's own fields: Tab reaches the start, then, past its segments, the end";
     }
     const panel = page.locator("[role=dialog]");
     await trigger.click();
