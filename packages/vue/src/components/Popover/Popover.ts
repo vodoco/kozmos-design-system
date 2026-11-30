@@ -41,6 +41,7 @@ import {
   afterScopeUnmount,
   radixArrow,
   triggerChild,
+  useModalRefocus,
   useOverlayPortal,
 } from "../shared/layers";
 import type { KozmosOverlayAlign } from "../Tooltip/types";
@@ -292,6 +293,10 @@ export const KozmosPopoverContent = defineComponent({
     const anchor = inject(AnchorKey, undefined);
     const portal = useOverlayPortal(() => props.portalContainer);
     const root = injectPopoverRootContext();
+    // Modal, a focused node leaving the panel gives the panel focus, as
+    // Radix's trapped FocusScope does; not modal, focus stays where it went
+    // (shared/layers.ts, GAP-332).
+    const setScope = useModalRefocus(() => root.open.value && root.modal.value);
     // Radix names the panel only as an app does; Reka names it by its
     // trigger, which would outrank an app's aria-label, and writes its
     // trigger's id over an app's own aria-labelledby (empty, with no
@@ -340,6 +345,7 @@ export const KozmosPopoverContent = defineComponent({
         h(
           RekaPopoverContent,
           {
+            ref: setScope,
             ...popperProps(props),
             sideOffset: props.sideOffset,
             align: props.align,
