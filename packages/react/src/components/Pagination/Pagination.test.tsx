@@ -2,6 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import {
   Pagination,
   PaginationContent,
+  PaginationEllipsis,
   PaginationItem,
   PaginationLink,
   PaginationNext,
@@ -76,5 +77,25 @@ describe("Pagination", () => {
     expect(
       within(nav).getByRole("link", { name: "Go to next page" }),
     ).toHaveTextContent(/^Next$/);
+  });
+});
+
+describe("PaginationEllipsis (GAP-305)", () => {
+  it('hides its mark and says "More pages"', () => {
+    const { container } = render(
+      <Pagination>
+        <PaginationContent>
+          <PaginationItem>
+            <PaginationEllipsis />
+          </PaginationItem>
+        </PaginationContent>
+      </Pagination>,
+    );
+    const words = screen.getByText("More pages");
+    expect(words.closest("[aria-hidden]")).toBeNull();
+    expect(container.querySelector("svg")).toHaveAttribute(
+      "aria-hidden",
+      "true",
+    );
   });
 });
