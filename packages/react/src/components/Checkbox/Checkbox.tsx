@@ -52,6 +52,12 @@ const Checkbox = React.forwardRef<
     const hasError = !!error;
     const isStringError = typeof error === "string";
     const { trackEvent } = useKozmosAnalytics();
+    // The box's own state when it is not held, as Radix keeps it: the mark
+    // follows the state, so a box mixed by default draws its dash (GAP-295).
+    const [ownChecked, setOwnChecked] = React.useState(props.defaultChecked);
+    const mixed =
+      (props.checked !== undefined ? props.checked : ownChecked) ===
+      "indeterminate";
 
     return (
       <div className={cn(CHECKBOX_WRAPPER_CLASS, wrapperClassName)}>
@@ -77,6 +83,7 @@ const Checkbox = React.forwardRef<
               hasError && isStringError ? errorId : undefined,
             )}
             onCheckedChange={(checked) => {
+              setOwnChecked(checked);
               trackEvent("Checkbox", "checkbox_toggled", { checked });
               props.onCheckedChange?.(checked);
             }}
@@ -90,7 +97,7 @@ const Checkbox = React.forwardRef<
             <CheckboxPrimitive.Indicator
               className={cn(CHECKBOX_INDICATOR_CLASS)}
             >
-              {props.checked === "indeterminate" ? (
+              {mixed ? (
                 <Minus className={CHECKBOX_MARK_CLASS} aria-hidden />
               ) : (
                 <Check className={CHECKBOX_MARK_CLASS} aria-hidden />
