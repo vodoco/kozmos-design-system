@@ -39,7 +39,8 @@ import type { KozmosDynamicIslandState } from "./types";
  * React's node props are slots of the same names. Attributes, `class` and
  * `style` land on the island, as React's spread props do; its size is
  * written after a caller's `style`, so it holds, as React's does. React
- * hands its ref the fixed anchor; a Vue template ref is the component.
+ * hands its ref the fixed anchor; a Vue template ref is the component, whose
+ * `$el` is that same anchor (DynamicIsland.mdx says so).
  */
 export const KozmosDynamicIsland = defineComponent({
   name: "KozmosDynamicIsland",

@@ -44,6 +44,12 @@ import { ArrowRight, NavigationPointer01 } from "@kozmos-ds/icons";
 node props are slots of the same names, and it moves and stops under reduced motion as
 React's does.
 
+**Where things land.** React's `ref` is the fixed outer box that centres the island at the top
+of the window, while `className`, `style` and every other attribute land on the island inside
+it. Vue's attributes land on the island too; a template ref on `KozmosDynamicIsland` is the
+component, whose `$el` is that same outer box. Measure or style the island through its class
+(`kozmos-dynamic-island`) or attributes you give it, not through the ref.
+
 <PlatformSnippets
     vue={`
 <script setup>
