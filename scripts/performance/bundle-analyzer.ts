@@ -68,7 +68,9 @@ import { PURE_CALLS } from "../../packages/vue/vite-plugins/pure-calls.mjs";
 // React's DynamicIsland at 46.28 KB (framer-motion's motion, about 36 KB of it). The cap is that
 // plus a tenth, rounded up to the half kilobyte: 51. It drops to 44 once GAP-293 (DynamicIsland's
 // framer-motion) and GAP-294 (the icon registry behind Icon and POIDetailPanel) are fixed. The
-// 2 KB Button checks below still catch Kozmos's own code growing.
+// 2 KB Button checks below still catch Kozmos's own code growing. GAP-293 was fixed on 30 Nov:
+// DynamicIsland moves with the stylesheet's motion, 10.66 KB with its dependencies locally, and
+// the heaviest is POIDetailPanel (40.91 KB), so the cap waits for GAP-294.
 const MAX_EXPORT_GZIP_KB = 51;
 const MAX_BUTTON_GZIP_KB = 2;
 // Olcay approved 92 KB on 2026-10-21 (decision 114) for the web's own date and time panels

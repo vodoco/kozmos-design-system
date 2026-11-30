@@ -32,7 +32,7 @@ export function DynamicIslandExample() {
 
 ## DynamicIsland
 
-It forwards its ref to `HTMLDivElement`. Its props are `Omit<DynamicIslandProps, "ref">`.
+It forwards its ref to `HTMLDivElement`. Its props are `DynamicIslandProps`, which extends `Omit<React.HTMLAttributes<HTMLDivElement>, "children">`.
 
 - `islandState`: `DynamicIslandState`, optional, default `"compact"`.
 - `compactLeading`: `React.ReactNode`, optional.
@@ -40,7 +40,7 @@ It forwards its ref to `HTMLDivElement`. Its props are `Omit<DynamicIslandProps,
 - `expandedContent`: `React.ReactNode`, optional.
 - `minimalContent`: `React.ReactNode`, optional.
 
-It also takes the attributes React's DOM types give it (`className`, `id`, `aria-*`, the event handlers among them), and the animation props of framer-motion's `motion` elements.
+It also takes the attributes React's DOM types give it (`className`, `style`, `id`, `aria-*`, the event handlers among them).
 
 ## Types these props take
 
@@ -51,20 +51,3 @@ From `@kozmos-ds/react`.
 ```ts
 type DynamicIslandState = "compact" | "expanded" | "minimal";
 ```
-
-## Also exported
-
-- `DynamicIslandProps` (interface).
-
-  ```ts
-  interface DynamicIslandProps extends Omit<
-    HTMLMotionProps<"div">,
-    "children"
-  > {
-    islandState?: DynamicIslandState;
-    compactLeading?: React.ReactNode;
-    compactTrailing?: React.ReactNode;
-    expandedContent?: React.ReactNode;
-    minimalContent?: React.ReactNode;
-  }
-  ```

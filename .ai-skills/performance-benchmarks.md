@@ -34,9 +34,9 @@
    costs under 2 KB gzipped.
 3. **One stylesheet:** `@kozmos-ds/react/style.css` holds every part's styles and the token
    variables, and no bundler trims it, so it has a budget of its own.
-4. **Dependencies are the app's:** Radix, `class-variance-authority`, `clsx`, `tailwind-merge` and
-   `framer-motion` (used by `DynamicIsland`) are dependencies, installed with the package and
-   bundled by the app. The budgets in §2 leave them out.
+4. **Dependencies are the app's:** Radix, `class-variance-authority`, `clsx` and `tailwind-merge`
+   are dependencies, installed with the package and bundled by the app (`DynamicIsland` moves
+   with the stylesheet's motion since GAP-293, not `framer-motion`). The budgets in §2 leave them out.
 
 ### Performance Budget Tiers
 
@@ -96,8 +96,7 @@ median 1.14 KB.
 ### Dependency Budget
 
 None. `@kozmos-ds/react` depends on `react` and `react-dom` as peers, and on the Radix primitives
-it builds on, `class-variance-authority`, `clsx`, `tailwind-merge`, `framer-motion`,
-`@emotion/is-prop-valid` and its sibling packages; the analyzer leaves all of them out, because
+it builds on, `class-variance-authority`, `clsx`, `tailwind-merge` and its sibling packages; the analyzer leaves all of them out, because
 the app bundles them.
 
 ### Measuring Bundle Size

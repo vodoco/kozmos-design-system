@@ -427,8 +427,9 @@ interface TypeCheck {
 // Claude Design cards whose reader this contract shares: `paths` and
 // `typeRoots` from claude-design-typescript.mjs, and its host, which refuses
 // any other copy. framer-motion's declarations, which DynamicIsland's props
-// extend, import `react` with no @types/react of their own, so without the
-// pin a program reads whichever copy pnpm hoisted (main, 7 Nov). The other
+// extended until GAP-293, import `react` with no @types/react of their own,
+// so without the pin a program reads whichever copy pnpm hoisted (main,
+// 7 Nov); a dependency's declarations still can. The other
 // options are this program's: `noUnusedLocals` would flag the helpers a
 // comparison does not use.
 const compilerOptions: ts.CompilerOptions = {

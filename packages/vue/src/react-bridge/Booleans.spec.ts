@@ -438,10 +438,12 @@ describe("a union with free text, read String first as Vue reads a [String, Bool
     },
   );
 
-  it('DynamicIsland\'s animate takes free text: animate="animate" and a bare animate are its strings', () => {
-    const island = PART_BOOLEANS.get(KozmosReact.DynamicIsland)!;
-    expect(island.texts).toEqual(["animate", "dragElastic", "initial"]);
-    expect(island.unions).toEqual(expect.arrayContaining(["drag", "layout"]));
+  // DynamicIsland's framer-motion props were the bridge's own free-text and
+  // union booleans until GAP-293 (30 Nov) took framer-motion out; Search's
+  // `error` is the free text the bridged parts read now, and this part is
+  // described as DynamicIsland was.
+  it('a free-text boolean: animate="animate" and a bare animate are its strings', () => {
+    const island = { flags: [], unions: ["drag"], texts: ["animate"] };
     expect(withBooleans({ animate: "animate" }, island)).toEqual({
       animate: "animate",
     });

@@ -4,7 +4,8 @@
  * hoisted @types/react 19 where the pull request's had hoisted 18, and the
  * Vue bridge's part-takes.ts, read through this setup, went stale on main.
  *
- * The root package.json's packageExtensions now link framer-motion with its
+ * The root package.json's packageExtensions now link framer-motion (which
+ * DynamicIsland used until GAP-293) with its
  * importer's @types/react, so on this install nothing reaches the hoist.
  * The tests that matter here therefore make their own: a host that hides
  * every copy of React's types but the pinned one and plants a decoy at
@@ -37,14 +38,22 @@ const ROOT = path.resolve(
 const HOIST = path.join(ROOT, "node_modules/.pnpm/node_modules");
 const MODULES = { "@types/react": "react", "@types/react-dom": "react-dom" };
 
-/** framer-motion's declarations, as packages/react installs them. */
-const FRAMER_MOTION = fs.realpathSync(
-  path.join(ROOT, "packages/react/node_modules/framer-motion/dist/index.d.ts"),
+/**
+ * A dependency's declarations that import `react` with no @types/react of
+ * their own, as packages/react installs them: Radix's Dialog, whose types
+ * the published declarations name. framer-motion's were read here until
+ * DynamicIsland stopped using it (GAP-293, 30 Nov).
+ */
+const DEPENDENCY_TYPES = fs.realpathSync(
+  path.join(
+    ROOT,
+    "packages/react/node_modules/@radix-ui/react-dialog/dist/index.d.ts",
+  ),
 );
 
 /**
  * A host on which the only copies of React's types are the pinned ones and a
- * decoy of each at the hoist: framer-motion's own @types/react, and every
+ * decoy of each at the hoist: the dependency's own @types/react, and every
  * other, is out of sight, as on an install that links none beside it. The
  * decoy exports each subpath the pinned package does, each a file of its own.
  * Its current directory is the repository's root, whose node_modules/@types
@@ -145,23 +154,24 @@ test("the pinned React types are the versions the lockfile records for packages/
   }
 });
 
-test("framer-motion's `react`, imported and referenced, reads the pinned copy and not the decoy at the hoist", () => {
+test("a dependency's `react`, imported and referenced, reads the pinned copy and not the decoy at the hoist", () => {
   const { host, decoyFiles } = decoyHost();
   const decoy = decoyFiles.get("react");
   // The decoy is in reach: without the pin, TypeScript reads it.
   assert.equal(
-    resolve("react", FRAMER_MOTION, withoutPin("paths"), host).imported,
+    resolve("react", DEPENDENCY_TYPES, withoutPin("paths"), host).imported,
     decoy,
     "without `paths`, the import reaches the decoy",
   );
   assert.equal(
-    resolve("react", FRAMER_MOTION, withoutPin("typeRoots"), host).referenced,
+    resolve("react", DEPENDENCY_TYPES, withoutPin("typeRoots"), host)
+      .referenced,
     decoy,
     "without `typeRoots`, the reference reaches the decoy",
   );
   const { imported, referenced } = resolve(
     "react",
-    FRAMER_MOTION,
+    DEPENDENCY_TYPES,
     compilerOptions,
     host,
   );
@@ -175,20 +185,20 @@ test("framer-motion's `react`, imported and referenced, reads the pinned copy an
   );
 });
 
-test("a program over framer-motion's declarations, resolved by the host's own hook, reads nothing from the hoist", () => {
+test("a program over a dependency's declarations, resolved by the host's own hook, reads nothing from the hoist", () => {
   // The tests above ask TypeScript's resolver directly; a program resolves
   // its imports through hostWith's resolveModuleNameLiterals instead, with
   // the options it derives there, so this holds that path.
   const { host } = decoyHost();
   const program = ts.createProgram({
-    rootNames: [FRAMER_MOTION],
+    rootNames: [DEPENDENCY_TYPES],
     options: compilerOptions,
     host,
   });
   const files = program.getSourceFiles().map((file) => file.fileName);
   assert.ok(
-    files.includes(FRAMER_MOTION),
-    "framer-motion's declarations are read",
+    files.includes(DEPENDENCY_TYPES),
+    "the dependency's declarations are read",
   );
   assert.deepEqual(
     files.filter((file) => file.startsWith(HOIST + path.sep)),
@@ -210,13 +220,13 @@ test("react-dom, react-dom/client and every other exported subpath, from a decla
       ? "@types/react-dom"
       : "@types/react";
     assert.equal(
-      resolve(specifier, FRAMER_MOTION, withoutPin("paths"), host).imported,
+      resolve(specifier, DEPENDENCY_TYPES, withoutPin("paths"), host).imported,
       decoyFiles.get(specifier),
       `without \`paths\`, ${specifier} reaches the decoy`,
     );
     const { imported } = resolve(
       specifier,
-      FRAMER_MOTION,
+      DEPENDENCY_TYPES,
       compilerOptions,
       host,
     );
@@ -227,7 +237,7 @@ test("react-dom, react-dom/client and every other exported subpath, from a decla
   }
   const { referenced } = resolve(
     "react-dom",
-    FRAMER_MOTION,
+    DEPENDENCY_TYPES,
     compilerOptions,
     host,
   );
@@ -353,7 +363,7 @@ test("an import that reaches another copy is refused by the file that made it", 
   );
 });
 
-test("the published declarations, framer-motion's included, read only the pinned React", () => {
+test("the published declarations, Radix's included, read only the pinned React", () => {
   assert.ok(
     fs.existsSync(path.join(ROOT, DECLARATIONS)),
     `${DECLARATIONS} is missing: build @kozmos-ds/react first (pnpm --filter "@kozmos-ds/react..." build).`,
@@ -373,10 +383,10 @@ test("the published declarations, framer-motion's included, read only the pinned
       file.startsWith(PINNED_REACT_TYPES["@types/react"] + path.sep),
       `${file} is packages/react's`,
     );
-  // framer-motion's declarations import `react`: the import the hoist used
-  // to answer.
+  // Radix's declarations import `react`: the import the hoist used to
+  // answer (framer-motion's, until GAP-293).
   assert.ok(
-    files.some((file) => /[\\/]framer-motion[\\/]/.test(file)),
-    "framer-motion's declarations are in the program",
+    files.some((file) => /[\\/]@radix-ui[\\/]react-dialog[\\/]/.test(file)),
+    "Radix's declarations are in the program",
   );
 });

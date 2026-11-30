@@ -29,6 +29,7 @@ export * from "./counter";
 export * from "./description-list";
 export * from "./design-config";
 export * from "./dialog";
+export * from "./dynamic-island";
 export * from "./drawer";
 export * from "./emotion";
 export * from "./empty-state";
