@@ -141,7 +141,7 @@ It also takes the attributes React's DOM types give it (`className`, `style`, `i
 
 ### AIVoiceState
 
-From `@kozmos-ds/react`.
+From `@kozmos-ds/product-contracts`.
 
 ```ts
 /**

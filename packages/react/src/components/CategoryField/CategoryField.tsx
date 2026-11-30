@@ -64,10 +64,7 @@ const CategoryField = React.forwardRef<HTMLDivElement, CategoryFieldProps>(
       className,
       label,
       count,
-      // The accent is the icon and the edge on the surface, theme 600; the
-      // count pill is the theme fill with the theme foreground on it, the
-      // same in both themes (decision 59).
-      tint = CATEGORY_FIELD_DEFAULT_TINT,
+      tint: tintProp,
       icon,
       clearLabel = "Clear category",
       onClear,
@@ -79,6 +76,12 @@ const CategoryField = React.forwardRef<HTMLDivElement, CategoryFieldProps>(
     },
     ref,
   ) => {
+    // Without a tint, the theme's (recipes/category-tint.ts, decision 59):
+    // the accent is the icon and the edge on the surface, theme 600; the
+    // count pill is the theme fill with the theme foreground on it. Defaulted
+    // here, not in the parameter list, as the constant is no export.
+    const tint =
+      tintProp === undefined ? CATEGORY_FIELD_DEFAULT_TINT : tintProp;
     const field = (
       // The SDK's geometry under any density (decision 89), with or without a
       // trailing slot.
