@@ -4448,7 +4448,7 @@ const INTERACTIONS = {
     await settle(page);
     assert.equal(await panel.count(), 0, "the second day closes it");
     assert.deepEqual(
-      await values(page),
+      [await fields.nth(0).inputValue(), await fields.nth(1).inputValue()],
       [first, last],
       "both fields hold the range",
     );

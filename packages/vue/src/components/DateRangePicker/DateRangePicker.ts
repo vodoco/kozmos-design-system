@@ -48,6 +48,7 @@ import {
   KozmosPopoverContent,
   KozmosPopoverTrigger,
 } from "../Popover/Popover";
+import { afterScopeUnmount } from "../shared/layers";
 
 type End = "start" | "end";
 
@@ -463,7 +464,11 @@ export const KozmosDateRangePicker = defineComponent({
                             )[from.value === "end" ? 1 : 0];
                           if (!button) return;
                           event.preventDefault();
-                          button.focus();
+                          // Reka's modal panel gives its last trigger focus
+                          // as it closes, prevented or not, where Radix's
+                          // gives none once a handler prevents it: this
+                          // comes after, as Radix tells it, a task later.
+                          afterScopeUnmount(() => button.focus());
                         },
                       },
                       () =>

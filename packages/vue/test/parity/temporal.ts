@@ -49,6 +49,12 @@ export const hear =
 export const focusedName = () => {
   const active = document.activeElement;
   if (!active || active === document.body) return "the page";
+  // A range's two buttons share their name: which one, by its place.
+  const triggers = [
+    ...document.querySelectorAll(".kozmos-date-picker-trigger"),
+  ];
+  if (triggers.length > 1 && triggers.includes(active))
+    return `${active.getAttribute("aria-label")} #${triggers.indexOf(active) + 1}`;
   return (
     active.getAttribute("aria-label") ||
     (active.id &&

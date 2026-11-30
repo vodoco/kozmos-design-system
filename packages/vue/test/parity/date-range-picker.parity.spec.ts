@@ -287,7 +287,7 @@ describe(
           { start: "2026-05-14", end: "2026-06-02" },
         ]);
         expect(react.heard.open).toEqual([true, false]);
-        expect(react.results.at(-2)).toBe("Choose dates");
+        expect(react.results.at(-2)).toBe("Choose dates #2");
         expect(vue).toEqual(react);
       }
     });
