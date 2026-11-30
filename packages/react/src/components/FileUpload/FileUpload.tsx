@@ -173,7 +173,7 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
       helperText,
       id,
       label,
-      listLabel = FILE_UPLOAD_DEFAULTS.listLabel,
+      listLabel = "Selected files",
       maxFiles,
       maxSize,
       maxSizeLabel = defaultMaxSizeLabel,

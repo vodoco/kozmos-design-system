@@ -25,6 +25,7 @@ export const FILE_UPLOAD_DEFAULTS = {
   browseDropzone: "Click to upload",
   /** A button says what it does on its own. */
   browseButton: "Choose file",
+  /** `listLabel`'s default, written as a literal in each part's props. */
   listLabel: "Selected files",
 } as const;
 

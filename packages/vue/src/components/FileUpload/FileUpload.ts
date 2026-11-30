@@ -105,7 +105,7 @@ export const KozmosFileUpload = defineComponent({
     helperText: { type: String, default: undefined },
     label: { type: String, default: undefined },
     /** The list of chosen files' name: "Selected files" by default. */
-    listLabel: { type: String, default: FILE_UPLOAD_DEFAULTS.listLabel },
+    listLabel: { type: String, default: "Selected files" },
     /** How many files one pick or drop may hold. */
     maxFiles: { type: Number, default: undefined },
     /** The largest file, in bytes. */
