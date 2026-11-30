@@ -143,17 +143,6 @@ const CASES: Case[] = [
     drawn: () => $<HTMLInputElement>("input")!.readOnly,
     byDefault: false,
   },
-  {
-    // Decision 159: a border and the control radius round the table.
-    name: "KozmosTable",
-    part: KozmosReact.Table,
-    prop: "framed",
-    attribute: "framed",
-    template: (a) => `<KozmosTable aria-label="Places" ${a} />`,
-    drawn: () =>
-      $("table")!.parentElement!.classList.contains("rounded-control"),
-    byDefault: false,
-  },
 ];
 
 describe("a boolean prop's attribute, as Vue reads a declared Boolean prop", () => {
@@ -496,7 +485,7 @@ describe("which props of each part are booleans", () => {
 
   it("part-takes.ts's booleans are what React's types say (else run pnpm --filter @kozmos-ds/vue bridge:takes)", () => {
     // The table read the bridge's parts, not nothing: fewer as each port
-    // leaves it (33 after wave V4's content parts).
+    // leaves it (31 after wave V4's content and data parts).
     expect(Object.keys(table.booleans.parts).length).toBeGreaterThan(30);
     expect(byName()).toEqual(table.booleans.parts);
     expect(
@@ -584,7 +573,7 @@ describe("which props of each part are booleans", () => {
         }
     }
     // It read the bridge's parts, not nothing: fewer as each port leaves it
-    // (33 after wave V4's content parts).
+    // (31 after wave V4's content and data parts).
     expect(entries.length).toBeGreaterThan(30);
     expect(wrong).toEqual([]);
   }, 60_000);
@@ -592,7 +581,7 @@ describe("which props of each part are booleans", () => {
   it("describes every Kozmos* export's part", () => {
     const parts = bridgedParts();
     // It read the bridge's parts, not nothing: fewer as each port leaves it
-    // (33 after wave V4's content parts).
+    // (31 after wave V4's content and data parts).
     expect(parts.length).toBeGreaterThan(30);
     const undescribed = parts
       .filter(({ bridge }) => {

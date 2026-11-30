@@ -253,7 +253,7 @@ export function MapContentTree() {
     vue={`
 <script setup>
 import { ref } from "vue"
-import { KozmosTree } from "@kozmos-ds/vue/react-bridge"
+import { KozmosTree } from "@kozmos-ds/vue"
 
 const selected = ref([])
 const data = [
@@ -272,7 +272,7 @@ const data = [
 
 <template>
   <KozmosTree
-    v-model:selectedIds="selected"
+    v-model:selected-ids="selected"
     aria-label="Map content"
     :data="data"
     selection-mode="multiple"
@@ -462,7 +462,7 @@ export function MapContentLevels() {
     `}
     vue={`
 <script setup>
-import { KozmosTree } from "@kozmos-ds/vue/react-bridge"
+import { KozmosTree } from "@kozmos-ds/vue"
 
 const data = [
   { id: "level-1", name: "Level 1", count: 6 },
@@ -529,7 +529,7 @@ export function MixedSites() {
     vue={`
 <script setup>
 import { ref } from "vue"
-import { KozmosTree } from "@kozmos-ds/vue/react-bridge"
+import { KozmosTree } from "@kozmos-ds/vue"
 
 const checked = ref(["acme-hq"])
 const data = [
@@ -547,7 +547,7 @@ const data = [
 
 <template>
   <KozmosTree
-    v-model:selectedIds="checked"
+    v-model:selected-ids="checked"
     aria-label="Clients and sites"
     :data="data"
     checkable
@@ -656,11 +656,23 @@ export function Example() {
     `}
     vue={`
 <script setup>
-import { KozmosTree } from "@kozmos-ds/vue/react-bridge"
+import { h } from "vue"
+import { KozmosTree } from "@kozmos-ds/vue"
+
+// A row's slots take text, a number or a VNode, or a function of the row.
+const data = [
+  {
+    id: "content",
+    name: "Map content",
+    count: 23,
+    actions: () => h("button", { type: "button" }, "Lock"),
+    children: [{ id: "item", name: "Place item" }],
+  },
+]
 </script>
 
 <template>
-  <KozmosTree />
+  <KozmosTree aria-label="Map content" :data="data" activation-mode="select" />
 </template>
     `}
     swift={`

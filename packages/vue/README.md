@@ -50,8 +50,8 @@ const stepFree = ref(false);
 
 The compounds that were bridged are native now, in the main entry: Accordion and Tabs with their
 parts, and Toast with its parts, `KozmosToaster` and `toast()` (Vue's `toast()` is a queue of its
-own, which a `KozmosToaster` draws). A slot the React part does not draw shows nothing. Table's rows
-and cells are not bridged, since a `<table>` holds no box a Vue slot is drawn in.
+own, which a `KozmosToaster` draws). A slot the React part does not draw shows nothing. Table and
+its rows and cells, and Tree and its rows, are native too.
 
 **Vue's providers reach the React parts (decision 172).** Every React root the bridge mounts is drawn
 inside React's providers, given what the nearest Vue provider holds, and follows its changes:

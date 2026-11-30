@@ -9,7 +9,6 @@ import {
   setDevtoolsHook,
   type Component,
 } from "vue";
-import React from "react";
 import * as KozmosReact from "@kozmos-ds/react";
 import * as Bridge from "./index";
 import { KozmosSearch } from "../../test/bridged-parts";
@@ -26,7 +25,6 @@ import {
   press,
   select,
   settle,
-  texts,
   type,
   unmount,
   until,
@@ -67,18 +65,14 @@ const WrappedCheckbox = createVueWrapper(KozmosReact.Checkbox, {
 // so typing stopped filtering, typed MultiSelect's array into a string, and
 // dropped a user's `@change`.
 
-const tree = [
-  { id: "1", name: "src", children: [{ id: "2", name: "a.ts" }] },
-  { id: "3", name: "b.ts" },
-];
-// The same rows, under a name the listener tests' own helper leaves free.
-const trees = tree;
 const photos = ["a", "b", "c"].map((id) => ({
   id,
   src: "data:,",
   alt: id.toUpperCase(),
 }));
-const e = React.createElement;
+/** The gallery's position, in the words the cases below read. */
+const positionLabel = (current: number, total: number) =>
+  `${current} of ${total}`;
 
 /** A property of every element, stubbed for one part and put back. */
 function stub(property: "clientWidth" | "clientHeight", value: number) {
@@ -389,111 +383,6 @@ const PARTS: Part[] = [
     alone: "2 of 3",
   },
   {
-    // Clicking a parent selects and opens it.
-    name: "KozmosTree",
-    model: "expandedIds",
-    props: { data: tree },
-    start: [],
-    before: [],
-    field: () => byText("[role=treeitem]", "src"),
-    change: (item) => item.click(),
-    next: ["1"],
-    shown: () => texts("[role=treeitem][aria-expanded=true]"),
-    shows: ["src"],
-    nothing: [],
-    listener: "onExpandedChange",
-    alone: ["src"],
-  },
-  {
-    // Tree reports the item; the model is its id.
-    name: "KozmosTree",
-    model: "selectedId",
-    props: { data: tree },
-    start: "1",
-    before: ["src"],
-    field: () => byText("[role=treeitem]", "b.ts"),
-    change: (item) => item.click(),
-    next: "3",
-    shown: () => texts("[role=treeitem][aria-selected=true]"),
-    shows: ["b.ts"],
-    nothing: [],
-    listener: "onSelectionChange",
-    alone: ["b.ts"],
-  },
-  {
-    // A multiple tree's model is its selected ids (GAP-151): Cmd with a
-    // click adds a row to them.
-    name: "KozmosTree",
-    model: "selectedIds",
-    props: { data: tree, selectionMode: "multiple" },
-    start: ["1"],
-    before: ["src"],
-    field: () => byText("[role=treeitem]", "b.ts"),
-    change: (item) =>
-      item.dispatchEvent(
-        new MouseEvent("click", { bubbles: true, metaKey: true }),
-      ),
-    next: ["1", "3"],
-    shown: () => texts("[role=treeitem][aria-selected=true]"),
-    shows: ["src", "b.ts"],
-    nothing: [],
-    fromNothing: { next: ["3"], shows: ["b.ts"] },
-    listener: "onSelectedIdsChange",
-    alone: ["b.ts"],
-  },
-  {
-    // A checkable tree's checks are its selected ids too (GAP-277): a click
-    // checks a row, and the checks are its aria-checked.
-    name: "KozmosTree",
-    model: "selectedIds",
-    props: { data: tree, checkable: true },
-    start: ["1"],
-    before: ["src"],
-    field: () => byText("[role=treeitem]", "b.ts"),
-    change: (item) => item.click(),
-    next: ["1", "3"],
-    shown: () => texts("[role=treeitem][aria-checked=true]"),
-    shows: ["src", "b.ts"],
-    nothing: [],
-    fromNothing: { next: ["3"], shows: ["b.ts"] },
-    listener: "onSelectedIdsChange",
-    alone: ["b.ts"],
-  },
-  {
-    // A selectable table's model is its selected rows' rowIds (GAP-171): a
-    // row's checkbox adds its row. The rows are React's, as children.
-    name: "KozmosTable",
-    model: "selectedIds",
-    props: {
-      selectable: true,
-      children: e(
-        KozmosReact.TableBody,
-        null,
-        ["ada", "grace"].map((id) =>
-          e(KozmosReact.TableRow, { key: id, rowId: id }, [
-            e(
-              KozmosReact.TableCell,
-              { key: "select" },
-              e(KozmosReact.TableRowSelect, { label: id }),
-            ),
-            e(KozmosReact.TableCell, { key: "name" }, id),
-          ]),
-        ),
-      ),
-    },
-    start: ["ada"],
-    before: ["ada"],
-    field: () => $('[role=checkbox][aria-label="grace"]'),
-    change: (box) => box.click(),
-    next: ["ada", "grace"],
-    shown: () => texts("tr[data-state=selected] td:last-child"),
-    shows: ["ada", "grace"],
-    nothing: [],
-    fromNothing: { next: ["grace"], shows: ["grace"] },
-    listener: "onSelectedIdsChange",
-    alone: ["grace"],
-  },
-  {
     // A phone-sized shell, so the sheet and its handle are drawn.
     name: "KozmosAdaptiveMapShell",
     model: "panelDetent",
@@ -798,7 +687,7 @@ describe("every controlled pair is a model", () => {
   it("has a model for each pair each React part has", () => {
     // Every wrapper's React part is read, and every exception says why.
     // It read the bridge's parts, not nothing: fewer as each port leaves it
-    // (33 after wave V4's content parts).
+    // (31 after wave V4's content and data parts).
     expect(parts.length).toBeGreaterThan(30);
     expect(
       parts
@@ -1602,109 +1491,113 @@ describe("handlers given as an array", () => {
 
 describe("a listener that comes and goes after mount", () => {
   /**
-   * A Tree whose selection is bound to "1" (its "src" row), with the
-   * listener `listeners` gives it now. A bridged part with a model of its
-   * own name: Listbox was the example until its port (wave V2).
+   * A gallery whose image is bound to the first, with the listener
+   * `listeners` gives it now. A bridged part with a model of its own name:
+   * Listbox was the example until its port (wave V2), then Tree until its
+   * (wave V4).
    */
-  const tree = (
-    listeners: (listen: (next: string) => void) => Record<string, unknown>,
+  const gallery = (
+    listeners: (listen: (next: number) => void) => Record<string, unknown>,
   ) => {
-    const value = ref("1");
+    const value = ref(0);
     const emitted: unknown[] = [];
-    const listen = (next: string) => {
+    const listen = (next: number) => {
       emitted.push(next);
       value.value = next;
     };
     mount(() =>
-      h(Bridge.KozmosTree, {
-        data: trees,
-        selectedId: value.value,
+      h(Bridge.KozmosPOIMediaGallery, {
+        label: "Photos",
+        positionLabel,
+        media: photos,
+        activeIndex: value.value,
         ...listeners(listen),
       }),
     );
     return { value, emitted };
   };
-  // A fixed wait after each choice: most checks after it are that nothing
+  // A fixed wait after each press: most checks after it are that nothing
   // was emitted.
-  const choose = async (label: string) => {
-    (await until(() => byText("[role=treeitem]", label)))!.click();
+  const next = async () => {
+    (await until(() => $("button[aria-label='Next image']")))!.click();
     await settle();
   };
-  const chosen = () => texts("[role=treeitem][aria-selected=true]");
+  const shown = () => $("p[aria-live]")?.textContent;
 
   it("as a key that is there or not", async () => {
     const listening = ref(false);
-    const { emitted } = tree((listen) =>
-      listening.value ? { "onUpdate:selectedId": listen } : {},
+    const { emitted } = gallery((listen) =>
+      listening.value ? { "onUpdate:activeIndex": listen } : {},
     );
-    await choose("b.ts");
+    await next();
     expect(emitted).toEqual([]);
-    expect(chosen()).toEqual(["src"]);
+    expect(shown()).toBe("1 of 3");
     listening.value = true;
     await settle();
-    await choose("b.ts");
-    expect(emitted).toEqual(["3"]);
-    expect(chosen()).toEqual(["b.ts"]);
+    await next();
+    expect(emitted).toEqual([1]);
+    expect(shown()).toBe("2 of 3");
     listening.value = false;
     await settle();
-    await choose("src");
-    expect(emitted).toEqual(["3"]);
-    expect(chosen()).toEqual(["b.ts"]);
+    await next();
+    expect(emitted).toEqual([1]);
+    expect(shown()).toBe("2 of 3");
   });
 
   // The key stays; only its value changes. Under `emits`, Vue skipped the
   // wrapper for the camelCase key, the one templates compile to.
-  for (const key of ["onUpdate:selectedId", "onUpdate:selected-id"])
+  for (const key of ["onUpdate:activeIndex", "onUpdate:active-index"])
     it(`as \`"${key}": listening ? fn : undefined\``, async () => {
       const listening = ref(false);
-      const { emitted } = tree((listen) => ({
+      const { emitted } = gallery((listen) => ({
         [key]: listening.value ? listen : undefined,
       }));
-      await choose("b.ts");
+      await next();
       expect(emitted).toEqual([]);
       listening.value = true;
       await settle();
-      await choose("b.ts");
-      expect(emitted).toEqual(["3"]);
+      await next();
+      expect(emitted).toEqual([1]);
       listening.value = false;
       await settle();
-      await choose("src");
-      expect(emitted).toEqual(["3"]);
-      expect(chosen()).toEqual(["b.ts"]);
+      await next();
+      expect(emitted).toEqual([1]);
+      expect(shown()).toBe("2 of 3");
     });
 
-  for (const event of ["update:selectedId", "update:selected-id"])
+  for (const event of ["update:activeIndex", "update:active-index"])
     it(`as a template's v-on="listening ? { '${event}': listen } : {}"`, async () => {
       const state = {
-        trees,
-        value: ref("1"),
+        photos,
+        positionLabel,
+        value: ref(0),
         listening: ref(false),
-        emitted: [] as string[],
+        emitted: [] as number[],
       };
       mount(
         defineComponent({
-          components: { KozmosTree: Bridge.KozmosTree },
+          components: { KozmosPOIMediaGallery: Bridge.KozmosPOIMediaGallery },
           setup: () => ({
             ...state,
-            listen: (next: string) => {
+            listen: (next: number) => {
               state.emitted.push(next);
               state.value.value = next;
             },
           }),
-          template: `<KozmosTree :data="trees" :selected-id="value" v-on="listening ? { '${event}': listen } : {}" />`,
+          template: `<KozmosPOIMediaGallery label="Photos" :position-label="positionLabel" :media="photos" :active-index="value" v-on="listening ? { '${event}': listen } : {}" />`,
         }),
       );
-      await choose("b.ts");
+      await next();
       expect(state.emitted).toEqual([]);
       state.listening.value = true;
       await nextTick();
       await settle();
-      await choose("b.ts");
-      expect(state.emitted).toEqual(["3"]);
+      await next();
+      expect(state.emitted).toEqual([1]);
       state.listening.value = false;
       await settle();
-      await choose("src");
-      expect(state.emitted).toEqual(["3"]);
+      await next();
+      expect(state.emitted).toEqual([1]);
     });
 });
 

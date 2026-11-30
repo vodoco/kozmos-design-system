@@ -22,8 +22,6 @@ import {
 import { PART_BOOLEANS, PART_TAKES } from "./part-takes";
 import {
   SearchBar,
-  Table,
-  Tree,
   MapView,
   LocationPin,
   WayfindingCard,
@@ -99,41 +97,6 @@ const textField = {
 // ----------------------------------------------------------------------
 export const KozmosSearchBar = createVueWrapper(SearchBar, {
   modelValue: { prop: "value", callback: "onChange", empty: "" },
-});
-// Its rows are React's, as `children` (GAP-016), so its selection reaches
-// them: v-model:selectedIds is the selected rows' rowIds (GAP-171). Its row
-// parts are not bridged: a <table> holds no box a Vue slot is drawn in.
-export const KozmosTable = createVueWrapper(Table, {
-  selectedIds: {
-    prop: "selectedIds",
-    callback: "onSelectedIdsChange",
-    empty: [],
-  },
-});
-// Its selection is reported as the item; the model is the item's id. A
-// multiple tree's model is its selected ids (GAP-151).
-export const KozmosTree = createVueWrapper(Tree, {
-  expandedIds: { prop: "expandedIds", callback: "onExpandedChange", empty: [] },
-  selectedId: {
-    prop: "selectedId",
-    callback: "onSelectionChange",
-    read: (item) => item.id,
-    empty: "",
-  },
-  selectedIds: {
-    prop: "selectedIds",
-    callback: "onSelectedIdsChange",
-    empty: [],
-  },
-});
-// Its name is its own `ariaLabel` prop, not an `aria-label` attribute:
-// declared, `aria-label` reaches it by that name, as Vue gives a declared
-// prop (GAP-238). Beside its models' props, which it would replace.
-Object.assign(KozmosTree, {
-  props: {
-    ...(KozmosTree as unknown as { props: object }).props,
-    ariaLabel: { type: String, default: undefined },
-  },
 });
 export const KozmosMapView = createVueWrapper(MapView);
 export const KozmosLocationPin = createVueWrapper(LocationPin);

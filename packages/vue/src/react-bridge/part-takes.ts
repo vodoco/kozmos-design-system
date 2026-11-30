@@ -19,8 +19,6 @@
 // that takes any ReactNode is a slot, and none of them.
 import {
   SearchBar,
-  Table,
-  Tree,
   MapView,
   LocationPin,
   WayfindingCard,
@@ -65,20 +63,6 @@ const categoryTileTakes: Takes = { dom: true, except: ["onClick"], own: [] };
 /** By React part. */
 export const PART_TAKES: ReadonlyMap<unknown, Takes> = new Map<unknown, Takes>([
   [SearchBar, { dom: true, own: ["onClear"] }],
-  [Table, { dom: true, own: ["onSelectedIdsChange"] }],
-  [
-    Tree,
-    {
-      dom: true,
-      except: ["onSelect"],
-      own: [
-        "onExpandedChange",
-        "onItemContextMenu",
-        "onSelectedIdsChange",
-        "onSelectionChange",
-      ],
-    },
-  ],
   [MapView, D],
   [LocationPin, { dom: true, own: ["onOpen"] }],
   [WayfindingCard, { dom: true, own: ["onClose"] }],
@@ -292,8 +276,6 @@ export const PART_BOOLEANS: ReadonlyMap<unknown, Booleans> = new Map<
       ["capture"],
     ),
   ],
-  [Table, html(["framed", "selectable"])],
-  [Tree, html(["checkable", "divided", "virtualized"])],
   [MapView, H],
   [LocationPin, html(["disabled", "featured", "place", "selected"])],
   [WayfindingCard, H],

@@ -2173,6 +2173,335 @@ const INTERACTIONS = {
   },
 
   /**
+   * A Table: Tab reaches the box it scrolls in sideways, a stop of its own
+   * that holds the table, as React's.
+   */
+  async "table-scroller"(page) {
+    const scroller = controls(page, "div[tabindex='0']:has(> table)");
+    assert.equal(await scroller.count(), 1, "the story draws one table");
+    await focusStart(page);
+    await page.keyboard.press("Tab");
+    await settle(page);
+    assert.equal(
+      await scroller.evaluate((el) => el === document.activeElement),
+      true,
+      `Tab reaches the table's scroller (focus is on ${await focused(page)})`,
+    );
+    return "Tab to the table's scroller";
+  },
+
+  /**
+   * A selectable Table (GAP-171): after the scroller, Tab reaches the
+   * header's box, mixed while some rows are selected; Space checks it and
+   * every row, and the status says so; Tab reaches the first row's box,
+   * Space clears its row and the header's box is mixed again; a click on a
+   * row's box selects it.
+   */
+  async "table-selection"(page) {
+    const all = controls(page, "[role=checkbox][aria-label='Select all rows']");
+    const status = controls(page, "[role=status]");
+    const rows = controls(page, "tbody [role=checkbox]");
+    const state = (box) => box.getAttribute("aria-checked");
+    await INTERACTIONS["table-scroller"](page);
+    await page.keyboard.press("Tab");
+    await settle(page);
+    assert.equal(
+      await all.evaluate((el) => el === document.activeElement),
+      true,
+      `Tab reaches the header's box (focus is on ${await focused(page)})`,
+    );
+    assert.equal(await state(all), "mixed", "some rows selected: mixed");
+    await page.keyboard.press("Space");
+    await settle(page);
+    assert.equal(await state(all), "true", "Space selects every row");
+    assert.equal(
+      await status.textContent(),
+      "3 rows selected",
+      "the status says so",
+    );
+    await page.keyboard.press("Tab");
+    await settle(page);
+    const first = rows.first();
+    assert.equal(
+      await first.evaluate((el) => el === document.activeElement),
+      true,
+      `Tab reaches the first row's box (focus is on ${await focused(page)})`,
+    );
+    await page.keyboard.press("Space");
+    await settle(page);
+    assert.equal(await state(first), "false", "Space clears its row");
+    assert.equal(await state(all), "mixed", "the header's box is mixed again");
+    await first.click();
+    await settle(page);
+    assert.equal(await state(first), "true", "a click selects the row");
+    assert.equal(
+      await controls(page, "tr[data-state=selected]").count(),
+      3,
+      "every row is drawn selected",
+    );
+    return "Tab to the header's box, Space selected all, Tab to a row's box, Space cleared it, a click selected it again";
+  },
+
+  /**
+   * A sortable header (GAP-037): Tab reaches its button past the scroller;
+   * Enter and a click each turn the order, said in `aria-sort` and drawn in
+   * the rows.
+   */
+  async "table-sort"(page) {
+    const head = controls(page, "th[aria-sort]");
+    const button = head.locator("button");
+    const firstRow = () => controls(page, "tbody tr td").first().textContent();
+    await INTERACTIONS["table-scroller"](page);
+    await page.keyboard.press("Tab");
+    await settle(page);
+    assert.equal(
+      await button.evaluate((el) => el === document.activeElement),
+      true,
+      `Tab reaches the sort button (focus is on ${await focused(page)})`,
+    );
+    assert.equal(await head.getAttribute("aria-sort"), "descending");
+    const before = await firstRow();
+    await page.keyboard.press("Enter");
+    await settle(page);
+    assert.equal(
+      await head.getAttribute("aria-sort"),
+      "ascending",
+      "Enter turns the order",
+    );
+    assert.notEqual(await firstRow(), before, "and the rows with it");
+    await button.click();
+    await settle(page);
+    assert.equal(
+      await head.getAttribute("aria-sort"),
+      "descending",
+      "a click turns it back",
+    );
+    assert.equal(await firstRow(), before, "and the rows with it");
+    return "Tab to the sort button; Enter and a click each turned the order and the rows";
+  },
+
+  /**
+   * A Tree from data: one Tab stop on a row; ArrowDown moves on, End to the
+   * last row, Home to the first; ArrowRight and ArrowLeft open and close a
+   * parent; Enter selects the focused row, as React's.
+   */
+  async tree(page) {
+    const rows = controls(page, "[role=treeitem]");
+    const active = () =>
+      page.evaluate(() =>
+        document.activeElement?.getAttribute("role") === "treeitem"
+          ? document.activeElement.getAttribute("data-tree-id")
+          : null,
+      );
+    const ids = () =>
+      rows.evaluateAll((all) => all.map((row) => row.dataset.treeId));
+    await focusStart(page);
+    await page.keyboard.press("Tab");
+    await settle(page);
+    const start = await active();
+    assert(start, `Tab reaches a row (focus is on ${await focused(page)})`);
+    assert.equal(
+      await controls(page, "[role=treeitem][tabindex='0']").count(),
+      1,
+      "the tree is one Tab stop",
+    );
+    await page.keyboard.press("Home");
+    await settle(page);
+    const drawn = await ids();
+    assert.equal(await active(), drawn[0], "Home moves to the first row");
+    await page.keyboard.press("ArrowDown");
+    await settle(page);
+    assert.equal(await active(), drawn[1], "ArrowDown moves to the next row");
+    await page.keyboard.press("End");
+    await settle(page);
+    assert.equal(await active(), drawn.at(-1), "End moves to the last row");
+    await page.keyboard.press("Home");
+    await settle(page);
+    const first = rows.first();
+    const open = () => first.getAttribute("aria-expanded");
+    const was = await open();
+    assert(was !== null, "the first row is a parent");
+    const [there, back] =
+      was === "true"
+        ? ["ArrowLeft", "ArrowRight"]
+        : ["ArrowRight", "ArrowLeft"];
+    await page.keyboard.press(there);
+    await settle(page);
+    assert.notEqual(await open(), was, `${there} turns the first row`);
+    await page.keyboard.press(back);
+    await settle(page);
+    assert.equal(await open(), was, `${back} turns it back`);
+    await page.keyboard.press("Enter");
+    await settle(page);
+    assert.equal(
+      await first.getAttribute("aria-selected"),
+      "true",
+      "Enter selects the focused row",
+    );
+    return `Tab to ${start}; Home, ArrowDown, End moved; ${there} and ${back} turned the first row; Enter selected it`;
+  },
+
+  /**
+   * A tree of sections with a set of rows (GAP-151) in a ContextMenu
+   * (GAP-155): Tab reaches its first row, the tab stop of a set the app
+   * holds, as React's; ArrowDown passes over a section's heading; Shift
+   * with ArrowDown takes a range; Ctrl+A selects every enabled row; a right
+   * click on the focused row opens the menu for the set, and Escape closes
+   * it.
+   */
+  async "tree-multiple"(page) {
+    const selected = () =>
+      controls(page, "[role=treeitem][aria-selected=true]").count();
+    const enabled = controls(page, "[role=treeitem]:not([aria-disabled])");
+    const menus = page.locator("[role=menu]");
+    const words = () =>
+      page.evaluate(
+        () => document.activeElement?.querySelector(".truncate")?.textContent,
+      );
+    const first = await controls(page, "[role=treeitem]")
+      .first()
+      .locator(".truncate")
+      .first()
+      .textContent();
+    await focusStart(page);
+    await page.keyboard.press("Tab");
+    await settle(page);
+    const start = await words();
+    assert.equal(
+      start,
+      first,
+      `Tab reaches the first row (focus is on ${await focused(page)})`,
+    );
+    await page.keyboard.press("ArrowDown");
+    await settle(page);
+    const next = await words();
+    assert(
+      next && next !== start,
+      `ArrowDown passes over the heading to a row (focus is on ${await focused(page)})`,
+    );
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("Shift+ArrowDown");
+    await settle(page);
+    assert.equal(await selected(), 2, "Shift with ArrowDown takes a range");
+    await page.keyboard.press("Control+a");
+    await settle(page);
+    const count = await enabled.count();
+    assert.equal(await selected(), count, "Ctrl+A selects every enabled row");
+    const box = await page.evaluate(() => {
+      const rect = document.activeElement.getBoundingClientRect();
+      return { x: rect.x + 24, y: rect.y + rect.height / 2 };
+    });
+    await page.mouse.click(box.x, box.y, { button: "right" });
+    await settle(page);
+    assert.equal(await menus.count(), 1, "a right click opens the menu");
+    assert.match(
+      await menus.textContent(),
+      new RegExp(`${count} features`),
+      "for the whole set",
+    );
+    await page.keyboard.press("Escape");
+    await settle(page);
+    assert.equal(await menus.count(), 0, "Escape closes the menu");
+    return `Tab to ${start}, Shift+ArrowDown took a range, Ctrl+A all ${count}, a right click opened the menu for them, Escape closed it`;
+  },
+
+  /**
+   * A virtualised tree of 13,031 rows (GAP-151): Tab reaches its first row;
+   * End reaches the last, out of view, and draws it focused; Home the
+   * first; only the rows in view are drawn. In Firefox, and only there, the
+   * tree's scroller, a scroll container with no tabindex, is a Tab stop of
+   * its own before the row: GAP-312, React's tree's too, which draws the
+   * same scroller. Firefox's step past it is held to Firefox: the stop
+   * failing to appear there, or appearing in another browser, fails.
+   */
+  async "tree-virtual"(page) {
+    const firefox = (process.env.ADAPTIVE_BROWSER ?? "chromium") === "firefox";
+    const words = () =>
+      page.evaluate(() =>
+        document.activeElement?.getAttribute("role") === "treeitem"
+          ? document.activeElement.querySelector(".truncate")?.textContent
+          : null,
+      );
+    const onScroller = () =>
+      page.evaluate(
+        () =>
+          document.activeElement?.hasAttribute("data-tree-scroller") ?? false,
+      );
+    await focusStart(page);
+    await page.keyboard.press("Tab");
+    await settle(page);
+    assert.equal(
+      await onScroller(),
+      firefox,
+      firefox
+        ? "GAP-312: Firefox stops Tab on the tree's scroller before its row (if it no longer does, GAP-312 is fixed: take this step out)"
+        : `Tab goes straight to the row, past the scroller (GAP-312 is Firefox's alone; focus is on ${await focused(page)})`,
+    );
+    let stops = "";
+    if (firefox) {
+      stops = " past the scroller's own stop (GAP-312)";
+      await page.keyboard.press("Tab");
+      await settle(page);
+    }
+    assert.equal(await words(), "Level 1", "Tab reaches the first row");
+    await page.keyboard.press("End");
+    await settle(page);
+    assert.equal(await words(), "Virtual 31", "End reaches the last row");
+    const drawn = await controls(page, "[role=treeitem]").count();
+    assert(drawn < 200, `only the rows in view are drawn (${drawn})`);
+    await page.keyboard.press("Home");
+    await settle(page);
+    assert.equal(await words(), "Level 1", "Home goes back to the first");
+    return `Tab to Level 1${stops}, End to Virtual 31 with ${drawn} rows drawn, Home back`;
+  },
+
+  /**
+   * A checkable tree (GAP-277), exclusive: Tab reaches its first row; Space
+   * checks a site, then its client, which clears the site; a click on a
+   * checked row clears it.
+   */
+  async "tree-checkable"(page) {
+    const row = (name) =>
+      controls(page, "[role=treeitem]").filter({ hasText: name }).first();
+    const checked = (name) => row(name).getAttribute("aria-checked");
+    await focusStart(page);
+    await page.keyboard.press("Tab");
+    await settle(page);
+    assert.equal(
+      await row("Acme Airports").evaluate(
+        (el) => el === document.activeElement,
+      ),
+      true,
+      `Tab reaches the first row (focus is on ${await focused(page)})`,
+    );
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("Space");
+    await settle(page);
+    assert.equal(
+      await checked("Istanbul Terminal 1"),
+      "true",
+      "Space checks a site",
+    );
+    await page.keyboard.press("ArrowUp");
+    await page.keyboard.press("Space");
+    await settle(page);
+    assert.equal(await checked("Acme Airports"), "true", "and its client");
+    assert.equal(
+      await checked("Istanbul Terminal 1"),
+      "false",
+      "which clears its sites",
+    );
+    await row("Contoso Retail").click();
+    await settle(page);
+    assert.equal(
+      await checked("Contoso Retail"),
+      "false",
+      "a click clears a checked row",
+    );
+    return "Tab to the first row; Space checked a site, then its client, clearing the site; a click cleared another";
+  },
+
+  /**
    * A ScrollArea: Tab reaches its viewport, which draws the keyboard's
    * ring, and the wheel over it scrolls it the way it scrolls (sideways or
    * down).

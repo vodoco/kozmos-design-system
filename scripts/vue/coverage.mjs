@@ -1053,6 +1053,33 @@ export const VUE_STORIES = {
   "vue-core-inputs-fileupload--image-preview-empty": {
     interaction: "file-upload",
   },
+  "vue-core-data-display-table--default": { interaction: "table-scroller" },
+  "vue-core-data-display-table--framed": { interaction: "table-scroller" },
+  "vue-core-data-display-table--selectable": { interaction: "table-selection" },
+  "vue-core-data-display-table--sortable-numeric": {
+    interaction: "table-sort",
+  },
+  "vue-core-data-display-tree--default": { interaction: "tree" },
+  "vue-core-data-display-tree--with-row-actions": { interaction: "tree" },
+  "vue-core-data-display-tree--composed": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "a tree composed from rows has no keyboard of its own, as React's (Tree.tsx: Tree moves focus only through data), and no control in it: it takes no input",
+    },
+  },
+  "vue-core-data-display-tree--row-primitive": {
+    interaction: "buttons-in-order",
+  },
+  "vue-core-data-display-tree--divided": { interaction: "tree" },
+  "vue-core-data-display-tree--sections-and-ranges": {
+    interaction: "tree-multiple",
+  },
+  "vue-core-data-display-tree--virtualized": { interaction: "tree-virtual" },
+  "vue-core-data-display-tree--virtualized-in-panel": {
+    interaction: "tree-virtual",
+  },
+  "vue-core-data-display-tree--checkable": { interaction: "tree-checkable" },
 };
 
 /** What every Vue story's id starts with, and no React story's. */

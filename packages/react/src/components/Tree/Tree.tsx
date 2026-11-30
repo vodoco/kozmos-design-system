@@ -8,6 +8,52 @@ import {
   Folder,
 } from "@kozmos-ds/icons";
 import { cn } from "../../utils";
+import {
+  collectMixedIds,
+  EMPTY_TREE_IDS as EMPTY_IDS,
+  findFirstEnabledTreeItemId,
+  flattenTreeItems,
+  formatTreeCount,
+  isEnabledTreeRow as isEnabledRow,
+  isTreeTypeAheadKey,
+  TREE_CHEVRON_CLOSED_CLASS,
+  TREE_CLASS,
+  TREE_COUNT_PILL_CLASS as countPillClass,
+  TREE_DISCLOSURE_CLASS,
+  TREE_GLYPH_CLASS,
+  TREE_ICON_CLASS,
+  TREE_META_BELOW_CLASS,
+  TREE_META_BELOW_NAME_ROW_CLASS,
+  TREE_META_BELOW_TEXT_CLASS,
+  TREE_META_INLINE_CLASS,
+  TREE_NAME_CLASS,
+  TREE_NAME_ROW_CLASS,
+  TREE_RENDER_LOCALE as RENDER_LOCALE,
+  TREE_ROW_BOX_STYLE,
+  TREE_SCROLLER_BLEED_STYLE,
+  TREE_SCROLLER_CLASS,
+  TREE_UNBOUNDED_WARNING_ROWS as UNBOUNDED_WARNING_ROWS,
+  TREE_VIRTUALIZED_CLASS,
+  treeActionsClasses,
+  treeBleed,
+  treeCheckClasses,
+  treeDocumentLocale as documentLocale,
+  treeHiddenByCollapse,
+  treeItemRowClasses,
+  treePageSize,
+  treeRangeIds,
+  treeRowBoxClasses,
+  treeRowIndent,
+  treeScrollToShow,
+  treeSectionLabel as recipeSectionLabel,
+  treeSectionRowClasses,
+  treeToggledSelection,
+  treeTypeAheadTarget,
+  treeUnboundedWarning,
+  treeVirtualIndices,
+  treeVirtualOffsets,
+  type TreeVisibleItem,
+} from "../../recipes/tree";
 
 export type TreeDensity = "default" | "compact";
 export type TreeActivationMode = "select" | "toggle" | "select-toggle";
@@ -273,21 +319,7 @@ export interface TreeSectionRowProps extends React.HTMLAttributes<HTMLDivElement
   indent?: number;
 }
 
-interface VisibleTreeItem {
-  item: TreeItem;
-  depth: number;
-  /** The nearest row above it, past any section. */
-  parentId?: string;
-  /** The innermost section it is in. */
-  sectionId?: string;
-  section: boolean;
-  /** Its place in its set of rows, from 1, and the set's size. */
-  posInSet: number;
-  setSize: number;
-}
-
-/** Rows past which a virtualized tree with no height of its own warns. */
-const UNBOUNDED_WARNING_ROWS = 100;
+type VisibleTreeItem = TreeVisibleItem<TreeItem>;
 
 // A layout effect in the browser, an effect on a server render.
 const useTreeLayoutEffect =
@@ -319,16 +351,6 @@ const TreeDisclosurePositionContext = React.createContext<
   TreeDisclosurePosition | undefined
 >(undefined);
 
-const countPillClass =
-  "inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-pill border border-border bg-muted px-1.5 text-xs font-medium leading-none text-foreground";
-
-/** A row's words, for type-ahead and a section's group name. */
-const treeItemText = (item: TreeItem) =>
-  item.textValue ??
-  (typeof item.name === "string" || typeof item.name === "number"
-    ? String(item.name)
-    : "");
-
 /**
  * A section's group name: its words and its count, "POI, 3,257", so a
  * screen reader hears the count the heading shows.
@@ -337,31 +359,16 @@ const treeSectionLabel = (
   item: TreeItem,
   depth: number,
   locale: string | undefined,
-) => {
-  const text = treeItemText(item);
+) =>
   // A count given as a slot is read for what it returns; a number is
   // written in the tree's locale, a string as it is, anything else not read.
-  const given =
+  recipeSectionLabel(
+    item,
     typeof item.count === "function"
       ? item.count(sectionContext(item, depth))
-      : item.count;
-  let count = "";
-  if (typeof given === "number") count = formatTreeCount(given, locale);
-  else if (typeof given === "string") count = given;
-  return [text, count].filter(Boolean).join(", ") || undefined;
-};
-
-/**
- * A number count as the app's language writes it, grouped: 13,031 in
- * en-US, 13.031 in de-DE. The same on screen as a screen reader hears it.
- */
-const formatTreeCount = (count: number, locale: string | undefined) => {
-  try {
-    return count.toLocaleString(locale);
-  } catch {
-    return count.toLocaleString(RENDER_LOCALE);
-  }
-};
+      : item.count,
+    locale,
+  );
 
 /** A count as drawn: a number grouped in the tree's locale, else as given. */
 const useTreeCount = (count: React.ReactNode) => {
@@ -386,17 +393,6 @@ const sectionContext = (
   toggle: () => undefined,
   select: () => undefined,
 });
-
-/** The page's language, for a tree given no `locale`. */
-const documentLocale = () =>
-  (typeof document !== "undefined" && document.documentElement.lang) ||
-  undefined;
-
-/** The locale a server render and the first client render share. */
-const RENDER_LOCALE = "en-US";
-
-const isEnabledRow = (visible: VisibleTreeItem) =>
-  !visible.section && !visible.item.disabled;
 
 const Tree = React.forwardRef<HTMLDivElement, TreeProps>(
   (
@@ -551,15 +547,14 @@ const Tree = React.forwardRef<HTMLDivElement, TreeProps>(
       drawnExpanded.current = expandedSet;
       // A checkable tree keeps its checks through a collapse (GAP-277).
       if (!multiple || checkable || before === expandedSet) return;
-      const closed = Array.from(before).filter((id) => !expandedSet.has(id));
-      if (closed.length === 0) return;
-      const hidden = new Set<string>();
-      for (const id of closed) {
-        const item = findTreeItem(data, id);
-        if (item) collectDescendantIds(item, hidden);
-      }
+      if (Array.from(before).every((id) => expandedSet.has(id))) return;
       // A row still drawn (under another open path) is not hidden.
-      for (const id of visibleById.keys()) hidden.delete(id);
+      const hidden = treeHiddenByCollapse(
+        data,
+        before,
+        expandedSet,
+        visibleById.keys(),
+      );
       const current = latestSelected.current;
       if (Array.from(current).some((id) => hidden.has(id))) {
         setSelectedSet(
@@ -588,21 +583,7 @@ const Tree = React.forwardRef<HTMLDivElement, TreeProps>(
 
     /** The enabled rows from the anchor to `toId`, in the order drawn. */
     const rangeIds = React.useCallback(
-      (toId: string) => {
-        const from = visibleItems.findIndex(
-          (visible) => visible.item.id === (anchorId.current ?? toId),
-        );
-        const to = visibleItems.findIndex(
-          (visible) => visible.item.id === toId,
-        );
-        if (to < 0) return [];
-        const [start, end] =
-          from < 0 ? [to, to] : from < to ? [from, to] : [to, from];
-        return visibleItems
-          .slice(start, end + 1)
-          .filter(isEnabledRow)
-          .map((visible) => visible.item.id);
-      },
+      (toId: string) => treeRangeIds(visibleItems, anchorId.current, toId),
       [visibleItems],
     );
 
@@ -628,27 +609,16 @@ const Tree = React.forwardRef<HTMLDivElement, TreeProps>(
     const toggleSelected = React.useCallback(
       (item: TreeItem) => {
         anchorId.current = item.id;
-        const next = new Set(selectedSet);
-        if (checkable && checkRule === "independent" && mixedSet.has(item.id)) {
-          // A mixed parent: it and every enabled row under it, checked.
-          next.add(item.id);
-          for (const id of enabledDescendantIds(item)) next.add(id);
-        } else if (next.has(item.id)) {
-          next.delete(item.id);
-          // A checked parent, cleared with every enabled row under it.
-          if (checkable && checkRule === "independent")
-            for (const id of enabledDescendantIds(item)) next.delete(id);
-        } else {
-          next.add(item.id);
-          // GAP-277, exclusive: a row and the rows above or below it are
-          // never checked together, drawn or not.
-          if (checkable && checkRule === "exclusive") {
-            const related = new Set(treeAncestorIds(data, item.id));
-            collectDescendantIds(item, related);
-            for (const id of related) next.delete(id);
-          }
-        }
-        setSelectedSet(next);
+        setSelectedSet(
+          treeToggledSelection({
+            selected: selectedSet,
+            item,
+            data,
+            checkable,
+            checkRule,
+            mixed: mixedSet,
+          }),
+        );
       },
       [checkable, checkRule, data, mixedSet, selectedSet, setSelectedSet],
     );
@@ -666,27 +636,12 @@ const Tree = React.forwardRef<HTMLDivElement, TreeProps>(
     const [viewportHeight, setViewportHeight] = React.useState(0);
     const offsets = React.useMemo(() => {
       if (!virtualized) return [];
-      const rowHeight = density === "compact" ? 32 : 40;
-      const sums = new Array<number>(visibleItems.length + 1);
-      sums[0] = 0;
-      visibleItems.forEach((visible, index) => {
-        const measured = measuredHeights.current.get(visible.item.id);
-        let height = measured;
-        if (height === undefined) {
-          if (visible.section) {
-            height = density === "compact" ? 24 : 32;
-          } else {
-            const hasMeta =
-              visible.item.meta !== undefined || renderMeta !== undefined;
-            height =
-              (metaPlacement === "below" && hasMeta
-                ? rowHeight + (density === "compact" ? 12 : 8)
-                : rowHeight) + (divided ? 1 : 0);
-          }
-        }
-        sums[index + 1] = sums[index] + height;
+      return treeVirtualOffsets(visibleItems, measuredHeights.current, {
+        compact: density === "compact",
+        divided,
+        metaBelow: metaPlacement === "below",
+        renderMeta: renderMeta !== undefined,
       });
-      return sums;
       // measureVersion: a new measurement moves the offsets.
     }, [
       virtualized,
@@ -709,9 +664,7 @@ const Tree = React.forwardRef<HTMLDivElement, TreeProps>(
         const top = offsets[index];
         const bottom = offsets[index + 1];
         const view = scroller.clientHeight || viewportHeight;
-        let next = scroller.scrollTop;
-        if (top < next) next = top;
-        else if (bottom > next + view) next = bottom - view;
+        const next = treeScrollToShow(scroller.scrollTop, top, bottom, view);
         if (next !== scroller.scrollTop) {
           scroller.scrollTop = next;
           setScrollTop(next);
@@ -802,33 +755,16 @@ const Tree = React.forwardRef<HTMLDivElement, TreeProps>(
     /** Type-ahead: the next row whose words start with what was typed. */
     const typeAhead = React.useCallback(
       (item: TreeItem, key: string): boolean => {
-        const state = typeahead.current;
-        window.clearTimeout(state.timer);
-        state.text += key.toLowerCase();
-        state.timer = window.setTimeout(() => {
-          state.text = "";
-        }, 500);
-        const rows = visibleItems.filter(isEnabledRow);
-        const current = rows.findIndex(
-          (visible) => visible.item.id === item.id,
+        const target = treeTypeAheadTarget(
+          typeahead.current,
+          visibleItems,
+          item.id,
+          key,
         );
-        // One letter, or the same letter again, moves on from this row;
-        // more letters keep to it while it still matches.
-        const repeated = Array.from(state.text).every(
-          (letter) => letter === state.text[0],
-        );
-        const search = repeated ? state.text[0] : state.text;
-        const start = repeated ? current + 1 : current;
-        for (let step = 0; step < rows.length; step += 1) {
-          const candidate = rows[(start + step + rows.length) % rows.length];
-          if (treeItemText(candidate.item).toLowerCase().startsWith(search)) {
-            if (candidate.item.id === item.id) return false;
-            focusItem(candidate.item.id);
-            anchorId.current = candidate.item.id;
-            return true;
-          }
-        }
-        return false;
+        if (target === undefined) return false;
+        focusItem(target);
+        anchorId.current = target;
+        return true;
       },
       [focusItem, visibleItems],
     );
@@ -903,9 +839,7 @@ const Tree = React.forwardRef<HTMLDivElement, TreeProps>(
               : window.innerHeight;
           // One rule on every platform: the rows that fit the view, less
           // one, at the density's row height and a divided row's stroke.
-          const rowHeight =
-            (density === "compact" ? 32 : 40) + (divided ? 1 : 0);
-          const page = Math.max(1, Math.floor(view / rowHeight) - 1);
+          const page = treePageSize(view, density === "compact", divided);
           const target =
             event.key === "PageDown"
               ? Math.min(enabledItems.length - 1, currentEnabledIndex + page)
@@ -1062,9 +996,7 @@ const Tree = React.forwardRef<HTMLDivElement, TreeProps>(
         scroller.clientHeight >= scroller.scrollHeight
       ) {
         warnedUnbounded.current = true;
-        console.warn(
-          `Tree: a virtualized tree of ${visibleItems.length} rows has no height of its own, so it is as tall as its rows and draws every one. Give it a height (style={{ height: 480 }} or a class), or, in a flex column, flex: 1 with min-height: 0 (min-h-0), so it scrolls itself.`,
-        );
+        console.warn(treeUnboundedWarning(visibleItems.length));
       }
     });
     React.useEffect(() => {
@@ -1157,8 +1089,8 @@ const Tree = React.forwardRef<HTMLDivElement, TreeProps>(
         aria-multiselectable={multiple || undefined}
         data-virtualized={virtualized || undefined}
         className={cn(
-          "w-full text-sm",
-          virtualized && "relative flex flex-col",
+          TREE_CLASS,
+          virtualized && TREE_VIRTUALIZED_CLASS,
           className,
         )}
         {...props}
@@ -1173,12 +1105,7 @@ const Tree = React.forwardRef<HTMLDivElement, TreeProps>(
           if (
             !visible ||
             !isEnabledRow(visible) ||
-            event.key.length !== 1 ||
-            event.ctrlKey ||
-            event.metaKey ||
-            event.altKey ||
-            "+-*".includes(event.key) ||
-            (event.key === " " && typeahead.current.text === "")
+            !isTreeTypeAheadKey(event, typeahead.current.text)
           )
             return;
           // A Space inside a word is always the word's, so the page under
@@ -1191,11 +1118,7 @@ const Tree = React.forwardRef<HTMLDivElement, TreeProps>(
           bleed === undefined
             ? props.style
             : ({
-                "--kozmos-tree-bleed": scrollsItself
-                  ? "0px"
-                  : typeof bleed === "number"
-                    ? `${bleed}px`
-                    : bleed,
+                "--kozmos-tree-bleed": treeBleed(bleed, scrollsItself),
                 ...props.style,
               } as React.CSSProperties)
         }
@@ -1218,14 +1141,10 @@ const Tree = React.forwardRef<HTMLDivElement, TreeProps>(
                       <div
                         ref={setScrollerRef}
                         data-tree-scroller=""
-                        className="relative min-h-0 flex-auto overflow-y-auto"
+                        className={TREE_SCROLLER_CLASS}
                         style={
                           (divided || rowFill === "band") && bleed !== undefined
-                            ? {
-                                marginInline:
-                                  "calc(var(--kozmos-tree-bleed) * -1)",
-                                paddingInline: "var(--kozmos-tree-bleed)",
-                              }
+                            ? TREE_SCROLLER_BLEED_STYLE
                             : undefined
                         }
                         onScroll={(event) => {
@@ -1496,20 +1415,16 @@ const renderVirtualRows = ({
 }) => {
   const count = visibleItems.length;
   if (count === 0) return null;
-  // With no layout to read yet, a view of 400.
-  const view = viewportHeight > 0 ? viewportHeight : 400;
-  const first = Math.max(0, findOffsetIndex(offsets, scrollTop) - overscan);
-  const last = Math.min(
-    count - 1,
-    findOffsetIndex(offsets, scrollTop + view) + overscan,
-  );
-  const indices: number[] = [];
   const focused =
     focusedId === undefined ? undefined : visibleById.get(focusedId);
-  const focusedIndex = focused ? visibleItems.indexOf(focused) : -1;
-  if (focusedIndex >= 0 && focusedIndex < first) indices.push(focusedIndex);
-  for (let index = first; index <= last; index += 1) indices.push(index);
-  if (focusedIndex > last) indices.push(focusedIndex);
+  const indices = treeVirtualIndices({
+    count,
+    offsets,
+    scrollTop,
+    viewportHeight,
+    overscan,
+    focusedIndex: focused ? visibleItems.indexOf(focused) : -1,
+  });
 
   // Rows go in their section's group, keyed by the section, so a row keeps
   // its element (and its focus) as the view moves; a section drawn again
@@ -1600,18 +1515,6 @@ const renderVirtualRows = ({
   return out;
 };
 
-/** The row at `offset`: the last whose top is at or above it. */
-const findOffsetIndex = (offsets: number[], offset: number) => {
-  let low = 0;
-  let high = offsets.length - 2;
-  while (low < high) {
-    const middle = Math.ceil((low + high) / 2);
-    if (offsets[middle] <= offset) low = middle;
-    else high = middle - 1;
-  }
-  return Math.max(0, low);
-};
-
 /**
  * One row of a tree, and its treeitem: `depth` gives its `aria-level`,
  * `expanded` its `aria-expanded` when it has children, `selected` its
@@ -1695,16 +1598,16 @@ const TreeItemRow = React.forwardRef<HTMLDivElement, TreeItemRowProps>(
       <span
         aria-hidden="true"
         data-tree-disclosure={disclosureAtEnd ? "end" : "start"}
-        className="flex h-4 w-4 shrink-0 items-center justify-center text-muted-foreground"
+        className={TREE_DISCLOSURE_CLASS}
         onClick={onDisclosureClick}
       >
         {hasChildren ? (
           expanded ? (
-            <ChevronDown aria-hidden="true" className="h-4 w-4" />
+            <ChevronDown aria-hidden="true" className={TREE_GLYPH_CLASS} />
           ) : (
             <ChevronRight
               aria-hidden="true"
-              className="kozmos-rtl-mirror h-4 w-4"
+              className={TREE_CHEVRON_CLOSED_CLASS}
             />
           )
         ) : null}
@@ -1730,30 +1633,17 @@ const TreeItemRow = React.forwardRef<HTMLDivElement, TreeItemRowProps>(
         data-focus-visible={focusVisible || undefined}
         data-disabled={disabled || undefined}
         className={cn(
-          "group/treeitem flex w-full cursor-pointer items-center gap-2 px-2 text-start outline-none transition-colors",
-          !band && "rounded-control",
-          density === "compact" ? "min-h-8 py-1" : "min-h-10 py-1.5",
-          "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
-          // Divided, the ring is drawn inside the row: outside it, the next
-          // row's surface covered it, and a panel's edge could cut it.
-          ringInside && "focus-visible:ring-inset focus-visible:ring-offset-0",
-          // Selected, the hover fill at full strength, under the pointer
-          // too; the hover's half step is for the rows not selected
-          // (decision 173).
-          // A band's fills are its box's, across the bleed (GAP-217).
-          band
-            ? selected && "text-foreground"
-            : selected
-              ? "bg-hover-fill text-foreground"
-              : "hover:bg-hover-fill/50",
-          focusVisible &&
-            (ringInside
-              ? "ring-2 ring-inset ring-ring"
-              : "ring-2 ring-ring ring-offset-2 ring-offset-background"),
-          disabled && "cursor-not-allowed opacity-50",
+          ...treeItemRowClasses({
+            band,
+            compact: density === "compact",
+            ringInside,
+            selected,
+            focusVisible,
+            disabled,
+          }),
           className,
         )}
-        style={{ paddingInlineStart: depth * indent + 8, ...style }}
+        style={{ paddingInlineStart: treeRowIndent(depth, indent), ...style }}
         {...props}
       >
         {!disclosureAtEnd && disclosure}
@@ -1765,60 +1655,42 @@ const TreeItemRow = React.forwardRef<HTMLDivElement, TreeItemRowProps>(
             data-tree-check={
               mixed ? "mixed" : checked ? "checked" : "unchecked"
             }
-            className={cn(
-              "flex h-5 w-5 shrink-0 items-center justify-center rounded-marker border",
-              // Mixed is painted as checked, with Checkbox's dash (#566).
-              checked
-                ? "border-theme-fill bg-theme-fill text-theme-fill-foreground"
-                : "border-input",
-            )}
+            // Mixed is painted as checked, with Checkbox's dash (#566).
+            className={cn(...treeCheckClasses(checked))}
           >
             {mixed ? (
-              <Minus aria-hidden="true" className="h-4 w-4" />
+              <Minus aria-hidden="true" className={TREE_GLYPH_CLASS} />
             ) : (
-              checked && <Check aria-hidden="true" className="h-4 w-4" />
+              checked && (
+                <Check aria-hidden="true" className={TREE_GLYPH_CLASS} />
+              )
             )}
           </span>
         )}
-        {icon !== null && (
-          <span className="flex h-4 w-4 shrink-0 items-center justify-center text-muted-foreground">
-            {icon}
-          </span>
-        )}
+        {icon !== null && <span className={TREE_ICON_CLASS}>{icon}</span>}
         {metaBelow ? (
           <span
             data-tree-meta-placement="below"
-            className="flex min-w-0 flex-1 flex-col"
+            className={TREE_META_BELOW_CLASS}
           >
-            <span className="flex min-w-0 items-center gap-1.5">
-              <span className="min-w-0 truncate">{name}</span>
+            <span className={TREE_META_BELOW_NAME_ROW_CLASS}>
+              <span className={TREE_NAME_CLASS}>{name}</span>
               {countPill}
             </span>
-            <span className="min-w-0 truncate text-xs text-muted-foreground">
-              {meta}
-            </span>
+            <span className={TREE_META_BELOW_TEXT_CLASS}>{meta}</span>
           </span>
         ) : (
           <>
-            <span className="flex min-w-0 flex-1 items-center gap-1.5">
-              <span className="min-w-0 truncate">{name}</span>
+            <span className={TREE_NAME_ROW_CLASS}>
+              <span className={TREE_NAME_CLASS}>{name}</span>
               {countPill}
             </span>
-            {hasMeta && (
-              <span className="shrink-0 text-xs text-muted-foreground">
-                {meta}
-              </span>
-            )}
+            {hasMeta && <span className={TREE_META_INLINE_CLASS}>{meta}</span>}
           </>
         )}
         {actions !== undefined && actions !== null && (
           <span
-            className={cn(
-              "ms-auto flex shrink-0 items-center gap-1 transition-opacity",
-              actionsVisibility === "auto" &&
-                "opacity-0 group-hover/treeitem:opacity-100 group-focus-within/treeitem:opacity-100 group-data-[focus-visible=true]/treeitem:opacity-100 group-data-[selected=true]/treeitem:opacity-100 motion-reduce:transition-none",
-              actionsVisibility === "always" && "opacity-100",
-            )}
+            className={cn(...treeActionsClasses(actionsVisibility))}
             onClick={stopActionPropagation}
             onDoubleClick={stopActionPropagation}
             onKeyDown={stopActionPropagation}
@@ -1845,20 +1717,14 @@ const TreeItemRow = React.forwardRef<HTMLDivElement, TreeItemRowProps>(
         data-tree-divider={divided ? "" : undefined}
         data-tree-band={band ? "" : undefined}
         className={cn(
-          divided && "border-b",
-          divided && (selected ? "border-transparent" : "border-border"),
-          band && selected
-            ? "bg-hover-fill"
-            : divided &&
-                hasChildren &&
-                expanded &&
-                "bg-[var(--primitives-colors-background-50)]",
-          band && !selected && "transition-colors hover:bg-hover-fill/50",
+          ...treeRowBoxClasses({
+            divided: !!divided,
+            band,
+            selected,
+            open: hasChildren && expanded,
+          }),
         )}
-        style={{
-          marginInline: "calc(var(--kozmos-tree-bleed, 0px) * -1)",
-          paddingInline: "var(--kozmos-tree-bleed, 0px)",
-        }}
+        style={TREE_ROW_BOX_STYLE}
       >
         {row}
       </div>
@@ -1923,14 +1789,13 @@ const TreeSectionRow = React.forwardRef<HTMLDivElement, TreeSectionRowProps>(
         aria-hidden="true"
         data-tree-section=""
         className={cn(
-          "flex w-full items-center gap-1.5 px-2 text-[11px] font-medium leading-[14px] text-primary",
-          density === "compact" ? "min-h-6" : "min-h-8",
+          ...treeSectionRowClasses(density === "compact"),
           className,
         )}
-        style={{ paddingInlineStart: depth * indent + 8, ...style }}
+        style={{ paddingInlineStart: treeRowIndent(depth, indent), ...style }}
         {...props}
       >
-        <span className="min-w-0 truncate">{name}</span>
+        <span className={TREE_NAME_CLASS}>{name}</span>
         {count !== undefined && count !== null && (
           <span className={countPillClass}>{shownCount}</span>
         )}
@@ -1939,166 +1804,6 @@ const TreeSectionRow = React.forwardRef<HTMLDivElement, TreeSectionRowProps>(
   },
 );
 TreeSectionRow.displayName = "TreeSectionRow";
-
-/**
- * The rows drawn, in order: every root, the children of each open row, and
- * every section's items, at the section's own depth. Each row's set is the
- * rows beside it, apart from sections, or a section's items.
- */
-const flattenTreeItems = (
-  items: TreeItem[],
-  expandedSet: Set<string>,
-  depth = 0,
-  parentId?: string,
-  sectionId?: string,
-  out: VisibleTreeItem[] = [],
-): VisibleTreeItem[] => {
-  const setSize = items.reduce(
-    (size, item) => (item.section ? size : size + 1),
-    0,
-  );
-  let posInSet = 0;
-  for (const item of items) {
-    if (item.section) {
-      out.push({
-        item,
-        depth,
-        parentId,
-        sectionId,
-        section: true,
-        posInSet: 0,
-        setSize: 0,
-      });
-      if (item.children?.length)
-        flattenTreeItems(
-          item.children,
-          expandedSet,
-          depth,
-          parentId,
-          item.id,
-          out,
-        );
-      continue;
-    }
-    posInSet += 1;
-    out.push({
-      item,
-      depth,
-      parentId,
-      sectionId,
-      section: false,
-      posInSet,
-      setSize,
-    });
-    if (item.children?.length && expandedSet.has(item.id))
-      flattenTreeItems(
-        item.children,
-        expandedSet,
-        depth + 1,
-        item.id,
-        sectionId,
-        out,
-      );
-  }
-  return out;
-};
-
-/** The item with `id`, anywhere in `items`. */
-const findTreeItem = (items: TreeItem[], id: string): TreeItem | undefined => {
-  for (const item of items) {
-    if (item.id === id) return item;
-    const found = item.children ? findTreeItem(item.children, id) : undefined;
-    if (found) return found;
-  }
-  return undefined;
-};
-
-/** The ids of the rows above `id`, nearest first, past any section. */
-const treeAncestorIds = (items: TreeItem[], id: string): string[] => {
-  const walk = (level: TreeItem[], path: string[]): string[] | undefined => {
-    for (const item of level) {
-      if (item.id === id) return path;
-      if (!item.children) continue;
-      const found = walk(
-        item.children,
-        item.section ? path : [item.id, ...path],
-      );
-      if (found) return found;
-    }
-    return undefined;
-  };
-  return walk(items, []) ?? [];
-};
-
-const EMPTY_IDS: Set<string> = new Set();
-
-/** The enabled rows under `item`, open or not, past any section (GAP-279). */
-const enabledDescendantIds = (item: TreeItem): string[] => {
-  const out: string[] = [];
-  const walk = (children: TreeItem[] | undefined) => {
-    for (const child of children ?? []) {
-      if (!child.section && !child.disabled) out.push(child.id);
-      walk(child.children);
-    }
-  };
-  walk(item.children);
-  return out;
-};
-
-/**
- * The rows some but not all of whose enabled rows are checked, open or not,
- * past any section (GAP-279, decision 211): a checkable tree's mixed
- * parents under the independent rule.
- */
-const collectMixedIds = (items: TreeItem[], checked: Set<string>) => {
-  const mixed = new Set<string>();
-  // The enabled rows under each item, and how many of them are checked.
-  const walk = (children: TreeItem[] | undefined): [number, number] => {
-    let total = 0;
-    let on = 0;
-    for (const child of children ?? []) {
-      const [below, belowOn] = walk(child.children);
-      if (!child.section && below > 0 && belowOn > 0 && belowOn < below)
-        mixed.add(child.id);
-      total += below;
-      on += belowOn;
-      if (!child.section && !child.disabled) {
-        total += 1;
-        if (checked.has(child.id)) on += 1;
-      }
-    }
-    return [total, on];
-  };
-  walk(items);
-  return mixed;
-};
-
-/** Every id under `item`, open or not. */
-const collectDescendantIds = (item: TreeItem, into: Set<string>) => {
-  for (const child of item.children ?? []) {
-    into.add(child.id);
-    collectDescendantIds(child, into);
-  }
-};
-
-const findFirstEnabledTreeItemId = (items: TreeItem[]): string | undefined => {
-  for (const item of items) {
-    // A section is never a row: its items are, at its own place.
-    if (item.section) {
-      const id = item.children
-        ? findFirstEnabledTreeItemId(item.children)
-        : undefined;
-      if (id) return id;
-      continue;
-    }
-    if (!item.disabled) return item.id;
-    const childId = item.children
-      ? findFirstEnabledTreeItemId(item.children)
-      : undefined;
-    if (childId) return childId;
-  }
-  return undefined;
-};
 
 const resolveTreeSlot = (
   slot: TreeItemSlot | undefined,

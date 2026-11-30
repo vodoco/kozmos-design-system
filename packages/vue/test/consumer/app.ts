@@ -38,7 +38,7 @@ export const App = defineComponent({
     h(Kozmos.KozmosThemeProvider, null, () => h(Kozmos.KozmosButton)),
     h(Kozmos.KozmosAnchoredPopover),
     h(Kozmos.KozmosTourStep, null, { title: () => "Open a site" }),
-    h(Bridge.KozmosTable),
+    h(Bridge.KozmosFloorSelector),
   ],
 });
 
