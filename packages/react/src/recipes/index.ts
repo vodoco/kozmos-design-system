@@ -94,6 +94,7 @@ export * from "./textarea";
 export * from "./timeline";
 export * from "./toast";
 export * from "./toggle-button";
+export * from "./touch-click";
 export * from "./tooltip";
 export * from "./tour-step";
 export * from "./user-message";

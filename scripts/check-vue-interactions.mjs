@@ -66,11 +66,16 @@ const TAP_TARGET_PX = 44;
  * it, each matched by a selector, with the reason. Any other control under
  * it fails; an exception no story draws fails too, so none outlives its
  * part. Only a control whose real target is 44 belongs here (the field that
- * takes its input's tap): Kozmos holds a 44 target on touch for every
- * control, its look unchanged, and what does not yet is GAP-313's list,
- * failing here until it is fixed.
+ * takes its input's tap), or one the owner ruled smaller, with the ruling:
+ * Kozmos holds a 44 target on touch for every control, its look unchanged,
+ * and what does not yet is GAP-313's list, failing here until it is fixed.
  */
 const TAP_TARGET_EXCEPTIONS = [
+  {
+    selector: ".kozmos-tag-remove",
+    reason:
+      "Tag's remove is 44 wide and the Tag's own 22 tall on touch, by the owner's ruling of 1 Dec: a 44 square would reach 11 above and below the Tag, and a flush row of removable Tags in a scroller would scroll by it (#277's defect, check-direction-rules.mjs); React's TapTargets.spec.tsx holds the 44 × 22",
+  },
   {
     selector: ".kozmos-multiselect-input",
     reason:

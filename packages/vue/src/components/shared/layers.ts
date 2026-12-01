@@ -16,6 +16,7 @@ import {
   type SlotsType,
   type VNode,
 } from "vue";
+import { holdTouchClicks } from "#kozmos-recipes";
 import {
   GenericClickKey,
   ThemeKey,
@@ -164,6 +165,33 @@ export function useOverlayPortal(
     }),
     density: computed(() => density?.value),
   };
+}
+
+/**
+ * While `open`, every tap on the page fires its click, so a layer's touch
+ * path, which dismisses on the click after a press outside, hears a tap on
+ * empty space in mobile WebKit, where a Vue app's page draws nothing
+ * clickable (GAP-315, recipes/touch-click.ts), as React's layers hold it.
+ * Every layer that a press outside closes holds it: Popover, Dialog,
+ * Drawer, Tooltip, Menu, ContextMenu and Select's list.
+ */
+export function useTouchClicks(open: () => boolean) {
+  let release: (() => void) | undefined;
+  watch(
+    open,
+    (on) => {
+      release?.();
+      release =
+        on && typeof document !== "undefined"
+          ? holdTouchClicks(document)
+          : undefined;
+    },
+    { immediate: true },
+  );
+  onBeforeUnmount(() => {
+    release?.();
+    release = undefined;
+  });
 }
 
 /**

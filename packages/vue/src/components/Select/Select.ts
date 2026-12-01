@@ -77,7 +77,7 @@ import { useListens } from "../FieldWrapper/fieldModel";
 import { drawn } from "../drawn";
 import { callAll, useInputModality } from "../Listbox/options";
 import { ThemeKey, useKozmosDensity } from "../../theme/injection";
-import { layerEscape } from "../shared/layers";
+import { layerEscape, useTouchClicks } from "../shared/layers";
 import type {
   KozmosSelectAlign,
   KozmosSelectDirection,
@@ -730,6 +730,9 @@ export const KozmosSelectContent = defineComponent({
   }>,
   setup(props, { attrs, emit, slots }) {
     const state = useSelect("KozmosSelectContent");
+    // A tap outside heard in mobile WebKit (GAP-315).
+    const rekaRoot = injectSelectRootContext();
+    useTouchClicks(() => rekaRoot.open.value);
     const theme = inject(ThemeKey, undefined);
     const density = useKozmosDensity();
     // Radix focuses its items under the pointer too, so the row's keyboard

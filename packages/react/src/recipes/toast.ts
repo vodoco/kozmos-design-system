@@ -54,7 +54,7 @@ export const TOAST_ICON_CLASS =
   "absolute start-6 top-1/2 h-4 w-4 -translate-y-1/2";
 
 export const TOAST_ACTION_CLASS =
-  "inline-flex h-8 shrink-0 items-center justify-center rounded-control border bg-transparent px-3 text-sm font-medium ring-offset-background transition-colors hover:bg-secondary focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 group-[.destructive]:border-muted/40 group-[.destructive]:hover:border-destructive/30 group-[.destructive]:hover:bg-destructive group-[.destructive]:hover:text-destructive-foreground group-[.destructive]:focus:ring-destructive";
+  "kozmos-tap-target kozmos-toast-action inline-flex h-8 shrink-0 items-center justify-center rounded-control border bg-transparent px-3 text-sm font-medium ring-offset-background transition-colors hover:bg-secondary focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 group-[.destructive]:border-muted/40 group-[.destructive]:hover:border-destructive/30 group-[.destructive]:hover:bg-destructive group-[.destructive]:hover:text-destructive-foreground group-[.destructive]:focus:ring-destructive";
 
 /**
  * At the inline end, and on a toast the caller marks `destructive` (and
@@ -63,7 +63,7 @@ export const TOAST_ACTION_CLASS =
  * colours a re-themed product never reached.
  */
 export const TOAST_CLOSE_CLASS =
-  "absolute end-2 top-2 rounded-control p-1 text-foreground/50 transition-opacity hover:text-foreground focus:outline-none focus:ring-2 group-[.destructive]:text-destructive-foreground/70 group-[.destructive]:hover:text-destructive-foreground group-[.destructive]:focus:ring-destructive-foreground group-[.destructive]:focus:ring-offset-destructive";
+  "kozmos-toast-close absolute end-2 top-2 rounded-control p-1 text-foreground/50 transition-opacity hover:text-foreground focus:outline-none focus:ring-2 group-[.destructive]:text-destructive-foreground/70 group-[.destructive]:hover:text-destructive-foreground group-[.destructive]:focus:ring-destructive-foreground group-[.destructive]:focus:ring-offset-destructive";
 /**
  * Hidden at rest only where the primary input can hover, Kozmos's hover
  * query: on a phone nothing hovers it, so it shows as "always".

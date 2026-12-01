@@ -12,14 +12,14 @@ export const menuContentClass =
   "z-50 min-w-32 overflow-hidden rounded-control border bg-popover p-3 text-popover-foreground shadow-overlay data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2";
 
 export const menuSubTriggerClass =
-  "flex cursor-default select-none items-center rounded-marker px-2 py-1.5 text-sm outline-none focus:bg-accent data-[state=open]:bg-accent";
+  "kozmos-menu-row flex cursor-default select-none items-center rounded-marker px-2 py-1.5 text-sm outline-none focus:bg-accent data-[state=open]:bg-accent";
 
 export const menuItemClass =
-  "relative flex cursor-default select-none items-center rounded-marker px-2 py-1.5 text-sm outline-none transition-colors focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50";
+  "kozmos-menu-row relative flex cursor-default select-none items-center rounded-marker px-2 py-1.5 text-sm outline-none transition-colors focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50";
 
 /** A checkbox or radio item: its indicator sits in the inset at its start. */
 export const menuIndicatorItemClass =
-  "relative flex cursor-default select-none items-center rounded-marker py-1.5 ps-8 pe-2 text-sm outline-none transition-colors focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50";
+  "kozmos-menu-row relative flex cursor-default select-none items-center rounded-marker py-1.5 ps-8 pe-2 text-sm outline-none transition-colors focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50";
 
 export const menuIndicatorClass =
   "absolute start-2 flex h-3.5 w-3.5 items-center justify-center";
@@ -124,7 +124,8 @@ export function splitButtonSeamClass(variant: string | null | undefined) {
     ? "border-e-[var(--kz-button-bg-pressed)]"
     : "border-e-theme-fill-foreground/20";
 }
-export const SPLIT_BUTTON_MENU_CLASS = "rounded-s-none px-2 focus:z-10";
+export const SPLIT_BUTTON_MENU_CLASS =
+  "kozmos-split-button-menu rounded-s-none px-2 focus:z-10";
 export const SPLIT_BUTTON_CHEVRON_CLASS = "h-4 w-4";
 export const SPLIT_BUTTON_ITEM_WITH_ICON_CLASS = "gap-2";
 export const SPLIT_BUTTON_ITEM_ICON_CLASS =

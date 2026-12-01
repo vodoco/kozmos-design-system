@@ -2,6 +2,7 @@ import { createThemePortal } from "../../theme/ThemePortal";
 import React from "react";
 import * as ContextMenuPrimitive from "@radix-ui/react-context-menu";
 import { cn } from "../../utils";
+import { useTouchClicksRef } from "../../utils/touch-clicks";
 import { Check, ChevronRight, Circle } from "@kozmos-ds/icons";
 import { useKozmosAnalytics } from "../../utils/analytics";
 import { inertOutside } from "../../utils/modal-inert";
@@ -126,10 +127,12 @@ const ContextMenuContent = React.forwardRef<
     },
     [ref, modal, props.forceMount],
   );
+  // A tap outside heard in mobile WebKit (GAP-315).
+  const touchRef = useTouchClicksRef(contentRef);
   return (
     <ContextMenuPortal container={portalContainer}>
       <ContextMenuPrimitive.Content
-        ref={contentRef}
+        ref={touchRef}
         className={cn(menuContentClass, className)}
         // Chromium on Windows fires `contextmenu` on the menu key's keyup,
         // after its keydown opened this menu and moved focus into it: the

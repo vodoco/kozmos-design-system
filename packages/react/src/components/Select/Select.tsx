@@ -4,6 +4,7 @@ import * as SelectPrimitive from "@radix-ui/react-select";
 import { Check, ChevronDown, ChevronUp } from "@kozmos-ds/icons";
 
 import { cn, mergeAriaIds } from "../../utils";
+import { useTouchClicksRef } from "../../utils/touch-clicks";
 
 import { resolveLocale } from "../../recipes/locale";
 import {
@@ -271,10 +272,12 @@ const SelectContent = React.forwardRef<
       },
       [ref],
     );
+    // A tap outside heard in mobile WebKit (GAP-315).
+    const touchRef = useTouchClicksRef(contentRef);
     return (
       <SelectPortal container={portalContainer}>
         <SelectPrimitive.Content
-          ref={contentRef}
+          ref={touchRef}
           className={cn(
             SELECT_CONTENT_CLASS,
             position === "popper" && SELECT_CONTENT_POPPER_CLASS,

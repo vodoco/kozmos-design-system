@@ -256,7 +256,10 @@ try {
         );
         await page.locator(".kozmos-story-surface > *").first().waitFor();
       }
-      async function audit() {
+      // `known` names violations this audit expects, each a register row
+      // with its fix planned: every one must be found, exactly, so an
+      // exception fails the run once its fix lands and must go with it.
+      async function audit(known = []) {
         await page.evaluate(async () => {
           await document.fonts.ready;
           await Promise.all(
@@ -275,12 +278,24 @@ try {
         const { violations, incomplete } = await new AxeBuilder({ page })
           .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
           .analyze();
+        const isKnown = (v) =>
+          known.find(
+            (k) =>
+              k.id === v.id && v.nodes.every((n) => n.html.includes(k.html)),
+          );
         assert.deepEqual(
-          violations.map((v) => ({
-            id: v.id,
-            nodes: v.nodes.map((n) => n.failureSummary),
-          })),
+          violations
+            .filter((v) => !isKnown(v))
+            .map((v) => ({
+              id: v.id,
+              nodes: v.nodes.map((n) => n.failureSummary),
+            })),
           [],
+        );
+        assert.deepEqual(
+          known.filter((k) => !violations.some((v) => isKnown(v) === k)),
+          [],
+          "a known violation is gone: remove its exception and close its register row",
         );
         assert.deepEqual(pageErrors, []);
         return incomplete;
@@ -301,7 +316,20 @@ try {
           { owned: true, theme, styled: true },
           "source stories and public-import decorators must share a themed portal context",
         );
-        await audit();
+        // GAP-337 (open, fixed in 0.18.0 by the owner's ruling of 1 Dec): at
+        // the small sizes Default's list scrolls, in Radix's presentational
+        // viewport rather than in the listbox the trigger controls, so axe's
+        // combobox-popup exemption misses it. At 1280 the list fits.
+        await audit(
+          viewport.width < 1280
+            ? [
+                {
+                  id: "scrollable-region-focusable",
+                  html: "data-radix-select-viewport",
+                },
+              ]
+            : [],
+        );
         await page.keyboard.press("Escape");
         console.log(
           `PASS owned themed Select portal ${theme} ${viewport.width}`,
