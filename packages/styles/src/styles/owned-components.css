@@ -2389,8 +2389,12 @@
   }
   /* A link in running text keeps its own box (WCAG 2.5.5's exception for a
      target in a sentence): a target there would lie over the lines above
-     and below it, and their links. */
-  :is(p, .kozmos-text, blockquote, figcaption, dd) > .kozmos-tap-target::after {
+     and below it, and their links. So does a map credit: the credits are
+     one line of small text whose links stand a few pixels apart, and a 44
+     target would lie over its neighbours and stretch the line's scroller
+     past its line, so it scrolled up and down where no key reaches. */
+  :is(p, .kozmos-text, blockquote, figcaption, dd) > .kozmos-tap-target::after,
+  .kozmos-map-attribution-scroll li > .kozmos-tap-target::after {
     content: none;
   }
   /* A Navbar's context switcher, the app's own button or link in the
