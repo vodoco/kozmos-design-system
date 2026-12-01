@@ -7,11 +7,20 @@ on:
     # runner, which GitHub bills at 10x minutes — on 2026-08-28 six of eight pushes to main were
     # markdown-only and each ran the full matrix, which is how the spending limit was reached.
     # Deliberately NOT applied to `pull_request`: a required check that never reports blocks a PR.
-    paths-ignore:
-      - "**.md"
-      - "docs/**"
-      - ".vscode/**"
-      - "LICENSE"
+    #
+    # A release commit runs whatever it touches. A release is dispatched only against a main-push
+    # CI run of that exact commit (scripts/release/policy.mjs), and a version commit can be all
+    # Markdown: on 1 Dec 2026 #651 folded #647 into the unpublished 0.17.4, consuming changesets
+    # and writing CHANGELOGs only, and got no CI to release from. A package's CHANGELOG changes
+    # only when a version is cut, so it brings the run back. GitHub reads the list top down and
+    # the last pattern a file matches decides (scripts/release/ci-trigger.test.mjs holds it).
+    paths:
+      - "**"
+      - "!**.md"
+      - "!docs/**"
+      - "!.vscode/**"
+      - "!LICENSE"
+      - "packages/*/CHANGELOG.md"
   pull_request:
     types: [opened, synchronize]
   # No merge_group: GitHub offers merge queues only to organisations, and this
