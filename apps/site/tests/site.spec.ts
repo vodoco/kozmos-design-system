@@ -2810,14 +2810,14 @@ test.describe("design-system gaps, measured", () => {
     expect(ratio).toBe(1);
   });
 
-  test("GAP-43: the Slider's thumb takes a touch only on its own 20px", async ({
+  test("GAP-43 is fixed: a touch 20px from the Slider's thumb takes the thumb", async ({
     page,
   }) => {
     await page.goto("/");
     await scrolled(page);
     const thumb = page.getByRole("slider", { name: "Host width" });
     await thumb.scrollIntoViewIfNeeded();
-    // 20px from its centre is inside a 44px target; today it is the track.
+    // 20px from its centre is inside its 44px target (#647), not the track.
     const hit = await thumb.evaluate((element) => {
       const box = element.getBoundingClientRect();
       const target = document.elementFromPoint(
@@ -2828,7 +2828,7 @@ test.describe("design-system gaps, measured", () => {
         target !== null && (target === element || element.contains(target))
       );
     });
-    expect(hit).toBe(false);
+    expect(hit).toBe(true);
   });
 
   test("GAP-03: a dark-mode visitor's page is drawn light until the scripts run", async ({
