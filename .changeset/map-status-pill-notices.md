@@ -1,6 +1,7 @@
 ---
 "@kozmos-ds/react": minor
 "@kozmos-ds/styles": minor
+"@kozmos-ds/tokens": patch
 ---
 
 MapStatusPill takes route notices (GAP-338, decision 233). A new `info` tone draws a notice on the informative
@@ -10,3 +11,5 @@ text is still announced. A status should say at most 60 characters (`MAP_STATUS_
 it warns once in development. The `warning` tone, Turn Back, now draws the `turn-back` glyph. AdaptiveMapShell
 keeps the status between the bottom corners and never draws it over them: where the corners leave no middle slot
 it is not drawn and is still announced (it used to rise above them).
+The component contracts gain `mapStatusPill` (12/15 words, a 20 mark, three lines, 60 characters), which the
+contract check holds every platform to.
