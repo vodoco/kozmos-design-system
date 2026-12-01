@@ -4,7 +4,11 @@ Kozmos is consumed from this repository's `packages/android` source as an Androi
 
 ## Unreleased — repository source
 
-Native source changes on `main` after the 0.17.3 snapshot below. Nothing here is tagged yet.
+Native source changes on `main` after the 0.17.4 snapshot below. Nothing here is tagged yet.
+
+## 0.17.4 — repository snapshot
+
+No native source change since 0.17.3. The 0.17.4 changes (React defects GAP-295–297 and GAP-303–312 found by the Vue port, FeedbackCard's comment box on the field wash for GAP-311, and the recipes waves V3 and V4 of the Vue port share with React) are in React and the stylesheet only. This entry does not announce a native registry release.
 
 ## 0.17.3 — repository snapshot
 
