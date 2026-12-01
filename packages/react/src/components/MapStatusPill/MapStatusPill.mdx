@@ -6,10 +6,11 @@ import * as Stories from "./MapStatusPill.stories";
 
 # MapStatusPill
 
-One status on the map, drawn as a compact pill in one of five tones (decision
+One status on the map, drawn as a compact pill in one of six tones (decision
 39). The SDK draws three parts for this — PositionStatus, Downloading Content
-and the Turn Back indicator — and the step-free route being calculated is a
-fourth (GAP-102). Kozmos draws them all with this one part.
+and the Turn Back indicator — the step-free route being calculated is a fourth
+(GAP-102), and a route notice while navigating a fifth (GAP-338). Kozmos draws
+them all with this one part.
 
 **The words, the tone and when it shows are the product's.** Kozmos decides
 none of them: it draws what it is given, and a new state is new words and a
@@ -24,11 +25,16 @@ as `MapControlButton`, so the two cannot drift:
   `--semantics-elevation-map-control`), and the SDK's 32px backdrop blur;
 - at least **48px tall**, with 8px above and below, 12px at the sides and 8px
   between the mark and the words;
-- a **24px mark**, the size every map control's mark is drawn at. The SDK's box
-  is 28; Kozmos's icon and spinner scales go from 24 to 32;
-- the words **regular, 13px on a 16px line**, in `foreground/300` — the SDK's
+- a **20px mark** beside the words;
+- the words **regular, 12px on a 15px line**, in `foreground/300` — the SDK's
   `#464A53` in the light theme. No brand font ships, so the system's sans draws
   them, as it draws the map controls'.
+
+The words and the mark were 13/16 and 24 until 1 December 2026 (GAP-338): a
+route notice had to fit between a phone's bottom corners, and every pill took
+the same size so they all read alike. 12 and 15 are not steps of the type
+scale; the component contract `mapStatusPill` holds them, as it holds
+Counter's 12.
 
 SwiftUI and Compose draw no blur: the surface is opaque, so a blur behind it
 would not show, and the pill looks the same without one. SwiftUI casts the same
@@ -36,8 +42,15 @@ three shadows. Compose casts one 8dp elevation (`KozmosShadows.kt`), Material's
 key and ambient light, where the web casts three: Compose here has no layered
 shadow.
 
-It is as wide as its words, up to a map control's longest (16rem), and then
-wraps: longer words, or a longer language, make it taller rather than cut.
+It is as wide as its words, up to a map control's longest (16rem) or the room
+it is given, and then wraps, to **three lines at most**. A longer status ends
+in "…" on screen; the whole of it stays in the live region and is announced.
+
+**A status says at most 60 characters** in its English source. Three lines of
+12/15 words in the 216pt between a 360pt phone's bottom corners hold about 66,
+and translations run longer. Past 60 the pill still draws, cut to three lines,
+and warns once in development. React exports the number as
+`MAP_STATUS_PILL_MAX_CHARACTERS`.
 
 <Canvas of={Stories.CalculatingPrecisePosition} />
 
@@ -101,11 +114,19 @@ wraps: longer words, or a longer language, make it taller rather than cut.
       <td>
         <code>warning</code>
       </td>
-      <td>a warning triangle, dark</td>
+      <td>the turn-back arrow, dark</td>
       <td>dark, on a filled amber</td>
+      <td>Turn Back</td>
+    </tr>
+    <tr>
       <td>
-        Turn Back, drawn without the triangle until its U-turn arrow exists
-        (below)
+        <code>info</code>
+      </td>
+      <td>an info circle, with the words</td>
+      <td>the informative ink, on the informative surface</td>
+      <td>
+        a route notice: "Phone Pod 2.14 might be unavailable now. You can keep
+        going."
       </td>
     </tr>
   </tbody>
@@ -123,6 +144,10 @@ not turn over with the theme, so its ink stays black in both: 10.56:1 in the
 light theme and 13.14:1 in the dark. React, SwiftUI and Compose all read the
 pair.
 
+`info` fills it the same way, from `Emotion/informative/surface` under
+`Emotion/informative/onSurface`.
+
+<Canvas of={Stories.RouteNotice} />
 <Canvas of={Stories.FailedToCalculatePrecisePosition} />
 <Canvas of={Stories.WalkingImprovesAccuracy} />
 <Canvas of={Stories.Established} />
@@ -134,7 +159,7 @@ pair.
 
 ## The product's mark
 
-`icon` replaces the tone's own mark, and is drawn at 24px in the tone's
+`icon` replaces the tone's own mark, and is drawn at 20px in the tone's
 colour. `icon={null}` draws none. The mark is never announced: the words say
 what is happening, which is also why the turning arc is decorative and not a
 second status.
@@ -150,20 +175,17 @@ reaches it on the web too.
 
 <Canvas of={Stories.NoBluetooth} />
 
-Two of the SDK's marks have no agreed Kozmos icon yet, and icons come from
-Figma rather than being drawn here. Until they have one, these stories pass
-`icon={null}` and draw no mark, rather than the tone's own triangle standing in
-for the SDK's:
+One of the SDK's marks has no agreed Kozmos icon yet, and icons come from
+Figma rather than being drawn here. Until it has one, its story passes
+`icon={null}` and draws no mark, rather than the tone's own triangle standing
+in for the SDK's:
 
 - **Wayfinding Unavailable**: the SDK's walking figure, struck through, beside
   a pin. No Figma file Kozmos reads draws it.
-- **Turn Back**: the SDK's U-turn arrow. `@kozmos-ds/icons` now has `TurnBack`,
-  from Pointr Maps - Express (the mark DirectionStep draws for turning back);
-  whether the pill takes it is a design decision still to make.
 
-The `warning` tone keeps its own mark, the dark triangle, for a warning the
-product has no mark of its own for; it is Turn Back that passes `icon={null}`
-(SwiftUI's `showsIcon: false`, Compose's `icon = null`).
+**Turn Back** draws the `turn-back` direction glyph, `TurnBack` in
+`@kozmos-ds/icons` (the mark DirectionStep draws for turning back): it is the
+`warning` tone's own mark since 1 December 2026 (GAP-338).
 
 <Canvas of={Stories.WayfindingUnavailable} />
 <Canvas of={Stories.TurnBack} />
@@ -191,8 +213,15 @@ keeps its region, so its first words are read too:
 
 ## Placement
 
-Where it goes is the product's (decision 21): here, a `MapOverlay` at the
-bottom centre, clear of the controls in the corner.
+In `AdaptiveMapShell` it goes in the **`status` slot**, between the bottom
+corners and level with them (GAP-123). It stays there, as wide as the gap the
+corners leave, and is never drawn over them — the step-free button and the
+floors stay clear. Where the corners leave no readable gap, it is not drawn
+and is still announced (GAP-338). Route notices, Turn Back and the step-free
+route being calculated all go there.
+
+Without the shell, where it goes is the product's (decision 21): here, a
+`MapOverlay` at the bottom centre, clear of the controls in the corner.
 
 <Canvas of={Stories.OnTheMap} />
 
@@ -200,6 +229,7 @@ The mark stays on the side reading starts from.
 
 <Canvas of={Stories.RightToLeft} />
 <Canvas of={Stories.LongerWordsWrap} />
+<Canvas of={Stories.LongNoticeIsCut} />
 
 ## Implementation
 

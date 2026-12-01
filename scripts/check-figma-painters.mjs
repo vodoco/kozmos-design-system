@@ -24228,6 +24228,11 @@ section("GAP-206: the map and route parts");
     .matchAll(/^\s+"([a-z0-9-]+)",$/gm)) {
     mapIcons.appendChild(mockIconComponent(match[1]));
   }
+  // The direction glyphs the importer paints onto the same page, filled:
+  // Turn Back's pill draws turn-back (GAP-338).
+  for (const name of ["turn-back"]) {
+    mapIcons.appendChild(mockWayfindingIconComponent(name));
+  }
   const mapPage = new MockNode("PAGE", "Components");
   const mapFigma = createFigmaMock({ pages: [mapPage, mapIcons] });
   const map = loadPlugin({
@@ -24314,7 +24319,7 @@ loadButtonFonts = async () => (${JSON.stringify(FONTS)});
   // Every variant the axes name, and every property bound to a layer.
   const wantAxes = {
     MapStatusPill: {
-      Tone: ["Neutral", "Progress", "Success", "Danger", "Warning"],
+      Tone: ["Neutral", "Progress", "Success", "Danger", "Warning", "Info"],
     },
     MapAttribution: { Appearance: ["Map", "Surface"] },
     MapInfoPanel: { Content: ["Default", "ExpandedFAQ", "Minimal"] },
@@ -24422,9 +24427,13 @@ loadButtonFonts = async () => (${JSON.stringify(FONTS)});
       : node
         ? `${node.type} ${node.name}`
         : "none";
+  // An outline's ink is its stroke; a filled glyph's, its fill.
   const mark = (node) => {
     const vector = node && node.findOne((child) => child.type === "VECTOR");
-    return vector && bound(vector.strokes[0]);
+    return (
+      vector &&
+      (bound(vector.strokes[0]) || (vector.fills && bound(vector.fills[0])))
+    );
   };
   const clean = (name, value, result) =>
     ok(
@@ -24433,7 +24442,8 @@ loadButtonFonts = async () => (${JSON.stringify(FONTS)});
     );
 
   // MapStatusPill (decision 39): the map controls' surface, 48 at least,
-  // 8 by 12 inside, the mark 8 from 13/16 words; each tone's tokens.
+  // 8 by 12 inside, a 20 mark 8 from 12/15 words, three lines at most
+  // (GAP-338); each tone's tokens.
   const pillTones = {
     Neutral: ["Colors/background/0", "Colors/foreground/300", null, null],
     Progress: [
@@ -24454,8 +24464,20 @@ loadButtonFonts = async () => (${JSON.stringify(FONTS)});
       "alert-triangle",
       "Emotion/danger/text",
     ],
-    // Turn Back: no mark, as React's story draws it (icon={null}).
-    Warning: ["Emotion/alert/fill", "Emotion/alert/onFill", null, null],
+    // Turn Back: its own glyph, filled in the words' ink (GAP-338).
+    Warning: [
+      "Emotion/alert/fill",
+      "Emotion/alert/onFill",
+      "turn-back",
+      "Emotion/alert/onFill",
+    ],
+    // A route notice (GAP-338).
+    Info: [
+      "Emotion/informative/surface",
+      "Emotion/informative/onSurface",
+      "info-circle",
+      "Emotion/informative/onSurface",
+    ],
   };
   for (const [tone, [surface, ink, glyph, glyphInk]] of Object.entries(
     pillTones,
@@ -24484,12 +24506,14 @@ loadButtonFonts = async () => (${JSON.stringify(FONTS)});
         pill.paddingLeft === 12 &&
         pill.itemSpacing === 8 &&
         words &&
-        words.fontSize === 13 &&
-        words.lineHeight.value === 16 &&
+        words.fontSize === 12 &&
+        words.lineHeight.value === 15 &&
+        words.maxLines === 3 &&
+        words.textTruncation === "ENDING" &&
         bound(words.fills[0]) === ink &&
         (glyph === null
           ? !box
-          : box.width === 24 &&
+          : box.width === 20 &&
             drawn === glyph &&
             (glyphInk === null || mark(inner) === glyphInk)),
       `MapStatusPill ${tone}: ${bound(pill.fills[0])} at the control radius, ${words && words.fontSize}/${words && words.lineHeight.value} words in ${words && bound(words.fills[0])}, mark ${drawn}${inner ? ` in ${mark(inner) || "its own"}` : ""}`,

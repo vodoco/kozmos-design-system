@@ -6,8 +6,15 @@ import { describe, expect, it } from "vitest";
 
 // Written out rather than imported from the component, so these run, and fail
 // on what they measure, whether or not the component exists.
-type Tone = "neutral" | "progress" | "success" | "danger" | "warning";
-const TONES: Tone[] = ["neutral", "progress", "success", "danger", "warning"];
+type Tone = "neutral" | "progress" | "success" | "danger" | "warning" | "info";
+const TONES: Tone[] = [
+  "neutral",
+  "progress",
+  "success",
+  "danger",
+  "warning",
+  "info",
+];
 
 // Paths from this file, not `new URL(literal, import.meta.url)`: Vite rewrites
 // that form into a served asset URL, which `readFileSync` cannot open.
@@ -136,7 +143,40 @@ describe("MapStatusPill's owned rules", () => {
         ).toBeGreaterThanOrEqual(3);
       }
     }
-    expect(measured).toHaveLength(10);
+    expect(measured).toHaveLength(12);
+  });
+
+  it("says it in 12/15 beside a 20px mark, three lines at most (GAP-338)", () => {
+    // Olcay, 1 Dec 2026: every pill takes the notice's smaller words, so a
+    // route notice fits between the bottom corners and every pill reads alike.
+    const rule = (selector: string) => {
+      const found: Record<string, string> = {};
+      postcss.parse(OWNED).walkRules((r: Rule) => {
+        if (!r.selectors.includes(selector)) return;
+        r.walkDecls((d) => {
+          found[d.prop] = d.value;
+        });
+      });
+      return found;
+    };
+    const pill = rule(".kozmos-map-status-pill");
+    expect(pill["font-size"]).toBe("12px");
+    expect(pill["line-height"]).toBe("15px");
+    const mark = rule(".kozmos-map-status-pill-mark");
+    expect([mark.width, mark.height]).toEqual(["20px", "20px"]);
+    const words = rule(".kozmos-map-status-pill-words");
+    expect(words["-webkit-line-clamp"]).toBe("3");
+    expect(words["line-clamp"]).toBe("3");
+    expect(words.overflow).toBe("hidden");
+  });
+
+  it("fills a route notice with the informative surface under its own ink (GAP-338)", () => {
+    expect(declared("info", "background-color", "pill")).toBe(
+      "var(--semantics-emotion-informative-surface)",
+    );
+    expect(declared("info", "color", "pill")).toBe(
+      "var(--semantics-emotion-informative-on-surface)",
+    );
   });
 
   it("fills Turn Back with the named alert fill pair: the SDK's amber under black, 10.56:1 and 13.14:1", () => {

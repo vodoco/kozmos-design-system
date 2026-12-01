@@ -1,12 +1,29 @@
 import { render, screen, within } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { AlertTriangle, BluetoothOff, Check } from "@kozmos-ds/icons";
-import { describe, expect, it } from "vitest";
+import {
+  AlertTriangle,
+  BluetoothOff,
+  Check,
+  InfoCircle,
+  TurnBack,
+} from "@kozmos-ds/icons";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
-import { MapStatusPill, type MapStatusPillProps } from "./MapStatusPill";
+import {
+  MAP_STATUS_PILL_MAX_CHARACTERS,
+  MapStatusPill,
+  type MapStatusPillProps,
+} from "./MapStatusPill";
 
 type Tone = NonNullable<MapStatusPillProps["tone"]>;
-const TONES: Tone[] = ["neutral", "progress", "success", "danger", "warning"];
+const TONES: Tone[] = [
+  "neutral",
+  "progress",
+  "success",
+  "danger",
+  "warning",
+  "info",
+];
 
 /** The drawn mark, if any: the part of the pill a screen reader never hears. */
 function markOf(pill: HTMLElement) {
@@ -14,6 +31,10 @@ function markOf(pill: HTMLElement) {
 }
 
 describe("MapStatusPill", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it("is a polite status, and what it says is the product's words", () => {
     render(<MapStatusPill>Walking improves accuracy</MapStatusPill>);
 
@@ -27,7 +48,9 @@ describe("MapStatusPill", () => {
     const own: Record<Exclude<Tone, "neutral" | "progress">, string> = {
       success: renderToStaticMarkup(<Check />),
       danger: renderToStaticMarkup(<AlertTriangle />),
-      warning: renderToStaticMarkup(<AlertTriangle />),
+      // Turn Back's own glyph, the direction icon (GAP-338).
+      warning: renderToStaticMarkup(<TurnBack />),
+      info: renderToStaticMarkup(<InfoCircle />),
     };
     for (const tone of TONES) {
       const { unmount } = render(
@@ -134,6 +157,32 @@ describe("MapStatusPill", () => {
     expect(screen.getByRole("status")).toBe(region);
     expect(region).toHaveClass("kozmos-map-status-pill");
     expect(region.textContent).toBe("Preparing Content");
+  });
+
+  it("warns once in development past 60 characters, and still says every word (GAP-338)", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const short =
+      "Phone Pod 2.14 might be unavailable now. You can keep going.";
+    expect(short.length).toBe(MAP_STATUS_PILL_MAX_CHARACTERS);
+    const { unmount } = render(
+      <MapStatusPill tone="info">{short}</MapStatusPill>,
+    );
+    expect(warn).not.toHaveBeenCalled();
+    unmount();
+
+    const long =
+      "The availability of Phone Pod 2.14 can no longer be confirmed. You can keep going.";
+    render(
+      <MapStatusPill tone="info">
+        <span>{long}</span>
+      </MapStatusPill>,
+    );
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(String(warn.mock.calls[0]?.[0])).toContain(
+      `${long.length} characters`,
+    );
+    // Cut on screen only: the live region still holds the whole notice.
+    expect(screen.getByRole("status").textContent).toBe(long);
   });
 
   it("has no axe violations in any tone", async () => {

@@ -609,6 +609,39 @@ export const StatusAndTopCorners: Story = {
   },
 };
 
+/**
+ * A route notice on a 360pt phone (GAP-338): between the step-free button and
+ * the floors, never over them, in the 216pt they leave. Sixty characters, the
+ * most a notice should say, run to three lines of the pill's 12/15 words.
+ */
+export const RouteNoticeOnAPhone: Story = {
+  args: {
+    ...StatusAndTopCorners.args,
+    style: { width: 360, height: 740, maxWidth: "100%" },
+    status: (
+      <MapStatusPill tone="info">
+        Phone Pod 2.14 might be unavailable now. You can keep going.
+      </MapStatusPill>
+    ),
+  },
+};
+
+/**
+ * A notice past 60 characters on the same phone: cut to three lines with "…"
+ * on screen, and announced whole.
+ */
+export const RouteNoticeTooLong: Story = {
+  args: {
+    ...RouteNoticeOnAPhone.args,
+    status: (
+      <MapStatusPill tone="info">
+        The availability of Phone Pod 2.14 can no longer be confirmed. You can
+        keep going.
+      </MapStatusPill>
+    ),
+  },
+};
+
 /** The same slots beside a side panel: the top corners keep clear of it. */
 export const StatusAndTopCornersBesidePanel: Story = {
   args: {

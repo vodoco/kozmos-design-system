@@ -27,7 +27,7 @@ const meta = {
   argTypes: {
     tone: {
       control: "select",
-      options: ["neutral", "progress", "success", "danger", "warning"],
+      options: ["neutral", "progress", "success", "danger", "warning", "info"],
     },
     live: { control: "select", options: ["polite", "assertive", "off"] },
     icon: { control: false },
@@ -113,12 +113,25 @@ export const UpToDate: Story = {
 
 /**
  * The filled warning: Emotion/alert/fill, the SDK's bright amber, under its
- * ink, Emotion/alert/onFill, in both themes. The SDK's U-turn arrow is not in
- * `@kozmos-ds/icons`, nor in either Figma file Kozmos reads for the SDK, so
- * this draws no mark rather than a stand-in.
+ * ink, Emotion/alert/onFill, in both themes, with the `turn-back` direction
+ * glyph, the tone's own mark (GAP-338).
  */
 export const TurnBack: Story = {
-  args: { tone: "warning", icon: null, children: "Turn Back" },
+  args: { tone: "warning", children: "Turn Back" },
+};
+
+// A route notice while navigating (GAP-338).
+
+/**
+ * The informative surface under its own ink, with an info circle: a change
+ * along the route the visitor should know of and can walk on through. Sixty
+ * characters, the most a notice should say.
+ */
+export const RouteNotice: Story = {
+  args: {
+    tone: "info",
+    children: "Phone Pod 2.14 might be unavailable now. You can keep going.",
+  },
 };
 
 // The route being calculated when step-free is turned on (GAP-102).
@@ -129,14 +142,26 @@ export const CalculatingStepFreeRoute: Story = {
 
 /**
  * The pill is as wide as what it says, up to a map control's longest, and
- * then wraps: a product's longer words, or a longer language, grow it taller
- * rather than being cut.
+ * then wraps, to three lines at most.
  */
 export const LongerWordsWrap: Story = {
   args: {
     tone: "danger",
     children:
       "Failed to Calculate Precise Position. Walk to an open area and try again.",
+  },
+};
+
+/**
+ * Past three lines the words end in "…" (GAP-338). The whole notice is still
+ * announced: this one is 82 characters, past the 60 a notice should say, and
+ * warns in development.
+ */
+export const LongNoticeIsCut: Story = {
+  args: {
+    tone: "info",
+    children:
+      "The availability of Phone Pod 2.14 can no longer be confirmed. You can keep going.",
   },
 };
 
@@ -151,9 +176,10 @@ export const RightToLeft: Story = {
 };
 
 /**
- * Where the pill goes is the product's: here, a MapOverlay at the bottom
- * centre of the map, clear of the controls in its corner. Kozmos draws the
- * status; when it shows, and which, is the product's to decide.
+ * In AdaptiveMapShell the pill goes in the `status` slot, between the bottom
+ * corners (GAP-123, GAP-338). Without the shell, as here, a MapOverlay at the
+ * bottom centre of the map holds it, clear of the controls in its corner.
+ * Kozmos draws the status; when it shows, and which, is the product's.
  */
 export const OnTheMap: Story = {
   args: { tone: "progress", children: "Calculating step-free route" },

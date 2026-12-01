@@ -12721,4 +12721,125 @@ for (const filePath of [
   );
 }
 
+// MapStatusPill's words, mark, lines and length (GAP-338, 1 Dec 2026): off the
+// type scale, as Counter's 12 is, so the contract holds them and every place
+// that draws the pill reads the same numbers.
+{
+  const pill = contract.components.mapStatusPill;
+  const { fontSize, lineHeight, markSize, maxLines, maxCharacters } =
+    pill.content;
+  const css = "packages/styles/src/styles/owned-map-controls.css";
+  const cssSource = read(css);
+  const rule = (selector) => {
+    // The part's own rule: the last one with this selector alone at the
+    // block's indent, after the surface rule it shares with the map controls
+    // (a tone's descendant selector sits deeper).
+    const matches = [
+      ...cssSource.matchAll(
+        new RegExp(`\\n  ${escapeRegExp(selector)} \\{([^}]*)\\}`, "g"),
+      ),
+    ];
+    if (!matches.length) fail(`${css}: missing the ${selector} rule`);
+    return matches.at(-1)[1];
+  };
+  const pillRule = rule(".kozmos-map-status-pill");
+  assertContains(
+    css,
+    pillRule,
+    `font-size: ${fontSize}px;`,
+    "MapStatusPill font size",
+  );
+  assertContains(
+    css,
+    pillRule,
+    `line-height: ${lineHeight}px;`,
+    "MapStatusPill line height",
+  );
+  const markRule = rule(".kozmos-map-status-pill-mark");
+  assertContains(
+    css,
+    markRule,
+    `width: ${markSize}px;`,
+    "MapStatusPill mark width",
+  );
+  assertContains(
+    css,
+    markRule,
+    `height: ${markSize}px;`,
+    "MapStatusPill mark height",
+  );
+  const wordsRule = rule(".kozmos-map-status-pill-words");
+  assertContains(
+    css,
+    wordsRule,
+    `-webkit-line-clamp: ${maxLines};`,
+    "MapStatusPill line clamp",
+  );
+  for (const tone of pill.tones.filter((tone) => tone !== "neutral")) {
+    assertContains(
+      css,
+      cssSource,
+      `[data-tone="${tone}"]`,
+      `MapStatusPill ${tone} tone`,
+    );
+  }
+
+  const react = "packages/react/src/components/MapStatusPill/MapStatusPill.tsx";
+  const reactSource = read(react);
+  assertContains(
+    react,
+    reactSource,
+    `MAP_STATUS_PILL_MAX_CHARACTERS = ${maxCharacters};`,
+    "MapStatusPill's most characters",
+  );
+  assertContains(
+    react,
+    reactSource,
+    `tone?: ${pill.tones.map((tone) => `"${tone}"`).join(" | ")};`,
+    "MapStatusPill's tones in contract order",
+  );
+
+  const figmaSource = source.figma;
+  const painter = figmaSource.slice(
+    figmaSource.indexOf("async function updateMapStatusPillVariant("),
+    figmaSource.indexOf("function configureMapStatusPillProperties("),
+  );
+  assertContains(
+    files.figma,
+    painter,
+    `fontSize: ${fontSize},`,
+    "MapStatusPill Figma font size",
+  );
+  assertContains(
+    files.figma,
+    painter,
+    `lineHeight: ${lineHeight},`,
+    "MapStatusPill Figma line height",
+  );
+  assertContains(
+    files.figma,
+    painter,
+    `width: ${markSize},\n      height: ${markSize},`,
+    "MapStatusPill Figma mark box",
+  );
+  assertContains(
+    files.figma,
+    painter,
+    `size: ${markSize},`,
+    "MapStatusPill Figma mark icon size",
+  );
+  assertContains(
+    files.figma,
+    painter,
+    `clampTextLines(words, ${maxLines}, "MapStatusPill", stats);`,
+    "MapStatusPill Figma line limit",
+  );
+  assertContains(
+    files.figma,
+    figmaSource,
+    `const MAP_STATUS_PILL_TONES = [\n${pill.tones.map((tone) => `  "${tone[0].toUpperCase()}${tone.slice(1)}",\n`).join("")}];`,
+    "MapStatusPill Figma tones in contract order",
+  );
+}
+
 console.log("Component contract parity ok");
