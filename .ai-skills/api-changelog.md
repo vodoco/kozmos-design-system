@@ -3415,6 +3415,61 @@ var(--primitives-layout-spacing-200)` — and those tokens are bare numbers
 
 ## `@kozmos-ds/vue` — current 0.17.4-next.0
 
+### 0.17.4-next.0
+
+Waves V3 and V4 of the Vue port: menus, overlays, navigation, disclosure, content and data parts are native
+Vue. Every core part now renders without React except Calendar and the pickers built on it (DatePicker,
+DateRangePicker and TimePicker), ColorPicker, ImageCropper and DynamicIsland, which wave V5 and its own
+port bring over. It is built on `@kozmos-ds/styles` and `@kozmos-ds/react` 0.17.4 and pins both exactly:
+`npm install @kozmos-ds/vue@next vue`.
+
+- **Waves V3 and V4, native in `@kozmos-ds/vue`.** Each part takes its markup from the recipes it shares
+  with React, matches React's API and DOM under the contract and parity checks, and renders on the
+  server:
+  - menus: `KozmosMenu` and `KozmosContextMenu`, each with the fourteen parts React exports (trigger,
+    content, portal, item, checkbox item, radio group and item, group, label, separator, shortcut,
+    submenu, its trigger and content), `KozmosSplitButton` and `KozmosSearch` (#633). A Vue app can now
+    compose a menu; only the roots were bridged before;
+  - overlays: `KozmosBackdrop` (drawn inside a modal's content when one is open, GAP-298),
+    `KozmosTourStep`, `KozmosToast` with its provider, viewport, title, description, action and close,
+    `KozmosToaster` and the `toast()` function, `KozmosToggleButton` and `KozmosScrollArea` (#634);
+  - navigation: `KozmosNavigationItem`, `KozmosSidebar`, `KozmosNavbar` and `KozmosBottomNavigation`
+    (#635);
+  - disclosure: `KozmosAccordion` (item, trigger, content), `KozmosTabs` (list, trigger, content),
+    `KozmosStepper` and `KozmosPagination` with its parts (#636);
+  - content: `KozmosActionCard`, `KozmosUserMessage`, `KozmosFloatingActionButton`, `KozmosFeedbackCard`,
+    `KozmosSettingsRow` and `KozmosFileUpload` (#639);
+  - data: `KozmosTable` with its header, body, footer, rows, cells, caption, `KozmosTableSelectAll` and
+    `KozmosTableRowSelect` (`v-model:selected-ids`), and `KozmosTree`, drawn from data or from its rows
+    (`KozmosTreeItemRow`, `KozmosTreeParentItemRow`, `KozmosTreeChildItemRow`, `KozmosTreeSectionRow`),
+    with React's keyboard, type-ahead, selection modes, sections and virtualisation (#641).
+
+  Each part's prop types are exported beside it.
+
+- **Breaking for `0.17.3-next.0`: 36 bridge exports left `@kozmos-ds/vue/react-bridge`.** Import them
+  from `@kozmos-ds/vue` instead: `KozmosAccordion`, `KozmosAccordionContent`, `KozmosAccordionItem`,
+  `KozmosAccordionTrigger`, `KozmosBackdrop`, `KozmosBottomNavigation`, `KozmosContextMenu`,
+  `KozmosFeedbackCard`, `KozmosFileUpload`, `KozmosFloatingActionButton`, `KozmosMenu`, `KozmosNavbar`,
+  `KozmosNavigationItem`, `KozmosPagination`, `KozmosScrollArea`, `KozmosSearch`, `KozmosSettingsRow`,
+  `KozmosSidebar`, `KozmosSplitButton`, `KozmosStepper`, `KozmosTable`, `KozmosTabs`,
+  `KozmosTabsContent`, `KozmosTabsList`, `KozmosTabsTrigger`, `KozmosToast`, `KozmosToastAction`,
+  `KozmosToastClose`, `KozmosToastDescription`, `KozmosToastProvider`, `KozmosToastTitle`,
+  `KozmosToastViewport`, `KozmosToaster`, `KozmosToggleButton`, `KozmosTourStep` and `KozmosTree`. The
+  bridge keeps the SDK parts and the seven core parts named above.
+
+- **React 0.17.4's fixes, in Vue's native parts too (#643).** A Checkbox mixed by `default-checked` draws
+  its dash (GAP-295); a Slider thumb with no accessible name warns in development (GAP-297); a disabled
+  NavigationItem draws the disabled look (GAP-303); Pagination's ellipsis says "More pages" (GAP-305);
+  FileUpload draws no "0" for a max size of 0 and takes `list-label` and `max-size-label` (GAP-306,
+  GAP-307); a fixed FloatingActionButton sits at the inline end (GAP-308); FeedbackCard moves focus to
+  its thanks after submit and its comment box takes the field wash (GAP-309, GAP-311); FileUpload and
+  FeedbackCard take no children (GAP-310); and a virtualised Tree's scroller is the group its rows sit
+  in, not a Tab stop (GAP-312).
+
+- **The touch fixes of `@kozmos-ds/styles` 0.17.4 (#647).** Every control holds a 44 × 44 tap target on
+  touch (GAP-313); Select's open list fits a phone's screen (GAP-314); and a tap on empty space outside
+  an open Popover, Menu, ContextMenu, Select, Dialog or Drawer closes it in mobile WebKit (GAP-315).
+
 ### 0.17.3-next.0
 
 Wave V2 of the Vue port: the form controls and overlays are native Vue, so 59 of Kozmos's 88 core
