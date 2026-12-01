@@ -291,38 +291,45 @@ function StateLooks({ id }: { id: string }) {
   return (
     <TooltipProvider delayDuration={0}>
       <div data-testid={`${id}-state-looks`}>
-        <ToggleButton data-testid={`${id}-toggle-off`} aria-label="Off">
-          B
-        </ToggleButton>
-        <ToggleButton
-          data-testid={`${id}-toggle-on`}
-          aria-label="On"
-          defaultPressed
-        >
-          B
-        </ToggleButton>
-        {tip(
-          `${id}-toggle-on-tip`,
-          <ToggleButton aria-label="On, in a tooltip" defaultPressed>
+        {/* The ToggleButtons stand a gap apart, as GAP-313 asks of any row:
+            outside every density mark each takes touch's 44 target, and a
+            hostile host's button rule draws them about 20 wide, so set edge
+            to edge a neighbour's target would lie over the next one's centre
+            (Firefox, without @scope). */}
+        <div style={{ display: "flex", gap: "1rem" }}>
+          <ToggleButton data-testid={`${id}-toggle-off`} aria-label="Off">
             B
-          </ToggleButton>,
-        )}
-        <ToggleButton
-          data-testid={`${id}-toggle-on-outline`}
-          aria-label="On, outline"
-          variant="outline"
-          defaultPressed
-        >
-          B
-        </ToggleButton>
-        <ToggleButton
-          data-testid={`${id}-toggle-on-disabled`}
-          aria-label="On, disabled"
-          defaultPressed
-          disabled
-        >
-          B
-        </ToggleButton>
+          </ToggleButton>
+          <ToggleButton
+            data-testid={`${id}-toggle-on`}
+            aria-label="On"
+            defaultPressed
+          >
+            B
+          </ToggleButton>
+          {tip(
+            `${id}-toggle-on-tip`,
+            <ToggleButton aria-label="On, in a tooltip" defaultPressed>
+              B
+            </ToggleButton>,
+          )}
+          <ToggleButton
+            data-testid={`${id}-toggle-on-outline`}
+            aria-label="On, outline"
+            variant="outline"
+            defaultPressed
+          >
+            B
+          </ToggleButton>
+          <ToggleButton
+            data-testid={`${id}-toggle-on-disabled`}
+            aria-label="On, disabled"
+            defaultPressed
+            disabled
+          >
+            B
+          </ToggleButton>
+        </div>
         <Switch
           data-testid={`${id}-switch-on`}
           aria-label="On"
