@@ -79,6 +79,8 @@ function readTargets() {
           60,
         ),
         side,
+        hit: [hit.width, hit.height],
+        tagRemove: control.matches(".kozmos-tag-remove"),
         drawn: [Math.round(box.width), Math.round(box.height)],
       };
     });
@@ -92,8 +94,30 @@ test("every control holds a 44 tap target on touch (GAP-313)", async ({
   await page.locator(".kozmos-field-reset").waitFor();
   const targets = await page.evaluate(readTargets);
   expect(targets.length).toBeGreaterThan(20);
-  const under = targets.filter((target) => target.side < 43.5);
+  // Tag's remove is the one target ruled smaller (the next test holds it).
+  const under = targets.filter(
+    (target) => target.side < 43.5 && !target.tagRemove,
+  );
   expect(under, JSON.stringify(under)).toEqual([]);
+});
+
+test("Tag's remove is 44 wide and the Tag's own 22 tall on touch (GAP-313)", async ({
+  mount,
+  page,
+}) => {
+  // The owner's ruling of 1 Dec: a 44 square would reach 11 above and below
+  // the 22-tall Tag, and a flush row of removable Tags in a scroller would
+  // scroll by it (#277's defect, check-direction-rules.mjs).
+  await mount(<TapTargetsFixture />);
+  await page.locator(".kozmos-field-reset").waitFor();
+  const targets = await page.evaluate(readTargets);
+  const tag = targets.filter((target) => target.tagRemove);
+  expect(tag.length).toBe(1);
+  const [width, height] = tag[0]!.hit;
+  expect(width, JSON.stringify(tag)).toBeGreaterThanOrEqual(43.5);
+  expect(width, JSON.stringify(tag)).toBeLessThanOrEqual(45);
+  expect(height, JSON.stringify(tag)).toBeGreaterThanOrEqual(21);
+  expect(height, JSON.stringify(tag)).toBeLessThanOrEqual(22.5);
 });
 
 test("the targets leave each control drawn its own size (GAP-313)", async ({

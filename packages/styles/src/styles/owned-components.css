@@ -2338,11 +2338,12 @@
      the spacing a 24 circle round the mark needs, that meets WCAG 2.2's
      2.5.8. The 4px it reaches past the mark at each side lands in the Tag's
      own 10px end padding and the 4px gap before its words. That is the
-     compact density's target. On touch it is 44 square (GAP-313): a 22-tall
-     Tag cannot hold it, so it reaches 11 above and below the Tag and 13
-     past its end, onto no control (a Tag's body takes no press), and never
-     back over the Tag's words. A row of Tags in a scroller of its own
-     scrolls by the 11 it reaches past them; Kozmos draws no such row. */
+     compact density's target. On touch it is 44 wide (GAP-313) and still
+     the Tag's own 22 tall, by the owner's ruling of 1 Dec: 44 square would
+     reach 11 above and below the Tag, and a flush row of removable Tags in
+     a scroller of its own would scroll by it and draw a scrollbar (#277's
+     defect). The 13 it reaches past the Tag's end lands on no control (a
+     Tag's body takes no press) and never back over the Tag's words. */
   .kozmos-tag-remove {
     position: relative;
   }
@@ -2352,7 +2353,7 @@
     top: 50%;
     left: 50%;
     width: max(24px, var(--kozmos-tap-target, 2.75rem));
-    height: max(22px, var(--kozmos-tap-target, 2.75rem));
+    height: 22px;
     transform: translate(-50%, -50%);
   }
   /* Every control's tap target, 44 x 44 on touch (GAP-313, the owner's
