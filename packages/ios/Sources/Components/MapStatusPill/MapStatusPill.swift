@@ -299,6 +299,9 @@ public struct KozmosMapStatusPill: View {
                         // A KozmosIcon passed at its default colour, such as
                         // No Bluetooth's bluetooth-off, takes the tone's too.
                         .environment(\.kozmosIconHostInk, color(appearance.mark))
+                        // And its size: a product's icon at any size is drawn
+                        // at the mark's 20, as the web's and Compose's are.
+                        .environment(\.kozmosIconHostSize, Self.markSize)
                         .accessibilityHidden(true)
                 }
                 Text(text)

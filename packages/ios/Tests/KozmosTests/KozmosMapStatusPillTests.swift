@@ -347,6 +347,21 @@ final class KozmosMapStatusPillTests: XCTestCase {
         XCTAssertEqual(words.minX - bareBox.minX, 12, accuracy: 2, "with no mark the words start \(words.minX - bareBox.minX) in")
     }
 
+    /// A product's own KozmosIcon at a larger size is drawn at the mark's 20,
+    /// as the web's CSS and Compose's box draw it: `turn-back`'s artwork spans
+    /// 22 of its 24 units, so at `.lg` it would spill past the 20 box.
+    @MainActor func testAProductsLargerIconIsDrawnAtTheMarksTwenty() throws {
+        let danger = try DrawnPixels.resolved(KozmosColors.semanticsEmotionDangerText, in: .light)
+        let drawn = try onTheMap(KozmosMapStatusPill("Wayfinding Unavailable", tone: .danger) {
+            KozmosIcon("turn-back", size: .lg)
+        })
+        let box = try surfaceBox(drawn, try surfaceColor(.danger, .light))
+        let mark = try XCTUnwrap(drawn.boundingBox(in: box, where: DrawnPixels.matches(danger, tolerance: 6)),
+                                 "the product's icon is not drawn in the danger colour")
+        XCTAssertLessThanOrEqual(mark.width, 19.5, "the product's .lg icon is \(mark.width) wide, past the 20 mark")
+        XCTAssertGreaterThanOrEqual(mark.minX - box.minX, 12 - 0.5, "the product's icon starts \(mark.minX - box.minX) in, over the padding")
+    }
+
     /// Turn Back is the named pair (Olcay, 2026-09-28), Emotion/alert/fill
     /// under onFill, not a black picked per theme: the pill draws the pair,
     /// and the pair reads at its pinned 10.56:1 in the light and 13.14:1 in

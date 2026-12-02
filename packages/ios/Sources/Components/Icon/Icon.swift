@@ -49,6 +49,21 @@ extension EnvironmentValues {
     }
 }
 
+/// The size a `KozmosIcon` takes inside a part that sets it, whatever size it
+/// was asked for: the map status pill's mark box is 20, and a product's
+/// `.lg` icon is drawn at 20 there, as the web's CSS and Compose's box
+/// constrain it. Unset, an icon is its own size.
+struct KozmosIconHostSizeKey: EnvironmentKey {
+    static let defaultValue: CGFloat? = nil
+}
+
+extension EnvironmentValues {
+    var kozmosIconHostSize: CGFloat? {
+        get { self[KozmosIconHostSizeKey.self] }
+        set { self[KozmosIconHostSizeKey.self] = newValue }
+    }
+}
+
 public struct KozmosIcon: View {
     let name: String
     let size: KozmosIconSize
@@ -57,6 +72,8 @@ public struct KozmosIcon: View {
     /// The weight an SF Symbol is drawn at; Pointr's artwork has its own.
     let symbolWeight: Font.Weight
     @Environment(\.kozmosIconHostInk) private var hostInk
+    @Environment(\.kozmosIconHostSize) private var hostSize
+    private var pointSize: CGFloat { hostSize ?? size.pointSize }
 
     public init(
         _ name: String = "home-line",
@@ -83,16 +100,16 @@ public struct KozmosIcon: View {
             if let glyph = Self.pointrArtwork(for: name) {
                 // SF Symbols has nothing for this name: Pointr's own outline,
                 // stroked, or its wayfinding artwork, filled.
-                glyph.painted(size: size.pointSize)
+                glyph.painted(size: pointSize)
                     // These are physical symbols, not logical forward/back arrows.
                     .environment(\.layoutDirection, .leftToRight)
             } else {
                 Image(systemName: Self.symbolName(for: name))
-                    .font(.system(size: size.pointSize, weight: symbolWeight))
+                    .font(.system(size: pointSize, weight: symbolWeight))
             }
         }
         .foregroundColor(color == .default ? hostInk ?? color.swiftUIColor : color.swiftUIColor)
-        .frame(width: size.pointSize, height: size.pointSize)
+        .frame(width: pointSize, height: pointSize)
         .accessibilityHidden(accessibilityLabel == nil)
         .accessibilityLabel(accessibilityLabel ?? "")
     }

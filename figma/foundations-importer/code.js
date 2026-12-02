@@ -19,7 +19,7 @@ const RUN_NAMESPACE = "kozmos_ds_importer";
  * Derived from a hash of this file by `pnpm figma:stamp`, and held current by
  * `pnpm figma:stamp --check`. Never edit it by hand.
  */
-const PLUGIN_BUILD = "125842c957a6";
+const PLUGIN_BUILD = "2ebe674f142c";
 const EXAMPLE_CHILD_SIZING_DATA_KEY = "exampleChildSizing";
 // Inter, because Figma takes one real family and the System role is a stack.
 // `ui-sans-serif, system-ui, -apple-system, ... Roboto ...` resolves to SF Pro
@@ -59657,11 +59657,12 @@ async function updateMapStatusPillVariant(
     colorFallback: tone.words.fallback,
     variableByName,
     stats,
-    width: 160,
+    width: 204,
   });
   // Figma clamps only a box of fixed width that grows in height, so the words
-  // are 160 wide here (the code's are as wide as they are, up to 16rem less
-  // the sides and the mark): three lines at most, then "…".
+  // are 204 wide here, the code's widest (16rem less the 12 sides, the 20
+  // mark and the 8 gap), where the code's hug what they say: a long status
+  // wraps and is cut where the code's are, and a short one is wider.
   appendWithSizing(component, words, "FIXED", "HUG");
   clampTextLines(words, 3, "MapStatusPill", stats);
 }
