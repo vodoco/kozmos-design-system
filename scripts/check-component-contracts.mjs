@@ -12799,6 +12799,48 @@ for (const filePath of [
     "MapStatusPill's tones in contract order",
   );
 
+  const swift =
+    "packages/ios/Sources/Components/MapStatusPill/MapStatusPill.swift";
+  const swiftSource = read(swift);
+  for (const [line, label] of [
+    [`static let fontSize: CGFloat = ${fontSize}`, "font size"],
+    [`static let lineHeight: CGFloat = ${lineHeight}`, "line height"],
+    [`static let markSize: CGFloat = ${markSize}`, "mark size"],
+    [`static let lineLimit = ${maxLines}`, "line limit"],
+    [`public static let maxCharacters = ${maxCharacters}`, "most characters"],
+  ]) {
+    assertContains(swift, swiftSource, line, `SwiftUI MapStatusPill ${label}`);
+  }
+  for (const tone of pill.tones) {
+    assertContains(
+      swift,
+      swiftSource,
+      `case ${tone}`,
+      `SwiftUI MapStatusPill ${tone} tone`,
+    );
+  }
+
+  const kotlin =
+    "packages/android/src/main/java/com/kozmos/components/MapStatusPill/MapStatusPill.kt";
+  const kotlinSource = read(kotlin);
+  for (const [line, label] of [
+    [`MapStatusPillFontSize = ${fontSize}.sp`, "font size"],
+    [`MapStatusPillLineHeight = ${lineHeight}.sp`, "line height"],
+    [`MapStatusPillMarkSize = ${markSize}.dp`, "mark size"],
+    [`MapStatusPillMaxLines = ${maxLines}`, "line limit"],
+    [
+      `const val MapStatusPillMaxCharacters = ${maxCharacters}`,
+      "most characters",
+    ],
+  ]) {
+    assertContains(
+      kotlin,
+      kotlinSource,
+      line,
+      `Compose MapStatusPill ${label}`,
+    );
+  }
+
   const figmaSource = source.figma;
   const painter = figmaSource.slice(
     figmaSource.indexOf("async function updateMapStatusPillVariant("),

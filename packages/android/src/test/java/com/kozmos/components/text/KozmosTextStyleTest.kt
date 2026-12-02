@@ -24,7 +24,7 @@ import org.junit.Test
  * Each step is the Material role Compose's parts already draw that step in:
  * title3 is Card's title (titleLarge), headline WayfindingCard's and Alert's
  * titles (titleMedium), subheadline the descriptions of Toast, Card and Alert
- * (bodyMedium), footnote MapStatusPill's 13sp on 16sp lines, caption Tag's
+ * (bodyMedium), footnote 13sp on 16sp lines (MapStatusPill's until GAP-338), caption Tag's
  * 12sp (bodySmall), caption2 BottomNavigation's labels (labelSmall), and
  * title2 the step above title3 (headlineSmall). Read off the laid-out words:
  * a step draws exactly as its role does, and no style draws as before.

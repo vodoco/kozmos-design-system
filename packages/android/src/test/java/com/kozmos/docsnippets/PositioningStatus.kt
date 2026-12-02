@@ -25,7 +25,7 @@ fun BluetoothStatus() {
     KozmosMapStatusPill(
         text = "No Bluetooth",
         tone = KozmosMapStatusPillTone.Danger,
-        icon = { KozmosIcon(name = "bluetooth-off", size = KozmosIconSize.Lg) }
+        icon = { KozmosIcon(name = "bluetooth-off", size = KozmosIconSize.Md) }
     )
 }
 
@@ -35,6 +35,6 @@ fun WalkingStatus() {
     KozmosMapStatusPill(
         text = "Walking improves accuracy",
         tone = KozmosMapStatusPillTone.Progress,
-        icon = { KozmosIcon(name = "walking", size = KozmosIconSize.Lg) }
+        icon = { KozmosIcon(name = "walking", size = KozmosIconSize.Md) }
     )
 }

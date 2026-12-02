@@ -56,6 +56,7 @@ class KozmosAdaptiveMapShellStatusTopCornersTest {
     private fun read(
         status: Boolean = true,
         startWidth: Int = 120,
+        cornerWidth: Int = 44,
         controls: Boolean = false,
         padCamera: Boolean = false,
         height: Int = 600,
@@ -68,8 +69,8 @@ class KozmosAdaptiveMapShellStatusTopCornersTest {
                     modifier = Modifier.size(360.dp, height.dp),
                     map = {},
                     attribution = Box("Credits", 200, 20),
-                    controlsBottomStart = Box("Bottom start", 44, 44),
-                    controlsBottomEnd = Box("Bottom end", 44, 44),
+                    controlsBottomStart = Box("Bottom start", cornerWidth, 44),
+                    controlsBottomEnd = Box("Bottom end", cornerWidth, 44),
                     status = if (status) Box("Status", 160, 32) else null,
                     controlsTopStart = Box("Exit building", startWidth, 44),
                     controlsTopEnd = Box("Map information", 44, 44),
@@ -109,6 +110,39 @@ class KozmosAdaptiveMapShellStatusTopCornersTest {
         assertEquals("the credits were raised by a status with no room", 114f, tree.at("Credits").bottom - tree.at("Map").top, 1f)
         // Still in the tree, so a pill's live region still announces.
         assertTrue(tree.names().contains("Status"))
+    }
+
+    /**
+     * GAP-338: the status stays between the bottom corners and never goes
+     * over them. 120 wide, the corners leave 328 - 2 × 136 = 56 of the map's
+     * width, short of the 128 a readable middle slot needs: the status is not
+     * drawn, takes no height (the credits rest where they rest without it,
+     * lifted 16 over the corners) and is still in the tree, so a pill still
+     * announces.
+     */
+    @Test fun withNoMiddleSlotTheStatusIsNotDrawnOverTheCornersAndStillRead() {
+        val tree = read(cornerWidth = 120)
+        // Lifted over the corners, as they are with no status: 16 above them,
+        // not raised again by a status drawn over the corners.
+        assertEquals("a status with no middle slot raised the credits", 16f,
+            tree.at("Bottom start").top - tree.at("Credits").bottom, 1f)
+        assertTrue("the status left the tree: ${tree.names()}", tree.names().contains("Status"))
+    }
+
+    /**
+     * GAP-338: where the corners leave a middle slot, 60 wide leaving
+     * 328 - 2 × 76 = 176, the status is drawn in it, level with them and
+     * between them, and the credits rise above it.
+     */
+    @Test fun withAMiddleSlotTheStatusSitsBetweenTheCorners() {
+        val tree = read(cornerWidth = 60)
+        val status = tree.at("Status")
+        val start = tree.at("Bottom start")
+        val end = tree.at("Bottom end")
+        assertEquals("level with the corners", start.bottom, status.bottom, 1f)
+        assertTrue("the status overlaps the start corner: $status, $start", status.left >= start.right)
+        assertTrue("the status overlaps the end corner: $status, $end", status.right <= end.left)
+        assertEquals("the credits directly above it", 16f, status.top - tree.at("Credits").bottom, 1f)
     }
 
     /**

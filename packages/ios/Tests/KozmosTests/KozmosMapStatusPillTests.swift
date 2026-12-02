@@ -28,7 +28,35 @@ final class KozmosMapStatusPillTests: XCTestCase {
         XCTAssertEqual(A(tone: .progress), A(surface: .page, words: .ink, mark: .themed, ownMark: .spinner))
         XCTAssertEqual(A(tone: .success), A(surface: .page, words: .success, mark: .success, ownMark: .check))
         XCTAssertEqual(A(tone: .danger), A(surface: .page, words: .ink, mark: .danger, ownMark: .triangle))
-        XCTAssertEqual(A(tone: .warning), A(surface: .warning, words: .onWarning, mark: .onWarning, ownMark: .triangle))
+        XCTAssertEqual(A(tone: .warning), A(surface: .warning, words: .onWarning, mark: .onWarning, ownMark: .turnBack))
+        XCTAssertEqual(A(tone: .info), A(surface: .informative, words: .onInformative, mark: .onInformative, ownMark: .infoCircle))
+    }
+
+    /// GAP-338: Turn Back draws its own direction glyph, `turn-back`, not the
+    /// danger tone's triangle, and a route notice Notice's info circle.
+    func testTurnBackDrawsTheTurnBackGlyphAndARouteNoticeTheInfoCircle() {
+        XCTAssertEqual(KozmosMapStatusPillAppearance(tone: .warning).ownMark, .turnBack)
+        XCTAssertNotEqual(KozmosMapStatusPillAppearance(tone: .warning).ownMark,
+                          KozmosMapStatusPillAppearance(tone: .danger).ownMark)
+        XCTAssertEqual(KozmosMapStatusPillAppearance(tone: .info).ownMark, .infoCircle)
+        XCTAssertEqual(KozmosNoticeTone.info.markName, "info-circle")
+    }
+
+    /// GAP-338: the words are 12 on 15, the mark 20 square, three lines at
+    /// most; and the most a status should say is 60 characters, React's
+    /// `MAP_STATUS_PILL_MAX_CHARACTERS`, past which a debug build warns.
+    func testTheWordsAre12On15BesideA20MarkAndASixtyCharacterCap() {
+        XCTAssertEqual(KozmosMapStatusPill.fontSize, 12)
+        XCTAssertEqual(KozmosMapStatusPill.lineHeight, 15)
+        XCTAssertEqual(KozmosMapStatusPill.markSize, 20)
+        XCTAssertEqual(KozmosMapStatusPill.lineLimit, 3)
+        XCTAssertEqual(KozmosMapStatusPill.maxCharacters, 60)
+        let sixty = "Phone Pod 2.14 might be unavailable now. You can keep going."
+        XCTAssertEqual(sixty.count, 60)
+        XCTAssertNil(KozmosMapStatusPill.lengthWarning(sixty))
+        let long = "The availability of Phone Pod 2.14 can no longer be confirmed. You can keep going."
+        let warning = try? XCTUnwrap(KozmosMapStatusPill.lengthWarning(long), "no warning past 60 characters")
+        XCTAssertTrue(warning?.contains("\(long.count) characters") == true, "the warning says \(warning ?? "nothing")")
     }
 
     /// Polite unless the product asks otherwise: queued behind what VoiceOver
@@ -61,7 +89,7 @@ final class KozmosMapStatusPillTests: XCTestCase {
     @MainActor
     private func surfaceColor(_ tone: KozmosMapStatusPillTone, _ scheme: ColorScheme) throws -> Pixel {
         try DrawnPixels.resolved(
-            tone == .warning ? KozmosColors.semanticsEmotionAlertFill : KozmosColors.primitivesColorsBackground0,
+            KozmosMapStatusPill.surfaceColor(KozmosMapStatusPillAppearance(tone: tone).surface),
             in: scheme
         )
     }
@@ -138,7 +166,8 @@ final class KozmosMapStatusPillTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(Int(bare.g) - Int(below.g), 2, "no shadow 30 below the pill: \(describe(below))")
     }
 
-    /// The SDK's anatomy: 12 in from the side, a 24 mark, 8, then the words.
+    /// The SDK's anatomy: 12 in from the side, a 20 mark (GAP-338), 8, then
+    /// the words.
     @MainActor func testTheMarkSits12InAndTheWords8BeyondIt() throws {
         let drawn = try onTheMap(KozmosMapStatusPill("Established", tone: .success))
         let surface = try surfaceColor(.success, .light)
@@ -148,10 +177,10 @@ final class KozmosMapStatusPillTests: XCTestCase {
         let mark = try XCTUnwrap(drawn.boundingBox(in: CGRect(x: box.minX, y: box.minY, width: 40, height: box.height), where: isInk),
                                  "no mark was drawn")
         XCTAssertGreaterThanOrEqual(mark.minX - box.minX, 12 - 0.5, "the mark is \(mark.minX - box.minX) from the side")
-        XCTAssertLessThanOrEqual(mark.maxX - box.minX, 36 + 0.5, "the mark reaches \(mark.maxX - box.minX), past its 24")
-        let words = try XCTUnwrap(drawn.boundingBox(in: CGRect(x: box.minX + 40, y: box.minY, width: box.width - 40, height: box.height),
+        XCTAssertLessThanOrEqual(mark.maxX - box.minX, 32 + 0.5, "the mark reaches \(mark.maxX - box.minX), past its 20")
+        let words = try XCTUnwrap(drawn.boundingBox(in: CGRect(x: box.minX + 36, y: box.minY, width: box.width - 36, height: box.height),
                                                     where: isInk), "no words were drawn")
-        XCTAssertGreaterThanOrEqual(words.minX - box.minX, 44 - 1, "the words start \(words.minX - box.minX) in, not 12 + 24 + 8")
+        XCTAssertGreaterThanOrEqual(words.minX - box.minX, 40 - 1, "the words start \(words.minX - box.minX) in, not 12 + 20 + 8")
         XCTAssertEqual(box.maxX - words.maxX, 12, accuracy: 2, "the words end \(box.maxX - words.maxX) from the side")
     }
 
@@ -178,12 +207,14 @@ final class KozmosMapStatusPillTests: XCTestCase {
                 .success: KozmosColors.semanticsEmotionSuccessText,
                 .danger: KozmosColors.primitivesColorsForeground300,
                 .warning: KozmosColors.semanticsEmotionAlertOnfill,
+                .info: KozmosColors.semanticsEmotionInformativeOnsurface,
             ]
             let marks: [KozmosMapStatusPillTone: Color] = [
                 .progress: KozmosColors.semanticsEmotionThemedText,
                 .success: KozmosColors.semanticsEmotionSuccessText,
                 .danger: KozmosColors.semanticsEmotionDangerText,
                 .warning: KozmosColors.semanticsEmotionAlertOnfill,
+                .info: KozmosColors.semanticsEmotionInformativeOnsurface,
             ]
             for tone in KozmosMapStatusPillTone.allCases {
                 let view = KozmosMapStatusPill("Wayfinding", tone: tone)
@@ -202,7 +233,7 @@ final class KozmosMapStatusPillTests: XCTestCase {
                     isSurface(r, g, b, 255)
                 }), "\(scheme) \(tone): no surface was drawn")
                 XCTAssertEqual(box.height, 48, accuracy: 1, "\(scheme) \(tone): the pill is \(box.height) tall")
-                let wordsStart = tone == .neutral ? box.minX + 12 : box.minX + 44
+                let wordsStart = tone == .neutral ? box.minX + 12 : box.minX + 40
                 let wordsRegion = CGRect(x: wordsStart, y: box.minY + 8, width: box.maxX - 12 - wordsStart, height: box.height - 16)
                 let inWords = try XCTUnwrap(core(read, in: wordsRegion, step: 1 / drawn.scale, on: surface),
                                             "\(scheme) \(tone): no words were drawn")
@@ -217,7 +248,7 @@ final class KozmosMapStatusPillTests: XCTestCase {
                 }
                 var line = "\(scheme) \(tone): words \(String(format: "%.2f", wordsRatio))"
                 if let mark = marks[tone] {
-                    let markRegion = CGRect(x: box.minX + 12, y: box.midY - 12, width: 24, height: 24)
+                    let markRegion = CGRect(x: box.minX + 12, y: box.midY - 10, width: 20, height: 20)
                     let inMark = try XCTUnwrap(core(read, in: markRegion, step: 1 / drawn.scale, on: surface),
                                                "\(scheme) \(tone): no mark was drawn")
                     let markColour = try DrawnPixels.resolved(mark, in: scheme)
@@ -243,13 +274,13 @@ final class KozmosMapStatusPillTests: XCTestCase {
         attachment.lifetime = .keepAlways
         add(attachment)
         print("map-status-pill contrast:\n" + measured.joined(separator: "\n"))
-        XCTAssertEqual(measured.count, 10)
+        XCTAssertEqual(measured.count, 12)
     }
     #endif
 
     /// As wide as its words up to a map control's longest, 256, then it wraps
-    /// and grows taller: the product's words are never cut. Two lines fit the
-    /// 48, as the SDK's two-line states do; a third grows the pill.
+    /// and grows taller. Two lines fit the 48, as the SDK's two-line states
+    /// do; a third grows the pill.
     @MainActor func testALongerStatusWrapsAtTheMapControlsLongestAndGrowsTaller() throws {
         let drawn = try onTheMap(KozmosMapStatusPill(
             "Failed to Calculate Precise Position. Walk to an open area, away from walls and pillars, and try again.",
@@ -263,13 +294,13 @@ final class KozmosMapStatusPillTests: XCTestCase {
     }
 
     #if os(iOS)
-    /// The words are the SDK's 13 on a 16 line, as the web's 13px on 16px and
-    /// Compose's 13sp on 16sp: at the default text size their lines are 16
-    /// apart, and each line is 16 tall, its leading split above and below as
-    /// CSS splits it, so four lines make the pill 8 + 64 + 8. `footnote`'s own
-    /// line is 15.5 (SF Pro at 13), and the lines sat 15.5 apart. The words
-    /// have no descenders, so each line's lowest ink is its baseline.
-    @MainActor func testTheWordsAre13On16Lines() throws {
+    /// The words are 12 on a 15 line (GAP-338), as the web's 12px on 15px and
+    /// Compose's 12sp on 15sp: at the default text size their lines are 15
+    /// apart, and three lines, the most it draws, make the pill 8 + 45 + 8.
+    /// The words have no descenders, so each line's lowest ink is its
+    /// baseline. They run to more than three lines, so the third ends in
+    /// "…" and no fourth is drawn.
+    @MainActor func testTheWordsAre12On15LinesThreeAtMost() throws {
         let words = "Turn back at the next hall and walk to the lift beside the main door in the atrium on the third level then look for the red sofas"
         let drawn = try DrawnPixels.draw(
             KozmosMapStatusPill(words, tone: .neutral)
@@ -283,17 +314,18 @@ final class KozmosMapStatusPillTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(lines.count, 3, "the words took \(lines.count) line(s): \(lines)")
         guard lines.count >= 3, let first = lines.first, let last = lines.last else { return }
         let apart = (last.maxY - first.maxY) / CGFloat(lines.count - 1)
-        XCTAssertEqual(apart, 16, accuracy: 0.25, "\(lines.count) lines of the words sit \(apart) apart")
+        XCTAssertEqual(lines.count, 3, "the words took \(lines.count) lines, not three at most: \(lines)")
+        XCTAssertEqual(apart, 15, accuracy: 0.25, "\(lines.count) lines of the words sit \(apart) apart")
         let surface = try XCTUnwrap(drawn.boundingBox(where: DrawnPixels.matches(
             try DrawnPixels.resolved(KozmosColors.primitivesColorsBackground0, in: .light), tolerance: 1
         )), "no surface was drawn")
-        XCTAssertEqual(surface.height, 8 + CGFloat(lines.count) * 16 + 8, accuracy: 0.34,
+        XCTAssertEqual(surface.height, 8 + CGFloat(lines.count) * 15 + 8, accuracy: 0.34,
                        "\(lines.count) lines make the pill \(surface.height) tall")
     }
     #endif
 
-    /// The product's mark takes the tone's place, at 24 and in the tone's
-    /// colour; and a pill told to show none starts its words 12 in.
+    /// The product's mark takes the tone's place, at 20 (GAP-338) and in the
+    /// tone's colour; and a pill told to show none starts its words 12 in.
     @MainActor func testTheProductsMarkTakesTheTonesPlaceAndNoneCanBeShown() throws {
         let danger = try DrawnPixels.resolved(KozmosColors.semanticsEmotionDangerText, in: .light)
         let drawn = try onTheMap(KozmosMapStatusPill("No Bluetooth", tone: .danger) {
@@ -304,8 +336,8 @@ final class KozmosMapStatusPillTests: XCTestCase {
         let box = try surfaceBox(drawn, try surfaceColor(.danger, .light))
         let mark = try XCTUnwrap(drawn.boundingBox(in: box, where: DrawnPixels.matches(danger, tolerance: 6)),
                                  "the product's mark is not drawn in the danger colour")
-        XCTAssertEqual(mark.width, 24, accuracy: 1, "the product's mark is \(mark.width) wide")
-        XCTAssertEqual(mark.height, 24, accuracy: 1, "the product's mark is \(mark.height) tall")
+        XCTAssertEqual(mark.width, 20, accuracy: 1, "the product's mark is \(mark.width) wide")
+        XCTAssertEqual(mark.height, 20, accuracy: 1, "the product's mark is \(mark.height) tall")
         XCTAssertEqual(mark.minX - box.minX, 12, accuracy: 1, "the product's mark is \(mark.minX - box.minX) from the side")
 
         let bare = try onTheMap(KozmosMapStatusPill("Up-to-date", tone: .success, showsIcon: false))
@@ -339,20 +371,22 @@ final class KozmosMapStatusPillTests: XCTestCase {
     /// No Bluetooth passes Kozmos's own bluetooth-off by name, and it draws in
     /// the tone's colour, not the icon's own ink: a `KozmosIcon` left at its
     /// default colour takes the colour of the part it is in, as a Compose
-    /// icon takes `LocalContentColor`. Pointr's outline spans 3 to 21 across
-    /// and 2 to 22 down on its 24 grid, and its round line reaches 1 beyond.
+    /// icon takes `LocalContentColor`. Drawn at `.md`, the mark's 20, Pointr's
+    /// outline spans 3 to 21 across and 2 to 22 down on its 24 grid, scaled
+    /// by 20/24, and its round line reaches 1 × 20/24 beyond.
     @MainActor func testKozmosBluetoothOffDrawsInTheTonesColour() throws {
         let danger = try DrawnPixels.resolved(KozmosColors.semanticsEmotionDangerText, in: .light)
         let drawn = try onTheMap(KozmosMapStatusPill("No Bluetooth", tone: .danger) {
-            KozmosIcon("bluetooth-off", size: .lg)
+            KozmosIcon("bluetooth-off", size: .md)
         })
         let box = try surfaceBox(drawn, try surfaceColor(.danger, .light))
-        let markArea = CGRect(x: box.minX, y: box.minY, width: 12 + 24, height: box.height)
+        let markArea = CGRect(x: box.minX, y: box.minY, width: 12 + 20, height: box.height)
         let mark = try XCTUnwrap(drawn.boundingBox(in: markArea, where: DrawnPixels.matches(danger, tolerance: 12)),
                                  "Kozmos's bluetooth-off is not drawn in the danger colour")
-        XCTAssertEqual(mark.width, 20, accuracy: 1.5, "the mark is \(mark.width) wide")
-        XCTAssertEqual(mark.height, 22, accuracy: 1.5, "the mark is \(mark.height) tall")
-        XCTAssertEqual(mark.minX - box.minX, 12 + 2, accuracy: 1.5, "the mark starts \(mark.minX - box.minX) in")
+        let k: CGFloat = 20.0 / 24
+        XCTAssertEqual(mark.width, 20 * k, accuracy: 1.5, "the mark is \(mark.width) wide")
+        XCTAssertEqual(mark.height, 22 * k, accuracy: 1.5, "the mark is \(mark.height) tall")
+        XCTAssertEqual(mark.minX - box.minX, 12 + 2 * k, accuracy: 1.5, "the mark starts \(mark.minX - box.minX) in")
     }
 
     /// With nothing to say it draws nothing, and takes no room.
@@ -362,4 +396,36 @@ final class KozmosMapStatusPillTests: XCTestCase {
         XCTAssertNil(drawn.boundingBox(where: DrawnPixels.matches(surface, tolerance: 3)), "a pill with no words drew its surface")
         XCTAssertEqual(drawn.size.height, 120, accuracy: 1, "a pill with no words took \(drawn.size.height - 120) of room")
     }
+
+    #if os(iOS)
+    /// GAP-338: a route notice fills with the informative surface, and its
+    /// words and its info circle are the informative surface's own ink, in
+    /// both themes.
+    @MainActor func testARouteNoticeFillsWithTheInformativeSurfaceUnderItsOwnInk() throws {
+        for scheme in [ColorScheme.light, .dark] {
+            let fill = try DrawnPixels.resolved(KozmosColors.semanticsEmotionInformativeSurface, in: scheme)
+            let ink = try DrawnPixels.resolved(KozmosColors.semanticsEmotionInformativeOnsurface, in: scheme)
+            let drawn = try onTheMap(KozmosMapStatusPill("Lift out of service", tone: .info), scheme)
+            let box = try surfaceBox(drawn, fill)
+            XCTAssertEqual(box.height, 48, accuracy: 1, "\(scheme): the notice is \(box.height) tall")
+            let read = { (point: CGPoint) -> Pixel in drawn.pixel(at: point) }
+            let markRegion = CGRect(x: box.minX + 12, y: box.midY - 10, width: 20, height: 20)
+            let inMark = try XCTUnwrap(core(read, in: markRegion, step: 1.0 / 3, on: fill), "\(scheme): no mark was drawn")
+            XCTAssertTrue(close(inMark, ink, within: 28), "\(scheme): the mark drew \(describe(inMark)), not \(describe(ink))")
+            let wordsRegion = CGRect(x: box.minX + 40, y: box.minY + 8, width: box.width - 52, height: box.height - 16)
+            let inWords = try XCTUnwrap(core(read, in: wordsRegion, step: 1.0 / 3, on: fill), "\(scheme): no words were drawn")
+            XCTAssertTrue(close(inWords, ink, within: 28), "\(scheme): the words drew \(describe(inWords)), not \(describe(ink))")
+        }
+    }
+
+    /// GAP-338: a status cut to three lines on screen is still heard whole:
+    /// the pill is one element named by every word.
+    @MainActor func testACutStatusIsStillHeardWhole() async throws {
+        let words = "Turn back at the next hall and walk to the lift beside the main door in the atrium on the third level then look for the red sofas by the window"
+        try await inspectAccessibility(KozmosMapStatusPill(words, tone: .info, live: .off)) { window in
+            let named = self.accessibilityElements(window).compactMap { $0.accessibilityLabel }
+            XCTAssertEqual(named, [words], "what VoiceOver walks; the tree:\n\(self.describeAccessibility(window))")
+        }
+    }
+    #endif
 }
