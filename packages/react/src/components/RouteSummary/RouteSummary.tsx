@@ -138,12 +138,14 @@ const RouteSummaryNavigation = React.forwardRef<
               heading
             )}
             {onEndRoute && (
+              // The Button's own corner, a rounded rectangle, not a pill
+              // (decision 234, 1 Dec 2026): End is a button among buttons.
               <Button
                 type="button"
                 variant="outline"
                 emotion="danger"
                 size="sm"
-                className="h-auto min-h-11 max-w-full shrink-0 whitespace-normal rounded-pill [overflow-wrap:anywhere]"
+                className="h-auto min-h-11 max-w-full shrink-0 whitespace-normal [overflow-wrap:anywhere]"
                 onClick={onEndRoute}
               >
                 {endLabel}

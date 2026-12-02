@@ -33,6 +33,12 @@ The estimate layout's words are the product's to translate, on every platform: `
 
 Given a `destination`, the summary takes the navigation layout: the destination's name with End beside it in the danger outline, the time, distance and arrival on one row, and the caller's progress — a `RouteProgressRail` in the products — below. The estimate layout above is unchanged.
 
+While the visitor walks (decision 234, 1 Dec 2026):
+
+- **The header is the place's logo and name, with no subtitle.** Pass `destinationImage` and leave `locationText` out: the place's line belongs to the route preview, before the journey starts, not to the screen read at a glance on the move.
+- **End is a rounded rectangle**, the Button's own corner at 44 tall, in the danger outline: a button among buttons, not a pill.
+- **Arrival reads "Arrive" and the time**, "Arrive 12:58", in the visitor's language and clock: `arrivalText` is the product's words, and this is the form Kozmos's stories and the SDK use.
+
 <Canvas of={RouteSummaryStories.Navigation_} />
 
 Hosted removes the summary's outer padding, surface, radius and shadow. Left unset, `presentation` is hosted in `AdaptiveMapShell`'s panel, whose surface is the one surface there (decision 43), and standalone anywhere else, as before. Pass `presentation="hosted"` inside a sheet of your own, or `"standalone"` to keep the card in the shell. Navigation metrics are optional and represent remaining estimates, not actual journey totals. Omitted values stay absent; supplied zero-valued labels stay visible. `destinationImage` is decorative and retains its fixed-size fallback on failure. Long destination names wrap without a two-line clamp.

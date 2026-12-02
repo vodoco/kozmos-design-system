@@ -152,6 +152,11 @@ describe("RouteSummary", () => {
     expect(screen.queryByLabelText("End route")).not.toBeInTheDocument();
     const end = screen.getByRole("button", { name: "End" });
     expect(end).toHaveClass("kozmos-button-outline");
+    // The Button's own corner (decision 234): no radius class of the summary's
+    // own overrides it, so End is a rounded rectangle, not a pill.
+    expect(
+      [...end.classList].filter((name) => /^rounded(-|$)/.test(name)),
+    ).toEqual([]);
     fireEvent.click(end);
     expect(onEndRoute).toHaveBeenCalledTimes(1);
   });
