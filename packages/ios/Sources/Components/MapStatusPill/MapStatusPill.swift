@@ -174,8 +174,6 @@ public struct KozmosMapStatusPill: View {
         #endif
     }
 
-    @ScaledMetric(relativeTo: .caption) private var scaledFontSize: CGFloat = KozmosMapStatusPill.fontSize
-    @ScaledMetric(relativeTo: .caption) private var scaledLineHeight: CGFloat = KozmosMapStatusPill.lineHeight
 
     private let text: String
     private let tone: KozmosMapStatusPillTone
@@ -289,18 +287,6 @@ public struct KozmosMapStatusPill: View {
         KozmosIcon(name, size: .md)
     }
 
-    /// What SwiftUI adds between lines to set them `scaledLineHeight` apart:
-    /// the line less the system font's own at the scaled size.
-    private var lineSpacing: CGFloat {
-        #if canImport(UIKit)
-        let font = UIFont.systemFont(ofSize: scaledFontSize)
-        return max(0, scaledLineHeight - (font.lineHeight + font.leading))
-        #else
-        let font = NSFont.systemFont(ofSize: scaledFontSize)
-        return max(0, scaledLineHeight - (font.ascender - font.descender + font.leading))
-        #endif
-    }
-
     private var pill: some View {
         let shape = RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl, style: .continuous)
         let surface = Self.surfaceColor(appearance.surface)
@@ -316,13 +302,16 @@ public struct KozmosMapStatusPill: View {
                         .accessibilityHidden(true)
                 }
                 Text(text)
-                    .font(.system(size: scaledFontSize))
-                    // 12 on 15, as the web's and Compose's words.
-                    .lineSpacing(lineSpacing)
-                    // And half of it above the first line and below the
-                    // last, as CSS splits a line's leading, so each line is
-                    // 15 tall and three make the pill 8 + 45 + 8.
-                    .padding(.vertical, lineSpacing / 2)
+                    // The caption style, 12 at the default text size and
+                    // growing with the reader's, on 15 lines, as the web's
+                    // and Compose's words.
+                    .font(KozmosTypography.caption)
+                    .lineSpacing(KozmosTypography.captionOn15ptLineSpacing)
+                    // And half of what a 15 line adds to the font's own
+                    // above the first line and below the last, as CSS splits
+                    // it, so each line is 15 tall and three make the pill
+                    // 8 + 45 + 8.
+                    .padding(.vertical, KozmosTypography.captionOn15ptHalfLeading)
                     .foregroundColor(color(appearance.words))
                     .multilineTextAlignment(.leading)
                     // Three lines at most, the last ending in "…": the

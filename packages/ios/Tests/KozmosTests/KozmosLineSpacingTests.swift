@@ -34,6 +34,12 @@ final class KozmosLineSpacingTests: XCTestCase {
             font: KozmosTypography.caption2,
             value: KozmosTypography.caption2On14ptLineSpacing
         ),
+        Spacing(
+            name: "captionOn15ptLineSpacing",
+            style: .caption1,
+            font: KozmosTypography.caption,
+            value: KozmosTypography.captionOn15ptLineSpacing
+        ),
     ]
 
     private func preferred(_ style: UIFont.TextStyle) -> UIFont {

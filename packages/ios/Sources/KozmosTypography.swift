@@ -100,4 +100,42 @@ public enum KozmosTypography {
         return max(0, 14 - (caption2.ascender - caption2.descender + caption2.leading))
         #endif
     }()
+
+    /// What SwiftUI adds between lines of `caption` to set them 15pt apart at
+    /// the default text size, as the map status pill's words are 12px on 15px
+    /// lines on the web and 12sp on 15sp in Compose (GAP-338): 15 less
+    /// caption's own line at 12pt. SwiftUI sets caption's lines 16pt apart,
+    /// its line and its own leading, so this is less than nothing and brings
+    /// them 1pt closer, within the leading it may take away. It is the same at
+    /// every text size, so the lines still grow with the text.
+    static let captionOn15ptLineSpacing: CGFloat = {
+        #if canImport(UIKit)
+        let caption = UIFont.preferredFont(
+            forTextStyle: .caption1,
+            compatibleWith: UITraitCollection(preferredContentSizeCategory: .large)
+        )
+        return 15 - (caption.lineHeight + caption.leading)
+        #else
+        let caption = NSFont.preferredFont(forTextStyle: .caption1)
+        return 15 - (caption.ascender - caption.descender + caption.leading)
+        #endif
+    }()
+
+    /// Half of what a 15pt line adds to caption's own line, the font's line
+    /// without its leading: CSS splits a line's extra height above and below
+    /// the words, and SwiftUI's text box starts and ends at the font's line,
+    /// so a box padded by this above and below is 15 tall per line, as the
+    /// web's and Compose's are.
+    static let captionOn15ptHalfLeading: CGFloat = {
+        #if canImport(UIKit)
+        let caption = UIFont.preferredFont(
+            forTextStyle: .caption1,
+            compatibleWith: UITraitCollection(preferredContentSizeCategory: .large)
+        )
+        return (15 - caption.lineHeight) / 2
+        #else
+        let caption = NSFont.preferredFont(forTextStyle: .caption1)
+        return (15 - (caption.ascender - caption.descender)) / 2
+        #endif
+    }()
 }
