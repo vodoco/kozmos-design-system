@@ -6,6 +6,15 @@ Kozmos is consumed from this repository's `packages/ios` source as the `Kozmos` 
 
 Native source changes on `main` after the 0.17.4 snapshot below. Nothing here is tagged yet.
 
+- **MapStatusPill takes route notices (GAP-338, decision 233).** `KozmosMapStatusPillTone.info` is new: a
+  `switch` over the tones that has no `default` must add it. Every pill's words are 12 on 15, the caption
+  style, beside a 20 mark (were footnote 13 on 16 and 24); a product's own `KozmosIcon` is drawn at 20 there
+  whatever size it asks for. The words run to three lines, the last ending in "…", and VoiceOver hears all
+  of them. `KozmosMapStatusPill.maxCharacters` is 60; a debug build logs once past it. `.warning`, Turn
+  Back, draws `turn-back`, never mirrored.
+- **AdaptiveMapShell keeps the status between the bottom corners.** With no 128-wide middle slot it is
+  masked and still read, where it used to rise above them.
+
 ## 0.17.4 — repository snapshot
 
 No native source change since 0.17.3. The 0.17.4 changes (React defects GAP-295–297 and GAP-303–312 found by the Vue port, FeedbackCard's comment box on the field wash for GAP-311, and the recipes waves V3 and V4 of the Vue port share with React) are in React and the stylesheet only. This entry does not announce a native registry release.

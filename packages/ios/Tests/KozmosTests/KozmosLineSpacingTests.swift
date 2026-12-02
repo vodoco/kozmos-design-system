@@ -35,10 +35,10 @@ final class KozmosLineSpacingTests: XCTestCase {
             value: KozmosTypography.caption2On14ptLineSpacing
         ),
         Spacing(
-            name: "footnoteOn16ptLineSpacing",
-            style: .footnote,
-            font: KozmosTypography.footnote,
-            value: KozmosTypography.footnoteOn16ptLineSpacing
+            name: "captionOn15ptLineSpacing",
+            style: .caption1,
+            font: KozmosTypography.caption,
+            value: KozmosTypography.captionOn15ptLineSpacing
         ),
     ]
 

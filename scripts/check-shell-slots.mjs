@@ -422,7 +422,7 @@ try {
 
   // ------------------------------------------------- no middle slot, no room
   for (const dir of ["ltr", "rtl"]) {
-    const { boxes: b } = await render({
+    const { boxes: b, layout: l } = await render({
       dir,
       density: "touch",
       width: 360,
@@ -430,16 +430,20 @@ try {
       wideStart: true,
       status: STATUS,
     });
+    // GAP-338 (decision 233, 1 Dec): the status never goes over the corners.
+    // With no middle slot it is not drawn and still announces; the credits
+    // still rise above the corners.
     read(
-      "with no middle slot the status rises above the corners, and the credits above it",
-      b.status &&
-        near(bottom(b.status) + 16, Math.min(b.stepFree.y, b.floors.y)) &&
-        near(centre(b.status), centre(b.map)) &&
+      "with no middle slot the status is not drawn over the corners, still announces, and the credits rise above them",
+      !b.status &&
+        b.statusInTree &&
+        !l.occlusions.some((o) => o.kind === "status") &&
         b.attribution &&
-        near(bottom(b.attribution) + 16, b.status.y),
+        near(bottom(b.attribution) + 16, Math.min(b.stepFree.y, b.floors.y)),
       {
         dir,
         status: b.status,
+        inTree: b.statusInTree,
         stepFree: b.stepFree,
         floors: b.floors,
         attribution: b.attribution,

@@ -24,7 +24,7 @@ struct PositioningStatus: View {
 struct BluetoothStatus: View {
     var body: some View {
         KozmosMapStatusPill(String(localized: "No Bluetooth"), tone: .danger) {
-            KozmosIcon("bluetooth-off", size: .lg)
+            KozmosIcon("bluetooth-off", size: .md)
         }
     }
 }
@@ -33,7 +33,7 @@ struct BluetoothStatus: View {
 struct WalkingStatus: View {
     var body: some View {
         KozmosMapStatusPill(String(localized: "Walking improves accuracy"), tone: .progress) {
-            KozmosIcon("walking", size: .lg)
+            KozmosIcon("walking", size: .md)
         }
     }
 }

@@ -214,6 +214,17 @@
         "radius": 9999
       }
     },
+    "mapStatusPill": {
+      "description": "One map status in a compact pill (decision 39). Its words are 12 on 15 and its mark 20 square, off the type scale like Counter's 12, so a route notice fits between a phone's bottom corners (GAP-338, 1 Dec 2026); three lines at most, the last ending in an ellipsis, and the whole text still announced.",
+      "tones": ["neutral", "progress", "success", "danger", "warning", "info"],
+      "content": {
+        "fontSize": 12,
+        "lineHeight": 15,
+        "markSize": 20,
+        "maxLines": 3,
+        "maxCharacters": 60
+      }
+    },
     "badge": {
       "variants": [
         "default",

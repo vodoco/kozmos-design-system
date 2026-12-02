@@ -307,7 +307,7 @@ These notes are about the artifact Claude Design builds from this repository, no
 - [MapControlsGroup](components/MapControlsGroup.md): The stacked zoom, compass, and locate affordances that sit over a map.
 - [MapInfoPanel](components/MapInfoPanel.md): Information about a map: host-provided introduction, optional branding, FAQs, copyright/provider credits, support/legal links and explicitly labelled versions.
 - [MapOverlay](components/MapOverlay.md): A positioned surface that floats product chrome above the map canvas.
-- [MapStatusPill](components/MapStatusPill.md): One status on the map, drawn as a compact pill in one of five tones (decision 39).
+- [MapStatusPill](components/MapStatusPill.md): One status on the map, drawn as a compact pill in one of six tones (decision 39).
 - [MapView](components/MapView.md): A named surface that contains the map renderer supplied by the host, not a map SDK itself.
 - [NavigationAnnouncer](components/NavigationAnnouncer.md): An invisible live region that speaks turn-by-turn guidance to assistive technology.
 - [POICard](components/POICard.md): A general-purpose place card with optional imagery, subtitle, description, badges and actions.

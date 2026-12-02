@@ -101,23 +101,41 @@ public enum KozmosTypography {
         #endif
     }()
 
-    /// What SwiftUI adds between lines of `footnote` to set them 16pt apart
-    /// at the default text size, as the map status pill's words are 13px on
-    /// 16px lines on the web and 13sp on 16sp in Compose. SwiftUI sets
-    /// footnote's lines 18pt apart — SF Pro's 15.5pt line at 13pt and the
-    /// style's own 2.5pt of leading, measured on iOS 26.5 — so this is less
-    /// than nothing, and brings them 2pt closer. It is the same at every text
-    /// size, so the lines still grow with the text.
-    static let footnoteOn16ptLineSpacing: CGFloat = {
+    /// What SwiftUI adds between lines of `caption` to set them 15pt apart at
+    /// the default text size, as the map status pill's words are 12px on 15px
+    /// lines on the web and 12sp on 15sp in Compose (GAP-338): 15 less
+    /// caption's own line at 12pt. SwiftUI sets caption's lines 16pt apart,
+    /// its line and its own leading, so this is less than nothing and brings
+    /// them 1pt closer, within the leading it may take away. It is the same at
+    /// every text size, so the lines still grow with the text.
+    static let captionOn15ptLineSpacing: CGFloat = {
         #if canImport(UIKit)
-        let footnote = UIFont.preferredFont(
-            forTextStyle: .footnote,
+        let caption = UIFont.preferredFont(
+            forTextStyle: .caption1,
             compatibleWith: UITraitCollection(preferredContentSizeCategory: .large)
         )
-        return 16 - (footnote.lineHeight + footnote.leading)
+        return 15 - (caption.lineHeight + caption.leading)
         #else
-        let footnote = NSFont.preferredFont(forTextStyle: .footnote)
-        return 16 - (footnote.ascender - footnote.descender + footnote.leading)
+        let caption = NSFont.preferredFont(forTextStyle: .caption1)
+        return 15 - (caption.ascender - caption.descender + caption.leading)
+        #endif
+    }()
+
+    /// Half of what a 15pt line adds to caption's own line, the font's line
+    /// without its leading: CSS splits a line's extra height above and below
+    /// the words, and SwiftUI's text box starts and ends at the font's line,
+    /// so a box padded by this above and below is 15 tall per line, as the
+    /// web's and Compose's are.
+    static let captionOn15ptHalfLeading: CGFloat = {
+        #if canImport(UIKit)
+        let caption = UIFont.preferredFont(
+            forTextStyle: .caption1,
+            compatibleWith: UITraitCollection(preferredContentSizeCategory: .large)
+        )
+        return (15 - caption.lineHeight) / 2
+        #else
+        let caption = NSFont.preferredFont(forTextStyle: .caption1)
+        return (15 - (caption.ascender - caption.descender)) / 2
         #endif
     }()
 }

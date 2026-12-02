@@ -19,7 +19,7 @@ const RUN_NAMESPACE = "kozmos_ds_importer";
  * Derived from a hash of this file by `pnpm figma:stamp`, and held current by
  * `pnpm figma:stamp --check`. Never edit it by hand.
  */
-const PLUGIN_BUILD = "87c85a8d683d";
+const PLUGIN_BUILD = "2ebe674f142c";
 const EXAMPLE_CHILD_SIZING_DATA_KEY = "exampleChildSizing";
 // Inter, because Figma takes one real family and the System role is a stack.
 // `ui-sans-serif, system-ui, -apple-system, ... Roboto ...` resolves to SF Pro
@@ -2864,19 +2864,19 @@ const COMPONENT_DOCS = [
     componentSetName: "MapStatusPill",
     category: "Product / SDK",
     summary:
-      "MapStatusPill is one map status in a compact pill over the map, in one of five tones (decision 39).",
+      "MapStatusPill is one map status in a compact pill over the map, in one of six tones (decision 39, GAP-338).",
     usage: [
       "Use Progress while the SDK works (Calculating Precise Position, Preparing Content), Success when it is done (Established, Up-to-date).",
-      "Use Danger for a failure, the mark alone in the danger colour; Warning for Turn Back, the amber fill under black words.",
+      "Use Danger for a failure, the mark alone in the danger colour; Warning for Turn Back, the amber fill under black words and the turn-back glyph; Info for a route notice, at most 60 characters.",
       "Use Neutral for words with nothing to mark. Swap the nested mark for the product's icon (No Bluetooth, Walking).",
     ],
     api: [
-      "Tone maps to tone (neutral, progress, success, danger, warning).",
+      "Tone maps to tone (neutral, progress, success, danger, warning, info).",
       "Status Text maps to children; Show Mark off is icon={null}.",
       "live chooses how a change is announced and draws nothing.",
     ],
     properties: [
-      "Tone: Neutral, Progress, Success, Danger, Warning",
+      "Tone: Neutral, Progress, Success, Danger, Warning, Info",
       "Status Text, Show Mark",
     ],
     accessibility: [
@@ -59225,6 +59225,7 @@ const MAP_STATUS_PILL_TONES = [
   "Success",
   "Danger",
   "Warning",
+  "Info",
 ];
 const MAP_ATTRIBUTION_APPEARANCES = ["Map", "Surface"];
 const MAP_INFO_PANEL_CONTENT = ["Default", "ExpandedFAQ", "Minimal"];
@@ -59519,9 +59520,9 @@ function mapPartSetConfig(name, values, extra) {
  * words, in Emotion/success/text; Danger a warning triangle in
  * Emotion/danger/text with the words ink; Warning — Turn Back — the named pair
  * Emotion/alert/fill under Emotion/alert/onFill, bright amber under black in
- * both themes, and no mark: the SDK's U-turn arrow is in no library Kozmos
- * reads, so React's Turn Back draws none rather than a stand-in (its story
- * passes icon={null}), and onFill is scoped to fills, not an icon's strokes.
+ * both themes, with the turn-back direction glyph, a filled icon, so its ink
+ * is a fill (GAP-338); Info — a route notice — Emotion/informative/surface
+ * under its onSurface, with the info circle in the same ink.
  */
 function mapStatusPillTone(tone) {
   const surface = { name: "Colors/background/0", fallback: "#FFFFFF" };
@@ -59542,10 +59543,21 @@ function mapStatusPillTone(tone) {
     };
   }
   if (tone === "Warning") {
+    const ink = { name: "Emotion/alert/onFill", fallback: "#000000" };
     return {
       surface: { name: "Emotion/alert/fill", fallback: "#F9A707" },
-      words: { name: "Emotion/alert/onFill", fallback: "#000000" },
-      mark: null,
+      words: ink,
+      mark: "turn-back",
+      markToken: ink,
+    };
+  }
+  if (tone === "Info") {
+    const ink = { name: "Emotion/informative/onSurface", fallback: "#154761" };
+    return {
+      surface: { name: "Emotion/informative/surface", fallback: "#CAE6F3" },
+      words: ink,
+      mark: "info-circle",
+      markToken: ink,
     };
   }
   return { surface, words, mark: null };
@@ -59602,8 +59614,8 @@ async function updateMapStatusPillVariant(
       counterSizing: "FIXED",
       primaryAlign: "CENTER",
       counterAlign: "CENTER",
-      width: 24,
-      height: 24,
+      width: 20,
+      height: 20,
     });
     if (tone.mark === "spinner") {
       const spinner = await mapPartInstance({
@@ -59618,7 +59630,7 @@ async function updateMapStatusPillVariant(
       const icon = await productSdkIconInstance({
         iconName: tone.mark,
         token: tone.markToken,
-        size: 24,
+        size: 20,
         variableByName,
         stats,
         owner: "MapStatusPill",
@@ -59631,23 +59643,28 @@ async function updateMapStatusPillVariant(
     appendWithSizing(component, mark, "FIXED", "FIXED");
   }
 
-  // The SDK's words: regular, the type scale's 13 on its 16.
+  // The words: regular, 12 on 15 (GAP-338; the component contract's
+  // mapStatusPill), three lines at most, the last ending in "…".
   const words = await productSdkText({
     name: "Status Words",
     characters: MAP_STATUS_PILL_TEXT,
     styleKey: null,
     fonts,
     bold: false,
-    fontSize: 13,
-    lineHeight: 16,
+    fontSize: 12,
+    lineHeight: 15,
     colorToken: tone.words.name,
     colorFallback: tone.words.fallback,
     variableByName,
     stats,
-    width: 160,
+    width: 204,
   });
-  words.textAutoResize = "WIDTH_AND_HEIGHT";
-  appendWithSizing(component, words, "HUG", "HUG");
+  // Figma clamps only a box of fixed width that grows in height, so the words
+  // are 204 wide here, the code's widest (16rem less the 12 sides, the 20
+  // mark and the 8 gap), where the code's hug what they say: a long status
+  // wraps and is cut where the code's are, and a short one is wider.
+  appendWithSizing(component, words, "FIXED", "HUG");
+  clampTextLines(words, 3, "MapStatusPill", stats);
 }
 
 function configureMapStatusPillProperties(componentSet, stats) {
@@ -59663,9 +59680,10 @@ function configureMapStatusPillProperties(componentSet, stats) {
 
 const MAP_STATUS_PILL_DESCRIPTION = [
   "Kozmos MapStatusPill generated from the React MapStatusPill API (decision 39).",
-  "Tone maps to tone: Neutral, Progress, Success, Danger, Warning.",
+  "Tone maps to tone: Neutral, Progress, Success, Danger, Warning, Info.",
   "Status Text maps to children; Show Mark off is icon={null}. The mark is a nested instance: swap it for the product's icon (icon).",
-  "Warning is Turn Back: Emotion/alert/fill under Emotion/alert/onFill, amber under black in both themes, with no mark, as React's Turn Back (icon={null}).",
+  "Warning is Turn Back: Emotion/alert/fill under Emotion/alert/onFill, amber under black in both themes, with the turn-back glyph (GAP-338).",
+  "Info is a route notice: Emotion/informative/surface under its onSurface, with an info circle. A notice says at most 60 characters; the words show three lines at most.",
   "live (polite, assertive, off) is announcement only and draws nothing.",
 ];
 

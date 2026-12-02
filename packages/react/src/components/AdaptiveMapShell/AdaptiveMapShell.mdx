@@ -86,8 +86,10 @@ automatically: register opposite corners with the shell.
 `status` is the map's status, between the bottom corners and level with them (GAP-123): a
 `MapStatusPill` saying "Route updated" or "Calculating step-free route". It is centred on the
 whole map, as the credits are, and the credits give way to it: they sit directly above it, 16
-above, and the brand still gives way first when there is no room for it (decision 58). When the
-corners leave no middle slot (under 128), the status rises above them, and the credits above it.
+above, and the brand still gives way first when there is no room for it (decision 58). It stays
+between the corners, as wide as the gap they leave, and is never drawn over them: when they leave
+no middle slot (under 128), it is not drawn and still announces, and the credits rise above the
+corners (GAP-338, decision 233).
 A pill kept rendered with no words takes no room and leaves the credits where they were, so its
 first words are still announced. With no room left above the sheet the status is not drawn, and
 it stays in the accessibility tree, so what it says is still announced. The slot adds no

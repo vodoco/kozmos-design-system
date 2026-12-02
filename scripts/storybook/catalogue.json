@@ -141,7 +141,9 @@
         "AttributionBesidePanel",
         "StatusAndTopCorners",
         "StatusAndTopCornersBesidePanel",
-        "ExitBuilding"
+        "ExitBuilding",
+        "RouteNoticeOnAPhone",
+        "RouteNoticeTooLong"
       ]
     },
     {
@@ -750,7 +752,9 @@
         "CalculatingStepFreeRoute",
         "LongerWordsWrap",
         "RightToLeft",
-        "OnTheMap"
+        "OnTheMap",
+        "RouteNotice",
+        "LongNoticeIsCut"
       ]
     },
     {
