@@ -96,7 +96,7 @@ here, so they take **GAP-321 to GAP-331** (decision 91; GAP-316 to GAP-320 are h
 noting its source number; their requirement columns are the source's. It records MAP-32's canvas on its released
 parts since 23 Nov (version 174) and MAP-619's since 27 Nov (version 84), with no stand-in, which GAP-217, GAP-221 to
 GAP-223, GAP-268 to GAP-270, GAP-273, GAP-277 and CLOUD-UI-005 now say. Its next-ID line says GAP-297, in its own
-numbering. The next free ID is **GAP-339** (GAP-316 to GAP-320 and GAP-332 to GAP-336 are held by open branches), and the next free decision **234**. Of 1 Dec, the navigation-screen review against the Pointr app adds **GAP-338** (a route notice in the map's status slot) and decision 233.
+numbering. The next free ID is **GAP-339** (GAP-316 to GAP-320 and GAP-332 to GAP-336 are held by open branches), and the next free decision **235**. Of 1 Dec, the navigation-screen review against the Pointr app adds **GAP-338** (a route notice in the map's status slot) and decision 233, and decision 234: while navigating, RouteSummary's End is a rounded rectangle at the Button's corner, its header the place's logo and name with no subtitle, and arrival reads "Arrive" and the time.
 
 Previous intake: **Kozmos Design System Gaps (9).md**, exported again from Claude Design on 2026-11-15, under the same
 name as the 9 Nov export below, which it replaced on disk. Source SHA-256:

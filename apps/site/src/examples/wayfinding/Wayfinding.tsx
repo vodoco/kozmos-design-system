@@ -239,7 +239,7 @@ export default function Wayfinding() {
           destination={destination.poi.name}
           durationText={`${Math.max(1, Math.round(remainingSeconds / 60))} min`}
           distanceText={`${remainingMetres} m`}
-          arrivalText={arrivalTime(remainingSeconds)}
+          arrivalText={`Arrive ${arrivalTime(remainingSeconds)}`}
           endLabel="End"
           onEndRoute={reset}
           progress={
