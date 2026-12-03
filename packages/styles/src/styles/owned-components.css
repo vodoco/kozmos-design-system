@@ -78,7 +78,7 @@
       display: none;
     }
     .kozmos-route-track-endpoint,
-    .kozmos-route-track-waypoint::after {
+    .kozmos-route-track-point {
       background: CanvasText;
       forced-color-adjust: none;
     }
@@ -223,34 +223,48 @@
       color: Highlight;
     }
   }
+  /* The route rail (decision 237, 3 Dec 2026): a 4 bar (2 thinner than
+     Core's track) centred in its 48, every landmark on the bar itself: a
+     plain dot at each end, the next waypoint as its symbol in a 24 disc, the
+     rest ahead as 6 points, and the visitor as a 28 theme disc drawn over
+     all of them. */
   .kozmos-route-track {
     position: relative;
     height: 48px;
   }
   .kozmos-route-track-axis {
     position: absolute;
-    inset-inline: min(12px, 50%);
-    top: 35px;
+    inset-inline: min(14px, 50%);
+    top: 22px;
+  }
+  .kozmos-route-track .kozmos-progress-track {
+    height: 4px;
   }
   .kozmos-route-track-endpoint,
+  .kozmos-route-track-point,
   .kozmos-route-track-location,
   .kozmos-route-track-waypoint {
     position: absolute;
   }
   .kozmos-route-track-endpoint {
-    top: -2px;
+    top: -3px;
     margin-inline-start: -5px;
     width: 10px;
     height: 10px;
     border-radius: 999px;
     background: var(--primitives-colors-background-500);
   }
-  .kozmos-route-track-location {
-    top: -6px;
-    margin-inline-start: -9px;
+  .kozmos-route-track-point {
+    top: -1px;
+    margin-inline-start: -3px;
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--primitives-colors-background-500);
   }
   .kozmos-route-track-waypoint {
-    top: -35px;
+    z-index: 1;
+    top: -10px;
     margin-inline-start: -12px;
     display: flex;
     align-items: center;
@@ -268,16 +282,74 @@
   .kozmos-route-track .kozmos-route-track-waypoint {
     border: 1px solid var(--primitives-colors-background-400);
   }
-  /* The stem, from the disc's bottom edge down to the track, 11 tall, as
-     SwiftUI and Compose draw it. It is placed from the disc's padding edge,
-     inside the 1px edge: 23 from there is the disc's bottom, 24. */
-  .kozmos-route-track-waypoint::after {
-    content: "";
+  /* The visitor, over every waypoint: the walking figure or the wheelchair,
+     20 in a 28 disc, with a 2 ring of the surface round it. The disc is the
+     theme fill under its white, the themed primary button's pair, the same
+     in both themes (decision 59). */
+  .kozmos-route-track-location {
+    z-index: 2;
+    top: -12px;
+    margin-inline-start: -14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 999px;
+    background: var(--components-primary-buttons-themed-button-background-idle);
+    color: var(--components-primary-buttons-themed-button-foreground-content-idle);
+    box-shadow: 0 0 0 2px var(--primitives-colors-background-0);
+  }
+  /* The figure faces the way the route runs: right, or left right to left. */
+  .kozmos-route-track-figure,
+  .kozmos-route-track-walk {
+    width: 20px;
+    height: 20px;
+    transform: scaleX(calc(1 - 2 * var(--kozmos-rtl, 0)));
+  }
+  /* The walk cycle: its eight frames side by side, stepped through 0.88s at
+     a time while the visitor moves. At rest, or when motion is reduced, it
+     shows frame 3, mid-stride: frame 1, legs together, reads as a sliver at
+     20. */
+  .kozmos-route-track-walk {
+    position: relative;
+    overflow: hidden;
+  }
+  /* The frames always run left to right from the box's left edge: right to
+     left would reverse the row and start it at the box's right edge, and the
+     cycle would step through empty space. The box mirrors the figure. */
+  .kozmos-route-track-walk-strip {
     position: absolute;
-    top: 23px;
-    width: 1px;
-    height: 11px;
-    background: var(--primitives-colors-background-500);
+    top: 0;
+    left: 0;
+    direction: ltr;
+    display: flex;
+    width: 160px;
+    height: 20px;
+    transform: translateX(-40px);
+  }
+  .kozmos-route-track-walk-strip > svg {
+    flex: none;
+    width: 20px;
+    height: 20px;
+  }
+  .kozmos-route-track-location[data-moving] .kozmos-route-track-walk-strip {
+    animation: kozmos-walk-cycle 0.88s steps(8) infinite;
+  }
+  @keyframes kozmos-walk-cycle {
+    to {
+      transform: translateX(-160px);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .kozmos-route-track-location[data-moving] .kozmos-route-track-walk-strip {
+      animation: none;
+    }
+  }
+  [data-kozmos-motion="reduced"]
+    .kozmos-route-track-location[data-moving]
+    .kozmos-route-track-walk-strip {
+    animation: none;
   }
   /* A single Core footer recipe, not separate SDK button overrides. */
   .kozmos-dialog-footer[data-layout="stacked"] > .kozmos-button {

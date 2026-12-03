@@ -72,3 +72,30 @@ export function visibleRouteWaypoints(
   }
   return selected.sort((a, b) => a.position - b.position);
 }
+
+/**
+ * What the route rail draws of its waypoints (decision 237, 3 Dec 2026): the
+ * next one with its symbol, the rest ahead as points, none it has passed, and
+ * no destination on the bar, which ends in a plain dot. The next is the host's
+ * active waypoint when it names one still ahead, otherwise the first ahead; a
+ * waypoint the position is at is still ahead, and the marker draws over it.
+ * The bar's ends are plain dots, so a waypoint at the start or the end is
+ * never drawn there.
+ * With no position, every waypoint is ahead. Every valid label stays
+ * available to assistive technology whatever is drawn.
+ */
+export function railWaypoints(
+  points: readonly RouteProgressWaypoint[],
+  progress: number | null,
+  activeWaypointId?: string,
+) {
+  const ahead = validWaypoints(points).filter(
+    (point) =>
+      point.position > 0 &&
+      point.position < 1 &&
+      (progress === null || point.position >= progress),
+  );
+  const next =
+    ahead.find((point) => point.id === activeWaypointId) ?? ahead[0] ?? null;
+  return { next, rest: ahead.filter((point) => point !== next) };
+}
