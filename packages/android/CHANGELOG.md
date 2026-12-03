@@ -17,7 +17,8 @@ Native source changes on `main` after the 0.17.4 snapshot below. Nothing here is
   the instruction is 24sp medium on a 29sp line, the detail 17sp on 22sp and the arrow 40dp in a 40dp box;
   below 343dp the card keeps the sizes it had, title large semibold, body medium and the 24dp arrow in a 32dp
   box. The card reads its own width as it is laid out, so a split screen or a narrow column gets the compact
-  card. No API changes.
+  card. On a phone it starts from the screen's width, so it is large from its first frame, and its own width
+  corrects that guess in a narrower place. No API changes.
 
 ## 0.17.4 — repository snapshot
 

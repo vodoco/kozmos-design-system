@@ -36,6 +36,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.collapse
@@ -128,6 +129,14 @@ internal val ManoeuvreLargeInstructionSize = 24.sp
 internal val ManoeuvreLargeInstructionLineHeight = 29.sp
 internal val ManoeuvreLargeDetailSize = 17.sp
 internal val ManoeuvreLargeDetailLineHeight = 22.sp
+
+/**
+ * Whether a card at full width on a screen [screenWidthDp] wide, 16 in from
+ * each side as the shell places it, is the large one: the card's size before
+ * it has been laid out.
+ */
+internal fun manoeuvreCardIsLargeOnScreen(screenWidthDp: Int): Boolean =
+    (screenWidthDp - 32).dp >= ManoeuvreLargeFromWidth
 
 /** The parts of the manoeuvre card that can hold focus. */
 internal enum class ManoeuvreCardPart { Instruction, Itinerary, Bar }
@@ -263,11 +272,16 @@ fun KozmosManoeuvreCard(
     // Whether the card is the large one (decision 235): its own width, read
     // back after it is laid out, in whole pixels as it is laid out, so 343dp
     // at a density that makes it a fraction of a pixel is the card's 343 all
-    // the same. Compact until then. Its sizes change only its height, so what
-    // it reads never moves with what it draws, and as a plain layout it still
-    // answers a parent that asks for its intrinsic size.
+    // the same. Its sizes change only its height, so what it reads never
+    // moves with what it draws, and as a plain layout it still answers a
+    // parent that asks for its intrinsic size. Until it has been laid out it
+    // is what the card is in the common case, the screen's width less the
+    // shell's 16 at each side, so a phone's card is drawn large from its
+    // first frame and does not grow a frame later; a card in a narrower
+    // column is put right as it is laid out.
     val largeFromPx = with(LocalDensity.current) { ManoeuvreLargeFromWidth.roundToPx() }
-    var large by remember { mutableStateOf(false) }
+    val screenGuess = manoeuvreCardIsLargeOnScreen(LocalConfiguration.current.screenWidthDp)
+    var large by remember { mutableStateOf(screenGuess) }
     Surface(
         // Open, the card has no name of its own: the itinerary inside is the
         // named thing, and two nodes called the same would be read twice.

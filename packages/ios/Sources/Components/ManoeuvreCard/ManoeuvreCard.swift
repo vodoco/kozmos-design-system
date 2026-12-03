@@ -1,4 +1,7 @@
 import SwiftUI
+#if canImport(UIKit)
+import UIKit
+#endif
 
 /// The parts of the manoeuvre card VoiceOver can be on.
 enum KozmosManoeuvreCardPart: Hashable {
@@ -66,8 +69,11 @@ public struct KozmosManoeuvreCard<Itinerary: View>: View {
     @State private var focusAfterToggle: FocusedPart?
     /// Whether the card is the large one: its own width read back after it
     /// is laid out (`largeFromWidth`). Its sizes change its height and never
-    /// its width, so what it reads never moves with what it draws.
-    @State private var isLarge = false
+    /// its width, so what it reads never moves with what it draws. Until it
+    /// has been laid out it is what the card is in the common case
+    /// (`isLargeBeforeLayout`), so a phone's card is drawn large from its
+    /// first frame and does not grow a frame later.
+    @State private var isLarge: Bool
     /// The large instruction's 24 points at the reader's text size, along
     /// title 3's curve as the compact instruction grows.
     @ScaledMetric(relativeTo: .title3) private var largeInstructionSize = KozmosTypography.manoeuvreLargeInstructionSize
@@ -126,6 +132,7 @@ public struct KozmosManoeuvreCard<Itinerary: View>: View {
         self.appearance = appearance ?? (surface == nil ? .theme : .background)
         self.maxItineraryHeight = maxItineraryHeight
         self.itinerary = itinerary()
+        _isLarge = State(initialValue: Self.isLargeBeforeLayout(windowWidth: Self.windowWidth()))
     }
 
     /// What VoiceOver reads for the closed card: the instruction, then the
@@ -158,6 +165,33 @@ public struct KozmosManoeuvreCard<Itinerary: View>: View {
     /// 375-point phone's card, 16 in from each side. The web reads the same
     /// threshold on the card's content box, 311, 16 less at each side.
     static var largeFromWidth: CGFloat { 343 }
+
+    /// Whether the card is large before it has been laid out: at full width
+    /// in a window `windowWidth` wide, 16 in from each side as the shell
+    /// places it. With no window to read, compact. A card in a narrower
+    /// column is put right as it is laid out.
+    static func isLargeBeforeLayout(windowWidth: CGFloat?) -> Bool {
+        guard let windowWidth else { return false }
+        return windowWidth - 2 * KozmosDimensions.primitivesLayoutSpacing200 >= largeFromWidth
+    }
+
+    /// The width of the window the app is drawn in, as best it can be read
+    /// before the card is in one: the foreground scene's key window, else
+    /// its first window, else its screen; on iPad in split view, the app's
+    /// part of it; with no scene, the screen. Nil on a Mac.
+    @MainActor static func windowWidth() -> CGFloat? {
+        #if canImport(UIKit) && !os(watchOS)
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        guard let scene = scenes.first(where: { $0.activationState == .foregroundActive }) ?? scenes.first else {
+            // No scene yet, as in a test bundle with no app: the device's screen.
+            return UIScreen.main.bounds.width
+        }
+        let window = scene.windows.first(where: \.isKeyWindow) ?? scene.windows.first
+        return window?.bounds.width ?? scene.screen.bounds.width
+        #else
+        return nil
+        #endif
+    }
 
     /// The arrow's box: 40 for the large card, 32 for the compact.
     static func glyphBox(large: Bool) -> CGFloat {

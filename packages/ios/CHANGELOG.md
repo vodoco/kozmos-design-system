@@ -18,7 +18,8 @@ Native source changes on `main` after the 0.17.4 snapshot below. Nothing here is
   phone's card, the instruction is 24 medium on a 29 line, the detail 17 on 22 (the body style) and the arrow
   40 in a 40 box; below 343 the card keeps the sizes it had, title 3 semibold, the subheadline and the arrow
   in a 32 box. The card reads its own outer width, so a split screen or a narrow column gets the compact card.
-  Both sizes grow with Dynamic Type. No API changes.
+  Both sizes grow with Dynamic Type. On a phone it starts from the window's width, so it is large from its
+  first frame, and its own width corrects that guess in a narrower place. No API changes.
 
 ## 0.17.4 — repository snapshot
 

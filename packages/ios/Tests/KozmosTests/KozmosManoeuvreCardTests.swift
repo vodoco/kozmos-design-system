@@ -616,5 +616,37 @@ final class KozmosManoeuvreCardTests: XCTestCase {
         XCTAssertEqual(at, 29, accuracy: 0.5, "343: the instruction's lines are \(at) apart, not the large card's 29")
         XCTAssertEqual(under, 25, accuracy: 0.5, "342: the instruction's lines are \(under) apart, not the compact card's 25")
     }
+
+    /// A phone's card is large from its first layout: before it is in a
+    /// window, the card is what the app's window makes it, the window less
+    /// the shell's 16 at each side, and its own width only puts that right.
+    /// Started compact, a card 343 or wider was laid out compact, then grew
+    /// a frame later, and the shell's top bar with it. Measured in one
+    /// layout pass of a hosting controller with no window, where no read of
+    /// the card's own width has come back.
+    @MainActor func testAPhonesCardIsLargeFromItsFirstLayout() throws {
+        let window = try XCTUnwrap(KozmosManoeuvreCard<EmptyView>.windowWidth(), "no app window to start from")
+        XCTAssertGreaterThanOrEqual(window, 375, "the simulator's window is \(window) wide: not the phone this is about")
+        let width = window - 32
+        func height(_ instruction: String) -> CGFloat {
+            UIHostingController(rootView: KozmosManoeuvreCard(type: .right, instruction: instruction,
+                                                              isExpanded: false, onToggle: {}) { EmptyView() }
+                .environment(\.dynamicTypeSize, .large))
+                .sizeThatFits(in: CGSize(width: width, height: .greatestFiniteMagnitude)).height
+        }
+        let pitch = height("H\nH\nH") - height("H\nH")
+        XCTAssertEqual(pitch, 29, accuracy: 0.5,
+                       "\(width) wide, the first layout's instruction lines are \(pitch) apart, not the large card's 29")
+    }
+
+    /// Before it is laid out, the card is large at full width in a window
+    /// 375 wide or more, compact under it, and compact with no window.
+    func testTheCardsSizeBeforeLayoutFollowsTheWindow() {
+        XCTAssertTrue(KozmosManoeuvreCard<EmptyView>.isLargeBeforeLayout(windowWidth: 375))
+        XCTAssertTrue(KozmosManoeuvreCard<EmptyView>.isLargeBeforeLayout(windowWidth: 402))
+        XCTAssertFalse(KozmosManoeuvreCard<EmptyView>.isLargeBeforeLayout(windowWidth: 374))
+        XCTAssertFalse(KozmosManoeuvreCard<EmptyView>.isLargeBeforeLayout(windowWidth: 320))
+        XCTAssertFalse(KozmosManoeuvreCard<EmptyView>.isLargeBeforeLayout(windowWidth: nil))
+    }
 }
 #endif
