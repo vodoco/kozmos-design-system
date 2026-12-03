@@ -12884,4 +12884,158 @@ for (const filePath of [
   );
 }
 
+// ManoeuvreCard's two sizes by its own width (decision 235, 2 Dec 2026): the
+// large one's 24/29 and 17/22 are off the type scale, so the contract holds
+// them and the owned CSS is held to it.
+{
+  const card = contract.components.manoeuvreCard;
+  const css = "packages/styles/src/styles/owned-components.css";
+  const cssSource = read(css);
+  const ruleIn = (body, selector) => {
+    const match = body.match(
+      new RegExp(`\\n\\s*${escapeRegExp(selector)} \\{([^}]*)\\}`),
+    );
+    if (!match) fail(`${css}: missing the ${selector} rule`);
+    return match[1];
+  };
+  // The card pads 16 inside, so the container query reads 32 less.
+  const rem = (px) => `${px / 16}rem`;
+  const query = `@container kozmos-manoeuvre (width >= ${rem(card.largeFromWidth - 32)}) {`;
+  const at = cssSource.indexOf(query);
+  if (at < 0) fail(`${css}: missing ${query}`);
+  const compact = cssSource.slice(0, at);
+  const large = cssSource.slice(at, cssSource.indexOf("\n  }\n", at) + 4);
+  const instruction = ruleIn(compact, ".kozmos-manoeuvre-instruction");
+  assertContains(
+    css,
+    instruction,
+    "calc(var(--primitives-typography-font-size-400) * 1rem / 16)",
+    "compact instruction size (20)",
+  );
+  assertContains(
+    css,
+    instruction,
+    `line-height: ${card.compact.instructionLineHeight / card.compact.instructionSize};`,
+    "compact instruction line",
+  );
+  assertContains(
+    css,
+    instruction,
+    `font-weight: ${card.compact.instructionWeight};`,
+    "compact instruction weight",
+  );
+  const detail = ruleIn(compact, ".kozmos-manoeuvre-detail");
+  assertContains(
+    css,
+    detail,
+    `font-size: ${rem(card.compact.detailSize)};`,
+    "compact detail size",
+  );
+  assertContains(
+    css,
+    detail,
+    `line-height: ${rem(card.compact.detailLineHeight)};`,
+    "compact detail line",
+  );
+  const big = ruleIn(large, ".kozmos-manoeuvre-instruction");
+  assertContains(
+    css,
+    big,
+    `font-size: ${rem(card.large.instructionSize)};`,
+    "large instruction size",
+  );
+  assertContains(
+    css,
+    big,
+    `line-height: ${rem(card.large.instructionLineHeight)};`,
+    "large instruction line",
+  );
+  assertContains(
+    css,
+    big,
+    `font-weight: ${card.large.instructionWeight};`,
+    "large instruction weight",
+  );
+  // The web's compact glyph (the contract's compact block is the web's;
+  // SwiftUI and Compose keep their own, GAP-339) and the large one.
+  assertContains(
+    css,
+    ruleIn(compact, ".kozmos-manoeuvre-glyph > svg"),
+    `calc(var(--primitives-layout-sizing-${card.compact.glyph / 8}00) * 1rem / 16)`,
+    "compact glyph",
+  );
+  assertContains(
+    css,
+    large,
+    `calc(var(--primitives-layout-sizing-${card.large.glyph / 8}00) * 1rem / 16)`,
+    "large glyph",
+  );
+  const bigDetail = ruleIn(large, ".kozmos-manoeuvre-detail");
+  assertContains(
+    css,
+    bigDetail,
+    `font-size: ${rem(card.large.detailSize)};`,
+    "large detail size",
+  );
+  assertContains(
+    css,
+    bigDetail,
+    `line-height: ${rem(card.large.detailLineHeight)};`,
+    "large detail line",
+  );
+  // The natives switch on the card's own outer width, 343, and hold the
+  // large sizes as literals.
+  const typography = "packages/ios/Sources/KozmosTypography.swift";
+  const typographySource = read(typography);
+  assertContains(
+    typography,
+    typographySource,
+    `static let manoeuvreLargeInstructionSize: CGFloat = ${card.large.instructionSize}`,
+    "SwiftUI large instruction size",
+  );
+  assertContains(
+    typography,
+    typographySource,
+    `return ${card.large.instructionLineHeight} - (font.lineHeight + font.leading)`,
+    "SwiftUI large instruction line",
+  );
+  const swiftCard =
+    "packages/ios/Sources/Components/ManoeuvreCard/ManoeuvreCard.swift";
+  assertContains(
+    swiftCard,
+    read(swiftCard),
+    `static var largeFromWidth: CGFloat { ${card.largeFromWidth} }`,
+    "SwiftUI large-from width",
+  );
+  const kotlinCard =
+    "packages/android/src/main/java/com/kozmos/components/ManoeuvreCard/ManoeuvreCard.kt";
+  const kotlinSource = read(kotlinCard);
+  for (const [line, label] of [
+    [`ManoeuvreLargeFromWidth = ${card.largeFromWidth}.dp`, "large-from width"],
+    [
+      `ManoeuvreLargeInstructionSize = ${card.large.instructionSize}.sp`,
+      "large instruction size",
+    ],
+    [
+      `ManoeuvreLargeInstructionLineHeight = ${card.large.instructionLineHeight}.sp`,
+      "large instruction line",
+    ],
+    [
+      `ManoeuvreLargeDetailSize = ${card.large.detailSize}.sp`,
+      "large detail size",
+    ],
+    [
+      `ManoeuvreLargeDetailLineHeight = ${card.large.detailLineHeight}.sp`,
+      "large detail line",
+    ],
+  ]) {
+    assertContains(
+      kotlinCard,
+      kotlinSource,
+      line,
+      `Compose ManoeuvreCard ${label}`,
+    );
+  }
+}
+
 console.log("Component contract parity ok");

@@ -40,6 +40,13 @@ final class KozmosLineSpacingTests: XCTestCase {
             font: KozmosTypography.caption,
             value: KozmosTypography.captionOn15ptLineSpacing
         ),
+        Spacing(
+            name: "manoeuvreLargeInstructionLineSpacing",
+            // The style the card scales it along; the font has no leading.
+            style: .title3,
+            font: KozmosTypography.manoeuvreLargeInstruction,
+            value: KozmosTypography.manoeuvreLargeInstructionLineSpacing
+        ),
     ]
 
     private func preferred(_ style: UIFont.TextStyle) -> UIFont {

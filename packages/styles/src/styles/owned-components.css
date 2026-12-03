@@ -1006,9 +1006,56 @@
       var(--kozmos-guidance-foreground, var(--primitives-colors-theme-600));
     outline-offset: 2px;
   }
+  /* The card's sizes, by its own width (decision 235, 2 Dec 2026): the
+     large card wherever it is 343 wide or more — a 375pt phone's card, and
+     every wider screen — and today's compact sizes below, where the large
+     type ran a long instruction to five lines and the card a third down a
+     320pt screen. The container is the instruction row, the card's content
+     box: 343 less the 16 inside at each side, 311 (19.4375rem). It is the
+     row and not the card, so the caller's itinerary inside the card keeps
+     its own containers, and a card whose width comes from its parent is
+     never collapsed. Every size is in rem, as the classes it replaced were,
+     so the card follows the reader's text size and the switch with it.
+     24/30 and 17/22 are off the type scale; the component contract
+     `manoeuvreCard` holds them. */
+  .kozmos-manoeuvre-row {
+    container: kozmos-manoeuvre / inline-size;
+  }
+  .kozmos-manoeuvre-glyph {
+    width: calc(var(--primitives-layout-sizing-400) * 1rem / 16);
+    height: calc(var(--primitives-layout-sizing-400) * 1rem / 16);
+  }
+  .kozmos-manoeuvre-glyph > svg {
+    width: calc(var(--primitives-layout-sizing-300) * 1rem / 16);
+    height: calc(var(--primitives-layout-sizing-300) * 1rem / 16);
+  }
   .kozmos-manoeuvre-instruction {
     overflow-wrap: anywhere;
+    font-size: calc(var(--primitives-typography-font-size-400) * 1rem / 16);
+    line-height: 1.25;
+    font-weight: 600;
   }
+  .kozmos-manoeuvre-detail {
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+  }
+  @container kozmos-manoeuvre (width >= 19.4375rem) {
+    .kozmos-manoeuvre-glyph,
+    .kozmos-manoeuvre-glyph > svg {
+      width: calc(var(--primitives-layout-sizing-500) * 1rem / 16);
+      height: calc(var(--primitives-layout-sizing-500) * 1rem / 16);
+    }
+    .kozmos-manoeuvre-instruction {
+      font-size: 1.5rem;
+      line-height: 1.875rem;
+      font-weight: 500;
+    }
+    .kozmos-manoeuvre-detail {
+      font-size: 1.0625rem;
+      line-height: 1.375rem;
+    }
+  }
+
   .kozmos-manoeuvre-instruction[data-lines] {
     display: -webkit-box;
     -webkit-box-orient: vertical;

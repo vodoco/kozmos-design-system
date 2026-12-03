@@ -13,6 +13,12 @@ Native source changes on `main` after the 0.17.4 snapshot below. Nothing here is
   draws `turn-back`, never mirrored.
 - **AdaptiveMapShell keeps the status between the bottom corners.** With no 128-wide middle slot it is
   drawn at alpha 0, takes no room and stays in the semantics, where it used to rise above them.
+- **ManoeuvreCard sizes itself by its own width (decision 235).** From 343dp wide, a 375dp phone's card,
+  the instruction is 24sp medium on a 30sp line, the detail 17sp on 22sp and the arrow 40dp in a 40dp box;
+  below 343dp the card keeps the sizes it had, title large semibold, body medium and the 24dp arrow in a 32dp
+  box. The card reads its own width as it is laid out, so a split screen or a narrow column gets the compact
+  card. On a phone it starts from the screen's width, so it is large from its first frame, and its own width
+  corrects that guess in a narrower place. No API changes.
 
 ## 0.17.4 — repository snapshot
 
