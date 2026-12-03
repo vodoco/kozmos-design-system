@@ -19,7 +19,7 @@ const RUN_NAMESPACE = "kozmos_ds_importer";
  * Derived from a hash of this file by `pnpm figma:stamp`, and held current by
  * `pnpm figma:stamp --check`. Never edit it by hand.
  */
-const PLUGIN_BUILD = "2ebe674f142c";
+const PLUGIN_BUILD = "9e558593c3a5";
 const EXAMPLE_CHILD_SIZING_DATA_KEY = "exampleChildSizing";
 // Inter, because Figma takes one real family and the System role is a stack.
 // `ui-sans-serif, system-ui, -apple-system, ... Roboto ...` resolves to SF Pro
@@ -27465,9 +27465,18 @@ function addComponentTextStyleSpecs(specs, fonts) {
     "manoeuvreInstruction",
     "ManoeuvreCard / Instruction",
     fonts.medium,
-    20,
-    25,
-    "Typography contract for the current manoeuvre's instruction: 20/25 semibold.",
+    24,
+    29,
+    "Typography contract for the current manoeuvre's instruction on the large card: 24/29 medium, wherever the card is 343 wide or more (decision 235). Below 343 the code draws today's 20/25 semibold; the component contract manoeuvreCard holds both.",
+  );
+  addTextStyleSpec(
+    specs,
+    "manoeuvreDetail",
+    "ManoeuvreCard / Detail",
+    fonts.regular,
+    17,
+    22,
+    "Typography contract for the current manoeuvre's time and distance on the large card: 17/22 (decision 235). Below 343 wide the code draws 14/20.",
   );
   addTextStyleSpec(specs, "cardTitle", "Card / Title", fonts.medium, 24, 24);
   // CardTitle's sizes (GAP-035): Medium for a compact or dashboard card,
@@ -52215,6 +52224,9 @@ async function rebuildItineraryComponent() {
 
 const MANOEUVRE_CARD_WIDTH = 378;
 const MANOEUVRE_CARD_CONTENT_WIDTH = MANOEUVRE_CARD_WIDTH - 32;
+// 378 wide is past the 343 the code's large card starts at (decision 235),
+// so Figma draws the large card: a 40 glyph, 24/29 and 17/22.
+const MANOEUVRE_CARD_GLYPH = 40;
 const MANOEUVRE_CARD_ON_THEME = THEME_FILL_FOREGROUND;
 const MANOEUVRE_CARD_GRIP_BACKGROUND = {
   name: "Colors/background/300",
@@ -52278,7 +52290,7 @@ async function createManoeuvreInstructionRow({
     counterSizing: "AUTO",
     spacing: 12,
     width: MANOEUVRE_CARD_CONTENT_WIDTH,
-    height: 32,
+    height: MANOEUVRE_CARD_GLYPH,
   });
   const markBox = productSdkFrame("Manoeuvre Mark", {
     direction: "horizontal",
@@ -52286,13 +52298,13 @@ async function createManoeuvreInstructionRow({
     counterSizing: "FIXED",
     primaryAlign: "CENTER",
     counterAlign: "CENTER",
-    width: 32,
-    height: 32,
+    width: MANOEUVRE_CARD_GLYPH,
+    height: MANOEUVRE_CARD_GLYPH,
   });
   const mark = await productSdkIconInstance({
     iconName: DIRECTION_STEP_ICONS.LiftDown,
     token: palette.accent,
-    size: DIRECTION_STEP_ICON_SIZE,
+    size: MANOEUVRE_CARD_GLYPH,
     sizeToken: null,
     variableByName,
     stats,
@@ -52307,8 +52319,8 @@ async function createManoeuvreInstructionRow({
       styleKey: "manoeuvreInstruction",
       fonts,
       bold: true,
-      fontSize: 20,
-      lineHeight: 25,
+      fontSize: 24,
+      lineHeight: 29,
       colorToken: palette.accent.name,
       colorFallback: palette.accent.fallback,
       variableByName,
@@ -52319,7 +52331,7 @@ async function createManoeuvreInstructionRow({
   }
   appendWithSizing(row, markBox, "FIXED", "FIXED");
 
-  const copyWidth = MANOEUVRE_CARD_CONTENT_WIDTH - 44;
+  const copyWidth = MANOEUVRE_CARD_CONTENT_WIDTH - MANOEUVRE_CARD_GLYPH - 12;
   const copy = productSdkFrame("Manoeuvre Copy", {
     direction: "vertical",
     primarySizing: "AUTO",
@@ -52334,8 +52346,8 @@ async function createManoeuvreInstructionRow({
     styleKey: "manoeuvreInstruction",
     fonts,
     bold: true,
-    fontSize: 20,
-    lineHeight: 25,
+    fontSize: 24,
+    lineHeight: 29,
     colorToken: palette.text.name,
     colorFallback: palette.text.fallback,
     variableByName,
@@ -52347,11 +52359,11 @@ async function createManoeuvreInstructionRow({
   const detail = await productSdkText({
     name: "Manoeuvre Detail",
     characters: "58 m · Second Floor",
-    styleKey: "cardDescription",
+    styleKey: "manoeuvreDetail",
     fonts,
     bold: false,
-    fontSize: 14,
-    lineHeight: 20,
+    fontSize: 17,
+    lineHeight: 22,
     colorToken: palette.muted.name,
     colorFallback: palette.muted.fallback,
     variableByName,

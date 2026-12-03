@@ -223,14 +223,17 @@ const ManoeuvreCard = React.forwardRef<HTMLElement, ManoeuvreCardProps>(
                   : undefined
               }
             >
-              <span className="kozmos-guidance-accent flex h-8 w-8 shrink-0 items-center justify-center">
-                <DirectionIcon type={type} className="h-6 w-6" />
+              {/* The glyph, the instruction and the detail take their sizes
+                from owned CSS, by the card's own width (decision 235): the
+                large card from 343 wide (a 375pt phone), today's below it. */}
+              <span className="kozmos-guidance-accent kozmos-manoeuvre-glyph flex shrink-0 items-center justify-center">
+                <DirectionIcon type={type} />
               </span>
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                 {/* Whole unless the product asks for a limit (GAP-094):
                   owned CSS draws the limit, `data-lines`. */}
                 <span
-                  className="kozmos-manoeuvre-instruction kozmos-guidance-text text-xl font-semibold leading-tight"
+                  className="kozmos-manoeuvre-instruction kozmos-guidance-text"
                   data-lines={lines}
                   style={
                     lines === undefined
@@ -244,7 +247,9 @@ const ManoeuvreCard = React.forwardRef<HTMLElement, ManoeuvreCardProps>(
                 </span>
                 {/* Muted, and on glass the foreground colour (decision 48). */}
                 {detail ? (
-                  <span className="kozmos-muted-text text-sm">{detail}</span>
+                  <span className="kozmos-manoeuvre-detail kozmos-muted-text">
+                    {detail}
+                  </span>
                 ) : null}
               </span>
             </button>

@@ -1006,8 +1006,51 @@
       var(--kozmos-guidance-foreground, var(--primitives-colors-theme-600));
     outline-offset: 2px;
   }
+  /* The card's sizes, by its own width (decision 235, 2 Dec 2026): the
+     large card wherever it is 343 wide or more — a 375pt phone's card, and
+     every wider screen; the query reads the content box, 343 less the 16
+     inside at each side, 311 — and today's compact sizes below, where the large
+     type ran a long instruction to five lines and the card a third down a
+     320pt screen. The card is the container, so a split screen or a narrow
+     column gets the size its card has room for, not the device's. 24/29 and
+     17/22 are off the type scale; the component contract `manoeuvreCard`
+     holds them. */
+  .kozmos-manoeuvre-card {
+    container: kozmos-manoeuvre / inline-size;
+  }
+  .kozmos-manoeuvre-glyph {
+    width: calc(var(--primitives-layout-sizing-400) * 1px);
+    height: calc(var(--primitives-layout-sizing-400) * 1px);
+  }
+  .kozmos-manoeuvre-glyph > svg {
+    width: calc(var(--primitives-layout-sizing-300) * 1px);
+    height: calc(var(--primitives-layout-sizing-300) * 1px);
+  }
   .kozmos-manoeuvre-instruction {
     overflow-wrap: anywhere;
+    font-size: calc(var(--primitives-typography-font-size-400) * 1px);
+    line-height: 1.25;
+    font-weight: 600;
+  }
+  .kozmos-manoeuvre-detail {
+    font-size: 14px;
+    line-height: 20px;
+  }
+  @container kozmos-manoeuvre (width >= 311px) {
+    .kozmos-manoeuvre-glyph,
+    .kozmos-manoeuvre-glyph > svg {
+      width: calc(var(--primitives-layout-sizing-500) * 1px);
+      height: calc(var(--primitives-layout-sizing-500) * 1px);
+    }
+    .kozmos-manoeuvre-instruction {
+      font-size: 24px;
+      line-height: 29px;
+      font-weight: 500;
+    }
+    .kozmos-manoeuvre-detail {
+      font-size: 17px;
+      line-height: 22px;
+    }
   }
   .kozmos-manoeuvre-instruction[data-lines] {
     display: -webkit-box;

@@ -1,7 +1,11 @@
 import React from "react";
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, waitFor } from "@storybook/test";
+import { Accessibility } from "@kozmos-ds/icons";
 import { AdaptiveMapShell } from "../AdaptiveMapShell";
+import { FloorSelector } from "../FloorSelector";
+import { MapControlButton } from "../MapControlButton";
+import { MapStatusPill } from "../MapStatusPill";
 import { Button } from "../Button";
 import { Itinerary, type ItineraryStep } from "../Itinerary";
 import { ManoeuvreCard } from "./ManoeuvreCard";
@@ -423,9 +427,12 @@ const japanese: PhoneRoute = {
 function PhoneNavigation({
   route: phone,
   initiallyExpanded = false,
+  notice,
 }: {
   route: PhoneRoute;
   initiallyExpanded?: boolean;
+  /** A route notice in the status slot, between the corners (GAP-338). */
+  notice?: string;
 }) {
   const [expanded, setExpanded] = React.useState(initiallyExpanded);
   const step = phone.steps[phone.current];
@@ -434,6 +441,28 @@ function PhoneNavigation({
     <div lang={phone.lang}>
       <AdaptiveMapShell
         style={{ width: 390, height: 844, maxWidth: "100%" }}
+        {...(notice
+          ? {
+              // While navigating the bottom-start corner is step-free alone,
+              // and the end the floors (decision 233's screen).
+              status: <MapStatusPill tone="info">{notice}</MapStatusPill>,
+              controlsBottomStart: (
+                <MapControlButton
+                  icon={<Accessibility className="h-5 w-5" />}
+                  label="Step-free"
+                  onClick={() => undefined}
+                />
+              ),
+              controlsBottomEnd: (
+                <FloorSelector
+                  floors={["2", "1", "G"]}
+                  selectedFloor="G"
+                  variant="collapsible"
+                  onFloorSelect={() => undefined}
+                />
+              ),
+            }
+          : {})}
         mapLabel={labels.map}
         map={<div className="h-full w-full bg-muted/40" />}
         panelLabel={labels.panel}
@@ -542,6 +571,20 @@ export const Directions: Story = {};
 export const PhoneEnglish: Story = {
   name: "Phone: the whole instruction, English",
   render: () => <PhoneNavigation route={english} />,
+};
+
+/**
+ * US3-EC3 on a 390 phone: a route notice in the status slot, between
+ * step-free and the floors, under the manoeuvre card (GAP-338).
+ */
+export const PhoneEnglishNotice: Story = {
+  name: "Phone: a route notice, English",
+  render: () => (
+    <PhoneNavigation
+      route={english}
+      notice="Phone Pod 2.14 might be unavailable now. You can keep going."
+    />
+  ),
 };
 
 /** US1-DE-Turn on a 390 phone: the turn, "rechts ab", is on the card. */

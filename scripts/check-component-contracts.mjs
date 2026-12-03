@@ -12884,4 +12884,90 @@ for (const filePath of [
   );
 }
 
+// ManoeuvreCard's two sizes by its own width (decision 235, 2 Dec 2026): the
+// large one's 24/29 and 17/22 are off the type scale, so the contract holds
+// them and the owned CSS is held to it.
+{
+  const card = contract.components.manoeuvreCard;
+  const css = "packages/styles/src/styles/owned-components.css";
+  const cssSource = read(css);
+  const ruleIn = (body, selector) => {
+    const match = body.match(
+      new RegExp(`\\n\\s*${escapeRegExp(selector)} \\{([^}]*)\\}`),
+    );
+    if (!match) fail(`${css}: missing the ${selector} rule`);
+    return match[1];
+  };
+  // The card pads 16 inside, so the container query reads 32 less.
+  const query = `@container kozmos-manoeuvre (width >= ${card.largeFromWidth - 32}px) {`;
+  const at = cssSource.indexOf(query);
+  if (at < 0) fail(`${css}: missing ${query}`);
+  const compact = cssSource.slice(0, at);
+  const large = cssSource.slice(at, cssSource.indexOf("\n  }\n", at) + 4);
+  const instruction = ruleIn(compact, ".kozmos-manoeuvre-instruction");
+  assertContains(
+    css,
+    instruction,
+    "calc(var(--primitives-typography-font-size-400) * 1px)",
+    "compact instruction size (20)",
+  );
+  assertContains(
+    css,
+    instruction,
+    `line-height: ${card.compact.instructionLineHeight / card.compact.instructionSize};`,
+    "compact instruction line",
+  );
+  assertContains(
+    css,
+    instruction,
+    `font-weight: ${card.compact.instructionWeight};`,
+    "compact instruction weight",
+  );
+  const detail = ruleIn(compact, ".kozmos-manoeuvre-detail");
+  assertContains(
+    css,
+    detail,
+    `font-size: ${card.compact.detailSize}px;`,
+    "compact detail size",
+  );
+  assertContains(
+    css,
+    detail,
+    `line-height: ${card.compact.detailLineHeight}px;`,
+    "compact detail line",
+  );
+  const big = ruleIn(large, ".kozmos-manoeuvre-instruction");
+  assertContains(
+    css,
+    big,
+    `font-size: ${card.large.instructionSize}px;`,
+    "large instruction size",
+  );
+  assertContains(
+    css,
+    big,
+    `line-height: ${card.large.instructionLineHeight}px;`,
+    "large instruction line",
+  );
+  assertContains(
+    css,
+    big,
+    `font-weight: ${card.large.instructionWeight};`,
+    "large instruction weight",
+  );
+  const bigDetail = ruleIn(large, ".kozmos-manoeuvre-detail");
+  assertContains(
+    css,
+    bigDetail,
+    `font-size: ${card.large.detailSize}px;`,
+    "large detail size",
+  );
+  assertContains(
+    css,
+    bigDetail,
+    `line-height: ${card.large.detailLineHeight}px;`,
+    "large detail line",
+  );
+}
+
 console.log("Component contract parity ok");
