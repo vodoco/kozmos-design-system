@@ -212,7 +212,7 @@ const ManoeuvreCard = React.forwardRef<HTMLElement, ManoeuvreCardProps>(
             <button
               ref={instructionRef}
               type="button"
-              className="flex w-full items-start gap-3 bg-transparent p-0 text-start text-inherit"
+              className="kozmos-manoeuvre-row flex w-full items-start gap-3 bg-transparent p-0 text-start text-inherit"
               onClick={onToggle}
               aria-expanded={false}
               // A flattened label would discard the inline foreign-language spans.

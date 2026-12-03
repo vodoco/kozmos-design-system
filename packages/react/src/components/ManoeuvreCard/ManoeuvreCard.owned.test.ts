@@ -31,46 +31,60 @@ function declarations(selector: string, query?: string) {
   return found;
 }
 
-const LARGE = "kozmos-manoeuvre (width >= 311px)";
+const LARGE = "kozmos-manoeuvre (width >= 19.4375rem)";
 
 describe("ManoeuvreCard's owned sizes (decision 235)", () => {
-  it("is the container its sizes answer to", () => {
-    expect(declarations(".kozmos-manoeuvre-card").container).toBe(
+  it("measures its instruction row, not the whole card, so a caller's itinerary keeps its own containers", () => {
+    expect(declarations(".kozmos-manoeuvre-row").container).toBe(
       "kozmos-manoeuvre / inline-size",
     );
+    expect(declarations(".kozmos-manoeuvre-card").container).toBeUndefined();
+  });
+
+  it("sizes everything in rem, so it follows the reader's text size", () => {
+    for (const query of [undefined, LARGE])
+      for (const selector of [
+        ".kozmos-manoeuvre-instruction",
+        ".kozmos-manoeuvre-detail",
+        ".kozmos-manoeuvre-glyph > svg",
+      ])
+        for (const [prop, value] of Object.entries(
+          declarations(selector, query),
+        ))
+          expect(value, `${selector} ${prop}`).not.toMatch(/px\b|\* 1px/);
   });
 
   it("is compact below a 375pt phone's card: 20/25 semibold, 14/20, a 24 glyph in a 32 box", () => {
     const instruction = declarations(".kozmos-manoeuvre-instruction");
     expect(instruction["font-size"]).toBe(
-      "calc(var(--primitives-typography-font-size-400) * 1px)",
+      "calc(var(--primitives-typography-font-size-400) * 1rem / 16)",
     );
     expect(instruction["line-height"]).toBe("1.25");
     expect(instruction["font-weight"]).toBe("600");
     expect(declarations(".kozmos-manoeuvre-detail")).toMatchObject({
-      "font-size": "14px",
-      "line-height": "20px",
+      "font-size": "0.875rem",
+      "line-height": "1.25rem",
     });
     expect(declarations(".kozmos-manoeuvre-glyph").width).toBe(
-      "calc(var(--primitives-layout-sizing-400) * 1px)",
+      "calc(var(--primitives-layout-sizing-400) * 1rem / 16)",
     );
     expect(declarations(".kozmos-manoeuvre-glyph > svg").width).toBe(
-      "calc(var(--primitives-layout-sizing-300) * 1px)",
+      "calc(var(--primitives-layout-sizing-300) * 1rem / 16)",
     );
   });
 
   it("is large from a 375pt phone's card, 343 wide (311 inside its padding): 24/29 medium, 17/22, a 40 glyph", () => {
     expect(declarations(".kozmos-manoeuvre-instruction", LARGE)).toMatchObject({
-      "font-size": "24px",
-      "line-height": "29px",
+      "font-size": "1.5rem",
+      "line-height": "1.8125rem",
       "font-weight": "500",
     });
     expect(declarations(".kozmos-manoeuvre-detail", LARGE)).toMatchObject({
-      "font-size": "17px",
-      "line-height": "22px",
+      "font-size": "1.0625rem",
+      "line-height": "1.375rem",
     });
     expect(declarations(".kozmos-manoeuvre-glyph > svg", LARGE).width).toBe(
-      "calc(var(--primitives-layout-sizing-500) * 1px)",
+      "calc(var(--primitives-layout-sizing-500) * 1rem / 16)",
     );
   });
 });

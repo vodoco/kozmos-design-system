@@ -12899,7 +12899,8 @@ for (const filePath of [
     return match[1];
   };
   // The card pads 16 inside, so the container query reads 32 less.
-  const query = `@container kozmos-manoeuvre (width >= ${card.largeFromWidth - 32}px) {`;
+  const rem = (px) => `${px / 16}rem`;
+  const query = `@container kozmos-manoeuvre (width >= ${rem(card.largeFromWidth - 32)}) {`;
   const at = cssSource.indexOf(query);
   if (at < 0) fail(`${css}: missing ${query}`);
   const compact = cssSource.slice(0, at);
@@ -12908,7 +12909,7 @@ for (const filePath of [
   assertContains(
     css,
     instruction,
-    "calc(var(--primitives-typography-font-size-400) * 1px)",
+    "calc(var(--primitives-typography-font-size-400) * 1rem / 16)",
     "compact instruction size (20)",
   );
   assertContains(
@@ -12927,26 +12928,26 @@ for (const filePath of [
   assertContains(
     css,
     detail,
-    `font-size: ${card.compact.detailSize}px;`,
+    `font-size: ${rem(card.compact.detailSize)};`,
     "compact detail size",
   );
   assertContains(
     css,
     detail,
-    `line-height: ${card.compact.detailLineHeight}px;`,
+    `line-height: ${rem(card.compact.detailLineHeight)};`,
     "compact detail line",
   );
   const big = ruleIn(large, ".kozmos-manoeuvre-instruction");
   assertContains(
     css,
     big,
-    `font-size: ${card.large.instructionSize}px;`,
+    `font-size: ${rem(card.large.instructionSize)};`,
     "large instruction size",
   );
   assertContains(
     css,
     big,
-    `line-height: ${card.large.instructionLineHeight}px;`,
+    `line-height: ${rem(card.large.instructionLineHeight)};`,
     "large instruction line",
   );
   assertContains(
@@ -12955,17 +12956,31 @@ for (const filePath of [
     `font-weight: ${card.large.instructionWeight};`,
     "large instruction weight",
   );
+  // The web's compact glyph (the contract's compact block is the web's;
+  // SwiftUI and Compose keep their own, GAP-339) and the large one.
+  assertContains(
+    css,
+    ruleIn(compact, ".kozmos-manoeuvre-glyph > svg"),
+    `calc(var(--primitives-layout-sizing-${card.compact.glyph / 8}00) * 1rem / 16)`,
+    "compact glyph",
+  );
+  assertContains(
+    css,
+    large,
+    `calc(var(--primitives-layout-sizing-${card.large.glyph / 8}00) * 1rem / 16)`,
+    "large glyph",
+  );
   const bigDetail = ruleIn(large, ".kozmos-manoeuvre-detail");
   assertContains(
     css,
     bigDetail,
-    `font-size: ${card.large.detailSize}px;`,
+    `font-size: ${rem(card.large.detailSize)};`,
     "large detail size",
   );
   assertContains(
     css,
     bigDetail,
-    `line-height: ${card.large.detailLineHeight}px;`,
+    `line-height: ${rem(card.large.detailLineHeight)};`,
     "large detail line",
   );
   // The natives switch on the card's own outer width, 343, and hold the
