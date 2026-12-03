@@ -28,7 +28,7 @@ enum KozmosManoeuvreCardPart: Hashable {
 ///
 /// The card sizes itself by its own width, not by the device (decision 235,
 /// 2 Dec 2026): from 343 points wide — a 375-point phone's card, with 16 at
-/// each side — it is large, the instruction 24 points medium on a 29-point
+/// each side — it is large, the instruction 24 points medium on a 30-point
 /// line, the detail 17 on 22 and the arrow 40 in a 40 box; below that it is
 /// compact, the sizes it had before, title 3 semibold, the subheadline and
 /// the arrow in a 32 box. The width read is the card's own outer width, so a
@@ -341,7 +341,7 @@ public struct KozmosManoeuvreCard<Itinerary: View>: View {
         .accessibilityLabel(manoeuvreLabel)
     }
 
-    /// The instruction in the card's size. Large, 24 medium on a 29 line
+    /// The instruction in the card's size. Large, 24 medium on a 30 line
     /// (decision 235), off the type scale as the web's is; compact, title 3
     /// semibold on its own line.
     @ViewBuilder private var instructionText: some View {

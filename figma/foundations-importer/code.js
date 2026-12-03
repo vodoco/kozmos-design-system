@@ -19,7 +19,7 @@ const RUN_NAMESPACE = "kozmos_ds_importer";
  * Derived from a hash of this file by `pnpm figma:stamp`, and held current by
  * `pnpm figma:stamp --check`. Never edit it by hand.
  */
-const PLUGIN_BUILD = "9e558593c3a5";
+const PLUGIN_BUILD = "9903d284efab";
 const EXAMPLE_CHILD_SIZING_DATA_KEY = "exampleChildSizing";
 // Inter, because Figma takes one real family and the System role is a stack.
 // `ui-sans-serif, system-ui, -apple-system, ... Roboto ...` resolves to SF Pro
@@ -27466,8 +27466,8 @@ function addComponentTextStyleSpecs(specs, fonts) {
     "ManoeuvreCard / Instruction",
     fonts.medium,
     24,
-    29,
-    "Typography contract for the current manoeuvre's instruction on the large card: 24/29 medium, wherever the card is 343 wide or more (decision 235). Below 343 the code draws today's 20/25 semibold; the component contract manoeuvreCard holds both.",
+    30,
+    "Typography contract for the current manoeuvre's instruction on the large card: 24/30 medium, wherever the card is 343 wide or more (decision 235). Below 343 the code draws today's 20/25 semibold; the component contract manoeuvreCard holds both.",
   );
   addTextStyleSpec(
     specs,
@@ -52225,7 +52225,7 @@ async function rebuildItineraryComponent() {
 const MANOEUVRE_CARD_WIDTH = 378;
 const MANOEUVRE_CARD_CONTENT_WIDTH = MANOEUVRE_CARD_WIDTH - 32;
 // 378 wide is past the 343 the code's large card starts at (decision 235),
-// so Figma draws the large card: a 40 glyph, 24/29 and 17/22.
+// so Figma draws the large card: a 40 glyph, 24/30 and 17/22.
 const MANOEUVRE_CARD_GLYPH = 40;
 const MANOEUVRE_CARD_ON_THEME = THEME_FILL_FOREGROUND;
 const MANOEUVRE_CARD_GRIP_BACKGROUND = {
@@ -52320,7 +52320,7 @@ async function createManoeuvreInstructionRow({
       fonts,
       bold: true,
       fontSize: 24,
-      lineHeight: 29,
+      lineHeight: 30,
       colorToken: palette.accent.name,
       colorFallback: palette.accent.fallback,
       variableByName,
@@ -52347,7 +52347,7 @@ async function createManoeuvreInstructionRow({
     fonts,
     bold: true,
     fontSize: 24,
-    lineHeight: 29,
+    lineHeight: 30,
     colorToken: palette.text.name,
     colorFallback: palette.text.fallback,
     variableByName,

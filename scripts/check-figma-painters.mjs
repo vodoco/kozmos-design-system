@@ -7108,12 +7108,12 @@ section("ManoeuvreCard");
             mark.height === 40 &&
             instruction &&
             instruction.fontSize === 24 &&
-            instruction.lineHeight.value === 29 &&
+            instruction.lineHeight.value === 30 &&
             detail &&
             detail.fontSize === 17 &&
             detail.lineHeight.value === 22 &&
             named(first, "Manoeuvre Copy").itemSpacing === 2,
-          `${label}: the large card (decision 235): a 40 mark box 12 from 24/29 words, the detail 17/22 and 2 under them (mark ${mark && mark.width}, ${instruction && instruction.fontSize}/${instruction && instruction.lineHeight.value}, ${detail && detail.fontSize}/${detail && detail.lineHeight.value})`,
+          `${label}: the large card (decision 235): a 40 mark box 12 from 24/30 words, the detail 17/22 and 2 under them (mark ${mark && mark.width}, ${instruction && instruction.fontSize}/${instruction && instruction.lineHeight.value}, ${detail && detail.fontSize}/${detail && detail.lineHeight.value})`,
         );
         const expected = theme
           ? {

@@ -41,7 +41,7 @@ import org.junit.Test
 
 /**
  * The card's size by its own width (decision 235, 2 Dec 2026): from 343dp
- * wide — a 375dp phone's card — the instruction is 24sp medium on a 29sp
+ * wide — a 375dp phone's card — the instruction is 24sp medium on a 30sp
  * line, the detail 17sp on 22sp and the arrow 40dp in a 40dp box; below it,
  * the compact sizes the card had: Material's title large semibold, its body
  * medium, and the 24dp arrow in a 32dp box. What is measured is what the
@@ -181,7 +181,7 @@ class KozmosManoeuvreCardSizeTest {
 
     /**
      * From 343dp — 408, a large phone's card — the card is the large one:
-     * 24sp medium on 29sp lines, the detail 17sp on 22sp, and the arrow 40dp
+     * 24sp medium on 30sp lines, the detail 17sp on 22sp, and the arrow 40dp
      * in a 40dp box, so its words start 68 in and the arrow is drawn 40/24
      * the compact card's.
      */
@@ -191,7 +191,7 @@ class KozmosManoeuvreCardSizeTest {
         val compact = drawn(288)
         assertEquals(24f, card.instruction.layoutInput.style.fontSize.value, 0.01f)
         assertEquals(FontWeight.Medium, card.instruction.layoutInput.style.fontWeight)
-        assertEquals("408: the instruction's lines", 29f, card.pitch(card.instruction), 0.5f)
+        assertEquals("408: the instruction's lines", 30f, card.pitch(card.instruction), 0.5f)
         assertEquals(17f, card.detail.layoutInput.style.fontSize.value, 0.01f)
         assertEquals("408: the detail's lines", 22f, card.pitch(card.detail), 0.5f)
         assertEquals("408: the words do not start after a 40dp box", 68f, card.wordsInset, 0.5f)
@@ -205,7 +205,7 @@ class KozmosManoeuvreCardSizeTest {
         val at = drawn(343)
         val under = drawn(342)
         assertEquals("343: not the large instruction", 24f, at.instruction.layoutInput.style.fontSize.value, 0.01f)
-        assertEquals("343: the instruction's lines", 29f, at.pitch(at.instruction), 0.5f)
+        assertEquals("343: the instruction's lines", 30f, at.pitch(at.instruction), 0.5f)
         assertEquals("342: not the compact instruction", 22f, under.instruction.layoutInput.style.fontSize.value, 0.01f)
         assertEquals("342: the instruction's lines", 28f, under.pitch(under.instruction), 0.5f)
     }

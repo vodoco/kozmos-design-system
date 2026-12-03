@@ -15,10 +15,10 @@ Open, the card is as tall as the itinerary up to a cap (320 by default), past wh
 
 The card sizes itself by its own width, not the device's (decision 235, 2 December 2026):
 
-- **Large**, wherever the card is 343 wide or more — a 375 pt phone's card, and every wider screen: the instruction 24 on a 29 line, medium; the time and distance 17 on 22; a 40 glyph.
+- **Large**, wherever the card is 343 wide or more — a 375 pt phone's card, and every wider screen: the instruction 24 on a 30 line, medium; the time and distance 17 on 22; a 40 glyph.
 - **Compact** below that, on 320 and 360-wide phones: each platform's sizes from before the switch, since the large type ran a long instruction to five lines there and took the card a third of the way down the screen. On the web the instruction is 20 on 25, semibold, the detail 14 on 20 and the glyph 24 in a 32 box; SwiftUI draws a 22 glyph and a 15 on 20 detail, and Compose a 22 on 28 instruction. One compact size for all three is GAP-339.
 
-Because the card measures itself, a split screen or a narrow column gets the size its card has room for. The web reads it with a container query on the instruction row, the card's content box, 311 inside the 16 at each side, in rem, so the card and the switch follow the reader's text size; SwiftUI and Compose read the card's width. 24/29 and 17/22 are not steps of the type scale; the component contract `manoeuvreCard` holds both sizes, and the Figma set draws the large card.
+Because the card measures itself, a split screen or a narrow column gets the size its card has room for. The web reads it with a container query on the instruction row, the card's content box, 311 inside the 16 at each side, in rem, so the card and the switch follow the reader's text size; SwiftUI and Compose read the card's width. 24/30 and 17/22 are not steps of the type scale; the component contract `manoeuvreCard` holds both sizes, and the Figma set draws the large card.
 
 **"Follow the line"** uses the `walking` direction type, which draws Pointr's follow-the-line glyph, the walking figure on its line: pass `type="walking"` for a step that says to follow the route, as the products do.
 

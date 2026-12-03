@@ -121,12 +121,12 @@ internal val ManoeuvreLargeFromWidth = 343.dp
 
 /**
  * The large card's words (decision 235): the instruction 24sp medium on a
- * 29sp line, the detail 17sp on 22sp. Literals, as the web's are: off the
+ * 30sp line, the detail 17sp on 22sp. Literals, as the web's are: off the
  * type scale, as the status pill's 12/15 are. In sp, so they grow with the
  * reader's font size.
  */
 internal val ManoeuvreLargeInstructionSize = 24.sp
-internal val ManoeuvreLargeInstructionLineHeight = 29.sp
+internal val ManoeuvreLargeInstructionLineHeight = 30.sp
 internal val ManoeuvreLargeDetailSize = 17.sp
 internal val ManoeuvreLargeDetailLineHeight = 22.sp
 
@@ -172,7 +172,7 @@ internal fun manoeuvreCardFocusAfter(expanded: Boolean, from: ManoeuvreCardPart?
  *
  * The card sizes itself by its own width, not by the device (decision 235):
  * from 343dp wide — a 375dp phone's card — it is large, the instruction 24sp
- * medium on a 29sp line, the detail 17sp on 22sp and the arrow 40dp in a 40dp
+ * medium on a 30sp line, the detail 17sp on 22sp and the arrow 40dp in a 40dp
  * box; below that it is compact, the sizes it had before. The width read is
  * the card's own, as it is laid out.
  *

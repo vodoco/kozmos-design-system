@@ -239,7 +239,7 @@
       },
       "large": {
         "instructionSize": 24,
-        "instructionLineHeight": 29,
+        "instructionLineHeight": 30,
         "instructionWeight": 500,
         "detailSize": 17,
         "detailLineHeight": 22,

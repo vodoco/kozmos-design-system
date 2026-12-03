@@ -73,10 +73,10 @@ describe("ManoeuvreCard's owned sizes (decision 235)", () => {
     );
   });
 
-  it("is large from a 375pt phone's card, 343 wide (311 inside its padding): 24/29 medium, 17/22, a 40 glyph", () => {
+  it("is large from a 375pt phone's card, 343 wide (311 inside its padding): 24/30 medium, 17/22, a 40 glyph", () => {
     expect(declarations(".kozmos-manoeuvre-instruction", LARGE)).toMatchObject({
       "font-size": "1.5rem",
-      "line-height": "1.8125rem",
+      "line-height": "1.875rem",
       "font-weight": "500",
     });
     expect(declarations(".kozmos-manoeuvre-detail", LARGE)).toMatchObject({

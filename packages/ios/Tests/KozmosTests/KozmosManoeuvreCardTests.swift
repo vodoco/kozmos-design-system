@@ -586,13 +586,13 @@ final class KozmosManoeuvreCardTests: XCTestCase {
     }
 
     /// From 343 wide — 408, a large phone's card — the card is the large
-    /// one: the instruction 24 medium on a 29 line, the detail 17 on 22, and
+    /// one: the instruction 24 medium on a 30 line, the detail 17 on 22, and
     /// the arrow 40 in a 40 box, so the instruction starts 68 in.
     @MainActor func testAWideCardTakesTheLargeSizes() async throws {
         let drawn = try await drawnSizes(width: 408)
         let compact = try await drawnSizes(width: 288)
         let large = UIFont.systemFont(ofSize: 24, weight: .medium)
-        XCTAssertEqual(drawn.instructionPitch, 29, accuracy: 0.5, "408: the instruction's lines are \(drawn.instructionPitch) apart")
+        XCTAssertEqual(drawn.instructionPitch, 30, accuracy: 0.5, "408: the instruction's lines are \(drawn.instructionPitch) apart")
         XCTAssertEqual(drawn.detailPitch, 22, accuracy: 0.5, "408: the detail's lines are \(drawn.detailPitch) apart")
         XCTAssertEqual(drawn.capHeight, large.capHeight, accuracy: 1,
                        "408: the instruction's capital is \(drawn.capHeight) tall, not 24 points' \(large.capHeight)")
@@ -613,7 +613,7 @@ final class KozmosManoeuvreCardTests: XCTestCase {
         }
         let at = try await pitch(343)
         let under = try await pitch(342)
-        XCTAssertEqual(at, 29, accuracy: 0.5, "343: the instruction's lines are \(at) apart, not the large card's 29")
+        XCTAssertEqual(at, 30, accuracy: 0.5, "343: the instruction's lines are \(at) apart, not the large card's 29")
         XCTAssertEqual(under, 25, accuracy: 0.5, "342: the instruction's lines are \(under) apart, not the compact card's 25")
     }
 
@@ -635,7 +635,7 @@ final class KozmosManoeuvreCardTests: XCTestCase {
                 .sizeThatFits(in: CGSize(width: width, height: .greatestFiniteMagnitude)).height
         }
         let pitch = height("H\nH\nH") - height("H\nH")
-        XCTAssertEqual(pitch, 29, accuracy: 0.5,
+        XCTAssertEqual(pitch, 30, accuracy: 0.5,
                        "\(width) wide, the first layout's instruction lines are \(pitch) apart, not the large card's 29")
     }
 

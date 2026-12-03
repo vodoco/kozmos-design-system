@@ -15,7 +15,7 @@ Native source changes on `main` after the 0.17.4 snapshot below. Nothing here is
 - **AdaptiveMapShell keeps the status between the bottom corners.** With no 128-wide middle slot it is
   masked and still read, where it used to rise above them.
 - **ManoeuvreCard sizes itself by its own width (decision 235).** From 343 points wide, a 375-point
-  phone's card, the instruction is 24 medium on a 29 line, the detail 17 on 22 (the body style) and the arrow
+  phone's card, the instruction is 24 medium on a 30 line, the detail 17 on 22 (the body style) and the arrow
   40 in a 40 box; below 343 the card keeps the sizes it had, title 3 semibold, the subheadline and the arrow
   in a 32 box. The card reads its own outer width, so a split screen or a narrow column gets the compact card.
   Both sizes grow with Dynamic Type. On a phone it starts from the window's width, so it is large from its

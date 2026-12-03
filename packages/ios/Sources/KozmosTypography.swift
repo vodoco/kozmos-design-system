@@ -122,8 +122,8 @@ public enum KozmosTypography {
     }()
 
     /// The manoeuvre card's large instruction (decision 235, 2 Dec 2026): 24
-    /// points at the default text size, medium, on a 29-point line, as the
-    /// web's 24px on 29px and Compose's 24sp on 29sp. Off the type scale,
+    /// points at the default text size, medium, on a 30-point line, as the
+    /// web's 24px on 30px and Compose's 24sp on 30sp. Off the type scale,
     /// between title 2's 22 and title 1's 28; the card scales it along title
     /// 3's curve.
     static let manoeuvreLargeInstructionSize: CGFloat = 24
@@ -133,17 +133,17 @@ public enum KozmosTypography {
     static var manoeuvreLargeInstruction: Font { .system(size: manoeuvreLargeInstructionSize, weight: .medium) }
 
     /// What SwiftUI adds between lines of the manoeuvre card's large
-    /// instruction to set them 29 points apart at the default text size: 29
+    /// instruction to set them 30 points apart at the default text size: 29
     /// less the system font's own line at 24 points medium, which has no
     /// leading of its own. It is the same at every text size, so the lines
     /// still grow with the text.
     static let manoeuvreLargeInstructionLineSpacing: CGFloat = {
         #if canImport(UIKit)
         let font = UIFont.systemFont(ofSize: manoeuvreLargeInstructionSize, weight: .medium)
-        return 29 - (font.lineHeight + font.leading)
+        return 30 - (font.lineHeight + font.leading)
         #else
         let font = NSFont.systemFont(ofSize: manoeuvreLargeInstructionSize, weight: .medium)
-        return 29 - (font.ascender - font.descender + font.leading)
+        return 30 - (font.ascender - font.descender + font.leading)
         #endif
     }()
 
