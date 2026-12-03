@@ -23,6 +23,15 @@ enum KozmosManoeuvreCardPart: Hashable {
 /// the itinerary up to `maxItineraryHeight`, past which the itinerary scrolls:
 /// a long route must not cover the map.
 ///
+/// The card sizes itself by its own width, not by the device (decision 235,
+/// 2 Dec 2026): from 343 points wide — a 375-point phone's card, with 16 at
+/// each side — it is large, the instruction 24 points medium on a 29-point
+/// line, the detail 17 on 22 and the arrow 40 in a 40 box; below that it is
+/// compact, the sizes it had before, title 3 semibold, the subheadline and
+/// the arrow in a 32 box. The width read is the card's own outer width, so a
+/// split screen or a narrow column gets the size its card has room for. Both
+/// sizes grow with Dynamic Type.
+///
 /// The instruction shows whole, and the card grows with it (GAP-094): two
 /// lines cut ordinary instructions short of the level, the side, or in German
 /// the turn itself. A product that wants a limit passes `instructionLines`.
@@ -55,6 +64,13 @@ public struct KozmosManoeuvreCard<Itinerary: View>: View {
     /// Where VoiceOver goes once the card's own toggle has opened or closed
     /// it, decided as the toggle is pressed: VoiceOver is on the part then.
     @State private var focusAfterToggle: FocusedPart?
+    /// Whether the card is the large one: its own width read back after it
+    /// is laid out (`largeFromWidth`). Its sizes change its height and never
+    /// its width, so what it reads never moves with what it draws.
+    @State private var isLarge = false
+    /// The large instruction's 24 points at the reader's text size, along
+    /// title 3's curve as the compact instruction grows.
+    @ScaledMetric(relativeTo: .title3) private var largeInstructionSize = KozmosTypography.manoeuvreLargeInstructionSize
 
     /// - Parameter instructionLines: The most lines the instruction is drawn
     ///   in before it ends in an ellipsis. Nil, the default, shows the whole
@@ -138,6 +154,22 @@ public struct KozmosManoeuvreCard<Itinerary: View>: View {
         }
     }
 
+    /// From this outer width the card is the large one (decision 235): a
+    /// 375-point phone's card, 16 in from each side. The web reads the same
+    /// threshold on the card's content box, 311, 16 less at each side.
+    static var largeFromWidth: CGFloat { 343 }
+
+    /// The arrow's box: 40 for the large card, 32 for the compact.
+    static func glyphBox(large: Bool) -> CGFloat {
+        large ? KozmosDimensions.primitivesLayoutSizing500 : KozmosDimensions.primitivesLayoutSizing400
+    }
+
+    /// The arrow in its box: 40, the whole box, for the large card; 22 in the
+    /// compact card's 32, as it was.
+    static func glyphSize(large: Bool) -> CGFloat {
+        large ? KozmosDimensions.primitivesLayoutSizing500 : 22
+    }
+
     /// The grab bar's grip, and all of its row: the card is laid out with
     /// the content, its 12, the grip and its 4 to the edge, 21 below the
     /// instruction row, and open 23 more below the itinerary (decision 74,
@@ -213,23 +245,23 @@ public struct KozmosManoeuvreCard<Itinerary: View>: View {
                 // the itinerary, and VoiceOver hears the manoeuvre with that hint.
                 Button(action: toggle) {
                     HStack(alignment: .top, spacing: KozmosDimensions.primitivesLayoutSpacing150) {
-                        KozmosDirectionGlyph(type: type, size: 22)
+                        KozmosDirectionGlyph(type: type, size: Self.glyphSize(large: isLarge))
                             // On the theme fill, the theme foreground; on a surface, theme
                             // 600, the theme's text role (decision 59).
                             .foregroundColor(appearance == .theme ? KozmosColors.componentsPrimaryButtonsThemedButtonForegroundContentIdle : KozmosColors.primitivesColorsTheme600)
-                            .frame(width: KozmosDimensions.primitivesLayoutSizing400, height: KozmosDimensions.primitivesLayoutSizing400)
+                            .frame(width: Self.glyphBox(large: isLarge), height: Self.glyphBox(large: isLarge))
                         VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing25) {
                             // Whole unless the product asks for a limit (GAP-094).
-                            KozmosInstructionText(parts: instructionParts)
-                                .font(KozmosTypography.title3.weight(.semibold))
+                            instructionText
                                 .foregroundColor(appearance == .theme ? KozmosColors.componentsPrimaryButtonsThemedButtonForegroundContentIdle : KozmosColors.primitivesColorsForeground100)
                                 .lineLimit(Self.instructionLineLimit(instructionLines))
                                 .fixedSize(horizontal: false, vertical: true)
                             if let detail, !detail.isEmpty {
                                 // Muted, and on glass the foreground colour
                                 // (decision 48): the card's surface says which.
+                                // Large, the body's 17 on 22.
                                 Text(detail)
-                                    .font(KozmosTypography.subheadline)
+                                    .font(isLarge ? KozmosTypography.body : KozmosTypography.subheadline)
                                     .kozmosMutedText()
                             }
                         }
@@ -262,6 +294,8 @@ public struct KozmosManoeuvreCard<Itinerary: View>: View {
         .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing200)
         .padding(.bottom, KozmosDimensions.primitivesLayoutSpacing50)
         .frame(maxWidth: .infinity)
+        // The card's own width decides its size (decision 235).
+        .onGeometryChange(for: Bool.self) { $0.size.width >= Self.largeFromWidth } action: { isLarge = $0 }
         // Over the content, so its activation area wins where it reaches
         // over the content's foot.
         .overlay(alignment: .bottom) { grabBar }
@@ -271,6 +305,20 @@ public struct KozmosManoeuvreCard<Itinerary: View>: View {
         // Keep the card named even when custom itinerary content has no
         // container of its own. Contain, rather than combine, its controls.
         .accessibilityLabel(manoeuvreLabel)
+    }
+
+    /// The instruction in the card's size. Large, 24 medium on a 29 line
+    /// (decision 235), off the type scale as the web's is; compact, title 3
+    /// semibold on its own line.
+    @ViewBuilder private var instructionText: some View {
+        if isLarge {
+            KozmosInstructionText(parts: instructionParts)
+                .font(.system(size: largeInstructionSize, weight: .medium))
+                .lineSpacing(KozmosTypography.manoeuvreLargeInstructionLineSpacing)
+        } else {
+            KozmosInstructionText(parts: instructionParts)
+                .font(KozmosTypography.title3.weight(.semibold))
+        }
     }
 
     /// The grab bar: the sign that the card opens, and the way to close it.

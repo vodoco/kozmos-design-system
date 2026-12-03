@@ -488,5 +488,133 @@ final class KozmosManoeuvreCardTests: XCTestCase {
                            "\(appearance): the viewport ends \(card.maxY - viewport.maxY) above the card's edge, under the bar's 44")
         }
     }
+
+    // MARK: Decision 235, the card's size by its own width
+
+    /// The sizes a card drew, measured: how far apart two lines of its
+    /// instruction and of its detail are, how tall a capital of its
+    /// instruction is, how wide its arrow is drawn, and how far from the
+    /// card's leading edge the instruction starts (16, the arrow's box, 12).
+    private struct DrawnSizes {
+        let instructionPitch: CGFloat
+        let detailPitch: CGFloat
+        let capHeight: CGFloat
+        let glyphWidth: CGFloat
+        let instructionInset: CGFloat
+    }
+
+    /// `card` alone, `width` wide, 16 in from the edges of a window of its
+    /// own on white, in light: the card's background appearance, so its
+    /// arrow is theme 600 and its instruction foreground 100 on the surface.
+    @MainActor private func hosted(width: CGFloat, _ card: some View) async -> UIWindow {
+        let size = CGSize(width: width + 32, height: 400)
+        let window = Window(frame: CGRect(origin: .zero, size: size))
+        window.rootViewController = UIHostingController(
+            rootView: VStack { card.frame(width: width); Spacer(minLength: 0) }
+                .padding(16)
+                .frame(width: size.width, height: size.height, alignment: .top)
+                .background(Color.white)
+                .environment(\.colorScheme, .light)
+                .environment(\.dynamicTypeSize, .large)
+        )
+        window.makeKeyAndVisible()
+        await settle()
+        return window
+    }
+
+    /// The card's frame, as VoiceOver reads it.
+    @MainActor private func cardFrame(width: CGFloat, instruction: String, detail: String? = nil) async throws -> CGRect {
+        let window = await hosted(width: width, KozmosManoeuvreCard(
+            type: .right, instruction: instruction, detail: detail, isExpanded: false, onToggle: {},
+            appearance: .background) { EmptyView() })
+        defer { window.isHidden = true }
+        return try XCTUnwrap(voiceOverTree(in: window).first { $0.accessibilityLabel == "Current manoeuvre" },
+                             "\(width): the card is not named").accessibilityFrame
+    }
+
+    /// Everything `DrawnSizes` holds, for a card `width` wide.
+    @MainActor private func drawnSizes(width: CGFloat) async throws -> DrawnSizes {
+        try readAsVoiceOverDoes()
+        let twoLines = try await cardFrame(width: width, instruction: "H\nH")
+        let threeLines = try await cardFrame(width: width, instruction: "H\nH\nH")
+        let twoDetail = try await cardFrame(width: width, instruction: "H", detail: "D\nD")
+        let threeDetail = try await cardFrame(width: width, instruction: "H", detail: "D\nD\nD")
+        XCTAssertEqual(twoLines.width, width, accuracy: 0.5, "the card is not \(width) wide: \(twoLines)")
+
+        let window = await hosted(width: width, KozmosManoeuvreCard(
+            type: .right, instruction: "H", isExpanded: false, onToggle: {}, appearance: .background) { EmptyView() })
+        defer { window.isHidden = true }
+        let card = try XCTUnwrap(voiceOverTree(in: window).first { $0.accessibilityLabel == "Current manoeuvre" },
+                                 "\(width): the card is not named").accessibilityFrame
+        let image = UIGraphicsImageRenderer(bounds: window.bounds).image { window.layer.render(in: $0.cgContext) }
+        let pixels = try RenderedPixels(image, pointWidth: window.bounds.width)
+        let attachment = XCTAttachment(image: image)
+        attachment.name = "manoeuvre-card-\(Int(width))"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        let theme = try DrawnPixels.resolved(KozmosColors.primitivesColorsTheme600, in: .light)
+        let glyph = try XCTUnwrap(pixels.boundingBox(in: card) { r, g, b in
+            abs(Int(r) - Int(theme.r)) < 40 && abs(Int(g) - Int(theme.g)) < 40 && abs(Int(b) - Int(theme.b)) < 40
+        }, "\(width): no arrow drawn")
+        // The instruction is the near-black after the arrow's box.
+        let words = CGRect(x: glyph.maxX + 1, y: card.minY, width: card.maxX - glyph.maxX - 1, height: card.height)
+        let capital = try XCTUnwrap(pixels.boundingBox(in: words) { r, g, b in max(r, g, b) < 90 },
+                                    "\(width): no instruction drawn")
+        return DrawnSizes(
+            instructionPitch: threeLines.height - twoLines.height,
+            detailPitch: threeDetail.height - twoDetail.height,
+            capHeight: capital.height,
+            glyphWidth: glyph.width,
+            instructionInset: capital.minX - card.minX
+        )
+    }
+
+    /// Under 343 wide — 288, a 320 phone's card — the card keeps the sizes
+    /// it had: title 3 semibold on its own 25-point line, the subheadline on
+    /// 20, and the 22 arrow in a 32 box, so the instruction starts 60 in.
+    @MainActor func testANarrowCardKeepsTheCompactSizes() async throws {
+        let drawn = try await drawnSizes(width: 288)
+        let title3 = UIFont.preferredFont(forTextStyle: .title3,
+                                          compatibleWith: UITraitCollection(preferredContentSizeCategory: .large))
+        XCTAssertEqual(drawn.instructionPitch, 25, accuracy: 0.5, "288: the instruction's lines are \(drawn.instructionPitch) apart")
+        XCTAssertEqual(drawn.detailPitch, 20, accuracy: 0.5, "288: the detail's lines are \(drawn.detailPitch) apart")
+        XCTAssertEqual(drawn.capHeight, title3.capHeight, accuracy: 1,
+                       "288: the instruction's capital is \(drawn.capHeight) tall, not title 3's \(title3.capHeight)")
+        XCTAssertEqual(drawn.instructionInset, 16 + 32 + 12, accuracy: 2,
+                       "288: the instruction starts \(drawn.instructionInset) in: not after a 32 box")
+        XCTAssertLessThanOrEqual(drawn.glyphWidth, 22.5, "288: the arrow is drawn \(drawn.glyphWidth) wide, past its 22")
+    }
+
+    /// From 343 wide — 408, a large phone's card — the card is the large
+    /// one: the instruction 24 medium on a 29 line, the detail 17 on 22, and
+    /// the arrow 40 in a 40 box, so the instruction starts 68 in.
+    @MainActor func testAWideCardTakesTheLargeSizes() async throws {
+        let drawn = try await drawnSizes(width: 408)
+        let compact = try await drawnSizes(width: 288)
+        let large = UIFont.systemFont(ofSize: 24, weight: .medium)
+        XCTAssertEqual(drawn.instructionPitch, 29, accuracy: 0.5, "408: the instruction's lines are \(drawn.instructionPitch) apart")
+        XCTAssertEqual(drawn.detailPitch, 22, accuracy: 0.5, "408: the detail's lines are \(drawn.detailPitch) apart")
+        XCTAssertEqual(drawn.capHeight, large.capHeight, accuracy: 1,
+                       "408: the instruction's capital is \(drawn.capHeight) tall, not 24 points' \(large.capHeight)")
+        XCTAssertEqual(drawn.instructionInset, 16 + 40 + 12, accuracy: 2,
+                       "408: the instruction starts \(drawn.instructionInset) in: not after a 40 box")
+        XCTAssertEqual(drawn.glyphWidth / compact.glyphWidth, 40 / 22, accuracy: 0.1,
+                       "408: the arrow is \(drawn.glyphWidth) wide to the compact card's \(compact.glyphWidth), not 40 to 22")
+    }
+
+    /// The switch is the card's own width of 343, a 375-point phone's card:
+    /// 343 is large, 342 compact.
+    @MainActor func testTheCardIsLargeFromExactlyThreeFortyThree() async throws {
+        try readAsVoiceOverDoes()
+        func pitch(_ width: CGFloat) async throws -> CGFloat {
+            let three = try await cardFrame(width: width, instruction: "H\nH\nH")
+            let two = try await cardFrame(width: width, instruction: "H\nH")
+            return three.height - two.height
+        }
+        let at = try await pitch(343)
+        let under = try await pitch(342)
+        XCTAssertEqual(at, 29, accuracy: 0.5, "343: the instruction's lines are \(at) apart, not the large card's 29")
+        XCTAssertEqual(under, 25, accuracy: 0.5, "342: the instruction's lines are \(under) apart, not the compact card's 25")
+    }
 }
 #endif

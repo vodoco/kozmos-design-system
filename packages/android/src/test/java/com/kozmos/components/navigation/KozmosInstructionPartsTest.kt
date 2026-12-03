@@ -74,6 +74,7 @@ class KozmosInstructionPartsTest {
             var end = -1
             var activation = false
             var calls = 0
+            var clicked = false
             var selected = false
             var platformState: CharSequence? = null
             paparazzi.snapshot {
@@ -90,7 +91,11 @@ class KozmosInstructionPartsTest {
                     end = if (span == null) -1 else text.getSpanEnd(span)
                     selected = node.config.getOrNull(SemanticsProperties.Selected) == true
                     platformState = info?.stateDescription
-                    if (kind == 2) {
+                    // Once: the card is laid out again as it reads its own
+                    // width (decision 235), and a second click would be the
+                    // test's, not the card's.
+                    if (kind == 2 && !clicked) {
+                        clicked = true
                         assertTrue(info?.isClickable == true)
                         activation = view.accessibilityNodeProvider.performAction(node.id, AccessibilityNodeInfo.ACTION_CLICK, null)
                     }

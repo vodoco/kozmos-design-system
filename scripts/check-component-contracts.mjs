@@ -12968,6 +12968,59 @@ for (const filePath of [
     `line-height: ${card.large.detailLineHeight}px;`,
     "large detail line",
   );
+  // The natives switch on the card's own outer width, 343, and hold the
+  // large sizes as literals.
+  const typography = "packages/ios/Sources/KozmosTypography.swift";
+  const typographySource = read(typography);
+  assertContains(
+    typography,
+    typographySource,
+    `static let manoeuvreLargeInstructionSize: CGFloat = ${card.large.instructionSize}`,
+    "SwiftUI large instruction size",
+  );
+  assertContains(
+    typography,
+    typographySource,
+    `return ${card.large.instructionLineHeight} - (font.lineHeight + font.leading)`,
+    "SwiftUI large instruction line",
+  );
+  const swiftCard =
+    "packages/ios/Sources/Components/ManoeuvreCard/ManoeuvreCard.swift";
+  assertContains(
+    swiftCard,
+    read(swiftCard),
+    `static var largeFromWidth: CGFloat { ${card.largeFromWidth} }`,
+    "SwiftUI large-from width",
+  );
+  const kotlinCard =
+    "packages/android/src/main/java/com/kozmos/components/ManoeuvreCard/ManoeuvreCard.kt";
+  const kotlinSource = read(kotlinCard);
+  for (const [line, label] of [
+    [`ManoeuvreLargeFromWidth = ${card.largeFromWidth}.dp`, "large-from width"],
+    [
+      `ManoeuvreLargeInstructionSize = ${card.large.instructionSize}.sp`,
+      "large instruction size",
+    ],
+    [
+      `ManoeuvreLargeInstructionLineHeight = ${card.large.instructionLineHeight}.sp`,
+      "large instruction line",
+    ],
+    [
+      `ManoeuvreLargeDetailSize = ${card.large.detailSize}.sp`,
+      "large detail size",
+    ],
+    [
+      `ManoeuvreLargeDetailLineHeight = ${card.large.detailLineHeight}.sp`,
+      "large detail line",
+    ],
+  ]) {
+    assertContains(
+      kotlinCard,
+      kotlinSource,
+      line,
+      `Compose ManoeuvreCard ${label}`,
+    );
+  }
 }
 
 console.log("Component contract parity ok");
