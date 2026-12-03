@@ -6,6 +6,16 @@ Kozmos is consumed from this repository's `packages/ios` source as the `Kozmos` 
 
 Native source changes on `main` after the 0.17.4 snapshot below. Nothing here is tagged yet.
 
+- **RouteProgressRail's route form draws the next waypoint and the visitor walking (decision 237).** With
+  `activeLeg`, only the next waypoint carries its symbol (the host's `activeWaypointId` while it is still
+  ahead, else the first ahead); the rest ahead are 6-point dots, a passed waypoint is no longer drawn, and
+  nothing is drawn at 0 or 1, where the bar ends in its plain 10 dots. Every valid label is still in the
+  VoiceOver label. The bar is 4 tall (was 6), centred in the 48, and the axis is inset 14 (was 12). The
+  location dot is now a 28 disc in the themed primary button's colours with a 2 ring of background/0, drawn
+  over every waypoint. `traveller:` is new, `KozmosRouteTraveller` `.walking` (default) or `.wheelchair`:
+  the walking figure steps through its 8-frame walk cycle (110 ms a frame) while the position moves and for
+  1.2 s after, and otherwise, with Reduce Motion on, on a static rail or with `motion: .none`, rests on frame
+  3; the wheelchair is still. The figure is mirrored right to left. The step-disc form is unchanged.
 - **MapStatusPill takes route notices (GAP-338, decision 233).** `KozmosMapStatusPillTone.info` is new: a
   `switch` over the tones that has no `default` must add it. Every pill's words are 12 on 15, the caption
   style, beside a 20 mark (were footnote 13 on 16 and 24); a product's own `KozmosIcon` is drawn at 20 there

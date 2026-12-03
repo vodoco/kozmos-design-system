@@ -120,7 +120,7 @@ final class KozmosIconTests: XCTestCase {
     /// and in the Compose suite alike.
     @MainActor func testTheWayfindingArtworkIsDrawnFilledByName() throws {
         let glyphs = try Self.wayfindingGlyphs()
-        XCTAssertEqual(glyphs.count, 23, "the Express wayfinding set is 23 glyphs")
+        XCTAssertEqual(glyphs.count, 32, "the wayfinding set is 32 glyphs: Express's 23, the walk cycle's 8 and the wheelchair")
         let size = KozmosIconSize.xl.pointSize
         let standIn = try DrawnPixels.draw(KozmosIcon("no-such-kozmos-name", size: .xl), scale: 3)
         for glyph in glyphs {

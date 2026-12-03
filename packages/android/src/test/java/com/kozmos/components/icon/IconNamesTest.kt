@@ -315,7 +315,7 @@ class IconNamesTest {
     @Test
     fun theWayfindingArtworkIsDrawnFilledByName() {
         val glyphs = wayfindingGlyphs()
-        assertEquals("the Express wayfinding set is 23 glyphs", 23, glyphs.size)
+        assertEquals("the wayfinding set is 32 glyphs: Express's 23, the walk cycle's 8 and the wheelchair", 32, glyphs.size)
         for ((exportName, paint) in glyphs) {
             val name = iconName(exportName)
             val icon = resolveIconVector(name)

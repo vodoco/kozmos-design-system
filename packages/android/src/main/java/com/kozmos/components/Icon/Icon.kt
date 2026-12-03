@@ -173,6 +173,16 @@ internal fun knownIconVector(rawName: String): ImageVector? {
         "custom-transition" -> KozmosNavigationGlyphs.CustomTransition
         "security-control" -> KozmosNavigationGlyphs.SecurityControl
         "shuttle" -> KozmosNavigationGlyphs.Shuttle
+        // Decision 237: the route marker's walk cycle and the step-free wheelchair.
+        "walk-cycle1" -> KozmosNavigationGlyphs.WalkCycle1
+        "walk-cycle2" -> KozmosNavigationGlyphs.WalkCycle2
+        "walk-cycle3" -> KozmosNavigationGlyphs.WalkCycle3
+        "walk-cycle4" -> KozmosNavigationGlyphs.WalkCycle4
+        "walk-cycle5" -> KozmosNavigationGlyphs.WalkCycle5
+        "walk-cycle6" -> KozmosNavigationGlyphs.WalkCycle6
+        "walk-cycle7" -> KozmosNavigationGlyphs.WalkCycle7
+        "walk-cycle8" -> KozmosNavigationGlyphs.WalkCycle8
+        "wheelchair-accessible" -> KozmosNavigationGlyphs.WheelchairAccessible
         else -> KozmosPointrIcons.named(name)
     }
 }

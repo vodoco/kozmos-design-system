@@ -6,6 +6,19 @@ Kozmos is consumed from this repository's `packages/android` source as an Androi
 
 Native source changes on `main` after the 0.17.4 snapshot below. Nothing here is tagged yet.
 
+- **RouteProgressRail's route form draws the next waypoint and the visitor walking (decision 237).** With
+  `activeLeg`, only the next waypoint carries its symbol (the host's `activeWaypointId` while it is still
+  ahead, else the first ahead); the rest ahead are 6dp dots, a passed waypoint is no longer drawn, and
+  nothing is drawn at 0 or 1, where the bar ends in its plain 10dp dots. Every valid label is still in the
+  content description. The bar is 4dp tall (was 6dp), centred in the 48dp, and the axis is inset 14dp (was
+  12dp). The location dot is now a 28dp disc in the themed primary button's colours with a 2dp ring of
+  background/0, drawn over every waypoint. `traveller` is new, `KozmosRouteTraveller.Walking` (default) or
+  `Wheelchair`: the walking figure steps through its 8-frame walk cycle (110 ms a frame) while the position
+  moves and for 1.2 s after, and otherwise, with the system's animations off, on a static rail or with
+  `KozmosProgressMotion.None`, rests on frame 3; the wheelchair is still. The figure is mirrored right to
+  left. The route form no longer measures through `BoxWithConstraints`, so a parent asking its intrinsic
+  size gets one; the step-disc form is unchanged. `KozmosRouteProgressRailGeometry.visibleRouteWaypoints`
+  stays but the route form no longer draws from it.
 - **MapStatusPill takes route notices (GAP-338, decision 233).** `KozmosMapStatusPillTone.Info` is new: a
   `when` over the tones that has no `else` must add it. Every pill's words are 12sp on 15sp beside a 20dp
   mark (were 13 on 16 and 24). The words run to three lines, the last ending in "…", and TalkBack hears all

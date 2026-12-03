@@ -30,15 +30,7 @@ final class KozmosRouteTrackTests: XCTestCase {
         XCTAssertFalse(KozmosProgressRange(start: 0.6, end: 0.2).isValid)
         XCTAssertFalse(KozmosProgressRange(start: 0.4, end: 0.4).isValid)
     }
-    func testNextTransitionHasCollisionPriorityAndDoesNotDependOnUserPosition() {
-        let points = [KozmosRouteProgressWaypoint(id: "other", position: 0.39, type: .right, label: "Right"),
-                      KozmosRouteProgressWaypoint(id: "lift", position: 0.4, type: .liftUp, label: "Elevator")]
-        XCTAssertEqual(KozmosRouteProgressRail.visibleRouteWaypoints(points, width: 320, activeEnd: 0.4).map(\.id), ["lift"])
-        XCTAssertTrue(KozmosRouteProgressRail.visibleRouteWaypoints(points, width: 20, activeEnd: 0.4).isEmpty)
-        let coincident = [KozmosRouteProgressWaypoint(id: "turn", position: 0.4, type: .right, label: "Right"), points[1]]
-        XCTAssertEqual(KozmosRouteProgressRail.visibleRouteWaypoints(coincident, width: 320, activeEnd: 0.4, activeWaypointId: "lift").map(\.id), ["lift"])
-    }
-    /// The dot, the waypoint and the fill share one axis in both reading
+    /// The marker, the waypoint and the fill share one axis in both reading
     /// directions. SwiftUI mirrors `.position` itself in right-to-left, so a
     /// position flipped by hand as well landed back at its left-to-right place,
     /// away from the fill the track draws.
@@ -52,7 +44,7 @@ final class KozmosRouteTrackTests: XCTestCase {
     /// the direction itself, so in such an app the line was mirrored twice;
     /// it now tells SwiftUI not to mirror it, and this runs everywhere.
     @MainActor func testDotAndWaypointFollowTheFillInBothDirections() throws {
-        let blue = try DrawnPixels.resolved(KozmosColors.semanticsMapMarkerDot, in: .light)
+        let marker = try DrawnPixels.resolved(KozmosColors.componentsPrimaryButtonsThemedButtonBackgroundIdle, in: .light)
         let ring = try DrawnPixels.resolved(KozmosColors.primitivesColorsBackground400, in: .light)
         let fill = try DrawnPixels.resolved(KozmosColors.primitivesColorsTheme600, in: .light)
         for direction in [LayoutDirection.leftToRight, .rightToLeft] {
@@ -64,18 +56,19 @@ final class KozmosRouteTrackTests: XCTestCase {
                 .environment(\.layoutDirection, direction)
                 .environment(\.colorScheme, .light)
             let pixels = try DrawnPixels.draw(view)
-            // The rail's axis runs from 12 to 288; 0.2 and 0.4 along it.
-            let along: (Double) -> CGFloat = { 12 + 276 * (direction == .rightToLeft ? 1 - $0 : $0) }
-            let dot = try XCTUnwrap(pixels.boundingBox(in: CGRect(x: 0, y: 28, width: 300, height: 20),
-                where: DrawnPixels.matches(blue)), "no dot drawn \(direction)")
-            XCTAssertEqual(dot.midX, along(0.2), accuracy: 1.5, "dot \(direction)")
-            let disc = try XCTUnwrap(pixels.boundingBox(in: CGRect(x: 0, y: 0, width: 300, height: 24),
+            // The rail's axis runs from 14 to 286, at 24; 0.2 and 0.4 along it.
+            let along: (Double) -> CGFloat = { 14 + 272 * (direction == .rightToLeft ? 1 - $0 : $0) }
+            let dot = try XCTUnwrap(pixels.boundingBox(in: CGRect(x: 0, y: 0, width: 300, height: 48),
+                where: DrawnPixels.matches(marker, tolerance: 3)), "no marker drawn \(direction)")
+            XCTAssertEqual(dot.midX, along(0.2), accuracy: 1.5, "marker \(direction)")
+            // The waypoint's ring, read across its top, above the bar and the
+            // marker, where nothing else blends to its colour.
+            let disc = try XCTUnwrap(pixels.boundingBox(in: CGRect(x: 0, y: 12, width: 300, height: 2),
                 where: DrawnPixels.matches(ring, tolerance: 10)), "no waypoint drawn \(direction)")
             XCTAssertEqual(disc.midX, along(0.4), accuracy: 1.5, "waypoint \(direction)")
-            XCTAssertEqual(disc.width, 24, accuracy: 1.5, "waypoint \(direction)")
-            // The fill runs from the start to the dot, on the dot's side.
-            let start = CGRect(x: along(0.05) - 4, y: 35, width: 8, height: 6)
-            let ahead = CGRect(x: along(0.8) - 4, y: 35, width: 8, height: 6)
+            // The fill runs from the start to the marker, on the marker's side.
+            let start = CGRect(x: along(0.05) - 4, y: 22, width: 8, height: 4)
+            let ahead = CGRect(x: along(0.8) - 4, y: 22, width: 8, height: 4)
             XCTAssertGreaterThan(pixels.count(in: start, where: DrawnPixels.matches(fill)), 20, "fill \(direction)")
             XCTAssertEqual(pixels.count(in: ahead, where: DrawnPixels.matches(fill)), 0, "fill \(direction)")
         }
@@ -113,8 +106,9 @@ final class KozmosRouteTrackTests: XCTestCase {
             activeLeg: KozmosProgressRange(start: 0, end: 0.4), appearance: .gradient, positionMode: .static)
             .environment(\.colorScheme, .light).background(Color.white)
         let pixels = try await RenderedPixels.render(view, size: CGSize(width: 300, height: 48))
-        XCTAssertGreaterThan(pixels.count(in: CGRect(x: 30, y: 35, width: 30, height: 6), where: RenderedPixels.isTheme), 30)
-        XCTAssertGreaterThan(pixels.count(in: CGRect(x: 110, y: 0, width: 24, height: 24), where: RenderedPixels.isDarkText), 10)
+        XCTAssertGreaterThan(pixels.count(in: CGRect(x: 30, y: 22, width: 30, height: 4), where: RenderedPixels.isTheme), 30)
+        // The waypoint, 0.4 along the axis from 14 to 286, centred on the bar.
+        XCTAssertGreaterThan(pixels.count(in: CGRect(x: 111, y: 12, width: 24, height: 24), where: RenderedPixels.isDarkText), 10)
     }
     #endif
 }

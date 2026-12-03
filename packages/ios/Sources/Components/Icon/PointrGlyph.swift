@@ -87,6 +87,12 @@ struct KozmosPointrGlyph: Shape {
         "turn-back": "wf-turn-back", "follow-the-line": "wf-follow-the-line",
         "arriving": "wf-arriving", "custom-transition": "wf-custom-transition",
         "security-control": "wf-security-control", "shuttle": "wf-shuttle",
+        // Decision 237: the route marker's walk cycle and the step-free wheelchair.
+        "walk-cycle1": "wf-walk-cycle-1", "walk-cycle2": "wf-walk-cycle-2",
+        "walk-cycle3": "wf-walk-cycle-3", "walk-cycle4": "wf-walk-cycle-4",
+        "walk-cycle5": "wf-walk-cycle-5", "walk-cycle6": "wf-walk-cycle-6",
+        "walk-cycle7": "wf-walk-cycle-7", "walk-cycle8": "wf-walk-cycle-8",
+        "wheelchair-accessible": "wheelchair-accessible",
     ]
 
     /// The wayfinding artwork a product draws by name.
