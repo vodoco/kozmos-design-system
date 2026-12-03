@@ -333,10 +333,15 @@
     width: 20px;
     height: 20px;
   }
+  /* Whole frames, 20 a step, over the full strip; the negative delay starts
+     the cycle on frame 3, the rest frame, so it begins without a jump. */
   .kozmos-route-track-location[data-moving] .kozmos-route-track-walk-strip {
-    animation: kozmos-walk-cycle 0.88s steps(8) infinite;
+    animation: kozmos-walk-cycle 0.88s steps(8) -0.22s infinite;
   }
   @keyframes kozmos-walk-cycle {
+    from {
+      transform: translateX(0);
+    }
     to {
       transform: translateX(-160px);
     }
