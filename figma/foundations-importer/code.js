@@ -19,7 +19,7 @@ const RUN_NAMESPACE = "kozmos_ds_importer";
  * Derived from a hash of this file by `pnpm figma:stamp`, and held current by
  * `pnpm figma:stamp --check`. Never edit it by hand.
  */
-const PLUGIN_BUILD = "3a2e30751675";
+const PLUGIN_BUILD = "4ce8b276f296";
 const EXAMPLE_CHILD_SIZING_DATA_KEY = "exampleChildSizing";
 // Inter, because Figma takes one real family and the System role is a stack.
 // `ui-sans-serif, system-ui, -apple-system, ... Roboto ...` resolves to SF Pro
@@ -1077,10 +1077,13 @@ const MANOEUVRE_CARD_STATES = ["Closed", "Open"];
 const MANOEUVRE_CARD_APPEARANCES = ["Theme", "Background"];
 // The React RouteProgressRail's stories the library draws: the step disc
 // (Start to Waypoints) and the route mode's active leg, AtTransition and
-// LiveStart among them for the dot over a transition's stem and over the
-// start (Olcay, 2026-10-06). Not drawn: StaticAfterTransition, which is
-// ActiveLeg with the later leg. The right-to-left stories mirror these and
-// are not variants.
+// LiveStart among them for the marker over the next waypoint and over the
+// start (Olcay, 2026-10-06). Decision 237 (3 Dec 2026) adds the longer
+// route's NextWaypointAndPoints and StepFree (the wheelchair marker), at the
+// end, so an Update keeps every earlier variant's node id. Not drawn:
+// StaticAfterTransition, which is ActiveLeg with the later leg, and Walking,
+// which never holds still. The right-to-left stories mirror these and are not
+// variants.
 const ROUTE_PROGRESS_RAIL_CONTENT = [
   "Start",
   "Midway",
@@ -1095,6 +1098,8 @@ const ROUTE_PROGRESS_RAIL_CONTENT = [
   "ThemeRoute",
   "GuidancePaused",
   "LiveStart",
+  "NextWaypointAndPoints",
+  "StepFree",
 ];
 const DIRECTION_STEP_ICON_SIZE = 24;
 const ADAPTIVE_MAP_SHELL_PANEL_PLACEMENTS = ["Start", "End"];
@@ -3620,19 +3625,20 @@ const COMPONENT_DOCS = [
     componentSetName: "RouteProgressRail",
     category: "Product / SDK",
     summary:
-      "RouteProgressRail shows how far along the route the visitor is: the step disc, or the route's active leg with its transitions and the position.",
+      "RouteProgressRail shows how far along the route the visitor is: the step disc, or the route's active leg with the next waypoint, the rest ahead and the visitor.",
     usage: [
       "Use the route mode (activeLeg) for distance-based guidance; the step disc is the legacy presentation.",
       "Static shows a selected leg with no position; live fills to the position; unknown positions never claim progress.",
       "Pass motion none when guidance pauses or is unreliable; the flow is decoration, never progress.",
     ],
     api: [
-      "Content maps to the story the variant draws: the step disc (Start, Midway, Arriving, Unknown, Waypoints) or the route mode (ActiveLeg static; WalkingWithinLeg, AtTransition, AfterTransition, RoutePositionUnknown, ThemeRoute, GuidancePaused, LiveStart live).",
-      "The marks are DirectionStep's, from the Icons page; the position is the compact UserLocationMarker's dot.",
-      "The directional flow is drawn still: the product animates it and stops it under reduced motion.",
+      "Content maps to the story the variant draws: the step disc (Start, Midway, Arriving, Unknown, Waypoints) or the route mode (ActiveLeg static; WalkingWithinLeg, AtTransition, AfterTransition, RoutePositionUnknown, ThemeRoute, GuidancePaused, LiveStart, NextWaypointAndPoints live; StepFree is NextWaypointAndPoints with traveller wheelchair).",
+      "In the route mode (decision 237) only the next waypoint draws its DirectionStep mark, a 24 disc on the 4 bar with no stem; the rest ahead are 6 points, passed ones are gone, and each end is a plain 10 dot.",
+      "The visitor is a 28 disc in the themed primary Button's fill with a 2 background/0 ring, over the waypoints, holding the walk cycle's frame 3, or the wheelchair when traveller is wheelchair.",
+      "The directional flow and the walk cycle are drawn still: the product animates them and stops them under reduced motion.",
     ],
     properties: [
-      "Content: Start, Midway, Arriving, Unknown, Waypoints, ActiveLeg, WalkingWithinLeg, AtTransition, AfterTransition, RoutePositionUnknown, ThemeRoute, GuidancePaused, LiveStart",
+      "Content: Start, Midway, Arriving, Unknown, Waypoints, ActiveLeg, WalkingWithinLeg, AtTransition, AfterTransition, RoutePositionUnknown, ThemeRoute, GuidancePaused, LiveStart, NextWaypointAndPoints, StepFree",
     ],
     accessibility: [
       "The code names the rail with label and reports progress as a percentage, or valueText when unknown.",
@@ -52665,17 +52671,23 @@ async function rebuildManoeuvreCardComponent() {
 // middle and the waypoints, 24 discs in background/100 with the subtle edge
 // and a 16 mark in foreground/0, at 15 + 306 x position.
 //
-// The route mode, 48 tall, on an axis 12 in from each side: the track,
-// background/300, 6 at 35; the active leg in theme/600 or the theme to
+// The route mode, 48 tall, on an axis 14 in from each side, every landmark
+// centred on the bar (decision 237, 3 Dec 2026): the bar, background/300, 4
+// at 22, its middle the rail's; the active leg in theme/600 or the theme to
 // success gradient, filled from the start to the position (live) or across
 // the selected leg (static); the directional flow's dots, 8 by 3 every 20,
 // background/600 ahead of the position or white at 65 % across a static leg,
-// still here; a 10 background/500 dot at each end; the transitions, 24 discs
-// in background/0 with a 1 background/400 edge, a 16 mark in foreground/100
-// and an 11 stem down to the track; and the position, the compact location
-// marker's 18 dot in the map marker's blue with a 3 background/0 ring and
-// no shadow, as every platform draws it. The marks are DirectionStep's, from
-// the Icons page.
+// still here; a plain 10 background/500 dot at each end, and nothing else
+// drawn at 0 or 1; the waypoints ahead, a passed one gone: the next (the
+// host's activeWaypointId while it is ahead, else the first ahead; one at the
+// position is still ahead) a 24 disc in background/0 with a 1 background/400
+// edge and its 16 mark in foreground/100, on the bar, with no stem, and the
+// rest 6 background/500 points; and the visitor, over them all, a 28 disc in
+// the theme fill (the themed primary Button's background) with a 2
+// background/0 ring, holding a 20 glyph in the theme foreground: the walk
+// cycle's frame 3, mid-stride, as the code shows at rest (Figma is still), or
+// the wheelchair in step-free. The marks are DirectionStep's and the glyphs
+// the wayfinding set's, from the Icons page.
 
 const ROUTE_PROGRESS_RAIL_WIDTH = 360;
 const ROUTE_RAIL_STEP = {
@@ -52687,10 +52699,22 @@ const ROUTE_RAIL_STEP = {
 };
 const ROUTE_RAIL_ROUTE = {
   height: 48,
-  inset: 12,
-  axisTop: 35,
-  track: 6,
-  axis: ROUTE_PROGRESS_RAIL_WIDTH - 24,
+  inset: 14,
+  axisTop: 22,
+  track: 4,
+  axis: ROUTE_PROGRESS_RAIL_WIDTH - 28,
+  endpoint: 10,
+  point: 6,
+  waypoint: 24,
+  marker: 28,
+  markerRing: 2,
+  glyph: 20,
+};
+// The visitor's glyph by traveller: the walk cycle's frame 3, the frame the
+// code shows at rest, or the Accessible Icon in step-free.
+const ROUTE_RAIL_TRAVELLER_ICONS = {
+  walking: "walk-cycle3",
+  wheelchair: "wheelchair-accessible",
 };
 const ROUTE_RAIL_TOKENS = {
   muted: { name: "Colors/background/100", fallback: "#E3E4E8" },
@@ -52707,13 +52731,45 @@ const ROUTE_RAIL_TOKENS = {
   discEdge: { name: "Colors/background/400", fallback: "#9095A2" },
   discMark: { name: "Colors/foreground/100", fallback: "#17191C" },
   success: { name: "Colors/emotional/success/600", fallback: "#23B26B" },
-  location: { name: "Map marker/dot", fallback: "#2563EB" },
+  // The visitor's marker: the theme fill under its white (decision 59).
+  marker: THEME_FILL,
+  onMarker: THEME_FILL_FOREGROUND,
 };
+// The stories' waypoints. The short route's: the entrance at 0 and the
+// gallery at 1 sit on the bar's end dots and are never drawn, so the lift,
+// the host's active waypoint, is the one symbol while it is ahead.
 const ROUTE_RAIL_ROUTE_WAYPOINTS = [
-  { position: 0, type: "Walking" },
-  { position: 0.4, type: "LiftUp" },
-  { position: 1, type: "Destination" },
+  { id: "start", position: 0, type: "Walking" },
+  { id: "lift", position: 0.4, type: "LiftUp" },
+  { id: "end", position: 1, type: "Destination" },
 ];
+// The longer route of NextWaypointAndPoints and StepFree: at 0.3 the stairs
+// are passed, the escalator is next, and the lift and the ramp are points.
+const ROUTE_RAIL_LONG_WAYPOINTS = [
+  { id: "start", position: 0, type: "Walking" },
+  { id: "stairs", position: 0.2, type: "StairsUp" },
+  { id: "escalator", position: 0.45, type: "EscalatorUp" },
+  { id: "lift", position: 0.65, type: "LiftUp" },
+  { id: "ramp", position: 0.85, type: "RampUp" },
+  { id: "end", position: 1, type: "Destination" },
+];
+
+/**
+ * What the route rail draws of its waypoints, as React's railWaypoints
+ * (decision 237): the next with its symbol and the rest ahead as points; none
+ * passed, none at 0 or 1. With no position every waypoint is ahead.
+ */
+function routeRailWaypoints(points, progress, activeWaypointId) {
+  const ahead = points.filter(
+    (point) =>
+      point.position > 0 &&
+      point.position < 1 &&
+      (progress === null || point.position >= progress),
+  );
+  const next =
+    ahead.find((point) => point.id === activeWaypointId) || ahead[0] || null;
+  return { next, rest: ahead.filter((point) => point !== next) };
+}
 const ROUTE_PROGRESS_RAIL_STORIES = {
   Start: { mode: "step", progress: 0, type: "Straight" },
   Midway: { mode: "step", progress: 0.5, type: "Left" },
@@ -52748,7 +52804,7 @@ const ROUTE_PROGRESS_RAIL_STORIES = {
     flow: true,
   },
   // The position on the transition: the leg filled to it, no flow left in
-  // the leg, the dot over the transition's stem.
+  // the leg, the marker over the transition, which is still the next.
   AtTransition: {
     mode: "route",
     positionMode: "live",
@@ -52789,8 +52845,8 @@ const ROUTE_PROGRESS_RAIL_STORIES = {
     appearance: "gradient",
     flow: false,
   },
-  // The live start: nothing filled yet, the flow across the leg, the dot over
-  // the start's endpoint and stem.
+  // The live start: nothing filled yet, the flow across the leg, the marker
+  // over the start's end dot.
   LiveStart: {
     mode: "route",
     positionMode: "live",
@@ -52798,6 +52854,30 @@ const ROUTE_PROGRESS_RAIL_STORIES = {
     progress: 0,
     appearance: "gradient",
     flow: true,
+  },
+  // Decision 237: the escalator, the host's active waypoint, next; the lift
+  // and the ramp ahead as points; the stairs passed and gone.
+  NextWaypointAndPoints: {
+    mode: "route",
+    positionMode: "live",
+    leg: [0.2, 0.45],
+    progress: 0.3,
+    appearance: "gradient",
+    flow: true,
+    waypoints: ROUTE_RAIL_LONG_WAYPOINTS,
+    activeWaypointId: "escalator",
+  },
+  // The same, on a step-free route: the marker is the wheelchair.
+  StepFree: {
+    mode: "route",
+    positionMode: "live",
+    leg: [0.2, 0.45],
+    progress: 0.3,
+    appearance: "gradient",
+    flow: true,
+    waypoints: ROUTE_RAIL_LONG_WAYPOINTS,
+    activeWaypointId: "escalator",
+    traveller: "wheelchair",
   },
 };
 
@@ -52865,8 +52945,9 @@ function routeRailGradient(from, to, variableByName, stats) {
 }
 
 /**
- * A disc that holds a DirectionStep mark from the Icons page, 16, centred: a
- * frame with the fill and the edge, so what the mark sits on is its parent.
+ * A disc that holds a DirectionStep mark from the Icons page, 16, centred (or
+ * `iconName` at `iconSize`): a frame with the fill and the edge, inside unless
+ * `edgeAlign` says otherwise, so what the mark sits on is its parent.
  */
 async function routeRailDisc(parent, name, options) {
   const disc = productSdkFrame(name, {
@@ -52896,16 +52977,18 @@ async function routeRailDisc(parent, name, options) {
         options.stats,
       ),
     ];
-    disc.strokeWeight = 1;
-    disc.strokeAlign = "INSIDE";
+    disc.strokeWeight = options.edgeWeight || 1;
+    disc.strokeAlign = options.edgeAlign || "INSIDE";
   }
   parent.appendChild(disc);
   placeAbsolute(disc, options.x, options.y);
   const icon = await productSdkIconInstance({
     iconName:
-      DIRECTION_STEP_ICONS[options.type] || DIRECTION_STEP_ICONS.Straight,
+      options.iconName ||
+      DIRECTION_STEP_ICONS[options.type] ||
+      DIRECTION_STEP_ICONS.Straight,
     token: options.mark,
-    size: 16,
+    size: options.iconSize || 16,
     sizeToken: null,
     variableByName: options.variableByName,
     stats: options.stats,
@@ -53122,6 +53205,9 @@ async function paintRouteRailRoute(component, story, variableByName, stats) {
       dot.y = (g.track - 3) / 2;
     }
   }
+  // Every landmark is centred on the bar: a box `size` across sits at
+  // axisTop + (track - size) / 2.
+  const centred = (size) => g.axisTop + (g.track - size) / 2;
   for (const [name, position] of [
     ["Start Endpoint", 0],
     ["End Endpoint", 1],
@@ -53132,44 +53218,50 @@ async function paintRouteRailRoute(component, story, variableByName, stats) {
       name,
       Object.assign(
         {
-          x: at(position) - 5,
-          y: g.axisTop - 2,
-          width: 10,
-          height: 10,
+          x: at(position) - g.endpoint / 2,
+          y: centred(g.endpoint),
+          width: g.endpoint,
+          height: g.endpoint,
           token: t.endpoint,
         },
         common,
       ),
     );
   }
-  for (let index = 0; index < ROUTE_RAIL_ROUTE_WAYPOINTS.length; index += 1) {
-    const point = ROUTE_RAIL_ROUTE_WAYPOINTS[index];
-    // The stem: from the disc's bottom, 24, down to the track, 35.
+  // Decision 237: the next waypoint as its symbol on the bar, the rest ahead
+  // as points, none passed, and nothing at either end but its dot.
+  const { next, rest } = routeRailWaypoints(
+    story.waypoints || ROUTE_RAIL_ROUTE_WAYPOINTS,
+    story.progress,
+    story.activeWaypointId || "lift",
+  );
+  for (let index = 0; index < rest.length; index += 1) {
     routeRailShape(
       component,
-      "rect",
-      `Waypoint ${index + 1} Stem`,
+      "ellipse",
+      `Waypoint Point ${index + 1}`,
       Object.assign(
         {
-          x: at(point.position) - 0.5,
-          y: 24,
-          width: 1,
-          height: g.axisTop - 24,
+          x: at(rest[index].position) - g.point / 2,
+          y: centred(g.point),
+          width: g.point,
+          height: g.point,
           token: t.endpoint,
-          square: true,
         },
         common,
       ),
     );
+  }
+  if (next) {
     await routeRailDisc(
       component,
-      `Waypoint ${index + 1}`,
+      "Next Waypoint",
       Object.assign(
         {
-          x: at(point.position) - 12,
-          y: 0,
-          size: 24,
-          type: point.type,
+          x: at(next.position) - g.waypoint / 2,
+          y: centred(g.waypoint),
+          size: g.waypoint,
+          type: next.type,
           fill: t.disc,
           edge: t.discEdge,
           mark: t.discMark,
@@ -53178,28 +53270,30 @@ async function paintRouteRailRoute(component, story, variableByName, stats) {
       ),
     );
   }
-  if (position !== null) {
-    const dot = routeRailShape(
+  // The visitor, drawn last so it is over every waypoint: the theme disc with
+  // a 2 ring of the surface outside it, as the CSS box-shadow draws it.
+  if (story.progress !== null) {
+    await routeRailDisc(
       component,
-      "ellipse",
-      "Location Dot",
+      "Location Marker",
       Object.assign(
         {
-          x: at(position) - 9,
-          y: g.axisTop - 6,
-          width: 18,
-          height: 18,
-          token: t.location,
+          x: at(story.progress) - g.marker / 2,
+          y: centred(g.marker),
+          size: g.marker,
+          iconName:
+            ROUTE_RAIL_TRAVELLER_ICONS[story.traveller || "walking"] ||
+            ROUTE_RAIL_TRAVELLER_ICONS.walking,
+          iconSize: g.glyph,
+          fill: t.marker,
+          edge: t.disc,
+          edgeWeight: g.markerRing,
+          edgeAlign: "OUTSIDE",
+          mark: t.onMarker,
         },
         common,
       ),
     );
-    dot.strokes = [
-      paintFromVariable(t.disc.name, t.disc.fallback, variableByName, stats),
-    ];
-    dot.strokeWeight = 3;
-    dot.strokeAlign = "INSIDE";
-    dot.effects = [];
   }
 }
 
@@ -53228,8 +53322,9 @@ function configureRouteProgressRailProperties(_componentSet, _stats) {
 const ROUTE_PROGRESS_RAIL_DESCRIPTION = [
   "Kozmos RouteProgressRail generated from the React RouteProgressRail API.",
   "Content maps to the story the variant draws: the step disc (Start, Midway, Arriving, Unknown, Waypoints) or the route mode with activeLeg (ActiveLeg is static, the rest live; ThemeRoute is appearance theme, GuidancePaused motion none).",
-  "The marks are DirectionStep's, from the Icons page; the position is the compact UserLocationMarker's dot, in the map marker's blue.",
-  "The directional flow is drawn still; the product moves it, and stops it under reduced motion.",
+  "NextWaypointAndPoints and StepFree (traveller wheelchair) are the longer route of decision 237. In the route mode only the next waypoint draws its symbol, a 24 disc on the 4 bar with no stem; the rest ahead are 6 points, a passed one is gone, and each end is a plain 10 dot.",
+  "The marks are DirectionStep's, from the Icons page; the visitor is a 28 disc in the themed primary Button's fill with a 2 background/0 ring, over the waypoints, holding the walk cycle's frame 3 (walk-cycle3), or the wheelchair (wheelchair-accessible) in StepFree.",
+  "The directional flow and the walk cycle are drawn still; the product moves them while the visitor moves, and stops them under reduced motion.",
 ];
 
 async function buildRouteProgressRailComponent() {
