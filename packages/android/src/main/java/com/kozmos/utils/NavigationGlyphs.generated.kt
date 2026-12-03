@@ -1157,6 +1157,878 @@ internal object KozmosNavigationGlyphs {
             }
         }.build()
     }
+    val WalkCycle1: ImageVector by lazy {
+        ImageVector.Builder(name = "WalkCycle1", defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f, autoMirror = false).apply {
+            path(fill = SolidColor(Color.Black), stroke = null) {
+                moveTo(10.25f, 12.55f)
+                lineTo(10.25f, 17.05f)
+                curveTo(10.25f, 17.69f, 10.76f, 18.2f, 11.4f, 18.2f)
+                curveTo(12.04f, 18.2f, 12.55f, 17.69f, 12.55f, 17.05f)
+                lineTo(12.55f, 12.55f)
+                curveTo(12.55f, 11.91f, 12.04f, 11.4f, 11.4f, 11.4f)
+                curveTo(10.76f, 11.4f, 10.25f, 11.91f, 10.25f, 12.55f)
+                close()
+            }
+            path(fill = SolidColor(Color.Black), stroke = null) {
+                moveTo(10.25f, 17.05f)
+                lineTo(10.25f, 21.55f)
+                curveTo(10.25f, 22.19f, 10.76f, 22.7f, 11.4f, 22.7f)
+                curveTo(12.04f, 22.7f, 12.55f, 22.19f, 12.55f, 21.55f)
+                lineTo(12.55f, 17.05f)
+                curveTo(12.55f, 16.41f, 12.04f, 15.9f, 11.4f, 15.9f)
+                curveTo(10.76f, 15.9f, 10.25f, 16.41f, 10.25f, 17.05f)
+                close()
+            }
+            path(fill = SolidColor(Color.Black), stroke = null) {
+                moveTo(9.6f, 7.2f)
+                lineTo(9.6f, 10.4f)
+                curveTo(9.6f, 10.98f, 10.07f, 11.45f, 10.65f, 11.45f)
+                curveTo(11.23f, 11.45f, 11.7f, 10.98f, 11.7f, 10.4f)
+                lineTo(11.7f, 7.2f)
+                curveTo(11.7f, 6.62f, 11.23f, 6.15f, 10.65f, 6.15f)
+                curveTo(10.07f, 6.15f, 9.6f, 6.62f, 9.6f, 7.2f)
+                close()
+            }
+            path(fill = SolidColor(Color.Black), stroke = null) {
+                moveTo(9.74f, 10.93f)
+                lineTo(11.19f, 13.44f)
+                curveTo(11.48f, 13.94f, 12.12f, 14.11f, 12.62f, 13.82f)
+                curveTo(13.13f, 13.53f, 13.3f, 12.89f, 13.01f, 12.39f)
+                lineTo(11.56f, 9.88f)
+                curveTo(11.27f, 9.38f, 10.63f, 9.2f, 10.12f, 9.49f)
+                curveTo(9.62f, 9.78f, 9.45f, 10.43f, 9.74f, 10.93f)
+                close()
+            }
+            path(fill = SolidColor(Color.Black), stroke = null) {
+                moveTo(9.26f, 7.4f)
+                lineTo(10.01f, 12.74f)
+                curveTo(10.12f, 13.51f, 10.83f, 14.04f, 11.59f, 13.94f)
+                curveTo(12.36f, 13.83f, 12.89f, 13.12f, 12.79f, 12.36f)
+                lineTo(12.03f, 7.01f)
+                curveTo(11.93f, 6.24f, 11.22f, 5.71f, 10.45f, 5.82f)
+                curveTo(9.69f, 5.92f, 9.15f, 6.63f, 9.26f, 7.4f)
+                close()
+            }
+            path(fill = SolidColor(Color.Black), stroke = null) {
+                moveTo(10.1f, 12.55f)
+                lineTo(10.1f, 17.05f)
+                curveTo(10.1f, 17.77f, 10.68f, 18.35f, 11.4f, 18.35f)
+                curveTo(12.12f, 18.35f, 12.7f, 17.77f, 12.7f, 17.05f)
+                lineTo(12.7f, 12.55f)
+                curveTo(12.7f, 11.83f, 12.12f, 11.25f, 11.4f, 11.25f)
+                curveTo(10.68f, 11.25f, 10.1f, 11.83f, 10.1f, 12.55f)
+                close()
+            }
+            path(fill = SolidColor(Color.Black), stroke = null) {
+                moveTo(10.38f, 16.25f)
+                lineTo(7.61f, 19.8f)
+                curveTo(7.16f, 20.36f, 7.26f, 21.18f, 7.83f, 21.62f)
+                curveTo(8.39f, 22.06f, 9.21f, 21.96f, 9.65f, 21.4f)
+                lineTo(12.42f, 17.85f)
+                curveTo(12.87f, 17.28f, 12.77f, 16.47f, 12.2f, 16.03f)
+                curveTo(11.63f, 15.58f, 10.82f, 15.68f, 10.38f, 16.25f)
+                close()
+            }
+            path(fill = SolidColor(Color.Black), stroke = null) {
+                moveTo(9.5f, 7.2f)
+                lineTo(9.5f, 10.4f)
+                curveTo(9.5f, 11.04f, 10.01f, 11.55f, 10.65f, 11.55f)
+                curveTo(11.28f, 11.55f, 11.8f, 11.04f, 11.8f, 10.4f)
+                lineTo(11.8f, 7.2f)
+                curveTo(11.8f, 6.57f, 11.28f, 6.05f, 10.65f, 6.05f)
+                curveTo(10.01f, 6.05f, 9.5f, 6.57f, 9.5f, 7.2f)
+                close()
+            }
+            path(fill = SolidColor(Color.Black), stroke = null) {
+                moveTo(9.65f, 10.98f)
+                lineTo(11.1f, 13.49f)
+                curveTo(11.42f, 14.04f, 12.12f, 14.23f, 12.67f, 13.91f)
+                curveTo(13.22f, 13.59f, 13.41f, 12.89f, 13.09f, 12.34f)
+                lineTo(11.64f, 9.83f)
+                curveTo(11.33f, 9.28f, 10.62f, 9.09f, 10.07f, 9.41f)
+                curveTo(9.52f, 9.72f, 9.33f, 10.43f, 9.65f, 10.98f)
+                close()
+            }
+            path(fill = SolidColor(Color.Black), stroke = null) {
+                moveTo(12.32f, 4.27f)
+                curveTo(12.32f, 5.54f, 11.29f, 6.57f, 10.02f, 6.57f)
+                curveTo(8.75f, 6.57f, 7.72f, 5.54f, 7.72f, 4.27f)
+                curveTo(7.72f, 3f, 8.75f, 1.97f, 10.02f, 1.97f)
+                curveTo(11.29f, 1.97f, 12.32f, 3f, 12.32f, 4.27f)
+                close()
+            }
+        }.build()
+    }
+    val WalkCycle2: ImageVector by lazy {
+        ImageVector.Builder(name = "WalkCycle2", defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f, autoMirror = false).apply {
+            path(fill = SolidColor(Color.Black), stroke = null) {
+                moveTo(10.33f, 12.27f)
+                lineTo(8.7f, 16.46f)
+                curveTo(8.47f, 17.05f, 8.76f, 17.72f, 9.36f, 17.95f)
+                curveTo(9.95f, 18.18f, 10.61f, 17.89f, 10.84f, 17.29f)
+                lineTo(12.47f, 13.1f)
+                curveTo(12.7f, 12.51f, 12.41f, 11.84f, 11.82f, 11.61f)
+                curveTo(11.22f, 11.38f, 10.56f, 11.67f, 10.33f, 12.27f)
+                close()
+            }
+            path(fill = SolidColor(Color.Black), stroke = null) {
+                moveTo(8.7f, 16.46f)
+                lineTo(7.07f, 20.66f)
+                curveTo(6.84f, 21.25f, 7.14f, 21.91f, 7.73f, 22.14f)
+                curveTo(8.32f, 22.37f, 8.99f, 22.08f, 9.22f, 21.49f)
+                lineTo(10.84f, 17.29f)
+                curveTo(11.07f, 16.7f, 10.78f, 16.03f, 10.19f, 15.8f)
+                curveTo(9.6f, 15.57f, 8.93f, 15.87f, 8.7f, 16.46f)
+                close()
+            }
+            path(fill = SolidColor(Color.Black), stroke = null) {
+                moveTo(9.7f, 6.88f)
+                lineTo(8.32f, 9.77f)
+                curveTo(8.08f, 10.3f, 8.3f, 10.92f, 8.82f, 11.17f)
+                curveTo(9.35f, 11.42f, 9.97f, 11.2f, 10.22f, 10.67f)
+                lineTo(11.6f, 7.79f)
+                curveTo(11.85f, 7.26f, 11.62f, 6.64f, 11.1f, 6.39f)
+                curveTo(10.58f, 6.14f, 9.95f, 6.36f, 9.7f, 6.88f)
+                close()
+            }
+            path(fill = SolidColor(Color.Black), stroke = null) {
+                moveTo(8.23f, 10.31f)
+                lineTo(8.46f, 13.2f)
+                curveTo(8.5f, 13.78f, 9.01f, 14.21f, 9.59f, 14.16f)
+                curveTo(10.16f, 14.12f, 10.6f, 13.61f, 10.55f, 13.03f)
+                lineTo(10.32f, 10.14f)
+                curveTo(10.27f, 9.56f, 9.77f, 9.13f, 9.19f, 9.18f)
+                curveTo(8.61f, 9.22f, 8.18f, 9.73f, 8.23f, 10.31f)
+                close()
+            }
+            path(fill = SolidColor(Color.Black), stroke = null) {
+                moveTo(9.26f, 7.53f)
+                lineTo(10.01f, 12.88f)
+                curveTo(10.12f, 13.64f, 10.83f, 14.18f, 11.59f, 14.07f)
+                curveTo(12.36f, 13.96f, 12.89f, 13.25f, 12.79f, 12.49f)
+                lineTo(12.03f, 7.14f)
+                curveTo(11.93f, 6.37f, 11.22f, 5.84f, 10.45f, 5.95f)
+                curveTo(9.69f, 6.06f, 9.15f, 6.76f, 9.26f, 7.53f)
+                close()
+            }
+            path(fill = SolidColor(Color.Black), stroke = null) {
+                moveTo(10.19f, 13.15f)
+                lineTo(11.82f, 17.35f)
+                curveTo(12.08f, 18.02f, 12.83f, 18.35f, 13.5f, 18.09f)
+                curveTo(14.17f, 17.83f, 14.5f, 17.08f, 14.24f, 16.41f)
+                lineTo(12.61f, 12.21f)
+                curveTo(12.35f, 11.54f, 11.6f, 11.21f, 10.93f, 11.47f)
+                curveTo(10.26f, 11.73f, 9.93f, 12.48f, 10.19f, 13.15f)
+                close()
+            }
+            path(fill = SolidColor(Color.Black), stroke = null) {
+                moveTo(11.73f, 16.75f)
+                lineTo(11.29f, 21.23f)
+                curveTo(11.22f, 21.94f, 11.74f, 22.58f, 12.46f, 22.65f)
+                curveTo(13.17f, 22.72f, 13.81f, 22.2f, 13.88f, 21.48f)
+                lineTo(14.32f, 17.01f)
+                curveTo(14.39f, 16.29f, 13.87f, 15.65f, 13.16f, 15.58f)
+                curveTo(12.44f, 15.51f, 11.81f, 16.03f, 11.73f, 16.75f)
+                close()
+            }
+            path(fill = SolidColor(Color.Black), stroke = null) {
+                moveTo(9.61f, 7.83f)
+                lineTo(10.99f, 10.72f)
+                curveTo(11.26f, 11.29f, 11.94f, 11.54f, 12.52f, 11.26f)
+                curveTo(13.09f, 10.99f, 13.34f, 10.3f, 13.06f, 9.73f)
+                lineTo(11.69f, 6.84f)
+                curveTo(11.41f, 6.27f, 10.73f, 6.02f, 10.15f, 6.3f)
+                curveTo(9.58f, 6.57f, 9.34f, 7.26f, 9.61f, 7.83f)
+                close()
+            }
+            path(fill = SolidColor(Color.Black), stroke = null) {
+                moveTo(11.37f, 11.17f)
+                lineTo(13.76f, 12.82f)
+                curveTo(14.28f, 13.18f, 15f, 13.04f, 15.36f, 12.52f)
+                curveTo(15.72f, 12f, 15.59f, 11.28f, 15.06f, 10.92f)
+                lineTo(12.68f, 9.28f)
+                curveTo(12.15f, 8.92f, 11.44f, 9.05f, 11.08f, 9.57f)
+                curveTo(10.72f, 10.09f, 10.85f, 10.81f, 11.37f, 11.17f)
+                close()
+            }
+            path(fill = SolidColor(Color.Black), stroke = null) {
+                moveTo(12.32f, 4.4f)
+                curveTo(12.32f, 5.67f, 11.29f, 6.7f, 10.02f, 6.7f)
+                curveTo(8.75f, 6.7f, 7.72f, 5.67f, 7.72f, 4.4f)
+                curveTo(7.72f, 3.13f, 8.75f, 2.1f, 10.02f, 2.1f)
+                curveTo(11.29f, 2.1f, 12.32f, 3.13f, 12.32f, 4.4f)
+                close()
+            }
+        }.build()
+    }
+    val WalkCycle3: ImageVector by lazy {
+        ImageVector.Builder(name = "WalkCycle3", defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f, autoMirror = false).apply {
+            path(fill = SolidColor(Color.Black), stroke = null) {
+                moveTo(10.4f, 12.43f)
+                lineTo(8.15f, 16.32f)
+                curveTo(7.84f, 16.87f, 8.02f, 17.58f, 8.58f, 17.89f)
+                curveTo(9.13f, 18.21f, 9.83f, 18.02f, 10.15f, 17.47f)
+                lineTo(12.4f, 13.57f)
+                curveTo(12.71f, 13.02f, 12.53f, 12.32f, 11.97f, 12f)
+                curveTo(11.42f, 11.69f, 10.72f, 11.87f, 10.4f, 12.43f)
+                close()
+            }
+            path(fill = SolidColor(Color.Black), stroke = null) {
+                moveTo(8.15f, 16.32f)
+                lineTo(5.9f, 20.22f)
+                curveTo(5.59f, 20.77f, 5.77f, 21.47f, 6.33f, 21.79f)
+                curveTo(6.88f, 22.11f, 7.58f, 21.92f, 7.9f, 21.37f)
+                lineTo(10.15f, 17.47f)
+                curveTo(10.46f, 16.92f, 10.28f, 16.22f, 9.72f, 15.9f)
+                curveTo(9.17f, 15.58f, 8.47f, 15.77f, 8.15f, 16.32f)
+                close()
+            }
+            path(fill = SolidColor(Color.Black), stroke = null) {
+                moveTo(9.8f, 7.04f)
+                lineTo(7.92f, 9.62f)
+                curveTo(7.58f, 10.09f, 7.68f, 10.75f, 8.15f, 11.09f)
+                curveTo(8.62f, 11.43f, 9.28f, 11.33f, 9.62f, 10.86f)
+                lineTo(11.5f, 8.27f)
+                curveTo(11.84f, 7.8f, 11.73f, 7.14f, 11.27f, 6.8f)
+                curveTo(10.8f, 6.46f, 10.14f, 6.57f, 9.8f, 7.04f)
+                close()
+            }
+            path(fill = SolidColor(Color.Black), stroke = null) {
+                moveTo(7.72f, 10.13f)
+                lineTo(7.42f, 13.02f)
+                curveTo(7.36f, 13.59f, 7.78f, 14.11f, 8.35f, 14.17f)
+                curveTo(8.93f, 14.23f, 9.45f, 13.81f, 9.51f, 13.24f)
+                lineTo(9.81f, 10.35f)
+                curveTo(9.87f, 9.77f, 9.45f, 9.26f, 8.88f, 9.2f)
+                curveTo(8.3f, 9.14f, 7.78f, 9.55f, 7.72f, 10.13f)
+                close()
+            }
+            path(fill = SolidColor(Color.Black), stroke = null) {
+                moveTo(9.26f, 7.85f)
+                lineTo(10.01f, 13.19f)
+                curveTo(10.12f, 13.96f, 10.83f, 14.49f, 11.59f, 14.39f)
+                curveTo(12.36f, 14.28f, 12.89f, 13.57f, 12.79f, 12.81f)
+                lineTo(12.03f, 7.46f)
+                curveTo(11.93f, 6.69f, 11.22f, 6.16f, 10.45f, 6.27f)
+                curveTo(9.69f, 6.37f, 9.15f, 7.08f, 9.26f, 7.85f)
+                close()
+            }
+            path(fill = SolidColor(Color.Black), stroke = null) {
+                moveTo(10.27f, 13.65f)
+                lineTo(12.52f, 17.55f)
+                curveTo(12.88f, 18.17f, 13.68f, 18.38f, 14.3f, 18.02f)
+                curveTo(14.92f, 17.66f, 15.13f, 16.87f, 14.78f, 16.25f)
+                lineTo(12.53f, 12.35f)
+                curveTo(12.17f, 11.73f, 11.37f, 11.52f, 10.75f, 11.87f)
+                curveTo(10.13f, 12.23f, 9.92f, 13.03f, 10.27f, 13.65f)
+                close()
+            }
+            path(fill = SolidColor(Color.Black), stroke = null) {
+                moveTo(12.52f, 17.55f)
+                lineTo(14.77f, 21.44f)
+                curveTo(15.13f, 22.07f, 15.93f, 22.28f, 16.55f, 21.92f)
+                curveTo(17.17f, 21.56f, 17.38f, 20.77f, 17.03f, 20.14f)
+                lineTo(14.78f, 16.25f)
+                curveTo(14.42f, 15.63f, 13.62f, 15.41f, 13f, 15.77f)
+                curveTo(12.38f, 16.13f, 12.17f, 16.93f, 12.52f, 17.55f)
+                close()
+            }
+            path(fill = SolidColor(Color.Black), stroke = null) {
+                moveTo(9.72f, 8.33f)
+                lineTo(11.6f, 10.92f)
+                curveTo(11.97f, 11.43f, 12.69f, 11.55f, 13.21f, 11.17f)
+                curveTo(13.72f, 10.8f, 13.83f, 10.08f, 13.46f, 9.57f)
+                lineTo(11.58f, 6.98f)
+                curveTo(11.21f, 6.46f, 10.49f, 6.35f, 9.97f, 6.72f)
+                curveTo(9.46f, 7.1f, 9.34f, 7.81f, 9.72f, 8.33f)
+                close()
+            }
+            path(fill = SolidColor(Color.Black), stroke = null) {
+                moveTo(12.06f, 11.29f)
+                lineTo(14.71f, 12.47f)
+                curveTo(15.29f, 12.73f, 15.97f, 12.47f, 16.23f, 11.89f)
+                curveTo(16.49f, 11.31f, 16.23f, 10.63f, 15.65f, 10.37f)
+                lineTo(13f, 9.19f)
+                curveTo(12.42f, 8.93f, 11.74f, 9.19f, 11.48f, 9.77f)
+                curveTo(11.22f, 10.35f, 11.48f, 11.03f, 12.06f, 11.29f)
+                close()
+            }
+            path(fill = SolidColor(Color.Black), stroke = null) {
+                moveTo(12.32f, 4.72f)
+                curveTo(12.32f, 5.99f, 11.29f, 7.02f, 10.02f, 7.02f)
+                curveTo(8.75f, 7.02f, 7.72f, 5.99f, 7.72f, 4.72f)
+                curveTo(7.72f, 3.45f, 8.75f, 2.42f, 10.02f, 2.42f)
+                curveTo(11.29f, 2.42f, 12.32f, 3.45f, 12.32f, 4.72f)
+                close()
+            }
+        }.build()
+    }
+    val WalkCycle4: ImageVector by lazy {
+        ImageVector.Builder(name = "WalkCycle4", defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f, autoMirror = false).apply {
+            path(fill = SolidColor(Color.Black), stroke = null) {
+                moveTo(10.33f, 12.27f)
+                lineTo(8.7f, 16.46f)
+                curveTo(8.47f, 17.05f, 8.76f, 17.72f, 9.36f, 17.95f)
+                curveTo(9.95f, 18.18f, 10.61f, 17.89f, 10.84f, 17.29f)
+                lineTo(12.47f, 13.1f)
+                curveTo(12.7f, 12.51f, 12.41f, 11.84f, 11.82f, 11.61f)
+                curveTo(11.22f, 11.38f, 10.56f, 11.67f, 10.33f, 12.27f)
+                close()
+            }
+            path(fill = SolidColor(Color.Black), stroke = null) {
+                moveTo(9f, 16.02f)
+                lineTo(5.65f, 19.03f)
+                curveTo(5.18f, 19.45f, 5.14f, 20.18f, 5.57f, 20.65f)
+                curveTo(5.99f, 21.12f, 6.72f, 21.16f, 7.19f, 20.74f)
+                lineTo(10.54f, 17.73f)
+                curveTo(11.01f, 17.31f, 11.05f, 16.58f, 10.63f, 16.11f)
+                curveTo(10.2f, 15.64f, 9.48f, 15.6f, 9f, 16.02f)
+                close()
+            }
+            path(fill = SolidColor(Color.Black), stroke = null) {
+                moveTo(9.7f, 6.88f)
+                lineTo(8.32f, 9.77f)
+                curveTo(8.08f, 10.3f, 8.3f, 10.92f, 8.82f, 11.17f)
+                curveTo(9.35f, 11.42f, 9.97f, 11.2f, 10.22f, 10.67f)
+                lineTo(11.6f, 7.79f)
+                curveTo(11.85f, 7.26f, 11.62f, 6.64f, 11.1f, 6.39f)
+                curveTo(10.58f, 6.14f, 9.95f, 6.36f, 9.7f, 6.88f)
+                close()
+            }
+            path(fill = SolidColor(Color.Black), stroke = null) {
+                moveTo(8.23f, 10.31f)
+                lineTo(8.46f, 13.2f)
+                curveTo(8.5f, 13.78f, 9.01f, 14.21f, 9.59f, 14.16f)
+                curveTo(10.16f, 14.12f, 10.6f, 13.61f, 10.55f, 13.03f)
+                lineTo(10.32f, 10.14f)
+                curveTo(10.27f, 9.56f, 9.77f, 9.13f, 9.19f, 9.18f)
+                curveTo(8.61f, 9.22f, 8.18f, 9.73f, 8.23f, 10.31f)
+                close()
+            }
+            path(fill = SolidColor(Color.Black), stroke = null) {
+                moveTo(9.26f, 7.53f)
+                lineTo(10.01f, 12.88f)
+                curveTo(10.12f, 13.64f, 10.83f, 14.18f, 11.59f, 14.07f)
+                curveTo(12.36f, 13.96f, 12.89f, 13.25f, 12.79f, 12.49f)
+                lineTo(12.03f, 7.14f)
+                curveTo(11.93f, 6.37f, 11.22f, 5.84f, 10.45f, 5.95f)
+                curveTo(9.69f, 6.06f, 9.15f, 6.76f, 9.26f, 7.53f)
+                close()
+            }
+            path(fill = SolidColor(Color.Black), stroke = null) {
+                moveTo(10.19f, 13.15f)
+                lineTo(11.82f, 17.35f)
+                curveTo(12.08f, 18.02f, 12.83f, 18.35f, 13.5f, 18.09f)
+                curveTo(14.17f, 17.83f, 14.5f, 17.08f, 14.24f, 16.41f)
+                lineTo(12.61f, 12.21f)
+                curveTo(12.35f, 11.54f, 11.6f, 11.21f, 10.93f, 11.47f)
+                curveTo(10.26f, 11.73f, 9.93f, 12.48f, 10.19f, 13.15f)
+                close()
+            }
+            path(fill = SolidColor(Color.Black), stroke = null) {
+                moveTo(11.82f, 17.35f)
+                lineTo(13.44f, 21.54f)
+                curveTo(13.7f, 22.21f, 14.46f, 22.54f, 15.13f, 22.28f)
+                curveTo(15.8f, 22.02f, 16.13f, 21.27f, 15.87f, 20.6f)
+                lineTo(14.24f, 16.41f)
+                curveTo(13.98f, 15.74f, 13.23f, 15.41f, 12.56f, 15.66f)
+                curveTo(11.89f, 15.92f, 11.56f, 16.68f, 11.82f, 17.35f)
+                close()
+            }
+            path(fill = SolidColor(Color.Black), stroke = null) {
+                moveTo(9.61f, 7.83f)
+                lineTo(10.99f, 10.72f)
+                curveTo(11.26f, 11.29f, 11.94f, 11.54f, 12.52f, 11.26f)
+                curveTo(13.09f, 10.99f, 13.34f, 10.3f, 13.06f, 9.73f)
+                lineTo(11.69f, 6.84f)
+                curveTo(11.41f, 6.27f, 10.73f, 6.02f, 10.15f, 6.3f)
+                curveTo(9.58f, 6.57f, 9.34f, 7.26f, 9.61f, 7.83f)
+                close()
+            }
+            path(fill = SolidColor(Color.Black), stroke = null) {
+                moveTo(11.37f, 11.17f)
+                lineTo(13.76f, 12.82f)
+                curveTo(14.28f, 13.18f, 15f, 13.04f, 15.36f, 12.52f)
+                curveTo(15.72f, 12f, 15.59f, 11.28f, 15.06f, 10.92f)
+                lineTo(12.68f, 9.28f)
+                curveTo(12.15f, 8.92f, 11.44f, 9.05f, 11.08f, 9.57f)
+                curveTo(10.72f, 10.09f, 10.85f, 10.81f, 11.37f, 11.17f)
+                close()
+            }
+            path(fill = SolidColor(Color.Black), stroke = null) {
+                moveTo(12.32f, 4.4f)
+                curveTo(12.32f, 5.67f, 11.29f, 6.7f, 10.02f, 6.7f)
+                curveTo(8.75f, 6.7f, 7.72f, 5.67f, 7.72f, 4.4f)
+                curveTo(7.72f, 3.13f, 8.75f, 2.1f, 10.02f, 2.1f)
+                curveTo(11.29f, 2.1f, 12.32f, 3.13f, 12.32f, 4.4f)
+                close()
+            }
+        }.build()
+    }
+    val WalkCycle5: ImageVector by lazy {
+        ImageVector.Builder(name = "WalkCycle5", defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f, autoMirror = false).apply {
+            path(fill = SolidColor(Color.Black), stroke = null) {
+                moveTo(10.25f, 12.55f)
+                lineTo(10.25f, 17.05f)
+                curveTo(10.25f, 17.69f, 10.76f, 18.2f, 11.4f, 18.2f)
+                curveTo(12.04f, 18.2f, 12.55f, 17.69f, 12.55f, 17.05f)
+                lineTo(12.55f, 12.55f)
+                curveTo(12.55f, 11.91f, 12.04f, 11.4f, 11.4f, 11.4f)
+                curveTo(10.76f, 11.4f, 10.25f, 11.91f, 10.25f, 12.55f)
+                close()
+            }
+            path(fill = SolidColor(Color.Black), stroke = null) {
+                moveTo(10.49f, 16.34f)
+                lineTo(7.72f, 19.89f)
+                curveTo(7.33f, 20.39f, 7.42f, 21.11f, 7.92f, 21.5f)
+                curveTo(8.42f, 21.89f, 9.14f, 21.8f, 9.54f, 21.3f)
+                lineTo(12.31f, 17.76f)
+                curveTo(12.7f, 17.26f, 12.61f, 16.53f, 12.11f, 16.14f)
+                curveTo(11.61f, 15.75f, 10.88f, 15.84f, 10.49f, 16.34f)
+                close()
+            }
+            path(fill = SolidColor(Color.Black), stroke = null) {
+                moveTo(9.6f, 7.2f)
+                lineTo(9.6f, 10.4f)
+                curveTo(9.6f, 10.98f, 10.07f, 11.45f, 10.65f, 11.45f)
+                curveTo(11.23f, 11.45f, 11.7f, 10.98f, 11.7f, 10.4f)
+                lineTo(11.7f, 7.2f)
+                curveTo(11.7f, 6.62f, 11.23f, 6.15f, 10.65f, 6.15f)
+                curveTo(10.07f, 6.15f, 9.6f, 6.62f, 9.6f, 7.2f)
+                close()
+            }
+            path(fill = SolidColor(Color.Black), stroke = null) {
+                moveTo(9.74f, 10.93f)
+                lineTo(11.19f, 13.44f)
+                curveTo(11.48f, 13.94f, 12.12f, 14.11f, 12.62f, 13.82f)
+                curveTo(13.13f, 13.53f, 13.3f, 12.89f, 13.01f, 12.39f)
+                lineTo(11.56f, 9.88f)
+                curveTo(11.27f, 9.38f, 10.63f, 9.2f, 10.12f, 9.49f)
+                curveTo(9.62f, 9.78f, 9.45f, 10.43f, 9.74f, 10.93f)
+                close()
+            }
+            path(fill = SolidColor(Color.Black), stroke = null) {
+                moveTo(9.26f, 7.4f)
+                lineTo(10.01f, 12.74f)
+                curveTo(10.12f, 13.51f, 10.83f, 14.04f, 11.59f, 13.94f)
+                curveTo(12.36f, 13.83f, 12.89f, 13.12f, 12.79f, 12.36f)
+                lineTo(12.03f, 7.01f)
+                curveTo(11.93f, 6.24f, 11.22f, 5.71f, 10.45f, 5.82f)
+                curveTo(9.69f, 5.92f, 9.15f, 6.63f, 9.26f, 7.4f)
+                close()
+            }
+            path(fill = SolidColor(Color.Black), stroke = null) {
+                moveTo(10.1f, 12.55f)
+                lineTo(10.1f, 17.05f)
+                curveTo(10.1f, 17.77f, 10.68f, 18.35f, 11.4f, 18.35f)
+                curveTo(12.12f, 18.35f, 12.7f, 17.77f, 12.7f, 17.05f)
+                lineTo(12.7f, 12.55f)
+                curveTo(12.7f, 11.83f, 12.12f, 11.25f, 11.4f, 11.25f)
+                curveTo(10.68f, 11.25f, 10.1f, 11.83f, 10.1f, 12.55f)
+                close()
+            }
+            path(fill = SolidColor(Color.Black), stroke = null) {
+                moveTo(10.1f, 17.05f)
+                lineTo(10.1f, 21.55f)
+                curveTo(10.1f, 22.27f, 10.68f, 22.85f, 11.4f, 22.85f)
+                curveTo(12.12f, 22.85f, 12.7f, 22.27f, 12.7f, 21.55f)
+                lineTo(12.7f, 17.05f)
+                curveTo(12.7f, 16.33f, 12.12f, 15.75f, 11.4f, 15.75f)
+                curveTo(10.68f, 15.75f, 10.1f, 16.33f, 10.1f, 17.05f)
+                close()
+            }
+            path(fill = SolidColor(Color.Black), stroke = null) {
+                moveTo(9.5f, 7.2f)
+                lineTo(9.5f, 10.4f)
+                curveTo(9.5f, 11.04f, 10.01f, 11.55f, 10.65f, 11.55f)
+                curveTo(11.28f, 11.55f, 11.8f, 11.04f, 11.8f, 10.4f)
+                lineTo(11.8f, 7.2f)
+                curveTo(11.8f, 6.57f, 11.28f, 6.05f, 10.65f, 6.05f)
+                curveTo(10.01f, 6.05f, 9.5f, 6.57f, 9.5f, 7.2f)
+                close()
+            }
+            path(fill = SolidColor(Color.Black), stroke = null) {
+                moveTo(9.65f, 10.98f)
+                lineTo(11.1f, 13.49f)
+                curveTo(11.42f, 14.04f, 12.12f, 14.23f, 12.67f, 13.91f)
+                curveTo(13.22f, 13.59f, 13.41f, 12.89f, 13.09f, 12.34f)
+                lineTo(11.64f, 9.83f)
+                curveTo(11.33f, 9.28f, 10.62f, 9.09f, 10.07f, 9.41f)
+                curveTo(9.52f, 9.72f, 9.33f, 10.43f, 9.65f, 10.98f)
+                close()
+            }
+            path(fill = SolidColor(Color.Black), stroke = null) {
+                moveTo(12.32f, 4.27f)
+                curveTo(12.32f, 5.54f, 11.29f, 6.57f, 10.02f, 6.57f)
+                curveTo(8.75f, 6.57f, 7.72f, 5.54f, 7.72f, 4.27f)
+                curveTo(7.72f, 3f, 8.75f, 1.97f, 10.02f, 1.97f)
+                curveTo(11.29f, 1.97f, 12.32f, 3f, 12.32f, 4.27f)
+                close()
+            }
+        }.build()
+    }
+    val WalkCycle6: ImageVector by lazy {
+        ImageVector.Builder(name = "WalkCycle6", defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f, autoMirror = false).apply {
+            path(fill = SolidColor(Color.Black), stroke = null) {
+                moveTo(10.33f, 13.1f)
+                lineTo(11.96f, 17.29f)
+                curveTo(12.19f, 17.89f, 12.85f, 18.18f, 13.44f, 17.95f)
+                curveTo(14.04f, 17.72f, 14.33f, 17.05f, 14.1f, 16.46f)
+                lineTo(12.47f, 12.27f)
+                curveTo(12.24f, 11.67f, 11.58f, 11.38f, 10.98f, 11.61f)
+                curveTo(10.39f, 11.84f, 10.1f, 12.51f, 10.33f, 13.1f)
+                close()
+            }
+            path(fill = SolidColor(Color.Black), stroke = null) {
+                moveTo(11.88f, 16.76f)
+                lineTo(11.44f, 21.24f)
+                curveTo(11.38f, 21.87f, 11.84f, 22.44f, 12.47f, 22.5f)
+                curveTo(13.1f, 22.56f, 13.67f, 22.1f, 13.73f, 21.47f)
+                lineTo(14.17f, 16.99f)
+                curveTo(14.24f, 16.36f, 13.77f, 15.8f, 13.14f, 15.73f)
+                curveTo(12.51f, 15.67f, 11.95f, 16.13f, 11.88f, 16.76f)
+                close()
+            }
+            path(fill = SolidColor(Color.Black), stroke = null) {
+                moveTo(9.7f, 7.79f)
+                lineTo(11.08f, 10.67f)
+                curveTo(11.33f, 11.2f, 11.95f, 11.42f, 12.48f, 11.17f)
+                curveTo(13f, 10.92f, 13.22f, 10.3f, 12.97f, 9.77f)
+                lineTo(11.6f, 6.88f)
+                curveTo(11.35f, 6.36f, 10.72f, 6.14f, 10.2f, 6.39f)
+                curveTo(9.67f, 6.64f, 9.45f, 7.26f, 9.7f, 7.79f)
+                close()
+            }
+            path(fill = SolidColor(Color.Black), stroke = null) {
+                moveTo(11.43f, 11.09f)
+                lineTo(13.82f, 12.73f)
+                curveTo(14.29f, 13.06f, 14.95f, 12.94f, 15.28f, 12.46f)
+                curveTo(15.61f, 11.99f, 15.49f, 11.33f, 15.01f, 11f)
+                lineTo(12.62f, 9.36f)
+                curveTo(12.14f, 9.03f, 11.49f, 9.15f, 11.16f, 9.63f)
+                curveTo(10.83f, 10.11f, 10.95f, 10.76f, 11.43f, 11.09f)
+                close()
+            }
+            path(fill = SolidColor(Color.Black), stroke = null) {
+                moveTo(9.26f, 7.53f)
+                lineTo(10.01f, 12.88f)
+                curveTo(10.12f, 13.64f, 10.83f, 14.18f, 11.59f, 14.07f)
+                curveTo(12.36f, 13.96f, 12.89f, 13.25f, 12.79f, 12.49f)
+                lineTo(12.03f, 7.14f)
+                curveTo(11.93f, 6.37f, 11.22f, 5.84f, 10.45f, 5.95f)
+                curveTo(9.69f, 6.06f, 9.15f, 6.76f, 9.26f, 7.53f)
+                close()
+            }
+            path(fill = SolidColor(Color.Black), stroke = null) {
+                moveTo(10.19f, 12.21f)
+                lineTo(8.56f, 16.41f)
+                curveTo(8.3f, 17.08f, 8.63f, 17.83f, 9.3f, 18.09f)
+                curveTo(9.97f, 18.35f, 10.72f, 18.02f, 10.98f, 17.35f)
+                lineTo(12.61f, 13.15f)
+                curveTo(12.87f, 12.48f, 12.54f, 11.73f, 11.87f, 11.47f)
+                curveTo(11.2f, 11.21f, 10.45f, 11.54f, 10.19f, 12.21f)
+                close()
+            }
+            path(fill = SolidColor(Color.Black), stroke = null) {
+                moveTo(8.56f, 16.41f)
+                lineTo(6.93f, 20.6f)
+                curveTo(6.67f, 21.27f, 7f, 22.02f, 7.67f, 22.28f)
+                curveTo(8.34f, 22.54f, 9.1f, 22.21f, 9.36f, 21.54f)
+                lineTo(10.98f, 17.35f)
+                curveTo(11.24f, 16.68f, 10.91f, 15.92f, 10.24f, 15.66f)
+                curveTo(9.57f, 15.41f, 8.82f, 15.74f, 8.56f, 16.41f)
+                close()
+            }
+            path(fill = SolidColor(Color.Black), stroke = null) {
+                moveTo(9.61f, 6.84f)
+                lineTo(8.23f, 9.73f)
+                curveTo(7.96f, 10.3f, 8.21f, 10.99f, 8.78f, 11.26f)
+                curveTo(9.35f, 11.54f, 10.04f, 11.29f, 10.31f, 10.72f)
+                lineTo(11.69f, 7.83f)
+                curveTo(11.96f, 7.26f, 11.72f, 6.57f, 11.14f, 6.3f)
+                curveTo(10.57f, 6.02f, 9.88f, 6.27f, 9.61f, 6.84f)
+                close()
+            }
+            path(fill = SolidColor(Color.Black), stroke = null) {
+                moveTo(8.13f, 10.31f)
+                lineTo(8.36f, 13.21f)
+                curveTo(8.41f, 13.84f, 8.96f, 14.31f, 9.59f, 14.26f)
+                curveTo(10.23f, 14.21f, 10.7f, 13.66f, 10.65f, 13.02f)
+                lineTo(10.42f, 10.13f)
+                curveTo(10.37f, 9.5f, 9.82f, 9.03f, 9.18f, 9.08f)
+                curveTo(8.55f, 9.13f, 8.08f, 9.68f, 8.13f, 10.31f)
+                close()
+            }
+            path(fill = SolidColor(Color.Black), stroke = null) {
+                moveTo(12.32f, 4.4f)
+                curveTo(12.32f, 5.67f, 11.29f, 6.7f, 10.02f, 6.7f)
+                curveTo(8.75f, 6.7f, 7.72f, 5.67f, 7.72f, 4.4f)
+                curveTo(7.72f, 3.13f, 8.75f, 2.1f, 10.02f, 2.1f)
+                curveTo(11.29f, 2.1f, 12.32f, 3.13f, 12.32f, 4.4f)
+                close()
+            }
+        }.build()
+    }
+    val WalkCycle7: ImageVector by lazy {
+        ImageVector.Builder(name = "WalkCycle7", defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f, autoMirror = false).apply {
+            path(fill = SolidColor(Color.Black), stroke = null) {
+                moveTo(10.4f, 13.57f)
+                lineTo(12.65f, 17.47f)
+                curveTo(12.97f, 18.02f, 13.67f, 18.21f, 14.22f, 17.89f)
+                curveTo(14.78f, 17.58f, 14.96f, 16.87f, 14.65f, 16.32f)
+                lineTo(12.4f, 12.43f)
+                curveTo(12.08f, 11.87f, 11.38f, 11.69f, 10.83f, 12f)
+                curveTo(10.27f, 12.32f, 10.09f, 13.02f, 10.4f, 13.57f)
+                close()
+            }
+            path(fill = SolidColor(Color.Black), stroke = null) {
+                moveTo(12.65f, 17.47f)
+                lineTo(14.9f, 21.37f)
+                curveTo(15.22f, 21.92f, 15.92f, 22.11f, 16.47f, 21.79f)
+                curveTo(17.03f, 21.47f, 17.21f, 20.77f, 16.9f, 20.22f)
+                lineTo(14.65f, 16.32f)
+                curveTo(14.33f, 15.77f, 13.63f, 15.58f, 13.08f, 15.9f)
+                curveTo(12.52f, 16.22f, 12.34f, 16.92f, 12.65f, 17.47f)
+                close()
+            }
+            path(fill = SolidColor(Color.Black), stroke = null) {
+                moveTo(9.8f, 8.27f)
+                lineTo(11.68f, 10.86f)
+                curveTo(12.02f, 11.33f, 12.68f, 11.43f, 13.15f, 11.09f)
+                curveTo(13.62f, 10.75f, 13.72f, 10.09f, 13.38f, 9.62f)
+                lineTo(11.5f, 7.04f)
+                curveTo(11.16f, 6.57f, 10.5f, 6.46f, 10.03f, 6.8f)
+                curveTo(9.56f, 7.14f, 9.46f, 7.8f, 9.8f, 8.27f)
+                close()
+            }
+            path(fill = SolidColor(Color.Black), stroke = null) {
+                moveTo(12.1f, 11.2f)
+                lineTo(14.75f, 12.38f)
+                curveTo(15.28f, 12.62f, 15.9f, 12.38f, 16.14f, 11.85f)
+                curveTo(16.37f, 11.32f, 16.14f, 10.7f, 15.61f, 10.46f)
+                lineTo(12.96f, 9.28f)
+                curveTo(12.43f, 9.05f, 11.81f, 9.28f, 11.57f, 9.81f)
+                curveTo(11.33f, 10.34f, 11.57f, 10.96f, 12.1f, 11.2f)
+                close()
+            }
+            path(fill = SolidColor(Color.Black), stroke = null) {
+                moveTo(9.26f, 7.85f)
+                lineTo(10.01f, 13.19f)
+                curveTo(10.12f, 13.96f, 10.83f, 14.49f, 11.59f, 14.39f)
+                curveTo(12.36f, 14.28f, 12.89f, 13.57f, 12.79f, 12.81f)
+                lineTo(12.03f, 7.46f)
+                curveTo(11.93f, 6.69f, 11.22f, 6.16f, 10.45f, 6.27f)
+                curveTo(9.69f, 6.37f, 9.15f, 7.08f, 9.26f, 7.85f)
+                close()
+            }
+            path(fill = SolidColor(Color.Black), stroke = null) {
+                moveTo(10.27f, 12.35f)
+                lineTo(8.02f, 16.25f)
+                curveTo(7.67f, 16.87f, 7.88f, 17.66f, 8.5f, 18.02f)
+                curveTo(9.12f, 18.38f, 9.92f, 18.17f, 10.28f, 17.55f)
+                lineTo(12.53f, 13.65f)
+                curveTo(12.88f, 13.03f, 12.67f, 12.23f, 12.05f, 11.87f)
+                curveTo(11.43f, 11.52f, 10.63f, 11.73f, 10.27f, 12.35f)
+                close()
+            }
+            path(fill = SolidColor(Color.Black), stroke = null) {
+                moveTo(8.02f, 16.25f)
+                lineTo(5.77f, 20.14f)
+                curveTo(5.42f, 20.77f, 5.63f, 21.56f, 6.25f, 21.92f)
+                curveTo(6.87f, 22.28f, 7.67f, 22.07f, 8.03f, 21.44f)
+                lineTo(10.28f, 17.55f)
+                curveTo(10.63f, 16.93f, 10.42f, 16.13f, 9.8f, 15.77f)
+                curveTo(9.18f, 15.41f, 8.38f, 15.63f, 8.02f, 16.25f)
+                close()
+            }
+            path(fill = SolidColor(Color.Black), stroke = null) {
+                moveTo(9.72f, 6.98f)
+                lineTo(7.84f, 9.57f)
+                curveTo(7.46f, 10.08f, 7.58f, 10.8f, 8.09f, 11.17f)
+                curveTo(8.61f, 11.55f, 9.32f, 11.43f, 9.7f, 10.92f)
+                lineTo(11.58f, 8.33f)
+                curveTo(11.95f, 7.81f, 11.84f, 7.1f, 11.32f, 6.72f)
+                curveTo(10.81f, 6.35f, 10.09f, 6.46f, 9.72f, 6.98f)
+                close()
+            }
+            path(fill = SolidColor(Color.Black), stroke = null) {
+                moveTo(7.62f, 10.12f)
+                lineTo(7.32f, 13.01f)
+                curveTo(7.25f, 13.64f, 7.71f, 14.2f, 8.34f, 14.27f)
+                curveTo(8.98f, 14.34f, 9.54f, 13.88f, 9.61f, 13.25f)
+                lineTo(9.91f, 10.36f)
+                curveTo(9.98f, 9.73f, 9.52f, 9.16f, 8.89f, 9.1f)
+                curveTo(8.26f, 9.03f, 7.69f, 9.49f, 7.62f, 10.12f)
+                close()
+            }
+            path(fill = SolidColor(Color.Black), stroke = null) {
+                moveTo(12.32f, 4.72f)
+                curveTo(12.32f, 5.99f, 11.29f, 7.02f, 10.02f, 7.02f)
+                curveTo(8.75f, 7.02f, 7.72f, 5.99f, 7.72f, 4.72f)
+                curveTo(7.72f, 3.45f, 8.75f, 2.42f, 10.02f, 2.42f)
+                curveTo(11.29f, 2.42f, 12.32f, 3.45f, 12.32f, 4.72f)
+                close()
+            }
+        }.build()
+    }
+    val WalkCycle8: ImageVector by lazy {
+        ImageVector.Builder(name = "WalkCycle8", defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f, autoMirror = false).apply {
+            path(fill = SolidColor(Color.Black), stroke = null) {
+                moveTo(10.33f, 13.1f)
+                lineTo(11.96f, 17.29f)
+                curveTo(12.19f, 17.89f, 12.85f, 18.18f, 13.44f, 17.95f)
+                curveTo(14.04f, 17.72f, 14.33f, 17.05f, 14.1f, 16.46f)
+                lineTo(12.47f, 12.27f)
+                curveTo(12.24f, 11.67f, 11.58f, 11.38f, 10.98f, 11.61f)
+                curveTo(10.39f, 11.84f, 10.1f, 12.51f, 10.33f, 13.1f)
+                close()
+            }
+            path(fill = SolidColor(Color.Black), stroke = null) {
+                moveTo(11.96f, 17.29f)
+                lineTo(13.58f, 21.49f)
+                curveTo(13.81f, 22.08f, 14.48f, 22.37f, 15.07f, 22.14f)
+                curveTo(15.66f, 21.91f, 15.96f, 21.25f, 15.73f, 20.66f)
+                lineTo(14.1f, 16.46f)
+                curveTo(13.87f, 15.87f, 13.2f, 15.57f, 12.61f, 15.8f)
+                curveTo(12.02f, 16.03f, 11.73f, 16.7f, 11.96f, 17.29f)
+                close()
+            }
+            path(fill = SolidColor(Color.Black), stroke = null) {
+                moveTo(9.7f, 7.79f)
+                lineTo(11.08f, 10.67f)
+                curveTo(11.33f, 11.2f, 11.95f, 11.42f, 12.48f, 11.17f)
+                curveTo(13f, 10.92f, 13.22f, 10.3f, 12.97f, 9.77f)
+                lineTo(11.6f, 6.88f)
+                curveTo(11.35f, 6.36f, 10.72f, 6.14f, 10.2f, 6.39f)
+                curveTo(9.67f, 6.64f, 9.45f, 7.26f, 9.7f, 7.79f)
+                close()
+            }
+            path(fill = SolidColor(Color.Black), stroke = null) {
+                moveTo(11.43f, 11.09f)
+                lineTo(13.82f, 12.73f)
+                curveTo(14.29f, 13.06f, 14.95f, 12.94f, 15.28f, 12.46f)
+                curveTo(15.61f, 11.99f, 15.49f, 11.33f, 15.01f, 11f)
+                lineTo(12.62f, 9.36f)
+                curveTo(12.14f, 9.03f, 11.49f, 9.15f, 11.16f, 9.63f)
+                curveTo(10.83f, 10.11f, 10.95f, 10.76f, 11.43f, 11.09f)
+                close()
+            }
+            path(fill = SolidColor(Color.Black), stroke = null) {
+                moveTo(9.26f, 7.53f)
+                lineTo(10.01f, 12.88f)
+                curveTo(10.12f, 13.64f, 10.83f, 14.18f, 11.59f, 14.07f)
+                curveTo(12.36f, 13.96f, 12.89f, 13.25f, 12.79f, 12.49f)
+                lineTo(12.03f, 7.14f)
+                curveTo(11.93f, 6.37f, 11.22f, 5.84f, 10.45f, 5.95f)
+                curveTo(9.69f, 6.06f, 9.15f, 6.76f, 9.26f, 7.53f)
+                close()
+            }
+            path(fill = SolidColor(Color.Black), stroke = null) {
+                moveTo(10.19f, 12.21f)
+                lineTo(8.56f, 16.41f)
+                curveTo(8.3f, 17.08f, 8.63f, 17.83f, 9.3f, 18.09f)
+                curveTo(9.97f, 18.35f, 10.72f, 18.02f, 10.98f, 17.35f)
+                lineTo(12.61f, 13.15f)
+                curveTo(12.87f, 12.48f, 12.54f, 11.73f, 11.87f, 11.47f)
+                curveTo(11.2f, 11.21f, 10.45f, 11.54f, 10.19f, 12.21f)
+                close()
+            }
+            path(fill = SolidColor(Color.Black), stroke = null) {
+                moveTo(8.9f, 15.91f)
+                lineTo(5.55f, 18.92f)
+                curveTo(5.02f, 19.4f, 4.98f, 20.22f, 5.46f, 20.75f)
+                curveTo(5.94f, 21.29f, 6.76f, 21.33f, 7.29f, 20.85f)
+                lineTo(10.64f, 17.84f)
+                curveTo(11.17f, 17.36f, 11.22f, 16.54f, 10.74f, 16.01f)
+                curveTo(10.26f, 15.47f, 9.44f, 15.43f, 8.9f, 15.91f)
+                close()
+            }
+            path(fill = SolidColor(Color.Black), stroke = null) {
+                moveTo(9.61f, 6.84f)
+                lineTo(8.23f, 9.73f)
+                curveTo(7.96f, 10.3f, 8.21f, 10.99f, 8.78f, 11.26f)
+                curveTo(9.35f, 11.54f, 10.04f, 11.29f, 10.31f, 10.72f)
+                lineTo(11.69f, 7.83f)
+                curveTo(11.96f, 7.26f, 11.72f, 6.57f, 11.14f, 6.3f)
+                curveTo(10.57f, 6.02f, 9.88f, 6.27f, 9.61f, 6.84f)
+                close()
+            }
+            path(fill = SolidColor(Color.Black), stroke = null) {
+                moveTo(8.13f, 10.31f)
+                lineTo(8.36f, 13.21f)
+                curveTo(8.41f, 13.84f, 8.96f, 14.31f, 9.59f, 14.26f)
+                curveTo(10.23f, 14.21f, 10.7f, 13.66f, 10.65f, 13.02f)
+                lineTo(10.42f, 10.13f)
+                curveTo(10.37f, 9.5f, 9.82f, 9.03f, 9.18f, 9.08f)
+                curveTo(8.55f, 9.13f, 8.08f, 9.68f, 8.13f, 10.31f)
+                close()
+            }
+            path(fill = SolidColor(Color.Black), stroke = null) {
+                moveTo(12.32f, 4.4f)
+                curveTo(12.32f, 5.67f, 11.29f, 6.7f, 10.02f, 6.7f)
+                curveTo(8.75f, 6.7f, 7.72f, 5.67f, 7.72f, 4.4f)
+                curveTo(7.72f, 3.13f, 8.75f, 2.1f, 10.02f, 2.1f)
+                curveTo(11.29f, 2.1f, 12.32f, 3.13f, 12.32f, 4.4f)
+                close()
+            }
+        }.build()
+    }
+    val WheelchairAccessible: ImageVector by lazy {
+        ImageVector.Builder(name = "WheelchairAccessible", defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f, autoMirror = false).apply {
+            path(fill = SolidColor(Color.Black), stroke = null) {
+                moveTo(20.22f, 10.98f)
+                curveTo(19.96f, 10.7f, 19.59f, 10.56f, 19.21f, 10.58f)
+                lineTo(14.65f, 10.84f)
+                lineTo(17.16f, 7.98f)
+                curveTo(17.52f, 7.57f, 17.62f, 7.03f, 17.48f, 6.55f)
+                curveTo(17.41f, 6.21f, 17.21f, 5.91f, 16.9f, 5.72f)
+                curveTo(16.89f, 5.71f, 10.91f, 2.23f, 10.91f, 2.23f)
+                curveTo(10.42f, 1.95f, 9.8f, 2.01f, 9.38f, 2.39f)
+                lineTo(6.46f, 5f)
+                curveTo(5.92f, 5.48f, 5.87f, 6.3f, 6.35f, 6.84f)
+                curveTo(6.83f, 7.38f, 7.66f, 7.43f, 8.2f, 6.95f)
+                lineTo(10.41f, 4.97f)
+                lineTo(12.25f, 6.03f)
+                lineTo(9.01f, 9.72f)
+                curveTo(7.67f, 9.94f, 6.46f, 10.56f, 5.51f, 11.45f)
+                lineTo(7.2f, 13.14f)
+                curveTo(7.97f, 12.44f, 8.98f, 12.02f, 10.09f, 12.02f)
+                curveTo(12.46f, 12.02f, 14.39f, 13.95f, 14.39f, 16.32f)
+                curveTo(14.39f, 17.43f, 13.97f, 18.44f, 13.27f, 19.2f)
+                lineTo(14.96f, 20.89f)
+                curveTo(16.09f, 19.7f, 16.78f, 18.09f, 16.78f, 16.32f)
+                curveTo(16.78f, 15.26f, 16.53f, 14.26f, 16.1f, 13.37f)
+                lineTo(17.86f, 13.28f)
+                lineTo(17.43f, 18.54f)
+                curveTo(17.37f, 19.26f, 17.91f, 19.89f, 18.63f, 19.95f)
+                curveTo(18.66f, 19.95f, 18.7f, 19.95f, 18.74f, 19.95f)
+                curveTo(19.41f, 19.95f, 19.98f, 19.43f, 20.04f, 18.75f)
+                lineTo(20.59f, 11.99f)
+                curveTo(20.62f, 11.62f, 20.48f, 11.25f, 20.22f, 10.98f)
+                close()
+            }
+            path(fill = SolidColor(Color.Black), stroke = null) {
+                moveTo(17.8f, 5.38f)
+                curveTo(19.01f, 5.38f, 19.99f, 4.4f, 19.99f, 3.19f)
+                curveTo(19.99f, 1.98f, 19.01f, 1f, 17.8f, 1f)
+                curveTo(16.59f, 1f, 15.61f, 1.98f, 15.61f, 3.19f)
+                curveTo(15.61f, 4.4f, 16.59f, 5.38f, 17.8f, 5.38f)
+                close()
+            }
+            path(fill = SolidColor(Color.Black), stroke = null) {
+                moveTo(10.09f, 20.61f)
+                curveTo(7.72f, 20.61f, 5.79f, 18.69f, 5.79f, 16.32f)
+                curveTo(5.79f, 15.42f, 6.07f, 14.59f, 6.54f, 13.9f)
+                lineTo(4.83f, 12.2f)
+                curveTo(3.94f, 13.33f, 3.41f, 14.76f, 3.41f, 16.32f)
+                curveTo(3.41f, 20.01f, 6.4f, 23f, 10.09f, 23f)
+                curveTo(11.65f, 23f, 13.08f, 22.47f, 14.21f, 21.58f)
+                lineTo(12.5f, 19.87f)
+                curveTo(11.82f, 20.34f, 10.99f, 20.61f, 10.09f, 20.61f)
+                close()
+            }
+        }.build()
+    }
     val NavigationPointer01: ImageVector by lazy {
         ImageVector.Builder(name = "NavigationPointer01", defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f, autoMirror = false).apply {
             path(fill = null, stroke = SolidColor(Color.Black), strokeLineWidth = 2f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round) {
