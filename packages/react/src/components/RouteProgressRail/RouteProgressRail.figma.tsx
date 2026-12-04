@@ -13,7 +13,6 @@ const routeProgressRailUrl =
 // component's own props so each example type-checks against it.
 declare const waypoints: RouteProgressRailProps["waypoints"];
 declare const transitions: RouteProgressRailProps["waypoints"];
-declare const longRoute: RouteProgressRailProps["waypoints"];
 
 // The step disc.
 
@@ -184,39 +183,6 @@ figma.connect(RouteProgressRail, routeProgressRailUrl, {
       activeLeg={{ start: 0, end: 0.4 }}
       appearance="gradient"
       motion="directional"
-    />
-  ),
-});
-
-figma.connect(RouteProgressRail, routeProgressRailUrl, {
-  variant: { Content: "NextWaypointAndPoints" },
-  example: () => (
-    <RouteProgressRail
-      progress={0.3}
-      type="left"
-      label="Journey progress"
-      waypoints={longRoute}
-      activeWaypointId="escalator"
-      activeLeg={{ start: 0.2, end: 0.45 }}
-      appearance="gradient"
-      motion="directional"
-    />
-  ),
-});
-
-figma.connect(RouteProgressRail, routeProgressRailUrl, {
-  variant: { Content: "StepFree" },
-  example: () => (
-    <RouteProgressRail
-      progress={0.3}
-      type="left"
-      label="Journey progress"
-      waypoints={longRoute}
-      activeWaypointId="escalator"
-      activeLeg={{ start: 0.2, end: 0.45 }}
-      appearance="gradient"
-      motion="directional"
-      traveller="wheelchair"
     />
   ),
 });
