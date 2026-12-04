@@ -134,7 +134,7 @@ try {
         await rail.waitFor();
         await assertScanOwnership();
         await page.waitForFunction(() =>
-          document.querySelector('[data-waypoint-id="lift"]'),
+          document.querySelector(".kozmos-route-track-axis"),
         );
         const geometry = await rail.evaluate((node) => {
           const rect = (selector) => {
@@ -154,6 +154,21 @@ try {
             active: rect('[data-testid="progress-active-range"]'),
             dot: rect('[data-testid="route-user-location"]'),
             lift: rect('[data-waypoint-id="lift"]'),
+            liftIsNext: !!node.querySelector(
+              '.kozmos-route-track-waypoint[data-waypoint-id="lift"]',
+            ),
+            markerOver: (() => {
+              const marker = node.querySelector(
+                '[data-testid="route-user-location"]',
+              );
+              const waypoint = node.querySelector(
+                ".kozmos-route-track-waypoint",
+              );
+              return !marker || !waypoint
+                ? null
+                : Number(getComputedStyle(marker).zIndex) >
+                    Number(getComputedStyle(waypoint).zIndex);
+            })(),
             gradient: node.querySelector(
               '[data-testid="progress-active-range"]',
             )
@@ -220,10 +235,25 @@ try {
             undefined,
             `${story}: unavailable/paused/at-transition has no flow`,
           );
-        assert.ok(
-          lift.y + lift.height < axis.y,
-          `${story}: transition glyph above position dot`,
-        );
+        // Decision 237: the lift, the next waypoint while it is ahead, draws its
+        // symbol on the bar; once passed it is gone; the marker is over it.
+        if (position === null || position <= 0.4) {
+          assert.ok(
+            geometry.liftIsNext,
+            `${story}: the lift is the next waypoint`,
+          );
+          assert.ok(
+            Math.abs(lift.y + lift.height / 2 - (axis.y + axis.height / 2)) <=
+              1,
+            `${story}: the next waypoint's symbol sits on the bar`,
+          );
+        } else
+          assert.equal(lift, undefined, `${story}: a passed waypoint is gone`);
+        if (geometry.markerOver !== null)
+          assert.ok(
+            geometry.markerOver,
+            `${story}: the marker is over the waypoint`,
+          );
         assert.equal(geometry.overflow, false, `${story}: no page overflow`);
         if (position === null) {
           assert.equal(dot, undefined);

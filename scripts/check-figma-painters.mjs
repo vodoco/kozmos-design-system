@@ -174,6 +174,10 @@ function pages() {
     "route-exit",
     "ramp-up",
     "ramp-down",
+    // The route rail's marker (decision 237): the walk cycle's frame 3, drawn
+    // at rest, and the wheelchair in step-free.
+    "walk-cycle3",
+    "wheelchair-accessible",
   ]) {
     icons.appendChild(mockWayfindingIconComponent(name));
   }
@@ -6639,7 +6643,7 @@ section("Curated Icons");
   const importable = definitions.length - owned.length;
   const first = await icons.syncIconSourceLibrary();
   ok(
-    wayfinding.length === 23 &&
+    wayfinding.length === 32 &&
       owned.length === 2 &&
       first.created === total &&
       first.imported === importable &&
@@ -7469,15 +7473,38 @@ section("UserLocationMarker");
 // The React RouteProgressRail's stories in a 360 frame, measured in Storybook
 // on 2026-10-05: the step disc, and the route mode's active leg with its
 // transitions and the position. A set the importer had never drawn.
+// Decision 237 (3 Dec 2026) redrew the route mode: a 4 bar on a 332 axis 14
+// in, its middle at 24; only the next waypoint as its symbol, on the bar with
+// no stem; the rest ahead as 6 points; none passed, nothing at either end but
+// its 10 dot; and the visitor as a 28 theme disc over them, holding the walk
+// cycle's frame 3 or the wheelchair. The two longer-route stories it added
+// come last, so every earlier variant keeps its node id on Update.
 section("RouteProgressRail");
 {
+  const ROUTE_RAIL_VALUES = [
+    "Start",
+    "Midway",
+    "Arriving",
+    "Unknown",
+    "Waypoints",
+    "ActiveLeg",
+    "WalkingWithinLeg",
+    "AtTransition",
+    "AfterTransition",
+    "RoutePositionUnknown",
+    "ThemeRoute",
+    "GuidancePaused",
+    "LiveStart",
+    "NextWaypointAndPoints",
+    "StepFree",
+  ];
   ok(
     Array.isArray(plugin.ROUTE_PROGRESS_RAIL_CONTENT) &&
-      plugin.ROUTE_PROGRESS_RAIL_CONTENT.length === 13 &&
+      plugin.ROUTE_PROGRESS_RAIL_CONTENT.join() === ROUTE_RAIL_VALUES.join() &&
       JSON.stringify(
         plugin.expectedVariantAxesForComponentSetName("RouteProgressRail"),
       ) === JSON.stringify({ Content: plugin.ROUTE_PROGRESS_RAIL_CONTENT }),
-    "thirteen variants: the step disc's five stories and the route mode's eight",
+    "fifteen variants: the step disc's five stories and the route mode's ten, the two of decision 237 last",
   );
   // Every token the rail binds comes from the payload, so a token the
   // payload lost fails here rather than being stood in for.
@@ -7512,50 +7539,100 @@ section("RouteProgressRail");
     Unknown: { disc: null },
     Waypoints: { disc: 71.2, mark: "Icon / hard-left", completed: 78.2 },
   };
+  // The route mode on its 332 axis from 14 (decision 237): x = 14 + 332 p.
+  // `next` is the one waypoint drawn as its symbol, [left, mark]; `points`
+  // the 6 points' lefts; `marker` the 28 disc's left and its glyph.
+  const lift = [134.8, "Icon / elevator-up"];
+  const walking = "Icon / walk-cycle3";
   const route = {
     ActiveLeg: {
-      fill: [12, 134.4],
+      fill: [14, 132.8],
       gradient: true,
-      flow: [12, 134.4, "white"],
-      dot: null,
+      flow: [14, 132.8, "white"],
+      next: lift,
+      points: [],
+      marker: null,
     },
     WalkingWithinLeg: {
-      fill: [12, 67.2],
+      fill: [14, 66.4],
       gradient: true,
-      flow: [79.2, 67.2, "Colors/background/600"],
-      dot: 70.2,
+      flow: [80.4, 66.4, "Colors/background/600"],
+      next: lift,
+      points: [],
+      marker: [66.4, walking],
     },
-    // Measured 2026-10-06: the position on the transition, the leg filled to
-    // it, no flow left in the leg, and the dot over the transition's stem.
+    // The position on the transition: the leg filled to it, no flow left in
+    // the leg, and the marker over the lift, which is still the next.
     AtTransition: {
-      fill: [12, 134.4],
+      fill: [14, 132.8],
       gradient: true,
       flow: null,
-      dot: 137.4,
+      next: lift,
+      points: [],
+      marker: [132.8, walking],
     },
+    // The lift passed and the destination on the end dot: no waypoint drawn.
     AfterTransition: {
-      fill: [12, 201.6],
+      fill: [14, 199.2],
       gradient: true,
-      flow: [213.6, 134.4, "Colors/background/600"],
-      dot: 204.6,
+      flow: [213.2, 132.8, "Colors/background/600"],
+      next: null,
+      points: [],
+      marker: [199.2, walking],
     },
-    RoutePositionUnknown: { fill: null, flow: null, dot: null },
+    RoutePositionUnknown: {
+      fill: null,
+      flow: null,
+      next: lift,
+      points: [],
+      marker: null,
+    },
     ThemeRoute: {
-      fill: [12, 67.2],
+      fill: [14, 66.4],
       gradient: false,
-      flow: [79.2, 67.2, "Colors/background/600"],
-      dot: 70.2,
+      flow: [80.4, 66.4, "Colors/background/600"],
+      next: lift,
+      points: [],
+      marker: [66.4, walking],
     },
-    GuidancePaused: { fill: [12, 67.2], gradient: true, flow: null, dot: 70.2 },
-    // Measured 2026-10-06: the live start, nothing filled, the flow across
-    // the leg, and the dot over the start's endpoint and stem.
+    GuidancePaused: {
+      fill: [14, 66.4],
+      gradient: true,
+      flow: null,
+      next: lift,
+      points: [],
+      marker: [66.4, walking],
+    },
+    // The live start: nothing filled, the flow across the leg, and the
+    // marker over the start's end dot.
     LiveStart: {
       fill: null,
-      flow: [12, 134.4, "Colors/background/600"],
-      dot: 3,
+      flow: [14, 132.8, "Colors/background/600"],
+      next: lift,
+      points: [],
+      marker: [0, walking],
+    },
+    // At 0.3: the stairs (0.2) passed and gone, the escalator (0.45, the
+    // host's active waypoint) next, the lift (0.65) and the ramp (0.85)
+    // points.
+    NextWaypointAndPoints: {
+      fill: [14, 99.6],
+      gradient: true,
+      flow: [113.6, 49.8, "Colors/background/600"],
+      next: [151.4, "Icon / escalator-up"],
+      points: [226.8, 293.2],
+      marker: [99.6, walking],
+    },
+    StepFree: {
+      fill: [14, 99.6],
+      gradient: true,
+      flow: [113.6, 49.8, "Colors/background/600"],
+      next: [151.4, "Icon / escalator-up"],
+      points: [226.8, 293.2],
+      marker: [99.6, "Icon / wheelchair-accessible"],
     },
   };
-  for (const value of plugin.ROUTE_PROGRESS_RAIL_CONTENT || []) {
+  for (const value of ROUTE_RAIL_VALUES) {
     const component = figma.createComponent();
     const stats = freshStats();
     await plugin.updateRouteProgressRailVariant(component, {
@@ -7623,14 +7700,14 @@ section("RouteProgressRail");
     } else {
       const want = route[value];
       ok(
-        at(track, 12, 35, 336, 6) &&
+        at(track, 14, 22, 332, 4) &&
           token(track) === "Colors/background/300" &&
-          at(named(component, "Start Endpoint"), 7, 33, 10, 10) &&
+          at(named(component, "Start Endpoint"), 9, 19, 10, 10) &&
           token(named(component, "Start Endpoint")) ===
             "Colors/background/500" &&
-          at(named(component, "End Endpoint"), 343, 33, 10, 10) &&
+          at(named(component, "End Endpoint"), 341, 19, 10, 10) &&
           token(named(component, "End Endpoint")) === "Colors/background/500",
-        `${value}: the 6 track at 35 from 12 in background/300, the 10 endpoints at 7 and 343 in background/500`,
+        `${value}: the 4 bar at 22 from 14 in background/300, centred in the 48, the plain 10 end dots at 9 and 341 in background/500 (${box(track)})`,
       );
       const active = named(component, "Active Leg");
       const paint = fill(active);
@@ -7642,7 +7719,7 @@ section("RouteProgressRail");
           : null;
       ok(
         want.fill
-          ? at(active, want.fill[0], 35, want.fill[1], 6) &&
+          ? at(active, want.fill[0], 22, want.fill[1], 4) &&
               (want.gradient
                 ? paint.type === "GRADIENT_LINEAR" &&
                   JSON.stringify(paint.gradientTransform) ===
@@ -7650,7 +7727,7 @@ section("RouteProgressRail");
                   stops === "Colors/theme/600 -> Colors/emotional/success/600"
                 : token(active) === "Colors/theme/600")
           : !active,
-        `${value}: ${want.fill ? `the active leg ${want.fill[1]} wide from ${want.fill[0]}, ${want.gradient ? "theme to success, left to right" : "theme/600"}` : "no active leg"} (${box(active)}; ${stops || token(active)})`,
+        `${value}: ${want.fill ? `the active leg ${want.fill[1]} wide from ${want.fill[0]}, 4 tall, ${want.gradient ? "theme to success, left to right" : "theme/600"}` : "no active leg"} (${box(active)}; ${stops || token(active)})`,
       );
       const flow = named(component, "Directional Flow");
       const dots = flow ? flow.children : [];
@@ -7661,14 +7738,14 @@ section("RouteProgressRail");
         : 0;
       ok(
         want.flow
-          ? at(flow, want.flow[0], 35, want.flow[1], 6) &&
+          ? at(flow, want.flow[0], 22, want.flow[1], 4) &&
               flow.clipsContent === true &&
               flow.cornerRadius === 9999 &&
               dots.length === expectedDots &&
               dots.every(
                 (dot, k) =>
                   near(dot.x, 6 + 20 * k) &&
-                  near(dot.y, 1.5) &&
+                  near(dot.y, 0.5) &&
                   dot.width === 8 &&
                   dot.height === 3 &&
                   (want.flow[2] === "white"
@@ -7678,41 +7755,66 @@ section("RouteProgressRail");
           : !flow,
         `${value}: ${want.flow ? `the still flow from ${want.flow[0]}, ${dots.length} dots 8 by 3 every 20 in ${want.flow[2]}` : "no flow"} (${box(flow)})`,
       );
-      const points = [1, 2, 3].map((i) => named(component, `Waypoint ${i}`));
-      const stems = [1, 2, 3].map((i) =>
-        named(component, `Waypoint ${i} Stem`),
-      );
-      const marks = points.map(markOf);
+      // Only the next waypoint draws its symbol, on the bar: a 24 disc
+      // centred at 24, with no stem.
+      const next = named(component, "Next Waypoint");
+      const nextMark = markOf(next);
       ok(
-        [0, 134.4, 336].every((x, i) => at(points[i], x, 0, 24, 24)) &&
-          !named(component, "Waypoint 4") &&
+        want.next
+          ? at(next, want.next[0], 12, 24, 24) &&
+              token(next) === "Colors/background/0" &&
+              boundVariableName(next.strokes[0]) === "Colors/background/400" &&
+              next.strokeWeight === 1 &&
+              next.strokeAlign === "INSIDE" &&
+              nextMark.icon === want.next[1] &&
+              nextMark.tint === "Colors/foreground/100" &&
+              nextMark.size === "16x16"
+          : !next,
+        `${value}: ${want.next ? `the next waypoint's 24 symbol on the bar at ${want.next[0]}, ${want.next[1]} 16 in foreground/100, background/0 with a 1 background/400 edge` : "no waypoint symbol"} (${box(next)}; ${JSON.stringify(nextMark)})`,
+      );
+      // No stem, and no waypoint drawn at either end or once passed: the only
+      // discs and points are the next one and the rest ahead.
+      const stems = component.findAll((node) => /Stem/.test(node.name));
+      const legacy = component.findAll((node) =>
+        /^Waypoint \d+$/.test(node.name),
+      );
+      ok(
+        stems.length === 0 && legacy.length === 0,
+        `${value}: no stem and no waypoint symbol but the next one: nothing passed, nothing at 0 or 1 but the end dots (${stems.map((n) => n.name).concat(legacy.map((n) => n.name))})`,
+      );
+      const points = component.children.filter((node) =>
+        /^Waypoint Point \d+$/.test(node.name),
+      );
+      ok(
+        points.length === want.points.length &&
+          want.points.every((x, i) => at(points[i], x, 21, 6, 6)) &&
           points.every(
-            (p) =>
-              token(p) === "Colors/background/0" &&
-              boundVariableName(p.strokes[0]) === "Colors/background/400" &&
-              p.strokeWeight === 1 &&
-              p.strokeAlign === "INSIDE",
-          ) &&
-          [11.5, 145.9, 347.5].every((x, i) => at(stems[i], x, 24, 1, 11)) &&
-          stems.every((stem) => token(stem) === "Colors/background/500") &&
-          marks.map((m) => m.icon).join() ===
-            "Icon / follow-the-line,Icon / elevator-up,Icon / arriving" &&
-          marks.every((m) => m.tint === "Colors/foreground/100"),
-        `${value}: the three transitions and no more at 0, 134.4 and 336 in background/0 with a 1 background/400 edge, 11 stems to the track, marks in foreground/100 (${points.map(box).join(" | ")})`,
+            (point) =>
+              point.type === "ELLIPSE" &&
+              token(point) === "Colors/background/500",
+          ),
+        `${value}: ${want.points.length ? `the rest ahead as 6 background/500 points on the bar at ${want.points.join(", ")}` : "no points"} (${points.map(box).join(" | ")})`,
       );
-      const dot = named(component, "Location Dot");
-      const shadow = dot && dot.effects && dot.effects[0];
+      // The visitor's marker, over every waypoint: the theme disc with its
+      // 2 background/0 ring outside, and the glyph in the theme foreground.
+      const marker = named(component, "Location Marker");
+      const glyph = markOf(marker);
       ok(
-        want.dot === null
-          ? !dot
-          : at(dot, want.dot, 29, 18, 18) &&
-              token(dot) === "Map marker/dot" &&
-              boundVariableName(dot.strokes[0]) === "Colors/background/0" &&
-              dot.strokeWeight === 3 &&
-              dot.strokeAlign === "INSIDE" &&
-              !shadow &&
-              component.children[component.children.length - 1] === dot,
-        `${value}: ${want.dot === null ? "no position dot" : `the 18 dot at ${want.dot} in the map marker's blue with a 3 background/0 ring and no shadow, drawn on top`} (${box(dot)})`,
+        want.marker === null
+          ? !marker && !named(component, "Location Dot")
+          : at(marker, want.marker[0], 10, 28, 28) &&
+              token(marker) ===
+                "Primary Buttons/themed/button/background/idle" &&
+              boundVariableName(marker.strokes[0]) === "Colors/background/0" &&
+              marker.strokeWeight === 2 &&
+              marker.strokeAlign === "OUTSIDE" &&
+              glyph.icon === want.marker[1] &&
+              glyph.tint ===
+                "Primary Buttons/themed/button/foreground/content/idle" &&
+              glyph.size === "20x20" &&
+              !named(component, "Location Dot") &&
+              component.children[component.children.length - 1] === marker,
+        `${value}: ${want.marker === null ? "no marker" : `the 28 theme marker at ${want.marker[0]} with a 2 background/0 ring outside, ${want.marker[1]} 20 in the theme foreground, drawn over the waypoints`} (${box(marker)}; ${JSON.stringify(glyph)})`,
       );
     }
     ok(

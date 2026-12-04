@@ -41,6 +41,9 @@ public struct KozmosProgressTrack: View {
     let appearance: KozmosProgressTrackAppearance
     let positionMode: KozmosProgressPositionMode
     let motion: KozmosProgressMotion
+    /// How thick the line is: 6, as Progress draws it, or the route rail's 4
+    /// (decision 237).
+    private(set) var thickness: CGFloat = 6
     @Environment(\.layoutDirection) private var direction
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
@@ -48,6 +51,11 @@ public struct KozmosProgressTrack: View {
                 positionMode: KozmosProgressPositionMode = .live, motion: KozmosProgressMotion = .none) {
         self.activeRange = activeRange; self.value = value; self.appearance = appearance
         self.positionMode = positionMode; self.motion = motion
+    }
+    init(activeRange: KozmosProgressRange?, value: Double?, appearance: KozmosProgressTrackAppearance,
+         positionMode: KozmosProgressPositionMode, motion: KozmosProgressMotion, thickness: CGFloat) {
+        self.init(activeRange: activeRange, value: value, appearance: appearance, positionMode: positionMode, motion: motion)
+        self.thickness = thickness
     }
     public var body: some View {
         Group {
@@ -66,19 +74,19 @@ public struct KozmosProgressTrack: View {
                 KozmosProgressTrackLine(start: x(start), end: x(end))
             }
             ZStack {
-                line(0, 1).stroke(KozmosColors.primitivesColorsBackground300, style: StrokeStyle(lineWidth: 6, lineCap: .round))
+                line(0, 1).stroke(KozmosColors.primitivesColorsBackground300, style: StrokeStyle(lineWidth: thickness, lineCap: .round))
                 if let range = activeRange?.fill(value, mode: positionMode) {
                     let gradient = LinearGradient(colors: [KozmosColors.primitivesColorsTheme600,
                         appearance == .gradient ? KozmosColors.primitivesColorsEmotionalSuccess600 : KozmosColors.primitivesColorsTheme600],
                         startPoint: UnitPoint(x: direction == .rightToLeft ? 1 - range.start : range.start, y: 0.5),
                         endPoint: UnitPoint(x: direction == .rightToLeft ? 1 - range.end : range.end, y: 0.5))
-                    gradient.mask(line(range.start, range.end).stroke(style: StrokeStyle(lineWidth: 6, lineCap: .round)))
+                    gradient.mask(line(range.start, range.end).stroke(style: StrokeStyle(lineWidth: thickness, lineCap: .round)))
                 }
                 if motion == .directional, let range = activeRange?.flow(value, mode: positionMode) {
                     line(range.start, range.end)
                         .stroke(positionMode == .static ? Color.white.opacity(0.65) : KozmosColors.primitivesColorsBackground600,
                                 style: StrokeStyle(lineWidth: 3, lineCap: .round, dash: [5, 15], dashPhase: -phase))
-                        .mask(line(range.start, range.end).stroke(style: StrokeStyle(lineWidth: 6, lineCap: .butt)))
+                        .mask(line(range.start, range.end).stroke(style: StrokeStyle(lineWidth: thickness, lineCap: .butt)))
                 }
             }
         }

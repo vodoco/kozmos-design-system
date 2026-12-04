@@ -351,6 +351,7 @@ try {
       // route mode, as SwiftUI and Compose do, with or without @scope. The
       // owned rule had one class's weight, and the scoped preflight's border
       // reset won the tie, so the web drew none (found 2026-10-05).
+      // Since decision 237 only the next waypoint is a disc; the rest are points.
       {
         const theme = id === "outer" ? "dark" : "light";
         const rail = page.getByTestId(`${id}-route-rail`);
@@ -367,7 +368,7 @@ try {
           "--primitives-colors-background-400",
         );
         assert.ok(
-          edges.length === 3 && edges.every((e) => e === `1px solid ${edge}`),
+          edges.length === 1 && edges.every((e) => e === `1px solid ${edge}`),
           `${mode}, ${theme}: the route waypoints do not draw a 1px background/400 edge (${edges.join("; ")}; want 1px solid ${edge})`,
         );
         console.log(

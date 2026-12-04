@@ -1097,7 +1097,10 @@
         "ThemeRoute",
         "StaticAfterTransition",
         "GuidancePaused",
-        "LiveStart"
+        "LiveStart",
+        "NextWaypointAndPoints",
+        "StepFree",
+        "Walking"
       ]
     },
     {

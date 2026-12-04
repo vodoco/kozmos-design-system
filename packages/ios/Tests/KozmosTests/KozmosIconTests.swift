@@ -79,6 +79,9 @@ final class KozmosIconTests: XCTestCase {
         let name: String
         let kind: String
         let paint: String
+        /// False for a glyph no name draws: decision 237's walk cycle and
+        /// wheelchair, drawn only by the route rail.
+        let byName: Bool?
     }
 
     /// The wayfinding artwork's source, found by walking up from this file to
@@ -98,6 +101,7 @@ final class KozmosIconTests: XCTestCase {
         }
         let source = try XCTUnwrap(found, "no navigation-glyphs.json above \(#filePath)")
         return try JSONDecoder().decode(Source.self, from: Data(contentsOf: source)).glyphs
+            .filter { $0.byName != false }
     }
 
     /// The name a glyph is drawn by: its export name in kebab case,

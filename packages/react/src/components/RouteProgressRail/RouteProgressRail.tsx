@@ -37,6 +37,12 @@ export interface RouteProgressRailProps extends React.HTMLAttributes<HTMLDivElem
   motion?: "none" | "directional";
   /** The current manoeuvre, carried on the disc. */
   type: DirectionType;
+  /**
+   * Who the route form's marker shows (decision 237): the walking figure,
+   * whose walk cycle turns while the position moves, or, on a step-free
+   * route, the wheelchair (the Accessible Icon), which stays still.
+   */
+  traveller?: "walking" | "wheelchair";
   /** What the rail is called to assistive technology: "Step 2 of 4". */
   label: string;
 }
@@ -81,6 +87,7 @@ const RouteProgressRail = React.forwardRef<
       appearance = "theme",
       positionMode = "live",
       motion = "none",
+      traveller = "walking",
       ...props
     },
     ref,
@@ -101,6 +108,30 @@ const RouteProgressRail = React.forwardRef<
       : progress === null
         ? null
         : clamped;
+    // The walk cycle turns only while the visitor moves: while the position
+    // keeps changing, and for a moment after, so steps between fixes read as
+    // one walk. A static or paused rail, or no position, stands still.
+    const [moving, setMoving] = React.useState(false);
+    const previous = React.useRef(position);
+    // Any change that is not a move (pausing, going static) stops the walk:
+    // the effect's cleanup has cancelled the pending stop, so it must.
+    React.useEffect(() => {
+      const was = previous.current;
+      previous.current = position;
+      if (
+        was === position ||
+        was === null ||
+        position === null ||
+        positionMode !== "live" ||
+        motion === "none"
+      ) {
+        setMoving(false);
+        return;
+      }
+      setMoving(true);
+      const stop = window.setTimeout(() => setMoving(false), 1200);
+      return () => window.clearTimeout(stop);
+    }, [position, positionMode, motion]);
     const nodeRef = React.useRef<HTMLDivElement | null>(null);
     const [width, setWidth] = React.useState(0);
     const waypointDescription = React.useId();
@@ -178,7 +209,8 @@ const RouteProgressRail = React.forwardRef<
                 positionMode={positionMode}
                 motion={motion}
                 waypoints={valid}
-                width={width}
+                traveller={traveller}
+                moving={moving}
               />
             ) : (
               <>

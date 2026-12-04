@@ -50,12 +50,15 @@ const quoted = (source: string) => captures(source, /"([^"]+)"/g);
  */
 const glyphs = (
   JSON.parse(read("packages/icons/src/owned/navigation-glyphs.json")) as {
-    glyphs: { name: string; paths: string[] }[];
+    glyphs: { name: string; paths: string[]; byName?: boolean }[];
   }
-).glyphs.map((glyph) => ({
-  ...glyph,
-  iconName: glyph.name.replace(/(?<=[a-z0-9])([A-Z])/g, "-$1").toLowerCase(),
-}));
+)// rail: no name draws them. // Decision 237's walk cycle and wheelchair are drawn only by the route
+.glyphs
+  .filter((glyph) => glyph.byName !== false)
+  .map((glyph) => ({
+    ...glyph,
+    iconName: glyph.name.replace(/(?<=[a-z0-9])([A-Z])/g, "-$1").toLowerCase(),
+  }));
 
 /**
  * Pointr Icon Library outlines `KozmosIcon` draws by name on iOS and Android
