@@ -28,7 +28,7 @@ const ramp = {
 const arrive = {
   id: "arrive",
   position: 1,
-  type: "arriving" as const,
+  type: "destination" as const,
   label: "Gate 12",
 };
 const route = {
@@ -141,6 +141,27 @@ describe("the route rail's waypoints and marker (decision 237)", () => {
     );
     expect(marker()).toHaveAttribute("data-moving");
     act(() => vi.advanceTimersByTime(1300));
+    expect(marker()).not.toHaveAttribute("data-moving");
+  });
+
+  it("stops walking when guidance pauses mid-walk, and does not walk again on resume until it moves", () => {
+    vi.useFakeTimers();
+    const { container, rerender } = render(
+      <RouteProgressRail {...route} progress={0.1} motion="directional" />,
+    );
+    const marker = () =>
+      container.querySelector(".kozmos-route-track-location")!;
+    rerender(
+      <RouteProgressRail {...route} progress={0.12} motion="directional" />,
+    );
+    expect(marker()).toHaveAttribute("data-moving");
+    rerender(<RouteProgressRail {...route} progress={0.12} motion="none" />);
+    expect(marker()).not.toHaveAttribute("data-moving");
+    act(() => vi.advanceTimersByTime(5000));
+    expect(marker()).not.toHaveAttribute("data-moving");
+    rerender(
+      <RouteProgressRail {...route} progress={0.12} motion="directional" />,
+    );
     expect(marker()).not.toHaveAttribute("data-moving");
   });
 

@@ -58,7 +58,10 @@ class IconNamesTest {
         while (directory != null) {
             val candidate = File(directory, "packages/icons/src/owned/navigation-glyphs.json")
             if (candidate.isFile) {
-                val source = candidate.readText()
+                // A glyph marked "byName": false (decision 237's walk cycle and
+                // wheelchair, drawn only by the route rail) has no name to draw.
+                val source = Regex("\\{[^{}]*\\}").findAll(candidate.readText()).map { it.value }
+                    .filter { "\"name\"" in it && !Regex("\"byName\"\\s*:\\s*false").containsMatchIn(it) }.joinToString("\n")
                 val names = Regex("\"name\"\\s*:\\s*\"([A-Za-z0-9]+)\"").findAll(source).map { it.groupValues[1] }.toList()
                 val paints = Regex("\"paint\"\\s*:\\s*\"([a-z]+)\"").findAll(source).map { it.groupValues[1] }.toList()
                 assertEquals("a glyph in navigation-glyphs.json has no paint", names.size, paints.size)
@@ -315,7 +318,7 @@ class IconNamesTest {
     @Test
     fun theWayfindingArtworkIsDrawnFilledByName() {
         val glyphs = wayfindingGlyphs()
-        assertEquals("the wayfinding set is 32 glyphs: Express's 23, the walk cycle's 8 and the wheelchair", 32, glyphs.size)
+        assertEquals("the Express wayfinding set is 23 glyphs", 23, glyphs.size)
         for ((exportName, paint) in glyphs) {
             val name = iconName(exportName)
             val icon = resolveIconVector(name)

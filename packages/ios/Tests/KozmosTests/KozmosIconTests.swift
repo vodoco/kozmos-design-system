@@ -79,6 +79,9 @@ final class KozmosIconTests: XCTestCase {
         let name: String
         let kind: String
         let paint: String
+        /// False for a glyph no name draws: decision 237's walk cycle and
+        /// wheelchair, drawn only by the route rail.
+        let byName: Bool?
     }
 
     /// The wayfinding artwork's source, found by walking up from this file to
@@ -98,6 +101,7 @@ final class KozmosIconTests: XCTestCase {
         }
         let source = try XCTUnwrap(found, "no navigation-glyphs.json above \(#filePath)")
         return try JSONDecoder().decode(Source.self, from: Data(contentsOf: source)).glyphs
+            .filter { $0.byName != false }
     }
 
     /// The name a glyph is drawn by: its export name in kebab case,
@@ -120,7 +124,7 @@ final class KozmosIconTests: XCTestCase {
     /// and in the Compose suite alike.
     @MainActor func testTheWayfindingArtworkIsDrawnFilledByName() throws {
         let glyphs = try Self.wayfindingGlyphs()
-        XCTAssertEqual(glyphs.count, 32, "the wayfinding set is 32 glyphs: Express's 23, the walk cycle's 8 and the wheelchair")
+        XCTAssertEqual(glyphs.count, 23, "the Express wayfinding set is 23 glyphs")
         let size = KozmosIconSize.xl.pointSize
         let standIn = try DrawnPixels.draw(KozmosIcon("no-such-kozmos-name", size: .xl), scale: 3)
         for glyph in glyphs {

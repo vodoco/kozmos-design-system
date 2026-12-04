@@ -19,7 +19,7 @@ const RUN_NAMESPACE = "kozmos_ds_importer";
  * Derived from a hash of this file by `pnpm figma:stamp`, and held current by
  * `pnpm figma:stamp --check`. Never edit it by hand.
  */
-const PLUGIN_BUILD = "4ce8b276f296";
+const PLUGIN_BUILD = "03a627620c8e";
 const EXAMPLE_CHILD_SIZING_DATA_KEY = "exampleChildSizing";
 // Inter, because Figma takes one real family and the System role is a stack.
 // `ui-sans-serif, system-ui, -apple-system, ... Roboto ...` resolves to SF Pro
@@ -53232,7 +53232,7 @@ async function paintRouteRailRoute(component, story, variableByName, stats) {
   // as points, none passed, and nothing at either end but its dot.
   const { next, rest } = routeRailWaypoints(
     story.waypoints || ROUTE_RAIL_ROUTE_WAYPOINTS,
-    story.progress,
+    position,
     story.activeWaypointId || "lift",
   );
   for (let index = 0; index < rest.length; index += 1) {
@@ -53272,13 +53272,13 @@ async function paintRouteRailRoute(component, story, variableByName, stats) {
   }
   // The visitor, drawn last so it is over every waypoint: the theme disc with
   // a 2 ring of the surface outside it, as the CSS box-shadow draws it.
-  if (story.progress !== null) {
+  if (position !== null) {
     await routeRailDisc(
       component,
       "Location Marker",
       Object.assign(
         {
-          x: at(story.progress) - g.marker / 2,
+          x: at(position) - g.marker / 2,
           y: centred(g.marker),
           size: g.marker,
           iconName:

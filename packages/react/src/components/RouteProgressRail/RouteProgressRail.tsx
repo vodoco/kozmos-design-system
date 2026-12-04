@@ -113,11 +113,13 @@ const RouteProgressRail = React.forwardRef<
     // one walk. A static or paused rail, or no position, stands still.
     const [moving, setMoving] = React.useState(false);
     const previous = React.useRef(position);
+    // Any change that is not a move (pausing, going static) stops the walk:
+    // the effect's cleanup has cancelled the pending stop, so it must.
     React.useEffect(() => {
-      if (previous.current === position) return;
       const was = previous.current;
       previous.current = position;
       if (
+        was === position ||
         was === null ||
         position === null ||
         positionMode !== "live" ||

@@ -237,6 +237,7 @@
     {
       "name": "WalkCycle1",
       "kind": "wf-walk-cycle-1",
+      "byName": false,
       "paint": "fill",
       "figma": null,
       "note": "Kozmos's own walk cycle, frame 1 of 8 (decision 237, 3 Dec 2026): the route rail's walking marker, drawn in Kozmos from the walking figure and approved by the owner; no Figma node yet.",
@@ -256,6 +257,7 @@
     {
       "name": "WalkCycle2",
       "kind": "wf-walk-cycle-2",
+      "byName": false,
       "paint": "fill",
       "figma": null,
       "note": "Kozmos's own walk cycle, frame 2 of 8 (decision 237, 3 Dec 2026): the route rail's walking marker, drawn in Kozmos from the walking figure and approved by the owner; no Figma node yet.",
@@ -275,6 +277,7 @@
     {
       "name": "WalkCycle3",
       "kind": "wf-walk-cycle-3",
+      "byName": false,
       "paint": "fill",
       "figma": null,
       "note": "Kozmos's own walk cycle, frame 3 of 8 (decision 237, 3 Dec 2026): the route rail's walking marker, drawn in Kozmos from the walking figure and approved by the owner; no Figma node yet.",
@@ -294,6 +297,7 @@
     {
       "name": "WalkCycle4",
       "kind": "wf-walk-cycle-4",
+      "byName": false,
       "paint": "fill",
       "figma": null,
       "note": "Kozmos's own walk cycle, frame 4 of 8 (decision 237, 3 Dec 2026): the route rail's walking marker, drawn in Kozmos from the walking figure and approved by the owner; no Figma node yet.",
@@ -313,6 +317,7 @@
     {
       "name": "WalkCycle5",
       "kind": "wf-walk-cycle-5",
+      "byName": false,
       "paint": "fill",
       "figma": null,
       "note": "Kozmos's own walk cycle, frame 5 of 8 (decision 237, 3 Dec 2026): the route rail's walking marker, drawn in Kozmos from the walking figure and approved by the owner; no Figma node yet.",
@@ -332,6 +337,7 @@
     {
       "name": "WalkCycle6",
       "kind": "wf-walk-cycle-6",
+      "byName": false,
       "paint": "fill",
       "figma": null,
       "note": "Kozmos's own walk cycle, frame 6 of 8 (decision 237, 3 Dec 2026): the route rail's walking marker, drawn in Kozmos from the walking figure and approved by the owner; no Figma node yet.",
@@ -351,6 +357,7 @@
     {
       "name": "WalkCycle7",
       "kind": "wf-walk-cycle-7",
+      "byName": false,
       "paint": "fill",
       "figma": null,
       "note": "Kozmos's own walk cycle, frame 7 of 8 (decision 237, 3 Dec 2026): the route rail's walking marker, drawn in Kozmos from the walking figure and approved by the owner; no Figma node yet.",
@@ -370,6 +377,7 @@
     {
       "name": "WalkCycle8",
       "kind": "wf-walk-cycle-8",
+      "byName": false,
       "paint": "fill",
       "figma": null,
       "note": "Kozmos's own walk cycle, frame 8 of 8 (decision 237, 3 Dec 2026): the route rail's walking marker, drawn in Kozmos from the walking figure and approved by the owner; no Figma node yet.",
@@ -389,6 +397,7 @@
     {
       "name": "WheelchairAccessible",
       "kind": "wheelchair-accessible",
+      "byName": false,
       "paint": "fill",
       "figma": null,
       "note": "The Accessible Icon (accessibleicon.org, the Accessible Icon Project), in the public domain: its three paths scaled to the 24-unit canvas and written absolute. The route rail's step-free marker (decision 237); no Figma node yet.",
