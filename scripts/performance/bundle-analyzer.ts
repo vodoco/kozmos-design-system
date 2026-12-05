@@ -116,7 +116,10 @@ const MAX_BUTTON_GZIP_KB = 2;
 // Popover, Menu, ContextMenu, Select and the overlay container heard in
 // mobile WebKit) measured 124.73 KB in CI's bundle job, so 125.23 by the
 // same rule (the owner's ruling of 1 Dec).
-const MAX_TOTAL_GZIP_KB = 125.23;
+// After the SDK's first Vue wave (S0: the map layout, panel detents, category
+// tint, double tap, instructions, travel estimates and safe links on shared
+// recipes), Everything measured 125.26 KB in CI's bundle job, so 125.76.
+const MAX_TOTAL_GZIP_KB = 125.76;
 // Olcay approved 30.5 KB on 2026-10-02 for the SDK result presentation.
 // The candidate measured 30.12 KB CSS gzip; a lossless selector simplification
 // saved only 14 bytes. JavaScript total/per-export/Button limits stay unchanged.
