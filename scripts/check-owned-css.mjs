@@ -383,9 +383,13 @@ try {
         const dots = await rail
           .locator(".kozmos-route-track-endpoint, .kozmos-route-track-point")
           .evaluateAll((nodes) => {
+            // The probe sits beside the dots, so it resolves CanvasText under
+            // the same color-scheme: on document.body a dark theme's dots
+            // read white against a light probe's black.
             const probe = document.createElement("span");
             probe.style.background = "CanvasText";
-            document.body.append(probe);
+            probe.style.forcedColorAdjust = "none";
+            nodes[0].parentElement.append(probe);
             const want = getComputedStyle(probe).backgroundColor;
             probe.remove();
             return nodes.map((node) => ({
