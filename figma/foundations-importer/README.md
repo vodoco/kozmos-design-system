@@ -210,10 +210,13 @@ convention that avoids variant explosion:
 - **RouteProgressRail** — `Content` of the step disc's Start, Midway, Arriving,
   Unknown and Waypoints, and the route mode's ActiveLeg (static),
   WalkingWithinLeg, AtTransition, AfterTransition, RoutePositionUnknown,
-  ThemeRoute, GuidancePaused and LiveStart: the track, the active leg (theme or the theme-to-success
-  gradient), the still flow, the transitions with DirectionStep's marks from
-  the Icons page and the compact location dot in `Map marker/dot`. Run Import
-  Foundations (a payload with `Map marker`) and Curated Icons first.
+  ThemeRoute, GuidancePaused, LiveStart, NextWaypointAndPoints and StepFree
+  (decision 237): the 4 bar with plain dots at its ends, the active leg (theme
+  or the theme-to-success gradient), the still flow, the next waypoint as
+  DirectionStep's mark on the bar and the rest ahead as points, and the
+  visitor's marker over them, the walking figure (`walk-cycle3`) or in
+  StepFree the wheelchair (`wheelchair-accessible`). Run Import Foundations
+  and Curated Icons first.
 - **WayfindingCard** — `Content` of Basic and Titled. Compose route content into
   the slot instead of extending this set.
 

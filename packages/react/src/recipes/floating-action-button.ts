@@ -24,7 +24,9 @@ export function floatingActionButtonClass(
     floatingActionButtonSizeClass[
       size as keyof typeof floatingActionButtonSizeClass
     ] || floatingActionButtonSizeClass.icon,
-    placement === "fixed" && "fixed bottom-6 right-6 z-50",
+    // The inline end, which flips with the direction (GAP-308): `right-6`
+    // kept it on the right in a right-to-left layout.
+    placement === "fixed" && "fixed bottom-6 end-6 z-50",
   );
 }
 

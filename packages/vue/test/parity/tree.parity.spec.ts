@@ -264,6 +264,18 @@ describe("KozmosTree draws what React's Tree draws", () => {
     expect(vue).toBe(react);
   });
 
+  it("virtualized: its scroller is no Tab stop, and the group its rows sit in (GAP-312)", async () => {
+    const { react, vue } = await tree({
+      data: sections,
+      defaultExpandedIds: ["level-1"],
+      virtualized: true,
+    });
+    expect(react).toMatch(
+      /data-tree-scroller[^>]*role="group"[^>]*tabindex="-1"/,
+    );
+    expect(vue).toBe(react);
+  });
+
   it("an item's slots, given the row's context", async () => {
     const withSlots: KozmosTreeItem[] = [
       {

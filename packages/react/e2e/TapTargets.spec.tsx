@@ -1,0 +1,259 @@
+import { test, expect } from "@playwright/experimental-ct-react";
+import React from "react";
+import {
+  PhonePopoverFixture,
+  PhoneSelectFixture,
+  TapTargetsFixture,
+} from "./TapTargets.fixture";
+
+// A phone: the iPhone 15's screen, touch and a mobile viewport, in each
+// engine the project runs (WebKit is the iPhone's).
+test.use({
+  viewport: { width: 393, height: 659 },
+  deviceScaleFactor: 3,
+  hasTouch: true,
+  isMobile: true,
+});
+
+/**
+ * Where a press lands on each control, through its middle, as the Vue phone
+ * suite reads it (scripts/vue/in-page.mjs, hitArea): the reach from the
+ * middle along each axis while the point hit is the control, in it, or a
+ * label of it. The larger of that and the control's own box and labels'.
+ */
+function readTargets() {
+  const CONTROLS =
+    "a[href], button, input:not([type=hidden]), [role=checkbox], [role=radio], [role=switch], [role=slider], [role=tab]";
+  const hits = (control: Element, x: number, y: number) => {
+    if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) return false;
+    const at = document.elementFromPoint(x, y);
+    if (!at) return false;
+    if (control.contains(at)) return true;
+    return (
+      (at.closest("label") as HTMLLabelElement | null)?.control === control
+    );
+  };
+  return [...document.querySelectorAll(CONTROLS)]
+    .filter(
+      (control) =>
+        !control.closest("[aria-hidden=true]") &&
+        getComputedStyle(control).pointerEvents !== "none" &&
+        control.getBoundingClientRect().width > 1,
+    )
+    .map((control) => {
+      // Measured in view: a point off the screen hits nothing.
+      control.scrollIntoView({ block: "center", inline: "center" });
+      const box = control.getBoundingClientRect();
+      const x = box.left + box.width / 2;
+      const y = box.top + box.height / 2;
+      const reach = (dx: number, dy: number) => {
+        let step = 0;
+        while (
+          step < 200 &&
+          hits(control, x + dx * (step + 1), y + dy * (step + 1))
+        )
+          step++;
+        return step;
+      };
+      const hit = hits(control, x, y)
+        ? {
+            width: reach(-1, 0) + reach(1, 0) + 1,
+            height: reach(0, -1) + reach(0, 1) + 1,
+          }
+        : { width: 0, height: 0 };
+      const labels = [...((control as HTMLInputElement).labels ?? [])].map(
+        (label) => label.getBoundingClientRect(),
+      );
+      const side = Math.max(
+        Math.min(box.width, box.height),
+        Math.min(hit.width, hit.height),
+        ...labels.map((label) => Math.min(label.width, label.height)),
+      );
+      const name =
+        control.getAttribute("aria-label") ??
+        control.textContent?.trim() ??
+        control.tagName;
+      return {
+        name: `${control.tagName.toLowerCase()}[${control.getAttribute("role") ?? ""}] ${name}`.slice(
+          0,
+          60,
+        ),
+        side,
+        hit: [hit.width, hit.height],
+        tagRemove: control.matches(".kozmos-tag-remove"),
+        drawn: [Math.round(box.width), Math.round(box.height)],
+      };
+    });
+}
+
+test("every control holds a 44 tap target on touch (GAP-313)", async ({
+  mount,
+  page,
+}) => {
+  await mount(<TapTargetsFixture />);
+  await page.locator(".kozmos-field-reset").waitFor();
+  const targets = await page.evaluate(readTargets);
+  expect(targets.length).toBeGreaterThan(20);
+  // Tag's remove is the one target ruled smaller (the next test holds it).
+  const under = targets.filter(
+    (target) => target.side < 43.5 && !target.tagRemove,
+  );
+  expect(under, JSON.stringify(under)).toEqual([]);
+});
+
+test("Tag's remove is 44 wide and the Tag's own 22 tall on touch (GAP-313)", async ({
+  mount,
+  page,
+}) => {
+  // The owner's ruling of 1 Dec: a 44 square would reach 11 above and below
+  // the 22-tall Tag, and a flush row of removable Tags in a scroller would
+  // scroll by it (#277's defect, check-direction-rules.mjs).
+  await mount(<TapTargetsFixture />);
+  await page.locator(".kozmos-field-reset").waitFor();
+  const targets = await page.evaluate(readTargets);
+  const tag = targets.filter((target) => target.tagRemove);
+  expect(tag.length).toBe(1);
+  const [width, height] = tag[0]!.hit;
+  expect(width, JSON.stringify(tag)).toBeGreaterThanOrEqual(43.5);
+  expect(width, JSON.stringify(tag)).toBeLessThanOrEqual(45);
+  expect(height, JSON.stringify(tag)).toBeGreaterThanOrEqual(21);
+  expect(height, JSON.stringify(tag)).toBeLessThanOrEqual(22.5);
+});
+
+test("the targets leave each control drawn its own size (GAP-313)", async ({
+  mount,
+  page,
+}) => {
+  await mount(<TapTargetsFixture />);
+  await page.locator(".kozmos-field-reset").waitFor();
+  const drawn = await page.evaluate(() => {
+    const size = (selector: string) => {
+      const box = document.querySelector(selector)!.getBoundingClientRect();
+      return [Math.round(box.width), Math.round(box.height)];
+    };
+    return {
+      checkbox: size("[role=checkbox]"),
+      radio: size("[role=radio]"),
+      switch: size("[role=switch]"),
+      thumb: size("[role=slider]"),
+      tag: size(".kozmos-tag-remove"),
+      chipRemove: size(".kozmos-chip-remove"),
+      fieldReset: size(".kozmos-field-reset")[1],
+      toggle: size(".kozmos-toggle-button")[1],
+      search: size("[role=search]")[1],
+    };
+  });
+  expect(drawn).toEqual({
+    checkbox: [20, 20],
+    radio: [20, 20],
+    switch: [44, 24],
+    thumb: [20, 20],
+    tag: [16, 16],
+    chipRemove: [24, 24],
+    fieldReset: 20,
+    toggle: 36,
+    search: 44,
+  });
+});
+
+test("under the compact mark a control's target is its own box", async ({
+  mount,
+  page,
+}) => {
+  await mount(<TapTargetsFixture density="compact" />);
+  await page.locator("[role=checkbox]").waitFor();
+  const after = await page.evaluate(() => {
+    const checkbox = document.querySelector("[role=checkbox]")!;
+    const style = getComputedStyle(checkbox, "::after");
+    return [style.width, style.height];
+  });
+  // Its padding box: the 20 box inside its 1px edge, no larger.
+  expect(after).toEqual(["18px", "18px"]);
+});
+
+test("a Select's list fits the room a phone gives it (GAP-314)", async ({
+  mount,
+  page,
+}) => {
+  await mount(<PhoneSelectFixture />);
+  await page.getByRole("combobox", { name: "Timezone" }).tap();
+  const list = page.getByRole("listbox");
+  await expect(list).toBeVisible();
+  const panel = await page.evaluate(() => {
+    const content = document.querySelector("[role=listbox]")!;
+    const box = content.getBoundingClientRect();
+    return { top: box.top, bottom: box.bottom, height: innerHeight };
+  });
+  expect(panel.top).toBeGreaterThanOrEqual(0);
+  expect(panel.bottom).toBeLessThanOrEqual(panel.height);
+  await page.getByRole("option", { name: "Zone 16" }).scrollIntoViewIfNeeded();
+  await page.getByRole("option", { name: "Zone 16" }).tap();
+  await expect(page.getByRole("combobox", { name: "Timezone" })).toHaveText(
+    "Zone 16",
+  );
+});
+
+test("a tap on empty space outside React's root closes a Popover (GAP-315)", async ({
+  mount,
+  page,
+}) => {
+  await mount(<PhonePopoverFixture />);
+  await page.getByRole("button", { name: "Open popover" }).tap();
+  const content = page.getByRole("dialog");
+  await expect(content).toBeVisible();
+  // Below everything React drew: the page's own empty space.
+  const outside = await page.evaluate(() => {
+    const root = document.getElementById("root")!.getBoundingClientRect();
+    return { x: 200, y: Math.max(root.bottom + 40, 560) };
+  });
+  const target = await page.evaluate(
+    ({ x, y }) => document.elementFromPoint(x, y)?.tagName,
+    outside,
+  );
+  expect(["BODY", "HTML"]).toContain(target);
+  await page.touchscreen.tap(outside.x, outside.y);
+  await expect(content).toBeHidden();
+});
+
+// The owner's ruling (30 Nov): the spacing that changes the look (Rating's
+// 44 stars, a 44-tall Slider, ChipGroup's rows 16 apart) is a real touch
+// device's alone. A fine pointer at the touch density draws them as before,
+// while the invisible targets stay.
+test.describe("under a fine pointer at the touch density", () => {
+  test.use({
+    hasTouch: false,
+    isMobile: false,
+    viewport: { width: 1280, height: 800 },
+    deviceScaleFactor: 1,
+  });
+
+  test("the parts are spaced as before, and the targets stay (GAP-313)", async ({
+    mount,
+    page,
+  }) => {
+    await mount(<TapTargetsFixture />);
+    await page.locator(".kozmos-field-reset").waitFor();
+    const read = await page.evaluate(() => {
+      const box = (selector: string) =>
+        document.querySelector(selector)!.getBoundingClientRect();
+      return {
+        coarse: matchMedia("(pointer: coarse)").matches,
+        star: Math.round(box(".kozmos-rating-option").width),
+        slider: Math.round(box(".kozmos-slider").height),
+        rowGap: getComputedStyle(document.querySelector(".kozmos-chip-group")!)
+          .rowGap,
+        checkboxTarget: getComputedStyle(
+          document.querySelector("[role=checkbox]")!,
+          "::after",
+        ).height,
+      };
+    });
+    expect(read).toEqual({
+      coarse: false,
+      star: 24,
+      slider: 8,
+      rowGap: "8px",
+      checkboxTarget: "44px",
+    });
+  });
+});

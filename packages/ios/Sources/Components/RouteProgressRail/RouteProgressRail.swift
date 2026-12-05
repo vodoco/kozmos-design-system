@@ -11,6 +11,62 @@ public struct KozmosRouteProgressWaypoint: Identifiable, Hashable, Sendable {
     }
 }
 
+/// Who the route form's marker shows (decision 237): the walking figure,
+/// whose walk cycle turns while the position moves, or, on a step-free route,
+/// the wheelchair (the Accessible Icon), which stays still. React's
+/// `traveller`.
+public enum KozmosRouteTraveller: Sendable { case walking, wheelchair }
+
+/// When the route form's walking figure walks, and which of its frames it
+/// shows (decision 237). It walks while the position keeps changing, and for
+/// a moment after, so steps between fixes read as one walk; a static or
+/// paused rail, or no position, stands still. The cycle starts from frame 3,
+/// the one it rests on, so a walk begins without a jump.
+struct KozmosRouteWalkClock: Equatable {
+    static let frames = 8
+    static let frameDuration: TimeInterval = 0.11
+    static let linger: TimeInterval = 1.2
+    /// Frame 3, mid-stride: frame 1, legs together, reads as a sliver at 20.
+    static let restFrame = 3
+
+    private(set) var position: Double?
+    /// When this walk began, and when the position last changed in it.
+    private(set) var since: Date?
+    private(set) var lastChange: Date?
+
+    init(position: Double?) { self.position = position }
+
+    mutating func observe(_ position: Double?, positionMode: KozmosProgressPositionMode, motion: KozmosProgressMotion, at now: Date) {
+        guard position != self.position else { return }
+        let was = self.position
+        self.position = position
+        guard was != nil, position != nil, positionMode == .live, motion != .none else {
+            since = nil; lastChange = nil
+            return
+        }
+        if !isMoving(at: now) { since = now }
+        lastChange = now
+    }
+
+    func isMoving(at now: Date) -> Bool {
+        guard let lastChange else { return false }
+        return now.timeIntervalSince(lastChange) < Self.linger
+    }
+
+    /// The generated glyph the marker draws now: the wheelchair, always
+    /// still, or the walk cycle's frame, frame 3 when not walking or when
+    /// the visitor has asked for less motion.
+    func glyph(traveller: KozmosRouteTraveller, reduceMotion: Bool, at now: Date) -> String {
+        if traveller == .wheelchair { return "wheelchair-accessible" }
+        var frame = Self.restFrame
+        if !reduceMotion, isMoving(at: now), let since {
+            let steps = Int(max(0, now.timeIntervalSince(since)) / Self.frameDuration)
+            frame = (Self.restFrame - 1 + steps) % Self.frames + 1
+        }
+        return "wf-walk-cycle-\(frame)"
+    }
+}
+
 /// How far along the route the visitor is, as a rail: a dot where it starts,
 /// a disc carrying the current manoeuvre's arrow that travels the track, a dot
 /// where it ends. Mirrors the product prototype's rail — 10-point dots, a
@@ -18,6 +74,10 @@ public struct KozmosRouteProgressWaypoint: Identifiable, Hashable, Sendable {
 ///
 /// VoiceOver hears the label the caller gives ("Step 2 of 4") and the
 /// progress as a percentage; the rail updates as the route is walked.
+///
+/// Given an `activeLeg`, it is the route form instead (decision 237): a 4
+/// bar with the next waypoint's symbol, the rest ahead as points, and the
+/// `traveller` as a marker over them.
 public struct KozmosRouteProgressRail: View {
     let progress: Double?
     let type: DirectionType
@@ -30,13 +90,14 @@ public struct KozmosRouteProgressRail: View {
     let appearance: KozmosProgressTrackAppearance
     let positionMode: KozmosProgressPositionMode
     let motion: KozmosProgressMotion
+    let traveller: KozmosRouteTraveller
     @Environment(\.locale) private var locale
 
     public init(progress: Double?, type: DirectionType, label: String, valueText: String? = nil,
                 waypoints: [KozmosRouteProgressWaypoint] = [], showCompletedTrack: Bool = false,
                 activeLeg: KozmosProgressRange? = nil, appearance: KozmosProgressTrackAppearance = .theme,
                 activeWaypointId: String? = nil, positionMode: KozmosProgressPositionMode = .live,
-                motion: KozmosProgressMotion = .none) {
+                motion: KozmosProgressMotion = .none, traveller: KozmosRouteTraveller = .walking) {
         self.progress = progress
         self.type = type
         self.label = label
@@ -48,6 +109,7 @@ public struct KozmosRouteProgressRail: View {
         self.appearance = appearance
         self.positionMode = positionMode
         self.motion = motion
+        self.traveller = traveller
     }
 
     static let dot: CGFloat = 10
@@ -77,14 +139,20 @@ public struct KozmosRouteProgressRail: View {
         }
     }
 
-    static func visibleRouteWaypoints(_ points: [KozmosRouteProgressWaypoint], width: CGFloat, activeEnd: Double?, activeWaypointId: String? = nil) -> [KozmosRouteProgressWaypoint] {
-        guard width >= 24 else { return [] }
-        let ordered = validWaypoints(points)
-        let selectedEnd = ordered.first { $0.position == activeEnd && $0.id == activeWaypointId }
-        let priority = (selectedEnd.map { [$0] } ?? []) + ordered.filter { $0.position == activeEnd && $0.id != selectedEnd?.id } + ordered.filter { $0.position != activeEnd }
-        var selected: [KozmosRouteProgressWaypoint] = []
-        for point in priority where selected.allSatisfy({ abs($0.position - point.position) * max(0, width - 24) >= 28 }) { selected.append(point) }
-        return selected.sorted { $0.position < $1.position }
+    /// What the route form draws of its waypoints (decision 237): the next
+    /// one with its symbol, the rest ahead as points, none it has passed. The
+    /// next is the host's active waypoint when it names one still ahead,
+    /// otherwise the first ahead; a waypoint the position is at is still
+    /// ahead, and the marker draws over it. The bar's ends are plain dots, so
+    /// a waypoint at the start or the end is never drawn there. With no
+    /// position, every waypoint is ahead. Every valid label stays in the
+    /// rail's accessibility label whatever is drawn.
+    static func railWaypoints(_ points: [KozmosRouteProgressWaypoint], progress: Double?, activeWaypointId: String?) -> (next: KozmosRouteProgressWaypoint?, rest: [KozmosRouteProgressWaypoint]) {
+        let ahead = validWaypoints(points).filter { point in
+            point.position > 0 && point.position < 1 && (progress.map { point.position >= $0 } ?? true)
+        }
+        let next = ahead.first { $0.id == activeWaypointId } ?? ahead.first
+        return (next, ahead.filter { $0.id != next?.id })
     }
 
     /// Where the disc's leading edge sits for a progress, in a rail `width`
@@ -107,7 +175,7 @@ public struct KozmosRouteProgressRail: View {
     public var body: some View {
         Group {
         if let activeLeg {
-            KozmosRouteTrack(activeLeg: activeLeg, progress: knownPosition, appearance: appearance, waypoints: waypoints, activeWaypointId: activeWaypointId, positionMode: positionMode, motion: motion)
+            KozmosRouteTrack(activeLeg: activeLeg, progress: knownPosition, appearance: appearance, waypoints: waypoints, activeWaypointId: activeWaypointId, positionMode: positionMode, motion: motion, traveller: traveller)
         } else {
         GeometryReader { geometry in
             let width = geometry.size.width
@@ -165,7 +233,11 @@ public struct KozmosRouteProgressRail: View {
     }
 }
 
-/// SDK placement only. Core owns the track; shared UserLocationMarker owns the dot.
+/// SDK placement only: Core owns the track. Decision 237 (3 Dec 2026): a 4
+/// bar centred in the rail's 48, every landmark on the bar itself: a plain
+/// dot at each end, the next waypoint as its symbol in a 24 disc, the rest
+/// ahead as 6 points, none passed, and the visitor as a 28 theme disc drawn
+/// over all of them.
 private struct KozmosRouteTrack: View {
     let activeLeg: KozmosProgressRange
     let progress: Double?
@@ -174,32 +246,101 @@ private struct KozmosRouteTrack: View {
     let activeWaypointId: String?
     let positionMode: KozmosProgressPositionMode
     let motion: KozmosProgressMotion
+    let traveller: KozmosRouteTraveller
+    @State private var clock: KozmosRouteWalkClock
+
+    init(activeLeg: KozmosProgressRange, progress: Double?, appearance: KozmosProgressTrackAppearance,
+         waypoints: [KozmosRouteProgressWaypoint], activeWaypointId: String?, positionMode: KozmosProgressPositionMode,
+         motion: KozmosProgressMotion, traveller: KozmosRouteTraveller) {
+        self.activeLeg = activeLeg; self.progress = progress; self.appearance = appearance; self.waypoints = waypoints
+        self.activeWaypointId = activeWaypointId; self.positionMode = positionMode; self.motion = motion; self.traveller = traveller
+        _clock = State(initialValue: KozmosRouteWalkClock(position: progress))
+    }
+
     var body: some View {
         GeometryReader { geometry in
             let width = geometry.size.width
-            let inset = min(12, width / 2)
+            let inset = min(14, width / 2)
             let travel = max(0, width - inset * 2)
             // Leading-based: SwiftUI mirrors `.position` in right-to-left itself.
             // Only the track's own path, which nothing mirrors, flips by hand.
             let x: (Double) -> CGFloat = { inset + travel * $0 }
+            let drawn = KozmosRouteProgressRail.railWaypoints(waypoints, progress: progress, activeWaypointId: activeWaypointId)
             ZStack(alignment: .topLeading) {
-                KozmosProgressTrack(activeRange: activeLeg, value: progress, appearance: appearance, positionMode: positionMode, motion: motion)
-                    .frame(width: travel).position(x: width / 2, y: 38)
+                KozmosProgressTrack(activeRange: activeLeg, value: progress, appearance: appearance, positionMode: positionMode,
+                                    motion: motion, thickness: KozmosDimensions.primitivesLayoutSpacing50)
+                    .frame(width: travel).position(x: width / 2, y: 24)
                 ForEach([0.0, 1.0], id: \.self) { position in
                     Circle().fill(KozmosColors.primitivesColorsBackground500).frame(width: 10, height: 10)
-                        .position(x: x(position), y: 38)
+                        .position(x: x(position), y: 24)
                 }
-                ForEach(KozmosRouteProgressRail.visibleRouteWaypoints(waypoints, width: width, activeEnd: activeLeg.isValid ? activeLeg.end : nil, activeWaypointId: activeWaypointId)) { point in
-                    Rectangle().fill(KozmosColors.primitivesColorsBackground500).frame(width: 1, height: 11).position(x: x(point.position), y: 29.5)
+                ForEach(drawn.rest) { point in
+                    Circle().fill(KozmosColors.primitivesColorsBackground500).frame(width: 6, height: 6)
+                        .position(x: x(point.position), y: 24)
+                }
+                if let next = drawn.next {
                     Circle().fill(KozmosColors.primitivesColorsBackground0)
                         .overlay(Circle().strokeBorder(KozmosColors.primitivesColorsBackground400, lineWidth: 1))
-                        .overlay(KozmosDirectionGlyph(type: point.type, size: 16).foregroundColor(KozmosColors.primitivesColorsForeground100))
-                        .frame(width: 24, height: 24).position(x: x(point.position), y: 12)
+                        .overlay(KozmosDirectionGlyph(type: next.type, size: 16).foregroundColor(KozmosColors.primitivesColorsForeground100))
+                        .frame(width: 24, height: 24).position(x: x(next.position), y: 24)
+                        .zIndex(1)
                 }
                 if let progress {
-                    KozmosUserLocationMarker(compact: true).position(x: x(progress), y: 38)
+                    KozmosRouteTravellerMarker(traveller: traveller, clock: clock, paused: positionMode != .live || motion == .none)
+                        .position(x: x(progress), y: 24)
+                        .zIndex(2)
                 }
             }
-        }.frame(height: 48).accessibilityHidden(true)
+        }
+        .frame(height: 48)
+        .accessibilityHidden(true)
+        .onChange(of: progress) { clock.observe($0, positionMode: positionMode, motion: motion, at: Date()) }
+    }
+}
+
+/// The visitor on the route rail: the walking figure or the wheelchair, 20
+/// in a 28 disc, with a 2 ring of the surface round it. The disc is the
+/// themed primary button's fill under its foreground, white in both themes
+/// (decision 59).
+private struct KozmosRouteTravellerMarker: View {
+    let traveller: KozmosRouteTraveller
+    let clock: KozmosRouteWalkClock
+    /// A static rail, or guidance paused: the figure stands still whatever
+    /// the clock last saw.
+    let paused: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.layoutDirection) private var direction
+    /// Changed when the walk should have ended, so the timeline pauses.
+    @State private var settled = Date()
+
+    var body: some View {
+        // Reading `settled` redraws the marker when a walk ends.
+        let walking = traveller == .walking && !paused && !reduceMotion && clock.isMoving(at: max(Date(), settled))
+        TimelineView(.animation(minimumInterval: KozmosRouteWalkClock.frameDuration, paused: !walking)) { timeline in
+            figure(clock.glyph(traveller: traveller, reduceMotion: !walking, at: timeline.date))
+        }
+        .frame(width: 28, height: 28)
+        .background(Circle().fill(KozmosColors.componentsPrimaryButtonsThemedButtonBackgroundIdle))
+        .background(Circle().fill(KozmosColors.primitivesColorsBackground0).frame(width: 32, height: 32))
+        // A walk ends 1.2 s after the last change: redraw then, so the
+        // timeline stops and the figure rests on frame 3.
+        .task(id: clock.lastChange) {
+            guard let last = clock.lastChange else { return }
+            let left = KozmosRouteWalkClock.linger - Date().timeIntervalSince(last)
+            if left > 0 { try? await Task.sleep(nanoseconds: UInt64(left * 1_000_000_000) + 1_000_000) }
+            if !Task.isCancelled { settled = Date() }
+        }
+    }
+
+    /// The figure faces the way the route runs: right, or left right to left.
+    /// It is drawn left to right and mirrored here, so SwiftUI's own
+    /// mirroring of a path in a right-to-left layout cannot turn it twice.
+    private func figure(_ kind: String) -> some View {
+        KozmosPointrGlyph.wayfinding(kind).map {
+            $0.painted(size: 20).frame(width: 20, height: 20)
+                .foregroundColor(KozmosColors.componentsPrimaryButtonsThemedButtonForegroundContentIdle)
+                .environment(\.layoutDirection, .leftToRight)
+                .scaleEffect(x: direction == .rightToLeft ? -1 : 1, y: 1)
+        }
     }
 }

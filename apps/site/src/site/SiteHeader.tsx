@@ -15,7 +15,7 @@ import {
   Stack,
 } from "@kozmos-ds/react";
 import { LOGO_TEXT, SITE_NAME } from "../lib/site";
-import { storybookHref } from "../lib/storybook";
+import { storybookHref, vueStorybookHref } from "../lib/storybook";
 import { SiteLink, SiteNavItem, useNavigateAfterClose } from "./links";
 import { SiteSearch } from "./SiteSearch";
 import { ThemeMenu } from "./ThemeMenu";
@@ -35,6 +35,15 @@ export const primaryNavigation = [
 export const storybookNavigation = {
   href: storybookHref(),
   label: "Storybook",
+} as const;
+
+/**
+ * Vue's Storybook, inside Storybook's folder. The header has no room for it
+ * (GAP-41): the footer, the components page and Get started link it.
+ */
+export const vueStorybookNavigation = {
+  href: vueStorybookHref(),
+  label: "Vue’s Storybook",
 } as const;
 
 /**

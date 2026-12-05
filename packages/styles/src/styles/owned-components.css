@@ -78,7 +78,7 @@
       display: none;
     }
     .kozmos-route-track-endpoint,
-    .kozmos-route-track-waypoint::after {
+    .kozmos-route-track-point {
       background: CanvasText;
       forced-color-adjust: none;
     }
@@ -223,34 +223,48 @@
       color: Highlight;
     }
   }
+  /* The route rail (decision 237, 3 Dec 2026): a 4 bar (2 thinner than
+     Core's track) centred in its 48, every landmark on the bar itself: a
+     plain dot at each end, the next waypoint as its symbol in a 24 disc, the
+     rest ahead as 6 points, and the visitor as a 28 theme disc drawn over
+     all of them. */
   .kozmos-route-track {
     position: relative;
     height: 48px;
   }
   .kozmos-route-track-axis {
     position: absolute;
-    inset-inline: min(12px, 50%);
-    top: 35px;
+    inset-inline: min(14px, 50%);
+    top: 22px;
+  }
+  .kozmos-route-track .kozmos-progress-track {
+    height: 4px;
   }
   .kozmos-route-track-endpoint,
+  .kozmos-route-track-point,
   .kozmos-route-track-location,
   .kozmos-route-track-waypoint {
     position: absolute;
   }
   .kozmos-route-track-endpoint {
-    top: -2px;
+    top: -3px;
     margin-inline-start: -5px;
     width: 10px;
     height: 10px;
     border-radius: 999px;
     background: var(--primitives-colors-background-500);
   }
-  .kozmos-route-track-location {
-    top: -6px;
-    margin-inline-start: -9px;
+  .kozmos-route-track-point {
+    top: -1px;
+    margin-inline-start: -3px;
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--primitives-colors-background-500);
   }
   .kozmos-route-track-waypoint {
-    top: -35px;
+    z-index: 1;
+    top: -10px;
     margin-inline-start: -12px;
     display: flex;
     align-items: center;
@@ -268,16 +282,79 @@
   .kozmos-route-track .kozmos-route-track-waypoint {
     border: 1px solid var(--primitives-colors-background-400);
   }
-  /* The stem, from the disc's bottom edge down to the track, 11 tall, as
-     SwiftUI and Compose draw it. It is placed from the disc's padding edge,
-     inside the 1px edge: 23 from there is the disc's bottom, 24. */
-  .kozmos-route-track-waypoint::after {
-    content: "";
+  /* The visitor, over every waypoint: the walking figure or the wheelchair,
+     20 in a 28 disc, with a 2 ring of the surface round it. The disc is the
+     theme fill under its white, the themed primary button's pair, the same
+     in both themes (decision 59). */
+  .kozmos-route-track-location {
+    z-index: 2;
+    top: -12px;
+    margin-inline-start: -14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 999px;
+    background: var(--components-primary-buttons-themed-button-background-idle);
+    color: var(--components-primary-buttons-themed-button-foreground-content-idle);
+    box-shadow: 0 0 0 2px var(--primitives-colors-background-0);
+  }
+  /* The figure faces the way the route runs: right, or left right to left. */
+  .kozmos-route-track-figure,
+  .kozmos-route-track-walk {
+    width: 20px;
+    height: 20px;
+    transform: scaleX(calc(1 - 2 * var(--kozmos-rtl, 0)));
+  }
+  /* The walk cycle: its eight frames side by side, stepped through 0.88s at
+     a time while the visitor moves. At rest, or when motion is reduced, it
+     shows frame 3, mid-stride: frame 1, legs together, reads as a sliver at
+     20. */
+  .kozmos-route-track-walk {
+    position: relative;
+    overflow: hidden;
+  }
+  /* The frames always run left to right from the box's left edge: right to
+     left would reverse the row and start it at the box's right edge, and the
+     cycle would step through empty space. The box mirrors the figure. */
+  .kozmos-route-track-walk-strip {
     position: absolute;
-    top: 23px;
-    width: 1px;
-    height: 11px;
-    background: var(--primitives-colors-background-500);
+    top: 0;
+    left: 0;
+    direction: ltr;
+    display: flex;
+    width: 160px;
+    height: 20px;
+    transform: translateX(-40px);
+  }
+  .kozmos-route-track-walk-strip > svg {
+    flex: none;
+    width: 20px;
+    height: 20px;
+  }
+  /* Whole frames, 20 a step, over the full strip; the negative delay starts
+     the cycle on frame 3, the rest frame, so it begins without a jump. */
+  .kozmos-route-track-location[data-moving] .kozmos-route-track-walk-strip {
+    animation: kozmos-walk-cycle 0.88s steps(8) -0.22s infinite;
+  }
+  @keyframes kozmos-walk-cycle {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(-160px);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .kozmos-route-track-location[data-moving] .kozmos-route-track-walk-strip {
+      animation: none;
+    }
+  }
+  [data-kozmos-motion="reduced"]
+    .kozmos-route-track-location[data-moving]
+    .kozmos-route-track-walk-strip {
+    animation: none;
   }
   /* A single Core footer recipe, not separate SDK button overrides. */
   .kozmos-dialog-footer[data-layout="stacked"] > .kozmos-button {
@@ -438,6 +515,11 @@
   .kozmos-searchbar-input {
     @apply min-w-0 flex-1 bg-transparent border-none outline-none text-[15px] placeholder:text-muted-foreground;
     -webkit-appearance: textfield;
+    /* The bar's full height, its 1px edges too (GAP-313): a tap anywhere
+       across the 44 bar's line reaches the field, whose words stay centred
+       in it. The field draws nothing, so nothing moves. */
+    align-self: stretch;
+    margin-block: -1px;
   }
   /* The browser's own clear, hidden.
      A `type="search"` input draws a second × in Chrome, Edge and Safari
@@ -1001,9 +1083,56 @@
       var(--kozmos-guidance-foreground, var(--primitives-colors-theme-600));
     outline-offset: 2px;
   }
+  /* The card's sizes, by its own width (decision 235, 2 Dec 2026): the
+     large card wherever it is 343 wide or more — a 375pt phone's card, and
+     every wider screen — and today's compact sizes below, where the large
+     type ran a long instruction to five lines and the card a third down a
+     320pt screen. The container is the instruction row, the card's content
+     box: 343 less the 16 inside at each side, 311 (19.4375rem). It is the
+     row and not the card, so the caller's itinerary inside the card keeps
+     its own containers, and a card whose width comes from its parent is
+     never collapsed. Every size is in rem, as the classes it replaced were,
+     so the card follows the reader's text size and the switch with it.
+     24/30 and 17/22 are off the type scale; the component contract
+     `manoeuvreCard` holds them. */
+  .kozmos-manoeuvre-row {
+    container: kozmos-manoeuvre / inline-size;
+  }
+  .kozmos-manoeuvre-glyph {
+    width: calc(var(--primitives-layout-sizing-400) * 1rem / 16);
+    height: calc(var(--primitives-layout-sizing-400) * 1rem / 16);
+  }
+  .kozmos-manoeuvre-glyph > svg {
+    width: calc(var(--primitives-layout-sizing-300) * 1rem / 16);
+    height: calc(var(--primitives-layout-sizing-300) * 1rem / 16);
+  }
   .kozmos-manoeuvre-instruction {
     overflow-wrap: anywhere;
+    font-size: calc(var(--primitives-typography-font-size-400) * 1rem / 16);
+    line-height: 1.25;
+    font-weight: 600;
   }
+  .kozmos-manoeuvre-detail {
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+  }
+  @container kozmos-manoeuvre (width >= 19.4375rem) {
+    .kozmos-manoeuvre-glyph,
+    .kozmos-manoeuvre-glyph > svg {
+      width: calc(var(--primitives-layout-sizing-500) * 1rem / 16);
+      height: calc(var(--primitives-layout-sizing-500) * 1rem / 16);
+    }
+    .kozmos-manoeuvre-instruction {
+      font-size: 1.5rem;
+      line-height: 1.875rem;
+      font-weight: 500;
+    }
+    .kozmos-manoeuvre-detail {
+      font-size: 1.0625rem;
+      line-height: 1.375rem;
+    }
+  }
+
   .kozmos-manoeuvre-instruction[data-lines] {
     display: -webkit-box;
     -webkit-box-orient: vertical;
@@ -2294,10 +2423,13 @@
      that failed, the control is still its drawn size and still clickable.
 
      Chip's remove: 24px drawn (it was 20, under WCAG 2.5.8's 24), in a chip
-     28 to 36px tall. The target is 44 tall but only as wide as the mark —
-     44 wide would reach past the 8px gap into the chip alongside and start
-     taking its clicks, which trades one 2.5.8 failure for a worse bug. Tall
-     is free: it lands in the gap between wrapped rows, where nothing sits. */
+     28 to 36px tall. The target is 44 tall, and on touch 44 wide too
+     (GAP-313): centred on the mark it reaches 10 past it, 5 past the chip's
+     end, which stops short of the chip alongside in a ChipGroup (8 apart, 3
+     to spare) and in MultiSelect's field (6 apart, 1 to spare); inward it
+     covers the chip's own words. Under the compact mark it is the mark's
+     width, as it was. Tall: it lands in the gap between wrapped rows, which
+     ChipGroup opens to hold it on touch (kozmos-chip-group). */
   .kozmos-chip-remove,
   .kozmos-notice-more {
     position: relative;
@@ -2312,7 +2444,7 @@
     transform: translate(-50%, -50%);
   }
   .kozmos-chip-remove::after {
-    width: 100%;
+    width: max(100%, var(--kozmos-tap-target, 2.75rem));
   }
   /* The notice's "More" sits at the end of its row with free space beside it,
      so here the target can be square.
@@ -2329,9 +2461,13 @@
      and the Tag's own 22 tall round the mark (it was the mark's own 16). With
      the spacing a 24 circle round the mark needs, that meets WCAG 2.2's
      2.5.8. The 4px it reaches past the mark at each side lands in the Tag's
-     own 10px end padding and the 4px gap before its words; it never reaches
-     past the Tag, where a 24 square stood 1px above and below and made a
-     flush row of Tags that scrolls scroll a pixel. */
+     own 10px end padding and the 4px gap before its words. That is the
+     compact density's target. On touch it is 44 wide (GAP-313) and still
+     the Tag's own 22 tall, by the owner's ruling of 1 Dec: 44 square would
+     reach 11 above and below the Tag, and a flush row of removable Tags in
+     a scroller of its own would scroll by it and draw a scrollbar (#277's
+     defect). The 13 it reaches past the Tag's end lands on no control (a
+     Tag's body takes no press) and never back over the Tag's words. */
   .kozmos-tag-remove {
     position: relative;
   }
@@ -2340,9 +2476,183 @@
     position: absolute;
     top: 50%;
     left: 50%;
-    width: 24px;
+    width: max(24px, var(--kozmos-tap-target, 2.75rem));
     height: 22px;
     transform: translate(-50%, -50%);
+  }
+  /* Every control's tap target, 44 x 44 on touch (GAP-313, the owner's
+     ruling of 29 Nov: a 44 hit area for every control, its look unchanged).
+     Touch is where the density says it is, as every other touch size: the
+     touch density (decision 82, the default, on :root and under
+     data-kozmos-density="touch") holds the target; under the compact mark
+     the target is the control's own box, as its drawn size is compact's.
+     A custom property, so the nearest mark wins as the density tokens'
+     do; an element outside every mark reads the fallback, touch's 44.
+
+     kozmos-tap-target draws it: an invisible ::after, centred on the
+     control and never smaller than it, so nothing moves and no row grows.
+     A press on it is a press on the control (a pseudo-element hits as its
+     element). Each part that carries it is measured beside its neighbours
+     (GAP-313): the target lands in its own row, its own padding or the gap
+     beside it, and never on another control's. */
+  [data-kozmos-density="touch"] {
+    --kozmos-tap-target: 2.75rem;
+  }
+  [data-kozmos-density="compact"] {
+    --kozmos-tap-target: 0px;
+  }
+  .kozmos-tap-target {
+    position: relative;
+  }
+  .kozmos-tap-target::after {
+    content: "";
+    position: absolute;
+    top: calc(50% - max(50%, var(--kozmos-tap-target, 2.75rem) / 2));
+    left: calc(50% - max(50%, var(--kozmos-tap-target, 2.75rem) / 2));
+    width: max(100%, var(--kozmos-tap-target, 2.75rem));
+    height: max(100%, var(--kozmos-tap-target, 2.75rem));
+  }
+  /* A link in running text keeps its own box (WCAG 2.5.5's exception for a
+     target in a sentence): a target there would lie over the lines above
+     and below it, and their links. So does a map credit: the credits are
+     one line of small text whose links stand a few pixels apart, and a 44
+     target would lie over its neighbours and stretch the line's scroller
+     past its line, so it scrolled up and down where no key reaches. */
+  :is(p, .kozmos-text, blockquote, figcaption, dd) > .kozmos-tap-target::after,
+  .kozmos-map-attribution-scroll li > .kozmos-tap-target::after {
+    content: none;
+  }
+  /* A Navbar's context switcher, the app's own button or link in the
+     context slot: the same target, in the bar's row, which is 44 at least. */
+  .kozmos-navbar-context > :is(button, a[href]) {
+    position: relative;
+  }
+  .kozmos-navbar-context > :is(button, a[href])::after {
+    content: "";
+    position: absolute;
+    top: calc(50% - max(50%, var(--kozmos-tap-target, 2.75rem) / 2));
+    left: calc(50% - max(50%, var(--kozmos-tap-target, 2.75rem) / 2));
+    width: max(100%, var(--kozmos-tap-target, 2.75rem));
+    height: max(100%, var(--kozmos-tap-target, 2.75rem));
+  }
+  /* A field's reset (GAP-153) sits 6 under its field, the field's gap. Its
+     target starts at the field's edge, never over it, and runs 44 down,
+     past the 20 drawn, into the room under it, where the field's message is
+     words and the next field is 16 or more away. */
+  .kozmos-field-reset {
+    position: relative;
+  }
+  .kozmos-field-reset::after {
+    content: "";
+    position: absolute;
+    top: calc(-1 * min(0.375rem, var(--kozmos-tap-target, 2.75rem)));
+    left: 50%;
+    width: max(100%, var(--kozmos-tap-target, 2.75rem));
+    height: max(100%, var(--kozmos-tap-target, 2.75rem));
+    transform: translateX(-50%);
+  }
+  /* SettingsRow's reset sits under the row's words, near the foot of a row
+     that a list may clip: its target ends 8 under it, in the row's own
+     padding, and runs up over the words, never beside them to the row's
+     control. */
+  .kozmos-settings-row .kozmos-field-reset::after {
+    top: auto;
+    bottom: calc(-1 * min(0.5rem, var(--kozmos-tap-target, 2.75rem)));
+  }
+  /* SplitButton's menu half: 32 wide beside the main half, which takes its
+     own presses. Its target grows away from the main half, past the
+     button's end. */
+  .kozmos-split-button-menu {
+    position: relative;
+  }
+  .kozmos-split-button-menu::after {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    width: max(100%, var(--kozmos-tap-target, 2.75rem));
+  }
+  /* Toast's close, 24 drawn, 8 in from the toast's top and inline end: its
+     target is the toast's 44 square corner, held inside the toast (which
+     clips what passes it). An action under it keeps its own box where the
+     two meet (a short toast's action reaches 4 into the corner): the
+     action is drawn over the close's target. */
+  .kozmos-toast-close::after {
+    content: "";
+    position: absolute;
+    top: calc(-1 * min(0.5rem, var(--kozmos-tap-target, 2.75rem)));
+    inset-inline-end: calc(-1 * min(0.5rem, var(--kozmos-tap-target, 2.75rem)));
+    width: max(100%, var(--kozmos-tap-target, 2.75rem));
+    height: max(100%, var(--kozmos-tap-target, 2.75rem));
+  }
+  .kozmos-toast-action {
+    z-index: 1;
+  }
+  /* Where controls stand closer than 44 apart, no invisible target fits
+     between them, and touch spaces them instead (GAP-313): a menu's rows, a
+     Tree's rows, Rating's stars and a Slider are 44, and a ChipGroup's
+     wrapped rows and a Tree row's actions 16 apart. By the owner's ruling
+     (30 Nov) that look is a real touch device's alone: a coarse pointer
+     under the touch density. A fine pointer, and the compact mark, draw
+     each as before. */
+  .kozmos-menu-row,
+  .kozmos-slider {
+    min-block-size: auto;
+  }
+  .kozmos-rating-option {
+    min-inline-size: auto;
+    min-block-size: auto;
+  }
+  .kozmos-tree-row {
+    min-block-size: 2.5rem;
+  }
+  .kozmos-chip-group {
+    row-gap: 0.5rem;
+  }
+  .kozmos-tree-actions {
+    column-gap: 0.25rem;
+  }
+  @media (pointer: coarse) {
+    .kozmos-menu-row {
+      min-block-size: var(--kozmos-tap-target, 2.75rem);
+    }
+    .kozmos-tree-row {
+      min-block-size: max(2.5rem, var(--kozmos-tap-target, 2.75rem));
+    }
+    .kozmos-rating-option {
+      min-inline-size: var(--kozmos-tap-target, 2.75rem);
+      min-block-size: var(--kozmos-tap-target, 2.75rem);
+    }
+    .kozmos-chip-group {
+      row-gap: max(0.5rem, calc(var(--kozmos-tap-target, 2.75rem) - 1.75rem));
+    }
+    /* Slider's thumbs are 20, on a track 8 tall that they overhang by 6: 44
+       tall, a thumb's 44 target lies inside the slider, which takes a press
+       anywhere along it to the nearest thumb (Radix's and Reka's). */
+    .kozmos-slider {
+      min-block-size: var(--kozmos-tap-target, 2.75rem);
+    }
+    /* A Tree row's actions, the app's own buttons in its action slot (28 in
+       Kozmos's stories): each a 44 target, 16 apart, so two 28 actions'
+       targets meet and do not cross. Only here: 4 apart under a fine
+       pointer, their targets would cover each other's drawn boxes. */
+    .kozmos-tree-actions {
+      column-gap: max(
+        0.25rem,
+        calc(var(--kozmos-tap-target, 2.75rem) - 1.75rem)
+      );
+    }
+    .kozmos-tree-actions > :is(button, a[href]) {
+      position: relative;
+    }
+    .kozmos-tree-actions > :is(button, a[href])::after {
+      content: "";
+      position: absolute;
+      top: calc(50% - max(50%, var(--kozmos-tap-target, 2.75rem) / 2));
+      left: calc(50% - max(50%, var(--kozmos-tap-target, 2.75rem) / 2));
+      width: max(100%, var(--kozmos-tap-target, 2.75rem));
+      height: max(100%, var(--kozmos-tap-target, 2.75rem));
+    }
   }
 }
 /* Information is a separate task, not a detent of the browse/POI sheet. */

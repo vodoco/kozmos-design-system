@@ -207,6 +207,44 @@ describe(
       expect(snapshot(drawn.vueHost)).toBe(snapshot(drawn.reactHost));
     });
 
+    it("moves focus from Submit to the thanks, and takes none from elsewhere (GAP-309)", async () => {
+      const seen: Record<string, string[]> = {};
+      for (const side of ["react", "vue"] as const) {
+        seen[side] = [];
+        for (const from of ["submit", "elsewhere"] as const) {
+          const drawn = await drawBoth({});
+          const root = side === "react" ? drawn.reactHost : drawn.vueHost;
+          const outside = document.body.appendChild(
+            document.createElement("button"),
+          );
+          await inBoth(drawn, (host) => radios(host)[3].click());
+          const button = submit(root);
+          await act(async () => {
+            (from === "submit" ? button : outside).focus();
+            button.click();
+          });
+          await nextTick();
+          await settle();
+          const active = document.activeElement as HTMLElement | null;
+          seen[side].push(
+            active === outside
+              ? "elsewhere"
+              : `${active?.tagName.toLowerCase()} ${active?.textContent}`,
+          );
+          act(() => reactRoot?.unmount());
+          vueApp?.unmount();
+          reactRoot = undefined;
+          vueApp = undefined;
+          document.body.replaceChildren();
+        }
+      }
+      expect(seen.react).toEqual([
+        "h3 Thank you for the feedback!",
+        "elsewhere",
+      ]);
+      expect(seen.vue).toEqual(seen.react);
+    });
+
     it("asks with two thumbs, and thumbs-up submits as 2", async () => {
       const drawn = await drawBoth({ variant: "thumbs", titleLevel: 2 });
       expect(radios(drawn.vueHost)).toHaveLength(2);

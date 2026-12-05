@@ -22,12 +22,33 @@ const { glyphs } = JSON.parse(
   ),
 );
 const glyph = (kind) => glyphs.find((g) => g.kind === kind);
-test("every glyph is a solid drawing from the Pointr Maps - Express file", () => {
+// Kozmos's own glyphs (decision 237's walk cycle and wheelchair) have no
+// Express node: each says where it comes from, and no name draws it.
+const express = glyphs.filter((g) => g.figma !== null);
+test("every glyph is a solid drawing from the Pointr Maps - Express file, or Kozmos's own, said so", () => {
   for (const g of glyphs) {
-    assert.equal(g.paint, "fill", `${g.name}: Express artwork is solid`);
-    assert.match(g.figma, /^\d+:\d+$/, `${g.name}: names its Figma node`);
+    assert.equal(g.paint, "fill", `${g.name}: the artwork is solid`);
+    if (g.figma === null) {
+      assert.equal(
+        g.byName,
+        false,
+        `${g.name}: Kozmos's own glyph is drawn by no name`,
+      );
+      assert.ok(
+        g.note,
+        `${g.name}: Kozmos's own glyph says where it comes from`,
+      );
+    } else {
+      assert.match(g.figma, /^\d+:\d+$/, `${g.name}: names its Figma node`);
+      assert.notEqual(
+        g.byName,
+        false,
+        `${g.name}: Express artwork is drawn by name`,
+      );
+    }
   }
-  assert.equal(new Set(glyphs.map((g) => g.figma)).size, glyphs.length);
+  assert.equal(express.length, 23, "the Express wayfinding set is 23 glyphs");
+  assert.equal(new Set(express.map((g) => g.figma)).size, express.length);
   assert.equal(
     new Set(glyphs.map((g) => g.paths.join(" "))).size,
     glyphs.length,

@@ -220,6 +220,8 @@ export const EXCEPTIONS: Record<string, string> = {
     "React's and Vue's default are the same function, the recipe's defaultTooLargeLabel; file-upload.parity.spec.ts refuses a file over max-size in both and compares the words",
   "KozmosFileUpload.notImageLabel:default":
     "React's and Vue's default are the same function, the recipe's defaultNotImageLabel; file-upload.parity.spec.ts refuses a file that is not an image in both and compares the words",
+  "KozmosFileUpload.maxSizeLabel:default":
+    "React's and Vue's default are the same function, the recipe's defaultMaxSizeLabel (GAP-307); file-upload.parity.spec.ts draws the hint in both and compares the words",
   // React's value with onFilesChange is a controlled pair (PORTING.md §4),
   // though its callback is not named onValueChange, so the contract reads a
   // value and an event. Vue's v-model:value is that pair: update:value is

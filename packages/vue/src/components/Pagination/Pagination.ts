@@ -254,12 +254,15 @@ export const KozmosPaginationEllipsis = defineComponent({
       return h(
         "span",
         {
-          "aria-hidden": "true",
           class: cn(PAGINATION_ELLIPSIS_CLASS, normalizeClass(className)),
           ...rest,
         },
         [
-          h(MoreHorizontal, { class: PAGINATION_ELLIPSIS_ICON_CLASS }),
+          // The mark is hidden and the words are not (GAP-305).
+          h(MoreHorizontal, {
+            "aria-hidden": "true",
+            class: PAGINATION_ELLIPSIS_ICON_CLASS,
+          }),
           h("span", { class: "sr-only" }, PAGINATION_ELLIPSIS_TEXT),
         ],
       );

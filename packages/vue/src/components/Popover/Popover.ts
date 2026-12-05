@@ -43,6 +43,7 @@ import {
   triggerChild,
   useModalRefocus,
   useOverlayPortal,
+  useTouchClicks,
 } from "../shared/layers";
 import type { KozmosOverlayAlign } from "../Tooltip/types";
 
@@ -297,6 +298,8 @@ export const KozmosPopoverContent = defineComponent({
     // Radix's trapped FocusScope does; not modal, focus stays where it went
     // (shared/layers.ts, GAP-332).
     const setScope = useModalRefocus(() => root.open.value && root.modal.value);
+    // A tap outside heard in mobile WebKit (GAP-315).
+    useTouchClicks(() => root.open.value);
     // Radix names the panel only as an app does; Reka names it by its
     // trigger, which would outrank an app's aria-label, and writes its
     // trigger's id over an app's own aria-labelledby (empty, with no

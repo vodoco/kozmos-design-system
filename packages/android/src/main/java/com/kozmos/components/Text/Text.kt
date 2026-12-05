@@ -18,7 +18,7 @@ import com.kozmos.tokens.KozmosTypography
  * Each is the Material role Compose's own parts draw that step in, so a
  * screen's text matches the parts beside it: title3 is Card's title,
  * headline WayfindingCard's and Alert's titles, subheadline the descriptions
- * of Toast, Card and Alert, footnote MapStatusPill's 13sp on 16sp lines,
+ * of Toast, Card and Alert, footnote 13sp on 16sp lines (MapStatusPill's until GAP-338),
  * caption Tag's 12sp, caption2 BottomNavigation's labels, and title2 the step
  * above title3. They scale with the reader's font size, as Material's roles
  * do.

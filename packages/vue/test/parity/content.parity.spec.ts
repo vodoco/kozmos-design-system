@@ -130,6 +130,24 @@ describe("KozmosFloatingActionButton draws what React's FloatingActionButton dra
     props: { "aria-hidden": "true", className: "h-6 w-6" },
     vueProps: { "aria-hidden": "true", class: "h-6 w-6" },
   };
+  it("fixed, it sits at the inline end, which flips right to left (GAP-308)", async () => {
+    const { react, vue } = await renderBoth({
+      react: KozmosReact.ThemeProvider,
+      vue: KozmosThemeProvider,
+      props: { dir: "rtl" },
+      children: [
+        {
+          react: KozmosReact.FloatingActionButton,
+          vue: KozmosFloatingActionButton,
+          props: { placement: "fixed", "aria-label": "Add" },
+        },
+      ],
+    });
+    expect(react).toContain("end-6");
+    expect(react).not.toContain("right-6");
+    expect(vue).toBe(react);
+  });
+
   it.each([
     ["a plus, given nothing", { "aria-label": "Add place" }, []],
     ["its words", {}, ["+"]],

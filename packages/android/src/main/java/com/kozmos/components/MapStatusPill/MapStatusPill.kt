@@ -24,12 +24,12 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kozmos.components.icon.KozmosIcon
 import com.kozmos.components.icon.KozmosIconSize
 import com.kozmos.components.spinner.KozmosSpinner
-import com.kozmos.components.spinner.KozmosSpinnerSize
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosShadows
 import com.kozmos.tokens.KozmosThemeTokens
@@ -44,12 +44,17 @@ import com.kozmos.tokens.KozmosThemeTokens
  * words, in the success colour — "Established". [Danger] is a warning
  * triangle in the danger colour, the words staying ink — "Failed to Calculate
  * Precise Position". [Warning] fills the surface with Emotion/alert/fill, the
- * SDK's bright amber, under its ink, Emotion/alert/onFill — "Turn Back".
+ * SDK's bright amber, under its ink, Emotion/alert/onFill, with the
+ * `turn-back` direction glyph — "Turn Back". [Info] is a route notice while
+ * navigating (GAP-338): the surface fills with Emotion/informative/surface
+ * under its ink, informative/onSurface, with an info circle — "Phone Pod 2.14
+ * might be unavailable now. You can keep going." Keep a notice to
+ * [MapStatusPillMaxCharacters] in English.
  *
  * The product chooses the tone and when the pill shows; Kozmos draws it. The
  * doc sits above the declaration: the variant-parity check reads the body.
  */
-enum class KozmosMapStatusPillTone { Neutral, Progress, Success, Danger, Warning }
+enum class KozmosMapStatusPillTone { Neutral, Progress, Success, Danger, Warning, Info }
 
 /**
  * How loudly a change of words is announced. Mirrors React's
@@ -71,16 +76,21 @@ internal data class KozmosMapStatusPillAppearance(
     val mark: Ink,
     val ownMark: Mark
 ) {
-    enum class Surface { Page, Warning }
+    enum class Surface { Page, Warning, Informative }
 
     /**
      * [Ink] is the SDK's words, foreground/300; the others are Kozmos's
-     * emotion roles for text and glyphs on the page, and [OnWarning] the alert
-     * fill's own ink, Emotion/alert/onFill.
+     * emotion roles for text and glyphs on the page, [OnWarning] the alert
+     * fill's own ink, Emotion/alert/onFill, and [OnInformative] the
+     * informative surface's, informative/onSurface.
      */
-    enum class Ink { Ink, Themed, Success, Danger, OnWarning }
+    enum class Ink { Ink, Themed, Success, Danger, OnWarning, OnInformative }
 
-    enum class Mark { None, Spinner, Check, Triangle }
+    /**
+     * The tone's own mark: Kozmos's `check`, `alert-triangle`, `turn-back` and
+     * `info-circle`, or the system's arc.
+     */
+    enum class Mark { None, Spinner, Check, Triangle, TurnBack, InfoCircle }
 
     companion object {
         fun of(tone: KozmosMapStatusPillTone): KozmosMapStatusPillAppearance = when (tone) {
@@ -89,7 +99,9 @@ internal data class KozmosMapStatusPillAppearance(
             KozmosMapStatusPillTone.Success -> KozmosMapStatusPillAppearance(Surface.Page, Ink.Success, Ink.Success, Mark.Check)
             KozmosMapStatusPillTone.Danger -> KozmosMapStatusPillAppearance(Surface.Page, Ink.Ink, Ink.Danger, Mark.Triangle)
             KozmosMapStatusPillTone.Warning ->
-                KozmosMapStatusPillAppearance(Surface.Warning, Ink.OnWarning, Ink.OnWarning, Mark.Triangle)
+                KozmosMapStatusPillAppearance(Surface.Warning, Ink.OnWarning, Ink.OnWarning, Mark.TurnBack)
+            KozmosMapStatusPillTone.Info ->
+                KozmosMapStatusPillAppearance(Surface.Informative, Ink.OnInformative, Ink.OnInformative, Mark.InfoCircle)
         }
     }
 }
@@ -103,24 +115,46 @@ private fun KozmosMapStatusPillAppearance.Ink.color() = when (this) {
     KozmosMapStatusPillAppearance.Ink.Danger -> KozmosThemeTokens.semanticsEmotionDangerText
     // Black on the amber in both themes: the named pair's ink.
     KozmosMapStatusPillAppearance.Ink.OnWarning -> KozmosThemeTokens.semanticsEmotionAlertOnfill
+    // The informative surface's own ink, for the words and the mark.
+    KozmosMapStatusPillAppearance.Ink.OnInformative -> KozmosThemeTokens.semanticsEmotionInformativeOnsurface
+}
+
+/**
+ * The page's own surface, as the map controls'; Turn Back's is the named
+ * pair's fill, the SDK's bright amber in both themes, and a route notice's
+ * the informative surface.
+ */
+@Composable
+@ReadOnlyComposable
+internal fun KozmosMapStatusPillAppearance.Surface.color() = when (this) {
+    KozmosMapStatusPillAppearance.Surface.Page -> KozmosThemeTokens.primitivesColorsBackground0
+    KozmosMapStatusPillAppearance.Surface.Warning -> KozmosThemeTokens.semanticsEmotionAlertFill
+    KozmosMapStatusPillAppearance.Surface.Informative -> KozmosThemeTokens.semanticsEmotionInformativeSurface
 }
 
 /**
  * The tone's own mark, or none for a neutral pill: the system's arc for
- * progress, and the icons Kozmos names `check` and `alert-triangle`. Each
- * draws in the content colour the pill provides, the tone's.
+ * progress, and the icons Kozmos names `check`, `alert-triangle`, `turn-back`
+ * (Pointr's direction glyph) and `info-circle` (Notice's info mark). Each
+ * draws at the mark's 20, in the content colour the pill provides, the tone's.
  */
 internal fun toneIcon(tone: KozmosMapStatusPillTone): (@Composable () -> Unit)? =
     when (KozmosMapStatusPillAppearance.of(tone).ownMark) {
         KozmosMapStatusPillAppearance.Mark.None -> null
         KozmosMapStatusPillAppearance.Mark.Spinner -> {
-            { KozmosSpinner(size = KozmosSpinnerSize.Md, color = LocalContentColor.current) }
+            { KozmosSpinner(dimension = MapStatusPillMarkSize, color = LocalContentColor.current) }
         }
         KozmosMapStatusPillAppearance.Mark.Check -> {
-            { KozmosIcon(name = "check", size = KozmosIconSize.Lg) }
+            { KozmosIcon(name = "check", size = KozmosIconSize.Md) }
         }
         KozmosMapStatusPillAppearance.Mark.Triangle -> {
-            { KozmosIcon(name = "alert-triangle", size = KozmosIconSize.Lg) }
+            { KozmosIcon(name = "alert-triangle", size = KozmosIconSize.Md) }
+        }
+        KozmosMapStatusPillAppearance.Mark.TurnBack -> {
+            { KozmosIcon(name = "turn-back", size = KozmosIconSize.Md) }
+        }
+        KozmosMapStatusPillAppearance.Mark.InfoCircle -> {
+            { KozmosIcon(name = "info-circle", size = KozmosIconSize.Md) }
         }
     }
 
@@ -128,27 +162,80 @@ internal fun toneIcon(tone: KozmosMapStatusPillTone): (@Composable () -> Unit)? 
 private val MapStatusPillMaxWidth = 256.dp
 
 /**
- * One status on the map: a compact pill in one of five tones (decision 39).
+ * The mark, 20 square, to sit with the 12/15 words (GAP-338; it was the
+ * icons' 24). A literal, as the web's is: no size token is 20.
+ */
+internal val MapStatusPillMarkSize = 20.dp
+
+/**
+ * The words, 12 on a 15 line (GAP-338, 1 Dec 2026): literals, as Counter's
+ * 12sp is, smaller than the type scale's 13/16 so a route notice fits between
+ * a phone's bottom corners.
+ */
+internal val MapStatusPillFontSize = 12.sp
+internal val MapStatusPillLineHeight = 15.sp
+
+/** The most lines the words take; the last ends in "…". */
+internal const val MapStatusPillMaxLines = 3
+
+/**
+ * The most a status should say, in characters of its English source
+ * (GAP-338, 1 Dec 2026), React's `MAP_STATUS_PILL_MAX_CHARACTERS`: three lines
+ * of the 12/15 words between a 360dp phone's bottom corners hold about 66, and
+ * translations run longer. Past it the pill still draws, cut to three lines,
+ * and TalkBack still hears every word; a debuggable app logs it once.
+ */
+const val MapStatusPillMaxCharacters = 60
+
+/** What a debuggable app logs for words past [MapStatusPillMaxCharacters], or null. */
+internal fun mapStatusPillLengthWarning(text: String): String? {
+    if (text.length <= MapStatusPillMaxCharacters) return null
+    return "KozmosMapStatusPill: ${text.length} characters is more than the $MapStatusPillMaxCharacters a status " +
+        "should say; it is cut to three lines on screen."
+}
+
+private val mapStatusPillLengthLogged = java.util.concurrent.atomic.AtomicBoolean(false)
+
+/**
+ * Logs [mapStatusPillLengthWarning] once, only in a debuggable app: a warning,
+ * never a crash, since a translation may run long through no fault of the
+ * product's.
+ */
+@Composable
+private fun KozmosLogLongStatus(text: String) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    androidx.compose.runtime.LaunchedEffect(text) {
+        val debuggable = (context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
+        val message = mapStatusPillLengthWarning(text) ?: return@LaunchedEffect
+        if (debuggable && mapStatusPillLengthLogged.compareAndSet(false, true)) {
+            android.util.Log.w("Kozmos", message)
+        }
+    }
+}
+
+/**
+ * One status on the map: a compact pill in one of six tones (decision 39).
  *
  * Mirrors React's `MapStatusPill`. The SDK draws three parts for this —
  * PositionStatus, Downloading Content and the Turn Back indicator — and the
- * step-free route being calculated is a fourth (GAP-102); this draws them
- * all. The words, the tone and when it shows are the product's.
+ * step-free route being calculated is a fourth (GAP-102), and a route notice
+ * while navigating a fifth (GAP-338); this draws them all. The words, the tone and when it shows are the product's.
  *
  * It wears the map controls' surface (decision 40): the page's own, opaque,
  * the Control corner, no edge in either theme (decision 47) and the map
  * controls' elevation, at least 48 tall, 12 at the sides and 8 above and
- * below, a 24 mark 8 from the words. Compose draws the elevation with
+ * below, a 20 mark 8 from the words. Compose draws the elevation with
  * Material's light, not the SDK's three layers: see [KozmosShadows]. The words
- * are the type scale's 13 on a 16 line, in foreground/300, and wrap at a map
- * control's longest, 256, rather than being cut.
+ * are 12 on a 15 line (GAP-338), in foreground/300, and wrap at a map
+ * control's longest, 256, to three lines at most, the last ending in "…".
  *
  * [icon] replaces the tone's own mark — "No Bluetooth" passes
  * `KozmosIcon(name = "bluetooth-off")`, and "Walking improves accuracy"
- * `KozmosIcon(name = "walking")` — drawn at 24 in the tone's colour and never
+ * `KozmosIcon(name = "walking")` — framed at 20 in the tone's colour and never
  * announced: the words say it. `null` draws no mark.
  *
- * It is a live region: TalkBack says its words when they change, politely
+ * It is a live region: TalkBack says all of its words, however many are
+ * drawn, when they change, politely
  * unless [live] says otherwise, and the turning arc says no "Loading" of its
  * own. With no words it draws nothing and keeps its region, so a product that
  * keeps it composed where it shows has its first words announced too.
@@ -162,6 +249,7 @@ fun KozmosMapStatusPill(
     live: KozmosMapStatusPillLive = KozmosMapStatusPillLive.Polite
 ) {
     val appearance = KozmosMapStatusPillAppearance.of(tone)
+    KozmosLogLongStatus(text)
     Box(
         modifier.semantics(mergeDescendants = true) {
             when (live) {
@@ -173,13 +261,7 @@ fun KozmosMapStatusPill(
     ) {
         if (text.isNotEmpty()) {
             val shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl)
-            // The page's own surface, as the map controls'; Turn Back's is the
-            // named pair's fill, the SDK's bright amber in both themes.
-            val surface = if (appearance.surface == KozmosMapStatusPillAppearance.Surface.Warning) {
-                KozmosThemeTokens.semanticsEmotionAlertFill
-            } else {
-                KozmosThemeTokens.primitivesColorsBackground0
-            }
+            val surface = appearance.surface.color()
             Row(
                 modifier = Modifier
                     .widthIn(max = MapStatusPillMaxWidth)
@@ -200,19 +282,23 @@ fun KozmosMapStatusPill(
                         // arc would say "Loading" over them.
                         Box(
                             Modifier
-                                .size(KozmosDimensions.primitivesLayoutSizing300)
+                                .size(MapStatusPillMarkSize)
                                 .clearAndSetSemantics {},
                             contentAlignment = Alignment.Center
                         ) { icon() }
                     }
                 }
-                // The SDK's 13 on its 16: set as CSS sets a line, the leading
-                // split evenly above and below, as the rail's labels are.
+                // 12 on 15: set as CSS sets a line, the leading split evenly
+                // above and below, as the rail's labels are. Three lines at
+                // most, the last ending in "…"; the semantics keep every word,
+                // so TalkBack still hears a cut status whole.
                 Text(
                     text = text,
                     color = appearance.words.color(),
-                    fontSize = 13.sp,
-                    lineHeight = 16.sp,
+                    fontSize = MapStatusPillFontSize,
+                    lineHeight = MapStatusPillLineHeight,
+                    maxLines = MapStatusPillMaxLines,
+                    overflow = TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.bodySmall.copy(
                         platformStyle = PlatformTextStyle(includeFontPadding = false),
                         lineHeightStyle = LineHeightStyle(

@@ -81,6 +81,7 @@ const NavigationItem = React.forwardRef<HTMLElement, NavigationItemProps>(
     const forcedSelected = state === "selected";
     const forcedDisabled = state === "disabled";
     const visualState = navigationItemVisualState({
+      disabled,
       focusVisible,
       selected,
       state,

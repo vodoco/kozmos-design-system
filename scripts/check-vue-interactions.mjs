@@ -66,11 +66,16 @@ const TAP_TARGET_PX = 44;
  * it, each matched by a selector, with the reason. Any other control under
  * it fails; an exception no story draws fails too, so none outlives its
  * part. Only a control whose real target is 44 belongs here (the field that
- * takes its input's tap): Kozmos holds a 44 target on touch for every
- * control, its look unchanged, and what does not yet is GAP-313's list,
- * failing here until it is fixed.
+ * takes its input's tap), or one the owner ruled smaller, with the ruling:
+ * Kozmos holds a 44 target on touch for every control, its look unchanged,
+ * and what does not yet is GAP-313's list, failing here until it is fixed.
  */
 const TAP_TARGET_EXCEPTIONS = [
+  {
+    selector: ".kozmos-tag-remove",
+    reason:
+      "Tag's remove is 44 wide and the Tag's own 22 tall on touch, by the owner's ruling of 1 Dec: a 44 square would reach 11 above and below the Tag, and a flush row of removable Tags in a scroller would scroll by it (#277's defect, check-direction-rules.mjs); React's TapTargets.spec.tsx holds the 44 × 22",
+  },
   {
     selector: ".kozmos-multiselect-input",
     reason:
@@ -2823,14 +2828,12 @@ const INTERACTIONS = {
   /**
    * A virtualised tree of 13,031 rows (GAP-151): Tab reaches its first row;
    * End reaches the last, out of view, and draws it focused; Home the
-   * first; only the rows in view are drawn. In Firefox, and only there, the
-   * tree's scroller, a scroll container with no tabindex, is a Tab stop of
-   * its own before the row: GAP-312, React's tree's too, which draws the
-   * same scroller. Firefox's step past it is held to Firefox: the stop
-   * failing to appear there, or appearing in another browser, fails.
+   * first; only the rows in view are drawn. The tree's scroller is never a
+   * Tab stop: Firefox made it one, a scroll container with no tabindex,
+   * until GAP-312 took it out of the Tab order (tabindex="-1"), in React's
+   * tree and Vue's alike. A stop on it, in any browser, fails.
    */
   async "tree-virtual"(page) {
-    const firefox = (process.env.ADAPTIVE_BROWSER ?? "chromium") === "firefox";
     const words = () =>
       page.evaluate(() =>
         document.activeElement?.getAttribute("role") === "treeitem"
@@ -2847,17 +2850,9 @@ const INTERACTIONS = {
     await settle(page);
     assert.equal(
       await onScroller(),
-      firefox,
-      firefox
-        ? "GAP-312: Firefox stops Tab on the tree's scroller before its row (if it no longer does, GAP-312 is fixed: take this step out)"
-        : `Tab goes straight to the row, past the scroller (GAP-312 is Firefox's alone; focus is on ${await focused(page)})`,
+      false,
+      `Tab goes straight to the row, past the scroller, in every browser (GAP-312; focus is on ${await focused(page)})`,
     );
-    let stops = "";
-    if (firefox) {
-      stops = " past the scroller's own stop (GAP-312)";
-      await page.keyboard.press("Tab");
-      await settle(page);
-    }
     assert.equal(await words(), "Level 1", "Tab reaches the first row");
     await page.keyboard.press("End");
     await settle(page);
@@ -2867,7 +2862,7 @@ const INTERACTIONS = {
     await page.keyboard.press("Home");
     await settle(page);
     assert.equal(await words(), "Level 1", "Home goes back to the first");
-    return `Tab to Level 1${stops}, End to Virtual 31 with ${drawn} rows drawn, Home back`;
+    return `Tab to Level 1, no stop on the scroller, End to Virtual 31 with ${drawn} rows drawn, Home back`;
   },
 
   /**

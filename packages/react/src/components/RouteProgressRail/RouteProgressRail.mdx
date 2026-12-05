@@ -14,7 +14,7 @@ Pass `activeLeg={{ start: 0, end: 0.4 }}` to show the route rather than the lega
 - `positionMode="static"`: without live positioning, colour only the selected section between its endpoints. No blue dot and no invented percentage, even if a progress value is supplied.
 - `positionMode="live"` (default): colour from the journey's original start to a valid blue-dot position. The gradient grows with the dot and never resets when a transition is crossed. The future stays neutral. Zero shows a real dot with no distance fill; unavailable live position does **not** silently switch to static mode.
 
-The current-position dot, in the map marker's blue, is the shared compact `UserLocationMarker`; the line is the shared Core `ProgressTrack`. Fixed start/end centres, the track, waypoints and position use one axis. Transition glyphs sit above the line so the dot cannot cover them. In dense routes, the active leg's end gets priority; all valid descriptions remain available to assistive technology and the full itinerary must remain available visibly. Widths below 24 units omit transition glyphs.
+The line is the shared Core `ProgressTrack`, 4 tall, ending in a plain dot at each end. Of the waypoints ahead, only the next carries its transition symbol, on the bar; the rest ahead are points, and a waypoint the visitor has passed is gone (decision 237). The visitor is a marker in the theme's primary fill drawn over all of them: a walking figure whose walk cycle turns only while the position is moving, or with `traveller="wheelchair"` on a step-free route the Accessible Icon's wheelchair, which never animates. Reduced motion stills the walk cycle. All valid descriptions remain available to assistive technology and the full itinerary must remain available visibly.
 
 **The host advances the active leg, not the percentage.** Reaching an elevator does not confirm boarding or change floor. Reaching 100% does not confirm arrival. Update active leg, progress and waypoints atomically after confirming a transition or replacing a route; reject stale route IDs in the adapter. Null, nonfinite or out-of-leg progress hides the position and omits the numeric accessibility value. Invalid active intervals paint no active range. Use a localized `valueText` for the reason. A zero-length transition belongs at one waypoint position; do not invent distance for it.
 
@@ -23,7 +23,7 @@ The current-position dot, in the map marker's blue, is the shared compact `UserL
 <Canvas of={RouteProgressRailStories.AtTransition} />
 <Canvas of={RouteProgressRailStories.AfterTransition} />
 
-The map renderer remains host-owned. Feed it the same leg IDs, route revision and distance basis; the rail does not calculate routes, read positioning sensors or draw a map. Gradient success colour is a visual route treatment, not a success event. Brand token overrides still require contrast review. The compact dot has no pulse and moves only on supplied updates.
+The map renderer remains host-owned. Feed it the same leg IDs, route revision and distance basis; the rail does not calculate routes, read positioning sensors or draw a map. Gradient success colour is a visual route treatment, not a success event. Brand token overrides still require contrast review. The marker has no pulse and moves only on supplied updates.
 
 ### Directional motion
 
@@ -33,7 +33,10 @@ The map renderer remains host-owned. Feed it the same leg IDs, route revision an
 <Canvas of={RouteProgressRailStories.GuidancePaused} />
 <Canvas of={RouteProgressRailStories.LiveStart} />
 
-When multiple transitions share the active end position, set `activeWaypointId` to the host's next transition ID. This keeps, for example, the elevator visible instead of a coincident turn. It only prioritizes a valid waypoint at `activeLeg.end`; it cannot move a waypoint or invent distance. All coincident descriptions remain accessible.
+The next waypoint is the host's `activeWaypointId` while it is still ahead, otherwise the first waypoint ahead; a waypoint at the visitor's position still counts as ahead. When several transitions share a position, set `activeWaypointId` to the host's next transition so that, for example, the lift draws its symbol rather than a coincident turn. It cannot move a waypoint or invent distance. All coincident descriptions remain accessible.
+
+<Canvas of={RouteProgressRailStories.NextWaypointAndPoints} />
+<Canvas of={RouteProgressRailStories.StepFree} />
 
 ## Legacy step-disc presentation
 

@@ -1,7 +1,7 @@
 import SwiftUI
 import Figma
 
-// Decision 39, GAP-206: Tone is tone, Status Text the words, Show Mark
+// Decision 39, GAP-206: Tone is tone (Info a route notice, GAP-338), Status Text the words, Show Mark
 // showsIcon. live chooses how a change is announced and draws nothing.
 struct KozmosMapStatusPillConnect: FigmaConnect {
     let component = KozmosMapStatusPill.self
@@ -20,7 +20,8 @@ struct KozmosMapStatusPillConnect: FigmaConnect {
             "Progress": KozmosMapStatusPillTone.progress,
             "Success": KozmosMapStatusPillTone.success,
             "Danger": KozmosMapStatusPillTone.danger,
-            "Warning": KozmosMapStatusPillTone.warning
+            "Warning": KozmosMapStatusPillTone.warning,
+            "Info": KozmosMapStatusPillTone.info
         ]
     )
     var tone: KozmosMapStatusPillTone = .neutral

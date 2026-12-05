@@ -31,11 +31,16 @@ import {
   sliderThumbClass,
   sliderThumbCount,
   sliderThumbLabel,
+  sliderThumbsNamed,
+  UNNAMED_SLIDER_WARNING,
 } from "#kozmos-recipes";
 import { useKozmosAnalytics } from "../AnalyticsProvider/AnalyticsProvider";
 import { KozmosFieldWrapper } from "../FieldWrapper/FieldWrapper";
 import { useControllable } from "../shared/controllable";
 import { callAll } from "../shared/listeners";
+
+// Once a page: a single thumb with no name of its own (GAP-297).
+let warnedUnnamedThumb = false;
 
 type Orientation = "horizontal" | "vertical";
 type Direction = "ltr" | "rtl";
@@ -111,7 +116,8 @@ function wordsOf(nodes: VNode[]): string | undefined {
  * `slider_value_changed`, with React's properties, before it is emitted.
  *
  * `label` names a single thumb (or `aria-label`); a range's thumbs are named
- * by `thumb-labels`, else "Minimum value", "Value 2"… "Maximum value".
+ * by `thumb-labels`, else "Minimum value", "Value 2"… "Maximum value". A
+ * single thumb with no name says so in development, once a page (GAP-297).
  * `show-value` draws the value at the slider's end, at rest too (GAP-163),
  * and `show-value-tooltip` in a bubble on the thumb while it is hovered,
  * focused or dragged. The `#formatValue` slot, given `{ value }`, words the
@@ -285,6 +291,32 @@ export const KozmosSlider = defineComponent({
         document.removeEventListener("pointerup", endDrag);
         document.removeEventListener("pointercancel", endDrag);
       }
+    });
+
+    // A single thumb with no name says so in development, once a page, as
+    // React's does once it has mounted and whenever it loses its name.
+    const named = computed(() =>
+      sliderThumbsNamed({
+        count: count(),
+        thumbLabels: props.thumbLabels,
+        ariaLabel: attrs["aria-label"] as string | undefined,
+        ariaLabelledBy: attrs["aria-labelledby"] as string | undefined,
+        label: props.label,
+      }),
+    );
+    const warnIfUnnamed = () => {
+      if (
+        process.env.NODE_ENV === "production" ||
+        named.value ||
+        warnedUnnamedThumb
+      )
+        return;
+      warnedUnnamedThumb = true;
+      console.warn(UNNAMED_SLIDER_WARNING);
+    };
+    onMounted(() => {
+      warnIfUnnamed();
+      watch(named, warnIfUnnamed);
     });
 
     let observers: ResizeObserver[] = [];

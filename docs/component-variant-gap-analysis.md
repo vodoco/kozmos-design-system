@@ -135,7 +135,7 @@ POIResultCard
 RouteLocationField
   - vue: component absent
 RouteProgressRail
-  - figma missing axes -> appearance (theme, gradient); positionMode (static, live); motion (none, directional)
+  - figma missing axes -> appearance (theme, gradient); positionMode (static, live); motion (none, directional); traveller (walking, wheelchair)
   - vue: component absent
 RouteSetupPanel
   - figma missing axes -> surface (solid, glass)

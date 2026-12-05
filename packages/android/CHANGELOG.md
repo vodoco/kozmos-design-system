@@ -4,7 +4,38 @@ Kozmos is consumed from this repository's `packages/android` source as an Androi
 
 ## Unreleased — repository source
 
-Native source changes on `main` after the 0.17.3 snapshot below. Nothing here is tagged yet.
+Native source changes on `main` after the 0.17.4 snapshot below. Nothing here is tagged yet.
+
+- **RouteProgressRail's route form draws the next waypoint and the visitor walking (decision 237).** With
+  `activeLeg`, only the next waypoint carries its symbol (the host's `activeWaypointId` while it is still
+  ahead, else the first ahead); the rest ahead are 6dp dots, a passed waypoint is no longer drawn, and
+  nothing is drawn at 0 or 1, where the bar ends in its plain 10dp dots. Every valid label is still in the
+  content description. The bar is 4dp tall (was 6dp), centred in the 48dp, and the axis is inset 14dp (was
+  12dp). The location dot is now a 28dp disc in the themed primary button's colours with a 2dp ring of
+  background/0, drawn over every waypoint. `traveller` is new, `KozmosRouteTraveller.Walking` (default) or
+  `Wheelchair`: the walking figure steps through its 8-frame walk cycle (110 ms a frame) while the position
+  moves and for 1.2 s after, and otherwise, with the system's animations off, on a static rail or with
+  `KozmosProgressMotion.None`, rests on frame 3; the wheelchair is still. The figure is mirrored right to
+  left. The route form no longer measures through `BoxWithConstraints`, so a parent asking its intrinsic
+  size gets one; the step-disc form is unchanged. `KozmosRouteProgressRailGeometry.visibleRouteWaypoints`
+  stays but the route form no longer draws from it.
+- **MapStatusPill takes route notices (GAP-338, decision 233).** `KozmosMapStatusPillTone.Info` is new: a
+  `when` over the tones that has no `else` must add it. Every pill's words are 12sp on 15sp beside a 20dp
+  mark (were 13 on 16 and 24). The words run to three lines, the last ending in "…", and TalkBack hears all
+  of them. `MapStatusPillMaxCharacters` is 60; a debuggable app logs once past it. `Warning`, Turn Back,
+  draws `turn-back`, never mirrored.
+- **AdaptiveMapShell keeps the status between the bottom corners.** With no 128-wide middle slot it is
+  drawn at alpha 0, takes no room and stays in the semantics, where it used to rise above them.
+- **ManoeuvreCard sizes itself by its own width (decision 235).** From 343dp wide, a 375dp phone's card,
+  the instruction is 24sp medium on a 30sp line, the detail 17sp on 22sp and the arrow 40dp in a 40dp box;
+  below 343dp the card keeps the sizes it had, title large semibold, body medium and the 24dp arrow in a 32dp
+  box. The card reads its own width as it is laid out, so a split screen or a narrow column gets the compact
+  card. On a phone it starts from the screen's width, so it is large from its first frame, and its own width
+  corrects that guess in a narrower place. No API changes.
+
+## 0.17.4 — repository snapshot
+
+No native source change since 0.17.3. The 0.17.4 changes (React defects GAP-295–297 and GAP-303–312 found by the Vue port, FeedbackCard's comment box on the field wash for GAP-311, and the recipes waves V3 and V4 of the Vue port share with React) are in React and the stylesheet only. This entry does not announce a native registry release.
 
 ## 0.17.3 — repository snapshot
 
