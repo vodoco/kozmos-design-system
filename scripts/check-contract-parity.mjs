@@ -56,6 +56,8 @@ const WEB_ONLY = new Map([
   ["MapLayoutRect", "as AdaptiveMapLayout"],
   ["MapOcclusion", "as AdaptiveMapLayout"],
   ["MapPanelPresentation", "as AdaptiveMapLayout"],
+  ["AIMessageStatus", "the assistant parts' turn status, shared by React and Vue; SwiftUI and Compose have no AIMessage yet (decision 70 brings it)"],
+  ["AIVoiceState", "the AI input bar's voice state, shared by React and Vue; SwiftUI and Compose have no AIInputBar yet (decision 70 brings it)"],
 ]);
 
 /** Native types with no web counterpart, each for a stated reason. */

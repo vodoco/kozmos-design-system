@@ -62,7 +62,7 @@ It also takes the attributes React's DOM types give it (`className`, `style`, `i
 
 ### AIMessageStatus
 
-From `@kozmos-ds/react`.
+From `@kozmos-ds/product-contracts`.
 
 ```ts
 /**

@@ -14,23 +14,11 @@ import {
 } from "../../utils/emotion";
 import { SpinnerArc } from "../Spinner/SpinnerArc";
 import { DensityScope } from "../../theme/DensityScope";
+import type { AIVoiceState } from "@kozmos-ds/product-contracts";
 
-/**
- * Where a spoken conversation with the assistant is (decision 22).
- *
- * The product moves it along from its voice model: `connecting` while it
- * reaches the model, `listening` and `speaking` as the turns pass, `idle`
- * when it is over. `unavailable` is voice this product has but cannot start
- * now — the microphone refused, the model out of reach. `error` is a
- * conversation that failed to start or dropped; a press tries again.
- */
-export type AIVoiceState =
-  | "idle"
-  | "connecting"
-  | "listening"
-  | "speaking"
-  | "unavailable"
-  | "error";
+// The voice state is a shared contract (`@kozmos-ds/product-contracts`), so
+// Vue's AIInputBar names the same type; React re-exports it unchanged.
+export type { AIVoiceState };
 
 /** Connecting, listening or speaking: a press ends it. */
 const isLive = (state: AIVoiceState) =>

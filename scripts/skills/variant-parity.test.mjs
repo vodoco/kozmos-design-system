@@ -96,3 +96,22 @@ test("reads a recipe shared with Vue as the component's own (Button, Vue 3 Phase
   ]);
   assert.deepEqual(axes.size, ["default", "sm", "lg", "icon"]);
 });
+
+// AIMessage's status and AIInputBar's voice state moved to
+// @kozmos-ds/product-contracts for Vue (SDK S0); React re-exports them, and
+// they are still each part's axis. A contract union a prop only uses is not.
+test("a union a part re-exports from the contracts is still its axis", () => {
+  assert.deepEqual(reactAxes("AIMessage").status, [
+    "complete",
+    "streaming",
+    "timedOut",
+  ]);
+  assert.deepEqual(reactAxes("AIInputBar").voiceState, [
+    "idle",
+    "connecting",
+    "listening",
+    "speaking",
+    "unavailable",
+    "error",
+  ]);
+});

@@ -8,8 +8,12 @@ import { describe, expect, it } from "vitest";
  * of React here, or of anything that renders, and Vue's bundle carries React
  * (Vue 3 Phase 0). So every module the folder imports, and every module the
  * `../utils` it re-exports `cn` from imports, must be one of these.
+ * `@kozmos-ds/product-contracts` is framework-free and a dependency of both
+ * React and Vue: the SDK recipes (panel detents, the map layout, the travel
+ * estimate, instructions) name its presentation types (Vue SDK S0).
  */
 const ALLOWED_PACKAGES = new Set([
+  "@kozmos-ds/product-contracts",
   "class-variance-authority",
   "clsx",
   "tailwind-merge",
@@ -99,7 +103,7 @@ describe("recipes are framework-free", () => {
     );
   });
 
-  it("imports only class-variance-authority, clsx, tailwind-merge and each other", () => {
+  it("imports only the contracts, class-variance-authority, clsx, tailwind-merge and each other", () => {
     expect(forbiddenImports([...recipeFiles(), UTILS].map(read))).toEqual([]);
   });
 
@@ -112,6 +116,8 @@ describe("recipes are framework-free", () => {
         'import { Button } from "../components/Button/Button";',
         'type T = import("react-dom").Root;',
         'import { cva } from "class-variance-authority";',
+        'import type { PanelDetent } from "@kozmos-ds/product-contracts";',
+        'import type { Root } from "@kozmos-ds/product-contracts-react";',
         'import { cn } from "../utils";',
         'export * from "./button";',
       ].join("\n"),
@@ -121,6 +127,7 @@ describe("recipes are framework-free", () => {
       "planted.ts: @radix-ui/react-slot",
       "planted.ts: ../components/Button/Button",
       "planted.ts: react-dom",
+      "planted.ts: @kozmos-ds/product-contracts-react",
     ]);
   });
 });

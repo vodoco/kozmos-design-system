@@ -89,6 +89,7 @@
   "dependencies": {
     "@floating-ui/dom": "^1.8.0",
     "@kozmos-ds/icons": "workspace:*",
+    "@kozmos-ds/product-contracts": "workspace:*",
     "@kozmos-ds/styles": "workspace:*",
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",
