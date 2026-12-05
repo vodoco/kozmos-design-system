@@ -19,7 +19,7 @@ const RUN_NAMESPACE = "kozmos_ds_importer";
  * Derived from a hash of this file by `pnpm figma:stamp`, and held current by
  * `pnpm figma:stamp --check`. Never edit it by hand.
  */
-const PLUGIN_BUILD = "04eb84daa621";
+const PLUGIN_BUILD = "102795cca3a0";
 const EXAMPLE_CHILD_SIZING_DATA_KEY = "exampleChildSizing";
 // Inter, because Figma takes one real family and the System role is a stack.
 // `ui-sans-serif, system-ui, -apple-system, ... Roboto ...` resolves to SF Pro
@@ -52766,10 +52766,9 @@ const ROUTE_RAIL_LONG_WAYPOINTS = [
 /**
  * What the route rail draws of its waypoints, as React's railWaypoints
  * (decision 237): the next with its symbol and the rest ahead as points; none
- * passed, none at 0 or 1. With no position every waypoint is ahead.
+ * passed, none at 0 or 1. With no position, what lies up to the active leg's
+ * start (passedThrough) is passed; with no leg either, every waypoint is ahead.
  */
-// React's railWaypoints: with no position, what lies up to the leg's start
-// (passedThrough) is passed.
 function routeRailWaypoints(points, progress, activeWaypointId, passedThrough) {
   const ahead = points.filter(
     (point) =>

@@ -51,7 +51,7 @@ transition glyphs rather than overlap them. Replace route progress and waypoint 
 ### Active-leg route rail
 
 Supply `activeLeg` (normalized start/end on the route's cumulative distance basis) to opt into
-the route display. `positionMode="static"` colours only the selected section, without a dot or
+the route display. `positionMode="static"` colours only the selected section, without a marker or
 percentage. `positionMode="live"` (default) colours journey start to the supplied position;
 the accumulated fill never resets at transitions. `appearance="theme"` is the default;
 `"gradient"` runs theme-to-success across that coloured portion and grows with live progress.

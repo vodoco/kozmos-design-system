@@ -33,7 +33,7 @@ export interface RouteProgressRailProps extends React.HTMLAttributes<HTMLDivElem
    * transitions; it never moves a waypoint.
    */
   activeWaypointId?: string;
-  /** Gradient spans the selected static section, or journey start to the live dot. */
+  /** Gradient spans the selected static section, or journey start to the live position. */
   appearance?: "theme" | "gradient";
   /** Explicitly distinguish manual section selection from unavailable live positioning. */
   positionMode?: "static" | "live";
