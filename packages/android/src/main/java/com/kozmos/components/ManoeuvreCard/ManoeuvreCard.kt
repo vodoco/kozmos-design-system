@@ -35,11 +35,15 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.collapse
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.onClick
@@ -48,6 +52,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
 import com.kozmos.components.directionstep.DirectionType
@@ -105,6 +110,34 @@ private fun Modifier.gripTarget(grip: Dp, below: Dp, target: Dp): Modifier = lay
     }
 }
 
+/**
+ * From this width the card is the large one (decision 235, 2 Dec 2026): a
+ * 375dp phone's card, 16 in from each side. Read on the card's own outer
+ * width, so a split screen or a narrow column gets the size its card has room
+ * for, not the device's. The web reads the same threshold on the card's
+ * content box, 311, 16 less at each side.
+ */
+internal val ManoeuvreLargeFromWidth = 343.dp
+
+/**
+ * The large card's words (decision 235): the instruction 24sp medium on a
+ * 30sp line, the detail 17sp on 22sp. Literals, as the web's are: off the
+ * type scale, as the status pill's 12/15 are. In sp, so they grow with the
+ * reader's font size.
+ */
+internal val ManoeuvreLargeInstructionSize = 24.sp
+internal val ManoeuvreLargeInstructionLineHeight = 30.sp
+internal val ManoeuvreLargeDetailSize = 17.sp
+internal val ManoeuvreLargeDetailLineHeight = 22.sp
+
+/**
+ * Whether a card at full width on a screen [screenWidthDp] wide, 16 in from
+ * each side as the shell places it, is the large one: the card's size before
+ * it has been laid out.
+ */
+internal fun manoeuvreCardIsLargeOnScreen(screenWidthDp: Int): Boolean =
+    (screenWidthDp - 32).dp >= ManoeuvreLargeFromWidth
+
 /** The parts of the manoeuvre card that can hold focus. */
 internal enum class ManoeuvreCardPart { Instruction, Itinerary, Bar }
 
@@ -136,6 +169,12 @@ internal fun manoeuvreCardFocusAfter(expanded: Boolean, from: ManoeuvreCardPart?
  * the products — so the card never decides what a route is made of. Open,
  * the card is as tall as the itinerary up to `maxItineraryHeight`, past
  * which the itinerary scrolls: a long route must not cover the map.
+ *
+ * The card sizes itself by its own width, not by the device (decision 235):
+ * from 343dp wide — a 375dp phone's card — it is large, the instruction 24sp
+ * medium on a 30sp line, the detail 17sp on 22sp and the arrow 40dp in a 40dp
+ * box; below that it is compact, the sizes it had before. The width read is
+ * the card's own, as it is laid out.
  *
  * The instruction shows whole, and the card grows with it (GAP-094): two
  * lines cut ordinary instructions short of the level, the side, or in German
@@ -230,10 +269,25 @@ fun KozmosManoeuvreCard(
         }
         focusAfterToggle = null
     }
+    // Whether the card is the large one (decision 235): its own width, read
+    // back after it is laid out, in whole pixels as it is laid out, so 343dp
+    // at a density that makes it a fraction of a pixel is the card's 343 all
+    // the same. Its sizes change only its height, so what it reads never
+    // moves with what it draws, and as a plain layout it still answers a
+    // parent that asks for its intrinsic size. Until it has been laid out it
+    // is what the card is in the common case, the screen's width less the
+    // shell's 16 at each side, so a phone's card is drawn large from its
+    // first frame and does not grow a frame later; a card in a narrower
+    // column is put right as it is laid out.
+    val largeFromPx = with(LocalDensity.current) { ManoeuvreLargeFromWidth.roundToPx() }
+    val screenGuess = manoeuvreCardIsLargeOnScreen(LocalConfiguration.current.screenWidthDp)
+    var large by remember { mutableStateOf(screenGuess) }
     Surface(
         // Open, the card has no name of its own: the itinerary inside is the
         // named thing, and two nodes called the same would be read twice.
-        modifier = modifier.semantics { contentDescription = manoeuvreLabel },
+        modifier = modifier
+            .onSizeChanged { large = it.width >= largeFromPx }
+            .semantics { contentDescription = manoeuvreLabel },
         shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusContainer),
         color = if (themed) KozmosThemeTokens.componentsPrimaryButtonsThemedButtonBackgroundIdle else KozmosSurfaceDefaults.tint(surface),
         contentColor = guidanceForeground ?: contentColorFor(KozmosSurfaceDefaults.tint(surface)),
@@ -248,6 +302,25 @@ fun KozmosManoeuvreCard(
         ) {
         val instructionText = instructionAnnotatedText(instruction, surface)
         val spokenText = if (detail.isNullOrEmpty()) instructionText else instructionText + AnnotatedString(", $detail")
+        val glyphBox = if (large) KozmosDimensions.primitivesLayoutSizing500 else KozmosDimensions.primitivesLayoutSizing400
+        val glyphSize = if (large) KozmosDimensions.primitivesLayoutSizing500 else KozmosDimensions.primitivesLayoutSizing300
+        val instructionStyle: TextStyle = if (large) {
+            MaterialTheme.typography.titleLarge.copy(
+                fontSize = ManoeuvreLargeInstructionSize,
+                lineHeight = ManoeuvreLargeInstructionLineHeight,
+                fontWeight = FontWeight.Medium
+            )
+        } else {
+            MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold)
+        }
+        val detailStyle: TextStyle = if (large) {
+            MaterialTheme.typography.bodyMedium.copy(
+                fontSize = ManoeuvreLargeDetailSize,
+                lineHeight = ManoeuvreLargeDetailLineHeight
+            )
+        } else {
+            MaterialTheme.typography.bodyMedium
+        }
         // Under the content: 12, the 5dp grip, and the card's 4 (decision 74);
         // open, the itinerary keeps the overlap's 27 above the 12 as well.
         Column(
@@ -311,7 +384,7 @@ fun KozmosManoeuvreCard(
                     verticalAlignment = Alignment.Top
                 ) {
                     Box(
-                        modifier = Modifier.size(KozmosDimensions.primitivesLayoutSizing400),
+                        modifier = Modifier.size(glyphBox),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
@@ -319,7 +392,7 @@ fun KozmosManoeuvreCard(
                             contentDescription = null,
                             // On the background appearance, a mark on a surface: theme/600 (decision 59).
                             tint = guidanceForeground ?: KozmosThemeTokens.primitivesColorsTheme600,
-                            modifier = Modifier.size(KozmosDimensions.primitivesLayoutSizing300)
+                            modifier = Modifier.size(glyphSize)
                         )
                     }
                     Column(modifier = Modifier.weight(1f).padding(start = KozmosDimensions.primitivesLayoutSpacing150)
@@ -327,7 +400,7 @@ fun KozmosManoeuvreCard(
                         // Whole unless the product asks for a limit (GAP-094).
                         Text(
                             text = instructionText,
-                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
+                            style = instructionStyle,
                             color = guidanceForeground ?: KozmosThemeTokens.primitivesColorsForeground100,
                             maxLines = manoeuvreInstructionLineLimit(instructionLines) ?: Int.MAX_VALUE,
                             overflow = TextOverflow.Ellipsis
@@ -337,7 +410,7 @@ fun KozmosManoeuvreCard(
                             // (decision 48).
                             Text(
                                 text = detail,
-                                style = MaterialTheme.typography.bodyMedium,
+                                style = detailStyle,
                                 color = kozmosMutedForeground()
                             )
                         }

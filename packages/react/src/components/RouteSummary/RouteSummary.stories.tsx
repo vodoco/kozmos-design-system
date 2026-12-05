@@ -47,10 +47,26 @@ export const Preview: Story = {
  * The navigation layout: the destination with End beside it, the time,
  * distance and arrival on one row, the rail below.
  */
+/**
+ * A place's logo, drawn here inline so the story needs no file: a product
+ * passes the place's own image.
+ */
+const PLACE_LOGO =
+  "data:image/svg+xml," +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" rx="8" fill="#0e7c66"/><path d="M11 13h18v12H11z M13 27h4v2h-4z M23 27h4v2h-4z" fill="#fff"/></svg>',
+  );
+
+/**
+ * While the visitor walks (decision 234): the place's logo and name, no
+ * subtitle; End in the danger outline at the Button's own corner; and
+ * "Arrive" with the time.
+ */
 export const Navigation_: Story = {
   name: "Navigation",
   args: {
     destination: "Airport Shuttles",
+    destinationImage: PLACE_LOGO,
     durationText: "4 min",
     distanceText: "201 m",
     arrivalText: "Arrive 12:58",

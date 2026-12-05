@@ -1,0 +1,146 @@
+import React, { useState } from "react";
+import { ThemeProvider } from "../src/components/ThemeProvider/ThemeProvider";
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from "../src/components/Breadcrumb";
+import { Button } from "../src/components/Button";
+import { Checkbox } from "../src/components/Checkbox";
+import { Chip, ChipGroup } from "../src/components/Chip";
+import { Input } from "../src/components/Input";
+import { Link } from "../src/components/Link";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "../src/components/Popover";
+import { RadioGroup, RadioGroupItem } from "../src/components/Radio";
+import { Rating } from "../src/components/Rating";
+import { SearchBar } from "../src/components/SearchBar";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "../src/components/Select";
+import { Slider } from "../src/components/Slider";
+import { Switch } from "../src/components/Switch";
+import { Tabs, TabsList, TabsTrigger } from "../src/components/Tabs";
+import { Tag } from "../src/components/Tag";
+import { ToggleButton } from "../src/components/ToggleButton";
+
+/**
+ * GAP-313: React's parts the Vue phone suite found under a 44 tap target on
+ * touch, drawn as their stories draw them, on a phone.
+ */
+export function TapTargetsFixture({
+  density = "touch",
+}: {
+  density?: "touch" | "compact";
+}) {
+  const [edit, setEdit] = useState<string | undefined>("Gate seating");
+  return (
+    <ThemeProvider theme="light" density={density}>
+      <div style={{ padding: 24, display: "grid", gap: 24, width: 345 }}>
+        <Checkbox label="Accept terms" />
+        <RadioGroup defaultValue="a" aria-label="Choice">
+          <RadioGroupItem value="a" label="Option A" />
+          <RadioGroupItem value="b" label="Option B" />
+        </RadioGroup>
+        <Switch label="Airplane mode" />
+        <Slider defaultValue={[20, 80]} max={100} step={1} />
+        <Tabs defaultValue="a">
+          <TabsList>
+            <TabsTrigger value="a">Account</TabsTrigger>
+            <TabsTrigger value="b">Password</TabsTrigger>
+          </TabsList>
+        </Tabs>
+        <div>
+          <ToggleButton aria-label="Bold">B</ToggleButton>
+        </div>
+        <div>
+          <Link href="#a">Standalone link</Link>
+        </div>
+        <Breadcrumb>
+          <BreadcrumbList>
+            <BreadcrumbItem>
+              <BreadcrumbLink href="#home">Home</BreadcrumbLink>
+            </BreadcrumbItem>
+            <BreadcrumbSeparator />
+            <BreadcrumbItem>
+              <BreadcrumbLink href="#components">Components</BreadcrumbLink>
+            </BreadcrumbItem>
+            <BreadcrumbSeparator />
+            <BreadcrumbItem>
+              <BreadcrumbPage>Breadcrumb</BreadcrumbPage>
+            </BreadcrumbItem>
+          </BreadcrumbList>
+        </Breadcrumb>
+        <ChipGroup>
+          <Chip onClick={() => undefined}>All</Chip>
+          <Chip onClick={() => undefined}>Food & Drink</Chip>
+          <Chip onClick={() => undefined}>Coffee</Chip>
+          <Chip onClick={() => undefined}>Retail</Chip>
+          <Chip onClick={() => undefined}>Places</Chip>
+          <Chip onRemove={() => undefined}>Open now</Chip>
+        </ChipGroup>
+        <div>
+          <Tag onRemove={() => undefined}>Removable</Tag>
+        </div>
+        <Rating label="Rating" value={3} onChange={() => undefined} />
+        <Input
+          label="Description"
+          mixed={edit === undefined}
+          value={edit ?? ""}
+          onChange={(event) => setEdit(event.target.value)}
+          onResetMixed={() => setEdit(undefined)}
+        />
+        <SearchBar placeholder="Search" value="" onChange={() => undefined} />
+      </div>
+    </ThemeProvider>
+  );
+}
+
+/** GAP-314: a long Select a phone's short screen cannot hold under its trigger. */
+export function PhoneSelectFixture() {
+  const zones = Array.from({ length: 16 }, (_, i) => `Zone ${i + 1}`);
+  return (
+    <ThemeProvider theme="light">
+      <div style={{ padding: 12, paddingTop: 300 }}>
+        <Select>
+          <SelectTrigger className="w-72" aria-label="Timezone">
+            <SelectValue placeholder="Select a timezone" />
+          </SelectTrigger>
+          <SelectContent>
+            {zones.map((zone) => (
+              <SelectItem key={zone} value={zone}>
+                {zone}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+    </ThemeProvider>
+  );
+}
+
+/** GAP-315: a Popover, and room outside React's root to tap. */
+export function PhonePopoverFixture() {
+  return (
+    <ThemeProvider theme="light">
+      <div style={{ padding: 12 }}>
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button variant="outline">Open popover</Button>
+          </PopoverTrigger>
+          <PopoverContent className="w-60">Set the dimensions.</PopoverContent>
+        </Popover>
+      </div>
+    </ThemeProvider>
+  );
+}

@@ -82,7 +82,7 @@ keep the table's four columns and its statuses as they are.
 | GAP-40 | Map overlays draw over the sticky `Navbar`                       | Product / SDK          | fixed        |
 | GAP-41 | `Navbar` has no narrow-screen pattern                            | Core                   | composed     |
 | GAP-42 | `CardTitle`'s line height is 1.0                                 | Core                   | left visible |
-| GAP-43 | Controls with touch targets under 44px                           | Core                   | left visible |
+| GAP-43 | Controls with touch targets under 44px                           | Core                   | fixed        |
 | GAP-44 | `Switch` is always as wide as its container                      | Core                   | left visible |
 | GAP-45 | The first brand variant's 600 fails in the dark theme            | Core                   | fixed        |
 | GAP-46 | `Stepper` has no narrow form                                     | Core                   | composed     |
@@ -951,6 +951,14 @@ keep the table's four columns and its statuses as they are.
   "More" each got a 44px target from an owned `::after`. Neither is one of
   the controls measured above, so this stays open — but it is the shape of
   the fix the rest want.
+- **Fixed** in the design system on 2026-12-01 (#647, GAP-313 in the
+  register, released in 0.17.4): every control holds a 44 × 44 target on
+  touch, an owned `::after` that draws nothing (`kozmos-tap-target`), its
+  drawn size unchanged: the `Slider`'s thumb, a `TabsTrigger`, a `Chip`, a
+  `ToggleButton`; `SearchBar`'s input fills its bar; and where controls
+  stand closer than 44 apart, as `Rating`'s stars do, a real touch device
+  (a coarse pointer) spaces them. "GAP-43 is fixed: a touch 20px from the
+  Slider's thumb takes the thumb" holds it.
 - **Lane:** Core.
 - **Fix in Kozmos:** a 44px hit area around each (padding or a
   pseudo-element), keeping the drawn size; the input filling its bar.

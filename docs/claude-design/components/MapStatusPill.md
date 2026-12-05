@@ -2,7 +2,7 @@
 
 # MapStatusPill
 
-One status on the map, drawn as a compact pill in one of five tones (decision 39). The SDK draws three parts for this — PositionStatus, Downloading Content and the Turn Back indicator — and the step-free route being calculated is a fourth (GAP-102). Kozmos draws them all with this one part.
+One status on the map, drawn as a compact pill in one of six tones (decision 39). The SDK draws three parts for this — PositionStatus, Downloading Content and the Turn Back indicator — the step-free route being calculated is a fourth (GAP-102), and a route notice while navigating a fifth (GAP-338). Kozmos draws them all with this one part.
 
 - **Import:** `import { MapStatusPill } from "@kozmos-ds/react";`
 - **Group:** SDK
@@ -29,13 +29,16 @@ export function MapStatusPillExample() {
 
 ## MapStatusPill
 
-One map status: a compact pill over the map, in one of five tones (decision
+One map status: a compact pill over the map, in one of six tones (decision
 39). PositionStatus, Downloading Content and Turn Back are all this part,
-and so is the step-free route being calculated (GAP-102).
+and so are the step-free route being calculated (GAP-102) and a route
+notice while navigating (GAP-338).
 
 It wears the map controls' surface (decision 40): the page's own, opaque,
 with the Control corner, no edge, the map controls' three shadows and the
-SDK's 32px blur, at least 48px tall. The surface and the tones are owned CSS
+SDK's 32px blur, at least 48px tall. Its words are 12/15 beside a 20px
+mark, and run to three lines at most, ending in "…"; the whole of them is
+still announced. The surface and the tones are owned CSS
 (`styles/owned-map-controls.css`), keyed to `data-tone`.
 
 With no words it draws nothing and keeps its live region, so a product that
@@ -43,7 +46,7 @@ keeps it rendered where it shows has its first words read too.
 
 It forwards its ref to `HTMLDivElement`. Its props are `MapStatusPillProps`, which extends `React.HTMLAttributes<HTMLDivElement>`.
 
-- `tone`: `"neutral" | "progress" | "success" | "danger" | "warning"`, optional, default `"neutral"`.
+- `tone`: `"neutral" | "progress" | "success" | "danger" | "warning" | "info"`, optional, default `"neutral"`.
 
   How the pill reads (decision 39). Written out rather than named, so the
   variant-parity check can read the axis.
@@ -56,8 +59,13 @@ It forwards its ref to `HTMLDivElement`. Its props are `MapStatusPillProps`, whi
   - `danger`: a warning triangle in the danger colour; the words stay ink —
     "Failed to Calculate Precise Position".
   - `warning`: the surface fills with Emotion/alert/fill, the SDK's bright
-    amber, under its ink, Emotion/alert/onFill, black in both themes —
-    "Turn Back".
+    amber, under its ink, Emotion/alert/onFill, black in both themes, and
+    the mark is the `turn-back` direction glyph — "Turn Back".
+  - `info`: a route notice while navigating (GAP-338): the surface fills
+    with Emotion/informative/surface under its ink, informative/onSurface,
+    with an info circle — "Phone Pod 2.14 might be unavailable now. You can
+    keep going." Keep a notice to 60 characters in English (see
+    `MAP_STATUS_PILL_MAX_CHARACTERS`).
 
   The product chooses the tone and when it shows; the pill only draws it.
 
@@ -65,7 +73,8 @@ It forwards its ref to `HTMLDivElement`. Its props are `MapStatusPillProps`, whi
 
   Replaces the tone's own mark: "No Bluetooth" passes `BluetoothOff`, and
   "Walking improves accuracy" `Walking`, both from `@kozmos-ds/icons`. It is
-  drawn at 24px in the tone's colour and never announced — the words say it.
+  drawn at the pill's 20px mark size in the tone's colour and never
+  announced — the words say it.
   `null` draws no mark at all.
 
 - `live`: `"off" | "polite" | "assertive"`, optional, default `"polite"`.
@@ -80,3 +89,7 @@ It forwards its ref to `HTMLDivElement`. Its props are `MapStatusPillProps`, whi
 - `children`: `ReactNode`, optional.
 
 It also takes the attributes React's DOM types give it (`className`, `style`, `id`, `aria-*`, the event handlers among them).
+
+## Also exported
+
+- `MAP_STATUS_PILL_MAX_CHARACTERS`: `= 60`. The most a pill should say, in characters of its English source (GAP-338, 1 Dec 2026): three lines of the pill's 12/15 text in the 216pt between a 360pt phone's bottom corners hold about 66, and translations run longer.

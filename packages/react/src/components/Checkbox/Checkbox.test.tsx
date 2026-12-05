@@ -134,3 +134,21 @@ describe("Checkbox description (GAP-162)", () => {
     expect(screen.getByRole("checkbox")).toBeChecked();
   });
 });
+
+describe("Checkbox mark (GAP-295)", () => {
+  // The mark follows the box's state, controlled or not.
+  it("draws the dash for a box mixed by default, and the tick once a press checks it", async () => {
+    const user = userEvent.setup();
+    const { container } = render(
+      <Checkbox label="All floors" defaultChecked="indeterminate" />,
+    );
+    const box = screen.getByRole("checkbox");
+    expect(box).toHaveAttribute("aria-checked", "mixed");
+    // Minus's one stroke, where Check draws a tick.
+    expect(container.querySelector('path[d="M5 12H19"]')).not.toBeNull();
+    await user.click(box);
+    expect(box).toHaveAttribute("aria-checked", "true");
+    expect(container.querySelector('path[d="M5 12H19"]')).toBeNull();
+    expect(container.querySelector("svg")).not.toBeNull();
+  });
+});

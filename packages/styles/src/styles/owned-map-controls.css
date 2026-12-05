@@ -199,8 +199,9 @@
      (GAP-102). It wears the map controls' surface, above, at least their 48
      tall: the SDK's 8 above and below and 12 at the sides, and 8 between the
      mark and the words. It is as wide as what it says, up to a map control's
-     longest (16rem), and then wraps rather than cutting the product's words:
-     a longer status grows taller. */
+     longest (16rem) or the room it is given, and then wraps, to three lines
+     at most (GAP-338): a longer status ends in "…" and is still announced
+     whole. */
   .kozmos-map-status-pill {
     box-sizing: border-box;
     display: flex;
@@ -212,33 +213,41 @@
     padding-block: calc(var(--primitives-layout-spacing-100) * 1px);
     padding-inline: calc(var(--primitives-layout-spacing-150) * 1px);
     background-color: var(--primitives-colors-background-0);
-    /* The SDK's words: #464A53 is foreground/300, regular, the type scale's
-       13 on the scale's 16. No brand font ships; the system's sans draws
-       them, as it does every map control's. */
+    /* The SDK's words: #464A53 is foreground/300, regular, 12 on 15
+       (GAP-338, 1 Dec 2026: smaller than the type scale's 13/16, so a
+       route notice fits between the bottom corners; the component contract
+       `mapStatusPill` holds them, as Counter's 12 is held). No brand font
+       ships; the system's sans draws them, as it does every map control's. */
     color: var(--primitives-colors-foreground-300);
-    font-size: calc(var(--primitives-typography-font-size-200) * 1px);
-    line-height: calc(var(--primitives-typography-font-size-300) * 1px);
+    font-size: 12px;
+    line-height: 15px;
     font-weight: 400;
     text-align: start;
   }
-  /* The mark: the icons' 24 square, the size every map control's mark is
-     drawn at (the SDK's box is 28; Kozmos's icon and spinner scales step from
-     24 to 32). An icon the product passes is drawn at it too. */
+  /* The mark: 20 square, to sit with the 12/15 words (GAP-338; it was the
+     icons' 24). An icon the product passes is drawn at it too. */
   .kozmos-map-status-pill-mark {
     display: flex;
     flex-shrink: 0;
     align-items: center;
     justify-content: center;
-    width: calc(var(--primitives-layout-sizing-300) * 1px);
-    height: calc(var(--primitives-layout-sizing-300) * 1px);
+    width: 20px;
+    height: 20px;
   }
   .kozmos-map-status-pill-mark > svg {
     width: 100%;
     height: 100%;
   }
+  /* Three lines at most, the last ending in "…". The words stay whole in
+     the document, so the live region announces all of them. */
   .kozmos-map-status-pill-words {
     min-width: 0;
+    overflow: hidden;
     overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
   }
   /* The tones, in Kozmos's emotion roles for text and glyphs on the page
      (Semantics.Emotion.*.text): the SDK's own green and red read 3.6:1 and
@@ -263,5 +272,11 @@
   .kozmos-map-status-pill:where([data-tone="warning"]) {
     background-color: var(--semantics-emotion-alert-fill);
     color: var(--semantics-emotion-alert-on-fill);
+  }
+  /* A route notice (GAP-338): the informative surface under its own ink,
+     the mark with the words, as the filled warning is drawn. */
+  .kozmos-map-status-pill:where([data-tone="info"]) {
+    background-color: var(--semantics-emotion-informative-surface);
+    color: var(--semantics-emotion-informative-on-surface);
   }
 }

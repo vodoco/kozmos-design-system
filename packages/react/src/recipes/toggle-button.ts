@@ -23,6 +23,7 @@ export function toggleButtonClasses(
 ): string[] {
   return [
     "kozmos-toggle-button",
+    "kozmos-tap-target",
     ...(variant === "outline" ? ["kozmos-toggle-button-outline"] : []),
     ...(size === "default" ? ["h-9 px-3"] : []),
     ...(size === "sm" ? ["h-8 px-2"] : []),

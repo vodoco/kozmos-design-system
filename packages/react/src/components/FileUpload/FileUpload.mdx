@@ -124,7 +124,9 @@ file's name and the limit as written ("plan.pdf exceeds 10 MB."), and, with `pre
 name of a file that is not an image. The picker takes several files when `maxFiles` is over 1, or with `multiple`;
 `multiple={false}` keeps it to one file whatever `maxFiles` says, so a product with a count check of its own passes
 `multiple={false}` and `maxFiles={Infinity}`, as ImageField does with one slot left. The component's `ref` is its
-box; `inputRef` reaches the hidden file input itself.
+box; `inputRef` reaches the hidden file input itself. The rest of its words are the product's too (GAP-307):
+`maxSizeLabel` is given the limit as written for the drop area's hint ("Max 10 MB" by default), and `listLabel` names
+the list of chosen files ("Selected files" by default).
 
 SwiftUI's and Compose's `KozmosFileUpload` take the same `maxSize`, `maxFiles`, `multiple`, `tooManyFilesLabel` and
 `tooLargeLabel`, with React's English by default: a refusal is said under the part in the error colour, each file held
@@ -144,6 +146,8 @@ export function FloorPlans() {
       maxFiles={3}
       tooManyFilesLabel={(max) => \`Höchstens \${max} Dateien.\`}
       tooLargeLabel={(name, limit) => \`\${name} ist größer als \${limit}.\`}
+      maxSizeLabel={(limit) => \`Höchstens \${limit}\`}
+      listLabel="Ausgewählte Dateien"
       onFilesChange={(files) => console.log(files.length)}
     />
   );
@@ -163,6 +167,7 @@ const tooMany = (max) => "Höchstens " + max + " Dateien."
     :max-size="10 * 1024 * 1024"
     :max-files="3"
     :too-many-files-label="tooMany"
+    list-label="Ausgewählte Dateien"
   />
 </template>
     `}

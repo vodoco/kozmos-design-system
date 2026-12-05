@@ -351,6 +351,7 @@ try {
       // route mode, as SwiftUI and Compose do, with or without @scope. The
       // owned rule had one class's weight, and the scoped preflight's border
       // reset won the tie, so the web drew none (found 2026-10-05).
+      // Since decision 237 only the next waypoint is a disc; the rest are points.
       {
         const theme = id === "outer" ? "dark" : "light";
         const rail = page.getByTestId(`${id}-route-rail`);
@@ -367,7 +368,7 @@ try {
           "--primitives-colors-background-400",
         );
         assert.ok(
-          edges.length === 3 && edges.every((e) => e === `1px solid ${edge}`),
+          edges.length === 1 && edges.every((e) => e === `1px solid ${edge}`),
           `${mode}, ${theme}: the route waypoints do not draw a 1px background/400 edge (${edges.join("; ")}; want 1px solid ${edge})`,
         );
         console.log(
@@ -1129,8 +1130,8 @@ try {
         // Decision 39: the map's status pill wears the map controls' surface
         // from the same owned rule — the Control corner, no border, the map
         // controls' elevation and the 32px blur — at least 48 tall, 8 above
-        // and below and 12 at the sides, the SDK's words (13 on 16, in
-        // foreground/300) and a 24 mark 8 before them, on the side reading
+        // and below and 12 at the sides, the words (12 on 15, GAP-338, in
+        // foreground/300) and a 20 mark 8 before them, on the side reading
         // starts from. Turn Back is the named alert fill pair.
         const statusLook = (testId) =>
           page.getByTestId(testId).evaluate((node) => {
@@ -1219,18 +1220,18 @@ try {
         );
         assert.equal(
           Math.round(parseFloat(status.type[0])),
-          13,
-          `${where}: the status pill's words are not 13: ${status.type}`,
+          12,
+          `${where}: the status pill's words are not 12 (GAP-338): ${status.type}`,
         );
         assert.deepEqual(
           status.type.slice(1),
-          ["16px", "400"],
-          `${where}: the status pill's words are not regular on a 16 line: ${status.type}`,
+          ["15px", "400"],
+          `${where}: the status pill's words are not regular on a 15 line (GAP-338): ${status.type}`,
         );
         assert.deepEqual(
           status.mark,
-          [24, 24],
-          `${where}: the status pill's mark is not 24: ${JSON.stringify(status.mark)}`,
+          [20, 20],
+          `${where}: the status pill's mark is not 20 (GAP-338): ${JSON.stringify(status.mark)}`,
         );
         assert(
           Math.abs(status.markInset - 12) < 0.5 &&

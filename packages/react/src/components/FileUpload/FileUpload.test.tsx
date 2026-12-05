@@ -561,3 +561,49 @@ describe("FileUpload variant=button", () => {
     });
   });
 });
+
+describe("FileUpload's hint (GAP-306)", () => {
+  it("is drawn only when it has words: a max size of 0 draws none, and no 0", () => {
+    render(<FileUpload label="Plans" maxSize={0} />);
+    const dropzone = screen.getByRole("button", { name: /Plans/ });
+    expect(dropzone.textContent).toBe("Click to upload or drag and drop");
+  });
+});
+
+describe("FileUpload's words in the product's language (GAP-307)", () => {
+  const plan = new File(["%PDF"], "plan.pdf", { type: "application/pdf" });
+
+  it('names the list of chosen files with listLabel, "Selected files" by default', () => {
+    const { rerender } = render(<FileUpload defaultFiles={[plan]} />);
+    expect(screen.getByRole("list")).toHaveAccessibleName("Selected files");
+    rerender(<FileUpload defaultFiles={[plan]} listLabel="Seçilen dosyalar" />);
+    expect(screen.getByRole("list")).toHaveAccessibleName("Seçilen dosyalar");
+  });
+
+  it('words the size with maxSizeLabel, "Max …" by default', () => {
+    const { rerender } = render(
+      <FileUpload accept=".pdf" maxSize={2 * 1024 * 1024} />,
+    );
+    expect(screen.getByText(".pdf · Max 2.0 MB")).toBeInTheDocument();
+    rerender(
+      <FileUpload
+        accept=".pdf"
+        maxSize={2 * 1024 * 1024}
+        maxSizeLabel={(size) => `En çok ${size}`}
+      />,
+    );
+    expect(screen.getByText(".pdf · En çok 2.0 MB")).toBeInTheDocument();
+  });
+});
+
+describe("FileUpload's children (GAP-310)", () => {
+  it("takes none: it draws its own content, so the types refuse them", () => {
+    render(
+      // @ts-expect-error FileUpload takes no children (GAP-310).
+      <FileUpload label="Plans">
+        <span>Never drawn</span>
+      </FileUpload>,
+    );
+    expect(screen.queryByText("Never drawn")).toBeNull();
+  });
+});

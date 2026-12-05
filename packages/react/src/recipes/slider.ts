@@ -21,7 +21,7 @@ export function sliderClass({
   className?: string;
 }) {
   return cn(
-    "relative flex w-full touch-none select-none items-center",
+    "kozmos-slider relative flex w-full touch-none select-none items-center",
     hasError && "ring-1 ring-destructive rounded-pill",
     showValue ? "min-w-0 flex-1" : className,
   );
@@ -54,7 +54,7 @@ export function sliderRangeClass(hasError: boolean) {
 /** A thumb. */
 export function sliderThumbClass(hasError: boolean) {
   return cn(
-    "relative block h-5 w-5 rounded-pill border-2 border-primary bg-background ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
+    "kozmos-tap-target relative block h-5 w-5 rounded-pill border-2 border-primary bg-background ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
     hasError && "border-destructive",
   );
 }
@@ -142,3 +142,34 @@ export function sliderThumbLabel({
       : single)
   );
 }
+
+/**
+ * Whether a slider's thumbs are named: a range's always are (its own names
+ * or Kozmos's), a single thumb only by `thumbLabels`, `aria-label`,
+ * `aria-labelledby` or `label` (GAP-297).
+ */
+export function sliderThumbsNamed({
+  count,
+  thumbLabels,
+  ariaLabel,
+  ariaLabelledBy,
+  label,
+}: {
+  count: number;
+  thumbLabels?: string[];
+  ariaLabel?: string;
+  ariaLabelledBy?: string;
+  label?: string;
+}) {
+  return (
+    count > 1 ||
+    Boolean(thumbLabels?.[0] || ariaLabel || ariaLabelledBy || label)
+  );
+}
+
+/**
+ * What a slider whose single thumb has no name says in development, once a
+ * page: nothing names it to a screen reader (GAP-297).
+ */
+export const UNNAMED_SLIDER_WARNING =
+  "Slider: a single thumb has no name, so nothing names it to a screen reader. Pass label, aria-label, aria-labelledby or thumbLabels.";

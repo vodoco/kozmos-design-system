@@ -73,11 +73,10 @@ export const Contextual: Story = {
         account: accountButton,
         logo: () => h(Globe, { class: "h-7 w-7" }),
         primaryAction: () => h(KozmosButton, null, () => "Publish"),
+        // A ghost Button, as React's story draws it (GAP-304).
         context: () =>
-          h(
-            "button",
-            { class: "flex min-w-0 flex-col text-left", type: "button" },
-            [
+          h(KozmosButton, { variant: "ghost", class: "min-w-0 px-2" }, () =>
+            h("span", { class: "flex min-w-0 flex-col text-left" }, [
               h("span", { class: "text-xs text-muted-foreground" }, "Context"),
               h(
                 "span",
@@ -87,7 +86,7 @@ export const Contextual: Story = {
                 },
                 ["Workspace", h(ChevronDown, { class: "h-4 w-4 shrink-0" })],
               ),
-            ],
+            ]),
           ),
         utilities: () =>
           h(

@@ -33,7 +33,7 @@ export function radioRowClass(described: boolean) {
  * currentColor, so the text colour is the dot's.
  */
 export const RADIO_CLASS =
-  "peer aspect-square h-5 w-5 shrink-0 rounded-pill border border-input text-theme-fill ring-offset-background focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 aria-checked:border-primary aria-checked:text-theme-fill";
+  "kozmos-tap-target peer aspect-square h-5 w-5 shrink-0 rounded-pill border border-input text-theme-fill ring-offset-background focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 aria-checked:border-primary aria-checked:text-theme-fill";
 
 /** The ring in error, over `RADIO_CLASS`. */
 export const RADIO_ERROR_CLASS =

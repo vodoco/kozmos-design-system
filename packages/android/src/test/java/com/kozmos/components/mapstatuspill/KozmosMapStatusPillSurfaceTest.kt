@@ -36,10 +36,10 @@ import org.junit.Test
 /**
  * Decision 39 (Olcay, 2026-09-28), drawn: one status pill for the map —
  * PositionStatus, Downloading Content and Turn Back, and GAP-102's step-free
- * route being calculated — in five tones, on the map controls' surface
- * (decision 40): at least 48 tall, the page's own surface with no edge, a 24
- * mark 12 in and the words 8 beyond it, as React's owned rules and SwiftUI
- * draw it.
+ * route being calculated, and GAP-338's route notice — in six tones, on the
+ * map controls' surface (decision 40): at least 48 tall, the page's own
+ * surface with no edge, a 20 mark 12 in and the words 8 beyond it, 12 on 15
+ * and three lines at most, as React's owned rules and SwiftUI draw it.
  *
  * Paparazzi keeps the frame and the composition's semantics are read in the
  * same pass, so where the pill lies is known in the frame. Paparazzi scales
@@ -183,13 +183,13 @@ class KozmosMapStatusPillSurfaceTest {
         val pill = board.pill
         val d = board.density
         val isInk = { argb: Int -> DrawnPixels.matches(argb, ink, tolerance = 70) }
-        val mark = board.box(Rect(pill.left, pill.top, pill.left + 40 * d, pill.bottom), isInk)
+        val mark = board.box(Rect(pill.left, pill.top, pill.left + 36 * d, pill.bottom), isInk)
         checkNotNull(mark) { "no mark was drawn" }
         assertTrue("the mark is ${board.dp(mark.left - pill.left)}dp from the side", board.dp(mark.left - pill.left) >= 12f - 0.5f)
-        assertTrue("the mark reaches ${board.dp(mark.right - pill.left)}dp, past its 24", board.dp(mark.right - pill.left) <= 36f + 0.5f)
-        val words = board.box(Rect(pill.left + 40 * d, pill.top, pill.right, pill.bottom), isInk)
+        assertTrue("the mark reaches ${board.dp(mark.right - pill.left)}dp, past its 20", board.dp(mark.right - pill.left) <= 32f + 0.5f)
+        val words = board.box(Rect(pill.left + 36 * d, pill.top, pill.right, pill.bottom), isInk)
         checkNotNull(words) { "no words were drawn" }
-        assertTrue("the words start ${board.dp(words.left - pill.left)}dp in, not 12 + 24 + 8", board.dp(words.left - pill.left) >= 44f - 1f)
+        assertTrue("the words start ${board.dp(words.left - pill.left)}dp in, not 12 + 20 + 8", board.dp(words.left - pill.left) >= 40f - 1f)
         assertEquals("the words end ${board.dp(pill.right - words.right)}dp from the side", 12f, board.dp(pill.right - words.right), 2f)
     }
 
@@ -211,20 +211,19 @@ class KozmosMapStatusPillSurfaceTest {
                 KozmosMapStatusPillTone.Progress to { KozmosThemeTokens.primitivesColorsForeground300 },
                 KozmosMapStatusPillTone.Success to { KozmosThemeTokens.semanticsEmotionSuccessText },
                 KozmosMapStatusPillTone.Danger to { KozmosThemeTokens.primitivesColorsForeground300 },
-                KozmosMapStatusPillTone.Warning to turnBackInk
+                KozmosMapStatusPillTone.Warning to turnBackInk,
+                KozmosMapStatusPillTone.Info to { KozmosThemeTokens.semanticsEmotionInformativeOnsurface }
             )
             val marks: Map<KozmosMapStatusPillTone, @Composable () -> Color> = mapOf(
                 KozmosMapStatusPillTone.Progress to { KozmosThemeTokens.semanticsEmotionThemedText },
                 KozmosMapStatusPillTone.Success to { KozmosThemeTokens.semanticsEmotionSuccessText },
                 KozmosMapStatusPillTone.Danger to { KozmosThemeTokens.semanticsEmotionDangerText },
-                KozmosMapStatusPillTone.Warning to turnBackInk
+                KozmosMapStatusPillTone.Warning to turnBackInk,
+                KozmosMapStatusPillTone.Info to { KozmosThemeTokens.semanticsEmotionInformativeOnsurface }
             )
             for (tone in KozmosMapStatusPillTone.entries) {
                 val scheme = if (dark) "dark" else "light"
-                val surface = swatch(dark) {
-                    if (tone == KozmosMapStatusPillTone.Warning) KozmosThemeTokens.semanticsEmotionAlertFill
-                    else KozmosThemeTokens.primitivesColorsBackground0
-                }
+                val surface = swatch(dark) { KozmosMapStatusPillAppearance.of(tone).surface.color() }
                 val board = onTheMap("Wayfinding", dark) { KozmosMapStatusPill(text = "Wayfinding", tone = tone) }
                 val pill = board.pill
                 val d = board.density
@@ -234,7 +233,7 @@ class KozmosMapStatusPillSurfaceTest {
                 assertTrue("$scheme $tone: the surface drew ${DrawnPixels.hex(inside)}, not ${DrawnPixels.hex(surface)}",
                     DrawnPixels.matches(inside, surface, tolerance = 2))
 
-                val wordsStart = pill.left + (if (tone == KozmosMapStatusPillTone.Neutral) 12 else 44) * d
+                val wordsStart = pill.left + (if (tone == KozmosMapStatusPillTone.Neutral) 12 else 40) * d
                 val inWords = core(board, Rect(wordsStart, pill.top + 8 * d, pill.right - 12 * d, pill.bottom - 8 * d), surface)
                 checkNotNull(inWords) { "$scheme $tone: no words were drawn" }
                 val wordsColour = swatch(dark, words.getValue(tone))
@@ -249,7 +248,7 @@ class KozmosMapStatusPillSurfaceTest {
 
                 val mark = marks[tone]
                 if (mark != null) {
-                    val inMark = core(board, Rect(pill.left + 12 * d, pill.center.y - 12 * d, pill.left + 36 * d, pill.center.y + 12 * d), surface)
+                    val inMark = core(board, Rect(pill.left + 12 * d, pill.center.y - 10 * d, pill.left + 32 * d, pill.center.y + 10 * d), surface)
                     checkNotNull(inMark) { "$scheme $tone: no mark was drawn" }
                     val markColour = swatch(dark, mark)
                     assertTrue("$scheme $tone: the mark drew ${DrawnPixels.hex(inMark)}, not ${DrawnPixels.hex(markColour)}",
@@ -268,13 +267,13 @@ class KozmosMapStatusPillSurfaceTest {
             }
         }
         println("map-status-pill contrast:\n" + measured.joinToString("\n"))
-        assertEquals(10, measured.size)
+        assertEquals(12, measured.size)
     }
 
     /**
      * As wide as its words up to a map control's longest, 256dp, then it
-     * wraps and grows taller: the product's words are never cut. Two lines fit
-     * the 48, as the SDK's two-line states do; a third grows the pill.
+     * wraps and grows taller. Two lines fit the 48, as the SDK's two-line
+     * states do; a third grows the pill.
      */
     @Test
     fun aLongerStatusWrapsAtTheMapControlsLongestAndGrowsTaller() {
@@ -315,7 +314,7 @@ class KozmosMapStatusPillSurfaceTest {
         }
     }
 
-    /** The product's mark takes the tone's place, at 24 and in the tone's colour. */
+    /** The product's mark takes the tone's place, at 20 (GAP-338) and in the tone's colour. */
     @Test
     fun theProductsMarkTakesTheTonesPlaceAndNoneCanBeShown() {
         val danger = swatch { KozmosThemeTokens.semanticsEmotionDangerText }
@@ -331,8 +330,8 @@ class KozmosMapStatusPillSurfaceTest {
         val pill = board.pill
         val mark = board.box(pill) { DrawnPixels.matches(it, danger, tolerance = 6) }
         checkNotNull(mark) { "the product's mark is not drawn in the danger colour" }
-        assertEquals("the product's mark is ${board.dp(mark.width)}dp wide", 24f, board.dp(mark.width), 1f)
-        assertEquals("the product's mark is ${board.dp(mark.height)}dp tall", 24f, board.dp(mark.height), 1f)
+        assertEquals("the product's mark is ${board.dp(mark.width)}dp wide", 20f, board.dp(mark.width), 1f)
+        assertEquals("the product's mark is ${board.dp(mark.height)}dp tall", 20f, board.dp(mark.height), 1f)
         assertEquals("the product's mark is ${board.dp(mark.left - pill.left)}dp from the side", 12f, board.dp(mark.left - pill.left), 1f)
 
         val ink = swatch { KozmosThemeTokens.semanticsEmotionSuccessText }
@@ -342,5 +341,49 @@ class KozmosMapStatusPillSurfaceTest {
         val words = bare.box(bare.pill) { DrawnPixels.matches(it, ink, tolerance = 70) }
         checkNotNull(words) { "no words were drawn" }
         assertEquals("with no mark the words start ${bare.dp(words.left - bare.pill.left)}dp in", 12f, bare.dp(words.left - bare.pill.left), 2f)
+    }
+
+    /**
+     * GAP-338: the words are 12 on a 15 line and run to three lines at most,
+     * the last ending in "…": however long the status, the pill is 8 + 3 × 15
+     * + 8 tall, and its semantics still hold every word.
+     */
+    @Test
+    fun theWordsAre12On15LinesThreeAtMost() {
+        val words = "Turn back at the next hall and walk to the lift beside the main door in the atrium on the third " +
+            "level then look for the red sofas by the window, and then keep walking past the cafe to the gate"
+        val board = onTheMap(words) { KozmosMapStatusPill(text = words, tone = KozmosMapStatusPillTone.Neutral) }
+        assertEquals("the pill is ${board.dp(board.pill.height)}dp tall, not three 15dp lines",
+            8f + 3 * 15f + 8f, board.dp(board.pill.height), 0.5f)
+    }
+
+    /**
+     * GAP-338: a route notice fills with the informative surface, and its
+     * words and its info circle are the informative surface's own ink, in
+     * both themes.
+     */
+    @Test
+    fun aRouteNoticeFillsWithTheInformativeSurfaceUnderItsOwnInk() {
+        for (dark in listOf(false, true)) {
+            val scheme = if (dark) "dark" else "light"
+            val fill = swatch(dark) { KozmosThemeTokens.semanticsEmotionInformativeSurface }
+            val ink = swatch(dark) { KozmosThemeTokens.semanticsEmotionInformativeOnsurface }
+            val board = onTheMap("Lift out of service", dark) {
+                KozmosMapStatusPill(text = "Lift out of service", tone = KozmosMapStatusPillTone.Info)
+            }
+            val pill = board.pill
+            val d = board.density
+            val inside = board.at(pill.left + 4 * d, pill.center.y)
+            assertTrue("$scheme: the notice filled ${DrawnPixels.hex(inside)}, not ${DrawnPixels.hex(fill)}",
+                DrawnPixels.matches(inside, fill, tolerance = 2))
+            val inMark = core(board, Rect(pill.left + 12 * d, pill.center.y - 10 * d, pill.left + 32 * d, pill.center.y + 10 * d), fill)
+            checkNotNull(inMark) { "$scheme: no mark was drawn" }
+            assertTrue("$scheme: the mark drew ${DrawnPixels.hex(inMark)}, not ${DrawnPixels.hex(ink)}",
+                DrawnPixels.matches(inMark, ink, tolerance = 40))
+            val inWords = core(board, Rect(pill.left + 40 * d, pill.top + 8 * d, pill.right - 12 * d, pill.bottom - 8 * d), fill)
+            checkNotNull(inWords) { "$scheme: no words were drawn" }
+            assertTrue("$scheme: the words drew ${DrawnPixels.hex(inWords)}, not ${DrawnPixels.hex(ink)}",
+                DrawnPixels.matches(inWords, ink, tolerance = 40))
+        }
     }
 }

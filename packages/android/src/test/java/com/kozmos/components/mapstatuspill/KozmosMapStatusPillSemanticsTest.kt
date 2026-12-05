@@ -82,4 +82,16 @@ class KozmosMapStatusPillSemanticsTest {
         assertTrue("an empty pill has words: ${region.texts}", tree.unmerged.all { it.texts.isEmpty() })
         assertEquals("an empty pill takes room", 0f, region.bounds.height, 0.5f)
     }
+
+    /**
+     * GAP-338: a status cut to three lines on screen is still heard whole:
+     * the live region carries every word.
+     */
+    @Test
+    fun aCutStatusIsStillHeardWhole() {
+        val words = "Turn back at the next hall and walk to the lift beside the main door in the atrium on the third " +
+            "level then look for the red sofas by the window"
+        val tree = read { KozmosMapStatusPill(text = words, tone = KozmosMapStatusPillTone.Info) }
+        assertEquals(listOf(words), tree.region().texts)
+    }
 }

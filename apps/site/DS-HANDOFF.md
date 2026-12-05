@@ -109,7 +109,7 @@ pnpm --filter @kozmos-ds/site test:e2e                 # Chromium, Firefox, WebK
 | P1       | GAP-41                         | Navbar                                                   | No narrow-screen pattern; two rows at 320px whatever the content.                                         |
 | P1       | GAP-20, GAP-37 (fixed)         | SearchBar                                                | Owned field styling fixes WebKit (#193, released in 0.9.0); the browser's second clear is hidden.         |
 | P1       | GAP-42                         | CardTitle                                                | Line height 1.0: wrapped titles touch.                                                                    |
-| P1       | GAP-43                         | Slider, Tabs, Rating, SearchBar, Chip, ToggleButton      | Targets under 44 px; the slider thumb is 20 × 20.                                                         |
+| P1       | GAP-43 (fixed)                 | Slider, Tabs, Rating, SearchBar, Chip, ToggleButton      | Targets under 44 px; the slider thumb is 20 × 20.                                                         |
 | P1       | GAP-39                         | RouteSummary                                             | Its title is always an `h2`.                                                                              |
 | P1       | — (fixed)                      | The React package                                        | Tree-shaken since #57: `import { Button }` costs an app 9.3 kB gzipped, not the whole 175 kB.             |
 | P2       | GAP-59                         | DynamicIsland                                            | Pinned to its own dark theme: on the dark page the capsule is black on black, 1:1.                        |
@@ -450,10 +450,9 @@ border-primary-foreground/20`.
   tokens' own `--primitives-touch-min` is 44px.
 - **Change:** a 44 px hit area around each (padding or a pseudo-element),
   keeping the drawn size; the search input filling its bar.
-- **Proof:** "GAP-43: the Slider's thumb takes a touch only on its own 20px"
-  reads what a touch 20 px from the thumb's centre lands on — the track,
-  today. A hit area of either kind makes it the thumb; flip the test to
-  expect that.
+- **Proof:** fixed on 2026-12-01 (#647). "GAP-43 is fixed: a touch 20px from
+  the Slider's thumb takes the thumb" reads what a touch 20 px from the
+  thumb's centre lands on: the thumb, through its 44 px target.
 
 ### GAP-39 · `RouteSummary`'s title is always an `h2`
 

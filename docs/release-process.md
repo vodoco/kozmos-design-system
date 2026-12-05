@@ -164,8 +164,10 @@ GitHub references: [environment protection and plan restrictions](https://docs.g
      whole `@kozmos-ds` scope, as the setup above requires.
 3. Merge it once its checks pass on a branch up to date with `main`, and wait for the
    successful main-push CI run of that merge. A documentation-only main commit has no push
-   CI because of path exclusions: do not substitute an older SHA or a PR run, and merge
-   nothing between the version PR and the dispatch.
+   CI because of path exclusions, but a commit that writes a package's `CHANGELOG.md` always
+   runs it, so a version commit has one even when every file it changes is Markdown (as
+   folding into an unpublished version is). Do not substitute an older SHA or a PR run, and
+   merge nothing between the version PR and the dispatch.
 4. `pnpm release:preflight <sha> <ci-run-id>` runs the credential check and the release
    job's own request, evidence and plan checks, refuses if npm already has any planned version
    (a partly published release is recovered as below, never re-dispatched), then prints the

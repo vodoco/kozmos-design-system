@@ -41,6 +41,7 @@ import {
   radixArrow,
   triggerChild,
   useOverlayPortal,
+  useTouchClicks,
 } from "../shared/layers";
 import type { KozmosOverlayAlign } from "../Tooltip/types";
 
@@ -273,6 +274,8 @@ export const KozmosPopoverContent = defineComponent({
     const anchor = inject(AnchorKey, undefined);
     const portal = useOverlayPortal(() => props.portalContainer);
     const root = injectPopoverRootContext();
+    // A tap outside heard in mobile WebKit (GAP-315).
+    useTouchClicks(() => root.open.value);
     // Radix names the panel only as an app does; Reka names it by its
     // trigger, which would outrank an app's aria-label, and writes its
     // trigger's id over an app's own aria-labelledby (empty, with no

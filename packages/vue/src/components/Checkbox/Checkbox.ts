@@ -68,8 +68,8 @@ const px = (value: number) => (value === 0 ? "0" : `${value}px`);
  * `v-model:checked` is React's `checked` and `onCheckedChange`: `true`,
  * `false` or `"indeterminate"`, the mixed state, read as
  * `aria-checked="mixed"` and painted as `checked` is, with a dash for its
- * mark where `checked` draws a tick (the dash follows the `checked` prop, as
- * React's does). A press of a mixed box checks it. `default-checked` starts
+ * mark where `checked` draws a tick (the dash follows the box's state,
+ * held or its own, as React's does: GAP-295). A press of a mixed box checks it. `default-checked` starts
  * an uncontrolled box. Each toggle is reported as `checkbox_toggled`, with
  * React's properties, before `update:checked` is emitted.
  *
@@ -272,7 +272,7 @@ export const KozmosCheckbox = defineComponent({
                       style: { pointerEvents: "none" },
                     },
                     [
-                      h(isIndeterminate(props.checked) ? Minus : Check, {
+                      h(isIndeterminate(state) ? Minus : Check, {
                         class: CHECKBOX_MARK_CLASS,
                         "aria-hidden": "true",
                       }),

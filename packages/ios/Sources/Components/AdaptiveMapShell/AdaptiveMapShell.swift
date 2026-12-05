@@ -171,11 +171,13 @@ struct KozmosMapShellContentPanelHeightKey: PreferenceKey {
 /// `kozmosPanelSurface`: it is the one surface, and a part that fills its own
 /// box standing alone paints no fill on it (decision 43).
 /// `status` is the map's status (GAP-123, decision 119): a
-/// `KozmosMapStatusPill` saying "Route updated" or "Calculating step-free
-/// route", between the bottom corners and level with them, centred on the
-/// map as the credits are, with the credits directly above it. With no middle
-/// slot between the corners it rises above them, and the credits above it.
-/// With no room above the sheet it is not drawn, and the pill still announces.
+/// `KozmosMapStatusPill` saying "Calculating step-free route", or a route
+/// notice (GAP-338), between the bottom corners and level with them, centred
+/// on the map as the credits are, with the credits directly above it. It
+/// stays between the corners, as wide as the gap they leave, and never over
+/// them; with no readable middle slot it is not drawn and still announces
+/// (GAP-338, 1 Dec 2026). With no room above the sheet it is not drawn
+/// either, and the pill still announces.
 /// It never pads the camera, so a status coming and going does not move the
 /// map, and it moves only what it reaches: a side panel or a controls column
 /// clear of it and the credits keeps its height.
@@ -761,10 +763,24 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
     }
 
     /// The status is drawn when it and the credits fit the band under the
-    /// top chrome; without room it is not drawn and the pill still announces.
+    /// top chrome, between the bottom corners; without room it is not drawn
+    /// and the pill still announces.
     func statusShown(in size: CGSize, safeArea: EdgeInsets) -> Bool {
-        status != nil && statusSize.height > 0 &&
+        status != nil && statusSize.height > 0 && statusBetweenCorners(in: size, safeArea: safeArea) &&
             statusSize.height + creditsReserve <= attributionBand(in: size, safeArea: safeArea)
+    }
+
+    /// Whether the bottom corners leave the status a middle slot (GAP-338): it
+    /// never goes over them, so where they leave less than the 128 the credits
+    /// lift at, it is not drawn. Read from the corners' widths alone, whether
+    /// or not they fit, so it settles in one pass, as React's does.
+    func statusBetweenCorners(in size: CGSize, safeArea: EdgeInsets) -> Bool {
+        guard hasBottomControls, bottomControlsHeight > 0 else { return true }
+        let gap = KozmosDimensions.primitivesLayoutSpacing200
+        let start = (cornerWidths[0] ?? 0) > 0 ? (cornerWidths[0] ?? 0) + gap : 0
+        let end = (cornerWidths[1] ?? 0) > 0 ? (cornerWidths[1] ?? 0) + gap : 0
+        let innerWidth = max(0, size.width - safeArea.leading - safeArea.trailing - gap * 2)
+        return innerWidth - max(start, end) * 2 >= 128
     }
 
     /// How far a drawn status raises the credits: its height and a gap.
@@ -1133,7 +1149,8 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
     }
 
     /// The status, level with the bottom corners, in the credits' slot and
-    /// centred on the map; above the corners when they leave no middle slot.
+    /// centred on the map, never over the corners (GAP-338): with no middle
+    /// slot it is not drawn, and keeps the map's width so it still lays out.
     @ViewBuilder
     private func statusView(_ status: AnyView, in geometry: GeometryProxy, safeArea: EdgeInsets) -> some View {
         let gap = KozmosDimensions.primitivesLayoutSpacing200
@@ -1143,26 +1160,26 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
         let start = corners > 0 && (cornerWidths[0] ?? 0) > 0 ? (cornerWidths[0] ?? 0) + gap : 0
         let end = corners > 0 && (cornerWidths[1] ?? 0) > 0 ? (cornerWidths[1] ?? 0) + gap : 0
         let innerWidth = max(0, size.width - safeArea.leading - safeArea.trailing - gap * 2)
-        let reserve = max(start, end)
-        let above = corners > 0 && innerWidth - reserve * 2 < 128
-        let lift = above ? corners + gap : 0
+        let between = statusBetweenCorners(in: size, safeArea: safeArea)
+        let reserve = between ? max(start, end) : 0
         let shown = statusShown(in: size, safeArea: safeArea)
         status
             .fixedSize(horizontal: false, vertical: true)
             .background(GeometryReader { proxy in
                 Color.clear.preference(key: KozmosMapShellStatusSizeKey.self, value: proxy.size)
             })
-            .frame(width: max(0, innerWidth - (above ? 0 : reserve * 2)))
-            // Not drawn without room, and still in VoiceOver's tree, as the
-            // web's clipped status is: masked out, not made transparent, since
-            // SwiftUI drops a view at opacity 0 from the tree.
+            .frame(width: max(0, innerWidth - reserve * 2))
+            // Not drawn without room or without a middle slot, and still in
+            // VoiceOver's tree, as the web's clipped status is: masked out,
+            // not made transparent, since SwiftUI drops a view at opacity 0
+            // from the tree.
             .mask { shown ? Color.black : Color.clear }
             .allowsHitTesting(shown)
-            .padding(.horizontal, above ? 0 : reserve)
+            .padding(.horizontal, reserve)
             .padding(.horizontal, gap)
             .padding(.leading, safeArea.leading)
             .padding(.trailing, safeArea.trailing)
-            .padding(.bottom, bottom + gap + lift + (bottom > 0 ? 0 : safeArea.bottom))
+            .padding(.bottom, bottom + gap + (bottom > 0 ? 0 : safeArea.bottom))
             .frame(width: size.width, height: size.height, alignment: .bottom)
             .zIndex(3)
     }

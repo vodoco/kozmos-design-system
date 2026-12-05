@@ -12735,4 +12735,321 @@ for (const filePath of [
   );
 }
 
+// MapStatusPill's words, mark, lines and length (GAP-338, 1 Dec 2026): off the
+// type scale, as Counter's 12 is, so the contract holds them and every place
+// that draws the pill reads the same numbers.
+{
+  const pill = contract.components.mapStatusPill;
+  const { fontSize, lineHeight, markSize, maxLines, maxCharacters } =
+    pill.content;
+  const css = "packages/styles/src/styles/owned-map-controls.css";
+  const cssSource = read(css);
+  const rule = (selector) => {
+    // The part's own rule: the last one with this selector alone at the
+    // block's indent, after the surface rule it shares with the map controls
+    // (a tone's descendant selector sits deeper).
+    const matches = [
+      ...cssSource.matchAll(
+        new RegExp(`\\n  ${escapeRegExp(selector)} \\{([^}]*)\\}`, "g"),
+      ),
+    ];
+    if (!matches.length) fail(`${css}: missing the ${selector} rule`);
+    return matches.at(-1)[1];
+  };
+  const pillRule = rule(".kozmos-map-status-pill");
+  assertContains(
+    css,
+    pillRule,
+    `font-size: ${fontSize}px;`,
+    "MapStatusPill font size",
+  );
+  assertContains(
+    css,
+    pillRule,
+    `line-height: ${lineHeight}px;`,
+    "MapStatusPill line height",
+  );
+  const markRule = rule(".kozmos-map-status-pill-mark");
+  assertContains(
+    css,
+    markRule,
+    `width: ${markSize}px;`,
+    "MapStatusPill mark width",
+  );
+  assertContains(
+    css,
+    markRule,
+    `height: ${markSize}px;`,
+    "MapStatusPill mark height",
+  );
+  const wordsRule = rule(".kozmos-map-status-pill-words");
+  assertContains(
+    css,
+    wordsRule,
+    `-webkit-line-clamp: ${maxLines};`,
+    "MapStatusPill line clamp",
+  );
+  for (const tone of pill.tones.filter((tone) => tone !== "neutral")) {
+    assertContains(
+      css,
+      cssSource,
+      `[data-tone="${tone}"]`,
+      `MapStatusPill ${tone} tone`,
+    );
+  }
+
+  const react = "packages/react/src/components/MapStatusPill/MapStatusPill.tsx";
+  const reactSource = read(react);
+  assertContains(
+    react,
+    reactSource,
+    `MAP_STATUS_PILL_MAX_CHARACTERS = ${maxCharacters};`,
+    "MapStatusPill's most characters",
+  );
+  assertContains(
+    react,
+    reactSource,
+    `tone?: ${pill.tones.map((tone) => `"${tone}"`).join(" | ")};`,
+    "MapStatusPill's tones in contract order",
+  );
+
+  const swift =
+    "packages/ios/Sources/Components/MapStatusPill/MapStatusPill.swift";
+  const swiftSource = read(swift);
+  for (const [line, label] of [
+    [`static let fontSize: CGFloat = ${fontSize}`, "font size"],
+    [`static let lineHeight: CGFloat = ${lineHeight}`, "line height"],
+    [`static let markSize: CGFloat = ${markSize}`, "mark size"],
+    [`static let lineLimit = ${maxLines}`, "line limit"],
+    [`public static let maxCharacters = ${maxCharacters}`, "most characters"],
+  ]) {
+    assertContains(swift, swiftSource, line, `SwiftUI MapStatusPill ${label}`);
+  }
+  for (const tone of pill.tones) {
+    assertContains(
+      swift,
+      swiftSource,
+      `case ${tone}`,
+      `SwiftUI MapStatusPill ${tone} tone`,
+    );
+  }
+
+  const kotlin =
+    "packages/android/src/main/java/com/kozmos/components/MapStatusPill/MapStatusPill.kt";
+  const kotlinSource = read(kotlin);
+  for (const [line, label] of [
+    [`MapStatusPillFontSize = ${fontSize}.sp`, "font size"],
+    [`MapStatusPillLineHeight = ${lineHeight}.sp`, "line height"],
+    [`MapStatusPillMarkSize = ${markSize}.dp`, "mark size"],
+    [`MapStatusPillMaxLines = ${maxLines}`, "line limit"],
+    [
+      `const val MapStatusPillMaxCharacters = ${maxCharacters}`,
+      "most characters",
+    ],
+  ]) {
+    assertContains(
+      kotlin,
+      kotlinSource,
+      line,
+      `Compose MapStatusPill ${label}`,
+    );
+  }
+
+  const figmaSource = source.figma;
+  const painter = figmaSource.slice(
+    figmaSource.indexOf("async function updateMapStatusPillVariant("),
+    figmaSource.indexOf("function configureMapStatusPillProperties("),
+  );
+  assertContains(
+    files.figma,
+    painter,
+    `fontSize: ${fontSize},`,
+    "MapStatusPill Figma font size",
+  );
+  assertContains(
+    files.figma,
+    painter,
+    `lineHeight: ${lineHeight},`,
+    "MapStatusPill Figma line height",
+  );
+  assertContains(
+    files.figma,
+    painter,
+    `width: ${markSize},\n      height: ${markSize},`,
+    "MapStatusPill Figma mark box",
+  );
+  assertContains(
+    files.figma,
+    painter,
+    `size: ${markSize},`,
+    "MapStatusPill Figma mark icon size",
+  );
+  assertContains(
+    files.figma,
+    painter,
+    `clampTextLines(words, ${maxLines}, "MapStatusPill", stats);`,
+    "MapStatusPill Figma line limit",
+  );
+  assertContains(
+    files.figma,
+    figmaSource,
+    `const MAP_STATUS_PILL_TONES = [\n${pill.tones.map((tone) => `  "${tone[0].toUpperCase()}${tone.slice(1)}",\n`).join("")}];`,
+    "MapStatusPill Figma tones in contract order",
+  );
+}
+
+// ManoeuvreCard's two sizes by its own width (decision 235, 2 Dec 2026): the
+// large one's 24/29 and 17/22 are off the type scale, so the contract holds
+// them and the owned CSS is held to it.
+{
+  const card = contract.components.manoeuvreCard;
+  const css = "packages/styles/src/styles/owned-components.css";
+  const cssSource = read(css);
+  const ruleIn = (body, selector) => {
+    const match = body.match(
+      new RegExp(`\\n\\s*${escapeRegExp(selector)} \\{([^}]*)\\}`),
+    );
+    if (!match) fail(`${css}: missing the ${selector} rule`);
+    return match[1];
+  };
+  // The card pads 16 inside, so the container query reads 32 less.
+  const rem = (px) => `${px / 16}rem`;
+  const query = `@container kozmos-manoeuvre (width >= ${rem(card.largeFromWidth - 32)}) {`;
+  const at = cssSource.indexOf(query);
+  if (at < 0) fail(`${css}: missing ${query}`);
+  const compact = cssSource.slice(0, at);
+  const large = cssSource.slice(at, cssSource.indexOf("\n  }\n", at) + 4);
+  const instruction = ruleIn(compact, ".kozmos-manoeuvre-instruction");
+  assertContains(
+    css,
+    instruction,
+    "calc(var(--primitives-typography-font-size-400) * 1rem / 16)",
+    "compact instruction size (20)",
+  );
+  assertContains(
+    css,
+    instruction,
+    `line-height: ${card.compact.instructionLineHeight / card.compact.instructionSize};`,
+    "compact instruction line",
+  );
+  assertContains(
+    css,
+    instruction,
+    `font-weight: ${card.compact.instructionWeight};`,
+    "compact instruction weight",
+  );
+  const detail = ruleIn(compact, ".kozmos-manoeuvre-detail");
+  assertContains(
+    css,
+    detail,
+    `font-size: ${rem(card.compact.detailSize)};`,
+    "compact detail size",
+  );
+  assertContains(
+    css,
+    detail,
+    `line-height: ${rem(card.compact.detailLineHeight)};`,
+    "compact detail line",
+  );
+  const big = ruleIn(large, ".kozmos-manoeuvre-instruction");
+  assertContains(
+    css,
+    big,
+    `font-size: ${rem(card.large.instructionSize)};`,
+    "large instruction size",
+  );
+  assertContains(
+    css,
+    big,
+    `line-height: ${rem(card.large.instructionLineHeight)};`,
+    "large instruction line",
+  );
+  assertContains(
+    css,
+    big,
+    `font-weight: ${card.large.instructionWeight};`,
+    "large instruction weight",
+  );
+  // The web's compact glyph (the contract's compact block is the web's;
+  // SwiftUI and Compose keep their own, GAP-339) and the large one.
+  assertContains(
+    css,
+    ruleIn(compact, ".kozmos-manoeuvre-glyph > svg"),
+    `calc(var(--primitives-layout-sizing-${card.compact.glyph / 8}00) * 1rem / 16)`,
+    "compact glyph",
+  );
+  assertContains(
+    css,
+    large,
+    `calc(var(--primitives-layout-sizing-${card.large.glyph / 8}00) * 1rem / 16)`,
+    "large glyph",
+  );
+  const bigDetail = ruleIn(large, ".kozmos-manoeuvre-detail");
+  assertContains(
+    css,
+    bigDetail,
+    `font-size: ${rem(card.large.detailSize)};`,
+    "large detail size",
+  );
+  assertContains(
+    css,
+    bigDetail,
+    `line-height: ${rem(card.large.detailLineHeight)};`,
+    "large detail line",
+  );
+  // The natives switch on the card's own outer width, 343, and hold the
+  // large sizes as literals.
+  const typography = "packages/ios/Sources/KozmosTypography.swift";
+  const typographySource = read(typography);
+  assertContains(
+    typography,
+    typographySource,
+    `static let manoeuvreLargeInstructionSize: CGFloat = ${card.large.instructionSize}`,
+    "SwiftUI large instruction size",
+  );
+  assertContains(
+    typography,
+    typographySource,
+    `return ${card.large.instructionLineHeight} - (font.lineHeight + font.leading)`,
+    "SwiftUI large instruction line",
+  );
+  const swiftCard =
+    "packages/ios/Sources/Components/ManoeuvreCard/ManoeuvreCard.swift";
+  assertContains(
+    swiftCard,
+    read(swiftCard),
+    `static var largeFromWidth: CGFloat { ${card.largeFromWidth} }`,
+    "SwiftUI large-from width",
+  );
+  const kotlinCard =
+    "packages/android/src/main/java/com/kozmos/components/ManoeuvreCard/ManoeuvreCard.kt";
+  const kotlinSource = read(kotlinCard);
+  for (const [line, label] of [
+    [`ManoeuvreLargeFromWidth = ${card.largeFromWidth}.dp`, "large-from width"],
+    [
+      `ManoeuvreLargeInstructionSize = ${card.large.instructionSize}.sp`,
+      "large instruction size",
+    ],
+    [
+      `ManoeuvreLargeInstructionLineHeight = ${card.large.instructionLineHeight}.sp`,
+      "large instruction line",
+    ],
+    [
+      `ManoeuvreLargeDetailSize = ${card.large.detailSize}.sp`,
+      "large detail size",
+    ],
+    [
+      `ManoeuvreLargeDetailLineHeight = ${card.large.detailLineHeight}.sp`,
+      "large detail line",
+    ],
+  ]) {
+    assertContains(
+      kotlinCard,
+      kotlinSource,
+      line,
+      `Compose ManoeuvreCard ${label}`,
+    );
+  }
+}
+
 console.log("Component contract parity ok");

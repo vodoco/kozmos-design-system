@@ -10,22 +10,9 @@
  * that draw the raw colour, each held to drawing it; another engine is
  * held to tokens there as everywhere.
  */
-const ALL_RAW_COLOURS = [
-  {
-    selector: "textarea.kozmos-feedback-comment",
-    property: "background-color",
-    colours: { light: "rgba(0, 0, 0, 0.05)", dark: "rgba(255, 255, 255, 0.1)" },
-    gap: "GAP-311",
-    // WebKit applies no @scope rule to a <textarea> (GAP-174), so the
-    // utilities never reach it there: the owned .kozmos-washed-field rule
-    // (packages/styles/src/styles/owned-native-fields.css) draws the wash
-    // from the root's --kozmos-field-wash, which the suites follow as a
-    // token.
-    engines: ["chromium", "firefox"],
-    reason:
-      "React's FeedbackCard draws its comment on a raw wash, black at 5% light and white at 10% dark (bg-black/5 dark:bg-white/10, recipes/feedback-card.ts), which no token holds and tokens:raw:check already counts; Vue draws React's. A token role for it is 0.17.4's",
-  },
-];
+// None since 2026-11-30: FeedbackCard's comment box, the last (GAP-311),
+// takes the field wash, --kozmos-field-wash.
+const ALL_RAW_COLOURS = [];
 
 /** What an allowance says it allows, for a suite's report. */
 export const describeRawColour = ({ selector, property, colours, gap }) =>

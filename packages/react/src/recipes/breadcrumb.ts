@@ -8,7 +8,8 @@ export const BREADCRUMB_LIST_CLASS =
 
 export const BREADCRUMB_ITEM_CLASS = "inline-flex items-center gap-1.5";
 
-export const BREADCRUMB_LINK_CLASS = "transition-colors hover:text-foreground";
+export const BREADCRUMB_LINK_CLASS =
+  "kozmos-tap-target transition-colors hover:text-foreground";
 
 export const BREADCRUMB_PAGE_CLASS = "font-normal text-foreground";
 

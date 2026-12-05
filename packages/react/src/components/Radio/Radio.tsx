@@ -196,10 +196,16 @@ const RadioGroupItem = React.forwardRef<
       id,
       error = false,
       "aria-describedby": ariaDescribedBy,
+      onKeyDown,
       ...props
     },
     ref,
   ) => {
+    // Radix's item sets its own onKeyDown over the app's, so the app's was
+    // never called (GAP-296). The item is drawn on a button of Kozmos's own,
+    // which Radix slots onto: the button's handler runs first, then Radix's,
+    // which prevents Enter and moves focus with the arrows unless the app
+    // prevented the key.
     const defaultId = React.useId();
     const inputId = id || defaultId;
     const titleId = `${inputId}-title`;
@@ -249,74 +255,77 @@ const RadioGroupItem = React.forwardRef<
           // tile's check shows: the choice is never colour alone.
           className={radioBoxClass(box, error, className)}
           {...props}
+          asChild
         >
-          {media != null && (
-            <span
-              aria-hidden="true"
-              data-slot="media"
-              className={radioMediaClass(box)}
-            >
-              {media}
-            </span>
-          )}
-          {tile ? (
-            <>
-              {label && (
-                <span
-                  id={titleId}
-                  aria-hidden="true"
-                  className={RADIO_TILE_TITLE_CLASS}
-                >
-                  {label}
-                </span>
-              )}
-              {description && (
-                <span
-                  id={descriptionId}
-                  aria-hidden="true"
-                  className={RADIO_TILE_DESCRIPTION_CLASS}
-                >
-                  {description}
-                </span>
-              )}
-              <RadioGroupPrimitive.Indicator
-                aria-hidden="true"
-                data-slot="check"
-                className={radioTileCheckClass(error)}
-              >
-                <Check className={RADIO_TILE_CHECK_MARK_CLASS} />
-              </RadioGroupPrimitive.Indicator>
-            </>
-          ) : (
-            <span className={RADIO_CARD_LINE_CLASS}>
+          <button type="button" onKeyDown={onKeyDown}>
+            {media != null && (
               <span
                 aria-hidden="true"
-                data-slot="mark"
-                className={radioCardMarkClass(error)}
+                data-slot="media"
+                className={radioMediaClass(box)}
               >
-                <RadioGroupPrimitive.Indicator
-                  className={RADIO_INDICATOR_CLASS}
-                >
-                  <Circle className={RADIO_DOT_CLASS} />
-                </RadioGroupPrimitive.Indicator>
+                {media}
               </span>
-              <span aria-hidden="true" className={RADIO_CARD_WORDS_CLASS}>
+            )}
+            {tile ? (
+              <>
                 {label && (
-                  <span id={titleId} className={RADIO_CARD_TITLE_CLASS}>
+                  <span
+                    id={titleId}
+                    aria-hidden="true"
+                    className={RADIO_TILE_TITLE_CLASS}
+                  >
                     {label}
                   </span>
                 )}
                 {description && (
                   <span
                     id={descriptionId}
-                    className={RADIO_CARD_DESCRIPTION_CLASS}
+                    aria-hidden="true"
+                    className={RADIO_TILE_DESCRIPTION_CLASS}
                   >
                     {description}
                   </span>
                 )}
+                <RadioGroupPrimitive.Indicator
+                  aria-hidden="true"
+                  data-slot="check"
+                  className={radioTileCheckClass(error)}
+                >
+                  <Check className={RADIO_TILE_CHECK_MARK_CLASS} />
+                </RadioGroupPrimitive.Indicator>
+              </>
+            ) : (
+              <span className={RADIO_CARD_LINE_CLASS}>
+                <span
+                  aria-hidden="true"
+                  data-slot="mark"
+                  className={radioCardMarkClass(error)}
+                >
+                  <RadioGroupPrimitive.Indicator
+                    className={RADIO_INDICATOR_CLASS}
+                  >
+                    <Circle className={RADIO_DOT_CLASS} />
+                  </RadioGroupPrimitive.Indicator>
+                </span>
+                <span aria-hidden="true" className={RADIO_CARD_WORDS_CLASS}>
+                  {label && (
+                    <span id={titleId} className={RADIO_CARD_TITLE_CLASS}>
+                      {label}
+                    </span>
+                  )}
+                  {description && (
+                    <span
+                      id={descriptionId}
+                      className={RADIO_CARD_DESCRIPTION_CLASS}
+                    >
+                      {description}
+                    </span>
+                  )}
+                </span>
               </span>
-            </span>
-          )}
+            )}
+          </button>
         </RadioGroupPrimitive.Item>
       );
     }
@@ -330,10 +339,13 @@ const RadioGroupItem = React.forwardRef<
           aria-invalid={error || undefined}
           aria-describedby={describedBy}
           {...props}
+          asChild
         >
-          <RadioGroupPrimitive.Indicator className={RADIO_INDICATOR_CLASS}>
-            <Circle className={RADIO_DOT_CLASS} />
-          </RadioGroupPrimitive.Indicator>
+          <button type="button" onKeyDown={onKeyDown}>
+            <RadioGroupPrimitive.Indicator className={RADIO_INDICATOR_CLASS}>
+              <Circle className={RADIO_DOT_CLASS} />
+            </RadioGroupPrimitive.Indicator>
+          </button>
         </RadioGroupPrimitive.Item>
         {description ? (
           <ControlText

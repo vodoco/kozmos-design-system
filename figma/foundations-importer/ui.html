@@ -1648,7 +1648,7 @@
           build: "build-map-status-pill",
           update: "update-map-status-pill",
           rebuild: "rebuild-map-status-pill",
-          hint: "Build creates MapStatusPill (decision 39) with Tone Neutral, Progress, Success, Danger and Warning: the map controls' surface, 13/16 words in foreground/300; Progress a nested Spinner, Success a check and its words in Emotion/success/text, Danger a triangle in Emotion/danger/text, Warning (Turn Back) Emotion/alert/fill under Emotion/alert/onFill. Status Text and Show Mark. Build Spinner and run Curated Icons first. Update All Product / SDK updates it too. Update preserves its Code Connect node ID; Rebuild removes the current set and creates a fresh node ID.",
+          hint: "Build creates MapStatusPill (decision 39) with Tone Neutral, Progress, Success, Danger, Warning and Info: the map controls' surface, 12/15 words in foreground/300, three lines at most, beside a 20 mark (GAP-338); Progress a nested Spinner, Success a check and its words in Emotion/success/text, Danger a triangle in Emotion/danger/text, Warning (Turn Back) Emotion/alert/fill under Emotion/alert/onFill with the turn-back glyph, Info (a route notice) Emotion/informative/surface under its onSurface with an info circle. Status Text and Show Mark. Build Spinner and run Curated Icons first. Update All Product / SDK updates it too. Update preserves its Code Connect node ID; Rebuild removes the current set and creates a fresh node ID.",
         },
         mapAttribution: {
           label: "MapAttribution",
@@ -1914,14 +1914,14 @@
           build: "build-manoeuvre-card",
           update: "update-manoeuvre-card",
           rebuild: "rebuild-manoeuvre-card",
-          hint: "Build creates ManoeuvreCard with State Closed and Open by Appearance Theme and Background: the current manoeuvre with DirectionStep\'s mark from the Icons page, or the itinerary it opens into, over the grab bar. Background is drawn on the solid surface; glass is not drawn yet. Run Curated Icons first. Update preserves its Code Connect node ID; Rebuild removes the current set and creates a fresh node ID.",
+          hint: "Build creates ManoeuvreCard with State Closed and Open by Appearance Theme and Background: the current manoeuvre with DirectionStep\'s mark from the Icons page, or the itinerary it opens into, over the grab bar. It draws the large card (decision 235): a 40 glyph, 24/30 and 17/22, as the code does from 343 wide; below that each platform draws its compact sizes (GAP-339). Background is drawn on the solid surface; glass is not drawn yet. Run Curated Icons first. Update preserves its Code Connect node ID; Rebuild removes the current set and creates a fresh node ID.",
         },
         routeProgressRail: {
           label: "RouteProgressRail",
           build: "build-route-progress-rail",
           update: "update-route-progress-rail",
           rebuild: "rebuild-route-progress-rail",
-          hint: "Build creates RouteProgressRail with thirteen Content variants: the step disc (Start, Midway, Arriving, Unknown, Waypoints) and the route mode\'s active leg (ActiveLeg, WalkingWithinLeg, AtTransition, AfterTransition, RoutePositionUnknown, ThemeRoute, GuidancePaused, LiveStart), with DirectionStep\'s marks from the Icons page and the dot in Map marker/dot. Run Import Foundations (a payload with Map marker) and Curated Icons first. Update preserves its Code Connect node ID; Rebuild removes the current set and creates a fresh node ID.",
+          hint: "Build creates RouteProgressRail with fifteen Content variants: the step disc (Start, Midway, Arriving, Unknown, Waypoints) and the route mode\'s active leg (ActiveLeg, WalkingWithinLeg, AtTransition, AfterTransition, RoutePositionUnknown, ThemeRoute, GuidancePaused, LiveStart, NextWaypointAndPoints, StepFree). On the route\'s 4 bar only the next waypoint draws its DirectionStep mark, in a 24 disc with no stem; the rest ahead are points, passed ones are gone, and each end is a plain dot. The visitor is a 28 theme disc over them holding the walk cycle\'s frame 3, or the wheelchair in StepFree. Run Import Foundations and Curated Icons (with the walk cycle and wheelchair glyphs) first. Update preserves its Code Connect node ID; Rebuild removes the current set and creates a fresh node ID.",
         },
         link: {
           label: "Link",

@@ -2,6 +2,7 @@ import { createThemePortal } from "../../theme/ThemePortal";
 import * as React from "react";
 import * as PopoverPrimitive from "@radix-ui/react-popover";
 import { cn } from "../../utils";
+import { useTouchClicksRef } from "../../utils/touch-clicks";
 import {
   POPOVER_ARROW_CLASS,
   POPOVER_CONTENT_CLASS,
@@ -131,10 +132,12 @@ const PopoverContent = React.forwardRef<
     // Radix leaves focus where a press outside put it (non-modal), and so
     // does this: only a close that loses focus gives it back.
     const pressedOutside = React.useRef(false);
+    // A tap outside heard in mobile WebKit (GAP-315).
+    const contentRef = useTouchClicksRef(ref);
     return (
       <PopoverPortal container={portalContainer}>
         <PopoverPrimitive.Content
-          ref={ref}
+          ref={contentRef}
           align={align}
           sideOffset={sideOffset}
           className={cn(POPOVER_CONTENT_CLASS, className)}

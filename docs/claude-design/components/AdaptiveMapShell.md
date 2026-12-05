@@ -85,12 +85,13 @@ It forwards its ref to `HTMLDivElement`. Its props are `AdaptiveMapShellProps`, 
 - `status`: `React.ReactNode`, optional.
 
   The map's status, between the bottom corners and level with them
-  (GAP-123): a MapStatusPill saying "Route updated" or "Calculating
-  step-free route". The credits give way to it, directly above it, and both
-  stay centred on the map. With no middle slot between the corners it rises
-  above them, as the credits do. With no room above the sheet it is not
-  drawn and still announces. It never pads the camera, and a tall panel or
-  controls column it and the credits do not reach keeps its height.
+  (GAP-123): a MapStatusPill saying "Calculating step-free route", or a
+  route notice (GAP-338). The credits give way to it, directly above it,
+  and both stay centred on the map. It stays between the corners, as wide
+  as the gap they leave, and never over them (GAP-338, 1 Dec 2026): with no
+  readable middle slot, or no room above the sheet, it is not drawn and
+  still announces. It never pads the camera, and a tall panel or controls
+  column it and the credits do not reach keeps its height.
 
 - `controlsTopStart`: `React.ReactNode`, optional.
 

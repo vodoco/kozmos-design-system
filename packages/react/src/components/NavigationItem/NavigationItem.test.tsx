@@ -312,3 +312,22 @@ describe("NavigationItem asChild", () => {
     expect(onItem).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("a disabled item's look (GAP-303)", () => {
+  it.each([
+    ["disabled", { disabled: true }],
+    ["disabled and selected, on a rail", { disabled: true, selected: true }],
+  ] as const)("%s draws the disabled look", (_name, props) => {
+    render(
+      <NavigationItem placement="rail" icon={<svg />} {...props}>
+        Settings
+      </NavigationItem>,
+    );
+    const item = screen.getByRole("button", { name: "Settings" });
+    expect(item).toHaveClass("opacity-50", "text-muted-foreground");
+    expect(item).not.toHaveClass("bg-muted", "text-primary");
+    expect(
+      item.querySelector('[data-slot="navigation-item-indicator"]'),
+    ).toBeNull();
+  });
+});

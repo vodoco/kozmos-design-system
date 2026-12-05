@@ -17861,8 +17861,10 @@
           "id",
           "inputRef",
           "label",
+          "listLabel",
           "maxFiles",
           "maxSize",
+          "maxSizeLabel",
           "multiple",
           "notImageLabel",
           "preview",
@@ -19975,6 +19977,7 @@
           "showCompletedTrack",
           "tabIndex",
           "title",
+          "traveller",
           "type",
           "valueText",
           "waypoints"

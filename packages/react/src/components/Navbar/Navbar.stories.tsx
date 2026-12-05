@@ -54,14 +54,18 @@ export const Contextual: Story = {
       }
       logo={<Globe className="h-7 w-7" />}
       primaryAction={<Button>Publish</Button>}
+      // The context switcher is a ghost Button, so it shows a hover as
+      // every Kozmos control does; it was a bare <button> (GAP-304).
       context={
-        <button className="flex min-w-0 flex-col text-left" type="button">
-          <span className="text-xs text-muted-foreground">Context</span>
-          <span className="flex min-w-0 items-center gap-1 text-sm font-semibold text-primary">
-            Workspace
-            <ChevronDown className="h-4 w-4 shrink-0" />
+        <Button variant="ghost" className="min-w-0 px-2">
+          <span className="flex min-w-0 flex-col text-left">
+            <span className="text-xs text-muted-foreground">Context</span>
+            <span className="flex min-w-0 items-center gap-1 text-sm font-semibold text-primary">
+              Workspace
+              <ChevronDown className="h-4 w-4 shrink-0" />
+            </span>
           </span>
-        </button>
+        </Button>
       }
       utilities={
         <Button variant="ghost" size="icon" aria-label="Notifications">
