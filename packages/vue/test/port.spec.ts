@@ -104,6 +104,73 @@ describe("port <Name>", { timeout: 30_000 }, () => {
     );
   });
 
+  // POICard, SearchBar and WayfindingCard had Vue stories while bridged:
+  // files drawing the bridge's wrapper, which the port replaces (SDK S0).
+  it("replaces a bridged part's stories file, and names what it drew", async () => {
+    const root = scratch();
+    const old = "src/components/SearchBar/SearchBar.stories.ts";
+    fs.mkdirSync(path.dirname(path.join(root, old)), { recursive: true });
+    fs.copyFileSync(path.join(PACKAGE, old), path.join(root, old));
+    const plan = planPort("SearchBar", root);
+    const stories = plan.files.find((f) => f.file === old)!;
+    // React's stories, under React's title, drawing the native part.
+    expect(stories.edit).toBe(true);
+    expect(stories.content).toContain(
+      'title: "Vue/SDK/Search and browse/SearchBar"',
+    );
+    expect(stories.content).toContain(
+      'import { KozmosSearchBar } from "../../index";',
+    );
+    expect(stories.content).not.toContain("react-bridge");
+    // The old stories' register entries go, the new ones come in.
+    const register = file(plan, "../../scripts/vue/coverage.mjs");
+    expect(register).not.toContain('"vue-searchbar--floating-overlay"');
+    expect(register).not.toContain('"vue-searchbar--inline"');
+    expect(register).toContain(
+      '"vue-sdk-search-and-browse-searchbar--floating-overlay": {',
+    );
+    // The porter is told what the bridge's stories drew and checked.
+    const next = plan.next.join("\n");
+    expect(next).toContain(`${old} drew the bridge's KozmosSearchBar`);
+    expect(next).toContain("FloatingOverlay (search-typing)");
+    expect(next).toContain("Inline (search-typing)");
+    await writePort(plan, root);
+    expect(fs.readFileSync(path.join(root, old), "utf8")).not.toContain(
+      "react-bridge",
+    );
+  });
+
+  it("names a bridged part's own spec for the porter to carry over", () => {
+    const root = scratch();
+    for (const f of [
+      "src/components/POICard/POICard.stories.ts",
+      "src/components/POICard/POICard.spec.ts",
+    ]) {
+      fs.mkdirSync(path.dirname(path.join(root, f)), { recursive: true });
+      fs.copyFileSync(path.join(PACKAGE, f), path.join(root, f));
+    }
+    const plan = planPort("POICard", root);
+    expect(plan.next.join("\n")).toContain(
+      "src/components/POICard/POICard.spec.ts exists",
+    );
+  });
+
+  it("still never overwrites a stories file that is not the bridge's", () => {
+    const root = scratch();
+    const own = path.join(
+      root,
+      "src/components/SearchBar/SearchBar.stories.ts",
+    );
+    fs.mkdirSync(path.dirname(own), { recursive: true });
+    fs.writeFileSync(
+      own,
+      'import { KozmosSearchBar } from "../../index";\n// the porter\'s own work\n',
+    );
+    expect(() => planPort("SearchBar", root)).toThrow(
+      /exists: the scaffold never overwrites/,
+    );
+  });
+
   it("writes the part, its stories, its export and its ports entry", async () => {
     const root = scratch();
     const plan = planPort("RouteOptionCard", root);

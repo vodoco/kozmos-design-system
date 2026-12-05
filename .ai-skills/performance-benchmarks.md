@@ -354,6 +354,7 @@ The published versions are what `npm view @kozmos-ds/react versions` lists: 0.1.
 | 2026-11-18 | The stylesheet's budget went from 36 to 40 KB (decision 214), for 0.17.0; wave B (#577) measured 35.81 KB on a Mac                                                                                                   |
 | 2026-11-18 | The per-export budget went from 8.5 to 9 KB (decision 220); `AdaptiveMapShell` measured 8.60 KB after GAP-084, GAP-226 and GAP-265 (#582)                                                                            |
 | 2026-12-01 | Everything's budget went from 124.68 to 125.23 KB (the owner's ruling, by decision 229's rule: CI's measurement plus 0.5 KB); the tap targets folded into 0.17.4 (#647, GAP-313 to GAP-315) measured 124.73 KB on CI |
+| 2026-12-05 | Everything's budget went from 125.23 to 125.76 KB, by decision 229's rule (CI's measurement plus 0.5 KB per Vue wave); the SDK's first Vue wave (#649, S0) measured 125.26 KB on CI                                  |
 
 No render or Core Web Vitals history is recorded.
 

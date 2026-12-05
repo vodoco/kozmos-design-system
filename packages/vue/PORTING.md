@@ -41,8 +41,12 @@ reader, and writes:
 | `scripts/vue/coverage.mjs`                | each new story in the Vue browser suites' register, marked `TODO(port)`                                                           |
 
 It refuses a name that is already native (in `src/index.ts` or `test/ports.ts`), a name
-React does not export, and any file that exists: it never overwrites. It prints the steps
-left, with the bridge line to take out.
+React does not export, and any file that exists: it never overwrites. One exception: a
+stories file that drew the bridge's wrapper while the part was bridged (POICard, SearchBar,
+WayfindingCard had one) is replaced by React's stories, its stories leave the register, and
+the steps name each with the interaction the Vue suites drove it with, and any
+`<Name>.spec.ts` beside it, for you to carry over. It prints the steps left, with the bridge
+line to take out.
 
 A compound part (Tabs: `Tabs`, `TabsList`, `TabsTrigger`, `TabsContent`) is one port per
 export, in one pull request: scaffold each. The parts after the first have no stories file
@@ -54,7 +58,8 @@ The classes, custom properties and drawings React's part builds its element from
 the `.tsx` into a framework-free module, `packages/react/src/recipes/<name>.ts`, exported
 from `recipes/index.ts`. React imports it by path; Vue builds it in through the
 `#kozmos-recipes` alias. `recipes.framework-free.test.ts` allows only
-`class-variance-authority`, `clsx` and `tailwind-merge`.
+`class-variance-authority`, `clsx`, `tailwind-merge` and `@kozmos-ds/product-contracts`
+(the SDK's presentation types, which both packages depend on).
 
 - Move, never copy: `badgeVariants`, `counterVariants`, `separatorClasses`, Badge's icon
   class and counter helpers all left their components for `recipes/`.

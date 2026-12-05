@@ -16,6 +16,11 @@
     "src/**/*.spec.tsx",
     "src/**/*.test.ts",
     "src/**/*.test.tsx",
-    "src/**/*.check.ts"
+    "src/**/*.check.ts",
+    // Internal and imported by no part until MapControlButton's port (SDK
+    // S2): its declarations would ship in the tarball with no export
+    // reaching them (test:release:packages). Take this out when a part
+    // imports it, or when D5 makes it an export.
+    "src/components/shared/useRevealOnChange.ts"
   ]
 }

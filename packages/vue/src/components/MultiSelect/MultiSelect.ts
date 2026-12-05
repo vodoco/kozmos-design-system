@@ -2,7 +2,6 @@ import {
   computed,
   defineComponent,
   h,
-  inject,
   nextTick,
   normalizeClass,
   onBeforeUnmount,
@@ -43,7 +42,7 @@ import {
 import { useKozmosAnalytics } from "../AnalyticsProvider/AnalyticsProvider";
 import { chipRowAttributes, KozmosChip } from "../Chip/Chip";
 import { KozmosFieldPopper } from "../Combobox/fieldPopper";
-import { MapShellPresentationKey } from "../Combobox/types";
+import { injectMapShellPresentation } from "../shared/mapShell";
 import { KozmosFieldWrapper } from "../FieldWrapper/FieldWrapper";
 import { joinLayers } from "../shared/layers";
 import { useListens, without } from "../FieldWrapper/fieldModel";
@@ -119,7 +118,7 @@ const status = (message?: string) =>
  * popup joins the overlays' layers (`../shared/layers.ts`), and an open
  * list keeps its Escape from an overlay under it, as the topmost layer does.
  * The map shell's presentation, which picks the list's scrollbar, is read
- * from MapShellPresentationKey, which nothing provides yet, so the list
+ * from the shell's keys (`../shared/mapShell.ts`), which nothing provides yet, so the list
  * draws the thin scrollbar it draws outside a shell.
  */
 export const KozmosMultiSelect = defineComponent({
@@ -183,7 +182,7 @@ export const KozmosMultiSelect = defineComponent({
     const { trackEvent } = useKozmosAnalytics();
     // The active row's keyboard ring (owned-selection.css), as Combobox's.
     const modality = useInputModality();
-    const presentation = inject(MapShellPresentationKey, null);
+    const presentation = injectMapShellPresentation();
     const listensForReset = useListens("onResetMixed");
     const root = shallowRef<HTMLElement | null>(null);
     const field = shallowRef<HTMLElement | null>(null);
@@ -583,7 +582,7 @@ export const KozmosMultiSelect = defineComponent({
                   )
                     event.preventDefault();
                 },
-                "data-kozmos-scrollbar": scrollbarFor(presentation),
+                "data-kozmos-scrollbar": scrollbarFor(presentation.value),
                 id: listbox ? listboxId : undefined,
                 "data-modality": modality.value,
                 // With no option it holds plain text: the status says it.
