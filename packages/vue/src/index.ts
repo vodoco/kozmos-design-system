@@ -494,3 +494,5 @@ export type {
   KozmosFileUploadPreview,
   KozmosFileUploadVariant,
 } from "./components/FileUpload/types";
+export { KozmosDynamicIsland } from "./components/DynamicIsland/DynamicIsland";
+export type { KozmosDynamicIslandState } from "./components/DynamicIsland/types";

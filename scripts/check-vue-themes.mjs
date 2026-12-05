@@ -107,6 +107,22 @@ for (const property of ["height", "width"])
  */
 const SCROLLS_SIDEWAYS = [];
 
+/**
+ * Theme providers a part nests at a theme of its own, whatever the story's,
+ * each matched by a selector on the provider's root, with the theme and the
+ * reason. Such a root, and one portal of that theme for each (every
+ * provider draws one, apart from its root), is held to that theme instead.
+ * An allowance no story draws fails, so none outlives its part.
+ */
+const FIXED_THEME_ROOTS = [
+  {
+    selector: "[data-kozmos-root]:has(> .kozmos-dynamic-island)",
+    theme: "dark",
+    reason:
+      "DynamicIsland's island is black in both themes, as the device's is, so it and what sits in it take the dark theme: React's DynamicIsland nests a dark ThemeProvider (as SwiftUI scopes it to the dark scheme and Compose to the dark palette), and Vue's draws React's",
+  },
+];
+
 const phone = device();
 const { base, covered } = await storiesFor(SUITE);
 const tokens = densityTokens();
@@ -121,6 +137,9 @@ const failures = [];
 const allowed = new Map(SIZED_OVER_DENSITY.map((allowance) => [allowance, 0]));
 const rawAllowed = RAW_COLOURS.map(() => 0);
 const sideways = new Map(SCROLLS_SIDEWAYS.map((exception) => [exception, 0]));
+const fixedThemed = new Map(
+  FIXED_THEME_ROOTS.map((allowance) => [allowance, 0]),
+);
 let narrow = 0;
 let followed = 0;
 let themed = 0;
@@ -141,8 +160,14 @@ try {
             // Colours are read at touch: the density changes sizes alone.
             const { roots, outside, sized, painted, overflow } =
               await page.evaluate(
-                ({ selectors, readColours, allowances, readOverflow }) => ({
-                  roots: window.__kozmosVue.roots(),
+                ({
+                  selectors,
+                  readColours,
+                  allowances,
+                  readOverflow,
+                  fixedThemes,
+                }) => ({
+                  roots: window.__kozmosVue.roots(fixedThemes),
                   outside: window.__kozmosVue.outsideRoots(),
                   sized: window.__kozmosVue.densityControls(selectors),
                   painted: readColours
@@ -155,6 +180,9 @@ try {
                   readColours: density === "touch",
                   allowances: RAW_COLOURS,
                   readOverflow: !!phone && density === "touch",
+                  fixedThemes: FIXED_THEME_ROOTS.map(
+                    ({ selector }) => selector,
+                  ),
                 },
               );
             if (overflow) {
@@ -179,11 +207,36 @@ try {
               failures.push(
                 `${at}: ${providers.length} provider root(s) and ${portals.length} portal(s)`,
               );
+            // A provider a part fixes at a theme of its own, and as many
+            // portals of that theme, are held to it (FIXED_THEME_ROOTS).
+            const fixedPortals = new Map();
+            for (const root of roots) {
+              const fixed = FIXED_THEME_ROOTS.find(
+                ({ selector }) =>
+                  !root.portal && root.matches.includes(selector),
+              );
+              if (!fixed) continue;
+              fixedThemed.set(fixed, fixedThemed.get(fixed) + 1);
+              root.wanted = fixed.theme;
+              fixedPortals.set(
+                fixed.theme,
+                (fixedPortals.get(fixed.theme) ?? 0) + 1,
+              );
+            }
+            for (const root of roots)
+              if (root.portal && root.theme !== theme) {
+                const left = fixedPortals.get(root.theme) ?? 0;
+                if (left) {
+                  root.wanted = root.theme;
+                  fixedPortals.set(root.theme, left - 1);
+                }
+              }
             for (const root of roots) {
               const what = `${at}: ${root.portal ? "a portal" : "a root"} (${root.describe})`;
-              if (root.theme !== theme)
+              const wanted = root.wanted ?? theme;
+              if (root.theme !== wanted)
                 failures.push(
-                  `${what} is data-theme="${root.theme}", not ${theme}`,
+                  `${what} is data-theme="${root.theme}", not ${wanted}`,
                 );
               const expected = root.portal
                 ? density
@@ -370,6 +423,15 @@ for (const [allowance, count] of allowed)
   else
     failures.push(
       `no story drew ${allowance.selector}'s ${allowance.property}: remove its allowance from SIZED_OVER_DENSITY`,
+    );
+for (const [allowance, count] of fixedThemed)
+  if (count)
+    console.log(
+      `${count} provider root(s) held to ${allowance.theme} (${allowance.selector}): ${allowance.reason}`,
+    );
+  else
+    failures.push(
+      `no story drew ${allowance.selector}: remove its allowance from FIXED_THEME_ROOTS`,
     );
 RAW_COLOURS.forEach((allowance, index) => {
   if (rawAllowed[index])

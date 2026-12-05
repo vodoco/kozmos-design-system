@@ -33,7 +33,6 @@ import {
   DatePicker,
   TimePicker,
   MapOverlay,
-  DynamicIsland,
   MapControlsGroup,
   NavigationAnnouncer,
   RouteSummary,
@@ -131,7 +130,6 @@ export const KozmosTimePicker = createVueWrapper(TimePicker, {
   modelValue: textField,
 });
 export const KozmosMapOverlay = createVueWrapper(MapOverlay);
-export const KozmosDynamicIsland = createVueWrapper(DynamicIsland);
 export const KozmosMapControlsGroup = createVueWrapper(MapControlsGroup, {
   stepFree: { prop: "stepFree", callback: "onStepFreeChange", empty: false },
 });

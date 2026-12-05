@@ -438,10 +438,12 @@ describe("a union with free text, read String first as Vue reads a [String, Bool
     },
   );
 
-  it('DynamicIsland\'s animate takes free text: animate="animate" and a bare animate are its strings', () => {
-    const island = PART_BOOLEANS.get(KozmosReact.DynamicIsland)!;
-    expect(island.texts).toEqual(["animate", "dragElastic", "initial"]);
-    expect(island.unions).toEqual(expect.arrayContaining(["drag", "layout"]));
+  // DynamicIsland's framer-motion props were the bridge's own free-text and
+  // union booleans until GAP-293 (30 Nov) took framer-motion out; Search's
+  // `error` is the free text the bridged parts read now, and this part is
+  // described as DynamicIsland was.
+  it('a free-text boolean: animate="animate" and a bare animate are its strings', () => {
+    const island = { flags: [], unions: ["drag"], texts: ["animate"] };
     expect(withBooleans({ animate: "animate" }, island)).toEqual({
       animate: "animate",
     });
@@ -485,8 +487,8 @@ describe("which props of each part are booleans", () => {
 
   it("part-takes.ts's booleans are what React's types say (else run pnpm --filter @kozmos-ds/vue bridge:takes)", () => {
     // The table read the bridge's parts, not nothing: fewer as each port
-    // leaves it (31 after wave V4's content and data parts).
-    expect(Object.keys(table.booleans.parts).length).toBeGreaterThan(30);
+    // leaves it (30 after DynamicIsland's port, GAP-293's branch).
+    expect(Object.keys(table.booleans.parts).length).toBeGreaterThan(29);
     expect(byName()).toEqual(table.booleans.parts);
     expect(
       Object.fromEntries(
@@ -573,16 +575,16 @@ describe("which props of each part are booleans", () => {
         }
     }
     // It read the bridge's parts, not nothing: fewer as each port leaves it
-    // (31 after wave V4's content and data parts).
-    expect(entries.length).toBeGreaterThan(30);
+    // (30 after DynamicIsland's port, GAP-293's branch).
+    expect(entries.length).toBeGreaterThan(29);
     expect(wrong).toEqual([]);
   }, 60_000);
 
   it("describes every Kozmos* export's part", () => {
     const parts = bridgedParts();
     // It read the bridge's parts, not nothing: fewer as each port leaves it
-    // (31 after wave V4's content and data parts).
-    expect(parts.length).toBeGreaterThan(30);
+    // (30 after DynamicIsland's port, GAP-293's branch).
+    expect(parts.length).toBeGreaterThan(29);
     const undescribed = parts
       .filter(({ bridge }) => {
         const part = bridge?.part as { name?: string } | undefined;

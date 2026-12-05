@@ -521,9 +521,6 @@ importers:
 
   packages/react:
     dependencies:
-      "@emotion/is-prop-valid":
-        specifier: 1.4.0
-        version: 1.4.0
       "@kozmos-ds/icons":
         specifier: workspace:*
         version: link:../icons
@@ -623,9 +620,6 @@ importers:
       clsx:
         specifier: 2.1.1
         version: 2.1.1
-      framer-motion:
-        specifier: ^11.0.0
-        version: 11.18.2(@emotion/is-prop-valid@1.4.0)(@types/react@18.3.28)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
       react:
         specifier: ^18.2.0 || ^19.0.0
         version: 19.2.4
@@ -15972,17 +15966,6 @@ snapshots:
   forwarded@0.2.0: {}
 
   fraction.js@5.3.4: {}
-
-  framer-motion@11.18.2(@emotion/is-prop-valid@1.4.0)(@types/react@18.3.28)(react-dom@19.2.4(react@19.2.4))(react@19.2.4):
-    dependencies:
-      motion-dom: 11.18.1
-      motion-utils: 11.18.1
-      tslib: 2.8.1
-    optionalDependencies:
-      "@emotion/is-prop-valid": 1.4.0
-      "@types/react": 18.3.28
-      react: 19.2.4
-      react-dom: 19.2.4(react@19.2.4)
 
   framer-motion@11.18.2(@emotion/is-prop-valid@1.4.0)(@types/react@19.2.14)(react-dom@19.2.4(react@19.2.4))(react@19.2.4):
     dependencies:

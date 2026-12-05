@@ -52,8 +52,7 @@ const glyphs = (
   JSON.parse(read("packages/icons/src/owned/navigation-glyphs.json")) as {
     glyphs: { name: string; paths: string[]; byName?: boolean }[];
   }
-)// rail: no name draws them. // Decision 237's walk cycle and wheelchair are drawn only by the route
-.glyphs
+).glyphs // rail: no name draws them. // Decision 237's walk cycle and wheelchair are drawn only by the route
   .filter((glyph) => glyph.byName !== false)
   .map((glyph) => ({
     ...glyph,
