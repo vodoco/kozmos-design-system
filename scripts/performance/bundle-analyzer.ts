@@ -174,7 +174,9 @@ const MIN_ESM_MODULES = 50;
 // so 101.62: measured before raising, Tree is 16.6 KB of component and 5.8 KB
 // of recipe minified, hand-built and virtualised as React's is, Table 4.2 KB,
 // and no module is held twice.
-const MAX_VUE_GZIP_KB = 101.62;
+// DynamicIsland's native port (#645, GAP-293), counted as a wave by the
+// owner's ruling of 5 Dec, measured 102.10 KB in CI's job, so 102.60.
+const MAX_VUE_GZIP_KB = 102.6;
 // KozmosButton alone, the canary for Vue's per-module output, as Button is
 // React's (MAX_BUTTON_GZIP_KB). While Vue's ES build was one file, with no
 // sideEffects declared and its top-level calls unmarked, every export alone
