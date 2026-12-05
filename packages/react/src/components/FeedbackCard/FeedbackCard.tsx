@@ -23,7 +23,14 @@ import type { CharacterCount } from "../FieldWrapper/characterCount";
 import { useKozmosAnalytics } from "../../utils/analytics";
 import { WithoutGenericClick } from "../../utils/generic-click";
 
-export interface FeedbackCardProps extends React.HTMLAttributes<HTMLDivElement> {
+/**
+ * FeedbackCard draws its own content, so it takes no `children`: they were
+ * taken and never drawn (GAP-310).
+ */
+export interface FeedbackCardProps extends Omit<
+  React.HTMLAttributes<HTMLDivElement>,
+  "children"
+> {
   /** What the card sits on: solid by default, glass where the product asks for it. */
   surface?: SurfaceVariant;
   title?: string;
@@ -79,12 +86,28 @@ const FeedbackCard = React.forwardRef<HTMLDivElement, FeedbackCardProps>(
     const [comment, setComment] = useState("");
     const [submitted, setSubmitted] = useState(false);
     const Heading = `h${titleLevel}` as "h3";
+    // Submit leaves the page with the form: focus it held, or focus that was
+    // nowhere, moves to the thanks, so a screen reader reads it and the
+    // keyboard stays in the card (GAP-309). Focus elsewhere stays there.
+    const thanksRef = React.useRef<HTMLHeadingElement>(null);
+    const focusThanks = React.useRef(false);
 
-    const handleSubmit = () => {
+    const handleSubmit = (event: React.MouseEvent<HTMLButtonElement>) => {
+      const active = event.currentTarget.ownerDocument.activeElement;
+      focusThanks.current =
+        !active ||
+        active === event.currentTarget ||
+        active === event.currentTarget.ownerDocument.body;
       trackEvent("FeedbackCard", "feedback_submitted", { rating });
       onSubmitFeedback?.(rating, comment);
       setSubmitted(true);
     };
+
+    React.useEffect(() => {
+      if (!submitted || !focusThanks.current) return;
+      focusThanks.current = false;
+      thanksRef.current?.focus();
+    }, [submitted]);
 
     return (
       <div
@@ -106,7 +129,11 @@ const FeedbackCard = React.forwardRef<HTMLDivElement, FeedbackCardProps>(
                 className={FEEDBACK_CARD_SUCCESS_ICON_CLASS}
               />
             </div>
-            <Heading className={FEEDBACK_CARD_SUCCESS_HEADING_CLASS}>
+            <Heading
+              ref={thanksRef}
+              tabIndex={-1}
+              className={FEEDBACK_CARD_SUCCESS_HEADING_CLASS}
+            >
               {successMessage}
             </Heading>
           </div>

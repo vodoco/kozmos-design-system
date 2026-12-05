@@ -52,8 +52,8 @@ describe("KozmosCheckbox draws what React's Checkbox draws", () => {
     ["unchecked, held", { checked: false }],
     ["mixed, with a dash for its mark", { checked: "indeterminate" }],
     ["checked by default", { defaultChecked: true }],
-    // React draws the dash from the `checked` prop, so a box that starts
-    // mixed uncontrolled draws a tick (recorded in the port's report).
+    // The mark follows the box's state, so a box that starts mixed
+    // uncontrolled draws its dash (GAP-295).
     ["mixed by default", { defaultChecked: "indeterminate" }],
     ["disabled", { disabled: true }],
     ["disabled and checked", { disabled: true, checked: true }],
@@ -86,6 +86,16 @@ describe("KozmosCheckbox draws what React's Checkbox draws", () => {
     expect(raw.react).toContain('data-state="indeterminate"');
     // Minus's one stroke, where Check draws a tick.
     expect(raw.react).toContain('d="M5 12H19"');
+    expect(vue).toBe(react);
+  });
+
+  it("draws the dash for a box mixed by default, as for a held one (GAP-295)", async () => {
+    const { react, vue, raw } = await both(
+      checkbox({ label, defaultChecked: "indeterminate" }),
+    );
+    expect(raw.react).toContain('aria-checked="mixed"');
+    expect(raw.react).toContain('d="M5 12H19"');
+    expect(raw.vue).toContain('d="M5 12H19"');
     expect(vue).toBe(react);
   });
 

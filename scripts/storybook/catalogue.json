@@ -141,7 +141,9 @@
         "AttributionBesidePanel",
         "StatusAndTopCorners",
         "StatusAndTopCornersBesidePanel",
-        "ExitBuilding"
+        "ExitBuilding",
+        "RouteNoticeOnAPhone",
+        "RouteNoticeTooLong"
       ]
     },
     {
@@ -669,7 +671,8 @@
         "PhoneEnglish",
         "PhoneGerman",
         "PhoneJapanese",
-        "PhoneGermanItinerary"
+        "PhoneGermanItinerary",
+        "PhoneEnglishNotice"
       ]
     },
     {
@@ -750,7 +753,9 @@
         "CalculatingStepFreeRoute",
         "LongerWordsWrap",
         "RightToLeft",
-        "OnTheMap"
+        "OnTheMap",
+        "RouteNotice",
+        "LongNoticeIsCut"
       ]
     },
     {
@@ -1092,7 +1097,10 @@
         "ThemeRoute",
         "StaticAfterTransition",
         "GuidancePaused",
-        "LiveStart"
+        "LiveStart",
+        "NextWaypointAndPoints",
+        "StepFree",
+        "Walking"
       ]
     },
     {

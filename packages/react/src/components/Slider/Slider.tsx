@@ -16,7 +16,12 @@ import {
   sliderThumbClass,
   sliderThumbCount,
   sliderThumbLabel,
+  sliderThumbsNamed,
+  UNNAMED_SLIDER_WARNING,
 } from "../../recipes/slider";
+
+// Once a page: a single thumb with no name of its own (GAP-297).
+let warnedUnnamedThumb = false;
 
 export interface SliderProps extends React.ComponentPropsWithoutRef<
   typeof SliderPrimitive.Root
@@ -90,6 +95,19 @@ const Slider = React.forwardRef<
       defaultValue: props.defaultValue,
     });
     const thumbs = Array.from({ length: inferredThumbCount });
+    const named = sliderThumbsNamed({
+      count: inferredThumbCount,
+      thumbLabels,
+      ariaLabel,
+      ariaLabelledBy,
+      label,
+    });
+    React.useEffect(() => {
+      if (process.env.NODE_ENV === "production" || named || warnedUnnamedThumb)
+        return;
+      warnedUnnamedThumb = true;
+      console.warn(UNNAMED_SLIDER_WARNING);
+    }, [named]);
 
     const min = typeof props.min === "number" ? props.min : 0;
     const max = typeof props.max === "number" ? props.max : 100;

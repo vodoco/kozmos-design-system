@@ -54,6 +54,7 @@ final class KozmosMapShellStatusTopCornersTests: XCTestCase {
     @ViewBuilder private func phoneShell(
         status: Bool = true,
         startWidth: CGFloat = 120,
+        cornerWidth: CGFloat = 44,
         controls: Bool = false,
         padCamera: Bool = false,
         reported: Reported? = nil,
@@ -63,9 +64,15 @@ final class KozmosMapShellStatusTopCornersTests: XCTestCase {
             onCollisionInsetsChange: { reported?.insets = $0 },
             attribution: AnyView(Self.cyan.frame(height: 20)),
             controlsPadCamera: padCamera,
-            controlsBottomStart: { Self.yellow.frame(width: 44, height: 44) },
-            controlsBottomEnd: { Self.yellow.frame(width: 44, height: 44) },
-            status: { if status { Self.magenta.frame(width: 160, height: 32) } },
+            controlsBottomStart: { Self.yellow.frame(width: cornerWidth, height: 44) },
+            controlsBottomEnd: { Self.yellow.frame(width: cornerWidth, height: 44) },
+            status: {
+                if status {
+                    Self.magenta.frame(width: 160, height: 32)
+                        .accessibilityElement()
+                        .accessibilityLabel("Lift out of service")
+                }
+            },
             controlsTopStart: { Self.green.frame(width: startWidth, height: 44) },
             controlsTopEnd: { Self.blue.frame(width: 44, height: 44) },
             map: { Color.red },
@@ -104,6 +111,41 @@ final class KozmosMapShellStatusTopCornersTests: XCTestCase {
         let pixels = try await render(phoneShell(), size: short, "gap-123-status-no-room")
         XCTAssertNil(pixels.boundingBox(in: CGRect(origin: .zero, size: short), where: Self.isMagenta),
                      "a status with no room is drawn")
+    }
+
+    /// GAP-338: the status stays between the bottom corners and never goes
+    /// over them. 120 wide, the corners leave 358 - 2 × 136 = 86 of the
+    /// phone's width, short of the 128 a readable middle slot needs: the
+    /// status is not drawn, takes no height (the credits rest 16 over the
+    /// corners, as they do with no status), and VoiceOver still finds it.
+    @MainActor func testWithNoMiddleSlotTheStatusIsNotDrawnOverTheCornersAndStillRead() async throws {
+        let pixels = try await render(phoneShell(cornerWidth: 120), size: phone, "gap-338-status-no-slot")
+        XCTAssertNil(pixels.boundingBox(in: CGRect(origin: .zero, size: phone), where: Self.isMagenta),
+                     "a status with no middle slot is drawn")
+        let corners = try box(pixels, phone, "the bottom corners", Self.isYellow)
+        let credits = try box(pixels, phone, "the credits", Self.isCyan)
+        XCTAssertEqual(corners.minY - credits.maxY, 16, accuracy: 1,
+                       "a status with no middle slot raised the credits: \(credits) over \(corners)")
+        try await inspectAccessibility(phoneShell(cornerWidth: 120), size: phone) { window in
+            let named = self.accessibilityElements(window).compactMap { $0.accessibilityLabel }
+            XCTAssertTrue(named.contains("Lift out of service"),
+                          "the hidden status left VoiceOver's tree:\n\(self.describeAccessibility(window))")
+        }
+    }
+
+    /// GAP-338: where the corners leave a middle slot, 60 wide leaving
+    /// 358 - 2 × 76 = 206, the status is drawn in it, level with them and
+    /// clear of both.
+    @MainActor func testWithAMiddleSlotTheStatusSitsBetweenTheCorners() async throws {
+        let pixels = try await render(phoneShell(cornerWidth: 60), size: phone, "gap-338-status-slot")
+        let status = try box(pixels, phone, "the status", Self.isMagenta)
+        let half = CGRect(x: 0, y: 0, width: phone.width / 2, height: phone.height)
+        let start = try XCTUnwrap(pixels.boundingBox(in: half, where: Self.isYellow), "the start corner is not drawn")
+        let end = try XCTUnwrap(pixels.boundingBox(in: half.offsetBy(dx: phone.width / 2, dy: 0), where: Self.isYellow),
+                                "the end corner is not drawn")
+        XCTAssertEqual(status.maxY, start.maxY, accuracy: 1, "the status is not level with the corners: \(status) \(start)")
+        XCTAssertGreaterThanOrEqual(status.minX, start.maxX, "the status overlaps the start corner: \(status) \(start)")
+        XCTAssertLessThanOrEqual(status.maxX, end.minX, "the status overlaps the end corner: \(status) \(end)")
     }
 
     /// The status never pads the camera: the insets are the same with it.

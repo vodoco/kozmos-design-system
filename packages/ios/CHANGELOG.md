@@ -4,7 +4,36 @@ Kozmos is consumed from this repository's `packages/ios` source as the `Kozmos` 
 
 ## Unreleased — repository source
 
-Native source changes on `main` after the 0.17.3 snapshot below. Nothing here is tagged yet.
+Native source changes on `main` after the 0.17.4 snapshot below. Nothing here is tagged yet.
+
+- **RouteProgressRail's route form draws the next waypoint and the visitor walking (decision 237).** With
+  `activeLeg`, only the next waypoint carries its symbol (the host's `activeWaypointId` while it is still
+  ahead, else the first ahead); the rest ahead are 6-point dots, a passed waypoint is no longer drawn, and
+  nothing is drawn at 0 or 1, where the bar ends in its plain 10 dots. Every valid label is still in the
+  VoiceOver label. The bar is 4 tall (was 6), centred in the 48, and the axis is inset 14 (was 12). The
+  location dot is now a 28 disc in the themed primary button's colours with a 2 ring of background/0, drawn
+  over every waypoint. `traveller:` is new, `KozmosRouteTraveller` `.walking` (default) or `.wheelchair`:
+  the walking figure steps through its 8-frame walk cycle (110 ms a frame) while the position moves and for
+  1.2 s after, and otherwise, with Reduce Motion on, on a static rail or with `motion: .none`, rests on frame
+  3; the wheelchair is still. The figure is mirrored right to left. The step-disc form is unchanged.
+- **MapStatusPill takes route notices (GAP-338, decision 233).** `KozmosMapStatusPillTone.info` is new: a
+  `switch` over the tones that has no `default` must add it. Every pill's words are 12 on 15, the caption
+  style, beside a 20 mark (were footnote 13 on 16 and 24); a product's own `KozmosIcon` is drawn at 20 there
+  whatever size it asks for. The words run to three lines, the last ending in "…", and VoiceOver hears all
+  of them. `KozmosMapStatusPill.maxCharacters` is 60; a debug build logs once past it. `.warning`, Turn
+  Back, draws `turn-back`, never mirrored.
+- **AdaptiveMapShell keeps the status between the bottom corners.** With no 128-wide middle slot it is
+  masked and still read, where it used to rise above them.
+- **ManoeuvreCard sizes itself by its own width (decision 235).** From 343 points wide, a 375-point
+  phone's card, the instruction is 24 medium on a 30 line, the detail 17 on 22 (the body style) and the arrow
+  40 in a 40 box; below 343 the card keeps the sizes it had, title 3 semibold, the subheadline and the arrow
+  in a 32 box. The card reads its own outer width, so a split screen or a narrow column gets the compact card.
+  Both sizes grow with Dynamic Type. On a phone it starts from the window's width, so it is large from its
+  first frame, and its own width corrects that guess in a narrower place. No API changes.
+
+## 0.17.4 — repository snapshot
+
+No native source change since 0.17.3. The 0.17.4 changes (React defects GAP-295–297 and GAP-303–312 found by the Vue port, FeedbackCard's comment box on the field wash for GAP-311, and the recipes waves V3 and V4 of the Vue port share with React) are in React and the stylesheet only. This entry does not announce a native registry release.
 
 ## 0.17.3 — repository snapshot
 

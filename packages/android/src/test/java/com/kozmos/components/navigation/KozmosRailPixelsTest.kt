@@ -60,7 +60,9 @@ class KozmosRailPixelsTest {
     }
 
     @Test fun staticSectionAndLiveCumulativeGradientUseTheSharedAxis() {
-        for (direction in listOf(LayoutDirection.Ltr, LayoutDirection.Rtl)) for (mode in KozmosProgressPositionMode.values()) for (progress in listOf(0f, 0.2f, 0.4f, null)) {
+        for (direction in listOf(LayoutDirection.Ltr, LayoutDirection.Rtl)) for (mode in KozmosProgressPositionMode.values()) for (progress in listOf(0f, 0.3f, 0.4f, null)) {
+            // 0.3, not 0.2: at 0.2 the route form's 28 marker (decision 237)
+            // covers the gradient's green end.
             var bounds = Rect.Zero
             var rootWidth = 0
             val pixels = paparazzi.drawn(frames) {
@@ -82,18 +84,20 @@ class KozmosRailPixelsTest {
             var green = 0
             var left = Int.MAX_VALUE
             var right = -1
-            val blue = KozmosColors.semanticsMapMarkerDot.toArgb()
+            // The marker, the themed primary button's fill (decision 237).
+            val marker = KozmosColors.componentsPrimaryButtonsThemedButtonBackgroundIdle.toArgb()
             for (y in 0 until pixels.height) for (x in 0 until pixels.width) {
                 val color = pixels.argb(x, y)
                 val r = color shr 16 and 255; val g = color shr 8 and 255; val b = color and 255
                 if (g > r + 50 && g > b + 15) green++
-                if (DrawnPixels.matches(color, blue)) { left = minOf(left, x); right = maxOf(right, x) }
+                if (DrawnPixels.matches(color, marker)) { left = minOf(left, x); right = maxOf(right, x) }
             }
             if (mode == KozmosProgressPositionMode.Static || (progress != null && progress > 0f)) assertTrue("Gradient $progress / $direction / $mode", green > 20)
             else assertEquals("Unavailable/zero live position cannot paint a future leg", 0, green)
-            if (progress == null || mode == KozmosProgressPositionMode.Static) assertEquals("Unknown/static position has no blue dot", -1, right) else {
-                assertTrue("Blue dot must render", right >= 0)
-                val center = 12 + 276 * (if (direction == LayoutDirection.Rtl) 1 - progress else progress)
+            if (progress == null || mode == KozmosProgressPositionMode.Static) assertEquals("Unknown/static position has no marker", -1, right) else {
+                assertTrue("The marker must render", right >= 0)
+                // The axis runs from 14 to 286 (decision 237).
+                val center = 14 + 272 * (if (direction == LayoutDirection.Rtl) 1 - progress else progress)
                 assertEquals("Shared route axis $progress / $direction", center, ((left + right + 1) / 2f - offset) / scale, 1.5f)
             }
         }

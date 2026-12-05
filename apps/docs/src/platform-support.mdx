@@ -125,8 +125,11 @@ Vue snippets are internal reference examples, not instructions to install a
 released native Vue library. Not every exported part has a Vue story yet; the
 stories are test coverage, not the total number of exported parts.
 
-Maintainers can run `pnpm --filter @kozmos-ds/docs storybook:vue` to open the internal
-Vue harness on port 6007. It is intentionally absent from the public sidebar.
+Vue's own Storybook, with every Vue story (ported parts and bridged ones), is published
+beside this one, at <a href="./vue/" target="_top">storybook/vue/</a>. It is a Storybook of
+its own, not part of this sidebar, which stays React's catalogue; its brand links back here. Maintainers run it with
+`pnpm --filter @kozmos-ds/docs storybook:vue`, on port 6007. The link is relative, so it
+lands where the two are published together, as on Pages; a local Storybook has no `vue/`.
 
 ## Swift and Kotlin — native references
 

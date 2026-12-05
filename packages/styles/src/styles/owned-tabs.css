@@ -29,4 +29,18 @@
   .kozmos-tabs-list[data-scrollable]::-webkit-scrollbar {
     display: none;
   }
+  /* A tab's tap target (kozmos-tap-target, GAP-313) is its own width: the
+     tabs stand edge to edge, and a wider one would cross its neighbour and,
+     in a track that scrolls, widen what it scrolls. Its 44 height reaches
+     2 past a 40 track. A track that scrolls clips what passes it and would
+     scroll by it, so there the target is the tab and the track's 4 above
+     and below. */
+  .kozmos-tabs-list > .kozmos-tap-target::after {
+    left: 0;
+    width: 100%;
+  }
+  .kozmos-tabs-list[data-scrollable] > .kozmos-tap-target::after {
+    top: -0.25rem;
+    height: calc(100% + 0.5rem);
+  }
 }

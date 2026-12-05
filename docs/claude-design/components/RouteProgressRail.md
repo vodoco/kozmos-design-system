@@ -78,6 +78,12 @@ It forwards its ref to `HTMLDivElement`. Its props are `RouteProgressRailProps`,
 
   The current manoeuvre, carried on the disc.
 
+- `traveller`: `"walking" | "wheelchair"`, optional, default `"walking"`.
+
+  Who the route form's marker shows (decision 237): the walking figure,
+  whose walk cycle turns while the position moves, or, on a step-free
+  route, the wheelchair (the Accessible Icon), which stays still.
+
 - `label`: `string`, **required**.
 
   What the rail is called to assistive technology: "Step 2 of 4".

@@ -1,4 +1,5 @@
 import * as React from "react";
+import { useTouchClicksRef } from "../utils/touch-clicks";
 
 /**
  * The content element of the modal overlay (Dialog, Drawer, BottomSheet)
@@ -23,7 +24,7 @@ export function useOverlayContainer<T extends HTMLElement>(
   forwarded: React.ForwardedRef<T>,
 ) {
   const [element, setElement] = React.useState<T | null>(null);
-  const ref = React.useCallback(
+  const own = React.useCallback(
     (node: T | null) => {
       setElement(node);
       if (typeof forwarded === "function") forwarded(node);
@@ -31,5 +32,8 @@ export function useOverlayContainer<T extends HTMLElement>(
     },
     [forwarded],
   );
+  // A modal's content (Dialog's, Drawer's) is a layer a tap outside closes:
+  // heard in mobile WebKit outside React's root too (GAP-315).
+  const ref = useTouchClicksRef(own);
   return [ref, element] as const;
 }

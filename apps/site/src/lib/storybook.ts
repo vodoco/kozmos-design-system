@@ -34,6 +34,27 @@ export function storybookTo(page?: string): string {
   return `/${STORYBOOK_FOLDER}${page ? `?path=${page}` : ""}`;
 }
 
+/**
+ * Vue's Storybook: @kozmos-ds/vue's stories, published in a folder inside
+ * Storybook's (.github/workflows/pages.yml). React's Storybook is the
+ * component reference; this one shows the parts as Vue draws them, ported
+ * and bridged. Like Storybook, it is no page of this app.
+ */
+export const VUE_STORYBOOK_FOLDER = `${STORYBOOK_FOLDER}vue/`;
+
+/** Vue's Storybook's address under a base that ends in "/". */
+export function vueStorybookPath(base: string): string {
+  return assetPath(base, VUE_STORYBOOK_FOLDER);
+}
+
+/** Vue's Storybook's address in this build, for a plain link. */
+export function vueStorybookHref(): string {
+  return vueStorybookPath(import.meta.env.BASE_URL);
+}
+
+/** Vue's Storybook as a router link's `to`, from the app's root. */
+export const VUE_STORYBOOK_TO = `/${VUE_STORYBOOK_FOLDER}`;
+
 /** The Releases guide: every package's changelog, a release at a time. */
 export const RELEASES_PAGE = "/docs/guides-releases--docs";
 

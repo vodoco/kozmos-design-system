@@ -644,7 +644,41 @@ Automated codemods are not guaranteed; apply and verify the documented migration
   Add labelled media-error fallback and remove forced smooth gallery movement.
 - eb68e53: Support decorative POI asset icons, generic highlighted properties, semantic metadata tones and price scales. Demonstrate taxonomy-driven attribute labels/icons/order with a pinned Pointr 10.12.0 dictionary outside the public component runtime.
 
-## `@kozmos-ds/react` — current 0.17.3
+## `@kozmos-ds/react` — current 0.17.4
+
+### 0.17.4
+
+#### Patch Changes
+
+- 13427f4: Backdrop draws from a shared recipe (`src/recipes/backdrop.ts`): its classes and its cut-out, which `@kozmos-ds/vue`'s native `KozmosBackdrop` draws from too. React's output is byte-identical: the built declarations and `style.css` are unchanged.
+- 42f7907: Checkbox draws its dash whenever it is mixed, held or not: a box made mixed with `defaultChecked="indeterminate"` drew a tick, as its mark followed the `checked` prop alone (GAP-295). A press still checks it, and the tick follows.
+- 77d87da: ActionCard's, UserMessage's, FloatingActionButton's, FeedbackCard's, SettingsRow's and FileUpload's classes move into the package's shared `recipes` module (ActionCard's box and heading; UserMessage's row, bubble and speaker; the FloatingActionButton's round box at each size and its fixed place; FeedbackCard's card, question, thanks and comment wash; SettingsRow's row, state tag, reason, reset and control box, and how it names and disables its control; FileUpload's drop area, button trigger, preview, list and rows, how it writes a size and how it refuses a pick), which `@kozmos-ds/vue` builds its own six parts from, so the two draw the same element and refuse the same files (wave V4, content). Nothing changes for a product: every export and default is as before, `dist/index.d.ts`, `index.d.mts`, `index.d.cts`, `style.css` and `dashboard.css` are byte-identical to the base's (cmp), and the parts' tests pass unchanged. The published files gain `dist/esm/recipes/action-card.mjs`, `feedback-card.mjs`, `file-upload.mjs`, `floating-action-button.mjs`, `settings-row.mjs` and `user-message.mjs`.
+- 301cf59: Table's and Tree's classes and rules move into the package's shared `recipes` module (Table's scroller, table, header, body, footer, row, highlight, head, numeric, sort button and arrow, cell, caption and checkbox classes, its default announcement and its selection rules; Tree's tree, scroller, row, row box, disclosure, check, icon, name, meta, actions, section and count classes, and its rows' rules: the rows drawn and their sets, checks and mixed parents, ranges, a collapse's hidden rows, type-ahead, paging and a virtualised tree's offsets), which `@kozmos-ds/vue` builds its own Table and Tree from, so the two draw the same element and keep the same rules (wave V4, data). Nothing changes for a product: every export is as before, `dist/index.d.ts`, `index.d.mts`, `index.d.cts`, `style.css` and `dashboard.css` are byte-identical to the base's, and the parts' tests pass unchanged. The published files gain `dist/esm/recipes/table.mjs` and `tree.mjs`.
+- f978b86: Accordion's, Tabs', Stepper's and Pagination's classes, Tabs' scrolling track and the dots' position move into the package's shared `recipes` module (Accordion's root, item, header, trigger, label, chevron, spinner, content and body classes in both forms; Tabs' list, tab, icon and panel classes, `revealTab` and the list's watch, `watchTabsList`; Stepper's steps, connectors and dots, and `stepperDots`; Pagination's landmark, list, item, link, Previous, Next and ellipsis classes), which `@kozmos-ds/vue` builds its own Accordion, Tabs, Stepper and Pagination from, so the two draw the same element and scroll the same track (wave V3, disclosure). Nothing changes for a product: every export is as before, `dist/index.d.ts`, `index.d.mts`, `index.d.cts` and `style.css` are byte-identical to main's, and the parts' tests pass unchanged. The published files gain `dist/esm/recipes/accordion.mjs`, `pagination.mjs`, `stepper.mjs` and `tabs.mjs`.
+- 42f7907: A FloatingActionButton with `placement="fixed"` sits at the inline end (`end-6`), so it moves to the left in a right-to-left layout (GAP-308): it was drawn at `right-6`, a physical side.
+- 42f7907: FeedbackCard's comment box takes the field wash, `--kozmos-field-wash` (and `--kozmos-field-wash-focus` focused), as every washed field's owned rule draws it (GAP-311): it wrote black at 5 % and white at 10 % as utilities of its own, which a re-themed product could not reach. `FEEDBACK_CARD_COMMENT_CLASS` drops those four classes.
+- 42f7907: FeedbackCard moves focus to its thanks after a submit (GAP-309): the Submit button left the page with the form, focus dropped to the body, and a screen reader was told nothing. Focus on Submit, or nowhere, now moves to the thanks' heading, which is read as it is focused and draws no ring; focus elsewhere on the page stays where it is.
+- 42f7907: FileUpload and FeedbackCard no longer accept `children` in their types (GAP-310): both drew their own content over whatever was passed, so an app's children vanished with no warning. Passing children now fails to type-check, as it does for every other part that draws its own content (CodeBlock, CategoryField, TourStep). Nothing drawn changes.
+- 42f7907: FileUpload takes its last two fixed English words as props (GAP-307): `listLabel` names the list of chosen files ("Selected files" by default) and `maxSizeLabel` words the drop area's size hint, given the limit as written ("Max 2.0 MB" by default). The `recipes` module gains `defaultMaxSizeLabel`, and `fileUploadHint` takes the label as an optional fourth argument.
+- 42f7907: FileUpload draws its drop area's hint only when it has words (GAP-306): with `maxSize={0}` and no `accept` or `emptyDescription`, it drew a bare "0" under "or drag and drop".
+- 95bddff: Menu, ContextMenu, SplitButton and Search draw from shared recipes (`src/recipes/menu.ts`, `src/recipes/search.ts`), which `@kozmos-ds/vue`'s native parts draw from too: Menu's classes, an external item's icon and words and where its link opens, ContextMenu's keyboard opening, SplitButton's halves and seam, and Search's icon, field and clear. React's output is byte-identical: the built declarations and `style.css` are unchanged; the build adds `dist/esm/recipes/menu.mjs` and `search.mjs`.
+- 42f7907: A NavigationItem with `disabled` draws the disabled look, as `state="disabled"` does (GAP-303): the prop made it unusable but never dimmed it, and a rail item both `disabled` and `selected` drew the selected fill and its bar. `navigationItemVisualState` in the `recipes` module takes an optional `disabled`.
+- 6cea139: NavigationItem's, Sidebar's, Navbar's and BottomNavigation's classes move into the package's shared `recipes` module (NavigationItem's `navigationItemVariants`, which its entry still exports, its icon, label, badge, trailing and rail-bar classes, the state it draws and the content it infers; Sidebar's aside, header, navigation, tools and footer classes and the variant `collapsed` gives; Navbar's slot classes; BottomNavigation's bar, item, icon, label and badge classes), which `@kozmos-ds/vue` builds its own NavigationItem, Sidebar, Navbar and BottomNavigation from, so the two draw the same element (wave V3, navigation). Nothing changes for a product: every export is as before, `dist/index.d.ts`, `index.d.mts`, `index.d.cts` and `style.css` are byte-identical to main's, and the parts' tests pass unchanged. The published files gain `dist/esm/recipes/navigation-item.mjs`, `sidebar.mjs`, `navbar.mjs` and `bottom-navigation.mjs`.
+- 42f7907: PaginationEllipsis is read as "More pages" (GAP-305): the whole ellipsis was `aria-hidden`, which hid the words meant for a screen reader with the mark. Now only the mark is hidden.
+- 42f7907: RadioGroupItem calls an app's `onKeyDown` (GAP-296): Radix's item set its own handler over it, so it was never called. The app's handler now runs first; then Enter is prevented and the arrows move focus and choose, as before, unless the app prevented the key. The radio's element and attributes are as before.
+- 13427f4: ScrollArea draws from a shared recipe (`src/recipes/scroll-area.ts`): its outer box's and its viewport's classes, which `@kozmos-ds/vue`'s native `KozmosScrollArea` draws from too. React's output is byte-identical: the built declarations and `style.css` are unchanged.
+- 42f7907: A Slider whose single thumb has no name — no `label`, `aria-label`, `aria-labelledby` or `thumbLabels` — now says so in development, once a page, as an untitled radio card does (GAP-297): nothing named it to a screen reader, and nothing said so. A range's thumbs are named as before. The `recipes` module gains `sliderThumbsNamed` and `UNNAMED_SLIDER_WARNING`.
+- 13427f4: Toast and Toaster draw from a shared recipe (`src/recipes/toast.ts`): their classes, each tone's icon and ink, the announcement type, and `toast()`'s queue, which `@kozmos-ds/vue`'s native `KozmosToast` parts, `KozmosToaster` and `toast()` draw from too (each framework keeps a queue of its own). React's output is byte-identical: the built declarations and `style.css` are unchanged.
+- 13427f4: ToggleButton draws from a shared recipe (`src/recipes/toggle-button.ts`): its classes, its mixed dash's and its reset's, which `@kozmos-ds/vue`'s native `KozmosToggleButton` draws from too. React's output is byte-identical: the built declarations and `style.css` are unchanged.
+- 13427f4: TourStep draws from a shared recipe (`src/recipes/tour-step.ts`): its classes, its card's placement and arrow, how its target is read and measured, and its position's words, which `@kozmos-ds/vue`'s native `KozmosTourStep` draws from too. React's output is byte-identical: the built declarations and `style.css` are unchanged.
+- 42f7907: A virtualised Tree's scroller is out of the Tab order (`tabindex="-1"`), so Tab reaches the tree's first row in every browser (GAP-312): Firefox made the scroller a Tab stop of its own before the rows, where End scrolled the box instead of reaching the last row.
+
+  The scroller is `role="group"` too, the group the rows sit in, so the tree owns no bare focusable box; each row's level, set size and position are as before.
+
+- 8947b8f: A tap on empty space outside an open Popover, Menu, ContextMenu, Select list, Dialog or Drawer closes it in mobile WebKit, outside React's root as inside it (GAP-315). Radix closes a layer on the click that follows a touch press outside, and iOS Safari fires that click only on an element with a click listener on it or an ancestor below the document: while a layer is open, the page's root element now holds one listener that does nothing, so every tap fires its click and the layer closes as Radix intends (still preventable through `onPointerDownOutside` and `onInteractOutside`). The listener goes when the last layer closes.
+- 8947b8f: Select's open list (`position="popper"`, the default) is no taller than the room the popper gives it on the side it opens to, `--radix-select-content-available-height`, and 384 at most as before, so on a phone's short screen it stays on the screen and scrolls inside (GAP-314). It was a fixed `max-h-96`, which ran 73 to 80px off an iPhone 15's screen.
+- 8947b8f: Every control holds a 44 × 44 tap target on touch (GAP-313, the ruling of 29 Nov). Touch is the touch density (decision 82: the default, and under `data-kozmos-density="touch"`); under the compact mark each target is the control's own box, as before. Most parts get an invisible hit area, an owned `::after` that is a press on the control and draws nothing (`kozmos-tap-target`): Checkbox, Radio, Switch, Slider's thumbs, Tabs' triggers, ToggleButton, Link, Breadcrumb's links (and PageHeader's), Chip's press area, Toast's action, Table's sort button, and the app's own button in a Navbar's context slot (and in a Tree row's actions, under a coarse pointer). A link in running text (in a paragraph, Text, a quote, a figure's caption or a description's value) and a map's credit keep their own box, WCAG's exception for a target in a line of text: a 44 target there would lie over the lines and the links beside it, and a credit's would make the credit line scroll. Some take a target shaped to their room: Chip's remove is 44 wide as well as tall, Tag's remove 44 wide and the Tag's own 22 tall (a 44 square would reach past the Tag, and a flush row of removable Tags in a scroller would scroll by it: the owner's ruling of 1 Dec), a field's and SettingsRow's reset run from the field's edge (or up from the row's foot), SplitButton's menu half grows away from the main half, Toast's close takes the toast's top corner, SearchBar's field fills its bar's height, and WayfindingInputRow's fields each sit in a `<label>` 2 taller above and below, in the 8 between them. Where controls stand closer than 44 apart, a real touch device (a coarse pointer, under the touch density, by the owner's ruling of 30 Nov) spaces them: Menu's, ContextMenu's and SplitButton's rows and a Tree's rows are 44 tall, Rating's stars 44 square, a Slider 44 tall, a ChipGroup's wrapped rows 16 apart and a Tree row's actions 16 apart. Drawn controls keep their sizes, rings and places; those spacings are the look that changes, and only under a coarse pointer: a fine pointer at the touch density draws every part as before.
+  - @kozmos-ds/styles@0.17.4
 
 ### 0.17.3
 
@@ -2853,7 +2887,13 @@ var(--primitives-layout-spacing-200)` — and those tokens are bare numbers
   - @kozmos-ds/icons@0.1.0
   - @kozmos-ds/product-contracts@0.1.0
 
-## `@kozmos-ds/styles` — current 0.17.3
+## `@kozmos-ds/styles` — current 0.17.4
+
+### 0.17.4
+
+#### Patch Changes
+
+- 8947b8f: Every control holds a 44 × 44 tap target on touch (GAP-313, the ruling of 29 Nov). Touch is the touch density (decision 82: the default, and under `data-kozmos-density="touch"`); under the compact mark each target is the control's own box, as before. Most parts get an invisible hit area, an owned `::after` that is a press on the control and draws nothing (`kozmos-tap-target`): Checkbox, Radio, Switch, Slider's thumbs, Tabs' triggers, ToggleButton, Link, Breadcrumb's links (and PageHeader's), Chip's press area, Toast's action, Table's sort button, and the app's own button in a Navbar's context slot (and in a Tree row's actions, under a coarse pointer). A link in running text (in a paragraph, Text, a quote, a figure's caption or a description's value) and a map's credit keep their own box, WCAG's exception for a target in a line of text: a 44 target there would lie over the lines and the links beside it, and a credit's would make the credit line scroll. Some take a target shaped to their room: Chip's remove is 44 wide as well as tall, Tag's remove 44 wide and the Tag's own 22 tall (a 44 square would reach past the Tag, and a flush row of removable Tags in a scroller would scroll by it: the owner's ruling of 1 Dec), a field's and SettingsRow's reset run from the field's edge (or up from the row's foot), SplitButton's menu half grows away from the main half, Toast's close takes the toast's top corner, SearchBar's field fills its bar's height, and WayfindingInputRow's fields each sit in a `<label>` 2 taller above and below, in the 8 between them. Where controls stand closer than 44 apart, a real touch device (a coarse pointer, under the touch density, by the owner's ruling of 30 Nov) spaces them: Menu's, ContextMenu's and SplitButton's rows and a Tree's rows are 44 tall, Rating's stars 44 square, a Slider 44 tall, a ChipGroup's wrapped rows 16 apart and a Tree row's actions 16 apart. Drawn controls keep their sizes, rings and places; those spacings are the look that changes, and only under a coarse pointer: a fine pointer at the touch density draws every part as before.
 
 ### 0.17.3
 
@@ -3373,7 +3413,62 @@ var(--primitives-layout-spacing-200)` — and those tokens are bare numbers
   `text-destructive-text`), which read those tokens; `success`, `warning`, `info`
   and `destructive` stay the fills, edges and rings they were.
 
-## `@kozmos-ds/vue` — current 0.17.3-next.0
+## `@kozmos-ds/vue` — current 0.17.4-next.0
+
+### 0.17.4-next.0
+
+Waves V3 and V4 of the Vue port: menus, overlays, navigation, disclosure, content and data parts are native
+Vue. Every core part now renders without React except Calendar and the pickers built on it (DatePicker,
+DateRangePicker and TimePicker), ColorPicker, ImageCropper and DynamicIsland, which wave V5 and its own
+port bring over. It is built on `@kozmos-ds/styles` and `@kozmos-ds/react` 0.17.4 and pins both exactly:
+`npm install @kozmos-ds/vue@next vue`.
+
+- **Waves V3 and V4, native in `@kozmos-ds/vue`.** Each part takes its markup from the recipes it shares
+  with React, matches React's API and DOM under the contract and parity checks, and renders on the
+  server:
+  - menus: `KozmosMenu` and `KozmosContextMenu`, each with the fourteen parts React exports (trigger,
+    content, portal, item, checkbox item, radio group and item, group, label, separator, shortcut,
+    submenu, its trigger and content), `KozmosSplitButton` and `KozmosSearch` (#633). A Vue app can now
+    compose a menu; only the roots were bridged before;
+  - overlays: `KozmosBackdrop` (drawn inside a modal's content when one is open, GAP-298),
+    `KozmosTourStep`, `KozmosToast` with its provider, viewport, title, description, action and close,
+    `KozmosToaster` and the `toast()` function, `KozmosToggleButton` and `KozmosScrollArea` (#634);
+  - navigation: `KozmosNavigationItem`, `KozmosSidebar`, `KozmosNavbar` and `KozmosBottomNavigation`
+    (#635);
+  - disclosure: `KozmosAccordion` (item, trigger, content), `KozmosTabs` (list, trigger, content),
+    `KozmosStepper` and `KozmosPagination` with its parts (#636);
+  - content: `KozmosActionCard`, `KozmosUserMessage`, `KozmosFloatingActionButton`, `KozmosFeedbackCard`,
+    `KozmosSettingsRow` and `KozmosFileUpload` (#639);
+  - data: `KozmosTable` with its header, body, footer, rows, cells, caption, `KozmosTableSelectAll` and
+    `KozmosTableRowSelect` (`v-model:selected-ids`), and `KozmosTree`, drawn from data or from its rows
+    (`KozmosTreeItemRow`, `KozmosTreeParentItemRow`, `KozmosTreeChildItemRow`, `KozmosTreeSectionRow`),
+    with React's keyboard, type-ahead, selection modes, sections and virtualisation (#641).
+
+  Each part's prop types are exported beside it.
+
+- **Breaking for `0.17.3-next.0`: 36 bridge exports left `@kozmos-ds/vue/react-bridge`.** Import them
+  from `@kozmos-ds/vue` instead: `KozmosAccordion`, `KozmosAccordionContent`, `KozmosAccordionItem`,
+  `KozmosAccordionTrigger`, `KozmosBackdrop`, `KozmosBottomNavigation`, `KozmosContextMenu`,
+  `KozmosFeedbackCard`, `KozmosFileUpload`, `KozmosFloatingActionButton`, `KozmosMenu`, `KozmosNavbar`,
+  `KozmosNavigationItem`, `KozmosPagination`, `KozmosScrollArea`, `KozmosSearch`, `KozmosSettingsRow`,
+  `KozmosSidebar`, `KozmosSplitButton`, `KozmosStepper`, `KozmosTable`, `KozmosTabs`,
+  `KozmosTabsContent`, `KozmosTabsList`, `KozmosTabsTrigger`, `KozmosToast`, `KozmosToastAction`,
+  `KozmosToastClose`, `KozmosToastDescription`, `KozmosToastProvider`, `KozmosToastTitle`,
+  `KozmosToastViewport`, `KozmosToaster`, `KozmosToggleButton`, `KozmosTourStep` and `KozmosTree`. The
+  bridge keeps the SDK parts and the seven core parts named above.
+
+- **React 0.17.4's fixes, in Vue's native parts too (#643).** A Checkbox mixed by `default-checked` draws
+  its dash (GAP-295); a Slider thumb with no accessible name warns in development (GAP-297); a disabled
+  NavigationItem draws the disabled look (GAP-303); Pagination's ellipsis says "More pages" (GAP-305);
+  FileUpload draws no "0" for a max size of 0 and takes `list-label` and `max-size-label` (GAP-306,
+  GAP-307); a fixed FloatingActionButton sits at the inline end (GAP-308); FeedbackCard moves focus to
+  its thanks after submit and its comment box takes the field wash (GAP-309, GAP-311); FileUpload and
+  FeedbackCard take no children (GAP-310); and a virtualised Tree's scroller is the group its rows sit
+  in, not a Tab stop (GAP-312).
+
+- **The touch fixes of `@kozmos-ds/styles` 0.17.4 (#647).** Every control holds a 44 × 44 tap target on
+  touch (GAP-313); Select's open list fits a phone's screen (GAP-314); and a tap on empty space outside
+  an open Popover, Menu, ContextMenu, Select, Dialog or Drawer closes it in mobile WebKit (GAP-315).
 
 ### 0.17.3-next.0
 

@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { FeedbackCard } from "./FeedbackCard";
 
@@ -94,5 +95,58 @@ describe("FeedbackCard", () => {
     const description = screen.getByText("Tell us how it went.");
     expect(description.classList.contains("kozmos-muted-text")).toBe(true);
     expect(description.className).not.toMatch(/\btext-muted-foreground\b/);
+  });
+});
+
+describe("FeedbackCard after submit (GAP-309)", () => {
+  it("moves focus from Submit to the thanks, which is read on focus", async () => {
+    const user = userEvent.setup();
+    render(<FeedbackCard />);
+    await user.click(screen.getAllByRole("radio")[3]);
+    const submit = screen.getByRole("button", { name: "Submit Feedback" });
+    submit.focus();
+    await user.keyboard("{Enter}");
+    const thanks = screen.getByRole("heading", {
+      name: "Thank you for the feedback!",
+    });
+    expect(document.activeElement).toBe(thanks);
+  });
+
+  it("takes no focus that was elsewhere", () => {
+    render(
+      <>
+        <input aria-label="Elsewhere" />
+        <FeedbackCard />
+      </>,
+    );
+    fireEvent.click(screen.getAllByRole("radio")[3]);
+    const elsewhere = screen.getByRole("textbox", { name: "Elsewhere" });
+    elsewhere.focus();
+    fireEvent.click(screen.getByRole("button", { name: "Submit Feedback" }));
+    expect(document.activeElement).toBe(elsewhere);
+  });
+});
+
+describe("FeedbackCard's children (GAP-310)", () => {
+  it("takes none: it draws its own content, so the types refuse them", () => {
+    render(
+      // @ts-expect-error FeedbackCard takes no children (GAP-310).
+      <FeedbackCard>
+        <span>Never drawn</span>
+      </FeedbackCard>,
+    );
+    expect(screen.queryByText("Never drawn")).toBeNull();
+  });
+});
+
+describe("FeedbackCard's comment box (GAP-311)", () => {
+  it("is on the field wash, as the owned washed-field rule draws it, with no raw colour of its own", () => {
+    render(<FeedbackCard />);
+    const comment = screen.getByRole("textbox");
+    expect(comment).toHaveClass("kozmos-washed-field");
+    const raw = [...comment.classList].filter((name) =>
+      /(^|:)bg-(black|white)\//.test(name),
+    );
+    expect(raw).toEqual([]);
   });
 });

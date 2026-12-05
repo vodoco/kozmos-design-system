@@ -117,7 +117,17 @@ private fun progressFlowPhase(enabled: Boolean): FloatState {
 fun KozmosProgressTrack(activeRange: KozmosProgressRange?, value: Float?, modifier: Modifier = Modifier,
     appearance: KozmosProgressTrackAppearance = KozmosProgressTrackAppearance.Theme,
     positionMode: KozmosProgressPositionMode = KozmosProgressPositionMode.Live,
-    motion: KozmosProgressMotion = KozmosProgressMotion.None) {
+    motion: KozmosProgressMotion = KozmosProgressMotion.None) =
+    KozmosProgressTrack(activeRange, value, modifier, appearance, positionMode, motion, thickness = 6.dp)
+
+/**
+ * The track at a [thickness]: 6, as Progress draws it, or the route rail's 4
+ * (decision 237).
+ */
+@Composable
+internal fun KozmosProgressTrack(activeRange: KozmosProgressRange?, value: Float?, modifier: Modifier,
+    appearance: KozmosProgressTrackAppearance, positionMode: KozmosProgressPositionMode,
+    motion: KozmosProgressMotion, thickness: Dp) {
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val neutral = KozmosThemeTokens.primitivesColorsBackground300
     val theme = KozmosThemeTokens.primitivesColorsTheme600
@@ -127,11 +137,11 @@ fun KozmosProgressTrack(activeRange: KozmosProgressRange?, value: Float?, modifi
     val phase = if (flow != null) progressFlowPhase(true) else null
     Canvas(modifier.fillMaxWidth().height(10.dp)) {
         fun point(fraction: Float) = Offset((if (rtl) 1f - fraction else fraction) * size.width, size.height / 2)
-        drawLine(neutral, point(0f), point(1f), 6.dp.toPx(), StrokeCap.Round)
+        drawLine(neutral, point(0f), point(1f), thickness.toPx(), StrokeCap.Round)
         activeRange?.fill(value, positionMode)?.let { range ->
             val brush = Brush.linearGradient(listOf(theme, if (appearance == KozmosProgressTrackAppearance.Gradient) success else theme),
                 start = point(range.start), end = point(range.end))
-            drawLine(brush, point(range.start), point(range.end), 6.dp.toPx(), StrokeCap.Round)
+            drawLine(brush, point(range.start), point(range.end), thickness.toPx(), StrokeCap.Round)
         }
         flow?.let { range ->
             val start = point(range.start); val end = point(range.end)

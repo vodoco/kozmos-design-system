@@ -266,12 +266,14 @@ fun KozmosAdaptiveMapShell(
     bottomControlsLabel: String = "Map corner controls",
     /**
      * The map's status (GAP-123, decision 119): a `KozmosMapStatusPill`
-     * saying "Route updated" or "Calculating step-free route", between the
-     * bottom corners and level with them, centred on the map as the credits
-     * are, with the credits directly above it. With no middle slot between
-     * the corners it rises above them, and the credits above it. With no room
-     * above the sheet it is not drawn, and stays in the semantics, so a pill
-     * still announces. It never pads the camera, so a status coming and going
+     * saying "Calculating step-free route", or a route notice (GAP-338),
+     * between the bottom corners and level with them, centred on the map as
+     * the credits are, with the credits directly above it. It stays between
+     * the corners, as wide as the gap they leave, and never over them; with no
+     * readable middle slot it is not drawn and still announces (GAP-338,
+     * 1 Dec 2026). With no room above the sheet it is not drawn either, and
+     * stays in the semantics, so a pill still announces. It never pads the
+     * camera, so a status coming and going
      * does not move the map, and it moves only what it reaches: a side panel
      * or a controls column clear of it and the credits keeps its height.
      */
@@ -351,8 +353,16 @@ fun KozmosAdaptiveMapShell(
         val topControlsInset = if (topControlsShown) topControlsHeight + gap else 0.dp
         val band = (availableHeight - bottomPanel - safeTop - (if (bottomPanel > 0.dp) 0.dp else safeBottom) - topInset - gap * 2 - topControlsInset).coerceAtLeast(0.dp)
         // The status, drawn when it and the credits fit the band; it raises
-        // the credits by its height and a gap.
-        val statusShown = status != null && statusHeight > 0.dp && statusHeight + creditsReserve <= band
+        // the credits by its height and a gap. It never goes over the bottom
+        // corners (GAP-338): where they leave no middle slot, the same 128 the
+        // credits lift at, it is not drawn. Read from the corners' widths
+        // alone, so it settles in one pass.
+        val cornerReserve = maxOf(if (bottomStartWidth > 0.dp) bottomStartWidth + gap else 0.dp,
+            if (bottomEndWidth > 0.dp) bottomEndWidth + gap else 0.dp)
+        val statusBetweenCorners = bottomControlsHeight == 0.dp ||
+            footerWidth - gap * 2 - cornerReserve * 2 >= 128.dp
+        val statusShown = status != null && statusHeight > 0.dp && statusBetweenCorners &&
+            statusHeight + creditsReserve <= band
         val statusRaise = if (statusShown) statusHeight + gap else 0.dp
         // Very long or localized credits reserve at most half of the band
         // between the top bar and the bottom edge, so they never take the
@@ -362,8 +372,6 @@ fun KozmosAdaptiveMapShell(
         val attributionReserve = if (footerHeight > 0.dp) footerHeight + gap else 0.dp
         val bottomBand = (band - (if (controls != null) controlsHeight + gap else 0.dp)).coerceAtLeast(0.dp)
         val cornersFit = bottomControlsHeight > 0.dp && bottomControlsHeight <= bottomBand
-        val cornerReserve = maxOf(if (bottomStartWidth > 0.dp) bottomStartWidth + gap else 0.dp,
-            if (bottomEndWidth > 0.dp) bottomEndWidth + gap else 0.dp)
         // Corners that fit lift the attribution above them when they leave no
         // middle slot 128 wide.
         val liftOverCorners = if (cornersFit && footerWidth - gap * 2 - cornerReserve * 2 < 128.dp)
@@ -595,8 +603,8 @@ fun KozmosAdaptiveMapShell(
         }
         if (status != null) {
             // Level with the bottom corners, in the credits' slot and centred
-            // on the map; above the corners when they leave no middle slot.
-            // Not drawn without room, and still in the semantics, so a pill's
+            // on the map, never over the corners. Not drawn without a middle
+            // slot or without room, and still in the semantics, so a pill's
             // live region still announces.
             Box(
                 Modifier.align(Alignment.BottomCenter)

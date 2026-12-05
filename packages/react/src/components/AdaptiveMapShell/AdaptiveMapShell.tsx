@@ -73,12 +73,13 @@ export interface AdaptiveMapShellProps extends React.HTMLAttributes<HTMLDivEleme
   bottomControlsPadCamera?: boolean;
   /**
    * The map's status, between the bottom corners and level with them
-   * (GAP-123): a MapStatusPill saying "Route updated" or "Calculating
-   * step-free route". The credits give way to it, directly above it, and both
-   * stay centred on the map. With no middle slot between the corners it rises
-   * above them, as the credits do. With no room above the sheet it is not
-   * drawn and still announces. It never pads the camera, and a tall panel or
-   * controls column it and the credits do not reach keeps its height.
+   * (GAP-123): a MapStatusPill saying "Calculating step-free route", or a
+   * route notice (GAP-338). The credits give way to it, directly above it,
+   * and both stay centred on the map. It stays between the corners, as wide
+   * as the gap they leave, and never over them (GAP-338, 1 Dec 2026): with no
+   * readable middle slot, or no room above the sheet, it is not drawn and
+   * still announces. It never pads the camera, and a tall panel or controls
+   * column it and the credits do not reach keeps its height.
    */
   status?: React.ReactNode;
   /**
@@ -884,8 +885,22 @@ const AdaptiveMapShell = React.forwardRef<
     // The status, level with the bottom corners, with the credits directly
     // above it, this far up. It gives way only to what is above it and the
     // credits; without room it is not drawn, and stays announced.
+    // Reserve the larger corner equally on both sides: attribution is centered
+    // on the whole map, never on the remainder beside a panel or wider button.
+    const cornerReserve = Math.max(
+      hasBottomStart ? measured.bottomStartWidth + gap : 0,
+      hasBottomEnd ? measured.bottomEndWidth + gap : 0,
+    );
+    const footerWidth = Math.max(0, footerAvailable.width - 2 * gap);
     const statusHeight = hasStatus ? measured.statusHeight : 0;
-    const statusFits = statusHeight + creditsReserve <= footerBand;
+    // It never goes over the corners (GAP-338): where they leave no middle
+    // slot (the same 128 the credits lift at), it is not drawn. Read from
+    // their widths alone, so it settles in one pass.
+    const statusBetweenCorners =
+      measured.bottomControlsHeight === 0 ||
+      footerWidth - 2 * cornerReserve >= 128;
+    const statusFits =
+      statusBetweenCorners && statusHeight + creditsReserve <= footerBand;
     const statusShown = statusHeight > 0 && statusFits;
     const statusRaise = statusShown ? statusHeight + gap : 0;
     // A status comes and goes, so it costs only what it and the credits it
@@ -918,13 +933,6 @@ const AdaptiveMapShell = React.forwardRef<
                 ) + gap
               : 0),
         ) && footerAvailable.width > 2 * gap;
-    // Reserve the larger corner equally on both sides: attribution is centered
-    // on the whole map, never on the remainder beside a panel or wider button.
-    const cornerReserve = Math.max(
-      hasBottomStart ? measured.bottomStartWidth + gap : 0,
-      hasBottomEnd ? measured.bottomEndWidth + gap : 0,
-    );
-    const footerWidth = Math.max(0, footerAvailable.width - 2 * gap);
     // Only the credits move when the two corners leave no readable middle
     // slot. Corner controls always retain their bottom and side edge insets.
     const liftFor = (attribution: number) =>

@@ -114,7 +114,11 @@ const MAX_BUTTON_GZIP_KB = 2;
 // measured 123.58 KB in CI's bundle job (123.22 on a Mac), so 124.08.
 // After wave V4's data batch (Table and Tree on shared recipes), Everything
 // measured 124.18 KB in CI's bundle job (123.81 on a Mac), so 124.68.
-const MAX_TOTAL_GZIP_KB = 124.68;
+// The tap targets folded into 0.17.4 (GAP-313 to GAP-315: a tap outside
+// Popover, Menu, ContextMenu, Select and the overlay container heard in
+// mobile WebKit) measured 124.73 KB in CI's bundle job, so 125.23 by the
+// same rule (the owner's ruling of 1 Dec).
+const MAX_TOTAL_GZIP_KB = 125.23;
 // Olcay approved 30.5 KB on 2026-10-02 for the SDK result presentation.
 // The candidate measured 30.12 KB CSS gzip; a lossless selector simplification
 // saved only 14 bytes. JavaScript total/per-export/Button limits stay unchanged.

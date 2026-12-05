@@ -45,7 +45,8 @@ const config: StorybookConfig & PinsReact = {
       propFilter: () => true,
     },
   },
-  // One public catalogue; Vue remains an opt-in internal verification harness.
+  // React's catalogue alone: Vue's stories are a Storybook of their own
+  // (../.storybook-vue), published beside this one at storybook/vue/.
   async viteFinal(config) {
     // Component stories import source files directly. Public imports in the
     // decorator and composed examples must share those same React contexts.

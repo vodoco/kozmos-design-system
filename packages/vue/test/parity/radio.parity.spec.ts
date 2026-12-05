@@ -579,6 +579,90 @@ describe("KozmosRadioGroup, mounted, as React's", () => {
     expect(snapshot(vueHost)).toBe(snapshot(reactHost));
   });
 
+  it.each(["default", "card"] as const)(
+    "a %s item calls an app's keydown first, then prevents Enter; a key the app prevents moves nothing (GAP-296)",
+    async (variant) => {
+      const heard = { react: [] as string[], vue: [] as string[] };
+      const listen =
+        (into: string[]) =>
+        (event: {
+          key: string;
+          defaultPrevented: boolean;
+          preventDefault: () => void;
+        }) => {
+          into.push(`${event.key}:${event.defaultPrevented}`);
+          if (event.key === "ArrowDown") event.preventDefault();
+        };
+      const reactHost = await mountReact(
+        React.createElement(
+          KozmosReact.RadioGroup,
+          { "aria-label": "Level", defaultValue: "1" },
+          React.createElement(KozmosReact.RadioGroupItem, {
+            value: "1",
+            label: "One",
+            variant,
+            onKeyDown: listen(heard.react),
+          }),
+          React.createElement(KozmosReact.RadioGroupItem, {
+            value: "2",
+            label: "Two",
+            variant,
+          }),
+        ),
+      );
+      const vueHost = await mountVue(() =>
+        h(
+          KozmosRadioGroup,
+          { "aria-label": "Level", defaultValue: "1" },
+          () => [
+            h(KozmosRadioGroupItem, {
+              value: "1",
+              label: "One",
+              variant,
+              onKeydown: listen(heard.vue),
+            }),
+            h(KozmosRadioGroupItem, { value: "2", label: "Two", variant }),
+          ],
+        ),
+      );
+      const press = async (root: HTMLElement) => {
+        const first = radios(root)[0];
+        first.focus();
+        const prevented: boolean[] = [];
+        for (const key of ["Enter", "x", "ArrowDown"]) {
+          const event = new KeyboardEvent("keydown", {
+            key,
+            bubbles: true,
+            cancelable: true,
+          });
+          await act(async () => {
+            first.dispatchEvent(event);
+          });
+          await act(async () => {
+            await settle();
+          });
+          await nextTick();
+          prevented.push(event.defaultPrevented);
+        }
+        return {
+          prevented,
+          at: radios(root).indexOf(document.activeElement as HTMLButtonElement),
+        };
+      };
+      const reactSeen = await press(reactHost);
+      const vueSeen = await press(vueHost);
+      expect(heard.react).toEqual([
+        "Enter:false",
+        "x:false",
+        "ArrowDown:false",
+      ]);
+      expect(reactSeen).toEqual({ prevented: [true, false, true], at: 0 });
+      expect(heard.vue).toEqual(heard.react);
+      expect(vueSeen).toEqual(reactSeen);
+      expect(snapshot(vueHost)).toBe(snapshot(reactHost));
+    },
+  );
+
   it("a controlled group waits for its owner, and follows it", async () => {
     const heard = { react: [] as unknown[][], vue: [] as unknown[][] };
     const drawReact = (value: string) =>

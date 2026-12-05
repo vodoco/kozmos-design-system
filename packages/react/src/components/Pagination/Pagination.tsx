@@ -164,12 +164,13 @@ const PaginationEllipsis = ({
   className,
   ...props
 }: React.ComponentProps<"span">) => (
-  <span
-    aria-hidden
-    className={cn(PAGINATION_ELLIPSIS_CLASS, className)}
-    {...props}
-  >
-    <MoreHorizontal className={PAGINATION_ELLIPSIS_ICON_CLASS} />
+  // The mark is hidden and the words are not: hidden whole, the words meant
+  // for a screen reader were hidden from it too (GAP-305).
+  <span className={cn(PAGINATION_ELLIPSIS_CLASS, className)} {...props}>
+    <MoreHorizontal
+      aria-hidden="true"
+      className={PAGINATION_ELLIPSIS_ICON_CLASS}
+    />
     <span className="sr-only">{PAGINATION_ELLIPSIS_TEXT}</span>
   </span>
 );

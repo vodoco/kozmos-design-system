@@ -14,7 +14,7 @@ import {
   NavigationItem,
   type LinkProps,
 } from "@kozmos-ds/react";
-import { storybookTo } from "../lib/storybook";
+import { storybookTo, VUE_STORYBOOK_TO } from "../lib/storybook";
 
 /**
  * Client-side navigation for Kozmos's own anchors.
@@ -133,6 +133,8 @@ export function ButtonLink({
 export interface StorybookButtonLinkProps {
   /** Storybook's `path` for the page (`/docs/…`, `/story/…`); its front page when left out. */
   page?: string;
+  /** Vue's Storybook's front page instead of React's. */
+  vue?: boolean;
   children: ReactNode;
   variant?: "default" | "outline" | "secondary" | "ghost";
 }
@@ -149,13 +151,14 @@ export interface StorybookButtonLinkProps {
  */
 export function StorybookButtonLink({
   page,
+  vue = false,
   children,
   variant = "default",
 }: StorybookButtonLinkProps) {
   return (
     <RouterLink
       reloadDocument
-      to={storybookTo(page)}
+      to={vue ? VUE_STORYBOOK_TO : storybookTo(page)}
       className={buttonVariants({ variant })}
     >
       {children}

@@ -580,6 +580,50 @@ describe("AdaptiveMapShell status and top corners", () => {
     });
   });
 
+  it("keeps the status between the bottom corners, as wide as the gap they leave (GAP-338)", () => {
+    const layout = slots({
+      controlsBottomStart: (
+        <button data-w="48" data-h="48">
+          Step-free
+        </button>
+      ),
+      controlsBottomEnd: (
+        <button data-w="48" data-h="48">
+          Level
+        </button>
+      ),
+    });
+    // 390 wide: 16 at each edge, then each corner's 48 and a 16 gap.
+    const status = layout().occlusions.find(({ kind }) => kind === "status");
+    expect(status?.bounds).toEqual({ x: 80, y: 536, width: 230, height: 48 });
+  });
+
+  it("never draws the status over the corners: with no middle slot it is hidden and still announced (GAP-338)", () => {
+    const layout = slots({
+      controlsBottomStart: (
+        <button data-w="150" data-h="48">
+          Step-free route
+        </button>
+      ),
+      controlsBottomEnd: (
+        <button data-w="48" data-h="48">
+          Level
+        </button>
+      ),
+    });
+    expect(
+      layout().occlusions.some(({ kind }) => kind === "status"),
+      "the status was drawn though the corners leave no middle slot",
+    ).toBe(false);
+    const slot = document.querySelector<HTMLElement>(
+      "[data-kozmos-map-status]",
+    );
+    expect(slot?.style.clipPath).toBe("inset(50%)");
+    // Clipped, not removed: still in the accessibility tree, still a status.
+    expect(slot).not.toHaveAttribute("hidden");
+    expect(screen.getByText("Route updated")).toHaveAttribute("role", "status");
+  });
+
   it("lets the top corners pad the camera's top with controlsPadCamera only", () => {
     const layout = slots({ controlsPadCamera: true });
     expect(layout().collisionInsets.top).toBe(64);

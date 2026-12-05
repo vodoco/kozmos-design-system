@@ -214,6 +214,39 @@
         "radius": 9999
       }
     },
+    "mapStatusPill": {
+      "description": "One map status in a compact pill (decision 39). Its words are 12 on 15 and its mark 20 square, off the type scale like Counter's 12, so a route notice fits between a phone's bottom corners (GAP-338, 1 Dec 2026); three lines at most, the last ending in an ellipsis, and the whole text still announced.",
+      "tones": ["neutral", "progress", "success", "danger", "warning", "info"],
+      "content": {
+        "fontSize": 12,
+        "lineHeight": 15,
+        "markSize": 20,
+        "maxLines": 3,
+        "maxCharacters": 60
+      }
+    },
+    "manoeuvreCard": {
+      "description": "The floating navigation card, sized by its own width (decision 235, 2 Dec 2026): large from a 375pt phone's card, 343 wide, on every platform. `compact` is the web's size below that; SwiftUI and Compose keep their own compact sizes until GAP-339 aligns them. The large sizes are off the type scale and held here.",
+      "largeFromWidth": 343,
+      "compact": {
+        "instructionSize": 20,
+        "instructionLineHeight": 25,
+        "instructionWeight": 600,
+        "detailSize": 14,
+        "detailLineHeight": 20,
+        "glyph": 24,
+        "glyphBox": 32
+      },
+      "large": {
+        "instructionSize": 24,
+        "instructionLineHeight": 30,
+        "instructionWeight": 500,
+        "detailSize": 17,
+        "detailLineHeight": 22,
+        "glyph": 40,
+        "glyphBox": 40
+      }
+    },
     "badge": {
       "variants": [
         "default",

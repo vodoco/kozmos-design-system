@@ -129,6 +129,7 @@ export const KozmosNavigationItem = defineComponent({
         ...rest
       } = attrs as Record<string, unknown>;
       const visualState = navigationItemVisualState({
+        disabled: props.disabled,
         focusVisible: props.focusVisible,
         selected: props.selected,
         state: props.state,
