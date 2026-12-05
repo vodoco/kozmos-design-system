@@ -14,8 +14,8 @@ final class KozmosRouteWalkerTests: XCTestCase {
     private let arrive = KozmosRouteProgressWaypoint(id: "arrive", position: 1, type: .destination, label: "Gate 12")
     private var route: [KozmosRouteProgressWaypoint] { [escalator, lift, ramp, arrive] }
 
-    private func drawn(_ points: [KozmosRouteProgressWaypoint], _ progress: Double?, active: String? = nil) -> (next: String?, rest: [String]) {
-        let drawn = KozmosRouteProgressRail.railWaypoints(points, progress: progress, activeWaypointId: active)
+    private func drawn(_ points: [KozmosRouteProgressWaypoint], _ progress: Double?, active: String? = nil, passedThrough: Double? = nil) -> (next: String?, rest: [String]) {
+        let drawn = KozmosRouteProgressRail.railWaypoints(points, progress: progress, activeWaypointId: active, passedThrough: passedThrough)
         return (drawn.next?.id, drawn.rest.map(\.id))
     }
 
@@ -54,6 +54,37 @@ final class KozmosRouteWalkerTests: XCTestCase {
         XCTAssertEqual(drawn([escalator, lift], nil).next, "escalator")
     }
 
+    /// A passed waypoint disappears, known position or not: with none (a
+    /// static rail, or a position outside the leg), what lies at or before
+    /// the leg's start is passed.
+    func testAPassedWaypointStaysGoneWhenThePositionIsUnknown() {
+        let result = drawn(route, nil, passedThrough: 0.45)
+        XCTAssertEqual(result.next, "lift")
+        XCTAssertEqual(result.rest, ["ramp"])
+        // A waypoint at the leg's start is the one just passed.
+        XCTAssertEqual(drawn(route, nil, passedThrough: 0.3).next, "lift")
+        // The active waypoint, passed, gives way to the first ahead.
+        XCTAssertEqual(drawn(route, nil, active: "escalator", passedThrough: 0.45).next, "lift")
+        // From the route's start, or with no leg, every waypoint is ahead.
+        XCTAssertEqual(drawn(route, nil, passedThrough: 0).next, "escalator")
+        XCTAssertEqual(drawn(route, nil).next, "escalator")
+        // A known position keeps its own rule: the waypoint it is at is ahead.
+        XCTAssertEqual(drawn(route, 0.3, passedThrough: 0.3).next, "escalator")
+    }
+
+    /// The stairs the visitor took at the leg's start are behind them, with
+    /// no position and no active waypoint: the escalator at the leg's end is
+    /// next. React's railWaypoints(points, null, undefined, passedThrough).
+    func testWithNoPositionTheStairsAtTheLegsStartArePassed() {
+        let stairs = KozmosRouteProgressWaypoint(id: "stairs", position: 0.2, type: .stairsUp, label: "Stairs")
+        let escalator = KozmosRouteProgressWaypoint(id: "escalator", position: 0.45, type: .escalatorUp, label: "Escalator")
+        let lift = KozmosRouteProgressWaypoint(id: "lift", position: 0.65, type: .liftUp, label: "Lift")
+        let leg = KozmosProgressRange(start: 0.2, end: 0.45)
+        let result = drawn([stairs, escalator, lift], leg.position(nil), passedThrough: leg.start)
+        XCTAssertEqual(result.next, "escalator")
+        XCTAssertEqual(result.rest, ["lift"])
+    }
+
     // MARK: The walk cycle
 
     private let t0 = Date(timeIntervalSinceReferenceDate: 1_000)
@@ -70,6 +101,30 @@ final class KozmosRouteWalkerTests: XCTestCase {
         let frames = (0..<8).map { clock.glyph(traveller: .walking, reduceMotion: false, at: t0 + 0.055 + Double($0) * 0.11) }
         XCTAssertEqual(Set(frames), Set((1...8).map { "wf-walk-cycle-\($0)" }), "every frame, 110 ms each")
         XCTAssertEqual(clock.glyph(traveller: .walking, reduceMotion: false, at: t0 + 0.055 + 0.88), frames[0], "the cycle loops every 0.88 s")
+    }
+
+    func testTheCycleStartsOnFrame3() {
+        let clock = walking()
+        let frames = (0..<3).map { clock.glyph(traveller: .walking, reduceMotion: false, at: t0 + 0.055 + Double($0) * 0.11) }
+        XCTAssertEqual(frames, ["wf-walk-cycle-3", "wf-walk-cycle-4", "wf-walk-cycle-5"])
+    }
+
+    /// Pausing or going static is not a move: it stops the walk, and the
+    /// figure walks again only on the next move, as React's rail does.
+    func testAChangeThatIsNotAMoveStopsTheWalkUntilTheNextMove() {
+        for stop in [(KozmosProgressPositionMode.live, KozmosProgressMotion.none), (.static, .directional)] {
+            var clock = walking()
+            clock.observe(0.12, positionMode: stop.0, motion: stop.1, at: t0 + 0.3)
+            XCTAssertFalse(clock.isMoving(at: t0 + 0.31), "stopped by \(stop)")
+            // Resumed within 1.2 s of the move, with no move since.
+            clock.observe(0.12, positionMode: .live, motion: .directional, at: t0 + 0.5)
+            XCTAssertFalse(clock.isMoving(at: t0 + 0.6), "resumed after \(stop)")
+            XCTAssertEqual(clock.glyph(traveller: .walking, reduceMotion: false, at: t0 + 0.6), "wf-walk-cycle-3")
+            // The next move walks, from frame 3.
+            clock.observe(0.14, positionMode: .live, motion: .directional, at: t0 + 0.7)
+            XCTAssertTrue(clock.isMoving(at: t0 + 0.8))
+            XCTAssertEqual(clock.glyph(traveller: .walking, reduceMotion: false, at: t0 + 0.7 + 0.165), "wf-walk-cycle-4")
+        }
     }
 
     func testTheWheelchairStaysStill() {
@@ -130,6 +185,20 @@ final class KozmosRouteWalkerTests: XCTestCase {
             .background(backdrop)
             .environment(\.layoutDirection, direction)
             .environment(\.colorScheme, .light))
+    }
+
+    /// A static rail has no position: the waypoint before its leg is passed,
+    /// and is drawn neither as a symbol nor as a point.
+    @MainActor func testAStaticRailDrawsNoWaypointBeforeItsLeg() throws {
+        let ring = try DrawnPixels.resolved(KozmosColors.primitivesColorsBackground400, in: .light)
+        let point = try DrawnPixels.resolved(KozmosColors.primitivesColorsBackground500, in: .light)
+        let pixels = try rail(progress: nil, waypoints: [escalator, lift], leg: KozmosProgressRange(start: 0.4, end: 1), mode: .static)
+        let passed = CGRect(x: along(0.3) - 16, y: 0, width: 32, height: 48)
+        XCTAssertNil(pixels.boundingBox(in: passed, where: DrawnPixels.matches(ring, tolerance: 10)), "the passed waypoint's symbol")
+        XCTAssertNil(pixels.boundingBox(in: passed, where: DrawnPixels.matches(point, tolerance: 10)), "the passed waypoint's point")
+        let symbol = try XCTUnwrap(pixels.boundingBox(in: CGRect(x: along(0.6) - 16, y: 0, width: 32, height: 48),
+            where: DrawnPixels.matches(ring, tolerance: 10)), "the next waypoint's symbol")
+        XCTAssertEqual(symbol.width, 24, accuracy: 1.5)
     }
 
     @MainActor func testTheBarIsFourTallCentredInTheRail() throws {
@@ -218,4 +287,67 @@ final class KozmosRouteWalkerTests: XCTestCase {
             XCTAssertGreaterThan(try XCTUnwrap(drawn.largestDifference(from: figure(kind, mirrored: false).cropped(to: figureBox))), 100, "\(traveller) not as left to right")
         }
     }
+
+    #if os(iOS)
+    /// What the marker draws, hosted and given time: it walks on a move, and
+    /// stands on frame 3 when paused, static or with Reduce Motion on, and
+    /// after a pause until the next move.
+    private final class Walk: ObservableObject {
+        @Published var progress = 0.1
+        @Published var mode = KozmosProgressPositionMode.live
+        @Published var motion = KozmosProgressMotion.directional
+        @Published var reduceMotion = false
+        var seen: [String] = []
+    }
+
+    private struct WalkHost: View {
+        @ObservedObject var walk: Walk
+        var body: some View {
+            KozmosRouteProgressRail(progress: walk.progress, type: .walking, label: "Journey",
+                                    activeLeg: KozmosProgressRange(start: 0, end: 1), positionMode: walk.mode, motion: walk.motion)
+                .frame(width: 300, height: 48)
+                .environment(\._accessibilityReduceMotion, walk.reduceMotion)
+                .environment(\.kozmosRouteWalkProbe) { [walk] in walk.seen.append($0) }
+        }
+    }
+
+    @MainActor func testTheHostedMarkerWalksOnlyOnAMove() async throws {
+        let walk = Walk()
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 200))
+        window.rootViewController = UIHostingController(rootView: WalkHost(walk: walk))
+        window.makeKeyAndVisible()
+        defer { window.isHidden = true }
+        let rest = "wf-walk-cycle-3"
+        func settle(_ seconds: Double) async throws { try await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000)) }
+        /// What the marker drew after `change`, over `seconds`.
+        func after(_ seconds: Double, _ change: () -> Void) async throws -> [String] {
+            let from = walk.seen.count
+            change()
+            try await settle(seconds)
+            return Array(walk.seen[from...])
+        }
+        try await settle(0.3)
+        XCTAssertEqual(walk.seen.last, rest, "at rest before a move")
+        let moved = try await after(0.4) { walk.progress = 0.12 }
+        XCTAssertTrue(moved.contains { $0 != rest }, "a move walks: \(moved)")
+        _ = try await after(0.15) { walk.motion = .none }
+        XCTAssertEqual(walk.seen.last, rest, "paused stands still")
+        let resumed = try await after(0.4) { walk.motion = .directional }
+        XCTAssertEqual(walk.seen.last, rest, "resumed, no move: \(resumed)")
+        XCTAssertFalse(resumed.contains { $0 != rest }, "resumed, no move: \(resumed)")
+        let again = try await after(0.4) { walk.progress = 0.14 }
+        XCTAssertTrue(again.contains { $0 != rest }, "the next move walks: \(again)")
+        // A static rail has no position and draws no marker; back to live
+        // within 1.2 s of the move, it stands still until the next move.
+        _ = try await after(0.15) { walk.mode = .static }
+        let live = try await after(0.4) { walk.mode = .live }
+        XCTAssertEqual(walk.seen.last, rest, "back from static: \(live)")
+        XCTAssertFalse(live.contains { $0 != rest }, "back from static: \(live)")
+        try await settle(1.3)
+        walk.reduceMotion = true
+        let reduced = try await after(0.4) { walk.progress = 0.16 }
+        XCTAssertEqual(walk.seen.last, rest, "Reduce Motion stands still")
+        XCTAssertFalse(reduced.contains { $0 != rest }, "Reduce Motion stands still: \(reduced)")
+    }
+    #endif
 }

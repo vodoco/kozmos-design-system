@@ -374,6 +374,33 @@ try {
         console.log(
           `PASS route waypoints, ${theme}, ${mode}: ${edges.length} draw 1px solid ${edge}`,
         );
+        // In forced colours the bar's end dots and points take the system's
+        // CanvasText (owned rule at forced-colors), not the brand grey: the
+        // forced rule had the normal rule's weight and came first, so the
+        // grey won while forced-color-adjust: none kept the system out
+        // (audit of 5 Dec 2026).
+        await page.emulateMedia({ forcedColors: "active" });
+        const dots = await rail
+          .locator(".kozmos-route-track-endpoint, .kozmos-route-track-point")
+          .evaluateAll((nodes) => {
+            const probe = document.createElement("span");
+            probe.style.background = "CanvasText";
+            document.body.append(probe);
+            const want = getComputedStyle(probe).backgroundColor;
+            probe.remove();
+            return nodes.map((node) => ({
+              got: getComputedStyle(node).backgroundColor,
+              want,
+            }));
+          });
+        await page.emulateMedia({ forcedColors: "none" });
+        assert.ok(
+          dots.length === 3 && dots.every((d) => d.got === d.want),
+          `${mode}, ${theme}: in forced colours the route's end dots and points are not CanvasText (${JSON.stringify(dots)})`,
+        );
+        console.log(
+          `PASS route dots in forced colours, ${theme}, ${mode}: ${dots.length} draw CanvasText ${dots[0].want}`,
+        );
       }
       // The result card's one tab (GAP-054; Olcay, 2026-09-29): each is
       // painted for what it says, in this root's theme, with or without

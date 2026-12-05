@@ -17,7 +17,8 @@ stairs and ramps up, down and without direction, entrance and exit, turns,
 security, shuttle and more; `src/owned/navigation-glyphs.json`) are Pointr's
 own artwork from the Pointr Maps - Express design: solid shapes in the current
 colour rather than outlines, which take `color` and `size` and ignore
-`strokeWidth`.
+`strokeWidth`. The same file holds Kozmos's own route-rail marks, the walk
+cycle and the wheelchair (below), drawn the same way.
 
 ## Use
 
@@ -129,6 +130,24 @@ import { Walking } from "@kozmos-ds/icons";
 
 Directions draw Pointr Maps - Express's `FollowTheLine` for walking, the same
 figure in the wayfinding set's weight; `Walking` stays the position status's mark.
+
+## The route rail's marker
+
+`WalkCycle1` to `WalkCycle8` are the eight frames of a walking figure's stride,
+and `WheelchairAccessible` is the Accessible Icon (the Accessible Icon Project,
+public domain): the visitor's marker on `RouteProgressRail`'s route form
+(decision 237), the figure stepping through its frames while the visitor moves,
+the wheelchair on a step-free route. They are named exports only, solid shapes
+in `currentColor`. No name reaches them: `getIconComponent`, `Icon` and the
+native `KozmosIcon` do not take them, so the lookup's size is unchanged, and
+they have no Pointr Figma node yet, so their Icons page sources carry a note
+in place of one.
+
+```tsx
+import { WalkCycle3, WheelchairAccessible } from "@kozmos-ds/icons";
+
+<WalkCycle3 />; // the frame the rail rests on
+```
 
 ## The venue set
 

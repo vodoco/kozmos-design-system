@@ -237,7 +237,8 @@ try {
           );
         // Decision 237: the lift, the next waypoint while it is ahead, draws its
         // symbol on the bar; once passed it is gone; the marker is over it.
-        if (position === null || position <= 0.4) {
+        // With no position, a waypoint at or before the leg's start is passed.
+        if (position === null ? start < 0.4 : position <= 0.4) {
           assert.ok(
             geometry.liftIsNext,
             `${story}: the lift is the next waypoint`,

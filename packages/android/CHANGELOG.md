@@ -19,6 +19,16 @@ Native source changes on `main` after the 0.17.4 snapshot below. Nothing here is
   left. The route form no longer measures through `BoxWithConstraints`, so a parent asking its intrinsic
   size gets one; the step-disc form is unchanged. `KozmosRouteProgressRailGeometry.visibleRouteWaypoints`
   stays but the route form no longer draws from it.
+- **RouteProgressRail's route form: passed waypoints stay gone, and a pause stops the walk.** With no
+  position (no `progress`, a static rail, or `progress` outside the leg) and a valid `activeLeg`, a waypoint at
+  or before the leg's start counts as passed and is drawn neither as the next symbol nor as a point; with a
+  known position the rule is unchanged, and every label is still in the content description. The walk cycle
+  turns only while the position moves and `motion` is `KozmosProgressMotion.Directional`:
+  `KozmosProgressMotion.None`, the default, stills the walker as it stills the flow. A change that is not a
+  move (pausing, going static) now stops the walk, and it walks again only on the next move; before, resuming
+  within 1.2 s walked with no move. The marker recomposes when the walk's frame changes, about nine times a
+  second, not on every display frame. `KozmosRouteProgressRailGeometry.visibleRouteWaypoints` is deprecated:
+  nothing draws from it since decision 237. `railWaypoints` takes an optional `passedThrough`.
 - **MapStatusPill takes route notices (GAP-338, decision 233).** `KozmosMapStatusPillTone.Info` is new: a
   `when` over the tones that has no `else` must add it. Every pill's words are 12sp on 15sp beside a 20dp
   mark (were 13 on 16 and 24). The words run to three lines, the last ending in "…", and TalkBack hears all

@@ -13,6 +13,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
@@ -30,6 +34,7 @@ import com.kozmos.components.DrawnPixels
 import com.kozmos.components.KeptFrames
 import com.kozmos.components.directionstep.DirectionType
 import com.kozmos.components.drawn
+import com.kozmos.components.live
 import com.kozmos.components.pixelsPaparazzi
 import com.kozmos.components.progress.KozmosProgressMotion
 import com.kozmos.components.progress.KozmosProgressPositionMode
@@ -39,6 +44,7 @@ import com.kozmos.components.routeprogressrail.KozmosRouteProgressRailGeometry
 import com.kozmos.components.routeprogressrail.KozmosRouteProgressWaypoint
 import com.kozmos.components.routeprogressrail.KozmosRouteTraveller
 import com.kozmos.components.routeprogressrail.KozmosRouteWalkClock
+import com.kozmos.components.routeprogressrail.rememberKozmosRouteWalkFrame
 import com.kozmos.components.themeprovider.KozmosMaterialTheme
 import com.kozmos.tokens.KozmosColors
 import com.kozmos.tokens.LocalKozmosUseDarkTokens
@@ -64,8 +70,8 @@ class KozmosRouteWalkerTest {
     private val arrive = KozmosRouteProgressWaypoint("arrive", 1f, DirectionType.Destination, "Gate 12")
     private val route = listOf(escalator, lift, ramp, arrive)
 
-    private fun drawn(points: List<KozmosRouteProgressWaypoint>, progress: Float?, active: String? = null): Pair<String?, List<String>> {
-        val (next, rest) = KozmosRouteProgressRailGeometry.railWaypoints(points, progress, active)
+    private fun drawn(points: List<KozmosRouteProgressWaypoint>, progress: Float?, active: String? = null, passedThrough: Float? = null): Pair<String?, List<String>> {
+        val (next, rest) = KozmosRouteProgressRailGeometry.railWaypoints(points, progress, active, passedThrough)
         return next?.id to rest.map { it.id }
     }
 
@@ -97,6 +103,37 @@ class KozmosRouteWalkerTest {
         assertEquals("escalator", drawn(listOf(escalator, lift), null).first)
     }
 
+    /**
+     * A passed waypoint disappears, known position or not: with none (a
+     * static rail, or a position outside the leg), what lies at or before the
+     * leg's start is passed.
+     */
+    @Test fun aPassedWaypointStaysGoneWhenThePositionIsUnknown() {
+        assertEquals("lift" to listOf("ramp"), drawn(route, null, passedThrough = 0.45f))
+        // A waypoint at the leg's start is the one just passed.
+        assertEquals("lift", drawn(route, null, passedThrough = 0.3f).first)
+        // The active waypoint, passed, gives way to the first ahead.
+        assertEquals("lift", drawn(route, null, "escalator", 0.45f).first)
+        // From the route's start, or with no leg, every waypoint is ahead.
+        assertEquals("escalator", drawn(route, null, passedThrough = 0f).first)
+        assertEquals("escalator", drawn(route, null).first)
+        // A known position keeps its own rule: the waypoint it is at is ahead.
+        assertEquals("escalator", drawn(route, 0.3f, passedThrough = 0.3f).first)
+    }
+
+    /**
+     * The stairs the visitor took at the leg's start are behind them, with no
+     * position and no active waypoint: the escalator at the leg's end is next.
+     * React's railWaypoints(points, null, undefined, passedThrough).
+     */
+    @Test fun withNoPositionTheStairsAtTheLegsStartArePassed() {
+        val stairs = KozmosRouteProgressWaypoint("stairs", 0.2f, DirectionType.StairsUp, "Stairs")
+        val escalator = KozmosRouteProgressWaypoint("escalator", 0.45f, DirectionType.EscalatorUp, "Escalator")
+        val lift = KozmosRouteProgressWaypoint("lift", 0.65f, DirectionType.LiftUp, "Lift")
+        val leg = KozmosProgressRange(0.2f, 0.45f)
+        assertEquals("escalator" to listOf("lift"), drawn(listOf(stairs, escalator, lift), leg.position(null), passedThrough = leg.start))
+    }
+
     // The walk cycle.
 
     private val t0 = 1_000_000L
@@ -113,6 +150,85 @@ class KozmosRouteWalkerTest {
         val seen = (0 until 8).map { clock.glyph(KozmosRouteTraveller.Walking, animationsOn = true, now = t0 + 55 + it * 110L) }
         assertEquals("every frame, 110 ms each", walk.toSet(), seen.toSet())
         assertSame("the cycle loops every 0.88 s", seen[0], clock.glyph(KozmosRouteTraveller.Walking, true, t0 + 55 + 880))
+    }
+
+    @Test fun theCycleStartsOnFrame3() {
+        val clock = walking()
+        val seen = (0 until 3).map { clock.glyph(KozmosRouteTraveller.Walking, true, t0 + 55 + it * 110L) }
+        assertEquals(listOf(walk[2], walk[3], walk[4]), seen)
+    }
+
+    /**
+     * Pausing or going static is not a move: it stops the walk, and the figure
+     * walks again only on the next move, as React's rail does.
+     */
+    @Test fun aChangeThatIsNotAMoveStopsTheWalkUntilTheNextMove() {
+        for ((mode, motion) in listOf(KozmosProgressPositionMode.Live to KozmosProgressMotion.None,
+            KozmosProgressPositionMode.Static to KozmosProgressMotion.Directional)) {
+            var clock = walking().observe(0.12f, mode, motion, t0 + 300)
+            assertFalse("stopped by $mode $motion", clock.isMoving(t0 + 310))
+            // Resumed within 1.2 s of the move, with no move since.
+            clock = clock.observe(0.12f, KozmosProgressPositionMode.Live, KozmosProgressMotion.Directional, t0 + 500)
+            assertFalse("resumed after $mode $motion", clock.isMoving(t0 + 600))
+            assertSame(KozmosNavigationGlyphs.WalkCycle3, clock.glyph(KozmosRouteTraveller.Walking, true, t0 + 600))
+            // The next move walks, from frame 3.
+            clock = clock.observe(0.14f, KozmosProgressPositionMode.Live, KozmosProgressMotion.Directional, t0 + 700)
+            assertTrue(clock.isMoving(t0 + 800))
+            assertSame(KozmosNavigationGlyphs.WalkCycle4, clock.glyph(KozmosRouteTraveller.Walking, true, t0 + 700 + 165))
+        }
+    }
+
+    /**
+     * The walk as composed, given frames: a move walks; pausing stops it, and
+     * resuming within 1.2 s does not walk until the next move; a rail gone
+     * static and back stands still; with animations off it stands still.
+     */
+    @Test fun theComposedWalkTurnsOnlyOnAMove() {
+        var progress by mutableStateOf(0.1f)
+        var mode by mutableStateOf(KozmosProgressPositionMode.Live)
+        var motion by mutableStateOf(KozmosProgressMotion.Directional)
+        var animationsOn by mutableStateOf(true)
+        var frame = 0
+        val seen = mutableListOf<Int>()
+        paparazzi.live(durationMillis = 6000, content = {
+            // As the rail resolves it: a static rail has no position.
+            val position = if (mode == KozmosProgressPositionMode.Static) null else progress
+            frame = rememberKozmosRouteWalkFrame(position, mode, motion, KozmosRouteTraveller.Walking, animationsOn)
+            SideEffect { seen.add(frame) }
+        }) {
+            val rest = KozmosRouteWalkClock.REST_FRAME
+            suspend fun after(count: Int, change: () -> Unit): List<Int> {
+                val from = seen.size
+                change()
+                frames(count)
+                return seen.drop(from)
+            }
+            frames(3)
+            assertEquals("at rest before a move", rest, frame)
+            // About 230 ms at Paparazzi's 30 frames a second.
+            val moved = after(7) { progress = 0.12f }
+            assertNotEquals("a move walks: $moved", rest, frame)
+            // Walking on with nothing else changing, it recomposes when the
+            // frame changes, every 110 ms, not on every display frame: over
+            // 15 display frames no walk frame is composed twice in a row.
+            val steady = after(15) { }
+            assertTrue("walks on: $steady", steady.size >= 3)
+            assertTrue("composed once a walk frame: $steady", (listOf(moved.last()) + steady).zipWithNext().all { (a, b) -> a != b })
+            after(2) { motion = KozmosProgressMotion.None }
+            assertEquals("paused stands still", rest, frame)
+            val resumed = after(7) { motion = KozmosProgressMotion.Directional }
+            assertTrue("resumed, no move: $resumed", resumed.all { it == rest })
+            assertEquals(rest, frame)
+            val again = after(7) { progress = 0.14f }
+            assertTrue("the next move walks: $again", again.any { it != rest })
+            after(2) { mode = KozmosProgressPositionMode.Static }
+            assertEquals("static stands still", rest, frame)
+            val live = after(7) { mode = KozmosProgressPositionMode.Live }
+            assertTrue("back from static, no move: $live", live.all { it == rest })
+            frames(40)
+            val reduced = after(7) { animationsOn = false; progress = 0.16f }
+            assertTrue("animations off stands still: $reduced", reduced.all { it == rest })
+        }
     }
 
     @Test fun theWheelchairStaysStill() {
@@ -211,6 +327,20 @@ class KozmosRouteWalkerTest {
     /** The rail's axis runs from 14 to 286 in a 300 rail, at 24 in its 48. */
     private fun along(position: Float, direction: LayoutDirection = LayoutDirection.Ltr) =
         14 + 272 * (if (direction == LayoutDirection.Rtl) 1 - position else position)
+
+    /**
+     * A static rail has no position: the waypoint before its leg is passed,
+     * and is drawn neither as a symbol nor as a point.
+     */
+    @Test fun aStaticRailDrawsNoWaypointBeforeItsLeg() {
+        val ring = KozmosColors.primitivesColorsBackground400.toArgb()
+        val point = KozmosColors.primitivesColorsBackground500.toArgb()
+        val drawn = rail(null, listOf(escalator, lift), KozmosProgressRange(0.4f, 1f), mode = KozmosProgressPositionMode.Static)
+        assertNull("the passed waypoint's symbol", drawn.box(along(0.3f) - 16, 0f, along(0.3f) + 16, 48f, ring, 10))
+        assertNull("the passed waypoint's point", drawn.box(along(0.3f) - 16, 0f, along(0.3f) + 16, 48f, point, 10))
+        val symbol = assertNotNullAndGet("the next waypoint's symbol", drawn.box(along(0.6f) - 16, 0f, along(0.6f) + 16, 48f, ring, 10))
+        assertEquals(24f, symbol.width, 1.5f)
+    }
 
     @Test fun theBarIsFourTallCentredInTheRail() {
         val drawn = rail(null, leg = KozmosProgressRange(0f, 0.4f), mode = KozmosProgressPositionMode.Static)
