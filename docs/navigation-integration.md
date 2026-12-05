@@ -52,12 +52,12 @@ transition glyphs rather than overlap them. Replace route progress and waypoint 
 
 Supply `activeLeg` (normalized start/end on the route's cumulative distance basis) to opt into
 the route display. `positionMode="static"` colours only the selected section, without a dot or
-percentage. `positionMode="live"` (default) colours journey start to the supplied blue dot;
+percentage. `positionMode="live"` (default) colours journey start to the supplied position;
 the accumulated fill never resets at transitions. `appearance="theme"` is the default;
 `"gradient"` runs theme-to-success across that coloured portion and grows with live progress.
 Unavailable live position is not static selection and paints no distance. Future legs stay neutral.
 The SDK composes the shared
-`ProgressTrack` and `UserLocationMarker`; it does not calculate route geometry or location.
+`ProgressTrack` and draws its own marker, the walking figure or the wheelchair; it does not calculate route geometry or location.
 
 Keep the active leg host-controlled: reaching an elevator does not automatically advance it.
 Supply `activeWaypointId` when multiple transitions share the same position. Null, nonfinite
@@ -79,8 +79,8 @@ the optional decorative dashes are omitted, but supplied distance and location r
 The journey reducer validates a sample against its newly supplied section (or the
 current section if omitted). Invalid samples become unknown, never a clamped 0%/100%.
 
-For local changes, start with `Progress/Progress` (generic track),
-`UserLocationMarker/UserLocationMarker` (compact dot) and `RouteProgressRail` (SDK composition)
+For local changes, start with `Progress/Progress` (generic track) and
+`RouteProgressRail` (SDK composition)
 under each platform's components directory. `Examples/Navigation/Guidance` provides separate
 fixture controls for walking within a leg and confirming the next step. Those controls are
 not production navigation UI. Run `pnpm test:route-track` against a fresh Storybook build

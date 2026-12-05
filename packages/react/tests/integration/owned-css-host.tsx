@@ -665,6 +665,8 @@ function Controls({ id }: { id: string }) {
             type: "lift-up",
             label: "Elevator to Level 2",
           },
+          // Ahead of the next one, so the rail draws a point too.
+          { id: "ramp", position: 0.7, type: "ramp-up", label: "Ramp" },
           { id: "end", position: 1, type: "destination", label: "Gallery" },
         ]}
       />

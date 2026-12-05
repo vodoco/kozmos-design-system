@@ -112,6 +112,55 @@ describe("the route rail's waypoints and marker (decision 237)", () => {
     expect(railWaypoints([start, lift, arrive], 0).rest).toEqual([]);
   });
 
+  it("measures its width only for the step form, which thins its waypoints by it", () => {
+    const observe = vi.fn();
+    const Observer = vi.fn(function (this: {
+      observe: typeof observe;
+      disconnect: () => void;
+    }) {
+      this.observe = observe;
+      this.disconnect = () => {};
+    });
+    vi.stubGlobal("ResizeObserver", Observer);
+    try {
+      const { rerender } = render(
+        <RouteProgressRail {...route} progress={0.1} />,
+      );
+      expect(observe).not.toHaveBeenCalled();
+      rerender(
+        <RouteProgressRail {...route} activeLeg={undefined} progress={0.1} />,
+      );
+      expect(observe).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("with no position, counts the waypoints up to the active leg's start as passed", () => {
+    const stairs = { ...escalator, id: "stairs", position: 0.2 };
+    const at = { ...escalator, position: 0.45 };
+    const later = { ...lift, position: 0.65 };
+    const unknown = railWaypoints([stairs, at, later], null, undefined, 0.2);
+    expect(unknown.next?.id).toBe("escalator");
+    expect(unknown.rest.map((p) => p.id)).toEqual(["lift"]);
+    // A known position keeps its own rule, and no leg leaves everything ahead.
+    expect(
+      railWaypoints([stairs, at, later], 0.2, undefined, 0.2).next?.id,
+    ).toBe("stairs");
+    expect(railWaypoints([stairs, at, later], null).next?.id).toBe("stairs");
+    const { container } = render(
+      <RouteProgressRail
+        {...route}
+        waypoints={[stairs, at, later]}
+        activeLeg={{ start: 0.2, end: 0.45 }}
+        progress={null}
+      />,
+    );
+    expect(
+      container.querySelectorAll(".kozmos-route-track-point"),
+    ).toHaveLength(1);
+  });
+
   it("draws the walking figure's eight frames, or the wheelchair alone in step-free", () => {
     const { container, rerender } = render(
       <RouteProgressRail {...route} progress={0.1} />,

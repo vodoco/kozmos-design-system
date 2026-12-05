@@ -29,7 +29,13 @@ class KozmosRouteTrackTest {
         assertFalse(KozmosProgressRange(0.6f, 0.2f).isValid)
         assertFalse(KozmosProgressRange(0.4f, 0.4f).isValid)
     }
-    @Test fun nextTransitionHasPriorityIndependentOfUserPosition() {
+    /**
+     * The legacy helper only, kept as public API: since decision 237 the route
+     * form draws [KozmosRouteProgressRailGeometry.railWaypoints], whose rule
+     * KozmosRouteWalkerTest holds, and nothing draws from this one.
+     */
+    @Suppress("DEPRECATION")
+    @Test fun legacyVisibleRouteWaypointsPutsTheActiveEndFirst() {
         val points = listOf(KozmosRouteProgressWaypoint("other", 0.39f, DirectionType.Right, "Right"),
             KozmosRouteProgressWaypoint("lift", 0.4f, DirectionType.LiftUp, "Elevator"))
         assertEquals(listOf("lift"), KozmosRouteProgressRailGeometry.visibleRouteWaypoints(points, 320.dp, 0.4f).map { it.id })

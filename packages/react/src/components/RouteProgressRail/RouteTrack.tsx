@@ -53,7 +53,12 @@ export function RouteTrack({
   traveller: "walking" | "wheelchair";
   moving: boolean;
 }) {
-  const { next, rest } = railWaypoints(waypoints, progress, activeWaypointId);
+  const { next, rest } = railWaypoints(
+    waypoints,
+    progress,
+    activeWaypointId,
+    activeLeg?.start,
+  );
   return (
     <div className="kozmos-route-track" aria-hidden="true">
       <div className="kozmos-route-track-axis">

@@ -27,19 +27,28 @@ export interface RouteProgressRailProps extends React.HTMLAttributes<HTMLDivElem
   /** Opt into distance-based route presentation. Host advances this interval explicitly,
    * atomically with waypoints and progress on reroute; omitting it retains the legacy step disc. */
   activeLeg?: ProgressRange;
-  /** Next transition ID at activeLeg.end; disambiguates coincident transitions. */
+  /**
+   * The host's next transition: drawn as the next waypoint while it is still
+   * ahead, otherwise the first waypoint ahead is. Disambiguates coincident
+   * transitions; it never moves a waypoint.
+   */
   activeWaypointId?: string;
   /** Gradient spans the selected static section, or journey start to the live dot. */
   appearance?: "theme" | "gradient";
   /** Explicitly distinguish manual section selection from unavailable live positioning. */
   positionMode?: "static" | "live";
-  /** Opt-in directional flow. Set none for paused, unreliable or completed guidance. */
+  /**
+   * Opt-in directional flow, which also lets the walking figure's walk cycle
+   * turn while the position moves; with none (the default) the figure stands
+   * still. Set none for paused, unreliable or completed guidance.
+   */
   motion?: "none" | "directional";
   /** The current manoeuvre, carried on the disc. */
   type: DirectionType;
   /**
    * Who the route form's marker shows (decision 237): the walking figure,
-   * whose walk cycle turns while the position moves, or, on a step-free
+   * whose walk cycle turns while the position moves and motion is
+   * directional, or, on a step-free
    * route, the wheelchair (the Accessible Icon), which stays still.
    */
   traveller?: "walking" | "wheelchair";
@@ -47,7 +56,8 @@ export interface RouteProgressRailProps extends React.HTMLAttributes<HTMLDivElem
   label: string;
 }
 
-/** The rail's geometry in pixels: the end dots, the travelling disc, the track. */
+/** The step form's geometry in pixels (without activeLeg): the end dots, the
+ * travelling disc, the track. The route form's lives in the stylesheet. */
 export const ROUTE_PROGRESS_RAIL = { dot: 10, disc: 34, track: 6 } as const;
 
 export function clampProgress(progress: number) {
@@ -110,7 +120,8 @@ const RouteProgressRail = React.forwardRef<
         : clamped;
     // The walk cycle turns only while the visitor moves: while the position
     // keeps changing, and for a moment after, so steps between fixes read as
-    // one walk. A static or paused rail, or no position, stands still.
+    // one walk. A static or paused rail, no position, or motion none stands
+    // still (the owner's ruling, 5 Dec 2026: the walk is directional motion).
     const [moving, setMoving] = React.useState(false);
     const previous = React.useRef(position);
     // Any change that is not a move (pausing, going static) stops the walk:
@@ -149,9 +160,11 @@ const RouteProgressRail = React.forwardRef<
       },
       [ref],
     );
+    // Only the step form thins its waypoints by width; the route form's
+    // geometry is all CSS, so it never measures.
     React.useEffect(() => {
       const node = nodeRef.current;
-      if (!node) return;
+      if (!node || routeMode) return;
       const measure = () => setWidth(node.clientWidth);
       measure();
       if (typeof ResizeObserver === "undefined") {
@@ -161,7 +174,7 @@ const RouteProgressRail = React.forwardRef<
       const observer = new ResizeObserver(measure);
       observer.observe(node);
       return () => observer.disconnect();
-    }, []);
+    }, [routeMode]);
     return (
       <>
         {/* The SDK's touch geometry under any density (decision 89). */}

@@ -5,7 +5,9 @@
 // IconLibrary.figma.tsx maps them. KozmosIcon takes every one of them by its
 // Kozmos name, a Pointr Maps - Express wayfinding glyph too, except the
 // importer's UI glyphs (decision 121): one a native part draws maps to that
-// part's system symbol, and the rest say where they belong.
+// part's system symbol, and the rest say where they belong; and except the
+// glyphs no name reaches (decision 237's walk cycle and wheelchair), which
+// say so.
 package com.kozmos.components.icon
 
 import androidx.compose.foundation.layout.Spacer
