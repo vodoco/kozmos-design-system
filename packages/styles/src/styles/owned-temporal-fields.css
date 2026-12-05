@@ -60,9 +60,14 @@
     top: 0;
   }
   /* The calendar's panel is Figma's (2262:43097): 12 inside, as wide as the
-     calendar. */
+     calendar, and no wider or taller than the room the popper gives it: on a
+     phone, a range's two months (620 wide) wrap one under the other and the
+     panel scrolls, rather than running off the screen. */
   .kozmos-popover.kozmos-date-picker-panel {
     width: auto;
+    max-width: var(--radix-popover-content-available-width);
+    max-height: var(--radix-popover-content-available-height);
+    overflow-y: auto;
     padding: calc(var(--primitives-layout-spacing-150) * 1px);
   }
   /* TimePicker's list is Combobox's (Figma's 2262:49480): the Listbox draws
