@@ -915,10 +915,17 @@ export function installVueProbes() {
   // `.kozmos-reset { font-size: 100% }` inside a box sized by a utility
   // (the boxed Accordion's text-sm content) takes the box's size.
   const PARENT_PERCENT = /^font-size$/;
+  // A grid's track list in percent, fr or auto-fit computes as the tracks
+  // the layout drew, in px: DateRangePicker's two fields in a box a utility
+  // sizes (`repeat(auto-fit, minmax(min(100%, 10rem), 1fr))`) draw two
+  // tracks of the box, and one of another width once @scope goes with it.
+  const GRID_TRACKS = /^grid-template-(?:columns|rows)$/;
+  const TRACKS_BY_LAYOUT = /%|\bauto-fi(?:t|ll)\b|\dfr\b/;
   const relative = (property, value) =>
     FROM_THE_PARENT.test(value) ||
     (PARENT_PERCENT.test(property) && /%/.test(value)) ||
-    (LAYOUT_RESOLVED.test(property) && RESOLVED_BY_LAYOUT.test(value));
+    (LAYOUT_RESOLVED.test(property) && RESOLVED_BY_LAYOUT.test(value)) ||
+    (GRID_TRACKS.test(property) && TRACKS_BY_LAYOUT.test(value));
 
   /**
    * A logical longhand's physical one, for an element written horizontally

@@ -26,6 +26,7 @@ import {
 import {
   $,
   bridgedParts,
+  bridgeIndexParts,
   eventually,
   mount,
   settle,
@@ -484,9 +485,12 @@ describe("which props of each part are booleans", () => {
     );
 
   it("part-takes.ts's booleans are what React's types say (else run pnpm --filter @kozmos-ds/vue bridge:takes)", () => {
-    // The table read the bridge's parts, not nothing: fewer as each port
-    // leaves it (31 after wave V4's content and data parts).
-    expect(Object.keys(table.booleans.parts).length).toBeGreaterThan(30);
+    // It read exactly the bridge's parts, as its index declares them:
+    // none missed, and not nothing, however few the bridge has left
+    // (bridgeIndexParts, 28 after wave V5's dates).
+    expect(Object.keys(table.booleans.parts).sort()).toEqual(
+      bridgeIndexParts().react,
+    );
     expect(byName()).toEqual(table.booleans.parts);
     expect(
       Object.fromEntries(
@@ -572,17 +576,26 @@ describe("which props of each part are booleans", () => {
           check(key, "maybe", { [boolean]: "maybe" });
         }
     }
-    // It read the bridge's parts, not nothing: fewer as each port leaves it
-    // (31 after wave V4's content and data parts).
-    expect(entries.length).toBeGreaterThan(30);
+    // It read exactly the bridge's parts, as its index declares them:
+    // none missed, and not nothing, however few the bridge has left
+    // (bridgeIndexParts, 28 after wave V5's dates).
+    expect(
+      entries
+        .map(([name]) => name)
+        .filter((name) => !(name in table.booleans.adapters))
+        .sort(),
+    ).toEqual(bridgeIndexParts().react);
     expect(wrong).toEqual([]);
   }, 60_000);
 
   it("describes every Kozmos* export's part", () => {
     const parts = bridgedParts();
-    // It read the bridge's parts, not nothing: fewer as each port leaves it
-    // (31 after wave V4's content and data parts).
-    expect(parts.length).toBeGreaterThan(30);
+    // It read exactly the bridge's parts, as its index declares them:
+    // none missed, and not nothing, however few the bridge has left
+    // (bridgeIndexParts, 28 after wave V5's dates).
+    expect(parts.map((part) => part.name).sort()).toEqual(
+      bridgeIndexParts().vue,
+    );
     const undescribed = parts
       .filter(({ bridge }) => {
         const part = bridge?.part as { name?: string } | undefined;

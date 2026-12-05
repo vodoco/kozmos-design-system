@@ -17,7 +17,6 @@ import {
   createVueWrapper,
   describeBooleans,
   describeParts,
-  eventValue,
 } from "./react-adapter";
 import { PART_BOOLEANS, PART_TAKES } from "./part-takes";
 import {
@@ -30,8 +29,6 @@ import {
   FloorSelector,
   POICard,
   ImageCropper,
-  DatePicker,
-  TimePicker,
   MapOverlay,
   DynamicIsland,
   MapControlsGroup,
@@ -47,7 +44,6 @@ import {
   BrowseCategoriesPanel,
   CategoryTile,
   ColorPicker,
-  DateRangePicker,
   MapControlButton,
   POIDetailPanel,
   POIMediaGallery,
@@ -84,14 +80,6 @@ export type {
 // `open` and `checked` are every wrapper's (RADIX_MODELS).
 // ----------------------------------------------------------------------
 
-/** A text field's `v-model`: an `<input>`'s value and its DOM change event. */
-const textField = {
-  prop: "value",
-  callback: "onChange",
-  read: eventValue,
-  empty: "",
-} as const;
-
 // ----------------------------------------------------------------------
 // Universal Kozmos Vue 3 Component Exports (The Armada)
 // ----------------------------------------------------------------------
@@ -123,12 +111,6 @@ export const KozmosPOICard = createVueWrapper(POICard);
 // onCrop); null frames the middle at 100%.
 export const KozmosImageCropper = createVueWrapper(ImageCropper, {
   modelValue: { prop: "value", callback: "onCrop", empty: null },
-});
-export const KozmosDatePicker = createVueWrapper(DatePicker, {
-  modelValue: textField,
-});
-export const KozmosTimePicker = createVueWrapper(TimePicker, {
-  modelValue: textField,
 });
 export const KozmosMapOverlay = createVueWrapper(MapOverlay);
 export const KozmosDynamicIsland = createVueWrapper(DynamicIsland);
@@ -223,12 +205,5 @@ export const KozmosColorPicker = createVueWrapper(ColorPicker, {
     prop: "format",
     callback: "onFormatChange",
     empty: ({ defaultFormat = "hsl" }) => defaultFormat,
-  },
-});
-export const KozmosDateRangePicker = createVueWrapper(DateRangePicker, {
-  modelValue: {
-    prop: "value",
-    callback: "onValueChange",
-    empty: { start: "", end: "" },
   },
 });

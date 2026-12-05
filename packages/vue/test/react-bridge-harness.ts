@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { afterEach, beforeAll, beforeEach, expect, vi } from "vitest";
 import { createApp, h, type App, type Component } from "vue";
 import * as KozmosReact from "@kozmos-ds/react";
@@ -223,4 +225,28 @@ export function bridgedParts(): BridgedPart[] {
           : null,
       };
     });
+}
+
+/**
+ * The bridge's parts as its index declares them, read from its source, not
+ * from what the module exports: each `export const Kozmos… =
+ * createVueWrapper(<React part>, …)`, by its Vue name and the React export
+ * it wraps, each sorted. The bridge's specs hold what they read to exactly
+ * these, so a read that drew nothing, or only some of the parts, fails
+ * however few parts the bridge has left (it had 28 after wave V5's dates).
+ */
+export function bridgeIndexParts() {
+  const source = readFileSync(
+    path.resolve(__dirname, "../src/react-bridge/index.ts"),
+    "utf8",
+  );
+  const found = [
+    ...source.matchAll(
+      /export const (Kozmos\w+) = createVueWrapper\(\s*(\w+)\s*[,)]/g,
+    ),
+  ];
+  return {
+    vue: found.map((match) => match[1]).sort(),
+    react: [...new Set(found.map((match) => match[2]))].sort(),
+  };
 }

@@ -2450,6 +2450,86 @@ export const PORTS: Port[] = [
     drawnIn: "parity/tree.parity.spec.ts",
     sample: { name: "POI", count: 3 },
   },
+  {
+    vue: "KozmosCalendar",
+    react: "Calendar",
+    stories: "components/Calendar/Calendar.stories.tsx",
+    elsewhere: {
+      Default: "parity/calendar.parity.spec.ts",
+      Range: "parity/calendar.parity.spec.ts",
+      TwoMonths: "parity/calendar.parity.spec.ts",
+      Bounds: "parity/calendar.parity.spec.ts",
+      Unavailable: "parity/calendar.parity.spec.ts",
+      RightToLeft: "parity/calendar.parity.spec.ts",
+      Locale: "parity/calendar.parity.spec.ts",
+    },
+    drawnIn: "parity/calendar.parity.spec.ts",
+    sample: {
+      defaultValue: "2026-05-25",
+      locale: "en-US",
+      today: "2026-05-22",
+    },
+    events: {
+      "update:modelValue": "parity/calendar.parity.spec.ts",
+      "update:month": "parity/calendar.parity.spec.ts",
+    },
+  },
+  {
+    vue: "KozmosDatePicker",
+    react: "DatePicker",
+    stories: "components/DatePicker/DatePicker.stories.tsx",
+    elsewhere: {
+      Default: "parity/date-picker.parity.spec.ts",
+      Open: "parity/date-picker.parity.spec.ts",
+      DateRange: "parity/date-picker.parity.spec.ts",
+      ValidationStates: "parity/date-picker.parity.spec.ts",
+    },
+    drawnIn: "parity/date-picker.parity.spec.ts",
+    sample: { label: "Visit date" },
+    events: {
+      "update:open": "parity/date-picker.parity.spec.ts",
+      "update:modelValue": "parity/date-picker.parity.spec.ts",
+      resetMixed: "parity/date-picker.parity.spec.ts",
+    },
+  },
+  {
+    vue: "KozmosDateRangePicker",
+    react: "DateRangePicker",
+    stories: "components/DateRangePicker/DateRangePicker.stories.tsx",
+    elsewhere: {
+      Default: "parity/date-range-picker.parity.spec.ts",
+      Open: "parity/date-range-picker.parity.spec.ts",
+      OneMonth: "parity/date-range-picker.parity.spec.ts",
+      OneLabel: "parity/date-range-picker.parity.spec.ts",
+      ResponsiveStack: "parity/date-range-picker.parity.spec.ts",
+      ValidationStates: "parity/date-range-picker.parity.spec.ts",
+    },
+    drawnIn: "parity/date-range-picker.parity.spec.ts",
+    sample: { label: "Travel window" },
+    events: {
+      "update:modelValue": "parity/date-range-picker.parity.spec.ts",
+      "update:open": "parity/date-range-picker.parity.spec.ts",
+      rangeChange: "parity/date-range-picker.parity.spec.ts",
+      resetMixed: "parity/date-range-picker.parity.spec.ts",
+    },
+  },
+  {
+    vue: "KozmosTimePicker",
+    react: "TimePicker",
+    stories: "components/TimePicker/TimePicker.stories.tsx",
+    elsewhere: {
+      Default: "parity/time-picker.parity.spec.ts",
+      Open: "parity/time-picker.parity.spec.ts",
+      Error: "parity/time-picker.parity.spec.ts",
+    },
+    drawnIn: "parity/time-picker.parity.spec.ts",
+    sample: { label: "Start time" },
+    events: {
+      "update:open": "parity/time-picker.parity.spec.ts",
+      "update:modelValue": "parity/time-picker.parity.spec.ts",
+      resetMixed: "parity/time-picker.parity.spec.ts",
+    },
+  },
 ];
 
 /**
@@ -2489,10 +2569,7 @@ export const NOT_IN_VUE: Record<string, { wave: Wave; why: string }> = {
   DialogOverlay: { wave: "never", why: NOT_EXPORTED_OVERLAY },
   DrawerPortal: { wave: "never", why: NOT_EXPORTED_OVERLAY },
   DrawerOverlay: { wave: "never", why: NOT_EXPORTED_OVERLAY },
-  Calendar: {
-    wave: "V5",
-    why: "a core picker with no bridge entry of its own: DatePicker and DateRangePicker are bridged, the month grid they draw is not",
-  },
+
   ...Object.fromEntries(
     [
       "AICompanionPanel",
