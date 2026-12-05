@@ -3,7 +3,6 @@ import {
   defineComponent,
   getCurrentInstance,
   h,
-  inject,
   isVNode,
   nextTick,
   normalizeClass,
@@ -70,10 +69,8 @@ import {
 import type { KozmosComboboxOption } from "../Listbox/types";
 import { KozmosFieldPopper } from "./fieldPopper";
 import { joinLayers } from "../shared/layers";
-import {
-  MapShellPresentationKey,
-  type KozmosComboboxPopupAction,
-} from "./types";
+import type { KozmosComboboxPopupAction } from "./types";
+import { injectMapShellPresentation } from "../shared/mapShell";
 
 type Entry =
   | { kind: "value"; option: KozmosComboboxOption; disabled?: boolean }
@@ -210,7 +207,7 @@ export const KozmosCombobox = defineComponent({
     // The active row's keyboard ring (owned-selection.css): its rows never
     // take focus (aria-activedescendant), so the list reads which hand moved.
     const modality = useInputModality();
-    const presentation = inject(MapShellPresentationKey, null);
+    const presentation = injectMapShellPresentation();
     const listensForReset = useListens("onResetMixed");
     const valueBound = useWritten("modelValue", "model-value");
     const inputBound = useWritten("inputValue", "input-value");
@@ -581,7 +578,7 @@ export const KozmosCombobox = defineComponent({
               id: listboxOpen ? listboxId : undefined,
               class: COMBOBOX_LIST_CLASS,
               "data-modality": modality.value,
-              "data-kozmos-scrollbar": scrollbarFor(presentation),
+              "data-kozmos-scrollbar": scrollbarFor(presentation.value),
               role: listboxOpen ? "listbox" : undefined,
               "aria-label": listboxOpen
                 ? ((ariaLabel as string | undefined) ?? props.label)

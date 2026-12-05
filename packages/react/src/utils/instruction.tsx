@@ -1,12 +1,10 @@
 import React from "react";
 import type { Instruction } from "@kozmos-ds/product-contracts";
+import { instructionPartClass } from "../recipes/instruction";
 
-/** For non-rendered consumers only; rendering must retain each part's language. */
-export function instructionText(instruction: Instruction): string {
-  return typeof instruction === "string"
-    ? instruction
-    : instruction.map((part) => part.text).join("");
-}
+// The text rule moved to recipes/instruction.ts, shared with @kozmos-ds/vue's
+// navigation parts: framework-free, so Vue builds it in.
+export { instructionText } from "../recipes/instruction";
 
 /** Inline fragments, not separate layout boxes: wrapping and bidi remain sentence-owned. */
 export function InstructionText({ instruction }: { instruction: Instruction }) {
@@ -18,11 +16,7 @@ export function InstructionText({ instruction }: { instruction: Instruction }) {
         <span
           key={index}
           lang={part.lang}
-          className={
-            part.role === "secondary"
-              ? "font-normal kozmos-muted-text"
-              : undefined
-          }
+          className={instructionPartClass(part)}
         >
           {part.text}
         </span>

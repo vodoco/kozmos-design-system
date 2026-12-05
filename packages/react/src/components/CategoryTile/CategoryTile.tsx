@@ -2,6 +2,10 @@ import React from "react";
 import type { CategoryPresentation } from "@kozmos-ds/product-contracts";
 import { Counter } from "../Counter";
 import type { CategoryTint } from "./CategoryTint";
+import {
+  categoryTileCounterStyle,
+  categoryTileTintStyle,
+} from "../../recipes/category-tint";
 import { cn } from "../../utils";
 import { DensityScope } from "../../theme/DensityScope";
 
@@ -41,19 +45,9 @@ const CategoryTile = React.forwardRef<HTMLButtonElement, CategoryTileProps>(
     ref,
   ) => {
     const disabled = category.disabled || disabledProp;
-    const tinted = tint
-      ? ({
-          "--kozmos-category-tint": tint.accent,
-          color: "var(--kozmos-category-tint)",
-          ...(category.selected
-            ? {
-                borderColor: "var(--kozmos-category-tint)",
-                backgroundColor:
-                  "color-mix(in srgb, var(--kozmos-category-tint) 5%, transparent)",
-              }
-            : {}),
-        } as React.CSSProperties)
-      : undefined;
+    const tinted = categoryTileTintStyle(tint, category.selected) as
+      | React.CSSProperties
+      | undefined;
 
     return (
       // The SDK's touch geometry under any density (decision 89).
@@ -99,11 +93,7 @@ const CategoryTile = React.forwardRef<HTMLButtonElement, CategoryTileProps>(
               // past the visible edge.
               <Counter
                 className="absolute -right-[5px] -top-[5px]"
-                style={
-                  tint
-                    ? { backgroundColor: tint.fill, color: tint.onFill }
-                    : undefined
-                }
+                style={categoryTileCounterStyle(tint)}
                 tone="brand"
               >
                 {category.resultCount}
