@@ -712,3 +712,50 @@ export interface AdaptiveMapLayoutSnapshot extends AdaptiveMapLayout {
   /** Physical edge padding relative to mapBounds, NOT relative to the shell. */
   collisionInsets: MapCollisionInsets;
 }
+
+/** Where the bottom sheet can rest. */
+export type PanelDetent =
+  /** A peek: a fifth of the shell, or the content's peek anchor (`panelPeekAnchor`). */
+  | "collapsed"
+  /** The resting height, where the map and the sheet share the shell. */
+  | "medium"
+  /** Nearly the whole shell, for reading a long sheet. */
+  | "large"
+  /**
+   * As tall as the sheet's content, between collapsed and large. A part that
+   * fills its panel (AICompanionPanel) is measured as it lays out
+   * unstretched, and then fills the sheet.
+   */
+  | "content"
+  /** A share of the shell's height. */
+  | { fraction: number }
+  /** An exact height in pixels. */
+  | { height: number };
+
+/**
+ * How far along an assistant turn is.
+ *
+ * `streaming` exists because MAP-474 Story 10 asks for a first visible response
+ * within 2.5s and counts a streamed acknowledgement as one: the turn must be
+ * able to say "Looking through this building…" before it has an answer.
+ * `timedOut` is the ten-second hard stop from the same story — a thread that
+ * simply stops is indistinguishable from one still thinking.
+ */
+export type AIMessageStatus = "complete" | "streaming" | "timedOut";
+
+/**
+ * Where a spoken conversation with the assistant is (decision 22).
+ *
+ * The product moves it along from its voice model: `connecting` while it
+ * reaches the model, `listening` and `speaking` as the turns pass, `idle`
+ * when it is over. `unavailable` is voice this product has but cannot start
+ * now — the microphone refused, the model out of reach. `error` is a
+ * conversation that failed to start or dropped; a press tries again.
+ */
+export type AIVoiceState =
+  | "idle"
+  | "connecting"
+  | "listening"
+  | "speaking"
+  | "unavailable"
+  | "error";

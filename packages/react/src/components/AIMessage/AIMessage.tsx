@@ -1,17 +1,11 @@
 import React from "react";
 import { cn } from "../../utils";
 import { DensityScope } from "../../theme/DensityScope";
+import type { AIMessageStatus } from "@kozmos-ds/product-contracts";
 
-/**
- * How far along an assistant turn is.
- *
- * `streaming` exists because MAP-474 Story 10 asks for a first visible response
- * within 2.5s and counts a streamed acknowledgement as one: the turn must be
- * able to say "Looking through this building…" before it has an answer.
- * `timedOut` is the ten-second hard stop from the same story — a thread that
- * simply stops is indistinguishable from one still thinking.
- */
-export type AIMessageStatus = "complete" | "streaming" | "timedOut";
+// The status is a shared contract (`@kozmos-ds/product-contracts`), so
+// Vue's AIMessage names the same type; React re-exports it unchanged.
+export type { AIMessageStatus };
 
 export interface AIMessageProps extends React.HTMLAttributes<HTMLDivElement> {
   status?: AIMessageStatus;
