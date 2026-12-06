@@ -19469,6 +19469,7 @@ async function auditGeneratedComponentTextFonts(fonts) {
 
   await page.loadAsync();
   const specByKey = textStyleSpecByKey(fonts);
+  const styleFontById = new Map();
   const issues = [];
   let checked = 0;
   let staleCount = 0;
@@ -19494,22 +19495,33 @@ async function auditGeneratedComponentTextFonts(fonts) {
         continue;
       }
 
-      const key = inferTextStyleKeyForComponentText(text, componentSet);
-      const spec = key ? specByKey[key] : null;
-      if (!spec) {
-        unmatchedCount += 1;
-        continue;
+      // A text that carries a text style is stale when its font has left
+      // that style's: the style is what the painter chose for it, and the
+      // text styles' own audit holds each style to the configured fonts.
+      // Inferring from the set's name alone misreads layers drawn in another
+      // style on purpose (a field's Mixed Text in the placeholder's style, a
+      // Tag's Addon Text). Only unstyled text falls back to the inference.
+      const styleFont = await attachedTextStyleFont(text, styleFontById);
+      let expectedFont = styleFont;
+      if (!expectedFont) {
+        const key = inferTextStyleKeyForComponentText(text, componentSet);
+        const spec = key ? specByKey[key] : null;
+        if (!spec) {
+          unmatchedCount += 1;
+          continue;
+        }
+        expectedFont = spec.fontName;
       }
 
       checked += 1;
-      if (!sameFont(text.fontName, spec.fontName)) {
+      if (!sameFont(text.fontName, expectedFont)) {
         staleCount += 1;
         pushLimitedTypographyIssue(issues, {
           kind: "stale-component-text",
           componentSet: componentSet.name,
           text: text.name,
           actualFont: fontLabel(text.fontName),
-          expectedFont: fontLabel(spec.fontName),
+          expectedFont: fontLabel(expectedFont),
         });
       }
     }
@@ -19524,6 +19536,28 @@ async function auditGeneratedComponentTextFonts(fonts) {
     issueCount: staleCount,
     issues,
   };
+}
+
+/**
+ * The font of the text style `text` carries, or null when it carries none
+ * (or a mixed one, or one that cannot be read). Looked up once per style.
+ */
+async function attachedTextStyleFont(text, cache) {
+  const id = text.textStyleId;
+  if (typeof id !== "string" || !id) return null;
+  if (!cache.has(id)) {
+    let font = null;
+    try {
+      const style = await figma.getStyleByIdAsync(id);
+      if (style && style.type === "TEXT" && style.fontName) {
+        font = style.fontName;
+      }
+    } catch (_error) {
+      font = null;
+    }
+    cache.set(id, font);
+  }
+  return cache.get(id);
 }
 
 function textStyleSpecByKey(fonts) {

@@ -16705,6 +16705,40 @@ section(
     );
   }
 
+  // A styled text is stale only when its font has left its own style: on
+  // 2026-12-06 the audit called 252 texts stale, SegmentedControl's Mixed
+  // Text (drawn in the placeholder's Regular style) and PageHeader's Addon
+  // Text (its Tag's style) among them, because it guessed every text's style
+  // from the set's name. Unstyled text is still held to the guess.
+  {
+    const page = new MockNode("PAGE", "Components");
+    const set = new MockNode("COMPONENT_SET", "SegmentedControl");
+    const variant = new MockNode(
+      "COMPONENT",
+      "Size=Default, Active=One, State=Mixed",
+    );
+    const regular = createMockTextStyle();
+    regular.fontName = { family: "Inter", style: "Regular" };
+    const mixed = new MockNode("TEXT", "Mixed Text");
+    await mixed.setTextStyleIdAsync(regular.id);
+    const lost = new MockNode("TEXT", "Item 1 Text");
+    lost.fontName = { family: "Inter", style: "Bold" };
+    variant.appendChild(mixed);
+    variant.appendChild(lost);
+    set.appendChild(variant);
+    page.appendChild(set);
+    const auditFigma = createFigmaMock({ pages: [page] });
+    const audit = loadPlugin({ pluginPath: PLUGIN, figma: auditFigma });
+    const result = await audit.auditGeneratedComponentTextFonts(FONTS);
+    const names = result.issues.map((issue) => issue.text).join(", ");
+    ok(
+      mixed.textStyleId === regular.id &&
+        result.staleCount === 1 &&
+        names === "Item 1 Text",
+      `a text in its own style passes, an unstyled one off its guess fails (stale ${result.staleCount}: ${names})`,
+    );
+  }
+
   // The file: Breadcrumb's Basic, Button's Default with its Label Text,
   // IconButton's Ghost at Small with its Icon swap, and info-circle.
   const breadcrumbSet = mockComponentSet("Breadcrumb", [
