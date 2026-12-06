@@ -1632,6 +1632,109 @@
       animation: none;
     }
   }
+  /* DynamicIsland's motion, on the motion tokens (GAP-293: it moved with
+     framer-motion until 30 Nov). The island's size and corner move as a
+     layout change does, in the standard duration; framer's spring (stiffness
+     400, damping 30) settled in about 270 ms with a small overshoot, which
+     the emphasised easing keeps. Each content layer enters on its
+     `data-state="open"` once the island has changed state (`data-motion`:
+     the first state is drawn still) and leaves on `data-state="closed"`,
+     kept drawn by Presence until its animation ends: compact and minimal
+     grow from 80 % and 50 % in the quick duration, expanded rises a medium
+     slide in the standard one, after a quick pause. Still under reduced
+     motion, where a leaving layer goes at once (Presence sees no
+     animation). */
+  .kozmos-dynamic-island {
+    transition:
+      width var(--semantics-motion-duration-standard)
+        var(--semantics-motion-easing-emphasised),
+      height var(--semantics-motion-duration-standard)
+        var(--semantics-motion-easing-emphasised),
+      border-radius var(--semantics-motion-duration-standard)
+        var(--semantics-motion-easing-emphasised);
+  }
+  .kozmos-dynamic-island-compact {
+    --kozmos-dynamic-island-from: scale(0.8);
+  }
+  .kozmos-dynamic-island-minimal {
+    --kozmos-dynamic-island-from: scale(0.5);
+  }
+  .kozmos-dynamic-island-layer[data-motion][data-state="open"] {
+    animation: dynamic-island-enter var(--semantics-motion-duration-quick)
+      var(--semantics-motion-easing-standard) both;
+  }
+  .kozmos-dynamic-island-layer[data-state="closed"] {
+    animation: dynamic-island-leave var(--semantics-motion-duration-quick)
+      var(--semantics-motion-easing-standard) both;
+  }
+  .kozmos-dynamic-island-expanded[data-motion][data-state="open"] {
+    animation: dynamic-island-rise-enter
+      var(--semantics-motion-duration-standard)
+      var(--semantics-motion-easing-standard)
+      var(--semantics-motion-duration-quick) both;
+  }
+  .kozmos-dynamic-island-expanded[data-state="closed"] {
+    animation: dynamic-island-rise-leave
+      var(--semantics-motion-duration-standard)
+      var(--semantics-motion-easing-standard)
+      var(--semantics-motion-duration-quick) both;
+  }
+  @keyframes dynamic-island-enter {
+    from {
+      opacity: 0;
+      transform: var(--kozmos-dynamic-island-from);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes dynamic-island-leave {
+    from {
+      opacity: 1;
+      transform: none;
+    }
+    to {
+      opacity: 0;
+      transform: var(--kozmos-dynamic-island-from);
+    }
+  }
+  @keyframes dynamic-island-rise-enter {
+    from {
+      opacity: 0;
+      transform: translateY(calc(var(--semantics-motion-slide-md) * 1px));
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes dynamic-island-rise-leave {
+    from {
+      opacity: 1;
+      transform: none;
+    }
+    to {
+      opacity: 0;
+      transform: translateY(calc(var(--semantics-motion-slide-md) * 1px));
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .kozmos-dynamic-island {
+      transition: none;
+    }
+    .kozmos-dynamic-island .kozmos-dynamic-island-layer[data-state] {
+      animation: none;
+    }
+  }
+  [data-kozmos-motion="reduced"] .kozmos-dynamic-island {
+    transition: none;
+  }
+  [data-kozmos-motion="reduced"]
+    .kozmos-dynamic-island
+    .kozmos-dynamic-island-layer[data-state] {
+    animation: none;
+  }
   /* The AI search's ring: the prototype's rainbow from the system's own data
      colours and its success green, as a conic gradient made of tokens.
      It turns in place, the prototype's 3.6 seconds a turn, unless motion is reduced. */

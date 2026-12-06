@@ -34,9 +34,9 @@
    costs under 2 KB gzipped.
 3. **One stylesheet:** `@kozmos-ds/react/style.css` holds every part's styles and the token
    variables, and no bundler trims it, so it has a budget of its own.
-4. **Dependencies are the app's:** Radix, `class-variance-authority`, `clsx`, `tailwind-merge` and
-   `framer-motion` (used by `DynamicIsland`) are dependencies, installed with the package and
-   bundled by the app. The budgets in §2 leave them out.
+4. **Dependencies are the app's:** Radix, `class-variance-authority`, `clsx` and `tailwind-merge`
+   are dependencies, installed with the package and bundled by the app (`DynamicIsland` moves
+   with the stylesheet's motion since GAP-293, not `framer-motion`). The budgets in §2 leave them out.
 
 ### Performance Budget Tiers
 
@@ -96,8 +96,7 @@ median 1.14 KB.
 ### Dependency Budget
 
 None. `@kozmos-ds/react` depends on `react` and `react-dom` as peers, and on the Radix primitives
-it builds on, `class-variance-authority`, `clsx`, `tailwind-merge`, `framer-motion`,
-`@emotion/is-prop-valid` and its sibling packages; the analyzer leaves all of them out, because
+it builds on, `class-variance-authority`, `clsx`, `tailwind-merge` and its sibling packages; the analyzer leaves all of them out, because
 the app bundles them.
 
 ### Measuring Bundle Size
@@ -355,6 +354,7 @@ The published versions are what `npm view @kozmos-ds/react versions` lists: 0.1.
 | 2026-11-18 | The per-export budget went from 8.5 to 9 KB (decision 220); `AdaptiveMapShell` measured 8.60 KB after GAP-084, GAP-226 and GAP-265 (#582)                                                                            |
 | 2026-12-01 | Everything's budget went from 124.68 to 125.23 KB (the owner's ruling, by decision 229's rule: CI's measurement plus 0.5 KB); the tap targets folded into 0.17.4 (#647, GAP-313 to GAP-315) measured 124.73 KB on CI |
 | 2026-12-05 | Everything's budget went from 125.23 to 125.76 KB, by decision 229's rule (CI's measurement plus 0.5 KB per Vue wave); the SDK's first Vue wave (#649, S0) measured 125.26 KB on CI                                  |
+| 2026-12-05 | `@kozmos-ds/vue`'s main entry budget went from 101.62 to 102.60 KB (the owner's ruling: DynamicIsland's native port counts as a Vue wave, CI's measurement plus 0.5 KB); #645 measured 102.10 KB on CI               |
 
 No render or Core Web Vitals history is recorded.
 

@@ -34,6 +34,7 @@ export * from "./destination-image";
 export * from "./dialog";
 export * from "./double-tap";
 export * from "./drawer";
+export * from "./dynamic-island";
 export * from "./emotion";
 export * from "./empty-state";
 export * from "./feedback-card";

@@ -687,8 +687,8 @@ describe("every controlled pair is a model", () => {
   it("has a model for each pair each React part has", () => {
     // Every wrapper's React part is read, and every exception says why.
     // It read the bridge's parts, not nothing: fewer as each port leaves it
-    // (31 after wave V4's content and data parts).
-    expect(parts.length).toBeGreaterThan(30);
+    // (30 after DynamicIsland's port, GAP-293's branch).
+    expect(parts.length).toBeGreaterThan(29);
     expect(
       parts
         .filter((part) => !part.bridge || !part.react)

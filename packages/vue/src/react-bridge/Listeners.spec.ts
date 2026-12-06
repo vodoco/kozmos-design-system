@@ -283,16 +283,16 @@ describe("which on… props each part takes", () => {
           wrong.push(`${name} ${prop}: ${handlers.has(prop)}`);
     }
     // It read the bridge's parts, not nothing: fewer as each port leaves it
-    // (31 after wave V4's content and data parts).
-    expect(entries.length).toBeGreaterThan(30);
+    // (30 after DynamicIsland's port, GAP-293's branch).
+    expect(entries.length).toBeGreaterThan(29);
     expect(wrong).toEqual([]);
   }, 60_000);
 
   it("describes every Kozmos* export's part", () => {
     const parts = bridgedParts();
     // It read the bridge's parts, not nothing: fewer as each port leaves it
-    // (31 after wave V4's content and data parts).
-    expect(parts.length).toBeGreaterThan(30);
+    // (30 after DynamicIsland's port, GAP-293's branch).
+    expect(parts.length).toBeGreaterThan(29);
     const undescribed = parts
       .filter(({ bridge }) => {
         const part = bridge?.part as { name?: string } | undefined;
@@ -782,7 +782,6 @@ const IN_PLACE: Record<string, InPlace> = {
   KozmosTimePicker: { props: { "aria-label": "Time" }, click: first("input") },
   KozmosMapOverlay: { slot: true },
   // Its island, inside the theme scope it draws round it.
-  KozmosDynamicIsland: { click: first("[data-kozmos-root] > *") },
   KozmosMapControlsGroup: {},
   KozmosNavigationAnnouncer: { props: { message: "Turn left" } },
   KozmosRouteSummary: {},
