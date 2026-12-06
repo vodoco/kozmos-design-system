@@ -11,7 +11,7 @@
  * React's types are the ones packages/react is built against, wherever they
  * are imported from. A declarations file in node_modules that imports
  * `react` and has no @types/react of its own (framer-motion's, which
- * DynamicIsland's props extend) would otherwise get whichever @types/react
+ * DynamicIsland's props extended until GAP-293) would otherwise get whichever @types/react
  * pnpm hoisted into node_modules/.pnpm/node_modules, and the lockfile holds
  * two: one install read React 19's DOM events into DynamicIsland's props and
  * another did not, so the Vue bridge's part-takes.ts was fresh on one CI run

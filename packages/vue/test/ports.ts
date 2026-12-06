@@ -2530,6 +2530,20 @@ export const PORTS: Port[] = [
       resetMixed: "parity/time-picker.parity.spec.ts",
     },
   },
+  {
+    vue: "KozmosDynamicIsland",
+    react: "DynamicIsland",
+    stories: "components/DynamicIsland/DynamicIsland.stories.tsx",
+    elsewhere: {
+      Compact: "parity/dynamic-island.parity.spec.ts",
+      Expanded: "parity/dynamic-island.parity.spec.ts",
+      Minimal: "parity/dynamic-island.parity.spec.ts",
+    },
+    // Its stories' content is JSX in React's args; each is drawn in both
+    // there, with every slot given and an app's attributes.
+    drawnIn: "parity/dynamic-island.parity.spec.ts",
+    sample: { islandState: "minimal" },
+  },
 ];
 
 /**

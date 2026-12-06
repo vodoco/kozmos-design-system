@@ -30,7 +30,6 @@ import {
   POICard,
   ImageCropper,
   MapOverlay,
-  DynamicIsland,
   MapControlsGroup,
   NavigationAnnouncer,
   RouteSummary,
@@ -113,7 +112,6 @@ export const KozmosImageCropper = createVueWrapper(ImageCropper, {
   modelValue: { prop: "value", callback: "onCrop", empty: null },
 });
 export const KozmosMapOverlay = createVueWrapper(MapOverlay);
-export const KozmosDynamicIsland = createVueWrapper(DynamicIsland);
 export const KozmosMapControlsGroup = createVueWrapper(MapControlsGroup, {
   stepFree: { prop: "stepFree", callback: "onStepFreeChange", empty: false },
 });

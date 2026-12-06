@@ -18,7 +18,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -54,8 +54,11 @@ data class KozmosRouteProgressWaypoint(val id: String, val position: Float, val 
 
 /**
  * Who the route form's marker shows (decision 237): the walking figure, whose
- * walk cycle turns while the position moves, or, on a step-free route, the
- * wheelchair (the Accessible Icon), which stays still. React's `traveller`.
+ * walk cycle turns only while the position moves and `motion` is
+ * [KozmosProgressMotion.Directional], or, on a step-free route, the wheelchair
+ * (the Accessible Icon), which stays still. With [KozmosProgressMotion.None],
+ * the default, the walker stands on frame 3 as the track's flow stands still.
+ * React's `traveller`.
  */
 enum class KozmosRouteTraveller { Walking, Wheelchair }
 
@@ -63,13 +66,18 @@ enum class KozmosRouteTraveller { Walking, Wheelchair }
  * When the route form's walking figure walks, and which of its frames it
  * shows (decision 237). It walks while the position keeps changing, and for a
  * moment after, so steps between fixes read as one walk; a static or paused
- * rail, or no position, stands still. The cycle starts from frame 3, the one
- * it rests on, so a walk begins without a jump. Times are in milliseconds.
+ * rail, or no position, stands still. Any change that is not a move (pausing,
+ * going static) stops the walk, and it walks again only on the next move, as
+ * React's rail does. The cycle starts from frame 3, the one it rests on, so a
+ * walk begins without a jump. Times are in milliseconds.
  */
 internal data class KozmosRouteWalkClock(val position: Float?, val since: Long? = null, val lastChange: Long? = null) {
+    /**
+     * Told every change of the position, [positionMode] or [motion]: a change
+     * with the position where it was is not a move, and stops the walk.
+     */
     fun observe(position: Float?, positionMode: KozmosProgressPositionMode, motion: KozmosProgressMotion, now: Long): KozmosRouteWalkClock {
-        if (position == this.position) return this
-        if (this.position == null || position == null || positionMode != KozmosProgressPositionMode.Live || motion == KozmosProgressMotion.None)
+        if (position == this.position || this.position == null || position == null || positionMode != KozmosProgressPositionMode.Live || motion == KozmosProgressMotion.None)
             return KozmosRouteWalkClock(position)
         return KozmosRouteWalkClock(position, if (isMoving(now)) since else now, now)
     }
@@ -81,12 +89,14 @@ internal data class KozmosRouteWalkClock(val position: Float?, val since: Long? 
      * or the walk cycle's frame, frame 3 when not walking or with the
      * system's animations off.
      */
-    fun glyph(traveller: KozmosRouteTraveller, animationsOn: Boolean, now: Long): ImageVector {
-        if (traveller == KozmosRouteTraveller.Wheelchair) return KozmosNavigationGlyphs.WheelchairAccessible
+    fun glyph(traveller: KozmosRouteTraveller, animationsOn: Boolean, now: Long): ImageVector =
+        if (traveller == KozmosRouteTraveller.Wheelchair) KozmosNavigationGlyphs.WheelchairAccessible else walkFrame(frame(animationsOn, now))
+
+    /** The walk cycle's frame now, 1 to 8: frame 3 when not walking or with animations off. */
+    fun frame(animationsOn: Boolean, now: Long): Int {
         val start = since
-        val frame = if (animationsOn && isMoving(now) && start != null)
+        return if (animationsOn && isMoving(now) && start != null)
             (REST_FRAME - 1 + ((now - start).coerceAtLeast(0) / FRAME_MILLIS).toInt()) % FRAMES + 1 else REST_FRAME
-        return walkCycle[frame - 1]
     }
 
     companion object {
@@ -95,6 +105,8 @@ internal data class KozmosRouteWalkClock(val position: Float?, val since: Long? 
         const val LINGER = 1_200L
         /** Frame 3, mid-stride: frame 1, legs together, reads as a sliver at 20. */
         const val REST_FRAME = 3
+        /** Frame [frame], 1 to 8, of the walk cycle. */
+        fun walkFrame(frame: Int): ImageVector = walkCycle[frame - 1]
         private val walkCycle by lazy {
             listOf(KozmosNavigationGlyphs.WalkCycle1, KozmosNavigationGlyphs.WalkCycle2, KozmosNavigationGlyphs.WalkCycle3,
                 KozmosNavigationGlyphs.WalkCycle4, KozmosNavigationGlyphs.WalkCycle5, KozmosNavigationGlyphs.WalkCycle6,
@@ -129,6 +141,11 @@ object KozmosRouteProgressRailGeometry {
     }
 
     /** The route form's waypoints before decision 237, which it no longer draws: see [railWaypoints]. */
+    // No ReplaceWith: railWaypoints takes the position, not the leg's end,
+    // and splits the next waypoint from the rest, so no rewrite is exact.
+    @Deprecated(
+        "Unused since decision 237; the route form draws railWaypoints(points, progress, activeWaypointId, passedThrough)"
+    )
     fun visibleRouteWaypoints(points: List<KozmosRouteProgressWaypoint>, width: Dp, activeEnd: Float?, activeWaypointId: String? = null): List<KozmosRouteProgressWaypoint> {
         if (width < 24.dp) return emptyList()
         val selected = mutableListOf<KozmosRouteProgressWaypoint>()
@@ -144,12 +161,21 @@ object KozmosRouteProgressRailGeometry {
      * is the host's active waypoint when it names one still ahead, otherwise
      * the first ahead; a waypoint the position is at is still ahead, and the
      * marker draws over it. The bar's ends are plain dots, so a waypoint at
-     * the start or the end is never drawn there. With no position, every
-     * waypoint is ahead. Every valid label stays in the rail's description
-     * whatever is drawn.
+     * the start or the end is never drawn there. With no position (no
+     * progress, a static rail, or progress outside the leg), a waypoint at or
+     * before [passedThrough], the active leg's start, is passed; with no
+     * position and no leg, every waypoint is ahead. Every valid label stays in
+     * the rail's description whatever is drawn. React's
+     * `railWaypoints(points, progress, activeWaypointId, passedThrough)`.
      */
-    fun railWaypoints(points: List<KozmosRouteProgressWaypoint>, progress: Float?, activeWaypointId: String? = null): Pair<KozmosRouteProgressWaypoint?, List<KozmosRouteProgressWaypoint>> {
-        val ahead = validWaypoints(points).filter { it.position > 0f && it.position < 1f && (progress == null || it.position >= progress) }
+    fun railWaypoints(points: List<KozmosRouteProgressWaypoint>, progress: Float?, activeWaypointId: String? = null, passedThrough: Float? = null): Pair<KozmosRouteProgressWaypoint?, List<KozmosRouteProgressWaypoint>> {
+        val ahead = validWaypoints(points).filter {
+            it.position > 0f && it.position < 1f && when {
+                progress != null -> it.position >= progress
+                passedThrough != null -> it.position > passedThrough
+                else -> true
+            }
+        }
         val next = ahead.firstOrNull { it.id == activeWaypointId } ?: ahead.firstOrNull()
         return next to ahead.filter { it !== next }
     }
@@ -184,6 +210,18 @@ fun KozmosRouteProgressRail(
  * description. Given an [activeLeg], it is the route form instead (decision
  * 237): a 4dp bar with the next waypoint's symbol, the rest ahead as points,
  * and the [traveller] as a marker over them.
+ *
+ * @param activeWaypointId The waypoint the route form draws as the next, with
+ *   its symbol, while it is ahead of the position, wherever it is on the
+ *   route; once passed, the first waypoint ahead is next.
+ * @param motion [KozmosProgressMotion.Directional] moves the track's flow and
+ *   lets the walking figure's cycle turn while the position moves;
+ *   [KozmosProgressMotion.None], the default, stills both: the walker stands
+ *   on frame 3. The system's animations off stills both.
+ * @param traveller Who the marker shows: [KozmosRouteTraveller.Walking], whose
+ *   cycle turns only while the position moves and [motion] is
+ *   [KozmosProgressMotion.Directional], or [KozmosRouteTraveller.Wheelchair],
+ *   always still.
  */
 @Composable
 fun KozmosRouteProgressRail(
@@ -293,7 +331,8 @@ private fun BoxScope.KozmosRouteTrack(
     motion: KozmosProgressMotion,
     traveller: KozmosRouteTraveller
 ) {
-    val (next, rest) = KozmosRouteProgressRailGeometry.railWaypoints(waypoints, position, activeWaypointId)
+    val (next, rest) = KozmosRouteProgressRailGeometry.railWaypoints(waypoints, position, activeWaypointId,
+        passedThrough = if (activeLeg.isValid) activeLeg.start else null)
     Box(Modifier.matchParentSize().clearAndSetSemantics { }) {
         KozmosProgressTrack(activeLeg, position, Modifier.align(Alignment.CenterStart).padding(horizontal = RouteInset),
             appearance, positionMode, motion, thickness = KozmosDimensions.primitivesLayoutSpacing50)
@@ -345,24 +384,7 @@ private fun KozmosRouteTravellerMarker(
     traveller: KozmosRouteTraveller,
     modifier: Modifier
 ) {
-    // The clock lives while the rail does, so a position that comes and goes
-    // starts a new walk only from a known one.
-    var clock by remember { mutableStateOf(KozmosRouteWalkClock(position)) }
-    LaunchedEffect(position) {
-        val now = withFrameMillis { it }
-        clock = clock.observe(position, positionMode, motion, now)
-    }
-    val animationsOn = rememberKozmosAnimationsOn()
-    val walking = traveller == KozmosRouteTraveller.Walking && animationsOn &&
-        positionMode == KozmosProgressPositionMode.Live && motion != KozmosProgressMotion.None
-    var now by remember { mutableLongStateOf(0L) }
-    LaunchedEffect(clock, walking) {
-        // An infinite animation, as Compose's UI tests know one, and only
-        // while the walk lasts: 1.2 s after the last change it rests.
-        if (walking) do {
-            withInfiniteAnimationFrameNanos { now = it / 1_000_000 }
-        } while (clock.isMoving(now))
-    }
+    val frame = rememberKozmosRouteWalkFrame(position, positionMode, motion, traveller, rememberKozmosAnimationsOn())
     if (position == null) return
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     Box(modifier.alongRoute(position).size(32.dp)
@@ -370,8 +392,47 @@ private fun KozmosRouteTravellerMarker(
         .padding(2.dp)
         .background(KozmosThemeTokens.componentsPrimaryButtonsThemedButtonBackgroundIdle, CircleShape),
         contentAlignment = Alignment.Center) {
-        Icon(clock.glyph(traveller, walking, now), contentDescription = null,
+        Icon(if (traveller == KozmosRouteTraveller.Wheelchair) KozmosNavigationGlyphs.WheelchairAccessible else KozmosRouteWalkClock.walkFrame(frame), contentDescription = null,
             tint = KozmosThemeTokens.componentsPrimaryButtonsThemedButtonForegroundContentIdle,
             modifier = Modifier.size(20.dp).graphicsLayer { scaleX = if (rtl) -1f else 1f })
     }
+}
+
+/**
+ * The walk cycle's frame the route form's marker draws now, 1 to 8: frame 3
+ * at rest. Internal, so a test can watch the walk switch itself.
+ */
+@Composable
+internal fun rememberKozmosRouteWalkFrame(
+    position: Float?,
+    positionMode: KozmosProgressPositionMode,
+    motion: KozmosProgressMotion,
+    traveller: KozmosRouteTraveller,
+    animationsOn: Boolean
+): Int {
+    // The clock lives while the rail does, so a position that comes and goes
+    // starts a new walk only from a known one.
+    var clock by remember { mutableStateOf(KozmosRouteWalkClock(position)) }
+    // Every change of the three: one of mode or motion alone is not a move,
+    // and stops the walk until the next.
+    LaunchedEffect(position, positionMode, motion) {
+        val now = withFrameMillis { it }
+        clock = clock.observe(position, positionMode, motion, now)
+    }
+    val walking = traveller == KozmosRouteTraveller.Walking && animationsOn &&
+        positionMode == KozmosProgressPositionMode.Live && motion != KozmosProgressMotion.None
+    // The frame, not the frame time, is what composition reads: it changes
+    // every 110 ms, so the marker recomposes about nine times a second, not
+    // on every display frame.
+    val frame = remember { mutableIntStateOf(KozmosRouteWalkClock.REST_FRAME) }
+    LaunchedEffect(clock, walking) {
+        frame.intValue = KozmosRouteWalkClock.REST_FRAME
+        // An infinite animation, as Compose's UI tests know one, and only
+        // while the walk lasts: 1.2 s after the last change it rests.
+        if (walking) do {
+            val now = withInfiniteAnimationFrameNanos { it / 1_000_000 }
+            frame.intValue = clock.frame(true, now)
+        } while (clock.isMoving(now))
+    }
+    return if (walking) frame.intValue else KozmosRouteWalkClock.REST_FRAME
 }

@@ -439,10 +439,12 @@ describe("a union with free text, read String first as Vue reads a [String, Bool
     },
   );
 
-  it('DynamicIsland\'s animate takes free text: animate="animate" and a bare animate are its strings', () => {
-    const island = PART_BOOLEANS.get(KozmosReact.DynamicIsland)!;
-    expect(island.texts).toEqual(["animate", "dragElastic", "initial"]);
-    expect(island.unions).toEqual(expect.arrayContaining(["drag", "layout"]));
+  // DynamicIsland's framer-motion props were the bridge's own free-text and
+  // union booleans until GAP-293 (30 Nov) took framer-motion out; Search's
+  // `error` is the free text the bridged parts read now, and this part is
+  // described as DynamicIsland was.
+  it('a free-text boolean: animate="animate" and a bare animate are its strings', () => {
+    const island = { flags: [], unions: ["drag"], texts: ["animate"] };
     expect(withBooleans({ animate: "animate" }, island)).toEqual({
       animate: "animate",
     });
@@ -487,7 +489,7 @@ describe("which props of each part are booleans", () => {
   it("part-takes.ts's booleans are what React's types say (else run pnpm --filter @kozmos-ds/vue bridge:takes)", () => {
     // It read exactly the bridge's parts, as its index declares them:
     // none missed, and not nothing, however few the bridge has left
-    // (bridgeIndexParts, 28 after wave V5's dates).
+    // (bridgeIndexParts: 27 wrappers after wave V5's dates and DynamicIsland's port).
     expect(Object.keys(table.booleans.parts).sort()).toEqual(
       bridgeIndexParts().react,
     );
@@ -578,7 +580,7 @@ describe("which props of each part are booleans", () => {
     }
     // It read exactly the bridge's parts, as its index declares them:
     // none missed, and not nothing, however few the bridge has left
-    // (bridgeIndexParts, 28 after wave V5's dates).
+    // (bridgeIndexParts: 27 wrappers after wave V5's dates and DynamicIsland's port).
     expect(
       entries
         .map(([name]) => name)
@@ -592,7 +594,7 @@ describe("which props of each part are booleans", () => {
     const parts = bridgedParts();
     // It read exactly the bridge's parts, as its index declares them:
     // none missed, and not nothing, however few the bridge has left
-    // (bridgeIndexParts, 28 after wave V5's dates).
+    // (bridgeIndexParts: 27 wrappers after wave V5's dates and DynamicIsland's port).
     expect(parts.map((part) => part.name).sort()).toEqual(
       bridgeIndexParts().vue,
     );

@@ -560,7 +560,8 @@ function renderReadme({ root, api, cards, owner }) {
       return `${BROWSERS[browser] ?? browser} ${at}`;
     }),
   );
-  const isDashboard = (c) => c.module.dir.startsWith(path.join(root, DASHBOARD));
+  const isDashboard = (c) =>
+    c.module.dir.startsWith(path.join(root, DASHBOARD));
   const dashboardCards = cards.filter(isDashboard);
   const fromDirectories = cards.filter(
     (c) => c.module.kind === "component" && !isDashboard(c),
@@ -795,7 +796,7 @@ function renderReadme({ root, api, cards, owner }) {
     `- **The provider.** Everything sits inside \`${ns}.ThemeProvider\`, as in every card's example: outside it nothing is themed.`,
     "- **Mount, don't redraw.** Mount the real components with the Design editor's `x-import`, never lookalikes drawn from the tokens. An `x-import` takes the props the component's card lists, and the card's example shows the required ones.",
     "- **The cards and the types.** Each `components/<Name>/README.md` in the artifact is this folder's `components/<Name>.md`, and `components/index.d.ts` is the package's built `dist/index.d.ts`.",
-    `- **The bundle is the artifact's own.** This repository publishes no script that assigns \`window.${ns}\`. The package's \`dist/kozmos-react.umd.cjs\` assigns \`window.KozmosReact\` and expects each of its dependencies — the Radix primitives, framer-motion, the other Kozmos packages — as a global of its own, which no page provides.`,
+    `- **The bundle is the artifact's own.** This repository publishes no script that assigns \`window.${ns}\`. The package's \`dist/kozmos-react.umd.cjs\` assigns \`window.KozmosReact\` and expects each of its dependencies — the Radix primitives, the other Kozmos packages — as a global of its own, which no page provides.`,
     `- **The Dashboard modules.** The bundle carries \`${DASHBOARD_ENTRY}\` too, its exports on the same global (\`${ns}.${dashboardCards[0]?.name ?? "BrandLoader"}\`), and \`components/bundle.css\` carries its sheet (below). Their types are the package's \`dist/dashboard/index.d.ts\`, beside \`components/index.d.ts\`.`,
     `- **Building it.** One IIFE named \`${ns}\` from the package's ES build, \`dist/kozmos-react.mjs\`, with its dependencies inside it and \`react\`, \`react-dom\` and \`react-dom/client\` read from the page's \`window.React\` and \`window.ReactDOM\`. Bundle \`react/jsx-runtime\` from React 18, the page's React: React 19's runtime makes elements that React 18 refuses to render (its error #31). \`components/bundle.css\` is \`${css}\` as it is, then \`${DASHBOARD_CSS}\` as it is.`,
     ...(withIcons.length

@@ -68,7 +68,9 @@ import { PURE_CALLS } from "../../packages/vue/vite-plugins/pure-calls.mjs";
 // React's DynamicIsland at 46.28 KB (framer-motion's motion, about 36 KB of it). The cap is that
 // plus a tenth, rounded up to the half kilobyte: 51. It drops to 44 once GAP-293 (DynamicIsland's
 // framer-motion) and GAP-294 (the icon registry behind Icon and POIDetailPanel) are fixed. The
-// 2 KB Button checks below still catch Kozmos's own code growing.
+// 2 KB Button checks below still catch Kozmos's own code growing. GAP-293 was fixed on 30 Nov:
+// DynamicIsland moves with the stylesheet's motion, 10.66 KB with its dependencies locally, and
+// the heaviest is POIDetailPanel (40.91 KB), so the cap waits for GAP-294.
 const MAX_EXPORT_GZIP_KB = 51;
 const MAX_BUTTON_GZIP_KB = 2;
 // Olcay approved 92 KB on 2026-10-21 (decision 114) for the web's own date and time panels
@@ -175,7 +177,9 @@ const MIN_ESM_MODULES = 50;
 // so 101.62: measured before raising, Tree is 16.6 KB of component and 5.8 KB
 // of recipe minified, hand-built and virtualised as React's is, Table 4.2 KB,
 // and no module is held twice.
-const MAX_VUE_GZIP_KB = 101.62;
+// DynamicIsland's native port (#645, GAP-293), counted as a wave by the
+// owner's ruling of 5 Dec, measured 102.10 KB in CI's job, so 102.60.
+const MAX_VUE_GZIP_KB = 102.6;
 // KozmosButton alone, the canary for Vue's per-module output, as Button is
 // React's (MAX_BUTTON_GZIP_KB). While Vue's ES build was one file, with no
 // sideEffects declared and its top-level calls unmarked, every export alone

@@ -1116,6 +1116,15 @@ export const VUE_STORIES = {
   "vue-core-inputs-timepicker--default": { interaction: "time-picker" },
   "vue-core-inputs-timepicker--open": { interaction: "time-picker-open" },
   "vue-core-inputs-timepicker--error": { interaction: "time-picker" },
+  "vue-core-layout-dynamicisland--compact": {
+    interaction: "dynamic-island-motion",
+  },
+  "vue-core-layout-dynamicisland--expanded": {
+    interaction: "dynamic-island-motion",
+  },
+  "vue-core-layout-dynamicisland--minimal": {
+    interaction: "dynamic-island-motion",
+  },
 };
 
 /** What every Vue story's id starts with, and no React story's. */

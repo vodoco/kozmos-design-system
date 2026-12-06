@@ -9,7 +9,7 @@
  * import through the hidden hoist, node_modules/.pnpm/node_modules/@types/
  * react. One lockfile can fill that with 18.3.28 on one install and 19.2.14
  * on the next: main went red after #489 (7 Nov 2026) when DynamicIsland's
- * props, which extend framer-motion's, read React 19's events on main's CI and
+ * props, which extended framer-motion's until GAP-293, read React 19's events on main's CI and
  * not on the pull request's. The root package.json's `pnpm.packageExtensions`
  * gives each such package an optional peer, as Radix declares it, so pnpm
  * links it per importer with that importer's types beside it.

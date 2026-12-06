@@ -285,7 +285,7 @@ describe("which on… props each part takes", () => {
     }
     // It read exactly the bridge's parts, as its index declares them:
     // none missed, and not nothing, however few the bridge has left
-    // (bridgeIndexParts, 28 after wave V5's dates).
+    // (bridgeIndexParts: 27 wrappers after wave V5's dates and DynamicIsland's port).
     expect(
       entries
         .map(([name]) => name)
@@ -299,7 +299,7 @@ describe("which on… props each part takes", () => {
     const parts = bridgedParts();
     // It read exactly the bridge's parts, as its index declares them:
     // none missed, and not nothing, however few the bridge has left
-    // (bridgeIndexParts, 28 after wave V5's dates).
+    // (bridgeIndexParts: 27 wrappers after wave V5's dates and DynamicIsland's port).
     expect(parts.map((part) => part.name).sort()).toEqual(
       bridgeIndexParts().vue,
     );
@@ -790,7 +790,6 @@ const IN_PLACE: Record<string, InPlace> = {
   KozmosImageCropper: { props: { src: "logo.png", alt: "Logo" } },
   KozmosMapOverlay: { slot: true },
   // Its island, inside the theme scope it draws round it.
-  KozmosDynamicIsland: { click: first("[data-kozmos-root] > *") },
   KozmosMapControlsGroup: {},
   KozmosNavigationAnnouncer: { props: { message: "Turn left" } },
   KozmosRouteSummary: {},

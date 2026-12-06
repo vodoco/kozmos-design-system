@@ -59,6 +59,14 @@ const glyphs = JSON.parse(
   ),
 ).glyphs;
 const wayfinding = new Map(glyphs.map((g) => [kebab(g.name), g.name]));
+// Glyphs no name reaches ("byName": false: decision 237's walk cycle and
+// wheelchair): KozmosIcon would draw nothing for them, so the native snippet
+// says so instead, as a UI glyph with no native part does.
+const notByName = new Set(
+  glyphs.filter((g) => g.byName === false).map((g) => kebab(g.name)),
+);
+const NOT_BY_NAME =
+  "drawn only as RouteProgressRail's marker (decision 237); KozmosIcon does not take it by name.";
 const both = [...wayfinding.keys()].filter((n) => names.has(n));
 if (both.length) {
   throw new Error(
@@ -326,8 +334,12 @@ const nativeHeader = (
 const nativeNote = `KozmosIcon takes every one of them by its
 // Kozmos name, a Pointr Maps - Express wayfinding glyph too, except the
 // importer's UI glyphs (decision 121): one a native part draws maps to that
-// part's system symbol, and the rest say where they belong.`;
+// part's system symbol, and the rest say where they belong; and except the
+// glyphs no name reaches (decision 237's walk cycle and wheelchair), which
+// say so.`;
 const swiftBody = (icon) => {
+  if (notByName.has(icon.name))
+    return `EmptyView().help(${JSON.stringify(`${icon.name}: ${NOT_BY_NAME}`)})`;
   if (!uiGlyphs.has(icon.name)) return `KozmosIcon("${icon.name}")`;
   const entry = uiNative(icon.name);
   // SwiftUI's Code Connect parser drops comments, so the note is the
@@ -337,6 +349,8 @@ const swiftBody = (icon) => {
     : `EmptyView().help(${JSON.stringify(`${icon.name}: ${entry.none}`)})`;
 };
 const kotlinBody = (icon) => {
+  if (notByName.has(icon.name))
+    return `// ${icon.name}: ${NOT_BY_NAME}\n        Spacer(Modifier)`;
   if (!uiGlyphs.has(icon.name)) return `KozmosIcon(name = "${icon.name}")`;
   const entry = uiNative(icon.name);
   // Compose's parser keeps comments, but takes a snippet's first call as its
@@ -348,7 +362,9 @@ const kotlinBody = (icon) => {
     : `// ${icon.name}: ${entry.none}\n        Spacer(Modifier)`;
 };
 const kotlinNotes = icons.some(
-  (icon) => uiGlyphs.has(icon.name) && !uiNative(icon.name).kotlin,
+  (icon) =>
+    notByName.has(icon.name) ||
+    (uiGlyphs.has(icon.name) && !uiNative(icon.name).kotlin),
 );
 const kotlinImports = [
   ...new Set(

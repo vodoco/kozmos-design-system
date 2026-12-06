@@ -60,11 +60,13 @@ It forwards its ref to `HTMLDivElement`. Its props are `RouteProgressRailProps`,
 
 - `activeWaypointId`: `string`, optional.
 
-  Next transition ID at activeLeg.end; disambiguates coincident transitions.
+  The host's next transition: drawn as the next waypoint while it is still
+  ahead, otherwise the first waypoint ahead is. Disambiguates coincident
+  transitions; it never moves a waypoint.
 
 - `appearance`: `"theme" | "gradient"`, optional, default `"theme"`.
 
-  Gradient spans the selected static section, or journey start to the live dot.
+  Gradient spans the selected static section, or journey start to the live position.
 
 - `positionMode`: `"static" | "live"`, optional, default `"live"`.
 
@@ -72,7 +74,9 @@ It forwards its ref to `HTMLDivElement`. Its props are `RouteProgressRailProps`,
 
 - `motion`: `"none" | "directional"`, optional, default `"none"`.
 
-  Opt-in directional flow. Set none for paused, unreliable or completed guidance.
+  Opt-in directional flow, which also lets the walking figure's walk cycle
+  turn while the position moves; with none (the default) the figure stands
+  still. Set none for paused, unreliable or completed guidance.
 
 - `type`: `DirectionType`, **required**.
 
@@ -81,7 +85,8 @@ It forwards its ref to `HTMLDivElement`. Its props are `RouteProgressRailProps`,
 - `traveller`: `"walking" | "wheelchair"`, optional, default `"walking"`.
 
   Who the route form's marker shows (decision 237): the walking figure,
-  whose walk cycle turns while the position moves, or, on a step-free
+  whose walk cycle turns while the position moves and motion is
+  directional, or, on a step-free
   route, the wheelchair (the Accessible Icon), which stays still.
 
 - `label`: `string`, **required**.
@@ -160,6 +165,6 @@ type DirectionKind =
 
 ## Also exported
 
-- `ROUTE_PROGRESS_RAIL`: `{ readonly dot: 10; readonly disc: 34; readonly track: 6 }`. The rail's geometry in pixels: the end dots, the travelling disc, the track.
+- `ROUTE_PROGRESS_RAIL`: `{ readonly dot: 10; readonly disc: 34; readonly track: 6 }`. The step form's geometry in pixels (without activeLeg): the end dots, the travelling disc, the track.
 - `clampProgress`: `(progress: number) => number`.
 - `discLeading`: `(progress: number) => string`. Where the disc's leading edge sits for a progress, as a CSS length: from just after the start dot to just before the end dot.
