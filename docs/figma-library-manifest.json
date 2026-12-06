@@ -19956,12 +19956,14 @@
           "connectedComponents": ["RouteProgressRail"],
           "mappedProps": [
             "activeLeg",
+            "activeWaypointId",
             "appearance",
             "label",
             "motion",
             "positionMode",
             "progress",
             "showCompletedTrack",
+            "traveller",
             "type",
             "valueText",
             "waypoints"

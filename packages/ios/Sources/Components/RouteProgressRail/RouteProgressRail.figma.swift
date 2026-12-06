@@ -17,6 +17,16 @@ private let routeTransitions = [
     KozmosRouteProgressWaypoint(id: "end", position: 1, type: .destination, label: "Gallery"),
 ]
 
+// Decision 237's longer route: the next waypoint and the points ahead.
+private let longRoute = [
+    KozmosRouteProgressWaypoint(id: "start", position: 0, type: .walking, label: "Entrance"),
+    KozmosRouteProgressWaypoint(id: "stairs", position: 0.2, type: .stairsUp, label: "Stairs to Level 1"),
+    KozmosRouteProgressWaypoint(id: "escalator", position: 0.45, type: .escalatorUp, label: "Escalator to Level 2"),
+    KozmosRouteProgressWaypoint(id: "lift", position: 0.65, type: .liftUp, label: "Lift to Level 3"),
+    KozmosRouteProgressWaypoint(id: "ramp", position: 0.85, type: .rampUp, label: "Ramp to the gallery"),
+    KozmosRouteProgressWaypoint(id: "end", position: 1, type: .destination, label: "Gallery"),
+]
+
 // The step disc.
 
 struct KozmosRouteProgressRailStartConnect: FigmaConnect {
@@ -220,6 +230,45 @@ struct KozmosRouteProgressRailLiveStartConnect: FigmaConnect {
             activeLeg: KozmosProgressRange(start: 0, end: 0.4),
             appearance: .gradient,
             motion: .directional
+        )
+    }
+}
+
+struct KozmosRouteProgressRailNextWaypointAndPointsConnect: FigmaConnect {
+    let component = KozmosRouteProgressRail.self
+    let figmaNodeUrl = "https://figma.com/design/Yj4O8p6Y9h2Sa9zJVoAiVY?node-id=2229-9787"
+    var variant = ["Content": "NextWaypointAndPoints"]
+
+    var body: some View {
+        KozmosRouteProgressRail(
+            progress: 0.3,
+            type: .left,
+            label: "Journey progress",
+            waypoints: longRoute,
+            activeLeg: KozmosProgressRange(start: 0.2, end: 0.45),
+            appearance: .gradient,
+            activeWaypointId: "escalator",
+            motion: .directional
+        )
+    }
+}
+
+struct KozmosRouteProgressRailStepFreeConnect: FigmaConnect {
+    let component = KozmosRouteProgressRail.self
+    let figmaNodeUrl = "https://figma.com/design/Yj4O8p6Y9h2Sa9zJVoAiVY?node-id=2229-9787"
+    var variant = ["Content": "StepFree"]
+
+    var body: some View {
+        KozmosRouteProgressRail(
+            progress: 0.3,
+            type: .left,
+            label: "Journey progress",
+            waypoints: longRoute,
+            activeLeg: KozmosProgressRange(start: 0.2, end: 0.45),
+            appearance: .gradient,
+            activeWaypointId: "escalator",
+            motion: .directional,
+            traveller: .wheelchair
         )
     }
 }

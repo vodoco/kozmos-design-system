@@ -204,18 +204,7 @@ if (unknown.length) {
 // them they have none, and Dev Mode has no node to show one on. List only what
 // such an Update is still to draw, and empty this when its baseline lands: a
 // name here that the page draws is an error, so the list cannot go stale.
-// Wayfinding glyphs wait the same way: decision 237's walk cycle and wheelchair.
-const AWAITING_THE_ICONS_PAGE = new Set([
-  "walk-cycle1",
-  "walk-cycle2",
-  "walk-cycle3",
-  "walk-cycle4",
-  "walk-cycle5",
-  "walk-cycle6",
-  "walk-cycle7",
-  "walk-cycle8",
-  "wheelchair-accessible",
-]);
+const AWAITING_THE_ICONS_PAGE = new Set([]);
 const drawnAlready = [...AWAITING_THE_ICONS_PAGE].filter((n) =>
   icons.some((i) => i.name === n),
 );

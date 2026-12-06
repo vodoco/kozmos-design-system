@@ -25,6 +25,16 @@ private val routeTransitions = listOf(
     KozmosRouteProgressWaypoint("end", 1f, DirectionType.Destination, "Gallery"),
 )
 
+// Decision 237's longer route: the next waypoint and the points ahead.
+private val longRoute = listOf(
+    KozmosRouteProgressWaypoint("start", 0f, DirectionType.Walking, "Entrance"),
+    KozmosRouteProgressWaypoint("stairs", 0.2f, DirectionType.StairsUp, "Stairs to Level 1"),
+    KozmosRouteProgressWaypoint("escalator", 0.45f, DirectionType.EscalatorUp, "Escalator to Level 2"),
+    KozmosRouteProgressWaypoint("lift", 0.65f, DirectionType.LiftUp, "Lift to Level 3"),
+    KozmosRouteProgressWaypoint("ramp", 0.85f, DirectionType.RampUp, "Ramp to the gallery"),
+    KozmosRouteProgressWaypoint("end", 1f, DirectionType.Destination, "Gallery"),
+)
+
 // The step disc.
 
 @FigmaConnect("https://figma.com/design/Yj4O8p6Y9h2Sa9zJVoAiVY?node-id=2229-9787")
@@ -220,6 +230,43 @@ class KozmosRouteProgressRailLiveStartConnect {
             activeLeg = KozmosProgressRange(0f, 0.4f),
             appearance = KozmosProgressTrackAppearance.Gradient,
             motion = KozmosProgressMotion.Directional,
+        )
+    }
+}
+
+@FigmaConnect("https://figma.com/design/Yj4O8p6Y9h2Sa9zJVoAiVY?node-id=2229-9787")
+@FigmaVariant("Content", "NextWaypointAndPoints")
+class KozmosRouteProgressRailNextWaypointAndPointsConnect {
+    @Composable
+    fun ComponentExample() {
+        KozmosRouteProgressRail(
+            progress = 0.3f,
+            type = DirectionType.Left,
+            label = "Journey progress",
+            waypoints = longRoute,
+            activeLeg = KozmosProgressRange(0.2f, 0.45f),
+            appearance = KozmosProgressTrackAppearance.Gradient,
+            activeWaypointId = "escalator",
+            motion = KozmosProgressMotion.Directional,
+        )
+    }
+}
+
+@FigmaConnect("https://figma.com/design/Yj4O8p6Y9h2Sa9zJVoAiVY?node-id=2229-9787")
+@FigmaVariant("Content", "StepFree")
+class KozmosRouteProgressRailStepFreeConnect {
+    @Composable
+    fun ComponentExample() {
+        KozmosRouteProgressRail(
+            progress = 0.3f,
+            type = DirectionType.Left,
+            label = "Journey progress",
+            waypoints = longRoute,
+            activeLeg = KozmosProgressRange(0.2f, 0.45f),
+            appearance = KozmosProgressTrackAppearance.Gradient,
+            activeWaypointId = "escalator",
+            motion = KozmosProgressMotion.Directional,
+            traveller = KozmosRouteTraveller.Wheelchair,
         )
     }
 }
