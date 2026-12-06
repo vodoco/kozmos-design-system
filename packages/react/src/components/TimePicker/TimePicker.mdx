@@ -67,11 +67,14 @@ export function Example() {
     `}
     vue={`
 <script setup>
-import { KozmosTimePicker } from "@kozmos-ds/vue/react-bridge"
+import { KozmosTimePicker } from "@kozmos-ds/vue"
+import { ref } from "vue"
+
+const time = ref("")
 </script>
 
 <template>
-  <KozmosTimePicker />
+  <KozmosTimePicker v-model="time" label="Arrival time" />
 </template>
     `}
     swift={`
@@ -151,7 +154,7 @@ export function OpeningTimeAcrossSelection({ opens }: { opens: string[] }) {
   `}
   vue={`
 <script setup>
-import { KozmosTimePicker } from "@kozmos-ds/vue/react-bridge"
+import { KozmosTimePicker } from "@kozmos-ds/vue"
 import { computed, ref } from "vue"
 
 const props = defineProps({ opens: Array })
@@ -162,10 +165,10 @@ const differs = computed(() => props.opens.some((time) => time !== props.opens[0
 <template>
   <KozmosTimePicker
     label="Opens"
-    :value="edit ?? (differs ? '' : opens[0])"
+    :model-value="edit ?? (differs ? '' : opens[0])"
     :mixed="differs && edit === undefined"
-    @change="(event) => (edit = event.target.value)"
-    @resetMixed="edit = undefined"
+    @update:model-value="(time) => (edit = time)"
+    @reset-mixed="edit = undefined"
   />
 </template>
   `}

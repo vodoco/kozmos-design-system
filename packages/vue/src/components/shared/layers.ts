@@ -92,16 +92,43 @@ export function provideOverlayContainer(
     computed(() => (inModal() ? element.value : outer?.value)),
   );
   useRefocusOnRemoval(element, trapped);
+  return elementSetter(element);
+}
+
+/**
+ * A vnode ref setter that keeps the element a component (or an element)
+ * draws in `element`. A Reka popper's content is drawn inside a wrapper
+ * (`data-reka-popper-content-wrapper`), and the scope is the content in it,
+ * as Radix's FocusScope is the content element.
+ */
+function elementSetter(element: Ref<HTMLElement | null>) {
   return (instance: unknown) => {
     const node =
       instance && typeof instance === "object" && "$el" in instance
         ? (instance as { $el: unknown }).$el
         : instance;
-    element.value =
+    const drawn =
       typeof HTMLElement !== "undefined" && node instanceof HTMLElement
         ? node
         : null;
+    element.value = drawn?.hasAttribute("data-reka-popper-content-wrapper")
+      ? (drawn.firstElementChild as HTMLElement | null)
+      : drawn;
   };
+}
+
+/**
+ * A modal popover's content, as Radix's: its FocusScope traps while modal,
+ * so a focused node leaving it gives the content focus (useRefocusOnRemoval,
+ * GAP-298), and a non-modal one's does not trap, so focus stays lost there,
+ * as in React. Returns the vnode ref to set on Reka's content. GAP-332:
+ * Calendar's month button, redrawn with its month in DatePicker's modal
+ * panel, is such a node.
+ */
+export function useModalRefocus(trapped: () => boolean) {
+  const element = shallowRef<HTMLElement | null>(null);
+  useRefocusOnRemoval(element, trapped);
+  return elementSetter(element);
 }
 
 /**
@@ -113,7 +140,8 @@ export function provideOverlayContainer(
  * `if (!isLastFocusedElementExist) focus(container)`), so a TourStep closed
  * in a Dialog, its cut-out leaving the Dialog's content, left focus lost
  * for the step's close to give back elsewhere. Every modal content's scope
- * runs this, through provideOverlayContainer.
+ * runs this, through provideOverlayContainer (Dialog, Drawer) or
+ * useModalRefocus (a modal Popover).
  */
 function useRefocusOnRemoval(
   element: Ref<HTMLElement | null>,

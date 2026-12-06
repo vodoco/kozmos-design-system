@@ -9,10 +9,24 @@ import { useFieldRef, useMixedField } from "../FieldWrapper/mixedValue";
 import { inputVariants, type InputStatus } from "../Input/inputVariants";
 import { Popover, PopoverContent, PopoverTrigger } from "../Popover/Popover";
 import {
+  DATE_INPUT_CLASS,
+  DATE_PICKER_COLLISION_PADDING,
+  DATE_PICKER_PANEL_CLASS,
+  DATE_PICKER_TRIGGER_CLASS,
+  DATE_RANGE_CLASS,
+  DATE_RANGE_LABEL_CLASS,
+  dateRangeFieldBounds,
   mixedTemporalValue,
+  opensTemporalPicker,
+  TEMPORAL_FIELD_CLASS,
+  TEMPORAL_ICON_CLASS,
+  TEMPORAL_INPUT_CLASS,
+  TEMPORAL_MIXED_CLASS,
+  temporalDescribedBy,
+  TWO_MONTHS_WIDTH,
   typeInto,
-  useCanReplaceDatePicker,
-} from "./date-picker-engine";
+} from "../../recipes/date-picker";
+import { useCanReplaceDatePicker } from "./date-picker-engine";
 
 export interface DatePickerProps
   extends
@@ -111,32 +125,6 @@ export interface DateRangePickerProps
   nextMonthLabel?: string;
 }
 
-/** The two months the range panel shows side by side, 12 apart, 12 inside. */
-const TWO_MONTHS_WIDTH = 2 * (7 * 40 + 6 * 4) + 12 + 2 * 12 + 2;
-
-function fieldDescriptionIds({
-  description,
-  descriptionId,
-  error,
-  errorId,
-  helperId,
-  helperText,
-}: {
-  description?: React.ReactNode;
-  descriptionId?: string;
-  error?: boolean | string;
-  errorId?: string;
-  helperId?: string;
-  helperText?: string;
-}) {
-  return [
-    description ? descriptionId : null,
-    error && typeof error === "string" ? errorId : helperText ? helperId : null,
-  ]
-    .filter(Boolean)
-    .join(" ");
-}
-
 const DatePicker = React.forwardRef<HTMLInputElement, DatePickerProps>(
   (
     {
@@ -181,7 +169,7 @@ const DatePicker = React.forwardRef<HTMLInputElement, DatePickerProps>(
     const inputId = id || defaultInputId;
     const hasError = !!error;
     const resolvedStatus: InputStatus = hasError ? "error" : status;
-    const describedBy = fieldDescriptionIds({
+    const describedBy = temporalDescribedBy({
       description,
       descriptionId,
       error,
@@ -206,14 +194,8 @@ const DatePicker = React.forwardRef<HTMLInputElement, DatePickerProps>(
     const setRef = useFieldRef(input, ref);
 
     const field = (
-      <div
-        className="kozmos-reset kozmos-temporal-field"
-        data-mixed={mixed ? "" : undefined}
-      >
-        <Calendar
-          aria-hidden="true"
-          className="kozmos-reset kozmos-temporal-icon"
-        />
+      <div className={TEMPORAL_FIELD_CLASS} data-mixed={mixed ? "" : undefined}>
+        <Calendar aria-hidden="true" className={TEMPORAL_ICON_CLASS} />
         <input
           ref={setRef}
           id={inputId}
@@ -226,10 +208,9 @@ const DatePicker = React.forwardRef<HTMLInputElement, DatePickerProps>(
           aria-invalid={resolvedStatus === "error" ? true : ariaInvalid}
           className={cn(
             inputVariants({ status: resolvedStatus }),
-            "kozmos-temporal-input",
+            TEMPORAL_INPUT_CLASS,
             // Room for the button, as PasswordInput keeps for its toggle.
-            kozmos &&
-              "kozmos-date-input pe-[calc(var(--density-field-height-md,2.75rem)_+_0.25rem)]",
+            kozmos && DATE_INPUT_CLASS,
             className,
           )}
           data-picker={kozmos ? "kozmos" : undefined}
@@ -249,8 +230,7 @@ const DatePicker = React.forwardRef<HTMLInputElement, DatePickerProps>(
               kozmos &&
               !locked &&
               !event.defaultPrevented &&
-              ((event.altKey && event.key === "ArrowDown") ||
-                event.key === "F4")
+              opensTemporalPicker(event)
             ) {
               event.preventDefault();
               setOpen(true);
@@ -260,7 +240,7 @@ const DatePicker = React.forwardRef<HTMLInputElement, DatePickerProps>(
           {...mixedTemporalValue(mixed, props)}
         />
         {mixed ? (
-          <span aria-hidden="true" className="kozmos-temporal-mixed">
+          <span aria-hidden="true" className={TEMPORAL_MIXED_CLASS}>
             {mixedLabel}
           </span>
         ) : null}
@@ -269,7 +249,7 @@ const DatePicker = React.forwardRef<HTMLInputElement, DatePickerProps>(
             <button
               type="button"
               aria-label={chooseDateLabel}
-              className="kozmos-reset kozmos-field-action kozmos-date-picker-trigger"
+              className={DATE_PICKER_TRIGGER_CLASS}
               disabled={locked}
             >
               {open ? (
@@ -330,9 +310,10 @@ const DatePicker = React.forwardRef<HTMLInputElement, DatePickerProps>(
               ref={content}
               align="start"
               sideOffset={6}
+              collisionPadding={DATE_PICKER_COLLISION_PADDING}
               aria-label={label || chooseDateLabel}
               aria-modal="true"
-              className="kozmos-date-picker-panel"
+              className={DATE_PICKER_PANEL_CLASS}
               onOpenAutoFocus={(event) => {
                 const day = content.current?.querySelector<HTMLElement>(
                   '[data-day][tabindex="0"]',
@@ -427,7 +408,7 @@ const DateRangePicker = React.forwardRef<HTMLDivElement, DateRangePickerProps>(
     const labelIds = { start: React.useId(), end: React.useId() };
     const fieldId = id || defaultFieldId;
     const resolvedStatus: InputStatus = error ? "error" : status;
-    const describedBy = fieldDescriptionIds({
+    const describedBy = temporalDescribedBy({
       description,
       descriptionId,
       error,
@@ -508,31 +489,13 @@ const DateRangePicker = React.forwardRef<HTMLDivElement, DateRangePickerProps>(
           aria-invalid={resolvedStatus === "error" || undefined}
           className={cn(
             inputVariants({ status: resolvedStatus }),
-            "kozmos-temporal-input",
-            kozmos &&
-              "kozmos-date-input pe-[calc(var(--density-field-height-md,2.75rem)_+_0.25rem)]",
+            TEMPORAL_INPUT_CLASS,
+            kozmos && DATE_INPUT_CLASS,
           )}
           data-picker={kozmos ? "kozmos" : undefined}
           data-mixed={mixed ? "" : undefined}
           disabled={disabled}
-          max={
-            end
-              ? max
-              : range.end && max
-                ? range.end < max
-                  ? range.end
-                  : max
-                : range.end || max
-          }
-          min={
-            end
-              ? range.start && min
-                ? range.start > min
-                  ? range.start
-                  : min
-                : range.start || min
-              : min
-          }
+          {...dateRangeFieldBounds(end, range, min, max)}
           name={end ? endName : startName}
           placeholder={end ? endPlaceholder : startPlaceholder}
           readOnly={readOnly}
@@ -544,12 +507,7 @@ const DateRangePicker = React.forwardRef<HTMLDivElement, DateRangePickerProps>(
           }
           onKeyDown={(event) => {
             // Chromium opens its own picker on these, button hidden or not.
-            if (
-              kozmos &&
-              !locked &&
-              ((event.altKey && event.key === "ArrowDown") ||
-                event.key === "F4")
-            ) {
+            if (kozmos && !locked && opensTemporalPicker(event)) {
               event.preventDefault();
               setFrom(which);
               setOpen(true);
@@ -559,16 +517,13 @@ const DateRangePicker = React.forwardRef<HTMLDivElement, DateRangePickerProps>(
       );
       const box = (
         <div
-          className="kozmos-reset kozmos-temporal-field"
+          className={TEMPORAL_FIELD_CLASS}
           data-mixed={mixed ? "" : undefined}
         >
-          <Calendar
-            aria-hidden="true"
-            className="kozmos-reset kozmos-temporal-icon"
-          />
+          <Calendar aria-hidden="true" className={TEMPORAL_ICON_CLASS} />
           {input}
           {mixed ? (
-            <span aria-hidden="true" className="kozmos-temporal-mixed">
+            <span aria-hidden="true" className={TEMPORAL_MIXED_CLASS}>
               {mixedLabel}
             </span>
           ) : null}
@@ -578,7 +533,7 @@ const DateRangePicker = React.forwardRef<HTMLDivElement, DateRangePickerProps>(
                 type="button"
                 aria-label={chooseDatesLabel}
                 aria-describedby={labelIds[which]}
-                className="kozmos-reset kozmos-field-action kozmos-date-picker-trigger"
+                className={DATE_PICKER_TRIGGER_CLASS}
                 disabled={locked}
                 // Radix toggles on click; the field it opened from is the
                 // one focus returns to.
@@ -607,17 +562,14 @@ const DateRangePicker = React.forwardRef<HTMLDivElement, DateRangePickerProps>(
       // label their input beside it.
       const hidden = cn("kozmos-reset", hideFieldLabels && "sr-only");
       return kozmos ? (
-        <div className="kozmos-reset kozmos-date-range-label">
+        <div className={DATE_RANGE_LABEL_CLASS}>
           <label id={labelIds[which]} className={hidden} htmlFor={inputId}>
             {fieldLabel}
           </label>
           {box}
         </div>
       ) : (
-        <label
-          className="kozmos-reset kozmos-date-range-label"
-          htmlFor={inputId}
-        >
+        <label className={DATE_RANGE_LABEL_CLASS} htmlFor={inputId}>
           <span id={labelIds[which]} className={hidden}>
             {fieldLabel}
           </span>
@@ -630,7 +582,7 @@ const DateRangePicker = React.forwardRef<HTMLDivElement, DateRangePickerProps>(
       <div
         ref={setRefs}
         id={fieldId}
-        className={cn("kozmos-reset kozmos-date-range", className)}
+        className={cn(DATE_RANGE_CLASS, className)}
         {...props}
       >
         {field(false)}
@@ -675,9 +627,10 @@ const DateRangePicker = React.forwardRef<HTMLDivElement, DateRangePickerProps>(
               ref={content}
               align="start"
               sideOffset={6}
+              collisionPadding={DATE_PICKER_COLLISION_PADDING}
               aria-label={label || chooseDatesLabel}
               aria-modal="true"
-              className="kozmos-date-picker-panel"
+              className={DATE_PICKER_PANEL_CLASS}
               onOpenAutoFocus={(event) => {
                 // The day of the field it opened from, else the range's
                 // tab stop.

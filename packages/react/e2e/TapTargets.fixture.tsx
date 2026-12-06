@@ -9,6 +9,7 @@ import {
   BreadcrumbSeparator,
 } from "../src/components/Breadcrumb";
 import { Button } from "../src/components/Button";
+import { Calendar } from "../src/components/Calendar";
 import { Checkbox } from "../src/components/Checkbox";
 import { Chip, ChipGroup } from "../src/components/Chip";
 import { Input } from "../src/components/Input";
@@ -101,6 +102,11 @@ export function TapTargetsFixture({
           onResetMixed={() => setEdit(undefined)}
         />
         <SearchBar placeholder="Search" value="" onChange={() => undefined} />
+      </div>
+      {/* A month's days and its previous and next buttons (GAP-313), at a
+          phone's width less 24 margins (345): a month needs 300 on touch. */}
+      <div style={{ padding: 24, width: 393 }}>
+        <Calendar defaultMonth="2026-12" />
       </div>
     </ThemeProvider>
   );

@@ -179,7 +179,12 @@ const MIN_ESM_MODULES = 50;
 // and no module is held twice.
 // DynamicIsland's native port (#645, GAP-293), counted as a wave by the
 // owner's ruling of 5 Dec, measured 102.10 KB in CI's job, so 102.60.
-const MAX_VUE_GZIP_KB = 102.6;
+// Wave V5's dates batch (Calendar, DatePicker, DateRangePicker and
+// TimePicker, native, #646) measured 108.95 KB in CI's job, so 109.45: its
+// modules gzip to 3.65 (Calendar), 3.26 (DatePicker) and 3.81 KB
+// (DateRangePicker) alone, the month grid's keyboard, ranges and locales
+// built here as React's are.
+const MAX_VUE_GZIP_KB = 109.45;
 // KozmosButton alone, the canary for Vue's per-module output, as Button is
 // React's (MAX_BUTTON_GZIP_KB). While Vue's ES build was one file, with no
 // sideEffects declared and its top-level calls unmarked, every export alone
