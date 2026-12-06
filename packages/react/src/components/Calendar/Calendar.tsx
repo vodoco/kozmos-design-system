@@ -5,18 +5,31 @@ import { useKozmosAnalytics } from "../../utils/analytics";
 import type { DateRangeValue } from "../DatePicker/DatePicker";
 import {
   addMonths,
-  firstDayOfWeek,
+  CALENDAR_CLASS,
+  CALENDAR_DAY_CLASS,
+  CALENDAR_GRID_CLASS,
+  CALENDAR_HEADER_CLASS,
+  CALENDAR_MONTH_CLASS,
+  CALENDAR_NAV_BUTTON_CLASS,
+  CALENDAR_NAV_CLASS,
+  CALENDAR_NAV_ICON_CLASS,
+  CALENDAR_NAVIGATION_KEYS,
+  CALENDAR_TITLE_CLASS,
+  CALENDAR_WEEKDAY_CLASS,
+  calendarDayOf,
+  calendarKeyTarget,
+  calendarNames,
   firstOfMonth,
   localToday,
   monthGrid,
   monthOf,
-  resolveLocale,
   toDay,
   toIso,
   toMonth,
   toMonthIso,
-  weekdayOf,
-} from "./calendar-dates";
+  withinDays,
+} from "../../recipes/calendar";
+import { resolveLocale } from "../../recipes/locale";
 
 const useLayoutEffect =
   typeof window === "undefined" ? React.useEffect : React.useLayoutEffect;
@@ -82,21 +95,6 @@ export interface CalendarRangeProps extends CalendarBaseProps {
 
 export type CalendarProps = CalendarSingleProps | CalendarRangeProps;
 
-const NAVIGATION_KEYS = new Set([
-  "ArrowLeft",
-  "ArrowRight",
-  "ArrowUp",
-  "ArrowDown",
-  "Home",
-  "End",
-  "PageUp",
-  "PageDown",
-]);
-
-/** A month, a first and a last day, each as a day number, or null. */
-const within = (day: number, low: number | null, high: number | null) =>
-  (low === null || day >= low) && (high === null || day <= high);
-
 /**
  * A month grid, one or two months side by side, to choose a day or a range
  * in (decision 104). Days are `YYYY-MM-DD` strings, as DatePicker's are. The
@@ -137,28 +135,7 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(
     React.useImperativeHandle(ref, () => root.current as HTMLDivElement);
 
     const locale = resolveLocale(localeProp);
-    const names = React.useMemo(() => {
-      const format = (options: Intl.DateTimeFormatOptions) =>
-        new Intl.DateTimeFormat(locale, {
-          calendar: "gregory",
-          timeZone: "UTC",
-          ...options,
-        });
-      const firstDay = firstDayOfWeek(locale);
-      const weekday = format({ weekday: "short" });
-      return {
-        firstDay,
-        title: format({ month: "long", year: "numeric" }),
-        full: format({ dateStyle: "full" }),
-        number: new Intl.NumberFormat(locale, { useGrouping: false }),
-        // 1970-01-04 was a Sunday: day 3.
-        weekdays: Array.from({ length: 7 }, (_, index) =>
-          weekday.format(
-            ((firstDay + index) % 7) * 86_400_000 + 3 * 86_400_000,
-          ),
-        ),
-      };
-    }, [locale]);
+    const names = React.useMemo(() => calendarNames(locale), [locale]);
 
     const [uncontrolledValue, setUncontrolledValue] = React.useState(
       defaultValue as CalendarProps["value"],
@@ -172,7 +149,7 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(
     const highest = toDay(max);
     const today = toDay(todayProp) ?? localToday();
     const unavailable = (day: number) =>
-      !within(day, lowest, highest) || !!isDateUnavailable?.(toIso(day));
+      !withinDays(day, lowest, highest) || !!isDateUnavailable?.(toIso(day));
 
     // The first month shown can be no later than leaves the last one on the
     // latest day's month.
@@ -236,12 +213,8 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(
     }, []);
 
     /** The day a cell event happened on, or null outside the month. */
-    const dayFrom = (event: React.SyntheticEvent) => {
-      const day = (event.target as HTMLElement)
-        .closest<HTMLElement>("[data-day]")
-        ?.getAttribute("data-day");
-      return toDay(day);
-    };
+    const dayFrom = (event: React.SyntheticEvent) =>
+      calendarDayOf(event.target);
 
     const choose = (day: number) => {
       if (disabled || readOnly || unavailable(day)) return;
@@ -286,29 +259,17 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(
         choose(from);
         return;
       }
-      if (!NAVIGATION_KEYS.has(key)) return;
+      if (!CALENDAR_NAVIGATION_KEYS.has(key)) return;
       event.preventDefault();
-      const back =
-        getComputedStyle(event.currentTarget).direction === "rtl" ? 1 : -1;
-      const weekStart = from - ((weekdayOf(from) - names.firstDay + 7) % 7);
-      const target =
-        key === "ArrowLeft"
-          ? from + back
-          : key === "ArrowRight"
-            ? from - back
-            : key === "ArrowUp"
-              ? from - 7
-              : key === "ArrowDown"
-                ? from + 7
-                : key === "Home"
-                  ? weekStart
-                  : key === "End"
-                    ? weekStart + 6
-                    : addMonths(
-                        from,
-                        (key === "PageUp" ? -1 : 1) * (shiftKey ? 12 : 1),
-                      );
-      focusDay(target);
+      focusDay(
+        calendarKeyTarget(
+          key,
+          shiftKey,
+          from,
+          names.firstDay,
+          getComputedStyle(event.currentTarget).direction === "rtl",
+        ),
+      );
     };
 
     const step = (by: number) => {
@@ -322,7 +283,7 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(
     return (
       <div
         ref={root}
-        className={cn("kozmos-reset kozmos-calendar", className)}
+        className={cn(CALENDAR_CLASS, className)}
         data-mode={mode}
         data-disabled={disabled || undefined}
         {...rest}
@@ -332,17 +293,17 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(
           const grid = monthGrid(month, names.firstDay);
           const titleId = `${id}-${offset}`;
           return (
-            <div key={month} className="kozmos-reset kozmos-calendar-month">
-              <div className="kozmos-reset kozmos-calendar-header">
+            <div key={month} className={CALENDAR_MONTH_CLASS}>
+              <div className={CALENDAR_HEADER_CLASS}>
                 <div
                   id={titleId}
-                  className="kozmos-reset kozmos-calendar-title"
+                  className={CALENDAR_TITLE_CLASS}
                   aria-live="polite"
                 >
                   {names.title.format(firstOfMonth(month) * 86_400_000)}
                 </div>
                 {offset === months - 1 && (
-                  <div className="kozmos-reset kozmos-calendar-nav">
+                  <div className={CALENDAR_NAV_CLASS}>
                     {(
                       [
                         [-1, previousMonthLabel, ChevronLeft, canGoBack],
@@ -352,14 +313,14 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(
                       <button
                         key={by}
                         type="button"
-                        className="kozmos-reset kozmos-calendar-nav-button"
+                        className={CALENDAR_NAV_BUTTON_CLASS}
                         aria-label={label}
                         disabled={disabled || !can}
                         onClick={() => step(by)}
                       >
                         <Chevron
                           aria-hidden="true"
-                          className="kozmos-rtl-mirror kozmos-calendar-nav-icon"
+                          className={CALENDAR_NAV_ICON_CLASS}
                         />
                       </button>
                     ))}
@@ -372,7 +333,7 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(
                 aria-multiselectable={range || undefined}
                 aria-readonly={readOnly || undefined}
                 aria-disabled={disabled || undefined}
-                className="kozmos-reset kozmos-calendar-grid"
+                className={CALENDAR_GRID_CLASS}
                 onKeyDown={onGridKeyDown}
                 onClick={(event) => {
                   const day = dayFrom(event);
@@ -400,7 +361,7 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(
                       <th
                         key={index}
                         scope="col"
-                        className="kozmos-reset kozmos-calendar-weekday"
+                        className={CALENDAR_WEEKDAY_CLASS}
                       >
                         {weekday}
                       </th>
@@ -419,7 +380,7 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(
                             <td
                               key={day}
                               role="gridcell"
-                              className="kozmos-reset kozmos-calendar-day"
+                              className={CALENDAR_DAY_CLASS}
                               data-outside=""
                             >
                               <span aria-hidden="true">{number}</span>
@@ -445,7 +406,7 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(
                           <td
                             key={day}
                             role="gridcell"
-                            className="kozmos-reset kozmos-calendar-day"
+                            className={CALENDAR_DAY_CLASS}
                             data-day={toIso(day)}
                             // Disabled, no day takes focus, by key or pointer.
                             tabIndex={

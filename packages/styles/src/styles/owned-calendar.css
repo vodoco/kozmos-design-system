@@ -128,4 +128,38 @@
   .kozmos-calendar[data-disabled] .kozmos-calendar-day {
     cursor: not-allowed;
   }
+  /* On touch (GAP-313) every day and both month buttons hold a 44 target,
+     their look unchanged: each keeps its drawn size, a 44 hit area centred on
+     it, and the space between them grows until neighbouring targets meet
+     and do not cross: the days' 4 becomes 8 (36 + 8 = 44; a range's 40 days
+     keep their 4), and the buttons' 4 becomes 12. */
+  @media (pointer: coarse) {
+    .kozmos-calendar-grid {
+      --kozmos-calendar-gap: max(
+        calc(var(--primitives-layout-spacing-50) * 1px),
+        calc(var(--kozmos-tap-target, 2.75rem) - var(--kozmos-calendar-day))
+      );
+      border-spacing: var(--kozmos-calendar-gap);
+      margin: calc(var(--kozmos-calendar-gap) * -1);
+    }
+    .kozmos-calendar-nav {
+      gap: max(
+        calc(var(--primitives-layout-spacing-50) * 1px),
+        calc(var(--kozmos-tap-target, 2.75rem) - 2rem)
+      );
+    }
+    .kozmos-calendar-day,
+    .kozmos-calendar-nav-button {
+      position: relative;
+    }
+    .kozmos-calendar-day::after,
+    .kozmos-calendar-nav-button::after {
+      content: "";
+      position: absolute;
+      top: calc(50% - max(50%, var(--kozmos-tap-target, 2.75rem) / 2));
+      left: calc(50% - max(50%, var(--kozmos-tap-target, 2.75rem) / 2));
+      width: max(100%, var(--kozmos-tap-target, 2.75rem));
+      height: max(100%, var(--kozmos-tap-target, 2.75rem));
+    }
+  }
 }

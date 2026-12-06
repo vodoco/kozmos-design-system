@@ -72,11 +72,19 @@ export function Example() {
     `}
     vue={`
 <script setup>
-import { KozmosDatePicker } from "@kozmos-ds/vue/react-bridge"
+import { KozmosDatePicker } from "@kozmos-ds/vue"
+import { ref } from "vue"
+
+const date = ref("")
 </script>
 
 <template>
-  <KozmosDatePicker />
+  <KozmosDatePicker
+    v-model="date"
+    label="Visit date"
+    min="2026-05-01"
+    :is-date-unavailable="(day) => day.endsWith('-01')"
+  />
 </template>
     `}
     swift={`
@@ -161,7 +169,7 @@ export function OpeningDateAcrossSelection({ dates }: { dates: string[] }) {
   `}
   vue={`
 <script setup>
-import { KozmosDatePicker } from "@kozmos-ds/vue/react-bridge"
+import { KozmosDatePicker } from "@kozmos-ds/vue"
 import { computed, ref } from "vue"
 
 const props = defineProps({ dates: Array })
@@ -172,10 +180,10 @@ const differs = computed(() => props.dates.some((date) => date !== props.dates[0
 <template>
   <KozmosDatePicker
     label="Opens on"
-    :value="edit ?? (differs ? '' : dates[0])"
+    :model-value="edit ?? (differs ? '' : dates[0])"
     :mixed="differs && edit === undefined"
-    @change="(event) => (edit = event.target.value)"
-    @resetMixed="edit = undefined"
+    @update:model-value="(date) => (edit = date)"
+    @reset-mixed="edit = undefined"
   />
 </template>
   `}

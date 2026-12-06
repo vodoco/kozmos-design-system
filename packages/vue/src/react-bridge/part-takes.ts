@@ -27,8 +27,6 @@ import {
   FloorSelector,
   POICard,
   ImageCropper,
-  DatePicker,
-  TimePicker,
   MapOverlay,
   MapControlsGroup,
   NavigationAnnouncer,
@@ -40,7 +38,6 @@ import {
   BrowseCategoriesPanel,
   CategoryTile,
   ColorPicker,
-  DateRangePicker,
   MapControlButton,
   POIDetailPanel,
   POIMediaGallery,
@@ -53,10 +50,6 @@ import type { Booleans, Takes } from "./react-adapter";
 
 /** Every React DOM event, and nothing of its own: most parts. */
 const D: Takes = { dom: true, own: [] };
-const datePickerTakes: Takes = {
-  dom: true,
-  own: ["onOpenChange", "onResetMixed"],
-};
 const categoryTileTakes: Takes = { dom: true, except: ["onClick"], own: [] };
 
 /** By React part. */
@@ -76,8 +69,6 @@ export const PART_TAKES: ReadonlyMap<unknown, Takes> = new Map<unknown, Takes>([
     ImageCropper,
     { dom: true, except: ["onChange"], own: ["onCrop", "onImageLoad"] },
   ],
-  [DatePicker, datePickerTakes],
-  [TimePicker, datePickerTakes],
   [MapOverlay, D],
   [
     MapControlsGroup,
@@ -120,14 +111,6 @@ export const PART_TAKES: ReadonlyMap<unknown, Takes> = new Map<unknown, Takes>([
     {
       dom: true,
       own: ["onAlphaChange", "onFormatChange", "onOpenChange", "onValueChange"],
-    },
-  ],
-  [
-    DateRangePicker,
-    {
-      dom: true,
-      except: ["onChange"],
-      own: ["onOpenChange", "onRangeChange", "onResetMixed", "onValueChange"],
     },
   ],
   [MapControlButton, D],
@@ -211,21 +194,6 @@ const html = (
 
 /** React's `HTMLAttributes`' booleans, and none of its own: most parts. */
 const H = html();
-const datePickerBooleans = html(
-  [
-    "checked",
-    "defaultOpen",
-    "disabled",
-    "formNoValidate",
-    "mixed",
-    "multiple",
-    "open",
-    "readOnly",
-    "required",
-  ],
-  ["capture"],
-  ["error"],
-);
 const categoryTileBooleans = html(["disabled", "formNoValidate"]);
 
 /** By React part. */
@@ -255,8 +223,6 @@ export const PART_BOOLEANS: ReadonlyMap<unknown, Booleans> = new Map<
   [FloorSelector, html(["showResultCounts"])],
   [POICard, H],
   [ImageCropper, html(["disabled", "showZoomControls"])],
-  [DatePicker, datePickerBooleans],
-  [TimePicker, datePickerBooleans],
   [MapOverlay, H],
   [MapControlsGroup, html(["locationRevealOnChange", "stepFree"])],
   [NavigationAnnouncer, { flags: ["isActive"], unions: [], texts: [] }],
@@ -286,22 +252,6 @@ export const PART_BOOLEANS: ReadonlyMap<unknown, Booleans> = new Map<
         "showPresets",
       ],
       ["capture"],
-      ["error"],
-    ),
-  ],
-  [
-    DateRangePicker,
-    html(
-      [
-        "defaultOpen",
-        "disabled",
-        "hideFieldLabels",
-        "mixed",
-        "open",
-        "readOnly",
-        "required",
-      ],
-      [],
       ["error"],
     ),
   ],

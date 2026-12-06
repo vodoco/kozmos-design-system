@@ -23,7 +23,7 @@ test.use({
  */
 function readTargets() {
   const CONTROLS =
-    "a[href], button, input:not([type=hidden]), [role=checkbox], [role=radio], [role=switch], [role=slider], [role=tab]";
+    "a[href], button, input:not([type=hidden]), [role=checkbox], [role=radio], [role=switch], [role=slider], [role=tab], [role=gridcell][tabindex]";
   const hits = (control: Element, x: number, y: number) => {
     if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) return false;
     const at = document.elementFromPoint(x, y);

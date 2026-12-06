@@ -5,6 +5,7 @@ import * as KozmosVue from "../../src/index";
 import { PORTS, REACT_SOURCE, type Port } from "../ports";
 import { isNode, planOf, reactSides } from "../contract/read-contract";
 import { readStoryArgs, type StoryArgs } from "./story-args";
+import { normalizeHtml } from "./normalize-html";
 import { renderBoth, type Drawn } from "./render";
 
 /**
@@ -22,6 +23,32 @@ import { renderBoth, type Drawn } from "./render";
  * or nowhere when React's takes none. Listeners are not in a server render:
  * `listeners.parity.spec.ts` mounts each part to see where they land.
  */
+
+/**
+ * Parts whose server render draws a native KozmosPopoverTrigger, by the
+ * class of its button, with the spec that compares it mounted: Reka's
+ * trigger writes an id of its own on a server and names its panel only
+ * once mounted, where Vue's takes the one off and writes the other
+ * (popover.parity.spec.ts's "Default, closed"), so that button's `id` and
+ * `aria-controls` are not compared here. Every other attribute of it is.
+ */
+const SERVER_POPOVER_TRIGGERS: Record<
+  string,
+  { button: string; spec: string }
+> = {
+  KozmosTimePicker: {
+    button: "kozmos-date-picker-trigger",
+    spec: "parity/time-picker.parity.spec.ts",
+  },
+};
+
+/** A server render with a named popover trigger's button read without its ids. */
+const untie = (html: string, button: string | undefined) =>
+  button
+    ? html.replace(new RegExp(`<button [^>]*${button}[^>]*>`, "g"), (tag) =>
+        tag.replace(/ (id|aria-controls)="[^"]*"/g, ""),
+      )
+    : html;
 
 /**
  * React's style properties that take a bare number; every other number React
@@ -166,6 +193,13 @@ const storiesOf = (port: Port) =>
       )
     : [];
 
+it("names only ports that draw a popover trigger on a server", () => {
+  for (const [vue, { spec }] of Object.entries(SERVER_POPOVER_TRIGGERS)) {
+    const port = PORTS.find((candidate) => candidate.vue === vue);
+    expect(port?.drawnIn, vue).toBe(spec);
+  }
+});
+
 for (const port of PORTS) {
   const stories = storiesOf(port);
   describe(`${port.vue} draws what React's ${port.react} draws`, () => {
@@ -195,7 +229,11 @@ for (const port of PORTS) {
         args,
         `${port.vue} has no args story: give it a sample`,
       ).toBeTruthy();
-      const { react, vue } = await renderBoth(
+      const options = {
+        keepIds: ["kozmos-parity", "kozmos-parity-note"],
+        ignore: ["data-grace-area-trigger"],
+      };
+      const { raw } = await renderBoth(
         inTheme(
           port,
           drawn(port, {
@@ -212,12 +250,12 @@ for (const port of PORTS) {
         // The app's ids land as written, or the comparison would not see
         // one that never lands. Reka's tooltip trigger marks itself for its
         // hoverable content's grace area, which Radix's needs no mark for.
-        {
-          keepIds: ["kozmos-parity", "kozmos-parity-note"],
-          ignore: ["data-grace-area-trigger"],
-        },
+        options,
       );
-      expect(vue).toBe(react);
+      const button = SERVER_POPOVER_TRIGGERS[port.vue]?.button;
+      expect(normalizeHtml(untie(raw.vue, button), options)).toBe(
+        normalizeHtml(untie(raw.react, button), options),
+      );
     });
   });
 }
