@@ -4471,6 +4471,23 @@ const INTERACTIONS = {
     const trigger = controls(page, ".kozmos-date-picker-trigger").first();
     const start = await fields.first().inputValue();
     if (!(await trigger.count())) return browserDateField(page, fields.first());
+    // Drawn open, the panel keeps 8 from the window's edges, as the field
+    // popups do: on a phone a range's two months are wider than the
+    // window, and the panel narrows to the room left, never touching an
+    // edge (DATE_PICKER_COLLISION_PADDING).
+    const room = await page
+      .locator(".kozmos-date-picker-panel")
+      .evaluate((panel) => {
+        const box = panel.getBoundingClientRect();
+        return {
+          start: box.left,
+          end: document.documentElement.clientWidth - box.right,
+        };
+      });
+    assert(
+      room.start >= 7.5 && room.end >= 7.5,
+      `the panel keeps 8 from the window's edges (${room.start.toFixed(1)} at the left, ${room.end.toFixed(1)} at the right)`,
+    );
     return openOnItsDay(page, trigger, start, "the start's day");
   },
 

@@ -10,6 +10,7 @@ import { inputVariants, type InputStatus } from "../Input/inputVariants";
 import { Popover, PopoverContent, PopoverTrigger } from "../Popover/Popover";
 import {
   DATE_INPUT_CLASS,
+  DATE_PICKER_COLLISION_PADDING,
   DATE_PICKER_PANEL_CLASS,
   DATE_PICKER_TRIGGER_CLASS,
   DATE_RANGE_CLASS,
@@ -309,6 +310,7 @@ const DatePicker = React.forwardRef<HTMLInputElement, DatePickerProps>(
               ref={content}
               align="start"
               sideOffset={6}
+              collisionPadding={DATE_PICKER_COLLISION_PADDING}
               aria-label={label || chooseDateLabel}
               aria-modal="true"
               className={DATE_PICKER_PANEL_CLASS}
@@ -625,6 +627,7 @@ const DateRangePicker = React.forwardRef<HTMLDivElement, DateRangePickerProps>(
               ref={content}
               align="start"
               sideOffset={6}
+              collisionPadding={DATE_PICKER_COLLISION_PADDING}
               aria-label={label || chooseDatesLabel}
               aria-modal="true"
               className={DATE_PICKER_PANEL_CLASS}

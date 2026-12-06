@@ -25,6 +25,12 @@ export const DATE_INPUT_CLASS =
 export const DATE_PICKER_TRIGGER_CLASS =
   "kozmos-reset kozmos-field-action kozmos-date-picker-trigger";
 export const DATE_PICKER_PANEL_CLASS = "kozmos-date-picker-panel";
+/**
+ * The panel keeps 8 from the screen's edges, as the field popups' do
+ * (`FIELD_POPUP_PLACEMENT`): on a phone a range's panel narrows to the
+ * room left, rather than touching both edges.
+ */
+export const DATE_PICKER_COLLISION_PADDING = 8;
 export const DATE_RANGE_CLASS = "kozmos-reset kozmos-date-range";
 export const DATE_RANGE_LABEL_CLASS = "kozmos-reset kozmos-date-range-label";
 

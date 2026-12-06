@@ -12,3 +12,6 @@ DateRangePicker's panels take the same. React's touch-target spec now covers the
 DatePicker's and DateRangePicker's panel is no wider or taller than the room its popper gives it, and scrolls: on a
 phone a range's two months (620 wide) wrap one under the other instead of running off the screen, where their month
 buttons could not be pressed.
+
+The panel also keeps 8 from the screen's edges, as the field popups do (`DATE_PICKER_COLLISION_PADDING`, exported from
+the recipes): on a phone a range's panel no longer touches both edges.

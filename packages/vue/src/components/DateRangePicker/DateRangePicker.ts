@@ -19,6 +19,7 @@ import {
 import {
   cn,
   DATE_INPUT_CLASS,
+  DATE_PICKER_COLLISION_PADDING,
   DATE_PICKER_PANEL_CLASS,
   DATE_PICKER_TRIGGER_CLASS,
   DATE_RANGE_CLASS,
@@ -439,6 +440,7 @@ export const KozmosDateRangePicker = defineComponent({
                       {
                         align: "start",
                         sideOffset: 6,
+                        collisionPadding: DATE_PICKER_COLLISION_PADDING,
                         "aria-label": props.label || props.chooseDatesLabel,
                         "aria-modal": "true",
                         class: DATE_PICKER_PANEL_CLASS,

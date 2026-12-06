@@ -22,6 +22,7 @@ import {
   canReplaceDatePicker,
   cn,
   DATE_INPUT_CLASS,
+  DATE_PICKER_COLLISION_PADDING,
   DATE_PICKER_PANEL_CLASS,
   DATE_PICKER_TRIGGER_CLASS,
   FIELD_ACTION_ICON_CLASS,
@@ -376,6 +377,7 @@ export const KozmosDatePicker = defineComponent({
                       {
                         align: "start",
                         sideOffset: 6,
+                        collisionPadding: DATE_PICKER_COLLISION_PADDING,
                         "aria-label": props.label || props.chooseDateLabel,
                         "aria-modal": "true",
                         class: DATE_PICKER_PANEL_CLASS,
