@@ -26365,6 +26365,7 @@ function auditBoundVariableFields(root) {
     textNodes: 0,
     textStyleNodes: 0,
     textNodesWithoutTextStyle: 0,
+    offScaleTextNodes: 0,
   };
 
   function addField(field) {
@@ -26432,6 +26433,8 @@ function auditBoundVariableFields(root) {
       usage.textNodes += 1;
       if (textNodeHasTextStyle(node)) {
         usage.textStyleNodes += 1;
+      } else if (offScaleTextReason(node)) {
+        usage.offScaleTextNodes += 1;
       } else {
         usage.textNodesWithoutTextStyle += 1;
       }
@@ -28020,6 +28023,27 @@ async function applyTextStyleToNodeAsync(text, key, stats) {
 // Whether a text node carries a text style: its own, or one style across its
 // whole range. Shared by the audit's count and by Apply Text Styles, which
 // leaves styled text alone.
+/**
+ * Text a painter draws off the type scale on purpose, with no text style:
+ * CodeBlock's code in the mono family, MapStatusPill's 12 on 15 (decision
+ * 233) and MapAttribution's 10. The audit holds every other text to a style;
+ * these carry the reason instead, so a text that merely lost its style still
+ * fails.
+ */
+const OFF_SCALE_TEXT_KEY = "offScaleText";
+
+function markOffScaleText(text, reason) {
+  text.setSharedPluginData(RUN_NAMESPACE, OFF_SCALE_TEXT_KEY, reason);
+}
+
+function offScaleTextReason(node) {
+  return (
+    (node.getSharedPluginData &&
+      node.getSharedPluginData(RUN_NAMESPACE, OFF_SCALE_TEXT_KEY)) ||
+    ""
+  );
+}
+
 function textNodeHasTextStyle(node) {
   const directStyleId = node.textStyleId;
   if (
@@ -41925,6 +41949,95 @@ function spaceVariantsByMeasuredSize(componentSet) {
 }
 
 /**
+ * A bound paint keeps a stored colour beside its variable, and Figma draws
+ * the stored one until the variable's value next changes. Painters store
+ * their fallback there (paintFromVariable), and one fallback can serve many
+ * tones: on 2026-12-06 every toned EmptyState, Chip and NavigationItem drew
+ * the alert amber (#FDF1D8) after an Update though each was bound to its own
+ * Emotion/<tone>/surface, 166 paints in all. So once a set is drawn, each
+ * bound solid paint stores what its variable resolves to on that node, its
+ * opacity kept (a token's alpha rides on the paint). Nodes inside an
+ * instance are left alone: a write there is an override.
+ *
+ * `resolve(variableId, node)` returns `{ variable, rgb }` or null.
+ * Returns how many paints changed.
+ */
+async function syncBoundPaintColours(root, resolve) {
+  let changed = 0;
+  const near = (a, b) =>
+    Math.abs(a.r - b.r) + Math.abs(a.g - b.g) + Math.abs(a.b - b.b) < 0.002;
+  const visit = async (node) => {
+    for (const key of ["fills", "strokes"]) {
+      const paints = node[key];
+      if (!Array.isArray(paints) || paints.length === 0) continue;
+      let dirty = false;
+      const next = [];
+      for (const paint of paints) {
+        const alias =
+          paint &&
+          paint.type === "SOLID" &&
+          paint.boundVariables &&
+          paint.boundVariables.color;
+        const resolved = alias ? await resolve(alias.id, node) : null;
+        if (!resolved || !resolved.rgb || near(paint.color, resolved.rgb)) {
+          next.push(paint);
+          continue;
+        }
+        const recoloured = Object.assign({}, paint, {
+          color: { r: resolved.rgb.r, g: resolved.rgb.g, b: resolved.rgb.b },
+        });
+        next.push(
+          resolved.variable &&
+            figma.variables &&
+            figma.variables.setBoundVariableForPaint
+            ? figma.variables.setBoundVariableForPaint(
+                recoloured,
+                "color",
+                resolved.variable,
+              )
+            : recoloured,
+        );
+        dirty = true;
+        changed += 1;
+      }
+      if (dirty) node[key] = next;
+    }
+    if (node.type === "INSTANCE" || !node.children) return;
+    for (const child of node.children) await visit(child);
+  };
+  await visit(root);
+  return changed;
+}
+
+/** Each set's variables, looked up once per set (cleared before each). */
+const boundPaintVariables = new Map();
+
+/** What a bound colour resolves to on `node`, as syncBoundPaintColours takes it. */
+async function resolveBoundPaintColour(variableId, node) {
+  if (!figma.variables || !figma.variables.getVariableByIdAsync) return null;
+  let variable = boundPaintVariables.get(variableId);
+  if (variable === undefined) {
+    try {
+      variable = await figma.variables.getVariableByIdAsync(variableId);
+    } catch (_error) {
+      variable = null;
+    }
+    boundPaintVariables.set(variableId, variable);
+  }
+  if (!variable || typeof variable.resolveForConsumer !== "function") {
+    return null;
+  }
+  try {
+    const { value } = variable.resolveForConsumer(node);
+    return value && typeof value.r === "number"
+      ? { variable, rgb: value }
+      : null;
+  } catch (_error) {
+    return null;
+  }
+}
+
+/**
  * Space the variants of the set a component action built or updated, after
  * its own layout (see spaceVariantsByMeasuredSize). A set that moved is placed
  * on the page again, unless a bulk run will do that once at its end.
@@ -41938,6 +42051,9 @@ async function spaceVariantsOfResultSet(result) {
     return 0;
   }
   if (!set || set.type !== "COMPONENT_SET") return 0;
+  boundPaintVariables.clear();
+  const synced = await syncBoundPaintColours(set, resolveBoundPaintColour);
+  if (synced > 0) result.boundPaintsSynced = synced;
   const moved = spaceVariantsByMeasuredSize(set);
   if (moved > 0) {
     result.variantsSpaced = (result.variantsSpaced || 0) + moved;
@@ -50418,6 +50534,9 @@ async function productSdkText({
   // caller asking for 12 renders at cardDescription's 14. Do not size a box
   // from the argument — that is half of why the slot labels truncated.
   await applyTextStyleToNodeAsync(text, styleKey, stats);
+  if (styleKey === null) {
+    markOffScaleText(text, `${fontSize} on ${lineHeight}, off the type scale`);
+  }
   text.characters = characters;
   text.fills = [
     paintFromVariable(colorToken, colorFallback, variableByName, stats),
@@ -73896,6 +74015,7 @@ async function updateCodeBlockVariant(
   const code = figma.createText();
   code.name = "Code";
   code.fontName = await loadCodeBlockFont(fonts, stats);
+  markOffScaleText(code, "the mono family, which no text style carries");
   code.fontSize = 14;
   code.lineHeight = { unit: "PIXELS", value: geometry.line };
   code.characters = CODE_BLOCK_SAMPLE;

@@ -16636,6 +16636,75 @@ section(
     "the audit checks PageHeader's layout bindings",
   );
 
+  // A bound paint draws its stored colour until its variable changes, so a
+  // drawn set's bound paints store what their variable resolves to: on
+  // 2026-12-06 every toned EmptyState drew the painter's amber fallback
+  // though bound to its own tone. The paint's opacity and binding stay, and
+  // nothing inside an instance is written (that would be an override).
+  {
+    const amber = { r: 0.992, g: 0.945, b: 0.847 };
+    const blue = { r: 0.792, g: 0.851, b: 0.988 };
+    const boundTo = (id) => ({
+      type: "SOLID",
+      color: { ...amber },
+      opacity: 1,
+      boundVariables: { color: { type: "VARIABLE_ALIAS", id } },
+    });
+    const set = new MockNode("COMPONENT_SET", "EmptyState");
+    const variant = new MockNode("COMPONENT", "Tone=Themed");
+    variant.fills = [boundTo("VariableID:themed/surface")];
+    variant.strokes = [{ type: "SOLID", color: { ...amber }, opacity: 1 }];
+    const instance = new MockNode("INSTANCE", "Button");
+    const inside = new MockNode("FRAME", "Inside");
+    inside.fills = [boundTo("VariableID:themed/surface")];
+    instance.children.push(inside);
+    variant.children.push(instance);
+    set.children.push(variant);
+    const syncs = typeof plugin.syncBoundPaintColours === "function";
+    ok(syncs, "a drawn set's bound paints are synced to their variables");
+    const changed = syncs
+      ? await plugin.syncBoundPaintColours(set, async (id) =>
+          id === "VariableID:themed/surface"
+            ? { variable: null, rgb: blue }
+            : null,
+        )
+      : 0;
+    const [fill] = variant.fills;
+    ok(
+      changed === 1 &&
+        fill.color.r === blue.r &&
+        fill.color.b === blue.b &&
+        fill.opacity === 1 &&
+        fill.boundVariables.color.id === "VariableID:themed/surface",
+      `a bound paint stores its variable's colour, opacity and binding kept (changed ${changed}, colour ${JSON.stringify(fill.color)}, opacity ${fill.opacity})`,
+    );
+    ok(
+      inside.fills[0].color.r === amber.r &&
+        variant.strokes[0].color.r === amber.r,
+      "a paint inside an instance, and an unbound paint, are left as they are",
+    );
+  }
+
+  // Text drawn off the type scale on purpose (CodeBlock's mono code,
+  // MapStatusPill's 12, MapAttribution's 10) carries its reason and passes
+  // the text-style audit; text that merely has no style still fails it.
+  {
+    const set = new MockNode("COMPONENT_SET", "MapStatusPill");
+    const variant = new MockNode("COMPONENT", "Tone=Neutral");
+    const marked = new MockNode("TEXT", "Status Words");
+    const lost = new MockNode("TEXT", "Lost");
+    const marks = typeof plugin.markOffScaleText === "function";
+    ok(marks, "a painter can mark text it draws off the type scale");
+    if (marks) plugin.markOffScaleText(marked, "12 on 15, off the type scale");
+    variant.children.push(marked, lost);
+    set.children.push(variant);
+    const usage = plugin.auditBoundVariableFields(set);
+    ok(
+      usage.textNodesWithoutTextStyle === 1 && usage.offScaleTextNodes === 1,
+      `only unmarked text is missing its style (missing ${usage.textNodesWithoutTextStyle}, off the scale ${usage.offScaleTextNodes})`,
+    );
+  }
+
   // The file: Breadcrumb's Basic, Button's Default with its Label Text,
   // IconButton's Ghost at Small with its Icon swap, and info-circle.
   const breadcrumbSet = mockComponentSet("Breadcrumb", [
