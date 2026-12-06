@@ -4248,24 +4248,49 @@ const INTERACTIONS = {
         /^cubic-bezier\(0\.34, 1\.56, 0\.64, 1\)/,
         "the emphasised easing",
       );
+      // The motion is recorded as it starts, not sampled after the change:
+      // a slow runner's first read can land after a 0.28s motion has ended
+      // (CI, 5 Dec: a different case failed on each of two runs).
+      await page.evaluate(() => {
+        const island = document.querySelector(".kozmos-dynamic-island");
+        const seen = { moved: [], layers: [] };
+        window.__kozmosIslandMotion = seen;
+        island.addEventListener("transitionrun", (event) => {
+          if (event.target === island) seen.moved.push(event.propertyName);
+        });
+        island.addEventListener("animationstart", (event) => {
+          const layer = event.target.closest(".kozmos-dynamic-island-layer");
+          if (!layer) return;
+          seen.layers.push([
+            /kozmos-dynamic-island-(compact|expanded|minimal)\b/.exec(
+              layer.className,
+            )[1],
+            layer.dataset.state,
+          ]);
+        });
+      });
       await setState(from);
-      const moving = await read();
+      await settle(page);
+      const seen = await page.evaluate(() => window.__kozmosIslandMotion);
       assert.deepEqual(
-        moving.moving,
+        [...new Set(seen.moved)]
+          .filter((p) => p === "width" || p === "height")
+          .sort(),
         ["height", "width"],
         `${to} to ${from}: the width and height move`,
       );
-      const leaving = moving.layers.find((l) => l.layer === to);
-      const entering = moving.layers.find((l) => l.layer === from);
-      assert.equal(leaving?.state, "closed", `${to}'s layer stays, closed`);
-      assert.equal(leaving.running, 1, `${to}'s layer leaves by its animation`);
-      assert.equal(entering?.state, "open", `${from}'s layer is open`);
-      assert.equal(
-        entering.running,
-        1,
-        `${from}'s layer enters by its animation`,
+      assert.ok(
+        seen.layers.some(
+          ([layer, state]) => layer === to && state === "closed",
+        ),
+        `${to}'s layer stays, closed, and leaves by its animation (${JSON.stringify(seen.layers)})`,
       );
-      await settle(page);
+      assert.ok(
+        seen.layers.some(
+          ([layer, state]) => layer === from && state === "open",
+        ),
+        `${from}'s layer is open and enters by its animation (${JSON.stringify(seen.layers)})`,
+      );
       atRest(await read(), from);
     } finally {
       // The suite's own setting, and the story's own state.
