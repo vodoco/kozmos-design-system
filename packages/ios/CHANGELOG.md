@@ -16,6 +16,14 @@ Native source changes on `main` after the 0.17.4 snapshot below. Nothing here is
   the walking figure steps through its 8-frame walk cycle (110 ms a frame) while the position moves and for
   1.2 s after, and otherwise, with Reduce Motion on, on a static rail or with `motion: .none`, rests on frame
   3; the wheelchair is still. The figure is mirrored right to left. The step-disc form is unchanged.
+- **RouteProgressRail's route form: passed waypoints stay gone, and a pause stops the walk.** With no
+  position (no `progress`, a static rail, or `progress` outside the leg) and a valid `activeLeg`, a waypoint at
+  or before the leg's start counts as passed and is drawn neither as the next symbol nor as a point; with a
+  known position the rule is unchanged, and every label is still in the VoiceOver label. The walk cycle turns
+  only while the position moves and `motion` is `.directional`: `motion: .none`, the default, stills the
+  walker as it stills the flow. A change that is not a move (pausing, going static) now stops the walk, and
+  it walks again only on the next move; before, resuming within 1.2 s walked with no move. The figure steps
+  exactly on its 0.11 s frames. No API changes.
 - **MapStatusPill takes route notices (GAP-338, decision 233).** `KozmosMapStatusPillTone.info` is new: a
   `switch` over the tones that has no `default` must add it. Every pill's words are 12 on 15, the caption
   style, beside a 20 mark (were footnote 13 on 16 and 24); a product's own `KozmosIcon` is drawn at 20 there

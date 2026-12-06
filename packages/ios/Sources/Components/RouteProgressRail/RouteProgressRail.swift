@@ -12,22 +12,28 @@ public struct KozmosRouteProgressWaypoint: Identifiable, Hashable, Sendable {
 }
 
 /// Who the route form's marker shows (decision 237): the walking figure,
-/// whose walk cycle turns while the position moves, or, on a step-free route,
-/// the wheelchair (the Accessible Icon), which stays still. React's
-/// `traveller`.
+/// whose walk cycle turns only while the position moves and `motion` is
+/// `.directional`, or, on a step-free route, the wheelchair (the Accessible
+/// Icon), which stays still. With `motion: .none`, the default, the walker
+/// stands on frame 3 as the track's flow stands still. React's `traveller`.
 public enum KozmosRouteTraveller: Sendable { case walking, wheelchair }
 
 /// When the route form's walking figure walks, and which of its frames it
 /// shows (decision 237). It walks while the position keeps changing, and for
 /// a moment after, so steps between fixes read as one walk; a static or
-/// paused rail, or no position, stands still. The cycle starts from frame 3,
-/// the one it rests on, so a walk begins without a jump.
+/// paused rail, or no position, stands still. Any change that is not a move
+/// (pausing, going static) stops the walk, and it walks again only on the
+/// next move, as React's rail does. The cycle starts from frame 3, the one it
+/// rests on, so a walk begins without a jump.
 struct KozmosRouteWalkClock: Equatable {
     static let frames = 8
     static let frameDuration: TimeInterval = 0.11
     static let linger: TimeInterval = 1.2
     /// Frame 3, mid-stride: frame 1, legs together, reads as a sliver at 20.
     static let restFrame = 3
+
+    /// When the walk ends, 1.2 s after its last change; nil when not walking.
+    var walkEnds: Date? { lastChange.map { $0.addingTimeInterval(Self.linger) } }
 
     private(set) var position: Double?
     /// When this walk began, and when the position last changed in it.
@@ -36,11 +42,12 @@ struct KozmosRouteWalkClock: Equatable {
 
     init(position: Double?) { self.position = position }
 
+    /// Told every change of the position, `positionMode` or `motion`: a
+    /// change with the position where it was is not a move, and stops the walk.
     mutating func observe(_ position: Double?, positionMode: KozmosProgressPositionMode, motion: KozmosProgressMotion, at now: Date) {
-        guard position != self.position else { return }
         let was = self.position
         self.position = position
-        guard was != nil, position != nil, positionMode == .live, motion != .none else {
+        guard was != position, was != nil, position != nil, positionMode == .live, motion != .none else {
             since = nil; lastChange = nil
             return
         }
@@ -60,7 +67,9 @@ struct KozmosRouteWalkClock: Equatable {
         if traveller == .wheelchair { return "wheelchair-accessible" }
         var frame = Self.restFrame
         if !reduceMotion, isMoving(at: now), let since {
-            let steps = Int(max(0, now.timeIntervalSince(since)) / Self.frameDuration)
+            // A millisecond's grace, so a timeline entry on a frame's boundary
+            // is that frame and not the one before.
+            let steps = Int((max(0, now.timeIntervalSince(since)) + 0.001) / Self.frameDuration)
             frame = (Self.restFrame - 1 + steps) % Self.frames + 1
         }
         return "wf-walk-cycle-\(frame)"
@@ -78,6 +87,17 @@ struct KozmosRouteWalkClock: Equatable {
 /// Given an `activeLeg`, it is the route form instead (decision 237): a 4
 /// bar with the next waypoint's symbol, the rest ahead as points, and the
 /// `traveller` as a marker over them.
+///
+/// - Parameters:
+///   - activeWaypointId: The waypoint the route form draws as the next, with
+///     its symbol, while it is ahead of the position, wherever it is on the
+///     route; once passed, the first waypoint ahead is next.
+///   - motion: `.directional` moves the track's flow and lets the walking
+///     figure's cycle turn while the position moves; `.none`, the default,
+///     stills both: the walker stands on frame 3. Reduce Motion stills both.
+///   - traveller: Who the marker shows: `.walking`, whose cycle turns only
+///     while the position moves and `motion` is `.directional`, or
+///     `.wheelchair`, always still.
 public struct KozmosRouteProgressRail: View {
     let progress: Double?
     let type: DirectionType
@@ -145,11 +165,17 @@ public struct KozmosRouteProgressRail: View {
     /// otherwise the first ahead; a waypoint the position is at is still
     /// ahead, and the marker draws over it. The bar's ends are plain dots, so
     /// a waypoint at the start or the end is never drawn there. With no
-    /// position, every waypoint is ahead. Every valid label stays in the
-    /// rail's accessibility label whatever is drawn.
-    static func railWaypoints(_ points: [KozmosRouteProgressWaypoint], progress: Double?, activeWaypointId: String?) -> (next: KozmosRouteProgressWaypoint?, rest: [KozmosRouteProgressWaypoint]) {
+    /// position (no progress, a static rail, or progress outside the leg), a
+    /// waypoint at or before `passedThrough`, the active leg's start, is
+    /// passed; with no position and no leg, every waypoint is ahead. Every
+    /// valid label stays in the rail's accessibility label whatever is drawn.
+    /// React's `railWaypoints(points, progress, activeWaypointId, passedThrough)`.
+    static func railWaypoints(_ points: [KozmosRouteProgressWaypoint], progress: Double?, activeWaypointId: String?, passedThrough: Double? = nil) -> (next: KozmosRouteProgressWaypoint?, rest: [KozmosRouteProgressWaypoint]) {
         let ahead = validWaypoints(points).filter { point in
-            point.position > 0 && point.position < 1 && (progress.map { point.position >= $0 } ?? true)
+            guard point.position > 0, point.position < 1 else { return false }
+            if let progress { return point.position >= progress }
+            if let passedThrough { return point.position > passedThrough }
+            return true
         }
         let next = ahead.first { $0.id == activeWaypointId } ?? ahead.first
         return (next, ahead.filter { $0.id != next?.id })
@@ -265,7 +291,7 @@ private struct KozmosRouteTrack: View {
             // Leading-based: SwiftUI mirrors `.position` in right-to-left itself.
             // Only the track's own path, which nothing mirrors, flips by hand.
             let x: (Double) -> CGFloat = { inset + travel * $0 }
-            let drawn = KozmosRouteProgressRail.railWaypoints(waypoints, progress: progress, activeWaypointId: activeWaypointId)
+            let drawn = KozmosRouteProgressRail.railWaypoints(waypoints, progress: progress, activeWaypointId: activeWaypointId, passedThrough: activeLeg.isValid ? activeLeg.start : nil)
             ZStack(alignment: .topLeading) {
                 KozmosProgressTrack(activeRange: activeLeg, value: progress, appearance: appearance, positionMode: positionMode,
                                     motion: motion, thickness: KozmosDimensions.primitivesLayoutSpacing50)
@@ -294,7 +320,42 @@ private struct KozmosRouteTrack: View {
         }
         .frame(height: 48)
         .accessibilityHidden(true)
-        .onChange(of: progress) { clock.observe($0, positionMode: positionMode, motion: motion, at: Date()) }
+        // One value for all three, so the closure reads what changed, not
+        // what it captured: a change of mode or motion alone stops the walk.
+        .onChange(of: KozmosRouteWalkInputs(position: progress, positionMode: positionMode, motion: motion)) { inputs in
+            clock.observe(inputs.position, positionMode: inputs.positionMode, motion: inputs.motion, at: Date())
+        }
+    }
+}
+
+private struct KozmosRouteWalkInputs: Equatable {
+    let position: Double?
+    let positionMode: KozmosProgressPositionMode
+    let motion: KozmosProgressMotion
+}
+
+/// The walk's timeline: an entry on each 0.11 s frame boundary from the walk's
+/// start, and one at its end, when the figure rests; a single entry, so the
+/// timeline stands still, when not walking.
+private struct KozmosRouteWalkSchedule: TimelineSchedule {
+    let since: Date?
+    let ends: Date?
+
+    func entries(from start: Date, mode: TimelineScheduleMode) -> AnyIterator<Date> {
+        guard let since, let ends, start < ends else { return AnyIterator([start].makeIterator()) }
+        let frame = KozmosRouteWalkClock.frameDuration
+        var step = Int(floor(max(0, start.timeIntervalSince(since)) / frame)) + 1
+        var first: Date? = start
+        var done = false
+        return AnyIterator {
+            if let entry = first { first = nil; return entry }
+            if done { return nil }
+            let next = since.addingTimeInterval(Double(step) * frame)
+            step += 1
+            if next < ends { return next }
+            done = true
+            return ends
+        }
     }
 }
 
@@ -310,26 +371,21 @@ private struct KozmosRouteTravellerMarker: View {
     let paused: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.layoutDirection) private var direction
-    /// Changed when the walk should have ended, so the timeline pauses.
-    @State private var settled = Date()
+    @Environment(\.kozmosRouteWalkProbe) private var probe
 
     var body: some View {
-        // Reading `settled` redraws the marker when a walk ends.
-        let walking = traveller == .walking && !paused && !reduceMotion && clock.isMoving(at: max(Date(), settled))
-        TimelineView(.animation(minimumInterval: KozmosRouteWalkClock.frameDuration, paused: !walking)) { timeline in
-            figure(clock.glyph(traveller: traveller, reduceMotion: !walking, at: timeline.date))
+        // Stepped exactly on the clock's 0.11 s frames, and ended with the
+        // walk, so the figure rests on frame 3 then; still when not walking.
+        let walking = traveller == .walking && !paused && !reduceMotion && clock.isMoving(at: Date())
+        TimelineView(KozmosRouteWalkSchedule(since: walking ? clock.since : nil, ends: walking ? clock.walkEnds : nil)) { timeline in
+            let kind = clock.glyph(traveller: traveller, reduceMotion: !walking, at: timeline.date)
+            figure(kind)
+                .onAppear { probe?(kind) }
+                .onChange(of: kind) { probe?($0) }
         }
         .frame(width: 28, height: 28)
         .background(Circle().fill(KozmosColors.componentsPrimaryButtonsThemedButtonBackgroundIdle))
         .background(Circle().fill(KozmosColors.primitivesColorsBackground0).frame(width: 32, height: 32))
-        // A walk ends 1.2 s after the last change: redraw then, so the
-        // timeline stops and the figure rests on frame 3.
-        .task(id: clock.lastChange) {
-            guard let last = clock.lastChange else { return }
-            let left = KozmosRouteWalkClock.linger - Date().timeIntervalSince(last)
-            if left > 0 { try? await Task.sleep(nanoseconds: UInt64(left * 1_000_000_000) + 1_000_000) }
-            if !Task.isCancelled { settled = Date() }
-        }
     }
 
     /// The figure faces the way the route runs: right, or left right to left.
@@ -342,5 +398,18 @@ private struct KozmosRouteTravellerMarker: View {
                 .environment(\.layoutDirection, .leftToRight)
                 .scaleEffect(x: direction == .rightToLeft ? -1 : 1, y: 1)
         }
+    }
+}
+
+/// For tests only: told each glyph the route form's marker draws, as it
+/// changes, so a hosted test can see whether the figure walks.
+private struct KozmosRouteWalkProbeKey: EnvironmentKey {
+    static let defaultValue: ((String) -> Void)? = nil
+}
+
+extension EnvironmentValues {
+    var kozmosRouteWalkProbe: ((String) -> Void)? {
+        get { self[KozmosRouteWalkProbeKey.self] }
+        set { self[KozmosRouteWalkProbeKey.self] = newValue }
     }
 }

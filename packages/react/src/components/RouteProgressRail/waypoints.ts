@@ -46,33 +46,6 @@ export function visibleWaypoints(
   });
 }
 
-/** Route markers share one coordinate system. The active end gets first priority;
- * the location dot lives on a separate row and never hides a transition. */
-export function visibleRouteWaypoints(
-  points: readonly RouteProgressWaypoint[],
-  width: number,
-  activeEnd?: number,
-  activeWaypointId?: string,
-) {
-  if (width < 24) return [];
-  const travel = Math.max(0, width - 24);
-  const selected: RouteProgressWaypoint[] = [];
-  const sorted = validWaypoints(points).sort(
-    (a, b) =>
-      Number(b.position === activeEnd) * (b.id === activeWaypointId ? 2 : 1) -
-      Number(a.position === activeEnd) * (a.id === activeWaypointId ? 2 : 1),
-  );
-  for (const point of sorted) {
-    if (
-      selected.every(
-        (other) => Math.abs(point.position - other.position) * travel >= 28,
-      )
-    )
-      selected.push(point);
-  }
-  return selected.sort((a, b) => a.position - b.position);
-}
-
 /**
  * What the route rail draws of its waypoints (decision 237, 3 Dec 2026): the
  * next one with its symbol, the rest ahead as points, none it has passed, and
@@ -81,19 +54,24 @@ export function visibleRouteWaypoints(
  * waypoint the position is at is still ahead, and the marker draws over it.
  * The bar's ends are plain dots, so a waypoint at the start or the end is
  * never drawn there.
- * With no position, every waypoint is ahead. Every valid label stays
- * available to assistive technology whatever is drawn.
+ * With no position, the waypoints up to the active leg's start
+ * (`passedThrough`) are passed, since the visitor took them to reach the leg,
+ * and the rest are ahead; with no leg either, every waypoint is ahead. Every
+ * valid label stays available to assistive technology whatever is drawn.
  */
 export function railWaypoints(
   points: readonly RouteProgressWaypoint[],
   progress: number | null,
   activeWaypointId?: string,
+  passedThrough?: number,
 ) {
   const ahead = validWaypoints(points).filter(
     (point) =>
       point.position > 0 &&
       point.position < 1 &&
-      (progress === null || point.position >= progress),
+      (progress !== null
+        ? point.position >= progress
+        : passedThrough === undefined || point.position > passedThrough),
   );
   const next =
     ahead.find((point) => point.id === activeWaypointId) ?? ahead[0] ?? null;

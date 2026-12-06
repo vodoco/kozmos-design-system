@@ -77,8 +77,9 @@
     .kozmos-progress-track-flow {
       display: none;
     }
-    .kozmos-route-track-endpoint,
-    .kozmos-route-track-point {
+    /* The route's weight, so it beats the route rules below it. */
+    .kozmos-route-track .kozmos-route-track-endpoint,
+    .kozmos-route-track .kozmos-route-track-point {
       background: CanvasText;
       forced-color-adjust: none;
     }
