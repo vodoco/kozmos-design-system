@@ -28,6 +28,7 @@ import {
   type,
   unmount,
   until,
+  bridgeIndexParts,
 } from "../../test/react-bridge-harness";
 import { planOf, reactSides } from "../../test/contract/read-contract";
 
@@ -91,8 +92,9 @@ function stub(property: "clientWidth" | "clientHeight", value: number) {
 /**
  * The bridge's exports, and React's Search through its adapter as it
  * mounted it before Search's native port (test/bridged-parts.ts): the
- * specs' text field, its `v-model` the DOM's change as DatePicker's and
- * TimePicker's is, on a field words can be typed into.
+ * specs' text field, its `v-model` the DOM's change, as DatePicker's and
+ * TimePicker's was until their ports (wave V5), on a field words can be
+ * typed into.
  */
 const Specs = { ...Bridge, KozmosSearch };
 
@@ -166,8 +168,6 @@ const PARTS: Part[] = [
     // The specs' own, no export of the bridge's (test/bridged-parts.ts).
     implicit: true,
   },
-  textField("KozmosDatePicker", "input[type=date]", "2026-11-01", "2026-11-06"),
-  textField("KozmosTimePicker", "input[type=time]", "09:00", "09:30"),
   {
     // Its onChange reports the text, not an event.
     ...textField("KozmosSearchBar", "input", "Gat", "Gate"),
@@ -299,24 +299,6 @@ const PARTS: Part[] = [
     listener: "onCrop",
     // Its own frame starts in the middle.
     alone: "-26.6667%",
-  },
-  {
-    name: "KozmosDateRangePicker",
-    props: { label: "Stay" },
-    start: { start: "2026-11-01", end: "2026-11-05" },
-    before: ["2026-11-01", "2026-11-05"],
-    field: () => $$("input[type=date]")[1],
-    change: (end) => type(end, "2026-11-09"),
-    next: { start: "2026-11-01", end: "2026-11-09" },
-    shown: () => $$<HTMLInputElement>("input[type=date]").map((f) => f.value),
-    shows: ["2026-11-01", "2026-11-09"],
-    nothing: ["", ""],
-    fromNothing: {
-      next: { start: "", end: "2026-11-09" },
-      shows: ["", "2026-11-09"],
-    },
-    listener: "onValueChange",
-    alone: ["", "2026-11-09"],
   },
   {
     name: "KozmosWayfindingInputRow",
@@ -685,10 +667,12 @@ describe("every controlled pair is a model", () => {
   const parts = bridgedParts();
 
   it("has a model for each pair each React part has", () => {
-    // Every wrapper's React part is read, and every exception says why.
-    // It read the bridge's parts, not nothing: fewer as each port leaves it
-    // (30 after DynamicIsland's port, GAP-293's branch).
-    expect(parts.length).toBeGreaterThan(29);
+    // It read exactly the bridge's parts, as its index declares them:
+    // none missed, and not nothing, however few the bridge has left
+    // (bridgeIndexParts: 27 wrappers after wave V5's dates and DynamicIsland's port).
+    expect(parts.map((part) => part.name).sort()).toEqual(
+      bridgeIndexParts().vue,
+    );
     expect(
       parts
         .filter((part) => !part.bridge || !part.react)
@@ -1463,17 +1447,18 @@ describe("handlers given as an array", () => {
     await eventually(() => expect(input.value).toBe("Ada L"));
   });
 
-  // A bridged part whose model is more than a string: Combobox, then
-  // MultiSelect, were the example until their ports (wave V2).
-  it("KozmosDateRangePicker's @value-change as an array, beside v-model", async () => {
+  // A bridged part whose model's callback is its own, not the DOM's:
+  // Combobox, then MultiSelect (wave V2), then DateRangePicker (wave V5)
+  // were the example until their ports.
+  it("KozmosFloorSelector's @floor-select as an array, beside v-model", async () => {
     const inner = vi.fn();
     const outer = vi.fn();
-    const part = PARTS_BY.KozmosDateRangePicker;
+    const part = PARTS_BY.KozmosFloorSelector;
     const { emitted } = mountPart(
-      { ...part, props: { ...part.props, onValueChange: [inner, outer] } },
+      { ...part, props: { ...part.props, onFloorSelect: [inner, outer] } },
       { vModel: true },
     );
-    await part.change(await until(() => $$("input[type=date]")[1]));
+    await part.change(await until(() => part.field()));
     await settle();
     expect(inner).toHaveBeenCalledTimes(1);
     expect(inner.mock.calls[0][0]).toEqual(part.next);

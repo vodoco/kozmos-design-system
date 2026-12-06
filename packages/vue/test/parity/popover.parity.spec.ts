@@ -723,3 +723,77 @@ describe("KozmosPopoverContent and KozmosAnchoredPopover tell what React's tell"
     expect(heard.vue).toEqual(heard.react);
   });
 });
+
+describe("a focused node leaving an open KozmosPopoverContent, as Radix's focus scope", () => {
+  /**
+   * Radix's modal PopoverContent is a trapped FocusScope: when nodes leave
+   * it with focus on the body, the content takes focus
+   * (react-focus-scope's handleMutations). Its non-modal content does not
+   * trap, so focus stays lost. GAP-332: Calendar's month button, keyed by
+   * its month inside DatePicker's modal panel, is such a node.
+   */
+  const where = () => {
+    const active = document.activeElement;
+    if (!active || active === document.body) return "the page";
+    if (active.getAttribute("role") === "dialog") return "the panel";
+    return active.textContent ?? active.tagName;
+  };
+  function ReactGoes({ modal }: { modal: boolean }) {
+    const [shown, setShown] = React.useState(true);
+    return e(
+      KozmosReact.Popover,
+      { defaultOpen: true, modal },
+      e(KozmosReact.PopoverTrigger, null, "Open"),
+      e(
+        KozmosReact.PopoverContent,
+        { "aria-label": "Panel" },
+        shown
+          ? e(
+              "button",
+              { type: "button", onClick: () => setShown(false) },
+              "Goes",
+            )
+          : null,
+        e("p", null, "Stays"),
+      ),
+    );
+  }
+  const vueGoes = (modal: boolean) => {
+    const shown = ref(true);
+    return () =>
+      h(KozmosPopover, { defaultOpen: true, modal }, () => [
+        h(KozmosPopoverTrigger, null, () => "Open"),
+        h(KozmosPopoverContent, { "aria-label": "Panel" }, () => [
+          shown.value
+            ? h(
+                "button",
+                { type: "button", onClick: () => (shown.value = false) },
+                "Goes",
+              )
+            : null,
+          h("p", null, "Stays"),
+        ]),
+      ]);
+  };
+  const pressGoes = async (inReact: boolean) => {
+    const goes = button("Goes")!;
+    goes.focus();
+    if (inReact) await act(async () => goes.click());
+    else goes.click();
+    await settle();
+    await settle();
+    return where();
+  };
+
+  it.each([true, false])(
+    "modal %s: focus goes where React's goes",
+    async (modal) => {
+      await mountReact(e(ReactGoes, { modal }));
+      const react = await pressGoes(true);
+      await mountVue(vueGoes(modal));
+      const vue = await pressGoes(false);
+      expect(react).toBe(modal ? "the panel" : "the page");
+      expect(vue).toBe(react);
+    },
+  );
+});
