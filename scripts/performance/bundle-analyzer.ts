@@ -121,7 +121,10 @@ const MAX_BUTTON_GZIP_KB = 2;
 // After the SDK's first Vue wave (S0: the map layout, panel detents, category
 // tint, double tap, instructions, travel estimates and safe links on shared
 // recipes), Everything measured 125.26 KB in CI's bundle job, so 125.76.
-const MAX_TOTAL_GZIP_KB = 125.76;
+// After the SDK's second Vue wave (S1: the map view, location pin, user
+// location marker, navigation announcer and map attribution on shared
+// recipes), Everything measured 125.82 KB in CI's bundle job, so 126.32.
+const MAX_TOTAL_GZIP_KB = 126.32;
 // Olcay approved 30.5 KB on 2026-10-02 for the SDK result presentation.
 // The candidate measured 30.12 KB CSS gzip; a lossless selector simplification
 // saved only 14 bytes. JavaScript total/per-export/Button limits stay unchanged.
@@ -188,8 +191,8 @@ const MIN_ESM_MODULES = 50;
 // MapAttribution, native) measured 116.32 KB locally, against main's 108.96:
 // MapAttribution is 6.51 KB alone, most of it the bundled Pointr logo (10 KB
 // of SVG, 3.8 KB gzip), which React's MapAttribution imports the same way,
-// so 116.82 until CI's job measures it.
-const MAX_VUE_GZIP_KB = 116.82;
+// and CI's job measured 116.70 KB, so 117.20.
+const MAX_VUE_GZIP_KB = 117.2;
 // KozmosButton alone, the canary for Vue's per-module output, as Button is
 // React's (MAX_BUTTON_GZIP_KB). While Vue's ES build was one file, with no
 // sideEffects declared and its top-level calls unmarked, every export alone
