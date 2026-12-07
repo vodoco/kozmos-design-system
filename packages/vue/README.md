@@ -33,9 +33,9 @@ React part draws the slot, so it finds the context its compound gives it:
 <script setup>
 import { ref } from "vue";
 import {
-  KozmosLocationPin,
   KozmosMapControlsGroup,
   KozmosMapOverlay,
+  KozmosPOICard,
 } from "@kozmos-ds/vue/react-bridge";
 const stepFree = ref(false);
 </script>
@@ -43,7 +43,7 @@ const stepFree = ref(false);
 <template>
   <KozmosMapOverlay position="top-end">
     <KozmosMapControlsGroup v-model:step-free="stepFree" label="Map controls" />
-    <KozmosLocationPin label="Desk 4" />
+    <KozmosPOICard title="Desk 4" />
   </KozmosMapOverlay>
 </template>
 ```
@@ -76,7 +76,7 @@ import {
   KozmosThemeProvider,
   type KozmosAnalyticsEvent,
 } from "@kozmos-ds/vue";
-import { KozmosLocationPin } from "@kozmos-ds/vue/react-bridge";
+import { KozmosPOICard } from "@kozmos-ds/vue/react-bridge";
 const send = (events: KozmosAnalyticsEvent[]) => console.log(events);
 const select = () => {};
 </script>
@@ -84,8 +84,8 @@ const select = () => {};
 <template>
   <KozmosThemeProvider theme="dark" density="compact">
     <KozmosAnalyticsProvider @dispatch="send">
-      <!-- a bridged part: reports location_pin_clicked -->
-      <KozmosLocationPin label="Desk 4" @click="select" />
+      <!-- a bridged part: reports poi_selected -->
+      <KozmosPOICard title="Desk 4" @click="select" />
       <!-- reports button_clicked -->
       <KozmosButton>Save</KozmosButton>
     </KozmosAnalyticsProvider>

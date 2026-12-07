@@ -103,11 +103,11 @@ describe("KozmosAnalyticsProvider", () => {
     mount(() =>
       providerWithin(
         1000,
-        h(Bridge.KozmosLocationPin, { label: "Desk 4", onClick: () => {} }),
+        h(Bridge.KozmosPOICard, { title: "Desk 4", onClick: () => {} }),
         h(KozmosButton, { "data-native": "" }, () => "Save"),
       ),
     );
-    const control = await until(() => $('[aria-label="Desk 4"]'));
+    const control = await until(() => $('[role="article"] button'));
     control.click();
     $("button[data-native]")!.click();
     // The bridged part's event reaches the provider a task after the native
@@ -123,8 +123,8 @@ describe("KozmosAnalyticsProvider", () => {
           properties: { variant: "default", emotion: null },
         },
         {
-          component: "LocationPin",
-          eventName: "location_pin_clicked",
+          component: "POICard",
+          eventName: "poi_selected",
           properties: expect.any(Object),
         },
       ]),
@@ -135,7 +135,7 @@ describe("KozmosAnalyticsProvider", () => {
   it("hears a part drawn in a compound's tree", async () => {
     batches.length = 0;
     // A map overlay's React tree holds the controls and, inside a native
-    // box in its slot, the pin: each reports through the one provider (the
+    // box in its slot, a card: each reports through the one provider (the
     // zoom button as a Button too).
     mount(() =>
       provider(
@@ -145,22 +145,22 @@ describe("KozmosAnalyticsProvider", () => {
             onZoomIn: () => {},
           }),
           h(KozmosBoxProbe, null, () => [
-            h(Bridge.KozmosLocationPin, {
-              label: "Desk 4",
+            h(Bridge.KozmosPOICard, {
+              title: "Desk 4",
               onClick: () => {},
             }),
           ]),
         ]),
       ),
     );
-    (await until(() => $('[aria-label="Desk 4"]'))).click();
+    (await until(() => $('[role="article"] button'))).click();
     (await until(() => $('[aria-label="Zoom in"]'))).click();
     await eventually(() =>
       expect(
         reported()
           .map((event) => event.eventName)
           .sort(),
-      ).toEqual(["button_clicked", "location_pin_clicked", "zoom_in"]),
+      ).toEqual(["button_clicked", "poi_selected", "zoom_in"]),
     );
   });
 
@@ -178,8 +178,8 @@ describe("KozmosAnalyticsProvider", () => {
                 inner.push(events),
             },
             () => [
-              h(Bridge.KozmosLocationPin, {
-                label: "Desk 4",
+              h(Bridge.KozmosPOICard, {
+                title: "Desk 4",
                 onClick: () => {},
               }),
             ],
@@ -187,7 +187,7 @@ describe("KozmosAnalyticsProvider", () => {
         ]),
       ),
     );
-    (await until(() => $('[aria-label="Desk 4"]'))).click();
+    (await until(() => $('[role="article"] button'))).click();
     await eventually(() => expect(inner.flat()).toHaveLength(1));
     await settle();
     expect(batches).toEqual([]);
@@ -246,13 +246,13 @@ describe("KozmosThemeProvider", () => {
   it("a bridged part takes its direction", async () => {
     mount(() =>
       h(KozmosThemeProvider, { dir: "rtl" }, () => [
-        h(Bridge.KozmosLocationPin, { label: "Desk 4" }),
+        h(Bridge.KozmosPOICard, { title: "Desk 4" }),
       ]),
     );
     // The React ThemeProvider the bridge draws round the part is given the
     // Vue provider's direction, which its DirectionProvider hands Radix's
     // parts, and writes it on its own root, inside the Vue provider's.
-    const pin = await until(() => $('[aria-label="Desk 4"]'));
+    const pin = await until(() => $('[role="article"]'));
     const outer = $("[data-kozmos-root]")!;
     const root = pin.closest("[data-kozmos-root]")!;
     expect(root).not.toBe(outer);

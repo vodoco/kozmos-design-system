@@ -47,9 +47,9 @@ import {
  *   `onKeydown`, and React knows only `onKeyDown`, so a DOM event React
  *   synthesises is given by React's name, in any spelling (`onKeydown`,
  *   `onKeyDown`, `onDblclick`), and `.capture` as React's `…Capture`. The
- *   part decides what runs it, as it does for a React caller: LocationPin
- *   runs `onClick` for one tap of a double tap, and a disabled one
- *   never;
+ *   part decides what runs it, as it does for a React caller: a
+ *   POIResultCard runs `onSelect` for one tap of a double tap, and a
+ *   disabled part never;
  * - if the part does not take it, it is a native listener on the wrapper's
  *   own box, as Vue binds a listener a component does not declare on the
  *   component's root element. It hears what the part draws in place, and,
@@ -87,7 +87,7 @@ import {
  * other attributes go to React as they are, `class` as `className`, `style`
  * as one object, and a boolean prop's as below.
  *
- * Booleans. Vue gives a bare attribute (`<KozmosLocationPin disabled>`)
+ * Booleans. Vue gives a bare attribute (`<KozmosMapControlButton disabled>`)
  * as "", which React reads as false, so the part was not disabled. A part's
  * boolean prop is read by its kind, from React's types:
  * - a flag (`disabled: boolean`) as Vue reads a declared Boolean prop: ""

@@ -57,11 +57,29 @@ onOpen={onOpenDetails}
 }
 `}
     vue={`
+<script setup lang="ts">
+import { KozmosLocationPin } from "@kozmos-ds/vue";
 
-<script setup>import { KozmosLocationPin } from "@kozmos-ds/vue/react-bridge"</script>
+// A search result on the map, numbered as its card's tab: the pill fills
+// when the result is selected, and a double tap opens its details.
+defineProps<{
+  name: string;
+  number: number;
+  selected: boolean;
+  cardId: string;
+}>();
+const emit = defineEmits<{ select: []; openDetails: [] }>();
+</script>
 
 <template>
-  <KozmosLocationPin />
+  <KozmosLocationPin
+    :label="\`\${number}, \${name}\`"
+    :number="number"
+    :result-id="cardId"
+    :selected="selected"
+    @click="emit('select')"
+    @open="emit('openDetails')"
+  />
 </template>
     `}
     swift={`
