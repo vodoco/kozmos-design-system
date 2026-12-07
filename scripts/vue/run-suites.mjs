@@ -10,8 +10,9 @@
  *   ADAPTIVE_BROWSER=chromium|firefox|webkit pnpm test:vue-stories
  *
  * VUE_SUITES runs some of them, by name (`themes,owned-css`): CI splits
- * each browser's four suites across two shards, so no shard nears its time
- * limit as the stories grow. A name that is not a suite fails the run.
+ * each browser's four suites across shards (two in Chromium and WebKit,
+ * three in Firefox), so no shard nears its time limit as the stories grow.
+ * A name that is not a suite fails the run.
  *
  * ADAPTIVE_DEVICE=phone runs them on a phone, an iPhone in WebKit and a
  * Pixel in Chromium (scripts/vue/stories.mjs): CI's phone lanes run the
