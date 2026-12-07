@@ -1113,7 +1113,7 @@ jobs:
         run: bash scripts/ci/check-runner-fonts.sh
 
       - name: Vue Browser Suites
-        run: ADAPTIVE_BROWSER=${{ matrix.shard.browser }} VUE_SUITES=${{ matrix.shard.suites }} pnpm test:vue-stories
+        run: ADAPTIVE_BROWSER=${{ matrix.shard.browser }} node --test scripts/vue/in-page.test.mjs && ADAPTIVE_BROWSER=${{ matrix.shard.browser }} VUE_SUITES=${{ matrix.shard.suites }} pnpm test:vue-stories
 
   # The Vue suites on a phone (ADAPTIVE_DEVICE=phone, scripts/vue/
   # stories.mjs): an iPhone in WebKit and a Pixel in Chromium, each with the
