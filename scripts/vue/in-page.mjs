@@ -267,18 +267,42 @@ export function installVueProbes() {
   }
 
   /**
+   * Whether an element is visually hidden, or inside one that is: the
+   * accessible-only box (Tailwind's sr-only, Reka's VisuallyHidden) clipped
+   * away, which draws nothing though its text keeps a layout box. The rule is
+   * the visual suite's (tests/visual/capture.ts). Reka's toast puts such a
+   * "Notification …" status line in the page for a second after a toast
+   * opens: read inside that second, its colour failed main's WebKit themes
+   * shard on 6 Dec 2026 ("paints rgb(0, 0, 0) light and nothing dark").
+   */
+  function clippedAway(element, known) {
+    if (!element) return false;
+    if (known.has(element)) return known.get(element);
+    const style = getComputedStyle(element);
+    const away =
+      (/^(absolute|fixed)$/.test(style.position) &&
+        /^rect\(0px,? 0px,? 0px,? 0px\)$/.test(style.clip)) ||
+      style.clipPath === "inset(50%)" ||
+      clippedAway(element.parentElement, known);
+    known.set(element, away);
+    return away;
+  }
+
+  /**
    * What a story draws: every element in <body> that draws (a box of a pixel
    * or more, or a `display: contents` element's own text), but Storybook's
-   * chrome (above) and what is never drawn (script, style, template,
-   * noscript).
+   * chrome (above), what is never drawn (script, style, template, noscript)
+   * and what is visually hidden (clippedAway).
    */
   function drawn() {
     const panels = [...document.body.children].filter(isStorybookPanel);
+    const hidden = new Map();
     const out = [];
     for (const element of document.body.querySelectorAll("*")) {
       if (element.closest("script, style, template, noscript")) continue;
       if (isStorybookMount(element)) continue;
       if (panels.some((panel) => panel.contains(element))) continue;
+      if (clippedAway(element, hidden)) continue;
       const style = getComputedStyle(element);
       if (style.display === "none" || style.visibility === "hidden") continue;
       if (style.display === "contents") {
