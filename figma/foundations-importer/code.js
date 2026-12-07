@@ -19,7 +19,7 @@ const RUN_NAMESPACE = "kozmos_ds_importer";
  * Derived from a hash of this file by `pnpm figma:stamp`, and held current by
  * `pnpm figma:stamp --check`. Never edit it by hand.
  */
-const PLUGIN_BUILD = "2c10509f3f01";
+const PLUGIN_BUILD = "3334f78b2fcb";
 const EXAMPLE_CHILD_SIZING_DATA_KEY = "exampleChildSizing";
 // Inter, because Figma takes one real family and the System role is a stack.
 // `ui-sans-serif, system-ui, -apple-system, ... Roboto ...` resolves to SF Pro
@@ -3231,7 +3231,7 @@ const COMPONENT_DOCS = [
     ],
     api: [
       "Mode is one of Cloud's seven toolbars, drawn with Cloud's items; in code the items are MapEditToolbar.items, the product's: tools, actions and dividers.",
-      "A chosen tool (the theme fill) is MapEditToolbar.value; a disabled item, Disabled/fill under Disabled/foreground (decision 197), is an item's disabled.",
+      "A chosen tool (label and icon in the theme's ink, no fill) is MapEditToolbar.value; a disabled item (label and icon in foreground 500, no box, 3:1 or more: decision 226) is an item's disabled.",
       "Overflow True draws a 320 map, the items that do not fit behind More, from the end; in code the toolbar follows its width, and it is no prop.",
       "JSON's GeoJSON field is MapEditToolbar.field, a labelled Input.",
     ],
@@ -19469,6 +19469,7 @@ async function auditGeneratedComponentTextFonts(fonts) {
 
   await page.loadAsync();
   const specByKey = textStyleSpecByKey(fonts);
+  const styleFontById = new Map();
   const issues = [];
   let checked = 0;
   let staleCount = 0;
@@ -19494,22 +19495,33 @@ async function auditGeneratedComponentTextFonts(fonts) {
         continue;
       }
 
-      const key = inferTextStyleKeyForComponentText(text, componentSet);
-      const spec = key ? specByKey[key] : null;
-      if (!spec) {
-        unmatchedCount += 1;
-        continue;
+      // A text that carries a text style is stale when its font has left
+      // that style's: the style is what the painter chose for it, and the
+      // text styles' own audit holds each style to the configured fonts.
+      // Inferring from the set's name alone misreads layers drawn in another
+      // style on purpose (a field's Mixed Text in the placeholder's style, a
+      // Tag's Addon Text). Only unstyled text falls back to the inference.
+      const styleFont = await attachedTextStyleFont(text, styleFontById);
+      let expectedFont = styleFont;
+      if (!expectedFont) {
+        const key = inferTextStyleKeyForComponentText(text, componentSet);
+        const spec = key ? specByKey[key] : null;
+        if (!spec) {
+          unmatchedCount += 1;
+          continue;
+        }
+        expectedFont = spec.fontName;
       }
 
       checked += 1;
-      if (!sameFont(text.fontName, spec.fontName)) {
+      if (!sameFont(text.fontName, expectedFont)) {
         staleCount += 1;
         pushLimitedTypographyIssue(issues, {
           kind: "stale-component-text",
           componentSet: componentSet.name,
           text: text.name,
           actualFont: fontLabel(text.fontName),
-          expectedFont: fontLabel(spec.fontName),
+          expectedFont: fontLabel(expectedFont),
         });
       }
     }
@@ -19524,6 +19536,28 @@ async function auditGeneratedComponentTextFonts(fonts) {
     issueCount: staleCount,
     issues,
   };
+}
+
+/**
+ * The font of the text style `text` carries, or null when it carries none
+ * (or a mixed one, or one that cannot be read). Looked up once per style.
+ */
+async function attachedTextStyleFont(text, cache) {
+  const id = text.textStyleId;
+  if (typeof id !== "string" || !id) return null;
+  if (!cache.has(id)) {
+    let font = null;
+    try {
+      const style = await figma.getStyleByIdAsync(id);
+      if (style && style.type === "TEXT" && style.fontName) {
+        font = style.fontName;
+      }
+    } catch (_error) {
+      font = null;
+    }
+    cache.set(id, font);
+  }
+  return cache.get(id);
 }
 
 function textStyleSpecByKey(fonts) {
@@ -24983,6 +25017,82 @@ function auditComponentContrastForMode(
   return result;
 }
 
+/**
+ * A disabled MapEditToolbar item (decision 226): lighter words with no box,
+ * label and icon in foreground 500, as Pointr Cloud draws an unavailable
+ * tool. WCAG 1.4.3 does not ask 4.5:1 of an inactive control; Kozmos holds
+ * its label to 3:1 (4.24:1 light, 5.65:1 dark), as map-edit-toolbar.css
+ * says. The variant is not disabled, only the item, so it has a grade of its
+ * own: its text is held to 3:1, its icon as any icon.
+ */
+function isInactiveToolbarItem(node) {
+  return Boolean(
+    node &&
+    node.getSharedPluginData &&
+    node.getSharedPluginData(RUN_NAMESPACE, "kind") ===
+      "map-edit-toolbar-item" &&
+    node.getSharedPluginData(RUN_NAMESPACE, "itemState") === "Disabled",
+  );
+}
+
+function auditInactiveControlContrast(
+  node,
+  background,
+  result,
+  variableContext,
+  ownerName,
+  modeName,
+) {
+  if (!node || node.visible === false) return;
+  if (node.type === "TEXT") {
+    const paint = visibleSolidPaintsToRgba(
+      node.fills,
+      variableContext,
+      modeName,
+    );
+    if (!paint) return;
+    const ratio = contrastRatio(compositeColor(paint, background), background);
+    result.textPairs += 1;
+    if (ratio < 3) {
+      result.textFailures += 1;
+      addContrastFailure(result, node, ratio, "text", 3, ownerName, modeName);
+    }
+    return;
+  }
+  if (
+    isGeneratedDirectIconSlot(node) ||
+    generatedIconSlotPaint(node, variableContext, modeName)
+  ) {
+    auditNodeContrast(
+      node,
+      background,
+      false,
+      result,
+      variableContext,
+      ownerName,
+      modeName,
+    );
+    return;
+  }
+  if (!node.children) return;
+  const childBackground = contrastChildBackground(
+    node,
+    background,
+    variableContext,
+    modeName,
+  );
+  for (const child of node.children) {
+    auditInactiveControlContrast(
+      child,
+      childBackground,
+      result,
+      variableContext,
+      ownerName,
+      modeName,
+    );
+  }
+}
+
 function auditNodeContrast(
   node,
   background,
@@ -24994,6 +25104,18 @@ function auditNodeContrast(
 ) {
   if (node && node.visible === false) return;
   if (isGeneratedNestedComponentInstance(node)) return;
+
+  if (!isDisabled && isInactiveToolbarItem(node)) {
+    auditInactiveControlContrast(
+      node,
+      background,
+      result,
+      variableContext,
+      ownerName,
+      modeName,
+    );
+    return;
+  }
 
   if (isGeneratedDirectIconSlot(node) && isDecorativeIcon(node)) {
     auditDecorativeIconPaints(
@@ -26365,6 +26487,7 @@ function auditBoundVariableFields(root) {
     textNodes: 0,
     textStyleNodes: 0,
     textNodesWithoutTextStyle: 0,
+    offScaleTextNodes: 0,
   };
 
   function addField(field) {
@@ -26432,6 +26555,8 @@ function auditBoundVariableFields(root) {
       usage.textNodes += 1;
       if (textNodeHasTextStyle(node)) {
         usage.textStyleNodes += 1;
+      } else if (offScaleTextReason(node)) {
+        usage.offScaleTextNodes += 1;
       } else {
         usage.textNodesWithoutTextStyle += 1;
       }
@@ -28020,6 +28145,27 @@ async function applyTextStyleToNodeAsync(text, key, stats) {
 // Whether a text node carries a text style: its own, or one style across its
 // whole range. Shared by the audit's count and by Apply Text Styles, which
 // leaves styled text alone.
+/**
+ * Text a painter draws off the type scale on purpose, with no text style:
+ * CodeBlock's code in the mono family, MapStatusPill's 12 on 15 (decision
+ * 233) and MapAttribution's 10. The audit holds every other text to a style;
+ * these carry the reason instead, so a text that merely lost its style still
+ * fails.
+ */
+const OFF_SCALE_TEXT_KEY = "offScaleText";
+
+function markOffScaleText(text, reason) {
+  text.setSharedPluginData(RUN_NAMESPACE, OFF_SCALE_TEXT_KEY, reason);
+}
+
+function offScaleTextReason(node) {
+  return (
+    (node.getSharedPluginData &&
+      node.getSharedPluginData(RUN_NAMESPACE, OFF_SCALE_TEXT_KEY)) ||
+    ""
+  );
+}
+
 function textNodeHasTextStyle(node) {
   const directStyleId = node.textStyleId;
   if (
@@ -41925,6 +42071,95 @@ function spaceVariantsByMeasuredSize(componentSet) {
 }
 
 /**
+ * A bound paint keeps a stored colour beside its variable, and Figma draws
+ * the stored one until the variable's value next changes. Painters store
+ * their fallback there (paintFromVariable), and one fallback can serve many
+ * tones: on 2026-12-06 every toned EmptyState, Chip and NavigationItem drew
+ * the alert amber (#FDF1D8) after an Update though each was bound to its own
+ * Emotion/<tone>/surface, 166 paints in all. So once a set is drawn, each
+ * bound solid paint stores what its variable resolves to on that node, its
+ * opacity kept (a token's alpha rides on the paint). Nodes inside an
+ * instance are left alone: a write there is an override.
+ *
+ * `resolve(variableId, node)` returns `{ variable, rgb }` or null.
+ * Returns how many paints changed.
+ */
+async function syncBoundPaintColours(root, resolve) {
+  let changed = 0;
+  const near = (a, b) =>
+    Math.abs(a.r - b.r) + Math.abs(a.g - b.g) + Math.abs(a.b - b.b) < 0.002;
+  const visit = async (node) => {
+    for (const key of ["fills", "strokes"]) {
+      const paints = node[key];
+      if (!Array.isArray(paints) || paints.length === 0) continue;
+      let dirty = false;
+      const next = [];
+      for (const paint of paints) {
+        const alias =
+          paint &&
+          paint.type === "SOLID" &&
+          paint.boundVariables &&
+          paint.boundVariables.color;
+        const resolved = alias ? await resolve(alias.id, node) : null;
+        if (!resolved || !resolved.rgb || near(paint.color, resolved.rgb)) {
+          next.push(paint);
+          continue;
+        }
+        const recoloured = Object.assign({}, paint, {
+          color: { r: resolved.rgb.r, g: resolved.rgb.g, b: resolved.rgb.b },
+        });
+        next.push(
+          resolved.variable &&
+            figma.variables &&
+            figma.variables.setBoundVariableForPaint
+            ? figma.variables.setBoundVariableForPaint(
+                recoloured,
+                "color",
+                resolved.variable,
+              )
+            : recoloured,
+        );
+        dirty = true;
+        changed += 1;
+      }
+      if (dirty) node[key] = next;
+    }
+    if (node.type === "INSTANCE" || !node.children) return;
+    for (const child of node.children) await visit(child);
+  };
+  await visit(root);
+  return changed;
+}
+
+/** Each set's variables, looked up once per set (cleared before each). */
+const boundPaintVariables = new Map();
+
+/** What a bound colour resolves to on `node`, as syncBoundPaintColours takes it. */
+async function resolveBoundPaintColour(variableId, node) {
+  if (!figma.variables || !figma.variables.getVariableByIdAsync) return null;
+  let variable = boundPaintVariables.get(variableId);
+  if (variable === undefined) {
+    try {
+      variable = await figma.variables.getVariableByIdAsync(variableId);
+    } catch (_error) {
+      variable = null;
+    }
+    boundPaintVariables.set(variableId, variable);
+  }
+  if (!variable || typeof variable.resolveForConsumer !== "function") {
+    return null;
+  }
+  try {
+    const { value } = variable.resolveForConsumer(node);
+    return value && typeof value.r === "number"
+      ? { variable, rgb: value }
+      : null;
+  } catch (_error) {
+    return null;
+  }
+}
+
+/**
  * Space the variants of the set a component action built or updated, after
  * its own layout (see spaceVariantsByMeasuredSize). A set that moved is placed
  * on the page again, unless a bulk run will do that once at its end.
@@ -41938,6 +42173,9 @@ async function spaceVariantsOfResultSet(result) {
     return 0;
   }
   if (!set || set.type !== "COMPONENT_SET") return 0;
+  boundPaintVariables.clear();
+  const synced = await syncBoundPaintColours(set, resolveBoundPaintColour);
+  if (synced > 0) result.boundPaintsSynced = synced;
   const moved = spaceVariantsByMeasuredSize(set);
   if (moved > 0) {
     result.variantsSpaced = (result.variantsSpaced || 0) + moved;
@@ -50418,6 +50656,9 @@ async function productSdkText({
   // caller asking for 12 renders at cardDescription's 14. Do not size a box
   // from the argument — that is half of why the slot labels truncated.
   await applyTextStyleToNodeAsync(text, styleKey, stats);
+  if (styleKey === null) {
+    markOffScaleText(text, `${fontSize} on ${lineHeight}, off the type scale`);
+  }
   text.characters = characters;
   text.fills = [
     paintFromVariable(colorToken, colorFallback, variableByName, stats),
@@ -62851,8 +63092,9 @@ async function rebuildImageFieldComponent() {
 // a 24 icon over an 11/14 label (MapEditToolbar / Label), 2 apart,
 // 4 between items; a chosen tool is a pressed ToggleButton, the theme fill
 // under its ink; every other item is Cloud's grey ink (foreground 400), and a
-// disabled one, tool or action, is the disabled pair (decision 197):
-// Disabled/fill under Disabled/foreground, nothing dimmed. Dividers
+// disabled one, tool or action, is lighter words with no box (decision 226,
+// the toolbar's exception to decision 197's disabled pair): label and icon
+// in foreground 500, held to 3:1. Dividers
 // are Border/Subtle, 1 × 32, 8 from the items each side (4 of margin and the
 // gap). Mode is one of Cloud's seven toolbars, with Cloud's items; Overflow
 // True draws it on a 320 map, the items that do not fit gone into More, as
@@ -63247,7 +63489,7 @@ function configureMapEditToolbarProperties(_componentSet, _stats) {}
 const MAP_EDIT_TOOLBAR_DESCRIPTION = [
   "Kozmos MapEditToolbar generated from the React MapEditToolbar API (@kozmos-ds/react/dashboard), a Dashboard module (decision 183).",
   "Mode is one of Pointr Cloud's seven toolbars (CLOUD-UI-005), with Cloud's items; in code the items are MapEditToolbar.items, the product's.",
-  "A chosen tool is a pressed ToggleButton (the theme fill); a disabled item is the disabled pair, Disabled/fill under Disabled/foreground, nothing dimmed (decision 197). In code the chosen tool is MapEditToolbar.value.",
+  "A chosen tool is a pressed ToggleButton drawn in the theme's ink, with no fill; a disabled item is lighter words, label and icon in foreground 500 with no box, held to 3:1 (decision 226, the toolbar's exception to decision 197's disabled pair). In code the chosen tool is MapEditToolbar.value.",
   "Overflow True draws a 320 map: what does not fit goes into More, from the end. In code it follows the width; it is no prop.",
   "The card is 60 tall, padding 6 and 8, corner 16; items 48 tall and at least 56 wide, hugging their labels, a 24 icon over an 11/14 label (decisions 139 and 151).",
 ];
@@ -73896,6 +74138,7 @@ async function updateCodeBlockVariant(
   const code = figma.createText();
   code.name = "Code";
   code.fontName = await loadCodeBlockFont(fonts, stats);
+  markOffScaleText(code, "the mono family, which no text style carries");
   code.fontSize = 14;
   code.lineHeight = { unit: "PIXELS", value: geometry.line };
   code.characters = CODE_BLOCK_SAMPLE;

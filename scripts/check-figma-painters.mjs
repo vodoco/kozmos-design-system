@@ -9238,6 +9238,34 @@ section("The audit reads every fill");
       text.textFailures === 0 && Math.abs(text.minTextContrast - 21) < 1e-9,
       `white text on a black fill over white reads 21:1 (read ${text.minTextContrast && text.minTextContrast.toFixed(2)})`,
     );
+
+    // Decision 226: a disabled MapEditToolbar item is lighter words with no
+    // box, foreground 500 (#747B8B), 4.24:1 on the white card, held to 3:1
+    // as an inactive control. On 2026-12-06 the audit held its 20 labels to
+    // text's 4.5:1 and warned; an enabled item's label still is.
+    const grey = { r: 0x74 / 255, g: 0x7b / 255, b: 0x8b / 255 };
+    const item = (state) => {
+      const frame = new MockNode("FRAME", "Undo");
+      frame.setSharedPluginData(
+        "kozmos_ds_importer",
+        "kind",
+        "map-edit-toolbar-item",
+      );
+      frame.setSharedPluginData("kozmos_ds_importer", "itemState", state);
+      const words = new MockNode("TEXT", "Label Text");
+      words.characters = "Undo";
+      words.fills = [solid(grey)];
+      frame.appendChild(words);
+      return frame;
+    };
+    const inactive = audit(item("Disabled"));
+    const enabled = audit(item("Off"));
+    ok(
+      inactive.textPairs === 1 &&
+        inactive.textFailures === 0 &&
+        enabled.textFailures === 1,
+      `a disabled toolbar item's 4.24:1 label passes its 3:1, an enabled one's fails 4.5:1 (disabled ${inactive.textFailures}, enabled ${enabled.textFailures} failures)`,
+    );
   }
 }
 
@@ -16635,6 +16663,109 @@ section(
     plugin.shouldAuditLayoutBindings("PageHeader") === true,
     "the audit checks PageHeader's layout bindings",
   );
+
+  // A bound paint draws its stored colour until its variable changes, so a
+  // drawn set's bound paints store what their variable resolves to: on
+  // 2026-12-06 every toned EmptyState drew the painter's amber fallback
+  // though bound to its own tone. The paint's opacity and binding stay, and
+  // nothing inside an instance is written (that would be an override).
+  {
+    const amber = { r: 0.992, g: 0.945, b: 0.847 };
+    const blue = { r: 0.792, g: 0.851, b: 0.988 };
+    const boundTo = (id) => ({
+      type: "SOLID",
+      color: { ...amber },
+      opacity: 1,
+      boundVariables: { color: { type: "VARIABLE_ALIAS", id } },
+    });
+    const set = new MockNode("COMPONENT_SET", "EmptyState");
+    const variant = new MockNode("COMPONENT", "Tone=Themed");
+    variant.fills = [boundTo("VariableID:themed/surface")];
+    variant.strokes = [{ type: "SOLID", color: { ...amber }, opacity: 1 }];
+    const instance = new MockNode("INSTANCE", "Button");
+    const inside = new MockNode("FRAME", "Inside");
+    inside.fills = [boundTo("VariableID:themed/surface")];
+    instance.children.push(inside);
+    variant.children.push(instance);
+    set.children.push(variant);
+    const syncs = typeof plugin.syncBoundPaintColours === "function";
+    ok(syncs, "a drawn set's bound paints are synced to their variables");
+    const changed = syncs
+      ? await plugin.syncBoundPaintColours(set, async (id) =>
+          id === "VariableID:themed/surface"
+            ? { variable: null, rgb: blue }
+            : null,
+        )
+      : 0;
+    const [fill] = variant.fills;
+    ok(
+      changed === 1 &&
+        fill.color.r === blue.r &&
+        fill.color.b === blue.b &&
+        fill.opacity === 1 &&
+        fill.boundVariables.color.id === "VariableID:themed/surface",
+      `a bound paint stores its variable's colour, opacity and binding kept (changed ${changed}, colour ${JSON.stringify(fill.color)}, opacity ${fill.opacity})`,
+    );
+    ok(
+      inside.fills[0].color.r === amber.r &&
+        variant.strokes[0].color.r === amber.r,
+      "a paint inside an instance, and an unbound paint, are left as they are",
+    );
+  }
+
+  // Text drawn off the type scale on purpose (CodeBlock's mono code,
+  // MapStatusPill's 12, MapAttribution's 10) carries its reason and passes
+  // the text-style audit; text that merely has no style still fails it.
+  {
+    const set = new MockNode("COMPONENT_SET", "MapStatusPill");
+    const variant = new MockNode("COMPONENT", "Tone=Neutral");
+    const marked = new MockNode("TEXT", "Status Words");
+    const lost = new MockNode("TEXT", "Lost");
+    const marks = typeof plugin.markOffScaleText === "function";
+    ok(marks, "a painter can mark text it draws off the type scale");
+    if (marks) plugin.markOffScaleText(marked, "12 on 15, off the type scale");
+    variant.children.push(marked, lost);
+    set.children.push(variant);
+    const usage = plugin.auditBoundVariableFields(set);
+    ok(
+      usage.textNodesWithoutTextStyle === 1 && usage.offScaleTextNodes === 1,
+      `only unmarked text is missing its style (missing ${usage.textNodesWithoutTextStyle}, off the scale ${usage.offScaleTextNodes})`,
+    );
+  }
+
+  // A styled text is stale only when its font has left its own style: on
+  // 2026-12-06 the audit called 252 texts stale, SegmentedControl's Mixed
+  // Text (drawn in the placeholder's Regular style) and PageHeader's Addon
+  // Text (its Tag's style) among them, because it guessed every text's style
+  // from the set's name. Unstyled text is still held to the guess.
+  {
+    const page = new MockNode("PAGE", "Components");
+    const set = new MockNode("COMPONENT_SET", "SegmentedControl");
+    const variant = new MockNode(
+      "COMPONENT",
+      "Size=Default, Active=One, State=Mixed",
+    );
+    const regular = createMockTextStyle();
+    regular.fontName = { family: "Inter", style: "Regular" };
+    const mixed = new MockNode("TEXT", "Mixed Text");
+    await mixed.setTextStyleIdAsync(regular.id);
+    const lost = new MockNode("TEXT", "Item 1 Text");
+    lost.fontName = { family: "Inter", style: "Bold" };
+    variant.appendChild(mixed);
+    variant.appendChild(lost);
+    set.appendChild(variant);
+    page.appendChild(set);
+    const auditFigma = createFigmaMock({ pages: [page] });
+    const audit = loadPlugin({ pluginPath: PLUGIN, figma: auditFigma });
+    const result = await audit.auditGeneratedComponentTextFonts(FONTS);
+    const names = result.issues.map((issue) => issue.text).join(", ");
+    ok(
+      mixed.textStyleId === regular.id &&
+        result.staleCount === 1 &&
+        names === "Item 1 Text",
+      `a text in its own style passes, an unstyled one off its guess fails (stale ${result.staleCount}: ${names})`,
+    );
+  }
 
   // The file: Breadcrumb's Basic, Button's Default with its Label Text,
   // IconButton's Ghost at Small with its Icon swap, and info-circle.

@@ -1502,6 +1502,7 @@ export function createFigmaMock({ pages, library, collections = [] }) {
     loadFontAsync: async () => {},
     listAvailableFontsAsync: async () => [],
     getLocalTextStylesAsync: async () => [],
+    getStyleByIdAsync: async (id) => mockTextStyles.get(id) || null,
     getLocalPaintStylesAsync: async () => [],
     getLocalEffectStylesAsync: async () => [],
     getNodeByIdAsync: async (id) => root.findOne((node) => node.id === id),
