@@ -4771,6 +4771,13 @@ function holdTargets(id) {
 try {
   for (const theme of ["light", "dark"]) {
     const { context, page, errors } = await newStoryPage(browser, base);
+    // Playwright intercepts the file picker only while a "filechooser"
+    // listener exists, and turns that on without waiting: a waitForEvent
+    // raced the Enter that opens it, and Chromium then opened the picker
+    // natively and cancelled it (a trusted `cancel` on the input, no event).
+    // One listener for the page's life keeps the picker intercepted before
+    // any story draws; file-upload still waits for its own chooser.
+    page.on("filechooser", () => {});
     try {
       for (const id of ids) {
         const { interaction } = VUE_STORIES[id];
