@@ -1125,6 +1125,64 @@ export const VUE_STORIES = {
   "vue-core-layout-dynamicisland--minimal": {
     interaction: "dynamic-island-motion",
   },
+  "vue-sdk-map-controls-mapview--default": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "MapView is a named region with no input of its own, and the story's pins are given no onClick or onOpen, so each is an image a press passes through to the map (LocationPin's stories press the pins)",
+    },
+  },
+  "vue-sdk-map-controls-locationpin--default": { interaction: "location-pin" },
+  "vue-sdk-map-controls-locationpin--place": { interaction: "location-pin" },
+  "vue-sdk-map-controls-locationpin--external-label": {
+    interaction: "location-pin",
+  },
+  "vue-sdk-map-controls-locationpin--results": { interaction: "location-pin" },
+  "vue-sdk-map-controls-locationpin--selected": { interaction: "location-pin" },
+  "vue-sdk-map-controls-locationpin--featured": { interaction: "location-pin" },
+  "vue-sdk-map-controls-locationpin--on-a-map": { interaction: "location-pin" },
+  "vue-sdk-map-controls-locationpin--right-to-left": {
+    interaction: "location-pin",
+  },
+  "vue-sdk-map-controls-userlocationmarker--default": { interaction: "button" },
+  "vue-sdk-map-controls-userlocationmarker--static-no-heading": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "the marker is an image and takes no input; the story draws nothing else",
+    },
+  },
+  "vue-sdk-navigation-navigationannouncer--default": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "NavigationAnnouncer is a live region with no control: what it says, and when, is held in navigation-announcer.parity.spec.ts (mounted, message by message), and axe scans the region here",
+    },
+  },
+  "vue-sdk-map-controls-mapattribution--default": {
+    interaction: "map-attribution",
+  },
+  "vue-sdk-map-controls-mapattribution--surface": {
+    interaction: "map-attribution",
+  },
+  "vue-sdk-map-controls-mapattribution--over-map": {
+    interaction: "map-attribution",
+  },
+  "vue-sdk-map-controls-mapattribution--narrow": {
+    interaction: "map-attribution",
+  },
+  "vue-sdk-map-controls-mapattribution--long-credit": {
+    interaction: "map-attribution",
+  },
+  "vue-sdk-map-controls-mapattribution--right-to-left": {
+    interaction: "map-attribution",
+  },
+  "vue-sdk-map-controls-mapattribution--branded": {
+    interaction: "map-attribution",
+  },
+  "vue-sdk-map-controls-mapattribution--white-label": {
+    interaction: "map-attribution",
+  },
 };
 
 /** What every Vue story's id starts with, and no React story's. */

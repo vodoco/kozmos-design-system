@@ -50,7 +50,11 @@ describe("a compound is one React tree", () => {
     const click = vi.fn();
     mount(() =>
       h(Bridge.KozmosMapOverlay, null, () => [
-        h(Bridge.KozmosLocationPin, { label: "Desk 4", onClick: click }),
+        h(
+          Bridge.KozmosMapControlButton,
+          { label: "Desk 4", onClick: click },
+          { icon: () => "B" },
+        ),
       ]),
     );
     const pin = await until(() => $('[aria-label="Desk 4"]'));
@@ -63,7 +67,11 @@ describe("a compound is one React tree", () => {
   it("a part leaves its compound's tree when Vue takes it away", async () => {
     const shown = ref(true);
     const pin = (value: string) =>
-      h(Bridge.KozmosLocationPin, { label: `Desk ${value}` });
+      h(
+        Bridge.KozmosMapControlButton,
+        { label: `Desk ${value}` },
+        { icon: () => "B" },
+      );
     mount(() =>
       h(Bridge.KozmosMapOverlay, null, () => [
         pin("1"),
@@ -71,7 +79,7 @@ describe("a compound is one React tree", () => {
         pin("3"),
       ]),
     );
-    const pins = () => $$("[role=img][aria-label^='Desk']");
+    const pins = () => $$("button[aria-label^='Desk']");
     const third = await until(() => pins()[2]);
     shown.value = false;
     await nextTick();

@@ -96,6 +96,9 @@ its header, body, footer, rows, head and body cells, caption, `KozmosTableSelect
 date parts: `KozmosCalendar`, `KozmosDatePicker`, `KozmosDateRangePicker` and
 `KozmosTimePicker`.
 `KozmosDynamicIsland` is native too, moving as React's does.
+So are the SDK's first map parts: `KozmosMapView`, `KozmosLocationPin`,
+`KozmosUserLocationMarker`, `KozmosNavigationAnnouncer` and `KozmosMapAttribution`
+(the map renderer stays the product's: Vue's parts draw no map).
 The parts not yet ported are in `@kozmos-ds/vue/react-bridge`, whose adapters mount
 the React parts inside Vue wrappers: they need React and React DOM as well as Vue,
 and do not render on the server.

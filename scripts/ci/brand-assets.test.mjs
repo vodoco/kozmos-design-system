@@ -18,7 +18,7 @@ test("committed brand assets match the generator after commit formatting", async
   );
   assert.equal(result.status, 0, result.stdout + result.stderr);
   for (const name of [
-    "packages/react/src/components/MapAttribution/pointr-logo.ts",
+    "packages/react/src/recipes/pointr-logo.ts",
     "packages/ios/Sources/Resources/PointrBrand.xcassets/Contents.json",
     "packages/ios/Sources/Resources/PointrBrand.xcassets/PointrLogo.imageset/Contents.json",
   ]) {
@@ -35,7 +35,7 @@ test("committed brand assets match the generator after commit formatting", async
 
 test("the compact web data URL decodes to the unchanged official artwork", async () => {
   const source = await readFile(
-    root + "packages/react/src/components/MapAttribution/pointr-logo.ts",
+    root + "packages/react/src/recipes/pointr-logo.ts",
     "utf8",
   );
   const encoded = source.match(/"data:image\/svg\+xml,([^"]+)"/);

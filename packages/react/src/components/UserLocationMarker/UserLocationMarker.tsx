@@ -1,6 +1,16 @@
 import * as React from "react";
-import { cn } from "../../utils";
 import { DensityScope } from "../../theme/DensityScope";
+import {
+  USER_LOCATION_CONE_CLASS,
+  USER_LOCATION_CONE_COLOR,
+  USER_LOCATION_CONE_PATH,
+  USER_LOCATION_HALO_CLASS,
+  USER_LOCATION_RING_CLASS,
+  userLocationConeId,
+  userLocationConeStyle,
+  userLocationDotClass,
+  userLocationMarkerClass,
+} from "../../recipes/user-location-marker";
 
 export interface UserLocationMarkerProps extends React.HTMLAttributes<HTMLDivElement> {
   heading?: number; // 0 to 360 degrees
@@ -48,7 +58,7 @@ const UserLocationMarker = React.forwardRef<
     },
     ref,
   ) => {
-    const gradientId = `kozmos-location-cone-${React.useId().replace(/:/g, "")}`;
+    const gradientId = userLocationConeId(React.useId());
     return (
       // The SDK's touch geometry under any density (decision 89).
       <DensityScope density="touch" asChild>
@@ -57,18 +67,14 @@ const UserLocationMarker = React.forwardRef<
           role="img"
           aria-label={offFloor ? offFloorLabel : label}
           data-off-floor={offFloor || undefined}
-          className={cn(
-            "relative flex items-center justify-center",
-            compact ? "h-[18px] w-[18px]" : "min-h-16 min-w-16",
-            className,
-          )}
+          className={userLocationMarkerClass(compact, className)}
           {...props}
         >
           {/* The halo: 64 at 14 %, still. The ring: 48, pulsing. */}
           {!offFloor && !compact && (
             <>
-              <div className="absolute h-16 w-16 rounded-pill bg-map-marker-dot opacity-[0.14] outline-none pointer-events-none" />
-              <div className="absolute h-12 w-12 rounded-pill bg-map-marker-dot opacity-30 animate-ping motion-reduce:animate-none outline-none pointer-events-none" />
+              <div className={USER_LOCATION_HALO_CLASS} />
+              <div className={USER_LOCATION_RING_CLASS} />
             </>
           )}
 
@@ -80,11 +86,8 @@ const UserLocationMarker = React.forwardRef<
             the svg does not clip. */}
           {showHeading && !offFloor && !compact && (
             <div
-              className="absolute h-16 w-16 pointer-events-none"
-              style={{
-                transform: `rotate(${heading}deg)`,
-                transformOrigin: "center",
-              }}
+              className={USER_LOCATION_CONE_CLASS}
+              style={userLocationConeStyle(heading)}
             >
               <svg
                 viewBox="0 0 64 64"
@@ -92,7 +95,7 @@ const UserLocationMarker = React.forwardRef<
                 className="h-full w-full"
               >
                 <path
-                  d="M32 32 L9.6 0 Q32 -6.4 54.4 0 Z"
+                  d={USER_LOCATION_CONE_PATH}
                   fill={`url(#${gradientId})`}
                   opacity="0.4"
                 />
@@ -106,12 +109,12 @@ const UserLocationMarker = React.forwardRef<
                   >
                     <stop
                       offset="0%"
-                      stopColor="var(--semantics-map-marker-dot)"
+                      stopColor={USER_LOCATION_CONE_COLOR}
                       stopOpacity="1"
                     />
                     <stop
                       offset="100%"
-                      stopColor="var(--semantics-map-marker-dot)"
+                      stopColor={USER_LOCATION_CONE_COLOR}
                       stopOpacity="0"
                     />
                   </radialGradient>
@@ -125,19 +128,7 @@ const UserLocationMarker = React.forwardRef<
             marker's white ring are fixed in both themes, so the dot clears
             3:1 against its ring in dark as in light; the compact dot's ring
             is the background, the surface it sits on. */}
-          <div
-            className={cn(
-              "relative z-10 h-[18px] w-[18px] rounded-pill",
-              offFloor
-                ? // Hollow: the ring keeps the marker findable while the empty
-                  // middle says it is not here.
-                  "border-[3px] border-map-marker-dot bg-background"
-                : cn(
-                    "border-[3px] bg-map-marker-dot",
-                    compact ? "border-background" : "border-map-marker-ring",
-                  ),
-            )}
-          />
+          <div className={userLocationDotClass(offFloor, compact)} />
         </div>
       </DensityScope>
     );

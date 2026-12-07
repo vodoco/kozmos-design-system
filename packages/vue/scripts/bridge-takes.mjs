@@ -6,7 +6,7 @@
  * `src/react-bridge/part-takes.ts`. The bridge sends a listener to the part
  * when the part takes its prop, and binds it natively on the wrapper's own
  * box when it does not; and it gives a boolean prop's bare attribute
- * (`<KozmosLocationPin disabled>`, which Vue gives as "") to React as
+ * (`<KozmosMapControlButton disabled>`, which Vue gives as "") to React as
  * `true` (react-adapter.ts).
  *
  *   pnpm --filter @kozmos-ds/vue bridge:takes          writes the file

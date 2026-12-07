@@ -500,4 +500,15 @@ export type {
   KozmosFileUploadVariant,
 } from "./components/FileUpload/types";
 export { KozmosDynamicIsland } from "./components/DynamicIsland/DynamicIsland";
+export { KozmosMapView } from "./components/MapView/MapView";
+export { KozmosLocationPin } from "./components/LocationPin/LocationPin";
+export { KozmosUserLocationMarker } from "./components/UserLocationMarker/UserLocationMarker";
+export { KozmosNavigationAnnouncer } from "./components/NavigationAnnouncer/NavigationAnnouncer";
+export { KozmosMapAttribution } from "./components/MapAttribution/MapAttribution";
 export type { KozmosDynamicIslandState } from "./components/DynamicIsland/types";
+export type { KozmosMapViewVariant } from "./components/MapView/types";
+export type { KozmosLocationPinLabelPlacement } from "./components/LocationPin/types";
+export type {
+  KozmosMapAttributionAppearance,
+  KozmosMapAttributionCredit,
+} from "./components/MapAttribution/types";

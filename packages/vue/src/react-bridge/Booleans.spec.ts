@@ -34,7 +34,7 @@ import {
 } from "../../test/react-bridge-harness";
 
 // Boolean props through the React bridge (react-adapter.ts). A bare
-// attribute in a template (`<KozmosLocationPin disabled>`) reaches the
+// attribute in a template (`<KozmosMapControlButton disabled>`) reaches the
 // wrapper as `disabled: ""`, and React reads "" as false: the part was not
 // disabled. A boolean prop now follows Vue's rule for a declared Boolean
 // prop: absent, React is not given it, so React's default applies; bare, or
@@ -107,23 +107,26 @@ interface Case {
 }
 
 const CASES: Case[] = [
-  // A bridged pin: NavigationItem was the example until its port (wave V3).
+  // A bridged map control: NavigationItem was the example until its port
+  // (wave V3), and LocationPin until its (Vue SDK S1).
   {
-    name: "KozmosLocationPin",
-    part: KozmosReact.LocationPin,
+    name: "KozmosMapControlButton",
+    part: KozmosReact.MapControlButton,
     prop: "disabled",
     attribute: "disabled",
-    template: (a) => `<KozmosLocationPin label="Gate 12" ${a} />`,
-    drawn: () => $(".kozmos-location-pin")!.hasAttribute("data-disabled"),
+    template: (a) =>
+      `<KozmosMapControlButton label="Locate" ${a}><template #icon>B</template></KozmosMapControlButton>`,
+    drawn: () => $<HTMLButtonElement>("button")!.disabled,
     byDefault: false,
   },
   {
-    name: "KozmosLocationPin",
-    part: KozmosReact.LocationPin,
-    prop: "selected",
-    attribute: "selected",
-    template: (a) => `<KozmosLocationPin label="Gate 12" ${a} />`,
-    drawn: () => $(".kozmos-location-pin")!.hasAttribute("data-selected"),
+    name: "KozmosMapControlButton",
+    part: KozmosReact.MapControlButton,
+    prop: "pressed",
+    attribute: "pressed",
+    template: (a) =>
+      `<KozmosMapControlButton label="Locate" ${a}><template #icon>B</template></KozmosMapControlButton>`,
+    drawn: () => $("button")!.getAttribute("aria-pressed") === "true",
     byDefault: false,
   },
   {
@@ -489,7 +492,7 @@ describe("which props of each part are booleans", () => {
   it("part-takes.ts's booleans are what React's types say (else run pnpm --filter @kozmos-ds/vue bridge:takes)", () => {
     // It read exactly the bridge's parts, as its index declares them:
     // none missed, and not nothing, however few the bridge has left
-    // (bridgeIndexParts: 27 wrappers after wave V5's dates and DynamicIsland's port).
+    // (bridgeIndexParts: 23 wrappers after the Vue SDK's S1 map parts).
     expect(Object.keys(table.booleans.parts).sort()).toEqual(
       bridgeIndexParts().react,
     );
@@ -580,7 +583,7 @@ describe("which props of each part are booleans", () => {
     }
     // It read exactly the bridge's parts, as its index declares them:
     // none missed, and not nothing, however few the bridge has left
-    // (bridgeIndexParts: 27 wrappers after wave V5's dates and DynamicIsland's port).
+    // (bridgeIndexParts: 23 wrappers after the Vue SDK's S1 map parts).
     expect(
       entries
         .map(([name]) => name)
@@ -594,7 +597,7 @@ describe("which props of each part are booleans", () => {
     const parts = bridgedParts();
     // It read exactly the bridge's parts, as its index declares them:
     // none missed, and not nothing, however few the bridge has left
-    // (bridgeIndexParts: 27 wrappers after wave V5's dates and DynamicIsland's port).
+    // (bridgeIndexParts: 23 wrappers after the Vue SDK's S1 map parts).
     expect(parts.map((part) => part.name).sort()).toEqual(
       bridgeIndexParts().vue,
     );

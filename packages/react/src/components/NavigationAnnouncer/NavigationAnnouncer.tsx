@@ -1,6 +1,10 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useKozmosAnalytics } from "../../utils/analytics";
 import { DensityScope } from "../../theme/DensityScope";
+import {
+  NAVIGATION_ANNOUNCER_CLASS,
+  nextNavigationAnnouncement,
+} from "../../recipes/navigation-announcer";
 
 export interface NavigationAnnouncerProps {
   message: string;
@@ -20,26 +24,22 @@ const NavigationAnnouncer: React.FC<NavigationAnnouncerProps> = ({
   const { trackEvent } = useKozmosAnalytics();
 
   useEffect(() => {
-    if (!isActive || !message) {
-      lastAnnouncementRef.current = "";
-      setAnnouncement("");
-      return;
-    }
-
-    if (lastAnnouncementRef.current === message) {
-      return;
-    }
-
-    lastAnnouncementRef.current = message;
-    setAnnouncement(message);
-    trackEvent("A11y", "navigation_announced", { message });
+    const next = nextNavigationAnnouncement(
+      message,
+      isActive,
+      lastAnnouncementRef.current,
+    );
+    lastAnnouncementRef.current = next.text;
+    setAnnouncement(next.text);
+    if (next.announce !== null)
+      trackEvent("A11y", "navigation_announced", { message: next.announce });
   }, [message, isActive, trackEvent]);
 
   return (
     // The SDK's touch geometry under any density (decision 89).
     <DensityScope density="touch" asChild>
       <div
-        className="sr-only"
+        className={NAVIGATION_ANNOUNCER_CLASS}
         aria-live="assertive"
         aria-atomic="true"
         role="alert"

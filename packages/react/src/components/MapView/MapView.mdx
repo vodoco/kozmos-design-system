@@ -44,12 +44,15 @@ export function Example() {
 }
     `}
     vue={`
-<script setup>
-import { KozmosMapView } from "@kozmos-ds/vue/react-bridge"
+<script setup lang="ts">
+import { KozmosMapView } from "@kozmos-ds/vue";
 </script>
 
 <template>
-  <KozmosMapView />
+  <!-- The frame your map renderer draws in, named for assistive technology. -->
+  <KozmosMapView map-label="Venue map" class="h-96">
+    <div id="map-canvas" class="h-full" />
+  </KozmosMapView>
 </template>
     `}
     swift={`
