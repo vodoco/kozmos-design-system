@@ -9238,6 +9238,34 @@ section("The audit reads every fill");
       text.textFailures === 0 && Math.abs(text.minTextContrast - 21) < 1e-9,
       `white text on a black fill over white reads 21:1 (read ${text.minTextContrast && text.minTextContrast.toFixed(2)})`,
     );
+
+    // Decision 226: a disabled MapEditToolbar item is lighter words with no
+    // box, foreground 500 (#747B8B), 4.24:1 on the white card, held to 3:1
+    // as an inactive control. On 2026-12-06 the audit held its 20 labels to
+    // text's 4.5:1 and warned; an enabled item's label still is.
+    const grey = { r: 0x74 / 255, g: 0x7b / 255, b: 0x8b / 255 };
+    const item = (state) => {
+      const frame = new MockNode("FRAME", "Undo");
+      frame.setSharedPluginData(
+        "kozmos_ds_importer",
+        "kind",
+        "map-edit-toolbar-item",
+      );
+      frame.setSharedPluginData("kozmos_ds_importer", "itemState", state);
+      const words = new MockNode("TEXT", "Label Text");
+      words.characters = "Undo";
+      words.fills = [solid(grey)];
+      frame.appendChild(words);
+      return frame;
+    };
+    const inactive = audit(item("Disabled"));
+    const enabled = audit(item("Off"));
+    ok(
+      inactive.textPairs === 1 &&
+        inactive.textFailures === 0 &&
+        enabled.textFailures === 1,
+      `a disabled toolbar item's 4.24:1 label passes its 3:1, an enabled one's fails 4.5:1 (disabled ${inactive.textFailures}, enabled ${enabled.textFailures} failures)`,
+    );
   }
 }
 

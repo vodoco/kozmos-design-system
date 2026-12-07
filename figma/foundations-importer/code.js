@@ -3231,7 +3231,7 @@ const COMPONENT_DOCS = [
     ],
     api: [
       "Mode is one of Cloud's seven toolbars, drawn with Cloud's items; in code the items are MapEditToolbar.items, the product's: tools, actions and dividers.",
-      "A chosen tool (the theme fill) is MapEditToolbar.value; a disabled item, Disabled/fill under Disabled/foreground (decision 197), is an item's disabled.",
+      "A chosen tool (label and icon in the theme's ink, no fill) is MapEditToolbar.value; a disabled item (label and icon in foreground 500, no box, 3:1 or more: decision 226) is an item's disabled.",
       "Overflow True draws a 320 map, the items that do not fit behind More, from the end; in code the toolbar follows its width, and it is no prop.",
       "JSON's GeoJSON field is MapEditToolbar.field, a labelled Input.",
     ],
@@ -25017,6 +25017,82 @@ function auditComponentContrastForMode(
   return result;
 }
 
+/**
+ * A disabled MapEditToolbar item (decision 226): lighter words with no box,
+ * label and icon in foreground 500, as Pointr Cloud draws an unavailable
+ * tool. WCAG 1.4.3 does not ask 4.5:1 of an inactive control; Kozmos holds
+ * its label to 3:1 (4.24:1 light, 5.65:1 dark), as map-edit-toolbar.css
+ * says. The variant is not disabled, only the item, so it has a grade of its
+ * own: its text is held to 3:1, its icon as any icon.
+ */
+function isInactiveToolbarItem(node) {
+  return Boolean(
+    node &&
+    node.getSharedPluginData &&
+    node.getSharedPluginData(RUN_NAMESPACE, "kind") ===
+      "map-edit-toolbar-item" &&
+    node.getSharedPluginData(RUN_NAMESPACE, "itemState") === "Disabled",
+  );
+}
+
+function auditInactiveControlContrast(
+  node,
+  background,
+  result,
+  variableContext,
+  ownerName,
+  modeName,
+) {
+  if (!node || node.visible === false) return;
+  if (node.type === "TEXT") {
+    const paint = visibleSolidPaintsToRgba(
+      node.fills,
+      variableContext,
+      modeName,
+    );
+    if (!paint) return;
+    const ratio = contrastRatio(compositeColor(paint, background), background);
+    result.textPairs += 1;
+    if (ratio < 3) {
+      result.textFailures += 1;
+      addContrastFailure(result, node, ratio, "text", 3, ownerName, modeName);
+    }
+    return;
+  }
+  if (
+    isGeneratedDirectIconSlot(node) ||
+    generatedIconSlotPaint(node, variableContext, modeName)
+  ) {
+    auditNodeContrast(
+      node,
+      background,
+      false,
+      result,
+      variableContext,
+      ownerName,
+      modeName,
+    );
+    return;
+  }
+  if (!node.children) return;
+  const childBackground = contrastChildBackground(
+    node,
+    background,
+    variableContext,
+    modeName,
+  );
+  for (const child of node.children) {
+    auditInactiveControlContrast(
+      child,
+      childBackground,
+      result,
+      variableContext,
+      ownerName,
+      modeName,
+    );
+  }
+}
+
 function auditNodeContrast(
   node,
   background,
@@ -25028,6 +25104,18 @@ function auditNodeContrast(
 ) {
   if (node && node.visible === false) return;
   if (isGeneratedNestedComponentInstance(node)) return;
+
+  if (!isDisabled && isInactiveToolbarItem(node)) {
+    auditInactiveControlContrast(
+      node,
+      background,
+      result,
+      variableContext,
+      ownerName,
+      modeName,
+    );
+    return;
+  }
 
   if (isGeneratedDirectIconSlot(node) && isDecorativeIcon(node)) {
     auditDecorativeIconPaints(
@@ -63004,8 +63092,9 @@ async function rebuildImageFieldComponent() {
 // a 24 icon over an 11/14 label (MapEditToolbar / Label), 2 apart,
 // 4 between items; a chosen tool is a pressed ToggleButton, the theme fill
 // under its ink; every other item is Cloud's grey ink (foreground 400), and a
-// disabled one, tool or action, is the disabled pair (decision 197):
-// Disabled/fill under Disabled/foreground, nothing dimmed. Dividers
+// disabled one, tool or action, is lighter words with no box (decision 226,
+// the toolbar's exception to decision 197's disabled pair): label and icon
+// in foreground 500, held to 3:1. Dividers
 // are Border/Subtle, 1 × 32, 8 from the items each side (4 of margin and the
 // gap). Mode is one of Cloud's seven toolbars, with Cloud's items; Overflow
 // True draws it on a 320 map, the items that do not fit gone into More, as
@@ -63400,7 +63489,7 @@ function configureMapEditToolbarProperties(_componentSet, _stats) {}
 const MAP_EDIT_TOOLBAR_DESCRIPTION = [
   "Kozmos MapEditToolbar generated from the React MapEditToolbar API (@kozmos-ds/react/dashboard), a Dashboard module (decision 183).",
   "Mode is one of Pointr Cloud's seven toolbars (CLOUD-UI-005), with Cloud's items; in code the items are MapEditToolbar.items, the product's.",
-  "A chosen tool is a pressed ToggleButton (the theme fill); a disabled item is the disabled pair, Disabled/fill under Disabled/foreground, nothing dimmed (decision 197). In code the chosen tool is MapEditToolbar.value.",
+  "A chosen tool is a pressed ToggleButton drawn in the theme's ink, with no fill; a disabled item is lighter words, label and icon in foreground 500 with no box, held to 3:1 (decision 226, the toolbar's exception to decision 197's disabled pair). In code the chosen tool is MapEditToolbar.value.",
   "Overflow True draws a 320 map: what does not fit goes into More, from the end. In code it follows the width; it is no prop.",
   "The card is 60 tall, padding 6 and 8, corner 16; items 48 tall and at least 56 wide, hugging their labels, a 24 icon over an 11/14 label (decisions 139 and 151).",
 ];
