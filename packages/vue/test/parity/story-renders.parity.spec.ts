@@ -38,6 +38,14 @@ const NOT_DRAWN: Record<string, string> = {
   // story in both, closed and open.
   "Tooltip/Default":
     "React's Tooltip throws outside its meta's TooltipProvider decorator",
+  // Both fill the region a task after it is in the page, so assistive
+  // technology meets it empty first: React in its passive effect, Vue in a
+  // timer from onMounted. This check reads React's inside act, which runs
+  // the effect at once, and Vue's before its timer:
+  // navigation-announcer.parity.spec.ts draws the story in both, mounted
+  // and settled, and on the server.
+  "NavigationAnnouncer/Default":
+    "act fills React's region at mount, where a browser fills it a task later, as Vue's",
 };
 
 /**

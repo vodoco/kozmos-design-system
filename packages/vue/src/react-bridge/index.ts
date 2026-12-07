@@ -21,8 +21,6 @@ import {
 import { PART_BOOLEANS, PART_TAKES } from "./part-takes";
 import {
   SearchBar,
-  MapView,
-  LocationPin,
   WayfindingCard,
   WayfindingInputRow,
   DirectionStep,
@@ -31,11 +29,9 @@ import {
   ImageCropper,
   MapOverlay,
   MapControlsGroup,
-  NavigationAnnouncer,
   RouteSummary,
   RoutingInputGroup,
   SaveLocationCard,
-  UserLocationMarker,
   AdaptiveMapShell,
   DEFAULT_PANEL_DETENTS,
   orderPanelDetents,
@@ -85,8 +81,6 @@ export type {
 export const KozmosSearchBar = createVueWrapper(SearchBar, {
   modelValue: { prop: "value", callback: "onChange", empty: "" },
 });
-export const KozmosMapView = createVueWrapper(MapView);
-export const KozmosLocationPin = createVueWrapper(LocationPin);
 export const KozmosWayfindingCard = createVueWrapper(WayfindingCard);
 export const KozmosWayfindingInputRow = createVueWrapper(WayfindingInputRow, {
   originValue: { prop: "originValue", callback: "onOriginChange", empty: "" },
@@ -115,11 +109,9 @@ export const KozmosMapOverlay = createVueWrapper(MapOverlay);
 export const KozmosMapControlsGroup = createVueWrapper(MapControlsGroup, {
   stepFree: { prop: "stepFree", callback: "onStepFreeChange", empty: false },
 });
-export const KozmosNavigationAnnouncer = createVueWrapper(NavigationAnnouncer);
 export const KozmosRouteSummary = createVueWrapper(RouteSummary);
 export const KozmosRoutingInputGroup = createVueWrapper(RoutingInputGroup);
 export const KozmosSaveLocationCard = createVueWrapper(SaveLocationCard);
-export const KozmosUserLocationMarker = createVueWrapper(UserLocationMarker);
 
 // ----------------------------------------------------------------------
 // Components added after the original adapter list was written.

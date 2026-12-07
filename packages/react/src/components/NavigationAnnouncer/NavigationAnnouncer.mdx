@@ -51,15 +51,14 @@ export function Example({
 }
   `}
   vue={`
-<script setup>
-import { KozmosNavigationAnnouncer } from "@kozmos-ds/vue/react-bridge"
+<script setup lang="ts">
+import { KozmosNavigationAnnouncer } from "@kozmos-ds/vue";
+// Pass instruction updates from the product's navigation state.
+defineProps<{ instruction: string; isNavigating: boolean }>();
 </script>
 
 <template>
-  <KozmosNavigationAnnouncer
-    :message="currentStep.instruction"
-    :isActive="isNavigating"
-  />
+  <KozmosNavigationAnnouncer :message="instruction" :is-active="isNavigating" />
 </template>
   `}
   swift={`

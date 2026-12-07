@@ -19,8 +19,6 @@
 // that takes any ReactNode is a slot, and none of them.
 import {
   SearchBar,
-  MapView,
-  LocationPin,
   WayfindingCard,
   WayfindingInputRow,
   DirectionStep,
@@ -29,11 +27,9 @@ import {
   ImageCropper,
   MapOverlay,
   MapControlsGroup,
-  NavigationAnnouncer,
   RouteSummary,
   RoutingInputGroup,
   SaveLocationCard,
-  UserLocationMarker,
   AdaptiveMapShell,
   BrowseCategoriesPanel,
   CategoryTile,
@@ -55,8 +51,6 @@ const categoryTileTakes: Takes = { dom: true, except: ["onClick"], own: [] };
 /** By React part. */
 export const PART_TAKES: ReadonlyMap<unknown, Takes> = new Map<unknown, Takes>([
   [SearchBar, { dom: true, own: ["onClear"] }],
-  [MapView, D],
-  [LocationPin, { dom: true, own: ["onOpen"] }],
   [WayfindingCard, { dom: true, own: ["onClose"] }],
   [
     WayfindingInputRow,
@@ -83,7 +77,6 @@ export const PART_TAKES: ReadonlyMap<unknown, Takes> = new Map<unknown, Takes>([
       ],
     },
   ],
-  [NavigationAnnouncer, { dom: false, own: [] }],
   [RouteSummary, { dom: true, own: ["onEndRoute", "onStartNavigation"] }],
   [
     RoutingInputGroup,
@@ -96,7 +89,6 @@ export const PART_TAKES: ReadonlyMap<unknown, Takes> = new Map<unknown, Takes>([
     SaveLocationCard,
     { dom: true, own: ["onEditNote", "onRouteToLocation", "onSaveToggle"] },
   ],
-  [UserLocationMarker, D],
   [
     AdaptiveMapShell,
     {
@@ -215,8 +207,6 @@ export const PART_BOOLEANS: ReadonlyMap<unknown, Booleans> = new Map<
       ["capture"],
     ),
   ],
-  [MapView, H],
-  [LocationPin, html(["disabled", "featured", "place", "selected"])],
   [WayfindingCard, H],
   [WayfindingInputRow, H],
   [DirectionStep, H],
@@ -225,11 +215,9 @@ export const PART_BOOLEANS: ReadonlyMap<unknown, Booleans> = new Map<
   [ImageCropper, html(["disabled", "showZoomControls"])],
   [MapOverlay, H],
   [MapControlsGroup, html(["locationRevealOnChange", "stepFree"])],
-  [NavigationAnnouncer, { flags: ["isActive"], unions: [], texts: [] }],
   [RouteSummary, H],
   [RoutingInputGroup, H],
   [SaveLocationCard, html(["isSaved"])],
-  [UserLocationMarker, html(["compact", "offFloor", "showHeading"])],
   [
     AdaptiveMapShell,
     html(["bottomControlsPadCamera", "controlsPadCamera", "followsKeyboard"]),

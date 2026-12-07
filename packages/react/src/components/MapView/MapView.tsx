@@ -1,6 +1,6 @@
 import React from "react";
-import { cn } from "../../utils";
 import { DensityScope } from "../../theme/DensityScope";
+import { mapViewClass, mapViewRole } from "../../recipes/map-view";
 
 /**
  * How the map sits in what holds it.
@@ -36,21 +36,10 @@ const MapView = React.forwardRef<HTMLDivElement, MapViewProps>(
       <div
         ref={ref}
         aria-label={mapLabel}
-        // Its own stacking context, framed or filling: what the map draws, a
-        // MapOverlay's z-index 50 or a map engine's own layers, stacks inside
-        // the map, so it cannot draw over a page's sticky header (also 50) or
-        // over AdaptiveMapShell's top bar, controls and panel (site GAP-40).
-        className={cn(
-          "relative isolate h-full w-full overflow-hidden bg-muted",
-          variant === "framed" &&
-            "min-h-[400px] rounded-control border border-border",
-          className,
-        )}
-        // A filling map is inside a shell that has already named the map area a
-        // region, so naming it again has a screen reader announce the same
-        // surface twice. `group` keeps the label without the second landmark.
-        // A caller's own role still wins.
-        role={role ?? (variant === "fill" ? "group" : "region")}
+        // Its own stacking context, and `group` inside a shell that already
+        // named the map area a region (site GAP-40): recipes/map-view.ts.
+        className={mapViewClass(variant, className)}
+        role={mapViewRole(variant, role)}
         {...props}
       >
         {children}

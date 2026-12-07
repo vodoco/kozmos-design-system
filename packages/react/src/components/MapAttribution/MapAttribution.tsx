@@ -1,8 +1,21 @@
 import React from "react";
-import { cn } from "../../utils";
 import { Link } from "../Link";
 import { safeHref } from "../../utils/safe-href";
-import { pointrLogo } from "./pointr-logo";
+import {
+  MAP_ATTRIBUTION_BRAND_ATTRIBUTE,
+  MAP_ATTRIBUTION_BRAND_MEASURED_ONLY,
+  MAP_ATTRIBUTION_ITEM_CLASS,
+  MAP_ATTRIBUTION_LINK_CLASS,
+  MAP_ATTRIBUTION_LIST_CLASS,
+  MAP_ATTRIBUTION_LOGO,
+  MAP_ATTRIBUTION_MEASURED_ONLY,
+  MAP_ATTRIBUTION_SCROLL_CLASS,
+  MAP_ATTRIBUTION_TEXT_CLASS,
+  mapAttributionBrandClass,
+  mapAttributionClass,
+  mapAttributionOverflows,
+  pointrLogo,
+} from "../../recipes/map-attribution";
 import { MapShellAttributionCompactContext } from "../AdaptiveMapShell/map-shell-attribution";
 import { DensityScope } from "../../theme/DensityScope";
 
@@ -33,12 +46,7 @@ const inert = (
   parseInt(React.version) > 18 ? { inert: true } : { inert: "" }
 ) as object;
 /** Laid out where it would be drawn, but unseen and out of reach. */
-const measuredOnly: React.CSSProperties = {
-  position: "absolute",
-  left: 0,
-  right: 0,
-  visibility: "hidden",
-};
+const measuredOnly: React.CSSProperties = MAP_ATTRIBUTION_MEASURED_ONLY;
 
 /**
  * Provider-neutral map credits with independently optional branding.
@@ -54,10 +62,10 @@ export const MapAttribution = React.forwardRef<
       brand = (
         <img
           src={pointrLogo}
-          alt="Pointr"
-          width={98}
-          height={34}
-          className="h-auto max-w-full"
+          alt={MAP_ATTRIBUTION_LOGO.alt}
+          width={MAP_ATTRIBUTION_LOGO.width}
+          height={MAP_ATTRIBUTION_LOGO.height}
+          className={MAP_ATTRIBUTION_LOGO.className}
         />
       ),
       showBrand = true,
@@ -80,7 +88,7 @@ export const MapAttribution = React.forwardRef<
     // have, out of flow, unseen and out of reach, so the shell can tell when
     // it fits again (GAP-135). With no credits it is the whole attribution.
     const brandBox = {
-      "data-kozmos-attribution-brand": "",
+      [MAP_ATTRIBUTION_BRAND_ATTRIBUTE]: "",
       ...(compact && { "aria-hidden": true, ...inert }),
     };
     // The credits are one line that scrolls sideways when it is longer than
@@ -93,8 +101,7 @@ export const MapAttribution = React.forwardRef<
     useLayoutEffect(() => {
       const node = scrollRef.current;
       if (!node) return;
-      const measure = () =>
-        setOverflows(node.scrollWidth > node.clientWidth + 1);
+      const measure = () => setOverflows(mapAttributionOverflows(node));
       measure();
       if (typeof ResizeObserver === "undefined") return;
       const sizes = new ResizeObserver(measure);
@@ -110,29 +117,18 @@ export const MapAttribution = React.forwardRef<
           ref={ref}
           aria-label={label}
           data-appearance={appearance}
-          className={cn(
-            "kozmos-map-attribution max-w-full min-w-0 rounded-control text-center text-foreground",
-            appearance === "surface" ? "bg-background p-2" : "px-2 pt-2",
-            className,
-          )}
+          className={mapAttributionClass(appearance, className)}
           {...props}
           {...(!hasCredits && brandBox)}
           style={!hasCredits && compact ? { ...style, ...measuredOnly } : style}
         >
           {hasBrand && (
             <div
-              className={cn(
-                "flex min-w-0 justify-center",
-                hasCredits && "mb-1",
-              )}
+              className={mapAttributionBrandClass(hasCredits)}
               {...(hasCredits && brandBox)}
               style={
                 hasCredits && compact
-                  ? {
-                      ...measuredOnly,
-                      paddingLeft: "inherit",
-                      paddingRight: "inherit",
-                    }
+                  ? MAP_ATTRIBUTION_BRAND_MEASURED_ONLY
                   : undefined
               }
             >
@@ -142,25 +138,25 @@ export const MapAttribution = React.forwardRef<
           {hasCredits && (
             <div
               ref={scrollRef}
-              className="kozmos-map-attribution-scroll"
+              className={MAP_ATTRIBUTION_SCROLL_CLASS}
               {...(overflows
                 ? { tabIndex: 0, role: "group", "aria-label": label }
                 : { tabIndex: -1 })}
             >
-              <ul className="m-0 flex w-max min-w-full list-none items-center justify-center gap-x-1 p-0">
+              <ul className={MAP_ATTRIBUTION_LIST_CLASS}>
                 {credits.map((credit) => {
                   const href = safeHref(credit.href);
                   return (
-                    <li key={credit.id} className="shrink-0 whitespace-nowrap">
+                    <li key={credit.id} className={MAP_ATTRIBUTION_ITEM_CLASS}>
                       {href ? (
                         <Link
                           href={href}
-                          className="inline-flex items-center justify-center whitespace-nowrap text-foreground underline"
+                          className={MAP_ATTRIBUTION_LINK_CLASS}
                         >
                           <bdi>{credit.label}</bdi>
                         </Link>
                       ) : (
-                        <span className="inline-flex items-center justify-center">
+                        <span className={MAP_ATTRIBUTION_TEXT_CLASS}>
                           <bdi>{credit.label}</bdi>
                         </span>
                       )}

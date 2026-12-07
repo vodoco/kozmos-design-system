@@ -3,6 +3,15 @@ import { cn } from "../../utils";
 import { useKozmosAnalytics } from "../../utils/analytics";
 import { DensityScope } from "../../theme/DensityScope";
 import { useDoubleTapGate } from "../../utils/double-tap";
+import {
+  LOCATION_PIN_CLASS,
+  LOCATION_PIN_LABEL_CLASS,
+  LOCATION_PIN_POINTER,
+  LOCATION_PIN_TEARDROP,
+  keepSecondTap,
+  locationPinDescribedBy,
+  locationPinState,
+} from "../../recipes/location-pin";
 
 /**
  * The SDK's map result markers (decision 71, GAP-120). In a product these
@@ -48,18 +57,6 @@ export interface LocationPinProps extends React.HTMLAttributes<HTMLDivElement> {
 
 type Kind = "result" | "featured" | "place";
 
-// MapLibre counts a second tap within 500 ms (its tap recognizer's
-// MAX_TAP_INTERVAL): on it, the map zooms and cancels the tap's click, so a
-// pin's details would never open. A pin keeps any second tap within that
-// window to itself.
-const MAP_DOUBLE_TAP_MS = 500;
-
-// The place pin's teardrop: a circle of 40 whose bottom comes to a point,
-// three quarter arcs and a square corner turned -45 degrees about its centre,
-// as the SDK's sprite draws it; its tip is 48.28 below the circle's top.
-const TEARDROP =
-  "M0 20 A20 20 0 0 1 20 0 A20 20 0 0 1 40 20 A20 20 0 0 1 20 40 L0 40 Z";
-
 const LocationPin = React.forwardRef<HTMLDivElement, LocationPinProps>(
   (
     {
@@ -101,53 +98,25 @@ const LocationPin = React.forwardRef<HTMLDivElement, LocationPinProps>(
       [ref],
     );
     const kind: Kind = place ? "place" : featured ? "featured" : "result";
-    const isInteractive = Boolean(onClick || onOpen);
-    // Enter opens the current pin (selected, or a place on its own), or one
-    // whose only action is to open; any other pin it presses.
-    const opensOnEnter =
-      Boolean(onOpen) && !disabled && (selected || place || !onClick);
-    // A disabled pin is still a (disabled) button for assistive technology,
-    // but lets pointers through to the map, as on SwiftUI.
-    const takesPointers = isInteractive && !disabled;
+    // What it is and does (recipes/location-pin.ts): a button with an
+    // action, Enter opening the current pin, pointers taken only while
+    // enabled, and a second tap kept from the map while it opens.
+    const { isInteractive, opensOnEnter, takesPointers, keepsSecondTap } =
+      locationPinState({
+        opens: Boolean(onOpen),
+        presses: Boolean(onClick),
+        disabled,
+        selected,
+        place,
+      });
 
     // The second tap opens the place "rather than zooming the map" (decision
-    // 71). A map listens for taps on its container, above the pin: MapLibre
-    // zooms on a second tap there and cancels its click, so the pin never saw
-    // it (measured with MapLibre GL 4.7.1, touch, Chromium and WebKit, on 16
-    // Oct: the map zoomed and the pin didn't open). Listened for on the pin
-    // itself, natively, so it holds wherever React delegates its events. Only
-    // a second tap is kept: a first tap, and a pan begun on the pin, still
-    // reach the map.
-    const keepsSecondTap = Boolean(onOpen) && !disabled;
+    // 71): keepSecondTap listens on the pin itself, natively, so it holds
+    // wherever React delegates its events.
     React.useEffect(() => {
       const element = node.current;
       if (!element || !keepsSecondTap) return;
-      let lastTapEnd = -Infinity;
-      let second = false;
-      const touchStart = (event: TouchEvent) => {
-        second = event.timeStamp - lastTapEnd < MAP_DOUBLE_TAP_MS;
-        if (second) event.stopPropagation();
-      };
-      const touchEnd = (event: TouchEvent) => {
-        if (second) {
-          event.stopPropagation();
-          second = false;
-          lastTapEnd = -Infinity;
-        } else {
-          lastTapEnd = event.timeStamp;
-        }
-      };
-      const touchCancel = () => {
-        second = false;
-      };
-      element.addEventListener("touchstart", touchStart, { passive: true });
-      element.addEventListener("touchend", touchEnd, { passive: true });
-      element.addEventListener("touchcancel", touchCancel, { passive: true });
-      return () => {
-        element.removeEventListener("touchstart", touchStart);
-        element.removeEventListener("touchend", touchEnd);
-        element.removeEventListener("touchcancel", touchCancel);
-      };
+      return keepSecondTap(element);
     }, [keepsSecondTap]);
 
     // A double click stops at the pin: React listens on the pin's own root or
@@ -198,9 +167,10 @@ const LocationPin = React.forwardRef<HTMLDivElement, LocationPinProps>(
       }
       onKeyDown?.(event);
     };
-    const describedByIds =
-      [describedBy, opensOnEnter ? hintId : null].filter(Boolean).join(" ") ||
-      undefined;
+    const describedByIds = locationPinDescribedBy(
+      describedBy,
+      opensOnEnter ? hintId : null,
+    );
 
     return (
       // The SDK's touch geometry under any density (decision 89).
@@ -216,7 +186,7 @@ const LocationPin = React.forwardRef<HTMLDivElement, LocationPinProps>(
           // Owned CSS draws the markers, anchors them (the pointer's tip, or the
           // dot's centre) and keeps a 44px target round them, with or without
           // @scope.
-          className={cn("kozmos-location-pin", className)}
+          className={cn(LOCATION_PIN_CLASS, className)}
           data-disabled={disabled || undefined}
           data-interactive={takesPointers || undefined}
           data-kind={kind}
@@ -244,7 +214,7 @@ const LocationPin = React.forwardRef<HTMLDivElement, LocationPinProps>(
                 viewBox="0 0 12 7"
                 width="12"
               >
-                <path d="M0 0H12L6 7Z" />
+                <path d={LOCATION_PIN_POINTER} />
               </svg>
             </span>
           )}
@@ -266,7 +236,7 @@ const LocationPin = React.forwardRef<HTMLDivElement, LocationPinProps>(
                 viewBox="0 0 40 49"
                 width="40"
               >
-                <path d={TEARDROP} transform="rotate(-45 20 20)" />
+                <path d={LOCATION_PIN_TEARDROP} transform="rotate(-45 20 20)" />
                 <circle cx="20" cy="20" r="10" />
               </svg>
               <span className="kozmos-location-pin-dot" />
@@ -278,7 +248,7 @@ const LocationPin = React.forwardRef<HTMLDivElement, LocationPinProps>(
           {externalLabel && (
             <span
               aria-hidden="true"
-              className="kozmos-location-pin-label max-w-48 whitespace-nowrap rounded-control bg-background px-2 py-1 text-xs font-semibold text-foreground shadow-floating ring-1 ring-border"
+              className={LOCATION_PIN_LABEL_CLASS}
               data-placement={labelPlacement}
             >
               {externalLabel}

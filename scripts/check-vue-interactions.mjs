@@ -77,6 +77,11 @@ const TAP_TARGET_EXCEPTIONS = [
       "Tag's remove is 44 wide and the Tag's own 22 tall on touch, by the owner's ruling of 1 Dec: a 44 square would reach 11 above and below the Tag, and a flush row of removable Tags in a scroller would scroll by it (#277's defect, check-direction-rules.mjs); React's TapTargets.spec.tsx holds the 44 × 22",
   },
   {
+    selector: ".kozmos-map-attribution-scroll li > a",
+    reason:
+      "MapAttribution's credit links keep their own box on touch, as React's do (owned-components.css, the rule that gives `.kozmos-map-attribution-scroll li > .kozmos-tap-target` no target): the credits are one line of small text whose links stand a few pixels apart, and a 44 target would lie over its neighbours and stretch the line's scroller past its line, so it scrolled up and down where no key reaches",
+  },
+  {
     selector: ".kozmos-multiselect-input",
     reason:
       "MultiSelect's and ChipInput's input is the field less its padding (32 of touch's 44, the theme suite's allowance), and the field is its target: a press anywhere on the 44-tall field focuses the input (MultiSelect.ts and ChipInput.ts, the field's onClick)",
@@ -4725,6 +4730,245 @@ const INTERACTIONS = {
       await settle(page);
     }
     return `drawn still at ${from}; under reduced motion to ${to} at once; with motion back to ${from}, the island's size moved on the motion tokens while ${to}'s layer left and ${from}'s entered, then rested`;
+  },
+
+  /**
+   * LocationPin's markers (decisions 71, 79-81), each a button the story's
+   * onClick and onOpen make of it: Tab after Tab in reading order, each
+   * drawing a focus. Space presses each, one click; Enter presses a pin
+   * that is not the current one, and on the current one (selected, or a
+   * place on its own) it opens instead, so no click, and the pin is
+   * described by its open hint. A press is one click. A double press opens
+   * (location-pin.parity.spec.ts counts the open) and is kept from the
+   * map: no double click reaches a listener above the pin, where one on
+   * the map beside it does; on a phone, a second tap's touches are kept
+   * too (MapLibre's 500 ms rule, keepSecondTap), and the first tap's reach
+   * the map. On a phone the pin's target is 44 (its ::before), measured as
+   * every press's is.
+   */
+  async "location-pin"(page) {
+    const pins = await controls(
+      page,
+      ".kozmos-location-pin[role=button]",
+    ).all();
+    assert(pins.length > 0, "the story draws a pin that is a button");
+    // The map: what reaches the page above the pins.
+    await page.evaluate(() => {
+      const heard = { dblclick: 0, touchstart: 0, touchend: 0 };
+      window.__kozmosMapHeard = heard;
+      for (const type of Object.keys(heard))
+        addEventListener(type, () => heard[type]++, { passive: true });
+    });
+    const heard = () => page.evaluate(() => ({ ...window.__kozmosMapHeard }));
+    await focusStart(page);
+    const did = [];
+    for (const pin of pins) {
+      await page.keyboard.press("Tab");
+      await settle(page);
+      const name = await pin.evaluate((el) => window.__kozmosVue.describe(el));
+      assert.equal(
+        await pin.evaluate((el) => el === document.activeElement),
+        true,
+        `Tab reaches ${name} (focus is on ${await focused(page)})`,
+      );
+      const focusLook = await lookOf(pin);
+      await pin.evaluate((el) => el.blur());
+      await settle(page);
+      assert(
+        !same(focusLook, await lookOf(pin)),
+        `${name} draws no focus: its look is the same focused from the keyboard and at rest`,
+      );
+      await pin.focus();
+      const current = (await pin.getAttribute("aria-current")) === "location";
+      for (const key of ["Space", "Enter"]) {
+        const before = await clicks(page);
+        await page.keyboard.press(key);
+        await settle(page);
+        const opens = key === "Enter" && current;
+        assert.equal(
+          (await clicks(page)) - before,
+          opens ? 0 : 1,
+          opens
+            ? `Enter on ${name}, the current pin, opens it and fires no click`
+            : `${key} on ${name} fires one click`,
+        );
+      }
+      if (current) {
+        const hint = await pin.evaluate((el) =>
+          (el.getAttribute("aria-describedby") ?? "")
+            .split(" ")
+            .map((id) => document.getElementById(id)?.textContent)
+            .join(" "),
+        );
+        assert.match(
+          hint,
+          /Press Enter to open details/,
+          `${name}, the current pin, is described by its open hint`,
+        );
+      }
+      did.push(`${name}${current ? " (Enter opens)" : ""}`);
+      await pin.focus();
+    }
+    await focusStart(page);
+
+    // A press, then a double press, on the first pin, apart by more than
+    // the map's 500 ms.
+    const pin = pins[0];
+    const name = await pin.evaluate((el) => window.__kozmosVue.describe(el));
+    let before = await clicks(page);
+    await press(pin);
+    await settle(page);
+    assert.equal(
+      (await clicks(page)) - before,
+      1,
+      `a press on ${name} fires one click`,
+    );
+    await page.waitForTimeout(600);
+    const at = await heard();
+    before = await clicks(page);
+    if (PHONE) {
+      await press(pin);
+      await press(pin);
+    } else await pin.dblclick();
+    await settle(page);
+    const after = await heard();
+    assert.equal(
+      (await clicks(page)) - before,
+      2,
+      `a double press on ${name} fires its two clicks`,
+    );
+    assert.equal(
+      after.dblclick - at.dblclick,
+      0,
+      `a double press on ${name} is kept from the map: no double click reaches it`,
+    );
+    if (PHONE) {
+      assert.deepEqual(
+        [after.touchstart - at.touchstart, after.touchend - at.touchend],
+        [1, 1],
+        `of a double tap on ${name}, the first tap's touches reach the map and the second's do not`,
+      );
+    } else {
+      // The map beside the pins hears a double click: the listener is live.
+      const box = await pin.boundingBox();
+      const spot = { x: box.x + box.width / 2, y: box.y + box.height + 20 };
+      assert.equal(
+        await page.evaluate(
+          ({ x, y }) =>
+            !document.elementFromPoint(x, y)?.closest(".kozmos-location-pin"),
+          spot,
+        ),
+        true,
+        `the map below ${name} is not a pin`,
+      );
+      await page.mouse.dblclick(spot.x, spot.y);
+      await settle(page);
+      assert.equal(
+        (await heard()).dblclick - after.dblclick,
+        1,
+        "a double click on the map beside the pins reaches the map",
+      );
+    }
+    await away(page);
+    return `${did.join(", ")}: Tab after Tab, each focused, Space a click, Enter a click or the open; ${name} pressed once, then twice, kept from the map${PHONE ? " (the second tap's touches too)" : ", where the map beside it hears its own double click"}`;
+  },
+
+  /**
+   * MapAttribution's credits: its credit line is a tab stop exactly while
+   * it overflows, named, and the arrow toward the line's end scrolls it
+   * (GAP-135's keyboard reach); then each credit's link, Tab after Tab,
+   * as a link is followed (heard, and kept on the page).
+   */
+  async "map-attribution"(page) {
+    await stayOnPage(page);
+    const line = controls(page, ".kozmos-map-attribution-scroll");
+    assert.equal(await line.count(), 1, "the story draws one credit line");
+    const links = await controls(page, ".kozmos-map-attribution a[href]").all();
+    const read = () =>
+      line.evaluate((el) => ({
+        overflows: el.scrollWidth > el.clientWidth,
+        stop: el.getAttribute("tabindex"),
+        role: el.getAttribute("role"),
+        name: el.getAttribute("aria-label"),
+        scrolled: Math.abs(el.scrollLeft),
+        rtl: getComputedStyle(el).direction === "rtl",
+      }));
+    const state = await read();
+    assert.equal(
+      state.stop,
+      state.overflows ? "0" : "-1",
+      `the credit line is ${state.overflows ? "a tab stop, as it overflows" : "no tab stop, as it fits"}`,
+    );
+    await focusStart(page);
+    let scrolled = "it fits, so no stop";
+    if (state.overflows) {
+      assert.equal(state.role, "group", "the overflowing line is a group");
+      assert(state.name, "the overflowing line is named");
+      await page.keyboard.press("Tab");
+      await settle(page);
+      assert.equal(
+        await line.evaluate((el) => el === document.activeElement),
+        true,
+        `Tab reaches the credit line (focus is on ${await focused(page)})`,
+      );
+      // Arrows a moment apart: WebKit scrolls by an arrow with an animation
+      // that the next key cancels (measured on macOS WebKit: three arrows
+      // back to back scroll nothing; two 300 ms apart scroll 40px).
+      for (let i = 0; i < 3; i++) {
+        await page.keyboard.press(state.rtl ? "ArrowLeft" : "ArrowRight");
+        await page.waitForTimeout(300);
+      }
+      await settle(page);
+      const moved = (await read()).scrolled;
+      assert(
+        moved > state.scrolled,
+        `the arrow toward the line's end scrolls it (${state.scrolled} to ${moved})`,
+      );
+      scrolled = `a named stop, scrolled ${Math.round(moved)}px by its arrow`;
+    }
+    for (const link of links) {
+      await page.keyboard.press("Tab");
+      await settle(page);
+      const name = await link.evaluate((el) => window.__kozmosVue.describe(el));
+      assert.equal(
+        await link.evaluate((el) => el === document.activeElement),
+        true,
+        `Tab reaches ${name} (focus is on ${await focused(page)})`,
+      );
+      // A credit's link draws a focus, and Enter and a press each fire one
+      // click. It keeps its look under the pointer: React's credit link is
+      // underlined at rest and draws no hover (MAP_ATTRIBUTION_LINK_CLASS),
+      // so the hover followLink holds a Link to is not held here.
+      await away(page);
+      const focusLook = await lookOf(link);
+      await link.evaluate((el) => el.blur());
+      await settle(page);
+      assert(
+        !same(focusLook, await lookOf(link)),
+        `${name} draws no focus: its look is the same focused from the keyboard and at rest`,
+      );
+      await link.focus();
+      let before = await clicks(page);
+      await page.keyboard.press("Enter");
+      await settle(page);
+      assert.equal(
+        (await clicks(page)) - before,
+        1,
+        `Enter on ${name} fires one click`,
+      );
+      await link.evaluate((el) => el.blur());
+      before = await clicks(page);
+      await press(link);
+      await settle(page);
+      assert.equal(
+        (await clicks(page)) - before,
+        1,
+        `a press on ${name} fires one click`,
+      );
+      await away(page);
+      await link.focus();
+    }
+    return `the credit line: ${scrolled}; ${links.length} link(s), Tab after Tab, each focused, Enter and a press one click each`;
   },
 };
 

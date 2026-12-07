@@ -285,7 +285,7 @@ describe("which on… props each part takes", () => {
     }
     // It read exactly the bridge's parts, as its index declares them:
     // none missed, and not nothing, however few the bridge has left
-    // (bridgeIndexParts: 27 wrappers after wave V5's dates and DynamicIsland's port).
+    // (bridgeIndexParts: 23 wrappers after the Vue SDK's S1 map parts).
     expect(
       entries
         .map(([name]) => name)
@@ -299,7 +299,7 @@ describe("which on… props each part takes", () => {
     const parts = bridgedParts();
     // It read exactly the bridge's parts, as its index declares them:
     // none missed, and not nothing, however few the bridge has left
-    // (bridgeIndexParts: 27 wrappers after wave V5's dates and DynamicIsland's port).
+    // (bridgeIndexParts: 23 wrappers after the Vue SDK's S1 map parts).
     expect(parts.map((part) => part.name).sort()).toEqual(
       bridgeIndexParts().vue,
     );
@@ -779,8 +779,6 @@ const IN_PLACE: Record<string, InPlace> = {
     click: first("input"),
   },
   // A table cannot hold the slot's box.
-  KozmosMapView: { slot: true },
-  KozmosLocationPin: {},
   KozmosWayfindingCard: { slot: true },
   KozmosWayfindingInputRow: {},
   KozmosDirectionStep: { props: { type: "left", instruction: "Turn left" } },
@@ -791,7 +789,6 @@ const IN_PLACE: Record<string, InPlace> = {
   KozmosMapOverlay: { slot: true },
   // Its island, inside the theme scope it draws round it.
   KozmosMapControlsGroup: {},
-  KozmosNavigationAnnouncer: { props: { message: "Turn left" } },
   KozmosRouteSummary: {},
   KozmosRoutingInputGroup: {
     props: {
@@ -803,7 +800,6 @@ const IN_PLACE: Record<string, InPlace> = {
     },
   },
   KozmosSaveLocationCard: {},
-  KozmosUserLocationMarker: {},
   KozmosAdaptiveMapShell: { props: { panel: "Gate 4" } },
   KozmosBrowseCategoriesPanel: {
     props: { categories: [tile], onSelect: noop, renderIcon: () => null },
@@ -864,8 +860,11 @@ const IN_PLACE: Record<string, InPlace> = {
  */
 const IN_A_PORTAL: string[] = [];
 
-/** The parts the review named, which draw no element of their own. */
-const ELEMENTLESS = ["KozmosNavigationAnnouncer"];
+/**
+ * The parts the review named, which draw no element of their own: none
+ * since NavigationAnnouncer's port (Vue SDK S1).
+ */
+const ELEMENTLESS: string[] = [];
 
 /** The first element React drew inside a wrapper's root that draws a box. */
 function firstDrawn(drawn: Element) {
@@ -941,58 +940,10 @@ const clickWith = (element: Element, detail: number) =>
   );
 
 describe("the part decides what runs its listener", () => {
-  /** A LocationPin with @click and @open, and what each heard. */
-  async function pin(props: Record<string, unknown> = {}) {
-    const click = vi.fn();
-    const open = vi.fn();
-    mount(() =>
-      h(Bridge.KozmosLocationPin, {
-        label: "Gate 4",
-        onClick: click,
-        onOpen: open,
-        ...props,
-      }),
-    );
-    const element = await until(() => $<HTMLElement>(".kozmos-location-pin"));
-    await settle();
-    const heardSoFar = () => ({
-      click: click.mock.calls.length,
-      open: open.mock.calls.length,
-    });
-    return { element, heardSoFar };
-  }
-
-  it("LocationPin: one press runs @click", async () => {
-    const { element, heardSoFar } = await pin();
-    clickWith(element, 1);
-    await settle();
-    expect(heardSoFar()).toEqual({ click: 1, open: 0 });
-  });
-
-  it("LocationPin: a double tap runs @click for its first press, and @open for its second", async () => {
-    const { element, heardSoFar } = await pin();
-    clickWith(element, 1);
-    clickWith(element, 2);
-    await settle();
-    expect(heardSoFar()).toEqual({ click: 1, open: 1 });
-  });
-
-  it("LocationPin: a triple click's third press runs nothing", async () => {
-    const { element, heardSoFar } = await pin();
-    clickWith(element, 1);
-    clickWith(element, 2);
-    clickWith(element, 3);
-    await settle();
-    expect(heardSoFar()).toEqual({ click: 1, open: 1 });
-  });
-
-  it("LocationPin disabled: activating it, as assistive technology does, runs nothing", async () => {
-    const { element, heardSoFar } = await pin({ disabled: true });
-    element.click();
-    await settle();
-    expect(heardSoFar()).toEqual({ click: 0, open: 0 });
-  });
-
+  // LocationPin's gates (a double tap's second press opens, a third does
+  // nothing, a disabled pin runs nothing) were held here while it was
+  // bridged; since its port (Vue SDK S1) location-pin.parity.spec.ts holds
+  // the native part's to React's.
   it.each([
     // A plain button still bridged (FloatingActionButton, the case
     // before, is native).

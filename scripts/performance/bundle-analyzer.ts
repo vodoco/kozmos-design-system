@@ -184,7 +184,12 @@ const MIN_ESM_MODULES = 50;
 // modules gzip to 3.65 (Calendar), 3.26 (DatePicker) and 3.81 KB
 // (DateRangePicker) alone, the month grid's keyboard, ranges and locales
 // built here as React's are.
-const MAX_VUE_GZIP_KB = 109.45;
+// SDK S1 (MapView, LocationPin, UserLocationMarker, NavigationAnnouncer and
+// MapAttribution, native) measured 116.32 KB locally, against main's 108.96:
+// MapAttribution is 6.51 KB alone, most of it the bundled Pointr logo (10 KB
+// of SVG, 3.8 KB gzip), which React's MapAttribution imports the same way,
+// so 116.82 until CI's job measures it.
+const MAX_VUE_GZIP_KB = 116.82;
 // KozmosButton alone, the canary for Vue's per-module output, as Button is
 // React's (MAX_BUTTON_GZIP_KB). While Vue's ES build was one file, with no
 // sideEffects declared and its top-level calls unmarked, every export alone
