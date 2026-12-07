@@ -8521,6 +8521,42 @@ section("A translucent token rides on the paint");
       );
     }
 
+    // The map's credits are a fixed dark grey in a white halo in both
+    // themes; the audit reads them against the halo, as the tokens' contrast
+    // contract does, not against Surface/0, which in Dark put the grey at
+    // 2.36 on the plugin's audit of 6 Dec 2026.
+    if (typeof plugin.auditComponentContrast === "function") {
+      const tokens = payloadVariables([...variableByName.keys()]);
+      const credits = await plugin.createMapAttributionVariant({
+        value: "Map",
+        variableByName: tokens.variableByName,
+        fonts: FONTS,
+        stats: freshStats(),
+      });
+      credits.name = "Appearance=Map";
+      const creditsSet = new MockNode("COMPONENT_SET", "MapAttribution");
+      creditsSet.appendChild(credits);
+      const measured = plugin.auditComponentContrast(
+        creditsSet,
+        creditsSet.children,
+        plugin.createVariableContext(tokens.collections, tokens.variables),
+      );
+      ok(
+        measured.byMode.length === 2 &&
+          measured.byMode.every(
+            (mode) => mode.textPairs >= 1 && mode.textFailures === 0,
+          ),
+        `the audit reads MapAttribution's credits on their halo in Light and Dark (${measured.byMode
+          .map((mode) => `${mode.mode} ${mode.minTextContrast}`)
+          .join(", ")})`,
+      );
+    }
+    ok(
+      !plugin.shouldAuditTouchTarget("Badge") &&
+        plugin.shouldAuditTouchTarget("Chip"),
+      "the touch-target audit holds controls, not Badge, a status mark",
+    );
+
     const backdrop = await plugin.createBackdropVariant({
       props: { visibility: "Visible" },
       variableByName,

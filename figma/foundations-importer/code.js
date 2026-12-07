@@ -19,7 +19,7 @@ const RUN_NAMESPACE = "kozmos_ds_importer";
  * Derived from a hash of this file by `pnpm figma:stamp`, and held current by
  * `pnpm figma:stamp --check`. Never edit it by hand.
  */
-const PLUGIN_BUILD = "102795cca3a0";
+const PLUGIN_BUILD = "2c10509f3f01";
 const EXAMPLE_CHILD_SIZING_DATA_KEY = "exampleChildSizing";
 // Inter, because Figma takes one real family and the System role is a stack.
 // `ui-sans-serif, system-ui, -apple-system, ... Roboto ...` resolves to SF Pro
@@ -20722,6 +20722,9 @@ function shouldAuditFocusBindings(name) {
   );
 }
 
+// The controls a touch target is held for. Badge is not one: it is a status
+// mark with no control of its own (the owner's ruling of 16 Oct: sized as Chip
+// and Tag, no hover states; React draws a div), so its 28 is not a target.
 function shouldAuditTouchTarget(name) {
   return (
     [
@@ -20730,7 +20733,6 @@ function shouldAuditTouchTarget(name) {
       "ToggleButton",
       "SplitButton",
       "FloatingActionButton",
-      "Badge",
       "Pagination",
       "Chip",
       "SegmentedControl",
@@ -25191,8 +25193,14 @@ function auditNodeContrast(
       modeName,
     );
     if (paint) {
-      const foreground = compositeColor(paint, background);
-      const ratio = contrastRatio(foreground, background);
+      // Text drawn in its own halo is read against the halo, as the tokens'
+      // contrast contract reads it: Figma cannot bind the text shadow that
+      // draws the halo, so the painter leaves it out, and what lies under the
+      // part is the map, not the surface the audit falls back on.
+      const surface =
+        haloBehindText(node, variableContext, modeName) || background;
+      const foreground = compositeColor(paint, surface);
+      const ratio = contrastRatio(foreground, surface);
       result.textPairs += 1;
       if (!isDisabled) {
         result.minTextContrast =
@@ -26101,6 +26109,32 @@ function createVariableContext(collections, variables) {
     modeNames,
     colorCache: {},
   };
+}
+
+// The text tokens that carry their own halo, and the halo each is read on:
+// the map's credits, a fixed dark grey in a white halo in both themes
+// (packages/tokens/src/contrast-contract.json, "map attribution text against
+// its halo").
+const HALOED_TEXT_TOKENS = {
+  "Map attribution/text": { halo: "Map attribution/halo", fallback: "#FFFFFF" },
+};
+
+function haloBehindText(node, variableContext, modeName) {
+  if (!variableContext || !Array.isArray(node.fills)) return null;
+  for (const paint of node.fills) {
+    if (!paint || paint.visible === false || paint.type !== "SOLID") continue;
+    const alias = paint.boundVariables && paint.boundVariables.color;
+    const variable = alias && variableContext.variableById[alias.id];
+    const haloed = variable && HALOED_TEXT_TOKENS[variable.name];
+    if (haloed)
+      return colorForVariableName(
+        haloed.halo,
+        haloed.fallback,
+        variableContext,
+        modeName,
+      );
+  }
+  return null;
 }
 
 function resolveBoundPaintColor(paint, variableContext, modeName) {
