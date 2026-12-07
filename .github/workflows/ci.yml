@@ -1033,12 +1033,17 @@ jobs:
         if: ${{ !cancelled() && steps.build-vue.outcome == 'success' }}
         run: pnpm --filter @kozmos-ds/vue test:react18
 
-  # The four Vue browser suites, two shards to a browser, all at once: themes
-  # and owned CSS in one, token references and interactions in the other.
-  # One shard to a browser ran four suites for up to 42 minutes after wave
-  # V2 (237 stories), and main's Firefox shard reached the 45-minute limit
-  # on 27 Nov (run 46070727963): split, each shard has room as V3 adds
-  # stories. Each shard
+  # The four Vue browser suites, split across shards, all at once. Chromium
+  # and WebKit run two shards each: themes and owned CSS in one, token
+  # references and interactions in the other. One shard to a browser ran
+  # four suites for up to 42 minutes after wave V2 (237 stories), and main's
+  # Firefox shard reached the 45-minute limit on 27 Nov (run 46070727963).
+  # Firefox, the slowest engine, runs three: on 7 Dec its suites took 948 s
+  # (themes), 1167 s (owned CSS), 433 s (token references) and 1523 s
+  # (interactions) on main (run 47896476771), and #666's SDK stories took its
+  # themes-and-owned-CSS shard past the limit (run 47896807843). Balanced by
+  # those times, each Firefox shard runs under 26 minutes. Every browser's
+  # shards run each suite once (scripts/ci/vue-shards.test.mjs). Each shard
   # builds what it needs itself, as the browsers job's do, so it is a
   # complete, re-runnable check. Each suite serves the built Storybook
   # itself, on a port the system picks (scripts/vue/stories.mjs), and holds
@@ -1060,12 +1065,15 @@ jobs:
           - name: Vue Browser Suites (chromium, token references and interactions)
             browser: chromium
             suites: token-references,interactions
-          - name: Vue Browser Suites (firefox, themes and owned CSS)
+          - name: Vue Browser Suites (firefox, themes and token references)
             browser: firefox
-            suites: themes,owned-css
-          - name: Vue Browser Suites (firefox, token references and interactions)
+            suites: themes,token-references
+          - name: Vue Browser Suites (firefox, owned CSS)
             browser: firefox
-            suites: token-references,interactions
+            suites: owned-css
+          - name: Vue Browser Suites (firefox, interactions)
+            browser: firefox
+            suites: interactions
           - name: Vue Browser Suites (webkit, themes and owned CSS)
             browser: webkit
             suites: themes,owned-css
