@@ -2582,8 +2582,8 @@ section("Progress's indeterminate bar and top placement (GAP-159)");
           range.width === 160 &&
           bound(track, "height") === "Progress/height/default" &&
           bound(track, "cornerRadius") === "Progress/radius" &&
-          track.strokes.length === 1,
-        `Inline at 50 is the bar as before: 8 tall, the pill, its edge, half filled (${variant.height}, ${range.width}, ${bound(track, "cornerRadius")})`,
+          track.strokes.length === 0,
+        `Inline at 50: 8 tall, the pill with no edge (code's bg-secondary track draws none), half filled (${variant.height}, ${range.width}, ${bound(track, "cornerRadius")}, ${track.strokes.length} stroke(s))`,
       );
       // An Update over a Top bar from an Inline one rebinds its height.
       await withAutoLayout(() =>
@@ -9296,6 +9296,32 @@ section("The audit reads every fill");
         inactive.textFailures === 0 &&
         enabled.textFailures === 1,
       `a disabled toolbar item's 4.24:1 label passes its 3:1, an enabled one's fails 4.5:1 (disabled ${inactive.textFailures}, enabled ${enabled.textFailures} failures)`,
+    );
+
+    // A progress bar's value is its indicator: the track is a fill with no
+    // edge in code (background 200, 1.64:1 on white), so the indicator is
+    // held to 3:1 on the track and the track itself is not graded. On
+    // 2026-12-06 the audit held the Top bar's bare track to 3:1 and warned
+    // 12 times; Inline passed only on an edge code does not draw (owner's
+    // ruling, 7 Dec: Figma follows code).
+    const track200 = { r: 0xc7 / 255, g: 0xca / 255, b: 0xd1 / 255 };
+    const bar = (indicator) => {
+      const track = new MockNode("FRAME", "Progress Track");
+      track.setSharedPluginData("kozmos_ds_importer", "kind", "progress-track");
+      track.fills = [solid(track200)];
+      const range = new MockNode("RECTANGLE", "Progress Range");
+      range.fills = [solid(indicator)];
+      track.appendChild(range);
+      return audit(track);
+    };
+    const theme600 = bar({ r: 0x10 / 255, g: 0x51 / 255, b: 0xe8 / 255 });
+    const faint = bar({ r: 0xe1 / 255, g: 0xe3 / 255, b: 0xe7 / 255 });
+    ok(
+      theme600.nonTextPairs === 1 &&
+        theme600.nonTextFailures === 0 &&
+        faint.nonTextPairs === 1 &&
+        faint.nonTextFailures === 1,
+      `a progress track is not graded; its indicator is, on the track: theme 600 passes, a faint one fails (theme 600 ${theme600.nonTextPairs} pair(s), ${theme600.nonTextFailures} failure(s); faint ${faint.nonTextFailures} failure(s))`,
     );
   }
 }

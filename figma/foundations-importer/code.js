@@ -19,7 +19,7 @@ const RUN_NAMESPACE = "kozmos_ds_importer";
  * Derived from a hash of this file by `pnpm figma:stamp`, and held current by
  * `pnpm figma:stamp --check`. Never edit it by hand.
  */
-const PLUGIN_BUILD = "12c00204c58e";
+const PLUGIN_BUILD = "bc3c60be6dce";
 const EXAMPLE_CHILD_SIZING_DATA_KEY = "exampleChildSizing";
 // Inter, because Figma takes one real family and the System role is a stack.
 // `ui-sans-serif, system-ui, -apple-system, ... Roboto ...` resolves to SF Pro
@@ -25252,7 +25252,7 @@ function auditNodeContrast(
   }
 
   if (isGeneratedProgressTrack(node)) {
-    auditSliderTrackPaints(
+    auditProgressTrackPaints(
       node,
       background,
       isDisabled,
@@ -25784,6 +25784,35 @@ function auditSliderTrackPaints(
         modeName,
       );
     }
+  }
+}
+
+// A progress bar's value is its indicator, graded on the track it sits on.
+// The track is a fill with no edge in code (background 200, 1.64:1 on white)
+// and is not graded itself: a slider's track is an input's boundary, a
+// progress bar's is not (the owner's ruling of 7 Dec; the audit warned 12
+// times for the Top bar's track on 2026-12-06).
+function auditProgressTrackPaints(
+  node,
+  background,
+  isDisabled,
+  result,
+  variableContext,
+  ownerName,
+  modeName,
+) {
+  const fill = visibleSolidPaintsToRgba(node.fills, variableContext, modeName);
+  const onTrack = fill ? compositeColor(fill, background) : background;
+  for (const child of node.children || []) {
+    auditNodeContrast(
+      child,
+      onTrack,
+      isDisabled,
+      result,
+      variableContext,
+      ownerName,
+      modeName,
+    );
   }
 }
 
@@ -34292,7 +34321,6 @@ function bindProgressGeometryVariables(
       clearBoundVariable(track, "bottomLeftRadius", stats);
       clearBoundVariable(track, "bottomRightRadius", stats);
       clearBoundVariable(track, "cornerRadius", stats);
-      clearBoundVariable(track, "strokeWeight", stats);
       track.cornerRadius = KOZMOS_RADIUS.none;
     } else {
       bindFloatVariable(
@@ -34302,14 +34330,10 @@ function bindProgressGeometryVariables(
         variableByName,
         stats,
       );
-      bindFloatVariable(
-        track,
-        "strokeWeight",
-        "Progress/stroke/width",
-        variableByName,
-        stats,
-      );
     }
+    // No edge on either bar, so no edge width: an Update clears the binding
+    // older files carry.
+    clearBoundVariable(track, "strokeWeight", stats);
   }
 
   if (range) {
@@ -95955,8 +95979,10 @@ async function syncProgressVariantChildren({
   track.resizeWithoutConstraints(320, height);
   track.x = 0;
   track.y = 0;
-  // The page's top bar is square and has no edge: it runs off both sides of
-  // the window, as React's kozmos-progress-top draws it.
+  // The page's top bar is square: it runs off both sides of the window, as
+  // React's kozmos-progress-top draws it. Neither bar has an edge: code's
+  // track is background 200 (bg-secondary) and nothing else, a fill with no
+  // edge (the owner's ruling of 7 Dec: Figma follows code).
   track.cornerRadius = top ? KOZMOS_RADIUS.none : KOZMOS_RADIUS.pill;
   track.fills = [
     paintFromVariable(
@@ -95966,16 +95992,7 @@ async function syncProgressVariantChildren({
       stats,
     ),
   ];
-  track.strokes = [
-    paintFromVariable(
-      config.trackStroke,
-      config.trackStrokeFallback,
-      variableByName,
-      stats,
-    ),
-  ];
-  track.strokeWeight = 1;
-  if (top) track.strokes = [];
+  track.strokes = [];
   track.clipsContent = true;
   track.setSharedPluginData(RUN_NAMESPACE, "kind", "progress-track");
 
@@ -101232,10 +101249,8 @@ function sliderConfig(state, status) {
 function progressConfig(_value) {
   return {
     trackFill: "Colors/background/200",
-    trackStroke: "Border/Input",
     rangeFill: "Colors/theme/600",
     trackFillFallback: "#C7CAD1",
-    trackStrokeFallback: "#747B8B",
     rangeFillFallback: "#1051E8",
   };
 }
