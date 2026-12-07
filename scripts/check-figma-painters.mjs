@@ -7228,6 +7228,32 @@ section("Text styles stay attached");
       `LocationPin's side label is LocationPin / Label, 12 Medium (got ${sideLabel && sideLabel.fontName && sideLabel.fontName.style} ${sideLabel && sideLabel.fontSize}, style ${sideLabel && sideLabel.textStyleId})`,
     );
   }
+  // SpriteIcon's hidden source words take Field / Meta as they are painted,
+  // so an Update attaches it (the 2026-12-06 audit found all six unstyled,
+  // and only the separate Apply Text Styles pass could have reached them).
+  {
+    const icon = styleFigma.createComponent();
+    stylePlugin.SPRITE_ICON_IO.json = async () => {
+      throw new Error("offline");
+    };
+    await stylePlugin.updateSpriteIconVariant(icon, {
+      value: "24",
+      fonts: FONTS,
+      stats: freshStats(),
+    });
+    const words = ["Sprite", "Cell Name"].map((name) =>
+      icon.findOne((node) => node.name === name),
+    );
+    ok(
+      words.every(
+        (text) =>
+          text &&
+          text.visible === false &&
+          text.textStyleId === styles.fieldMeta?.id,
+      ),
+      `SpriteIcon's hidden Sprite and Cell Name are Field / Meta (got ${words.map((text) => text && text.textStyleId).join(", ")}; Field / Meta ${styles.fieldMeta?.id})`,
+    );
+  }
   const caption = styles.itineraryCaption;
   ok(
     caption &&
@@ -8770,6 +8796,11 @@ section("Typography inference");
   // the audit guesses a style from the set and the node's name. On 2026-09-21
   // the guess called 160 of those texts stale in the live file.
   const cases = [
+    // SpriteIcon's hidden source words (decision 219) keep a style, as
+    // Avatar's hidden Image URL and Alt Text do: unguessed, the 2026-12-06
+    // audit counted all six of them unstyled.
+    ["SpriteIcon", "Sprite", "fieldMeta", undefined, "Size=24"],
+    ["SpriteIcon", "Cell Name", "fieldMeta", undefined, "Size=16"],
     ["DateRangePicker", "Start Label Text", "fieldLabel"],
     ["DateRangePicker", "End Label Text", "fieldLabel"],
     ["DateRangePicker", "Start Month Text", "fieldLabel"],
@@ -9326,6 +9357,49 @@ section("Every set's text carries a style");
       "a set whose text all carries styles reports nothing",
     );
   }
+}
+
+// --- A set drawn from a published picture binds nothing ------------------------------
+
+// SpriteIcon draws one cell of a published sprite atlas as it is published
+// (GAP-150, decision 219): no colour, and React's box is the literal 16, 20 or
+// 24, so the set has no variable to bind. "No bound variables" means painting
+// with literals; on 2026-12-06 it was SpriteIcon's warning for a picture.
+section("A picture set binds nothing");
+{
+  const unbound = (name, cellKind) => {
+    const set = mockComponentSet(name, [
+      {
+        properties: { Size: "24" },
+        build: (variant) => {
+          variant.resize(24, 24);
+          const cell = new MockNode("RECTANGLE", "Cell");
+          cell.resize(24, 24);
+          cell.fills = [{ type: "SOLID", color: { r: 0.2, g: 0.4, b: 0.9 } }];
+          if (cellKind)
+            cell.setSharedPluginData("kozmos_ds_importer", "kind", cellKind);
+          variant.appendChild(cell);
+        },
+      },
+    ]);
+    const record = plugin.auditComponentSet(
+      set,
+      "Components",
+      plugin.createVariableContext([], []),
+      plugin.createAuditPerformance(),
+    );
+    return record.warnings.some((warning) =>
+      /^No bound variables found/.test(warning),
+    );
+  };
+  ok(
+    !unbound("SpriteIcon", "sprite-icon-cell"),
+    "a set that draws a published sprite cell is not told it binds nothing",
+  );
+  ok(
+    unbound("SpriteIcon", null) && unbound("Badge", null),
+    "a set painting a literal fill with no binding is still told",
+  );
 }
 
 // --- The product sets audit clean ------------------------------------------------------
