@@ -57,7 +57,10 @@ if [ "$#" -eq 0 ]; then
   echo "Usage: pnpm android:paparazzi build | recordPaparazziDebug --tests '<class>' | verifyPaparazziDebug" >&2
   exit 1
 fi
-if ! docker image inspect "$image" >/dev/null 2>&1; then
+# Listed, not inspected: with the containerd image store, inspect by tag
+# looks for the host's platform, which this amd64-only image never has on an
+# Apple silicon Mac, and so reports a built image missing.
+if [ -z "$(docker image ls -q "$image" 2>/dev/null)" ]; then
   echo "No $image image. Build it once: pnpm android:paparazzi build" >&2
   exit 1
 fi
