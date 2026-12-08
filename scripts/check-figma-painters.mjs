@@ -2582,8 +2582,8 @@ section("Progress's indeterminate bar and top placement (GAP-159)");
           range.width === 160 &&
           bound(track, "height") === "Progress/height/default" &&
           bound(track, "cornerRadius") === "Progress/radius" &&
-          track.strokes.length === 1,
-        `Inline at 50 is the bar as before: 8 tall, the pill, its edge, half filled (${variant.height}, ${range.width}, ${bound(track, "cornerRadius")})`,
+          track.strokes.length === 0,
+        `Inline at 50: 8 tall, the pill with no edge (code's bg-secondary track draws none), half filled (${variant.height}, ${range.width}, ${bound(track, "cornerRadius")}, ${track.strokes.length} stroke(s))`,
       );
       // An Update over a Top bar from an Inline one rebinds its height.
       await withAutoLayout(() =>
@@ -7228,6 +7228,32 @@ section("Text styles stay attached");
       `LocationPin's side label is LocationPin / Label, 12 Medium (got ${sideLabel && sideLabel.fontName && sideLabel.fontName.style} ${sideLabel && sideLabel.fontSize}, style ${sideLabel && sideLabel.textStyleId})`,
     );
   }
+  // SpriteIcon's hidden source words take Field / Meta as they are painted,
+  // so an Update attaches it (the 2026-12-06 audit found all six unstyled,
+  // and only the separate Apply Text Styles pass could have reached them).
+  {
+    const icon = styleFigma.createComponent();
+    stylePlugin.SPRITE_ICON_IO.json = async () => {
+      throw new Error("offline");
+    };
+    await stylePlugin.updateSpriteIconVariant(icon, {
+      value: "24",
+      fonts: FONTS,
+      stats: freshStats(),
+    });
+    const words = ["Sprite", "Cell Name"].map((name) =>
+      icon.findOne((node) => node.name === name),
+    );
+    ok(
+      words.every(
+        (text) =>
+          text &&
+          text.visible === false &&
+          text.textStyleId === styles.fieldMeta?.id,
+      ),
+      `SpriteIcon's hidden Sprite and Cell Name are Field / Meta (got ${words.map((text) => text && text.textStyleId).join(", ")}; Field / Meta ${styles.fieldMeta?.id})`,
+    );
+  }
   const caption = styles.itineraryCaption;
   ok(
     caption &&
@@ -8770,6 +8796,11 @@ section("Typography inference");
   // the audit guesses a style from the set and the node's name. On 2026-09-21
   // the guess called 160 of those texts stale in the live file.
   const cases = [
+    // SpriteIcon's hidden source words (decision 219) keep a style, as
+    // Avatar's hidden Image URL and Alt Text do: unguessed, the 2026-12-06
+    // audit counted all six of them unstyled.
+    ["SpriteIcon", "Sprite", "fieldMeta", undefined, "Size=24"],
+    ["SpriteIcon", "Cell Name", "fieldMeta", undefined, "Size=16"],
     ["DateRangePicker", "Start Label Text", "fieldLabel"],
     ["DateRangePicker", "End Label Text", "fieldLabel"],
     ["DateRangePicker", "Start Month Text", "fieldLabel"],
@@ -9266,6 +9297,32 @@ section("The audit reads every fill");
         enabled.textFailures === 1,
       `a disabled toolbar item's 4.24:1 label passes its 3:1, an enabled one's fails 4.5:1 (disabled ${inactive.textFailures}, enabled ${enabled.textFailures} failures)`,
     );
+
+    // A progress bar's value is its indicator: the track is a fill with no
+    // edge in code (background 200, 1.64:1 on white), so the indicator is
+    // held to 3:1 on the track and the track itself is not graded. On
+    // 2026-12-06 the audit held the Top bar's bare track to 3:1 and warned
+    // 12 times; Inline passed only on an edge code does not draw (owner's
+    // ruling, 7 Dec: Figma follows code).
+    const track200 = { r: 0xc7 / 255, g: 0xca / 255, b: 0xd1 / 255 };
+    const bar = (indicator) => {
+      const track = new MockNode("FRAME", "Progress Track");
+      track.setSharedPluginData("kozmos_ds_importer", "kind", "progress-track");
+      track.fills = [solid(track200)];
+      const range = new MockNode("RECTANGLE", "Progress Range");
+      range.fills = [solid(indicator)];
+      track.appendChild(range);
+      return audit(track);
+    };
+    const theme600 = bar({ r: 0x10 / 255, g: 0x51 / 255, b: 0xe8 / 255 });
+    const faint = bar({ r: 0xe1 / 255, g: 0xe3 / 255, b: 0xe7 / 255 });
+    ok(
+      theme600.nonTextPairs === 1 &&
+        theme600.nonTextFailures === 0 &&
+        faint.nonTextPairs === 1 &&
+        faint.nonTextFailures === 1,
+      `a progress track is not graded; its indicator is, on the track: theme 600 passes, a faint one fails (theme 600 ${theme600.nonTextPairs} pair(s), ${theme600.nonTextFailures} failure(s); faint ${faint.nonTextFailures} failure(s))`,
+    );
   }
 }
 
@@ -9326,6 +9383,49 @@ section("Every set's text carries a style");
       "a set whose text all carries styles reports nothing",
     );
   }
+}
+
+// --- A set drawn from a published picture binds nothing ------------------------------
+
+// SpriteIcon draws one cell of a published sprite atlas as it is published
+// (GAP-150, decision 219): no colour, and React's box is the literal 16, 20 or
+// 24, so the set has no variable to bind. "No bound variables" means painting
+// with literals; on 2026-12-06 it was SpriteIcon's warning for a picture.
+section("A picture set binds nothing");
+{
+  const unbound = (name, cellKind) => {
+    const set = mockComponentSet(name, [
+      {
+        properties: { Size: "24" },
+        build: (variant) => {
+          variant.resize(24, 24);
+          const cell = new MockNode("RECTANGLE", "Cell");
+          cell.resize(24, 24);
+          cell.fills = [{ type: "SOLID", color: { r: 0.2, g: 0.4, b: 0.9 } }];
+          if (cellKind)
+            cell.setSharedPluginData("kozmos_ds_importer", "kind", cellKind);
+          variant.appendChild(cell);
+        },
+      },
+    ]);
+    const record = plugin.auditComponentSet(
+      set,
+      "Components",
+      plugin.createVariableContext([], []),
+      plugin.createAuditPerformance(),
+    );
+    return record.warnings.some((warning) =>
+      /^No bound variables found/.test(warning),
+    );
+  };
+  ok(
+    !unbound("SpriteIcon", "sprite-icon-cell"),
+    "a set that draws a published sprite cell is not told it binds nothing",
+  );
+  ok(
+    unbound("SpriteIcon", null) && unbound("Badge", null),
+    "a set painting a literal fill with no binding is still told",
+  );
 }
 
 // --- The product sets audit clean ------------------------------------------------------
