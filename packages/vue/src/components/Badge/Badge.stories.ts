@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/vue3";
 import { Check } from "@kozmos-ds/icons/vue";
 import { h } from "vue";
-import { KozmosBadge } from "../../index";
+import { KozmosBadge, KozmosDensityScope } from "../../index";
 
 /**
  * Vue's Badge: the stories React's has, with the same names and args,
@@ -72,5 +72,67 @@ export const Icon: Story = {
   args: { "aria-label": "Verified", size: "icon", variant: "default" },
   render: (args) => ({
     setup: () => () => h(KozmosBadge, args, { icon: () => h(Check) }),
+  }),
+};
+
+/**
+ * React's ConcentricEnds (decision 238): a leading icon and a trailing
+ * counter concentric with the Badge's round end at every size and density,
+ * inside the outline's edge too; right to left, the ends swap.
+ */
+export const ConcentricEnds: Story = {
+  render: () => ({
+    setup: () => () => {
+      const rows = () =>
+        h(
+          "div",
+          { style: { display: "flex", flexDirection: "column", gap: "8px" } },
+          (["sm", "default", "lg"] as const).map((size) =>
+            h(
+              "div",
+              {
+                key: size,
+                style: {
+                  display: "flex",
+                  flexWrap: "wrap",
+                  alignItems: "center",
+                  gap: "8px",
+                },
+              },
+              [
+                h(
+                  KozmosBadge,
+                  { size },
+                  { icon: () => h(Check), default: () => "Verified" },
+                ),
+                h(
+                  KozmosBadge,
+                  { size, showCounter: true },
+                  { default: () => "Messages", counter: () => "3" },
+                ),
+                h(
+                  KozmosBadge,
+                  { size, variant: "outline", showCounter: true },
+                  {
+                    icon: () => h(Check),
+                    default: () => "Both",
+                    counter: () => "12",
+                  },
+                ),
+                h(KozmosBadge, { size, variant: "secondary" }, () => "Words"),
+              ],
+            ),
+          ),
+        );
+      return h(
+        "div",
+        { style: { display: "flex", flexDirection: "column", gap: "16px" } },
+        [
+          rows(),
+          h("div", { dir: "rtl" }, [rows()]),
+          h(KozmosDensityScope, { density: "compact" }, () => rows()),
+        ],
+      );
+    },
   }),
 };

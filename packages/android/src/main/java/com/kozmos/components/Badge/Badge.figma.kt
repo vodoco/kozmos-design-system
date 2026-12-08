@@ -29,8 +29,13 @@ class KozmosBadgeConnect {
         "Icon" to BadgeSize.Icon
     )
 
-    @FigmaProperty(FigmaType.Boolean, "Show Counter")
-    val showCounter: Boolean = false
+    // Decision 238: a Badge with its counter is its own variant, Counter=True,
+    // whose end sits the counter concentric with the round end.
+    @FigmaProperty(FigmaType.Enum, "Counter")
+    val showCounter: Boolean = Figma.mapping(
+        "False" to false,
+        "True" to true
+    )
 
     @Composable
     fun ComponentExample() {

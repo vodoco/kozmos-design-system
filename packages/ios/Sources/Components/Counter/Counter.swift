@@ -60,6 +60,12 @@ public struct KozmosCounter: View {
     }
 
     private var height: CGFloat {
+        Self.height(size)
+    }
+
+    /// A counter's height at a size: what a part that holds one, as Badge
+    /// does, needs to sit it concentric with its own end (decision 238).
+    static func height(_ size: KozmosCounterSize) -> CGFloat {
         size == .sm ? 18 : 20
     }
 

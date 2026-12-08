@@ -78,6 +78,18 @@ the field's clear and open buttons. On Compose the words take what the icon and 
 a row that scrolls sideways, which sets no width, a chip is as wide as its words. On SwiftUI a
 ChipGroup that does not fit scrolls sideways, so each chip keeps its words.
 
+## Its ends
+
+A leading icon and the remove sit concentric with the pill's round end (decision 238): each is
+as far from the end as from the top and bottom, so its centre is the end's own centre. On the web
+that is (height − 16) / 2 before the icon and (height − 24) / 2 after the remove's disc, at every
+size; SwiftUI's 20 remove mark and Compose's 24 disc sit the same way in their own sizes. The
+words keep the size's padding at an end with no icon or remove. Right to left, the ends swap.
+
+<Canvas>
+  <Story of={ChipStories.ConcentricEnds} />
+</Canvas>
+
 ## Emotions
 
 `emotion` gives a chip one of Tag's six emotions (GAP-170, decision 200): `themed`, `neutral`, `success`,

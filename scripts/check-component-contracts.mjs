@@ -997,13 +997,13 @@ assertContains(
 assertContains(
   files.reactBadgeRecipe,
   source.reactBadgeRecipe,
-  /default:\s*["']h-badge px-4["']/,
+  /default:\s*["'`]h-badge px-4(?: \$\{BADGE_ENDS\.default\})?["'`]/,
   "Badge default at the density's Badge height, Chip's 32 (decision 93)",
 );
 assertContains(
   files.reactBadgeRecipe,
   source.reactBadgeRecipe,
-  /sm:\s*["']h-badge-sm px-3["']/,
+  /sm:\s*["'`]h-badge-sm px-3(?: \$\{BADGE_ENDS\.sm\})?["'`]/,
   "Badge sm at the density's Badge height, Chip's 28 (decision 93)",
 );
 assertContains(
@@ -1015,7 +1015,7 @@ assertContains(
 assertContains(
   files.reactBadgeRecipe,
   source.reactBadgeRecipe,
-  /lg:\s*["']h-badge-lg px-8["']/,
+  /lg:\s*["'`]h-badge-lg px-8(?: \$\{BADGE_ENDS\.lg\})?["'`]/,
   "Badge lg at the density's Badge height, Chip's 36 (decision 93)",
 );
 // A status, not a control (decision 93): no hover state on any variant.
@@ -1181,8 +1181,8 @@ assertContains(
 assertContains(
   files.reactBadgeFigma,
   source.reactBadgeFigma,
-  'counterProps: figma.boolean("Show Counter"',
-  "Badge Code Connect counter visibility mapping",
+  'variant: { Counter: "True" }',
+  "Badge Code Connect maps the Counter variant axis (decision 238)",
 );
 assertContains(
   files.reactBadgeFigma,
@@ -5320,8 +5320,8 @@ assertContains(
 assertContains(
   files.figma,
   source.figma,
-  "configureBadgeCounterVisibilityProperty",
-  "Badge Show Counter component property binding",
+  "BADGE_COUNTERS",
+  "Badge Counter variant axis (decision 238)",
 );
 assertContains(
   files.figma,
@@ -10958,8 +10958,8 @@ assertContains(
 assertContains(
   files.iosBadgeFigma,
   source.iosBadgeFigma,
-  '@FigmaBoolean("Show Counter")',
-  "iOS Badge Code Connect counter visibility mapping",
+  '@FigmaEnum(\n        "Counter",\n        mapping: [\n            "False": false,\n            "True": true\n        ]',
+  "iOS Badge Code Connect maps the Counter variant axis",
 );
 assertContains(
   files.iosFigmaLinked,
@@ -11497,8 +11497,8 @@ assertContains(
 assertContains(
   files.androidBadgeFigma,
   source.androidBadgeFigma,
-  '@FigmaProperty(FigmaType.Boolean, "Show Counter")',
-  "Android Badge Code Connect counter visibility mapping",
+  '@FigmaProperty(FigmaType.Enum, "Counter")',
+  "Android Badge Code Connect maps the Counter variant axis",
 );
 assertContains(
   files.androidFigmaLinked,

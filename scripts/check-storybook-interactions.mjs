@@ -4,6 +4,7 @@ import {
   launchFixtureBrowser,
   settleLayout,
 } from "./lib/built-react-fixture.mjs";
+import { measureConcentricEnds } from "./lib/concentric-ends.mjs";
 
 const base = process.env.STORYBOOK_URL ?? "http://127.0.0.1:6006";
 const browser = await launchFixtureBrowser();
@@ -1147,6 +1148,24 @@ try {
             await audit();
           }
           console.log(`PASS all five enabled Chip hover treatments ${theme}`);
+          // Decision 238: an icon, counter or remove at a pill's end sits
+          // concentric with the pill's round end, at every size, density
+          // and direction the stories draw.
+          for (const id of [
+            "data-display-chip--concentric-ends",
+            "components-badge--concentric-ends",
+            "data-display-tag--concentric-ends",
+          ]) {
+            await visit(id);
+            const { measured, problems } = await page.evaluate(
+              measureConcentricEnds,
+            );
+            assert(measured > 0, `${id} draws a part at a pill's end`);
+            assert.deepEqual(problems, [], `${id}: every end part concentric`);
+            console.log(
+              `PASS ${id}: ${measured} end parts concentric ${theme}`,
+            );
+          }
           await visit("components-button--emotions");
           const buttons = page.getByRole("button");
           assert.equal(await buttons.count(), 18);

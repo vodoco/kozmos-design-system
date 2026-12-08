@@ -41,6 +41,7 @@
 import assert from "node:assert/strict";
 import AxeBuilder from "@axe-core/playwright";
 import { settleLayout } from "./lib/built-react-fixture.mjs";
+import { measureConcentricEnds } from "./lib/concentric-ends.mjs";
 import { VUE_STORIES } from "./vue/coverage.mjs";
 import {
   device,
@@ -758,6 +759,19 @@ async function openOnItsDay(page, trigger, day, what) {
 }
 
 const INTERACTIONS = {
+  /**
+   * Decision 238: every icon, counter and remove at a pill's end sits
+   * concentric with the pill's round end, as far from that end as from the
+   * top and bottom, measured from the pill's outer edge in the reading
+   * direction. React's stories measure the same in their play checks
+   * (scripts/lib/concentric-ends.mjs).
+   */
+  async "concentric-ends"(page) {
+    const { measured, problems } = await page.evaluate(measureConcentricEnds);
+    assert(measured > 0, "the story draws a part at a pill's end");
+    assert.deepEqual(problems, [], "every end part is concentric");
+    return `${measured} end parts concentric with their pills' ends`;
+  },
   /** The story's one button, by keyboard and pointer. */
   async button(page) {
     const buttons = controls(page, "button");

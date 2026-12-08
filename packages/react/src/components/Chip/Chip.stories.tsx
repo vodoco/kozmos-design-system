@@ -6,6 +6,7 @@ import {
 } from "@kozmos-ds/icons";
 import { Utensils as Coffee, Utensils } from "@kozmos-ds/icons";
 import { useState } from "react";
+import { DensityScope } from "../../theme/DensityScope";
 
 const meta = {
   id: "data-display-chip",
@@ -89,6 +90,42 @@ export const Variants: Story = {
       <Chip disabled>Disabled</Chip>
     </ChipGroup>
   ),
+};
+
+/**
+ * The ends (decision 238): a leading icon and the remove sit concentric with
+ * the pill's round end, as far from the end as from the top and bottom, at
+ * every size; the words keep the size's padding. Right to left, the ends
+ * swap.
+ */
+export const ConcentricEnds: Story = {
+  render: () => {
+    const row = (
+      <>
+        {(["sm", "default", "lg"] as const).map((size) => (
+          <ChipGroup key={size} style={{ marginBottom: 8 }}>
+            <Chip size={size} icon={<Utensils />}>
+              Food
+            </Chip>
+            <Chip size={size} onRemove={() => {}}>
+              Open now
+            </Chip>
+            <Chip size={size} icon={<MapPin />} onRemove={() => {}} selected>
+              Places
+            </Chip>
+            <Chip size={size}>Words</Chip>
+          </ChipGroup>
+        ))}
+      </>
+    );
+    return (
+      <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+        <div>{row}</div>
+        <div dir="rtl">{row}</div>
+        <DensityScope density="compact">{row}</DensityScope>
+      </div>
+    );
+  },
 };
 
 /**

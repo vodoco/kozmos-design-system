@@ -44,10 +44,28 @@ export type ChipVariant = NonNullable<
 >;
 export type ChipSize = NonNullable<VariantProps<typeof chipVariants>["size"]>;
 
+/**
+ * The press area's padding. A leading icon sits concentric with the pill's
+ * round end (decision 238): as far from the end as from the top and bottom,
+ * (height − 16) / 2 from the pill's outer edge, so one less inside its 1px
+ * border: 5, 7 and 9. The words keep the size's padding at the other end.
+ */
 const chipContentPadding = {
-  sm: "px-3 py-0",
-  default: "px-4 py-0",
-  lg: "px-5 py-0",
+  sm: "px-3 py-0 has-[>[data-slot=chip-icon]:first-child]:ps-[5px]",
+  default: "px-4 py-0 has-[>[data-slot=chip-icon]:first-child]:ps-[7px]",
+  lg: "px-5 py-0 has-[>[data-slot=chip-icon]:first-child]:ps-[9px]",
+};
+
+/**
+ * A removable chip's end: its 24 remove disc concentric with the pill's
+ * round end (decision 238), (height − 24) / 2 from the outer edge, one less
+ * inside the border: 1, 3 and 5. Logical, so the disc keeps the end it is
+ * drawn at in right-to-left.
+ */
+const chipRemovableEnd = {
+  sm: "pe-px",
+  default: "pe-[3px]",
+  lg: "pe-[5px]",
 };
 
 function selectedChipClasses(variant: ChipVariant | null | undefined) {
@@ -133,7 +151,7 @@ export function chipClass(state: ChipState, className?: string) {
     emotion && (selected ? EMOTION_CHIP_SELECTED : EMOTION_CHIP_REST),
     interactive && !disabled && "cursor-pointer",
     disabled && "pointer-events-none opacity-50",
-    removable && "pr-1",
+    removable && chipRemovableEnd[size ?? "default"],
     removable &&
       !state.choice &&
       restWhileRemoveHovered(variant, emotion, selected),
@@ -150,7 +168,7 @@ export function chipContentClass(
   const content = cn(
     "inline-flex min-h-[inherit] min-w-0 items-center justify-center gap-1.5 rounded-pill text-inherit",
     chipContentPadding[size ?? "default"],
-    removable && "pr-2",
+    removable && "pe-2",
   );
   return pressable
     ? cn(
@@ -185,7 +203,7 @@ export function chipRemoveClass(
   selected: boolean,
 ) {
   return cn(
-    "kozmos-chip-remove ml-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-pill transition-colors hover:bg-hover-fill focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+    "kozmos-chip-remove ms-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-pill transition-colors hover:bg-hover-fill focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
     // On a selected chip's fill the hover fill would be a pale disc under
     // ink drawn for the fill. A selected destructive chip is the danger fill,
     // not the theme's: its own foreground at a quarter, 1.40:1 on the light

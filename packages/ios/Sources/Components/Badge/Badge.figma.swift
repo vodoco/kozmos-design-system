@@ -32,7 +32,15 @@ struct KozmosBadgeConnect: FigmaConnect {
     )
     var size: KozmosBadge.KozmosBadgeSize = .default
 
-    @FigmaBoolean("Show Counter")
+    // Decision 238: a Badge with its counter is its own variant, Counter=True,
+    // whose end sits the counter concentric with the round end.
+    @FigmaEnum(
+        "Counter",
+        mapping: [
+            "False": false,
+            "True": true
+        ]
+    )
     var showCounter: Bool = false
 
     var body: some View {

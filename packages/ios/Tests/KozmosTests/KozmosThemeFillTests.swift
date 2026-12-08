@@ -316,10 +316,11 @@ final class KozmosThemeFillTests: XCTestCase {
     /// the fill in the dark, and a near-black number in light. A destructive
     /// Badge keeps its counter: background/0.
     @MainActor func testADefaultBadgesCounterIsWhiteWithItsNumberInTheThemeFillInLightAndDark() throws {
-        /// The counter's 20pt pill: the badge's last part, inside its 16pt
-        /// trailing padding, on its middle line.
+        /// The counter's 20pt pill: the badge's last part, concentric with
+        /// its round end (decision 238), (height − 20) / 2 from the end, on
+        /// its middle line.
         func counter(in badge: CGRect) -> CGRect {
-            CGRect(x: badge.maxX - KozmosDimensions.primitivesLayoutSpacing200 - 20, y: badge.midY - 10, width: 20, height: 20)
+            CGRect(x: badge.maxX - (badge.height - 20) / 2 - 20, y: badge.midY - 10, width: 20, height: 20)
         }
         for scheme in [ColorScheme.light, .dark] {
             let pixels = try draw(KozmosBadge("Results", counter: "3", showCounter: true), in: scheme)

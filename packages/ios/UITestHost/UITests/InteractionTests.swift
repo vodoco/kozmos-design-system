@@ -813,8 +813,12 @@ final class InteractionTests: XCTestCase {
             let remove = app.buttons["Remove \(text)"]
             XCTAssertTrue(remove.waitForExistence(timeout: 3), text)
             let frame = remove.frame
-            XCTAssertGreaterThanOrEqual(frame.width, 44, "\(text): \(frame)")
-            XCTAssertGreaterThanOrEqual(frame.height, 44, "\(text): \(frame)")
+            // In the screen's pixels: a target that starts at a third of a
+            // point (words of a fractional width before it) reads 44 as
+            // 43.99999999999997 in points.
+            let scale = UIScreen.main.scale
+            XCTAssertGreaterThanOrEqual((frame.width * scale).rounded(), 44 * scale, "\(text): \(frame)")
+            XCTAssertGreaterThanOrEqual((frame.height * scale).rounded(), 44 * scale, "\(text): \(frame)")
             // The trailing corners, the mark, and above and below it: the
             // mark is 20 wide, 4 in from the target's leading edge.
             for (x, y) in [(42.0, 2.0), (42.0, 42.0), (14.0, 22.0), (14.0, 2.0), (14.0, 42.0), (8.0, 22.0)] {

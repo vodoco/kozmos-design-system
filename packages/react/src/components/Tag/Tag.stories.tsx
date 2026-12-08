@@ -19,6 +19,39 @@ export const Removable: Story = {
 };
 
 /**
+ * The remove sits concentric with the Tag's round end (decision 238): its
+ * disc as far from the end as from the top and bottom. Right to left, at the
+ * other end.
+ */
+export const ConcentricEnds: Story = {
+  render: () => (
+    <div
+      style={{
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "flex-start",
+        gap: 12,
+      }}
+    >
+      <div style={{ display: "flex", gap: 8 }}>
+        <Tag onRemove={() => {}}>Removable</Tag>
+        <Tag variant="outline" onRemove={() => {}}>
+          Outline
+        </Tag>
+        <Tag>Words</Tag>
+      </div>
+      <div dir="rtl" style={{ display: "flex", gap: 8 }}>
+        <Tag onRemove={() => {}}>Removable</Tag>
+        <Tag variant="outline" onRemove={() => {}}>
+          Outline
+        </Tag>
+        <Tag>Words</Tag>
+      </div>
+    </div>
+  ),
+};
+
+/**
  * The six emotions, filled and outlined. The product drives this axis on
  * 33,988 tag instances across ten surfaces; before `Semantics.Emotion` existed
  * the only six-emotion colours in the system were named for buttons.

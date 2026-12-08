@@ -181,9 +181,13 @@ private fun ChipBody(
                         Modifier
                     }
                 )
+                // The ends (decision 238): a leading icon and the remove
+                // disc sit concentric with the pill's round end, as far from
+                // the end as from the top and bottom, (height − their size)
+                // / 2. Words keep the size's padding.
                 .padding(
-                    start = metrics.horizontalPadding,
-                    end = if (onRemove != null) KozmosDimensions.primitivesLayoutSpacing50 else metrics.horizontalPadding,
+                    start = if (leadingIcon != null) (metrics.minHeight - KozmosDimensions.primitivesLayoutSizing200) / 2 else metrics.horizontalPadding,
+                    end = if (onRemove != null) (metrics.minHeight - KozmosDimensions.primitivesLayoutSizing300) / 2 else metrics.horizontalPadding,
                     top = metrics.verticalPadding,
                     bottom = metrics.verticalPadding
                 )

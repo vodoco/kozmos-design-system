@@ -49,7 +49,8 @@ public struct KozmosBadge: View {
                 KozmosCounter(counter, tone: counterTone, fill: counterFill)
             }
         }
-            .padding(.horizontal, horizontalPadding)
+            .padding(.leading, horizontalPadding)
+            .padding(.trailing, trailingPadding)
             .padding(.vertical, 0)
             .frame(minWidth: size == .icon ? minHeight : nil, minHeight: minHeight)
             .background(backgroundColor)
@@ -70,6 +71,13 @@ public struct KozmosBadge: View {
         case .default, .icon: return 32
         case .lg: return 36
         }
+    }
+
+    /// A counter at the end sits concentric with the Badge's round end
+    /// (decision 238): as far from the end as from the top and bottom,
+    /// (height − 20) / 2. Words keep the size's padding.
+    private var trailingPadding: CGFloat {
+        hasCounter ? (minHeight - KozmosCounter.height(.default)) / 2 : horizontalPadding
     }
 
     private var horizontalPadding: CGFloat {

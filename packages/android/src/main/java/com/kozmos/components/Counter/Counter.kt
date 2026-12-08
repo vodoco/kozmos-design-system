@@ -12,6 +12,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kozmos.tokens.KozmosDimensions
@@ -45,7 +46,7 @@ fun KozmosCounter(
      *  the emotion's, with the ink that reads on it. */
     fill: KozmosInkedFill? = null
 ) {
-    val height = if (size == CounterSize.Sm) 18.dp else 20.dp
+    val height = if (size == CounterSize.Sm) 18.dp else KozmosCounterDefaultHeight
     val minWidth = if (size == CounterSize.Sm) 18.dp else 20.dp
     val horizontalPadding = if (size == CounterSize.Sm) 5.dp else KozmosDimensions.primitivesLayoutSpacing75
     val fontSize = if (size == CounterSize.Sm) 11.sp else 12.sp
@@ -93,3 +94,9 @@ private fun normalizeCounterText(value: String): String {
 
     return trimmed
 }
+
+/**
+ * A default counter's height: what a part that holds one, as Badge does,
+ * needs to sit it concentric with its own end (decision 238).
+ */
+internal val KozmosCounterDefaultHeight: Dp = 20.dp

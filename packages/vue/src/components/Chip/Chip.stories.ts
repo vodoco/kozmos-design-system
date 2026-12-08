@@ -6,7 +6,7 @@ import {
   Utensils as Coffee,
   Utensils,
 } from "@kozmos-ds/icons/vue";
-import { KozmosChip, KozmosChipGroup } from "../../index";
+import { KozmosChip, KozmosChipGroup, KozmosDensityScope } from "../../index";
 
 /**
  * Vue's Chip: the stories React's has, with the same names, each drawn as
@@ -72,6 +72,49 @@ export const Sizes: Story = {
         h(KozmosChip, null, () => "Default"),
         h(KozmosChip, { size: "lg" }, () => "Large"),
       ]),
+  }),
+};
+
+/**
+ * React's ConcentricEnds (decision 238): a leading icon and the remove
+ * concentric with the pill's round end at every size; right to left, and in
+ * the compact density.
+ */
+export const ConcentricEnds: Story = {
+  render: () => ({
+    setup: () => () => {
+      const noop = () => {};
+      const row = () =>
+        (["sm", "default", "lg"] as const).map((size) =>
+          h(
+            KozmosChipGroup,
+            { key: size, style: { marginBottom: "8px" } },
+            () => [
+              h(
+                KozmosChip,
+                { size },
+                { icon: () => h(Utensils), default: () => "Food" },
+              ),
+              h(KozmosChip, { size, onRemove: noop }, () => "Open now"),
+              h(
+                KozmosChip,
+                { size, onRemove: noop, selected: true },
+                { icon: () => h(MapPin), default: () => "Places" },
+              ),
+              h(KozmosChip, { size }, () => "Words"),
+            ],
+          ),
+        );
+      return h(
+        "div",
+        { style: { display: "flex", flexDirection: "column", gap: "16px" } },
+        [
+          h("div", null, row()),
+          h("div", { dir: "rtl" }, row()),
+          h(KozmosDensityScope, { density: "compact" }, () => row()),
+        ],
+      );
+    },
   }),
 };
 

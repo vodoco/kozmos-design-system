@@ -122,6 +122,7 @@ export const PORTS: Port[] = [
     stories: "components/Badge/Badge.stories.tsx",
     elsewhere: {
       Icon: "parity/badge.parity.spec.ts",
+      ConcentricEnds: "parity/badge.parity.spec.ts",
     },
   },
   {
@@ -265,6 +266,7 @@ export const PORTS: Port[] = [
       Default: "parity/tag.parity.spec.ts",
       Removable: "parity/tag.parity.spec.ts",
       Emotions: "parity/tag.parity.spec.ts",
+      ConcentricEnds: "parity/tag.parity.spec.ts",
     },
     drawnIn: "parity/tag.parity.spec.ts",
     sample: { children: "Tag", emotion: "success" },
@@ -1068,6 +1070,7 @@ export const PORTS: Port[] = [
       Sizes: "parity/chip.parity.spec.ts",
       Variants: "parity/chip.parity.spec.ts",
       OneChoice: "parity/chip.parity.spec.ts",
+      ConcentricEnds: "parity/chip.parity.spec.ts",
     },
     drawnIn: "parity/chip.parity.spec.ts",
     sample: { children: "Coffee" },

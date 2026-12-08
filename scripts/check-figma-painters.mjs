@@ -22259,6 +22259,152 @@ section(
   }
 
   // Chip -----------------------------------------------------------------
+  // Decision 238: a removable chip's 20 remove sits concentric with the
+  // pill's round end, (height − 20) / 2 from it, bound to its own variable;
+  // a chip with no remove keeps the size's padding at both ends.
+  {
+    const boundTo = (node, field) => {
+      const alias = node.boundVariables && node.boundVariables[field];
+      return alias ? String(alias.id).replace(/^VariableID:/, "") : null;
+    };
+    for (const [size, height, padding] of [
+      ["Small", 28, 12],
+      ["Default", 32, 16],
+      ["Large", 36, 20],
+    ]) {
+      const token = size === "Default" ? "default" : size.toLowerCase();
+      for (const removable of ["False", "True"]) {
+        const chip = await attemptPaint("updateChipVariant", {
+          variant: "Neutral",
+          size,
+          state: "Default",
+          removable,
+          emotion: "None",
+          variableByName: tokens.variableByName,
+          fonts: FONTS,
+          stats: freshStats(),
+        });
+        const end = removable === "True" ? (height - 20) / 2 : padding;
+        const endToken =
+          removable === "True"
+            ? `Chip/padding/end/removable/${token}`
+            : `Chip/padding/x/${token}`;
+        const variable = tokens.variableByName.get(endToken);
+        ok(
+          chip.paddingLeft === padding &&
+            chip.paddingRight === end &&
+            boundTo(chip, "paddingLeft") === `Chip/padding/x/${token}` &&
+            boundTo(chip, "paddingRight") === endToken &&
+            Boolean(variable),
+          `Chip ${size} Removable=${removable}: ${padding} at the start, ${end} at the end${removable === "True" ? ", the remove concentric with it" : ""}, bound to ${endToken} (${chip.paddingLeft}/${chip.paddingRight}; bound ${boundTo(chip, "paddingLeft")}/${boundTo(chip, "paddingRight")}; variable ${variable ? "defined" : "missing"})`,
+        );
+      }
+    }
+  }
+  // Badge ----------------------------------------------------------------
+  // Decision 238: a Badge with its counter is its own variant, Counter=True,
+  // where the Show Counter boolean was, so its end can sit the 20 counter
+  // concentric with the round end, (height − 20) / 2 from it, bound to its
+  // own variable; Counter=False keeps the size's padding and draws no
+  // counter. Update keeps the variants a set has, renamed Counter=False, and
+  // adds the Counter=True ones.
+  {
+    const boundTo = (node, field) => {
+      const alias = node.boundVariables && node.boundVariables[field];
+      return alias ? String(alias.id).replace(/^VariableID:/, "") : null;
+    };
+    ok(
+      JSON.stringify(axes("Badge").Counter) ===
+        JSON.stringify(["False", "True"]),
+      `Badge declares Counter: False, True (${JSON.stringify(axes("Badge").Counter)})`,
+    );
+    const parsed = [
+      "Variant=Default, Size=Default",
+      "Variant=Outline, Size=Large, Counter=True",
+      "Variant=Default, Size=Icon, Counter=True",
+    ].map((name) => plugin.parseBadgeVariantName(name));
+    ok(
+      JSON.stringify(parsed) ===
+        JSON.stringify([
+          { variant: "Default", size: "Default", counter: "False" },
+          { variant: "Outline", size: "Large", counter: "True" },
+          null,
+        ]),
+      `a Badge named before the axis reads as Counter=False; the Icon size has no Counter=True (${JSON.stringify(parsed)})`,
+    );
+    for (const [size, height, padding] of [
+      ["Small", 28, 12],
+      ["Default", 32, 16],
+      ["Large", 36, 32],
+    ]) {
+      const token = size.toLowerCase();
+      for (const counter of ["False", "True"]) {
+        const badge = await attemptPaint("updateBadgeVariant", {
+          variant: "Default",
+          size,
+          counter,
+          variableByName: tokens.variableByName,
+          iconComponent: null,
+          fonts: FONTS,
+          stats: freshStats(),
+        });
+        const shown = counter === "True";
+        const end = shown ? (height - 20) / 2 : padding;
+        const endToken = shown
+          ? `Badge/padding/end/counter/${token}`
+          : `Badge/padding/x/${token}`;
+        const variable = tokens.variableByName.get(endToken);
+        const counterNode = named(badge, "Counter");
+        ok(
+          badge.name === `Variant=Default, Size=${size}, Counter=${counter}` &&
+            badge.paddingLeft === padding &&
+            badge.paddingRight === end &&
+            boundTo(badge, "paddingLeft") === `Badge/padding/x/${token}` &&
+            boundTo(badge, "paddingRight") === endToken &&
+            Boolean(variable) &&
+            (shown
+              ? Boolean(counterNode) && counterNode.visible !== false
+              : !counterNode),
+          `Badge ${size} Counter=${counter}: ${padding} at the start, ${end} at the end${shown ? ", the counter shown, concentric with it" : ", no counter"}, bound to ${endToken} (${badge.name}; ${badge.paddingLeft}/${badge.paddingRight}; bound ${boundTo(badge, "paddingLeft")}/${boundTo(badge, "paddingRight")}; variable ${variable ? "defined" : "missing"}; counter ${counterNode ? (counterNode.visible === false ? "hidden" : "shown") : "absent"})`,
+        );
+      }
+    }
+    const oldNames = [];
+    for (const variant of plugin.BADGE_VARIANTS || [])
+      for (const size of plugin.BADGE_SIZES || [])
+        oldNames.push(`Variant=${variant}, Size=${size}`);
+    const replay = await replayUpdate(
+      "Badge",
+      oldNames,
+      "updateBadgeComponent",
+    );
+    const added = replay.names.filter((name) =>
+      name.endsWith(", Counter=True"),
+    );
+    ok(
+      oldNames.length === 24 &&
+        replay.kept.every(
+          (variant, i) =>
+            variant && variant.name === `${oldNames[i]}, Counter=False`,
+        ) &&
+        replay.liveSet.children.length === 42 &&
+        added.length === 18 &&
+        !added.some((name) => name.includes("Size=Icon")),
+      `Badge: Update keeps its 24 variants and ids, renamed Counter=False, and adds the 18 Counter=True ones, none at the Icon size (${replay.liveSet.children.length}: ${added.slice(0, 4).join("; ")} …)`,
+    );
+    // A frame the Update makes lays its stroke out by Figma's default, and one
+    // it keeps does not (8 Dec: the 3 new Outline, Counter=True badges were
+    // a pixel tighter inside, their counter a pixel off concentric). React
+    // measures the end from the outline's outer edge, so no variant's edge
+    // takes room, whichever build made it.
+    const laidOut = replay.liveSet.children
+      .filter((variant) => variant.strokesIncludedInLayout !== false)
+      .map((variant) => variant.name);
+    ok(
+      laidOut.length === 0,
+      `Badge: no variant's edge takes room, kept or added, so every end is measured from the outer edge (${laidOut.length} do: ${laidOut.slice(0, 3).join("; ")})`,
+    );
+  }
   ok(
     JSON.stringify(axes("Chip").Emotion) ===
       JSON.stringify(["None", ...EMOTIONS]),
@@ -22337,6 +22483,17 @@ section(
         ) &&
         overlapsIn(replay.liveSet).length === 0,
       `Chip: Update keeps its 54 variants and ids, renamed Emotion=None, and adds 24, none overlapping (${replay.liveSet.children.length}; overlaps ${overlapsIn(replay.liveSet).length})`,
+    );
+    // The 24 the Emotion Update added laid their 1px edge out, and the 54 it
+    // kept did not (figma:verify, 8 Dec): an emotion chip's ends, its
+    // concentric remove included, sat a pixel further in. Every variant
+    // leaves its edge out, as React measures the end from the outer edge.
+    const laidOut = replay.liveSet.children
+      .filter((variant) => variant.strokesIncludedInLayout !== false)
+      .map((variant) => variant.name);
+    ok(
+      laidOut.length === 0,
+      `Chip: no variant's edge takes room, kept or added, so every end is measured from the outer edge (${laidOut.length} do: ${laidOut.slice(0, 3).join("; ")})`,
     );
   }
 

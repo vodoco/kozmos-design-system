@@ -101,6 +101,31 @@ describe("KozmosChip draws React's Chip stories", () => {
     expect(vue).toBe(react);
   });
 
+  it("ConcentricEnds", async () => {
+    // Decision 238: at each size, a leading icon, a remove, and both on a
+    // selected chip, beside words at a plain end. Direction and density are
+    // the page's, so the markup is the same in each.
+    const row = (size?: "sm" | "lg") => {
+      const sized = size ? { size } : {};
+      return [
+        chip(sized, "Food", "Utensils"),
+        chip({ ...sized, onRemove: noop }, "Open now"),
+        chip(
+          { ...sized, selected: true, onRemove: noop },
+          "Coffee",
+          "Utensils",
+        ),
+        chip(sized, "Retail"),
+      ];
+    };
+    const { react, vue } = await both(
+      group({}, [...row("sm"), ...row(), ...row("lg")]),
+    );
+    expect(react).toContain('data-slot="chip-icon"');
+    expect(react).toContain('aria-label="Remove Open now"');
+    expect(vue).toBe(react);
+  });
+
   it("Sizes", async () => {
     const { react, vue } = await both(
       group({}, [
