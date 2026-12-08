@@ -92,7 +92,12 @@ export const ConcentricEnds: Story = {
               "div",
               {
                 key: size,
-                style: { display: "flex", alignItems: "center", gap: "8px" },
+                style: {
+                  display: "flex",
+                  flexWrap: "wrap",
+                  alignItems: "center",
+                  gap: "8px",
+                },
               },
               [
                 h(

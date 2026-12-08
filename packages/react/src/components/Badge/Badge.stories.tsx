@@ -71,7 +71,12 @@ export const ConcentricEnds: Story = {
         {(["sm", "default", "lg"] as const).map((size) => (
           <div
             key={size}
-            style={{ display: "flex", alignItems: "center", gap: 8 }}
+            style={{
+              display: "flex",
+              flexWrap: "wrap",
+              alignItems: "center",
+              gap: 8,
+            }}
           >
             <Badge size={size} icon={<Check />}>
               Verified
