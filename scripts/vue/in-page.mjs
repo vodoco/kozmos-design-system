@@ -646,7 +646,16 @@ export function installVueProbes() {
       ownText
     )
       out.push(["text-decoration-color", style.textDecorationColor]);
-    if (element instanceof SVGElement && !pseudo)
+    // An <svg> or <g> paints nothing itself: its fill and stroke reach the
+    // page only through the shapes, text and <use> inside it, each read on
+    // its own here with what it inherits. A container's own reading is the
+    // initial black wherever only its shapes set theirs (LocationPin's
+    // teardrop, UserLocationMarker's cone, whose path is a gradient's).
+    if (
+      element instanceof SVGElement &&
+      !pseudo &&
+      !(element instanceof SVGSVGElement || element instanceof SVGGElement)
+    )
       for (const property of ["fill", "stroke"]) {
         const value = style.getPropertyValue(property);
         if (value && value !== "none" && !value.startsWith("url("))

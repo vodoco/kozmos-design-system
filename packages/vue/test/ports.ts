@@ -2544,6 +2544,66 @@ export const PORTS: Port[] = [
     drawnIn: "parity/dynamic-island.parity.spec.ts",
     sample: { islandState: "minimal" },
   },
+  {
+    vue: "KozmosMapView",
+    react: "MapView",
+    stories: "components/MapView/MapView.stories.tsx",
+    elsewhere: {
+      Default: "parity/map-view.parity.spec.ts",
+    },
+    drawnIn: "parity/map-view.parity.spec.ts",
+    sample: { mapLabel: "Venue map", variant: "fill", children: "Map" },
+  },
+  {
+    vue: "KozmosLocationPin",
+    react: "LocationPin",
+    stories: "components/LocationPin/LocationPin.stories.tsx",
+    elsewhere: {
+      Results: "parity/location-pin.parity.spec.ts",
+      Selected: "parity/location-pin.parity.spec.ts",
+      Featured: "parity/location-pin.parity.spec.ts",
+      OnAMap: "parity/location-pin.parity.spec.ts",
+      RightToLeft: "parity/location-pin.parity.spec.ts",
+    },
+    events: {
+      open: "parity/location-pin.parity.spec.ts",
+    },
+  },
+  {
+    vue: "KozmosUserLocationMarker",
+    react: "UserLocationMarker",
+    stories: "components/UserLocationMarker/UserLocationMarker.stories.tsx",
+    elsewhere: {
+      Default: "parity/user-location-marker.parity.spec.ts",
+      StaticNoHeading: "parity/user-location-marker.parity.spec.ts",
+    },
+    drawnIn: "parity/user-location-marker.parity.spec.ts",
+    sample: { heading: 90, label: "You are here" },
+  },
+  {
+    vue: "KozmosNavigationAnnouncer",
+    react: "NavigationAnnouncer",
+    stories: "components/NavigationAnnouncer/NavigationAnnouncer.stories.tsx",
+    elsewhere: {
+      Default: "parity/navigation-announcer.parity.spec.ts",
+    },
+    drawnIn: "parity/navigation-announcer.parity.spec.ts",
+    // React's takes no attributes: they land nowhere in either.
+    sample: { message: "Turn left at the café" },
+  },
+  {
+    vue: "KozmosMapAttribution",
+    react: "MapAttribution",
+    stories: "components/MapAttribution/MapAttribution.stories.tsx",
+    elsewhere: {
+      OverMap: "parity/map-attribution.parity.spec.ts",
+      Narrow: "parity/map-attribution.parity.spec.ts",
+      LongCredit: "parity/map-attribution.parity.spec.ts",
+      RightToLeft: "parity/map-attribution.parity.spec.ts",
+      Branded: "parity/map-attribution.parity.spec.ts",
+      WhiteLabel: "parity/map-attribution.parity.spec.ts",
+    },
+  },
 ];
 
 /**
@@ -2598,7 +2658,6 @@ export const NOT_IN_VUE: Record<string, { wave: Wave; why: string }> = {
       "Itinerary",
       "LanguageSwitcher",
       "ManoeuvreCard",
-      "MapAttribution",
       "MapInfo",
       "MapInfoPanel",
       "MapStatusPill",

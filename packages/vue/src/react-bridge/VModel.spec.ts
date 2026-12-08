@@ -669,7 +669,7 @@ describe("every controlled pair is a model", () => {
   it("has a model for each pair each React part has", () => {
     // It read exactly the bridge's parts, as its index declares them:
     // none missed, and not nothing, however few the bridge has left
-    // (bridgeIndexParts: 27 wrappers after wave V5's dates and DynamicIsland's port).
+    // (bridgeIndexParts: 23 wrappers after the Vue SDK's S1 map parts).
     expect(parts.map((part) => part.name).sort()).toEqual(
       bridgeIndexParts().vue,
     );
