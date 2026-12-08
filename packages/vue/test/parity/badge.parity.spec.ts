@@ -84,6 +84,28 @@ describe("KozmosBadge draws what React's Badge draws", () => {
       { variant: "outline", showCounter: true, size: "lg" },
       { label: "Drafts", counter: "5" },
     ],
+    // Decision 238, the ConcentricEnds story: an icon, a counter, and both
+    // inside the outline's edge, at each size.
+    ...(["sm", "default", "lg"] as const).flatMap(
+      (size) =>
+        [
+          [
+            `a ${size} icon at the start`,
+            { size },
+            { icon: "✓", label: "Verified" },
+          ],
+          [
+            `a ${size} counter at the end`,
+            { size, showCounter: true },
+            { label: "Messages", counter: "3" },
+          ],
+          [
+            `a ${size} outline with an icon and a counter`,
+            { size, variant: "outline", showCounter: true },
+            { icon: "✓", label: "Drafts", counter: "12" },
+          ],
+        ] as const,
+    ),
   ] as const)("%s", async (_name, props, slots) => {
     const { react, vue } = await both({ ...props }, slots);
     expect(vue).toBe(react);

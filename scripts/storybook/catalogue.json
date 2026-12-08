@@ -202,7 +202,8 @@
         "Outline",
         "WithCounter",
         "DefaultWithCounter",
-        "Icon"
+        "Icon",
+        "ConcentricEnds"
       ]
     },
     {
@@ -301,7 +302,7 @@
       "id": "data-display-chip",
       "title": "Core/Data display/Chip",
       "component": "Chip",
-      "exports": ["Default", "Sizes", "Variants", "OneChoice"]
+      "exports": ["Default", "Sizes", "Variants", "OneChoice", "ConcentricEnds"]
     },
     {
       "file": "packages/react/src/components/ClientAppBanner/ClientAppBanner.stories.tsx",
@@ -1299,7 +1300,7 @@
       "id": "data-display-tag",
       "title": "Core/Data display/Tag",
       "component": "Tag",
-      "exports": ["Default", "Removable", "Emotions"]
+      "exports": ["Default", "Removable", "Emotions", "ConcentricEnds"]
     },
     {
       "file": "packages/react/src/components/Text/Text.stories.tsx",
