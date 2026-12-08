@@ -22405,6 +22405,50 @@ section(
       `Badge: no variant's edge takes room, kept or added, so every end is measured from the outer edge (${laidOut.length} do: ${laidOut.slice(0, 3).join("; ")})`,
     );
   }
+
+  // Tag ----------------------------------------------------------------------
+  // Decision 239 (GAP-342): 24 tall on every platform, measured as the web
+  // draws it from the outer edge: words 11 from each end and 12 on 16
+  // semibold, the remove a 16 round button with the 12 glyph, 4 from its end
+  // and 4 from the words, concentric with the round end (decision 238). It
+  // was 32 tall, its words Badge's 14 on 20, its remove a bare 14 glyph 8
+  // from the end.
+  for (const variant of plugin.TAG_VARIANTS || []) {
+    for (const removable of ["False", "True"]) {
+      const tag = await attemptPaint("updateTagVariant", {
+        props: { variant, removable },
+        variableByName: tokens.variableByName,
+        fonts: FONTS,
+        stats: freshStats(),
+      });
+      const label = named(tag, "Label Text");
+      const remove = named(tag, "Remove Button");
+      const glyph = remove && named(remove, "Close Icon");
+      const shown = removable === "True";
+      ok(
+        tag.height === 24 &&
+          tag.counterAxisSizingMode === "FIXED" &&
+          tag.paddingLeft === 11 &&
+          tag.paddingRight === (shown ? 4 : 11) &&
+          tag.itemSpacing === 4 &&
+          tag.strokesIncludedInLayout === false &&
+          Boolean(label) &&
+          label.fontSize === 12 &&
+          label.lineHeight &&
+          label.lineHeight.value === 16 &&
+          (shown
+            ? Boolean(remove) &&
+              remove.width === 16 &&
+              remove.height === 16 &&
+              remove.cornerRadius === 8 &&
+              Boolean(glyph) &&
+              glyph.width === 12 &&
+              (24 - remove.height) / 2 === tag.paddingRight
+            : !remove),
+        `Tag ${variant} Removable=${removable}: 24 tall, words 11 from the start and 12 on 16, ${shown ? "a 16 remove with a 12 glyph 4 from the end, concentric with it" : "11 at the end, no remove"}, the edge taking no room (${tag.height} tall; ${tag.paddingLeft}/${tag.paddingRight}, gap ${tag.itemSpacing}; strokes in layout ${tag.strokesIncludedInLayout}; label ${label && label.fontSize}/${label && label.lineHeight && label.lineHeight.value}; remove ${remove ? `${remove.width}×${remove.height} r${remove.cornerRadius}, glyph ${glyph && glyph.width}` : "absent"})`,
+      );
+    }
+  }
   ok(
     JSON.stringify(axes("Chip").Emotion) ===
       JSON.stringify(["None", ...EMOTIONS]),

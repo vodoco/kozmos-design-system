@@ -101,12 +101,12 @@ test("every control holds a 44 tap target on touch (GAP-313)", async ({
   expect(under, JSON.stringify(under)).toEqual([]);
 });
 
-test("Tag's remove is 44 wide and the Tag's own 22 tall on touch (GAP-313)", async ({
+test("Tag's remove is 44 wide and the Tag's own 24 tall on touch (GAP-313)", async ({
   mount,
   page,
 }) => {
-  // The owner's ruling of 1 Dec: a 44 square would reach 11 above and below
-  // the 22-tall Tag, and a flush row of removable Tags in a scroller would
+  // The owner's ruling of 1 Dec: a 44 square would reach 10 above and below
+  // the 24-tall Tag (decision 239), and a flush row of removable Tags in a scroller would
   // scroll by it (#277's defect, check-direction-rules.mjs).
   await mount(<TapTargetsFixture />);
   await page.locator(".kozmos-field-reset").waitFor();
@@ -116,8 +116,8 @@ test("Tag's remove is 44 wide and the Tag's own 22 tall on touch (GAP-313)", asy
   const [width, height] = tag[0]!.hit;
   expect(width, JSON.stringify(tag)).toBeGreaterThanOrEqual(43.5);
   expect(width, JSON.stringify(tag)).toBeLessThanOrEqual(45);
-  expect(height, JSON.stringify(tag)).toBeGreaterThanOrEqual(21);
-  expect(height, JSON.stringify(tag)).toBeLessThanOrEqual(22.5);
+  expect(height, JSON.stringify(tag)).toBeGreaterThanOrEqual(23);
+  expect(height, JSON.stringify(tag)).toBeLessThanOrEqual(24.5);
 });
 
 test("the targets leave each control drawn its own size (GAP-313)", async ({

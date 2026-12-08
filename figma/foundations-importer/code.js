@@ -19,7 +19,7 @@ const RUN_NAMESPACE = "kozmos_ds_importer";
  * Derived from a hash of this file by `pnpm figma:stamp`, and held current by
  * `pnpm figma:stamp --check`. Never edit it by hand.
  */
-const PLUGIN_BUILD = "d16b2e14722e";
+const PLUGIN_BUILD = "0eee1206ed3c";
 const EXAMPLE_CHILD_SIZING_DATA_KEY = "exampleChildSizing";
 // Inter, because Figma takes one real family and the System role is a stack.
 // `ui-sans-serif, system-ui, -apple-system, ... Roboto ...` resolves to SF Pro
@@ -28513,6 +28513,10 @@ function inferTextStyleKeyForComponentText(text, componentSet) {
   }
   if (setName === "Button") return "buttonLabel";
   if (setName === "Badge") return "badgeLabel";
+  // Tag's words, the web's text-xs semibold (decision 239).
+  if (setName === "Tag" && textName === "Label Text") {
+    return textStyleKeyForText("XS", "Semibold");
+  }
   if (setName === "Link") return "linkText";
   if (setName === "Label") return "labelText";
   if (setName === "Box") return "boxText";
@@ -44197,12 +44201,18 @@ async function updateTagVariant(
   component.counterAxisSizingMode = "FIXED";
   component.primaryAxisAlignItems = "CENTER";
   component.counterAxisAlignItems = "CENTER";
-  component.itemSpacing = 6;
-  component.paddingLeft = 12;
-  component.paddingRight = removable ? 8 : 12;
+  // Decision 239 (GAP-342): a Tag is 24 tall on every platform. The web's
+  // is measured from its outer edge: a 1px border, transparent on a fill,
+  // then 10 of padding, so its words start 11 from the end, 4 apart from the
+  // remove, and the remove's 16 disc sits concentric with the round end,
+  // (24 - 16) / 2 = 4 from it (decision 238). It was 32 tall here, its words
+  // 12 and 6 apart, its remove a bare 14 glyph 8 from the end.
+  component.itemSpacing = 4;
+  component.paddingLeft = 11;
+  component.paddingRight = removable ? 4 : 11;
   component.paddingTop = 0;
   component.paddingBottom = 0;
-  component.resizeWithoutConstraints(64, 32);
+  component.resizeWithoutConstraints(64, 24);
   component.cornerRadius = KOZMOS_RADIUS.pill;
   component.clipsContent = false;
   component.setSharedPluginData(RUN_NAMESPACE, "kind", "component-variant");
@@ -44229,12 +44239,24 @@ async function updateTagVariant(
       ]
     : [];
   component.strokeWeight = config.stroke ? 1 : 0;
+  // The outline takes no room, in every variant: the ends above are measured
+  // from the outer edge. Figma lays a new frame's stroke out and leaves an
+  // old one's out (8 Dec, Badge's and Chip's added variants).
+  setNodePropertyIfSupported(component, "strokesIncludedInLayout", false);
 
   removeDirectChildren(component);
 
   const label = figma.createText();
   label.name = "Label Text";
-  await applyBadgeLabelTypography(label, fonts, variableByName, stats);
+  // The web's words, text-xs semibold: 12 on 16. This drew Badge's 14 on 20.
+  await applyTextTypography(
+    label,
+    "XS",
+    "Semibold",
+    fonts,
+    variableByName,
+    stats,
+  );
   label.characters = tagLabelText(props.variant);
   label.fills = [
     paintFromVariable(
@@ -44250,17 +44272,20 @@ async function updateTagVariant(
   setHugChildSizing(label);
 
   if (removable) {
-    const icon = await createFixedIconInstance(
-      "x-close",
-      config.foreground,
-      config.foregroundFallback,
+    // The web's remove: a 16 round button holding the 12 glyph.
+    const removeButton = await syncInlineCloseButton({
+      parent: component,
+      name: "Remove Button",
+      kind: "tag-remove",
+      size: 16,
+      radius: 8,
+      iconSize: 12,
+      colorToken: config.foreground,
+      colorFallback: config.foregroundFallback,
       variableByName,
       stats,
-      14,
-    );
-    icon.name = "Remove Icon";
-    component.appendChild(icon);
-    setHugChildSizing(icon);
+    });
+    setHugChildSizing(removeButton);
   }
 }
 
