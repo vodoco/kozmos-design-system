@@ -19,7 +19,7 @@ const RUN_NAMESPACE = "kozmos_ds_importer";
  * Derived from a hash of this file by `pnpm figma:stamp`, and held current by
  * `pnpm figma:stamp --check`. Never edit it by hand.
  */
-const PLUGIN_BUILD = "565821478503";
+const PLUGIN_BUILD = "d16b2e14722e";
 const EXAMPLE_CHILD_SIZING_DATA_KEY = "exampleChildSizing";
 // Inter, because Figma takes one real family and the System role is a stack.
 // `ui-sans-serif, system-ui, -apple-system, ... Roboto ...` resolves to SF Pro
@@ -70785,6 +70785,11 @@ async function updateChipVariant(
     ),
   ];
   component.strokeWeight = 1;
+  // The edge takes no room, in every variant: React measures each end from
+  // the pill's outer edge (decision 238). Figma lays a new frame's stroke
+  // out and leaves an old one's out, so the 24 emotion variants an Update
+  // added sat a pixel further in than the 54 it kept.
+  setNodePropertyIfSupported(component, "strokesIncludedInLayout", false);
 
   bindChipGeometryVariables(
     component,
@@ -71200,6 +71205,11 @@ async function updateBadgeVariant(
     component.strokes = [];
     component.strokeWeight = 0;
   }
+  // The outline takes no room, in every variant: React measures the
+  // concentric end from the outer edge (--kz-badge-edge, decision 238).
+  // Figma lays a new frame's stroke out and leaves an old one's out, so the
+  // Outline, Counter=True badges an Update added were a pixel off.
+  setNodePropertyIfSupported(component, "strokesIncludedInLayout", false);
 
   bindBadgeGeometryVariables(
     component,

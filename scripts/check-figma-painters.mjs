@@ -22392,6 +22392,18 @@ section(
         !added.some((name) => name.includes("Size=Icon")),
       `Badge: Update keeps its 24 variants and ids, renamed Counter=False, and adds the 18 Counter=True ones, none at the Icon size (${replay.liveSet.children.length}: ${added.slice(0, 4).join("; ")} …)`,
     );
+    // A frame the Update makes lays its stroke out by Figma's default, and one
+    // it keeps does not (8 Dec: the 3 new Outline, Counter=True badges were
+    // a pixel tighter inside, their counter a pixel off concentric). React
+    // measures the end from the outline's outer edge, so no variant's edge
+    // takes room, whichever build made it.
+    const laidOut = replay.liveSet.children
+      .filter((variant) => variant.strokesIncludedInLayout !== false)
+      .map((variant) => variant.name);
+    ok(
+      laidOut.length === 0,
+      `Badge: no variant's edge takes room, kept or added, so every end is measured from the outer edge (${laidOut.length} do: ${laidOut.slice(0, 3).join("; ")})`,
+    );
   }
   ok(
     JSON.stringify(axes("Chip").Emotion) ===
@@ -22471,6 +22483,17 @@ section(
         ) &&
         overlapsIn(replay.liveSet).length === 0,
       `Chip: Update keeps its 54 variants and ids, renamed Emotion=None, and adds 24, none overlapping (${replay.liveSet.children.length}; overlaps ${overlapsIn(replay.liveSet).length})`,
+    );
+    // The 24 the Emotion Update added laid their 1px edge out, and the 54 it
+    // kept did not (figma:verify, 8 Dec): an emotion chip's ends, its
+    // concentric remove included, sat a pixel further in. Every variant
+    // leaves its edge out, as React measures the end from the outer edge.
+    const laidOut = replay.liveSet.children
+      .filter((variant) => variant.strokesIncludedInLayout !== false)
+      .map((variant) => variant.name);
+    ok(
+      laidOut.length === 0,
+      `Chip: no variant's edge takes room, kept or added, so every end is measured from the outer edge (${laidOut.length} do: ${laidOut.slice(0, 3).join("; ")})`,
     );
   }
 
