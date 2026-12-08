@@ -6,6 +6,14 @@
  */
 import { cva, type VariantProps } from "class-variance-authority";
 
+// Written out whole, for Tailwind to find.
+const BADGE_ENDS = {
+  default:
+    "has-[>[data-slot=badge-icon]:first-child]:ps-[calc((theme(height.badge)_-_1rem)/2_-_var(--kz-badge-edge,0px))] has-[>[data-slot=badge-counter]:last-child]:pe-[calc((theme(height.badge)_-_1.25rem)/2_-_var(--kz-badge-edge,0px))]",
+  sm: "has-[>[data-slot=badge-icon]:first-child]:ps-[calc((theme(height.badge-sm)_-_1rem)/2_-_var(--kz-badge-edge,0px))] has-[>[data-slot=badge-counter]:last-child]:pe-[calc((theme(height.badge-sm)_-_1.25rem)/2_-_var(--kz-badge-edge,0px))]",
+  lg: "has-[>[data-slot=badge-icon]:first-child]:ps-[calc((theme(height.badge-lg)_-_1rem)/2_-_var(--kz-badge-edge,0px))] has-[>[data-slot=badge-counter]:last-child]:pe-[calc((theme(height.badge-lg)_-_1.25rem)/2_-_var(--kz-badge-edge,0px))]",
+};
+
 export const badgeVariants = cva(
   "inline-flex items-center justify-center gap-1 rounded-control text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50",
   {
@@ -18,7 +26,9 @@ export const badgeVariants = cva(
         default: "bg-theme-fill text-theme-fill-foreground",
         destructive:
           "bg-destructive text-[var(--primitives-colors-foreground-1000)]",
-        outline: "border border-input bg-background",
+        // Its edge is inside the height, so the concentric ends (below)
+        // take it off their padding.
+        outline: "border border-input bg-background [--kz-badge-edge:1px]",
         secondary: "bg-secondary text-secondary-foreground",
         ghost: "",
         link: "text-primary underline-offset-4",
@@ -26,10 +36,14 @@ export const badgeVariants = cva(
       // Chip's scale (decision 93, GAP-147): 28, 32 and 36 at touch, 20, 24
       // and 28 compact, from the density's Badge tokens. An icon Badge is
       // the default height, square.
+      // A leading icon (16) and a trailing counter (20 tall) sit concentric
+      // with the pill's round ends (decision 238): as far from the end as
+      // from the top and bottom, (height − their height) / 2 from the outer
+      // edge, at every density. The words keep the size's padding.
       size: {
-        default: "h-badge px-4",
-        sm: "h-badge-sm px-3",
-        lg: "h-badge-lg px-8",
+        default: `h-badge px-4 ${BADGE_ENDS.default}`,
+        sm: `h-badge-sm px-3 ${BADGE_ENDS.sm}`,
+        lg: `h-badge-lg px-8 ${BADGE_ENDS.lg}`,
         icon: "h-badge w-badge",
       },
     },

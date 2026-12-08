@@ -93,7 +93,15 @@ fun KozmosTag(
         modifier = modifier
             .background(resolvedBackground, shape)
             .then(borderedModifier)
-            .padding(horizontal = KozmosDimensions.primitivesLayoutSpacing100, vertical = KozmosDimensions.primitivesLayoutSpacing50),
+            // A remove at the end sits concentric with the Tag's round end
+            // (decision 238): as far from the end as from the top and
+            // bottom, the vertical padding.
+            .padding(
+                start = KozmosDimensions.primitivesLayoutSpacing100,
+                end = if (onRemove != null) KozmosDimensions.primitivesLayoutSpacing50 else KozmosDimensions.primitivesLayoutSpacing100,
+                top = KozmosDimensions.primitivesLayoutSpacing50,
+                bottom = KozmosDimensions.primitivesLayoutSpacing50
+            ),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(

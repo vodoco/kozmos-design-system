@@ -70,6 +70,9 @@ export const VUE_STORIES = {
         "Badge is a status, not a control (decision 93): nothing to focus or press, so there is no interaction; axe scans it",
     },
   },
+  "vue-core-data-display-badge--concentric-ends": {
+    interaction: "concentric-ends",
+  },
   "vue-core-data-display-badge--outline": {
     interaction: null,
     exempt: {
@@ -334,6 +337,9 @@ export const VUE_STORIES = {
     },
   },
   "vue-core-data-display-tag--removable": { interaction: "button" },
+  "vue-core-data-display-tag--concentric-ends": {
+    interaction: "concentric-ends",
+  },
   "vue-core-data-display-avatar--default": {
     interaction: null,
     exempt: {
@@ -845,6 +851,9 @@ export const VUE_STORIES = {
   "vue-core-inputs-combobox--grouped": { interaction: "combobox" },
   "vue-core-inputs-combobox--mixed-value": { interaction: "combobox-mixed" },
   "vue-core-data-display-chip--default": { interaction: "chip-toggles" },
+  "vue-core-data-display-chip--concentric-ends": {
+    interaction: "concentric-ends",
+  },
   "vue-core-data-display-chip--sizes": {
     interaction: null,
     exempt: {

@@ -19,7 +19,7 @@ const RUN_NAMESPACE = "kozmos_ds_importer";
  * Derived from a hash of this file by `pnpm figma:stamp`, and held current by
  * `pnpm figma:stamp --check`. Never edit it by hand.
  */
-const PLUGIN_BUILD = "bc3c60be6dce";
+const PLUGIN_BUILD = "565821478503";
 const EXAMPLE_CHILD_SIZING_DATA_KEY = "exampleChildSizing";
 // Inter, because Figma takes one real family and the System role is a stack.
 // `ui-sans-serif, system-ui, -apple-system, ... Roboto ...` resolves to SF Pro
@@ -401,6 +401,9 @@ const BADGE_VARIANTS = [
   "Link",
 ];
 const BADGE_SIZES = ["Default", "Small", "Large", "Icon"];
+// Decision 238: a Badge with its counter is its own variant, so its end can
+// sit the counter concentric with the round end; the Icon size has none.
+const BADGE_COUNTERS = ["False", "True"];
 const CHIP_VARIANTS = ["Neutral", "Brand", "Destructive"];
 const CHIP_SIZES = ["Small", "Default", "Large"];
 const CHIP_STATES = ["Default", "Selected", "Disabled"];
@@ -2278,7 +2281,7 @@ const SURFACE_QA_COMPONENT_GROUPS = [
         },
         {
           componentSetName: "Badge",
-          variantName: "Variant=Ghost, Size=Default",
+          variantName: "Variant=Ghost, Size=Default, Counter=False",
           text: { "Label Text": "Indoor" },
         },
       ],
@@ -4365,14 +4368,15 @@ const COMPONENT_DOCS = [
       "Size maps to Badge.size.",
       "Label Text maps to Badge children in Code Connect.",
       "Icon maps to Badge.icon for icon-sized badges.",
-      "Show Counter maps to Badge.showCounter.",
+      "Counter maps to Badge.showCounter: True draws the nested Counter, its end concentric with the pill's round end (decision 238).",
       "Badge count content comes from the exposed nested Counter instance.",
       "Badge can inherit focus-visible classes when composed inside interactive elements.",
     ],
     properties: [
       "Variant: Default, Destructive, Outline, Secondary, Ghost, Link",
       "Size: Default, Small, Large, Icon",
-      "Label Text, Icon, Show Counter, nested Counter",
+      "Counter: False, True (False only at the Icon size)",
+      "Label Text, Icon, nested Counter",
     ],
     accessibility: [
       "Badge is treated as static content unless wrapped by an interactive component.",
@@ -7473,6 +7477,26 @@ const COMPONENT_FLOAT_TOKENS = [
     alias: "Button/padding/x/icon",
     scopes: ["GAP"],
   },
+  // A Badge's end beside its counter (decision 238): the 20 counter
+  // concentric with the pill's round end, (height − 20) / 2 from the end.
+  {
+    name: "Badge/padding/end/counter/small",
+    value: 4,
+    alias: "Layout/spacing/50",
+    scopes: ["GAP"],
+  },
+  {
+    name: "Badge/padding/end/counter/default",
+    value: 6,
+    alias: "Layout/spacing/75",
+    scopes: ["GAP"],
+  },
+  {
+    name: "Badge/padding/end/counter/large",
+    value: 8,
+    alias: "Layout/spacing/100",
+    scopes: ["GAP"],
+  },
   {
     name: "Badge/padding/y",
     value: 0,
@@ -7566,6 +7590,26 @@ const COMPONENT_FLOAT_TOKENS = [
   {
     name: "Chip/padding/x/large",
     value: 20,
+    scopes: ["GAP"],
+  },
+  // A removable chip's end (decision 238): its 20 remove concentric with
+  // the pill's round end, (height − 20) / 2 from the end.
+  {
+    name: "Chip/padding/end/removable/small",
+    value: 4,
+    alias: "Layout/spacing/50",
+    scopes: ["GAP"],
+  },
+  {
+    name: "Chip/padding/end/removable/default",
+    value: 6,
+    alias: "Layout/spacing/75",
+    scopes: ["GAP"],
+  },
+  {
+    name: "Chip/padding/end/removable/large",
+    value: 8,
+    alias: "Layout/spacing/100",
     scopes: ["GAP"],
   },
   {
@@ -18274,10 +18318,11 @@ function docsPreviewComponentsFor(doc, componentSet) {
 
   if (doc.componentName === "Badge") {
     return preferredPreviewComponents(components, [
-      "Variant=Default, Size=Default",
-      "Variant=Secondary, Size=Default",
-      "Variant=Outline, Size=Default",
-      "Variant=Destructive, Size=Default",
+      "Variant=Default, Size=Default, Counter=False",
+      "Variant=Secondary, Size=Default, Counter=False",
+      "Variant=Outline, Size=Default, Counter=False",
+      "Variant=Destructive, Size=Default, Counter=False",
+      "Variant=Secondary, Size=Default, Counter=True",
     ]);
   }
 
@@ -18692,18 +18737,6 @@ function markNestedComponentInstance(node, componentSetName, role) {
   if (role) {
     node.setSharedPluginData(RUN_NAMESPACE, "role", role);
   }
-}
-
-function isBadgeCounterNode(node) {
-  if (!node || node.name !== "Counter" || !node.getSharedPluginData) {
-    return false;
-  }
-
-  return (
-    node.getSharedPluginData(RUN_NAMESPACE, "role") === "badge-counter" ||
-    node.getSharedPluginData(RUN_NAMESPACE, "kind") === "badge-counter" ||
-    isNestedComponentInstance(node, "Counter")
-  );
 }
 
 function docsPreviewLimitFor(componentName) {
@@ -20357,18 +20390,23 @@ function auditComponentSet(
   }
 
   if (record.name === "Badge") {
-    const hasShowCounterProperty = Object.keys(propertyDefinitions).some(
-      (propertyName) => {
-        const definition = propertyDefinitions[propertyName];
-        return (
-          propertyName.split("#")[0] === "Show Counter" &&
-          definition.type === "BOOLEAN"
-        );
-      },
-    );
-    if (!hasShowCounterProperty) {
+    const counterAxis = propertyDefinitions.Counter;
+    if (
+      !counterAxis ||
+      counterAxis.type !== "VARIANT" ||
+      (counterAxis.variantOptions || []).join() !== BADGE_COUNTERS.join()
+    ) {
       record.warnings.push(
-        "Show Counter boolean property is missing; Badge counters should be hidden by default and opt-in per instance.",
+        "Counter variant axis (False, True) is missing; a Badge's counter is its own variant, its end concentric with the counter (decision 238).",
+      );
+    }
+    if (
+      Object.keys(propertyDefinitions).some(
+        (propertyName) => propertyName.split("#")[0] === "Show Counter",
+      )
+    ) {
+      record.warnings.push(
+        "Show Counter boolean property is stale; the Counter variant axis replaced it (decision 238). Run Update Badge.",
       );
     }
 
@@ -21291,6 +21329,7 @@ function expectedVariantAxesForComponentSetName(name) {
     return {
       Variant: BADGE_VARIANTS,
       Size: BADGE_SIZES,
+      Counter: BADGE_COUNTERS,
     };
   }
 
@@ -24190,19 +24229,31 @@ function auditBadgeContentIntegrity(componentSet, childComponents) {
       );
     }
 
+    if (props.counter !== "True") {
+      if (counter) {
+        pushIssue(
+          component,
+          "badge-counter-without-counter",
+          counter,
+          "Counter=False Badge variants should not include Counter; Counter=True draws it.",
+        );
+      }
+      continue;
+    }
+
     if (!counter || !isNestedComponentInstance(counter, "Counter")) {
       pushIssue(
         component,
         "badge-counter-missing",
         counter,
-        "Non-icon Badge variants should include a hidden nested Counter instance.",
+        "Counter=True Badge variants should include a nested Counter instance.",
       );
-    } else if (counter.visible !== false) {
+    } else if (counter.visible === false) {
       pushIssue(
         component,
-        "badge-counter-visible-by-default",
+        "badge-counter-hidden",
         counter,
-        "Counter should be hidden by default and shown through Show Counter.",
+        "Counter=True Badge variants should show their Counter.",
       );
     } else if (counter.isExposedInstance !== true) {
       pushIssue(
@@ -30466,6 +30517,7 @@ function bindBadgeGeometryVariables(
   config,
   variableByName,
   stats,
+  counter = "False",
 ) {
   bindFloatVariable(
     component,
@@ -30493,7 +30545,9 @@ function bindBadgeGeometryVariables(
   bindFloatVariable(
     component,
     "paddingRight",
-    metrics.paddingXToken,
+    counter === "True" && metrics.counterEndToken
+      ? metrics.counterEndToken
+      : metrics.paddingXToken,
     variableByName,
     stats,
   );
@@ -30543,7 +30597,13 @@ function bindBadgeGeometryVariables(
   }
 }
 
-function bindChipGeometryVariables(component, metrics, variableByName, stats) {
+function bindChipGeometryVariables(
+  component,
+  metrics,
+  variableByName,
+  stats,
+  removable = false,
+) {
   bindFloatVariable(
     component,
     "height",
@@ -30561,7 +30621,7 @@ function bindChipGeometryVariables(component, metrics, variableByName, stats) {
   bindFloatVariable(
     component,
     "paddingRight",
-    metrics.paddingXToken,
+    removable ? metrics.removableEndToken : metrics.paddingXToken,
     variableByName,
     stats,
   );
@@ -36838,26 +36898,16 @@ async function buildBadgeComponent() {
   );
   const components = [];
 
-  let index = 0;
-  for (const variant of BADGE_VARIANTS) {
-    for (const size of BADGE_SIZES) {
-      const component = await createBadgeVariant({
-        variant,
-        size,
-        variableByName,
-        iconComponent,
-        fonts,
-        stats,
-      });
-      component.x = (index % 8) * 148;
-      component.y = Math.floor(index / 8) * 88;
-      page.appendChild(component);
-      components.push(component);
-      index += 1;
-    }
+  for (const props of badgeVariantCombinations()) {
+    const component = await createBadgeVariant(
+      Object.assign({}, props, { variableByName, iconComponent, fonts, stats }),
+    );
+    page.appendChild(component);
+    components.push(component);
   }
 
   const componentSet = figma.combineAsVariants(components, page);
+  layoutBadgeVariants(componentSet);
   componentSet.name = "Badge";
   componentSet.x = 80;
   componentSet.y = 1440;
@@ -36870,7 +36920,7 @@ async function buildBadgeComponent() {
     "Size maps to Badge.size.",
     "Label Text maps to Badge children in Code Connect.",
     "Icon maps to Badge.icon for icon-sized badges.",
-    "Show Counter toggles a hidden nested Counter instance for opt-in count display.",
+    "Counter maps to showCounter: True draws the nested Counter, the end beside it (height − 20) / 2 so it sits concentric with the round end (decision 238).",
     "Counter text is edited on the exposed nested Counter instance.",
     "Badge is non-interactive by default; React includes focus-visible classes for composed interactive usage.",
   ]);
@@ -36892,7 +36942,6 @@ async function buildBadgeComponent() {
     ["TEXT"],
     stats,
   );
-  configureBadgeCounterVisibilityProperty(componentSet, stats);
   await configureBadgeIconSlot(
     componentSet,
     iconComponent,
@@ -36933,6 +36982,14 @@ async function updateBadgeComponent() {
     stats,
   );
   const seenKeys = {};
+  // The Show Counter boolean the Counter axis replaced (decision 238), gone
+  // before the variants are drawn, so no counter is still bound to it.
+  deleteComponentPropertiesByBaseName(
+    existing,
+    ["Show Counter"],
+    ["BOOLEAN"],
+    stats,
+  );
 
   existing.setSharedPluginData(RUN_NAMESPACE, "kind", "component-set");
   existing.setSharedPluginData(RUN_NAMESPACE, "build", PLUGIN_BUILD);
@@ -36943,7 +37000,7 @@ async function updateBadgeComponent() {
     "Size maps to Badge.size.",
     "Label Text maps to Badge children in Code Connect.",
     "Icon maps to Badge.icon for icon-sized badges.",
-    "Show Counter toggles a hidden nested Counter instance for opt-in count display.",
+    "Counter maps to showCounter: True draws the nested Counter, the end beside it (height − 20) / 2 so it sits concentric with the round end (decision 238).",
     "Counter text is edited on the exposed nested Counter instance.",
     "Badge is non-interactive by default; React includes focus-visible classes for composed interactive usage.",
   ]);
@@ -36960,10 +37017,11 @@ async function updateBadgeComponent() {
       continue;
     }
 
-    seenKeys[`${props.variant}/${props.size}`] = true;
+    seenKeys[badgeVariantKey(props)] = true;
     await updateBadgeVariant(child, {
       variant: props.variant,
       size: props.size,
+      counter: props.counter,
       variableByName,
       iconComponent,
       fonts,
@@ -36972,15 +37030,19 @@ async function updateBadgeComponent() {
     stats.variantsUpdated += 1;
   }
 
-  for (const variant of BADGE_VARIANTS) {
-    for (const size of BADGE_SIZES) {
-      const key = `${variant}/${size}`;
-      if (!seenKeys[key]) {
-        stats.variantsMissing += 1;
-        stats.warnings.push(`Missing Badge variant ${key}.`);
-      }
-    }
+  // The Counter=True variants (decision 238) a set from before them lacks,
+  // added beside the ones it keeps, whose node ids Code Connect pins.
+  for (const props of badgeVariantCombinations()) {
+    const key = badgeVariantKey(props);
+    if (seenKeys[key]) continue;
+    const component = await createBadgeVariant(
+      Object.assign({}, props, { variableByName, iconComponent, fonts, stats }),
+    );
+    existing.appendChild(component);
+    seenKeys[key] = true;
+    stats.variantsCreated = (stats.variantsCreated || 0) + 1;
   }
+  layoutBadgeVariants(existing);
 
   stats.updated = true;
   stats.componentSetId = existing.id;
@@ -36997,7 +37059,6 @@ async function updateBadgeComponent() {
     ["TEXT"],
     stats,
   );
-  configureBadgeCounterVisibilityProperty(existing, stats);
   await configureBadgeIconSlot(existing, iconComponent, variableByName, stats);
   return stats;
 }
@@ -68011,6 +68072,7 @@ async function updateFloatingActionButtonVariant(
 async function createBadgeVariant({
   variant,
   size,
+  counter = "False",
   variableByName,
   iconComponent,
   fonts,
@@ -68020,6 +68082,7 @@ async function createBadgeVariant({
   await updateBadgeVariant(component, {
     variant,
     size,
+    counter,
     variableByName,
     iconComponent,
     fonts,
@@ -70692,7 +70755,9 @@ async function updateChipVariant(
   component.counterAxisAlignItems = "CENTER";
   component.itemSpacing = metrics.gap;
   component.paddingLeft = metrics.paddingX;
-  component.paddingRight = metrics.paddingX;
+  // A removable chip's remove sits concentric with its end (decision 238).
+  component.paddingRight =
+    removable === "True" ? metrics.removableEnd : metrics.paddingX;
   component.paddingTop = 0;
   component.paddingBottom = 0;
   component.resizeWithoutConstraints(metrics.minWidth, metrics.height);
@@ -70721,7 +70786,13 @@ async function updateChipVariant(
   ];
   component.strokeWeight = 1;
 
-  bindChipGeometryVariables(component, metrics, variableByName, stats);
+  bindChipGeometryVariables(
+    component,
+    metrics,
+    variableByName,
+    stats,
+    removable === "True",
+  );
 
   await syncChipVariantChildren({
     component,
@@ -71007,9 +71078,15 @@ function parseBadgeVariantName(name) {
     values[key] = value;
   }
 
+  // A variant drawn before the Counter axis carries no Counter, and is the
+  // badge as it was, its counter hidden: False. Reading it so is what lets
+  // Update rename it instead of replacing it, so its node id survives.
+  const counter = values.Counter || "False";
   if (
     BADGE_VARIANTS.indexOf(values.Variant) === -1 ||
-    BADGE_SIZES.indexOf(values.Size) === -1
+    BADGE_SIZES.indexOf(values.Size) === -1 ||
+    BADGE_COUNTERS.indexOf(counter) === -1 ||
+    (values.Size === "Icon" && counter === "True")
   ) {
     return null;
   }
@@ -71017,17 +71094,71 @@ function parseBadgeVariantName(name) {
   return {
     variant: values.Variant,
     size: values.Size,
+    counter,
   };
+}
+
+/** Every Badge variant: each Variant and Size, with and without its counter,
+ * the Icon size without (it has no counter). */
+function badgeVariantCombinations() {
+  const combinations = [];
+  for (const counter of BADGE_COUNTERS) {
+    for (const variant of BADGE_VARIANTS) {
+      for (const size of BADGE_SIZES) {
+        if (size === "Icon" && counter === "True") continue;
+        combinations.push({ variant, size, counter });
+      }
+    }
+  }
+  return combinations;
+}
+
+function badgeVariantKey(props) {
+  return `${props.variant}/${props.size}/${props.counter || "False"}`;
+}
+
+/** The Counter=False variants in the grid they always had, eight a row; the
+ * Counter=True ones in rows of their own beneath. */
+function layoutBadgeVariants(componentSet) {
+  if (!componentSet || !componentSet.children) return;
+  const plain = BADGE_VARIANTS.length * BADGE_SIZES.length;
+  const rows = Math.ceil(plain / 8);
+  for (const child of componentSet.children) {
+    if (child.type !== "COMPONENT") continue;
+    const props = parseBadgeVariantName(child.name);
+    if (!props) continue;
+    const variantIndex = BADGE_VARIANTS.indexOf(props.variant);
+    if (props.counter === "True") {
+      const sizeIndex = ["Default", "Small", "Large"].indexOf(props.size);
+      const index = variantIndex * 3 + sizeIndex;
+      child.x = (index % 6) * 148;
+      child.y = (rows + Math.floor(index / 6)) * 88;
+    } else {
+      const index =
+        variantIndex * BADGE_SIZES.length + BADGE_SIZES.indexOf(props.size);
+      child.x = (index % 8) * 148;
+      child.y = Math.floor(index / 8) * 88;
+    }
+  }
 }
 
 async function updateBadgeVariant(
   component,
-  { variant, size, variableByName, iconComponent, fonts, stats },
+  {
+    variant,
+    size,
+    counter = "False",
+    variableByName,
+    iconComponent,
+    fonts,
+    stats,
+  },
 ) {
   const config = badgeConfig(variant);
   const metrics = badgeMetrics(size);
+  const showsCounter = size !== "Icon" && counter === "True";
 
-  component.name = `Variant=${variant}, Size=${size}`;
+  component.name = `Variant=${variant}, Size=${size}, Counter=${showsCounter ? "True" : "False"}`;
   component.layoutMode = "HORIZONTAL";
   component.primaryAxisSizingMode = size === "Icon" ? "FIXED" : "AUTO";
   component.counterAxisSizingMode = "FIXED";
@@ -71035,7 +71166,7 @@ async function updateBadgeVariant(
   component.counterAxisAlignItems = "CENTER";
   component.itemSpacing = size === "Icon" ? 0 : 4;
   component.paddingLeft = metrics.paddingX;
-  component.paddingRight = metrics.paddingX;
+  component.paddingRight = showsCounter ? metrics.counterEnd : metrics.paddingX;
   component.paddingTop = 0;
   component.paddingBottom = 0;
   component.resizeWithoutConstraints(metrics.width, metrics.height);
@@ -71070,12 +71201,20 @@ async function updateBadgeVariant(
     component.strokeWeight = 0;
   }
 
-  bindBadgeGeometryVariables(component, metrics, config, variableByName, stats);
+  bindBadgeGeometryVariables(
+    component,
+    metrics,
+    config,
+    variableByName,
+    stats,
+    showsCounter ? "True" : "False",
+  );
 
   await syncBadgeVariantChildren({
     component,
     variant,
     size,
+    counter: showsCounter ? "True" : "False",
     config,
     variableByName,
     iconComponent,
@@ -81923,6 +82062,7 @@ async function syncBadgeVariantChildren({
   component,
   variant,
   size,
+  counter = "False",
   config,
   variableByName,
   iconComponent,
@@ -81932,7 +82072,11 @@ async function syncBadgeVariantChildren({
   removeGeneratedButtonChild(component, "Loading Indicator", true);
   removeGeneratedButtonChild(component, "Icon", size !== "Icon");
   removeGeneratedButtonChild(component, "Label Text", size === "Icon");
-  removeGeneratedButtonChild(component, "Counter", size === "Icon");
+  removeGeneratedButtonChild(
+    component,
+    "Counter",
+    size === "Icon" || counter !== "True",
+  );
   removeGeneratedButtonChild(component, "Counter Text", true);
 
   if (size === "Icon") {
@@ -81993,6 +82137,11 @@ async function syncBadgeVariantChildren({
   component.appendChild(label);
   setHugChildSizing(label);
 
+  if (counter !== "True") return;
+  await syncBadgeCounterChild(component, variant, stats);
+}
+
+async function syncBadgeCounterChild(component, variant, stats) {
   let counter = directChildNamed(component, "Counter");
   if (counter && !isNestedComponentInstance(counter, "Counter")) {
     counter.remove();
@@ -82043,7 +82192,23 @@ async function syncBadgeVariantChildren({
   if (counter.setSharedPluginData) {
     counter.setSharedPluginData(RUN_NAMESPACE, "role", "badge-counter");
   }
-  counter.visible = false;
+  // Shown: Counter=True is the badge with its counter (decision 238). A
+  // visibility still bound to the old Show Counter boolean is let go first.
+  if (
+    counter.componentPropertyReferences &&
+    counter.componentPropertyReferences.visible
+  ) {
+    try {
+      const refs = Object.assign({}, counter.componentPropertyReferences);
+      delete refs.visible;
+      counter.componentPropertyReferences = refs;
+    } catch (error) {
+      stats.warnings.push(
+        `Badge Counter: could not unbind its visibility (${messageFor(error)}).`,
+      );
+    }
+  }
+  counter.visible = true;
   component.appendChild(counter);
   setHugChildSizing(counter);
 
@@ -99073,32 +99238,6 @@ function configureHelperVisibilityProperty(componentSet, stats) {
   stats.helperVisibilityBindings = boundCount;
 }
 
-function configureBadgeCounterVisibilityProperty(componentSet, stats) {
-  const propertyName = ensureBooleanProperty(
-    componentSet,
-    "Show Counter",
-    false,
-    stats,
-  );
-  if (!propertyName) return;
-
-  let boundCount = 0;
-
-  function walk(node) {
-    if (isBadgeCounterNode(node)) {
-      bindVisibilityProperty(node, propertyName, stats);
-      boundCount += 1;
-    }
-
-    if (node.children) {
-      for (const child of node.children) walk(child);
-    }
-  }
-
-  walk(componentSet);
-  stats.badgeCounterVisibilityBindings = boundCount;
-}
-
 function exposeNestedCounterInstance(instance, stats) {
   if (!instance || instance.type !== "INSTANCE") return;
   if (!nodeHasComponentAncestor(instance)) {
@@ -99975,8 +100114,10 @@ function badgeMetrics(size) {
       width: 58,
       height: 28,
       paddingX: 12,
+      counterEnd: 4,
       heightToken: "Badge/height/small",
       paddingXToken: "Badge/padding/x/small",
+      counterEndToken: "Badge/padding/end/counter/small",
     };
   }
 
@@ -99985,8 +100126,10 @@ function badgeMetrics(size) {
       width: 86,
       height: 36,
       paddingX: 32,
+      counterEnd: 8,
       heightToken: "Badge/height/large",
       paddingXToken: "Badge/padding/x/large",
+      counterEndToken: "Badge/padding/end/counter/large",
     };
   }
 
@@ -100007,8 +100150,10 @@ function badgeMetrics(size) {
     width: 66,
     height: 32,
     paddingX: 16,
+    counterEnd: 6,
     heightToken: "Badge/height/default",
     paddingXToken: "Badge/padding/x/default",
+    counterEndToken: "Badge/padding/end/counter/default",
   };
 }
 
@@ -100023,6 +100168,8 @@ function chipMetrics(size) {
       lineHeight: 16,
       heightToken: "Chip/height/small",
       paddingXToken: "Chip/padding/x/small",
+      removableEnd: 4,
+      removableEndToken: "Chip/padding/end/removable/small",
       fontSizeToken: "Chip/label/font-size/small",
       lineHeightToken: "Chip/label/line-height/small",
     };
@@ -100038,6 +100185,8 @@ function chipMetrics(size) {
       lineHeight: 20,
       heightToken: "Chip/height/large",
       paddingXToken: "Chip/padding/x/large",
+      removableEnd: 8,
+      removableEndToken: "Chip/padding/end/removable/large",
       fontSizeToken: "Chip/label/font-size/large",
       lineHeightToken: "Chip/label/line-height/large",
     };
@@ -100052,6 +100201,8 @@ function chipMetrics(size) {
     lineHeight: 20,
     heightToken: "Chip/height/default",
     paddingXToken: "Chip/padding/x/default",
+    removableEnd: 6,
+    removableEndToken: "Chip/padding/end/removable/default",
     fontSizeToken: "Chip/label/font-size/default",
     lineHeightToken: "Chip/label/line-height/default",
   };

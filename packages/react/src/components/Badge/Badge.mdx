@@ -31,6 +31,18 @@ A Badge is a status, not a control (decision 93, GAP-147): it sits on Chip's sca
 icon Badge is the default height, square. Nothing on it changes under the pointer: no variant has a hover state.
 SwiftUI's `KozmosBadge` and Compose's `KozmosBadge` draw the same 28, 32 and 36 (they stay touch, decision 82).
 
+## Its ends
+
+A leading icon (16) and a trailing counter (20 tall) sit concentric with the Badge's round end
+(decision 238): each is as far from the end as from the top and bottom, (height − its height) / 2,
+at every size and density, inside the outline's edge too. The words keep the size's padding at an
+end with neither. Right to left, the ends swap. SwiftUI and Compose draw no icon on a text Badge;
+their counter sits the same way.
+
+<Canvas>
+  <Story of={BadgeStories.ConcentricEnds} />
+</Canvas>
+
 ## Implementation
 
 <div className="subheading">Code</div>

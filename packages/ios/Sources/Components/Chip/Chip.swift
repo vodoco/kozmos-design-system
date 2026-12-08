@@ -60,7 +60,7 @@ public struct KozmosChip<Icon: View>: View {
             HStack(spacing: KozmosDimensions.primitivesLayoutSpacing50) {
                 if let icon {
                     icon
-                        .frame(width: 16, height: 16)
+                        .frame(width: Self.iconSize, height: Self.iconSize)
                 }
 
                 Text(text)
@@ -78,7 +78,8 @@ public struct KozmosChip<Icon: View>: View {
                     .accessibilityHidden(true)
             }
         }
-        .padding(.horizontal, horizontalPadding)
+        .padding(.leading, leadingPadding)
+        .padding(.trailing, trailingPadding)
         .padding(.vertical, verticalPadding)
         .frame(minHeight: minHeight)
         .foregroundColor(foregroundColor)
@@ -138,7 +139,7 @@ public struct KozmosChip<Icon: View>: View {
             .foregroundColor(foregroundColor)
             .accessibilityLabel(removeLabel)
             // The mark's end on the chip's end padding.
-            .padding(.trailing, horizontalPadding - (Self.removeTarget - Self.removeMark - Self.removeLeadingReach))
+            .padding(.trailing, trailingPadding - (Self.removeTarget - Self.removeMark - Self.removeLeadingReach))
         }
     }
 
@@ -157,7 +158,7 @@ public struct KozmosChip<Icon: View>: View {
                     guard !disabled else { return }
                     action?()
                 }
-                .padding(.trailing, horizontalPadding + Self.removeMark + KozmosDimensions.primitivesLayoutSpacing50)
+                .padding(.trailing, trailingPadding + Self.removeMark + KozmosDimensions.primitivesLayoutSpacing50)
                 .accessibilityHidden(true)
         }
     }
@@ -180,6 +181,21 @@ public struct KozmosChip<Icon: View>: View {
             return KozmosDimensions.primitivesLayoutSpacing200
         }
     }
+
+    /// The chip's ends (decision 238). A leading icon and the remove mark
+    /// sit concentric with the capsule's round end: as far from the end as
+    /// from the top and bottom, (height − their size) / 2. Words keep the
+    /// size's padding.
+    private var leadingPadding: CGFloat {
+        icon == nil ? horizontalPadding : (minHeight - Self.iconSize) / 2
+    }
+
+    private var trailingPadding: CGFloat {
+        onRemove == nil ? horizontalPadding : (minHeight - Self.removeMark) / 2
+    }
+
+    /// The leading icon's drawn size.
+    static var iconSize: CGFloat { 16 }
 
     private var verticalPadding: CGFloat {
         return KozmosDimensions.primitivesLayoutSpacing0

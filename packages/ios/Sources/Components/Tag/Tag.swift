@@ -121,11 +121,18 @@ public struct KozmosTag: View {
                         .font(KozmosTypography.caption2)
                         .fontWeight(.bold)
                         .foregroundColor(resolvedForeground)
+                        // A 16 box, as the web's and Compose's remove disc,
+                        // so the end below can sit it concentric.
+                        .frame(width: 16, height: 16)
                 }
                 .accessibilityLabel(removeLabel)
             }
         }
-        .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing100)
+        .padding(.leading, KozmosDimensions.primitivesLayoutSpacing100)
+        // A remove at the end sits concentric with the Tag's round end
+        // (decision 238): as far from the end as from the top and bottom,
+        // the vertical padding.
+        .padding(.trailing, onRemove == nil ? KozmosDimensions.primitivesLayoutSpacing100 : KozmosDimensions.primitivesLayoutSpacing50)
         .padding(.vertical, KozmosDimensions.primitivesLayoutSpacing50)
         .background(resolvedBackground)
         .cornerRadius(KozmosDimensions.primitivesLayoutSpacing150)

@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kozmos.components.counter.CounterTone
 import com.kozmos.components.counter.KozmosCounter
+import com.kozmos.components.counter.KozmosCounterDefaultHeight
 import com.kozmos.components.counter.KozmosInkedFill
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
@@ -75,7 +76,13 @@ fun KozmosBadge(
                 color = if (variant == BadgeVariant.Outline) contentColor else Color.Transparent,
                 shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl)
             )
-            .padding(horizontal = horizontalPadding, vertical = 0.dp),
+            // A counter at the end sits concentric with the Badge's round
+            // end (decision 238): as far from the end as from the top and
+            // bottom, (height − 20) / 2. Words keep the size's padding.
+            .padding(
+                start = horizontalPadding,
+                end = if (hasCounter) (height - KozmosCounterDefaultHeight) / 2 else horizontalPadding
+            ),
         contentAlignment = Alignment.Center
     ) {
         Row(

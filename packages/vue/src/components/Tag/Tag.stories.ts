@@ -36,6 +36,29 @@ export const Removable: Story = {
 };
 
 /**
+ * React's ConcentricEnds (decision 238): the remove concentric with the
+ * Tag's round end; right to left, at the other end.
+ */
+export const ConcentricEnds: Story = {
+  render: () => ({
+    components: { KozmosTag },
+    setup: () => ({ removed: () => {} }),
+    template: `<div style="display: flex; flex-direction: column; align-items: flex-start; gap: 12px">
+  <div style="display: flex; gap: 8px">
+    <KozmosTag @remove="removed">Removable</KozmosTag>
+    <KozmosTag variant="outline" @remove="removed">Outline</KozmosTag>
+    <KozmosTag>Words</KozmosTag>
+  </div>
+  <div dir="rtl" style="display: flex; gap: 8px">
+    <KozmosTag @remove="removed">Removable</KozmosTag>
+    <KozmosTag variant="outline" @remove="removed">Outline</KozmosTag>
+    <KozmosTag>Words</KozmosTag>
+  </div>
+</div>`,
+  }),
+};
+
+/**
  * The six emotions, filled and outlined. The product drives this axis on
  * 33,988 tag instances across ten surfaces.
  */
