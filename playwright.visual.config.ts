@@ -25,7 +25,12 @@ export default defineConfig({
   // A difference is an answer, not bad luck. A story that draws differently
   // twice in a row is a bug in the story or the suite, to be fixed.
   retries: 0,
-  workers: process.env.CI ? 4 : undefined,
+  // Four, as CI runs, on a Mac too: Playwright's default there is half the
+  // cores, 12 on a 24-core Mac, and twelve emulated amd64 Chromiums fill
+  // Docker Desktop's default memory (5.8 GiB measured 8 Dec 2026, 93.6%), so
+  // stories that draw in 4 seconds took 45 to 110 and 459 timed out at 60.
+  // `--workers=<n>` after the script still overrides it.
+  workers: 4,
   timeout: 60_000,
   reporter: [
     ["list"],

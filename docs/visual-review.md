@@ -92,6 +92,12 @@ on Apple silicon (under emulation). Measured on 2026-09-28 on an M-series Mac:
 For a quick check, `VISUAL_PLATFORM=linux/arm64 pnpm test:visual` compares natively; never record
 that way.
 
+**Four workers, as CI runs.** The config fixes the suite at four. Playwright's own default is half
+the cores, 12 on a 24-core Mac, and twelve emulated amd64 Chromiums fill Docker Desktop's default
+memory (5.8 GiB, measured on 2026-12-08 at 93.6%): stories that draw in 4 seconds took 45 to 110,
+and 459 of 2085 timed out at 60. With four, the same 2085 drew in 30 minutes with none timed out.
+Give Docker more memory before raising it with `--workers=<n>`.
+
 ## When it fails for no reason
 
 A story that draws differently on two runs of the same code is a bug in the story or the suite, not
