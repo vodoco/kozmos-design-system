@@ -50,9 +50,11 @@ final class KozmosPOIDetailTagIconTests: XCTestCase {
         KozmosPOIDetailTag(service: .init(id: iconName, label: "Service", iconName: iconName))
     }
 
-    /// The tag's 16pt icon frame: 12 in from its leading edge, centred on its height.
+    /// The tag's 16pt icon frame, concentric with its round leading end
+    /// (decision 238, GAP-341): as far in from that edge as from the top and
+    /// bottom, (height - 16) / 2, so 8 on a 32 tag, and centred on its height.
     private func iconFrame(of tag: DrawnPixels, _ direction: LayoutDirection) -> CGRect {
-        let side: CGFloat = 16, inset: CGFloat = 12
+        let side: CGFloat = 16, inset = (tag.size.height - side) / 2
         return CGRect(x: direction == .leftToRight ? inset : tag.size.width - inset - side,
                       y: (tag.size.height - side) / 2, width: side, height: side)
     }
