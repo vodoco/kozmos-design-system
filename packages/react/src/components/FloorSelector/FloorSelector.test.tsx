@@ -15,6 +15,27 @@ import { FloorSelector } from "./FloorSelector";
 import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
 
 describe("FloorSelector", () => {
+  // GAP-301: the stepper and the lists are opaque, as SwiftUI and Compose
+  // draw them, with no blur of the map: they were white at 90% and 80% with a
+  // 4px blur, glass outside the glass role.
+  it.each(["compact-stepper", "vertical-list", "horizontal-list"] as const)(
+    "draws %s on the opaque page surface with no blur",
+    (variant) => {
+      render(
+        <FloorSelector
+          floors={["2", "1", "g"]}
+          selectedFloor="1"
+          onFloorSelect={() => undefined}
+          variant={variant}
+          label="Floors"
+        />,
+      );
+      const surface = screen.getByRole("group", { name: /Floors/ });
+      expect(surface.className.split(/\s+/)).toContain("bg-background");
+      expect(surface.className).not.toMatch(/backdrop-blur|bg-background\//);
+    },
+  );
+
   it("preserves an absent selection and cannot step until the host selects a supplied floor", () => {
     const onSelect = vi.fn();
     const floors = ["2", "1", "g"];

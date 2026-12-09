@@ -1318,7 +1318,10 @@ const AdaptiveMapShell = React.forwardRef<
           display: unavailable ? "none" : undefined,
         }}
         hidden={unavailable}
-        className="z-20 flex items-center justify-center overflow-auto bg-background/80 p-6 text-center backdrop-blur-sm"
+        // A veil over the map while it is not ready: the page's surface at
+        // 80%, as SwiftUI and Compose draw it. It had a 4px blur too, glass
+        // outside the glass role that only the web drew (GAP-301).
+        className="z-20 flex items-center justify-center overflow-auto bg-background/80 p-6 text-center"
       >
         {mapStatusContent}
       </div>
