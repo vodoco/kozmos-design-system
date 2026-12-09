@@ -12,6 +12,42 @@ simulated navigation content; native system integration is a separate concern.
 
 <Canvas of={DynamicIslandStories.Minimal} />
 
+## Sizes
+
+The island matches Apple's Live Activity specification (HIG, Live Activities >
+Specifications > iOS dimensions; decision 240) on every platform and in Figma:
+
+| State    | Width                                                        | Height                                  | Corner      |
+| -------- | ------------------------------------------------------------ | --------------------------------------- | ----------- |
+| Compact  | 240                                                          | 36.67                                   | fully round |
+| Minimal  | its content's, from 36.67 (a circle) to 45 (an oval)         | 36.67                                   | fully round |
+| Expanded | the window less 11 at each side, at most 408 (371 on a 393 phone) | its content's, from 84 to 160       | 32          |
+
+Apple gives the compact leading and trailing regions' widths (52.33 on a 393 phone, 62.33 on a
+430 one), not the capsule's, so compact keeps 240. Content wider than 45 in minimal, or taller
+than 160 in expanded, is clipped, as iOS clips it. The expanded content keeps 16 from the edge.
+
+<Canvas of={DynamicIslandStories.MinimalOval} />
+
+## Expanded regions
+
+`expandedLeading`, `expandedTrailing`, `expandedCenter` and `expandedBottom` are ActivityKit's
+`DynamicIslandExpandedRegion`s: leading and trailing at the two ends of a top row, center under
+them, and bottom across the full width, last, 8 apart. Give any of them and the regions are drawn
+in place of `expandedContent`, which stays as the free-form alternative when none is given.
+
+<Canvas of={DynamicIslandStories.ExpandedRegions} />
+
+```tsx
+<DynamicIsland
+  islandState="expanded"
+  expandedLeading={<NavigationPointer01 aria-hidden="true" className="h-5 w-5" />}
+  expandedTrailing={<span className="text-xs font-semibold">4 min</span>}
+  expandedCenter={<span className="text-xl font-semibold">Turn right on Main St</span>}
+  expandedBottom={<span className="text-xs">Then the lifts to Gate B12</span>}
+/>
+```
+
 ## React Validation
 
 ```tsx
@@ -41,8 +77,8 @@ import { ArrowRight, NavigationPointer01 } from "@kozmos-ds/icons";
 ## Vue
 
 `KozmosDynamicIsland` is native in `@kozmos-ds/vue`, drawn from React's recipe: React's
-node props are slots of the same names, and it moves and stops under reduced motion as
-React's does.
+node props are slots of the same names, the expanded regions included, and it sizes itself,
+moves and stops under reduced motion as React's does.
 
 **Where things land.** React's `ref` is the fixed outer box that centres the island at the top
 of the window, while `className`, `style` and every other attribute land on the island inside
@@ -73,17 +109,20 @@ import { KozmosDynamicIsland, KozmosIcon } from "@kozmos-ds/vue"
 
 The island's width, height and corner move in the standard duration on the emphasised
 easing, and each state's content enters and leaves on the motion tokens (compact and
-minimal grow in, expanded rises in). The first state is drawn still. Under
+minimal grow in, expanded rises in). The first state is drawn still, and so is a change
+in its content's size before the island first changes state. Under
 `prefers-reduced-motion: reduce`, or the design config's `motion: "reduced"`, nothing
-moves and the content changes at once.
+moves and the content changes at once. SwiftUI stops its spring under Reduce Motion
+(`accessibilityReduceMotion`, GAP-344); Compose's motion follows the system's animator
+duration scale, so it stops when animations are off.
 
 ## Ends
 
-Compact is a capsule 44 tall, and what sits at its round ends follows decision 238. A
-glyph that starts the leading slot is concentric with the end, (44 − 16) / 2 = 14 from
-it; words, in either slot, keep 16 (GAP-341). React and Vue tell a glyph from words by
+Compact is a capsule 36.67 tall, and what sits at its round ends follows decision 238. A
+glyph that starts the leading slot is concentric with the end, (36.67 − 16) / 2 ≈ 10.33
+from it; words, in either slot, keep 16 (GAP-341). React and Vue tell a glyph from words by
 themselves. SwiftUI and Compose cannot read a view, so they name the icon:
-`compactLeadingIcon` draws a Kozmos icon at 16, 14 from the end, while a view or
+`compactLeadingIcon` draws a Kozmos icon at 16, concentric with the end, while a view or
 composable in `compactLeading` keeps 16.
 
 ## Native Apple SwiftUI
@@ -95,6 +134,19 @@ KozmosDynamicIsland(
     state: .compact,
     compactLeadingIcon: "navigation-pointer-01",
     expandedContent: { Text("Turn Right") },
+    compactTrailing: { Text("1.2m") },
+    minimalContent: { Image(systemName: "location.fill") }
+)
+
+// The expanded regions, through their own initializer. Pass { EmptyView() }
+// for a region you leave out.
+KozmosDynamicIsland(
+    state: .expanded,
+    expandedLeading: { Image(systemName: "location.fill") },
+    expandedTrailing: { Text("4 min") },
+    expandedCenter: { Text("Turn right on Main St") },
+    expandedBottom: { Text("Then the lifts to Gate B12") },
+    compactLeading: { Image(systemName: "location.fill") },
     compactTrailing: { Text("1.2m") },
     minimalContent: { Image(systemName: "location.fill") }
 )
@@ -111,5 +163,14 @@ KozmosDynamicIsland(
     compactLeadingIcon = "navigation-pointer-01",
     compactTrailing = { Text("1.2m") },
     expandedContent = { Text("Turn Right") }
+)
+
+// The expanded regions, named parameters after the others.
+KozmosDynamicIsland(
+    state = KozmosDynamicIslandState.Expanded,
+    expandedLeading = { KozmosIcon(name = "navigation-pointer-01") },
+    expandedTrailing = { Text("4 min") },
+    expandedCenter = { Text("Turn right on Main St") },
+    expandedBottom = { Text("Then the lifts to Gate B12") }
 )
 ```

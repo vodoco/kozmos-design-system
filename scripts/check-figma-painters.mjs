@@ -1574,10 +1574,11 @@ section("Content fits the box it is drawn in");
   } else ok(false, "setDialogFooterActionSizing is reachable");
 
   if (typeof plugin.updateDynamicIslandVariant === "function") {
+    // Expanded's regions are SLOT nodes, read in the DynamicIsland section
+    // below (decision 240): a slot there is empty and has no label to fit.
     for (const [value, count] of [
       ["Compact", 2],
       ["Minimal", 1],
-      ["Expanded", 1],
     ]) {
       const component = figma.createComponent();
       const stats = freshStats();
@@ -1624,81 +1625,202 @@ section("Content fits the box it is drawn in");
 // --- DynamicIsland ---------------------------------------------------------------
 
 // The set says it is generated from the React DynamicIsland API, and it was
-// drawn at 240×48, 360×180 and 64×48 at 24 while React and Compose draw a
-// 240×44 pill, a 360×160 card at 32 and a 56 circle. The sizes are read from
-// the React source (its shared recipe since GAP-293), so the two cannot part
-// again without this failing.
+// drawn at 240×48, 360×180 and 64×48 at 24 while React and Compose drew a
+// 240×44 pill, a 360×160 card at 32 and a 56 circle. Since decision 240 (9
+// Dec 2026, GAP-343 and GAP-346) every platform draws Apple's Live Activity
+// sizes: a 240 × 36.67 capsule, a minimal 36.67 tall hugging its content from
+// 36.67 to 45, and an expanded card 371 wide (a 393 phone less 11 at each
+// side) hugging its content from 84 to 160. The sizes are read from the React
+// recipe's DYNAMIC_ISLAND_SIZES, so the two cannot part again without this
+// failing.
 section("DynamicIsland");
 {
   const react = fs.readFileSync(
     path.join(ROOT, "packages/react/src/recipes/dynamic-island.ts"),
     "utf8",
   );
-  const width = react.match(
-    /width:\s*state === "expanded"\s*\?\s*"calc\(100vw - 32px\)"\s*:\s*state === "minimal"\s*\?\s*"(\d+)px"\s*:\s*"(\d+)px",\s*maxWidth:\s*"(\d+)px"/,
+  const block = react.match(
+    /export const DYNAMIC_ISLAND_SIZES = \{([\s\S]*?)\} as const;/,
   );
-  const height = react.match(
-    /height:\s*state === "expanded"\s*\?\s*"(\d+)px"\s*:\s*state === "minimal"\s*\?\s*"(\d+)px"\s*:\s*"(\d+)px"/,
+  const size = {};
+  if (block)
+    for (const [, key, value] of block[1].matchAll(/(\w+):\s*([\d.]+),/g))
+      size[key] = Number(value);
+  const keys = [
+    "compactWidth",
+    "compactHeight",
+    "minimalMinWidth",
+    "minimalMaxWidth",
+    "minimalHeight",
+    "expandedInset",
+    "expandedMaxWidth",
+    "expandedMinHeight",
+    "expandedMaxHeight",
+    "expandedRadius",
+    "compactGlyph",
+  ];
+  ok(
+    keys.every((key) => Number.isFinite(size[key])),
+    `the React recipe's DYNAMIC_ISLAND_SIZES are readable (${keys.filter((key) => !Number.isFinite(size[key])).join(", ") || "all"})`,
   );
-  const radius = react.match(
-    /borderRadius:\s*state === "expanded"\s*\?\s*"(\d+)px"\s*:\s*"(\d+)px"/,
+  const variant = async (value) => {
+    const component = figma.createComponent();
+    await withAutoLayout(() =>
+      plugin.updateDynamicIslandVariant(component, {
+        value,
+        variableByName,
+        fonts: FONTS,
+        stats: freshStats(),
+      }),
+    );
+    return component;
+  };
+
+  // Compact: 240 × 36.67, fully round.
+  const compact = await variant("Compact");
+  ok(
+    compact.width === size.compactWidth &&
+      compact.height === size.compactHeight &&
+      compact.cornerRadius === size.compactHeight / 2,
+    `Compact: ${compact.width}×${compact.height} at ${compact.cornerRadius}, as React draws it (${size.compactWidth}×${size.compactHeight} at ${size.compactHeight / 2})`,
+  );
+  // GAP-341: the compact leading slot holds a 16 glyph, concentric with the
+  // capsule's round end, (36.67 - 16) / 2 from it; the trailing slot holds
+  // words, which keep 16.
+  ok(
+    Math.abs(
+      compact.paddingLeft - (size.compactHeight - size.compactGlyph) / 2,
+    ) < 1e-9 && compact.paddingRight === 16,
+    `Compact: the leading glyph's end is (${size.compactHeight} - ${size.compactGlyph}) / 2, concentric with the round end, the trailing words' 16 (${compact.paddingLeft}/${compact.paddingRight})`,
+  );
+
+  // Minimal: 36.67 tall, hugging its content from 36.67 to 45, fully round.
+  const minimal = await variant("Minimal");
+  ok(
+    minimal.height === size.minimalHeight &&
+      minimal.primaryAxisSizingMode === "AUTO" &&
+      minimal.minWidth === size.minimalMinWidth &&
+      minimal.maxWidth === size.minimalMaxWidth &&
+      minimal.width >= size.minimalMinWidth &&
+      minimal.width <= size.minimalMaxWidth &&
+      minimal.cornerRadius === size.minimalHeight / 2,
+    `Minimal: ${minimal.width}×${minimal.height} at ${minimal.cornerRadius}, hugging its content between ${minimal.minWidth} and ${minimal.maxWidth} (${minimal.primaryAxisSizingMode}); React draws ${size.minimalHeight} tall from ${size.minimalMinWidth} to ${size.minimalMaxWidth}`,
+  );
+
+  // Expanded: a 393 phone less 11 at each side, hugging its content from 84
+  // to 160, at 32.
+  const expanded = await variant("Expanded");
+  const expandedWidth = Math.min(
+    393 - 2 * size.expandedInset,
+    size.expandedMaxWidth,
   );
   ok(
-    Boolean(width && height && radius),
-    "the React island's width, height and radius are readable",
+    expanded.width === expandedWidth &&
+      expanded.primaryAxisSizingMode === "AUTO" &&
+      expanded.minHeight === size.expandedMinHeight &&
+      expanded.maxHeight === size.expandedMaxHeight &&
+      expanded.height >= size.expandedMinHeight &&
+      expanded.height <= size.expandedMaxHeight &&
+      expanded.cornerRadius === size.expandedRadius &&
+      expanded.clipsContent === true,
+    `Expanded: ${expanded.width}×${expanded.height} at ${expanded.cornerRadius}, hugging its content between ${expanded.minHeight} and ${expanded.maxHeight}, clipped (${expanded.primaryAxisSizingMode}, ${expanded.clipsContent}); React draws ${expandedWidth} on a 393 phone, from ${size.expandedMinHeight} to ${size.expandedMaxHeight}`,
   );
-  if (width && height && radius) {
-    // CSS clamps a radius to half the shorter side; Figma draws the clamp.
-    const pill = (h) => Math.min(Number(radius[2]), h / 2);
-    const expected = {
-      Compact: [Number(width[2]), Number(height[3])],
-      Expanded: [Number(width[3]), Number(height[1])],
-      Minimal: [Number(width[1]), Number(height[2])],
-    };
-    for (const [value, [w, h]] of Object.entries(expected)) {
-      const component = figma.createComponent();
-      await plugin.updateDynamicIslandVariant(component, {
+
+  // Decision 240: ActivityKit's four regions, as SLOT nodes (only a SLOT
+  // binds): leading and trailing at the ends of a top row, center under
+  // them, bottom across the width, last; 16 inside the card, 8 apart. They
+  // take the old Expanded Content Slot's place.
+  const regionSlots = [
+    "Expanded Leading Slot",
+    "Expanded Trailing Slot",
+    "Expanded Center Slot",
+    "Expanded Bottom Slot",
+  ];
+  const [leading, trailing, center, bottom] = regionSlots.map((name) =>
+    named(expanded, name),
+  );
+  const row = leading && leading.parent;
+  ok(
+    [leading, trailing, center, bottom].every(
+      (slot) => slot && slot.type === "SLOT",
+    ) && !named(expanded, "Expanded Content Slot"),
+    `Expanded: the four regions are SLOT nodes, and the Expanded Content Slot frame is gone (${regionSlots
+      .map((name) => {
+        const slot = named(expanded, name);
+        return `${name}: ${slot ? slot.type : "none"}`;
+      })
+      .join(", ")})`,
+  );
+  ok(
+    Boolean(
+      row &&
+      row !== expanded &&
+      trailing &&
+      trailing.parent === row &&
+      row.layoutMode === "HORIZONTAL" &&
+      row.primaryAxisAlignItems === "SPACE_BETWEEN" &&
+      row.children[0] === leading &&
+      row.children[row.children.length - 1] === trailing &&
+      row.layoutSizingHorizontal === "FILL" &&
+      expanded.layoutMode === "VERTICAL" &&
+      expanded.itemSpacing === 8 &&
+      [
+        expanded.paddingTop,
+        expanded.paddingRight,
+        expanded.paddingBottom,
+        expanded.paddingLeft,
+      ].every((padding) => padding === 16) &&
+      expanded.children[0] === row &&
+      expanded.children[1] === center &&
+      expanded.children[2] === bottom &&
+      center.layoutSizingHorizontal === "FILL" &&
+      bottom.layoutSizingHorizontal === "FILL",
+    ),
+    `Expanded: leading and trailing at the ends of a top row, then center, then bottom, both across the width, 16 in and 8 apart (${expanded.children.map((child) => child.name).join(" / ")})`,
+  );
+
+  // The set binds each region to a SLOT property of its name, one each.
+  {
+    const set = new MockNode("COMPONENT_SET", "DynamicIsland");
+    for (const value of ["Compact", "Expanded", "Minimal"]) {
+      const node = new MockNode("COMPONENT", `State=${value}`);
+      set.appendChild(node);
+      await plugin.updateDynamicIslandVariant(node, {
         value,
         variableByName,
         fonts: FONTS,
         stats: freshStats(),
       });
-      const r = value === "Expanded" ? Number(radius[1]) : pill(h);
-      ok(
-        component.width === w &&
-          component.height === h &&
-          component.cornerRadius === r,
-        `${value}: ${component.width}×${component.height} at ${component.cornerRadius}, as React draws it (${w}×${h} at ${r})`,
-      );
     }
+    plugin.configureDynamicIslandProperties(set, freshStats());
+    const definitions = Object.entries(set.componentPropertyDefinitions || {});
+    const missing = regionSlots.filter((name) => {
+      const keys = definitions
+        .filter(
+          ([key, definition]) =>
+            definition.type === "SLOT" && key.split("#")[0] === name,
+        )
+        .map(([key]) => key);
+      const nodes = set.findAll((node) => node.name === name);
+      return !(
+        keys.length === 1 &&
+        nodes.length === 1 &&
+        Object.values(nodes[0].componentPropertyReferences || {}).includes(
+          keys[0],
+        )
+      );
+    });
+    ok(
+      missing.length === 0,
+      `the set has one SLOT property for each region, bound to its node (${missing.join(", ") || "all bound"}; ${definitions
+        .filter(([, definition]) => definition.type === "SLOT")
+        .map(([key]) => key)
+        .join(", ")})`,
+    );
   }
-
-  // GAP-341: the compact leading slot holds a 16 glyph, concentric with the
-  // capsule's round end, (44 - 16) / 2 = 14 from it; the trailing slot holds
-  // words, which keep 16. Both ends sat 16 from the capsule's ends.
-  const compactEnds = figma.createComponent();
-  await plugin.updateDynamicIslandVariant(compactEnds, {
-    value: "Compact",
-    variableByName,
-    fonts: FONTS,
-    stats: freshStats(),
-  });
-  ok(
-    compactEnds.paddingLeft === (compactEnds.height - 16) / 2 &&
-      compactEnds.paddingLeft === 14 &&
-      compactEnds.paddingRight === 16,
-    `Compact: the leading glyph's end is 14, concentric with the round end, the trailing words' 16 (${compactEnds.paddingLeft}/${compactEnds.paddingRight}, ${compactEnds.height} tall)`,
-  );
 
   // One glyph, placed as an icon: a typed "•" is what figma:verify reports
   // as a character where an icon belongs.
-  const minimal = figma.createComponent();
-  await plugin.updateDynamicIslandVariant(minimal, {
-    value: "Minimal",
-    variableByName,
-    fonts: FONTS,
-    stats: freshStats(),
-  });
   const slot = named(minimal, "Minimal Content Slot");
   const glyph = slot && slot.children[0];
   const vector = glyph && glyph.findOne((node) => node.type === "VECTOR");
@@ -1721,9 +1843,10 @@ section("DynamicIsland");
       slot.counterAxisAlignItems === "CENTER" &&
       slot.paddingLeft + slot.paddingRight + 16 + 2 <= slot.width &&
       slot.paddingTop + slot.paddingBottom + 16 + 2 <= slot.height &&
+      slot.height < minimal.height &&
       slot.cornerRadius === slot.width / 2,
     ),
-    `Minimal: a 16 icon centred in a ${slot && slot.width} circle (padding ${slot && [slot.paddingTop, slot.paddingLeft].join("/")}, radius ${slot && slot.cornerRadius})`,
+    `Minimal: a 16 icon centred in a ${slot && slot.width} circle inside the island (padding ${slot && [slot.paddingTop, slot.paddingLeft].join("/")}, radius ${slot && slot.cornerRadius})`,
   );
 }
 

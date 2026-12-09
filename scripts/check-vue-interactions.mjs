@@ -4608,9 +4608,15 @@ const INTERACTIONS = {
         const box = island.getBoundingClientRect();
         const running = (el) =>
           el.getAnimations().filter((a) => a.playState === "running");
+        const expanded = island.querySelector(
+          ".kozmos-dynamic-island-expanded",
+        );
         return {
           width: Math.round(box.width),
           height: Math.round(box.height),
+          // What the expanded layer's content and its 16 above and below
+          // come to, which the island follows from 84 to 160.
+          content: expanded && expanded.getBoundingClientRect().height,
           duration: style.transitionDuration,
           timing: style.transitionTimingFunction,
           moving: running(island)
@@ -4640,18 +4646,27 @@ const INTERACTIONS = {
         for (let i = 0; i < 2; i++)
           await new Promise((resolve) => requestAnimationFrame(resolve));
       }, islandState);
-    const SIZE = {
-      compact: [240, 44],
-      minimal: [56, 56],
-      expanded: [
-        Math.min(360, (await page.evaluate(() => innerWidth)) - 32),
-        160,
-      ],
-    };
+    // Apple's sizes (decision 240), rounded: compact 240 × 36.67; minimal
+    // 36.67 tall and as wide as its content from 36.67 to 45 (the oval
+    // story's two 16 glyphs 8 apart draw it 40); expanded the window less 22,
+    // at most 408, and as tall as its layer's content from 84 to 160.
+    const story = await page.evaluate(() =>
+      new URLSearchParams(location.search).get("id"),
+    );
+    const inner = await page.evaluate(() => innerWidth);
+    const size = (state, rest) =>
+      ({
+        compact: [240, 37],
+        minimal: [story.endsWith("--minimal-oval") ? 40 : 37, 37],
+        expanded: [
+          Math.min(408, inner - 22),
+          Math.round(Math.min(160, Math.max(84, rest.content))),
+        ],
+      })[state];
     const atRest = (rest, state) => {
       assert.deepEqual(
         [rest.width, rest.height],
-        SIZE[state],
+        size(state, rest),
         `${state} rests at its size`,
       );
       assert.deepEqual(

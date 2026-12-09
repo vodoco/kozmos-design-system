@@ -422,7 +422,13 @@
       "id": "platform-dynamicisland",
       "title": "Core/Layout/DynamicIsland",
       "component": "DynamicIsland",
-      "exports": ["Compact", "Expanded", "Minimal"]
+      "exports": [
+        "Compact",
+        "Expanded",
+        "Minimal",
+        "ExpandedRegions",
+        "MinimalOval"
+      ]
     },
     {
       "file": "packages/react/src/components/EmptyState/EmptyState.stories.tsx",

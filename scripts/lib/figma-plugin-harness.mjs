@@ -568,6 +568,28 @@ export class MockNode {
     settleAutoLayout(this.parent || this);
   }
 
+  // Ceilings on a hug axis: the frame hugs what is in it up to them, and
+  // clips (or overflows) what is past them. DynamicIsland's expanded card
+  // hugs its regions from 84 to 160, its minimal from 36.67 to 45
+  // (decision 240).
+  get maxHeight() {
+    return this._maxHeight === undefined ? null : this._maxHeight;
+  }
+
+  set maxHeight(value) {
+    this._maxHeight = value;
+    settleAutoLayout(this.parent || this);
+  }
+
+  get maxWidth() {
+    return this._maxWidth === undefined ? null : this._maxWidth;
+  }
+
+  set maxWidth(value) {
+    this._maxWidth = value;
+    settleAutoLayout(this.parent || this);
+  }
+
   // A vector's shape. The Core Library opens with dynamic page loading, and
   // there Figma refuses the synchronous setter: "in set_vectorNetwork: Cannot
   // call with documentAccess: dynamic-page. Use node.setVectorNetworkAsync
@@ -1166,6 +1188,8 @@ function isAutoLayoutNode(node) {
  *   was not read off the live file: Accordion's boxed Update is its first
  *   read-back. `minWidth` is the same floor on the width: MapEditToolbar's
  *   items hug their labels and stop at 56, as React's min-inline-size does.
+ * - `maxHeight` and `maxWidth` are ceilings on a hug axis, as Figma's Max H
+ *   and Max W are: the frame hugs what is in it up to them.
  * - `layoutWrap` is not modelled: a row that would wrap overflows here, which
  *   is the worse of the two for a check to read.
  */
@@ -1246,7 +1270,10 @@ function hugWidth(node) {
         widths.reduce((sum, width) => sum + width, 0) +
         flowGap(node, flow.length)
       : inset + Math.max(...widths);
-  return Math.max(content, node.minWidth || 0);
+  return Math.min(
+    Math.max(content, node.minWidth || 0),
+    node.maxWidth == null ? Infinity : node.maxWidth,
+  );
 }
 
 function followConstraints(node, fromWidth, fromHeight) {
@@ -1324,7 +1351,10 @@ function layOut(node) {
     placeSize(
       node,
       node.width,
-      Math.max(content + insetY, node.minHeight || 0),
+      Math.min(
+        Math.max(content + insetY, node.minHeight || 0),
+        node.maxHeight == null ? Infinity : node.maxHeight,
+      ),
     );
   }
 

@@ -1643,8 +1643,11 @@
      grow from 80 % and 50 % in the quick duration, expanded rises a medium
      slide in the standard one, after a quick pause. Still under reduced
      motion, where a leaving layer goes at once (Presence sees no
-     animation). */
-  .kozmos-dynamic-island {
+     animation). The island's own size moves only once it has changed state
+     too (`data-motion`): expanded and minimal follow their content's
+     measured size (decision 240), written after the first layout, and that
+     first write is no move. */
+  .kozmos-dynamic-island[data-motion] {
     transition:
       width var(--semantics-motion-duration-standard)
         var(--semantics-motion-easing-emphasised),
@@ -1720,14 +1723,14 @@
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    .kozmos-dynamic-island {
+    .kozmos-dynamic-island[data-motion] {
       transition: none;
     }
     .kozmos-dynamic-island .kozmos-dynamic-island-layer[data-state] {
       animation: none;
     }
   }
-  [data-kozmos-motion="reduced"] .kozmos-dynamic-island {
+  [data-kozmos-motion="reduced"] .kozmos-dynamic-island[data-motion] {
     transition: none;
   }
   [data-kozmos-motion="reduced"]

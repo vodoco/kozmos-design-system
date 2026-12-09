@@ -1,5 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/vue3";
-import { NavigationPointer01 as Navigation } from "@kozmos-ds/icons/vue";
+import {
+  ArrowRight,
+  NavigationPointer01 as Navigation,
+} from "@kozmos-ds/icons/vue";
 import { h } from "vue";
 import { KozmosDynamicIsland } from "../../index";
 
@@ -76,6 +79,49 @@ export const Minimal: Story = {
             "aria-label": "Navigation in progress (demo)",
             class: "h-5 w-5",
           }),
+      }),
+  }),
+};
+
+export const ExpandedRegions: Story = {
+  args: { islandState: "expanded" },
+  render: (args) => ({
+    setup: () => () =>
+      h(KozmosDynamicIsland, args, {
+        expandedLeading: () =>
+          h(Navigation, { "aria-hidden": "true", class: "h-5 w-5" }),
+        expandedTrailing: () =>
+          h("span", { class: "text-xs font-semibold" }, "4 min"),
+        expandedCenter: () =>
+          h(
+            "span",
+            { class: "text-xl font-semibold" },
+            "Turn right on Main St",
+          ),
+        expandedBottom: () =>
+          h("span", { class: "text-xs" }, "Then the lifts to Gate B12"),
+      }),
+  }),
+};
+
+export const MinimalOval: Story = {
+  args: { islandState: "minimal" },
+  render: (args) => ({
+    setup: () => () =>
+      h(KozmosDynamicIsland, args, {
+        minimalContent: () =>
+          h(
+            "span",
+            {
+              role: "img",
+              "aria-label": "Turn right ahead (demo)",
+              class: "flex items-center gap-2",
+            },
+            [
+              h(Navigation, { "aria-hidden": "true", class: "h-4 w-4" }),
+              h(ArrowRight, { "aria-hidden": "true", class: "h-4 w-4" }),
+            ],
+          ),
       }),
   }),
 };

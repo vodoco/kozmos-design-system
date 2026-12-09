@@ -177,7 +177,7 @@ class KozmosConcentricEndsTest {
         assertTrue(wrong.joinToString("\n"), wrong.isEmpty())
     }
 
-    /** GAP-341: the compact island's leading icon, named by compactLeadingIcon, 44 tall. */
+    /** GAP-341: the compact island's leading icon, named by compactLeadingIcon, 36.67 tall (decision 240). */
     @Test
     fun theCompactIslandsLeadingIconIsConcentricWithItsStart() {
         val wrong = mutableListOf<String>()
@@ -188,7 +188,7 @@ class KozmosConcentricEndsTest {
             // The island casts a 16 shadow, a point beyond its black capsule
             // at each side: the capsule is what is black.
             drawn.problem(
-                "${if (rtl) "rtl " else ""}compact island icon", 44f, atEnd = false, rightToLeft = rtl,
+                "${if (rtl) "rtl " else ""}compact island icon", 36.67f, atEnd = false, rightToLeft = rtl,
                 pillIs = { DrawnPixels.lightness(it) < 40 }, part = light
             )
                 ?.let { wrong += it }
@@ -217,7 +217,7 @@ class KozmosConcentricEndsTest {
                 wrong += "${if (rtl) "rtl " else ""}compact island: nothing drawn"
                 continue
             }
-            val perDp = pill.height / 44f
+            val perDp = pill.height / 36.67f
             val fromEnd = (if (rtl) pill.right - found.right else found.left - pill.left) / perDp
             println("${if (rtl) "rtl " else ""}compact island leading view: ${"%.2f".format(fromEnd)}dp from the end")
             if (abs(fromEnd - 16f) > 0.75f) {

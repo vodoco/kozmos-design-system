@@ -2541,6 +2541,8 @@ export const PORTS: Port[] = [
       Compact: "parity/dynamic-island.parity.spec.ts",
       Expanded: "parity/dynamic-island.parity.spec.ts",
       Minimal: "parity/dynamic-island.parity.spec.ts",
+      ExpandedRegions: "parity/dynamic-island.parity.spec.ts",
+      MinimalOval: "parity/dynamic-island.parity.spec.ts",
     },
     // Its stories' content is JSX in React's args; each is drawn in both
     // there, with every slot given and an app's attributes.

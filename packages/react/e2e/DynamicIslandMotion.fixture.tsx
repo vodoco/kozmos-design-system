@@ -46,3 +46,35 @@ export function DynamicIslandMotionFixture({
     island
   );
 }
+
+/**
+ * An island in one state with content of a given size (decision 240):
+ * expanded `contentHeight` tall, free-form or in the center region, and
+ * minimal `contentWidth` wide. In a browser the island measures them.
+ */
+export function DynamicIslandSizeFixture({
+  islandState,
+  contentHeight = 20,
+  contentWidth = 20,
+  regions = false,
+}: {
+  islandState: DynamicIslandState;
+  contentHeight?: number;
+  contentWidth?: number;
+  regions?: boolean;
+}) {
+  const block = <div style={{ height: contentHeight }} />;
+  return (
+    <div
+      style={{ position: "relative", transform: "translateZ(0)", height: 240 }}
+    >
+      <DynamicIsland
+        islandState={islandState}
+        expandedContent={regions ? undefined : block}
+        expandedLeading={regions ? <span>Lead</span> : undefined}
+        expandedCenter={regions ? block : undefined}
+        minimalContent={<div style={{ width: contentWidth, height: 10 }} />}
+      />
+    </div>
+  );
+}
