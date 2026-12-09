@@ -1155,6 +1155,10 @@ try {
             "data-display-chip--concentric-ends",
             "components-badge--concentric-ends",
             "data-display-tag--concentric-ends",
+            // GAP-341: POI detail's chips with icons, and the compact
+            // island's leading glyph.
+            "product-sdk-poi-detail-examples--full-field-catalogue",
+            "platform-dynamicisland--compact",
           ]) {
             await visit(id);
             const { measured, problems } = await page.evaluate(

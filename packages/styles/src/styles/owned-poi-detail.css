@@ -388,6 +388,20 @@
     );
     line-height: 1rem;
   }
+  /* A chip that starts with its 16 icon (a glyph, an asset or its mask)
+     sits it concentric with the chip's round end: (32 - 16) / 2 = 8 from
+     the outer edge, the 1px border and 7 (GAP-341, decision 238). Words at
+     a plain end keep the 12. */
+  .kozmos-poi-chips
+    li:has(
+      > :first-child:is(
+          svg,
+          .kozmos-poi-property-icon,
+          .kozmos-poi-property-mask
+        )
+    ) {
+    padding-inline-start: 0.4375rem;
+  }
   .kozmos-poi-chips li svg {
     flex-shrink: 0;
   }

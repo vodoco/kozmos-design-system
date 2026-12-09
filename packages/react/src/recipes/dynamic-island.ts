@@ -29,10 +29,14 @@ export const DYNAMIC_ISLAND_ANCHOR_CLASS =
 export const DYNAMIC_ISLAND_CLASS =
   "kozmos-dynamic-island bg-background text-foreground overflow-hidden shadow-overlay relative max-w-[calc(100vw-32px)]";
 
-/** Each state's content layer. */
+/**
+ * Each state's content layer. A compact leading slot that starts with a 16
+ * glyph sits it concentric with the capsule's round end, (44 - 16) / 2 = 14
+ * from it (GAP-341, decision 238); words, in either slot, keep 16.
+ */
 export const DYNAMIC_ISLAND_LAYER_CLASSES = {
   compact:
-    "kozmos-dynamic-island-layer kozmos-dynamic-island-compact absolute inset-0 flex items-center justify-between px-4",
+    "kozmos-dynamic-island-layer kozmos-dynamic-island-compact absolute inset-0 flex items-center justify-between px-4 has-[>:first-child>svg:first-child]:ps-3.5",
   expanded:
     "kozmos-dynamic-island-layer kozmos-dynamic-island-expanded absolute inset-0 p-4",
   minimal:

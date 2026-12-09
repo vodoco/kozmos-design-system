@@ -13,6 +13,9 @@ public struct KozmosDynamicIsland<Expanded: View, CompactLeading: View, CompactT
     public let compactLeading: () -> CompactLeading
     public let compactTrailing: () -> CompactTrailing
     public let minimalContent: () -> Minimal
+    /// Whether the compact leading slot is the island's own 16 icon, drawn
+    /// from `compactLeadingIcon`, rather than a view of the caller's.
+    let compactLeadingIsIcon: Bool
     
     public init(
         state: IslandState = .compact,
@@ -26,6 +29,7 @@ public struct KozmosDynamicIsland<Expanded: View, CompactLeading: View, CompactT
         self.compactLeading = compactLeading
         self.compactTrailing = compactTrailing
         self.minimalContent = minimalContent
+        self.compactLeadingIsIcon = false
     }
     
     public var body: some View {
@@ -48,7 +52,12 @@ public struct KozmosDynamicIsland<Expanded: View, CompactLeading: View, CompactT
                     Spacer()
                     compactTrailing()
                 }
-                .padding(.horizontal, 16)
+                // An icon at the start, `compactLeadingIcon`, is concentric
+                // with the capsule's round end, (44 - 16) / 2 = 14 from it
+                // (GAP-341, decision 238). A view of the caller's may be
+                // words, which keep 16, as the trailing slot's do.
+                .padding(.leading, compactLeadingIsIcon ? 14 : 16)
+                .padding(.trailing, 16)
                 .frame(width: 240, height: 44)
                 .background(Color.black)
                 .clipShape(Capsule())
@@ -71,5 +80,26 @@ public struct KozmosDynamicIsland<Expanded: View, CompactLeading: View, CompactT
         // this was `.preferredColorScheme(.dark)`, which sets the scheme of
         // the whole window the island is in, not the island's.
         .environment(\.colorScheme, .dark)
+    }
+}
+
+extension KozmosDynamicIsland where CompactLeading == KozmosIcon {
+    /// A compact island that starts with a Kozmos icon, drawn at 16 and
+    /// concentric with the capsule's round end, 14 from it (GAP-341). The web
+    /// tells an icon from words by itself; a view here cannot be read, so an
+    /// icon is named instead.
+    public init(
+        state: IslandState = .compact,
+        compactLeadingIcon: String,
+        @ViewBuilder expandedContent: @escaping () -> Expanded,
+        @ViewBuilder compactTrailing: @escaping () -> CompactTrailing,
+        @ViewBuilder minimalContent: @escaping () -> Minimal
+    ) {
+        self.state = state
+        self.expandedContent = expandedContent
+        self.compactLeading = { KozmosIcon(compactLeadingIcon, size: .sm) }
+        self.compactTrailing = compactTrailing
+        self.minimalContent = minimalContent
+        self.compactLeadingIsIcon = true
     }
 }

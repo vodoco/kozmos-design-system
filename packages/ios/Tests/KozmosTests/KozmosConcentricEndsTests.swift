@@ -54,6 +54,10 @@ final class KozmosConcentricEndsTests: XCTestCase {
     private static let white: (UInt8, UInt8, UInt8, UInt8) -> Bool = { r, g, b, a in
         a > 200 && r > 235 && g > 235 && b > 235
     }
+    /// The dark theme's foreground, an off-white near 232, on black.
+    private static let light: (UInt8, UInt8, UInt8, UInt8) -> Bool = { r, g, b, a in
+        a > 200 && r > 180 && g > 180 && b > 180
+    }
     private static let ink: (UInt8, UInt8, UInt8, UInt8) -> Bool = { r, g, b, a in
         a > 200 && r < 110 && g < 110 && b < 120
     }
@@ -79,6 +83,58 @@ final class KozmosConcentricEndsTests: XCTestCase {
                 try assertConcentric(pixels, atEnd: true, rightToLeft: rightToLeft,
                                      "\(size)\(rightToLeft ? " rtl" : "") chip remove", where: Self.ink)
             }
+        }
+    }
+
+    /// GAP-341: a POI detail chip that starts with its icon. A filled SF
+    /// Symbol square, in the chip's ink, is the part.
+    @MainActor func testAPOIChipsIconIsConcentricWithItsStart() throws {
+        for rightToLeft in [false, true] {
+            let pixels = try draw(
+                POIDetailTags(items: [KozmosPOIDetailTag(id: "a", label: "Wheelchair access",
+                                                          systemImage: "square.fill")])
+                    .background(Color.white),
+                rightToLeft: rightToLeft)
+            try assertConcentric(pixels, atEnd: false, rightToLeft: rightToLeft,
+                                 "\(rightToLeft ? "rtl " : "")poi chip icon", where: Self.ink)
+        }
+    }
+
+    /// GAP-341: the compact island's leading icon, named by
+    /// `compactLeadingIcon`, a light plus on its black capsule.
+    @MainActor func testTheCompactIslandsLeadingIconIsConcentricWithItsStart() throws {
+        for rightToLeft in [false, true] {
+            let pixels = try draw(
+                KozmosDynamicIsland(
+                    state: .compact,
+                    compactLeadingIcon: "plus",
+                    expandedContent: { EmptyView() },
+                    compactTrailing: { EmptyView() },
+                    minimalContent: { EmptyView() }),
+                rightToLeft: rightToLeft)
+            XCTAssertEqual(pixels.size.height, 44, accuracy: 0.5, "the compact island's height")
+            try assertConcentric(pixels, atEnd: false, rightToLeft: rightToLeft,
+                                 "\(rightToLeft ? "rtl " : "")compact island icon", where: Self.light)
+        }
+    }
+
+    /// GAP-341: a view of the caller's in the compact leading slot may be
+    /// words, which keep their 16 (decision 238): a red 16 square starts 16
+    /// from the capsule's end.
+    @MainActor func testTheCompactIslandsLeadingViewKeepsItsSixteen() throws {
+        for rightToLeft in [false, true] {
+            let pixels = try draw(
+                KozmosDynamicIsland(
+                    state: .compact,
+                    expandedContent: { EmptyView() },
+                    compactLeading: { Color(red: 1, green: 0, blue: 0).frame(width: 16, height: 16) },
+                    compactTrailing: { EmptyView() },
+                    minimalContent: { EmptyView() }),
+                rightToLeft: rightToLeft)
+            let found = try XCTUnwrap(pixels.boundingBox(where: Self.red), "the leading view is not drawn")
+            let fromEnd = rightToLeft ? pixels.size.width - found.maxX : found.minX
+            XCTAssertEqual(fromEnd, 16, accuracy: Self.tolerance,
+                           "\(rightToLeft ? "rtl " : "")compact island's leading view starts \(fromEnd) from the end, not 16")
         }
     }
 

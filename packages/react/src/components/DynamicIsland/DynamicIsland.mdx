@@ -77,19 +77,39 @@ minimal grow in, expanded rises in). The first state is drawn still. Under
 `prefers-reduced-motion: reduce`, or the design config's `motion: "reduced"`, nothing
 moves and the content changes at once.
 
+## Ends
+
+Compact is a capsule 44 tall, and what sits at its round ends follows decision 238. A
+glyph that starts the leading slot is concentric with the end, (44 − 16) / 2 = 14 from
+it; words, in either slot, keep 16 (GAP-341). React and Vue tell a glyph from words by
+themselves. SwiftUI and Compose cannot read a view, so they name the icon:
+`compactLeadingIcon` draws a Kozmos icon at 16, 14 from the end, while a view or
+composable in `compactLeading` keeps 16.
+
 ## Native Apple SwiftUI
 
 ```swift
 import Kozmos
 
-KozmosDynamicIsland(state: .expanded) {
-    // Expanded Trailing Frame
-    Text("Turn Right")
-} compactLeading: {
-    Image(systemName: "location.north.line.fill")
-} compactTrailing: {
-    Text("1.2m")
-} minimalContent: {
-    Image(systemName: "location.fill")
-}
+KozmosDynamicIsland(
+    state: .compact,
+    compactLeadingIcon: "navigation-pointer-01",
+    expandedContent: { Text("Turn Right") },
+    compactTrailing: { Text("1.2m") },
+    minimalContent: { Image(systemName: "location.fill") }
+)
+```
+
+## Native Android Compose
+
+```kotlin
+import com.kozmos.components.dynamicisland.KozmosDynamicIsland
+import com.kozmos.components.dynamicisland.KozmosDynamicIslandState
+
+KozmosDynamicIsland(
+    state = KozmosDynamicIslandState.Compact,
+    compactLeadingIcon = "navigation-pointer-01",
+    compactTrailing = { Text("1.2m") },
+    expandedContent = { Text("Turn Right") }
+)
 ```

@@ -18,6 +18,10 @@ export function measureConcentricEnds() {
       "[data-slot=badge-counter]",
       ".kozmos-chip-remove",
       ".kozmos-tag-remove",
+      // GAP-341: a POI detail chip's leading icon, and the compact island's
+      // leading glyph.
+      ".kozmos-poi-chips li > :first-child:is(svg, .kozmos-poi-property-icon, .kozmos-poi-property-mask)",
+      ".kozmos-dynamic-island-compact > :first-child > svg:first-child",
     ]
       .map((part) => `#storybook-root ${part}`)
       .join(", "),
@@ -46,7 +50,9 @@ export function measureConcentricEnds() {
     }
     const outer = pill.getBoundingClientRect();
     const rtl = getComputedStyle(pill).direction === "rtl";
-    const atStart = part.matches("[data-slot$=-icon]");
+    const atStart = part.matches(
+      "[data-slot$=-icon], .kozmos-poi-chips li > :first-child, .kozmos-dynamic-island-compact > :first-child > *",
+    );
     const end =
       atStart === rtl ? outer.right - box.right : box.left - outer.left;
     const top = box.top - outer.top;
