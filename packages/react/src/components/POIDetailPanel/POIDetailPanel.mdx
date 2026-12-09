@@ -9,8 +9,16 @@ import * as Stories from "./POIDetailPanel.stories";
 
 Typed Product/SDK detail anatomy for partial and complete POI data. Actions are
 controlled and receive explicit loading, disabled, pressed, status, and error
-states. The same content contract supports inline, sheet, and desktop panel
-presentations.
+states. The same content contract draws three presentations: inline, sheet
+and panel.
+
+- `sheet` inside AdaptiveMapShell's panel, at any width: the bottom sheet on a
+  phone and the side panel on a desktop alike. It paints no surface of its own
+  and sits on the panel's.
+- `inline`, the default, and `panel` draw the same card, with its own
+  surface, border and corners, for details standing on their own outside a
+  shell: `inline` in a page's flow, `panel` beside one. Inside the shell's
+  side panel either would draw a box in a box, so use `sheet` there (GAP-351).
 
 <Canvas of={Stories.Inline} />
 <Canvas of={Stories.PartialData} />

@@ -2,7 +2,7 @@
 
 # POIDetailPanel
 
-Typed Product/SDK detail anatomy for partial and complete POI data. Actions are controlled and receive explicit loading, disabled, pressed, status, and error states. The same content contract supports inline, sheet, and desktop panel presentations.
+Typed Product/SDK detail anatomy for partial and complete POI data. Actions are controlled and receive explicit loading, disabled, pressed, status, and error states. The same content contract draws three presentations: inline, sheet and panel.
 
 - **Import:** `import { POIDetailPanel } from "@kozmos-ds/react";`
 - **Group:** SDK
