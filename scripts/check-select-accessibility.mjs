@@ -182,15 +182,24 @@ try {
     await page.waitForFunction(
       () => document.activeElement?.getAttribute("role") === "option",
     );
-    await page
-      .getByRole("listbox")
-      .evaluate((node) =>
-        Promise.all(
-          node
-            .getAnimations({ subtree: true })
-            .map((animation) => animation.finished.catch(() => {})),
-        ),
-      );
+    // The open panel's fade runs on the elements around the listbox, not in
+    // it: since GAP-337 the listbox is the viewport inside the panel. Waiting
+    // on the listbox's own subtree alone waited on nothing, and axe read the
+    // options mid-fade in WebKit, at 1.05:1.
+    await page.getByRole("listbox").evaluate((node) =>
+      Promise.all(
+        document
+          .getAnimations()
+          .filter((animation) => {
+            const target = animation.effect?.target;
+            return (
+              target instanceof Element &&
+              (target.contains(node) || node.contains(target))
+            );
+          })
+          .map((animation) => animation.finished.catch(() => {})),
+      ),
+    );
     const checked = await axeOpen(page, name);
     const parts = await assertLiveParts(page, name);
     const agreement = await assertAgreement(page, name);
