@@ -14,7 +14,7 @@ function Samples({ prefix }: { prefix: string }) {
       <div data-testid={`${prefix}-plain`} className="bg-background">
         Plain
       </div>
-      <div data-testid={`${prefix}-alpha`} className="bg-background/90">
+      <div data-testid={`${prefix}-alpha`} className="bg-background/80">
         Alpha
       </div>
       <div data-testid={`${prefix}-text`} className="text-foreground/50">

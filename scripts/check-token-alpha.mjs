@@ -22,7 +22,9 @@ try {
     for (const prefix of ["outer", "nested", "portal"]) {
       for (const [part, property, token, factor] of [
         ["plain", "backgroundColor", "--primitives-colors-background-0", 1],
-        ["alpha", "backgroundColor", "--primitives-colors-background-0", 0.9],
+        // An alpha the shipped CSS holds because a part uses it: the map
+        // shell's veil (GAP-301 took /90 off FloorSelector).
+        ["alpha", "backgroundColor", "--primitives-colors-background-0", 0.8],
         ["text", "color", "--primitives-colors-foreground-0", 0.5],
         ["border", "borderTopColor", "--semantics-border-subtle", 0.7],
       ]) {
