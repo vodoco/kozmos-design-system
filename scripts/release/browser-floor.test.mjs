@@ -35,10 +35,14 @@ export function browserFloors(packages) {
   );
 }
 
-/** Throws unless every declared floor is the same list, and react and styles both declare one. */
+/** Throws unless every declared floor is the same list, and react, styles and vue each declare one. */
 export function assertOneFloor(packages) {
   const floors = browserFloors(packages);
-  for (const name of ["@kozmos-ds/react", "@kozmos-ds/styles"])
+  for (const name of [
+    "@kozmos-ds/react",
+    "@kozmos-ds/styles",
+    "@kozmos-ds/vue",
+  ])
     assert.ok(name in floors, `${name} declares no browserslist`);
   const [first, ...rest] = Object.entries(floors);
   for (const [name, list] of rest)

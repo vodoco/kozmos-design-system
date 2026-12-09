@@ -3,6 +3,7 @@ import vue from "@vitejs/plugin-vue";
 import path from "path";
 import { readFileSync } from "fs";
 import { pureCalls } from "./vite-plugins/pure-calls.mjs";
+import { targetFrom } from "../styles/vite.config.mts";
 
 const manifest = JSON.parse(
   readFileSync(path.resolve(__dirname, "package.json"), "utf8"),
@@ -10,6 +11,7 @@ const manifest = JSON.parse(
   dependencies?: Record<string, string>;
   peerDependencies?: Record<string, string>;
   devDependencies?: Record<string, string>;
+  browserslist: string[];
 };
 // Every package this one names stays external, and so do its subpaths
 // (`react-dom/client`): the build carries only Kozmos's own Vue code and the
@@ -54,6 +56,13 @@ export default defineConfig({
     },
   },
   build: {
+    // Built for the browsers package.json declares, as @kozmos-ds/react's
+    // JavaScript and @kozmos-ds/styles's stylesheet are, not for Vite's default
+    // target (Chrome 87, Edge 88, Safari 14, Firefox 78). For that target
+    // esbuild wrote every optional chain, `a?.b`, as `a == null ? void 0 : a.b`:
+    // 435 of them in 108 modules, and the main entry measured 117.25 KB with
+    // them on 2026-12-09. ES2020 as well, as React's: `x ??= y` is written out.
+    target: ["es2020", ...targetFrom(manifest.browserslist)],
     lib: {
       entry: {
         "kozmos-vue": path.resolve(__dirname, "src/index.ts"),

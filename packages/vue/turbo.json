@@ -9,6 +9,7 @@
         "vite.config.*",
         "vite-plugins/**",
         "tsconfig*.json",
+        "$TURBO_ROOT$/packages/styles/vite.config.mts",
         "$TURBO_ROOT$/packages/react/src/recipes/**",
         "$TURBO_ROOT$/packages/react/src/utils.ts"
       ]

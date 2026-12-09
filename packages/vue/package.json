@@ -59,6 +59,14 @@
     "dist",
     "react-bridge/package.json"
   ],
+  "//browserslist": "The browsers this package's JavaScript is built for (vite.config.mts), the same floor as @kozmos-ds/react's and @kozmos-ds/styles's (scripts/release/browser-floor.test.mjs).",
+  "browserslist": [
+    "chrome >= 118",
+    "edge >= 118",
+    "safari >= 17.4",
+    "firefox >= 146",
+    "android >= 118"
+  ],
   "scripts": {
     "bridge:takes": "node scripts/bridge-takes.mjs",
     "build": "rm -rf dist .recipes-types && vite build && tsc -p tsconfig.recipes.json && vue-tsc -p tsconfig.declarations.json && node scripts/emit-esm-declarations.mjs",
