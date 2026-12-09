@@ -95,6 +95,8 @@ class KozmosTagRemoveTest {
         assertEquals("the remove mark is not drawn 16", mark, markWidth, 0.5f)
         assertEquals("the remove mark is not drawn 16", mark, markHeight, 0.5f)
         assertEquals("the remove button makes the Tag taller", plainHeight, removableHeight)
+        // Decision 239 (GAP-342): 24 tall on every platform and in Figma.
+        assertEquals("the Tag is not 24 tall", px, plainHeight.toFloat(), 0.5f)
         assertTrue("the remove target is $touchWidth wide, under 24dp", touchWidth >= px - 0.5f)
         assertTrue("the remove target is $touchHeight tall, under 24dp", touchHeight >= px - 0.5f)
     }

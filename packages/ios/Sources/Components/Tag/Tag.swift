@@ -128,6 +128,10 @@ public struct KozmosTag: View {
                 .accessibilityLabel(removeLabel)
             }
         }
+        // 24 tall, removable or not, as every platform and Figma draw it
+        // (decision 239): a 16 line inside 4 above and below. The caption's
+        // own line is about 14, so a Tag with no remove drew 22.
+        .frame(minHeight: KozmosDimensions.primitivesLayoutSizing200)
         .padding(.leading, KozmosDimensions.primitivesLayoutSpacing100)
         // A remove at the end sits concentric with the Tag's round end
         // (decision 238): as far from the end as from the top and bottom,

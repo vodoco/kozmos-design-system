@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -13,6 +14,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -20,7 +22,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kozmos.components.KozmosEmotion
@@ -93,6 +97,9 @@ fun KozmosTag(
         modifier = modifier
             .background(resolvedBackground, shape)
             .then(borderedModifier)
+            // 24 tall, removable or not, as every platform and Figma draw
+            // it (decision 239), whatever line height the text arrives with.
+            .heightIn(min = KozmosDimensions.primitivesLayoutSizing300)
             // A remove at the end sits concentric with the Tag's round end
             // (decision 238): as far from the end as from the top and
             // bottom, the vertical padding.
@@ -108,7 +115,18 @@ fun KozmosTag(
             text = text,
             color = resolvedForeground,
             fontSize = 12.sp,
-            fontWeight = FontWeight.SemiBold
+            // The web's 16 line (text-xs), and no font padding round it:
+            // left to the font, the line came out a third of a point over 16,
+            // and the Tag 24.33 tall (decision 239).
+            lineHeight = 16.sp,
+            fontWeight = FontWeight.SemiBold,
+            style = LocalTextStyle.current.copy(
+                platformStyle = PlatformTextStyle(includeFontPadding = false),
+                lineHeightStyle = LineHeightStyle(
+                    alignment = LineHeightStyle.Alignment.Center,
+                    trim = LineHeightStyle.Trim.None
+                )
+            )
         )
         if (onRemove != null) {
             // A button TalkBack names in the product's words; it was a

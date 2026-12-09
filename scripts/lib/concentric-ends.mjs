@@ -60,6 +60,11 @@ export function measureConcentricEnds() {
     );
     const expected = Math.max(top, edge);
     measured += 1;
+    // Decision 239: a Tag is 24 tall on every platform; it was 22 here.
+    if (part.matches(".kozmos-tag-remove") && Math.abs(outer.height - 24) > 0.5)
+      problems.push(
+        `${pill.textContent.trim()}: a Tag ${outer.height}px tall, not 24 (decision 239)`,
+      );
     if (Math.abs(end - expected) > 0.5 || Math.abs(top - bottom) > 0.5)
       problems.push(
         `${pill.textContent.trim()} (${outer.height}px${rtl ? ", rtl" : ""}): ` +
