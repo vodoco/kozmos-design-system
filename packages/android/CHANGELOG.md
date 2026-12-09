@@ -4,7 +4,9 @@ Kozmos is consumed from this repository's `packages/android` source as an Androi
 
 ## Unreleased — repository source
 
-Native source changes on `main` after the 0.17.4 snapshot below. Nothing here is tagged yet.
+Native source changes on `main` after the 0.18.0 snapshot below. Nothing here is tagged yet.
+
+## 0.18.0 — repository snapshot
 
 - **RouteProgressRail's route form draws the next waypoint and the visitor walking (decision 237).** With
   `activeLeg`, only the next waypoint carries its symbol (the host's `activeWaypointId` while it is still

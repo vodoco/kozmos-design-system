@@ -1,5 +1,84 @@
 # @kozmos-ds/styles
 
+## 0.18.0
+
+### Minor Changes
+
+- 36b6a4e: DynamicIsland matches Apple's Live Activity specification (decision 240; GAP-343, GAP-344, GAP-346). Compact is
+  36.67 tall where it was 44, still 240 wide, and a glyph that starts its leading slot sits (36.67 − 16) / 2 ≈ 10.33
+  from the round end, concentric with it. Minimal is 36.67 tall and as wide as its content, from 36.67, a circle, to
+  45, an oval, where it was a 56 circle. Expanded is the window less 11 at each side, at most 408 (371 on a 393
+  phone), and as tall as its content from 84 to 160, clipped beyond, where it was at most 360 wide and always 160
+  tall. Four new optional props, `expandedLeading`, `expandedTrailing`, `expandedCenter` and `expandedBottom`, are
+  ActivityKit's expanded regions: leading and trailing at the ends of a top row, center under them, bottom across the
+  width; any one given draws them in place of `expandedContent`, which stays the free-form alternative. The island's
+  size moves only once it has changed state, as its content layers do, so the first state, measured, is drawn still.
+- 59217a2: ManoeuvreCard sizes itself by its own width (decision 235). Wherever the card is 343 wide or more — a 375pt phone's
+  card and every wider screen — it is the large card: the instruction 24 on 30, medium; the time and distance 17 on
+  22; a 40 glyph. Below that it keeps today's sizes (20/25 semibold, 14/20, a 24 glyph). The card is a CSS container,
+  so a split screen or a narrow column gets the size its card has room for. The component contracts gain
+  `manoeuvreCard`, which holds both sizes. The navigation examples gain a phone with a route notice between step-free
+  and the floors.
+- 53aee54: MapStatusPill takes route notices (GAP-338, decision 233). A new `info` tone draws a notice on the informative
+  surface under its own ink, with an info circle, for AdaptiveMapShell's `status` slot. Every pill's words are now
+  12 on 15 beside a 20px mark (were 13/16 and 24), and run to three lines at most, ending in "…" while the whole
+  text is still announced. A status should say at most 60 characters (`MAP_STATUS_PILL_MAX_CHARACTERS`); past that
+  it warns once in development. The `warning` tone, Turn Back, now draws the `turn-back` glyph. AdaptiveMapShell
+  keeps the status between the bottom corners and never draws it over them: where the corners leave no middle slot
+  it is not drawn and is still announced (it used to rise above them).
+  The component contracts gain `mapStatusPill` (12/15 words, a 20 mark, three lines, 60 characters), which the
+  contract check holds every platform to.
+- 86b553c: RouteProgressRail's route mode follows decision 237: only the next waypoint draws its symbol, on the bar; the rest
+  ahead are points and a passed one is gone; the bar is 4 tall and ends in plain dots; and the visitor is a marker in the
+  theme's primary fill drawn over them all. The marker is a walking figure whose walk cycle turns only while the position
+  moves and `motion` is `"directional"` (still with `motion="none"`, the default, and under reduced motion), or, with the new `traveller="wheelchair"`, the Accessible Icon's wheelchair, which
+  never animates. Icons adds `WalkCycle1` to `WalkCycle8` and `WheelchairAccessible`.
+
+### Patch Changes
+
+- 27b65ef: Calendar holds a 44 tap target for every day and both month buttons on touch (GAP-313), its look unchanged: each keeps
+  its drawn size, with a 44 hit area centred on it, and on a coarse pointer the space between them grows until neighbouring
+  targets meet and do not cross. The days' 4 becomes 8 in a single-date month (a range's 40 days keep their 4), and the
+  month buttons' 4 becomes 12, so a single month is 300 wide on touch (276 under a fine pointer). DatePicker's and
+  DateRangePicker's panels take the same. React's touch-target spec now covers the month.
+
+  DatePicker's and DateRangePicker's panel is no wider or taller than the room its popper gives it, and scrolls: on a
+  phone a range's two months (620 wide) wrap one under the other instead of running off the screen, where their month
+  buttons could not be pressed.
+
+  The panel also keeps 8 from the screen's edges, as the field popups do (`DATE_PICKER_COLLISION_PADDING`, exported from
+  the recipes): on a phone a range's panel no longer touches both edges.
+
+- 2465b4a: Chip, Badge and Tag draw an icon, counter or remove at a pill's end concentric with the pill's round end (decision
+  238, GAP-340): each is as far from the end as from the top and bottom, where it sat 8 to 10 further out. A Chip's
+  leading icon is (height − 16) / 2 from its start and its remove's 24 disc (height − 24) / 2 from its end; a Badge's
+  leading icon and its counter sit the same way at every size and density, inside the outline's edge too; a Tag's remove
+  is its vertical padding from its end. Words at an end with none of these keep the size's padding. Right to left, a
+  Chip's remove no longer sits 2 further out: its margin and padding are logical.
+- ccce16d: **Breaking for callers that pass framer-motion props to DynamicIsland.** `DynamicIslandProps` now extends React's `HTMLAttributes<HTMLDivElement>` instead of framer-motion's `HTMLMotionProps<"div">`, so DynamicIsland no longer accepts framer-motion's props: `animate`, `initial`, `exit`, `transition`, `variants`, `whileHover`, `whileTap`, `drag` and its options, `layout`, `onTap`, `onPan`, `onHoverStart`, `onAnimationComplete` and the rest of `motion.div`'s. Remove them; DOM attributes, `className` and `style` work as before. `@kozmos-ds/react` no longer depends on `framer-motion` or `@emotion/is-prop-valid`.
+
+  **Reduced motion is now respected.** Under `prefers-reduced-motion: reduce`, or the design config's `motion: "reduced"`, the island changes size and content at once. framer-motion's default ignored both, so it always animated.
+
+  DynamicIsland moves with Kozmos's own motion instead of framer-motion (GAP-293). Its states, sizes and look are as before: compact 240 × 44, minimal 56 × 56, expanded the window less 32 up to 360 × 160, the first state drawn still. The island's width, height and corner move by the stylesheet's `.kozmos-dynamic-island` transition in the standard duration (280 ms) on the emphasised easing, the nearest tokens to framer's spring (stiffness 400, damping 30); each state's content enters and leaves by owned keyframes, kept drawn while it leaves by Radix's Presence (compact and minimal grow from 80 % and 50 % in the quick duration, 150 ms for framer's 200; expanded rises 8 px for framer's 10, in the standard duration after a quick pause, 150 ms for framer's 100). `DynamicIsland` alone costs an app about 10.7 KB gzipped with its dependencies, down from 46.3. `@kozmos-ds/styles`' stylesheet gains the island's transition and keyframes.
+
+- 484088d: FloorSelector's stepper and lists draw on the opaque page surface, as SwiftUI and Compose do, and AdaptiveMapShell's veil over a map that is not ready keeps its 80% surface without a blur: both wrote their own translucent fill and blur outside the glass role (GAP-301).
+- 476f604: A POI detail chip that starts with its icon sits it concentric with the chip's round end, 8 from it where it sat 12,
+  and a glyph that starts DynamicIsland's compact leading slot sits 14 from its end where it sat 16 (GAP-341, decision
+  238). Words keep their padding: a chip with no icon, and words in either of the island's compact slots.
+- ef92c95: RouteProgressRail's route form, after an audit of decision 237. In forced colours its end dots and points now draw in
+  `CanvasText`: the route's own rules had outweighed the forced-colours rule, leaving them in the token's grey. With no
+  position, the waypoints up to the active leg's start now count as passed, so the stairs a visitor took to reach the leg
+  no longer draw as the next waypoint. The route form no longer measures its width, which only the step form uses. The
+  docs say what was already true: the walk cycle turns only while the position moves and `motion` is `"directional"`. The
+  icons' generated header and README name the walk cycle and wheelchair as Kozmos's own glyphs, beside Pointr Maps -
+  Express's.
+- aaad365: RouteSummary's End, in the navigation layout, is a rounded rectangle at the Button's own corner instead of a pill
+  (decision 234), as SwiftUI and Compose already drew it. The docs say how the navigating header reads: the place's
+  logo and name with no subtitle, and "Arrive" with the time.
+- 8f72926: Tag is 24 tall, as on SwiftUI, Compose and in Figma (decision 239, GAP-342), where the web drew it 22: 3 of padding
+  above and below its 16 line, inside its 1px border. Its remove's 16 disc stays concentric with the round end, 4 from
+  the outer edge, and its touch target is the Tag's own 24 tall.
+
 ## 0.17.4
 
 ### Patch Changes

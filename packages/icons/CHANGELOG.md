@@ -1,5 +1,25 @@
 # @kozmos-ds/icons
 
+## 0.12.0
+
+### Minor Changes
+
+- 86b553c: RouteProgressRail's route mode follows decision 237: only the next waypoint draws its symbol, on the bar; the rest
+  ahead are points and a passed one is gone; the bar is 4 tall and ends in plain dots; and the visitor is a marker in the
+  theme's primary fill drawn over them all. The marker is a walking figure whose walk cycle turns only while the position
+  moves and `motion` is `"directional"` (still with `motion="none"`, the default, and under reduced motion), or, with the new `traveller="wheelchair"`, the Accessible Icon's wheelchair, which
+  never animates. Icons adds `WalkCycle1` to `WalkCycle8` and `WheelchairAccessible`.
+
+### Patch Changes
+
+- ef92c95: RouteProgressRail's route form, after an audit of decision 237. In forced colours its end dots and points now draw in
+  `CanvasText`: the route's own rules had outweighed the forced-colours rule, leaving them in the token's grey. With no
+  position, the waypoints up to the active leg's start now count as passed, so the stairs a visitor took to reach the leg
+  no longer draw as the next waypoint. The route form no longer measures its width, which only the step form uses. The
+  docs say what was already true: the walk cycle turns only while the position moves and `motion` is `"directional"`. The
+  icons' generated header and README name the walk cycle and wheelchair as Kozmos's own glyphs, beside Pointr Maps -
+  Express's.
+
 ## 0.11.0
 
 ### Minor Changes
