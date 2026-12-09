@@ -38,6 +38,28 @@ It forwards its ref to `HTMLDivElement`. Its props are `DynamicIslandProps`, whi
 - `compactLeading`: `React.ReactNode`, optional.
 - `compactTrailing`: `React.ReactNode`, optional.
 - `expandedContent`: `React.ReactNode`, optional.
+
+  The expanded island's content, laid out freely. Drawn when no expanded
+  region is given.
+
+- `expandedLeading`: `React.ReactNode`, optional.
+
+  The expanded island's leading region, ActivityKit's
+  `DynamicIslandExpandedRegion(.leading)`: the start of a top row. Any
+  region given draws the regions in place of `expandedContent`.
+
+- `expandedTrailing`: `React.ReactNode`, optional.
+
+  The trailing region: the end of the top row.
+
+- `expandedCenter`: `React.ReactNode`, optional.
+
+  The center region: under the top row, centred.
+
+- `expandedBottom`: `React.ReactNode`, optional.
+
+  The bottom region: across the full width, last.
+
 - `minimalContent`: `React.ReactNode`, optional.
 
 It also takes the attributes React's DOM types give it (`className`, `style`, `id`, `aria-*`, the event handlers among them).

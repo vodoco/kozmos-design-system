@@ -1134,6 +1134,12 @@ export const VUE_STORIES = {
   "vue-core-layout-dynamicisland--minimal": {
     interaction: "dynamic-island-motion",
   },
+  "vue-core-layout-dynamicisland--expanded-regions": {
+    interaction: "dynamic-island-motion",
+  },
+  "vue-core-layout-dynamicisland--minimal-oval": {
+    interaction: "dynamic-island-motion",
+  },
   "vue-sdk-map-controls-mapview--default": {
     interaction: null,
     exempt: {

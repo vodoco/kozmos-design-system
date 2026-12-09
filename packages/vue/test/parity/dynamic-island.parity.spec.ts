@@ -3,8 +3,11 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import * as React from "react";
 import { act } from "react";
 import * as KozmosReact from "@kozmos-ds/react";
-import { NavigationPointer01 } from "@kozmos-ds/icons";
-import { NavigationPointer01 as VueNavigationPointer01 } from "@kozmos-ds/icons/vue";
+import { ArrowRight, NavigationPointer01 } from "@kozmos-ds/icons";
+import {
+  ArrowRight as VueArrowRight,
+  NavigationPointer01 as VueNavigationPointer01,
+} from "@kozmos-ds/icons/vue";
 import { h, nextTick, ref } from "vue";
 import { KozmosThemeProvider, KozmosDynamicIsland } from "../../src/index";
 import {
@@ -56,6 +59,15 @@ const navigation = (props: Record<string, unknown>): Drawn => {
   return {
     react: NavigationPointer01,
     vue: VueNavigationPointer01,
+    props,
+    vueProps: { ...rest, class: className },
+  };
+};
+const arrowRight = (props: Record<string, unknown>): Drawn => {
+  const { className, ...rest } = props;
+  return {
+    react: ArrowRight,
+    vue: VueArrowRight,
     props,
     vueProps: { ...rest, class: className },
   };
@@ -128,6 +140,87 @@ describe("KozmosDynamicIsland draws what React's DynamicIsland draws", () => {
     expect(vue).toBe(react);
   });
 
+  it("ExpandedRegions: draws what React's story draws", async () => {
+    const { react, vue } = await both(
+      island(
+        { islandState: "expanded" },
+        {
+          expandedLeading: [
+            navigation({ "aria-hidden": "true", className: "h-5 w-5" }),
+          ],
+          expandedTrailing: [
+            element("span", { className: "text-xs font-semibold" }, ["4 min"]),
+          ],
+          expandedCenter: [
+            element("span", { className: "text-xl font-semibold" }, [
+              "Turn right on Main St",
+            ]),
+          ],
+          expandedBottom: [
+            element("span", { className: "text-xs" }, [
+              "Then the lifts to Gate B12",
+            ]),
+          ],
+        },
+      ),
+    );
+    expect(react).toContain("kozmos-dynamic-island-region-row");
+    expect(react).toContain("kozmos-dynamic-island-region-bottom");
+    expect(vue).toBe(react);
+  });
+
+  it("MinimalOval: draws what React's story draws", async () => {
+    const { react, vue } = await both(
+      island(
+        { islandState: "minimal" },
+        {
+          minimalContent: [
+            element(
+              "span",
+              {
+                role: "img",
+                "aria-label": "Turn right ahead (demo)",
+                className: "flex items-center gap-2",
+              },
+              [
+                navigation({ "aria-hidden": "true", className: "h-4 w-4" }),
+                arrowRight({ "aria-hidden": "true", className: "h-4 w-4" }),
+              ],
+            ),
+          ],
+        },
+      ),
+    );
+    expect(react).toContain("kozmos-dynamic-island-minimal-content");
+    expect(vue).toBe(react);
+  });
+
+  it.each([
+    [
+      "the top row alone",
+      { expandedLeading: ["Gate"], expandedTrailing: ["4 min"] },
+    ],
+    ["a trailing region alone", { expandedTrailing: ["4 min"] }],
+    [
+      "center and bottom",
+      { expandedCenter: ["Turn"], expandedBottom: ["Then"] },
+    ],
+    [
+      "regions and free-form content",
+      { expandedCenter: ["Turn"], expandedContent: ["Free"] },
+    ],
+  ] as const)(
+    "expanded with %s: the regions React's draws",
+    async (_, slots) => {
+      const { react, vue } = await both(
+        island({ islandState: "expanded" }, slots as Record<string, string[]>),
+      );
+      expect(react).toContain("kozmos-dynamic-island-regions");
+      expect(react).not.toContain("Free");
+      expect(vue).toBe(react);
+    },
+  );
+
   it("draws what React's DynamicIsland draws", async () => {
     const { react, vue } = await both(island({}, {}));
     expect(react).toContain("width:240px");
@@ -177,7 +270,7 @@ describe("KozmosDynamicIsland draws what React's DynamicIsland draws", () => {
         },
       ),
     );
-    expect(react).toContain("width:56px");
+    expect(react).toContain("width:36.67px");
     expect(react).not.toContain("width:10px");
     expect(react).toContain("opacity:0.5");
     expect(vue).toBe(react);
@@ -357,3 +450,69 @@ describe(
     });
   },
 );
+
+/**
+ * Decision 240: the island is as tall as its expanded content, measured
+ * after each render, before the browser paints. React measures in a layout
+ * effect; Vue measures as it hands each box's function ref its element,
+ * which it does on every render of the island. jsdom lays nothing out, so
+ * the expanded layer reads as tall as its content's `data-h` says.
+ */
+describe("KozmosDynamicIsland measures its content again on each render, as React's", () => {
+  useOverlayPage();
+  afterEach(() => {
+    vi.restoreAllMocks();
+    unmountAll();
+  });
+
+  const height = () =>
+    (document.querySelector(".kozmos-dynamic-island") as HTMLElement).style
+      .height;
+
+  it("follows the expanded content's height as it changes, from 84 to 160", async () => {
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(
+      function (this: HTMLElement) {
+        return this.classList.contains("kozmos-dynamic-island-expanded")
+          ? Number(this.querySelector("[data-h]")?.getAttribute("data-h") ?? 0)
+          : 0;
+      },
+    );
+    const steps = [100, 140, 300, 40];
+
+    let setReact!: (h: number) => void;
+    function Owner() {
+      const [h, set] = React.useState(steps[0]);
+      setReact = set;
+      return React.createElement(KozmosReact.DynamicIsland, {
+        islandState: "expanded",
+        expandedContent: React.createElement("div", { "data-h": h }),
+      });
+    }
+    await mountReact(() => React.createElement(Owner));
+    const react = [height()];
+    for (const step of steps.slice(1)) {
+      await act(async () => setReact(step));
+      react.push(height());
+    }
+    unmountAll();
+
+    const vueH = ref(steps[0]);
+    await mountVue(() =>
+      h(
+        KozmosDynamicIsland,
+        { islandState: "expanded" },
+        { expandedContent: () => [h("div", { "data-h": vueH.value })] },
+      ),
+    );
+    const vue = [height()];
+    for (const step of steps.slice(1)) {
+      vueH.value = step;
+      await nextTick();
+      await nextTick();
+      vue.push(height());
+    }
+
+    expect(react).toEqual(["100px", "140px", "160px", "84px"]);
+    expect(vue).toEqual(react);
+  });
+});

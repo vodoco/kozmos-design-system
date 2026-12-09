@@ -19,7 +19,7 @@ const RUN_NAMESPACE = "kozmos_ds_importer";
  * Derived from a hash of this file by `pnpm figma:stamp`, and held current by
  * `pnpm figma:stamp --check`. Never edit it by hand.
  */
-const PLUGIN_BUILD = "56eabfa50795";
+const PLUGIN_BUILD = "503f37f670bb";
 const EXAMPLE_CHILD_SIZING_DATA_KEY = "exampleChildSizing";
 // Inter, because Figma takes one real family and the System role is a stack.
 // `ui-sans-serif, system-ui, -apple-system, ... Roboto ...` resolves to SF Pro
@@ -1247,15 +1247,43 @@ const USER_LOCATION_MARKER_HEADINGS = ["Hidden", "Visible"];
 // Platform / form-factor lane. These validate on a specific device surface
 // before any Core promotion is considered.
 const DYNAMIC_ISLAND_STATES = ["Compact", "Expanded", "Minimal"];
-// The React component's geometry, which Compose draws too: a 240×44 pill, a
-// 360×160 card at 32, and a 56 circle — its borderRadius of 100 clamps to half
-// the height. It was 240×48, 360×180 and 64×48 at 24 here until 2026-09-22,
-// with no note of why. SwiftUI draws them so too since the same day; it drew
-// the pill 36 high and as wide as its container, and the circle at 48.
+// Apple's Live Activity sizes (decision 240, 9 Dec 2026: GAP-343, GAP-346),
+// which React's recipe (DYNAMIC_ISLAND_SIZES), Vue, SwiftUI and Compose draw
+// too: a 240 × 36.67 capsule; a minimal 36.67 tall that hugs its content from
+// 36.67, a circle, to 45, an oval; an expanded card 371 wide, a 393 phone less
+// 11 at each side, that hugs its content from 84 to 160 at 32. A radius of
+// 100 in React clamps to half the height. It was a 240×44 pill, a 360×160
+// card and a 56 circle until 9 Dec, and 240×48, 360×180 and 64×48 at 24 until
+// 2026-09-22.
+const DYNAMIC_ISLAND_COMPACT_HEIGHT = 36.67;
 const DYNAMIC_ISLAND_GEOMETRY = {
-  Compact: { width: 240, height: 44, radius: 22 },
-  Expanded: { width: 360, height: 160, radius: 32 },
-  Minimal: { width: 56, height: 56, radius: 28 },
+  Compact: {
+    width: 240,
+    height: DYNAMIC_ISLAND_COMPACT_HEIGHT,
+    radius: DYNAMIC_ISLAND_COMPACT_HEIGHT / 2,
+  },
+  Expanded: {
+    width: 393 - 2 * 11,
+    height: 120,
+    minHeight: 84,
+    maxHeight: 160,
+    radius: 32,
+  },
+  Minimal: {
+    width: 36.67,
+    height: 36.67,
+    minWidth: 36.67,
+    maxWidth: 45,
+    radius: 36.67 / 2,
+  },
+};
+// ActivityKit's expanded regions, each a SLOT (decision 240): leading and
+// trailing at the ends of a top row, center under them, bottom last.
+const DYNAMIC_ISLAND_REGION_SLOTS = {
+  leading: "Expanded Leading Slot",
+  trailing: "Expanded Trailing Slot",
+  center: "Expanded Center Slot",
+  bottom: "Expanded Bottom Slot",
 };
 const FEEDBACK_CARD_STATES = ["Default", "Submitting", "Success"];
 // Dashboard lane (decision 183): Pointr Cloud's web modules, shipped from
@@ -3126,13 +3154,13 @@ const COMPONENT_DOCS = [
       "DynamicIsland models the iOS bezel pill in its compact, expanded, and minimal states.",
     usage: [
       "Use Compact for the two-slot leading and trailing presentation.",
-      "Use Expanded for the full activity view, Minimal for the collapsed circle that holds one glyph.",
+      "Use Expanded for the full activity view, its four regions as ActivityKit lays them out, and Minimal for the collapsed circle or oval that holds one glyph.",
       "Treat it as a device surface, not a Core component.",
     ],
     api: [
       "State maps to DynamicIsland.islandState (compact, expanded, minimal).",
       "Compact Leading and Trailing Slots map to compactLeading and compactTrailing.",
-      "Expanded Content Slot maps to expandedContent.",
+      "Expanded Leading, Trailing, Center and Bottom Slots map to expandedLeading, expandedTrailing, expandedCenter and expandedBottom; expandedContent is the code's free-form alternative.",
       "Minimal Content Slot maps to minimalContent; it holds the default icon for the product's glyph.",
     ],
     properties: ["State: Compact, Expanded, Minimal"],
@@ -62348,26 +62376,40 @@ async function updateDynamicIslandVariant(
 ) {
   const geometry = DYNAMIC_ISLAND_GEOMETRY[value];
   // Laid out as the React component lays it out: the expanded card inset 16
-  // all round (p-4), the compact pill 16 at each end (px-4) with its slots
-  // centred between top and bottom, and the minimal circle's content centred.
+  // all round (p-4), its regions 8 apart, and as tall as they are from 84 to
+  // 160; the compact pill 16 at each end (px-4) with its slots centred
+  // between top and bottom; the minimal content centred, the island as wide
+  // as it from 36.67 to 45.
   const expanded = value === "Expanded";
+  const minimal = value === "Minimal";
   productSdkVariantRoot(component, "DynamicIsland", "State=" + value, {
     direction: expanded ? "vertical" : "horizontal",
-    primarySizing: "FIXED",
+    primarySizing: expanded || minimal ? "AUTO" : "FIXED",
     counterSizing: "FIXED",
-    primaryAlign: value === "Compact" ? "SPACE_BETWEEN" : "CENTER",
-    counterAlign: "CENTER",
+    primaryAlign:
+      value === "Compact" ? "SPACE_BETWEEN" : expanded ? "MIN" : "CENTER",
+    counterAlign: expanded ? "MIN" : "CENTER",
     spacing: 8,
     padding: expanded ? 16 : 0,
     // The compact leading slot holds a 16 glyph, concentric with the
-    // capsule's round end, (44 - 16) / 2 = 14 from it (GAP-341, decision
-    // 238); the trailing slot holds words, which keep 16.
-    paddingLeft: value === "Minimal" ? 0 : value === "Compact" ? 14 : 16,
-    paddingRight: value === "Minimal" ? 0 : 16,
+    // capsule's round end, (36.67 - 16) / 2 from it (GAP-341, decision 238);
+    // the trailing slot holds words, which keep 16.
+    paddingLeft: minimal
+      ? 0
+      : value === "Compact"
+        ? (geometry.height - 16) / 2
+        : 16,
+    paddingRight: minimal ? 0 : 16,
     width: geometry.width,
     height: geometry.height,
     clip: true,
   });
+  // Hug, between the floor and the ceiling React clamps to: the card's
+  // height, the minimal's width. Figma's Min and Max on an auto-layout frame.
+  component.minHeight = expanded ? geometry.minHeight : null;
+  component.maxHeight = expanded ? geometry.maxHeight : null;
+  component.minWidth = minimal ? geometry.minWidth : null;
+  component.maxWidth = minimal ? geometry.maxWidth : null;
   // The island draws no stroke, so a slot's inset is the space around it on
   // its tighter side — unlike a Product / SDK card, whose 1px border counts.
   const insetAround = (slotHeight) =>
@@ -62386,20 +62428,20 @@ async function updateDynamicIslandVariant(
   ];
   component.strokes = [];
 
-  if (value === "Minimal") {
+  if (minimal) {
     // One glyph in the circle: the default icon, for the product's to replace.
-    const minimal = await productSdkSlot({
+    const minimalSlot = await productSdkSlot({
       name: "Minimal Content Slot",
       parentRadius: geometry.radius,
-      inset: insetAround(32),
+      inset: insetAround(24),
       icon: { size: 16 },
-      width: 32,
-      height: 32,
+      width: 24,
+      height: 24,
       fonts,
       variableByName,
       stats,
     });
-    appendWithSizing(component, minimal, "FIXED", "FIXED");
+    appendWithSizing(component, minimalSlot, "FIXED", "FIXED");
     return;
   }
 
@@ -62432,31 +62474,74 @@ async function updateDynamicIslandVariant(
     return;
   }
 
-  const content = await productSdkSlot({
-    name: "Expanded Content Slot",
-    parentRadius: geometry.radius,
-    inset: insetAround(),
-    label: "Expanded content",
-    width: geometry.width - 32,
-    height: geometry.height - 32,
-    fonts,
-    variableByName,
-    stats,
+  // Expanded: ActivityKit's four regions, as SLOT nodes a designer fills
+  // (decision 240). They took the Expanded Content Slot frame's place, a
+  // placeholder no instance could fill; `expandedContent`, free-form, is the
+  // code's alternative to the regions.
+  const inner = geometry.width - 32;
+  const row = productSdkFrame("Expanded Top Row", {
+    direction: "horizontal",
+    primarySizing: "FIXED",
+    counterSizing: "AUTO",
+    primaryAlign: "SPACE_BETWEEN",
+    counterAlign: "CENTER",
+    spacing: 8,
+    width: inner,
+    height: 24,
   });
-  appendWithSizing(component, content, "FILL", "FILL");
+  appendWithSizing(component, row, "FILL", "HUG");
+  const region = (parent, name, width) =>
+    appendComponentContentSlot({
+      component,
+      parent,
+      slotName: name,
+      width,
+      height: 24,
+      layoutMode: "HORIZONTAL",
+      itemSpacing: 8,
+      ownerName: "DynamicIsland",
+      stats,
+    });
+  setLayoutSizingHorizontal(
+    region(row, DYNAMIC_ISLAND_REGION_SLOTS.leading, 64),
+    "FIXED",
+  );
+  setLayoutSizingHorizontal(
+    region(row, DYNAMIC_ISLAND_REGION_SLOTS.trailing, 64),
+    "FIXED",
+  );
+  setLayoutSizingHorizontal(
+    region(component, DYNAMIC_ISLAND_REGION_SLOTS.center, inner),
+    "FILL",
+  );
+  setLayoutSizingHorizontal(
+    region(component, DYNAMIC_ISLAND_REGION_SLOTS.bottom, inner),
+    "FILL",
+  );
 }
 
-function configureDynamicIslandProperties(_componentSet, _stats) {
+function configureDynamicIslandProperties(componentSet, stats) {
   // Every region is a slot for host content; there is no island-owned text.
+  // The expanded regions are SLOTs, each bound to a property of its name.
+  configureSharedSlotProperties(
+    componentSet,
+    [
+      DYNAMIC_ISLAND_REGION_SLOTS.leading,
+      DYNAMIC_ISLAND_REGION_SLOTS.trailing,
+      DYNAMIC_ISLAND_REGION_SLOTS.center,
+      DYNAMIC_ISLAND_REGION_SLOTS.bottom,
+    ],
+    stats,
+  );
 }
 
 const DYNAMIC_ISLAND_DESCRIPTION = [
   "Kozmos DynamicIsland generated from the React DynamicIsland API.",
   "State maps to DynamicIsland.islandState (compact, expanded, minimal).",
   "Compact Leading and Trailing Slots map to compactLeading and compactTrailing.",
-  "Expanded Content Slot maps to expandedContent; Minimal Content Slot to minimalContent.",
-  "Minimal Content Slot holds the default icon: swap it for the product's glyph.",
-  "Sized as the React component draws it: a 240×44 pill, a 360×160 card at 32, a 56 circle.",
+  "Expanded Leading, Trailing, Center and Bottom Slots map to expandedLeading, expandedTrailing, expandedCenter and expandedBottom, ActivityKit's regions; expandedContent is the code's free-form alternative.",
+  "Minimal Content Slot maps to minimalContent and holds the default icon: swap it for the product's glyph.",
+  "Sized as Apple's Live Activities are (decision 240): a 240×36.67 pill; a minimal 36.67 tall, 36.67 to 45 wide; an expanded card 371 wide (408 on a 430 phone), 84 to 160 tall at 32.",
   "The pill sits on the device bezel, so it uses the inverse foreground rather than a Surface token.",
 ];
 

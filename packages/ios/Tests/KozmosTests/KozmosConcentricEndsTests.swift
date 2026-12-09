@@ -112,7 +112,7 @@ final class KozmosConcentricEndsTests: XCTestCase {
                     compactTrailing: { EmptyView() },
                     minimalContent: { EmptyView() }),
                 rightToLeft: rightToLeft)
-            XCTAssertEqual(pixels.size.height, 44, accuracy: 0.5, "the compact island's height")
+            XCTAssertEqual(pixels.size.height, 36.67, accuracy: 0.5, "the compact island's height (decision 240)")
             try assertConcentric(pixels, atEnd: false, rightToLeft: rightToLeft,
                                  "\(rightToLeft ? "rtl " : "")compact island icon", where: Self.light)
         }
