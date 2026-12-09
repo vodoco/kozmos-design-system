@@ -17652,7 +17652,10 @@
           "mappedProps": [
             "compactLeading",
             "compactTrailing",
-            "expandedContent",
+            "expandedBottom",
+            "expandedCenter",
+            "expandedLeading",
+            "expandedTrailing",
             "islandState",
             "minimalContent"
           ],
@@ -17665,7 +17668,11 @@
           "children",
           "compactLeading",
           "compactTrailing",
+          "expandedBottom",
+          "expandedCenter",
           "expandedContent",
+          "expandedLeading",
+          "expandedTrailing",
           "id",
           "islandState",
           "minimalContent",
