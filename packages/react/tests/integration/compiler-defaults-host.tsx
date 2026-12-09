@@ -35,7 +35,8 @@ const samples: [string, string, CSSProperties][] = [
       boxShadow: "0 0 #0000, 0 0 #0000, var(--shadow-lg)",
     },
   ],
-  ["backdrop", "backdrop-blur-sm", { backdropFilter: "blur(4px)" }],
+  // No backdrop sample: since GAP-301 no part uses a backdrop utility, so
+  // the stylesheet holds none to compare (its blurs are owned CSS).
   ["numeric", "tabular-nums", { fontVariantNumeric: "tabular-nums" }],
   ["snap", "snap-x snap-mandatory", { scrollSnapType: "x mandatory" }],
 ];
