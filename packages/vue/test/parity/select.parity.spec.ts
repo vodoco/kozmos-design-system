@@ -746,6 +746,56 @@ describe("KozmosSelect, mounted, as React's", () => {
     expect(await drawn.swap()).toBe(drawn.reactBody);
   });
 
+  // GAP-337: axe's combobox-popup exemption from scrollable-region-focusable
+  // covers only a scroller that is itself the listbox the trigger controls.
+  it("scrolls the open list in the listbox the trigger's aria-controls names (GAP-337)", async () => {
+    const read = () => {
+      const controls = trigger().getAttribute("aria-controls");
+      const listbox = controls ? document.getElementById(controls) : null;
+      const scroller = document.querySelector<HTMLElement>(
+        "[data-radix-select-viewport], [data-reka-select-viewport]",
+      );
+      return {
+        named: !!listbox,
+        listboxes: document.querySelectorAll("[role=listbox]").length,
+        scrollerIsListbox: !!scroller && scroller === listbox,
+        scrolls: scroller
+          ?.getAttribute("style")
+          ?.includes("overflow: hidden auto"),
+        role: listbox?.getAttribute("role"),
+        panel: listbox?.parentElement?.getAttribute("role"),
+        panelId: listbox?.parentElement?.hasAttribute("id"),
+        owned: [...document.querySelectorAll("[role=option]")].every((option) =>
+          listbox?.contains(option),
+        ),
+        options: document.querySelectorAll("[role=option]").length,
+      };
+    };
+    const expected = {
+      named: true,
+      listboxes: 1,
+      scrollerIsListbox: true,
+      scrolls: true,
+      role: "listbox",
+      panel: "presentation",
+      panelId: false,
+      owned: true,
+      options: fruit.filter((n) => "item" in n).length,
+    };
+    const drawn = await drawEach(
+      {
+        trigger: fruitTrigger,
+        placeholder: "Pick",
+        nodes: fruit,
+        root: { defaultOpen: true, defaultValue: "banana" },
+      },
+      { controlled: false },
+    );
+    expect(read()).toEqual(expected);
+    await drawn.swap();
+    expect(read()).toEqual(expected);
+  });
+
   it("Option counts, open: each count in the app's grouping, each row named by its words and count", async () => {
     const drawn = await drawEach(
       {
@@ -766,7 +816,10 @@ describe("KozmosSelect, mounted, as React's", () => {
       key(trigger(), "Enter");
       await settle();
       const list = document.querySelector("[role=listbox]")!;
-      const states = [list?.getAttribute("data-state")];
+      // The panel the listbox scrolls in carries the list's state.
+      const states = [
+        list?.closest("[data-state]")?.getAttribute("data-state"),
+      ];
       key(document.activeElement ?? list, "ArrowDown");
       await settle();
       // The value's row has lost focus: Radix no longer marks it selected.

@@ -217,11 +217,16 @@ try {
     const selectedBounds = await menu
       .getByRole("option", { name: "Language 20", exact: true })
       .boundingBox();
+    // The listbox is the box that scrolls (GAP-337), so Radix scrolls the
+    // committed row flush with its edge: the two edges meet at fractional
+    // pixels whose sums round apart. Half a pixel is layout's own precision;
+    // a row that is cut off misses by its height.
+    const EDGE = 0.5;
     assert.ok(
-      selectedBounds.y >= longBounds.y &&
+      selectedBounds.y >= longBounds.y - EDGE &&
         selectedBounds.y + selectedBounds.height <=
-          longBounds.y + longBounds.height,
-      "opening reveals the committed language in a long list",
+          longBounds.y + longBounds.height + EDGE,
+      `opening reveals the committed language in a long list: ${JSON.stringify({ selectedBounds, longBounds })}`,
     );
     await page.keyboard.press("End");
     await page.waitForFunction(

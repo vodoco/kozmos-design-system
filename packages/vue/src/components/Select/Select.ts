@@ -671,6 +671,13 @@ const RADIX_VARIABLES = {
  * modal, the page outside is kept out of reach exactly where aria-hidden's
  * hideOthers keeps it visible (GAP-193).
  *
+ * The box that scrolls is the listbox the trigger's `aria-controls` names,
+ * as React's is (GAP-337): the viewport is the listbox, with the list's id,
+ * and the panel around it, which holds the scroll buttons, presentation.
+ * Reka writes its own role and id on the panel after the app's, so the
+ * panel is Kozmos's own element, which Reka's content is drawn onto
+ * (`as-child`), its role and id winning over Reka's.
+ *
  * Closed, Reka draws an empty `<div>` in the list's place to hold its items;
  * Radix draws nothing there. The list is drawn in a fragment of its own
  * while closed, then, open, in the portal, until its exit is over.
@@ -767,8 +774,9 @@ export const KozmosSelectContent = defineComponent({
         node.hasAttribute("data-reka-popper-content-wrapper")
           ? node.firstElementChild
           : node;
+      // The panel Reka writes its state on; closed, its empty `<div>` has none.
       return element instanceof HTMLElement &&
-        element.getAttribute("role") === "listbox"
+        element.hasAttribute("data-state")
         ? element
         : null;
     };
@@ -824,6 +832,24 @@ export const KozmosSelectContent = defineComponent({
         ...rest
       } = attrs as Record<string, unknown>;
       const popper = props.position === "popper";
+      // With the app's `as-child`, its own element is Reka's panel, as
+      // React's is Radix's; otherwise Kozmos's (GAP-337).
+      const ownPanel = !props.asChild;
+      const parts = () => [
+        h(KozmosSelectScrollUpButton),
+        h(
+          RekaSelectViewport,
+          {
+            ...(ownPanel ? { role: "listbox", id: state.contentId } : null),
+            class: cn(
+              SELECT_VIEWPORT_CLASS,
+              popper && SELECT_VIEWPORT_POPPER_CLASS,
+            ),
+          },
+          () => slots.default?.(),
+        ),
+        h(KozmosSelectScrollDownButton),
+      ];
       return h(Teleport, { to: shown.value ? container : fragment.value }, [
         h(
           RekaSelectContent,
@@ -831,7 +857,7 @@ export const KozmosSelectContent = defineComponent({
             ref: (element: unknown) => {
               instance.value = element as { $el?: unknown } | null;
             },
-            asChild: props.asChild,
+            asChild: ownPanel ? true : props.asChild,
             side: props.side,
             sideOffset: props.sideOffset,
             align: props.align,
@@ -861,20 +887,10 @@ export const KozmosSelectContent = defineComponent({
             ...rest,
             style: [RADIX_VARIABLES, style],
           },
-          () => [
-            h(KozmosSelectScrollUpButton),
-            h(
-              RekaSelectViewport,
-              {
-                class: cn(
-                  SELECT_VIEWPORT_CLASS,
-                  popper && SELECT_VIEWPORT_POPPER_CLASS,
-                ),
-              },
-              () => slots.default?.(),
-            ),
-            h(KozmosSelectScrollDownButton),
-          ],
+          () =>
+            ownPanel
+              ? [h("div", { role: "presentation", id: undefined }, parts())]
+              : parts(),
         ),
       ]);
     };
