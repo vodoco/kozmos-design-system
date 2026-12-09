@@ -275,7 +275,9 @@ public struct KozmosFloorSelector: View {
         } else {
             container
                 .padding(KozmosDimensions.primitivesLayoutSpacing75)
-                .background(KozmosColors.primitivesColorsBackground0.opacity(0.9))
+                // Opaque, as Compose and the web draw it (GAP-301): it was
+                // the page's surface at 90%.
+                .background(KozmosColors.primitivesColorsBackground0)
                 .cornerRadius(KozmosDimensions.semanticsRadiusPanel)
                 .kozmosElevation(KozmosShadows.semanticsElevationFloating)
                 .accessibilityElement(children: .contain)

@@ -714,8 +714,11 @@ const FloorSelector = React.forwardRef<HTMLDivElement, FloorSelectorProps>(
             aria-label={
               selectedOption ? `${label}: ${selectedOption.label}` : label
             }
+            // Opaque, as SwiftUI and Compose draw it and as the floor
+            // column's map-control surface is (decision 40): it was white at
+            // 90% with a 4px blur, glass outside the glass role (GAP-301).
             className={cn(
-              "flex min-h-11 w-fit items-center overflow-hidden rounded-container border border-border bg-background/90 shadow-floating backdrop-blur-sm",
+              "flex min-h-11 w-fit items-center overflow-hidden rounded-container border border-border bg-background shadow-floating",
               className,
             )}
             role="group"
@@ -766,8 +769,9 @@ const FloorSelector = React.forwardRef<HTMLDivElement, FloorSelectorProps>(
         <div
           ref={ref}
           aria-label={label}
+          // Opaque, as the stepper above is (GAP-301).
           className={cn(
-            "flex w-fit rounded-container border border-border bg-background/80 p-1 shadow-floating backdrop-blur-sm",
+            "flex w-fit rounded-container border border-border bg-background p-1 shadow-floating",
             variant === "vertical-list"
               ? "flex-col"
               : "max-w-full flex-row overflow-x-auto",

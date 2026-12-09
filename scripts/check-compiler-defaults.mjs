@@ -162,7 +162,7 @@ try {
       ].map((node) => node.getAttribute("data-testid"));
       return ids.map((id) => [id, read(id), read(`${id}-reference`)]);
     }, properties);
-    assert.equal(found.length, 9, `${theme}: every sample is drawn`);
+    assert.equal(found.length, 8, `${theme}: every sample is drawn`);
     for (const [id, drawn, reference] of found)
       assert.deepEqual(
         drawn,

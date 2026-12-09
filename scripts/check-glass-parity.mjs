@@ -192,12 +192,9 @@ const EDGE_COLOUR = {
   const SCANNED = ["packages/react/src", "packages/vue/src"];
   // The debt as it stood on 2026-11-29: a ratchet, as in check-raw-values.mjs.
   // Lower a count when a site moves onto the role; never raise one.
-  const GLASS_BASELINE = {
-    // GAP-301: the floor list's and the floor stepper's fill and blur.
-    "packages/react/src/components/FloorSelector/FloorSelector.tsx": 2,
-    // GAP-301: the map's message overlay.
-    "packages/react/src/components/AdaptiveMapShell/AdaptiveMapShell.tsx": 1,
-  };
+  // Empty since GAP-301 (9 Dec): FloorSelector's stepper and list are opaque
+  // and the map shell's veil has no blur.
+  const GLASS_BASELINE = {};
   const sources = (dir) =>
     fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true }).flatMap((entry) => {
       const rel = `${dir}/${entry.name}`;
@@ -227,7 +224,35 @@ const EDGE_COLOUR = {
   const named = Object.entries(GLASS_BASELINE).map(([file, n]) => `${path.basename(file)} (${n})`).join(", ");
   if (grown.length) fail(`web: glass hand-rolled outside the role — ${grown.join("; ")}. Take the surface from Surface (surfaceClass) instead.`);
   else if (shrunk.length) fail(`web: hand-rolled glass down — ${shrunk.join("; ")}. Lower GLASS_BASELINE in this file to lock the gain in.`);
-  else ok(`web: ${scanned} source file(s) read under ${SCANNED.join(" and ")}; the only hand-rolled glass is the GAP-301 baseline, ${total} site(s) — ${named}`);
+  else if (total) ok(`web: ${scanned} source file(s) read under ${SCANNED.join(" and ")}; the only hand-rolled glass is the baseline, ${total} site(s) — ${named}`);
+  else ok(`web: ${scanned} source file(s) read under ${SCANNED.join(" and ")}; none hand-rolls glass`);
+  // The owned stylesheets: a blur of what is behind a surface is the glass
+  // role's, or one of these, each named with why (GAP-301). Every other rule
+  // that blurs fails, and so does a name here that no longer blurs.
+  const OWNED_BLUR = {
+    // The role itself, and the button's copy of it (@apply takes no owned class).
+    ".kozmos-surface-glass": "the glass surface role",
+    ".kozmos-button-glass": "the role, written out for the glass button",
+    // The SDK's map controls (decision 39): an opaque surface with the SDK's
+    // 32px blur, for a brand whose map-control surface is not opaque.
+    ".kozmos-map-control,\n  .kozmos-map-status-pill": "the SDK's map-control surface (decision 39)",
+    ".kozmos-map-control-stack": "the SDK's map-control surface (decision 39)",
+    ".kozmos-popover.kozmos-floor-selector-list": "the floor column on the map-control surface (decision 40)",
+  };
+  const OWNED_DIR = "packages/styles/src/styles";
+  const blurring = [];
+  for (const name of fs.readdirSync(path.join(ROOT, OWNED_DIR)).filter((f) => f.endsWith(".css")).sort()) {
+    const css = read(`${OWNED_DIR}/${name}`).replace(/\/\*[\s\S]*?\*\//g, "");
+    for (const rule of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+      if (!/backdrop-filter\s*:(?!\s*none\b)/.test(rule[2])) continue;
+      blurring.push({ file: name, selector: rule[1].trim() });
+    }
+  }
+  const unnamed = blurring.filter((b) => !(b.selector in OWNED_BLUR));
+  const stale = Object.keys(OWNED_BLUR).filter((sel) => !blurring.some((b) => b.selector === sel));
+  if (unnamed.length) fail(`web: owned CSS blurs outside the glass role — ${unnamed.map((b) => `${b.file}: ${b.selector.replace(/\s+/g, " ")}`).join("; ")}. Take the glass role, or name the rule in OWNED_BLUR with why.`);
+  else if (stale.length) fail(`web: OWNED_BLUR names rules that no longer blur — ${stale.join("; ")}. Remove them.`);
+  else ok(`web: ${blurring.length} owned rule(s) blur, each the glass role or a named exception`);
   // ManoeuvreCard reaches the role through the guidance surface it shares with
   // the other guidance parts (Utilities/GuidanceAppearance.swift, since #193),
   // so that modifier is held to the role and the card to the modifier.
