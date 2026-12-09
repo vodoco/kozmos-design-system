@@ -17,6 +17,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import com.kozmos.components.icon.KozmosIcon
+import com.kozmos.components.icon.KozmosIconSize
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.tokens.LocalKozmosUseDarkTokens
 
@@ -33,7 +35,15 @@ fun KozmosDynamicIsland(
     compactLeading: @Composable () -> Unit = {},
     compactTrailing: @Composable () -> Unit = {},
     expandedContent: @Composable () -> Unit = {},
-    minimalContent: @Composable () -> Unit = {}
+    minimalContent: @Composable () -> Unit = {},
+    /**
+     * A Kozmos icon's name for the compact leading slot, drawn at 16 and
+     * concentric with the capsule's round end, 14 from it (GAP-341,
+     * decision 238). Set, it is drawn in place of [compactLeading], which may
+     * be words and keeps 16: the web tells an icon from words by itself, a
+     * composable here cannot be read.
+     */
+    compactLeadingIcon: String? = null
 ) {
     val width by animateDpAsState(
         targetValue = when (state) {
@@ -75,11 +85,18 @@ fun KozmosDynamicIsland(
                 // flush to the edge until 2026-09-22.
                 KozmosDynamicIslandState.Compact -> {
                     Row(
-                        modifier = Modifier.padding(horizontal = 16.dp),
+                        modifier = Modifier.padding(
+                            start = if (compactLeadingIcon != null) 14.dp else 16.dp,
+                            end = 16.dp
+                        ),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-                            compactLeading()
+                            if (compactLeadingIcon != null) {
+                                KozmosIcon(name = compactLeadingIcon, size = KozmosIconSize.Sm)
+                            } else {
+                                compactLeading()
+                            }
                         }
                         Spacer(modifier = Modifier.width(8.dp))
                         Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {

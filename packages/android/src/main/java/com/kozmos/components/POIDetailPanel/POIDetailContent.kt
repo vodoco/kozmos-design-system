@@ -314,13 +314,21 @@ internal fun POIDetailChips(items: List<KozmosPOIServicePresentation>, modifier:
         verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing100)
     ) {
         items.forEach { item ->
+            val glyph = item.iconName?.let(::knownIconVector)
+            // A chip that starts with its 16 icon sits it concentric with the
+            // round end, (32 - 16) / 2 = 8 from it (GAP-341, decision 238).
+            // Words at a plain end keep the 12.
+            val startsWithIcon = poiDetailIconUrl(item.iconUrl) != null || glyph != null
             Row(
                 modifier = Modifier
                     .heightIn(min = KozmosDimensions.primitivesLayoutSizing400)
                     .border(1.dp, KozmosThemeTokens.semanticsBorderSubtle, shape)
                     .padding(
-                        horizontal = KozmosDimensions.primitivesLayoutSpacing150,
-                        vertical = KozmosDimensions.primitivesLayoutSpacing75
+                        start = if (startsWithIcon) KozmosDimensions.primitivesLayoutSpacing100
+                        else KozmosDimensions.primitivesLayoutSpacing150,
+                        end = KozmosDimensions.primitivesLayoutSpacing150,
+                        top = KozmosDimensions.primitivesLayoutSpacing75,
+                        bottom = KozmosDimensions.primitivesLayoutSpacing75
                     )
                     .semantics(mergeDescendants = true) {},
                 horizontalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing50),
@@ -331,7 +339,7 @@ internal fun POIDetailChips(items: List<KozmosPOIServicePresentation>, modifier:
                     monochrome = item.iconMonochrome,
                     size = KozmosIconSize.Sm.dp,
                     tint = ink,
-                    fallback = item.iconName?.let(::knownIconVector)
+                    fallback = glyph
                 )
                 Text(text = item.label, style = MaterialTheme.typography.bodyMedium, color = ink)
             }

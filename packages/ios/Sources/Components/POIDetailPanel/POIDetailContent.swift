@@ -10,6 +10,13 @@ struct POIDetailIcon: View {
     let monochrome: Bool
     var size: KozmosIconSize = .sm
 
+    /// Whether the icon draws anything at all: an asset, a Kozmos icon it
+    /// knows, or an SF Symbol. A chip with none starts with its words.
+    static func draws(iconName: String?, systemImage: String?, url: String?) -> Bool {
+        remoteURL(url) != nil || systemImage != nil
+            || iconName.map { KozmosIcon.drawsArtwork(for: $0) } == true
+    }
+
     static func remoteURL(_ raw: String?) -> URL? {
         guard let raw, let url = URL(string: raw),
               url.scheme?.lowercased() == "https", url.host != nil,
@@ -67,7 +74,13 @@ struct POIDetailTags: View {
                 }
                 .font(KozmosTypography.footnote)
                 .foregroundColor(KozmosColors.primitivesColorsForeground100)
-                .padding(.horizontal, 12)
+                // A chip that starts with its 16 icon sits it concentric
+                // with the round end, as far from the end as from the top
+                // and bottom, the vertical padding (GAP-341, decision 238).
+                // Words at a plain end keep the 12.
+                .padding(.leading, POIDetailIcon.draws(iconName: item.iconName, systemImage: item.systemImage,
+                                                       url: item.iconUrl) ? 8 : 12)
+                .padding(.trailing, 12)
                 .padding(.vertical, 8)
                 .overlay(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl, style: .continuous)
                     .strokeBorder(KozmosColors.semanticsBorderSubtle, lineWidth: 1))

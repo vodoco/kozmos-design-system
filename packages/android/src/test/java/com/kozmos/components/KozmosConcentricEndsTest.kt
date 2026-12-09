@@ -18,6 +18,12 @@ import com.kozmos.components.badge.KozmosBadge
 import com.kozmos.components.chip.ChipSize
 import com.kozmos.components.chip.KozmosChip
 import com.kozmos.components.tag.KozmosTag
+import com.kozmos.components.dynamicisland.KozmosDynamicIsland
+import com.kozmos.components.dynamicisland.KozmosDynamicIslandState
+import com.kozmos.components.poidetailpanel.POIDetailChips
+import com.kozmos.contracts.KozmosPOIServicePresentation
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Text
 import com.kozmos.components.themeprovider.KozmosMaterialTheme
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -78,9 +84,13 @@ class KozmosConcentricEndsTest {
      */
     private fun DrawnPixels.problem(
         what: String, heightDp: Float, atEnd: Boolean, rightToLeft: Boolean,
-        toleranceDp: Float = 0.75f, part: (Int) -> Boolean
+        toleranceDp: Float = 0.75f,
+        /** What the pill is drawn in: anything but the grey ground, unless
+         * the pill casts a shadow, which is not the pill. */
+        pillIs: (Int) -> Boolean = { !DrawnPixels.matches(it, ground, 12) },
+        part: (Int) -> Boolean
     ): String? {
-        val pill = box(0, width - 1, 0, height - 1) { !DrawnPixels.matches(it, ground, 12) } ?: return "$what: no pill drawn"
+        val pill = box(0, width - 1, 0, height - 1, pillIs) ?: return "$what: no pill drawn"
         val perDp = pill.height / heightDp
         val reach = ((heightDp / 2 + 11) * perDp).toInt()
         val onRight = atEnd != rightToLeft
@@ -99,6 +109,8 @@ class KozmosConcentricEndsTest {
 
     private val red: (Int) -> Boolean = { (it shr 16 and 0xFF) > 200 && (it shr 8 and 0xFF) < 60 && (it and 0xFF) < 60 }
     private val white: (Int) -> Boolean = { DrawnPixels.lightness(it) > 700 }
+    /** The dark theme's foreground, an off-white near 232 (lightness about 696), on black. */
+    private val light: (Int) -> Boolean = { DrawnPixels.lightness(it) > 540 }
     private val ink: (Int) -> Boolean = { DrawnPixels.lightness(it) < 330 }
 
     @Test
@@ -140,6 +152,76 @@ class KozmosConcentricEndsTest {
                 val drawn = draw(rtl) { KozmosBadge(text = "Messages", size = size, counter = "3", showCounter = true) }
                 drawn.problem("$size${if (rtl) " rtl" else ""} badge counter", height, atEnd = true, rightToLeft = rtl, part = white)
                     ?.let { wrong += it }
+            }
+        }
+        assertTrue(wrong.joinToString("\n"), wrong.isEmpty())
+    }
+
+    /**
+     * GAP-341: a POI detail chip that starts with its icon, a circle drawn in
+     * the chip's ink, 32 tall.
+     */
+    @Test
+    fun aPOIChipsIconIsConcentricWithItsStart() {
+        val wrong = mutableListOf<String>()
+        for (rtl in listOf(false, true)) {
+            val drawn = draw(rtl) {
+                POIDetailChips(
+                    items = listOf(KozmosPOIServicePresentation(id = "a", label = "Wheelchair", iconName = "alert-circle")),
+                    modifier = Modifier.background(Color.White)
+                )
+            }
+            drawn.problem("${if (rtl) "rtl " else ""}poi chip icon", 32f, atEnd = false, rightToLeft = rtl, part = ink)
+                ?.let { wrong += it }
+        }
+        assertTrue(wrong.joinToString("\n"), wrong.isEmpty())
+    }
+
+    /** GAP-341: the compact island's leading icon, named by compactLeadingIcon, 44 tall. */
+    @Test
+    fun theCompactIslandsLeadingIconIsConcentricWithItsStart() {
+        val wrong = mutableListOf<String>()
+        for (rtl in listOf(false, true)) {
+            val drawn = draw(rtl) {
+                KozmosDynamicIsland(state = KozmosDynamicIslandState.Compact, compactLeadingIcon = "plus")
+            }
+            // The island casts a 16 shadow, a point beyond its black capsule
+            // at each side: the capsule is what is black.
+            drawn.problem(
+                "${if (rtl) "rtl " else ""}compact island icon", 44f, atEnd = false, rightToLeft = rtl,
+                pillIs = { DrawnPixels.lightness(it) < 40 }, part = light
+            )
+                ?.let { wrong += it }
+        }
+        assertTrue(wrong.joinToString("\n"), wrong.isEmpty())
+    }
+
+    /**
+     * GAP-341: a composable of the caller's in the compact leading slot may be
+     * words, which keep their 16 (decision 238): a red 16 box starts 16 from
+     * the capsule's end.
+     */
+    @Test
+    fun theCompactIslandsLeadingViewKeepsItsSixteen() {
+        val wrong = mutableListOf<String>()
+        for (rtl in listOf(false, true)) {
+            val drawn = draw(rtl) {
+                KozmosDynamicIsland(
+                    state = KozmosDynamicIslandState.Compact,
+                    compactLeading = { Box(Modifier.size(16.dp).background(Color.Red)) }
+                )
+            }
+            val pill = drawn.box(0, drawn.width - 1, 0, drawn.height - 1) { DrawnPixels.lightness(it) < 40 }
+            val found = drawn.box(0, drawn.width - 1, 0, drawn.height - 1, red)
+            if (pill == null || found == null) {
+                wrong += "${if (rtl) "rtl " else ""}compact island: nothing drawn"
+                continue
+            }
+            val perDp = pill.height / 44f
+            val fromEnd = (if (rtl) pill.right - found.right else found.left - pill.left) / perDp
+            println("${if (rtl) "rtl " else ""}compact island leading view: ${"%.2f".format(fromEnd)}dp from the end")
+            if (abs(fromEnd - 16f) > 0.75f) {
+                wrong += "${if (rtl) "rtl " else ""}compact island's leading view starts ${"%.2f".format(fromEnd)}dp from the end, not 16"
             }
         }
         assertTrue(wrong.joinToString("\n"), wrong.isEmpty())

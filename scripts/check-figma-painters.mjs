@@ -1673,6 +1673,23 @@ section("DynamicIsland");
     }
   }
 
+  // GAP-341: the compact leading slot holds a 16 glyph, concentric with the
+  // capsule's round end, (44 - 16) / 2 = 14 from it; the trailing slot holds
+  // words, which keep 16. Both ends sat 16 from the capsule's ends.
+  const compactEnds = figma.createComponent();
+  await plugin.updateDynamicIslandVariant(compactEnds, {
+    value: "Compact",
+    variableByName,
+    fonts: FONTS,
+    stats: freshStats(),
+  });
+  ok(
+    compactEnds.paddingLeft === (compactEnds.height - 16) / 2 &&
+      compactEnds.paddingLeft === 14 &&
+      compactEnds.paddingRight === 16,
+    `Compact: the leading glyph's end is 14, concentric with the round end, the trailing words' 16 (${compactEnds.paddingLeft}/${compactEnds.paddingRight}, ${compactEnds.height} tall)`,
+  );
+
   // One glyph, placed as an icon: a typed "•" is what figma:verify reports
   // as a character where an icon belongs.
   const minimal = figma.createComponent();

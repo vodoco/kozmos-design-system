@@ -19,7 +19,7 @@ const RUN_NAMESPACE = "kozmos_ds_importer";
  * Derived from a hash of this file by `pnpm figma:stamp`, and held current by
  * `pnpm figma:stamp --check`. Never edit it by hand.
  */
-const PLUGIN_BUILD = "0eee1206ed3c";
+const PLUGIN_BUILD = "56eabfa50795";
 const EXAMPLE_CHILD_SIZING_DATA_KEY = "exampleChildSizing";
 // Inter, because Figma takes one real family and the System role is a stack.
 // `ui-sans-serif, system-ui, -apple-system, ... Roboto ...` resolves to SF Pro
@@ -62359,7 +62359,10 @@ async function updateDynamicIslandVariant(
     counterAlign: "CENTER",
     spacing: 8,
     padding: expanded ? 16 : 0,
-    paddingLeft: value === "Minimal" ? 0 : 16,
+    // The compact leading slot holds a 16 glyph, concentric with the
+    // capsule's round end, (44 - 16) / 2 = 14 from it (GAP-341, decision
+    // 238); the trailing slot holds words, which keep 16.
+    paddingLeft: value === "Minimal" ? 0 : value === "Compact" ? 14 : 16,
     paddingRight: value === "Minimal" ? 0 : 16,
     width: geometry.width,
     height: geometry.height,
