@@ -450,3 +450,69 @@ describe(
     });
   },
 );
+
+/**
+ * Decision 240: the island is as tall as its expanded content, measured
+ * after each render, before the browser paints. React measures in a layout
+ * effect; Vue measures as it hands each box's function ref its element,
+ * which it does on every render of the island. jsdom lays nothing out, so
+ * the expanded layer reads as tall as its content's `data-h` says.
+ */
+describe("KozmosDynamicIsland measures its content again on each render, as React's", () => {
+  useOverlayPage();
+  afterEach(() => {
+    vi.restoreAllMocks();
+    unmountAll();
+  });
+
+  const height = () =>
+    (document.querySelector(".kozmos-dynamic-island") as HTMLElement).style
+      .height;
+
+  it("follows the expanded content's height as it changes, from 84 to 160", async () => {
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(
+      function (this: HTMLElement) {
+        return this.classList.contains("kozmos-dynamic-island-expanded")
+          ? Number(this.querySelector("[data-h]")?.getAttribute("data-h") ?? 0)
+          : 0;
+      },
+    );
+    const steps = [100, 140, 300, 40];
+
+    let setReact!: (h: number) => void;
+    function Owner() {
+      const [h, set] = React.useState(steps[0]);
+      setReact = set;
+      return React.createElement(KozmosReact.DynamicIsland, {
+        islandState: "expanded",
+        expandedContent: React.createElement("div", { "data-h": h }),
+      });
+    }
+    await mountReact(() => React.createElement(Owner));
+    const react = [height()];
+    for (const step of steps.slice(1)) {
+      await act(async () => setReact(step));
+      react.push(height());
+    }
+    unmountAll();
+
+    const vueH = ref(steps[0]);
+    await mountVue(() =>
+      h(
+        KozmosDynamicIsland,
+        { islandState: "expanded" },
+        { expandedContent: () => [h("div", { "data-h": vueH.value })] },
+      ),
+    );
+    const vue = [height()];
+    for (const step of steps.slice(1)) {
+      vueH.value = step;
+      await nextTick();
+      await nextTick();
+      vue.push(height());
+    }
+
+    expect(react).toEqual(["100px", "140px", "160px", "84px"]);
+    expect(vue).toEqual(react);
+  });
+});

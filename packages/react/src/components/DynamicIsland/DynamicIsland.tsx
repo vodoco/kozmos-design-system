@@ -6,16 +6,14 @@ import {
   DYNAMIC_ISLAND_ANCHOR_CLASS,
   DYNAMIC_ISLAND_CLASS,
   DYNAMIC_ISLAND_COMPACT_SLOT_CLASS,
-  DYNAMIC_ISLAND_LAYER_CLASSES,
   DYNAMIC_ISLAND_MINIMAL_CONTENT_CLASS,
-  DYNAMIC_ISLAND_REGION_CLASSES,
+  DYNAMIC_ISLAND_REGION_CLASS,
   DYNAMIC_ISLAND_REGION_ROW_CLASS,
   DYNAMIC_ISLAND_REGIONS_CLASS,
   DYNAMIC_ISLAND_STATES,
+  dynamicIslandLayerClass,
   dynamicIslandLayerState,
-  dynamicIslandMeasuredEqual,
   dynamicIslandSize,
-  type DynamicIslandMeasured,
 } from "../../recipes/dynamic-island";
 
 export type DynamicIslandState = "compact" | "expanded" | "minimal";
@@ -51,21 +49,23 @@ const useIsomorphicLayoutEffect =
   typeof window === "undefined" ? React.useEffect : React.useLayoutEffect;
 
 /**
- * A ref that keeps `box` on the element and the observer on it, as Presence
- * mounts and unmounts the layer, and measures the element as it arrives:
- * Presence mounts a layer in a render of its own, after the island's.
+ * A ref that keeps `box` on the element, as Presence mounts and unmounts the
+ * layer, with a ResizeObserver of its own that measures whenever the element
+ * resizes, and measures the element as it arrives: Presence mounts a layer
+ * in a render of its own, after the island's. The observer goes when the
+ * element does: React hands the ref null then, the island's unmount too.
  */
 function observedRef(
   box: React.MutableRefObject<HTMLDivElement | null>,
-  observer: React.MutableRefObject<ResizeObserver | null>,
   measure: () => void,
 ) {
+  let observer: ResizeObserver | undefined;
   return (node: HTMLDivElement | null) => {
-    if (box.current && box.current !== node)
-      observer.current?.unobserve(box.current);
+    observer?.disconnect();
     box.current = node;
     if (node) {
-      observer.current?.observe(node);
+      if (typeof ResizeObserver !== "undefined")
+        (observer = new ResizeObserver(measure)).observe(node);
       measure();
     }
   };
@@ -103,47 +103,33 @@ const DynamicIsland = React.forwardRef<HTMLDivElement, DynamicIslandProps>(
     // the island measures both after each layout, before the browser paints,
     // and again when either resizes, and writes the size in px, which its
     // transition can move.
-    const [measured, setMeasured] = React.useState<DynamicIslandMeasured>({});
+    // Each is a number, so React skips the render when a measure is the same.
+    const [expandedHeight, setExpandedHeight] = React.useState<number>();
+    const [minimalWidth, setMinimalWidth] = React.useState<number>();
     const expandedLayer = React.useRef<HTMLDivElement | null>(null);
     const minimalContentBox = React.useRef<HTMLDivElement | null>(null);
     const measure = React.useCallback(() => {
-      setMeasured((last) => {
-        const next = {
-          expandedHeight:
-            expandedLayer.current?.offsetHeight ?? last.expandedHeight,
-          minimalWidth:
-            minimalContentBox.current?.offsetWidth ?? last.minimalWidth,
-        };
-        return dynamicIslandMeasuredEqual(last, next) ? last : next;
-      });
+      // A layer that is not drawn keeps its last measure.
+      if (expandedLayer.current)
+        setExpandedHeight(expandedLayer.current.offsetHeight);
+      if (minimalContentBox.current)
+        setMinimalWidth(minimalContentBox.current.offsetWidth);
     }, []);
     useIsomorphicLayoutEffect(measure);
-    const observer = React.useRef<ResizeObserver | null>(null);
-    React.useEffect(() => {
-      if (typeof ResizeObserver === "undefined") return undefined;
-      const watching = new ResizeObserver(measure);
-      observer.current = watching;
-      for (const box of [expandedLayer.current, minimalContentBox.current])
-        if (box) watching.observe(box);
-      return () => {
-        watching.disconnect();
-        observer.current = null;
-      };
-    }, [measure]);
     const expandedRef = React.useMemo(
-      () => observedRef(expandedLayer, observer, measure),
+      () => observedRef(expandedLayer, measure),
       [measure],
     );
     const minimalRef = React.useMemo(
-      () => observedRef(minimalContentBox, observer, measure),
+      () => observedRef(minimalContentBox, measure),
       [measure],
     );
 
-    const regions =
-      given(expandedLeading) ||
-      given(expandedTrailing) ||
-      given(expandedCenter) ||
-      given(expandedBottom);
+    // The regions, drawn in place of `expandedContent` when any is given.
+    const region = (name: string, node?: React.ReactNode) => (
+      <div className={DYNAMIC_ISLAND_REGION_CLASS + name}>{node}</div>
+    );
+    const top = given(expandedLeading) || given(expandedTrailing);
 
     const content: Record<DynamicIslandState, React.ReactNode> = {
       compact: (
@@ -156,32 +142,21 @@ const DynamicIsland = React.forwardRef<HTMLDivElement, DynamicIslandProps>(
           </div>
         </>
       ),
-      expanded: regions ? (
-        <div className={DYNAMIC_ISLAND_REGIONS_CLASS}>
-          {given(expandedLeading) || given(expandedTrailing) ? (
-            <div className={DYNAMIC_ISLAND_REGION_ROW_CLASS}>
-              <div className={DYNAMIC_ISLAND_REGION_CLASSES.leading}>
-                {expandedLeading}
+      expanded:
+        top || given(expandedCenter) || given(expandedBottom) ? (
+          <div className={DYNAMIC_ISLAND_REGIONS_CLASS}>
+            {top ? (
+              <div className={DYNAMIC_ISLAND_REGION_ROW_CLASS}>
+                {region("leading", expandedLeading)}
+                {region("trailing", expandedTrailing)}
               </div>
-              <div className={DYNAMIC_ISLAND_REGION_CLASSES.trailing}>
-                {expandedTrailing}
-              </div>
-            </div>
-          ) : null}
-          {given(expandedCenter) ? (
-            <div className={DYNAMIC_ISLAND_REGION_CLASSES.center}>
-              {expandedCenter}
-            </div>
-          ) : null}
-          {given(expandedBottom) ? (
-            <div className={DYNAMIC_ISLAND_REGION_CLASSES.bottom}>
-              {expandedBottom}
-            </div>
-          ) : null}
-        </div>
-      ) : (
-        expandedContent
-      ),
+            ) : null}
+            {given(expandedCenter) ? region("center", expandedCenter) : null}
+            {given(expandedBottom) ? region("bottom", expandedBottom) : null}
+          </div>
+        ) : (
+          expandedContent
+        ),
       minimal: (
         <div className={DYNAMIC_ISLAND_MINIMAL_CONTENT_CLASS} ref={minimalRef}>
           {minimalContent}
@@ -205,7 +180,8 @@ const DynamicIsland = React.forwardRef<HTMLDivElement, DynamicIslandProps>(
               ...style,
               ...(dynamicIslandSize(
                 islandState,
-                measured,
+                expandedHeight,
+                minimalWidth,
               ) as React.CSSProperties),
             }}
           >
@@ -217,7 +193,7 @@ const DynamicIsland = React.forwardRef<HTMLDivElement, DynamicIslandProps>(
                 <div
                   data-state={dynamicIslandLayerState(layer, islandState)}
                   data-motion={moved ? "" : undefined}
-                  className={DYNAMIC_ISLAND_LAYER_CLASSES[layer]}
+                  className={dynamicIslandLayerClass(layer)}
                   ref={layer === "expanded" ? expandedRef : undefined}
                 >
                   {content[layer]}

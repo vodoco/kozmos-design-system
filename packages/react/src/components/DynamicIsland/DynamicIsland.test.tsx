@@ -199,14 +199,13 @@ describe("DynamicIsland's sizes are Apple's", () => {
 
   it("sits a glyph that starts compact's leading slot concentric with its end, (36.67 - 16) / 2 from it", () => {
     expect(DYNAMIC_ISLAND_COMPACT_GLYPH_INSET).toBeCloseTo(10.335, 3);
+    // The owned `.kozmos-dynamic-island-compact` rule draws it: the browser
+    // suite (e2e/DynamicIslandMotion.spec.tsx) measures the glyph at this
+    // inset, and words at 16.
     render(<DynamicIsland islandState="compact" {...slots} />);
-    expect(
-      island().style.getPropertyValue("--kozmos-dynamic-island-glyph-inset"),
-    ).toBe("10.335px");
-    expect(
-      document.querySelector(".kozmos-dynamic-island-compact")!.className,
-    ).toContain(
-      "has-[>:first-child>svg:first-child]:ps-[var(--kozmos-dynamic-island-glyph-inset)]",
+    expect(layers()[0]).toHaveClass(
+      "kozmos-dynamic-island-layer",
+      "kozmos-dynamic-island-compact",
     );
   });
 
@@ -261,8 +260,10 @@ describe("DynamicIsland's sizes are Apple's", () => {
     // Its layer lays the content out at that width, so the content does not
     // reflow while the island grows.
     render(<DynamicIsland islandState="expanded" {...slots} />);
+    // (The owned `.kozmos-dynamic-island-expanded` rule sets that width and
+    // its 16 inside; the browser suite measures both.)
     expect(island()).toHaveClass("max-w-[calc(100vw-22px)]");
-    expect(layers()[0]).toHaveClass("w-[min(calc(100vw-22px),408px)]", "p-4");
+    expect(layers()[0]).toHaveClass("kozmos-dynamic-island-expanded");
   });
 
   it("follows its content when it resizes, and moves to a new state's measured size", () => {
@@ -292,8 +293,10 @@ describe("DynamicIsland's expanded regions", () => {
         expandedContent={<span>Free-form</span>}
       />,
     );
+    // Laid out by owned rules on these classes; the browser suite measures
+    // where each region sits.
     const regions = document.querySelector(".kozmos-dynamic-island-regions")!;
-    expect(regions).toHaveClass("flex", "flex-col", "gap-2");
+    expect(regions.className).toBe("kozmos-dynamic-island-regions");
     expect(
       Array.from(regions.children).map(
         (child) => child.className.split(" ")[0],
@@ -304,23 +307,17 @@ describe("DynamicIsland's expanded regions", () => {
       "kozmos-dynamic-island-region-bottom",
     ]);
     const row = document.querySelector(".kozmos-dynamic-island-region-row")!;
-    expect(row).toHaveClass("flex", "justify-between");
     expect(Array.from(row.children)).toEqual([
       regionOf("leading"),
       regionOf("trailing"),
     ]);
     expect(regionOf("leading")).toHaveTextContent("Gate B12");
     expect(regionOf("trailing")).toHaveTextContent("4 min");
-    expect(regionOf("trailing")).toHaveClass("justify-end");
     expect(regionOf("center")).toHaveTextContent("Turn right");
-    expect(regionOf("center")).toHaveClass("justify-center");
     expect(regionOf("bottom")).toHaveTextContent("Then the lifts");
     // The regions take the expanded content's place, inside its 16.
     expect(screen.queryByText("Free-form")).not.toBeInTheDocument();
-    expect(regions.parentElement).toHaveClass(
-      "kozmos-dynamic-island-expanded",
-      "p-4",
-    );
+    expect(regions.parentElement).toHaveClass("kozmos-dynamic-island-expanded");
   });
 
   it("draws only the regions given: a trailing region alone keeps the row, at its end", () => {

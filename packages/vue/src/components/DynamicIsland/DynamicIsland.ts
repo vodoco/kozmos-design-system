@@ -2,14 +2,12 @@ import {
   defineComponent,
   h,
   normalizeClass,
-  onBeforeUnmount,
-  onMounted,
-  onUpdated,
-  shallowRef,
+  ref,
   type PropType,
   type SlotsType,
   type StyleValue,
   type VNode,
+  type VNodeRef,
 } from "vue";
 import { Presence } from "reka-ui";
 import {
@@ -17,16 +15,14 @@ import {
   DYNAMIC_ISLAND_ANCHOR_CLASS,
   DYNAMIC_ISLAND_CLASS,
   DYNAMIC_ISLAND_COMPACT_SLOT_CLASS,
-  DYNAMIC_ISLAND_LAYER_CLASSES,
   DYNAMIC_ISLAND_MINIMAL_CONTENT_CLASS,
-  DYNAMIC_ISLAND_REGION_CLASSES,
+  DYNAMIC_ISLAND_REGION_CLASS,
   DYNAMIC_ISLAND_REGION_ROW_CLASS,
   DYNAMIC_ISLAND_REGIONS_CLASS,
   DYNAMIC_ISLAND_STATES,
+  dynamicIslandLayerClass,
   dynamicIslandLayerState,
-  dynamicIslandMeasuredEqual,
   dynamicIslandSize,
-  type DynamicIslandMeasured,
 } from "#kozmos-recipes";
 import { KozmosThemeProvider } from "../ThemeProvider/ThemeProvider";
 import type { KozmosDynamicIslandState } from "./types";
@@ -85,117 +81,92 @@ export const KozmosDynamicIsland = defineComponent({
     let moved = false;
 
     // Expanded is as tall as its content and minimal as wide (decision 240).
-    const measured = shallowRef<DynamicIslandMeasured>({});
-    let expandedLayer: HTMLElement | null = null;
-    let minimalContentBox: HTMLElement | null = null;
+    // Each is a number, so Vue renders again only when a measure changes.
+    const expandedHeight = ref<number>();
+    const minimalWidth = ref<number>();
+    // The expanded layer and the minimal content, as they are drawn.
+    const boxes: Array<HTMLElement | null> = [null, null];
     const measure = () => {
-      const next = {
-        expandedHeight:
-          expandedLayer?.offsetHeight ?? measured.value.expandedHeight,
-        minimalWidth:
-          minimalContentBox?.offsetWidth ?? measured.value.minimalWidth,
-      };
-      if (!dynamicIslandMeasuredEqual(measured.value, next))
-        measured.value = next;
+      // A layer that is not drawn keeps its last measure.
+      if (boxes[0]) expandedHeight.value = boxes[0].offsetHeight;
+      if (boxes[1]) minimalWidth.value = boxes[1].offsetWidth;
     };
-    let observer: ResizeObserver | null = null;
-    onMounted(() => {
-      if (typeof ResizeObserver !== "undefined") {
-        observer = new ResizeObserver(measure);
-        for (const box of [expandedLayer, minimalContentBox])
-          if (box) observer.observe(box);
+    // Each box's ref: keeps the box on the element as Presence mounts and
+    // unmounts it, with the island's ResizeObserver on it, which measures
+    // whenever it resizes, and measures the element as it arrives. Vue hands
+    // a function ref the element on every render of the island, so the
+    // island measures after each render as React's does, and null when the
+    // element goes, the island's unmount too, which unobserves it.
+    const observer =
+      typeof ResizeObserver === "undefined"
+        ? undefined
+        : new ResizeObserver(measure);
+    const [expandedRef, minimalRef] = [0, 1].map((index) => (el: unknown) => {
+      // A ref on a plain element is that element, or null.
+      const node = el as HTMLElement | null;
+      const last = boxes[index];
+      if (last && last !== node) observer?.unobserve(last);
+      boxes[index] = node;
+      if (node) {
+        observer?.observe(node);
+        measure();
       }
-      measure();
-    });
-    onUpdated(measure);
-    onBeforeUnmount(() => observer?.disconnect());
-    // Keeps the observer on the element as Presence mounts and unmounts it,
-    // and measures it as it arrives.
-    const observed =
-      (set: (box: HTMLElement | null) => HTMLElement | null) =>
-      (el: unknown) => {
-        const node = el instanceof HTMLElement ? el : null;
-        const last = set(node);
-        if (last && last !== node) observer?.unobserve(last);
-        if (node) {
-          observer?.observe(node);
-          measure();
-        }
-      };
-    const expandedRef = observed((box) => {
-      const last = expandedLayer;
-      expandedLayer = box;
-      return last;
-    });
-    const minimalRef = observed((box) => {
-      const last = minimalContentBox;
-      minimalContentBox = box;
-      return last;
     });
 
-    const regions = () => {
+    // A box of the given class around a slot: the compact ends, the
+    // regions and the minimal content. A slot is passed, not called, so the
+    // one optional call here stands for each.
+    const box = (className: string, slot?: () => VNode[], ref?: VNodeRef) =>
+      h("div", { class: className, ref }, slot?.());
+    // The expanded layer's content: the regions, drawn in place of
+    // `expandedContent` when any is given.
+    const expanded = () => {
       const top = slots.expandedLeading || slots.expandedTrailing;
-      return h("div", { class: DYNAMIC_ISLAND_REGIONS_CLASS }, [
-        top
-          ? h("div", { class: DYNAMIC_ISLAND_REGION_ROW_CLASS }, [
-              h(
-                "div",
-                { class: DYNAMIC_ISLAND_REGION_CLASSES.leading },
-                slots.expandedLeading?.(),
-              ),
-              h(
-                "div",
-                { class: DYNAMIC_ISLAND_REGION_CLASSES.trailing },
-                slots.expandedTrailing?.(),
-              ),
-            ])
-          : null,
-        slots.expandedCenter
-          ? h(
-              "div",
-              { class: DYNAMIC_ISLAND_REGION_CLASSES.center },
-              slots.expandedCenter(),
-            )
-          : null,
-        slots.expandedBottom
-          ? h(
-              "div",
-              { class: DYNAMIC_ISLAND_REGION_CLASSES.bottom },
-              slots.expandedBottom(),
-            )
-          : null,
-      ]);
+      return top || slots.expandedCenter || slots.expandedBottom
+        ? [
+            h("div", { class: DYNAMIC_ISLAND_REGIONS_CLASS }, [
+              top
+                ? h("div", { class: DYNAMIC_ISLAND_REGION_ROW_CLASS }, [
+                    box(
+                      DYNAMIC_ISLAND_REGION_CLASS + "leading",
+                      slots.expandedLeading,
+                    ),
+                    box(
+                      DYNAMIC_ISLAND_REGION_CLASS + "trailing",
+                      slots.expandedTrailing,
+                    ),
+                  ])
+                : null,
+              slots.expandedCenter
+                ? box(
+                    DYNAMIC_ISLAND_REGION_CLASS + "center",
+                    slots.expandedCenter,
+                  )
+                : null,
+              slots.expandedBottom
+                ? box(
+                    DYNAMIC_ISLAND_REGION_CLASS + "bottom",
+                    slots.expandedBottom,
+                  )
+                : null,
+            ]),
+          ]
+        : slots.expandedContent?.();
     };
 
     const content = (layer: KozmosDynamicIslandState) =>
       layer === "compact"
         ? [
-            h(
-              "div",
-              { class: DYNAMIC_ISLAND_COMPACT_SLOT_CLASS },
-              slots.compactLeading?.(),
-            ),
-            h(
-              "div",
-              { class: DYNAMIC_ISLAND_COMPACT_SLOT_CLASS },
-              slots.compactTrailing?.(),
-            ),
+            box(DYNAMIC_ISLAND_COMPACT_SLOT_CLASS, slots.compactLeading),
+            box(DYNAMIC_ISLAND_COMPACT_SLOT_CLASS, slots.compactTrailing),
           ]
         : layer === "expanded"
-          ? slots.expandedLeading ||
-            slots.expandedTrailing ||
-            slots.expandedCenter ||
-            slots.expandedBottom
-            ? [regions()]
-            : slots.expandedContent?.()
+          ? expanded()
           : [
-              h(
-                "div",
-                {
-                  class: DYNAMIC_ISLAND_MINIMAL_CONTENT_CLASS,
-                  ref: minimalRef,
-                },
-                slots.minimalContent?.(),
+              box(
+                DYNAMIC_ISLAND_MINIMAL_CONTENT_CLASS,
+                slots.minimalContent,
+                minimalRef as VNodeRef,
               ),
             ];
 
@@ -218,7 +189,11 @@ export const KozmosDynamicIsland = defineComponent({
                   "data-motion": motion,
                   style: [
                     style as StyleValue,
-                    dynamicIslandSize(state, measured.value),
+                    dynamicIslandSize(
+                      state,
+                      expandedHeight.value,
+                      minimalWidth.value,
+                    ),
                   ] as StyleValue,
                 },
                 DYNAMIC_ISLAND_STATES.map((layer) =>
@@ -232,7 +207,7 @@ export const KozmosDynamicIsland = defineComponent({
                           {
                             "data-state": dynamicIslandLayerState(layer, state),
                             "data-motion": motion,
-                            class: DYNAMIC_ISLAND_LAYER_CLASSES[layer],
+                            class: dynamicIslandLayerClass(layer),
                             ref: layer === "expanded" ? expandedRef : undefined,
                           },
                           content(layer),

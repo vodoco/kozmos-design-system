@@ -298,7 +298,9 @@
     height: 28px;
     border-radius: 999px;
     background: var(--components-primary-buttons-themed-button-background-idle);
-    color: var(--components-primary-buttons-themed-button-foreground-content-idle);
+    color: var(
+      --components-primary-buttons-themed-button-foreground-content-idle
+    );
     box-shadow: 0 0 0 2px var(--primitives-colors-background-0);
   }
   /* The figure faces the way the route runs: right, or left right to left. */
@@ -1661,6 +1663,84 @@
   }
   .kozmos-dynamic-island-minimal {
     --kozmos-dynamic-island-from: scale(0.5);
+  }
+  /* DynamicIsland's layout, owned rather than utilities so the stylesheet
+     carries it once and neither framework's JavaScript does
+     (recipes/dynamic-island.ts, decision 240's bundle trim). Each content
+     layer sits over the island: compact and minimal fill it, their content
+     centred across, compact's two ends 16 in from its sides (left and
+     right, as px-4 drew them) and minimal's at its centre. A 16 glyph that
+     starts the compact leading slot sits concentric with the capsule's round
+     end, (36.67 - 16) / 2 from it, the recipe's
+     DYNAMIC_ISLAND_COMPACT_GLYPH_INSET, which the browser suite holds this
+     to (decision 238, GAP-341); it outranks the sides' 16. The expanded
+     layer, 16 inside, lays its content out at the expanded island's width,
+     the window less 11 at each side and at most 408, so the content does not
+     reflow while the island grows. The minimal content keeps its own width,
+     which the island's hugs. The expanded regions: a column 8 apart, the top
+     row's leading and trailing at its two ends 8 apart, center centred under
+     it, bottom across the width. */
+  .kozmos-dynamic-island-layer {
+    position: absolute;
+  }
+  .kozmos-dynamic-island-compact,
+  .kozmos-dynamic-island-minimal {
+    inset: 0;
+    display: flex;
+    align-items: center;
+  }
+  .kozmos-dynamic-island-compact {
+    justify-content: space-between;
+    padding-left: 1rem;
+    padding-right: 1rem;
+  }
+  .kozmos-dynamic-island-minimal {
+    justify-content: center;
+  }
+  .kozmos-dynamic-island-compact:has(> :first-child > svg:first-child) {
+    padding-inline-start: calc((36.67px - 16px) / 2);
+  }
+  .kozmos-dynamic-island-expanded {
+    inset-inline-start: 0;
+    top: 0;
+    width: min(calc(100vw - 22px), 408px);
+    padding: 1rem;
+  }
+  .kozmos-dynamic-island-minimal-content,
+  .kozmos-dynamic-island-region-leading,
+  .kozmos-dynamic-island-region-trailing,
+  .kozmos-dynamic-island-region-center,
+  .kozmos-dynamic-island-region-row {
+    display: flex;
+    align-items: center;
+  }
+  .kozmos-dynamic-island-minimal-content {
+    flex-shrink: 0;
+    justify-content: center;
+  }
+  .kozmos-dynamic-island-regions {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+  .kozmos-dynamic-island-region-row {
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+  .kozmos-dynamic-island-region-leading,
+  .kozmos-dynamic-island-region-trailing,
+  .kozmos-dynamic-island-region-center,
+  .kozmos-dynamic-island-region-bottom {
+    min-width: 0;
+  }
+  .kozmos-dynamic-island-region-leading {
+    justify-content: flex-start;
+  }
+  .kozmos-dynamic-island-region-trailing {
+    justify-content: flex-end;
+  }
+  .kozmos-dynamic-island-region-center {
+    justify-content: center;
   }
   .kozmos-dynamic-island-layer[data-motion][data-state="open"] {
     animation: dynamic-island-enter var(--semantics-motion-duration-quick)

@@ -1,9 +1,11 @@
 import { test, expect } from "@playwright/experimental-ct-react";
 import React from "react";
 import {
+  DynamicIslandLayoutFixture,
   DynamicIslandMotionFixture,
   DynamicIslandSizeFixture,
 } from "./DynamicIslandMotion.fixture";
+import { DYNAMIC_ISLAND_COMPACT_GLYPH_INSET } from "../src/recipes/dynamic-island";
 
 // GAP-293, in a browser: DynamicIsland moves with the stylesheet's motion,
 // not framer-motion's, so jsdom cannot prove it. The island's size and
@@ -261,3 +263,91 @@ for (const regions of [false, true])
       const window = await page.evaluate(() => innerWidth);
       expect(drawn.width).toBeCloseTo(Math.min(408, window - 22), 1);
     });
+
+// The island's layout is the stylesheet's owned rules (decision 240's bundle
+// trim moved it out of utilities), so it is held here, in a browser: where
+// each part sits in the island.
+type Rect = { left: number; right: number; top: number; bottom: number };
+const parts = (host: Host) =>
+  host.evaluate((root) => {
+    const rect = (el: Element) => {
+      const { left, right, top, bottom } = el.getBoundingClientRect();
+      return { left, right, top, bottom };
+    };
+    const island = root.querySelector(".kozmos-dynamic-island")!;
+    const found: Record<string, Rect> = { island: rect(island) };
+    for (const el of island.querySelectorAll("[data-part]"))
+      found[el.getAttribute("data-part")!] = rect(el);
+    const layer = island.querySelector(".kozmos-dynamic-island-layer")!;
+    found.layer = rect(layer);
+    return found;
+  });
+const middle = (r: Rect) => (r.top + r.bottom) / 2;
+const centre = (r: Rect) => (r.left + r.right) / 2;
+
+for (const leading of ["glyph", "words"] as const)
+  test(`compact sits a leading ${leading} ${leading === "glyph" ? "concentric with its round end" : "16 in"}, its trailing end 16 in, both centred down`, async ({
+    mount,
+  }) => {
+    const host = await mount(
+      <DynamicIslandLayoutFixture islandState="compact" leading={leading} />,
+    );
+    const at = await parts(host);
+    expect(at.layer).toEqual(at.island);
+    expect(at.leading.left - at.island.left).toBeCloseTo(
+      leading === "glyph" ? DYNAMIC_ISLAND_COMPACT_GLYPH_INSET : 16,
+      1,
+    );
+    expect(at.island.right - at.trailing.right).toBeCloseTo(16, 1);
+    for (const end of [at.leading, at.trailing])
+      expect(middle(end)).toBeCloseTo(middle(at.island), 0);
+  });
+
+test("expanded lays its regions out 16 inside: leading and trailing at the ends of a top row, center centred 8 under it, bottom across the width 8 under that", async ({
+  mount,
+}) => {
+  const host = await mount(
+    <DynamicIslandLayoutFixture islandState="expanded" />,
+  );
+  const at = await parts(host);
+  const inner = {
+    left: at.island.left + 16,
+    right: at.island.right - 16,
+    top: at.island.top + 16,
+  };
+  expect(at.layer.left).toBeCloseTo(at.island.left, 1);
+  expect(at.layer.right).toBeCloseTo(at.island.right, 1);
+  expect(at.layer.top).toBeCloseTo(at.island.top, 1);
+  expect(at.leading.left).toBeCloseTo(inner.left, 1);
+  expect(at.trailing.right).toBeCloseTo(inner.right, 1);
+  expect(at.leading.top).toBeCloseTo(inner.top, 1);
+  expect(at.trailing.top).toBeCloseTo(inner.top, 1);
+  expect(centre(at.center)).toBeCloseTo(centre(at.island), 1);
+  expect(at.center.top - at.leading.bottom).toBeCloseTo(8, 1);
+  // The bottom region spans the width; its 10-wide part sits at its start.
+  expect(at.bottom.left).toBeCloseTo(inner.left, 1);
+  expect(at.bottom.top - at.center.bottom).toBeCloseTo(8, 1);
+});
+
+test("expanded lays free-form content out 16 inside, at the island's width", async ({
+  mount,
+}) => {
+  const host = await mount(
+    <DynamicIslandLayoutFixture islandState="expanded" regions={false} />,
+  );
+  const at = await parts(host);
+  expect(at.layer.left).toBeCloseTo(at.island.left, 1);
+  expect(at.layer.right).toBeCloseTo(at.island.right, 1);
+  expect(at.content.left).toBeCloseTo(at.island.left + 16, 1);
+  expect(at.content.top).toBeCloseTo(at.island.top + 16, 1);
+});
+
+test("minimal centres its content", async ({ mount }) => {
+  const host = await mount(
+    <DynamicIslandLayoutFixture islandState="minimal" />,
+  );
+  const at = await parts(host);
+  expect(at.layer).toEqual(at.island);
+  expect(centre(at.minimal)).toBeCloseTo(centre(at.island), 1);
+  expect(middle(at.minimal)).toBeCloseTo(middle(at.island), 1);
+});

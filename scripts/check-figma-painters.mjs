@@ -1642,10 +1642,17 @@ section("DynamicIsland");
   const block = react.match(
     /export const DYNAMIC_ISLAND_SIZES = \{([\s\S]*?)\} as const;/,
   );
+  // Each entry names a constant of the module (`compactWidth: COMPACT_WIDTH`),
+  // so a minifier inlines the numbers: read each constant's value.
+  const constants = Object.fromEntries(
+    [...react.matchAll(/^const ([A-Z_]+) = ([\d.]+);$/gm)].map(
+      ([, name, value]) => [name, Number(value)],
+    ),
+  );
   const size = {};
   if (block)
-    for (const [, key, value] of block[1].matchAll(/(\w+):\s*([\d.]+),/g))
-      size[key] = Number(value);
+    for (const [, key, name] of block[1].matchAll(/(\w+):\s*([A-Z_]+),/g))
+      size[key] = constants[name];
   const keys = [
     "compactWidth",
     "compactHeight",
