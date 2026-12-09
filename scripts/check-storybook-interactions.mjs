@@ -310,30 +310,47 @@ try {
           await popup.evaluate((node) => ({
             owned: !!node.closest("[data-kozmos-portal]"),
             theme: node.closest("[data-theme]")?.getAttribute("data-theme"),
+            // The panel the listbox scrolls in (GAP-337) draws the fill.
             styled: !["rgba(0, 0, 0, 0)", "transparent"].includes(
-              getComputedStyle(node).backgroundColor,
+              getComputedStyle(node.closest("[data-state]")).backgroundColor,
             ),
           })),
           { owned: true, theme, styled: true },
           "source stories and public-import decorators must share a themed portal context",
         );
-        // GAP-337 (open, fixed in 0.18.0 by the owner's ruling of 1 Dec): at
-        // the small sizes Default's list scrolls, in Radix's presentational
-        // viewport rather than in the listbox the trigger controls, so axe's
-        // combobox-popup exemption misses it. At 1280 the list fits.
-        await audit(
-          viewport.width < 1280
-            ? [
-                {
-                  id: "scrollable-region-focusable",
-                  html: "data-radix-select-viewport",
-                },
-              ]
-            : [],
+        // GAP-337: at the small sizes Default's list scrolls, and With
+        // Scroll's at every size. The box that scrolls is the listbox the
+        // trigger's aria-controls names, so axe's combobox-popup exemption
+        // from scrollable-region-focusable covers it.
+        const scrolls = () =>
+          popup.evaluate((node) => ({
+            listbox:
+              node.id !== "" &&
+              document
+                .querySelector('[role="combobox"][aria-expanded="true"]')
+                ?.getAttribute("aria-controls") === node.id,
+            scrolls: node.scrollHeight > node.clientHeight,
+          }));
+        if (viewport.width < 1280)
+          assert.deepEqual(
+            await scrolls(),
+            { listbox: true, scrolls: true },
+            "Default's list scrolls in the listbox the trigger controls",
+          );
+        await audit();
+        await page.keyboard.press("Escape");
+        await visit("components-select--with-scroll");
+        await page.getByRole("combobox").click();
+        await popup.waitFor();
+        assert.deepEqual(
+          await scrolls(),
+          { listbox: true, scrolls: true },
+          "With Scroll's list scrolls in the listbox the trigger controls",
         );
+        await audit();
         await page.keyboard.press("Escape");
         console.log(
-          `PASS owned themed Select portal ${theme} ${viewport.width}`,
+          `PASS owned themed Select portal ${theme} ${viewport.width}, and With Scroll`,
         );
         for (const [id, trigger, role] of [
           ["components-dialog--default", "Edit Profile", "dialog"],

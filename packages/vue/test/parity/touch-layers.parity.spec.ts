@@ -232,7 +232,10 @@ describe("Select's list fits the room the popper gives it (GAP-314)", () => {
             },
           ),
         );
-      const list = document.querySelector("[role=listbox]") as HTMLElement;
+      // The panel the listbox scrolls in (GAP-337) carries the cap.
+      const list = document
+        .querySelector("[role=listbox]")
+        ?.closest("[data-state]") as HTMLElement;
       expect(list, side).not.toBeNull();
       classes[side] = [...list.classList].filter((name) =>
         name.startsWith("max-h-"),

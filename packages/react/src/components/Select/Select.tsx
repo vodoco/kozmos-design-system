@@ -47,6 +47,14 @@ const SelectMixedContext = React.createContext<
   | null
 >(null);
 
+/**
+ * The id of the open list's listbox, from the root to its trigger, which
+ * names it in `aria-controls`, and its content, which writes it (GAP-337).
+ */
+const SelectListboxIdContext = React.createContext<string | undefined>(
+  undefined,
+);
+
 export type SelectProps = React.ComponentPropsWithoutRef<
   typeof SelectPrimitive.Root
 > &
@@ -73,6 +81,7 @@ const Select: React.FC<SelectProps> = ({
   const takesMixed = mixed !== undefined;
   const isMixed = mixed === true;
   const [held, setHeld] = React.useState(isMixed ? "" : (defaultValue ?? ""));
+  const listboxId = React.useId();
   if (takesMixed && isMixed && held !== "") setHeld("");
   const mixedState = React.useMemo(
     () => ({
@@ -86,19 +95,21 @@ const Select: React.FC<SelectProps> = ({
   );
   return (
     <SelectMixedContext.Provider value={mixedState}>
-      <SelectPrimitive.Root
-        onValueChange={(next) => {
-          if (takesMixed) setHeld(next);
-          trackEvent("Select", "select_value_changed", { value: next });
-          onValueChange?.(next);
-        }}
-        {...props}
-        // Mixed, no option is the value: the placeholder shows, and no row
-        // is checked.
-        {...(takesMixed
-          ? { value: isMixed ? "" : (value ?? held) }
-          : { value, defaultValue })}
-      />
+      <SelectListboxIdContext.Provider value={listboxId}>
+        <SelectPrimitive.Root
+          onValueChange={(next) => {
+            if (takesMixed) setHeld(next);
+            trackEvent("Select", "select_value_changed", { value: next });
+            onValueChange?.(next);
+          }}
+          {...props}
+          // Mixed, no option is the value: the placeholder shows, and no row
+          // is checked.
+          {...(takesMixed
+            ? { value: isMixed ? "" : (value ?? held) }
+            : { value, defaultValue })}
+        />
+      </SelectListboxIdContext.Provider>
     </SelectMixedContext.Provider>
   );
 };
@@ -160,6 +171,7 @@ const SelectTrigger = React.forwardRef<
     const defaultTriggerId = React.useId();
     const triggerId = id ?? defaultTriggerId;
     const mixedState = React.useContext(SelectMixedContext);
+    const listboxId = React.useContext(SelectListboxIdContext);
     const mixed = mixedState?.mixed ?? false;
     const hasError = !!error;
     const isStringError = typeof error === "string";
@@ -188,6 +200,9 @@ const SelectTrigger = React.forwardRef<
           id={triggerId}
           data-mixed={mixed ? "" : undefined}
           data-variant={variant === "ghost" ? "ghost" : undefined}
+          // The listbox is the box that scrolls (GAP-337): named here, as
+          // Radix names its content.
+          aria-controls={listboxId}
           aria-invalid={hasError || ariaInvalid}
           aria-describedby={mergeAriaIds(
             ariaDescribedBy,
@@ -255,6 +270,7 @@ const SelectContent = React.forwardRef<
     ref,
   ) => {
     const release = React.useRef<(() => void) | undefined>();
+    const listboxId = React.useContext(SelectListboxIdContext);
     // Radix focuses its items under the pointer too, so the row's keyboard
     // ring reads which hand moved last (owned-selection.css).
     const modality = useInputModality();
@@ -285,10 +301,16 @@ const SelectContent = React.forwardRef<
           )}
           position={position}
           data-modality={modality}
+          // The box that scrolls is the listbox the trigger controls, so
+          // axe's exemption for a combobox's popup covers it (GAP-337, as
+          // GAP-137 made Combobox's): Radix's panel, which holds the
+          // scroll buttons, is presentation, and its viewport the listbox.
+          {...(listboxId ? { role: "presentation", id: undefined } : null)}
           {...props}
         >
           <SelectScrollUpButton />
           <SelectPrimitive.Viewport
+            {...(listboxId ? { role: "listbox", id: listboxId } : null)}
             className={cn(
               SELECT_VIEWPORT_CLASS,
               position === "popper" && SELECT_VIEWPORT_POPPER_CLASS,

@@ -252,6 +252,49 @@ describe("Select", () => {
 });
 
 // Decision 151, CLOUD-UI-009: the map's level control is a borderless Select.
+// GAP-337: axe's combobox-popup exemption from scrollable-region-focusable
+// covers only a scroller that is itself the listbox the trigger controls.
+describe("Select's open list (GAP-337)", () => {
+  it("scrolls in the listbox the trigger's aria-controls names", () => {
+    render(
+      <Select open defaultValue="b">
+        <SelectTrigger aria-label="Fruit">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="a">Apple</SelectItem>
+          <SelectItem value="b">Banana</SelectItem>
+          <SelectItem value="c">Cherry</SelectItem>
+        </SelectContent>
+      </Select>,
+    );
+    // Open, Radix hides the page from screen readers, the trigger too.
+    const trigger = screen.getByRole("combobox", {
+      name: "Fruit",
+      hidden: true,
+    });
+    const controlled = trigger.getAttribute("aria-controls");
+    expect(controlled).toBeTruthy();
+    const listbox = document.getElementById(controlled!);
+    expect(listbox).not.toBeNull();
+    expect(screen.getAllByRole("listbox")).toEqual([listbox]);
+    // The box that scrolls: Radix's viewport, which scrolls on the y axis.
+    const scroller = document.querySelector<HTMLElement>(
+      "[data-radix-select-viewport]",
+    );
+    expect(scroller).not.toBeNull();
+    expect(scroller!.getAttribute("style")).toContain("overflow: hidden auto");
+    expect(scroller).toBe(listbox);
+    expect(listbox).toHaveAttribute("role", "listbox");
+    // It owns every option, and the panel around it is presentation.
+    const options = screen.getAllByRole("option");
+    expect(options).toHaveLength(3);
+    for (const option of options) expect(listbox).toContainElement(option);
+    expect(listbox!.parentElement).toHaveAttribute("role", "presentation");
+    expect(listbox!.parentElement).not.toHaveAttribute("id");
+  });
+});
+
 describe("SelectTrigger variant=ghost", () => {
   const field = (variant?: "default" | "ghost") => (
     <Select defaultValue="1">
