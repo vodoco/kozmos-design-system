@@ -439,6 +439,31 @@ async function main() {
     );
   }
 
+  // Vue's JavaScript is built for the same browsers as React's (packages/vue/vite.config.mts).
+  // Built for Vite's default target, esbuild wrote 435 optional chains out longhand in 108 of its
+  // modules, and its main entry measured 117.25 KB with them on 2026-12-09. Only esbuild's lowered
+  // shape counts, where the value tested for null is the one read next: `(t = a.b) == null ? void
+  // 0 : t.c` or `a == null ? void 0 : a.c`. Vue's sources also hand-write
+  // `x == null ? undefined : String(x)`, which minifies to the same opening and is not a chain.
+  const LOWERED_CHAIN = [
+    /\(([A-Za-z_$][\w$]*) = [^;]*?\) == null \? void 0 : \1[.[(]/,
+    /(?<![\w$.])([A-Za-z_$][\w$]*) == null \? void 0 : \1[.[(]/,
+  ];
+  const vueModules = fs.existsSync(VUE_ESM_DIR)
+    ? (fs.readdirSync(VUE_ESM_DIR, { recursive: true }) as string[]).filter(
+        (f) => f.endsWith(".mjs"),
+      )
+    : [];
+  const vueLowered = vueModules.filter((file) => {
+    const source = fs.readFileSync(path.join(VUE_ESM_DIR, file), "utf8");
+    return LOWERED_CHAIN.some((pattern) => pattern.test(source));
+  });
+  if (vueLowered.length) {
+    fail.push(
+      `${vueLowered.length} modules in @kozmos-ds/vue's dist/esm write optional chaining out (a == null ? void 0 : a.b), as for a browser older than package.json declares: build.target in packages/vue/vite.config.mts (${vueLowered.slice(0, 3).join(", ")})`,
+    );
+  }
+
   // Every entry is bundled with the same options, so Rollup's cache stays valid between them: a
   // cache from a build that took every module to have side effects carries that into the next.
   const work = fs.mkdtempSync(path.join(os.tmpdir(), "kozmos-bundle-"));
