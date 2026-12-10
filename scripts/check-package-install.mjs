@@ -796,8 +796,9 @@ if (iconsPacked && iconsPacked.manifest.exports?.["./vue"]) {
 // ---- @kozmos-ds/vue, installed as a Vue app would, then with its bridge ----
 //
 // Its main entry imports no React: React, ReactDOM and @kozmos-ds/react are
-// optional peers, for ./react-bridge alone. So the tarball, its stylesheet and
-// Vue install first with nothing else, React must not arrive, and the main
+// optional peers, for ./react-bridge alone. So the tarball, the packed Kozmos
+// packages it depends on (the stylesheet, icons, product-contracts) and Vue
+// install first with nothing else, React must not arrive, and the main
 // entry is imported, required and rendered on the server. Then the bridge's
 // peers join it (React 19 and the packed @kozmos-ds/react with its siblings),
 // ./react-bridge is imported and required, and vue-tsc checks the package
@@ -897,10 +898,16 @@ function checkVuePackageConsumer({ tarball, manifest }) {
     }
   };
 
-  // Stage 1: the package, the stylesheet it depends on and Vue. Nothing else.
+  // Stage 1: the package, the packed Kozmos packages it depends on, and Vue.
+  // Nothing else. Its siblings come from their tarballs, never the registry: a
+  // release that bumps one (0.18.0's icons and product-contracts) pins a
+  // version npm does not have until the release publishes it.
+  const vueSide = Object.keys(manifest.dependencies ?? {}).filter((name) =>
+    name.startsWith("@kozmos-ds/"),
+  );
   if (
     !install(
-      [tarball, tarballOf("@kozmos-ds/styles"), `vue@${vueVersion}`],
+      [tarball, ...vueSide.map(tarballOf), `vue@${vueVersion}`],
       "with Vue alone",
     )
   )
