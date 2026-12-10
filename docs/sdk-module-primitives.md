@@ -5,9 +5,9 @@ the September 5 inventory, which predates the shipped collapsible floor selector
 states, metadata strip, itinerary and map-status component. It does **not** propose removing
 the existing public Product / SDK components.
 
-Baseline: React 0.17.0 on `latest` with `@kozmos-ds/styles` 0.17.0, icons 0.11.0, tokens 0.10.0 and
-product-contracts 0.11.0 (published 2026-11-22 from `ecdcdb3a39f8970ac37e8763ca98c8b5d902da11`;
-[release evidence](release-process.md#0170)).
+Baseline: React 0.18.0 on `latest` with `@kozmos-ds/styles` 0.18.0, tokens 0.10.1, icons 0.12.0 and
+product-contracts 0.12.0 (published 2026-12-10 from `229559c9b03c35ccac4f6c94eb838db314b6634b`;
+[release evidence](release-process.md#0180)).
 This plan starts from release commit `152a31349db8832d8b87a9d5ea52e229fca245b5`, published 2026-10-02:
 React 0.8.0, tokens 0.4.0 and product-contracts 0.7.0, with icons 0.5.0. Matching SwiftUI/Compose source is in the
 repository, not a native registry release. See [release evidence](release-process.md#080).
@@ -72,6 +72,15 @@ with the `success` tone and progress and done states (GAP-142's Notice half, GAP
 is visible in dark (decision 173); FloorSelector's closing column chooses nothing (GAP-233). Its Cloud parts, the
 Dashboard modules in `@kozmos-ds/react/dashboard` (decision 183), are never loaded by an SDK product, and the main
 entry and `style.css` hold none of their code. See [release evidence](release-process.md#0160).
+
+React 0.18.0 (2026-12-10, `229559c9`; styles 0.18.0, tokens 0.10.1, icons 0.12.0, product-contracts 0.12.0). For the
+SDK, on React, SwiftUI and Compose: MapStatusPill takes route notices in an `info` tone, 12/15 words in at most three
+lines (decision 233); RouteSummary's End is a rounded rectangle at the Button's corner (decision 234); ManoeuvreCard
+sizes itself by its own width, the large card from 343 wide (decision 235); RouteProgressRail's route form draws
+only the next waypoint's symbol and the visitor as a walking or wheelchair marker (decision 237); and DynamicIsland
+moves with Kozmos's own motion (GAP-293, the web) at Apple's Live Activity sizes with ActivityKit's four expanded
+regions (decision 240). Three types the SDK parts take (`PanelDetent`, `AIMessageStatus`, `AIVoiceState`) moved
+into `@kozmos-ds/product-contracts`, re-exported by React under the same names.
 
 React 0.17.0 (2026-11-22, `ecdcdb3a`; styles 0.17.0, tokens 0.10.0, icons 0.11.0, product-contracts 0.11.0). For the
 SDK: a travel time says what it includes (GAP-047), from the new, optional `TravelEstimatePresentation.breakdown`,
