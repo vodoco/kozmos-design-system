@@ -25183,7 +25183,14 @@ loadButtonFonts = async () => (${JSON.stringify(FONTS)});
   };
   const wantProperties = {
     MapStatusPill: ["Status Text", "Show Mark"],
-    MapAttribution: ["Credit Text", "Credit Text 2", "Show Brand"],
+    // Show Credits: a phone's board turns it off for the Pointr logo alone
+    // (decision 246).
+    MapAttribution: [
+      "Credit Text",
+      "Credit Text 2",
+      "Show Brand",
+      "Show Credits",
+    ],
     MapInfoPanel: ["Title Text", "Introduction Text", "Show Brand"],
     POIResultGroup: ["Show More Text", "Hide Text"],
     RouteLocationField: [
@@ -25242,6 +25249,34 @@ loadButtonFonts = async () => (${JSON.stringify(FONTS)});
         unbound.length === 0 &&
         warnings.length === 0,
       `${name}: ${want.length} variants by ${Object.keys(axes).join(" × ")}; ${declared.join(", ")}, each driving a layer${unbound.length ? ` (unbound: ${unbound.join(", ")})` : ""}${warnings.length ? `; warnings: ${warnings.slice(0, 2).join(" | ")}` : ""}${JSON.stringify(names) !== JSON.stringify(want) ? `; variants ${names.join(" | ")}` : ""}`,
+    );
+  }
+
+  // Decision 246: Show Credits shows and hides the credit line, and only it,
+  // and starts on, as the web draws them outside a phone's layout; a phone's
+  // board turns it off for the Pointr logo alone.
+  {
+    const set = setOf("MapAttribution");
+    const definitions = (set && set.componentPropertyDefinitions) || {};
+    const key = Object.keys(definitions).find(
+      (name) => name.split("#")[0] === "Show Credits",
+    );
+    const drives = (set ? set.children : []).map((variant) =>
+      variant
+        .findAll((node) => {
+          const refs = node.componentPropertyReferences || {};
+          return key !== undefined && refs.visible === key;
+        })
+        .map((node) => node.name)
+        .join(),
+    );
+    ok(
+      key !== undefined &&
+        definitions[key].type === "BOOLEAN" &&
+        definitions[key].defaultValue === true &&
+        drives.length === 2 &&
+        drives.every((names) => names === "Credits"),
+      `MapAttribution: Show Credits, on by default, shows and hides the credit line alone (${key || "missing"}; drives ${drives.join(" | ") || "nothing"})`,
     );
   }
 
