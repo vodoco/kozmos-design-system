@@ -937,6 +937,126 @@ section("POIDetailPanel");
       ),
     `a Host Action boolean, off, and Host Action Text, on every variant (${Object.keys(definitions).join(", ")})`,
   );
+
+  // Decision 248 (GAP-370): GoState draws Go while the SDK waits after a
+  // tap, for a position and then for the route. The spinner takes the
+  // arrow's place, never sits beside it; Go's words sit over the wait's, in
+  // the estimate's 11/14, and Go is two lines, 56, in its own fill at full
+  // strength (decision 197). The strip grows with it, the other actions
+  // centred, as the code's strip centres them. Ready is Go as it was, and a
+  // variant drawn before the axis is Ready, so Update renames it in place.
+  const parse = plugin.parsePOIDetailPanelVariantName;
+  ok(
+    typeof parse === "function" &&
+      JSON.stringify(parse("Presentation=Sheet")) ===
+        JSON.stringify({ value: "Sheet", second: "Ready" }) &&
+      JSON.stringify(parse("Presentation=Panel, GoState=Finding route")) ===
+        JSON.stringify({ value: "Panel", second: "Finding route" }) &&
+      parse("Presentation=Panel, GoState=Calculating") === null,
+    "a variant from before GoState is Go ready; an unknown GoState is skipped",
+  );
+  ok(
+    JSON.stringify(
+      plugin.expectedVariantAxesForComponentSetName("POIDetailPanel"),
+    ) ===
+      JSON.stringify({
+        Presentation: ["Inline", "Sheet", "Panel"],
+        GoState: ["Ready", "Finding location", "Finding route"],
+      }),
+    `POIDetailPanel's axes are Presentation and GoState (${JSON.stringify(plugin.expectedVariantAxesForComponentSetName("POIDetailPanel"))})`,
+  );
+  const ready = named(panel, "Navigate Action");
+  ok(
+    panel.name === "Presentation=Panel, GoState=Ready" &&
+      ready?.children.map((child) => child.name).join(", ") ===
+        "Navigate Action Icon, Navigate Action Label" &&
+      ready.height === 44 &&
+      strip.height === 44,
+    `Ready: Go is its arrow and its words, 44 tall, as before (${panel.name}: ${ready?.children.map((child) => child.name).join(", ")}, ${ready?.height})`,
+  );
+  for (const [goState, words] of [
+    ["Finding location", "Finding your location…"],
+    ["Finding route", "Finding your route…"],
+  ]) {
+    const component = figma.createComponent();
+    await plugin.updatePOIDetailPanelVariant(component, {
+      value: "Sheet",
+      second: goState,
+      variableByName,
+      fonts: FONTS,
+      stats: freshStats(),
+    });
+    const go = named(component, "Navigate Action");
+    const waitStrip = named(component, "Actions Slot");
+    const spinner = go && go.children[0];
+    const lines = go && named(go, "Navigate Action Lines");
+    const label = lines && named(lines, "Navigate Action Label");
+    const wait = lines && named(lines, "Navigate Action Wait Text");
+    const onFill = "Primary Buttons/themed/button/foreground/content/idle";
+    ok(
+      component.name === `Presentation=Sheet, GoState=${goState}`,
+      `${goState}: the variant is named for both axes (${component.name})`,
+    );
+    ok(
+      go?.children.map((child) => child.name).join(", ") ===
+        "Loading Indicator, Navigate Action Lines" &&
+        spinner.type === "ELLIPSE" &&
+        spinner.width === 16 &&
+        boundVariableName(spinner.strokes[0]) === onFill,
+      `${goState}: the spinner, on the fill's foreground, takes the arrow's place (${go?.children.map((child) => `${child.type} ${child.name}`).join(", ")})`,
+    );
+    ok(
+      lines?.children.map((child) => child.name).join(", ") ===
+        "Navigate Action Label, Navigate Action Wait Text" &&
+        label.characters === "Navigate" &&
+        wait.characters === words,
+      `${goState}: Go's words over "${words}" (${lines?.children.map((child) => child.characters).join(" / ")})`,
+    );
+    ok(
+      wait?.fontSize === 11 &&
+        wait.lineHeight.value === 14 &&
+        wait.fontName.style === "Regular" &&
+        boundVariableName(wait.fills[0]) === onFill,
+      `${goState}: the wait's words are the estimate's 11/14 regular, in the fill's foreground (${wait?.fontSize}/${wait?.lineHeight?.value} ${wait?.fontName?.style}, ${wait && boundVariableName(wait.fills[0])})`,
+    );
+    ok(
+      go.height === 56 &&
+        go.opacity === 1 &&
+        boundVariableName(go.fills[0]) ===
+          "Primary Buttons/themed/button/background/idle",
+      `${goState}: Go is two lines, 56, in its own fill at full strength (${go.height}, ${go.opacity}, ${boundVariableName(go.fills[0])})`,
+    );
+    ok(
+      waitStrip.height === 56 &&
+        waitStrip.counterAxisAlignItems === "CENTER" &&
+        named(waitStrip, "Save Action").height === 44,
+      `${goState}: the strip is as tall as Go, the other actions 44 and centred (${waitStrip.height}, ${waitStrip.counterAxisAlignItems})`,
+    );
+  }
+
+  // With the library's styles present, as a Build or Update has them, the
+  // wait's words take Go's own second-line style, and keep it.
+  const styleFigma = createFigmaMock({ pages: pages() });
+  styleFigma.createTextStyle = createMockTextStyle;
+  const stylePlugin = loadPlugin({ pluginPath: PLUGIN, figma: styleFigma });
+  await stylePlugin.ensureKozmosTextStyles(FONTS, freshStats());
+  const styled = styleFigma.createComponent();
+  await stylePlugin.updatePOIDetailPanelVariant(styled, {
+    value: "Panel",
+    second: "Finding route",
+    variableByName,
+    fonts: FONTS,
+    stats: freshStats(),
+  });
+  const styledWait = named(styled, "Navigate Action Wait Text");
+  const waitStyle = styledWait && mockTextStyleById(styledWait.textStyleId);
+  ok(
+    waitStyle?.name === "POIDetailPanel / Go Second Line" &&
+      waitStyle.fontSize === 11 &&
+      waitStyle.lineHeight.value === 14 &&
+      waitStyle.fontName.style === "Regular",
+    `the wait's words are POIDetailPanel / Go Second Line, 11/14 regular (${waitStyle?.name}, ${waitStyle?.fontSize}/${waitStyle?.lineHeight?.value} ${waitStyle?.fontName?.style})`,
+  );
 }
 
 // --- CategoryField ---------------------------------------------------------------
@@ -5024,7 +5144,10 @@ section(
     fills: [{ type: "SOLID", color: rgb("#FFFFFF") }],
     sharedPluginData: state
       ? {
-          kozmos_ds_importer: { kind: "map-edit-toolbar-item", itemState: state },
+          kozmos_ds_importer: {
+            kind: "map-edit-toolbar-item",
+            itemState: state,
+          },
         }
       : undefined,
     children: [
