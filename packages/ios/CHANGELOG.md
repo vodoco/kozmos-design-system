@@ -11,6 +11,9 @@ Native source changes on `main` after the 0.18.0 snapshot below. Nothing here is
   `alert-circle` icon in the danger text colour) and `.skipped` (the 1-point foreground 500 ring with an 8 by 2
   dash), read "Running", "Failed" and "Skipped" by VoiceOver, or the `label` given. The enum is now
   `CaseIterable`. `.todo`, `.inProgress` and `.done` are unchanged; only the mark is coloured.
+- **KozmosDialog's close is Drawer's (decision 245, GAP-360).** Its glyph is Foreground/400, muted grey, as
+  Drawer's is (was Foreground/500), and over media it sits on the dialog's surface with no edge (it had the
+  subtle border). `showsCloseButton`, true by default, already drew no close when false, as React's new `showClose` does.
 
 ## 0.18.0 — repository snapshot
 

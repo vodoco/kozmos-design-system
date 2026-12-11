@@ -1137,7 +1137,10 @@ export const PORTS: Port[] = [
     stories: "components/Dialog/Dialog.stories.tsx",
     // Its story draws the parts by hand: dialog.parity.spec.ts draws it in
     // both, closed in a server render and open, mounted.
-    elsewhere: { Default: "parity/dialog.parity.spec.ts" },
+    elsewhere: {
+      Default: "parity/dialog.parity.spec.ts",
+      WithoutClose: "parity/dialog.parity.spec.ts",
+    },
     drawnIn: "parity/dialog.parity.spec.ts",
     // Open, so its content is drawn in the document, in the theme's portal,
     // where the attributes and listeners checks look for its parts'.

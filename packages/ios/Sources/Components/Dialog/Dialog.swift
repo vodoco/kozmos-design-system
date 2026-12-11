@@ -185,17 +185,20 @@ public struct KozmosDialog<Content: View>: View {
         )
         .overlay(alignment: .topTrailing) {
             // Over media the close keeps the dialog's top corner, 24 in, on
-            // a surface of its own so it reads over any picture.
+            // the dialog's surface so it reads over any picture; borderless,
+            // as everywhere (decision 245).
             if showsCloseButton && media != nil {
                 closeButton
                     .background(Circle().fill(KozmosColors.semanticsSurface0))
-                    .overlay(Circle().stroke(KozmosColors.semanticsBorderSubtle, lineWidth: 1))
                     .padding(KozmosDimensions.primitivesLayoutSpacing300)
             }
         }
         .kozmosElevation(KozmosShadows.semanticsElevationOverlay)
     }
 
+    /// Drawer's close (decision 245, GAP-360): borderless, its glyph muted
+    /// grey, a 44 target. `showsCloseButton: false` draws none; a tap on the
+    /// scrim and the dialog's own actions still close it.
     private var closeButton: some View {
         Button {
             withAnimation {
@@ -204,7 +207,7 @@ public struct KozmosDialog<Content: View>: View {
         } label: {
             Image(systemName: "xmark")
                 .font(.system(size: 14, weight: .semibold))
-                .foregroundColor(KozmosColors.primitivesColorsForeground500)
+                .foregroundColor(KozmosColors.primitivesColorsForeground400)
                 .frame(width: 44, height: 44)
         }
         .accessibilityLabel("Close dialog")

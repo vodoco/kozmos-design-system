@@ -11,6 +11,9 @@ Native source changes on `main` after the 0.18.0 snapshot below. Nothing here is
   semibold), `Failed` (the outlined error icon in the danger text colour) and `Skipped` (the 1dp foreground 500
   ring with an 8 by 2 dash), read "Running", "Failed" and "Skipped" by TalkBack, or the `label` given. `Todo`,
   `InProgress` and `Done` are unchanged; only the mark is coloured.
+- **KozmosDialog's close is Drawer's (decision 245, GAP-360).** Its glyph is Foreground/400, muted grey, as
+  Drawer's is (was Foreground/500), and over media it sits on the dialog's surface with no edge (it had the
+  subtle border). `showCloseButton`, true by default, already drew no close when false, as React's new `showClose` does.
 
 ## 0.18.0 — repository snapshot
 
