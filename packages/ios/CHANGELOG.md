@@ -6,6 +6,10 @@ Kozmos is consumed from this repository's `packages/ios` source as the `Kozmos` 
 
 Native source changes on `main` after the 0.18.0 snapshot below. Nothing here is tagged yet.
 
+- **KozmosDialog's close is Drawer's (decision 245, GAP-360).** Its glyph is Foreground/400, muted grey, as
+  Drawer's is (was Foreground/500), and over media it sits on the dialog's surface with no edge (it had the
+  subtle border). `showsCloseButton`, true by default, already drew no close when false, as React's new `showClose` does.
+
 ## 0.18.0 — repository snapshot
 
 - **RouteProgressRail's route form draws the next waypoint and the visitor walking (decision 237).** With

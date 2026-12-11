@@ -17557,6 +17557,7 @@
           "open",
           "portalContainer",
           "role",
+          "showClose",
           "side",
           "size",
           "tabIndex",

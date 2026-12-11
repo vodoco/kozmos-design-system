@@ -75,11 +75,20 @@ export function drawerContentClasses(
 }
 
 /**
+ * A modal surface's close, as it looks: the icon button's size, borderless
+ * and clear, its glyph muted grey, filled on hover. Drawer's and Dialog's
+ * (decision 245, GAP-360) are this one close, each placing it on its title.
+ */
+export const MODAL_CLOSE_CLASS =
+  "inline-flex h-icon-control w-icon-control items-center justify-center rounded-control text-muted-foreground transition-colors hover:bg-hover-fill hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none";
+
+/**
  * The close: the icon button's size, its centre where touch's 44 puts it,
  * on the title (decision 82): 16 from the top at 44, 22 at 32.
  */
 export const DRAWER_CLOSE_CLASS =
-  "kozmos-drawer-close absolute end-4 top-[calc(1rem_+_(2.75rem_-_var(--density-icon-control-size-md,2.75rem))_/_2)] inline-flex h-icon-control w-icon-control items-center justify-center rounded-control text-muted-foreground transition-colors hover:bg-hover-fill hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none";
+  "kozmos-drawer-close absolute end-4 top-[calc(1rem_+_(2.75rem_-_var(--density-icon-control-size-md,2.75rem))_/_2)] " +
+  MODAL_CLOSE_CLASS;
 /** The close's glyph, and the words that name it to a reader. */
 export const MODAL_CLOSE_ICON_CLASS = "h-4 w-4";
 export const MODAL_CLOSE_NAME_CLASS = "kozmos-modal-close-name sr-only";

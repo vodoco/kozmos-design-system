@@ -4,6 +4,7 @@
  * draws one. React's `Dialog` parts build their elements from it, and so do
  * Vue's `KozmosDialog` parts. Framework-free (`recipes.framework-free.test.ts`).
  */
+import { MODAL_CLOSE_CLASS } from "./drawer";
 
 /** The scrim under a modal dialog. */
 export const DIALOG_OVERLAY_CLASS =
@@ -30,12 +31,14 @@ export const dialogContentSizeClass = (size: string | undefined) =>
     : DIALOG_CONTENT_SIZE_CLASSES.default;
 
 /**
- * The persistent close, an outline icon button. It centres on the title's
- * first line, 44 tall, at any density (decision 82): 24 from the top at 44,
- * 30 at 32.
+ * The close, shown unless `showClose` is false: Drawer's and BottomSheet's
+ * borderless grey close (decision 245, GAP-360), `MODAL_CLOSE_CLASS`. It
+ * centres on the title's first line, 44 tall, at any density (decision 82):
+ * 24 from the top at 44, 30 at 32.
  */
 export const DIALOG_CLOSE_CLASS =
-  "kozmos-dialog-close absolute end-6 top-[calc(1.5rem_+_(2.75rem_-_var(--density-icon-control-size-md,2.75rem))_/_2)]";
+  "kozmos-dialog-close absolute end-6 top-[calc(1.5rem_+_(2.75rem_-_var(--density-icon-control-size-md,2.75rem))_/_2)] " +
+  MODAL_CLOSE_CLASS;
 
 export const DIALOG_HEADER_CLASS = "flex min-w-0 flex-col gap-2 text-start";
 
