@@ -19,7 +19,7 @@ const RUN_NAMESPACE = "kozmos_ds_importer";
  * Derived from a hash of this file by `pnpm figma:stamp`, and held current by
  * `pnpm figma:stamp --check`. Never edit it by hand.
  */
-const PLUGIN_BUILD = "503f37f670bb";
+const PLUGIN_BUILD = "fc87e7cc378b";
 const EXAMPLE_CHILD_SIZING_DATA_KEY = "exampleChildSizing";
 // Inter, because Figma takes one real family and the System role is a stack.
 // `ui-sans-serif, system-ui, -apple-system, ... Roboto ...` resolves to SF Pro
@@ -67681,6 +67681,9 @@ async function updateToggleButtonVariant(
     component.strokes = [];
     component.strokeWeight = 0;
   }
+  // The edge takes no room, in every variant, as in every variant drawn
+  // before: the variants an Update added laid it out (figma:verify, 11 Dec).
+  keepStrokeOutOfLayout(component);
   // Mixed's edge is dashed, 3 and 3, as a 1px CSS dashed border draws it;
   // every other state's is solid. Written only when it changes.
   const dashPattern = config.dashed ? [3, 3] : [];
@@ -71817,6 +71820,9 @@ async function updateTooltipVariant(
     ),
   ];
   component.strokeWeight = 1;
+  // The edge takes no room, in every variant, as in every variant drawn
+  // before: the variants an Update added laid it out (figma:verify, 11 Dec).
+  keepStrokeOutOfLayout(component);
   component.effects = [elevationEffect("overlay")];
   component.setSharedPluginData(RUN_NAMESPACE, "kind", "component-variant");
   component.setSharedPluginData(RUN_NAMESPACE, "component", "Tooltip");
@@ -71897,6 +71903,9 @@ async function updateDialogVariant(
     paintFromVariable("Border/Subtle", "#C7CAD1", variableByName, stats),
   ];
   component.strokeWeight = 1;
+  // The edge takes no room, in every variant, as in every variant drawn
+  // before: the variants an Update added laid it out (figma:verify, 11 Dec).
+  keepStrokeOutOfLayout(component);
   component.effects = [elevationEffect("overlay")];
   component.setSharedPluginData(RUN_NAMESPACE, "kind", "component-variant");
   component.setSharedPluginData(RUN_NAMESPACE, "component", "Dialog");
@@ -74420,6 +74429,14 @@ async function updateCodeBlockVariant(
     // there, as the scroller clips it.
     clip: true,
   });
+  // And says so: a Scroll block scrolls sideways, in a prototype as in
+  // React, and figma:verify takes the line past its end for a scroller's,
+  // not for an overflow.
+  setNodePropertyIfSupported(
+    component,
+    "overflowDirection",
+    scroll ? "HORIZONTAL" : "NONE",
+  );
   component.cornerRadius = KOZMOS_RADIUS.control;
   component.fills = [
     paintFromVariable(
