@@ -402,7 +402,7 @@
       "id": "components-dialog",
       "title": "Core/Overlays/Dialog",
       "component": "Dialog",
-      "exports": ["Default"]
+      "exports": ["Default", "WithoutClose"]
     },
     {
       "file": "packages/react/src/components/DirectionStep/DirectionStep.stories.tsx",
@@ -841,7 +841,8 @@
         "SingleLine",
         "SearchWithAi",
         "SuccessProgressAndDone",
-        "Success"
+        "Success",
+        "Dismissible"
       ]
     },
     {

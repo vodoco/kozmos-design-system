@@ -17541,7 +17541,7 @@
           "status": "linked",
           "issues": [],
           "connectedComponents": ["Dialog", "DialogContent"],
-          "mappedProps": ["size"],
+          "mappedProps": ["showClose", "size"],
           "unmappedProps": []
         },
         "props": [
@@ -17557,6 +17557,7 @@
           "open",
           "portalContainer",
           "role",
+          "showClose",
           "side",
           "size",
           "tabIndex",
@@ -19097,6 +19098,7 @@
           "children",
           "collapsible",
           "defaultExpanded",
+          "dismissLabel",
           "expanded",
           "expandLabel",
           "icon",

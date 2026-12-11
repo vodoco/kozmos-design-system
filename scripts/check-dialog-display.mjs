@@ -22,6 +22,10 @@
  *   utilities, which a host without @scope drops, so this holds with style.css
  *   as built.
  *
+ * - DialogContent's close (decision 245, GAP-360): Drawer's, borderless and
+ *   clear, its glyph 16 in Drawer's colour, its target 44; over bled media on
+ *   the dialog's surface; `showClose={false}` draws none.
+ *
  *   pnpm --filter "@kozmos-ds/react..." build
  *   node scripts/check-dialog-display.mjs
  */
@@ -401,6 +405,85 @@ for (const mode of ["full", "without-scope"]) {
         );
       },
     );
+
+  await scenario(
+    "DialogContent's close is Drawer's, borderless and grey; showClose={false} draws none (decision 245)",
+    { mode },
+    async (page) => {
+      const readClose = (selector) =>
+        page.evaluate((selector) => {
+          const close = document.querySelector(selector);
+          if (!close) return null;
+          const s = getComputedStyle(close);
+          const r = close.getBoundingClientRect();
+          const glyph = close.querySelector("svg").getBoundingClientRect();
+          return {
+            border: [
+              s.borderTopWidth,
+              s.borderRightWidth,
+              s.borderBottomWidth,
+              s.borderLeftWidth,
+            ],
+            background: s.backgroundColor,
+            color: s.color,
+            radius: s.borderTopLeftRadius,
+            width: r.width,
+            height: r.height,
+            glyph: [glyph.width, glyph.height],
+            name: close.textContent.trim(),
+          };
+        }, selector);
+      await mount(page, "drawer");
+      const drawer = await readClose(".kozmos-drawer-close");
+      await mount(page, "title");
+      const dialog = await readClose(".kozmos-dialog-close");
+      assert.ok(drawer && dialog, "both closes drawn");
+      assert.deepEqual(
+        dialog.border,
+        ["0px", "0px", "0px", "0px"],
+        "the dialog's close has no border",
+      );
+      assert.equal(
+        dialog.background,
+        "rgba(0, 0, 0, 0)",
+        "and no fill until hovered",
+      );
+      for (const key of ["border", "background", "color", "radius", "glyph"])
+        assert.deepEqual(dialog[key], drawer[key], `its ${key} is Drawer's`);
+      near(dialog.width, 44, "its 44 target, wide");
+      near(dialog.height, 44, "and tall");
+      assert.deepEqual(dialog.glyph, [16, 16], "a 16 glyph");
+      assert.equal(dialog.name, "Close", "named by its words");
+
+      await mount(page, "no-close");
+      const none = await page.evaluate(() => ({
+        dialog: !!document.querySelector('[role="dialog"]'),
+        close: document.querySelectorAll(
+          '[role="dialog"] .kozmos-dialog-close, [role="dialog"] button',
+        ).length,
+      }));
+      assert.ok(none.dialog, "the dialog opens");
+      assert.equal(none.close, 0, "showClose={false} draws no close");
+
+      await mount(page, "media-bleed");
+      const over = await page.evaluate(() => {
+        const dialog = document.querySelector('[role="dialog"]');
+        const close = dialog.querySelector(".kozmos-dialog-close");
+        const s = getComputedStyle(close);
+        return {
+          background: s.backgroundColor,
+          surface: getComputedStyle(dialog).backgroundColor,
+          border: s.borderTopWidth,
+        };
+      });
+      assert.equal(
+        over.background,
+        over.surface,
+        "over bled media the close sits on the dialog's surface",
+      );
+      assert.equal(over.border, "0px", "still with no border");
+    },
+  );
 
   for (const root of [undefined, 20])
     await scenario(

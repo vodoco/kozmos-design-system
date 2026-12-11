@@ -4,6 +4,7 @@ import Figma
 // GAP-160: the Notice set, a new set: its node id is filled after the
 // plugin's Build. Tone and Status are the set's variant axes; Summary, Show
 // Icon, Show Detail with Detail, and Show Action are its properties.
+// Dismissible is onDismiss, its close at the top end (decision 243).
 struct KozmosNoticeConnect: FigmaConnect {
     let component = KozmosNotice<AnyView>.self
     let figmaNodeUrl = "https://figma.com/design/Yj4O8p6Y9h2Sa9zJVoAiVY?node-id=2416-21502"
@@ -50,6 +51,9 @@ struct KozmosNoticeConnect: FigmaConnect {
     @FigmaBoolean("Show Action")
     var showAction: Bool = false
 
+    @FigmaBoolean("Dismissible")
+    var dismissible: Bool = false
+
     // The detail is passed only when Show Detail is on, shown open.
     var body: some View {
         Group {
@@ -60,7 +64,8 @@ struct KozmosNoticeConnect: FigmaConnect {
                     tone: self.tone,
                     status: self.status,
                     icon: self.icon,
-                    defaultExpanded: true
+                    defaultExpanded: true,
+                    onDismiss: self.dismissible ? {} : nil
                 ) {
                     self.action
                 }
@@ -69,7 +74,8 @@ struct KozmosNoticeConnect: FigmaConnect {
                     self.summary,
                     tone: self.tone,
                     status: self.status,
-                    icon: self.icon
+                    icon: self.icon,
+                    onDismiss: self.dismissible ? {} : nil
                 ) {
                     self.action
                 }

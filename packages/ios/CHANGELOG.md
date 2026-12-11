@@ -17,6 +17,14 @@ Native source changes on `main` after the 0.18.0 snapshot below. Nothing here is
   measured the whole attribution, and heard that it fitted, on the drawn attribution itself, so one that had
   given way whole and drew nothing (a logo alone, now a phone's default) never came back after a larger text
   size or a narrower shell. The shell now measures it from a holder that is always there.
+- **Notice can be dismissed (decision 243, GAP-356).** `onDismiss` and `dismissLabel` ("Dismiss notice" by
+  default) are new on every `KozmosNotice` initialiser. Given `onDismiss`, a close (`x`, 16) ends the summary's
+  row, after More, so it sits at the top end either way, in the tone's colour; its target is a 44 content shape
+  held to the ×'s 16, so a notice with its mark keeps its height. VoiceOver reads it as a button named
+  `dismissLabel`. The notice does not hide itself: the product takes it away. No swipe.
+- **KozmosDialog's close is Drawer's (decision 245, GAP-360).** Its glyph is Foreground/400, muted grey, as
+  Drawer's is (was Foreground/500), and over media it sits on the dialog's surface with no edge (it had the
+  subtle border). `showsCloseButton`, true by default, already drew no close when false, as React's new `showClose` does.
 
 ## 0.18.0 — repository snapshot
 

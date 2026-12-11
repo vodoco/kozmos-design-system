@@ -3,6 +3,7 @@ import { h } from "vue";
 import {
   KozmosButton,
   KozmosDialog,
+  KozmosDialogClose,
   KozmosDialogContent,
   KozmosDialogDescription,
   KozmosDialogFooter,
@@ -13,7 +14,7 @@ import {
 } from "../../index";
 
 /**
- * Vue's Dialog: the story React's has, with its name, drawn as React's story
+ * Vue's Dialog: the stories React's has, with their names, drawn as React's story
  * draws it, from Kozmos parts only, inside the KozmosThemeProvider the
  * Storybook's decorator gives every story. test/parity/dialog.parity.spec.ts
  * draws it in both, closed and open.
@@ -64,6 +65,41 @@ export const Default: Story = {
               () => "Cancel",
             ),
             h(KozmosButton, { type: "submit" }, () => "Save changes"),
+          ]),
+        ]),
+      ]),
+  }),
+};
+
+/**
+ * React's WithoutClose (decision 245, GAP-360): a confirmation its own
+ * buttons close, with `show-close` false. No close is drawn; Escape and the
+ * footer's buttons still close it.
+ */
+export const WithoutClose: Story = {
+  render: () => ({
+    setup: () => () =>
+      h(KozmosDialog, null, () => [
+        h(KozmosDialogTrigger, { asChild: true }, () =>
+          h(KozmosButton, { variant: "outline" }, () => "Delete source"),
+        ),
+        h(KozmosDialogContent, { showClose: false }, () => [
+          h(KozmosDialogHeader, null, () => [
+            h(KozmosDialogTitle, null, () => "Delete this source?"),
+            h(
+              KozmosDialogDescription,
+              null,
+              () =>
+                "Its floors and places stop updating. You can add it again later.",
+            ),
+          ]),
+          h(KozmosDialogFooter, null, () => [
+            h(KozmosDialogClose, { asChild: true }, () =>
+              h(KozmosButton, { variant: "outline" }, () => "Keep it"),
+            ),
+            h(KozmosDialogClose, { asChild: true }, () =>
+              h(KozmosButton, { variant: "destructive" }, () => "Delete"),
+            ),
           ]),
         ]),
       ]),
