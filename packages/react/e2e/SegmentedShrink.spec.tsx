@@ -23,7 +23,7 @@ type Drawn = {
 /** The track and each option: its width, and its words' with its padding. */
 const measure = (column: Locator): Promise<Drawn> =>
   column.evaluate((root) => {
-    const track = root.querySelector('[role="group"]') as HTMLElement;
+    const track = root.querySelector('[role="radiogroup"]') as HTMLElement;
     const options = [
       ...track.querySelectorAll<HTMLElement>('[role="radio"]'),
     ].map((option) => {

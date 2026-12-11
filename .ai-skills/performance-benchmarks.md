@@ -357,6 +357,7 @@ The published versions are what `npm view @kozmos-ds/react versions` lists: 0.1.
 | 2026-12-05 | `@kozmos-ds/vue`'s main entry budget went from 101.62 to 102.60 KB (the owner's ruling: DynamicIsland's native port counts as a Vue wave, CI's measurement plus 0.5 KB); #645 measured 102.10 KB on CI                                                      |
 | 2026-12-06 | `@kozmos-ds/vue`'s main entry budget went from 102.60 to 109.45 KB (decision 229's rule: wave V5's dates batch, Calendar, DatePicker, DateRangePicker and TimePicker ported natively, CI's measurement plus 0.5 KB); #646 measured 108.95 KB on CI          |
 | 2026-12-07 | Everything's budget went from 125.76 to 126.32 KB, by decision 229's rule (CI's measurement plus 0.5 KB per Vue wave); the SDK's second Vue wave (#666, S1) measured 125.82 KB on CI                                                                        |
+| 2026-12-11 | Everything's budget went from 126.32 to 126.83 KB, by decision 229's rule (CI's measurement plus 0.5 KB; the owner's ruling of 11 Dec); Radix's 30 June 2026 train with GAP-302 (#682) measured 126.33 KB on CI                                             |
 | 2026-12-07 | `@kozmos-ds/vue`'s main entry budget went from 109.45 to 117.20 KB (decision 229's rule: SDK S1, MapView, LocationPin, UserLocationMarker, NavigationAnnouncer and MapAttribution ported natively, the Pointr logo included); #666 measured 116.70 KB on CI |
 
 No render or Core Web Vitals history is recorded.

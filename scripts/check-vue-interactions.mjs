@@ -3512,12 +3512,12 @@ const INTERACTIONS = {
   },
 
   /**
-   * A disabled segmented control: the group keeps a Tab stop, so its
+   * A disabled segmented control: the radio group keeps a Tab stop, so its
    * overflowing segments are still reached, and a click on a segment
    * chooses nothing.
    */
   async "segmented-disabled"(page) {
-    const group = controls(page, "[role=group]");
+    const group = controls(page, "[role=radiogroup]");
     const segments = controls(page, "[role=radio]");
     await focusStart(page);
     await page.keyboard.press("Tab");
