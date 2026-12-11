@@ -6,6 +6,12 @@ Kozmos is consumed from this repository's `packages/android` source as an Androi
 
 Native source changes on `main` after the 0.18.0 snapshot below. Nothing here is tagged yet.
 
+- **Go says what it waits for after a tap (decision 248, GAP-370).** `KozmosPOIActionState` takes
+  `loadingLabel` (default `null`, added last). With `loading`, Go draws the words on its second line in the
+  estimate's place, "Finding your location…" and then "Finding your route…", and stays 56 tall; TalkBack hears
+  them as Go's state, in a polite live region while it waits. Every POI action draws its spinner in its icon's
+  place while it loads (it was drawn beside it).
+
 - **KozmosDialog's close is Drawer's (decision 245, GAP-360).** Its glyph is Foreground/400, muted grey, as
   Drawer's is (was Foreground/500), and over media it sits on the dialog's surface with no edge (it had the
   subtle border). `showCloseButton`, true by default, already drew no close when false, as React's new `showClose` does.

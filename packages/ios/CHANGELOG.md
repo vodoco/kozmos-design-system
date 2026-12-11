@@ -6,6 +6,13 @@ Kozmos is consumed from this repository's `packages/ios` source as the `Kozmos` 
 
 Native source changes on `main` after the 0.18.0 snapshot below. Nothing here is tagged yet.
 
+- **Go says what it waits for after a tap (decision 248, GAP-370).** `KozmosPOIActionState` takes
+  `loadingLabel` (default `nil`, added last). With `loading`, Go draws the words on its second line in the
+  estimate's place, "Finding your location…" and then "Finding your route…", and stays 56 tall; VoiceOver hears
+  them as Go's value, updated as they change. Every POI action draws `KozmosSpinner` in its icon's place while
+  it loads (it was a `ProgressView` beside it). A loading action keeps its colours and a disabled one is drawn
+  from the disabled pair, as decision 197 asks: under `.plain` both were dimmed to half strength.
+
 - **KozmosDialog's close is Drawer's (decision 245, GAP-360).** Its glyph is Foreground/400, muted grey, as
   Drawer's is (was Foreground/500), and over media it sits on the dialog's surface with no edge (it had the
   subtle border). `showsCloseButton`, true by default, already drew no close when false, as React's new `showClose` does.
