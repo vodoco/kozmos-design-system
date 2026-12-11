@@ -707,6 +707,9 @@ export const VUE_STORIES = {
   "vue-core-feedback-notice--search-with-ai": {
     interaction: "button",
   },
+  "vue-core-feedback-notice--dismissible": {
+    interaction: "notice-dismiss",
+  },
   "vue-core-inputs-counter--default": {
     interaction: null,
     exempt: {

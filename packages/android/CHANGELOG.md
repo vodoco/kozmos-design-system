@@ -11,6 +11,11 @@ Native source changes on `main` after the 0.18.0 snapshot below. Nothing here is
   semibold), `Failed` (the outlined error icon in the danger text colour) and `Skipped` (the 1dp foreground 500
   ring with an 8 by 2 dash), read "Running", "Failed" and "Skipped" by TalkBack, or the `label` given. `Todo`,
   `InProgress` and `Done` are unchanged; only the mark is coloured.
+- **Notice can be dismissed (decision 243, GAP-356).** `onDismiss` and `dismissLabel` ("Dismiss notice" by
+  default) are new on both `KozmosNotice` overloads, before `action`. Given `onDismiss`, a close (`x`, 16) ends
+  the summary's row, after More, so it sits at the top end either way, in the tone's colour; its 48 target is
+  laid out at the ×'s 16, so the row keeps its height. TalkBack reads it as a button named `dismissLabel`. The
+  notice does not hide itself: the product takes it away. No swipe.
 - **KozmosDialog's close is Drawer's (decision 245, GAP-360).** Its glyph is Foreground/400, muted grey, as
   Drawer's is (was Foreground/500), and over media it sits on the dialog's surface with no edge (it had the
   subtle border). `showCloseButton`, true by default, already drew no close when false, as React's new `showClose` does.

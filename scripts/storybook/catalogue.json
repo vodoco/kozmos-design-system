@@ -847,7 +847,8 @@
         "SingleLine",
         "SearchWithAi",
         "SuccessProgressAndDone",
-        "Success"
+        "Success",
+        "Dismissible"
       ]
     },
     {

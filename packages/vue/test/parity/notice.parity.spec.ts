@@ -443,4 +443,65 @@ describe("KozmosNotice, mounted, as React's", () => {
     expect(order(reactHost)).toEqual(["More", "Call 112"]);
     expect(order(vueHost)).toEqual(order(reactHost));
   });
+  it("draws the close only when listened to, emits dismiss as React calls onDismiss, and reaches it after More (decision 243)", async () => {
+    const heard = { react: [] as unknown[][], vue: [] as unknown[][] };
+    for (const iconAlign of ["start", "center"] as const) {
+      act(() => reactRoot?.unmount());
+      vueApp?.unmount();
+      document.body.replaceChildren();
+      heard.react = [];
+      heard.vue = [];
+      const reactHost = await mountReact(
+        React.createElement(
+          KozmosReact.Notice,
+          {
+            iconAlign,
+            summary: allergens,
+            dismissLabel: "Hide the warning",
+            onDismiss: (...args: unknown[]) => heard.react.push(args),
+          },
+          wording,
+        ),
+      );
+      const vueHost = mountVue(() =>
+        h(
+          KozmosNotice,
+          {
+            iconAlign,
+            dismissLabel: "Hide the warning",
+            onDismiss: (...args: unknown[]) => heard.vue.push(args),
+          },
+          { summary: () => [allergens], default: () => [wording] },
+        ),
+      );
+      const close = (root: HTMLElement) =>
+        root.querySelector<HTMLButtonElement>("button.kozmos-notice-dismiss")!;
+      expect(close(vueHost).getAttribute("aria-label")).toBe(
+        "Hide the warning",
+      );
+      expect(snapshot(vueHost)).toBe(snapshot(reactHost));
+      await click(close(reactHost));
+      await click(close(vueHost));
+      expect(heard.react).toEqual([[]]);
+      expect(heard.vue).toEqual(heard.react);
+      const order = (root: HTMLElement) =>
+        [...root.querySelectorAll<HTMLElement>("button")].map(
+          (el) => el.getAttribute("aria-label") ?? el.textContent,
+        );
+      expect(order(reactHost)).toEqual(["More", "Hide the warning"]);
+      expect(order(vueHost)).toEqual(order(reactHost));
+    }
+    // Not listened to, no close, as React's with no onDismiss.
+    act(() => reactRoot?.unmount());
+    vueApp?.unmount();
+    document.body.replaceChildren();
+    const reactHost = await mountReact(
+      React.createElement(KozmosReact.Notice, { summary: allergens }),
+    );
+    const vueHost = mountVue(() =>
+      h(KozmosNotice, null, { summary: () => [allergens] }),
+    );
+    expect(vueHost.querySelector("button")).toBeNull();
+    expect(snapshot(vueHost)).toBe(snapshot(reactHost));
+  });
 });

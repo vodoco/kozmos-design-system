@@ -2653,11 +2653,13 @@
      width, as it was. Tall: it lands in the gap between wrapped rows, which
      ChipGroup opens to hold it on touch (kozmos-chip-group). */
   .kozmos-chip-remove,
-  .kozmos-notice-more {
+  .kozmos-notice-more,
+  .kozmos-notice-dismiss {
     position: relative;
   }
   .kozmos-chip-remove::after,
-  .kozmos-notice-more::after {
+  .kozmos-notice-more::after,
+  .kozmos-notice-dismiss::after {
     content: "";
     position: absolute;
     top: 50%;
@@ -2678,6 +2680,15 @@
      beside it is a control. */
   .kozmos-notice-more::after {
     width: max(100%, 44px);
+  }
+  /* The notice's close (decision 243, GAP-356): 20 drawn at the top end of
+     its first row, its target 44 square. Centred on the close it reaches 12
+     past it: at the end to the notice's own edge (the close sits on the
+     12px padding), at the start no further than the 8px gap and 8px margin
+     before it, so it never lands on More; above and below, 3 past the
+     notice's edge on a one-line notice. */
+  .kozmos-notice-dismiss::after {
+    width: 44px;
   }
   /* Tag's remove: 16px drawn, at the end of a 24px Tag (decision 239), its
      target 24 wide and the Tag's own 24 tall round the mark (it was the

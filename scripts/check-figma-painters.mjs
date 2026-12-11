@@ -2821,7 +2821,9 @@ loadButtonFonts = async () => (${JSON.stringify(FONTS)});
 // live outline Small Button, 12 under the text, both past the mark. Progress
 // turns the loading arc where the mark is; Done ends the summary in a check
 // and draws no mark at its start. Summary and Detail are text properties;
-// Show Icon (on), Show Detail and Show Action (off) booleans.
+// Show Icon (on), Show Detail and Show Action (off) booleans. Decision 243
+// (GAP-356): Dismissible (off) shows the close, x-close at 16 in the tone's
+// text role, last on the summary's row, 2 down and 8 past the row's gap.
 section("Notice (GAP-160, decision 132)");
 {
   const ready =
@@ -2864,6 +2866,7 @@ section("Notice (GAP-160, decision 132)");
       "info-circle",
       "alert-circle",
       "check",
+      "x-close",
     ])
       icons.appendChild(mockIconComponent(name));
     const noticeFigma = createFigmaMock({ pages: [page, icons] });
@@ -2962,12 +2965,13 @@ loadButtonFonts = async () => (${JSON.stringify(FONTS)});
             edgeLayer.height === c.height,
           `${at}: its edge is ${EDGE[tone] || fill} at ${edge * 100} %, 1 inside (${edgeLayer && [boundVariableName(edgeLayer.strokes[0]), edgeLayer.opacity, edgeLayer.width, edgeLayer.height].join(", ")})`,
         );
-        const expected =
+        const expected = (
           status === "Progress"
             ? ["Progress Mark", "Summary"]
             : status === "Done"
               ? ["Summary", "Done"]
-              : ["Icon", "Summary"];
+              : ["Icon", "Summary"]
+        ).concat(["Dismiss"]);
         ok(
           row &&
             JSON.stringify(order) === JSON.stringify(expected) &&
@@ -3021,10 +3025,29 @@ loadButtonFonts = async () => (${JSON.stringify(FONTS)});
               check.width === 16 &&
               vector &&
               boundVariableName(vector.strokes[0]) === ink &&
-              order[order.length - 1] === "Done" &&
+              order[order.length - 2] === "Done" &&
               !named(row, "Icon") &&
               !named(row, "Progress Mark"),
-            `${at}: a 16 check in ${ink} ends the summary's row, and no mark starts it (${order.join(", ")})`,
+            `${at}: a 16 check in ${ink} follows the summary, before the close, and no mark starts it (${order.join(", ")})`,
+          );
+        }
+        {
+          const dismiss = named(row, "Dismiss");
+          const close = dismiss && named(dismiss, "Close");
+          const vector = close && close.findOne((n) => n.type === "VECTOR");
+          ok(
+            dismiss &&
+              order[order.length - 1] === "Dismiss" &&
+              dismiss.paddingTop === 2 &&
+              dismiss.paddingLeft === 8 &&
+              dismiss.visible === false &&
+              close &&
+              close.type === "INSTANCE" &&
+              close.mainComponent.name === "Icon / x-close" &&
+              close.width === 16 &&
+              vector &&
+              boundVariableName(vector.strokes[0]) === ink,
+            `${at}: decision 243's close, x-close at 16 in ${ink}, ends the summary's row 2 down and 8 past its gap, hidden until Dismissible (${dismiss && [dismiss.paddingTop, dismiss.paddingLeft, dismiss.visible].join(", ")}; ${close && close.mainComponent && close.mainComponent.name}, ${vector && boundVariableName(vector.strokes[0])})`,
           );
         }
         const detailRow = named(c, "Detail Row");
@@ -3106,6 +3129,7 @@ loadButtonFonts = async () => (${JSON.stringify(FONTS)});
     const showIcon = prop("Show Icon", "BOOLEAN");
     const showDetail = prop("Show Detail", "BOOLEAN");
     const showAction = prop("Show Action", "BOOLEAN");
+    const dismissible = prop("Dismissible", "BOOLEAN");
     ok(
       summaryProp &&
         summaryProp.defaultValue === "Check allergens with the venue." &&
@@ -3115,8 +3139,10 @@ loadButtonFonts = async () => (${JSON.stringify(FONTS)});
         showDetail &&
         showDetail.defaultValue === false &&
         showAction &&
-        showAction.defaultValue === false,
-      `the properties are Summary, Detail, Show Icon (on), Show Detail and Show Action (off) (${Object.keys(definitions).join(", ")})`,
+        showAction.defaultValue === false &&
+        dismissible &&
+        dismissible.defaultValue === false,
+      `the properties are Summary, Detail, Show Icon (on), Show Detail, Show Action and Dismissible (off) (${Object.keys(definitions).join(", ")})`,
     );
     const refs = (name, field) =>
       set
@@ -3137,11 +3163,13 @@ loadButtonFonts = async () => (${JSON.stringify(FONTS)});
         all(refs("Detail Row", "visible"), showDetail && showDetail.key) &&
         refs("Action Row", "visible").length === 12 &&
         all(refs("Action Row", "visible"), showAction && showAction.key) &&
+        refs("Dismiss", "visible").length === 12 &&
+        all(refs("Dismiss", "visible"), dismissible && dismissible.key) &&
         all(
           refs("Progress Mark", "visible").map((v) => v || "none"),
           "none",
         ),
-      `each property binds its layers: Summary and Detail 12 each, Show Icon the 4 marks, Show Detail and Show Action 12 rows; the loading arc is bound to none (${refs("Icon", "visible").length} marks)`,
+      `each property binds its layers: Summary and Detail 12 each, Show Icon the 4 marks, Show Detail and Show Action 12 rows, Dismissible the 12 closes; the loading arc is bound to none (${refs("Icon", "visible").length} marks, ${refs("Dismiss", "visible").length} closes)`,
     );
   }
 }
