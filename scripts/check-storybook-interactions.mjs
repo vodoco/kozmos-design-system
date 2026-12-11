@@ -354,6 +354,7 @@ try {
         );
         for (const [id, trigger, role] of [
           ["components-dialog--default", "Edit Profile", "dialog"],
+          ["components-dialog--without-close", "Delete source", "dialog"],
           ["overlay-popover--default", "Open popover", "dialog"],
         ]) {
           await visit(id);

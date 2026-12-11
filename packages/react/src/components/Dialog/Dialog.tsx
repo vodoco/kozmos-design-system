@@ -9,8 +9,6 @@ import {
   useOverlayContainer,
 } from "../../theme/overlay-container";
 import { useKozmosAnalytics } from "../../utils/analytics";
-import { IconButton } from "../IconButton";
-import { WithoutGenericClick } from "../../utils/generic-click";
 import {
   DIALOG_CLOSE_CLASS,
   DIALOG_CONTENT_CLASS,
@@ -23,6 +21,10 @@ import {
   dialogContentSizeClass,
   dialogFooterLayoutClass,
 } from "../../recipes/dialog";
+import {
+  MODAL_CLOSE_ICON_CLASS,
+  MODAL_CLOSE_NAME_CLASS,
+} from "../../recipes/drawer";
 
 const Dialog: React.FC<
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Root>
@@ -67,7 +69,7 @@ const DialogContent = React.forwardRef<
     React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>,
     "deferPointerDownOutside"
   > & {
-    /** Localized name of the persistent dismiss control. */
+    /** Localized name of the close. */
     closeLabel?: string;
     portalContainer?: React.ComponentPropsWithoutRef<
       typeof DialogPrimitive.Portal
@@ -79,6 +81,13 @@ const DialogContent = React.forwardRef<
      * height, the second takes the rest, and a footer after it keeps its own.
      */
     size?: DialogContentSize;
+    /**
+     * Draws the close in the corner, as DrawerContent's `showClose` does
+     * (decision 245, GAP-360). True by default. False, for a dialog its own
+     * buttons close (a confirmation's Cancel and Keep it): no close is drawn,
+     * and Escape and a DialogClose in the footer still close it.
+     */
+    showClose?: boolean;
   }
 >(
   (
@@ -88,6 +97,7 @@ const DialogContent = React.forwardRef<
       portalContainer,
       closeLabel = "Close",
       size = "default",
+      showClose = true,
       ...props
     },
     ref,
@@ -111,20 +121,15 @@ const DialogContent = React.forwardRef<
           <OverlayContainerContext.Provider value={container}>
             {children}
           </OverlayContainerContext.Provider>
-          {/* The close centres on the title's first line, 44 tall, at any
-            density (decision 82): 24 from the top at 44, 30 at 32. */}
-          <WithoutGenericClick>
-            <DialogPrimitive.Close asChild>
-              <IconButton
-                type="button"
-                variant="outline"
-                className={DIALOG_CLOSE_CLASS}
-                aria-label={closeLabel}
-              >
-                <X aria-hidden="true" />
-              </IconButton>
+          {showClose ? (
+            // Drawer's borderless grey close (decision 245), centred on the
+            // title's first line, 44 tall, at any density (decision 82): 24
+            // from the top at 44, 30 at 32.
+            <DialogPrimitive.Close className={DIALOG_CLOSE_CLASS}>
+              <X aria-hidden="true" className={MODAL_CLOSE_ICON_CLASS} />
+              <span className={MODAL_CLOSE_NAME_CLASS}>{closeLabel}</span>
             </DialogPrimitive.Close>
-          </WithoutGenericClick>
+          ) : null}
         </DialogPrimitive.Content>
       </DialogPortal>
     );
@@ -144,8 +149,9 @@ export interface DialogHeaderProps extends React.HTMLAttributes<HTMLDivElement> 
   /**
    * The media reaches the dialog's edges and top corners, past its padding,
    * clipped by the dialog's corner; the header must then be the dialog's
-   * first child. The close button keeps its place in the corner, over the
-   * media. Defaults to false: inside the padding.
+   * first child. The close keeps its place in the corner, over the media, on
+   * the dialog's surface so it reads over a picture. Defaults to false:
+   * inside the padding.
    */
   mediaBleed?: boolean;
 }

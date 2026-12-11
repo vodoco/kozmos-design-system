@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import {
   Dialog,
+  DialogClose,
   DialogTrigger,
   DialogContent,
   DialogTitle,
@@ -25,14 +26,68 @@ describe("Dialog", () => {
     expect(
       screen.getByRole("button", { name: "Schließen" }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Schließen" })).toHaveClass(
-      "kozmos-button",
-      "kozmos-button-outline",
-    );
     expect(screen.getByRole("button", { name: "Schließen" })).toHaveAttribute(
       "type",
       "button",
     );
+  });
+  it("draws Drawer's borderless grey close, not an outline button (decision 245)", () => {
+    render(
+      <Dialog open>
+        <DialogContent>
+          <DialogTitle>Route</DialogTitle>
+        </DialogContent>
+      </Dialog>,
+    );
+    const close = screen.getByRole("button", { name: "Close" });
+    expect(close).toHaveClass(
+      "kozmos-dialog-close",
+      "text-muted-foreground",
+      "hover:bg-hover-fill",
+      "h-icon-control",
+      "w-icon-control",
+    );
+    expect(close).not.toHaveClass("kozmos-button", "kozmos-button-outline");
+    expect(close).not.toHaveClass("border");
+    // Named as Drawer's is: words a screen reader reads, never drawn.
+    expect(close.querySelector(".kozmos-modal-close-name")).toHaveTextContent(
+      "Close",
+    );
+    expect(close.querySelector("svg")).toHaveClass("h-4", "w-4");
+  });
+  it("draws no close with showClose={false}; Escape and the footer still close it (decision 245, GAP-360)", async () => {
+    const user = userEvent.setup();
+    render(
+      <Dialog>
+        <DialogTrigger asChild>
+          <Button>Delete source</Button>
+        </DialogTrigger>
+        <DialogContent showClose={false}>
+          <DialogTitle>Delete this source?</DialogTitle>
+          <DialogDescription>Its data goes with it.</DialogDescription>
+          <DialogFooter>
+            <DialogClose asChild>
+              <Button variant="outline">Keep it</Button>
+            </DialogClose>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>,
+    );
+    const trigger = screen.getByRole("button", { name: "Delete source" });
+    await user.click(trigger);
+    const dialog = screen.getByRole("dialog");
+    expect(
+      screen.queryByRole("button", { name: "Close" }),
+    ).not.toBeInTheDocument();
+    expect(dialog.querySelector(".kozmos-dialog-close")).toBeNull();
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(trigger).toHaveFocus();
+
+    await user.click(trigger);
+    await user.click(screen.getByRole("button", { name: "Keep it" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(trigger).toHaveFocus();
   });
   it("offers a stacked action layout without reversing reading or keyboard order", () => {
     render(
@@ -65,7 +120,7 @@ describe("Dialog", () => {
       "sm:flex-row",
     );
   });
-  it("dismisses through the shared icon button and restores trigger focus", async () => {
+  it("dismisses through its close and restores trigger focus", async () => {
     const user = userEvent.setup();
     render(
       <Dialog>

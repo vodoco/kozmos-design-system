@@ -9,11 +9,11 @@ import { PlatformSnippets } from "../PlatformSnippets";
 
 A window overlaid on existing content.
 
-Web `DialogContent` keeps its dismiss target at least 44 pixels, reserves title clearance and scrolls long content within the viewport. Set `closeLabel` for a localized dismiss action. Keep titles and descriptions short; the dialog is not a replacement for a full-screen task. For controlled recovery without a persistent DialogTrigger, explicitly restore focus in `onCloseAutoFocus` to a surviving control after dismissal. A missing or removed trigger cannot restore itself. Native modal focus isolation and physical VoiceOver/TalkBack acceptance belong to the consuming host; a rendered overlay alone does not prove them.
+Web `DialogContent` keeps its dismiss target at least 44 pixels, reserves title clearance and scrolls long content within the viewport. Set `closeLabel` for a localized dismiss action. Its close is Drawer's and BottomSheet's: borderless, its glyph muted grey, filled on hover (decision 245, GAP-360). Keep titles and descriptions short; the dialog is not a replacement for a full-screen task. For controlled recovery without a persistent DialogTrigger, explicitly restore focus in `onCloseAutoFocus` to a surviving control after dismissal. A missing or removed trigger cannot restore itself. Native modal focus isolation and physical VoiceOver/TalkBack acceptance belong to the consuming host; a rendered overlay alone does not prove them.
 
 ## Recovery overlays
 
-Use Core Dialog, IconButton and Button; do not draw a separate SDK modal or copy their interaction styles. Dialog's persistent close control is a Core IconButton. Keep the explanation specific, with one recommended action: choose a starting point when position is unavailable, or retry when the request can be retried. Never silently relax a step-free preference.
+Use Core Dialog, IconButton and Button; do not draw a separate SDK modal or copy their interaction styles. Dialog's close is the borderless grey close every Kozmos overlay draws. Keep the explanation specific, with one recommended action: choose a starting point when position is unavailable, or retry when the request can be retried. Never silently relax a step-free preference.
 
 For short recovery choices, use `DialogFooter layout="stacked"`, put the primary Button first and a ghost Button such as “Explore map” last. This opt-in layout keeps visual, reading and tab order aligned, fills the available width and wraps long translations. The default `responsive` layout retains its existing desktop row/mobile reversed-column behavior for compatibility.
 
@@ -27,11 +27,146 @@ See **Examples / Navigation journey** for five controlled failure states and act
 
 <Controls />
 
+## Without a close
+
+`showClose` on `DialogContent` draws the close, and is true by default, as `DrawerContent`'s is (decision 245, GAP-360). A dialog its own buttons close, such as a confirmation's Keep it and Delete, takes `showClose={false}`: no close is drawn, and Escape and a `DialogClose` in the footer still close it, giving focus back to what opened it. Give such a dialog at least one footer button that closes it. SwiftUI's `KozmosDialog(showsCloseButton: false)` and Compose's `KozmosDialog(showCloseButton = false)` are the same, and drew none before; there a tap on the scrim still closes it, and on Android the back gesture too.
+
+<Canvas>
+  <Story of={DialogStories.WithoutClose} />
+</Canvas>
+
+<PlatformSnippets
+    react={`
+import {
+  Button,
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@kozmos-ds/react";
+
+// A confirmation its own buttons close: no close in the corner. Escape and
+// Keep it close it; Delete closes it and deletes.
+export function DeleteSource({ onDelete }: { onDelete: () => void }) {
+  return (
+    <Dialog defaultOpen>
+      <DialogContent showClose={false}>
+        <DialogHeader>
+          <DialogTitle>Delete this source?</DialogTitle>
+          <DialogDescription>
+            Its floors and places stop updating. You can add it again later.
+          </DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          <DialogClose asChild>
+            <Button variant="outline">Keep it</Button>
+          </DialogClose>
+          <DialogClose asChild>
+            <Button variant="destructive" onClick={onDelete}>
+              Delete
+            </Button>
+          </DialogClose>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+    `}
+    vue={`
+<script setup>
+import {
+  KozmosButton,
+  KozmosDialog,
+  KozmosDialogClose,
+  KozmosDialogContent,
+  KozmosDialogDescription,
+  KozmosDialogFooter,
+  KozmosDialogHeader,
+  KozmosDialogTitle,
+} from "@kozmos-ds/vue"
+// A confirmation its own buttons close: no close in the corner. Escape and
+// Keep it close it; Delete closes it and deletes.
+const emit = defineEmits(["delete"])
+</script>
+
+<template>
+  <KozmosDialog default-open>
+    <KozmosDialogContent :show-close="false">
+      <KozmosDialogHeader>
+        <KozmosDialogTitle>Delete this source?</KozmosDialogTitle>
+        <KozmosDialogDescription>
+          Its floors and places stop updating. You can add it again later.
+        </KozmosDialogDescription>
+      </KozmosDialogHeader>
+      <KozmosDialogFooter>
+        <KozmosDialogClose as-child>
+          <KozmosButton variant="outline">Keep it</KozmosButton>
+        </KozmosDialogClose>
+        <KozmosDialogClose as-child>
+          <KozmosButton variant="destructive" @click="emit('delete')">Delete</KozmosButton>
+        </KozmosDialogClose>
+      </KozmosDialogFooter>
+    </KozmosDialogContent>
+  </KozmosDialog>
+</template>
+    `}
+    swift={`
+import SwiftUI
+import Kozmos
+
+// A confirmation its own buttons close: no close in the corner.
+struct DeleteSource: View {
+    @State private var isPresented = true
+    let onDelete: () -> Void
+
+    var body: some View {
+        KozmosDialog(
+            isPresented: $isPresented,
+            title: "Delete this source?",
+            description: "Its floors and places stop updating. You can add it again later.",
+            primaryActionTitle: "Delete",
+            secondaryActionTitle: "Keep it",
+            showsCloseButton: false,
+            onPrimaryAction: {
+                isPresented = false
+                onDelete()
+            },
+            onSecondaryAction: { isPresented = false }
+        )
+    }
+}
+`}
+    kotlin={`
+import androidx.compose.runtime.Composable
+import com.kozmos.components.dialog.KozmosDialog
+
+// A confirmation its own buttons close: no close in the corner. Back still
+// dismisses it.
+@Composable
+fun DeleteSource(onDelete: () -> Unit, onDismiss: () -> Unit) {
+    KozmosDialog(
+        onDismissRequest = onDismiss,
+        title = "Delete this source?",
+        description = "Its floors and places stop updating. You can add it again later.",
+        primaryActionText = "Delete",
+        secondaryActionText = "Keep it",
+        showCloseButton = false,
+        onPrimaryAction = onDelete,
+        onSecondaryAction = onDismiss
+    )
+}
+`}
+
+/>
+
 ## Media above the title
 
-`DialogHeader` takes `media`, an illustration or a photo above the title (decision 195, GAP-214), 16 over it. With `mediaBleed` it reaches the dialog's edges and top corners, past the dialog's 24 of padding, and the dialog's corner rounds it; the header is then the dialog's first child. The dialog's padding and its close stay as they are: the close keeps its corner, over the media, on the outline button's own fill. The media is decorative, hidden from assistive technology, unless `mediaLabel` names it, when it is read as one image. Analytics' "Interested in Analytics?" is one.
+`DialogHeader` takes `media`, an illustration or a photo above the title (decision 195, GAP-214), 16 over it. With `mediaBleed` it reaches the dialog's edges and top corners, past the dialog's 24 of padding, and the dialog's corner rounds it; the header is then the dialog's first child. The dialog's padding and its close stay as they are: the close keeps its corner, over the media, borderless still, on the dialog's surface so it reads over a picture. The media is decorative, hidden from assistive technology, unless `mediaLabel` names it, when it is read as one image. Analytics' "Interested in Analytics?" is one.
 
-SwiftUI takes the media through `.media(label:bleeds:_:)` on `KozmosDialog`, and Compose through `media`, a `KozmosDialogMedia(label, bleed) { … }`; both keep the close in the dialog's top corner, 24 in, on a surface of its own, and hide unnamed media from VoiceOver and TalkBack.
+SwiftUI takes the media through `.media(label:bleeds:_:)` on `KozmosDialog`, and Compose through `media`, a `KozmosDialogMedia(label, bleed) { … }`; both keep the close in the dialog's top corner, 24 in, on the dialog's surface with no edge, and hide unnamed media from VoiceOver and TalkBack.
 
 <PlatformSnippets
     react={`
