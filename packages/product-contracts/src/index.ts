@@ -48,9 +48,10 @@ export type POIAvailability =
 export type LiveStatusState = "available" | "busy" | "unknown";
 
 /**
- * A place's live status, as a result, RouteSummary's destination and the
- * details card show it (decision 241, GAP-348): its state, its words, and
- * when it is out of date, the time it was last true.
+ * A place's live status, as a result card and RouteSummary's destination
+ * draw it (decision 241, GAP-348): its state, its words, and when it is out
+ * of date, the time it was last true. The details card does not read it; a
+ * product shows it there as a `details.summary` fact in its tone.
  *
  * Drawn in words with its emotion: Available in success, Busy in danger,
  * Status unknown in warning, and out of date in neutral grey with its time,
