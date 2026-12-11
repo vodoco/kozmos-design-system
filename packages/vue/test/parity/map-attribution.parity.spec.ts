@@ -7,9 +7,14 @@ import * as KozmosReact from "@kozmos-ds/react";
 // is drawn from its source here, beside the context it reads.
 import { MapAttribution as ReactMapAttribution } from "../../../react/src/components/MapAttribution/MapAttribution";
 import { MapShellAttributionCompactContext } from "../../../react/src/components/AdaptiveMapShell/map-shell-attribution";
-import { defineComponent, h, ref, type VNode } from "vue";
+import { MapShellPresentationContext } from "../../../react/src/components/AdaptiveMapShell/map-shell-presentation";
+import { defineComponent, h, ref, type PropType, type VNode } from "vue";
 import { KozmosMapAttribution, KozmosThemeProvider } from "../../src/index";
-import { provideMapShellAttributionCompact } from "../../src/components/shared/mapShell";
+import {
+  provideMapShellAttributionCompact,
+  provideMapShellPresentation,
+  type MapShellPresentation,
+} from "../../src/components/shared/mapShell";
 import {
   body,
   e,
@@ -33,7 +38,9 @@ import { element, slotted } from "./slotted";
  * the attribution-compact key directly as React's context is: the brand
  * gives way, unseen and out of reach, the whole region with no credits, and
  * back in flow once it fits; and the credit line a named tab stop only
- * while it overflows.
+ * while it overflows. Then, given the presentation key as React's context
+ * is, a phone's (decision 246): the logo alone unless `showCredits` is on,
+ * and the logo with the credits under it giving way whole.
  */
 const credits = [
   { id: "indoor", label: "© Example indoor data" },
@@ -281,6 +288,95 @@ describe("KozmosMapAttribution's brand gives way in a shell, as React's does (GA
           );
         expect(vuePages).toEqual(reactPages);
       }
+    },
+  );
+});
+
+/**
+ * React's part in React's presentation and attribution contexts, and Vue's
+ * under the presentation and attribution-compact keys, as a shell's.
+ */
+const ReactInShell = (props: {
+  presentation: MapShellPresentation;
+  compact: boolean;
+  part: Record<string, unknown>;
+}) =>
+  e(
+    MapShellPresentationContext.Provider,
+    { value: props.presentation },
+    e(ReactCompact, { compact: props.compact, part: props.part }),
+  );
+const VueInShell = defineComponent({
+  props: {
+    presentation: {
+      type: String as PropType<MapShellPresentation>,
+      required: true,
+    },
+    compact: { type: Boolean, required: true },
+    part: { type: Object, required: true },
+  },
+  setup(props) {
+    provideMapShellPresentation(() => props.presentation);
+    return (): VNode =>
+      h(VueCompact, { compact: props.compact, part: props.part });
+  },
+});
+
+describe("KozmosMapAttribution on a phone draws what React's draws (decision 246)", () => {
+  useOverlayPage();
+
+  it(
+    "draws the logo alone unless the credits are turned on, and never gives the logo way to them",
+    { timeout: STEPS_TIMEOUT },
+    async () => {
+      for (const presentation of ["bottom", "side"] as const)
+        for (const part of [
+          { credits },
+          { credits, showCredits: true },
+          { credits, showCredits: false },
+          { credits, showBrand: false },
+          { credits, showBrand: false, showCredits: true },
+        ]) {
+          const reactPages: string[] = [];
+          let setReact: (compact: boolean) => void = () => {};
+          function Host() {
+            const [compact, setCompact] = React.useState(false);
+            setReact = setCompact;
+            return e(ReactInShell, { presentation, compact, part });
+          }
+          reactPages.push(await mountReact(() => e(Host)));
+          await act(async () => setReact(true));
+          await settle();
+          reactPages.push(body());
+          await act(async () => setReact(false));
+          await settle();
+          reactPages.push(body());
+
+          const compact = ref(false);
+          const vuePages = [
+            await mountVue(() =>
+              h(VueInShell, { presentation, compact: compact.value, part }),
+            ),
+          ];
+          compact.value = true;
+          await settle();
+          vuePages.push(body());
+          compact.value = false;
+          await settle();
+          vuePages.push(body());
+
+          const phone = presentation === "bottom";
+          const shown =
+            (part.showCredits ?? !phone) ? "Outdoor contributors" : null;
+          if (shown) expect(reactPages[0]).toContain(shown);
+          else expect(reactPages[0]).not.toContain("Outdoor contributors");
+          // On a phone the logo and the credits under it give way whole.
+          if (phone && part.showBrand !== false && part.showCredits)
+            expect(reactPages[1]).toMatch(
+              /<section aria-hidden="true"[^>]*data-kozmos-attribution-brand[^>]*inert style="[^"]*visibility:hidden/,
+            );
+          expect(vuePages).toEqual(reactPages);
+        }
     },
   );
 });

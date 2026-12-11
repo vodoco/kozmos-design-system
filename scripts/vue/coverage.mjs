@@ -1198,6 +1198,13 @@ export const VUE_STORIES = {
   "vue-sdk-map-controls-mapattribution--white-label": {
     interaction: "map-attribution",
   },
+  "vue-sdk-map-controls-mapattribution--credits-off": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "CreditsOff draws the Pointr logo alone, as a phone does by default (decision 246): no credit line and no link, so no control; what it draws is held in map-attribution.parity.spec.ts and its stories' parity",
+    },
+  },
 };
 
 /** What every Vue story's id starts with, and no React story's. */
