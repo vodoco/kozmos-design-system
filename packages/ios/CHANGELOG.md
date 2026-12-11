@@ -6,6 +6,12 @@ Kozmos is consumed from this repository's `packages/ios` source as the `Kozmos` 
 
 Native source changes on `main` after the 0.18.0 snapshot below. Nothing here is tagged yet.
 
+- **Notice can be dismissed (decision 243, GAP-356).** `onDismiss` and `dismissLabel` ("Dismiss notice" by
+  default) are new on every `KozmosNotice` initialiser. Given `onDismiss`, a close (`x`, 16) ends the summary's
+  row, after More, so it sits at the top end either way, in the tone's colour; its target is a 44 content shape
+  held to the ×'s 16, so a notice with its mark keeps its height. VoiceOver reads it as a button named
+  `dismissLabel`. The notice does not hide itself: the product takes it away. No swipe.
+
 ## 0.18.0 — repository snapshot
 
 - **RouteProgressRail's route form draws the next waypoint and the visitor walking (decision 237).** With

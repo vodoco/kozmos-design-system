@@ -31,6 +31,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.collapse
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -38,6 +39,9 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.kozmos.components.text.KozmosTextStyle
 import com.kozmos.components.icon.resolveIconVector
@@ -167,6 +171,31 @@ internal const val KozmosNoticeDoneTag = "kozmos-notice-done"
 /** The fill's strength, React's `/5`. */
 internal const val KozmosNoticeFillAlpha = 0.05f
 
+/** The tag on the close, so a test can find it and its target. */
+internal const val KozmosNoticeDismissTag = "kozmos-notice-dismiss"
+
+/**
+ * The close's target (decision 243): Android's 48, as More's
+ * `minimumInteractiveComponentSize`, round its 16 ×.
+ */
+internal val KozmosNoticeDismissTarget = 48.dp
+
+/**
+ * Lays its node out at [drawn] square, the × it draws, and measures what
+ * follows in the chain, the target, at [target] square, centred over the
+ * room it gives up: the row is laid out as it is round the ×, and the
+ * target takes a press across all of its size (MultiSelect's
+ * `reachingPastTheRow`, both ways).
+ */
+private fun Modifier.targetHeldTo(drawn: Dp, target: Dp): Modifier = layout { measurable, _ ->
+    val size = drawn.roundToPx()
+    val reach = target.roundToPx()
+    val placeable = measurable.measure(Constraints.fixed(reach, reach))
+    layout(size, size) {
+        placeable.placeRelative((size - reach) / 2, (size - reach) / 2)
+    }
+}
+
 /**
  * A short notice that opens for the long version: React's `Notice`, on
  * Compose (GAP-142, GAP-160).
@@ -191,6 +220,13 @@ internal const val KozmosNoticeFillAlpha = 0.05f
  * pass the product's own words to localise them. On the summary's row the
  * done check comes after the summary and before "More", as React's does. The whole notice is a live region,
  * polite unless [live] says otherwise.
+ *
+ * With [onDismiss] the visitor can dismiss it (decision 243, GAP-356): a
+ * close (×) at the top end of the summary's row, after "More", in the
+ * tone's text colour, with a 48 target, said to TalkBack as
+ * [dismissLabel] ("Dismiss notice"). Pressed, it calls [onDismiss] and the
+ * product takes the notice away. No swipe: the notice sits in a sheet a
+ * visitor drags. The map's status pills take no close.
  */
 @Composable
 fun KozmosNotice(
@@ -209,6 +245,8 @@ fun KozmosNotice(
     expandedStateLabel: String = "Expanded",
     collapsedStateLabel: String = "Collapsed",
     live: KozmosNoticeLive = KozmosNoticeLive.Polite,
+    dismissLabel: String = "Dismiss notice",
+    onDismiss: (() -> Unit)? = null,
     action: (@Composable () -> Unit)? = null
 ) = KozmosNotice(
     summary = { Text(summary) },
@@ -226,6 +264,8 @@ fun KozmosNotice(
     expandedStateLabel = expandedStateLabel,
     collapsedStateLabel = collapsedStateLabel,
     live = live,
+    dismissLabel = dismissLabel,
+    onDismiss = onDismiss,
     action = action
 )
 
@@ -251,6 +291,8 @@ fun KozmosNotice(
     expandedStateLabel: String = "Expanded",
     collapsedStateLabel: String = "Collapsed",
     live: KozmosNoticeLive = KozmosNoticeLive.Polite,
+    dismissLabel: String = "Dismiss notice",
+    onDismiss: (() -> Unit)? = null,
     action: (@Composable () -> Unit)? = null
 ) {
     var uncontrolled by remember { mutableStateOf(defaultExpanded) }
@@ -349,6 +391,24 @@ fun KozmosNotice(
                             tint = ink,
                             modifier = Modifier.size(NoticeChevronSize).rotate(if (open) 180f else 0f)
                         )
+                    }
+                }
+                if (onDismiss != null) {
+                    // Last on the row, so at its top end either way; React's
+                    // ms-2 before it; on the first line as the mark is.
+                    Box(
+                        Modifier
+                            .padding(start = markGap)
+                            .then(if (iconAlign == KozmosNoticeIconAlign.Start) Modifier.padding(top = KozmosDimensions.primitivesLayoutSpacing25) else Modifier)
+                            .targetHeldTo(markSize, KozmosNoticeDismissTarget)
+                            .clickable(role = Role.Button, onClick = onDismiss)
+                            .semantics {
+                                contentDescription = dismissLabel
+                                testTag = KozmosNoticeDismissTag
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(resolveIconVector("x"), contentDescription = null, tint = ink, modifier = Modifier.size(markSize))
                     }
                 }
             }

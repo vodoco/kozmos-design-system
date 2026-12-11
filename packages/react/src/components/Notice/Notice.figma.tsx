@@ -1,6 +1,10 @@
 import figma from "@figma/code-connect";
 import { Button } from "../Button";
-import { Notice } from "./Notice";
+import { Notice, type NoticeProps } from "./Notice";
+
+// What the caller supplies, typed from the component's own props so the
+// example type-checks against them; Code Connect renders the name as written.
+declare const dismissNotice: NonNullable<NoticeProps["onDismiss"]>;
 
 /**
  * Figma Code Connect: Notice (GAP-160)
@@ -8,8 +12,9 @@ import { Notice } from "./Notice";
  *
  * The set is new in 0.16.0: its node id is filled in after the importer's
  * Build. Tone is Notice.tone, Status its status (None names none), Show Icon
- * false is icon={false}, Show Detail the detail, shown, and Show Action the
- * action under the text.
+ * false is icon={false}, Show Detail the detail, shown, Show Action the
+ * action under the text, and Dismissible onDismiss, its close at the top end
+ * (decision 243, GAP-356).
  */
 figma.connect(
   Notice,
@@ -52,6 +57,10 @@ figma.connect(
         ),
         false: undefined,
       }),
+      onDismiss: figma.boolean("Dismissible", {
+        true: () => dismissNotice(),
+        false: undefined,
+      }),
     },
     example: (props) => (
       <Notice
@@ -61,6 +70,7 @@ figma.connect(
         summary={props.summary}
         defaultExpanded={props.expanded}
         action={props.action}
+        onDismiss={props.onDismiss}
       >
         {props.detail}
       </Notice>
