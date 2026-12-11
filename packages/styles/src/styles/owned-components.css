@@ -1396,6 +1396,28 @@
   .kozmos-travel-time-success {
     color: var(--semantics-emotion-success-text);
   }
+  /* A place's live status (decision 241, GAP-348), on POIResultCard and
+     under RouteSummary's destination: its words in its emotion's Text role,
+     Available success, Busy danger and Status unknown alert (the 1 Dec
+     colours), and out of date in the muted text colour with its time. Owned,
+     so the tone holds in a browser without @scope, where the parts'
+     utilities do not reach. The words are always drawn, so the colour is
+     never the only signal. */
+  .kozmos-live-status {
+    color: var(
+      --kozmos-surface-muted-foreground,
+      var(--primitives-colors-foreground-400)
+    );
+  }
+  .kozmos-live-status[data-tone="success"] {
+    color: var(--semantics-emotion-success-text);
+  }
+  .kozmos-live-status[data-tone="danger"] {
+    color: var(--semantics-emotion-danger-text);
+  }
+  .kozmos-live-status[data-tone="warning"] {
+    color: var(--semantics-emotion-alert-text);
+  }
   /* The result card's one tab, painted for what it says. Owned, so a badge
      stays quiet and a number stays unlike a selected card in a browser
      without @scope, where the card's utilities do not reach. Each reads at

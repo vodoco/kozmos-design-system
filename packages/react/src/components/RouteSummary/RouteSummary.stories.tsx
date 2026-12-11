@@ -184,3 +184,59 @@ export const RoutePreview: Story = {
   },
   render: Active.render,
 };
+
+/**
+ * The destination's live status (decision 241, GAP-349) on the line under
+ * its name, while the visitor walks: its words in its emotion, Available
+ * green, Busy red, Status unknown orange, and out of date grey with its
+ * time. The product passes the place's `liveStatus` as it is; once it has
+ * expired it passes none, and nothing is drawn. No `locationText`: the
+ * place's line belongs to the route preview (decision 234). The same four
+ * stories, by the same names, are POIResultCard's.
+ */
+const liveStatusArgs = {
+  destination: "Meeting Room 3B",
+  durationText: "2 min",
+  distanceText: "120 m",
+  arrivalText: "Arrive 12:58",
+  onEndRoute: () => {},
+  progress: (
+    <RouteProgressRail progress={0.4} type="straight" label="Step 2 of 4" />
+  ),
+};
+
+export const LiveStatusAvailable: Story = {
+  args: {
+    ...liveStatusArgs,
+    destinationStatus: { state: "available", label: "Available" },
+  },
+  render: Active.render,
+};
+
+export const LiveStatusBusy: Story = {
+  args: {
+    ...liveStatusArgs,
+    destinationStatus: { state: "busy", label: "Busy" },
+  },
+  render: Active.render,
+};
+
+export const LiveStatusUnknown: Story = {
+  args: {
+    ...liveStatusArgs,
+    destinationStatus: { state: "unknown", label: "Status unknown" },
+  },
+  render: Active.render,
+};
+
+export const LiveStatusStale: Story = {
+  args: {
+    ...liveStatusArgs,
+    destinationStatus: {
+      state: "busy",
+      label: "Busy",
+      staleLabel: "As of 09:36",
+    },
+  },
+  render: Active.render,
+};

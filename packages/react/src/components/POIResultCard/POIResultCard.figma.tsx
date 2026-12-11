@@ -21,8 +21,10 @@ figma.connect(POIResultCard, poiResultCardUrl, {
     }),
   },
   // State reads off result.selected, result.featured and result.available —
-  // fields of the POIResultPresentation rather than props of their own. Host
-  // Action is one of result.hostActions (GAP-028), which onHostAction runs.
+  // fields of the POIResultPresentation rather than props of their own, as
+  // LiveStatus reads off result.liveStatus, or the place's poi.liveStatus
+  // (decision 241). Host Action is one of result.hostActions (GAP-028), which
+  // onHostAction runs.
   example: ({ featuredLabel }) => (
     <POIResultCard
       poi={poi}

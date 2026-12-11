@@ -385,3 +385,69 @@ export const TravelTimeBands: Story = {
     </div>
   ),
 };
+
+/**
+ * A place's live status (decision 241, GAP-348): the result's `liveStatus`,
+ * or the place's, drawn in words with its emotion under the place's lines,
+ * apart from its opening hours. Available green, Busy red, Status unknown
+ * orange, and out of date grey with its time, "Busy · As of 09:36". Once
+ * the status has expired the product leaves it out, and nothing is drawn.
+ * The same four stories, by the same names, are RouteSummary's.
+ */
+const room: POIPresentation = {
+  ...poi,
+  id: "meeting-room-3b",
+  name: "Meeting Room 3B",
+  categoryLabel: "Meeting room",
+  floorLabel: "Level 3",
+  // A room has no opening hours here, so the one tone on the card is its
+  // status's.
+  availability: undefined,
+  availabilityLabel: undefined,
+};
+
+const roomResult = {
+  poiId: room.id,
+  resultIndex: 1,
+  selected: false,
+  featured: false,
+  floorId: room.floorId,
+  travelEstimate: { durationSeconds: 120, durationLabel: "2 min" },
+};
+
+export const LiveStatusAvailable: Story = {
+  args: {
+    poi: room,
+    result: {
+      ...roomResult,
+      liveStatus: { state: "available", label: "Available" },
+    },
+  },
+};
+
+export const LiveStatusBusy: Story = {
+  args: {
+    poi: room,
+    result: { ...roomResult, liveStatus: { state: "busy", label: "Busy" } },
+  },
+};
+
+export const LiveStatusUnknown: Story = {
+  args: {
+    poi: room,
+    result: {
+      ...roomResult,
+      liveStatus: { state: "unknown", label: "Status unknown" },
+    },
+  },
+};
+
+export const LiveStatusStale: Story = {
+  args: {
+    poi: room,
+    result: {
+      ...roomResult,
+      liveStatus: { state: "busy", label: "Busy", staleLabel: "As of 09:36" },
+    },
+  },
+};

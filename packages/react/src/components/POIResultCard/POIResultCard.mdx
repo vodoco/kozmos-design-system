@@ -690,3 +690,120 @@ fun AfterSecurityResult(
 }
 `}
 />
+
+## A place's live status
+
+A place can say how it is right now, apart from its opening hours (decision 241, GAP-348):
+`liveStatus` on `POIPresentation` or on `POIResultPresentation`, from
+`@kozmos-ds/product-contracts`. It is a `state`, `"available"`, `"busy"` or `"unknown"`, the
+`label` in the visitor's words, and, once it is out of date, a `staleLabel` with its time.
+
+- **Where.** The card draws it on a line of its own under the place's lines, after the opening
+  hours. A result's own `liveStatus` wins; without one the card draws the place's.
+- **The tone.** Available is green, Busy red and Status unknown orange, each its emotion's text
+  colour (success, danger and alert); out of date it is grey with its time, "Busy · As of 09:36",
+  whatever its state. `liveStatusTone(status)` gives that tone to a product that draws a status
+  somewhere of its own.
+- **Words, never colour alone.** The label says the state, and a screen reader hears the status
+  after the opening hours, the time with it when it is out of date.
+- **Expired.** A product leaves out a status past its use, and nothing is drawn; an empty `label`
+  draws nothing either.
+- **The details card** does not read it: POIDetailPanel shows a status as a `details.summary` fact
+  with a tone. RouteSummary draws the same status under its destination, as `destinationStatus`.
+
+SwiftUI and Compose take `liveStatus` on `KozmosPOIPresentation` and
+`KozmosPOIResultPresentation`, a `KozmosLiveStatusPresentation` whose `tone` is the same rule.
+
+<Canvas of={Stories.LiveStatusAvailable} />
+<Canvas of={Stories.LiveStatusBusy} />
+<Canvas of={Stories.LiveStatusUnknown} />
+<Canvas of={Stories.LiveStatusStale} />
+
+<PlatformSnippets
+    react={`
+import { POIResultCard } from "@kozmos-ds/react";
+import type {
+  LiveStatusPresentation,
+  POIPresentation,
+  POIResultPresentation,
+} from "@kozmos-ds/product-contracts";
+
+export function ResultWithLiveStatus({
+  poi,
+  result,
+  occupancy,
+  onSelect,
+}: {
+  poi: POIPresentation;
+  result: POIResultPresentation;
+  // What the product's live feed says, in the visitor's words: none once it has expired.
+  occupancy?: LiveStatusPresentation;
+  onSelect: (poiId: string) => void;
+}) {
+  return (
+    <POIResultCard
+      poi={poi}
+      // Busy in red, or grey with its time once it is out of date.
+      result={{ ...result, liveStatus: occupancy }}
+      onSelect={onSelect}
+    />
+  );
+}
+    `}
+    swift={`
+import SwiftUI
+import Kozmos
+
+// What the product's live feed says, in the visitor's words: nil once it has
+// expired.
+struct ResultWithLiveStatus: View {
+    let poi: KozmosPOIPresentation
+    // The result's number, counted from 1: the one its map marker shows.
+    let number: Int
+    let occupancy: KozmosLiveStatusPresentation?
+    let onSelect: (String) -> Void
+
+    var body: some View {
+        KozmosPOIResultCard(
+            poi: poi,
+            result: KozmosPOIResultPresentation(
+                poiId: poi.id,
+                resultIndex: number,
+                // Busy in red, or grey with its time once it is out of date.
+                liveStatus: occupancy
+            ),
+            onSelect: onSelect
+        )
+    }
+}
+`}
+    kotlin={`
+import androidx.compose.runtime.Composable
+import com.kozmos.components.poiresultcard.KozmosPOIResultCard
+import com.kozmos.contracts.KozmosLiveStatusPresentation
+import com.kozmos.contracts.KozmosPOIPresentation
+import com.kozmos.contracts.KozmosPOIResultPresentation
+
+// What the product's live feed says, in the visitor's words: null once it has
+// expired.
+@Composable
+fun ResultWithLiveStatus(
+    poi: KozmosPOIPresentation,
+    // The result's number, counted from 1: the one its map marker shows.
+    number: Int,
+    occupancy: KozmosLiveStatusPresentation?,
+    onSelect: (String) -> Unit
+) {
+    KozmosPOIResultCard(
+        poi = poi,
+        result = KozmosPOIResultPresentation(
+            poiId = poi.id,
+            resultIndex = number,
+            // Busy in red, or grey with its time once it is out of date.
+            liveStatus = occupancy
+        ),
+        onSelect = onSelect
+    )
+}
+`}
+/>
