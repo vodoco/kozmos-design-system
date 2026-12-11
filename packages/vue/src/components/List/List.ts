@@ -1,4 +1,4 @@
-import { Check } from "@kozmos-ds/icons/vue";
+import { AlertCircle, Check } from "@kozmos-ds/icons/vue";
 import {
   defineComponent,
   h,
@@ -16,6 +16,10 @@ import {
   LIST_ITEM_STATUS_CLASS,
   LIST_ITEM_STATUS_CHECK_CLASS,
   LIST_ITEM_STATUS_DOT_CLASS,
+  LIST_ITEM_STATUS_ARC_CLASS,
+  LIST_ITEM_STATUS_ALERT_CLASS,
+  LIST_ITEM_STATUS_DASH_CLASS,
+  LIST_ITEM_STATUS_GLYPH_SIZE,
   LIST_ITEM_STATUS_LABELS,
   listDensityClasses,
   LIST_ITEM_BODY_CLASS,
@@ -28,6 +32,7 @@ import {
   LIST_ITEM_TRAILING_CLASS,
 } from "#kozmos-recipes";
 import { drawn } from "../drawn";
+import { spinnerArc } from "../Spinner/SpinnerArc";
 import type { KozmosListDensity, KozmosListItemStatusValue } from "./types";
 
 /**
@@ -200,13 +205,51 @@ export const KozmosListItem = defineComponent({
   },
 });
 
+/** The mark each status draws, hidden from assistive technology. */
+function statusGlyph(status: KozmosListItemStatusValue): VNode | null {
+  switch (status) {
+    case "done":
+      return h(Check, {
+        "aria-hidden": "true",
+        class: LIST_ITEM_STATUS_CHECK_CLASS,
+      });
+    case "inProgress":
+      return h("span", {
+        "aria-hidden": "true",
+        class: LIST_ITEM_STATUS_DOT_CLASS,
+      });
+    case "running":
+      // Spinner's own arc: it turns, and rests under reduced motion, as
+      // every Kozmos spinner does.
+      return spinnerArc({
+        className: LIST_ITEM_STATUS_ARC_CLASS,
+        size: LIST_ITEM_STATUS_GLYPH_SIZE,
+      });
+    case "failed":
+      return h(AlertCircle, {
+        "aria-hidden": "true",
+        class: LIST_ITEM_STATUS_ALERT_CLASS,
+      });
+    case "skipped":
+      return h("span", {
+        "aria-hidden": "true",
+        class: LIST_ITEM_STATUS_DASH_CLASS,
+      });
+    default:
+      return null;
+  }
+}
+
 /**
- * Vue's counterpart of React's ListItemStatus: a checklist row's status mark,
- * for KozmosListItem's `#leading`. Done is the theme fill with a check; in
- * progress a theme ring around a dot; not started a ring in the muted line
- * colour. The mark is drawn only; its words are read, first in the row, so
- * a screen reader hears the status with the name: English by default ("Not
- * started", "In progress", "Done"), or `label`.
+ * Vue's counterpart of React's ListItemStatus: a step's status mark, for
+ * KozmosListItem's `#leading`. Done is the theme fill with a check; in
+ * progress a theme ring around a dot; running the theme's turning arc (its
+ * row's title semibold); failed the danger alert circle; skipped a ring in
+ * the muted line colour with a dash; not started that ring alone
+ * (decision 244). The mark is drawn only; its words are read, first in the
+ * row, so a screen reader hears the status with the name: English by
+ * default ("Not started", "In progress", "Running", "Done", "Failed",
+ * "Skipped"), or `label`.
  */
 export const KozmosListItemStatus = defineComponent({
   name: "KozmosListItemStatus",
@@ -230,17 +273,7 @@ export const KozmosListItemStatus = defineComponent({
           ...rest,
         },
         [
-          props.status === "done"
-            ? h(Check, {
-                "aria-hidden": "true",
-                class: LIST_ITEM_STATUS_CHECK_CLASS,
-              })
-            : props.status === "inProgress"
-              ? h("span", {
-                  "aria-hidden": "true",
-                  class: LIST_ITEM_STATUS_DOT_CLASS,
-                })
-              : null,
+          statusGlyph(props.status),
           h(
             "span",
             { class: "sr-only" },

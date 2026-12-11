@@ -9,6 +9,17 @@ struct KozmosListItemConnect: FigmaConnect {
     @FigmaEnum("Selected", mapping: ["False": false, "True": true])
     var selected: Bool = false
 
+    // GAP-357, decision 244: the leading mark's status.
+    @FigmaEnum("Status", mapping: [
+        "Done": KozmosListItemStatusValue.done,
+        "Not Started": KozmosListItemStatusValue.todo,
+        "In Progress": KozmosListItemStatusValue.inProgress,
+        "Running": KozmosListItemStatusValue.running,
+        "Failed": KozmosListItemStatusValue.failed,
+        "Skipped": KozmosListItemStatusValue.skipped
+    ])
+    var status: KozmosListItemStatusValue = .done
+
     @FigmaString("Title Text")
     var title: String = "Explore the map"
 
@@ -26,7 +37,7 @@ struct KozmosListItemConnect: FigmaConnect {
 
     var body: some View {
         KozmosListItem(self.title, description: self.description, meta: self.meta, selected: self.selected)
-            .leading { KozmosListItemStatus(.done) }
+            .leading { KozmosListItemStatus(self.status) }
             .titleAddon { KozmosTag(self.addon, variant: .secondary) }
             .trailing { KozmosButton(self.action, variant: .outline, size: .sm) {} }
     }

@@ -40,6 +40,9 @@ public struct KozmosListItem: View {
     var titleAddonView: AnyView?
     var metaView: AnyView?
     var trailingView: AnyView?
+    /// Whether the leading status is running: its title is semibold then
+    /// (decision 244). The status says so through a preference.
+    @State private var leadingRunning = false
 
     /// - Parameters:
     ///   - text: The row's text, or its title once it has slots.
@@ -108,12 +111,16 @@ public struct KozmosListItem: View {
         HStack(alignment: .top, spacing: KozmosDimensions.primitivesLayoutSpacing150) {
             if let leadingView {
                 // Centred on the title's 20 line.
-                leadingView.frame(minHeight: 20)
+                leadingView
+                    .frame(minHeight: 20)
+                    .onPreferenceChange(KozmosListItemStatusRunningKey.self) { running in
+                        leadingRunning = running
+                    }
             }
             VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing25) {
                 HStack(spacing: KozmosDimensions.primitivesLayoutSpacing100) {
                     Text(text)
-                        .font(KozmosTypography.subheadline.weight(.medium))
+                        .font(KozmosTypography.subheadline.weight(leadingRunning ? .semibold : .medium))
                         .foregroundColor(KozmosColors.primitivesColorsForeground0)
                         .fixedSize(horizontal: false, vertical: true)
                     if let titleAddonView { titleAddonView }
@@ -144,26 +151,42 @@ public struct KozmosListItem: View {
     }
 }
 
-/// A checklist row's status (GAP-195): not started, in progress, or done.
-public enum KozmosListItemStatusValue: Equatable {
-    case todo, inProgress, done
+/// A step's status (GAP-195; decision 244 added running, failed and
+/// skipped): not started, in progress (a step someone has started), running
+/// (work the system is doing), done, failed or skipped.
+public enum KozmosListItemStatusValue: Equatable, CaseIterable {
+    case todo, inProgress, running, done, failed, skipped
 
     /// What VoiceOver reads by default, in English.
     public var defaultLabel: String {
         switch self {
         case .todo: return "Not started"
         case .inProgress: return "In progress"
+        case .running: return "Running"
         case .done: return "Done"
+        case .failed: return "Failed"
+        case .skipped: return "Skipped"
         }
     }
 }
 
-/// A checklist row's status mark, for `KozmosListItem.leading`: Stepper's
-/// step marks at 20, as React's ListItemStatus draws them. Done is the theme
-/// fill with a check; in progress a 2pt theme ring round an 8pt dot; not
-/// started a 1pt ring in foreground 500. One element, read by its words,
-/// "Done" by default: first in the row, so the status is heard with the
-/// title.
+/// Whether a row's leading status is running, read by `KozmosListItem` to
+/// set its title semibold (decision 244).
+struct KozmosListItemStatusRunningKey: PreferenceKey {
+    static let defaultValue = false
+    static func reduce(value: inout Bool, nextValue: () -> Bool) {
+        value = value || nextValue()
+    }
+}
+
+/// A step's status mark, for `KozmosListItem.leading`: Stepper's step marks
+/// at 20, as React's ListItemStatus draws them. Done is the theme fill with
+/// a check; in progress a 2pt theme ring round an 8pt dot; running the
+/// theme's turning arc, at rest under Reduce Motion, its row's title
+/// semibold; failed the danger alert circle; skipped a 1pt ring in
+/// foreground 500 with an 8 by 2 dash; not started that ring alone. Only
+/// the mark is coloured. One element, read by its words, "Done" by default:
+/// first in the row, so the status is heard with the title.
 public struct KozmosListItemStatus: View {
     let status: KozmosListItemStatusValue
     let label: String?
@@ -188,6 +211,19 @@ public struct KozmosListItemStatus: View {
                 Circle()
                     .fill(KozmosColors.primitivesColorsTheme600)
                     .frame(width: 8, height: 8)
+            case .running:
+                // Spinner's own arc: it turns as every Kozmos spinner does,
+                // and rests under Reduce Motion. Its label is the mark's.
+                KozmosSpinner(diameter: 20, color: KozmosColors.primitivesColorsTheme600, label: spokenLabel)
+            case .failed:
+                // Icon's alert-circle, the danger emotion's mark.
+                KozmosIcon("alert-circle", size: .md)
+                    .environment(\.kozmosIconHostInk, KozmosColors.semanticsEmotionDangerText)
+            case .skipped:
+                Circle().strokeBorder(KozmosColors.primitivesColorsForeground500, lineWidth: 1)
+                Capsule()
+                    .fill(KozmosColors.primitivesColorsForeground500)
+                    .frame(width: 8, height: 2)
             case .todo:
                 Circle().strokeBorder(KozmosColors.primitivesColorsForeground500, lineWidth: 1)
             }
@@ -195,5 +231,6 @@ public struct KozmosListItemStatus: View {
         .frame(width: 20, height: 20)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: spokenLabel))
+        .preference(key: KozmosListItemStatusRunningKey.self, value: status == .running)
     }
 }

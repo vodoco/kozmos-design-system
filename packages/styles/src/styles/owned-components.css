@@ -680,9 +680,12 @@
     align-items: center;
     column-gap: 0.5rem;
   }
-  /* A checklist row's status: Stepper's step marks at 20. Done, the theme
-     fill with a 12 check; in progress, a 2 theme ring round an 8 dot; not
-     started, a 1 ring in foreground 500, as a pending step's. */
+  /* A step's status: Stepper's step marks at 20. Done, the theme fill with
+     a 12 check; in progress, a 2 theme ring round an 8 dot; not started, a
+     1 ring in foreground 500, as a pending step's. Decision 244: running,
+     the theme's turning arc at 20 (Spinner's, so it rests under reduced
+     motion); failed, the danger alert circle at 20; skipped, the not
+     started ring with an 8 by 2 dash in it. Only the mark is coloured. */
   .kozmos-list-item-status {
     @apply rounded-pill;
     display: inline-flex;
@@ -707,6 +710,25 @@
     @apply border-primary;
     border-width: 2px;
   }
+  /* The arc and the alert circle draw their own circle: no ring. */
+  .kozmos-list-item-status[data-status="running"] {
+    @apply text-primary;
+    border-width: 0;
+  }
+  .kozmos-list-item-status[data-status="failed"] {
+    color: var(--semantics-emotion-danger-text);
+    border-width: 0;
+  }
+  .kozmos-list-item-status[data-status="skipped"] {
+    color: var(--primitives-colors-foreground-500);
+  }
+  /* A running step's name is semibold, still in ink (decision 244). */
+  .kozmos-list-item-slotted:has(
+      > .kozmos-list-item-leading .kozmos-list-item-status[data-status="running"]
+    )
+    .kozmos-list-item-title {
+    @apply font-semibold;
+  }
   /* The check and the dot never shrink. The status's spoken label sits
      beside them, hidden by sr-only, a utility that goes with @scope: where
      @scope is dropped (an engine without it), the label stayed in the flow
@@ -721,6 +743,19 @@
     flex-shrink: 0;
     inline-size: 0.5rem;
     block-size: 0.5rem;
+  }
+  .kozmos-list-item-status-arc,
+  .kozmos-list-item-status-alert {
+    flex-shrink: 0;
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
+  }
+  .kozmos-list-item-status-dash {
+    @apply rounded-pill;
+    flex-shrink: 0;
+    inline-size: 0.5rem;
+    block-size: 0.125rem;
+    background-color: currentColor;
   }
   /* SettingsRow (GAP-040): the reason a setting is disabled reads as the
      description does; the control column holds a field up to 240 wide. */

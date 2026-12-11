@@ -55,6 +55,8 @@ import {
   FloatingActionButton,
   SplitButton,
   AISearchButton,
+  List,
+  ListItem,
   ListItemStatus,
 } from "@kozmos-ds/react";
 import type {
@@ -648,7 +650,15 @@ function Controls({ id }: { id: string }) {
         <ListItemStatus status="todo" />
         <ListItemStatus status="inProgress" />
         <ListItemStatus status="done" />
+        {/* GAP-357, decision 244: the step statuses. */}
+        <ListItemStatus status="running" />
+        <ListItemStatus status="failed" />
+        <ListItemStatus status="skipped" />
       </div>
+      <List data-testid={`${id}-list-steps`}>
+        <ListItem leading={<ListItemStatus status="running" />} title="Match" />
+        <ListItem leading={<ListItemStatus status="todo" />} title="Save" />
+      </List>
       {/* The route rail's waypoints, in route mode, for the edge each draws. */}
       <RouteProgressRail
         data-testid={`${id}-route-rail`}
