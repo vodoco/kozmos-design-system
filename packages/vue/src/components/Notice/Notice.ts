@@ -4,6 +4,7 @@ import {
   Check,
   ChevronDown,
   InfoCircle,
+  X,
 } from "@kozmos-ds/icons/vue";
 import {
   defineComponent,
@@ -26,10 +27,12 @@ import {
   NOTICE_MORE_CLASS,
   NOTICE_SUMMARY_CLASS,
   NOTICE_TONES,
+  noticeDismissClass,
   noticeParts,
   type NoticeTone,
 } from "#kozmos-recipes";
 import { drawn } from "../drawn";
+import { useListens } from "../FieldWrapper/fieldModel";
 import { spinnerArc } from "../Spinner/SpinnerArc";
 import type {
   KozmosNoticeIconAlign,
@@ -63,6 +66,11 @@ const TONE_MARKS: Record<NoticeTone, typeof Check> = {
  * the summary in a check. `#action` is a control under the text. `live` is
  * `polite` (`role="status"`) by default, `assertive` (`role="alert"`) only
  * for an emergency; an app's own `role` or `aria-live` wins.
+ *
+ * Listened to with `@dismiss`, as React's `onDismiss` is given, it draws a
+ * close (×) at the top end of its first row, in the tone's text colour with
+ * a 44 target, named by `dismiss-label` (decision 243, GAP-356). Pressed, it
+ * emits `dismiss`; the app takes the notice away.
  */
 export const KozmosNotice = defineComponent({
   name: "KozmosNotice",
@@ -85,10 +93,13 @@ export const KozmosNotice = defineComponent({
       type: String as PropType<KozmosNoticeLiveness>,
       default: "polite",
     },
+    dismissLabel: { type: String, default: "Dismiss notice" },
   },
   emits: {
     // React's onExpandedChange: (expanded: boolean) => void
     "update:expanded": (_expanded: boolean) => true,
+    // React's onDismiss: () => void. Listened to, the close is drawn.
+    dismiss: () => true,
   },
   slots: Object as SlotsType<{
     /** The one line that is always visible, as React's `summary`. */
@@ -103,6 +114,7 @@ export const KozmosNotice = defineComponent({
   setup(props, { attrs, emit, slots }) {
     const uncontrolled = ref(props.defaultExpanded);
     const detailId = useId();
+    const listensDismiss = useListens("onDismiss");
     return () => {
       const { class: className, role, ...rest } = attrs;
       const isControlled = props.expanded !== undefined;
@@ -200,6 +212,21 @@ export const KozmosNotice = defineComponent({
                       class: chevron,
                     }),
                   ],
+                )
+              : null,
+            // Last in the row, so at its top end in either direction, and
+            // reached after More by Tab.
+            listensDismiss()
+              ? h(
+                  "button",
+                  {
+                    "aria-label": props.dismissLabel,
+                    class: noticeDismissClass(props.iconAlign),
+                    "data-kozmos-notice-dismiss": "",
+                    onClick: () => emit("dismiss"),
+                    type: "button",
+                  },
+                  [h(X, { "aria-hidden": "true", class: NOTICE_MARK_CLASS })],
                 )
               : null,
           ]),

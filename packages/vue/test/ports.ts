@@ -677,6 +677,7 @@ export const PORTS: Port[] = [
     },
     events: {
       "update:expanded": "parity/notice.parity.spec.ts",
+      dismiss: "parity/notice.parity.spec.ts",
     },
   },
   {

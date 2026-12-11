@@ -19,7 +19,7 @@ const RUN_NAMESPACE = "kozmos_ds_importer";
  * Derived from a hash of this file by `pnpm figma:stamp`, and held current by
  * `pnpm figma:stamp --check`. Never edit it by hand.
  */
-const PLUGIN_BUILD = "72e7da4830e3";
+const PLUGIN_BUILD = "48433a87fffd";
 const EXAMPLE_CHILD_SIZING_DATA_KEY = "exampleChildSizing";
 // Inter, because Figma takes one real family and the System role is a stack.
 // `ui-sans-serif, system-ui, -apple-system, ... Roboto ...` resolves to SF Pro
@@ -772,6 +772,10 @@ const NOTICE_ICON = 16;
 const NOTICE_ICON_DROP = 2;
 const NOTICE_DETAIL_GAP = 6;
 const NOTICE_ACTION_GAP = 12;
+// Decision 243 (GAP-356): the close, React's × at the summary row's end,
+// after its ms-2, so 8 more than the row's gap before it.
+const NOTICE_DISMISS_ICON = "x-close";
+const NOTICE_DISMISS_INSET = 8;
 const NOTICE_ACTION_VARIANT = {
   Variant: "Outline",
   Size: "Small",
@@ -821,6 +825,7 @@ const NOTICE_DESCRIPTION = [
   "Done ends the summary in a check at its inline end and draws no mark at its start.",
   "Summary maps to Notice.summary; Detail, shown by Show Detail, to its children.",
   "Show Icon off is icon={null}; Show Action shows Notice.action, a Button under the text.",
+  "Dismissible shows the close at the summary row's end, in the tone's text colour: Notice.onDismiss (decision 243), named by dismissLabel; in code its target is 44.",
 ];
 // GAP-206: the sets that gave React's Surface, ActionCard, Calendar,
 // ClientAppBanner and LanguageSwitcher no Figma node, so Dev Mode showed no
@@ -6118,11 +6123,12 @@ const COMPONENT_DOCS = [
       "Tone maps to Notice.tone; Status to Notice.status (None is no status).",
       "Summary maps to Notice.summary; Detail to its children, revealed by its More disclosure in code.",
       "Show Icon off maps to icon={null}; Show Action to Notice.action, a Button under the text.",
+      "Dismissible maps to Notice.onDismiss: a close at the top end, in the tone's text colour, its target 44 in code (decision 243). No swipe; map status pills take no close.",
     ],
     properties: [
       "Tone: Warning, Info, Critical, Success",
       "Status: None, Progress, Done",
-      "Summary, Detail, Show Icon, Show Detail, Show Action",
+      "Summary, Detail, Show Icon, Show Detail, Show Action, Dismissible",
     ],
     accessibility: [
       "In code the notice is a polite status by default; live sets off or assertive.",
@@ -79690,6 +79696,30 @@ async function updateNoticeVariant(
     slot.appendChild(check);
     row.appendChild(slot);
   }
+  // Decision 243: the close, last on the row so at its top end, on the
+  // first line as the mark is, hidden until Dismissible.
+  {
+    const slot = noticeFrame("Dismiss", "VERTICAL");
+    slot.paddingTop = NOTICE_ICON_DROP;
+    slot.paddingLeft = NOTICE_DISMISS_INSET;
+    slot.primaryAxisSizingMode = "AUTO";
+    slot.counterAxisSizingMode = "AUTO";
+    const close = await createFixedIconInstance(
+      NOTICE_DISMISS_ICON,
+      spec.ink.name,
+      spec.ink.fallback,
+      variableByName,
+      stats,
+      NOTICE_ICON,
+      "Notice/icon/size",
+    );
+    close.name = "Close";
+    scaleIconStrokes(close, NOTICE_ICON);
+    close.setSharedPluginData(RUN_NAMESPACE, "kind", "notice-dismiss");
+    slot.appendChild(close);
+    slot.visible = false;
+    row.appendChild(slot);
+  }
   component.appendChild(row);
   setLayoutSizingHorizontal(row, "FILL");
 
@@ -79960,6 +79990,13 @@ function configureNoticeProperties(componentSet, stats) {
     componentSet,
     "Action Row",
     "Show Action",
+    false,
+    stats,
+  );
+  configureNamedBooleanProperty(
+    componentSet,
+    "Dismiss",
+    "Dismissible",
     false,
     stats,
   );

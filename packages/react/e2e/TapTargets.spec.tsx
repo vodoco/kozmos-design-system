@@ -120,6 +120,43 @@ test("Tag's remove is 44 wide and the Tag's own 24 tall on touch (GAP-313)", asy
   expect(height, JSON.stringify(tag)).toBeLessThanOrEqual(24.5);
 });
 
+test("Notice's close is 44 square and leaves More its own (decision 243)", async ({
+  mount,
+  page,
+}) => {
+  await mount(<TapTargetsFixture />);
+  await page.locator(".kozmos-notice-dismiss").waitFor();
+  const targets = await page.evaluate(readTargets);
+  const close = targets.filter((target) =>
+    target.name.endsWith(" Dismiss notice"),
+  );
+  const more = targets.filter((target) => target.name.endsWith(" More"));
+  expect(close.length, JSON.stringify(targets)).toBe(1);
+  expect(more.length, JSON.stringify(targets)).toBe(1);
+  const [width, height] = close[0]!.hit;
+  expect(width, JSON.stringify(close)).toBeGreaterThanOrEqual(43.5);
+  expect(width, JSON.stringify(close)).toBeLessThanOrEqual(45);
+  expect(height, JSON.stringify(close)).toBeGreaterThanOrEqual(43.5);
+  expect(height, JSON.stringify(close)).toBeLessThanOrEqual(45);
+  // More's press still reaches its own end: the close's target stops short.
+  expect(more[0]!.hit[0], JSON.stringify(more)).toBeGreaterThanOrEqual(
+    more[0]!.drawn[0]! - 1,
+  );
+  // Drawn 20 round its 16 x, in the notice's own (the tone's) colour.
+  const look = await page.evaluate(() => {
+    const button = document.querySelector(".kozmos-notice-dismiss")!;
+    const notice = button.closest("[data-tone]")!;
+    const box = button.getBoundingClientRect();
+    return {
+      drawn: [Math.round(box.width), Math.round(box.height)],
+      colour: getComputedStyle(button.querySelector("svg")!).color,
+      tone: getComputedStyle(notice).color,
+    };
+  });
+  expect(look.drawn).toEqual([20, 20]);
+  expect(look.colour).toBe(look.tone);
+});
+
 test("the targets leave each control drawn its own size (GAP-313)", async ({
   mount,
   page,
