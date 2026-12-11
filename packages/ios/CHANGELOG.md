@@ -11,6 +11,9 @@ Native source changes on `main` after the 0.18.0 snapshot below. Nothing here is
   row, after More, so it sits at the top end either way, in the tone's colour; its target is a 44 content shape
   held to the ×'s 16, so a notice with its mark keeps its height. VoiceOver reads it as a button named
   `dismissLabel`. The notice does not hide itself: the product takes it away. No swipe.
+- **KozmosDialog's close is Drawer's (decision 245, GAP-360).** Its glyph is Foreground/400, muted grey, as
+  Drawer's is (was Foreground/500), and over media it sits on the dialog's surface with no edge (it had the
+  subtle border). `showsCloseButton`, true by default, already drew no close when false, as React's new `showClose` does.
 
 ## 0.18.0 — repository snapshot
 

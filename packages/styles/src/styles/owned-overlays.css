@@ -27,7 +27,8 @@
   .kozmos-dialog-content {
     @apply fixed left-1/2 top-1/2 z-50 box-border grid max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 gap-6 overflow-y-auto rounded-container border border-solid border-border bg-background p-6 shadow-overlay;
   }
-  /* Its close centres on the title's first line (decision 82). */
+  /* Its close, Drawer's (decision 245, below), centres on the title's first
+     line (decision 82), 24 in. */
   .kozmos-dialog-close {
     @apply absolute end-6 top-[calc(1.5rem_+_(2.75rem_-_var(--density-icon-control-size-md,2.75rem))_/_2)];
   }
@@ -42,7 +43,8 @@
      it (the header's 8 and 8 more). Bled, it reaches the dialog's edges and
      top corners past its 24 of padding, and the dialog's corner, which clips
      what scrolls in it, rounds the media's top corners. The close stays in
-     the corner over it, on the outline button's own fill. */
+     the corner over it, borderless still, on the dialog's surface so it
+     reads over a picture; hovered, the hover fill lies over that surface. */
   .kozmos-dialog-content .kozmos-dialog-media {
     display: block;
     min-inline-size: 0;
@@ -58,6 +60,17 @@
     );
     border-start-end-radius: calc(
       var(--semantics-radius-container) * 1px - 1px
+    );
+  }
+  .kozmos-dialog-content:has(.kozmos-dialog-media[data-bleed])
+    .kozmos-dialog-close {
+    @apply bg-background;
+  }
+  .kozmos-dialog-content:has(.kozmos-dialog-media[data-bleed])
+    .kozmos-dialog-close:hover {
+    background-image: linear-gradient(
+      var(--semantics-hover-fill),
+      var(--semantics-hover-fill)
     );
   }
   .kozmos-dialog-media > :where(img, svg, video, picture) {
@@ -97,17 +110,28 @@
   .kozmos-drawer-inline-right {
     @apply right-4 top-4 max-h-[calc(100%-2rem)] w-[min(26.25rem,calc(100%-2rem))] rounded-container border;
   }
-  /* Its close: the icon button's size, centred on the title (decision 82),
-     clear, and hovered and focused as its utilities draw it. */
+  /* Its close, and Dialog's (decision 245, GAP-360): one close, the icon
+     button's size, borderless and clear, its glyph muted grey, hovered and
+     focused as its utilities (MODAL_CLOSE_CLASS) draw it. Drawer's sits 16
+     in, centred on the title (decision 82); Dialog's is placed above. */
+  .kozmos-drawer-close,
+  .kozmos-dialog-close {
+    @apply box-border inline-flex h-icon-control w-icon-control items-center justify-center rounded-control border-0 p-0 text-muted-foreground transition-colors hover:bg-hover-fill hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none;
+  }
   .kozmos-drawer-close {
-    @apply absolute end-4 top-[calc(1rem_+_(2.75rem_-_var(--density-icon-control-size-md,2.75rem))_/_2)] box-border inline-flex h-icon-control w-icon-control items-center justify-center rounded-control border-0 p-0 text-muted-foreground transition-colors hover:bg-hover-fill hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none;
+    @apply absolute end-4 top-[calc(1rem_+_(2.75rem_-_var(--density-icon-control-size-md,2.75rem))_/_2)];
   }
   /* Clear where no @scope rule applies; weighs nothing, so a host's own
      button rule decides as it did under @scope. */
-  :where(.kozmos-drawer-close, .kozmos-bottom-sheet-close) {
+  :where(
+    .kozmos-drawer-close,
+    .kozmos-dialog-close,
+    .kozmos-bottom-sheet-close
+  ) {
     background-color: transparent;
   }
-  .kozmos-drawer-close > :where(svg) {
+  .kozmos-drawer-close > :where(svg),
+  .kozmos-dialog-close > :where(svg) {
     @apply h-4 w-4;
   }
   /* A close's name: read by a screen reader, never drawn. */

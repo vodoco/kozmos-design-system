@@ -15,12 +15,17 @@ struct KozmosDialogBasicConnect: FigmaConnect {
     @FigmaString("Body Text")
     var bodyText: String = "Use dialog body content for a short task, form, or confirmation."
 
+    // Decision 245 (GAP-360): the close, shown by default.
+    @FigmaBoolean("Show Close")
+    var showsCloseButton: Bool = true
+
     var body: some View {
         KozmosDialog(
             isPresented: .constant(true),
             title: self.title,
             description: self.description,
-            bodyText: self.bodyText
+            bodyText: self.bodyText,
+            showsCloseButton: self.showsCloseButton
         )
     }
 }
@@ -39,6 +44,10 @@ struct KozmosDialogFormConnect: FigmaConnect {
     @FigmaString("Body Text")
     var bodyText: String = "Use dialog body content for a short task, form, or confirmation."
 
+    // Decision 245 (GAP-360): the close, shown by default.
+    @FigmaBoolean("Show Close")
+    var showsCloseButton: Bool = true
+
     var body: some View {
         KozmosDialog(
             isPresented: .constant(true),
@@ -46,6 +55,7 @@ struct KozmosDialogFormConnect: FigmaConnect {
             description: self.description,
             bodyText: self.bodyText,
             primaryActionTitle: "Save changes",
+            showsCloseButton: self.showsCloseButton,
             onPrimaryAction: {}
         )
     }
@@ -65,6 +75,10 @@ struct KozmosDialogFooterConnect: FigmaConnect {
     @FigmaString("Body Text")
     var bodyText: String = "Use dialog body content for a short task, form, or confirmation."
 
+    // Decision 245 (GAP-360): the close, shown by default.
+    @FigmaBoolean("Show Close")
+    var showsCloseButton: Bool = true
+
     var body: some View {
         KozmosDialog(
             isPresented: .constant(true),
@@ -73,6 +87,7 @@ struct KozmosDialogFooterConnect: FigmaConnect {
             bodyText: self.bodyText,
             primaryActionTitle: "Save changes",
             secondaryActionTitle: "Cancel",
+            showsCloseButton: self.showsCloseButton,
             onPrimaryAction: {},
             onSecondaryAction: {}
         )
@@ -95,12 +110,17 @@ struct KozmosDialogMediaConnect: FigmaConnect {
     @FigmaString("Body Text")
     var bodyText: String = "Use dialog body content for a short task, form, or confirmation."
 
+    // Decision 245 (GAP-360): the close, shown by default.
+    @FigmaBoolean("Show Close")
+    var showsCloseButton: Bool = true
+
     var body: some View {
         KozmosDialog(
             isPresented: .constant(true),
             title: self.title,
             description: self.description,
-            bodyText: self.bodyText
+            bodyText: self.bodyText,
+            showsCloseButton: self.showsCloseButton
         )
         .media(bleeds: true) {
             Image("Illustration")
@@ -128,12 +148,17 @@ struct KozmosDialogFullConnect: FigmaConnect {
     @FigmaString("Body Text")
     var bodyText: String = "Use dialog body content for a short task, form, or confirmation."
 
+    // Decision 245 (GAP-360): the close, shown by default.
+    @FigmaBoolean("Show Close")
+    var showsCloseButton: Bool = true
+
     var body: some View {
         KozmosDialog(
             isPresented: .constant(true),
             title: self.title,
             description: self.description,
             bodyText: self.bodyText,
+            showsCloseButton: self.showsCloseButton,
             size: .full
         )
     }

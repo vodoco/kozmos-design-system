@@ -278,14 +278,14 @@ internal fun KozmosDialogPanel(
             }
             if (content.showCloseButton && media != null) {
                 // Over media the close keeps the dialog's top corner, 24 in,
-                // on a surface of its own so it reads over any picture.
+                // on the dialog's surface so it reads over any picture;
+                // borderless, as everywhere (decision 245).
                 Surface(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
                         .padding(padding),
                     shape = CircleShape,
-                    color = KozmosThemeTokens.semanticsSurface0,
-                    border = BorderStroke(1.dp, KozmosThemeTokens.semanticsBorderSubtle)
+                    color = KozmosThemeTokens.semanticsSurface0
                 ) {
                     KozmosDialogCloseButton(onDismissRequest)
                 }
@@ -294,6 +294,11 @@ internal fun KozmosDialogPanel(
     }
 }
 
+/**
+ * Drawer's close (decision 245, GAP-360): borderless, its glyph muted grey, a
+ * 44 target at least. `showCloseButton = false` draws none; back, a tap
+ * outside and the dialog's own actions still close it.
+ */
 @Composable
 private fun KozmosDialogCloseButton(onDismissRequest: () -> Unit) {
     IconButton(
@@ -303,7 +308,7 @@ private fun KozmosDialogCloseButton(onDismissRequest: () -> Unit) {
         Icon(
             imageVector = Icons.Default.Close,
             contentDescription = "Close dialog",
-            tint = KozmosThemeTokens.primitivesColorsForeground500
+            tint = KozmosThemeTokens.primitivesColorsForeground400
         )
     }
 }

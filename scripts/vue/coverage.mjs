@@ -879,6 +879,9 @@ export const VUE_STORIES = {
   "vue-core-inputs-multiselect--grouped": { interaction: "multiselect" },
   "vue-core-inputs-chipinput--default": { interaction: "chip-input" },
   "vue-core-overlays-dialog--default": { interaction: "dialog" },
+  "vue-core-overlays-dialog--without-close": {
+    interaction: "dialog-without-close",
+  },
   "vue-core-overlays-drawer--default": { interaction: "drawer" },
   "vue-core-overlays-drawer--inline": { interaction: "drawer-inline" },
   "vue-core-overlays-bottomsheet--default": { interaction: "bottom-sheet" },
