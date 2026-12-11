@@ -6,6 +6,14 @@ Kozmos is consumed from this repository's `packages/ios` source as the `Kozmos` 
 
 Native source changes on `main` after the 0.18.0 snapshot below. Nothing here is tagged yet.
 
+- **A place's live status, apart from its opening hours (decision 241, GAP-348, GAP-349).** The contracts add
+  `KozmosLiveStatusPresentation` (`state`: `.available`, `.busy` or `.unknown`; `label`; `staleLabel` once it is
+  out of date), with `tone` (success, danger, warning; neutral whenever it is out of date), `text` and `isStale`.
+  `KozmosPOIPresentation` and `KozmosPOIResultPresentation` take it as `liveStatus`. `KozmosPOIResultCard` draws
+  the result's status, or its place's, on its own line after the opening hours, read after them by VoiceOver, and
+  `KozmosRouteSummary`'s navigation init takes `destinationStatus`, drawn on the line under the destination's name,
+  before `locationText`. Out of date it reads "Busy · As of 09:36" in the muted grey; an empty label draws nothing.
+
 - **KozmosDialog's close is Drawer's (decision 245, GAP-360).** Its glyph is Foreground/400, muted grey, as
   Drawer's is (was Foreground/500), and over media it sits on the dialog's surface with no edge (it had the
   subtle border). `showsCloseButton`, true by default, already drew no close when false, as React's new `showClose` does.
