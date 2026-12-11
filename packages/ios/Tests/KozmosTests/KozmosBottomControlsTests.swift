@@ -91,21 +91,26 @@ final class KozmosBottomControlsTests: XCTestCase {
       }
     }
 
-    // GAP-135: an opened direction card and the sheet can leave the credits less room than they
-    // need. They are never clipped into a scroll region: the Pointr logo goes first and the
-    // credits keep their full height. A logo is whole or absent: the sheet gives way to a logo
-    // alone that fits half the band (560), and with less room than that it leaves (660).
-    @MainActor func testSqueezedAttributionDropsTheLogoAndIsNeverClipped() async throws {
+    // GAP-135: an opened direction card and the sheet can leave the attribution less room than
+    // it needs. It is never clipped into a scroll region. On a phone the logo never gives way to
+    // the credits (decision 246, replacing decision 58's logo-first): the logo, with the credits
+    // under it when the product turns them on, is whole or absent; credits drawn alone, with the
+    // brand hidden, keep their full height. The sheet gives way to a logo alone that fits half the
+    // band (560), and with less room than that it leaves (660). By default the credits are off.
+    @MainActor func testSqueezedAttributionGivesWayWholeAndIsNeverClipped() async throws {
         let old = try XCTUnwrap(setAutomation(1))
         defer { _ = setAutomation(old) }
-        for (barHeight, hasCredits, logoShown) in [
-            (CGFloat(200), true, true), (CGFloat(560), true, false),
-            (CGFloat(560), false, true), (CGFloat(660), false, false),
+        for (barHeight, showCredits, showBrand, logoShown, creditsShown) in [
+            (CGFloat(200), true, true, true, true), (CGFloat(560), true, true, false, false),
+            (CGFloat(560), true, false, false, true),
+            (CGFloat(560), false, true, true, false), (CGFloat(660), false, true, false, false),
         ] {
             let view = KozmosAdaptiveMapShell(
                 panelDetent: .constant(.collapsed),
                 attribution: AnyView(KozmosMapAttribution(
-                    credits: hasCredits ? [.init(id: "a", label: "Indoor contributors")] : []
+                    credits: [.init(id: "a", label: "Indoor contributors")],
+                    showBrand: showBrand,
+                    showCredits: showCredits
                 )),
                 map: { Color.clear }, mapStatusContent: { EmptyView() },
                 controls: { EmptyView() },
@@ -117,7 +122,7 @@ final class KozmosBottomControlsTests: XCTestCase {
             window.makeKeyAndVisible()
             defer { window.isHidden = true }
             try await Task.sleep(nanoseconds: 600_000_000)
-            let state = "bar \(barHeight), credits \(hasCredits)"
+            let state = "bar \(barHeight), credits \(showCredits), brand \(showBrand)"
             let labels = elements(in: window).compactMap(\.accessibilityLabel)
             XCTAssertEqual(labels.contains("Pointr"), logoShown, "\(state): \(labels)")
             // An in-process AX walk can't see SwiftUI ScrollView children on iOS 26.5
@@ -127,7 +132,7 @@ final class KozmosBottomControlsTests: XCTestCase {
                 $0.bounds.height > 10 && $0.bounds.height < 60 && $0.contentSize.width > 0
                     && $0.contentSize.height <= $0.bounds.height + 1
             }
-            XCTAssertEqual(creditRow != nil, hasCredits, "\(state): \(scrolls.map(\.frame))")
+            XCTAssertEqual(creditRow != nil, creditsShown, "\(state): \(scrolls.map(\.frame))")
             let clipped = scrolls.filter { $0.bounds.height > 0 && $0.contentSize.height > $0.bounds.height + 1 }
             XCTAssertTrue(clipped.isEmpty, "\(state): clipped into \(clipped.map(\.frame))")
         }
@@ -135,9 +140,16 @@ final class KozmosBottomControlsTests: XCTestCase {
 
     // GAP-135's follow-up (decision 58, extended): two 44-point corners on a phone leave no middle
     // slot, so the attribution sits above them. However tall an opened direction card grows, the
-    // attribution never reaches into it: the logo gives way first, then the corners, and the
-    // credits keep their full height.
+    // attribution never reaches into it. Credits drawn alone, with the brand hidden, send the
+    // corners away and keep their full height; the logo with the credits under it never drops the
+    // logo for them (decision 246), and gives way whole, leaving the corners where they are.
     @MainActor func testLiftedCreditsSendTheCornersAwayRatherThanReachTheTopBar() async throws {
+        try await liftedAttribution(showBrand: false)
+    }
+    @MainActor func testTheLiftedLogoNeverGivesWayToTheCredits() async throws {
+        try await liftedAttribution(showBrand: true)
+    }
+    @MainActor private func liftedAttribution(showBrand: Bool) async throws {
         let old = try XCTUnwrap(setAutomation(1))
         defer { _ = setAutomation(old) }
         var reached = Set<String>()
@@ -146,7 +158,9 @@ final class KozmosBottomControlsTests: XCTestCase {
             let view = KozmosAdaptiveMapShell(
                 panelDetent: .constant(.collapsed),
                 attribution: AnyView(KozmosMapAttribution(
-                    credits: [.init(id: "a", label: "Indoor contributors")]
+                    credits: [.init(id: "a", label: "Indoor contributors")],
+                    showBrand: showBrand,
+                    showCredits: true
                 ).background(AttributionProbe())),
                 controlsBottomStart: { Self.corner("Language") },
                 controlsBottomEnd: { Self.corner("Floor") },
@@ -167,9 +181,16 @@ final class KozmosBottomControlsTests: XCTestCase {
             let logo = labels.contains("Pointr")
             let corners = labels.contains("Language") && labels.contains("Floor")
             let state = "bar \(barHeight): attribution \(attribution), top bar \(bar), \(labels)"
+            let creditsShown = labels.contains("Indoor contributors") || scrollViews(in: window).contains {
+                $0.bounds.height > 10 && $0.contentSize.width > 0 }
+            if showBrand && !logo {
+                // Given way whole: no credits without the logo, and the corners stay.
+                XCTAssertFalse(creditsShown, "the credits without the logo, \(state)")
+                reached.insert("none \(corners ? "with corners" : "without corners")")
+                continue
+            }
             XCTAssertFalse(attribution.intersects(bar), "the attribution reaches into the top bar, \(state)")
-            XCTAssertTrue(labels.contains("Indoor contributors") || scrollViews(in: window).contains {
-                $0.bounds.height > 10 && $0.contentSize.width > 0 }, "the credits never go, \(state)")
+            XCTAssertTrue(creditsShown, "the credits never go, \(state)")
             if corners {
                 for id in ["Language", "Floor"] {
                     XCTAssertFalse(attribution.intersects(try XCTUnwrap(frames[id])), "\(id) overlaps, \(state)")
@@ -178,7 +199,9 @@ final class KozmosBottomControlsTests: XCTestCase {
             let lifted = corners && attribution.maxY < (frames["Floor"]?.minY ?? 0)
             reached.insert("\(logo ? "logo" : "credits") \(corners ? (lifted ? "above corners" : "beside corners") : "without corners")")
         }
-        for expected in ["logo above corners", "credits above corners", "credits without corners"] {
+        let expectations = showBrand ? ["logo above corners", "none with corners"]
+            : ["credits above corners", "credits without corners"]
+        for expected in expectations {
             XCTAssertTrue(reached.contains(expected), "the sweep reached \"\(expected)\": \(reached)")
         }
     }
@@ -186,6 +209,7 @@ final class KozmosBottomControlsTests: XCTestCase {
     // And the logo comes back once it fits again: after the text grows and shrinks back, and
     // after the shell narrows and widens back with a brand of words that wraps in between. The
     // full height used to be measured only while the brand showed, so it stayed at its largest.
+    // With the credits on, the logo gives way with them, whole (decision 246).
     @MainActor func testTheLogoComesBackAfterATextAndAWidthRoundTrip() async throws {
         let old = try XCTUnwrap(setAutomation(1))
         defer { _ = setAutomation(old) }
@@ -196,7 +220,8 @@ final class KozmosBottomControlsTests: XCTestCase {
                     attribution: AnyView(KozmosMapAttribution(
                         credits: [.init(id: "a", label: "Indoor contributors")],
                         brand: trip == "width" ? AnyView(Text(verbatim: "Pointr indoor maps partner")
-                            .font(.system(size: 16)).accessibilityLabel(Text(verbatim: "Pointr"))) : nil
+                            .font(.system(size: 16)).accessibilityLabel(Text(verbatim: "Pointr"))) : nil,
+                        showCredits: true
                     ).background(AttributionProbe())),
                     map: { Color.clear }, mapStatusContent: { EmptyView() },
                     controls: { EmptyView() },

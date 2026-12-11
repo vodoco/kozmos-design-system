@@ -235,7 +235,8 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
     /// a change of size or text either way (GAP-135).
     @State private var attributionFullHeight: CGFloat = 0
     /// True when the credits slot has less room than the full height: the
-    /// brand gives way, and the credits are never clipped (GAP-135).
+    /// attribution gives way, whole while its brand shows (decision 246), and
+    /// credits drawn alone are never clipped (GAP-135).
     @State private var attributionCompact = false
     @State private var bottomControlsHeight: CGFloat = 0
     @State private var cornerWidths: [Int: CGFloat] = [:]
@@ -709,9 +710,10 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
             - topControlsInset(in: size, safeArea: safeArea))
     }
 
-    /// Decision 58 gives way in order: the logo first, then the corners. With
-    /// the logo gone, credits still too tall to sit above the corners send
-    /// them away and return to the bottom row; the credits never clip.
+    /// Credits drawn alone, with the brand hidden, never clip: still too tall
+    /// to sit above the corners, they send them away and return to the bottom
+    /// row (decision 58). An attribution whose brand shows gives way whole and
+    /// draws nothing (decision 246), so it leaves the corners where they are.
     private func cornersGiveWay(in size: CGSize, safeArea: EdgeInsets) -> Bool {
         guard attribution != nil, attributionCompact else { return false }
         let lift = attributionLiftOverCorners(in: size, safeArea: safeArea)
@@ -1034,8 +1036,11 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
                     let above = corners > 0 && innerWidth - symmetricReserve * 2 < 128
                     let lift = above ? corners + gap : 0
                     // With less room than its full height, lifted above the
-                    // corners when they fit, the brand gives way (decision 58);
-                    // the credits keep their height and are never clipped.
+                    // corners when they fit, the attribution gives way: whole
+                    // while its brand shows, since the logo never gives way to
+                    // the credits (decision 246, which replaces decision 58's
+                    // brand-first); credits drawn alone keep their height and
+                    // are never clipped.
                     let compact = attributionFullHeight > min(
                         attributionCap(in: geometry.size, safeArea: safeArea),
                         max(0, footerBand - attributionLiftOverCorners(in: geometry.size, safeArea: safeArea)

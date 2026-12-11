@@ -123,9 +123,10 @@ struct KozmosMapAttributionCompactKey: EnvironmentKey {
 
 extension EnvironmentValues {
     /// True when the map shell's credits slot has less room than the
-    /// attribution's full height: `KozmosMapAttribution` then leaves out its
-    /// brand, so the credits keep their full height and are never clipped
-    /// into a scroll region (GAP-135). Set by the shell; never a product's.
+    /// attribution's full height: `KozmosMapAttribution` then gives way, never
+    /// clipped into a scroll region (GAP-135). The logo never gives way to the
+    /// credits (decision 246): with the brand shown the whole attribution
+    /// leaves; credits drawn alone stay. Set by the shell; never a product's.
     var kozmosMapAttributionCompact: Bool {
         get { self[KozmosMapAttributionCompactKey.self] }
         set { self[KozmosMapAttributionCompactKey.self] = newValue }

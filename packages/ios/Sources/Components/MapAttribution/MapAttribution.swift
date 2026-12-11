@@ -19,18 +19,26 @@ public struct KozmosMapAttributionCredit: Identifiable, Equatable, Sendable {
     var destination: URL? { KozmosSafeLink.destination(href) }
 }
 
-/// Credits never disappear when optional branding is hidden. Host owns approved
+/// Credits turned on never disappear when optional branding is hidden. Host owns approved
 /// replacement brand content, provider copy, destinations, deduplication and overlay placement.
 /// Omitted brand uses the bundled Pointr artwork.
+///
+/// On a phone the attribution is the Pointr logo alone (decision 246): the credits are an
+/// option the product turns on with `showCredits`, off by default. A product whose map data's
+/// licence asks for a visible credit (OpenStreetMap's, for one) turns them on.
 public struct KozmosMapAttribution: View {
     let credits: [KozmosMapAttributionCredit]
     let brand: AnyView?
     let showBrand: Bool
+    let showCredits: Bool
     let label: String
     let appearance: KozmosMapAttributionAppearance
     @Environment(\.displayScale) private var displayScale
-    /// In a map shell with no room for the whole attribution, the brand goes
-    /// first: the credits are what a map provider's licence asks for.
+    /// In a map shell with no room for the whole attribution, it gives way.
+    /// The logo never gives way to the credits (decision 246, which replaces
+    /// decision 58's brand-first on phones): with the brand shown the whole
+    /// attribution gives way, as a logo alone always has; credits drawn alone
+    /// keep their full height and are never clipped.
     @Environment(\.kozmosMapAttributionCompact) private var compact
     @State private var creditViewportWidth: CGFloat = 0
     @State private var creditRowHeight: CGFloat = 18
@@ -39,20 +47,25 @@ public struct KozmosMapAttribution: View {
         credits: [KozmosMapAttributionCredit],
         brand: AnyView? = nil,
         showBrand: Bool = true,
+        showCredits: Bool = false,
         label: String = "Map attribution",
         appearance: KozmosMapAttributionAppearance = .map
     ) {
         self.credits = credits
         self.brand = brand
         self.showBrand = showBrand
+        self.showCredits = showCredits
         self.label = label
         self.appearance = appearance
     }
 
+    /// The credits as drawn: none unless the product turns them on.
+    private var shownCredits: [KozmosMapAttributionCredit] { showCredits ? credits : [] }
+
     public var body: some View {
-        if !credits.isEmpty || showBrand && !compact {
+        if showBrand ? !compact : !shownCredits.isEmpty {
             VStack(spacing: KozmosDimensions.primitivesLayoutSpacing50) {
-                if showBrand && !compact {
+                if showBrand {
                     if let brand { brand } else {
                         Image("PointrLogo", bundle: .module)
                             .resizable()
@@ -61,10 +74,10 @@ public struct KozmosMapAttribution: View {
                             .accessibilityLabel(Text(verbatim: "Pointr"))
                     }
                 }
-                if !credits.isEmpty {
+                if !shownCredits.isEmpty {
                     ScrollView(.horizontal, showsIndicators: appearance == .surface) {
                       HStack(spacing: KozmosDimensions.primitivesLayoutSpacing50) {
-                        ForEach(credits) { credit in
+                        ForEach(shownCredits) { credit in
                             Group {
                                 if let url = credit.destination {
                                     Link(destination: url) {
