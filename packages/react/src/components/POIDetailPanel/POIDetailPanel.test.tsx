@@ -653,6 +653,110 @@ describe("POIDetailPanel", () => {
     expect(saying("alert")).toHaveTextContent("Ordering is unavailable.");
   });
 
+  // Decision 248 (GAP-370): after a tap on Go the SDK waits for a position,
+  // then plans the route. Go says which on its second line, in the product's
+  // words, its spinner in its arrow's place.
+  describe("Go's wait", () => {
+    const walk = {
+      travelEstimate: {
+        durationSeconds: 240,
+        durationLabel: "4 min",
+        distanceLabel: "300 m",
+      },
+    };
+    const panel = (navigate?: {
+      loading?: boolean;
+      loadingLabel?: string;
+      message?: string;
+      messageTone?: "status" | "error";
+    }) => (
+      <POIDetailPanel
+        poi={poi}
+        details={walk}
+        actionLabels={labels}
+        actionStates={navigate ? { navigate } : {}}
+        onAction={vi.fn()}
+      />
+    );
+
+    it("draws the words in the estimate's place and the spinner in the arrow's, busy, two lines tall", () => {
+      render(panel({ loading: true, loadingLabel: "Finding your location…" }));
+      const go = screen.getByRole("button", {
+        name: "Go Finding your location…",
+      });
+      expect(go.querySelector(".kozmos-poi-estimate")).toHaveTextContent(
+        "Finding your location…",
+      );
+      expect(go).not.toHaveTextContent("4 min");
+      // The estimate's two lines, 56 tall (owned-poi-detail.css).
+      expect(go).toHaveAttribute("data-has-estimate");
+      // Busy, not unavailable (decision 197): it keeps its colours and
+      // takes no press.
+      expect(go).toHaveAttribute("data-loading", "");
+      expect(go).toBeDisabled();
+      // One mark: the spinner, where the arrow was.
+      expect(go.querySelectorAll("svg")).toHaveLength(1);
+      expect(go.querySelector("svg")).toHaveClass("kozmos-button-loader");
+    });
+
+    it("says each phase politely in the region it keeps mounted, and the estimate again after", () => {
+      const { rerender } = render(
+        panel({ loading: true, loadingLabel: "Finding your location…" }),
+      );
+      const region = saying("status");
+      expect(region).toHaveTextContent("Finding your location…");
+
+      rerender(panel({ loading: true, loadingLabel: "Finding your route…" }));
+      expect(saying("status")).toBe(region);
+      expect(region).toHaveTextContent("Finding your route…");
+      expect(
+        screen.getByRole("button", { name: "Go Finding your route…" }),
+      ).toBeDisabled();
+
+      rerender(panel());
+      expect(region).toBeEmptyDOMElement();
+      const go = screen.getByRole("button", { name: "Go 4 min 300 m" });
+      expect(go).toBeEnabled();
+      expect(go.querySelector("svg")).not.toHaveClass("kozmos-button-loader");
+    });
+
+    it("draws the estimate as before while loading without words", () => {
+      render(panel({ loading: true }));
+      const go = screen.getByRole("button", { name: "Go 4 min 300 m" });
+      expect(go.querySelector(".kozmos-poi-estimate")).toHaveTextContent(
+        "4 min · 300 m",
+      );
+      expect(go.querySelectorAll("svg")).toHaveLength(1);
+      expect(go.querySelector("svg")).toHaveClass("kozmos-button-loader");
+      expect(
+        screen.getAllByRole("status").every((node) => !node.textContent),
+      ).toBe(true);
+    });
+
+    it("draws no words while Go is not loading", () => {
+      render(panel({ loadingLabel: "Finding your location…" }));
+      expect(
+        screen.getByRole("button", { name: "Go 4 min 300 m" }),
+      ).toBeEnabled();
+      expect(screen.queryByText("Finding your location…")).toBeNull();
+    });
+
+    it("says a hybrid failure in the action's alert, under the strip, with Go ready again", () => {
+      render(
+        panel({
+          message: "We couldn't find your location indoors. Try again.",
+          messageTone: "error",
+        }),
+      );
+      expect(saying("alert")).toHaveTextContent(
+        "We couldn't find your location indoors. Try again.",
+      );
+      expect(
+        screen.getByRole("button", { name: "Go 4 min 300 m" }),
+      ).toBeEnabled();
+    });
+  });
+
   // GAP-131: the product's own content, a place's QR code on desktop and
   // kiosk, is drawn last in the body, inside its padding and the card's
   // scroll. It was dropped.

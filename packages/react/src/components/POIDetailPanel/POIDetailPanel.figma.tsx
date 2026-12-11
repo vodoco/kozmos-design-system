@@ -19,18 +19,30 @@ figma.connect(POIDetailPanel, poiDetailPanelUrl, {
       Sheet: "sheet",
       Panel: "panel",
     }),
+    // GoState is Go while the SDK waits after a tap (decision 248): loading,
+    // with the product's words for the phase as its state's loadingLabel.
+    actionStates: figma.enum("GoState", {
+      Ready: undefined,
+      "Finding location": {
+        navigate: { loading: true, loadingLabel: "Finding your location…" },
+      },
+      "Finding route": {
+        navigate: { loading: true, loadingLabel: "Finding your route…" },
+      },
+    }),
   },
   // poi is a POIPresentation from @kozmos-ds/product-contracts: the title,
   // subtitle and description shown in Figma are fields of it, not separate
   // props, so the example passes the object rather than the text bindings.
   // Host Action is one of details.hostActions (GAP-130), which onHostAction
   // runs.
-  example: ({ presentation }) => (
+  example: ({ presentation, actionStates }) => (
     <POIDetailPanel
       poi={poi}
       presentation={presentation}
       actionLabels={actionLabels}
       onAction={(action, poiId) => runAction(action, poiId)}
+      actionStates={actionStates}
       onClose={() => dismiss()}
       closeLabel="Close"
       onHostAction={(actionId, poiId) => runHostAction(actionId, poiId)}

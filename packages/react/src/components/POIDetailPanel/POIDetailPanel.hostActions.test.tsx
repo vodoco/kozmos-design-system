@@ -167,6 +167,29 @@ describe("POIDetailPanel's host actions (GAP-130)", () => {
     expect(onHostAction).not.toHaveBeenCalled();
   });
 
+  // Decision 248: a loading action's spinner takes its icon's place, as Go's
+  // takes its arrow's, and what it waits for is said with its name.
+  it("draws a loading host action's spinner in its icon's place and says what it waits for", () => {
+    render(
+      <POIDetailPanel
+        poi={poi}
+        details={details}
+        actionLabels={labels}
+        onAction={vi.fn()}
+        onHostAction={vi.fn()}
+        hostActionStates={{
+          "open-in-app": { loading: true, loadingLabel: "Opening the app…" },
+        }}
+      />,
+    );
+    const button = screen.getByRole("button", {
+      name: "Get live directions in Pointr Express Opening the app…",
+    });
+    expect(button.querySelectorAll("svg")).toHaveLength(1);
+    expect(button.querySelector("svg")).toHaveClass("kozmos-button-loader");
+    expect(saying("status")).toHaveTextContent("Opening the app…");
+  });
+
   it("says a host action's message after the panel's own, politely or as an alert", () => {
     render(
       <POIDetailPanel

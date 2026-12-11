@@ -455,4 +455,10 @@
   [role="alert"] > .kozmos-poi-action-message {
     @apply text-destructive-text bg-background;
   }
+  /* What a loading action waits for (decision 248), said in its status
+     region and drawn in the action, so hidden here: owned, so it holds
+     where @scope, and with it the sr-only utility, is dropped. */
+  .kozmos-poi-action-wait {
+    @apply sr-only;
+  }
 }

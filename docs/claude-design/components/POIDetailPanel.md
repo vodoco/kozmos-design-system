@@ -198,6 +198,13 @@ From `@kozmos-ds/react`.
 interface POIActionState {
   disabled?: boolean;
   loading?: boolean;
+  /**
+   * What the action is waiting for while `loading`, in the product's words
+   * (decision 248): "Finding your location…", then "Finding your route…".
+   * Go draws it under its label in its estimate's place; every action says
+   * it in its name and politely as it changes.
+   */
+  loadingLabel?: string;
   pressed?: boolean;
   message?: string;
   messageTone?: "status" | "error";

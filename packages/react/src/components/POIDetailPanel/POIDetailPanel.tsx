@@ -26,6 +26,13 @@ import { DensityScope } from "../../theme/DensityScope";
 export interface POIActionState {
   disabled?: boolean;
   loading?: boolean;
+  /**
+   * What the action is waiting for while `loading`, in the product's words
+   * (decision 248): "Finding your location…", then "Finding your route…".
+   * Go draws it under its label in its estimate's place; every action says
+   * it in its name and politely as it changes.
+   */
+  loadingLabel?: string;
   pressed?: boolean;
   message?: string;
   messageTone?: "status" | "error";
@@ -89,19 +96,27 @@ const actionIcons = {
 const isToggle = (action: POIAction): action is "favourite" | "bookmark" =>
   action === "favourite" || action === "bookmark";
 
+/** What a loading action is waiting for, while it waits (decision 248). */
+const waitFor = (state?: POIActionState) =>
+  (state?.loading && state.loadingLabel) || undefined;
+
 function ActionMessage({ state }: { state?: POIActionState }) {
   const message = state?.message;
   const error = state?.messageTone === "error";
   const words = <p className="kozmos-poi-action-message">{message}</p>;
+  const wait = waitFor(state);
   // Each action keeps a status and an alert region mounted, empty, and its
   // message goes into one (GAP-226): a region inserted with its words may
   // not be said. The role's liveness said as well: an open popup hides
   // every box not marked aria-live (GAP-193). Empty, they take no room: the
-  // card is a flex column with no gap.
+  // card is a flex column with no gap. A loading action's wait is said in
+  // the status region too, and each phase as it changes: the action itself
+  // takes no focus while it loads. Drawn in the action, so hidden here.
   return (
     <>
       <div role="status" aria-live={impliedLive("status")}>
         {message && !error && words}
+        {wait && <p className="kozmos-poi-action-wait">{wait}</p>}
       </div>
       <div role="alert" aria-live={impliedLive("alert")}>
         {message && error && words}
@@ -292,47 +307,55 @@ const POIDetailPanel = React.forwardRef<HTMLElement, POIDetailPanelProps>(
             >
               {actions.map((action) => {
                 const state = actionStates[action];
-                const estimate =
-                  action === "navigate" ? details?.travelEstimate : undefined;
+                const navigate = action === "navigate";
+                const estimate = navigate ? details?.travelEstimate : undefined;
+                // While Go waits, the product's words take the estimate's
+                // line and its place in Go's name (decision 248).
+                const wait = waitFor(state);
+                const second =
+                  navigate && wait
+                    ? wait
+                    : estimate &&
+                      [estimate.durationLabel, estimate.distanceLabel]
+                        .filter(Boolean)
+                        .join(" · ");
                 return (
                   <Button
                     key={action}
                     className={cn(
                       "kozmos-poi-action",
-                      action === "navigate" && "kozmos-poi-action-primary",
+                      navigate && "kozmos-poi-action-primary",
                     )}
-                    data-has-estimate={Boolean(estimate) || undefined}
+                    data-has-estimate={Boolean(second) || undefined}
                     disabled={state?.disabled}
                     isLoading={state?.loading}
                     onClick={() => onAction(action, poi.id)}
                     type="button"
-                    variant={action === "navigate" ? "default" : "outline"}
-                    emotion={action === "navigate" ? "themed" : "neutral"}
+                    variant={navigate ? "default" : "outline"}
+                    emotion={navigate ? "themed" : "neutral"}
                     aria-label={
-                      estimate
-                        ? [
-                            actionLabels[action],
-                            estimate.durationLabel,
-                            estimate.distanceLabel,
-                            breakdownLabel,
-                          ]
-                            .filter(Boolean)
-                            .join(" ")
-                        : undefined
+                      wait
+                        ? `${actionLabels[action]} ${wait}`
+                        : estimate
+                          ? [
+                              actionLabels[action],
+                              estimate.durationLabel,
+                              estimate.distanceLabel,
+                              breakdownLabel,
+                            ]
+                              .filter(Boolean)
+                              .join(" ")
+                          : undefined
                     }
                   >
-                    {action === "navigate" && (
+                    {/* The spinner takes the arrow's place. */}
+                    {navigate && !state?.loading && (
                       <Navigation aria-hidden="true" size={24} />
                     )}
                     <span>
                       {actionLabels[action]}
-                      {estimate && (
-                        <small className="kozmos-poi-estimate">
-                          {" "}
-                          {[estimate.durationLabel, estimate.distanceLabel]
-                            .filter(Boolean)
-                            .join(" · ")}
-                        </small>
+                      {second && (
+                        <small className="kozmos-poi-estimate"> {second}</small>
                       )}
                     </span>
                   </Button>
@@ -340,6 +363,7 @@ const POIDetailPanel = React.forwardRef<HTMLElement, POIDetailPanelProps>(
               })}
               {details?.supplementaryActions?.map(({ action, label }) => {
                 const state = supplementaryActionStates[action];
+                const wait = waitFor(state);
                 return (
                   <Button
                     key={action}
@@ -350,6 +374,7 @@ const POIDetailPanel = React.forwardRef<HTMLElement, POIDetailPanelProps>(
                     disabled={!onSupplementaryAction || state?.disabled}
                     isLoading={state?.loading}
                     onClick={() => onSupplementaryAction?.(action, poi.id)}
+                    aria-label={wait && `${label} ${wait}`}
                   >
                     {label}
                   </Button>
@@ -357,6 +382,7 @@ const POIDetailPanel = React.forwardRef<HTMLElement, POIDetailPanelProps>(
               })}
               {hostActions.map(({ id, label, iconName, disabled }) => {
                 const state = hostActionStates[id];
+                const wait = waitFor(state);
                 return (
                   <Button
                     key={`host-${id}`}
@@ -367,10 +393,13 @@ const POIDetailPanel = React.forwardRef<HTMLElement, POIDetailPanelProps>(
                     disabled={!onHostAction || disabled || state?.disabled}
                     isLoading={state?.loading}
                     onClick={() => onHostAction?.(id, poi.id)}
+                    aria-label={wait && `${label} ${wait}`}
                   >
-                    {iconName && isKozmosIconKey(iconName) && (
-                      <Icon name={iconName} size="lg" />
-                    )}
+                    {!state?.loading &&
+                      iconName &&
+                      isKozmosIconKey(iconName) && (
+                        <Icon name={iconName} size="lg" />
+                      )}
                     {label}
                   </Button>
                 );

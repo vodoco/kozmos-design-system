@@ -24,6 +24,158 @@ and panel.
 <Canvas of={Stories.PartialData} />
 <Controls />
 
+## While Go waits
+
+After a tap on Go, Pointr's SDK waits before the route appears. It waits for a position on the
+site and for its wayfinding manager. Indoors it then calculates the route at once; outdoors or in
+transition it waits up to 5 seconds for an indoor position, then calculates. With a position the
+route is dynamic; without one the product asks for a starting point and draws a static route.
+Explain the wait on Go's second line, in two phases (decision 248):
+
+- "Finding your location…" while the SDK waits for a position;
+- "Finding your route…" while it calculates the route.
+
+Set the words as `loadingLabel` on Go's action state, `actionStates.navigate`, with `loading`, and
+change them between the phases. They are the product's words, translated like every other label.
+Go draws them under its label, in its estimate's type and in its place, and keeps the 56px height
+its estimate gives it; its spinner takes its arrow's place. Go keeps its colours and takes no press,
+as a loading Button does (decision 197): it is busy, not unavailable. Without words, a loading Go
+draws its estimate as before.
+
+Why these words: "Calculating" tells a visitor nothing they can use, and "Reviewing your route
+options…" suggests a choice of routes the card never offers. Each phase says what the wait is for.
+
+A screen reader hears the words in Go's name, after its label, in the estimate's place ("Go Finding
+your location…"), and each phase politely as it changes, from the status region the action keeps
+mounted (GAP-226), without moving focus. On iOS the words are Go's value, which VoiceOver reads
+again as it changes; on Android they are Go's state, in a polite live region. Without words, iOS
+and Android say the panel's `loadingLabel`, as before. Any action takes `loadingLabel` and says it
+the same way; only Go draws it.
+
+When the route is ready, clear `loading`. A product with no position goes on to Kozmos's routing
+parts to ask for a starting point: RouteSetupPanel, with a RouteLocationField for where the visitor
+is. In hybrid mode, when no indoor position arrives, stop the wait and say so in Go's `message`
+with `messageTone: "error"`: it is drawn under the strip and said as an alert.
+
+In Figma, the set's GoState property draws Go Ready, Finding location and Finding route; Code
+Connect maps the last two to Go's state with these words.
+
+<Canvas of={Stories.GoFindingYourLocation} />
+<Canvas of={Stories.GoFindingYourRoute} />
+<Canvas of={Stories.GoNoIndoorPosition} />
+
+<PlatformSnippets
+    react={`
+import { POIDetailPanel } from "@kozmos-ds/react";
+import type {
+  POIAction,
+  POIDetailsPresentation,
+  POIPresentation,
+} from "@kozmos-ds/product-contracts";
+
+// What the SDK is waiting for after a tap on Go: a position, then the route.
+type GoWait = "location" | "route";
+
+export function DetailsWhileGoWaits({
+  poi,
+  details,
+  actionLabels,
+  wait,
+  waitLabels,
+  onAction,
+}: {
+  poi: POIPresentation;
+  details: POIDetailsPresentation;
+  actionLabels: Record<POIAction, string>;
+  // Unset when the SDK waits for nothing.
+  wait?: GoWait;
+  // "Finding your location…" and "Finding your route…", in the visitor's language.
+  waitLabels: Record<GoWait, string>;
+  onAction: (action: POIAction, poiId: string) => void;
+}) {
+  return (
+    <POIDetailPanel
+      poi={poi}
+      details={details}
+      actionLabels={actionLabels}
+      onAction={onAction}
+      // Go draws the words under its label, in its estimate's place.
+      actionStates={
+        wait
+          ? { navigate: { loading: true, loadingLabel: waitLabels[wait] } }
+          : {}
+      }
+    />
+  );
+}
+    `}
+    swift={`
+import SwiftUI
+import Kozmos
+
+// What the SDK is waiting for after a tap on Go: a position, then the route.
+enum GoWait { case location, route }
+
+struct DetailsWhileGoWaits: View {
+    let poi: KozmosPOIPresentation
+    let details: KozmosPOIDetailsPresentation
+    let actionLabels: [KozmosPOIAction: String]
+    // Nil when the SDK waits for nothing.
+    let wait: GoWait?
+    // "Finding your location…" and "Finding your route…", in the visitor's language.
+    let waitLabels: [GoWait: String]
+    let onAction: (KozmosPOIAction, String) -> Void
+
+    var body: some View {
+        KozmosPOIDetailPanel(
+            poi: poi,
+            actionLabels: actionLabels,
+            onAction: onAction,
+            // Go draws the words under its label, in its estimate's place.
+            actionStates: wait.map { [.navigate: KozmosPOIActionState(loading: true, loadingLabel: waitLabels[$0])] } ?? [:],
+            details: details
+        )
+    }
+}
+`}
+    kotlin={`
+import androidx.compose.runtime.Composable
+import com.kozmos.components.poidetailpanel.KozmosPOIActionState
+import com.kozmos.components.poidetailpanel.KozmosPOIDetailPanel
+import com.kozmos.contracts.KozmosPOIAction
+import com.kozmos.contracts.KozmosPOIDetailsPresentation
+import com.kozmos.contracts.KozmosPOIPresentation
+
+// What the SDK is waiting for after a tap on Go: a position, then the route.
+enum class GoWait { Location, Route }
+
+@Composable
+fun DetailsWhileGoWaits(
+    poi: KozmosPOIPresentation,
+    details: KozmosPOIDetailsPresentation,
+    actionLabels: Map<KozmosPOIAction, String>,
+    // Null when the SDK waits for nothing.
+    wait: GoWait?,
+    // "Finding your location…" and "Finding your route…", in the visitor's language.
+    waitLabels: Map<GoWait, String>,
+    onAction: (KozmosPOIAction, String) -> Unit
+) {
+    KozmosPOIDetailPanel(
+        poi = poi,
+        actionLabels = actionLabels,
+        onAction = onAction,
+        // Go draws the words under its label, in its estimate's place.
+        actionStates = if (wait == null) {
+            emptyMap()
+        } else {
+            mapOf(KozmosPOIAction.Navigate to KozmosPOIActionState(loading = true, loadingLabel = waitLabels[wait]))
+        },
+        details = details
+    )
+}
+`}
+/>
+
 ## The product's own actions
 
 A product hands the visitor on with an action of its own, "Get live directions in Pointr Express"
