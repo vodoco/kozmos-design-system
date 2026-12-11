@@ -455,9 +455,10 @@ for (const spec of ${JSON.stringify(requireSpecifiers)}) {
   }
 }
 
-// The contracts' runtime API is the travel-time rule (decision 50) and nothing
-// else: a new runtime export is a decision, and this list is where it shows.
-const contractsRuntime = "travelTimeBand,travelTimeTone";
+// The contracts' runtime API is the travel-time rule (decision 50) and the
+// live status's tone (decision 241), and nothing else: a new runtime export is
+// a decision, and this list is where it shows.
+const contractsRuntime = "liveStatusTone,travelTimeBand,travelTimeTone";
 for (const name of ${JSON.stringify(requirable)}) {
   try {
     const exports = require(name);
@@ -476,8 +477,10 @@ try {
       contracts.travelTimeBand(121) === "twoToFiveMinutes" &&
       contracts.travelTimeBand(Number.NaN) === undefined &&
       contracts.travelTimeTone("nearby") === "success" &&
-      contracts.travelTimeTone("moreThanTenMinutes") === "neutral"),
-    "the installed contracts band a walk, as require() and import() alike",
+      contracts.travelTimeTone("moreThanTenMinutes") === "neutral" &&
+      contracts.liveStatusTone({ state: "busy" }) === "danger" &&
+      contracts.liveStatusTone({ state: "busy", staleLabel: "As of 09:36" }) === "neutral"),
+    "the installed contracts band a walk and tone a live status, as require() and import() alike",
   ]);
 } catch (error) {
   results.push([false, "the installed contracts band a walk — " + error.message]);

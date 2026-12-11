@@ -27,9 +27,10 @@ import type {
 ```
 
 Almost all of the package is types, so `import type` is all most of it needs.
-Its one rule is how a result list shows a walk (decision 50): `travelTimeBand`
+Its rules are how a result list shows a walk (decision 50): `travelTimeBand`
 turns the walking time a product already has into the band the list draws, and
-`travelTimeTone` says which colour a band is drawn in.
+`travelTimeTone` says which colour a band is drawn in; and the colour of a
+place's live status (decision 241), `liveStatusTone`, below.
 
 ```ts
 import {
@@ -76,6 +77,36 @@ export const afterSecurity: TravelEstimatePresentation = {
     },
   ],
 };
+```
+
+## A place's live status
+
+A place can say how it is right now, apart from its opening hours (decision
+241): `liveStatus` on `POIPresentation` or on `POIResultPresentation`, a
+`LiveStatusPresentation`. Its `state` is `"available"`, `"busy"` or
+`"unknown"`, its `label` the visitor's words for it, and `staleLabel`, once it
+is out of date, its time. `liveStatusTone` gives the tone it is drawn in:
+`"success"`, `"danger"` or `"warning"` by state, and `"neutral"` whenever it
+is out of date. POIResultCard draws a result's status, or its place's, under
+the place's lines, and RouteSummary takes it as `destinationStatus`, under the
+destination's name. A status past its use is left out, and nothing is drawn.
+SwiftUI and Compose have the same shape, `KozmosLiveStatusPresentation`, with
+the rule as its `tone`.
+
+```ts
+import {
+  liveStatusTone,
+  type LiveStatusPresentation,
+} from "@kozmos-ds/product-contracts";
+
+export const room: LiveStatusPresentation = {
+  state: "busy",
+  label: "Busy",
+  // Out of date: drawn grey, "Busy · As of 09:36".
+  staleLabel: "As of 09:36",
+};
+
+liveStatusTone(room); // "neutral"
 ```
 
 ## Buildings and sites
