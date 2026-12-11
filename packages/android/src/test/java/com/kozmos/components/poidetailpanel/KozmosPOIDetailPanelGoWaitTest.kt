@@ -133,6 +133,7 @@ class KozmosPOIDetailPanelGoWaitTest {
     fun withoutWordsALoadingGoSaysThePanelsLoadingLabelAndKeepsItsEstimate() {
         val tree = paparazzi.readSemantics { Panel(KozmosPOIActionState(loading = true)) }
         assertEquals("Loading", tree.go().stateDescription)
+        assertNull("a loading Go with no words is a live region, as it was not", tree.go().liveRegion)
         val ready = paparazzi.readSemantics { Panel() }.go().heightDp()
         assertEquals(ready, tree.go().heightDp(), 0.5f)
         // No words, no second line of its own.

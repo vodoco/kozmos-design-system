@@ -579,7 +579,7 @@ struct POIDetailActionButton: View {
         // reads an action's message (decision 248).
         .accessibilityValue(Text(spokenValue))
         .accessibilityAddTraits(state.pressed ? [.isSelected] : [])
-        .accessibilityAddTraits(state.loading ? [.updatesFrequently] : [])
+        .accessibilityAddTraits(wait != nil ? [.updatesFrequently] : [])
     }
 }
 

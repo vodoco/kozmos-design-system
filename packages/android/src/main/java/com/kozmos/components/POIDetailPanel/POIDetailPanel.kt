@@ -727,9 +727,9 @@ private fun HeaderButton(
  * TalkBack hears the estimate as the button's state, as VoiceOver hears it
  * as its value. A disabled or loading button cannot be pressed, and a
  * loading one says its state's `loadingLabel`, or the panel's
- * [loadingLabel], instead, in a polite live region while it loads, so each
- * phase of a wait is said as it changes (decision 248); its spinner takes
- * its icon's place. While Go waits, the words take its estimate's line. A
+ * [loadingLabel], instead; with its state's words it is a polite live
+ * region while it loads, so each phase of a wait is said as it changes
+ * (decision 248). Its spinner takes its icon's place. While Go waits, the words take its estimate's line. A
  * pressed one is filled and selected. Every button keeps Android's 48dp
  * target ([KozmosButton]).
  */
@@ -769,9 +769,9 @@ private fun StripButton(
                 if (pressed) selected = true
                 if (loading) {
                     stateDescription = wait ?: loadingLabel
-                    // Each phase said as it changes, as an action's message
-                    // is, and the button keeps TalkBack's focus.
-                    liveRegion = LiveRegionMode.Polite
+                    // Each phase of a wait said as it changes, as an action's
+                    // message is, and the button keeps TalkBack's focus.
+                    if (wait != null) liveRegion = LiveRegionMode.Polite
                 } else if (estimateParts != null) {
                     stateDescription = (estimateParts + listOfNotNull(estimateDetail?.takeIf { it.isNotEmpty() }))
                         .joinToString(", ")
