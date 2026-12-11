@@ -267,3 +267,87 @@ describe("Notice icon (GAP-118)", () => {
     expect(container.querySelector("p")).toBeNull();
   });
 });
+
+// Decision 243 (GAP-356): a close inside the notice, never a swipe.
+describe("Notice dismiss (decision 243)", () => {
+  it("offers no close unless the product can dismiss it", () => {
+    render(<Notice summary="This status is out of date." />);
+    expect(
+      screen.queryByRole("button", { name: /Dismiss/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("draws a named close that calls onDismiss", () => {
+    const onDismiss = vi.fn();
+    render(
+      <Notice onDismiss={onDismiss} summary="This status is out of date." />,
+    );
+    const close = screen.getByRole("button", { name: "Dismiss notice" });
+    expect(close).toHaveAttribute("type", "button");
+    fireEvent.click(close);
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+    // The notice does not hide itself: the product takes it away.
+    expect(screen.getByRole("status")).toBeInTheDocument();
+  });
+
+  it("takes its name from dismissLabel", () => {
+    render(
+      <Notice
+        dismissLabel="Hide the out-of-date warning"
+        onDismiss={() => {}}
+        summary="This status is out of date."
+      />,
+    );
+    expect(
+      screen.getByRole("button", { name: "Hide the out-of-date warning" }),
+    ).toBeInTheDocument();
+  });
+
+  it("sits at the top end of the first row, after More, in the tone's text colour", () => {
+    const { container } = render(
+      <Notice
+        action={<button type="button">Update</button>}
+        onDismiss={() => {}}
+        summary="This status is out of date."
+        tone="critical"
+      >
+        The longer wording
+      </Notice>,
+    );
+    const close = screen.getByRole("button", { name: "Dismiss notice" });
+    const row = container.firstElementChild!.firstElementChild!;
+    expect(close.parentElement).toBe(row);
+    expect(row.lastElementChild).toBe(close);
+    expect(close.previousElementSibling).toBe(
+      screen.getByRole("button", { name: /More/ }),
+    );
+    // Its × draws in currentColor: the close names no colour of its own, so
+    // it takes the tone's text colour from the notice.
+    expect(close.className).not.toMatch(/(^|\s)text-/);
+    expect(close.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+    // Its 44 target is the owned stylesheet's.
+    expect(close).toHaveClass("kozmos-notice-dismiss");
+  });
+
+  it("centres on the first line with the mark, or on the row when centred (GAP-118)", () => {
+    const { container, rerender } = render(
+      <Notice onDismiss={() => {}} summary="A summary that wraps" />,
+    );
+    const mark = () => container.querySelector('span[aria-hidden="true"]');
+    const close = () => screen.getByRole("button", { name: "Dismiss notice" });
+    expect(mark()).toHaveClass("mt-0.5");
+    expect(mark()?.parentElement).toHaveClass("items-start");
+    expect(close()).toHaveClass("-mb-1");
+    rerender(
+      <Notice
+        iconAlign="center"
+        onDismiss={() => {}}
+        summary="Not finding it?"
+      />,
+    );
+    expect(mark()).not.toHaveClass("mt-0.5");
+    expect(mark()?.parentElement).toHaveClass("items-center");
+    expect(close()).toHaveClass("-my-0.5");
+    expect(close()).not.toHaveClass("-mb-1");
+  });
+});

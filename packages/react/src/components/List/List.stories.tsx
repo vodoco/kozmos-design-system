@@ -7,6 +7,7 @@ import { Checkbox } from "../Checkbox/Checkbox";
 import { Icon } from "../Icon/Icon";
 import { IconButton } from "../IconButton/IconButton";
 import { Tag } from "../Tag/Tag";
+import { Text } from "../Text/Text";
 
 const meta: Meta<typeof List> = {
   id: "data-display-list",
@@ -73,6 +74,89 @@ export const Checklist: Story = {
         meta="4 min"
         trailing={<Button size="sm">Start</Button>}
       />
+    </List>
+  ),
+};
+
+/**
+ * One step status for Pointr Cloud's publish steps and MapScale's processing
+ * (GAP-357, decision 244): done a check; running the turning arc, work the
+ * system is doing, its name semibold (the arc rests under reduced motion);
+ * not started an empty ring; failed the danger alert circle; skipped a muted
+ * ring with a dash. Only the mark is coloured; each name stays in ink. A
+ * status word may trail the row: it is drawn only (`aria-hidden`), because
+ * the mark already says it first.
+ */
+export const StepStatus: Story = {
+  render: () => (
+    <List density="compact" className="w-mobile">
+      <ListItem
+        leading={<ListItemStatus status="done" />}
+        title="Check the connection"
+      />
+      <ListItem
+        leading={<ListItemStatus status="running" />}
+        title="Match the records"
+        trailing={
+          <Text as="span" size="sm" color="muted" aria-hidden="true">
+            Running
+          </Text>
+        }
+      />
+      <ListItem
+        leading={<ListItemStatus status="todo" />}
+        title="Save the source"
+      />
+    </List>
+  ),
+};
+
+/**
+ * A step that failed, and the steps after it skipped: Pointr Cloud's
+ * publish steps once a lookup fails (GAP-357). The failed step's word
+ * trails it.
+ */
+export const StepStatusFailed: Story = {
+  render: () => (
+    <List density="compact" className="w-mobile">
+      <ListItem
+        leading={<ListItemStatus status="done" />}
+        title="Check the connection"
+      />
+      <ListItem
+        leading={<ListItemStatus status="failed" />}
+        title="Match the records"
+        trailing={
+          <Text as="span" size="sm" color="muted" aria-hidden="true">
+            Failed
+          </Text>
+        }
+      />
+      <ListItem
+        leading={<ListItemStatus status="skipped" />}
+        title="Save the source"
+      />
+      <ListItem leading={<ListItemStatus status="skipped" />} title="Publish" />
+    </List>
+  ),
+};
+
+/** Every status, one row each, in its default words. */
+export const AllStatuses: Story = {
+  render: () => (
+    <List density="compact" className="w-mobile">
+      <ListItem
+        leading={<ListItemStatus status="todo" />}
+        title="Not started"
+      />
+      <ListItem
+        leading={<ListItemStatus status="inProgress" />}
+        title="In progress"
+      />
+      <ListItem leading={<ListItemStatus status="running" />} title="Running" />
+      <ListItem leading={<ListItemStatus status="done" />} title="Done" />
+      <ListItem leading={<ListItemStatus status="failed" />} title="Failed" />
+      <ListItem leading={<ListItemStatus status="skipped" />} title="Skipped" />
     </List>
   ),
 };

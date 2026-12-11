@@ -534,6 +534,10 @@ export const PORTS: Port[] = [
       Compact: "parity/list.parity.spec.ts",
       Checklist: "parity/list.parity.spec.ts",
       PersonaVisibility: "parity/list.parity.spec.ts",
+      // GAP-357, decision 244: the step statuses.
+      StepStatus: "parity/list.parity.spec.ts",
+      StepStatusFailed: "parity/list.parity.spec.ts",
+      AllStatuses: "parity/list.parity.spec.ts",
     },
     drawnIn: "parity/list.parity.spec.ts",
     sample: { density: "compact", children: "First item" },
@@ -677,6 +681,7 @@ export const PORTS: Port[] = [
     },
     events: {
       "update:expanded": "parity/notice.parity.spec.ts",
+      dismiss: "parity/notice.parity.spec.ts",
     },
   },
   {

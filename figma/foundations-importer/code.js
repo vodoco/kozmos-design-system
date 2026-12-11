@@ -19,7 +19,7 @@ const RUN_NAMESPACE = "kozmos_ds_importer";
  * Derived from a hash of this file by `pnpm figma:stamp`, and held current by
  * `pnpm figma:stamp --check`. Never edit it by hand.
  */
-const PLUGIN_BUILD = "4e4a51e98576";
+const PLUGIN_BUILD = "19a2a11d32a4";
 const EXAMPLE_CHILD_SIZING_DATA_KEY = "exampleChildSizing";
 // Inter, because Figma takes one real family and the System role is a stack.
 // `ui-sans-serif, system-ui, -apple-system, ... Roboto ...` resolves to SF Pro
@@ -772,6 +772,10 @@ const NOTICE_ICON = 16;
 const NOTICE_ICON_DROP = 2;
 const NOTICE_DETAIL_GAP = 6;
 const NOTICE_ACTION_GAP = 12;
+// Decision 243 (GAP-356): the close, React's × at the summary row's end,
+// after its ms-2, so 8 more than the row's gap before it.
+const NOTICE_DISMISS_ICON = "x-close";
+const NOTICE_DISMISS_INSET = 8;
 const NOTICE_ACTION_VARIANT = {
   Variant: "Outline",
   Size: "Small",
@@ -821,6 +825,7 @@ const NOTICE_DESCRIPTION = [
   "Done ends the summary in a check at its inline end and draws no mark at its start.",
   "Summary maps to Notice.summary; Detail, shown by Show Detail, to its children.",
   "Show Icon off is icon={null}; Show Action shows Notice.action, a Button under the text.",
+  "Dismissible shows the close at the summary row's end, in the tone's text colour: Notice.onDismiss (decision 243), named by dismissLabel; in code its target is 44.",
 ];
 // GAP-206: the sets that gave React's Surface, ActionCard, Calendar,
 // ClientAppBanner and LanguageSwitcher no Figma node, so Dev Mode showed no
@@ -1551,6 +1556,17 @@ const PAGE_HEADER_SIZES = ["Medium", "Large"];
 // GAP-195, decision 135: ListItem's slots, the checklist row. Selected is
 // the row's tint, React's `selected`; the plain row comes first.
 const LIST_ITEM_SELECTED = ["False", "True"];
+// GAP-357, decision 244: Status is the leading ListItemStatus's `status`,
+// the one step status for Pointr Cloud's publish steps and MapScale's
+// processing. Done comes first, the mark every row drew before the axis.
+const LIST_ITEM_STATUSES = [
+  "Done",
+  "Not Started",
+  "In Progress",
+  "Running",
+  "Failed",
+  "Skipped",
+];
 // GAP-040, decision 135: SettingsRow. State is where the value comes from,
 // None (no system value), Inherited or Overridden; Disabled is the row's.
 const SETTINGS_ROW_STATES = ["None", "Inherited", "Overridden"];
@@ -4632,14 +4648,17 @@ const COMPONENT_DOCS = [
       "Title Text maps to title, Addon Text to titleAddon, Description Text to description, Meta Text to meta, Action Text to trailing's Button.",
       "Leading maps to leading, a ListItemStatus; Show Leading, Show Title Addon, Show Description, Show Meta and Show Trailing show each slot.",
       "Selected maps to selected.",
+      "Status maps to the ListItemStatus's status (decision 244): Done, Not Started (todo), In Progress (a step someone has started), Running (work the system does: the arc, the title semibold), Failed (the danger alert circle), Skipped (a muted ring with a dash).",
     ],
     properties: [
       "Selected: False, True",
+      "Status: Done, Not Started, In Progress, Running, Failed, Skipped",
       "Title Text, Addon Text, Description Text, Meta Text, Action Text",
       "Show Leading, Show Title Addon, Show Description, Show Meta, Show Trailing",
     ],
     accessibility: [
-      "The status mark is read before the title, in words: Done, In progress, Not started.",
+      "The status mark is read before the title, in words: Done, In progress, Not started, Running, Failed, Skipped.",
+      "Only the mark is coloured: the step's name stays ink; a status word may trail it, and the mark already says it.",
       "The row is not pressable; its one control is.",
       "The tint is drawn only: a ticked row's checkbox says it is checked.",
     ],
@@ -6175,11 +6194,12 @@ const COMPONENT_DOCS = [
       "Tone maps to Notice.tone; Status to Notice.status (None is no status).",
       "Summary maps to Notice.summary; Detail to its children, revealed by its More disclosure in code.",
       "Show Icon off maps to icon={null}; Show Action to Notice.action, a Button under the text.",
+      "Dismissible maps to Notice.onDismiss: a close at the top end, in the tone's text colour, its target 44 in code (decision 243). No swipe; map status pills take no close.",
     ],
     properties: [
       "Tone: Warning, Info, Critical, Success",
       "Status: None, Progress, Done",
-      "Summary, Detail, Show Icon, Show Detail, Show Action",
+      "Summary, Detail, Show Icon, Show Detail, Show Action, Dismissible",
     ],
     accessibility: [
       "In code the notice is a polite status by default; live sets off or assertive.",
@@ -21623,6 +21643,7 @@ function expectedVariantAxesForComponentSetName(name) {
   if (canonicalName === "ListItem") {
     return {
       Selected: LIST_ITEM_SELECTED,
+      Status: LIST_ITEM_STATUSES,
     };
   }
 
@@ -28742,6 +28763,13 @@ function inferTextStyleKeyForComponentText(text, componentSet) {
     const props = component && parsePageHeaderVariantName(component.name);
     return textStyleKeyForHeading(
       pageHeaderTitleMetrics(props ? props.second : "Medium").level,
+    );
+  }
+  if (setName === "ListItem" && component) {
+    const listItemProps = parseListItemVariantName(component.name);
+    return listItemTextStyleKey(
+      textName,
+      listItemProps ? listItemProps.second : null,
     );
   }
   if (setName === "ListItem" || setName === "SettingsRow")
@@ -75613,10 +75641,17 @@ async function updatePersonaMarkVariant(
 const LIST_ITEM_BODY_NAME = "Body";
 const LIST_ITEM_HEADING_NAME = "Heading";
 
-async function createListItemVariant({ value, variableByName, fonts, stats }) {
+async function createListItemVariant({
+  value,
+  second,
+  variableByName,
+  fonts,
+  stats,
+}) {
   const component = figma.createComponent();
   await updateListItemVariant(component, {
     value,
+    second,
     variableByName,
     fonts,
     stats,
@@ -75627,7 +75662,11 @@ async function createListItemVariant({ value, variableByName, fonts, stats }) {
 function parseListItemVariantName(name) {
   const values = parseVariantNameParts(name);
   if (LIST_ITEM_SELECTED.indexOf(values.Selected) === -1) return null;
-  return { value: values.Selected };
+  // A row drawn before the Status axis (decision 244) drew Done, so Update
+  // renames it rather than replacing it, and Code Connect's ids survive.
+  const status = values.Status === undefined ? "Done" : values.Status;
+  if (LIST_ITEM_STATUSES.indexOf(status) === -1) return null;
+  return { value: values.Selected, second: status };
 }
 
 function parseVariantNameParts(name) {
@@ -75707,6 +75746,7 @@ async function createListItemText({
   name,
   characters,
   role,
+  status,
   fonts,
   variableByName,
   stats,
@@ -75714,11 +75754,20 @@ async function createListItemText({
   const text = figma.createText();
   text.name = name;
   const meta = role === "meta";
-  text.fontName = role === "title" ? fonts.medium : fonts.regular;
+  text.fontName =
+    role === "title"
+      ? status === "Running"
+        ? textFontForWeight("Semibold", fonts)
+        : fonts.medium
+      : fonts.regular;
   text.fontSize = meta ? 12 : 14;
   text.lineHeight = { unit: "PIXELS", value: meta ? 16 : 20 };
   text.characters = characters;
-  await applyTextStyleToNodeAsync(text, listItemTextStyleKey(name), stats);
+  await applyTextStyleToNodeAsync(
+    text,
+    listItemTextStyleKey(name, status),
+    stats,
+  );
   text.fills = [
     role === "title"
       ? paintFromVariable(
@@ -75754,7 +75803,10 @@ async function createListItemText({
 }
 
 /** The text style the audit expects on a ListItem's or SettingsRow's text. */
-function listItemTextStyleKey(textName) {
+function listItemTextStyleKey(textName, status) {
+  // A running step's name is semibold, still in ink (decision 244).
+  if (textName === "Title Text" && status === "Running")
+    return textStyleKeyForText("Small", "Semibold");
   if (textName === "Title Text" || textName === "Label Text")
     return textStyleKeyForText("Small", "Medium");
   if (textName === "Addon Text" || textName === "State Text")
@@ -75877,8 +75929,17 @@ async function createListItemTag({
   return tag;
 }
 
-/** The checklist's status mark, Done: the theme fill with a 12 check. */
-async function createListItemStatusMark(variableByName, stats) {
+/**
+ * The leading ListItemStatus, 20 across (ListItem/status/size), by Status
+ * (GAP-195; decision 244): Done the theme fill with a 12 check; In Progress
+ * a 2 theme ring round an 8 dot; Running Spinner's arc in theme 600 (a frame
+ * cannot turn; code turns it, and stills it under reduced motion); Failed
+ * the danger alert circle at 20; Skipped the not started ring, 1 in
+ * foreground 500, with an 8 by 2 dash; Not Started that ring alone. Only the
+ * mark is coloured.
+ */
+async function createListItemStatusMark(variableByName, stats, status) {
+  const look = status || "Done";
   const mark = figma.createFrame();
   mark.name = "Leading";
   mark.layoutMode = "HORIZONTAL";
@@ -75889,15 +75950,33 @@ async function createListItemStatusMark(variableByName, stats) {
   mark.resizeWithoutConstraints(20, 20);
   mark.cornerRadius = KOZMOS_RADIUS.pill;
   mark.clipsContent = false;
-  mark.fills = [
-    paintFromVariable(
-      THEME_FILL.name,
-      THEME_FILL.fallback,
-      variableByName,
-      stats,
-    ),
-  ];
-  mark.strokes = [];
+  mark.fills =
+    look === "Done"
+      ? [
+          paintFromVariable(
+            THEME_FILL.name,
+            THEME_FILL.fallback,
+            variableByName,
+            stats,
+          ),
+        ]
+      : [];
+  // The ring sits inside the 20, as the web's border-box does.
+  setNodePropertyIfSupported(mark, "strokesIncludedInLayout", false);
+  mark.strokeAlign = "INSIDE";
+  const ring = {
+    "In Progress": { weight: 2, name: "Colors/theme/600", fallback: "#1051E8" },
+    "Not Started": {
+      weight: 1,
+      name: "Colors/foreground/500",
+      fallback: "#747B8B",
+    },
+    Skipped: { weight: 1, name: "Colors/foreground/500", fallback: "#747B8B" },
+  }[look];
+  mark.strokeWeight = ring ? ring.weight : 1;
+  mark.strokes = ring
+    ? [paintFromVariable(ring.name, ring.fallback, variableByName, stats)]
+    : [];
   bindFloatVariable(
     mark,
     "width",
@@ -75913,17 +75992,87 @@ async function createListItemStatusMark(variableByName, stats) {
     stats,
   );
   mark.setSharedPluginData(RUN_NAMESPACE, "kind", "list-item-status");
-  const check = await createFixedIconInstance(
-    "check",
-    THEME_FILL_FOREGROUND.name,
-    THEME_FILL_FOREGROUND.fallback,
-    variableByName,
-    stats,
-    12,
-    null,
-  );
-  check.name = "Status Icon";
-  mark.appendChild(check);
+  mark.setSharedPluginData(RUN_NAMESPACE, "status", look);
+  if (look === "Done") {
+    const check = await createFixedIconInstance(
+      "check",
+      THEME_FILL_FOREGROUND.name,
+      THEME_FILL_FOREGROUND.fallback,
+      variableByName,
+      stats,
+      12,
+      null,
+    );
+    check.name = "Status Icon";
+    mark.appendChild(check);
+  } else if (look === "Failed") {
+    const alert = await createFixedIconInstance(
+      "alert-circle",
+      "Emotion/danger/text",
+      "#B01736",
+      variableByName,
+      stats,
+      20,
+      null,
+    );
+    alert.name = "Status Icon";
+    mark.appendChild(alert);
+  } else if (look === "In Progress" || look === "Skipped") {
+    const skipped = look === "Skipped";
+    const glyph = figma.createFrame();
+    glyph.name = skipped ? "Status Dash" : "Status Dot";
+    glyph.layoutMode = "NONE";
+    glyph.resizeWithoutConstraints(8, skipped ? 2 : 8);
+    glyph.cornerRadius = KOZMOS_RADIUS.pill;
+    glyph.clipsContent = false;
+    glyph.strokes = [];
+    glyph.fills = [
+      skipped
+        ? paintFromVariable(
+            "Colors/foreground/500",
+            "#747B8B",
+            variableByName,
+            stats,
+          )
+        : paintFromVariable(
+            "Colors/theme/600",
+            "#1051E8",
+            variableByName,
+            stats,
+          ),
+    ];
+    mark.appendChild(glyph);
+    setFixedChildSizing(glyph);
+  } else if (look === "Running") {
+    // Spinner's arc: three quarters of a circle from 12 o'clock, radius 9
+    // and 2 thick on the icons' 24 grid, at 20.
+    const box = figma.createFrame();
+    box.name = "Status Arc";
+    box.layoutMode = "NONE";
+    box.resizeWithoutConstraints(20, 20);
+    box.fills = [];
+    box.strokes = [];
+    box.clipsContent = false;
+    const outer = (20 * 10) / 24;
+    const arc = figma.createEllipse();
+    arc.name = "Arc";
+    arc.resize(2 * outer, 2 * outer);
+    arc.x = 10 - outer;
+    arc.y = 10 - outer;
+    arc.arcData = {
+      startingAngle: -Math.PI / 2,
+      endingAngle: Math.PI,
+      innerRadius: 0.8,
+    };
+    arc.strokes = [];
+    arc.fills = [
+      paintFromVariable("Colors/theme/600", "#1051E8", variableByName, stats),
+    ];
+    arc.setSharedPluginData(RUN_NAMESPACE, "kind", "list-item-status-arc");
+    box.appendChild(arc);
+    mark.appendChild(box);
+    setFixedChildSizing(box);
+  }
   return mark;
 }
 
@@ -75973,9 +76122,10 @@ async function createListItemAction(fonts, variableByName, stats) {
 
 async function updateListItemVariant(
   component,
-  { value, variableByName, fonts, stats },
+  { value, second, variableByName, fonts, stats },
 ) {
-  component.name = `Selected=${value}`;
+  const status = second || "Done";
+  component.name = `Selected=${value}, Status=${status}`;
   component.setSharedPluginData(RUN_NAMESPACE, "kind", "component-variant");
   component.setSharedPluginData(RUN_NAMESPACE, "component", "ListItem");
   applyListItemRowFrame(component, value === "True", variableByName, stats);
@@ -75983,7 +76133,7 @@ async function updateListItemVariant(
   // Redrawn whole on every Update: the row holds no designer's override but
   // its texts and its booleans, which the properties carry.
   removeDirectChildren(component);
-  const leading = await createListItemStatusMark(variableByName, stats);
+  const leading = await createListItemStatusMark(variableByName, stats, status);
   component.appendChild(leading);
   setFixedChildSizing(leading);
   setNodePropertyIfSupported(leading, "layoutAlign", "INHERIT");
@@ -75996,6 +76146,7 @@ async function updateListItemVariant(
     name: "Title Text",
     characters: "Explore the map",
     role: "title",
+    status,
     fonts,
     variableByName,
     stats,
@@ -76104,9 +76255,12 @@ async function buildListItemComponent() {
     componentSetName: "ListItem",
     axisName: "Selected",
     values: LIST_ITEM_SELECTED,
+    axis2Name: "Status",
+    axis2Values: LIST_ITEM_STATUSES,
     x: 80,
     y: 7400,
     xStep: 420,
+    yStep: 140,
     createVariant: createListItemVariant,
     configureProperties: configureListItemProperties,
     description: listItemSetDescription(false),
@@ -76119,7 +76273,10 @@ async function updateListItemComponent() {
     componentSetName: "ListItem",
     axisName: "Selected",
     values: LIST_ITEM_SELECTED,
+    axis2Name: "Status",
+    axis2Values: LIST_ITEM_STATUSES,
     xStep: 420,
+    yStep: 140,
     createVariant: createListItemVariant,
     updateVariant: updateListItemVariant,
     parseVariantName: parseListItemVariantName,
@@ -76133,6 +76290,7 @@ function listItemSetDescription(updated) {
     "Kozmos ListItem component set generated from React ListItem's slots (GAP-195, decision 135).",
     "Leading maps to leading (a ListItemStatus), Title Text to title, Addon Text to titleAddon (a Tag), Description Text to description, Meta Text to meta and Action Text to trailing (one Button).",
     "Selected maps to selected: the row tinted theme 0.",
+    "Status maps to the leading ListItemStatus's status (GAP-357, decision 244): Done done, Not Started todo, In Progress inProgress, Running running (its title semibold), Failed failed, Skipped skipped.",
   ];
   if (updated)
     lines.push("Updated in place to preserve the Code Connect node ID.");
@@ -79796,6 +79954,30 @@ async function updateNoticeVariant(
     slot.appendChild(check);
     row.appendChild(slot);
   }
+  // Decision 243: the close, last on the row so at its top end, on the
+  // first line as the mark is, hidden until Dismissible.
+  {
+    const slot = noticeFrame("Dismiss", "VERTICAL");
+    slot.paddingTop = NOTICE_ICON_DROP;
+    slot.paddingLeft = NOTICE_DISMISS_INSET;
+    slot.primaryAxisSizingMode = "AUTO";
+    slot.counterAxisSizingMode = "AUTO";
+    const close = await createFixedIconInstance(
+      NOTICE_DISMISS_ICON,
+      spec.ink.name,
+      spec.ink.fallback,
+      variableByName,
+      stats,
+      NOTICE_ICON,
+      "Notice/icon/size",
+    );
+    close.name = "Close";
+    scaleIconStrokes(close, NOTICE_ICON);
+    close.setSharedPluginData(RUN_NAMESPACE, "kind", "notice-dismiss");
+    slot.appendChild(close);
+    slot.visible = false;
+    row.appendChild(slot);
+  }
   component.appendChild(row);
   setLayoutSizingHorizontal(row, "FILL");
 
@@ -80066,6 +80248,13 @@ function configureNoticeProperties(componentSet, stats) {
     componentSet,
     "Action Row",
     "Show Action",
+    false,
+    stats,
+  );
+  configureNamedBooleanProperty(
+    componentSet,
+    "Dismiss",
+    "Dismissible",
     false,
     stats,
   );

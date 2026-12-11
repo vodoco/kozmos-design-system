@@ -89,6 +89,19 @@ final class KozmosNoticeTests: XCTestCase {
         XCTAssertEqual(A(tone: .info, status: .progress, icon: .tone).trailing(hasMore: false), [])
     }
 
+    // MARK: Dismiss (decision 243, GAP-356)
+
+    /// The close is last on the summary's row, after the done check and
+    /// More, so it sits at the row's top end either way; with no onDismiss
+    /// there is none.
+    func testTheCloseComesLastAndOnlyWhenDismissible() {
+        let done = A(tone: .success, status: .done, icon: .tone)
+        XCTAssertEqual(done.trailing(hasMore: true, dismissible: true), [.check, .more, .dismiss])
+        XCTAssertEqual(done.trailing(hasMore: true, dismissible: false), [.check, .more])
+        XCTAssertEqual(A(tone: .info, status: nil, icon: .tone).trailing(hasMore: false, dismissible: true), [.dismiss])
+        XCTAssertEqual(KozmosNotice<EmptyView>.dismissTarget, 44)
+    }
+
     /// Done ends the summary in a check, with no mark at its start unless the
     /// product gave one: "Geometry is set".
     func testDoneEndsInACheckAndKeepsOnlyACallersMark() {
@@ -189,5 +202,28 @@ final class KozmosNoticeTests: XCTestCase {
         // The words stay the convenience: a String summary still draws.
         XCTAssertNotNil(try draw(KozmosNotice("Geometry is set", tone: .success)).boundingBox(
             where: DrawnPixels.matches(try DrawnPixels.resolved(KozmosColors.semanticsEmotionSuccessText, in: .light), tolerance: 40)))
+    }
+
+    /// The close draws an × in the tone's colour at the inline end of a
+    /// one-line notice (on the left, right to left), and the notice keeps its
+    /// height: the × is laid out at the mark's 16 on the first line, so a
+    /// notice with its mark is as tall with the close as without (GAP-118).
+    @MainActor
+    func testTheCloseIsAtTheTopEndInTheTonesColour() throws {
+        let ink = try DrawnPixels.resolved(KozmosColors.semanticsEmotionInformativeText, in: .light)
+        for direction in [LayoutDirection.leftToRight, .rightToLeft] {
+            // With the tone's mark, whose 16 on the first line the × matches.
+            let plain = try draw(KozmosNotice("Set", tone: .info), direction: direction)
+            let drawn = try draw(KozmosNotice("Set", tone: .info, onDismiss: {}), direction: direction)
+            XCTAssertEqual(drawn.height, plain.height, "the close grew the notice, \(direction)")
+            let width = CGFloat(drawn.width) / drawn.scale
+            // The last 30 points hold the ×; the plain notice draws nothing there.
+            let end = direction == .leftToRight
+                ? CGRect(x: width - 30, y: 0, width: 30, height: 36)
+                : CGRect(x: 0, y: 0, width: 30, height: 36)
+            let inked = DrawnPixels.matches(ink, tolerance: 40)
+            XCTAssertGreaterThan(drawn.count(in: end, where: inked), 0, "no close at the inline end, \(direction)")
+            XCTAssertEqual(plain.count(in: end, where: inked), 0, "the plain notice inks its end, \(direction)")
+        }
     }
 }

@@ -24,11 +24,41 @@ any of them and the row draws them; give none and the row is its children, as be
 theme 0, for a row whose box is ticked: it is drawn only, and the row's control still says it is checked.
 
 The Get started checklist is a List of these rows. `ListItemStatus` is its status mark: done, in progress or not
-started, drawn as Stepper's step marks at 20 and read in words ("Done", or the product's own `label`). It is first in
+started (and the step statuses below), drawn as Stepper's step marks at 20 and read in words ("Done", or the product's own `label`). It is first in
 the row, so a screen reader hears each tour's status with its name.
 
 <Canvas>
   <Story of={ListStories.Checklist} />
+</Canvas>
+
+### Step status
+
+The same mark is the one step status for Pointr Cloud's publish steps and MapScale's processing (GAP-357, decision
+244). Six values:
+
+| `status`     | Drawn                                         | Read          | For                                  |
+| ------------ | --------------------------------------------- | ------------- | ------------------------------------ |
+| `todo`       | an empty ring, foreground 500                 | "Not started" | a step not reached; no queued state  |
+| `inProgress` | a theme ring round a dot                      | "In progress" | a step someone has started           |
+| `running`    | the theme's turning arc; still, reduced motion | "Running"     | work the system is doing             |
+| `done`       | a check on the theme fill                     | "Done"        | a step finished                      |
+| `failed`     | the danger alert circle                       | "Failed"      | a step that failed                   |
+| `skipped`    | the muted ring with a dash                    | "Skipped"     | after a failure, or when it does not apply |
+
+Only the mark is coloured: each step's name stays in ink, and a running step's name is semibold. A status word may
+trail the row, in `trailing` as muted text; draw it with `aria-hidden="true"`, because the mark already says its
+word first. `label` replaces any status's word in the product's language.
+
+<Canvas>
+  <Story of={ListStories.StepStatus} />
+</Canvas>
+
+<Canvas>
+  <Story of={ListStories.StepStatusFailed} />
+</Canvas>
+
+<Canvas>
+  <Story of={ListStories.AllStatuses} />
 </Canvas>
 
 Pointr Cloud's Map Persona Visibility list is the same row: a persona's mark, its name, an info button beside it and

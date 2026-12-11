@@ -14,6 +14,7 @@ import { Checkbox } from "../src/components/Checkbox";
 import { Chip, ChipGroup } from "../src/components/Chip";
 import { Input } from "../src/components/Input";
 import { Link } from "../src/components/Link";
+import { Notice } from "../src/components/Notice";
 import {
   Popover,
   PopoverContent,
@@ -102,6 +103,13 @@ export function TapTargetsFixture({
           onResetMixed={() => setEdit(undefined)}
         />
         <SearchBar placeholder="Search" value="" onChange={() => undefined} />
+        {/* Decision 243: the close after More at the notice's top end. */}
+        <Notice
+          summary="This status is out of date."
+          onDismiss={() => undefined}
+        >
+          It was last updated three hours ago.
+        </Notice>
       </div>
       {/* A month's days and its previous and next buttons (GAP-313), at a
           phone's width less 24 margins (345): a month needs 300 on touch. */}

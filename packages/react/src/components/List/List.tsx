@@ -1,6 +1,7 @@
 import React from "react";
-import { Check } from "@kozmos-ds/icons";
+import { AlertCircle, Check } from "@kozmos-ds/icons";
 import { cn } from "../../utils";
+import { SpinnerArc } from "../Spinner/SpinnerArc";
 import {
   LIST_CLASS,
   LIST_ITEM_CLASS,
@@ -17,6 +18,10 @@ import {
   LIST_ITEM_STATUS_CLASS,
   LIST_ITEM_STATUS_CHECK_CLASS,
   LIST_ITEM_STATUS_DOT_CLASS,
+  LIST_ITEM_STATUS_ARC_CLASS,
+  LIST_ITEM_STATUS_ALERT_CLASS,
+  LIST_ITEM_STATUS_DASH_CLASS,
+  LIST_ITEM_STATUS_GLYPH_SIZE,
   LIST_ITEM_STATUS_LABELS,
   listDensityClasses,
   type ListDensity,
@@ -187,21 +192,63 @@ export interface ListItemStatusProps extends Omit<
   React.HTMLAttributes<HTMLSpanElement>,
   "children"
 > {
-  /** Not started, in progress or done: a checklist row's mark (GAP-195). */
+  /**
+   * A step's status (GAP-195, decision 244): `todo` not started, an empty
+   * ring; `inProgress` a step someone has started, a ring round a dot;
+   * `running` work the system is doing, the turning arc (still under
+   * reduced motion), its row's title semibold; `done` a check on the theme
+   * fill; `failed` the danger alert circle; `skipped` a muted ring with a
+   * dash.
+   */
   status: ListItemStatusValue;
   /**
    * What a screen reader hears before the row's title. English by default:
-   * "Not started", "In progress", "Done".
+   * "Not started", "In progress", "Running", "Done", "Failed", "Skipped".
    */
   label?: string;
 }
 
+function ListItemStatusGlyph({ status }: { status: ListItemStatusValue }) {
+  switch (status) {
+    case "done":
+      return (
+        <Check aria-hidden="true" className={LIST_ITEM_STATUS_CHECK_CLASS} />
+      );
+    case "inProgress":
+      return <span aria-hidden="true" className={LIST_ITEM_STATUS_DOT_CLASS} />;
+    case "running":
+      // Spinner's own arc, so it turns and rests (reduced motion) as every
+      // Kozmos spinner does; the mark says its words, not a second status.
+      return (
+        <SpinnerArc
+          className={LIST_ITEM_STATUS_ARC_CLASS}
+          size={LIST_ITEM_STATUS_GLYPH_SIZE}
+        />
+      );
+    case "failed":
+      return (
+        <AlertCircle
+          aria-hidden="true"
+          className={LIST_ITEM_STATUS_ALERT_CLASS}
+        />
+      );
+    case "skipped":
+      return (
+        <span aria-hidden="true" className={LIST_ITEM_STATUS_DASH_CLASS} />
+      );
+    default:
+      return null;
+  }
+}
+
 /**
- * A checklist row's status mark, for ListItem's `leading`: Stepper's step
- * marks at 20. Done is the theme fill with a check; in progress a theme
- * ring around a dot; not started a ring in the muted line colour. The mark
- * is drawn only; its words are read, first in the row, so a screen reader
- * hears the status with the name.
+ * A step's status mark, for ListItem's `leading`: Stepper's step marks at
+ * 20. Done is the theme fill with a check; in progress a theme ring around
+ * a dot; running the theme's turning arc; failed the danger alert circle;
+ * skipped a ring in the muted line colour with a dash; not started that
+ * ring alone. Only the mark is coloured: the row's title stays in ink, and
+ * a running step's is semibold. The mark is drawn only; its words are read,
+ * first in the row, so a screen reader hears the status with the name.
  */
 const ListItemStatus = React.forwardRef<HTMLSpanElement, ListItemStatusProps>(
   ({ status, label, className, ...props }, ref) => (
@@ -211,11 +258,7 @@ const ListItemStatus = React.forwardRef<HTMLSpanElement, ListItemStatusProps>(
       className={cn(LIST_ITEM_STATUS_CLASS, className)}
       {...props}
     >
-      {status === "done" ? (
-        <Check aria-hidden="true" className={LIST_ITEM_STATUS_CHECK_CLASS} />
-      ) : status === "inProgress" ? (
-        <span aria-hidden="true" className={LIST_ITEM_STATUS_DOT_CLASS} />
-      ) : null}
+      <ListItemStatusGlyph status={status} />
       <span className="sr-only">
         {label ?? LIST_ITEM_STATUS_LABELS[status]}
       </span>
