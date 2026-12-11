@@ -33,11 +33,11 @@ import {
   DIALOG_TITLE_CLASS,
   dialogContentSizeClass,
   dialogFooterLayoutClass,
+  MODAL_CLOSE_ICON_CLASS,
+  MODAL_CLOSE_NAME_CLASS,
 } from "#kozmos-recipes";
 import { useKozmosAnalytics } from "../AnalyticsProvider/AnalyticsProvider";
-import { KozmosIconButton } from "../IconButton/IconButton";
 import {
-  KozmosWithoutGenericClick,
   layerEscape,
   provideOverlayContainer,
   useOverlayPortal,
@@ -204,8 +204,9 @@ export const KozmosDialogClose = defineComponent({
 
 /**
  * The dialog, in the theme's portal (or `portal-container`) over its scrim,
- * carrying the density where it opened, with the persistent close, an
- * outline KozmosIconButton named `close-label`, at its corner. `size="full"`
+ * carrying the density where it opened, with its close at its corner unless
+ * `show-close` is false: Drawer's borderless grey close (decision 245,
+ * GAP-360), named `close-label`. `size="full"`
  * fills the window less 16 each side (decision 202). Modal by default, as
  * Reka's and Radix's are: focus is held in it, the page behind is hidden
  * from assistive technology and takes no pointer, the body does not scroll,
@@ -216,8 +217,14 @@ export const KozmosDialogContent = defineComponent({
   name: "KozmosDialogContent",
   inheritAttrs: false,
   props: {
-    /** Localized name of the persistent dismiss control. */
+    /** Localized name of the close. */
     closeLabel: { type: String, default: "Close" },
+    /**
+     * Draws the close, true by default, as React's `showClose` (decision 245,
+     * GAP-360). False, for a dialog its own buttons close: Escape and a
+     * KozmosDialogClose in the footer still close it.
+     */
+    showClose: { type: Boolean, default: true },
     portalContainer: {
       type: null as unknown as PropType<Element | DocumentFragment | null>,
       default: undefined,
@@ -288,20 +295,19 @@ export const KozmosDialogContent = defineComponent({
           },
           () => [
             slots.default?.(),
-            h(KozmosWithoutGenericClick, null, () =>
-              h(RekaDialogClose, { asChild: true }, () =>
-                h(
-                  KozmosIconButton,
-                  {
-                    type: "button",
-                    variant: "outline",
-                    class: DIALOG_CLOSE_CLASS,
-                    "aria-label": props.closeLabel,
-                  },
-                  () => h(X, { "aria-hidden": "true" }),
-                ),
-              ),
-            ),
+            props.showClose
+              ? h(RekaDialogClose, { class: DIALOG_CLOSE_CLASS }, () => [
+                  h(X, {
+                    "aria-hidden": "true",
+                    class: MODAL_CLOSE_ICON_CLASS,
+                  }),
+                  h(
+                    "span",
+                    { class: MODAL_CLOSE_NAME_CLASS },
+                    props.closeLabel,
+                  ),
+                ])
+              : null,
           ],
         ),
       ]);

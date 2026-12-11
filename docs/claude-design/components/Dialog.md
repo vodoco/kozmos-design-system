@@ -111,11 +111,11 @@ It also takes the attributes React's DOM types give it (`className`, `style`, `i
 
 ## DialogContent
 
-It forwards its ref to `HTMLDivElement`. Its props are `Omit<Omit<DialogPrimitive.DialogContentProps & React.RefAttributes<HTMLDivElement>, "ref">, "deferPointerDownOutside"> & { closeLabel?: string; portalContainer?: React.ComponentPropsWithoutRef<typeof DialogPrimitive.Portal>["container"]; size?: DialogContentSize }`.
+It forwards its ref to `HTMLDivElement`. Its props are `Omit<Omit<DialogPrimitive.DialogContentProps & React.RefAttributes<HTMLDivElement>, "ref">, "deferPointerDownOutside"> & { closeLabel?: string; portalContainer?: React.ComponentPropsWithoutRef<typeof DialogPrimitive.Portal>["container"]; size?: DialogContentSize; showClose?: boolean }`.
 
 - `closeLabel`: `string`, optional, default `"Close"`.
 
-  Localized name of the persistent dismiss control.
+  Localized name of the close.
 
 - `portalContainer`: `React.ComponentPropsWithoutRef<typeof DialogPrimitive.Portal>["container"]`, optional.
 - `size`: `DialogContentSize`, optional, default `"default"`.
@@ -124,6 +124,13 @@ It forwards its ref to `HTMLDivElement`. Its props are `Omit<Omit<DialogPrimitiv
   window's edges. `full`: the window less 16 on each side (decision 202,
   GAP-259), for media shown large; the first child (the header) keeps its
   height, the second takes the rest, and a footer after it keeps its own.
+
+- `showClose`: `boolean`, optional, default `true`.
+
+  Draws the close in the corner, as DrawerContent's `showClose` does
+  (decision 245, GAP-360). True by default. False, for a dialog its own
+  buttons close (a confirmation's Cancel and Keep it): no close is drawn,
+  and Escape and a DialogClose in the footer still close it.
 
 - `asChild`: `boolean`, optional.
 - `forceMount`: `true`, optional.
@@ -184,8 +191,9 @@ Its props are `DialogHeaderProps`, which extends `React.HTMLAttributes<HTMLDivEl
 
   The media reaches the dialog's edges and top corners, past its padding,
   clipped by the dialog's corner; the header must then be the dialog's
-  first child. The close button keeps its place in the corner, over the
-  media. Defaults to false: inside the padding.
+  first child. The close keeps its place in the corner, over the media, on
+  the dialog's surface so it reads over a picture. Defaults to false:
+  inside the padding.
 
 - `children`: `ReactNode`, optional.
 

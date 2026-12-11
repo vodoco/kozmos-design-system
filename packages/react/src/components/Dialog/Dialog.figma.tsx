@@ -19,13 +19,15 @@ figma.connect(DialogContent, dialogUrl, {
     title: figma.string("Title Text"),
     description: figma.string("Description Text"),
     body: figma.string("Body Text"),
+    // Decision 245 (GAP-360): on by default, so only false is written.
+    showClose: figma.boolean("Show Close", { true: undefined, false: false }),
   },
-  example: ({ body, description, title }) => (
+  example: ({ body, description, title, showClose }) => (
     <Dialog>
       <DialogTrigger asChild>
         <Button variant="outline">Open dialog</Button>
       </DialogTrigger>
-      <DialogContent>
+      <DialogContent showClose={showClose}>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>
@@ -42,15 +44,17 @@ figma.connect(DialogContent, dialogUrl, {
     title: figma.string("Title Text"),
     description: figma.string("Description Text"),
     body: figma.string("Body Text"),
+    // Decision 245 (GAP-360): on by default, so only false is written.
+    showClose: figma.boolean("Show Close", { true: undefined, false: false }),
     fields: figma.children(["Name Input", "Username Input"]),
     actions: figma.children(["Secondary Action", "Primary Action"]),
   },
-  example: ({ actions, body, description, fields, title }) => (
+  example: ({ actions, body, description, fields, title, showClose }) => (
     <Dialog>
       <DialogTrigger asChild>
         <Button variant="outline">Edit profile</Button>
       </DialogTrigger>
-      <DialogContent>
+      <DialogContent showClose={showClose}>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>
@@ -71,14 +75,16 @@ figma.connect(DialogContent, dialogUrl, {
     title: figma.string("Title Text"),
     description: figma.string("Description Text"),
     body: figma.string("Body Text"),
+    // Decision 245 (GAP-360): on by default, so only false is written.
+    showClose: figma.boolean("Show Close", { true: undefined, false: false }),
     actions: figma.children(["Secondary Action", "Primary Action"]),
   },
-  example: ({ actions, body, description, title }) => (
+  example: ({ actions, body, description, title, showClose }) => (
     <Dialog>
       <DialogTrigger asChild>
         <Button variant="outline">Review changes</Button>
       </DialogTrigger>
-      <DialogContent>
+      <DialogContent showClose={showClose}>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>
@@ -98,13 +104,15 @@ figma.connect(DialogContent, dialogUrl, {
     title: figma.string("Title Text"),
     description: figma.string("Description Text"),
     body: figma.string("Body Text"),
+    // Decision 245 (GAP-360): on by default, so only false is written.
+    showClose: figma.boolean("Show Close", { true: undefined, false: false }),
   },
-  example: ({ body, description, title }) => (
+  example: ({ body, description, title, showClose }) => (
     <Dialog>
       <DialogTrigger asChild>
         <Button variant="outline">Open dialog</Button>
       </DialogTrigger>
-      <DialogContent>
+      <DialogContent showClose={showClose}>
         <DialogHeader media={<img alt="" src="illustration.svg" />} mediaBleed>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>
@@ -123,13 +131,15 @@ figma.connect(DialogContent, dialogUrl, {
     title: figma.string("Title Text"),
     description: figma.string("Description Text"),
     body: figma.string("Body Text"),
+    // Decision 245 (GAP-360): on by default, so only false is written.
+    showClose: figma.boolean("Show Close", { true: undefined, false: false }),
   },
-  example: ({ body, description, title }) => (
+  example: ({ body, description, title, showClose }) => (
     <Dialog>
       <DialogTrigger asChild>
         <Button variant="outline">Open dialog</Button>
       </DialogTrigger>
-      <DialogContent size="full">
+      <DialogContent size="full" showClose={showClose}>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>

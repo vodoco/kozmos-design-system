@@ -211,6 +211,7 @@ describe("KozmosDialog draws what React's Dialog draws", () => {
   it.each<[string, Spec]>([
     ["Default, open", { content: { className: "sm:max-w-md" }, fields: true }],
     ["a localized close", { content: { closeLabel: "Fermer" } }],
+    ["no close (decision 245)", { content: { showClose: false } }],
     ["the stacked footer", { footer: { layout: "stacked" } }],
     ["the full size", { content: { size: "full" } }],
     ["decorative media", { media: "Picture" }],
@@ -349,6 +350,31 @@ describe("KozmosDialog, mounted, behaves as React's", () => {
     expect(react.open).toBe(false);
     expect(react.heard).toContain("pointerDownOutside");
     expect(vue).toEqual(react);
+  });
+
+  it("with no close, still closes on Escape and from the footer (decision 245)", async () => {
+    const spec: Spec = { content: { showClose: false }, footerClose: true };
+    let drawn = 0;
+    const noClose = (dialog: Element) => {
+      drawn += dialog.querySelectorAll(".kozmos-dialog-close").length;
+      drawn += button("Close") ? 1 : 0;
+    };
+    for (const close of [
+      (dialog: Element) => {
+        noClose(dialog);
+        key(dialog, "Escape");
+      },
+      (dialog: Element) => {
+        noClose(dialog);
+        return press(button("Cancel")!);
+      },
+    ]) {
+      const { react, vue } = await run(close, spec);
+      expect(react.open).toBe(false);
+      expect(react.focus).toBe("Edit Profile");
+      expect(vue).toEqual(react);
+    }
+    expect(drawn, "neither draws a close").toBe(0);
   });
 
   it("closes from a DialogClose of its own in the footer", async () => {

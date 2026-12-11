@@ -3625,6 +3625,26 @@ const INTERACTIONS = {
   async dialog(page) {
     return modal(page, "Close");
   },
+  /**
+   * `show-close` false (decision 245, GAP-360): the same modal, with no
+   * close drawn; Escape closes it, and so does the footer's Keep it.
+   */
+  async "dialog-without-close"(page) {
+    const done = await modal(page, "Keep it");
+    await press(controls(page, "button").first());
+    await settle(page);
+    const overlay = page.locator("[role=dialog]");
+    assert.equal(await overlay.count(), 1, "a click opens it again");
+    assert.equal(
+      await overlay.getByRole("button", { name: "Close" }).count(),
+      0,
+      "no close is drawn",
+    );
+    await page.keyboard.press("Escape");
+    await settle(page);
+    assert.equal(await overlay.count(), 0, "Escape closes it");
+    return `${done}; no close is drawn`;
+  },
   async drawer(page) {
     return modal(page, "Close drawer");
   },
