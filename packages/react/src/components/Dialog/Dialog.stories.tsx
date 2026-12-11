@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -41,6 +42,37 @@ export const Default: Story = {
             Cancel
           </Button>
           <Button type="submit">Save changes</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  ),
+};
+
+/**
+ * Decision 245 (GAP-360): a confirmation its own buttons close, with
+ * `showClose={false}`. No close is drawn; Escape and the footer's buttons
+ * still close it.
+ */
+export const WithoutClose: Story = {
+  render: () => (
+    <Dialog>
+      <DialogTrigger asChild>
+        <Button variant="outline">Delete source</Button>
+      </DialogTrigger>
+      <DialogContent showClose={false}>
+        <DialogHeader>
+          <DialogTitle>Delete this source?</DialogTitle>
+          <DialogDescription>
+            Its floors and places stop updating. You can add it again later.
+          </DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          <DialogClose asChild>
+            <Button variant="outline">Keep it</Button>
+          </DialogClose>
+          <DialogClose asChild>
+            <Button variant="destructive">Delete</Button>
+          </DialogClose>
         </DialogFooter>
       </DialogContent>
     </Dialog>

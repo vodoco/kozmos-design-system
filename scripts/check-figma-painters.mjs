@@ -23165,7 +23165,10 @@ section(
   "Decisions 195, 202 and 203: Dialog's Media and Full, and the display size",
 );
 {
-  const tokens = payloadVariables([...variableByName.keys()]);
+  const tokens = payloadVariables([
+    ...variableByName.keys(),
+    "Dialog/close/size",
+  ]);
   const paintDialog = async (value) => {
     const component = figma.createComponent();
     const stats = freshStats();
@@ -23227,15 +23230,15 @@ section(
       close &&
       close.parent === media &&
       close.layoutPositioning === "ABSOLUTE" &&
-      close.x === 512 - 24 - 32 &&
+      close.x === 512 - 24 - 44 &&
       close.y === 24 &&
       boundVariableName(close.fills[0]) === "Surface/0" &&
-      boundVariableName(close.strokes[0]) === "Border/Subtle" &&
+      close.strokes.length === 0 &&
       header &&
       !header.findOne((node) => node.name === "Dialog Close") &&
       media.children.indexOf(close) > media.children.indexOf(band),
     ),
-    `Media: the close in the dialog's corner, 24 in, on the surface with the subtle edge, above the band, not in the header (${close && `${close.parent && close.parent.name} ${close.x},${close.y}`})`,
+    `Media: the 44 close in the dialog's corner, 24 in, on the surface with no edge (decision 245), above the band, not in the header (${close && `${close.parent && close.parent.name} ${close.x},${close.y} ${close.width} strokes ${close.strokes.length}`})`,
   );
   // On the dialog's own corner the close is still a control, which keeps its
   // own corner: tagged so, the nested-radius check (CI's --strict run over the
@@ -23261,6 +23264,53 @@ section(
     ),
     "Basic: no band, the close in the header's row as before, 512 wide",
   );
+  // Decision 245 (GAP-360): Dialog's close is Drawer's, borderless and grey,
+  // the icon button's 44, and Show Close, on by default, hides it.
+  const basicClose = basic && named(basic, "Dialog Close");
+  ok(
+    Boolean(
+      basicClose &&
+      basicClose.width === 44 &&
+      basicClose.height === 44 &&
+      basicClose.fills.length === 0 &&
+      basicClose.strokes.length === 0 &&
+      basicClose.boundVariables &&
+      basicClose.boundVariables.width &&
+      basicClose.boundVariables.width.id ===
+        (tokens.variableByName.get("Dialog/close/size") || {}).id,
+    ),
+    `Basic: the close is Drawer's, 44 and borderless, its size Dialog/close/size (${basicClose && `${basicClose.width}×${basicClose.height} fills ${basicClose.fills.length} strokes ${basicClose.strokes.length}`})`,
+  );
+  {
+    const variants = [];
+    for (const value of ["Basic", "Form", "Footer", "Media", "Full"])
+      variants.push(await paintDialog(value));
+    const set = figma.combineAsVariants(variants, figma.currentPage);
+    set.name = "Dialog";
+    plugin.configureDialogProperties(set, freshStats());
+    const definitions = set.componentPropertyDefinitions;
+    const key = Object.keys(definitions).find(
+      (name) =>
+        name.split("#")[0] === "Show Close" &&
+        definitions[name].type === "BOOLEAN",
+    );
+    ok(
+      Boolean(key && definitions[key].defaultValue === true),
+      "Dialog: a Show Close boolean, on by default (decision 245, GAP-360)",
+    );
+    ok(
+      variants.every((variant) => {
+        const close = named(variant, "Dialog Close");
+        return (
+          close &&
+          close.componentPropertyReferences &&
+          close.componentPropertyReferences.visible === key
+        );
+      }),
+      "Dialog: Show Close shows the close in all five variants",
+    );
+    set.remove();
+  }
 
   // Decision 202: the window less 16 each side, the body the rest.
   const full = await paintDialog("Full");

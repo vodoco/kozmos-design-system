@@ -393,7 +393,10 @@ try {
           within("multi-select")?.querySelector(".kozmos-multiselect-input"),
         );
         const dialog = document.querySelector(`[data-dialog="${name}"]`);
-        const dialogClose = dialog?.querySelector('button[aria-label="Close"]');
+        // Named by its hidden words, as Drawer's is (decision 245).
+        const dialogClose = [
+          ...(dialog?.querySelectorAll("button") ?? []),
+        ].find((button) => button.textContent?.trim() === "Close");
         parts["dialog close"] = size(dialogClose);
         parts["dialog title"] = size(dialog?.querySelector("h2"));
         parts["dialog footer button"] = size(
