@@ -10,6 +10,7 @@ import {
   KozmosListItem,
   KozmosListItemStatus,
   KozmosTag,
+  KozmosText,
 } from "../../index";
 
 /**
@@ -92,6 +93,108 @@ export const Checklist: Story = {
           <template #description>Review what changed and make it live.</template>
           <template #meta>4 min</template>
           <template #trailing><KozmosButton size="sm">Start</KozmosButton></template>
+        </KozmosListItem>
+      </KozmosList>
+    `,
+  }),
+};
+
+/**
+ * One step status for Pointr Cloud's publish steps and MapScale's processing
+ * (GAP-357, decision 244), as React's StepStatus: done, running (its name
+ * semibold; the arc rests under reduced motion) and not started. Only the
+ * mark is coloured; the trailing word is drawn only, the mark says it first.
+ */
+export const StepStatus: Story = {
+  render: () => ({
+    components: {
+      KozmosList,
+      KozmosListItem,
+      KozmosListItemStatus,
+      KozmosText,
+    },
+    template: `
+      <KozmosList density="compact" class="w-mobile">
+        <KozmosListItem>
+          <template #leading><KozmosListItemStatus status="done" /></template>
+          <template #title>Check the connection</template>
+        </KozmosListItem>
+        <KozmosListItem>
+          <template #leading><KozmosListItemStatus status="running" /></template>
+          <template #title>Match the records</template>
+          <template #trailing><KozmosText as="span" size="sm" color="muted" aria-hidden="true">Running</KozmosText></template>
+        </KozmosListItem>
+        <KozmosListItem>
+          <template #leading><KozmosListItemStatus status="todo" /></template>
+          <template #title>Save the source</template>
+        </KozmosListItem>
+      </KozmosList>
+    `,
+  }),
+};
+
+/** A step that failed and the steps after it skipped, as React's. */
+export const StepStatusFailed: Story = {
+  render: () => ({
+    components: {
+      KozmosList,
+      KozmosListItem,
+      KozmosListItemStatus,
+      KozmosText,
+    },
+    template: `
+      <KozmosList density="compact" class="w-mobile">
+        <KozmosListItem>
+          <template #leading><KozmosListItemStatus status="done" /></template>
+          <template #title>Check the connection</template>
+        </KozmosListItem>
+        <KozmosListItem>
+          <template #leading><KozmosListItemStatus status="failed" /></template>
+          <template #title>Match the records</template>
+          <template #trailing><KozmosText as="span" size="sm" color="muted" aria-hidden="true">Failed</KozmosText></template>
+        </KozmosListItem>
+        <KozmosListItem>
+          <template #leading><KozmosListItemStatus status="skipped" /></template>
+          <template #title>Save the source</template>
+        </KozmosListItem>
+        <KozmosListItem>
+          <template #leading><KozmosListItemStatus status="skipped" /></template>
+          <template #title>Publish</template>
+        </KozmosListItem>
+      </KozmosList>
+    `,
+  }),
+};
+
+/** Every status, one row each, in its default words, as React's. */
+export const AllStatuses: Story = {
+  render: () => ({
+    components: { KozmosList, KozmosListItem, KozmosListItemStatus },
+    template: `
+      <KozmosList density="compact" class="w-mobile">
+        <KozmosListItem>
+          <template #leading><KozmosListItemStatus status="todo" /></template>
+          <template #title>Not started</template>
+        </KozmosListItem>
+        <KozmosListItem>
+          <template #leading><KozmosListItemStatus status="inProgress" /></template>
+          <template #title>In progress</template>
+        </KozmosListItem>
+        <KozmosListItem>
+          <template #leading><KozmosListItemStatus status="running" /></template>
+          <template #title>Running</template>
+        </KozmosListItem>
+        <KozmosListItem>
+          <template #leading><KozmosListItemStatus status="done" /></template>
+          <template #title>Done</template>
+        </KozmosListItem>
+        <KozmosListItem>
+          <template #leading><KozmosListItemStatus status="failed" /></template>
+          <template #title>Failed</template>
+        </KozmosListItem>
+        <KozmosListItem>
+          <template #leading><KozmosListItemStatus status="skipped" /></template>
+          <template #title>Skipped</template>
         </KozmosListItem>
       </KozmosList>
     `,

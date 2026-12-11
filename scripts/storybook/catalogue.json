@@ -617,7 +617,15 @@
       "id": "data-display-list",
       "title": "Core/Data display/List",
       "component": "List",
-      "exports": ["Default", "Compact", "Checklist", "PersonaVisibility"]
+      "exports": [
+        "Default",
+        "Compact",
+        "Checklist",
+        "StepStatus",
+        "StepStatusFailed",
+        "AllStatuses",
+        "PersonaVisibility"
+      ]
     },
     {
       "file": "packages/react/src/components/SettingsRow/SettingsRow.stories.tsx",

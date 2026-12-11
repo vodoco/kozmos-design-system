@@ -13,6 +13,11 @@ Native source changes on `main` after the 0.18.0 snapshot below. Nothing here is
   (decision 58's logo-first order is replaced): with no room for the logo and the credits under it, the whole
   attribution gives way, as a logo alone always did, and comes back once it fits; credits drawn alone, with
   `showBrand = false`, keep their full height and send the corners away, as before.
+- **`KozmosListItemStatus` is the one step status (GAP-357, decision 244).** `KozmosListItemStatusValue` gains
+  `Running` (Spinner's arc in theme 600, at rest when the system's animations are off; its row's title
+  semibold), `Failed` (the outlined error icon in the danger text colour) and `Skipped` (the 1dp foreground 500
+  ring with an 8 by 2 dash), read "Running", "Failed" and "Skipped" by TalkBack, or the `label` given. `Todo`,
+  `InProgress` and `Done` are unchanged; only the mark is coloured.
 - **Notice can be dismissed (decision 243, GAP-356).** `onDismiss` and `dismissLabel` ("Dismiss notice" by
   default) are new on both `KozmosNotice` overloads, before `action`. Given `onDismiss`, a close (`x`, 16) ends
   the summary's row, after More, so it sits at the top end either way, in the tone's colour; its 48 target is

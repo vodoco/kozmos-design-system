@@ -17,6 +17,11 @@ Native source changes on `main` after the 0.18.0 snapshot below. Nothing here is
   measured the whole attribution, and heard that it fitted, on the drawn attribution itself, so one that had
   given way whole and drew nothing (a logo alone, now a phone's default) never came back after a larger text
   size or a narrower shell. The shell now measures it from a holder that is always there.
+- **`KozmosListItemStatus` is the one step status (GAP-357, decision 244).** `KozmosListItemStatusValue` gains
+  `.running` (Spinner's arc in theme 600, at rest under Reduce Motion; its row's title semibold), `.failed` (the
+  `alert-circle` icon in the danger text colour) and `.skipped` (the 1-point foreground 500 ring with an 8 by 2
+  dash), read "Running", "Failed" and "Skipped" by VoiceOver, or the `label` given. The enum is now
+  `CaseIterable`. `.todo`, `.inProgress` and `.done` are unchanged; only the mark is coloured.
 - **Notice can be dismissed (decision 243, GAP-356).** `onDismiss` and `dismissLabel` ("Dismiss notice" by
   default) are new on every `KozmosNotice` initialiser. Given `onDismiss`, a close (`x`, 16) ends the summary's
   row, after More, so it sits at the top end either way, in the tone's colour; its target is a 44 content shape

@@ -5052,7 +5052,10 @@ section(
     fills: [{ type: "SOLID", color: rgb("#FFFFFF") }],
     sharedPluginData: state
       ? {
-          kozmos_ds_importer: { kind: "map-edit-toolbar-item", itemState: state },
+          kozmos_ds_importer: {
+            kind: "map-edit-toolbar-item",
+            itemState: state,
+          },
         }
       : undefined,
     children: [
@@ -17781,7 +17784,18 @@ section("GAP-195 and GAP-040: ListItem's slots and SettingsRow");
     painted &&
       JSON.stringify(
         plugin.expectedVariantAxesForComponentSetName("ListItem"),
-      ) === JSON.stringify({ Selected: ["False", "True"] }) &&
+      ) ===
+        JSON.stringify({
+          Selected: ["False", "True"],
+          Status: [
+            "Done",
+            "Not Started",
+            "In Progress",
+            "Running",
+            "Failed",
+            "Skipped",
+          ],
+        }) &&
       JSON.stringify(
         plugin.expectedVariantAxesForComponentSetName("SettingsRow"),
       ) ===
@@ -17789,12 +17803,17 @@ section("GAP-195 and GAP-040: ListItem's slots and SettingsRow");
           State: ["None", "Inherited", "Overridden"],
           Disabled: ["False", "True"],
         }),
-    "ListItem's axis is Selected; SettingsRow's are State (None, Inherited, Overridden) and Disabled",
+    "ListItem's axes are Selected and Status (decision 244: Done, Not Started, In Progress, Running, Failed, Skipped); SettingsRow's are State (None, Inherited, Overridden) and Disabled",
   );
-  const drawItem = async (value, component = figma.createComponent()) => {
+  const drawItem = async (
+    value,
+    component = figma.createComponent(),
+    second = undefined,
+  ) => {
     await withAutoLayout(() =>
       plugin.updateListItemVariant(component, {
         value,
+        second,
         variableByName: menusTokens.variableByName,
         fonts: FONTS,
         stats: freshStats(),
@@ -17870,9 +17889,10 @@ section("GAP-195 and GAP-040: ListItem's slots and SettingsRow");
     const at = `ListItem ${value}`;
     const component = await drawItem(value);
     ok(
-      component.name === `Selected=${value}` &&
-        plugin.parseListItemVariantName(component.name).value === value,
-      `${at}: named Selected=${value}, and reads back as itself`,
+      component.name === `Selected=${value}, Status=Done` &&
+        plugin.parseListItemVariantName(component.name).value === value &&
+        plugin.parseListItemVariantName(component.name).second === "Done",
+      `${at}: named Selected=${value}, Status=Done, and reads back as itself (${component.name})`,
     );
     ok(
       JSON.stringify(childNames(component)) ===
@@ -17943,6 +17963,128 @@ section("GAP-195 and GAP-040: ListItem's slots and SettingsRow");
       JSON.stringify(childNames(component)) ===
         JSON.stringify(["Leading", "Body", "Trailing"]),
       `${at}: an Update keeps Leading, Body, Trailing once`,
+    );
+  }
+
+  // GAP-357, decision 244: the Status axis, the one step status. A row drawn
+  // before the axis reads back as Done, so Update renames it in place.
+  ok(
+    painted &&
+      plugin.parseListItemVariantName("Selected=False").second === "Done" &&
+      plugin.parseListItemVariantName("Selected=True").value === "True" &&
+      plugin.parseListItemVariantName("Selected=False, Status=Queued") === null,
+    "ListItem: a row drawn before Status reads back as Done; an unknown status is not a ListItem",
+  );
+  const looks = {
+    Done: { fill: "Primary Buttons/themed/button/background/idle", ring: null },
+    "Not Started": { fill: null, ring: ["Colors/foreground/500", 1] },
+    "In Progress": { fill: null, ring: ["Colors/theme/600", 2] },
+    Running: { fill: null, ring: null },
+    Failed: { fill: null, ring: null },
+    Skipped: { fill: null, ring: ["Colors/foreground/500", 1] },
+  };
+  const glyphs = {
+    Done: ["Status Icon"],
+    "Not Started": [],
+    "In Progress": ["Status Dot"],
+    Running: ["Status Arc"],
+    Failed: ["Status Icon"],
+    Skipped: ["Status Dash"],
+  };
+  // The semibold title comes from its text style, Text / Small / Semibold
+  // (the harness's fonts have no semibold, so the font reads Medium here).
+  ok(
+    painted &&
+      plugin.listItemTextStyleKey("Title Text", "Running") ===
+        plugin.textStyleKeyForText("Small", "Semibold") &&
+      plugin.LIST_ITEM_STATUSES.filter((status) => status !== "Running").every(
+        (status) =>
+          plugin.listItemTextStyleKey("Title Text", status) ===
+          plugin.textStyleKeyForText("Small", "Medium"),
+      ),
+    "ListItem: a running step's title takes Text / Small / Semibold, every other status's Text / Small / Medium",
+  );
+  for (const status of painted ? plugin.LIST_ITEM_STATUSES : []) {
+    const at = `ListItem False/${status}`;
+    const component = await drawItem("False", undefined, status);
+    const parsed = plugin.parseListItemVariantName(component.name);
+    ok(
+      component.name === `Selected=False, Status=${status}` &&
+        parsed.value === "False" &&
+        parsed.second === status,
+      `${at}: named Selected=False, Status=${status}, and reads back as itself (${component.name})`,
+    );
+    const mark = named(component, "Leading");
+    const look = looks[status];
+    ok(
+      mark &&
+        mark.width === 20 &&
+        mark.height === 20 &&
+        menusBound(mark, "width") === "ListItem/status/size" &&
+        (look.fill
+          ? mark.fills.length === 1 &&
+            boundVariableName(mark.fills[0]) === look.fill
+          : mark.fills.length === 0) &&
+        (look.ring
+          ? mark.strokes.length === 1 &&
+            boundVariableName(mark.strokes[0]) === look.ring[0] &&
+            mark.strokeWeight === look.ring[1] &&
+            mark.strokeAlign === "INSIDE"
+          : mark.strokes.length === 0) &&
+        JSON.stringify(childNames(mark)) === JSON.stringify(glyphs[status]),
+      `${at}: the mark 20 across, ${look.fill ? `filled ${look.fill}` : "unfilled"}, ${look.ring ? `a ${look.ring[1]} ring in ${look.ring[0]}` : "no ring"}, holding ${glyphs[status].join(", ") || "nothing"} (${mark && mark.fills.map(boundVariableName)}; ${mark && mark.strokes.map(boundVariableName)} ${mark && mark.strokeWeight}; ${childNames(mark)})`,
+    );
+    if (status === "Failed") {
+      const icon = named(mark, "Status Icon");
+      const glyph = icon && icon.findOne((node) => node.type === "VECTOR");
+      const ink =
+        glyph &&
+        boundVariableName(
+          (glyph.strokes && glyph.strokes[0]) || glyph.fills[0],
+        );
+      ok(
+        icon &&
+          icon.width === 20 &&
+          icon.mainComponent &&
+          /alert-circle/.test(icon.mainComponent.name) &&
+          ink === "Emotion/danger/text",
+        `${at}: the alert circle at 20 in Emotion/danger/text (${icon && icon.mainComponent && icon.mainComponent.name}, ${icon && icon.width}, ${ink})`,
+      );
+    }
+    if (status === "Running") {
+      const arc = named(mark, "Arc");
+      ok(
+        arc &&
+          arc.type === "ELLIPSE" &&
+          Math.abs(arc.width - 50 / 3) < 0.01 &&
+          arc.arcData.startingAngle === -Math.PI / 2 &&
+          arc.arcData.endingAngle === Math.PI &&
+          boundVariableName(arc.fills[0]) === "Colors/theme/600",
+        `${at}: Spinner's arc, three quarters from 12 o'clock on the 24 grid at 20, in Colors/theme/600 (${arc && arc.width}, ${arc && JSON.stringify(arc.arcData)}, ${arc && boundVariableName(arc.fills[0])})`,
+      );
+    }
+    if (status === "Skipped" || status === "In Progress") {
+      const glyph = named(mark, glyphs[status][0]);
+      const want =
+        status === "Skipped"
+          ? [8, 2, "Colors/foreground/500"]
+          : [8, 8, "Colors/theme/600"];
+      ok(
+        glyph &&
+          glyph.width === want[0] &&
+          glyph.height === want[1] &&
+          boundVariableName(glyph.fills[0]) === want[2],
+        `${at}: ${glyphs[status][0]} ${want[0]} by ${want[1]} in ${want[2]} (${glyph && glyph.width}x${glyph && glyph.height}, ${glyph && boundVariableName(glyph.fills[0])})`,
+      );
+    }
+    // Only the mark is coloured: the name stays ink, semibold while running.
+    textLooks(
+      named(component, "Title Text"),
+      `${at} / Title Text`,
+      14,
+      20,
+      "Medium",
+      "Colors/foreground/0",
     );
   }
 
@@ -18034,7 +18176,8 @@ section("GAP-195 and GAP-040: ListItem's slots and SettingsRow");
     );
   const items = [];
   for (const value of painted ? plugin.LIST_ITEM_SELECTED : [])
-    items.push(await drawItem(value));
+    for (const status of plugin.LIST_ITEM_STATUSES)
+      items.push(await drawItem(value, undefined, status));
   const itemSet = painted
     ? figma.combineAsVariants(items, figma.currentPage)
     : figma.createComponent();
@@ -18088,6 +18231,17 @@ section("GAP-195 and GAP-040: ListItem's slots and SettingsRow");
         itemSet,
       ) === plugin.textStyleKeyForText("XS", "Normal"),
     "ListItem: the audit expects Text / Small / Medium on the title, Text / XS / Normal on the meta",
+  );
+  const runningItem = items.find(
+    (variant) => variant.name === "Selected=False, Status=Running",
+  );
+  ok(
+    runningItem &&
+      plugin.inferTextStyleKeyForComponentText(
+        named(runningItem, "Title Text"),
+        itemSet,
+      ) === plugin.textStyleKeyForText("Small", "Semibold"),
+    "ListItem: the audit expects Text / Small / Semibold on a running step's title (decision 244)",
   );
   itemSet.remove();
 

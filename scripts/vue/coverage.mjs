@@ -564,6 +564,27 @@ export const VUE_STORIES = {
   "vue-core-data-display-list--persona-visibility": {
     interaction: "persona-visibility",
   },
+  "vue-core-data-display-list--step-status": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "A list of steps, each its status mark and its name (GAP-357, decision 244): nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-core-data-display-list--step-status-failed": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "A list of steps, each its status mark and its name (GAP-357, decision 244): nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-core-data-display-list--all-statuses": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "A list of steps, each its status mark and its name (GAP-357, decision 244): nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
   "vue-core-data-display-descriptionlist--default": {
     interaction: null,
     exempt: {
