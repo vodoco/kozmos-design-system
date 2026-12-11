@@ -40,6 +40,7 @@ Native source changes on `main` after the 0.18.0 snapshot below. Nothing here is
   in a 32 box. The card reads its own outer width, so a split screen or a narrow column gets the compact card.
   Both sizes grow with Dynamic Type. On a phone it starts from the window's width, so it is large from its
   first frame, and its own width corrects that guess in a narrower place. No API changes.
+- **DynamicIsland at Apple's Live Activity sizes (decision 240; GAP-343, GAP-344, GAP-346).** Compact is a 240 × 36.67 capsule (was 44 tall), its leading glyph (36.67 − 16) / 2 from the round end; minimal is 36.67 tall and 36.67 to 45 wide by its content (was a 56 circle); expanded is the window less 11 at each side, at most 408 (371 on a 393 phone), 84 to 160 tall by its content, clipped beyond (was at most 360 wide, always 160 tall). A new initialiser takes ActivityKit's four regions, `expandedLeading:`, `expandedTrailing:`, `expandedCenter:` and `expandedBottom:` (leading and trailing at the ends of a top row, center under them, bottom across); the free-form expanded content stays. The spring between states now follows Reduce Motion: with it on, the island changes at once. `KozmosDynamicIslandTests`. Added to this snapshot on 10 Dec: #677 changed the source without an entry.
 
 ## 0.17.4 — repository snapshot
 
