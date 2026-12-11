@@ -33,7 +33,11 @@ final class KozmosPOIDetailGoOneLineTests: XCTestCase {
     private let german: [KozmosPOIAction: String] = [.navigate: "Wegbeschreibung starten", .share: "Mit Freunden teilen"]
 
     /// Go, the only theme fill on a card with no quick buttons, and Share,
-    /// the outline beside it at Go's height.
+    /// the outline beside it. Share is looked for short of the card's own
+    /// border at its right edge: where the strip runs Share under that edge,
+    /// Share's outline meets the border, and the two read as one shape as
+    /// tall as the whole search. It is looked for well above and below Go,
+    /// so a Share taller than Go reads taller.
     @MainActor private func strip(
         _ labels: [KozmosPOIAction: String], estimate: KozmosTravelEstimatePresentation?,
         width: CGFloat, type: DynamicTypeSize = .large, name: String
@@ -51,7 +55,7 @@ final class KozmosPOIDetailGoOneLineTests: XCTestCase {
         add(attachment)
         let go = try XCTUnwrap(pixels.boundingBox(in: CGRect(x: 0, y: 0, width: width, height: 500),
                                                   where: RenderedPixels.isTheme), "\(name): no Go")
-        let beside = CGRect(x: go.maxX + 2, y: go.minY - 8, width: width - go.maxX - 2, height: go.height + 16)
+        let beside = CGRect(x: go.maxX + 2, y: go.minY - 16, width: width - 3 - go.maxX - 2, height: go.height + 32)
         let share = try XCTUnwrap(pixels.shapes(in: beside, where: RenderedPixels.isInk)
             .max { $0.width * $0.height < $1.width * $1.height }, "\(name): no Share")
         return (go, share)
@@ -82,12 +86,24 @@ final class KozmosPOIDetailGoOneLineTests: XCTestCase {
     }
 
     /// At the largest text sizes Go's callout and Share's subheadline differ;
-    /// the strip keeps its buttons one height.
+    /// the strip keeps its buttons one height. Wide enough that Share is
+    /// drawn whole.
     @MainActor func testTheStripKeepsOneHeightAtLargeText() async throws {
         let walk = KozmosTravelEstimatePresentation(durationSeconds: 60, durationLabel: "1 min", distanceLabel: "45 m")
-        let large = try await strip(english, estimate: walk, width: 375, type: .accessibility2, name: "ax2")
+        let large = try await strip(english, estimate: walk, width: 600, type: .accessibility2, name: "ax2")
         XCTAssertEqual(large.go.height, large.share.height, accuracy: 1.5,
                        "Go \(large.go) and Share \(large.share) are not one height")
+    }
+
+    /// A neighbour taller than Go makes Go as tall: Share's words on two
+    /// lines (a line break in its label), with Go's estimate on its line.
+    @MainActor func testGoTakesTheHeightOfATallerNeighbour() async throws {
+        let walk = KozmosTravelEstimatePresentation(durationSeconds: 60, durationLabel: "1 min", distanceLabel: "45 m")
+        let tall = try await strip([.navigate: "Go", .share: "Share\nwith friends"], estimate: walk,
+                                   width: 600, name: "tall-share")
+        XCTAssertGreaterThan(tall.share.height, 44 + 8, "Share is not two lines: \(tall.share)")
+        XCTAssertEqual(tall.go.height, tall.share.height, accuracy: 1.5,
+                       "Go \(tall.go) did not take Share's height \(tall.share)")
     }
     #endif
 }
