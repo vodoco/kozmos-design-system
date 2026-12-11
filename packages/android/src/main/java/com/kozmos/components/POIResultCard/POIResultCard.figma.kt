@@ -5,6 +5,8 @@ import com.figma.code.connect.Figma
 import com.figma.code.connect.FigmaConnect
 import com.figma.code.connect.FigmaProperty
 import com.figma.code.connect.FigmaType
+import com.kozmos.contracts.KozmosLiveStatusPresentation
+import com.kozmos.contracts.KozmosLiveStatusState
 import com.kozmos.contracts.KozmosPOIPresentation
 import com.kozmos.contracts.KozmosPOIResultPresentation
 
@@ -28,6 +30,17 @@ class KozmosPOIResultCardConnect {
         "Default" to true, "Selected" to true, "Featured" to true, "Unavailable" to false
     )
 
+    // Decision 241 (GAP-348): the place's live status, under the meta in its
+    // emotion. None is no status.
+    @FigmaProperty(FigmaType.Enum, "LiveStatus")
+    val liveStatus: KozmosLiveStatusPresentation? = Figma.mapping(
+        "None" to null,
+        "Available" to KozmosLiveStatusPresentation(KozmosLiveStatusState.Available, "Available"),
+        "Busy" to KozmosLiveStatusPresentation(KozmosLiveStatusState.Busy, "Busy"),
+        "Unknown" to KozmosLiveStatusPresentation(KozmosLiveStatusState.Unknown, "Status unknown"),
+        "Stale" to KozmosLiveStatusPresentation(KozmosLiveStatusState.Busy, "Busy", "As of 09:36")
+    )
+
     // Host Action is one of `hostActions` (GAP-028), which `onHostAction` runs.
     @Composable
     fun ComponentExample() {
@@ -37,7 +50,8 @@ class KozmosPOIResultCardConnect {
             ),
             result = KozmosPOIResultPresentation(
                 poiId = "cafe", resultIndex = 1, selected = selected,
-                featured = featured, floorId = "l2", available = available
+                featured = featured, floorId = "l2", available = available,
+                liveStatus = liveStatus
             ),
             onSelect = {},
             presentationStyle = KozmosPOIResultPresentationStyle.Sdk,

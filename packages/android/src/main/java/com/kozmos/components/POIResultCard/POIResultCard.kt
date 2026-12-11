@@ -24,6 +24,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Star
+import com.kozmos.components.KozmosLiveStatusText
 import com.kozmos.components.icon.KozmosIcon
 import com.kozmos.components.icon.knownIconVector
 import androidx.compose.material3.Divider
@@ -240,6 +241,10 @@ fun KozmosPOIResultCard(
     // One generated line about this result, or nothing: an empty one is none.
     val summary = result.summary?.takeIf { it.isNotEmpty() }
 
+    // The place's live status, apart from its opening hours (decision 241):
+    // the result's, else the place's.
+    val liveStatus = result.liveStatus ?: poi.liveStatus
+
     // What TalkBack says for the row, phrase by phrase, in the web's order.
     // The name is in the language it is authored in and the summary in the
     // query's, which may not be the interface's (GAP-004, GAP-125).
@@ -253,6 +258,8 @@ fun KozmosPOIResultCard(
         KozmosSpokenPhrase(poi.locationLabel),
         summary?.let { KozmosSpokenPhrase(it, result.summaryLanguage) },
         poi.availabilityLabel?.let(::KozmosSpokenPhrase),
+        // Its words, and out of date its time with them (decision 241).
+        liveStatus?.text?.let(::KozmosSpokenPhrase),
         travelTimeText?.let(::KozmosSpokenPhrase),
         breakdownText?.let(::KozmosSpokenPhrase),
         (if (available) null else result.unavailableReason)?.let(::KozmosSpokenPhrase)
@@ -440,6 +447,15 @@ fun KozmosPOIResultCard(
                                         if (sdk) KozmosThemeTokens.semanticsEmotionAlertText else KozmosThemeTokens.componentsPrimaryButtonsAlertButtonBackgroundIdle
                                     else -> secondaryText
                                 }
+                            )
+                        }
+
+                        // In words with its emotion, as React's, under the
+                        // opening hours (decision 241).
+                        liveStatus?.let { status ->
+                            KozmosLiveStatusText(
+                                status = status,
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold)
                             )
                         }
                     }

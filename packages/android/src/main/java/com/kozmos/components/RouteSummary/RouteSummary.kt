@@ -33,7 +33,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import com.kozmos.components.KozmosLiveStatusText
 import com.kozmos.components.button.KozmosButton
+import com.kozmos.contracts.KozmosLiveStatusPresentation
 import com.kozmos.components.surface.KozmosSurfaceDefaults
 import com.kozmos.components.surface.KozmosSurfaceStyle
 import com.kozmos.components.surface.kozmosMutedForeground
@@ -185,6 +187,13 @@ fun KozmosRouteSummary(
  *
  * Without [onEndRoute] there is no End: the route preview, where
  * [locationText] is the place's line under the destination, muted.
+ *
+ * [destinationStatus] is the destination's live status (decision 241,
+ * GAP-349), on the line under its name, before [locationText]: its words in
+ * its emotion, Available green, Busy red, Status unknown orange, and out of
+ * date grey with its time, "Busy · As of 09:36". The place's `liveStatus`,
+ * passed as it is; null, as once it has expired, draws nothing. React's prop
+ * of the same name.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -200,6 +209,7 @@ fun KozmosRouteSummary(
     surface: KozmosSurfaceStyle = KozmosSurfaceStyle.Solid,
     destinationImage: String? = null,
     locationText: String? = null,
+    destinationStatus: KozmosLiveStatusPresentation? = null,
     actions: (@Composable () -> Unit)? = null,
     progress: (@Composable () -> Unit)? = null
 ) {
@@ -216,13 +226,20 @@ fun KozmosRouteSummary(
                     KozmosDestinationImage(destinationImage)
                     Spacer(Modifier.size(KozmosDimensions.primitivesLayoutSpacing150))
                 }
-                if (locationText.isNullOrEmpty()) {
+                val status = destinationStatus?.takeIf { it.text != null }
+                if (locationText.isNullOrEmpty() && status == null) {
                     RouteSummaryTitle(destination, Modifier.weight(1f))
                 } else {
                     Column(Modifier.weight(1f)) {
                         RouteSummaryTitle(destination)
+                        if (status != null) KozmosLiveStatusText(
+                            status = status,
+                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold)
+                        )
                         // Muted, and on glass the foreground colour (decision 48).
-                        Text(text = locationText, style = MaterialTheme.typography.bodyMedium, color = kozmosMutedForeground())
+                        if (!locationText.isNullOrEmpty()) {
+                            Text(text = locationText, style = MaterialTheme.typography.bodyMedium, color = kozmosMutedForeground())
+                        }
                     }
                 }
                 if (onEndRoute != null) {

@@ -26,9 +26,23 @@ struct KozmosPOIResultCardConnect: FigmaConnect {
     )
     var available: Bool = true
 
-    // State reads off the KozmosPOIResultPresentation rather than parameters,
-    // so the axis feeds the object. Host Action is one of `hostActions`
-    // (GAP-028), which `onHostAction` runs.
+    // Decision 241 (GAP-348): the place's live status, under the meta in its
+    // emotion. None is no status.
+    @FigmaEnum(
+        "LiveStatus",
+        mapping: [
+            "None": nil,
+            "Available": KozmosLiveStatusPresentation(state: .available, label: "Available"),
+            "Busy": KozmosLiveStatusPresentation(state: .busy, label: "Busy"),
+            "Unknown": KozmosLiveStatusPresentation(state: .unknown, label: "Status unknown"),
+            "Stale": KozmosLiveStatusPresentation(state: .busy, label: "Busy", staleLabel: "As of 09:36")
+        ]
+    )
+    var liveStatus: KozmosLiveStatusPresentation? = nil
+
+    // State and LiveStatus read off the KozmosPOIResultPresentation rather
+    // than parameters, so the axes feed the object. Host Action is one of
+    // `hostActions` (GAP-028), which `onHostAction` runs.
     var body: some View {
         KozmosPOIResultCard(
             poi: KozmosPOIPresentation(
@@ -44,7 +58,8 @@ struct KozmosPOIResultCardConnect: FigmaConnect {
                 selected: self.selected,
                 featured: self.featured,
                 floorId: "l2",
-                available: self.available
+                available: self.available,
+                liveStatus: self.liveStatus
             ),
             onSelect: { _ in },
             onHostAction: { _, _ in }

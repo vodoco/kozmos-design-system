@@ -39,6 +39,88 @@ enum class KozmosPOIAvailability(val value: String) {
     Unknown("unknown")
 }
 
+/**
+ * Whether a place can take a visitor now, as a live feed reports it: a room's
+ * occupancy, a desk's booking (decision 241, GAP-348).
+ *
+ * Kept apart from [KozmosPOIAvailability], which is opening hours: a meeting
+ * room can be open and busy. Unknown is a feed with no answer for this place,
+ * not a place with no feed, which has no live status at all. Mirrors
+ * `LiveStatusState` on the web and SwiftUI.
+ */
+enum class KozmosLiveStatusState(val value: String) {
+    Available("available"),
+    Busy("busy"),
+    Unknown("unknown")
+}
+
+/**
+ * The tone a live status is drawn in, one of the tones a details summary fact
+ * already takes. A status's [KozmosLiveStatusPresentation.tone] says which.
+ * Mirrors `LiveStatusTone` on the web and SwiftUI.
+ */
+enum class KozmosLiveStatusTone(val value: String) {
+    Success("success"),
+    Danger("danger"),
+    Warning("warning"),
+    Neutral("neutral")
+}
+
+/**
+ * A place's live status, as a result, `KozmosRouteSummary`'s destination and
+ * the details card show it (decision 241, GAP-348): its state, its words, and
+ * when it is out of date, the time it was last true.
+ *
+ * Drawn in words with its emotion: Available in success, Busy in danger,
+ * Status unknown in warning, and out of date in neutral grey with its time,
+ * "Busy · As of 09:36". The words are always drawn, so the colour is never the
+ * only signal. Once a status has expired the product leaves it out, and
+ * nothing is drawn. Mirrors `LiveStatusPresentation` on the web and SwiftUI.
+ */
+data class KozmosLiveStatusPresentation(
+    val state: KozmosLiveStatusState,
+    /**
+     * Already localized: "Available", "Busy", "Status unknown". What is drawn
+     * and what TalkBack says. Empty, nothing is drawn.
+     */
+    val label: String,
+    /**
+     * Set only when the status is out of date, already localized with its
+     * time: "As of 09:36". The status is then drawn in neutral grey, this
+     * after its label, and said with it. Null or empty, the status is current.
+     */
+    val staleLabel: String? = null
+) {
+    /** Whether the status is out of date: it carries a stale time. */
+    val isStale: Boolean
+        get() = !staleLabel.isNullOrEmpty()
+
+    /**
+     * The tone it is drawn in (decision 241), the web's `liveStatusTone`:
+     * neutral when out of date, else success for available, danger for busy
+     * and warning for unknown. The same colours on every platform.
+     */
+    val tone: KozmosLiveStatusTone
+        get() = when {
+            isStale -> KozmosLiveStatusTone.Neutral
+            state == KozmosLiveStatusState.Available -> KozmosLiveStatusTone.Success
+            state == KozmosLiveStatusState.Busy -> KozmosLiveStatusTone.Danger
+            else -> KozmosLiveStatusTone.Warning
+        }
+
+    /**
+     * What is drawn and said: the label, and out of date its time after it,
+     * "Busy · As of 09:36". Null when the label is empty, and then nothing is
+     * drawn.
+     */
+    val text: String?
+        get() = when {
+            label.isEmpty() -> null
+            isStale -> "$label · $staleLabel"
+            else -> label
+        }
+}
+
 enum class KozmosPOIAccessRestrictions(val value: String) {
     /** The POI is known to have no access restrictions. */
     None("none"),
@@ -191,7 +273,14 @@ data class KozmosPOIPresentation(
     val accessRestrictions: KozmosPOIAccessRestrictions? = null,
     val accessRestrictionsLabel: String? = null,
     val services: List<KozmosPOIServicePresentation>? = null,
-    val actions: List<KozmosPOIAction> = emptyList()
+    val actions: List<KozmosPOIAction> = emptyList(),
+    /**
+     * The place's live status, apart from its opening hours (decision 241):
+     * one value that serves the place everywhere. A result card draws it when
+     * its result carries none. `KozmosPOIDetailPanel` does not read it: a
+     * summary fact with the status's `tone` draws it there.
+     */
+    val liveStatus: KozmosLiveStatusPresentation? = null
 ) {
     /** Floor and building joined the same way every platform renders it. */
     val locationLabel: String
@@ -573,7 +662,14 @@ data class KozmosPOIResultPresentation(
      * table" on a restaurant. A press reaches the card's `onHostAction` with
      * the action's id.
      */
-    val hostActions: List<KozmosPOIHostActionPresentation> = emptyList()
+    val hostActions: List<KozmosPOIHostActionPresentation> = emptyList(),
+    /**
+     * The place's live status (decision 241, GAP-348), drawn in words with its
+     * emotion under the place's opening hours, and said with the result. Null,
+     * the card draws `poi.liveStatus` if the place carries one, so a product
+     * may set it on either; this wins when both are set.
+     */
+    val liveStatus: KozmosLiveStatusPresentation? = null
 ) {
     /** Mirrors the web rule: only an explicit `false` marks a result unavailable. */
     val isAvailable: Boolean
