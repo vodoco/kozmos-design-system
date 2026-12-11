@@ -14,6 +14,7 @@ import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.kozmos.components.adaptivemapshell.LocalKozmosMapAttributionCompact
 import com.kozmos.components.readSemantics
 import com.kozmos.components.semanticsPaparazzi
 import com.kozmos.components.themeprovider.KozmosMaterialTheme
@@ -29,7 +30,8 @@ class KozmosMapAttributionTest {
             KozmosMaterialTheme {
                 KozmosMapAttribution(
                     credits = listOf(KozmosMapAttributionCredit("a", "Indoor")),
-                    modifier = Modifier.width(240.dp).onGloballyPositioned { bounds = it.boundsInRoot() }
+                    modifier = Modifier.width(240.dp).onGloballyPositioned { bounds = it.boundsInRoot() },
+                    showCredits = true
                 )
             }
         }
@@ -44,7 +46,8 @@ class KozmosMapAttributionTest {
                         credits = listOf(KozmosMapAttributionCredit("a", "Indoor")),
                         brand = if (mode == 1) { { Text("Custom venue") } } else null,
                         showBrand = mode != 2,
-                        modifier = Modifier.width(240.dp)
+                        modifier = Modifier.width(240.dp),
+                        showCredits = true
                     )
                 }
             }
@@ -63,13 +66,58 @@ class KozmosMapAttributionTest {
                         KozmosMapAttributionCredit("a", "Indoor"),
                         KozmosMapAttributionCredit("b", "Outdoor", "https://example.com")
                     ),
-                    modifier = Modifier.width(240.dp)
+                    modifier = Modifier.width(240.dp),
+                    showCredits = true
                 )
             }
         }
         val link = tree.merged.single { "Outdoor" in it.texts && it.click != null }
         assertTrue("Credits are text, not 48dp buttons", link.bounds.height / density <= 24f)
     }
+    // Decision 246: on a phone the attribution is the Pointr logo alone; the credits are an option
+    // the product turns on, off by default.
+    @Test fun drawsThePointrLogoAloneUnlessTheProductTurnsTheCreditsOn() {
+        for (showCredits in listOf(false, true)) {
+            val tree = paparazzi.readSemantics {
+                KozmosMaterialTheme {
+                    if (showCredits) KozmosMapAttribution(credits = credits, modifier = Modifier.width(240.dp), showCredits = true)
+                    else KozmosMapAttribution(credits = credits, modifier = Modifier.width(240.dp))
+                }
+            }
+            assertTrue("showCredits $showCredits: the logo shows", "Pointr" in tree.names())
+            assertEquals("showCredits $showCredits", showCredits, tree.merged.any { "Indoor" in it.texts })
+            assertEquals("showCredits $showCredits", showCredits, tree.merged.any { "Outdoor" in it.texts && it.click != null })
+        }
+    }
+    @Test fun drawsNothingWithTheBrandHiddenAndTheCreditsOff() {
+        val tree = paparazzi.readSemantics {
+            KozmosMaterialTheme {
+                KozmosMapAttribution(credits = credits, showBrand = false, label = "Map attribution")
+            }
+        }
+        assertFalse(tree.merged.any { "Indoor" in it.texts || "Pointr" in it.texts })
+        assertFalse(tree.names().contains("Pointr"))
+    }
+    // In a map shell with no room for the whole attribution the logo never gives way to the
+    // credits: with the brand shown the whole attribution gives way, as a logo alone always has;
+    // credits drawn alone keep their place (decision 58's guarantee for them).
+    @Test fun theLogoNeverGivesWayToTheCredits() {
+        for ((showBrand, drawn) in listOf(true to false, false to true)) {
+            val tree = paparazzi.readSemantics {
+                CompositionLocalProvider(LocalKozmosMapAttributionCompact provides true) {
+                    KozmosMaterialTheme {
+                        KozmosMapAttribution(credits = credits, showBrand = showBrand, modifier = Modifier.width(240.dp), showCredits = true)
+                    }
+                }
+            }
+            assertFalse("showBrand $showBrand: never the credits without the logo", "Pointr" in tree.names())
+            assertEquals("showBrand $showBrand", drawn, tree.merged.any { "Indoor" in it.texts })
+        }
+    }
+    private val credits = listOf(
+        KozmosMapAttributionCredit("a", "Indoor"),
+        KozmosMapAttributionCredit("b", "Outdoor", "https://example.com")
+    )
     @Test fun onlyWebDestinationsBecomeLinks() {
         for (href in listOf("javascript:alert(1)", "file:///private/file", "/relative", "https://")) {
             assertNull(KozmosMapAttributionCredit("x", "Credit", href).destination)
@@ -99,7 +147,8 @@ class KozmosMapAttributionTest {
                             brand = { Text("Hidden brand") },
                             showBrand = false,
                             appearance = appearance,
-                            modifier = Modifier.width(240.dp)
+                            modifier = Modifier.width(240.dp),
+                            showCredits = true
                         )
                     }
                 }

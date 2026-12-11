@@ -234,24 +234,36 @@ class BottomControlsTest {
         tree.named("Panel height").click!!.invoke()
         assertEquals(KozmosMapPanelDetent.Collapsed, requested)
     }
-    // GAP-135: an opened direction card and the sheet can leave the credits less room than
-    // they need. They are never clipped into a scroll region: the Pointr logo goes first and the
-    // credits keep their full height. A logo is whole or absent: the sheet gives way to a logo
-    // alone that fits half the band (420: the test device gives the shell 640 of its 720), and
-    // with less room than that it leaves (660).
-    @Test fun roomyAttributionKeepsItsLogo() = squeezedAttribution(200, hasCredits = true, logoShown = true)
-    @Test fun squeezedAttributionDropsTheLogoAndKeepsTheCredits() = squeezedAttribution(560, hasCredits = true, logoShown = false)
-    @Test fun squeezedLogoAloneStaysWholeWhenTheSheetGivesWay() = squeezedAttribution(420, hasCredits = false, logoShown = true)
-    @Test fun squeezedLogoAloneLeavesWithNoRoom() = squeezedAttribution(660, hasCredits = false, logoShown = false)
-    private fun squeezedAttribution(barHeight: Int, hasCredits: Boolean, logoShown: Boolean) {
+    // GAP-135: an opened direction card and the sheet can leave the attribution less room than
+    // it needs. It is never clipped into a scroll region. On a phone the logo never gives way to
+    // the credits (decision 246, replacing decision 58's logo-first): the logo, with the credits
+    // under it when the product turns them on, is whole or absent; credits drawn alone, with the
+    // brand hidden, keep their full height. The sheet gives way to a logo alone that fits half
+    // the band (420: the test device gives the shell 640 of its 720), and with less room than
+    // that it leaves (660). By default the credits are off: the logo alone.
+    @Test fun roomyAttributionKeepsItsLogoAndCredits() = squeezedAttribution(200, showCredits = true, logoShown = true)
+    @Test fun squeezedAttributionGivesWayWholeRatherThanDropTheLogo() = squeezedAttribution(560, showCredits = true, logoShown = false, creditsShown = false)
+    @Test fun squeezedCreditsAloneKeepTheirFullHeight() = squeezedAttribution(560, showCredits = true, showBrand = false, logoShown = false)
+    @Test fun squeezedLogoAloneStaysWholeWhenTheSheetGivesWay() = squeezedAttribution(420, showCredits = false, logoShown = true)
+    @Test fun squeezedLogoAloneLeavesWithNoRoom() = squeezedAttribution(660, showCredits = false, logoShown = false)
+    private fun squeezedAttribution(
+        barHeight: Int,
+        showCredits: Boolean,
+        logoShown: Boolean,
+        showBrand: Boolean = true,
+        creditsShown: Boolean = showCredits
+    ) {
         val tree = paparazzi.readSettledSemantics {
             KozmosMaterialTheme {
                 KozmosAdaptiveMapShell(
                     modifier = Modifier.size(390.dp, 720.dp), map = {},
                     topBar = { Box(Modifier.fillMaxWidth().height(barHeight.dp)) },
                     attribution = {
-                        KozmosMapAttribution(credits = if (hasCredits)
-                            listOf(KozmosMapAttributionCredit("a", "Indoor contributors")) else emptyList())
+                        KozmosMapAttribution(
+                            credits = listOf(KozmosMapAttributionCredit("a", "Indoor contributors")),
+                            showBrand = showBrand,
+                            showCredits = showCredits
+                        )
                     },
                     panel = { Box(Modifier.size(300.dp, 120.dp)) },
                     panelDetent = KozmosMapPanelDetent.Collapsed
@@ -263,19 +275,23 @@ class BottomControlsTest {
         val logo = tree.merged.filter { it.description == "Pointr" }
         expect(logo.isNotEmpty() == logoShown, "logo shown ${logo.isNotEmpty()}, expected $logoShown: ${tree.names()}")
         for (node in logo) expect(node.frame.height - node.bounds.height < 1f, "the logo is cut, ${node.bounds} of ${node.frame}")
-        val credit = tree.unmerged.filter { "Indoor contributors" in it.texts }
-        expect(credit.isNotEmpty() == hasCredits, "credits shown ${credit.isNotEmpty()}, expected $hasCredits")
+        // The copy the shell measures while the attribution has given way is never placed.
+        val credit = tree.unmerged.filter { it.placed && "Indoor contributors" in it.texts }
+        expect(credit.isNotEmpty() == creditsShown, "credits shown ${credit.isNotEmpty()}, expected $creditsShown")
         for (node in credit) expect(node.frame.height - node.bounds.height < 1f, "the credits are cut, ${node.bounds} of ${node.frame}")
         val scrolls = tree.unmerged.filter { it.scrollBy != null && it.horizontalScroll == null }
         expect(scrolls.isEmpty(), "a vertical scroll region at ${scrolls.map { it.frame }}")
-        assertTrue("bar $barHeight, credits $hasCredits:\n" + failures.joinToString("\n"), failures.isEmpty())
+        assertTrue("bar $barHeight, credits $showCredits, brand $showBrand:\n" + failures.joinToString("\n"), failures.isEmpty())
     }
 
     // GAP-135's follow-up (decision 58, extended): two 44-tall corners on a phone leave no middle
     // slot, so the attribution sits above them. However tall an opened direction card grows, the
-    // attribution never reaches into it: the logo gives way first, then the corners, and the
-    // credits keep their full height.
-    @Test fun liftedCreditsSendTheCornersAwayRatherThanReachTheTopBar() {
+    // attribution never reaches into it. Credits drawn alone, with the brand hidden, send the
+    // corners away and keep their full height; the logo with the credits under it never drops
+    // the logo for them (decision 246), and gives way whole, leaving the corners where they are.
+    @Test fun liftedCreditsSendTheCornersAwayRatherThanReachTheTopBar() = liftedAttribution(showBrand = false)
+    @Test fun theLiftedLogoNeverGivesWayToTheCredits() = liftedAttribution(showBrand = true)
+    private fun liftedAttribution(showBrand: Boolean) {
         val reached = mutableSetOf<String>()
         val failures = mutableListOf<String>()
         var barHeight by mutableStateOf(300)
@@ -286,7 +302,11 @@ class BottomControlsTest {
                     modifier = Modifier.size(390.dp, 720.dp), map = {},
                     topBar = { Box(Modifier.fillMaxWidth().height(barHeight.dp).semantics { contentDescription = "bar" }) },
                     attribution = {
-                        KozmosMapAttribution(credits = listOf(KozmosMapAttributionCredit("a", "Indoor contributors")))
+                        KozmosMapAttribution(
+                            credits = listOf(KozmosMapAttributionCredit("a", "Indoor contributors")),
+                            showBrand = showBrand,
+                            showCredits = true
+                        )
                     },
                     controlsBottomStart = { Box(Modifier.size(120.dp, 44.dp).semantics { contentDescription = "start" }) },
                     controlsBottomEnd = { Box(Modifier.size(120.dp, 44.dp).semantics { contentDescription = "end" }) },
@@ -314,7 +334,14 @@ class BottomControlsTest {
                 val bar = tree.named("bar").frame
                 val corners = tree.names().containsAll(listOf("start", "end"))
                 val state = "bar $height: logo $logo, credits $credits, top bar $bar, ${tree.names()}"
+                if (showBrand && credits.isEmpty() && spoken == 0) {
+                    // Given way whole: neither the logo nor the credits, and the corners stay.
+                    if (logo.isNotEmpty()) failures += "the logo without the credits, $state"
+                    reached += "none ${if (corners) "with corners" else "without corners"}"
+                    continue
+                }
                 if (credits.size != 1 || spoken != 1) { failures += "one credit, $spoken spoken, $state"; continue }
+                if (showBrand && logo.isEmpty()) failures += "the credits without the logo, $state"
                 for (part in logo + credits) if (part.overlaps(bar)) failures += "the attribution reaches into the top bar, $state"
                 if (corners) for (id in listOf("start", "end"))
                     for (part in logo + credits) if (part.overlaps(tree.named(id).frame)) failures += "$id overlaps, $state"
@@ -322,14 +349,17 @@ class BottomControlsTest {
                 reached += "${if (logo.isNotEmpty()) "logo" else "credits"} ${if (corners) (if (lifted) "above corners" else "beside corners") else "without corners"}"
             }
         }
-        for (expected in listOf("logo above corners", "credits above corners", "credits without corners"))
+        val expectations = if (showBrand) listOf("logo above corners", "none with corners")
+            else listOf("credits above corners", "credits without corners")
+        for (expected in expectations)
             if (expected !in reached) failures += "the sweep never reached \"$expected\": $reached"
         assertTrue(failures.joinToString("\n"), failures.isEmpty())
     }
 
     // And the logo comes back once it fits again: after the text grows and shrinks back, and after
     // the shell narrows and widens back with a brand of words that wraps in between. The full
-    // height used to be measured only while the brand showed, so it stayed at its largest.
+    // height used to be measured only while the brand showed, so it stayed at its largest. With
+    // the credits on, the logo gives way with them, whole (decision 246).
     @Test fun theLogoComesBackAfterATextRoundTrip() = roundTrip(text = true)
     @Test fun theLogoComesBackAfterAWidthRoundTrip() = roundTrip(text = false)
     private fun roundTrip(text: Boolean) {
@@ -350,7 +380,8 @@ class BottomControlsTest {
                                 brand = if (text) null else ({
                                     Text("Pointr indoor maps partner", fontSize = 16.sp, lineHeight = 24.sp,
                                         modifier = Modifier.semantics { contentDescription = "Pointr" })
-                                })
+                                }),
+                                showCredits = true
                             )
                         },
                         panel = { Box(Modifier.size(300.dp, 120.dp)) },

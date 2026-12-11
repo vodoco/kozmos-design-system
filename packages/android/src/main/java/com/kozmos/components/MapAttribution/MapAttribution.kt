@@ -38,6 +38,10 @@ data class KozmosMapAttributionCredit(val id: String, val label: String, val hre
  * Hiding the brand never hides credits. No SDK detection, dates or provider copy.
  * An omitted brand uses bundled Pointr artwork. The host owns replacement assets,
  * placement, destinations and deduplication.
+ *
+ * On a phone the attribution is the Pointr logo alone (decision 246): the credits are
+ * an option the product turns on with [showCredits], off by default. A product whose
+ * map data's licence asks for a visible credit (OpenStreetMap's, for one) turns them on.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -47,12 +51,16 @@ fun KozmosMapAttribution(
     brand: (@Composable () -> Unit)? = null,
     showBrand: Boolean = true,
     label: String = "Map attribution",
-    appearance: KozmosMapAttributionAppearance = KozmosMapAttributionAppearance.Map
+    appearance: KozmosMapAttributionAppearance = KozmosMapAttributionAppearance.Map,
+    showCredits: Boolean = false
 ) {
-    // In a map shell with no room for the whole attribution, the brand goes
-    // first: the credits are what a map provider's licence asks for.
-    val brandShown = showBrand && !LocalKozmosMapAttributionCompact.current
-    if (credits.isEmpty() && !brandShown) return
+    val shownCredits = if (showCredits) credits else emptyList()
+    // In a map shell with no room for the whole attribution, it gives way.
+    // The logo never gives way to the credits (decision 246, which replaces
+    // decision 58's brand-first on phones): with the brand shown the whole
+    // attribution gives way, as a logo alone always has; credits drawn alone
+    // keep their full height.
+    if (if (showBrand) LocalKozmosMapAttributionCompact.current else shownCredits.isEmpty()) return
     val uriHandler = LocalUriHandler.current
     Column(
         modifier = modifier
@@ -69,14 +77,14 @@ fun KozmosMapAttribution(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing50)
     ) {
-        if (brandShown) {
+        if (showBrand) {
             if (brand != null) brand() else Image(
                 painter = painterResource(R.drawable.kozmos_pointr_logo),
                 contentDescription = "Pointr",
                 modifier = Modifier.size(width = 98.dp, height = 34.dp)
             )
         }
-        if (credits.isNotEmpty()) {
+        if (shownCredits.isNotEmpty()) {
           BoxWithConstraints {
             Row(
                 modifier = Modifier.horizontalScroll(rememberScrollState()).widthIn(min = maxWidth)
@@ -84,7 +92,7 @@ fun KozmosMapAttribution(
                         bottom = if (appearance == KozmosMapAttributionAppearance.Surface) 2.dp else 0.dp),
                 horizontalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing50, Alignment.CenterHorizontally)
             ) {
-                credits.forEach { credit ->
+                shownCredits.forEach { credit ->
                     val destination = credit.destination
                     Box(
                         modifier = Modifier

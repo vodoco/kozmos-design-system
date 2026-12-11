@@ -6,6 +6,14 @@ Kozmos is consumed from this repository's `packages/android` source as an Androi
 
 Native source changes on `main` after the 0.18.0 snapshot below. Nothing here is tagged yet.
 
+- **MapAttribution draws the Pointr logo alone unless the product turns the credits on (decision 246).**
+  This changes what a phone shows by default. `KozmosMapAttribution` takes `showCredits`, its last parameter,
+  `false` by default: a product whose map data's licence asks for a visible credit (OpenStreetMap's, for one)
+  passes `showCredits = true`. In `KozmosAdaptiveMapShell` the logo no longer gives way to the credits
+  (decision 58's logo-first order is replaced): with no room for the logo and the credits under it, the whole
+  attribution gives way, as a logo alone always did, and comes back once it fits; credits drawn alone, with
+  `showBrand = false`, keep their full height and send the corners away, as before.
+
 ## 0.18.0 — repository snapshot
 
 - **RouteProgressRail's route form draws the next waypoint and the visitor walking (decision 237).** With

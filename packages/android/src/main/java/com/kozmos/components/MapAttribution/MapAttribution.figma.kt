@@ -7,7 +7,8 @@ import com.figma.code.connect.FigmaProperty
 import com.figma.code.connect.FigmaType
 
 // GAP-206: Appearance is appearance; Credit Text and Credit Text 2 are the
-// credits' labels, in order; Show Brand is showBrand. The brand is the
+// credits' labels, in order; Show Brand is showBrand and Show Credits is
+// showCredits, which a phone's board turns off (decision 246). The brand is the
 // product's mark.
 @FigmaConnect("https://figma.com/design/Yj4O8p6Y9h2Sa9zJVoAiVY?node-id=2606-17387")
 class KozmosMapAttributionConnect {
@@ -19,6 +20,9 @@ class KozmosMapAttributionConnect {
 
     @FigmaProperty(FigmaType.Boolean, "Show Brand")
     val showBrand: Boolean = true
+
+    @FigmaProperty(FigmaType.Boolean, "Show Credits")
+    val showCredits: Boolean = true
 
     @FigmaProperty(FigmaType.Enum, "Appearance")
     val appearance: KozmosMapAttributionAppearance = Figma.mapping(
@@ -34,7 +38,8 @@ class KozmosMapAttributionConnect {
                 KozmosMapAttributionCredit(id = "basemap", label = credit2)
             ),
             showBrand = showBrand,
-            appearance = appearance
+            appearance = appearance,
+            showCredits = showCredits
         )
     }
 }

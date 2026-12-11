@@ -173,9 +173,10 @@ val LocalKozmosPanelSurface = compositionLocalOf<KozmosSurfaceStyle?> { null }
 
 /**
  * True when the map shell's credits slot has less room than the
- * attribution's full height: `KozmosMapAttribution` then leaves out its
- * brand, so the credits keep their full height and are never clipped into a
- * scroll region (GAP-135). Provided by the shell; never a product's.
+ * attribution's full height: `KozmosMapAttribution` then gives way, never
+ * clipped into a scroll region (GAP-135). The logo never gives way to the
+ * credits (decision 246): with the brand shown the whole attribution leaves;
+ * credits drawn alone stay. Provided by the shell; never a product's.
  */
 internal val LocalKozmosMapAttributionCompact = compositionLocalOf { false }
 
@@ -379,7 +380,9 @@ fun KozmosAdaptiveMapShell(
         val maximumPanelHeight = if (reservedFooterHeight > 0.dp)
             (availableHeight - topInset - safeTop - reservedFooterHeight - gap * 3).coerceAtLeast(0.dp) else availableHeight
         // With less room than its full height, lifted above the corners when
-        // they fit, the brand gives way (decision 58); the credits keep their
+        // they fit, the attribution gives way: whole while its brand shows,
+        // since the logo never gives way to the credits (decision 246, which
+        // replaces decision 58's brand-first); credits drawn alone keep their
         // height.
         val compactAttribution = attribution != null &&
             attributionFullHeight > minOf(attributionCap, (band - liftOverCorners - statusRaise).coerceAtLeast(0.dp))
