@@ -19,7 +19,7 @@ const RUN_NAMESPACE = "kozmos_ds_importer";
  * Derived from a hash of this file by `pnpm figma:stamp`, and held current by
  * `pnpm figma:stamp --check`. Never edit it by hand.
  */
-const PLUGIN_BUILD = "fc87e7cc378b";
+const PLUGIN_BUILD = "48433a87fffd";
 const EXAMPLE_CHILD_SIZING_DATA_KEY = "exampleChildSizing";
 // Inter, because Figma takes one real family and the System role is a stack.
 // `ui-sans-serif, system-ui, -apple-system, ... Roboto ...` resolves to SF Pro
@@ -772,6 +772,10 @@ const NOTICE_ICON = 16;
 const NOTICE_ICON_DROP = 2;
 const NOTICE_DETAIL_GAP = 6;
 const NOTICE_ACTION_GAP = 12;
+// Decision 243 (GAP-356): the close, React's × at the summary row's end,
+// after its ms-2, so 8 more than the row's gap before it.
+const NOTICE_DISMISS_ICON = "x-close";
+const NOTICE_DISMISS_INSET = 8;
 const NOTICE_ACTION_VARIANT = {
   Variant: "Outline",
   Size: "Small",
@@ -821,6 +825,7 @@ const NOTICE_DESCRIPTION = [
   "Done ends the summary in a check at its inline end and draws no mark at its start.",
   "Summary maps to Notice.summary; Detail, shown by Show Detail, to its children.",
   "Show Icon off is icon={null}; Show Action shows Notice.action, a Button under the text.",
+  "Dismissible shows the close at the summary row's end, in the tone's text colour: Notice.onDismiss (decision 243), named by dismissLabel; in code its target is 44.",
 ];
 // GAP-206: the sets that gave React's Surface, ActionCard, Calendar,
 // ClientAppBanner and LanguageSwitcher no Figma node, so Dev Mode showed no
@@ -6118,11 +6123,12 @@ const COMPONENT_DOCS = [
       "Tone maps to Notice.tone; Status to Notice.status (None is no status).",
       "Summary maps to Notice.summary; Detail to its children, revealed by its More disclosure in code.",
       "Show Icon off maps to icon={null}; Show Action to Notice.action, a Button under the text.",
+      "Dismissible maps to Notice.onDismiss: a close at the top end, in the tone's text colour, its target 44 in code (decision 243). No swipe; map status pills take no close.",
     ],
     properties: [
       "Tone: Warning, Info, Critical, Success",
       "Status: None, Progress, Done",
-      "Summary, Detail, Show Icon, Show Detail, Show Action",
+      "Summary, Detail, Show Icon, Show Detail, Show Action, Dismissible",
     ],
     accessibility: [
       "In code the notice is a polite status by default; live sets off or assertive.",
@@ -9359,7 +9365,13 @@ const COMPONENT_FLOAT_TOKENS = [
     alias: "Border Width/sm",
     scopes: ["STROKE_FLOAT"],
   },
-  { name: "Dialog/close/size", value: 32, scopes: ["WIDTH_HEIGHT"] },
+  // Drawer's close (decision 245): the icon button's 44 target.
+  {
+    name: "Dialog/close/size",
+    value: 44,
+    alias: "Button/height/icon",
+    scopes: ["WIDTH_HEIGHT"],
+  },
   {
     name: "Dialog/close/icon/size",
     value: 16,
@@ -37858,6 +37870,7 @@ async function buildDialogComponent() {
       "Footer actions compose live Button instances.",
       "Media maps to DialogHeader media with mediaBleed (decision 195).",
       'Full maps to DialogContent size="full" (decision 202).',
+      "Show Close maps to DialogContent showClose, on by default (decision 245): the close is Drawer's, borderless and grey.",
     ],
   });
 }
@@ -37882,6 +37895,7 @@ async function updateDialogComponent() {
       "Footer actions compose live Button instances.",
       "Media maps to DialogHeader media with mediaBleed (decision 195).",
       'Full maps to DialogContent size="full" (decision 202).',
+      "Show Close maps to DialogContent showClose, on by default (decision 245): the close is Drawer's, borderless and grey.",
       "Updated in place to preserve the Code Connect node ID.",
     ],
   });
@@ -66346,6 +66360,14 @@ function configureDialogProperties(componentSet, stats) {
     ["TEXT"],
     stats,
   );
+  // Decision 245 (GAP-360): DialogContent's showClose, on by default.
+  configureNamedBooleanProperty(
+    componentSet,
+    "Dialog Close",
+    "Show Close",
+    true,
+    stats,
+  );
   normalizeDialogCompositeSizing(componentSet, stats);
 }
 
@@ -79674,6 +79696,30 @@ async function updateNoticeVariant(
     slot.appendChild(check);
     row.appendChild(slot);
   }
+  // Decision 243: the close, last on the row so at its top end, on the
+  // first line as the mark is, hidden until Dismissible.
+  {
+    const slot = noticeFrame("Dismiss", "VERTICAL");
+    slot.paddingTop = NOTICE_ICON_DROP;
+    slot.paddingLeft = NOTICE_DISMISS_INSET;
+    slot.primaryAxisSizingMode = "AUTO";
+    slot.counterAxisSizingMode = "AUTO";
+    const close = await createFixedIconInstance(
+      NOTICE_DISMISS_ICON,
+      spec.ink.name,
+      spec.ink.fallback,
+      variableByName,
+      stats,
+      NOTICE_ICON,
+      "Notice/icon/size",
+    );
+    close.name = "Close";
+    scaleIconStrokes(close, NOTICE_ICON);
+    close.setSharedPluginData(RUN_NAMESPACE, "kind", "notice-dismiss");
+    slot.appendChild(close);
+    slot.visible = false;
+    row.appendChild(slot);
+  }
   component.appendChild(row);
   setLayoutSizingHorizontal(row, "FILL");
 
@@ -79944,6 +79990,13 @@ function configureNoticeProperties(componentSet, stats) {
     componentSet,
     "Action Row",
     "Show Action",
+    false,
+    stats,
+  );
+  configureNamedBooleanProperty(
+    componentSet,
+    "Dismiss",
+    "Dismissible",
     false,
     stats,
   );
@@ -84130,11 +84183,13 @@ async function syncDialogVariantChildren({
   setLayoutSizingVertical(headerContent, "HUG");
 
   removeGeneratedButtonChild(header, "Dialog Close", withMedia);
+  // Drawer's close (decision 245, GAP-360): borderless, the glyph muted
+  // grey, the icon button's 44 target. Show Close hides it.
   const close = await syncInlineCloseButton({
     parent: withMedia ? component : header,
     name: "Dialog Close",
     kind: "dialog-close",
-    size: 32,
+    size: 44,
     iconSize: 16,
     iconSizeToken: "Dialog/close/icon/size",
     variableByName,
@@ -84387,9 +84442,9 @@ async function syncDialogMedia({
 
 /**
  * The Media variant's close: in the dialog's corner, 24 in, over the media,
- * on the surface with the subtle edge so it reads over any picture, as
- * React's outline close does; and the dialog's top padding the media's band,
- * its edge and the 16 under it.
+ * on the dialog's surface so it reads over any picture, borderless as every
+ * Dialog's close is (decision 245), as React's is; and the dialog's top
+ * padding the media's band, its edge and the 16 under it.
  */
 function placeDialogMediaClose(component, close, variableByName, stats) {
   clearBoundVariable(component, "paddingTop", stats);
@@ -84400,15 +84455,12 @@ function placeDialogMediaClose(component, close, variableByName, stats) {
   } catch (_error) {
     // Older Figma runtimes may not expose absolute positioning.
   }
-  close.x = (component.width || 512) - 24 - (close.width || 32);
+  close.x = (component.width || 512) - 24 - (close.width || 44);
   close.y = 24;
   close.fills = [
     paintFromVariable("Surface/0", "#FFFFFF", variableByName, stats),
   ];
-  close.strokes = [
-    paintFromVariable("Border/Subtle", "#C7CAD1", variableByName, stats),
-  ];
-  close.strokeWeight = 1;
+  close.strokes = [];
 }
 
 async function syncBottomSheetVariantChildren({

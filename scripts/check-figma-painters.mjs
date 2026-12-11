@@ -2821,7 +2821,9 @@ loadButtonFonts = async () => (${JSON.stringify(FONTS)});
 // live outline Small Button, 12 under the text, both past the mark. Progress
 // turns the loading arc where the mark is; Done ends the summary in a check
 // and draws no mark at its start. Summary and Detail are text properties;
-// Show Icon (on), Show Detail and Show Action (off) booleans.
+// Show Icon (on), Show Detail and Show Action (off) booleans. Decision 243
+// (GAP-356): Dismissible (off) shows the close, x-close at 16 in the tone's
+// text role, last on the summary's row, 2 down and 8 past the row's gap.
 section("Notice (GAP-160, decision 132)");
 {
   const ready =
@@ -2864,6 +2866,7 @@ section("Notice (GAP-160, decision 132)");
       "info-circle",
       "alert-circle",
       "check",
+      "x-close",
     ])
       icons.appendChild(mockIconComponent(name));
     const noticeFigma = createFigmaMock({ pages: [page, icons] });
@@ -2962,12 +2965,13 @@ loadButtonFonts = async () => (${JSON.stringify(FONTS)});
             edgeLayer.height === c.height,
           `${at}: its edge is ${EDGE[tone] || fill} at ${edge * 100} %, 1 inside (${edgeLayer && [boundVariableName(edgeLayer.strokes[0]), edgeLayer.opacity, edgeLayer.width, edgeLayer.height].join(", ")})`,
         );
-        const expected =
+        const expected = (
           status === "Progress"
             ? ["Progress Mark", "Summary"]
             : status === "Done"
               ? ["Summary", "Done"]
-              : ["Icon", "Summary"];
+              : ["Icon", "Summary"]
+        ).concat(["Dismiss"]);
         ok(
           row &&
             JSON.stringify(order) === JSON.stringify(expected) &&
@@ -3021,10 +3025,29 @@ loadButtonFonts = async () => (${JSON.stringify(FONTS)});
               check.width === 16 &&
               vector &&
               boundVariableName(vector.strokes[0]) === ink &&
-              order[order.length - 1] === "Done" &&
+              order[order.length - 2] === "Done" &&
               !named(row, "Icon") &&
               !named(row, "Progress Mark"),
-            `${at}: a 16 check in ${ink} ends the summary's row, and no mark starts it (${order.join(", ")})`,
+            `${at}: a 16 check in ${ink} follows the summary, before the close, and no mark starts it (${order.join(", ")})`,
+          );
+        }
+        {
+          const dismiss = named(row, "Dismiss");
+          const close = dismiss && named(dismiss, "Close");
+          const vector = close && close.findOne((n) => n.type === "VECTOR");
+          ok(
+            dismiss &&
+              order[order.length - 1] === "Dismiss" &&
+              dismiss.paddingTop === 2 &&
+              dismiss.paddingLeft === 8 &&
+              dismiss.visible === false &&
+              close &&
+              close.type === "INSTANCE" &&
+              close.mainComponent.name === "Icon / x-close" &&
+              close.width === 16 &&
+              vector &&
+              boundVariableName(vector.strokes[0]) === ink,
+            `${at}: decision 243's close, x-close at 16 in ${ink}, ends the summary's row 2 down and 8 past its gap, hidden until Dismissible (${dismiss && [dismiss.paddingTop, dismiss.paddingLeft, dismiss.visible].join(", ")}; ${close && close.mainComponent && close.mainComponent.name}, ${vector && boundVariableName(vector.strokes[0])})`,
           );
         }
         const detailRow = named(c, "Detail Row");
@@ -3106,6 +3129,7 @@ loadButtonFonts = async () => (${JSON.stringify(FONTS)});
     const showIcon = prop("Show Icon", "BOOLEAN");
     const showDetail = prop("Show Detail", "BOOLEAN");
     const showAction = prop("Show Action", "BOOLEAN");
+    const dismissible = prop("Dismissible", "BOOLEAN");
     ok(
       summaryProp &&
         summaryProp.defaultValue === "Check allergens with the venue." &&
@@ -3115,8 +3139,10 @@ loadButtonFonts = async () => (${JSON.stringify(FONTS)});
         showDetail &&
         showDetail.defaultValue === false &&
         showAction &&
-        showAction.defaultValue === false,
-      `the properties are Summary, Detail, Show Icon (on), Show Detail and Show Action (off) (${Object.keys(definitions).join(", ")})`,
+        showAction.defaultValue === false &&
+        dismissible &&
+        dismissible.defaultValue === false,
+      `the properties are Summary, Detail, Show Icon (on), Show Detail, Show Action and Dismissible (off) (${Object.keys(definitions).join(", ")})`,
     );
     const refs = (name, field) =>
       set
@@ -3137,11 +3163,13 @@ loadButtonFonts = async () => (${JSON.stringify(FONTS)});
         all(refs("Detail Row", "visible"), showDetail && showDetail.key) &&
         refs("Action Row", "visible").length === 12 &&
         all(refs("Action Row", "visible"), showAction && showAction.key) &&
+        refs("Dismiss", "visible").length === 12 &&
+        all(refs("Dismiss", "visible"), dismissible && dismissible.key) &&
         all(
           refs("Progress Mark", "visible").map((v) => v || "none"),
           "none",
         ),
-      `each property binds its layers: Summary and Detail 12 each, Show Icon the 4 marks, Show Detail and Show Action 12 rows; the loading arc is bound to none (${refs("Icon", "visible").length} marks)`,
+      `each property binds its layers: Summary and Detail 12 each, Show Icon the 4 marks, Show Detail and Show Action 12 rows, Dismissible the 12 closes; the loading arc is bound to none (${refs("Icon", "visible").length} marks, ${refs("Dismiss", "visible").length} closes)`,
     );
   }
 }
@@ -23038,7 +23066,10 @@ section(
   "Decisions 195, 202 and 203: Dialog's Media and Full, and the display size",
 );
 {
-  const tokens = payloadVariables([...variableByName.keys()]);
+  const tokens = payloadVariables([
+    ...variableByName.keys(),
+    "Dialog/close/size",
+  ]);
   const paintDialog = async (value) => {
     const component = figma.createComponent();
     const stats = freshStats();
@@ -23100,15 +23131,15 @@ section(
       close &&
       close.parent === media &&
       close.layoutPositioning === "ABSOLUTE" &&
-      close.x === 512 - 24 - 32 &&
+      close.x === 512 - 24 - 44 &&
       close.y === 24 &&
       boundVariableName(close.fills[0]) === "Surface/0" &&
-      boundVariableName(close.strokes[0]) === "Border/Subtle" &&
+      close.strokes.length === 0 &&
       header &&
       !header.findOne((node) => node.name === "Dialog Close") &&
       media.children.indexOf(close) > media.children.indexOf(band),
     ),
-    `Media: the close in the dialog's corner, 24 in, on the surface with the subtle edge, above the band, not in the header (${close && `${close.parent && close.parent.name} ${close.x},${close.y}`})`,
+    `Media: the 44 close in the dialog's corner, 24 in, on the surface with no edge (decision 245), above the band, not in the header (${close && `${close.parent && close.parent.name} ${close.x},${close.y} ${close.width} strokes ${close.strokes.length}`})`,
   );
   // On the dialog's own corner the close is still a control, which keeps its
   // own corner: tagged so, the nested-radius check (CI's --strict run over the
@@ -23134,6 +23165,53 @@ section(
     ),
     "Basic: no band, the close in the header's row as before, 512 wide",
   );
+  // Decision 245 (GAP-360): Dialog's close is Drawer's, borderless and grey,
+  // the icon button's 44, and Show Close, on by default, hides it.
+  const basicClose = basic && named(basic, "Dialog Close");
+  ok(
+    Boolean(
+      basicClose &&
+      basicClose.width === 44 &&
+      basicClose.height === 44 &&
+      basicClose.fills.length === 0 &&
+      basicClose.strokes.length === 0 &&
+      basicClose.boundVariables &&
+      basicClose.boundVariables.width &&
+      basicClose.boundVariables.width.id ===
+        (tokens.variableByName.get("Dialog/close/size") || {}).id,
+    ),
+    `Basic: the close is Drawer's, 44 and borderless, its size Dialog/close/size (${basicClose && `${basicClose.width}×${basicClose.height} fills ${basicClose.fills.length} strokes ${basicClose.strokes.length}`})`,
+  );
+  {
+    const variants = [];
+    for (const value of ["Basic", "Form", "Footer", "Media", "Full"])
+      variants.push(await paintDialog(value));
+    const set = figma.combineAsVariants(variants, figma.currentPage);
+    set.name = "Dialog";
+    plugin.configureDialogProperties(set, freshStats());
+    const definitions = set.componentPropertyDefinitions;
+    const key = Object.keys(definitions).find(
+      (name) =>
+        name.split("#")[0] === "Show Close" &&
+        definitions[name].type === "BOOLEAN",
+    );
+    ok(
+      Boolean(key && definitions[key].defaultValue === true),
+      "Dialog: a Show Close boolean, on by default (decision 245, GAP-360)",
+    );
+    ok(
+      variants.every((variant) => {
+        const close = named(variant, "Dialog Close");
+        return (
+          close &&
+          close.componentPropertyReferences &&
+          close.componentPropertyReferences.visible === key
+        );
+      }),
+      "Dialog: Show Close shows the close in all five variants",
+    );
+    set.remove();
+  }
 
   // Decision 202: the window less 16 each side, the body the rest.
   const full = await paintDialog("Full");

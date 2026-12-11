@@ -6,6 +6,9 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
+  Drawer,
+  DrawerContent,
+  DrawerTitle,
   Heading,
   Text,
   ThemeProvider,
@@ -19,7 +22,8 @@ import { ImageField, type ImageFieldImage } from "@kozmos-ds/react/dashboard";
  * preview, which now opens in it, a Dialog whose header carries media inside
  * its padding or bleeding to its edges (decision 195, GAP-214), and Text and
  * Heading at the display size (decision 203, GAP-272), and a plain Dialog
- * with a one-line title over a description (GAP-275).
+ * with a one-line title over a description (GAP-275); with `showClose`
+ * false, and a Drawer, whose close Dialog's now is (decision 245, GAP-360).
  */
 type Case =
   | "full"
@@ -27,7 +31,9 @@ type Case =
   | "media"
   | "media-bleed"
   | "display"
-  | "title";
+  | "title"
+  | "no-close"
+  | "drawer";
 
 // A 4:3 picture, drawn in the page, so nothing is fetched.
 const picture = `data:image/svg+xml;utf8,${encodeURIComponent(
@@ -59,10 +65,18 @@ function Case({ name }: { name: Case }) {
         <ImageField label="Images" max={3} defaultValue={images} />
       </div>
     );
-  if (name === "title")
+  if (name === "drawer")
+    return (
+      <Drawer open>
+        <DrawerContent data-testid="drawer">
+          <DrawerTitle>Filters</DrawerTitle>
+        </DrawerContent>
+      </Drawer>
+    );
+  if (name === "title" || name === "no-close")
     return (
       <Dialog open>
-        <DialogContent data-testid="dialog">
+        <DialogContent data-testid="dialog" showClose={name === "title"}>
           <DialogHeader data-testid="header">
             <DialogTitle>Route unavailable</DialogTitle>
             <DialogDescription data-testid="description">

@@ -10,8 +10,9 @@ import com.kozmos.components.button.KozmosButtonVariant
 import androidx.compose.material3.Text
 
 // Notice (GAP-160): Tone and Status are variants; Summary, Detail and the
-// action are the set's own properties. The set is new: its node id is
-// filled in once the importer has built it.
+// action are the set's own properties; Dismissible is onDismiss, its close
+// at the top end (decision 243). The set is new: its node id is filled in
+// once the importer has built it.
 @FigmaConnect("https://figma.com/design/Yj4O8p6Y9h2Sa9zJVoAiVY?node-id=2416-21502")
 class KozmosNoticeConnect {
     @FigmaProperty(FigmaType.Enum, "Tone")
@@ -53,6 +54,12 @@ class KozmosNoticeConnect {
         false to false
     )
 
+    @FigmaProperty(FigmaType.Boolean, "Dismissible")
+    val dismissible: Boolean = Figma.mapping(
+        true to true,
+        false to false
+    )
+
     @Composable
     fun ComponentExample() {
         KozmosNotice(
@@ -63,6 +70,9 @@ class KozmosNoticeConnect {
             status = status,
             icon = icon,
             defaultExpanded = expanded,
+            onDismiss = if (dismissible) {
+                {}
+            } else null,
             action = if (showAction) {
                 { KozmosButton(onClick = {}, variant = KozmosButtonVariant.Outline) { Text("Set Building Boundary") } }
             } else null

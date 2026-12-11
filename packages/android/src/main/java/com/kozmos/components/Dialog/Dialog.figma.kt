@@ -25,13 +25,18 @@ class KozmosDialogBasicConnect {
     @FigmaProperty(FigmaType.Text, "Body Text")
     val bodyText: String = "Use dialog body content for a short task, form, or confirmation."
 
+    // Decision 245 (GAP-360): the close, shown by default.
+    @FigmaProperty(FigmaType.Boolean, "Show Close")
+    val showCloseButton: Boolean = true
+
     @Composable
     fun ComponentExample() {
         KozmosDialog(
             onDismissRequest = {},
             title = title,
             description = description,
-            bodyText = bodyText
+            bodyText = bodyText,
+            showCloseButton = showCloseButton
         )
     }
 }
@@ -48,6 +53,10 @@ class KozmosDialogFormConnect {
     @FigmaProperty(FigmaType.Text, "Body Text")
     val bodyText: String = "Use dialog body content for a short task, form, or confirmation."
 
+    // Decision 245 (GAP-360): the close, shown by default.
+    @FigmaProperty(FigmaType.Boolean, "Show Close")
+    val showCloseButton: Boolean = true
+
     @Composable
     fun ComponentExample() {
         KozmosDialog(
@@ -55,6 +64,7 @@ class KozmosDialogFormConnect {
             title = title,
             description = description,
             bodyText = bodyText,
+            showCloseButton = showCloseButton,
             primaryActionText = "Save changes",
             onPrimaryAction = {}
         )
@@ -73,6 +83,10 @@ class KozmosDialogFooterConnect {
     @FigmaProperty(FigmaType.Text, "Body Text")
     val bodyText: String = "Use dialog body content for a short task, form, or confirmation."
 
+    // Decision 245 (GAP-360): the close, shown by default.
+    @FigmaProperty(FigmaType.Boolean, "Show Close")
+    val showCloseButton: Boolean = true
+
     @Composable
     fun ComponentExample() {
         KozmosDialog(
@@ -80,6 +94,7 @@ class KozmosDialogFooterConnect {
             title = title,
             description = description,
             bodyText = bodyText,
+            showCloseButton = showCloseButton,
             primaryActionText = "Save changes",
             secondaryActionText = "Cancel",
             onPrimaryAction = {},
@@ -102,6 +117,10 @@ class KozmosDialogMediaConnect {
     @FigmaProperty(FigmaType.Text, "Body Text")
     val bodyText: String = "Use dialog body content for a short task, form, or confirmation."
 
+    // Decision 245 (GAP-360): the close, shown by default.
+    @FigmaProperty(FigmaType.Boolean, "Show Close")
+    val showCloseButton: Boolean = true
+
     @Composable
     fun ComponentExample() {
         KozmosDialog(
@@ -109,6 +128,7 @@ class KozmosDialogMediaConnect {
             title = title,
             description = description,
             bodyText = bodyText,
+            showCloseButton = showCloseButton,
             media = KozmosDialogMedia(bleed = true) {
                 Image(
                     painter = painterResource(android.R.drawable.ic_menu_gallery),
@@ -135,6 +155,10 @@ class KozmosDialogFullConnect {
     @FigmaProperty(FigmaType.Text, "Body Text")
     val bodyText: String = "Use dialog body content for a short task, form, or confirmation."
 
+    // Decision 245 (GAP-360): the close, shown by default.
+    @FigmaProperty(FigmaType.Boolean, "Show Close")
+    val showCloseButton: Boolean = true
+
     @Composable
     fun ComponentExample() {
         KozmosDialog(
@@ -142,6 +166,7 @@ class KozmosDialogFullConnect {
             title = title,
             description = description,
             bodyText = bodyText,
+            showCloseButton = showCloseButton,
             size = KozmosDialogSize.Full
         )
     }
