@@ -1,6 +1,8 @@
+import React from "react";
 import type { Meta, StoryObj } from "@storybook/react";
 import { fn } from "@storybook/test";
 import type { POIAction, POIPresentation } from "@kozmos-ds/product-contracts";
+import { Button } from "../Button";
 import { POIDetailPanel } from "./POIDetailPanel";
 
 const actionLabels: Record<POIAction, string> = {
@@ -110,4 +112,89 @@ export const HostActions: Story = {
       ],
     },
   },
+};
+
+const walk = {
+  durationSeconds: 60,
+  durationLabel: "1 min",
+  distanceLabel: "45 m",
+};
+
+/**
+ * Go carries the travel estimate on its label's line, "Go · 1 min · 45 m",
+ * as tall as Share beside it (decision 242, GAP-353). It is said with Go:
+ * "Go, 1 min, 45 m".
+ */
+export const GoWithEstimate: Story = {
+  args: { details: { travelEstimate: walk } },
+};
+
+const german: Record<POIAction, string> = {
+  navigate: "Wegbeschreibung starten",
+  favourite: "Zu Favoriten hinzufügen",
+  bookmark: "Merken",
+  share: "Mit Freunden teilen",
+  order: "Online vorbestellen",
+};
+
+/**
+ * Where the strip has no room for Go on one line with its estimate, the
+ * estimate gives way before Go's label wraps (decision 242): German words in
+ * a card 320 wide. Go still says it: "Wegbeschreibung starten, 12 Min.,
+ * 850 m". Widen the card and the estimate comes back.
+ */
+export const GoEstimateGivesWay: Story = {
+  args: {
+    actionLabels: german,
+    details: {
+      travelEstimate: {
+        durationSeconds: 720,
+        durationLabel: "12 Min.",
+        distanceLabel: "850 m",
+      },
+    },
+  },
+  decorators: [
+    (StoryComponent) => (
+      <div style={{ width: 320, maxWidth: "100%" }}>
+        <StoryComponent />
+      </div>
+    ),
+  ],
+};
+
+function EstimateArrives(args: React.ComponentProps<typeof POIDetailPanel>) {
+  const [routed, setRouted] = React.useState(false);
+  return (
+    <div
+      style={{
+        display: "flex",
+        flexDirection: "column",
+        gap: 16,
+        width: "100%",
+        maxWidth: "25rem",
+      }}
+    >
+      <Button
+        variant="outline"
+        emotion="neutral"
+        onClick={() => setRouted((value) => !value)}
+      >
+        {routed ? "Forget the estimate" : "The estimate arrives"}
+      </Button>
+      <POIDetailPanel
+        {...args}
+        details={routed ? { travelEstimate: walk } : undefined}
+      />
+    </div>
+  );
+}
+
+/**
+ * An estimate that arrives after Go was drawn grows Go from its label's width
+ * to the pair's, on the standard motion; at once under reduced motion
+ * (decision 242). A place opened with its estimate known draws it at once.
+ */
+export const GoEstimateArrives: Story = {
+  render: (args) => <EstimateArrives {...args} />,
 };

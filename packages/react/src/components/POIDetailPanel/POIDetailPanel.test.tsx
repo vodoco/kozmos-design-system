@@ -364,7 +364,7 @@ describe("POIDetailPanel", () => {
     expect(
       screen.queryByRole("button", { name: "Vegetarian" }),
     ).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Go 2 min/ })).toBeVisible();
+    expect(screen.getByRole("button", { name: /^Go, 2 min/ })).toBeVisible();
     // No handler means no capability; never pretend that booking succeeded.
     expect(screen.getByRole("button", { name: "Book" })).toBeDisabled();
   });
@@ -388,8 +388,51 @@ describe("POIDetailPanel", () => {
         onAction={vi.fn()}
       />,
     );
-    expect(screen.getByRole("button", { name: "Go 1 min 40 m" })).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "Go, 1 min, 40 m" }),
+    ).toBeVisible();
     expect(screen.queryByText(/Nearby/)).not.toBeInTheDocument();
+  });
+
+  it("draws Go's estimate on its label's line, and grows it in only when it arrives (decision 242)", () => {
+    const walk = {
+      durationSeconds: 60,
+      durationLabel: "1 min",
+      distanceLabel: "45 m",
+    };
+    const props = { poi, actionLabels: labels, onAction: vi.fn() };
+    const { rerender } = render(<POIDetailPanel {...props} />);
+    const go = () => screen.getByRole("button", { name: /^Go/ });
+    // Without an estimate Go is its label alone, as before.
+    expect(go().querySelector(".kozmos-poi-go")).not.toHaveAttribute(
+      "data-estimate",
+    );
+    expect(go().querySelector(".kozmos-poi-estimate")).toBeNull();
+
+    rerender(<POIDetailPanel {...props} details={{ travelEstimate: walk }} />);
+    // One line: the label, then the estimate after a dot, in one box beside
+    // it rather than a line under it; said whole in Go's name.
+    const words = go().querySelector(".kozmos-poi-go");
+    expect(words).toHaveAttribute("data-estimate", "shown");
+    expect(words?.children[0]).toHaveTextContent(/^Go$/);
+    expect(words?.children[1]).toHaveTextContent(/^· 1 min · 45 m$/);
+    expect(go()).toHaveAccessibleName("Go, 1 min, 45 m");
+    // Arrived after Go was drawn without it: it grows in.
+    expect(go().querySelector(".kozmos-poi-estimate")).toHaveAttribute(
+      "data-arrives",
+    );
+
+    // A place opened with its estimate known draws it at once.
+    rerender(
+      <POIDetailPanel
+        {...props}
+        poi={{ ...poi, id: "another" }}
+        details={{ travelEstimate: walk }}
+      />,
+    );
+    expect(go().querySelector(".kozmos-poi-estimate")).not.toHaveAttribute(
+      "data-arrives",
+    );
   });
 
   it("draws what Navigate's estimate includes under the strip and says it with Go (GAP-047)", () => {
@@ -418,7 +461,7 @@ describe("POIDetailPanel", () => {
     );
     expect(
       screen.getByRole("button", {
-        name: "Go 12 min 400 m Includes security (about 8 min)",
+        name: "Go, 12 min, 400 m, Includes security (about 8 min)",
       }),
     ).toBeVisible();
     const line = container.querySelector(".kozmos-poi-estimate-breakdown");
@@ -452,7 +495,7 @@ describe("POIDetailPanel", () => {
       />,
     );
     expect(
-      screen.getByRole("button", { name: "Go 12 min 400 m" }),
+      screen.getByRole("button", { name: "Go, 12 min, 400 m" }),
     ).toBeVisible();
     expect(
       container.querySelector(".kozmos-poi-estimate-breakdown"),

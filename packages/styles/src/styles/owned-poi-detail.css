@@ -199,7 +199,9 @@
     overflow-x: auto;
     overscroll-behavior-inline: contain;
     scroll-padding-inline: 1rem;
-    align-items: center;
+    /* One height for every button in the strip (decision 242): a label that
+       wraps makes its neighbours as tall, never taller than them. */
+    align-items: stretch;
     gap: 0.5rem;
     padding: 1rem;
   }
@@ -226,16 +228,69 @@
     padding-block: 0.5rem;
     padding-inline: 1rem;
   }
-  .kozmos-poi-action-primary[data-has-estimate] {
-    min-block-size: 3.5rem;
+  /* Go's label and its estimate on one line, "Go · 1 min · 45 m", on their
+     shared baseline (decision 242, GAP-353): Go is as tall as Share. The
+     estimate is a one-column grid, so its column can grow from nothing when
+     it arrives, and close to nothing where the strip has no room for it:
+     POIGoLabel measures that and marks it dropped. Shown, the label holds
+     its line; dropped, it may wrap, as any action's does, when even it
+     alone is wider than the strip. */
+  .kozmos-poi-go {
+    display: flex;
+    align-items: baseline;
+    min-inline-size: 0;
+  }
+  .kozmos-poi-go-label {
+    min-inline-size: 0;
+  }
+  .kozmos-poi-go[data-estimate="shown"] > .kozmos-poi-go-label {
+    white-space: nowrap;
   }
   .kozmos-poi-estimate {
-    display: block;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    flex: none;
     font-size: calc(
       var(--primitives-typography-font-size-paragraph-xsmall) * 1rem / 16
     );
     line-height: calc(var(--primitives-typography-line-height-50) * 1rem / 16);
     font-weight: normal;
+    white-space: nowrap;
+  }
+  /* Clip, not hidden: no scroll container, so the words keep their
+     baseline, and what the column cuts off adds no width to the strip. */
+  .kozmos-poi-estimate > span {
+    min-inline-size: 0;
+    overflow: clip;
+  }
+  /* Its full width whatever its column's: what POIGoLabel reads. */
+  .kozmos-poi-estimate-text {
+    display: inline-block;
+    padding-inline-start: 0.25rem;
+  }
+  .kozmos-poi-estimate[data-arrives] {
+    animation: kozmos-poi-estimate-in var(--semantics-motion-duration-standard)
+      var(--semantics-motion-easing-standard) backwards;
+  }
+  .kozmos-poi-go[data-estimate="dropped"] > .kozmos-poi-estimate {
+    grid-template-columns: minmax(0, 0fr);
+    visibility: hidden;
+    animation: none;
+  }
+  /* While POIGoLabel reads Go's one-line width, before anything is painted. */
+  .kozmos-poi-action-primary[data-measuring] {
+    max-inline-size: none;
+  }
+  @keyframes kozmos-poi-estimate-in {
+    from {
+      grid-template-columns: minmax(0, 0fr);
+      opacity: 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .kozmos-poi-estimate[data-arrives] {
+      animation: none;
+    }
   }
   /* What Navigate's estimate includes (GAP-047), under the strip in the
      card's muted colour, as the level line is: half the strip's padding

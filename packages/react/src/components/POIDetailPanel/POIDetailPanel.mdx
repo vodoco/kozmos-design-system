@@ -181,10 +181,22 @@ the estimate. Information chips/tags are non-interactive, with a 32px minimum
 height, ~13px/16px type, 16px corners and room to grow for wrapped/zoomed text.
 They are not 44px action targets.
 
+Go keeps its label and the travel estimate on one line, on one baseline: "Go · 1 min · 45 m"
+(decision 242, GAP-353). It is as tall as Share beside it, and every button in the strip is one
+height. It stacked the estimate under its label and stood 12px taller. An estimate that arrives
+after Go was drawn without one grows Go from its label's width to the pair's on the standard
+motion, and at once under reduced motion; a place opened with its estimate known draws it at
+once. Where the strip has no room for Go on one line with its estimate (German words in a card
+320 wide, say), the estimate gives way before the label wraps, and comes back when there is room.
+Go says it either way, "Go, 1 min, 45 m": on iOS as its value, on Android as its state. iOS's and
+Android's strips never wrap a label: there the estimate gives way where Go would run past the
+strip's visible width. `GoWithEstimate`, `GoEstimateGivesWay` and `GoEstimateArrives` show the
+three.
+
 What the estimate includes, its `breakdown` (GAP-047), is drawn as one line under the action
 strip when Navigate carries the estimate: "Includes security (about 8 min)", the parts' labels
-joined by " · ", in the card's muted colour. Navigate says it after its time and distance ("Go
-12 min 400 m Includes security (about 8 min)"), and the line itself is hidden from assistive
+joined by " · ", in the card's muted colour. Navigate says it after its time and distance ("Go,
+12 min, 400 m, Includes security (about 8 min)"), and the line itself is hidden from assistive
 technology so it is heard once; on iOS it follows the estimate in Go's value, on Android in its
 state. Without Navigate, or without a breakdown, nothing more is drawn or said.
 `POIResultCard`'s "What a travel time includes" has the shape and the snippets on every platform.
@@ -205,8 +217,7 @@ no name Kozmos draws, the label stands alone. A summary fact falls back to its k
 Summary facts use the shared `MetaStrip`: exactly one row of cells, with local
 horizontal scrolling when the host is too narrow. Facts never move to a second
 row. Labels may wrap within a cell without splitting ordinary words; icon/text
-groups remain centered and their text is start-aligned. The two primary-action
-text lines share the same starting edge. No font shrinking or hidden facts.
+groups remain centered and their text is start-aligned. No font shrinking or hidden facts.
 
 Changing `poi.id` resets panel scroll and description expansion; refreshing the
 same POI preserves its scroll position. A failed logo is omitted, retaining the
@@ -228,7 +239,8 @@ to the example's opener. The application owns focus restoration in real use.
   square bottom corners.
 - The actions under the header are one strip that scrolls sideways, on the web, iOS and
   Android: they never wrap onto a second row, and none is dropped or shrunk to fit. Each keeps
-  its own width and its words, and can be scrolled to by keyboard, VoiceOver and TalkBack.
+  its own width and its words, and can be scrolled to by keyboard, VoiceOver and TalkBack. Only
+  Go's estimate gives way, where Go would not fit on one line with it (decision 242).
 - Touch targets retain the shared 44px minimum; the header keeps one row and lets the name
   wrap instead.
 - No counterfeit logos, payment trademarks, photographs or map tiles are drawn.
@@ -283,7 +295,7 @@ fun PlaceDetails(
         onAction = onAction,
         presentation = KozmosPOIDetailPanelPresentation.Sheet,
         details = KozmosPOIDetailsPresentation(
-            // Drawn on Go, under its label: "2 min · 120 m".
+            // Drawn on Go, after its label: "Go · 2 min · 120 m".
             travelEstimate = walk,
             summary = listOf(
                 KozmosPOIDetailSummary(

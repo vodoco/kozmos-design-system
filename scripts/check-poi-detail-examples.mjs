@@ -64,6 +64,16 @@ try {
               centers.every((center) => Math.abs(center - centers[0]) < 1),
               "action buttons stay on one row",
             );
+            // Decision 242 (GAP-353): Go keeps its estimate on its label's
+            // line, so every button in the strip is one height; Go stood 12
+            // taller than Share.
+            const heights = await buttons.evaluateAll((items) =>
+              items.map((item) => item.getBoundingClientRect().height),
+            );
+            assert(
+              heights.every((height) => Math.abs(height - heights[0]) < 1),
+              `action buttons are one height: ${heights.join(", ")}`,
+            );
             if (
               await actionStrip.evaluate(
                 (e) => e.scrollWidth > e.clientWidth + 1,
