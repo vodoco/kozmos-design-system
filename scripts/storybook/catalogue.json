@@ -907,7 +907,10 @@
         "Sheet",
         "DesktopPanel",
         "PartialData",
-        "HostActions"
+        "HostActions",
+        "GoFindingYourLocation",
+        "GoFindingYourRoute",
+        "GoNoIndoorPosition"
       ]
     },
     {
