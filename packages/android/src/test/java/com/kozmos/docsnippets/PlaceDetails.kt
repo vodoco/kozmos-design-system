@@ -32,7 +32,7 @@ fun PlaceDetails(
         onAction = onAction,
         presentation = KozmosPOIDetailPanelPresentation.Sheet,
         details = KozmosPOIDetailsPresentation(
-            // Drawn on Go, under its label: "2 min · 120 m".
+            // Drawn on Go, after its label: "Go · 2 min · 120 m".
             travelEstimate = walk,
             summary = listOf(
                 KozmosPOIDetailSummary(

@@ -236,7 +236,10 @@ class KozmosPOIDetailPanelDetailsTest {
         assertEquals(Role.Button, go.role)
         assertEquals("the estimate is not said", "2 min, 120 m", go.stateDescription)
         assertEquals("the estimate is read twice, or with its dot", listOf("Go"), go.texts)
-        assertTrue("Go with an estimate is under 56dp: ${go.frame}", go.frame.height / density >= 56f - 0.5f)
+        // On its label's line, so as tall as Share beside it (decision 242):
+        // it stacked the estimate under its label, 56dp tall.
+        val share = tree.showing("Share")
+        assertEquals("Go ${go.frame} and Share ${share.frame} are not one height", share.frame.height, go.frame.height, 0.5f)
         // Only Go carries it.
         assertNull(tree.showing("Share").stateDescription)
     }

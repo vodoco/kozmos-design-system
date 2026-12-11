@@ -1,5 +1,7 @@
 package com.kozmos.components.poidetailpanel
 
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.snap
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -12,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -39,7 +40,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.AlignmentLine
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.FirstBaseline
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -53,6 +57,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil.compose.SubcomposeAsyncImage
@@ -64,7 +69,10 @@ import com.kozmos.components.button.KozmosButton
 import com.kozmos.components.button.KozmosButtonEmotion
 import com.kozmos.components.button.KozmosButtonSize
 import com.kozmos.components.button.KozmosButtonVariant
+import com.kozmos.components.motion.KozmosTransitions
+import com.kozmos.components.motion.rememberKozmosAnimationsOn
 import com.kozmos.components.poimediagallery.KozmosPOIMediaGallery
+import com.kozmos.components.spinner.KozmosSpinnerSize
 import com.kozmos.components.surface.KozmosSurfaceStyle
 import com.kozmos.components.surface.LocalKozmosSurfaceStyle
 import com.kozmos.components.surface.kozmosMutedForeground
@@ -266,6 +274,14 @@ fun KozmosPOIDetailPanel(
         // to growing naturally — the same way the web panel behaves.
         BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
         val bodyScrolls = constraints.hasBoundedHeight
+        // What the action strip shows without scrolling, inside its padding:
+        // the card's width, as the strip bleeds to it. Go's estimate gives way
+        // rather than run Go past it (decision 242).
+        val goRoom = if (constraints.hasBoundedWidth) {
+            maxWidth - KozmosDimensions.primitivesLayoutSpacing200 * 2
+        } else {
+            null
+        }
         val bodyScrollState = rememberScrollState()
         // The panel and inline presentations draw their own bordered card,
         // and the space the panel leaves lies outside the border: they keep
@@ -356,7 +372,8 @@ fun KozmosPOIDetailPanel(
                                 loadingLabel = loadingLabel,
                                 primary = navigate,
                                 estimate = if (navigate) details.travelEstimate else null,
-                                estimateDetail = if (navigate) estimateBreakdown else null
+                                estimateDetail = if (navigate) estimateBreakdown else null,
+                                room = if (navigate) goRoom else null
                             )
                         }
                         // After the POI's own, as on iOS and the web; with no
@@ -699,11 +716,14 @@ private fun HeaderButton(
  * One button in the strip under the header: the POI's own actions and the
  * supplementary ones alike, in the states iOS's `POIDetailActionButton` has.
  * Go ([primary]) is filled, with the navigation pointer, and carries the
- * travel [estimate] under its label, the exact minutes and the distance;
- * TalkBack hears the estimate as the button's state, as VoiceOver hears it
- * as its value. A disabled or loading button cannot be pressed, and a
- * loading one says [loadingLabel] instead; a pressed one is filled and
- * selected. Every button keeps Android's 48dp target ([KozmosButton]).
+ * travel [estimate] after its label on one line, the exact minutes and the
+ * distance, "Go · 1 min · 45 m" (decision 242, GAP-353), so it is as tall as
+ * the buttons beside it; where that line is wider than the [room] the strip
+ * shows, the estimate gives way. TalkBack hears the estimate as the button's
+ * state either way, as VoiceOver hears it as its value. A disabled or
+ * loading button cannot be pressed, and a loading one says [loadingLabel]
+ * instead; a pressed one is filled and selected. Every button keeps
+ * Android's 48dp target ([KozmosButton]).
  */
 @Composable
 private fun StripButton(
@@ -715,6 +735,8 @@ private fun StripButton(
     estimate: KozmosTravelEstimatePresentation? = null,
     /** Said after the estimate, not drawn in the button: what it includes (GAP-047), drawn under the strip. */
     estimateDetail: String? = null,
+    /** The width Go may take before it runs past what the strip shows: its estimate gives way rather than pass it. */
+    room: Dp? = null,
     available: Boolean = true,
     /** A Kozmos icon Kozmos draws, before the label: a host action's. */
     iconName: String? = null
@@ -730,8 +752,6 @@ private fun StripButton(
         // click action still runs when TalkBack or a test invokes it.
         onClick = { if (enabled && !loading) onClick() },
         modifier = Modifier
-            // Two lines want 56, as on iOS and the web.
-            .then(if (estimateParts != null) Modifier.heightIn(min = KozmosDimensions.primitivesLayoutSizing700) else Modifier)
             .semantics {
                 if (pressed) selected = true
                 if (loading) {
@@ -750,19 +770,72 @@ private fun StripButton(
         } else if (iconName != null) {
             KozmosIcon(iconName, size = KozmosIconSize.Lg)
         }
-        if (estimateParts == null) {
-            Text(label)
+        if (primary) {
+            // What the button draws around its words: its padding, the
+            // pointer and the gap after it, and a spinner and its gap while
+            // it loads, as KozmosButton lays them out.
+            val chrome = KozmosDimensions.primitivesLayoutSpacing200 * 2 + KozmosIconSize.Lg.dp +
+                KozmosDimensions.primitivesLayoutSpacing100 +
+                if (loading) KozmosSpinnerSize.Sm.dimension + KozmosDimensions.primitivesLayoutSpacing100 else 0.dp
+            GoWords(
+                label = label,
+                estimate = estimateParts?.joinToString(" · "),
+                room = room?.let { it - chrome },
+                animationsOn = rememberKozmosAnimationsOn()
+            )
         } else {
-            Column {
-                Text(label)
+            Text(label)
+        }
+    }
+}
+
+/**
+ * Go's label and its estimate on one line, on one baseline: "Go · 1 min ·
+ * 45 m" (decision 242, GAP-353). It stacked the estimate under the label, 56
+ * tall. Where the pair is wider than [room], the label stands alone: the
+ * strip never wraps a label, so the estimate gives way instead. An estimate
+ * that arrives grows the words, and Go with them, on the standard motion; at
+ * once with the system's animations off. The words are measured one line
+ * each, whatever the strip proposes, as it scrolls and proposes no width.
+ */
+@Composable
+internal fun GoWords(label: String, estimate: String?, room: Dp?, animationsOn: Boolean) {
+    Layout(
+        content = {
+            Text(label, maxLines = 1, softWrap = false)
+            if (estimate != null) {
                 Text(
-                    text = estimateParts.joinToString(" · "),
+                    text = "· $estimate",
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Normal,
-                    // Said as the button's state, without the dot.
+                    maxLines = 1,
+                    softWrap = false,
+                    // Said as the button's state, without the dots.
                     modifier = Modifier.clearAndSetSemantics {}
                 )
             }
+        },
+        modifier = Modifier.animateContentSize(
+            animationSpec = if (animationsOn) KozmosTransitions.standard() else snap()
+        )
+    ) { measurables, _ ->
+        val words = Constraints()
+        val name = measurables[0].measure(words)
+        val after = measurables.getOrNull(1)?.measure(words)
+        val gap = KozmosDimensions.primitivesLayoutSpacing50.roundToPx()
+        val limit = room?.roundToPx() ?: Int.MAX_VALUE
+        val shown = after?.takeIf { name.width + gap + it.width <= limit }
+        val nameBaseline = name[FirstBaseline].takeIf { it != AlignmentLine.Unspecified } ?: name.height
+        val afterBaseline = shown?.let { p -> p[FirstBaseline].takeIf { it != AlignmentLine.Unspecified } ?: p.height } ?: 0
+        val baseline = maxOf(nameBaseline, afterBaseline)
+        val height = maxOf(
+            baseline - nameBaseline + name.height,
+            shown?.let { baseline - afterBaseline + it.height } ?: 0
+        )
+        val width = name.width + (shown?.let { gap + it.width } ?: 0)
+        layout(width, height, mapOf(FirstBaseline to baseline)) {
+            name.placeRelative(0, baseline - nameBaseline)
+            shown?.placeRelative(name.width + gap, baseline - afterBaseline)
         }
     }
 }

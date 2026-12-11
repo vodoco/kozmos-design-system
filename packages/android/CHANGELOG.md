@@ -6,6 +6,13 @@ Kozmos is consumed from this repository's `packages/android` source as an Androi
 
 Native source changes on `main` after the 0.18.0 snapshot below. Nothing here is tagged yet.
 
+- **POIDetailPanel's Go keeps its label and the travel estimate on one line (decision 242, GAP-353).**
+  "Go · 1 min · 45 m", on one baseline, the estimate still `labelSmall`, so Go is as tall as Share beside it: it
+  stacked the estimate under its label and was held to 56dp. An estimate that arrives grows Go on the standard
+  motion, at once with the system's animations off. Where Go on one line with its estimate would run past what
+  the strip shows without scrolling, the estimate gives way and Go keeps its label; the strip still never wraps a
+  label. TalkBack hears the estimate as Go's state either way, as before. No API changes.
+
 ## 0.18.0 — repository snapshot
 
 - **RouteProgressRail's route form draws the next waypoint and the visitor walking (decision 237).** With

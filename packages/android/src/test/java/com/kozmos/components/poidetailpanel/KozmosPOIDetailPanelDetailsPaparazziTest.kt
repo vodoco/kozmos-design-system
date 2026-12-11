@@ -32,7 +32,7 @@ import org.junit.Rule
 import org.junit.Test
 
 /**
- * The details model drawn, in both themes: Go with the walk under its label,
+ * The details model drawn, in both themes: Go with the walk on its label's line,
  * Book after Share, the summary row across the card, then the services, the
  * groups, the opening hours closed, the description with Read more, and the
  * tags. The goldens are the evidence of how it looks; the order, the names
