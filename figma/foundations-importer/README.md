@@ -207,6 +207,15 @@ convention that avoids variant explosion:
   is renderer output and must not be drawn in Figma.
 - **POICard** — `Content` of Basic, Media, Full. Omit the Media variant when no
   licensed venue imagery exists rather than substituting stock photography.
+- **POIDetailPanel** — `Presentation` of Inline, Sheet and Panel by `GoState` of
+  Ready, Finding location and Finding route (decision 248): Go while the SDK
+  waits after a tap, loading, "Navigate" over "Finding your location…" or
+  "Finding your route…" in POIDetailPanel / Go Second Line (11/14 regular, the
+  estimate's type), the spinner in the arrow's place, Go 56 tall in its own
+  fill and the strip with it; Ready is Go as it is. `Host Action` and
+  `Host Action Text` show the product's own action (GAP-130). An Update renames
+  the three variants drawn before GoState to GoState=Ready, keeping their node
+  ids, and adds six.
 - **RouteProgressRail** — `Content` of the step disc's Start, Midway, Arriving,
   Unknown and Waypoints, and the route mode's ActiveLeg (static),
   WalkingWithinLeg, AtTransition, AfterTransition, RoutePositionUnknown,

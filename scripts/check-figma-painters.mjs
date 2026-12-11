@@ -1057,6 +1057,41 @@ section("POIDetailPanel");
       waitStyle.fontName.style === "Regular",
     `the wait's words are POIDetailPanel / Go Second Line, 11/14 regular (${waitStyle?.name}, ${waitStyle?.fontSize}/${waitStyle?.lineHeight?.value} ${waitStyle?.fontName?.style})`,
   );
+
+  // The three variants in the file today, named before GoState existed. An
+  // Update renames them in place, keeping the node ids Code Connect pins, and
+  // adds six; every one leaves its edge out of the layout, kept or added.
+  const oldNames = [
+    "Presentation=Inline",
+    "Presentation=Sheet",
+    "Presentation=Panel",
+  ];
+  const replay = await replayUpdate(
+    "POIDetailPanel",
+    oldNames,
+    "updatePOIDetailPanelComponent",
+  );
+  ok(
+    replay.result.updated === true &&
+      replay.result.componentSetId === replay.setId &&
+      replay.result.variantsUpdated === 3 &&
+      replay.result.variantsCreated === 6 &&
+      replay.liveSet.children.length === 9 &&
+      new Set(replay.names).size === 9,
+    `Update keeps the set and its 3 variants, and adds 6: 9 in all, each named once (${replay.result.variantsUpdated} updated, ${replay.result.variantsCreated} created; ${replay.names.join("; ")})`,
+  );
+  ok(
+    replay.kept.every(
+      (variant, i) => variant && variant.name === `${oldNames[i]}, GoState=Ready`,
+    ),
+    `each of the 3 keeps its node id and is renamed GoState=Ready (${replay.kept.map((v) => (v ? v.name : "gone")).join("; ")})`,
+  );
+  ok(
+    replay.liveSet.children.every(
+      (variant) => variant.strokesIncludedInLayout === false,
+    ),
+    `every variant leaves its edge out of the layout, kept or added (${replay.liveSet.children.map((v) => `${v.name}: ${v.strokesIncludedInLayout}`).join("; ")})`,
+  );
 }
 
 // --- CategoryField ---------------------------------------------------------------

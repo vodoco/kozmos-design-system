@@ -19,7 +19,7 @@ const RUN_NAMESPACE = "kozmos_ds_importer";
  * Derived from a hash of this file by `pnpm figma:stamp`, and held current by
  * `pnpm figma:stamp --check`. Never edit it by hand.
  */
-const PLUGIN_BUILD = "5abc329bcea1";
+const PLUGIN_BUILD = "76dbbe24f399";
 const EXAMPLE_CHILD_SIZING_DATA_KEY = "exampleChildSizing";
 // Inter, because Figma takes one real family and the System role is a stack.
 // `ui-sans-serif, system-ui, -apple-system, ... Roboto ...` resolves to SF Pro
@@ -55377,6 +55377,10 @@ async function updatePOIDetailPanelVariant(
     },
   );
   productSdkSurface(component, KOZMOS_RADIUS.container, variableByName, stats);
+  // The card's edge takes no room, in every variant: Figma lays a new frame's
+  // stroke out and leaves an old one's out, and an Update adds six GoState
+  // variants beside the three kept (8 Dec, Badge's and Chip's added ones).
+  setNodePropertyIfSupported(component, "strokesIncludedInLayout", false);
 
   // Sheet is anchored to the bottom edge, so only its top corners round and it
   // carries a grabber. Inline sits in the document flow with no elevation
