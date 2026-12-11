@@ -6,6 +6,7 @@ import com.kozmos.components.semanticsPaparazzi
 import com.kozmos.components.tag.KozmosTag
 import com.kozmos.components.tag.KozmosTagVariant
 import com.kozmos.components.themeprovider.KozmosMaterialTheme
+import androidx.compose.ui.text.font.FontWeight
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -50,6 +51,64 @@ class KozmosListItemSlotsTest {
             KozmosMaterialTheme { KozmosListItemStatus(status = KozmosListItemStatusValue.Done, label = "Terminé") }
         }
         assertEquals(listOf("Terminé"), own.merged.mapNotNull { it.words })
+    }
+
+    // Decision 244 (GAP-357): one step status for Pointr Cloud's publish
+    // steps and MapScale's processing.
+    @Test fun theStepStatusesAreOneNodeEachReadInEnglishOrTheProductsWords() {
+        assertEquals(
+            listOf("Todo", "InProgress", "Running", "Done", "Failed", "Skipped"),
+            KozmosListItemStatusValue.values().map { it.name }
+        )
+        for ((status, words) in listOf(
+            KozmosListItemStatusValue.Running to "Running",
+            KozmosListItemStatusValue.Failed to "Failed",
+            KozmosListItemStatusValue.Skipped to "Skipped"
+        )) {
+            val tree = paparazzi.readSemantics { KozmosMaterialTheme { KozmosListItemStatus(status = status) } }
+            // The running arc's own "Loading" is never heard: one node.
+            assertEquals(listOf(words), tree.merged.mapNotNull { it.words })
+        }
+        val own = paparazzi.readSemantics {
+            KozmosMaterialTheme { KozmosListItemStatus(status = KozmosListItemStatusValue.Failed, label = "Échec") }
+        }
+        assertEquals(listOf("Échec"), own.merged.mapNotNull { it.words })
+    }
+
+    @Test fun theStepRowsReadTheirStatusThenTheirName() {
+        val tree = paparazzi.readSemantics {
+            KozmosMaterialTheme {
+                KozmosList {
+                    KozmosListItem(
+                        text = "Match the records",
+                        leading = { KozmosListItemStatus(status = KozmosListItemStatusValue.Running) }
+                    )
+                    KozmosListItem(
+                        text = "Publish",
+                        leading = { KozmosListItemStatus(status = KozmosListItemStatusValue.Skipped) }
+                    )
+                }
+            }
+        }
+        assertEquals(
+            listOf("Running", "Match the records", "Skipped", "Publish"),
+            tree.merged.mapNotNull { it.words }
+        )
+    }
+
+    @Test fun aRunningStepsTitleIsSemibold() {
+        assertEquals(FontWeight.SemiBold, listItemTitleWeight(running = true))
+        assertEquals(FontWeight.Medium, listItemTitleWeight(running = false))
+    }
+
+    @Test fun everyStepMarkIs20dp() {
+        val density = paparazzi.context.resources.displayMetrics.density
+        for (status in KozmosListItemStatusValue.values()) {
+            val tree = paparazzi.readSemantics { KozmosMaterialTheme { KozmosListItemStatus(status = status) } }
+            val mark = tree.named(status.defaultLabel)
+            assertEquals(20f, mark.bounds.height / density, 0.5f)
+            assertEquals(20f, mark.bounds.width / density, 0.5f)
+        }
     }
 
     @Test fun aStatusMarkIs20dp() {

@@ -6,6 +6,12 @@ Kozmos is consumed from this repository's `packages/android` source as an Androi
 
 Native source changes on `main` after the 0.18.0 snapshot below. Nothing here is tagged yet.
 
+- **`KozmosListItemStatus` is the one step status (GAP-357, decision 244).** `KozmosListItemStatusValue` gains
+  `Running` (Spinner's arc in theme 600, at rest when the system's animations are off; its row's title
+  semibold), `Failed` (the outlined error icon in the danger text colour) and `Skipped` (the 1dp foreground 500
+  ring with an 8 by 2 dash), read "Running", "Failed" and "Skipped" by TalkBack, or the `label` given. `Todo`,
+  `InProgress` and `Done` are unchanged; only the mark is coloured.
+
 ## 0.18.0 — repository snapshot
 
 - **RouteProgressRail's route form draws the next waypoint and the visitor walking (decision 237).** With

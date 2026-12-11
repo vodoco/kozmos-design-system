@@ -314,11 +314,31 @@ try {
             nodes.map((node) => {
               const s = getComputedStyle(node);
               const dot = node.querySelector(".kozmos-list-item-status-dot");
+              const glyph = node.querySelector(
+                ".kozmos-list-item-status-arc, .kozmos-list-item-status-alert",
+              );
+              const dash = node.querySelector(".kozmos-list-item-status-dash");
+              const box = node.getBoundingClientRect();
               return {
                 status: node.getAttribute("data-status"),
                 edge: `${s.borderTopWidth} ${s.borderTopStyle} ${s.borderTopColor}`,
                 fill: s.backgroundColor,
+                ink: s.color,
+                size: `${box.width}x${box.height}`,
                 dot: dot ? getComputedStyle(dot).backgroundColor : null,
+                // Its laid-out size: the arc turns, so its bounding box does.
+                glyph: glyph
+                  ? (() => {
+                      const g = getComputedStyle(glyph);
+                      return `${parseFloat(g.width)}x${parseFloat(g.height)}`;
+                    })()
+                  : null,
+                dash: dash
+                  ? (() => {
+                      const r = dash.getBoundingClientRect();
+                      return `${r.width}x${r.height} ${getComputedStyle(dash).backgroundColor}`;
+                    })()
+                  : null,
               };
             }),
           );
@@ -343,8 +363,49 @@ try {
             done.edge.endsWith(done.fill),
           `${mode}, ${theme}: ListItemStatus done is not the theme fill (${JSON.stringify(done)})`,
         );
+        // GAP-357, decision 244: running the theme's arc at 20 and failed
+        // the danger alert circle at 20, neither with a ring; skipped the
+        // not started ring with an 8 by 2 dash in the same colour. A running
+        // row's title is semibold; the others stay medium, all in ink.
+        const [, , , running, failed, skipped] = marks;
+        const danger = await value(
+          `${id}-list-status`,
+          "--semantics-emotion-danger-text",
+        );
+        assert.ok(
+          running &&
+            running.edge.startsWith("0px") &&
+            running.ink === inProgress?.dot &&
+            running.glyph === "20x20" &&
+            running.size === "20x20",
+          `${mode}, ${theme}: ListItemStatus running is not the primary arc at 20 with no ring (${JSON.stringify(running)})`,
+        );
+        assert.ok(
+          failed &&
+            failed.edge.startsWith("0px") &&
+            failed.ink === danger &&
+            failed.glyph === "20x20",
+          `${mode}, ${theme}: ListItemStatus failed is not the ${danger} alert circle at 20 with no ring (${JSON.stringify(failed)})`,
+        );
+        assert.ok(
+          skipped &&
+            skipped.edge === `1px solid ${muted}` &&
+            skipped.dash === `8x2 ${muted}`,
+          `${mode}, ${theme}: ListItemStatus skipped is not the 1px ${muted} ring with an 8x2 dash (${JSON.stringify(skipped)})`,
+        );
+        const titles = await page
+          .getByTestId(`${id}-list-steps`)
+          .locator(".kozmos-list-item-title")
+          .evaluateAll((nodes) =>
+            nodes.map((node) => getComputedStyle(node).fontWeight),
+          );
+        assert.deepEqual(
+          titles,
+          ["600", "500"],
+          `${mode}, ${theme}: a running step's title is not semibold beside a medium one (${titles})`,
+        );
         console.log(
-          `PASS ListItemStatus, ${theme}, ${mode}: todo ${notStarted.edge}; inProgress ${inProgress.edge}; done ${done.fill}`,
+          `PASS ListItemStatus, ${theme}, ${mode}: todo ${notStarted.edge}; inProgress ${inProgress.edge}; done ${done.fill}; running ${running.ink} arc ${running.glyph}; failed ${failed.ink} ${failed.glyph}; skipped ${skipped.edge} dash ${skipped.dash}; titles ${titles.join("/")}`,
         );
       }
       // The route rail's waypoint discs draw a 1px edge in background/400 in

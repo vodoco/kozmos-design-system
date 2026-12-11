@@ -12,14 +12,25 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material3.Divider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -29,6 +40,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.kozmos.components.spinner.KozmosSpinner
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.tokens.KozmosTypography
 
@@ -111,6 +123,26 @@ private val titleStyle: TextStyle
         lineHeight = 20.sp,
         fontWeight = FontWeight.Medium
     )
+
+/**
+ * The title's weight: medium, and semibold while the row's leading status is
+ * running (decision 244). The name stays in ink either way.
+ */
+internal fun listItemTitleWeight(running: Boolean): FontWeight =
+    if (running) FontWeight.SemiBold else FontWeight.Medium
+
+/**
+ * What a row's leading [KozmosListItemStatus] tells the row: whether it is
+ * running, so the row sets its title semibold. React reads the same with
+ * `:has()`, SwiftUI with a preference.
+ */
+@Stable
+internal class KozmosListItemStatusSink {
+    var running by mutableStateOf(false)
+}
+
+internal val LocalKozmosListItemStatusSink =
+    staticCompositionLocalOf<KozmosListItemStatusSink?> { null }
 private val descriptionStyle: TextStyle
     get() = TextStyle(fontFamily = KozmosTypography.family, fontSize = 14.sp, lineHeight = 20.sp)
 private val metaStyle: TextStyle
@@ -129,6 +161,7 @@ private fun KozmosListItemSlots(
 ) {
     // React's tint: theme 0, CardHeader's subtle strip.
     val tint = if (selected) KozmosThemeTokens.primitivesColorsTheme0 else Color.Transparent
+    val statusSink = remember { KozmosListItemStatusSink() }
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -143,7 +176,9 @@ private fun KozmosListItemSlots(
         if (leading != null) {
             // Centred on the title's 20 line.
             Box(modifier = Modifier.heightIn(min = 20.dp), contentAlignment = Alignment.Center) {
-                leading()
+                CompositionLocalProvider(LocalKozmosListItemStatusSink provides statusSink) {
+                    leading()
+                }
             }
         }
         Column(
@@ -156,7 +191,7 @@ private fun KozmosListItemSlots(
             ) {
                 Text(
                     text = text,
-                    style = titleStyle,
+                    style = titleStyle.copy(fontWeight = listItemTitleWeight(statusSink.running)),
                     color = KozmosThemeTokens.primitivesColorsForeground0,
                     modifier = Modifier.weight(1f, fill = false)
                 )
@@ -187,19 +222,29 @@ private fun KozmosListItemSlots(
     }
 }
 
-/** A checklist row's status (GAP-195): not started, in progress, or done. */
+/**
+ * A step's status (GAP-195; decision 244 added running, failed and skipped):
+ * not started, in progress (a step someone has started), running (work the
+ * system is doing), done, failed or skipped.
+ */
 enum class KozmosListItemStatusValue(val defaultLabel: String) {
     Todo("Not started"),
     InProgress("In progress"),
-    Done("Done")
+    Running("Running"),
+    Done("Done"),
+    Failed("Failed"),
+    Skipped("Skipped")
 }
 
 /**
- * A checklist row's status mark, for [KozmosListItem]'s `leading`: Stepper's
- * step marks at 20, as React's ListItemStatus draws them. Done is the theme
- * fill with a check; in progress a 2dp theme ring round an 8dp dot; not
- * started a 1dp ring in foreground 500. One node, read by its words, "Done"
- * by default: first in the row, so the status is heard with the title.
+ * A step's status mark, for [KozmosListItem]'s `leading`: Stepper's step
+ * marks at 20, as React's ListItemStatus draws them. Done is the theme fill
+ * with a check; in progress a 2dp theme ring round an 8dp dot; running the
+ * theme's turning arc, at rest when the system's animations are off, its
+ * row's title semibold; failed the danger alert circle; skipped a 1dp ring
+ * in foreground 500 with an 8 by 2 dash; not started that ring alone. Only
+ * the mark is coloured. One node, read by its words, "Done" by default:
+ * first in the row, so the status is heard with the title.
  *
  * @param label What TalkBack reads instead of the English default.
  */
@@ -210,6 +255,14 @@ fun KozmosListItemStatus(
     label: String? = null
 ) {
     val spoken = label ?: status.defaultLabel
+    // Tell the row whether it is running, so its title is semibold.
+    val sink = LocalKozmosListItemStatusSink.current
+    if (sink != null) {
+        DisposableEffect(sink, status) {
+            sink.running = status == KozmosListItemStatusValue.Running
+            onDispose { sink.running = false }
+        }
+    }
     val base = modifier
         .size(20.dp)
         .clearAndSetSemantics { contentDescription = spoken }
@@ -236,6 +289,35 @@ fun KozmosListItemStatus(
                 modifier = Modifier
                     .size(8.dp)
                     .background(KozmosThemeTokens.primitivesColorsTheme600, CircleShape)
+            )
+        }
+        // Spinner's own arc: it turns as every Kozmos spinner does and rests
+        // when the system's animations are off. Its words are the mark's.
+        KozmosListItemStatusValue.Running -> Box(modifier = base, contentAlignment = Alignment.Center) {
+            KozmosSpinner(
+                dimension = 20.dp,
+                label = spoken,
+                color = KozmosThemeTokens.primitivesColorsTheme600
+            )
+        }
+        // Toast's critical mark, the danger emotion's.
+        KozmosListItemStatusValue.Failed -> Box(modifier = base, contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = Icons.Outlined.ErrorOutline,
+                contentDescription = null,
+                tint = KozmosThemeTokens.semanticsEmotionDangerText,
+                modifier = Modifier.size(20.dp)
+            )
+        }
+        KozmosListItemStatusValue.Skipped -> Box(
+            modifier = base.border(1.dp, KozmosThemeTokens.primitivesColorsForeground500, CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Box(
+                modifier = Modifier
+                    .width(8.dp)
+                    .height(2.dp)
+                    .background(KozmosThemeTokens.primitivesColorsForeground500, CircleShape)
             )
         }
         KozmosListItemStatusValue.Todo -> Box(

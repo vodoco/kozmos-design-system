@@ -17,6 +17,32 @@ final class KozmosListItemSlotsTests: XCTestCase {
         XCTAssertEqual(KozmosListItemStatus(.done, label: "Terminé").spokenLabel, "Terminé")
     }
 
+    /// Decision 244 (GAP-357): one step status for Pointr Cloud's publish
+    /// steps and MapScale's processing, six values, each with its words.
+    func testTheStepStatusesAreReadInEnglishOrTheProductsWords() {
+        XCTAssertEqual(KozmosListItemStatus(.running).spokenLabel, "Running")
+        XCTAssertEqual(KozmosListItemStatus(.failed).spokenLabel, "Failed")
+        XCTAssertEqual(KozmosListItemStatus(.skipped).spokenLabel, "Skipped")
+        XCTAssertEqual(KozmosListItemStatus(.failed, label: "Échec").spokenLabel, "Échec")
+        XCTAssertEqual(
+            KozmosListItemStatusValue.allCases,
+            [.todo, .inProgress, .running, .done, .failed, .skipped]
+        )
+    }
+
+    /// A running status tells its row, which sets its title semibold; one
+    /// running mark among others is enough.
+    func testARunningStatusTellsItsRow() {
+        var value = KozmosListItemStatusRunningKey.defaultValue
+        XCTAssertFalse(value)
+        KozmosListItemStatusRunningKey.reduce(value: &value) { false }
+        XCTAssertFalse(value)
+        KozmosListItemStatusRunningKey.reduce(value: &value) { true }
+        XCTAssertTrue(value)
+        KozmosListItemStatusRunningKey.reduce(value: &value) { false }
+        XCTAssertTrue(value)
+    }
+
     func testARowWithoutSlotsIsItsTextAndAnyFilledSlotDrawsTheSlots() {
         XCTAssertFalse(KozmosListItem("Reception").isSlotted)
         XCTAssertTrue(KozmosListItem("Explore the map", meta: "2 min").isSlotted)
@@ -58,6 +84,23 @@ final class KozmosListItemSlotsTests: XCTestCase {
             XCTAssertEqual(
                 MenusAXTree.elements(window).map { $0.accessibilityLabel ?? "-" },
                 ["Done", "Explore the map", "Viewer", "Pan, zoom and change levels.", "2 min"],
+                "the tree:\n\(MenusAXTree.describe(window))"
+            )
+        }
+    }
+
+    /// Each step status is one element, read by its words before the step's
+    /// name: the running arc's own "Loading" is never heard.
+    @MainActor func testTheStepStatusesReadTheirWordsThenTheName() async throws {
+        let rows = VStack {
+            KozmosListItem("Match the records").leading { KozmosListItemStatus(.running) }
+            KozmosListItem("Save the source").leading { KozmosListItemStatus(.failed) }
+            KozmosListItem("Publish").leading { KozmosListItemStatus(.skipped) }
+        }
+        try await MenusAXTree.inspect(rows) { window in
+            XCTAssertEqual(
+                MenusAXTree.elements(window).map { $0.accessibilityLabel ?? "-" },
+                ["Running", "Match the records", "Failed", "Save the source", "Skipped", "Publish"],
                 "the tree:\n\(MenusAXTree.describe(window))"
             )
         }

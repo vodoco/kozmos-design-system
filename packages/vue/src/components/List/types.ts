@@ -5,4 +5,10 @@
  */
 export type KozmosListDensity = "default" | "compact";
 
-export type KozmosListItemStatusValue = "todo" | "inProgress" | "done";
+export type KozmosListItemStatusValue =
+  | "todo"
+  | "inProgress"
+  | "running"
+  | "done"
+  | "failed"
+  | "skipped";
