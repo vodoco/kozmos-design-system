@@ -29,29 +29,32 @@ function read(host: Host) {
     const [go, share] = Array.from(
       strip.querySelectorAll<HTMLElement>("button"),
     );
-    // Before decision 242 the label and its estimate shared one span.
-    const label = (go.querySelector(".kozmos-poi-go-label") ??
+    // Go's words: the label, then the estimate. Before decision 242 one
+    // span held the label with the estimate under it.
+    const row = go.querySelector<HTMLElement>(".kozmos-poi-go");
+    const label = (row?.firstElementChild ??
       go.querySelector("span")) as HTMLElement;
     const estimate = go.querySelector<HTMLElement>(".kozmos-poi-estimate");
     const words =
-      go.querySelector<HTMLElement>(".kozmos-poi-estimate-text") ?? estimate;
+      estimate?.querySelector<HTMLElement>("span > span") ?? estimate;
     const style = getComputedStyle(strip);
     const room =
       strip.getBoundingClientRect().right - parseFloat(style.paddingRight);
     const line = parseFloat(getComputedStyle(label).lineHeight);
+    // Shown where its words lie inside what Go draws of its words, not on a
+    // line Go clips away.
+    const box = (row ?? go).getBoundingClientRect();
+    const shown = words
+      ? words.getBoundingClientRect().top < box.bottom - 1
+      : null;
     return {
-      state: go.querySelector<HTMLElement>(".kozmos-poi-go")?.dataset.estimate,
+      state: shown === null ? undefined : shown ? "shown" : "dropped",
       go: go.getBoundingClientRect().height,
       share: share.getBoundingClientRect().height,
       width: go.getBoundingClientRect().width,
       goRight: go.getBoundingClientRect().right,
       room,
       labelLines: Math.round(label.getBoundingClientRect().height / line),
-      estimateWidth: estimate?.getBoundingClientRect().width ?? null,
-      estimateVisible: estimate
-        ? getComputedStyle(estimate).visibility === "visible"
-        : null,
-      wordsWidth: words?.getBoundingClientRect().width ?? null,
       // The words' baseline is the label's: their bottoms differ only by
       // the two line boxes' descents, never by a line.
       apart: words
@@ -94,7 +97,6 @@ test("Go draws its estimate on its label's line, as tall as Share", async ({
   expect(go.go).toBe(44);
   expect(go.apart!).toBeLessThan(6);
   expect(go.state).toBe("shown");
-  expect(go.estimateVisible).toBe(true);
   expect(go.labelLines).toBe(1);
   expect(go.name).toBe("Go, 1 min, 45 m");
   // Opened with its estimate known: drawn at once, nothing grows.
@@ -117,8 +119,6 @@ test("at 320 wide in German the estimate gives way before Go wraps, and is still
   expect(go.go).toBe(44);
   expect(go.labelLines).toBe(1);
   expect(go.state).toBe("dropped");
-  expect(go.estimateVisible).toBe(false);
-  expect(go.estimateWidth).toBe(0);
   expect(go.name).toBe("Wegbeschreibung starten, 12 Min., 850 m");
 
   // Given the room, it comes back on Go's line.
@@ -132,7 +132,6 @@ test("at 320 wide in German the estimate gives way before Go wraps, and is still
   await expect.poll(async () => (await read(host)).state).toBe("shown");
   const wide = await read(host);
   expect(wide.labelLines).toBe(1);
-  expect(wide.estimateVisible).toBe(true);
   expect(Math.abs(wide.go - wide.share)).toBeLessThan(0.5);
 });
 

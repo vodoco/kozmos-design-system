@@ -126,113 +126,32 @@ function POILogo({ logo }: { logo: NonNullable<POIPresentation["logo"]> }) {
 const useLayoutEffect =
   typeof window === "undefined" ? React.useEffect : React.useLayoutEffect;
 
-const px = (value: string) => parseFloat(value) || 0;
-/** An element's width as its `width` and `max-inline-size` count it. */
-const usedWidth = (element: Element) => px(getComputedStyle(element).width);
-/** What an element adds to its parent's width: its margin box. */
-function outerWidth(element: Element) {
-  const style = getComputedStyle(element);
-  const width = px(style.width);
-  const edges =
-    style.boxSizing === "border-box"
-      ? 0
-      : px(style.paddingLeft) +
-        px(style.paddingRight) +
-        px(style.borderLeftWidth) +
-        px(style.borderRightWidth);
-  return width + edges + px(style.marginLeft) + px(style.marginRight);
-}
-/** The width a strip's button may take: its content box, as `100%` reads it. */
-function contentWidth(element: Element) {
-  const style = getComputedStyle(element);
-  const width = px(style.width);
-  return style.boxSizing === "border-box"
-    ? width -
-        px(style.paddingLeft) -
-        px(style.paddingRight) -
-        px(style.borderLeftWidth) -
-        px(style.borderRightWidth)
-    : width;
-}
-
 /**
  * Go's words (decision 242, GAP-353): its label and the travel estimate on
  * one line, "Go · 1 min · 45 m", so Go is as tall as Share beside it. It
- * stacked the estimate under its label, and stood taller.
+ * stacked the estimate under its label, and stood taller. Where the strip
+ * cannot hold the pair, the estimate wraps out of sight before the label
+ * wraps (owned CSS): Go's name still says it.
  *
- * An estimate that arrives after Go was drawn without one grows the button
- * from its label's width to the pair's, on the standard motion, and at once
- * under reduced motion; a place opened with its estimate known draws it at
- * once. Where the strip cannot hold Go on one line with its estimate, the
- * estimate goes before the label wraps: Go's name still says it.
+ * An estimate that arrives after Go was drawn without one grows Go from its
+ * label's width to the pair's, on the standard motion, and at once under
+ * reduced motion; a place opened with its estimate known draws it at once.
  */
-function POIGoLabel({
-  label,
-  estimate,
-  busy,
-}: {
-  label: string;
-  estimate?: string;
-  /** Loading: the button draws its spinner before the pointer. */
-  busy?: boolean;
-}) {
-  const root = React.useRef<HTMLSpanElement>(null);
-  const [dropped, setDropped] = React.useState(false);
+function POIGoLabel({ label, estimate }: { label: string; estimate?: string }) {
   // Derived from the renders, not an effect: the first render with the
   // estimate already knows to grow it.
   const [drawnBare, setDrawnBare] = React.useState(!estimate);
   if (!estimate && !drawnBare) setDrawnBare(true);
-
-  // Whether Go, on one line with its estimate, is wider than the strip lets
-  // a button be. Its one-line width is read with the strip's limit lifted
-  // and put back before anything is painted; the estimate's own width is
-  // read from its words, which keep it whether shown, growing or dropped.
-  const measure = React.useCallback(() => {
-    const go = root.current;
-    const button = go?.closest("button");
-    const strip = button?.closest(".kozmos-poi-actions");
-    const box = go?.querySelector(".kozmos-poi-estimate");
-    const words = go?.querySelector(".kozmos-poi-estimate-text");
-    if (!button || !strip || !box || !words) return;
-    const room = contentWidth(strip);
-    button.setAttribute("data-measuring", "");
-    const oneLine = usedWidth(button) - outerWidth(box) + outerWidth(words);
-    button.removeAttribute("data-measuring");
-    setDropped(room > 0 && oneLine > room + 0.01);
-  }, []);
-
-  useLayoutEffect(measure, [measure, label, estimate, busy]);
-
-  // Again when the strip's width changes, and when the words do: a font
-  // the host loads late, or a translation.
-  const hasEstimate = Boolean(estimate);
-  React.useEffect(() => {
-    const go = root.current;
-    const strip = go?.closest(".kozmos-poi-actions");
-    if (!go || !strip || !hasEstimate || typeof ResizeObserver === "undefined")
-      return;
-    const observer = new ResizeObserver(measure);
-    observer.observe(strip);
-    go.querySelectorAll(
-      ".kozmos-poi-go-label, .kozmos-poi-estimate-text",
-    ).forEach((part) => observer.observe(part));
-    return () => observer.disconnect();
-  }, [measure, hasEstimate]);
-
   return (
-    <span
-      ref={root}
-      className="kozmos-poi-go"
-      data-estimate={estimate ? (dropped ? "dropped" : "shown") : undefined}
-    >
-      <span className="kozmos-poi-go-label">{label}</span>
+    <span className="kozmos-poi-go">
+      <span>{label}</span>
       {estimate && (
         <small
           className="kozmos-poi-estimate"
           data-arrives={drawnBare || undefined}
         >
           <span>
-            <span className="kozmos-poi-estimate-text">· {estimate}</span>
+            <span>· {estimate}</span>
           </span>
         </small>
       )}
@@ -443,7 +362,6 @@ const POIDetailPanel = React.forwardRef<HTMLElement, POIDetailPanelProps>(
                     {action === "navigate" ? (
                       <POIGoLabel
                         label={actionLabels[action]}
-                        busy={state?.loading}
                         estimate={
                           [estimate?.durationLabel, estimate?.distanceLabel]
                             .filter(Boolean)

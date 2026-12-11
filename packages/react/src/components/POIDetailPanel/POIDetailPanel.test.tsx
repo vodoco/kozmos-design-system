@@ -404,16 +404,14 @@ describe("POIDetailPanel", () => {
     const { rerender } = render(<POIDetailPanel {...props} />);
     const go = () => screen.getByRole("button", { name: /^Go/ });
     // Without an estimate Go is its label alone, as before.
-    expect(go().querySelector(".kozmos-poi-go")).not.toHaveAttribute(
-      "data-estimate",
-    );
+    expect(go().querySelector(".kozmos-poi-go")?.children).toHaveLength(1);
     expect(go().querySelector(".kozmos-poi-estimate")).toBeNull();
 
     rerender(<POIDetailPanel {...props} details={{ travelEstimate: walk }} />);
     // One line: the label, then the estimate after a dot, in one box beside
     // it rather than a line under it; said whole in Go's name.
     const words = go().querySelector(".kozmos-poi-go");
-    expect(words).toHaveAttribute("data-estimate", "shown");
+    expect(words?.children).toHaveLength(2);
     expect(words?.children[0]).toHaveTextContent(/^Go$/);
     expect(words?.children[1]).toHaveTextContent(/^· 1 min · 45 m$/);
     expect(go()).toHaveAccessibleName("Go, 1 min, 45 m");
