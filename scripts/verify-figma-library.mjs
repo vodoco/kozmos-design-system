@@ -424,10 +424,15 @@ async function main() {
           // Both axes: the file row that pushed its second line past the
           // bottom edge on 2026-09-04 was a height overflow, and a width-only
           // rule was blind to it.
-          for (const [axis, size, content] of [
-            ["wide", childBox.width, contentWidth],
-            ["tall", childBox.height, contentHeight],
+          // A frame that scrolls along an axis holds what runs past its end
+          // on purpose, as CodeBlock's Scroll line does: Figma's REST API says
+          // HORIZONTAL_SCROLLING, VERTICAL_SCROLLING or both.
+          const scrolls = String(node.overflowDirection || "NONE");
+          for (const [axis, size, content, along] of [
+            ["wide", childBox.width, contentWidth, "HORIZONTAL"],
+            ["tall", childBox.height, contentHeight, "VERTICAL"],
           ]) {
+            if (scrolls.includes(along)) continue;
             const over = size - content;
             if (over <= OVERFLOW_TOLERANCE) continue;
             const key = `${name}|${node.name}|${child.name}|${axis}`;
@@ -472,12 +477,26 @@ async function main() {
   // disabled states repeated once per variant.
   const isInactive = (variantName) =>
     /Disabled|Inactive|OffFloor|Unavailable/i.test(variantName);
+  // A disabled MapEditToolbar item (decision 226) is lighter words with no box
+  // inside a variant that is not disabled, so its variant's name cannot say
+  // so. The painter marks the item, as the plugin's own audit reads it, and
+  // its words are held to 3:1, as map-edit-toolbar.css holds them.
+  const INACTIVE_ITEM_FLOOR = 3;
+  const isInactiveItem = (node) => {
+    const data =
+      node.sharedPluginData && node.sharedPluginData.kozmos_ds_importer;
+    return Boolean(
+      data &&
+      data.kind === "map-edit-toolbar-item" &&
+      data.itemState === "Disabled",
+    );
+  };
   const seen = new Set();
 
   for (const [name, set] of Object.entries(sets)) {
     for (const variant of set.children || []) {
       const inactive = isInactive(String(variant.name));
-      (function walk(node, bg, dimmed) {
+      (function walk(node, bg, dimmed, floor) {
         // Hidden nodes carry component properties without ever being seen —
         // Avatar's "Image URL" and "Alt Text" are text nodes at visible:false.
         // Contrast on something nobody can look at is not a finding.
@@ -485,6 +504,7 @@ async function main() {
         const faded =
           dimmed || (node.opacity !== undefined && node.opacity < 0.9);
         const surface = solidFill(node) || bg;
+        const least = isInactiveItem(node) ? INACTIVE_ITEM_FLOOR : floor;
         if (node.type === "TEXT") {
           const box = node.absoluteBoundingBox;
           if (box && box.width < 4) {
@@ -523,21 +543,21 @@ async function main() {
           const fg = solidFill(node);
           if (fg && bg && !inactive && !faded) {
             const ratio = contrast(fg, bg);
-            if (ratio < AA) {
+            if (ratio < least) {
               // One entry per distinct pairing, not one per variant.
               const key = `k:${name}/${node.name}/${fg}/${bg}`;
               if (!seen.has(key)) {
                 seen.add(key);
                 lowContrast.push(
-                  `${name} / ${node.name}: ${fg} on ${bg} = ${ratio.toFixed(2)}`,
+                  `${name} / ${node.name}: ${fg} on ${bg} = ${ratio.toFixed(2)}${least === AA ? "" : ` (an inactive item, held to ${least}:1)`}`,
                 );
               }
             }
           }
         }
         if (node.children)
-          node.children.forEach((c) => walk(c, surface, faded));
-      })(variant, null, false);
+          node.children.forEach((c) => walk(c, surface, faded, least));
+      })(variant, null, false, AA);
     }
   }
 
@@ -561,7 +581,10 @@ async function main() {
   total += report("variant drift", variantDrift);
   total += report("collapsed text nodes", collapsed);
   total += report("text truncated by its own box", truncated);
-  total += report(`text contrast below ${AA}:1`, lowContrast);
+  total += report(
+    `text contrast below ${AA}:1 (${INACTIVE_ITEM_FLOOR}:1 for an inactive item)`,
+    lowContrast,
+  );
   total += report("properties bound to no layer (blocks publishing)", unbound);
   total += report('variant names containing "undefined"', undefinedNames);
   total += report("children that overflow the box holding them", overflowing);

@@ -5009,6 +5009,85 @@ section(
       `figma:verify fails on one finding in "${report}" (exit ${result.status}: ${result.stdout.match(/\d+ drift item|matches what/)})`,
     );
   }
+  // Contrast: text is held to 4.5:1, but a disabled MapEditToolbar item
+  // (decision 226) sits in a variant that is not disabled, so its painter's
+  // mark says so, and its words are held to 3:1 (4.24:1 in light).
+  const rgb = (hex) => ({
+    r: parseInt(hex.slice(1, 3), 16) / 255,
+    g: parseInt(hex.slice(3, 5), 16) / 255,
+    b: parseInt(hex.slice(5, 7), 16) / 255,
+    a: 1,
+  });
+  const item = (state, ink) => ({
+    type: "FRAME",
+    name: "Item",
+    fills: [{ type: "SOLID", color: rgb("#FFFFFF") }],
+    sharedPluginData: state
+      ? {
+          kozmos_ds_importer: { kind: "map-edit-toolbar-item", itemState: state },
+        }
+      : undefined,
+    children: [
+      {
+        type: "TEXT",
+        name: "Label Text",
+        characters: "Delete",
+        fills: [{ type: "SOLID", color: rgb(ink) }],
+      },
+    ],
+  });
+  // A frame that scrolls sideways holds a line past its end on purpose,
+  // CodeBlock's Scroll; it still may not run past its own bottom.
+  const scroller = (overflowDirection, line) => ({
+    ...inside,
+    overflowDirection,
+    children: [{ name: "Code", absoluteBoundingBox: line }],
+  });
+  const sideways = run(
+    page(scroller("HORIZONTAL_SCROLLING", box(0, 0, 555, 20))),
+  );
+  ok(
+    sideways.status === 0,
+    `figma:verify takes a line past a sideways scroller's end for the scroller's (exit ${sideways.status}: ${sideways.stdout.match(/FAIL .*/g)})`,
+  );
+  for (const [what, defect] of [
+    [
+      "a line past a box that does not scroll",
+      scroller("NONE", box(0, 0, 555, 20)),
+    ],
+    [
+      "a sideways scroller's content past its bottom",
+      scroller("HORIZONTAL_SCROLLING", box(0, 0, 300, 80)),
+    ],
+  ]) {
+    const result = run(page(defect));
+    ok(
+      result.status === 1 &&
+        result.stdout.includes(
+          "FAIL  children that overflow the box holding them — 1",
+        ),
+      `figma:verify fails ${what} (exit ${result.status}: ${result.stdout.match(/FAIL .*/g)})`,
+    );
+  }
+  const contrastReport = "text contrast below 4.5:1 (3:1 for an inactive item)";
+  const inactive = run(page(item("Disabled", "#747B8B")));
+  ok(
+    inactive.status === 0,
+    `figma:verify holds a disabled toolbar item's words to 3:1, so 4.24:1 passes (exit ${inactive.status}: ${inactive.stdout.match(/FAIL .*/g)})`,
+  );
+  for (const [what, defect] of [
+    ["an unmarked label at 4.24:1", item(undefined, "#747B8B")],
+    ["an enabled item's label at 4.24:1", item("Off", "#747B8B")],
+    ["a disabled item's label at 1.67:1", item("Disabled", "#C8C8C8")],
+  ]) {
+    const result = run(page(defect));
+    ok(
+      result.status === 1 &&
+        result.stdout.includes(`FAIL  ${contrastReport} — 1`) &&
+        result.stdout.includes("\n1 drift item(s)."),
+      `figma:verify fails ${what} (exit ${result.status}: ${result.stdout.match(/\d+ drift item|matches what/)})`,
+    );
+  }
   fs.rmSync(directory, { recursive: true, force: true });
 }
 
@@ -22685,6 +22764,53 @@ section(
     ok(
       laidOut.length === 0,
       `Chip: no variant's edge takes room, kept or added, so every end is measured from the outer edge (${laidOut.length} do: ${laidOut.slice(0, 3).join("; ")})`,
+    );
+  }
+
+  // CodeBlock's Scroll line runs past the block's end, clipped as React's
+  // scroller clips it; the variant says it scrolls sideways, so figma:verify
+  // reads the line as a scroller's (11 Dec: it called it an overflow).
+  {
+    const replay = await replayUpdate(
+      "CodeBlock",
+      ["Overflow=Wrap"],
+      "updateCodeBlockComponent",
+    );
+    const byName = (name) =>
+      replay.liveSet.children.find((variant) => variant.name === name);
+    const scroll = byName("Overflow=Scroll");
+    const wrap = byName("Overflow=Wrap");
+    ok(
+      Boolean(scroll && wrap) &&
+        scroll.overflowDirection === "HORIZONTAL" &&
+        scroll.clipsContent === true &&
+        wrap.overflowDirection === "NONE",
+      `CodeBlock: Scroll scrolls sideways and clips, Wrap does not scroll (${scroll && scroll.overflowDirection}/${scroll && scroll.clipsContent}, ${wrap && wrap.overflowDirection})`,
+    );
+  }
+
+  // ToggleButton, Tooltip and Dialog: the variants Update kept left their 1px
+  // edge out, and those it added laid it in (figma:verify, 11 Dec: 6 of 18,
+  // 4 of 8 and 2 of 5). Each painter now says out, as the kept ones do, so a
+  // variant drawn over a set from before matches one it adds.
+  for (const setName of ["ToggleButton", "Tooltip", "Dialog"]) {
+    const axesOf = plugin.expectedVariantAxesForComponentSetName(setName) || {};
+    const firstName = Object.entries(axesOf)
+      .map(([axis, values]) => `${axis}=${values[0]}`)
+      .join(", ");
+    const replay = await replayUpdate(
+      setName,
+      [firstName],
+      `update${setName}Component`,
+    );
+    const laidOut = replay.liveSet.children
+      .filter((variant) => variant.strokesIncludedInLayout !== false)
+      .map((variant) => variant.name);
+    ok(
+      replay.liveSet.children.length > 1 &&
+        replay.kept[0] &&
+        laidOut.length === 0,
+      `${setName}: no variant's edge takes room, kept or added (${replay.liveSet.children.length} variants, ${replay.kept[0] ? "the old one kept" : "the old one lost"}; ${laidOut.length} laid out: ${laidOut.slice(0, 3).join("; ")})`,
     );
   }
 
