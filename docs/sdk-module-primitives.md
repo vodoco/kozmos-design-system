@@ -475,7 +475,12 @@ and a capped sheet still scrolls. With less room than the whole attribution, the
 way and the credits keep their full height, never clipped into a scroll region (GAP-135,
 decision 58). The room counts the lift above the corners; credits still too tall to sit above
 them send the corners away and return to the bottom row, and the brand comes back once it fits
-again. Web reports attribution occlusions; native reports edge
+again. On a phone (SwiftUI, Compose and AdaptiveMapShell's bottom-sheet layout) the attribution is
+the Pointr logo alone, and the credits an option the product turns on with `showCredits`, off by
+default (decision 246, 9 Dec 2026); the logo never gives way to them, so with no room for both they
+give way together, and only credits drawn alone, with the brand hidden, keep decision 58's
+guarantee. A product whose map data's licence asks for a visible credit (OpenStreetMap's, for one)
+turns them on. Web reports attribution occlusions; native reports edge
 insets. Custom overlays/status messages, actual SDK camera application, custom brand assets,
 real SDK wiring and device acceptance remain integration work, not claimed complete here.
 
@@ -485,6 +490,10 @@ Acceptance:
   it as the layout allows. Where the shell has no room for the whole attribution, the logo gives
   way first and comes back once it fits, and the credits keep their full height (decision 58,
   approved by the owner on 2026-10-07). Do not stretch, redraw, clip or generate a substitute logo.
+- On a phone the logo shows alone unless the product turns the credits on (`showCredits`), and
+  it never gives way to them: logo and credits are whole or absent together (decision 246, 9 Dec
+  2026, which replaces decision 58's logo-first on phones). A product whose map data's licence
+  asks for a visible credit turns them on.
 - White-label mode can suppress/replace branding only according to approved configuration.
   It must **not automatically suppress provider/data credits**. Obtain the owner's approved
   policy rather than interpreting screenshot text as licensing advice.
