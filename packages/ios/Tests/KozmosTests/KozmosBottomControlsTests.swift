@@ -176,19 +176,20 @@ final class KozmosBottomControlsTests: XCTestCase {
             defer { window.isHidden = true }
             try await Task.sleep(nanoseconds: 600_000_000)
             let labels = elements(in: window).compactMap(\.accessibilityLabel)
-            let attribution = try XCTUnwrap(AttributionProbe.drawn(in: frames), "bar \(barHeight): \(frames)")
-            let bar = try XCTUnwrap(frames["bar"])
             let logo = labels.contains("Pointr")
             let corners = labels.contains("Language") && labels.contains("Floor")
-            let state = "bar \(barHeight): attribution \(attribution), top bar \(bar), \(labels)"
             let creditsShown = labels.contains("Indoor contributors") || scrollViews(in: window).contains {
                 $0.bounds.height > 10 && $0.contentSize.width > 0 }
             if showBrand && !logo {
-                // Given way whole: no credits without the logo, and the corners stay.
-                XCTAssertFalse(creditsShown, "the credits without the logo, \(state)")
+                // Given way whole, so nothing is drawn to measure: no credits without the
+                // logo, and the corners stay.
+                XCTAssertFalse(creditsShown, "the credits without the logo, bar \(barHeight): \(labels)")
                 reached.insert("none \(corners ? "with corners" : "without corners")")
                 continue
             }
+            let attribution = try XCTUnwrap(AttributionProbe.drawn(in: frames), "bar \(barHeight): \(frames)")
+            let bar = try XCTUnwrap(frames["bar"])
+            let state = "bar \(barHeight): attribution \(attribution), top bar \(bar), \(labels)"
             XCTAssertFalse(attribution.intersects(bar), "the attribution reaches into the top bar, \(state)")
             XCTAssertTrue(creditsShown, "the credits never go, \(state)")
             if corners {
@@ -209,11 +210,12 @@ final class KozmosBottomControlsTests: XCTestCase {
     // And the logo comes back once it fits again: after the text grows and shrinks back, and
     // after the shell narrows and widens back with a brand of words that wraps in between. The
     // full height used to be measured only while the brand showed, so it stayed at its largest.
-    // With the credits on, the logo gives way with them, whole (decision 246).
+    // With the credits on, the logo gives way with them, whole (decision 246); with them off, the
+    // phone's default, it gives way alone, drawing nothing, and still comes back.
     @MainActor func testTheLogoComesBackAfterATextAndAWidthRoundTrip() async throws {
         let old = try XCTUnwrap(setAutomation(1))
         defer { _ = setAutomation(old) }
-        for trip in ["text", "width"] {
+        for (trip, showCredits) in [("text", true), ("width", true), ("width", false)] {
             func shell(_ size: DynamicTypeSize, width: CGFloat) -> some View {
                 KozmosAdaptiveMapShell(
                     panelDetent: .constant(.collapsed),
@@ -221,13 +223,14 @@ final class KozmosBottomControlsTests: XCTestCase {
                         credits: [.init(id: "a", label: "Indoor contributors")],
                         brand: trip == "width" ? AnyView(Text(verbatim: "Pointr indoor maps partner")
                             .font(.system(size: 16)).accessibilityLabel(Text(verbatim: "Pointr"))) : nil,
-                        showCredits: true
+                        showCredits: showCredits
                     ).background(AttributionProbe())),
                     map: { Color.clear }, mapStatusContent: { EmptyView() },
                     controls: { EmptyView() },
                     // Half the band under the card is what the panel leaves the attribution:
-                    // 78 points with a 500-point card, 58 with a 540-point one.
-                    topBar: { Color.clear.frame(height: trip == "text" ? 500 : 540) },
+                    // 78 points with a 500-point card, 58 with a 540-point one, 33 with a
+                    // 590-point one, which holds the brand of words on one line but not on two.
+                    topBar: { Color.clear.frame(height: trip == "text" ? 500 : showCredits ? 540 : 590) },
                     panel: { Text("Details").frame(height: 120) }
                 ).frame(width: width, height: 720)
                     .environment(\.horizontalSizeClass, .compact)
@@ -243,13 +246,13 @@ final class KozmosBottomControlsTests: XCTestCase {
                 return elements(in: window).compactMap(\.accessibilityLabel).contains("Pointr")
             }
             let first = try await logoShown()
-            XCTAssertTrue(first, "\(trip): the logo shows at first")
+            XCTAssertTrue(first, "\(trip), credits \(showCredits): the logo shows at first")
             host.rootView = trip == "text" ? shell(.accessibility5, width: 390) : shell(.large, width: 200)
             let away = try await logoShown()
-            XCTAssertFalse(away, "\(trip): the logo gives way")
+            XCTAssertFalse(away, "\(trip), credits \(showCredits): the logo gives way")
             host.rootView = shell(.large, width: 390)
             let back = try await logoShown()
-            XCTAssertTrue(back, "\(trip): the logo comes back when it fits again")
+            XCTAssertTrue(back, "\(trip), credits \(showCredits): the logo comes back when it fits again")
         }
     }
 

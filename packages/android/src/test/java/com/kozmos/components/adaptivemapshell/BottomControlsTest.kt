@@ -359,10 +359,12 @@ class BottomControlsTest {
     // And the logo comes back once it fits again: after the text grows and shrinks back, and after
     // the shell narrows and widens back with a brand of words that wraps in between. The full
     // height used to be measured only while the brand showed, so it stayed at its largest. With
-    // the credits on, the logo gives way with them, whole (decision 246).
+    // the credits on, the logo gives way with them, whole (decision 246); with them off, the
+    // phone's default, it gives way alone, drawing nothing, and still comes back.
     @Test fun theLogoComesBackAfterATextRoundTrip() = roundTrip(text = true)
     @Test fun theLogoComesBackAfterAWidthRoundTrip() = roundTrip(text = false)
-    private fun roundTrip(text: Boolean) {
+    @Test fun theLogoAloneComesBackAfterAWidthRoundTrip() = roundTrip(text = false, showCredits = false)
+    private fun roundTrip(text: Boolean, showCredits: Boolean = true) {
         var fontScale by mutableFloatStateOf(1f)
         var width by mutableStateOf(390.dp)
         paparazzi.live(content = { Box {
@@ -372,8 +374,11 @@ class BottomControlsTest {
                     KozmosAdaptiveMapShell(
                         modifier = Modifier.size(width, 720.dp), map = {},
                         // Half the band under the card is what the panel leaves the attribution:
-                        // about 73 under a 430 card, and 63 under a 450 one, on the test device.
-                        topBar = { Box(Modifier.fillMaxWidth().height(if (text) 430.dp else 450.dp)) },
+                        // about 73 under a 430 card, 63 under a 450 one and 43 under a 510 one, on
+                        // the test device: the last holds the brand of words on one line, not two.
+                        topBar = {
+                            Box(Modifier.fillMaxWidth().height(if (text) 430.dp else if (showCredits) 450.dp else 510.dp))
+                        },
                         attribution = {
                             KozmosMapAttribution(
                                 credits = listOf(KozmosMapAttributionCredit("a", "Indoor contributors")),
@@ -381,7 +386,7 @@ class BottomControlsTest {
                                     Text("Pointr indoor maps partner", fontSize = 16.sp, lineHeight = 24.sp,
                                         modifier = Modifier.semantics { contentDescription = "Pointr" })
                                 }),
-                                showCredits = true
+                                showCredits = showCredits
                             )
                         },
                         panel = { Box(Modifier.size(300.dp, 120.dp)) },

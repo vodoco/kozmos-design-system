@@ -13,6 +13,10 @@ Native source changes on `main` after the 0.18.0 snapshot below. Nothing here is
   way to the credits (decision 58's logo-first order is replaced): with no room for the logo and the credits
   under it, the whole attribution gives way, as a logo alone always did, and comes back once it fits; credits
   drawn alone, with `showBrand: false`, keep their full height and send the corners away, as before.
+- **An attribution that has given way whole comes back once it fits again.** `KozmosAdaptiveMapShell`
+  measured the whole attribution, and heard that it fitted, on the drawn attribution itself, so one that had
+  given way whole and drew nothing (a logo alone, now a phone's default) never came back after a larger text
+  size or a narrower shell. The shell now measures it from a holder that is always there.
 
 ## 0.18.0 — repository snapshot
 
