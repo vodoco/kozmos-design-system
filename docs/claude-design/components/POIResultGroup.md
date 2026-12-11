@@ -320,6 +320,13 @@ interface POIPresentation {
   media: readonly POIMediaPresentation[];
   availability?: POIAvailability;
   availabilityLabel?: string;
+  /**
+   * The place's live status, apart from its opening hours (decision 241):
+   * one value that serves the place everywhere. A result card draws it when
+   * its result carries none. POIDetailPanel does not read it: its
+   * `details.summary` fact with `liveStatusTone`'s tone draws it there.
+   */
+  liveStatus?: LiveStatusPresentation;
   description?: string;
   accessRestrictions?: POIAccessRestrictions;
   accessRestrictionsLabel?: string;
@@ -356,6 +363,13 @@ interface POIResultPresentation {
   travelEstimate?: TravelEstimatePresentation;
   available?: boolean;
   unavailableReason?: string;
+  /**
+   * The place's live status (decision 241, GAP-348), drawn in words with its
+   * emotion under the place's opening hours, and said with the result.
+   * Absent, the card draws `poi.liveStatus` if the place carries one, so a
+   * product may set it on either; this wins when both are set.
+   */
+  liveStatus?: LiveStatusPresentation;
   /**
    * A quiet tab: why this result is in this list. Ignored when featured.
    * SDK presentation keeps the badge beside the supplied number when
@@ -502,6 +516,43 @@ type POIAvailability =
   | "closingSoon"
   | "closed"
   | "unknown";
+```
+
+### LiveStatusPresentation
+
+From `@kozmos-ds/product-contracts`.
+
+```ts
+/**
+ * A place's live status, as a result card and RouteSummary's destination
+ * draw it (decision 241, GAP-348): its state, its words, and when it is out
+ * of date, the time it was last true. The details card does not read it; a
+ * product shows it there as a `details.summary` fact in its tone.
+ *
+ * Drawn in words with its emotion: Available in success, Busy in danger,
+ * Status unknown in warning, and out of date in neutral grey with its time,
+ * "Busy · As of 09:36". `liveStatusTone` says which. The words are always
+ * drawn, so the colour is never the only signal.
+ *
+ * Once a status has expired the product leaves it out, and nothing is drawn:
+ * Kozmos never decides when a status is too old to show. SwiftUI and Compose
+ * have the same shape, `KozmosLiveStatusPresentation`.
+ */
+interface LiveStatusPresentation {
+  state: LiveStatusState;
+  /**
+   * Already localized, as every contract string is: "Available", "Busy",
+   * "Status unknown". What is drawn and said. Empty, nothing is drawn.
+   */
+  label: string;
+  /**
+   * Set only when the status is out of date, already localized with its
+   * time: "As of 09:36". The status is then drawn in neutral grey, this after
+   * its label, "Busy · As of 09:36", and said with it. Absent or empty, the
+   * status is current and drawn in its state's tone.
+   */
+  staleLabel?: string;
+}
 ```
 
 ### POIAccessRestrictions
@@ -658,6 +709,23 @@ interface POIHostActionPresentation {
   /** Drawn, but it cannot be pressed. */
   disabled?: boolean;
 }
+```
+
+### LiveStatusState
+
+From `@kozmos-ds/product-contracts`.
+
+```ts
+/**
+ * Whether a place can take a visitor now, as a live feed reports it: a room's
+ * occupancy, a desk's booking (decision 241, GAP-348).
+ *
+ * Kept apart from `POIAvailability`, which is opening hours: a meeting room
+ * can be open and busy, and the two are read differently. `unknown` is a feed
+ * that has no answer for this place, not a place with no feed: a place with
+ * no feed has no live status at all.
+ */
+type LiveStatusState = "available" | "busy" | "unknown";
 ```
 
 ### POIAttributeKind

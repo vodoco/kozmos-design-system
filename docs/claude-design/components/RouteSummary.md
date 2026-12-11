@@ -88,6 +88,17 @@ It forwards its ref to `HTMLDivElement`. Its props are `RouteSummaryProps`, whic
 
   The place's line under the destination, muted: "Store · Level 1 · Harbour Point Mall".
 
+- `destinationStatus`: `LiveStatusPresentation`, optional.
+
+  Only in `RouteSummaryNavigationProps`.
+
+  The destination's live status (decision 241, GAP-349), on the line
+  under its name, before `locationText`: its words in its emotion,
+  Available green, Busy red, Status unknown orange, and out of date grey
+  with its time, "Busy · As of 09:36". The place's
+  `POIPresentation.liveStatus`, passed as it is. Absent, as once it has
+  expired, nothing is drawn.
+
 - `durationText`: `string`, optional.
 
   Only in `RouteSummaryNavigationProps`.
@@ -150,6 +161,60 @@ From `@kozmos-ds/react`.
 type SurfaceVariant = "solid" | "glass";
 ```
 
+### LiveStatusPresentation
+
+From `@kozmos-ds/product-contracts`.
+
+```ts
+/**
+ * A place's live status, as a result card and RouteSummary's destination
+ * draw it (decision 241, GAP-348): its state, its words, and when it is out
+ * of date, the time it was last true. The details card does not read it; a
+ * product shows it there as a `details.summary` fact in its tone.
+ *
+ * Drawn in words with its emotion: Available in success, Busy in danger,
+ * Status unknown in warning, and out of date in neutral grey with its time,
+ * "Busy · As of 09:36". `liveStatusTone` says which. The words are always
+ * drawn, so the colour is never the only signal.
+ *
+ * Once a status has expired the product leaves it out, and nothing is drawn:
+ * Kozmos never decides when a status is too old to show. SwiftUI and Compose
+ * have the same shape, `KozmosLiveStatusPresentation`.
+ */
+interface LiveStatusPresentation {
+  state: LiveStatusState;
+  /**
+   * Already localized, as every contract string is: "Available", "Busy",
+   * "Status unknown". What is drawn and said. Empty, nothing is drawn.
+   */
+  label: string;
+  /**
+   * Set only when the status is out of date, already localized with its
+   * time: "As of 09:36". The status is then drawn in neutral grey, this after
+   * its label, "Busy · As of 09:36", and said with it. Absent or empty, the
+   * status is current and drawn in its state's tone.
+   */
+  staleLabel?: string;
+}
+```
+
+### LiveStatusState
+
+From `@kozmos-ds/product-contracts`.
+
+```ts
+/**
+ * Whether a place can take a visitor now, as a live feed reports it: a room's
+ * occupancy, a desk's booking (decision 241, GAP-348).
+ *
+ * Kept apart from `POIAvailability`, which is opening hours: a meeting room
+ * can be open and busy, and the two are read differently. `unknown` is a feed
+ * that has no answer for this place, not a place with no feed: a place with
+ * no feed has no live status at all.
+ */
+type LiveStatusState = "available" | "busy" | "unknown";
+```
+
 ## Also exported
 
 - `RouteSummaryEstimateProps` (interface). The summary as it was: the estimate over the distance, End as an icon.
@@ -184,6 +249,15 @@ type SurfaceVariant = "solid" | "glass";
     destination: string;
     /** The place's line under the destination, muted: "Store · Level 1 · Harbour Point Mall". */
     locationText?: string;
+    /**
+     * The destination's live status (decision 241, GAP-349), on the line
+     * under its name, before `locationText`: its words in its emotion,
+     * Available green, Busy red, Status unknown orange, and out of date grey
+     * with its time, "Busy · As of 09:36". The place's
+     * `POIPresentation.liveStatus`, passed as it is. Absent, as once it has
+     * expired, nothing is drawn.
+     */
+    destinationStatus?: LiveStatusPresentation;
     /** Localized remaining estimate; omitted when the host cannot provide one. */
     durationText?: string;
     /** Decorative destination image; failures retain a same-size map-pin fallback. */
