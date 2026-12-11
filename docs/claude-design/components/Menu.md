@@ -216,7 +216,7 @@ Its props are `DropdownMenuPrimitive.DropdownMenuSubProps`.
 
 ## MenuSubContent
 
-It forwards its ref to `HTMLDivElement`. Its props are `Omit<DropdownMenuPrimitive.DropdownMenuSubContentProps & React.RefAttributes<HTMLDivElement>, "ref">`.
+It forwards its ref to `HTMLDivElement`. Its props are `Omit<Omit<DropdownMenuPrimitive.DropdownMenuSubContentProps & React.RefAttributes<HTMLDivElement>, "ref">, "align">`.
 
 - `asChild`: `boolean`, optional.
 - `forceMount`: `true`, optional.

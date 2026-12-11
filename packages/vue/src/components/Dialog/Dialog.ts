@@ -2,6 +2,7 @@ import {
   defineComponent,
   h,
   normalizeClass,
+  shallowRef,
   useId,
   type PropType,
   type SlotsType,
@@ -18,6 +19,7 @@ import {
   DialogTrigger as RekaDialogTrigger,
   injectDialogRootContext,
 } from "reka-ui";
+import { useDeferredOutsidePress } from "../shared/deferredPress";
 import { X } from "@kozmos-ds/icons/vue";
 import {
   cn,
@@ -64,10 +66,39 @@ export const CONTENT_EVENTS = {
   ) => true,
 };
 
-/** The listeners that hand Reka's content events on under React's names. */
+/**
+ * The listeners that hand Reka's content events on under React's names. With
+ * `press`, a press outside is heard on its click, as Radix's Dialog hears it
+ * (shared/deferredPress.ts): for a part drawn on Reka's content, not one that
+ * hands on another Kozmos part's events.
+ */
 export function contentListeners(
   emit: (event: keyof typeof CONTENT_EVENTS, payload: never) => void,
+  press?: ReturnType<typeof useDeferredOutsidePress>,
 ) {
+  const interact = (event: CustomEvent) =>
+    emit("interactOutside", event as never);
+  if (press)
+    return {
+      onOpenAutoFocus: (event: Event) => emit("openAutoFocus", event as never),
+      onCloseAutoFocus: (event: Event) =>
+        emit("closeAutoFocus", event as never),
+      onEscapeKeyDown: layerEscape((event: KeyboardEvent) =>
+        emit("escapeKeyDown", event as never),
+      ),
+      onPointerDownOutside: (event: CustomEvent) =>
+        press.pointerDownOutside(event, {
+          pointerDownOutside: (told) =>
+            emit("pointerDownOutside", told as never),
+          interactOutside: interact,
+        }),
+      onFocusOutside: (event: CustomEvent) =>
+        press.focusOutside(event, (told) =>
+          emit("focusOutside", told as never),
+        ),
+      onInteractOutside: (event: CustomEvent) =>
+        press.interactOutside(event, interact),
+    };
   return {
     onOpenAutoFocus: (event: Event) => emit("openAutoFocus", event as never),
     onCloseAutoFocus: (event: Event) => emit("closeAutoFocus", event as never),
@@ -143,7 +174,8 @@ export const KozmosDialogTrigger = defineComponent({
         RekaDialogTrigger,
         {
           asChild: props.asChild,
-          "aria-controls": root.contentId,
+          // Radix names the content only while it is open (Dialog 1.1.17).
+          "aria-controls": root.open.value ? root.contentId : undefined,
           ...attrs,
         },
         () => slots.default?.(),
@@ -216,6 +248,16 @@ export const KozmosDialogContent = defineComponent({
       () => true,
       () => dialogRoot.modal.value,
     );
+    // A press outside is heard on its click (Radix's Dialog 1.1.17); one
+    // stopped on the overlay still is, as Radix's overlay is its surface.
+    const overlay = shallowRef<{ $el?: unknown } | null>(null);
+    const press = useDeferredOutsidePress({
+      dismiss: () => dialogRoot.onOpenChange(false),
+      surfaces: () => {
+        const element = overlay.value?.$el;
+        return element instanceof Element ? [element] : [];
+      },
+    });
     return () => {
       const to = portal.to.value;
       // Not in the body briefly and again once the provider's portal exists.
@@ -224,6 +266,7 @@ export const KozmosDialogContent = defineComponent({
       const density = portal.density.value;
       return h(RekaDialogPortal, { to: to as HTMLElement | string }, () => [
         h(RekaDialogOverlay, {
+          ref: overlay,
           class: DIALOG_OVERLAY_CLASS,
           "data-kozmos-density": density,
         }),
@@ -240,7 +283,7 @@ export const KozmosDialogContent = defineComponent({
             asChild: props.asChild,
             forceMount: props.forceMount,
             "data-kozmos-density": density,
-            ...contentListeners(emit as never),
+            ...contentListeners(emit as never, press),
             ...rest,
           },
           () => [

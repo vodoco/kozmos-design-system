@@ -76,8 +76,11 @@ const DrawerContext = React.createContext<DrawerState>({
   trigger: { element: null, opening: false },
 });
 
-export type DrawerContentProps = React.ComponentPropsWithoutRef<
-  typeof DialogPrimitive.Content
+// Radix's 15 June 2026 layers type `deferPointerDownOutside`, which their
+// content always sets: not a Kozmos prop.
+export type DrawerContentProps = Omit<
+  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>,
+  "deferPointerDownOutside"
 > & {
   /** The close's accessible name, "Close drawer" by default, as Dialog's. */
   closeLabel?: string;

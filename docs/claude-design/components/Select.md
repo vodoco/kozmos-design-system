@@ -128,6 +128,11 @@ It forwards its ref to `HTMLDivElement`. Its props are `Omit<SelectPrimitive.Sel
 
 - `portalContainer`: `React.ComponentPropsWithoutRef<typeof SelectPrimitive.Portal>["container"]`, optional.
 - `asChild`: `boolean`, optional.
+- `forceMount`: `true`, optional.
+
+  Used to force mounting when more control is needed. Useful when
+  controlling animation with React animation libraries.
+
 - `side`: `Side`, optional.
 - `sideOffset`: `number`, optional.
 - `align`: `Align`, optional.

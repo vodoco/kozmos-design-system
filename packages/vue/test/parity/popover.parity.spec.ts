@@ -527,7 +527,7 @@ describe("KozmosAnchoredPopover draws React's Popover, anchor and content in one
 });
 
 describe("KozmosPopoverTrigger, mounted, names the panel as Radix's", () => {
-  it("in aria-controls while closed and open, with no id of its own", async () => {
+  it("in aria-controls only while open, with no id of its own", async () => {
     const seen: string[][] = [];
     for (const side of ["react", "vue"] as const) {
       if (side === "react") await mountReact(reactDefault());
@@ -548,12 +548,14 @@ describe("KozmosPopoverTrigger, mounted, names the panel as Radix's", () => {
       await settle();
       seen.push([...closed, ...open, ...read()]);
     }
+    // Closed, open, then closed by Escape: Radix's Popover 1.1.17 names its
+    // panel only while it is open.
     expect(seen[0]).toEqual([
-      "true",
+      "false",
       "false",
       "true",
       "false",
-      "true",
+      "false",
       "false",
     ]);
     expect(seen[1]).toEqual(seen[0]);

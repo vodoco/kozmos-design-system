@@ -426,80 +426,86 @@ export const KozmosSlider = defineComponent({
         const formName = props.name
           ? props.name + (live.length > 1 ? "[]" : "")
           : undefined;
-        return h(
-          "span",
-          {
-            key: index,
-            style: {
-              transform: "var(--radix-slider-thumb-transform)",
-              position: "absolute",
-              [start]: `calc(${percent}% + ${offset}px)`,
-            },
-          },
-          [
-            h(
-              "span",
-              {
-                role: "slider",
-                "aria-label": label,
-                "aria-valuemin": min(),
-                "aria-valuenow": value,
-                "aria-valuemax": max(),
-                "aria-orientation": orientation(),
-                "data-orientation": orientation(),
-                "data-disabled": disabled ? "" : undefined,
-                tabindex: disabled ? undefined : 0,
-                "aria-labelledby": props.thumbLabels?.[index]
-                  ? undefined
-                  : ariaLabelledBy,
-                "aria-describedby": mergeAriaIds(
-                  ariaDescribedBy as string | undefined,
-                  hasError && isStringError ? errorId : undefined,
-                ),
-                "aria-invalid": hasError || ariaInvalid,
-                "aria-valuetext": spoken(index),
-                class: sliderThumbClass(hasError),
-                "data-radix-collection-item": "",
-                // Hidden until it is placed. Placed, React leaves the
-                // emptied attribute, `style=""`, and so does this.
-                style: value === undefined ? { display: "none" } : "",
-                ref: (element: unknown) => {
-                  thumbs[index] = element as HTMLElement | null;
-                },
-                onBlur: () => (hoveredThumb.value = null),
-                onFocus: () => {
-                  hoveredThumb.value = index;
-                  valueIndexToChange = at;
-                },
-                onPointerdown: () => (draggingThumb.value = index),
-                onPointerenter: () => (hoveredThumb.value = index),
-                onPointerleave: () => (hoveredThumb.value = null),
+        // The thumb's box, then its form input beside it, as Radix's
+        // Slider (1.4.1) draws them.
+        return [
+          h(
+            "span",
+            {
+              key: index,
+              style: {
+                transform: "var(--radix-slider-thumb-transform)",
+                position: "absolute",
+                [start]: `calc(${percent}% + ${offset}px)`,
               },
-              props.showValueTooltip &&
-                (hoveredThumb.value === index || draggingThumb.value === index)
-                ? [
-                    h(
-                      "span",
-                      { class: SLIDER_TOOLTIP_CLASS, role: "tooltip" },
-                      shown(index),
-                    ),
-                  ]
-                : [],
-            ),
-            isFormControl.value
-              ? h("input", {
-                  style: { display: "none" },
-                  name: formName,
-                  form: props.form,
-                  ...(serverRender ? { value } : { defaultValue: value }),
+            },
+            [
+              h(
+                "span",
+                {
+                  role: "slider",
+                  "aria-label": label,
+                  "aria-valuemin": min(),
+                  "aria-valuenow": value,
+                  "aria-valuemax": max(),
+                  "aria-orientation": orientation(),
+                  "data-orientation": orientation(),
+                  "data-disabled": disabled ? "" : undefined,
+                  tabindex: disabled ? undefined : 0,
+                  "aria-labelledby": props.thumbLabels?.[index]
+                    ? undefined
+                    : ariaLabelledBy,
+                  "aria-describedby": mergeAriaIds(
+                    ariaDescribedBy as string | undefined,
+                    hasError && isStringError ? errorId : undefined,
+                  ),
+                  "aria-invalid": hasError || ariaInvalid,
+                  "aria-valuetext": spoken(index),
+                  class: sliderThumbClass(hasError),
+                  "data-radix-collection-item": "",
+                  // Hidden until it is placed. Placed, React leaves the
+                  // emptied attribute, `style=""`, and so does this.
+                  style: value === undefined ? { display: "none" } : "",
                   ref: (element: unknown) => {
-                    inputs[index] = element as HTMLInputElement | null;
+                    thumbs[index] = element as HTMLElement | null;
                   },
-                })
-              : null,
-          ],
-        );
-      });
+                  onBlur: () => (hoveredThumb.value = null),
+                  onFocus: () => {
+                    hoveredThumb.value = index;
+                    valueIndexToChange = at;
+                  },
+                  onPointerdown: () => (draggingThumb.value = index),
+                  onPointerenter: () => (hoveredThumb.value = index),
+                  onPointerleave: () => (hoveredThumb.value = null),
+                },
+                props.showValueTooltip &&
+                  (hoveredThumb.value === index ||
+                    draggingThumb.value === index)
+                  ? [
+                      h(
+                        "span",
+                        { class: SLIDER_TOOLTIP_CLASS, role: "tooltip" },
+                        shown(index),
+                      ),
+                    ]
+                  : [],
+              ),
+            ],
+          ),
+          isFormControl.value
+            ? h("input", {
+                key: `input-${index}`,
+                style: { display: "none" },
+                name: formName,
+                form: props.form,
+                ...(serverRender ? { value } : { defaultValue: value }),
+                ref: (element: unknown) => {
+                  inputs[index] = element as HTMLInputElement | null;
+                },
+              })
+            : null,
+        ];
+      }).flat();
 
       const slider = h(
         Primitive,

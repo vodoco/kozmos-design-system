@@ -66,7 +66,7 @@ describe("KozmosSegmentedControl draws React's SegmentedControl stories", () => 
     const { react, vue } = await both(
       control({ defaultValue: "overview", ...args }),
     );
-    expect(react).toContain('role="group"');
+    expect(react).toContain('role="radiogroup"');
     expect(vue).toBe(react);
   });
 });
@@ -231,7 +231,7 @@ describe("KozmosSegmentedControl, mounted, as React's", () => {
   it("draws what React's draws once mounted: the group a Tab stop", async () => {
     const { reactHost, vueHost } = await drawBoth({ defaultValue: "details" });
     expect(
-      reactHost.querySelector('[role="group"]')!.getAttribute("tabindex"),
+      reactHost.querySelector('[role="radiogroup"]')!.getAttribute("tabindex"),
     ).toBe("0");
     expect(snapshot(vueHost)).toBe(snapshot(reactHost));
   });

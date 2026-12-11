@@ -180,6 +180,11 @@ export interface RadioGroupItemProps extends React.ComponentPropsWithoutRef<
    */
   media?: React.ReactNode;
   error?: boolean;
+  /**
+   * @deprecated Ignored: the group's value alone chooses an item. Radix's
+   * RadioGroup (1.4.1) no longer lets an item's own `checked` override it.
+   */
+  checked?: boolean;
 }
 
 const RadioGroupItem = React.forwardRef<
@@ -197,6 +202,8 @@ const RadioGroupItem = React.forwardRef<
       error = false,
       "aria-describedby": ariaDescribedBy,
       onKeyDown,
+      // Not handed on: Radix's item (1.4.1) would write it on its button.
+      checked: _checked,
       ...props
     },
     ref,

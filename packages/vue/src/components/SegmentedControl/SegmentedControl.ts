@@ -112,7 +112,8 @@ const Segment = defineComponent({
  * Vue's counterpart of React's SegmentedControl: the field React's draws,
  * from the same recipe (`recipes/segmented-control.ts`), around the
  * single-choice group Radix's ToggleGroup draws. The group is drawn here as
- * Radix 1.1 draws it, not on Reka UI's ToggleGroupRoot, which differs from
+ * Radix's ToggleGroup 1.1.13 draws it (a `radiogroup` of `radio` segments),
+ * not on Reka UI's ToggleGroupRoot, which differs from
  * it where an app can see: Reka's segments are `aria-pressed` toggles where
  * Radix's single-choice segments are `role="radio"` with `aria-checked`,
  * and its roving focus differs as `../shared/rovingFocus.ts` says.
@@ -276,7 +277,7 @@ export const KozmosSegmentedControl = defineComponent({
           as: "div",
           asChild: props.asChild,
           ...(usesRoving ? roving.attributes() : {}),
-          role: "group",
+          role: "radiogroup",
           dir: direction.value,
           "aria-describedby": mergeAriaIds(
             ariaDescribedBy as string | undefined,

@@ -89,7 +89,12 @@ ContextMenuSubTrigger.displayName = ContextMenuPrimitive.SubTrigger.displayName;
 
 const ContextMenuSubContent = React.forwardRef<
   React.ElementRef<typeof ContextMenuPrimitive.SubContent>,
-  React.ComponentPropsWithoutRef<typeof ContextMenuPrimitive.SubContent>
+  // Radix 2.3.1 takes a submenu's `align`; Reka UI's, under Vue's, holds
+  // it at start, so neither Kozmos takes it (a submenu opens at its start).
+  Omit<
+    React.ComponentPropsWithoutRef<typeof ContextMenuPrimitive.SubContent>,
+    "align"
+  >
 >(({ className, ...props }, ref) => (
   <ContextMenuPrimitive.SubContent
     ref={ref}

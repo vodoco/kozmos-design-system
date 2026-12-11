@@ -59,7 +59,12 @@ MenuSubTrigger.displayName = DropdownMenuPrimitive.SubTrigger.displayName;
 
 const MenuSubContent = React.forwardRef<
   React.ElementRef<typeof DropdownMenuPrimitive.SubContent>,
-  React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.SubContent>
+  // Radix 2.1.18 takes a submenu's `align`; Reka UI's, under Vue's, holds
+  // it at start, so neither Kozmos takes it (a submenu opens at its start).
+  Omit<
+    React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.SubContent>,
+    "align"
+  >
 >(({ className, ...props }, ref) => (
   <DropdownMenuPrimitive.SubContent
     ref={ref}

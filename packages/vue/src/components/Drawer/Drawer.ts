@@ -29,6 +29,7 @@ import {
   Presence as RekaPresence,
   injectDialogRootContext,
 } from "reka-ui";
+import { useDeferredOutsidePress } from "../shared/deferredPress";
 import { X } from "@kozmos-ds/icons/vue";
 import {
   cn,
@@ -189,9 +190,13 @@ export const KozmosDrawerTrigger = defineComponent({
               drawer.trigger.element = element;
           },
           asChild: props.asChild,
+          // A panel is named always, as React's Drawer does; a dialog only
+          // while it is open, as Radix's Dialog 1.1.17 does.
           "aria-controls": drawer.panel.value
             ? `${drawer.panelId}-content`
-            : root.contentId,
+            : root.open.value
+              ? root.contentId
+              : undefined,
           // Reka names the dialog's content here; a panel is neither.
           ...(drawer.panel.value ? { "aria-haspopup": undefined } : {}),
           onClick: (event: MouseEvent) => {
@@ -276,6 +281,16 @@ export const KozmosDrawerContent = defineComponent({
       () => !drawer.panel.value,
       () => !drawer.panel.value && drawer.modal.value,
     );
+    // A press outside a drawer that is a dialog is heard on its click
+    // (Radix's Dialog 1.1.17); one stopped on the overlay still is.
+    const overlayRef = shallowRef<{ $el?: unknown } | null>(null);
+    const press = useDeferredOutsidePress({
+      dismiss: () => drawer.setOpen(false),
+      surfaces: () => {
+        const element = overlayRef.value?.$el;
+        return element instanceof Element ? [element] : [];
+      },
+    });
     const panelElement = ref<HTMLElement | null>(null);
     // The panel as last drawn, which its unmount still asks about.
     let lastPanel: HTMLElement | null = null;
@@ -450,6 +465,7 @@ export const KozmosDrawerContent = defineComponent({
         );
       }
       const overlay = h(RekaDialogOverlay, {
+        ref: overlayRef,
         class: cn(DRAWER_OVERLAY_CLASS, inline && DRAWER_OVERLAY_INLINE_CLASS),
         "data-kozmos-density": density,
       });
@@ -462,7 +478,7 @@ export const KozmosDrawerContent = defineComponent({
           asChild: props.asChild,
           forceMount: props.forceMount,
           "data-kozmos-density": density,
-          ...contentListeners(emit as never),
+          ...contentListeners(emit as never, press),
           ...rest,
         },
         () => [slots.default?.(), close()],

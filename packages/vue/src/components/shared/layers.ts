@@ -142,23 +142,44 @@ export function useModalRefocus(trapped: () => boolean) {
  * for the step's close to give back elsewhere. Every modal content's scope
  * runs this, through provideOverlayContainer (Dialog, Drawer) or
  * useModalRefocus (a modal Popover).
+ *
+ * As Radix's, a scope under another one drawn above it (trapping or not) is
+ * paused, and does nothing:
+ * a step's card closing in a Dialog leaves focus lost for the card's close to
+ * give back, a task later. A closing scope leaves the stack a task after it
+ * unmounts, as Radix's FocusScope (1.1.11) removes itself in its unmount's
+ * `setTimeout`, so the removal of its own nodes is never the scope under it's.
  */
+const focusScopes: object[] = [];
+
 function useRefocusOnRemoval(
   element: Ref<HTMLElement | null>,
   enabled: () => boolean,
 ) {
   watch(
-    [element, enabled],
-    ([container, on], _, onCleanup) => {
-      if (!container || !on || typeof MutationObserver === "undefined") return;
+    element,
+    (container, _, onCleanup) => {
+      if (!container || typeof MutationObserver === "undefined") return;
       const doc = container.ownerDocument;
+      // On the stack while drawn, trapping or not, as Radix's scope is.
+      const scope = {};
+      focusScopes.push(scope);
       const observer = new MutationObserver((mutations) => {
+        if (!enabled()) return;
+        // Paused under a scope drawn above it.
+        if (focusScopes.at(-1) !== scope) return;
         if (doc.activeElement !== doc.body) return;
         if (mutations.some((mutation) => mutation.removedNodes.length > 0))
           container.focus({ preventScroll: true });
       });
       observer.observe(container, { childList: true, subtree: true });
-      onCleanup(() => observer.disconnect());
+      onCleanup(() => {
+        observer.disconnect();
+        setTimeout(() => {
+          const at = focusScopes.indexOf(scope);
+          if (at >= 0) focusScopes.splice(at, 1);
+        }, 0);
+      });
     },
     { immediate: true, flush: "post" },
   );

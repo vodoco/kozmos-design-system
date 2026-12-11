@@ -54,7 +54,7 @@ import {
  * `dir="auto"` the browser resolves right to left), and no other key; no
  * opening when disabled or when the app handled the key; a long press on
  * touch; the browser's own menu kept shut over it; Menu's keys, submenus
- * and items; `@open-change`; the panels' events; the page made inert while
+ * and items; `v-model:open`; the panels' events; the page made inert while
  * it is modal; and its stories, closed and open.
  */
 
@@ -84,7 +84,7 @@ useOverlayPage();
 const draw =
   (spec: MenuSpec, heard?: Parameters<typeof trees>[3]) =>
   (hear: Parameters<typeof trees>[2]) =>
-    trees(PARTS, spec, hear, { rootModel: false, ...heard });
+    trees(PARTS, spec, hear, heard);
 
 const area = () =>
   [...document.querySelectorAll<HTMLElement>("span")].find(
@@ -263,10 +263,12 @@ describe(
                 "sub:openChange true",
                 "content:focusOutside",
                 "content:interactOutside",
-                "root:openChange false",
                 "sub:focusOutside",
                 "sub:interactOutside",
                 "sub:openChange false",
+                // Said once the change is drawn, after the submenu's (Radix's
+                // ContextMenu holds its state as Menu does from 2.3.1).
+                "root:openChange false",
               ],
         );
         expect(seen.vue).toEqual(seen.react);
@@ -619,7 +621,7 @@ describe(
   "every event fires as React's callback",
   { timeout: STEPS_TIMEOUT },
   () => {
-    it("@open-change, the panels' events, select, v-model:checked, v-model and a submenu's v-model:open", async () => {
+    it("v-model:open, the panels' events, select, v-model:checked, v-model and a submenu's v-model:open", async () => {
       const seen: Record<string, string[]> = { react: [], vue: [] };
       const open = () =>
         document
@@ -744,7 +746,7 @@ describe(
             h("button", { type: "button", id: "host" }, "Host"),
             h(
               KozmosContextMenu,
-              { modal: false, onOpenChange: hear("open") },
+              { modal: false, "onUpdate:open": hear("open") },
               () => [
                 h(KozmosContextMenuTrigger, null, () =>
                   h("div", { id: "area", tabindex: 0 }, "Area"),

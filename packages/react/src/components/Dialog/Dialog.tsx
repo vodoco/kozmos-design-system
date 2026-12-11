@@ -63,7 +63,10 @@ export type DialogContentSize = "default" | "full";
 
 const DialogContent = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Content>,
-  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & {
+  Omit<
+    React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>,
+    "deferPointerDownOutside"
+  > & {
     /** Localized name of the persistent dismiss control. */
     closeLabel?: string;
     portalContainer?: React.ComponentPropsWithoutRef<

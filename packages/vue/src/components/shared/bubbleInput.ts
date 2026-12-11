@@ -24,13 +24,17 @@ const px = (value: number) => (value === 0 ? "0" : `${value}px`);
  *
  * `control` is the button; `onControlClick` is called from its click, after
  * the part's own change, and stops the click as Radix's does so the form
- * hears the hidden input's alone.
+ * hears the hidden input's alone. Its `checked` attribute, what a form's
+ * reset goes back to, is `defaultChecked` if given, else the state it was
+ * first drawn with, as Radix's Switch (1.3.1) and Radio (1.4.1) write it.
  */
 export function useBubbleInput(options: {
   type: "checkbox" | "radio";
   checked: () => boolean;
   form: () => unknown;
+  defaultChecked?: () => boolean | undefined;
 }) {
+  const first = options.checked();
   const serverRender = inject(ssrContextKey, null) !== null;
   const control: ShallowRef<HTMLButtonElement | null> = shallowRef(null);
   const input: ShallowRef<HTMLInputElement | null> = shallowRef(null);
@@ -94,7 +98,7 @@ export function useBubbleInput(options: {
     form?: unknown;
   }) => {
     if (!isFormControl.value) return null;
-    const checked = options.checked();
+    const checked = options.defaultChecked?.() ?? first;
     return h("input", {
       type: options.type,
       "aria-hidden": "true",
@@ -110,8 +114,8 @@ export function useBubbleInput(options: {
       ref: (element: unknown) => {
         input.value = element as HTMLInputElement | null;
       },
+      // In Radix's order (Switch 1.3.1, RadioGroup 1.4.1): the transform last.
       style: {
-        transform: "translateX(-100%)",
         ...(size.value
           ? { width: px(size.value.width), height: px(size.value.height) }
           : {}),
@@ -119,6 +123,7 @@ export function useBubbleInput(options: {
         pointerEvents: "none",
         opacity: 0,
         margin: 0,
+        transform: "translateX(-100%)",
       },
     });
   };

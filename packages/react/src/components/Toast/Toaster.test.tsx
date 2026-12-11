@@ -9,6 +9,7 @@ import {
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ThemeProvider } from "../ThemeProvider/ThemeProvider";
+import { Dialog, DialogContent, DialogTitle } from "../Dialog/Dialog";
 import { Toaster, toast } from "./Toaster";
 import { ToastProvider, Toast, ToastTitle, ToastViewport } from "./Toast";
 
@@ -136,6 +137,56 @@ describe("toast() and Toaster", () => {
       expect(item).not.toHaveAttribute("role");
       expect(item).not.toHaveAttribute("aria-live");
     }
+  });
+
+  // GAP-302: Radix portals its announcement into the body unless told,
+  // outside every Kozmos root, in the body's colours.
+  it("announces in its provider's portal, in its theme, once", async () => {
+    render(
+      <ThemeProvider theme="dark">
+        <Toaster />
+      </ThemeProvider>,
+    );
+    show("Saved", { description: "Your changes are live." });
+    await waitFor(() =>
+      expect(announcements().map((node) => node.textContent)).toEqual([
+        "Notification Saved Your changes are live.",
+      ]),
+    );
+    const [said] = announcements();
+    const portal = said.closest("[data-kozmos-portal]");
+    expect(portal).not.toBeNull();
+    expect(portal).toHaveAttribute("data-theme", "dark");
+    // The same portal the toast is drawn in.
+    expect(screen.getByText("Saved").closest("[data-kozmos-portal]")).toBe(
+      portal,
+    );
+  });
+
+  it("is still heard from the portal while a modal Dialog in its provider hides the page", async () => {
+    render(
+      <ThemeProvider theme="light">
+        <Toaster />
+        <Dialog open>
+          <DialogContent aria-describedby={undefined}>
+            <DialogTitle>Editing</DialogTitle>
+          </DialogContent>
+        </Dialog>
+      </ThemeProvider>,
+    );
+    await screen.findByText("Editing");
+    show("Saved");
+    await waitFor(() =>
+      expect(announcements().map((node) => node.textContent)).toEqual([
+        "Notification Saved",
+      ]),
+    );
+    const [said] = announcements();
+    expect(said.closest("[data-kozmos-portal]")).not.toBeNull();
+    // The Dialog hides its portal's other children as it opens; the
+    // announcement comes after, beside it, and is neither hidden nor inert.
+    expect(said.closest('[aria-hidden="true"]')).toBeNull();
+    expect(said.closest("[inert]")).toBeNull();
   });
 
   it("says a product's own words: the region, the announcement and the close", async () => {

@@ -551,7 +551,11 @@ describe("FloorSelector collapsible", () => {
     // Radix listens for a press outside from the tick after it opens, so the
     // press that opened it does not close it again.
     await new Promise((resolve) => setTimeout(resolve, 0));
-    fireEvent.pointerDown(screen.getByTestId("map"));
+    // A press, as a finger or a mouse makes one: Radix's Popover dismisses on
+    // the click that ends a primary press outside it, not on its pointerdown.
+    const map = screen.getByTestId("map");
+    fireEvent.pointerDown(map);
+    fireEvent.click(map);
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(onSelect).not.toHaveBeenCalled();
     await waitFor(() => expect(tile).toHaveFocus());
@@ -572,6 +576,7 @@ describe("FloorSelector collapsible", () => {
     const search = screen.getByRole("textbox", { name: "Search" });
     fireEvent.pointerDown(search);
     search.focus();
+    fireEvent.click(search);
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(search).toHaveFocus();
@@ -839,16 +844,32 @@ describe("FloorSelector collapsible: GAP-233", () => {
     // jsdom runs no animation, so Radix would unmount the column in the
     // commit that closes it. A stylesheet that names an exit animation keeps
     // it mounted, marked closed, until its animationend: the window a tap or
-    // a key could land in.
+    // a key could land in. Radix's Presence reads that animation from the
+    // style declaration it took as the column mounted, which a browser keeps
+    // live; jsdom's is a snapshot, so each read here is a fresh one.
     let sheet: HTMLStyleElement;
     beforeEach(() => {
+      const computed = window.getComputedStyle.bind(window);
+      vi.spyOn(window, "getComputedStyle").mockImplementation(
+        (element, pseudo) =>
+          new Proxy({} as CSSStyleDeclaration, {
+            get: (_, name) => {
+              const live = computed(element, pseudo);
+              const value = Reflect.get(live, name);
+              return typeof value === "function" ? value.bind(live) : value;
+            },
+          }),
+      );
       sheet = document.createElement("style");
       sheet.textContent =
         ".kozmos-floor-selector-list[data-state='open'] { animation-name: enter; }" +
         ".kozmos-floor-selector-list[data-state='closed'] { animation-name: exit; }";
       document.head.append(sheet);
     });
-    afterEach(() => sheet.remove());
+    afterEach(() => {
+      sheet.remove();
+      vi.restoreAllMocks();
+    });
 
     function Controlled({ onSelect }: { onSelect: (floor: string) => void }) {
       const [floor, setFloor] = useState("1");

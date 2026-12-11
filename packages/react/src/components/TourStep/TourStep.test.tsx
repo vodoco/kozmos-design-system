@@ -64,6 +64,13 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+/** A primary press, as a finger or a mouse makes one. */
+function press(element: Element) {
+  fireEvent.pointerDown(element);
+  fireEvent.pointerUp(element);
+  fireEvent.click(element);
+}
+
 describe("TourStep (GAP-188)", () => {
   it("is a non-modal dialog named by its title and described by its tour, position, body and instruction", async () => {
     render(<Step />);
@@ -213,11 +220,11 @@ describe("TourStep (GAP-188)", () => {
     // Radix listens for outside presses after the frame it opens in.
     await frames();
     const target = screen.getByRole("button", { name: "Sites" });
-    fireEvent.pointerDown(target);
-    fireEvent.pointerDown(
-      document.querySelector(".kozmos-tour-step-backdrop")!,
-    );
-    fireEvent.pointerDown(document.body);
+    // Each a whole press: Radix's layers hear a primary press outside them on
+    // the click that ends it, not on its pointerdown.
+    press(target);
+    press(document.querySelector(".kozmos-tour-step-backdrop")!);
+    press(document.body);
     // Focus moving to the target is outside too.
     act(() => target.focus());
     expect(onInteractOutside.mock.calls.length).toBeGreaterThanOrEqual(3);
@@ -230,7 +237,7 @@ describe("TourStep (GAP-188)", () => {
     render(<Step onClose={onClose} onInteractOutside={() => onClose()} />);
     await screen.findByRole("dialog");
     await frames();
-    fireEvent.pointerDown(document.body);
+    press(document.body);
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 

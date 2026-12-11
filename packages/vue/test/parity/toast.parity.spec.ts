@@ -37,7 +37,7 @@ import type { KozmosAnalyticsEvent } from "../../src/theme/injection";
  * Toast and its parts, and toast() with its Toaster, drawn in both from one
  * description: each of React's stories (Default, Open, Close always visible,
  * toast() and Toaster, Tones), mounted; and Radix's behaviour, as Vue's
- * draws it by hand: the announcement in the body (the provider's label and
+ * draws it by hand: the announcement in the theme's portal (the provider's label and
  * the toast's words, an action's alternative in its place, gone after a
  * second), F8 to the viewport, pausing while the toasts are focused, Escape
  * closing the newest, its close and its action closing it, its time running
@@ -147,19 +147,24 @@ function vueTree(spec: Spec, heard: string[] = []): () => VNode {
 }
 
 /**
- * The page, the announcements last: each is a hidden status, which Radix's
- * portal appends to the body (before or after the theme's portal as React
- * 18 or 19 commits) and Vue's draws in the theme's portal, in its ink, as
- * every Kozmos part is drawn (React's is outside every Kozmos root).
+ * The page as it is drawn. Each announcement is a hidden status in the
+ * theme's portal, in its ink, as every Kozmos part is drawn: Vue's draws it
+ * there, and React's ToastProvider gives Radix's the portal (GAP-302), so
+ * both are read in the same place, unmoved.
  */
-function page() {
-  const copy = document.body.cloneNode(true) as HTMLElement;
-  for (const status of copy.querySelectorAll(
-    'span[role="status"][style*="clip"]',
-  ))
-    copy.append(status);
-  return alike(copy.innerHTML);
-}
+const page = () => alike(document.body.innerHTML);
+
+/** Where each announcement is drawn: its parent's Kozmos marks. */
+const announcedIn = () =>
+  Array.from(
+    document.querySelectorAll<HTMLElement>(
+      'span[role="status"][style*="clip"]',
+    ),
+    (status) =>
+      status.parentElement?.hasAttribute("data-kozmos-portal")
+        ? "the theme's portal"
+        : (status.parentElement?.tagName.toLowerCase() ?? "nowhere"),
+  );
 
 /** Real time passing, for timers and frames, inside React's act when it is drawn. */
 const pass = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -175,7 +180,12 @@ async function inBoth(spec: Spec, steps: (() => unknown)[] = []) {
     if (side === "react") await act(() => pass(60));
     else await pass(60);
     await settle();
-    const look = () => ({ page: page(), focus: focused(), heard: [...heard] });
+    const look = () => ({
+      page: page(),
+      focus: focused(),
+      heard: [...heard],
+      announcedIn: announcedIn(),
+    });
     seen[side].push(look());
     for (const step of steps) {
       if (side === "react") await act(async () => void (await step()));
@@ -276,12 +286,54 @@ describe(
       "%s: mounted, announced, and the announcement gone a second later, as React's",
       async (_name, spec) => {
         const seen = await inBoth(spec, [() => pass(1100)]);
-        const [announced, after] = seen.react as { page: string }[];
+        const [announced, after] = seen.react as {
+          page: string;
+          announcedIn: string[];
+        }[];
         expect(announced.page).toContain('role="status"');
+        // GAP-302: in the theme's portal, not the body, as Vue's is.
+        expect(announced.announcedIn.length).toBeGreaterThan(0);
+        expect(new Set(announced.announcedIn)).toEqual(
+          new Set(["the theme's portal"]),
+        );
         expect(after.page).not.toContain('role="status"');
+        expect(after.announcedIn).toEqual([]);
         expect(seen.vue).toEqual(seen.react);
       },
     );
+
+    it("announces in a product's own box when the provider names one, as React's", async () => {
+      const where: string[][] = [];
+      for (const side of ["react", "vue"] as const) {
+        // A box of the product's, outside the page each mount clears, read
+        // where it is: each side its own, so neither removes the other's.
+        const own = document.createElement("section");
+        own.id = "announcer";
+        const spec: Spec = {
+          provider: { duration: Infinity, announcerContainer: own },
+          items: [{ props: { defaultOpen: true }, title: "Saved" }],
+        };
+        if (side === "react") {
+          await mountReact(reactTree(spec));
+          await act(() => pass(60));
+        } else {
+          await mountVue(vueTree(spec));
+          await pass(60);
+        }
+        await settle();
+        where.push(
+          Array.from(
+            own.querySelectorAll('span[role="status"][style*="clip"]'),
+            (status) => `${status.parentElement?.id}: ${status.textContent}`,
+          ),
+        );
+        expect(
+          document.querySelectorAll('span[role="status"][style*="clip"]'),
+        ).toHaveLength(0);
+      }
+      expect(where[0]).toEqual(["announcer: Notification Saved"]);
+      expect(where[1]).toEqual(where[0]);
+    });
 
     it("Default: closed, and opened by Show Toast; its action closes it, as React's", async () => {
       function ReactDefault() {

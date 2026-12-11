@@ -95,6 +95,7 @@ interface ToastProviderContext {
   swipeThreshold: Ref<number>;
   toastCount: Ref<number>;
   viewport: ShallowRef<HTMLElement | null>;
+  announcerContainer: Ref<Element | DocumentFragment | undefined>;
   isFocusedToastEscapeKeyDown: { value: boolean };
   isClosePaused: { value: boolean };
 }
@@ -138,6 +139,14 @@ export const KozmosToastProvider = defineComponent({
     },
     /** How far a swipe goes before it closes the toast, in pixels. */
     swipeThreshold: { type: Number, default: 50 },
+    /**
+     * Where each toast's announcement is drawn: the theme's portal unless it
+     * names another box, as React's (GAP-302); the body with no theme.
+     */
+    announcerContainer: {
+      type: Object as PropType<Element | DocumentFragment>,
+      default: undefined,
+    },
   },
   slots: Object as SlotsType<{ default?: () => VNode[] }>,
   setup(props, { slots }) {
@@ -157,6 +166,7 @@ export const KozmosToastProvider = defineComponent({
       swipeThreshold: computed(() => props.swipeThreshold),
       toastCount: ref(0),
       viewport: shallowRef(null),
+      announcerContainer: computed(() => props.announcerContainer),
       isFocusedToastEscapeKeyDown: { value: false },
       isClosePaused: { value: false },
     });
@@ -430,8 +440,9 @@ const ToastAnnounce = defineComponent({
   },
   setup(props) {
     const context = useProvider("ToastAnnounce");
-    // In the theme's portal, in its ink, as everything Kozmos draws is:
-    // Radix's portal puts it in the body, outside every Kozmos root.
+    // In the theme's portal, in its ink, as everything Kozmos draws is, and
+    // as React's ToastProvider gives Radix's (GAP-302), unless the provider
+    // names another box; Radix's own default is the body.
     const theme = inject(ThemeKey, undefined);
     const shown = ref(false);
     const announced = ref(false);
@@ -453,19 +464,28 @@ const ToastAnnounce = defineComponent({
     return () =>
       announced.value
         ? null
-        : h(Teleport, { to: theme?.portalContainer.value ?? "body" }, [
-            h(
-              "span",
-              {
-                role: "status",
-                "aria-live": props.live,
-                style: VISUALLY_HIDDEN,
-              },
-              shown.value
-                ? [context.label.value, " ", ...props.text]
-                : undefined,
-            ),
-          ]);
+        : h(
+            Teleport,
+            {
+              to:
+                context.announcerContainer.value ??
+                theme?.portalContainer.value ??
+                "body",
+            },
+            [
+              h(
+                "span",
+                {
+                  role: "status",
+                  "aria-live": props.live,
+                  style: VISUALLY_HIDDEN,
+                },
+                shown.value
+                  ? [context.label.value, " ", ...props.text]
+                  : undefined,
+              ),
+            ],
+          );
   },
 });
 

@@ -405,7 +405,8 @@ export const KozmosAccordionTrigger = defineComponent({
           asChild: props.asChild,
           [ITEM]: "",
           type: "button",
-          "aria-controls": item.contentId,
+          // Radix names the content only while it is open (Collapsible 1.1.12).
+          "aria-controls": open ? item.contentId : undefined,
           "aria-expanded": String(open),
           "data-state": state(open),
           "data-disabled": disabled ? "" : undefined,

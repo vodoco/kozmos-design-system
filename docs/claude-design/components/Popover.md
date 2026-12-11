@@ -113,7 +113,7 @@ lost: a `PopoverTrigger` gets its own focus back as before, a next popover
 that took focus keeps it, and a press outside leaves focus where it landed.
 `onCloseAutoFocus` with `event.preventDefault()` takes it over.
 
-It forwards its ref to `HTMLDivElement`. Its props are `Omit<PopoverPrimitive.PopoverContentProps & React.RefAttributes<HTMLDivElement>, "ref"> & { portalContainer?: React.ComponentPropsWithoutRef<typeof PopoverPrimitive.Portal>["container"] }`.
+It forwards its ref to `HTMLDivElement`. Its props are `Omit<Omit<PopoverPrimitive.PopoverContentProps & React.RefAttributes<HTMLDivElement>, "ref">, "deferPointerDownOutside"> & { portalContainer?: React.ComponentPropsWithoutRef<typeof PopoverPrimitive.Portal>["container"] }`.
 
 - `portalContainer`: `React.ComponentPropsWithoutRef<typeof PopoverPrimitive.Portal>["container"]`, optional.
 - `asChild`: `boolean`, optional.
