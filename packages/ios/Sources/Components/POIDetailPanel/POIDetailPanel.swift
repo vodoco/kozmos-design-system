@@ -84,6 +84,10 @@ public struct KozmosPOIDetailPanel: View {
     @Environment(\.kozmosPanelClearanceTop) private var panelClearanceTop
     @Environment(\.kozmosPanelInsetBottom) private var panelInsetBottom
     @Environment(\.kozmosSurfaceStyle) private var surfaceStyle
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// The action strip's visible width, read from its scroll view, which
+    /// proposes its content no width of its own (decision 242).
+    @State private var stripWidth: CGFloat?
 
     /// The surface the card's text sits on: in the sheet presentation the
     /// one under the card, the panel's, and in the panel and inline
@@ -385,6 +389,13 @@ public struct KozmosPOIDetailPanel: View {
         return details.travelEstimate?.breakdownLabel
     }
 
+    /// Go's travel estimate as it draws it, "1 min · 45 m"; nil without one.
+    private var goEstimate: String? {
+        details.travelEstimate.map {
+            [$0.durationLabel, $0.distanceLabel].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
+        }.flatMap { $0.isEmpty ? nil : $0 }
+    }
+
     private var actionButtons: some View {
         ScrollView(.horizontal) {
             HStack(spacing: 8) {
@@ -393,11 +404,14 @@ public struct KozmosPOIDetailPanel: View {
                         label: actionLabels[action] ?? action.rawValue,
                         systemImage: nil,
                         iconName: action == .navigate ? "navigation-pointer-01" : nil,
-                        estimate: action == .navigate ? details.travelEstimate.map {
-                            [$0.durationLabel, $0.distanceLabel].compactMap { $0 }.joined(separator: " · ")
-                        } : nil,
+                        estimate: action == .navigate ? goEstimate : nil,
                         estimateDetail: action == .navigate ? estimateBreakdown : nil,
                         primary: action == .navigate,
+                        // What the strip shows without scrolling, inside its
+                        // padding: Go's estimate gives way rather than run
+                        // Go past it (decision 242).
+                        room: action == .navigate ? stripWidth.map { max(0, $0 - 32) } : nil,
+                        fillsStrip: true,
                         loadingLabel: loadingLabel,
                         state: actionStates[action] ?? .init()
                     ) { onAction(action, poi.id) }
@@ -405,6 +419,7 @@ public struct KozmosPOIDetailPanel: View {
                 }
                 ForEach(details.supplementaryActions) { item in
                     POIDetailActionButton(label: item.label, systemImage: nil,
+                                         fillsStrip: true,
                                          loadingLabel: loadingLabel,
                                          state: supplementaryActionStates[item.action] ?? .init(disabled: onSupplementaryAction == nil)) {
                         onSupplementaryAction?(item.action, poi.id)
@@ -417,6 +432,7 @@ public struct KozmosPOIDetailPanel: View {
                     let state = hostActionStates[item.id] ?? .init()
                     POIDetailActionButton(label: item.label, systemImage: nil,
                                          iconName: item.iconName.flatMap { KozmosIcon.drawsArtwork(for: $0) ? $0 : nil },
+                                         fillsStrip: true,
                                          loadingLabel: loadingLabel,
                                          state: KozmosPOIActionState(
                                             disabled: state.disabled || item.disabled || onHostAction == nil,
@@ -427,8 +443,15 @@ public struct KozmosPOIDetailPanel: View {
                     .accessibilityIdentifier("poi-host-action-\(item.id)")
                 }
             }
+            // One height for every button (decision 242): each fills the
+            // row, which is as tall as its tallest.
+            .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, 16).padding(.vertical, 2)
+            // An estimate that arrives grows Go, and moves what follows it,
+            // on the standard motion; at once under reduced motion.
+            .animation(POIDetailActionButton.estimateMotion(reduceMotion: reduceMotion), value: goEstimate)
         }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { stripWidth = $0 }
         .accessibilityIdentifier("poi-actions")
     }
 
@@ -464,16 +487,29 @@ struct POIDetailActionButton: View {
     /// (GAP-047), drawn under the strip.
     var estimateDetail: String? = nil
     var primary = false
+    /// The width the button may take before it runs past what the strip
+    /// shows: Go's estimate gives way rather than pass it (decision 242).
+    /// Nil until the strip is measured, and for every other action.
+    var room: CGFloat? = nil
+    /// In the action strip, as tall as the strip's tallest button.
+    var fillsStrip = false
     var iconOnly = false
     var loadingLabel = "Loading"
     var state = KozmosPOIActionState()
     let action: () -> Void
 
     private var filled: Bool { primary || state.pressed }
-    /// The estimate as VoiceOver says it: the time and distance, then what
-    /// the time includes. Without a detail, the estimate as before.
+    /// The estimate as VoiceOver says it, said whether it is drawn or has
+    /// given way: the time and the distance, then what the time includes,
+    /// each its own phrase, "1 min, 45 m" (decision 242).
     var spokenEstimate: String {
-        [estimate, estimateDetail].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", ")
+        ([estimate?.replacingOccurrences(of: " · ", with: ", ")] + [estimateDetail])
+            .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", ")
+    }
+    /// How an arriving estimate grows Go: the standard motion, or at once
+    /// under reduced motion.
+    static func estimateMotion(reduceMotion: Bool) -> Animation? {
+        reduceMotion ? nil : KozmosMotion.standard
     }
     private var foreground: Color {
         filled ? KozmosColors.componentsPrimaryButtonsThemedButtonForegroundContentIdle
@@ -494,15 +530,13 @@ struct POIDetailActionButton: View {
                         .accessibilityHidden(true)
                 }
                 if !iconOnly {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(label).font(primary ? KozmosTypography.font(.callout).weight(.semibold) : KozmosTypography.subheadline)
-                        if let estimate { Text(estimate).font(KozmosTypography.caption2) }
-                    }
+                    words
                 }
             }
             .foregroundColor(foreground)
             .padding(.horizontal, iconOnly ? 0 : 16).padding(.vertical, 8)
-            .frame(minWidth: 44, minHeight: primary && estimate != nil ? 56 : 44)
+            .kozmosProposedWidth(atMost: room)
+            .frame(minWidth: 44, minHeight: 44, maxHeight: fillsStrip ? .infinity : nil)
             .background(filled ? KozmosColors.componentsPrimaryButtonsThemedButtonBackgroundIdle : Color.clear)
             .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
             // Inside the frame, as the web's border and Compose's BorderStroke
@@ -519,6 +553,57 @@ struct POIDetailActionButton: View {
         .accessibilityLabel(label)
         .accessibilityValue(state.loading ? Text(loadingLabel) : Text(spokenEstimate))
         .accessibilityAddTraits(state.pressed ? [.isSelected] : [])
+    }
+
+    private var labelText: some View {
+        Text(label).font(primary ? KozmosTypography.font(.callout).weight(.semibold) : KozmosTypography.subheadline)
+    }
+
+    /// The label, and Go's estimate after it on its line, on one baseline:
+    /// "Go · 1 min · 45 m" (decision 242, GAP-353), so Go is as tall as
+    /// Share. It stacked the estimate under the label, 56 tall. Where the
+    /// pair is wider than the room the strip shows, the label stands alone;
+    /// the strip never wraps a label, so that alone keeps its line too.
+    @ViewBuilder private var words: some View {
+        if let estimate {
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline, spacing: 4) {
+                    labelText
+                    Text("· \(estimate)").font(KozmosTypography.caption2)
+                        .transition(.opacity)
+                }
+                .fixedSize(horizontal: true, vertical: false)
+                labelText.fixedSize(horizontal: true, vertical: false)
+            }
+        } else {
+            labelText
+        }
+    }
+}
+
+/// Proposes its content no more than `width` across: Go measured against the
+/// strip's visible width, where the strip's scroll view proposes none. The
+/// content may still be wider; it is never wrapped to fit.
+private struct KozmosProposedWidthLayout: Layout {
+    var width: CGFloat?
+
+    private func capped(_ proposal: ProposedViewSize) -> ProposedViewSize {
+        guard let width else { return proposal }
+        return ProposedViewSize(width: min(proposal.width ?? width, width), height: proposal.height)
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        subviews.first?.sizeThatFits(capped(proposal)) ?? .zero
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: bounds.origin, anchor: .topLeading, proposal: capped(proposal))
+    }
+}
+
+private extension View {
+    func kozmosProposedWidth(atMost width: CGFloat?) -> some View {
+        KozmosProposedWidthLayout(width: width) { self }
     }
 }
 

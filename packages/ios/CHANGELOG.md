@@ -6,6 +6,15 @@ Kozmos is consumed from this repository's `packages/ios` source as the `Kozmos` 
 
 Native source changes on `main` after the 0.18.0 snapshot below. Nothing here is tagged yet.
 
+- **POIDetailPanel's Go keeps its label and the travel estimate on one line (decision 242, GAP-353).**
+  "Go · 1 min · 45 m", on one baseline, the estimate still caption2, so Go is 44 tall, as Share beside it: it
+  stacked the estimate under its label and stood 56 tall. Every button in the action strip is now one height, as
+  tall as its tallest, at every text size. An estimate that arrives grows Go, and moves what follows it, on
+  `KozmosMotion.standard`, at once with Reduce Motion on. Where Go on one line with its estimate would run past
+  what the strip shows without scrolling, the estimate gives way and Go keeps its label; the strip still never
+  wraps a label. VoiceOver hears the estimate in Go's value either way, now as phrases: "1 min, 45 m" (it was
+  "1 min · 45 m"). No API changes.
+
 ## 0.18.0 — repository snapshot
 
 - **RouteProgressRail's route form draws the next waypoint and the visitor walking (decision 237).** With

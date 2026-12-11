@@ -101,11 +101,11 @@ final class KozmosTravelEstimateBreakdownTests: XCTestCase {
         XCTAssertEqual(
             POIDetailActionButton(label: "Go", systemImage: nil, estimate: "12 min · 400 m",
                                   estimateDetail: "Includes security (about 8 min)", action: {}).spokenEstimate,
-            "12 min · 400 m, Includes security (about 8 min)"
+            "12 min, 400 m, Includes security (about 8 min)"
         )
         XCTAssertEqual(
             POIDetailActionButton(label: "Go", systemImage: nil, estimate: "12 min · 400 m", action: {}).spokenEstimate,
-            "12 min · 400 m"
+            "12 min, 400 m"
         )
         XCTAssertEqual(POIDetailActionButton(label: "Share", systemImage: nil, action: {}).spokenEstimate, "")
     }
