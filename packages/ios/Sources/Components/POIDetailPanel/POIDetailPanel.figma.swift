@@ -18,6 +18,18 @@ struct KozmosPOIDetailPanelConnect: FigmaConnect {
     )
     var presentation: KozmosPOIDetailPanel.Presentation = .inline
 
+    // GoState is Go while the SDK waits after a tap (decision 248): loading,
+    // with the product's words for the phase as its state's loadingLabel.
+    @FigmaEnum(
+        "GoState",
+        mapping: [
+            "Ready": KozmosPOIActionState(),
+            "Finding location": KozmosPOIActionState(loading: true, loadingLabel: "Finding your location…"),
+            "Finding route": KozmosPOIActionState(loading: true, loadingLabel: "Finding your route…")
+        ]
+    )
+    var go: KozmosPOIActionState = KozmosPOIActionState()
+
     // Host Action is one of `details.hostActions` (GAP-130), which
     // `onHostAction` runs.
     var body: some View {
@@ -31,6 +43,7 @@ struct KozmosPOIDetailPanelConnect: FigmaConnect {
             ),
             actionLabels: [:],
             onAction: { _, _ in },
+            actionStates: [.navigate: self.go],
             onClose: {},
             presentation: self.presentation,
             onHostAction: { _, _ in }

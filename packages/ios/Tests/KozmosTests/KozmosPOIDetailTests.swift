@@ -31,6 +31,46 @@ final class KozmosPOIDetailTests: XCTestCase {
         XCTAssertTrue(button.state.loading)
     }
 
+    /// Decision 248: while Go waits after a tap, the product's words take its
+    /// estimate's line and its value, a phase at a time; without them a
+    /// loading action says the panel's loading label and Go keeps its
+    /// estimate, as before. Any action says its words; only Go draws them.
+    func testAWaitingGoDrawsAndSaysWhatItWaitsForInItsEstimatesPlace() {
+        let go = { (state: KozmosPOIActionState) in
+            POIDetailActionButton(label: "Go", systemImage: nil, iconName: "navigation-pointer-01",
+                                  estimate: "4 min · 300 m", primary: true, loadingLabel: "Loading",
+                                  state: state, action: {})
+        }
+        for words in ["Finding your location…", "Finding your route…"] {
+            let waiting = go(.init(loading: true, loadingLabel: words))
+            XCTAssertEqual(waiting.secondLine, words)
+            XCTAssertEqual(waiting.spokenValue, words)
+        }
+        let loading = go(.init(loading: true))
+        XCTAssertEqual(loading.secondLine, "4 min · 300 m")
+        XCTAssertEqual(loading.spokenValue, "Loading")
+        let ready = go(.init(loadingLabel: "Finding your location…"))
+        XCTAssertEqual(ready.secondLine, "4 min · 300 m")
+        XCTAssertEqual(ready.spokenValue, "4 min · 300 m")
+        let book = POIDetailActionButton(label: "Book", systemImage: nil,
+                                         state: .init(loading: true, loadingLabel: "Booking…"), action: {})
+        XCTAssertNil(book.secondLine)
+        XCTAssertEqual(book.spokenValue, "Booking…")
+    }
+
+    /// While it waits, Go is two lines tall, 56, as an estimate makes it,
+    /// with or without an estimate; ready and with none, 44.
+    @MainActor func testAWaitingGoIsTwoLinesTall() throws {
+        let go = { (state: KozmosPOIActionState) in
+            POIDetailActionButton(label: "Go", systemImage: nil, iconName: "navigation-pointer-01",
+                                  primary: true, state: state, action: {}).fixedSize()
+        }
+        let waiting = try DrawnPixels.draw(go(.init(loading: true, loadingLabel: "Finding your route…")))
+        XCTAssertEqual(waiting.size.height, 56, accuracy: 0.5)
+        let ready = try DrawnPixels.draw(go(.init()))
+        XCTAssertEqual(ready.size.height, 44, accuracy: 0.5)
+    }
+
     func testMetadataCapPreservesPriorityAndAdaptsToMissingItems() {
         let items = (0..<5).map { KozmosPOIDetailSummary(id: "\($0)", label: "Fact", value: "\($0)") }
         XCTAssertEqual(KozmosPOIDetailsPresentation(summary: items).visibleSummary.map(\.id), ["0", "1", "2"])
