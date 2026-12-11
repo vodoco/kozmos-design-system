@@ -81,13 +81,31 @@ import com.kozmos.tokens.KozmosThemeTokens
 import kotlin.math.ceil
 import kotlin.math.sqrt
 
-/** Controlled state for a single POI action button. */
+/**
+ * Controlled state for a single POI action button.
+ *
+ * [loadingLabel] is what the action is waiting for while [loading], in the
+ * product's words (decision 248). After a tap on Go the SDK waits for a
+ * position on the site, then calculates the route; explain the wait in two
+ * phases, changing the words between them: "Finding your location…", then
+ * "Finding your route…". "Calculating" tells a visitor nothing they can use,
+ * and "Reviewing your route options…" suggests a choice of routes the card
+ * never offers. Go draws them under its label, in its estimate's type and
+ * place, and stays two lines tall; its spinner takes its arrow's place, and
+ * it keeps its colours and takes no press (decision 197). Every action says
+ * them as its state, in place of the panel's `loadingLabel`, politely as they
+ * change. Null, a loading Go draws its estimate and says the panel's
+ * `loadingLabel`, as before. With no position, the product goes on to ask for
+ * a starting point (`KozmosRouteSetupPanel`); where no indoor position arrives
+ * in hybrid mode, it stops the wait and says so in [message], as an error.
+ */
 data class KozmosPOIActionState(
     val disabled: Boolean = false,
     val loading: Boolean = false,
     val pressed: Boolean = false,
     val message: String? = null,
-    val messageTone: MessageTone = MessageTone.Status
+    val messageTone: MessageTone = MessageTone.Status,
+    val loadingLabel: String? = null
 ) {
     enum class MessageTone {
         Status,
@@ -146,8 +164,9 @@ enum class KozmosPOIDetailPanelPresentation {
  * supplementary action reaches [onSupplementaryAction] with its action and
  * the POI's ID; with no callback it is drawn disabled, as on iOS and the web.
  * Its state in [supplementaryActionStates] works as [actionStates] does: a
- * disabled or loading action cannot be pressed, a loading one says
- * [loadingLabel], and a pressed one is filled and selected. The new
+ * disabled or loading action cannot be pressed, a loading one says its
+ * state's `loadingLabel` or else [loadingLabel], and a pressed one is filled
+ * and selected. The new
  * parameters follow the released ones, so a call written against 0.5.0
  * compiles and binds as it did.
  *
@@ -157,6 +176,11 @@ enum class KozmosPOIDetailPanelPresentation {
  * action's id and the POI's ID, and with no callback they are drawn
  * disabled. Their state, by id, is in [hostActionStates], as a supplementary
  * action's is, and their messages follow the supplementary ones.
+ *
+ * While Go waits after a tap, the SDK finding a position and then the route,
+ * Go says so on its second line (decision 248): set Go's state to loading
+ * with the product's words as its `loadingLabel`, "Finding your location…"
+ * and then "Finding your route…" ([KozmosPOIActionState] says why these).
  *
  * [content] is the product's own, drawn last in the body, inside its padding
  * and its scroll, after everything Kozmos draws (GAP-131): a place's QR code
@@ -702,8 +726,12 @@ private fun HeaderButton(
  * travel [estimate] under its label, the exact minutes and the distance;
  * TalkBack hears the estimate as the button's state, as VoiceOver hears it
  * as its value. A disabled or loading button cannot be pressed, and a
- * loading one says [loadingLabel] instead; a pressed one is filled and
- * selected. Every button keeps Android's 48dp target ([KozmosButton]).
+ * loading one says its state's `loadingLabel`, or the panel's
+ * [loadingLabel], instead, in a polite live region while it loads, so each
+ * phase of a wait is said as it changes (decision 248); its spinner takes
+ * its icon's place. While Go waits, the words take its estimate's line. A
+ * pressed one is filled and selected. Every button keeps Android's 48dp
+ * target ([KozmosButton]).
  */
 @Composable
 private fun StripButton(
@@ -721,9 +749,14 @@ private fun StripButton(
 ) {
     val pressed = state?.pressed == true
     val loading = state?.loading == true
+    // What it waits for, in the product's words (decision 248).
+    val wait = state?.loadingLabel?.takeIf { loading }
     val estimateParts = estimate
         ?.let { listOfNotNull(it.durationLabel, it.distanceLabel).filter { part -> part.isNotEmpty() } }
         ?.takeIf { it.isNotEmpty() }
+    // Go's second line: the estimate, or while Go waits, the wait's words in
+    // its place.
+    val secondLine = if (primary && wait != null) wait else estimateParts?.joinToString(" · ")
     val enabled = available && !(state?.disabled ?: false)
     KozmosButton(
         // Inert while disabled, however it is pressed: a disabled button's
@@ -731,11 +764,14 @@ private fun StripButton(
         onClick = { if (enabled && !loading) onClick() },
         modifier = Modifier
             // Two lines want 56, as on iOS and the web.
-            .then(if (estimateParts != null) Modifier.heightIn(min = KozmosDimensions.primitivesLayoutSizing700) else Modifier)
+            .then(if (secondLine != null) Modifier.heightIn(min = KozmosDimensions.primitivesLayoutSizing700) else Modifier)
             .semantics {
                 if (pressed) selected = true
                 if (loading) {
-                    stateDescription = loadingLabel
+                    stateDescription = wait ?: loadingLabel
+                    // Each phase said as it changes, as an action's message
+                    // is, and the button keeps TalkBack's focus.
+                    liveRegion = LiveRegionMode.Polite
                 } else if (estimateParts != null) {
                     stateDescription = (estimateParts + listOfNotNull(estimateDetail?.takeIf { it.isNotEmpty() }))
                         .joinToString(", ")
@@ -745,18 +781,19 @@ private fun StripButton(
         enabled = enabled,
         isLoading = loading
     ) {
-        if (primary) {
+        // The spinner takes the icon's place, never sits beside it.
+        if (!loading && primary) {
             KozmosIcon("navigation-pointer-01", size = KozmosIconSize.Lg)
-        } else if (iconName != null) {
+        } else if (!loading && iconName != null) {
             KozmosIcon(iconName, size = KozmosIconSize.Lg)
         }
-        if (estimateParts == null) {
+        if (secondLine == null) {
             Text(label)
         } else {
             Column {
                 Text(label)
                 Text(
-                    text = estimateParts.joinToString(" · "),
+                    text = secondLine,
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Normal,
                     // Said as the button's state, without the dot.
