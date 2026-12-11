@@ -207,6 +207,16 @@ convention that avoids variant explosion:
   is renderer output and must not be drawn in Figma.
 - **POICard** — `Content` of Basic, Media, Full. Omit the Media variant when no
   licensed venue imagery exists rather than substituting stock photography.
+- **POIResultCard** — `State` of Default, Selected, Featured and Unavailable by
+  `Appearance` of Card and Row, and `LiveStatus` (decision 241, GAP-348) of
+  None, Available, Busy, Unknown and Stale, a status drawn on the Default card
+  only: the place's live status under the meta in `POIResultCard / Live
+Status` (12/16 Medium), Available in Emotion/success/text, Busy in
+  Emotion/danger/text, Status unknown in Emotion/alert/text, and Stale "Busy ·
+  As of 09:36" in foreground/400. None draws nothing. Update renames the
+  variants it has `LiveStatus=None`, keeping their node ids, and adds the four
+  statuses. RouteSummary's destination status is not drawn: its set has no
+  navigation layout yet.
 - **RouteProgressRail** — `Content` of the step disc's Start, Midway, Arriving,
   Unknown and Waypoints, and the route mode's ActiveLeg (static),
   WalkingWithinLeg, AtTransition, AfterTransition, RoutePositionUnknown,

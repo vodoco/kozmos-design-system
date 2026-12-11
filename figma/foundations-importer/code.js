@@ -19,7 +19,7 @@ const RUN_NAMESPACE = "kozmos_ds_importer";
  * Derived from a hash of this file by `pnpm figma:stamp`, and held current by
  * `pnpm figma:stamp --check`. Never edit it by hand.
  */
-const PLUGIN_BUILD = "fc87e7cc378b";
+const PLUGIN_BUILD = "98e7f0148704";
 const EXAMPLE_CHILD_SIZING_DATA_KEY = "exampleChildSizing";
 // Inter, because Figma takes one real family and the System role is a stack.
 // `ui-sans-serif, system-ui, -apple-system, ... Roboto ...` resolves to SF Pro
@@ -1219,6 +1219,63 @@ const POI_RESULT_CARD_STATES = [
   "Featured",
   "Unavailable",
 ];
+// Decision 241 (9 Dec 2026, GAP-348): a place's live status, drawn under the
+// card's meta in words with its emotion, as result.liveStatus draws it in
+// code. None comes first, so a variant drawn before the axis is None and
+// Update renames it, keeping its node id. A status reads the same whatever
+// the State, so it is drawn once, on the Default card: 12 variants, not 40.
+const POI_RESULT_CARD_LIVE_STATUSES = [
+  "None",
+  "Available",
+  "Busy",
+  "Unknown",
+  "Stale",
+];
+// Each status's words and their colour: the emotion's Text role, Available
+// success, Busy danger, Status unknown alert (the 1 Dec colours), and out of
+// date the muted text with its time, as `.kozmos-live-status` draws them.
+const POI_RESULT_CARD_LIVE_STATUS_SPECS = {
+  Available: {
+    words: "Available",
+    ink: { name: "Emotion/success/text", fallback: "#14653D" },
+  },
+  Busy: {
+    words: "Busy",
+    ink: { name: "Emotion/danger/text", fallback: "#B01736" },
+  },
+  Unknown: {
+    words: "Status unknown",
+    ink: { name: "Emotion/alert/text", fallback: "#744D03" },
+  },
+  Stale: {
+    words: "Busy · As of 09:36",
+    ink: { name: "Colors/foreground/400", fallback: "#5D626F" },
+  },
+};
+// The single-axis builder's second axis carries Appearance and, after a
+// slash, a live status: "Card", "Row", "Card/Busy". Each status is a row of
+// its own, on the Default column only.
+const POI_RESULT_CARD_SECONDS = POI_RESULT_CARD_APPEARANCES.concat(
+  POI_RESULT_CARD_LIVE_STATUSES.slice(1).map((status) => "Card/" + status),
+);
+
+/** A POIResultCard second, "Card/Busy", as its Appearance and LiveStatus. */
+function poiResultCardSecond(second) {
+  const parts = String(second || "Card").split("/");
+  const appearance =
+    POI_RESULT_CARD_APPEARANCES.indexOf(parts[0]) === -1 ? "Card" : parts[0];
+  const liveStatus = POI_RESULT_CARD_LIVE_STATUS_SPECS[parts[1]]
+    ? parts[1]
+    : "None";
+  return { appearance, liveStatus };
+}
+
+/** Whether the set draws a State with a second: a live status on Default only. */
+function poiResultCardHasCombination(value, second) {
+  return (
+    poiResultCardSecond(second).liveStatus === "None" || value === "Default"
+  );
+}
 const POI_RESULT_LIST_CONTENT = ["Basic", "Selected", "Empty"];
 const ROUTE_OPTION_CARD_STATES = [
   "Default",
@@ -21025,6 +21082,7 @@ function expectedVariantAxesForComponentSetName(name) {
     return {
       State: POI_RESULT_CARD_STATES,
       Appearance: POI_RESULT_CARD_APPEARANCES,
+      LiveStatus: POI_RESULT_CARD_LIVE_STATUSES,
     };
   }
 
@@ -28048,6 +28106,16 @@ function addComponentTextStyleSpecs(specs, fonts) {
     specs,
     "locationPinLabel",
     "LocationPin / Label",
+    fonts.medium,
+    12,
+    16,
+  );
+  // A result's live status (decision 241): code draws it 12/16 semibold,
+  // Medium here by the library's three weights, as the pin's label.
+  addTextStyleSpec(
+    specs,
+    "poiResultLiveStatus",
+    "POIResultCard / Live Status",
     fonts.medium,
     12,
     16,
@@ -58706,8 +58774,17 @@ function parsePOIResultCardVariantName(name) {
   if (!base) return null;
   // A variant drawn before the Appearance axis carries none and is the card,
   // so Update renames it rather than replacing it and its node id survives.
-  const second = variantAxisValue(name, "Appearance") || "Card";
-  if (POI_RESULT_CARD_APPEARANCES.indexOf(second) === -1) return null;
+  const appearance = variantAxisValue(name, "Appearance") || "Card";
+  if (POI_RESULT_CARD_APPEARANCES.indexOf(appearance) === -1) return null;
+  // One drawn before the LiveStatus axis is None, the same way (decision
+  // 241). A status the set does not draw on this State or Appearance is not
+  // one of its variants.
+  const liveStatus = variantAxisValue(name, "LiveStatus") || "None";
+  if (POI_RESULT_CARD_LIVE_STATUSES.indexOf(liveStatus) === -1) return null;
+  const second =
+    liveStatus === "None" ? appearance : appearance + "/" + liveStatus;
+  if (POI_RESULT_CARD_SECONDS.indexOf(second) === -1) return null;
+  if (!poiResultCardHasCombination(base.value, second)) return null;
   return { value: base.value, second };
 }
 
@@ -58715,8 +58792,7 @@ async function updatePOIResultCardVariant(
   component,
   { value, second, variableByName, fonts, stats },
 ) {
-  const appearance =
-    POI_RESULT_CARD_APPEARANCES.indexOf(second) === -1 ? "Card" : second;
+  const { appearance, liveStatus } = poiResultCardSecond(second);
   const isRow = appearance === "Row";
   const selected = value === "Selected";
   const featured = value === "Featured" && !isRow;
@@ -58730,7 +58806,12 @@ async function updatePOIResultCardVariant(
   productSdkVariantRoot(
     component,
     "POIResultCard",
-    "State=" + value + ", Appearance=" + appearance,
+    "State=" +
+      value +
+      ", Appearance=" +
+      appearance +
+      ", LiveStatus=" +
+      liveStatus,
     {
       direction: "vertical",
       primarySizing: "AUTO",
@@ -58884,6 +58965,28 @@ async function updatePOIResultCardVariant(
     width: 240,
   });
   appendWithSizing(copy, meta, "FILL", null);
+
+  // The place's live status (decision 241), under the meta in its emotion,
+  // 12/16 semibold as the code's text-xs font-semibold. Drawn only on a
+  // status's own variant: None has no layer, as code draws nothing.
+  const status = POI_RESULT_CARD_LIVE_STATUS_SPECS[liveStatus];
+  if (status) {
+    const statusText = await productSdkText({
+      name: "Live Status Text",
+      characters: status.words,
+      styleKey: "poiResultLiveStatus",
+      fonts,
+      bold: true,
+      fontSize: 12,
+      lineHeight: 16,
+      colorToken: status.ink.name,
+      colorFallback: status.ink.fallback,
+      variableByName,
+      stats,
+      width: 240,
+    });
+    appendWithSizing(copy, statusText, "FILL", null);
+  }
 
   appendWithSizing(resultRow, copy, "FILL", "HUG");
   appendWithSizing(component, resultRow, "FILL", "HUG");
@@ -59043,6 +59146,7 @@ const POI_RESULT_CARD_DESCRIPTION = [
   "Featured uses a labelled badge, so a sponsored result is not identified by colour alone.",
   "Selection must stay in step with the matching LocationPin on the map.",
   "Host Action, in the action row, is a product's own action, result.hostActions (GAP-028): its words are Host Action Text, its icon the product's.",
+  "LiveStatus maps to result.liveStatus, or poi.liveStatus (decision 241, GAP-348): Available, Busy and Status unknown in their emotion's text colour, Stale grey with its time. None draws nothing. Drawn on the Default card; edit the words on the instance.",
 ];
 
 async function buildPOIResultCardComponent() {
@@ -59052,7 +59156,8 @@ async function buildPOIResultCardComponent() {
     axisName: "State",
     values: POI_RESULT_CARD_STATES,
     axis2Name: "Appearance",
-    axis2Values: POI_RESULT_CARD_APPEARANCES,
+    axis2Values: POI_RESULT_CARD_SECONDS,
+    hasCombination: poiResultCardHasCombination,
     yStep: 200,
     x: 80,
     y: 15000,
@@ -59071,7 +59176,8 @@ async function updatePOIResultCardComponent() {
     axisName: "State",
     values: POI_RESULT_CARD_STATES,
     axis2Name: "Appearance",
-    axis2Values: POI_RESULT_CARD_APPEARANCES,
+    axis2Values: POI_RESULT_CARD_SECONDS,
+    hasCombination: poiResultCardHasCombination,
     yStep: 200,
     xStep: 420,
     createVariant: createPOIResultCardVariant,
