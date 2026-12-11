@@ -1407,3 +1407,90 @@ Olcay's standing approval for `@kozmos-ds/vue` on `next` (19 Nov). Times are UTC
 | Registry readback      | `next` is `0.17.3-next.0`, published at 19:06, with SLSA v1 provenance.                                                                                                                                                                                                                                               |
 | Tags / GitHub releases | `@kozmos-ds/vue@0.17.3-next.0` at `6245a817`, a prerelease, never Latest.                                                                                                                                                                                                                                             |
 | `latest` on npm        | Still `0.17.0-next.0`, set on the name's first publish (above): `npm install @kozmos-ds/vue` without a tag installs the oldest prerelease. Moving it is the owner's, with their npm login.                                                                                                                            |
+
+### 0.17.4
+
+A patch, published on 2026-12-01 from `4a594bc9de8eb0b3d177c9f9f88c21b9f647902b`, the merge of
+[#652](https://github.com/vodoco/kozmos-design-system/pull/652) (merged at 18:12), which followed the version merge
+[#648](https://github.com/vodoco/kozmos-design-system/pull/648) and its fold
+[#651](https://github.com/vodoco/kozmos-design-system/pull/651). React 0.17.4 and `@kozmos-ds/styles` 0.17.4 move
+together; tokens 0.10.0, icons 0.11.0 and product-contracts 0.11.0 did not change and were not in the plan. It carries
+the React defects the Vue port found (GAP-295 to GAP-297, GAP-303 and GAP-305 to GAP-312), touch targets of 44 on touch
+(GAP-313), Select's open list no taller than the room the popper gives it (GAP-314), an outside tap closing an open
+layer in mobile WebKit (GAP-315), and the recipes waves V3 and V4 of the Vue port share with React. Recorded on 10 Dec
+from the runs below. Times are UTC.
+
+| Evidence               | Verified result                                                                                                                                                                                                                                                                             |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Versions               | React 0.17.4 and `@kozmos-ds/styles` 0.17.4 on npm. React pins styles 0.17.4, tokens 0.10.0, icons 0.11.0 and product-contracts 0.11.0 exactly.                                                                                                                                             |
+| Exact main-push CI     | [46711948859](https://github.com/vodoco/kozmos-design-system/actions/runs/46711948859), on `4a594bc9`, attempt 1, its 29 jobs green at 19:26. Bundle Size Analysis, Visual Regression and Lighthouse CI on the commit succeeded; Site and Pages did not run (#652 changed a workflow only). |
+| Publication            | [46726522940](https://github.com/vodoco/kozmos-design-system/actions/runs/46726522940), dispatched at 19:27, succeeded: guard and prepare approved the candidate, the `npm-release` deployment was approved ("0.17.4"), and publish ran from 19:31 to 19:37.                                |
+| Registry readback      | `react@0.17.4` `sha512-Bh9FGgm3…`, `styles@0.17.4` `sha512-qu+QQ9I5…`, read back on 10 Dec. 0.18.0 has since replaced both on `latest`.                                                                                                                                                     |
+| Tags / GitHub releases | `@kozmos-ds/styles@0.17.4` and `@kozmos-ds/react@0.17.4`, each with its GitHub Release (19:38).                                                                                                                                                                                             |
+
+Change details: [React](../packages/react/CHANGELOG.md#0174), [styles](../packages/styles/CHANGELOG.md#0174) and
+the [generated AI changelog](../.ai-skills/api-changelog.md). SwiftUI and Compose changed no source; their
+changelogs' `0.17.4 — repository snapshot` says so.
+
+### `@kozmos-ds/vue` 0.17.4-next.0
+
+Waves V3 and V4 of the Vue port on npm's `next` tag, published on 2026-12-01 from
+`199dc3806884f8a92242b7210744f9d26207e32a`, its plan's merge
+[#653](https://github.com/vodoco/kozmos-design-system/pull/653) (merged at 21:35), after React 0.17.4's release. It
+pins `@kozmos-ds/styles` 0.17.4 and `@kozmos-ds/icons` 0.11.0 exactly and names `@kozmos-ds/react` 0.17.4 as an
+optional peer, for `./react-bridge` alone. Every core part but Calendar and its pickers, ColorPicker, ImageCropper
+and DynamicIsland renders without React, as its [changelog](../packages/vue/CHANGELOG.md) lists. The `npm-release`
+gate was approved under Olcay's standing approval for `@kozmos-ds/vue` on `next` (19 Nov). Recorded on 10 Dec from
+the runs below. Times are UTC.
+
+| Evidence               | Verified result                                                                                                                                                                                                                                       |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Version                | `0.17.4-next.0` on npm `next` (`sha512-/RuuFK9l…`). `dependencies` pin `@kozmos-ds/styles` 0.17.4, `@kozmos-ds/icons` 0.11.0 and `reka-ui` 2.11.0; `peerDependencies` name `@kozmos-ds/react` 0.17.4, React and React DOM optional, and Vue `^3.5.0`. |
+| Exact main-push CI     | [46750483183](https://github.com/vodoco/kozmos-design-system/actions/runs/46750483183), on `199dc380`, attempt 1, its 29 jobs green at 22:54. Bundle Size Analysis, Visual Regression, Lighthouse CI, Site and Pages on the commit succeeded.         |
+| Publication            | [46764630215](https://github.com/vodoco/kozmos-design-system/actions/runs/46764630215), dispatched at 22:54, succeeded: guard and prepare approved the candidate, the `npm-release` deployment was approved, and publish ran from 22:58 to 23:02.     |
+| Tags / GitHub releases | `@kozmos-ds/vue@0.17.4-next.0`, a prerelease, never Latest (23:02).                                                                                                                                                                                   |
+
+### 0.18.0
+
+A minor, published on 2026-12-10 from `229559c9b03c35ccac4f6c94eb838db314b6634b`, the version merge
+[#679](https://github.com/vodoco/kozmos-design-system/pull/679) (merged at 10:28). React 0.18.0 and
+`@kozmos-ds/styles` 0.18.0 move together, with tokens 0.10.1, icons 0.12.0 and product-contracts 0.12.0, which React
+pins exactly. It carries DynamicIsland on Kozmos's own motion (GAP-293, **breaking** for a caller that passed
+framer-motion props; React no longer depends on framer-motion) and at Apple's Live Activity sizes with expanded
+regions (decision 240; GAP-343, GAP-344, GAP-346, [#677](https://github.com/vodoco/kozmos-design-system/pull/677)),
+RouteProgressRail's walking marker (decision 237), MapStatusPill's route notices (decision 233, GAP-338),
+ManoeuvreCard by its own width (decision 235), RouteSummary's End corner (decision 234), concentric pill ends
+(decision 238; GAP-340, GAP-341), Tag 24 tall (decision 239, GAP-342), Calendar's 44 tap targets on touch (GAP-313, after 0.17.4's other parts),
+FloorSelector and the map veil off hand-rolled glass (GAP-301,
+[#675](https://github.com/vodoco/kozmos-design-system/pull/675)), Select's listbox as its scroller (GAP-337,
+[#676](https://github.com/vodoco/kozmos-design-system/pull/676)), and the recipes the Vue port's waves V5, S0 and S1
+share with React. GAP-302 was held out of it (9 Dec ruling). `@kozmos-ds/vue`'s manifest moved to `0.18.0-next.0`
+with styles; nothing was published for it. Times are UTC.
+
+Two fixes landed before the version merge so that it could pass:
+[#678](https://github.com/vodoco/kozmos-design-system/pull/678) builds Vue's JavaScript for Kozmos's declared
+browsers (its main entry measured 113.82 KB in CI against its unchanged 117.20 KB cap, from 117.25 KB), and
+[#680](https://github.com/vodoco/kozmos-design-system/pull/680) makes the install check's Vue-alone stage install
+Vue's sibling tarballs: the version PR's first run failed `notarget` on icons and product-contracts 0.12.0, which npm
+did not have yet.
+
+The owner asked for the dispatch to be done for them and approved the `npm-release` deployment themselves, for
+0.18.0 only.
+
+| Evidence                | Verified result                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Versions                | On npm `latest`: React 0.18.0, `@kozmos-ds/styles` 0.18.0, tokens 0.10.1, icons 0.12.0, product-contracts 0.12.0. React pins all four exactly.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| Exact main-push CI      | [48525408733](https://github.com/vodoco/kozmos-design-system/actions/runs/48525408733), on `229559c9`, attempt 1, its 30 jobs green at 11:48. The other workflows on the commit succeeded: [Bundle Size Analysis](https://github.com/vodoco/kozmos-design-system/actions/runs/48525408928), [Visual Regression](https://github.com/vodoco/kozmos-design-system/actions/runs/48525409266), [Lighthouse CI](https://github.com/vodoco/kozmos-design-system/actions/runs/48525408702), [Site](https://github.com/vodoco/kozmos-design-system/actions/runs/48525408704) and [Pages](https://github.com/vodoco/kozmos-design-system/actions/runs/48525417638). |
+| Preflight / publication | `pnpm release:preflight` against that run passed: `NPM_TOKEN` reachable only from the publish job on `main`, the 30 jobs green, the plan valid, none of the five on npm. [48628932799](https://github.com/vodoco/kozmos-design-system/actions/runs/48628932799), dispatched at 19:30, succeeded: guard and prepare approved the candidate, the owner approved the `npm-release` deployment, and publish ran from 20:30 to 20:44. Nothing merged to `main` between the version merge and the dispatch.                                                                                                                                                     |
+| Registry readback       | All five on `latest`, published 20:33 to 20:44, each with SLSA v1 provenance: `react@0.18.0` `sha512-9qYy73L8…`, `styles@0.18.0` `sha512-nDa6rUIl…`, `tokens@0.10.1` `sha512-systxNms…`, `icons@0.12.0` `sha512-BddkhXlC…`, `product-contracts@0.12.0` `sha512-2I/e/rpe…`.                                                                                                                                                                                                                                                                                                                                                                                |
+| Installed consumer      | A clean installation of React 0.18.0 from the registry with React 19.3.1 brought exactly tokens 0.10.1, icons 0.12.0, product-contracts 0.12.0 and styles 0.18.0, and no framer-motion; the ESM entry exposed 309 exports, and a DynamicIsland rendered on the server. `npm audit signatures` verified 87 registry signatures and 14 attestations.                                                                                                                                                                                                                                                                                                        |
+| Tags / GitHub releases  | `pnpm release:tag --dry-run` first, then the five tags at `229559c9`, each with its GitHub Release (20:45). React 0.18.0 is Latest.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| Figma                   | DynamicIsland updated in the Core Library with main's plugin build `503f37f670bb` (node `1351:8358` kept, so Code Connect still resolves): Compact 240 × 36.67, Minimal a 36.67 circle, Expanded 371 × 120 holding the four region slots. `pnpm figma:verify` found nothing new on it.                                                                                                                                                                                                                                                                                                                                                                    |
+
+Change details: [React](../packages/react/CHANGELOG.md#0180), [styles](../packages/styles/CHANGELOG.md#0180),
+[tokens](../packages/tokens/CHANGELOG.md#0101), [icons](../packages/icons/CHANGELOG.md#0120),
+[product-contracts](../packages/product-contracts/CHANGELOG.md#0120) and the
+[generated AI changelog](../.ai-skills/api-changelog.md). Upgrading from 0.17.4: remove framer-motion props from
+DynamicIsland; a product that found Select's list by `role="listbox"` and read the panel's box or classes from it now
+reads the listbox's parent. SwiftUI and Compose each have six entries in their changelogs' `0.18.0 — repository snapshot`, the
+island's added on 10 Dec (#677 had changed the native source without one).
