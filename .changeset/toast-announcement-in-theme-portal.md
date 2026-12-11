@@ -1,5 +1,6 @@
 ---
 "@kozmos-ds/react": patch
+"@kozmos-ds/styles": patch
 ---
 
 Toast's announcement is drawn in the ThemeProvider's portal, in its theme, as Vue's is (GAP-302). Radix's Toast announces

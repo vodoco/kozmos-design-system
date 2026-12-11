@@ -1,5 +1,6 @@
 ---
 "@kozmos-ds/react": minor
+"@kozmos-ds/styles": minor
 ---
 
 Radix moves, every primitive together, to its 30 June 2026 releases (the owner's rulings of 9 and 10 Dec), from the
