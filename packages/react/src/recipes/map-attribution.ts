@@ -32,6 +32,17 @@ export const MAP_ATTRIBUTION_LOGO = {
 /** Transparent, haloed credits over the map, or an opaque themed background. */
 export type MapAttributionAppearance = "map" | "surface";
 
+/**
+ * Whether the credits are drawn (decision 246). On a phone — the map
+ * shell's bottom-sheet layout, presentation `bottom` — the attribution is
+ * the Pointr logo alone, and its credits an option the product turns on;
+ * anywhere else they show unless the product turns them off.
+ */
+export const mapAttributionShowsCredits = (
+  showCredits: boolean | undefined,
+  presentation: string | null,
+) => showCredits ?? presentation !== "bottom";
+
 /** The region, before a caller's class: transparent over the map, or on a surface. */
 export function mapAttributionClass(
   appearance: MapAttributionAppearance,
@@ -50,7 +61,8 @@ export const mapAttributionBrandClass = (hasCredits: boolean) =>
 
 /**
  * The brand's mark: the shell measures the box it is on to know whether the
- * whole attribution fits (GAP-135).
+ * whole attribution fits (GAP-135). With no credits, and on a phone whenever
+ * the brand shows (decision 246), it is on the whole attribution.
  */
 export const MAP_ATTRIBUTION_BRAND_ATTRIBUTE = "data-kozmos-attribution-brand";
 

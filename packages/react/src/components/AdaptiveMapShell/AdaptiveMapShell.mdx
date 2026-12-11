@@ -86,7 +86,8 @@ automatically: register opposite corners with the shell.
 `status` is the map's status, between the bottom corners and level with them (GAP-123): a
 `MapStatusPill` saying "Route updated" or "Calculating step-free route". It is centred on the
 whole map, as the credits are, and the credits give way to it: they sit directly above it, 16
-above, and the brand still gives way first when there is no room for it (decision 58). It stays
+above, and the brand still gives way first when there is no room for it (decision 58), or, on a
+phone, the whole attribution while its brand shows (decision 246). It stays
 between the corners, as wide as the gap they leave, and is never drawn over them: when they leave
 no middle slot (under 128), it is not drawn and still announces, and the credits rise above the
 corners (GAP-338, decision 233).
@@ -401,6 +402,16 @@ corners, and the credits never clip (decision 58): the brand shows only when the
 attribution fits, lifted above the corners when it sits there, and credits still too tall to
 sit above the corners send the corners away and return to the bottom row. The brand comes back
 once it fits again.
+
+On a phone, the bottom-sheet layout, MapAttribution draws the Pointr logo alone unless its
+`showCredits` is on (decision 246), and the logo never gives way to the credits: turned on, they
+sit under it, and with no room for both they give way together, whole, as the logo alone does,
+leaving the corners where they are. Credits drawn alone, with `showBrand={false}`, keep decision
+58's guarantee. A product whose map data's licence asks for a visible credit (OpenStreetMap's,
+for one) passes `<MapAttribution showCredits credits={credits} />`. Beside a side panel the
+credits show unless turned off, and decision 58 holds as above.
+
+<Canvas of={Stories.AttributionCreditsOnPhone} />
 MapAttribution's transparent appearance aligns the credit text's bottom, rather than an
 internally padded frame, with the corner frames at this inset.
 

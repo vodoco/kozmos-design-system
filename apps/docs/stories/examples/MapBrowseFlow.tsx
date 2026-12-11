@@ -293,8 +293,11 @@ export function MapBrowseFlow({
             </div>
           }
           attribution={
+            // OpenStreetMap's licence asks for a visible credit, so the
+            // product turns the credits on, a phone included (decision 246).
             <MapAttribution
               data-testid="attribution"
+              showCredits
               credits={[
                 { id: "owner", label: "© Pointr 2026" },
                 {

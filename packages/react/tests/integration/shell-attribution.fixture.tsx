@@ -28,6 +28,10 @@ interface Config {
   wordBrand?: boolean;
   /** The legacy top controls; on unless false. */
   info?: boolean;
+  /** MapAttribution's showCredits; unset, its default (off on a phone, decision 246). */
+  showCredits?: boolean;
+  /** MapAttribution's showBrand; on unless false. */
+  showBrand?: boolean;
 }
 const root = createRoot(document.getElementById("root")!);
 declare global {
@@ -53,6 +57,8 @@ window.renderAttributionShell = ({
   brandOnly = false,
   wordBrand = false,
   info = true,
+  showCredits,
+  showBrand = true,
 }) =>
   root.render(
     <ThemeProvider dir={dir}>
@@ -100,6 +106,8 @@ window.renderAttributionShell = ({
         attribution={
           credits ? (
             <MapAttribution
+              showCredits={showCredits}
+              showBrand={showBrand}
               brand={
                 tallBrand ? (
                   <div style={{ height: 180 }}>Custom brand</div>

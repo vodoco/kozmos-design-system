@@ -67,7 +67,12 @@ export interface AdaptiveMapShellProps extends React.HTMLAttributes<HTMLDivEleme
   controlsBottomEnd?: React.ReactNode;
   /** Accessible name shared by both registered bottom corners, distinct from controlsLabel. */
   bottomControlsLabel?: string;
-  /** Measured map credits above sheets, centered across the full map independently of side panels. */
+  /**
+   * Measured map credits above sheets, centered across the full map
+   * independently of side panels. In the bottom-sheet layout, a phone's,
+   * MapAttribution draws the Pointr logo alone unless its `showCredits` is
+   * on (decision 246).
+   */
   attribution?: React.ReactNode;
   /** Opt in to conservative bottom camera padding for the measured corner region. */
   bottomControlsPadCamera?: boolean;
@@ -943,7 +948,9 @@ const AdaptiveMapShell = React.forwardRef<
         : 0;
     // Decision 58: the logo gives way first. It shows only when the whole
     // attribution fits the band, lifted above the corners when they leave no
-    // middle slot, and above a status. Each height is measured whatever is
+    // middle slot, and above a status. On a phone (decision 246) the logo
+    // never gives way to the credits: MapAttribution marks the whole of it,
+    // which gives way whole, as a logo alone does. Each height is measured whatever is
     // drawn, so this settles in one pass; leaving takes a pixel to spare, so a
     // rounding never flips it back and forth.
     const attributionCompact =

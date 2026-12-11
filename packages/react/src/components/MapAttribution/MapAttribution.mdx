@@ -14,6 +14,40 @@ a provider, invents copyright wording or inserts a year.
 <Canvas of={Stories.Default} />
 <Controls />
 
+## On a phone: the logo alone, credits on request
+
+On a phone the attribution is the Pointr logo alone (decision 246). The credits are an option the
+product turns on with `showCredits`, off by default, and the logo never gives way to them. A phone
+is SwiftUI and Compose, where `showCredits` defaults to false, and AdaptiveMapShell's bottom-sheet
+layout on the web, where an unset `showCredits` leaves them off. Anywhere else on the web, beside a
+side panel or outside a shell, an unset `showCredits` shows them, as before; `showCredits={false}`
+turns them off there too.
+
+This changes what phones show by default: an attribution that drew its credits under the logo now
+draws the logo alone. A product whose map data's licence asks for a visible credit
+(OpenStreetMap's, for one) turns them back on:
+
+```tsx
+<MapAttribution showCredits credits={credits} />
+```
+
+```swift
+KozmosMapAttribution(credits: credits, showCredits: true)
+```
+
+```kotlin
+KozmosMapAttribution(credits = credits, showCredits = true)
+```
+
+Turned on, the credits sit under the logo, and the logo stays with them: in a shell with no room
+for both, they give way together, whole, as the logo alone does, rather than leave the credits
+without the logo. A product whose credits must stay in view whatever the room hides the brand
+(`showBrand={false}`): credits drawn alone keep decision 58's guarantee, below. With the brand
+hidden and the credits off, nothing is drawn. In the Figma library the same option is the
+MapAttribution set's Show Credits: turn it off on a phone's board.
+
+<Canvas of={Stories.CreditsOff} />
+
 ## Branding and credits
 
 Use showBrand=false for a host-approved unbranded presentation. It removes only the
@@ -82,7 +116,9 @@ than 128 units, only attribution moves above the controls, preserving the defaul
 size. Tall side panels leave the footer band clear. Credits contribute camera padding independently of
 bottomControlsPadCamera. When the slot has less room than the whole attribution, as under an
 opened direction card above a sheet, the brand gives way first and the credits keep their full
-height: they are never clipped into a scroll region (decision 58). The room counts the lift
+height: they are never clipped into a scroll region (decision 58). On a phone the logo never gives
+way to the credits (decision 246): with the brand shown the whole attribution gives way, and
+credits drawn alone, with the brand hidden, are what keep their full height. The room counts the lift
 above the corners when they leave no middle slot. If the credits alone still reach the top bar
 above the corners, the corners give way next, hidden and out of reach as when they don't fit,
 and the credits return to the bottom row. A brand that has given way stays laid out, unseen and
@@ -102,10 +138,11 @@ camera application remain host responsibilities.
 SwiftUI:
 
 ```swift
-KozmosMapAttribution(credits: [.init(id: "owner", label: "© Example data")])
+KozmosMapAttribution(credits: [.init(id: "owner", label: "© Example data")], showCredits: true)
 ```
 
-Pass brand: AnyView(...) for approved content; showBrand: false preserves credits.
+Pass brand: AnyView(...) for approved content; showBrand: false with showCredits: true draws the
+credits alone. showCredits: true draws the credits under the logo; off by default (decision 246).
 Use appearance: .surface for the opaque presentation (default: .map).
 In KozmosAdaptiveMapShell, pass attribution: AnyView(KozmosMapAttribution(credits: credits)).
 
@@ -113,11 +150,13 @@ Compose (from com.kozmos.components.mapattribution):
 
 ```kotlin
 KozmosMapAttribution(
-    credits = listOf(KozmosMapAttributionCredit("owner", "© Example data"))
+    credits = listOf(KozmosMapAttributionCredit("owner", "© Example data")),
+    showCredits = true
 )
 ```
 
-An optional composable brand and showBrand=false have the same ownership.
+An optional composable brand and showBrand=false have the same ownership. showCredits, the last
+parameter, is false by default (decision 246).
 In KozmosAdaptiveMapShell, pass `attribution = { KozmosMapAttribution(credits = credits) }`.
 Use appearance = KozmosMapAttributionAppearance.Surface for opaque presentation
 (default: Map).

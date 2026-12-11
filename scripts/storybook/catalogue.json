@@ -138,6 +138,7 @@
         "RegisteredBottomCorners",
         "RegisteredAttribution",
         "AttributionWithSheet",
+        "AttributionCreditsOnPhone",
         "AttributionBesidePanel",
         "StatusAndTopCorners",
         "StatusAndTopCornersBesidePanel",
@@ -693,6 +694,7 @@
         "OverMap",
         "Branded",
         "WhiteLabel",
+        "CreditsOff",
         "Narrow",
         "LongCredit",
         "RightToLeft"
