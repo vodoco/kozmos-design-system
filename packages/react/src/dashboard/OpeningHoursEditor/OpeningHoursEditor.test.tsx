@@ -12,7 +12,7 @@ import {
 import * as dashboard from "../index";
 
 // Each day's choice is a group named by the day; its row holds the rest.
-const choices = (name: string) => screen.getByRole("group", { name });
+const choices = (name: string) => screen.getByRole("radiogroup", { name });
 const day = (name: string) =>
   choices(name).closest(".kozmos-opening-hours-day") as HTMLElement;
 const choice = (name: string, option: string) =>
@@ -29,7 +29,7 @@ describe("OpeningHoursEditor", () => {
   it("starts as Cloud's new field: Monday to Friday 08:00–22:00, the weekend closed", () => {
     render(<OpeningHoursEditor locale="en-GB" />);
     const days = screen
-      .getAllByRole("group")
+      .getAllByRole("radiogroup")
       .map((group) => group.getAttribute("aria-labelledby"))
       .map((id) => document.getElementById(id!)!.textContent);
     expect(days).toEqual([
@@ -57,7 +57,7 @@ describe("OpeningHoursEditor", () => {
 
   it("names the days in the locale's words, from the week start asked for", () => {
     render(<OpeningHoursEditor locale="de" weekStart="sunday" />);
-    const groups = screen.getAllByRole("group", { name: /tag$/ });
+    const groups = screen.getAllByRole("radiogroup", { name: /tag$/ });
     expect(groups[0]).toHaveAccessibleName("Sonntag");
     expect(groups[1]).toHaveAccessibleName("Montag");
     expect(

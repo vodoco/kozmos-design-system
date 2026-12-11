@@ -302,7 +302,10 @@ export const KozmosRadioGroupItem = defineComponent({
     error: { type: Boolean, default: false },
     asChild: { type: Boolean, default: undefined },
     value: { type: String, required: true },
-    /** Radix's: chosen whatever the group holds, when given. */
+    /**
+     * @deprecated Ignored, as React's: the group's value alone chooses an
+     * item (Radix's RadioGroup 1.4.1).
+     */
     checked: { type: Boolean, default: undefined },
     required: { type: Boolean, default: undefined },
     disabled: { type: Boolean, default: undefined },
@@ -317,10 +320,7 @@ export const KozmosRadioGroupItem = defineComponent({
     const context = inject(GROUP)!;
     const defaultId = useId();
     const isDisabled = () => context.disabled() || !!props.disabled;
-    const isChecked = () =>
-      props.checked !== undefined
-        ? props.checked
-        : context.value() === props.value;
+    const isChecked = () => context.value() === props.value;
     const roving = useRovingFocusItem({
       focusable: () => !isDisabled(),
       active: isChecked,
@@ -532,6 +532,7 @@ export const KozmosRadioGroupItem = defineComponent({
           "data-disabled": disabled ? "" : undefined,
           disabled,
           value: props.value,
+          required: props.required,
           ...own,
           ...rest,
           ref: (element: unknown) => {
@@ -565,7 +566,8 @@ export const KozmosRadioGroupItem = defineComponent({
       const input = bubble.render({
         name: context.name(),
         value: props.value,
-        required: props.required ?? context.required(),
+        // The group's, as Radix's (1.4.1): an item's own is its button's.
+        required: context.required(),
         disabled,
         form,
       });

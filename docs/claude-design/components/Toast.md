@@ -88,14 +88,23 @@ It also takes the attributes React's DOM types give it (`className`, `style`, `i
 
 ## ToastProvider
 
-Radix's provider, swiping toward the inline end unless it is told.
+Radix's provider, swiping toward the inline end unless it is told, and
+announcing each toast in the ThemeProvider's portal, in its theme, unless
+`announcerContainer` names another box (GAP-302). Radix's own default is
+the body, outside every Kozmos root; with no ThemeProvider it stays there.
 
-Its props are `ToastProviderProps`, which is `Omit<React.ComponentPropsWithoutRef<typeof ToastPrimitive.Provider>, "swipeDirection"> & { swipeDirection?: ToastPrimitive.ToastProviderProps["swipeDirection"] }`.
+Its props are `ToastProviderProps`, which is `Omit<React.ComponentPropsWithoutRef<typeof ToastPrimitive.Provider>, "swipeDirection" | "announcerContainer"> & { swipeDirection?: ToastPrimitive.ToastProviderProps["swipeDirection"]; announcerContainer?: ToastPrimitive.ToastProviderProps["announcerContainer"] }`.
 
 - `swipeDirection`: `ToastPrimitive.ToastProviderProps["swipeDirection"]`, optional.
 
   The way a toast is swiped, and leaves. Defaults to the inline end, where
   the viewport sits: `right`, or `left` under a right-to-left ThemeProvider.
+
+- `announcerContainer`: `ToastPrimitive.ToastProviderProps["announcerContainer"]`, optional.
+
+  Where each toast's announcement, a hidden status, is drawn. The
+  ThemeProvider's portal by default, in its theme, as Vue's is (GAP-302);
+  the body with no ThemeProvider. Name a box of your own to put it there.
 
 - `children`: `React.ReactNode`, optional.
 - `label`: `string`, optional, default `'Notification'`.

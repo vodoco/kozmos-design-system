@@ -147,8 +147,6 @@ export function trees(
     content?: string[];
     sub?: string[];
     subOpen?: boolean;
-    /** Vue's name for React's onOpenChange: a ContextMenu's is `openChange`. */
-    rootModel?: boolean;
   } = {},
 ) {
   const rootListeners = listeners(hear, "root", heard.root ?? []);
@@ -444,9 +442,7 @@ export function trees(
       P.Root[1],
       {
         ...vueRoot,
-        ...(heard.rootModel === false
-          ? rootListeners.vue
-          : vueListenersOf(rootListeners.vue)),
+        ...vueListenersOf(rootListeners.vue),
       },
       () => [
         h(

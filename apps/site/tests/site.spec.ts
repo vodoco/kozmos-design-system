@@ -1573,7 +1573,7 @@ test.describe("home", () => {
     await scrolled(page);
     const section = page.getByRole("region", { name: "Make it yours" });
     await section
-      .getByRole("group", { name: "Brand ramp" })
+      .getByRole("radiogroup", { name: "Brand ramp" })
       .getByRole("radio", { name: "Variant 1" })
       .click();
     await expect(section.getByText(/variables re-pointed/)).toBeVisible();
@@ -2942,7 +2942,7 @@ test.describe("design-system gaps, measured", () => {
     const moving = async () => {
       await expect(loaded).toBeVisible({ timeout: 8000 });
       await example
-        .getByRole("group", { name: "State" })
+        .getByRole("radiogroup", { name: "State" })
         .getByRole("radio", { name: "Loading" })
         .click();
       return page.evaluate(() =>
@@ -4215,7 +4215,7 @@ test.describe("phone search example", () => {
     const sheet = example.getByRole("complementary", { name: "Bookshop" });
     const half = await sheet.boundingBox();
     await example
-      .getByRole("group", { name: "Sheet" })
+      .getByRole("radiogroup", { name: "Sheet" })
       .getByRole("radio", { name: "Full" })
       .click();
     await expect
@@ -4651,7 +4651,7 @@ test.describe("onboarding example", () => {
     });
     await example.getByRole("button", { name: "Let’s go" }).click();
     await example
-      .getByRole("group", { name: "Distances" })
+      .getByRole("radiogroup", { name: "Distances" })
       .getByRole("radio", { name: "Feet" })
       .click();
     await example.getByRole("button", { name: "Next" }).click();
@@ -4686,7 +4686,7 @@ test.describe("states example", () => {
     await expect(example.getByText("3 shops, nearest first")).toBeVisible({
       timeout: 8000,
     });
-    const state = example.getByRole("group", { name: "State" });
+    const state = example.getByRole("radiogroup", { name: "State" });
     await state.getByRole("radio", { name: "Empty" }).click();
     await expect(example.getByText("No shops match")).toBeVisible();
     await example.getByRole("button", { name: "Show every shop" }).click();

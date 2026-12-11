@@ -77,6 +77,7 @@ export function ContextMenuExample() {
 Its props are `ContextMenuPrimitive.ContextMenuProps`.
 
 - `children`: `React.ReactNode`, optional.
+- `open`: `boolean`, optional.
 - `onOpenChange`: `(open: boolean) => void`, optional.
 - `dir`: `Direction`, optional.
 - `modal`: `boolean`, optional, default `true`.
@@ -238,7 +239,7 @@ Its props are `ContextMenuPrimitive.ContextMenuSubProps`.
 
 ## ContextMenuSubContent
 
-It forwards its ref to `HTMLDivElement`. Its props are `Omit<ContextMenuPrimitive.ContextMenuSubContentProps & React.RefAttributes<HTMLDivElement>, "ref">`.
+It forwards its ref to `HTMLDivElement`. Its props are `Omit<Omit<ContextMenuPrimitive.ContextMenuSubContentProps & React.RefAttributes<HTMLDivElement>, "ref">, "align">`.
 
 - `asChild`: `boolean`, optional.
 - `forceMount`: `true`, optional.

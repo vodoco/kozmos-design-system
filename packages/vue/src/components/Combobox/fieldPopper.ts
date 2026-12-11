@@ -12,6 +12,7 @@ import {
   type SlotsType,
   type VNode,
 } from "vue";
+import { useAnchorPlacement } from "../shared/anchorPlacement";
 import {
   autoUpdate,
   computePosition,
@@ -67,6 +68,12 @@ export const KozmosFieldPopper = defineComponent({
     const mounted = ref(false);
     const wrapper = shallowRef<HTMLElement | null>(null);
     const content = shallowRef<HTMLElement | null>(null);
+    // Where it was placed, on the field while it is drawn, as Radix's Popper
+    // (1.3) writes it on its anchor.
+    useAnchorPlacement(
+      () => content.value,
+      () => props.anchor(),
+    );
     // Where floating-ui placed it, its side and alignment, the popup's
     // height there (for the transform origin) and the device pixel ratio.
     const placed = ref<{

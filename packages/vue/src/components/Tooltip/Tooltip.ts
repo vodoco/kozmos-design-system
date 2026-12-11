@@ -2,7 +2,11 @@ import {
   defineComponent,
   h,
   inject,
+  nextTick,
   normalizeClass,
+  onMounted,
+  onUpdated,
+  shallowRef,
   type PropType,
   type SlotsType,
   type VNode,
@@ -15,7 +19,9 @@ import {
   TooltipRoot as RekaTooltipRoot,
   TooltipTrigger as RekaTooltipTrigger,
   injectTooltipProviderContext,
+  injectTooltipRootContext,
 } from "reka-ui";
+import { useAnchorPlacement } from "../shared/anchorPlacement";
 import {
   cn,
   TOOLTIP_ARROW_CLASSES,
@@ -229,12 +235,30 @@ export const KozmosTooltipContent = defineComponent({
   setup(props, { attrs, emit, slots }) {
     const theme = inject(ThemeKey, undefined);
     const portal = useOverlayPortal(() => props.portalContainer);
+    // Where the tip was placed, on its trigger while it is drawn, as Radix's
+    // Popper (1.3) writes it.
+    const root = injectTooltipRootContext();
+    const own = shallowRef<{ $el?: unknown } | null>(null);
+    const placement = useAnchorPlacement(
+      () => {
+        const element = own.value?.$el;
+        if (!(element instanceof Element)) return null;
+        // Reka draws its popper's wrapper; the placement is on its child.
+        return element.hasAttribute("data-reka-popper-content-wrapper")
+          ? element.firstElementChild
+          : element;
+      },
+      () => root.trigger.value,
+    );
+    onMounted(() => nextTick(placement));
+    onUpdated(() => nextTick(placement));
     return () => {
       const surface = tooltipTone(props.tone);
       const { class: className, ...rest } = attrs;
       const content = h(
         RekaTooltipContent,
         {
+          ref: own,
           ...popperProps(props),
           sideOffset: props.sideOffset,
           ariaLabel: props.ariaLabel,

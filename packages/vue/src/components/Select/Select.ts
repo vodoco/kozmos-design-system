@@ -42,6 +42,7 @@ import {
   SelectViewport as RekaSelectViewport,
   injectSelectRootContext,
 } from "reka-ui";
+import { useAnchorPlacement } from "../shared/anchorPlacement";
 import { Check, ChevronDown, ChevronUp } from "@kozmos-ds/icons/vue";
 import {
   cn,
@@ -269,9 +270,11 @@ export const KozmosSelect = defineComponent({
     const bubble = shallowRef<HTMLSelectElement | null>(null);
     watch(
       value,
-      (next, previous) => {
+      (given, before) => {
+        // No value is the empty one, as Radix's Select 2.3.1 reads it.
+        const next = given ?? "";
         const select = bubble.value;
-        if (!select || next === previous) return;
+        if (!select || next === (before ?? "")) return;
         const setter = Object.getOwnPropertyDescriptor(
           window.HTMLSelectElement.prototype,
           "value",
@@ -295,8 +298,13 @@ export const KozmosSelect = defineComponent({
       const current = value.value;
       if (nativeKey !== drawnFor) {
         drawnFor = nativeKey;
-        drawnWith = current;
+        drawnWith = current ?? "";
       }
+      // Its own empty option, while nothing is chosen and no item is the
+      // empty value (Radix's Select 2.3.1).
+      const placeholder =
+        (current === undefined || current === "") &&
+        !options.some((option) => option.value === "");
       return h(
         RekaSelectRoot,
         {
@@ -328,7 +336,12 @@ export const KozmosSelect = defineComponent({
                     setValue((event.target as HTMLSelectElement).value),
                 },
                 [
-                  current === undefined ? h("option", { value: "" }) : null,
+                  placeholder
+                    ? h("option", {
+                        value: "",
+                        "^selected": drawnWith === "" ? "" : undefined,
+                      })
+                    : null,
                   ...options.map((option) =>
                     h(
                       "option",
@@ -552,7 +565,8 @@ export const KozmosSelectTrigger = defineComponent({
           h(RekaSelectTrigger, { asChild: true, disabled }, () => {
             const own = {
               id: triggerId,
-              // Reka names the list only while it is open; Radix always.
+              // React's names the listbox open or closed (GAP-337), over
+              // Radix's and Reka's, which name it only while it is open.
               "aria-controls": state.contentId,
               "data-mixed": mixed ? "" : undefined,
               "data-variant": props.variant === "ghost" ? "ghost" : undefined,
@@ -720,6 +734,11 @@ export const KozmosSelectContent = defineComponent({
       type: String as PropType<"item-aligned" | "popper">,
       default: "popper",
     },
+    /** Keeps the list drawn while closed, as Radix's Select 2.3.1 can. */
+    forceMount: {
+      type: Boolean as unknown as PropType<true>,
+      default: undefined,
+    },
   },
   emits: {
     /** Focus is about to return to the trigger as the list closes. */
@@ -749,8 +768,9 @@ export const KozmosSelectContent = defineComponent({
     onMounted(() => {
       fragment.value = document.createDocumentFragment();
     });
-    // In the portal from opening until the exit is over.
-    const shown = ref(state.open.value);
+    // In the portal from opening until the exit is over, or always when
+    // forced to be drawn.
+    const shown = ref(state.open.value || !!props.forceMount);
     let release: (() => void) | undefined;
     let observer: MutationObserver | undefined;
     // Radix's Select is always modal: as it opens it hides the page with
@@ -780,11 +800,18 @@ export const KozmosSelectContent = defineComponent({
         ? element
         : null;
     };
+    // Where the list was placed, on its trigger while it is drawn, as
+    // Radix's Popper (1.3) writes it.
+    const placement = useAnchorPlacement(
+      contentElement,
+      () => rekaRoot.triggerElement.value,
+    );
     const follow = () => {
+      placement();
       const element = contentElement();
       if (!element) {
         // Closed and gone: back to the fragment.
-        if (!state.open.value && shown.value) {
+        if (!state.open.value && shown.value && !props.forceMount) {
           shown.value = false;
           observer?.disconnect();
           observer = undefined;
@@ -858,6 +885,7 @@ export const KozmosSelectContent = defineComponent({
               instance.value = element as { $el?: unknown } | null;
             },
             asChild: ownPanel ? true : props.asChild,
+            forceMount: props.forceMount,
             side: props.side,
             sideOffset: props.sideOffset,
             align: props.align,

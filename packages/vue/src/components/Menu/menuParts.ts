@@ -26,6 +26,8 @@ import {
   type VNode,
 } from "vue";
 import { Primitive } from "reka-ui";
+import { useAnchorPlacement } from "../shared/anchorPlacement";
+import { useControlsWhileExpanded } from "../shared/controlsWhileExpanded";
 import {
   Check,
   ChevronRight,
@@ -1042,6 +1044,24 @@ export function createMenuParts(
     slots: Object as SlotsType<{ default?: () => VNode[] }>,
     setup(props, { attrs, slots }) {
       const row = useRow(props);
+      // Radix's names its submenu only while it is open (Menu 2.1.18);
+      // Reka's always. Where the submenu was placed is written on this row
+      // while it is drawn, as Radix's Popper (1.3) writes it.
+      let row$: Element | null = null;
+      const placement = useAnchorPlacement(
+        () => {
+          const id =
+            row$?.getAttribute("aria-expanded") === "true"
+              ? row$.getAttribute("aria-controls")
+              : null;
+          return id ? row$?.ownerDocument.getElementById(id) : null;
+        },
+        () => row$,
+      );
+      useControlsWhileExpanded((element) => {
+        row$ = element;
+        void nextTick(placement);
+      });
       return () => {
         const { class: className, ...rest } = attrs;
         return h(

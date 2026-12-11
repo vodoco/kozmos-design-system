@@ -111,7 +111,7 @@ It also takes the attributes React's DOM types give it (`className`, `style`, `i
 
 ## DialogContent
 
-It forwards its ref to `HTMLDivElement`. Its props are `Omit<DialogPrimitive.DialogContentProps & React.RefAttributes<HTMLDivElement>, "ref"> & { closeLabel?: string; portalContainer?: React.ComponentPropsWithoutRef<typeof DialogPrimitive.Portal>["container"]; size?: DialogContentSize }`.
+It forwards its ref to `HTMLDivElement`. Its props are `Omit<Omit<DialogPrimitive.DialogContentProps & React.RefAttributes<HTMLDivElement>, "ref">, "deferPointerDownOutside"> & { closeLabel?: string; portalContainer?: React.ComponentPropsWithoutRef<typeof DialogPrimitive.Portal>["container"]; size?: DialogContentSize }`.
 
 - `closeLabel`: `string`, optional, default `"Close"`.
 

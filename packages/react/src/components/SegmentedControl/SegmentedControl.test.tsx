@@ -30,7 +30,7 @@ describe("SegmentedControl", () => {
       inline: "nearest",
     });
     rerender(<SegmentedControl items={items} disabled />);
-    expect(screen.getByRole("group")).toHaveAttribute("tabindex", "0");
+    expect(screen.getByRole("radiogroup")).toHaveAttribute("tabindex", "0");
   });
   it("dims a disabled control once: the group at half, its segments not again", () => {
     // The group draws itself at 50% when disabled, and a segment dims
@@ -38,7 +38,7 @@ describe("SegmentedControl", () => {
     // segments at 25%, where SwiftUI and Compose draw a disabled control at
     // 50%.
     const { rerender } = render(<SegmentedControl items={items} disabled />);
-    expect(screen.getByRole("group")).toHaveClass(
+    expect(screen.getByRole("radiogroup")).toHaveClass(
       "data-[disabled=true]:opacity-50",
     );
     for (const segment of screen.getAllByRole("radio")) {
@@ -57,7 +57,7 @@ describe("SegmentedControl", () => {
   it("renders items as a single-choice segmented group", () => {
     render(<SegmentedControl defaultValue="one" items={items} />);
 
-    expect(screen.getByRole("group")).toHaveAttribute(
+    expect(screen.getByRole("radiogroup")).toHaveAttribute(
       "aria-label",
       "Segmented control",
     );
@@ -89,14 +89,17 @@ describe("SegmentedControl", () => {
     render(<SegmentedControl items={items} label="View mode" />);
 
     expect(
-      screen.getByRole("group", { name: "View mode" }),
+      screen.getByRole("radiogroup", { name: "View mode" }),
     ).toBeInTheDocument();
   });
 
   it("marks the group invalid when an error is present", () => {
     render(<SegmentedControl error="Choose one" items={items} />);
 
-    expect(screen.getByRole("group")).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByRole("radiogroup")).toHaveAttribute(
+      "aria-invalid",
+      "true",
+    );
     expect(screen.getByText("Choose one")).toBeInTheDocument();
   });
 

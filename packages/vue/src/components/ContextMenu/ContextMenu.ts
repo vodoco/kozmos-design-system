@@ -4,6 +4,7 @@ import {
   h,
   inject,
   mergeProps,
+  nextTick,
   normalizeClass,
   onBeforeUnmount,
   provide,
@@ -73,11 +74,12 @@ export const KozmosContextMenu = defineComponent({
       type: String as PropType<KozmosMenuDirection>,
       default: undefined,
     },
+    open: { type: Boolean, default: undefined },
     modal: { type: Boolean, default: true },
   },
   emits: {
-    /** React's onOpenChange: the menu opens or closes. */
-    openChange: (_open: boolean) => true,
+    /** React's onOpenChange: the menu asks to open or to close. */
+    "update:open": (_open: boolean) => true,
   },
   slots: Object as SlotsType<{ default?: () => VNode[] }>,
   setup(props, { emit, slots }) {
@@ -100,13 +102,18 @@ export const KozmosContextMenu = defineComponent({
         {
           dir: props.dir,
           modal: props.modal,
-          // Held here, so each change is said as it is made, as Radix's
-          // ContextMenu calls onOpenChange as it sets its state (Reka's
-          // own state says it a flush later).
-          open: open.value,
+          // Held here, so a change is said as Radix's says it (ContextMenu
+          // 2.3.1, on its controllable state): a menu the app holds at once,
+          // one it does not once the change is drawn.
+          open: props.open ?? open.value,
           "onUpdate:open": (next: boolean) => {
+            if (props.open !== undefined) {
+              if (next !== props.open) emit("update:open", next);
+              return;
+            }
+            if (next === open.value) return;
             open.value = next;
-            emit("openChange", next);
+            void nextTick(() => emit("update:open", next));
           },
         },
         () => slots.default?.(),

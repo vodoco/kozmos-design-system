@@ -31,10 +31,9 @@ const chosenNames = () =>
         (item) => screen.queryByRole("radio", { name: item.label }) === option,
       )?.label,
   );
-const groupOf = (kind: Kind) =>
-  kind === "RadioGroup"
-    ? screen.getByRole("radiogroup")
-    : screen.getByRole("group");
+// RadioGroup and SegmentedControl are each a radiogroup (Radix ToggleGroup
+// draws a single-choice group as one from its 15 June 2026 release).
+const groupOf = () => screen.getByRole("radiogroup");
 
 function Part({
   kind,
@@ -105,13 +104,13 @@ describe.each<Kind>(["RadioGroup", "SegmentedControl"])(
       // Seen, not hidden: the group has no placeholder to say it in.
       expect(line).toBeVisible();
       expect(line).not.toHaveAttribute("hidden");
-      expect(
-        groupOf(kind).getAttribute("aria-describedby")?.split(" "),
-      ).toContain(line.id);
-      expect(groupOf(kind)).toHaveAttribute("data-mixed", "");
+      expect(groupOf().getAttribute("aria-describedby")?.split(" ")).toContain(
+        line.id,
+      );
+      expect(groupOf()).toHaveAttribute("data-mixed", "");
       // Under the options, in the document's order, as a field's reset is.
       expect(
-        groupOf(kind).compareDocumentPosition(line) &
+        groupOf().compareDocumentPosition(line) &
           Node.DOCUMENT_POSITION_FOLLOWING,
       ).toBeTruthy();
       // While mixed there is nothing to reset to.
@@ -122,7 +121,7 @@ describe.each<Kind>(["RadioGroup", "SegmentedControl"])(
 
     it("keeps an error's description beside the mixed one", () => {
       render(<Part kind={kind} mixed error="Choose one" />);
-      const ids = groupOf(kind).getAttribute("aria-describedby")?.split(" ");
+      const ids = groupOf().getAttribute("aria-describedby")?.split(" ");
       expect(ids).toContain(screen.getByText("Multiple values").id);
       expect(ids).toContain(screen.getByText("Choose one").id);
     });
@@ -138,8 +137,8 @@ describe.each<Kind>(["RadioGroup", "SegmentedControl"])(
       expect(onChange).toHaveBeenCalledWith("closed");
       expect(chosenNames()).toEqual(["Closed"]);
       expect(screen.queryByText("Multiple values")).toBeNull();
-      expect(groupOf(kind)).not.toHaveAttribute("data-mixed");
-      expect(groupOf(kind).getAttribute("aria-describedby") ?? "").toBe("");
+      expect(groupOf()).not.toHaveAttribute("data-mixed");
+      expect(groupOf().getAttribute("aria-describedby") ?? "").toBe("");
 
       await user.click(
         screen.getByRole("button", { name: "Reset to multiple values" }),
@@ -150,9 +149,7 @@ describe.each<Kind>(["RadioGroup", "SegmentedControl"])(
       // Focus went to the group's option, never lost to the page as the
       // button went, and focusing it chose nothing.
       expect(document.activeElement?.getAttribute("role")).toBe("radio");
-      expect(groupOf(kind)).toContainElement(
-        document.activeElement as HTMLElement,
-      );
+      expect(groupOf()).toContainElement(document.activeElement as HTMLElement);
       expect(onChange).toHaveBeenCalledTimes(1);
     });
 
@@ -237,7 +234,7 @@ describe.each<Kind>(["RadioGroup", "SegmentedControl"])(
       expect(chosenNames()).toEqual(["Closed"]);
       expect(screen.queryByText("Multiple values")).toBeNull();
       expect(screen.queryByRole("button")).toBeNull();
-      expect(groupOf(kind)).not.toHaveAttribute("aria-describedby");
+      expect(groupOf()).not.toHaveAttribute("aria-describedby");
     });
   },
 );

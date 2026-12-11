@@ -1519,7 +1519,9 @@ export const PORTS: Port[] = [
       why: "the portal draws no element of its own, only what is put in it, in the theme's portal",
       drawnIn: "parity/menu.parity.spec.ts",
     },
-    sample: { children: "Panel" },
+    // Nothing put in it: Radix's Slot (1.3) throws for words, where a
+    // portal takes one element, its content.
+    sample: {},
   },
   {
     vue: "KozmosMenuItem",
@@ -1649,7 +1651,7 @@ export const PORTS: Port[] = [
     drawnIn: "parity/context-menu.parity.spec.ts",
     sample: {},
     events: {
-      openChange: "parity/context-menu.parity.spec.ts",
+      "update:open": "parity/context-menu.parity.spec.ts",
     },
   },
   {
@@ -1689,7 +1691,9 @@ export const PORTS: Port[] = [
       why: "a context menu opens only where it is asked for (a right click, a long press, its key), which no args can do: the spec opens it and draws each part in both",
       drawnIn: "parity/context-menu.parity.spec.ts",
     },
-    sample: { children: "Panel" },
+    // Nothing put in it: Radix's Slot (1.3) throws for words, where a
+    // portal takes one element, its content.
+    sample: {},
   },
   {
     vue: "KozmosContextMenuItem",

@@ -30,22 +30,40 @@ const ICONS = { Check, InfoCircle, AlertTriangle, AlertCircle } as const;
 
 type ToastProviderProps = Omit<
   React.ComponentPropsWithoutRef<typeof ToastPrimitive.Provider>,
-  "swipeDirection"
+  "swipeDirection" | "announcerContainer"
 > & {
   /**
    * The way a toast is swiped, and leaves. Defaults to the inline end, where
    * the viewport sits: `right`, or `left` under a right-to-left ThemeProvider.
    */
   swipeDirection?: ToastPrimitive.ToastProviderProps["swipeDirection"];
+  /**
+   * Where each toast's announcement, a hidden status, is drawn. The
+   * ThemeProvider's portal by default, in its theme, as Vue's is (GAP-302);
+   * the body with no ThemeProvider. Name a box of your own to put it there.
+   */
+  announcerContainer?: ToastPrimitive.ToastProviderProps["announcerContainer"];
 };
 
-/** Radix's provider, swiping toward the inline end unless it is told. */
-function ToastProvider({ swipeDirection, ...props }: ToastProviderProps) {
+/**
+ * Radix's provider, swiping toward the inline end unless it is told, and
+ * announcing each toast in the ThemeProvider's portal, in its theme, unless
+ * `announcerContainer` names another box (GAP-302). Radix's own default is
+ * the body, outside every Kozmos root; with no ThemeProvider it stays there.
+ */
+function ToastProvider({
+  swipeDirection,
+  announcerContainer,
+  ...props
+}: ToastProviderProps) {
   const theme = React.useContext(ThemeProviderContext);
   return (
     <ToastPrimitive.Provider
       swipeDirection={
         swipeDirection ?? (theme?.dir === "rtl" ? "left" : "right")
+      }
+      announcerContainer={
+        announcerContainer ?? theme?.portalContainer ?? undefined
       }
       {...props}
     />

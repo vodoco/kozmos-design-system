@@ -57,7 +57,7 @@ export function DrawerExample() {
 
 ## DrawerContent
 
-It forwards its ref to `HTMLDivElement`. Its props are `Omit<DialogPrimitive.DialogContentProps & React.RefAttributes<HTMLDivElement>, "ref"> & { closeLabel?: string; portalContainer?: React.ComponentPropsWithoutRef<typeof DialogPrimitive.Portal>["container"]; showClose?: boolean; side?: DrawerSide }`.
+It forwards its ref to `HTMLDivElement`. Its props are `Omit<Omit<DialogPrimitive.DialogContentProps & React.RefAttributes<HTMLDivElement>, "ref">, "deferPointerDownOutside"> & { closeLabel?: string; portalContainer?: React.ComponentPropsWithoutRef<typeof DialogPrimitive.Portal>["container"]; showClose?: boolean; side?: DrawerSide }`.
 
 - `closeLabel`: `string`, optional, default `"Close drawer"`.
 
@@ -231,8 +231,9 @@ type DrawerPlacement = "fixed" | "inline";
 - `DrawerContentProps` (type).
 
   ```ts
-  type DrawerContentProps = React.ComponentPropsWithoutRef<
-    typeof DialogPrimitive.Content
+  type DrawerContentProps = Omit<
+    React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>,
+    "deferPointerDownOutside"
   > & {
     /** The close's accessible name, "Close drawer" by default, as Dialog's. */
     closeLabel?: string;

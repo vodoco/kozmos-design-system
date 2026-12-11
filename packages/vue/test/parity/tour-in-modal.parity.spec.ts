@@ -207,12 +207,13 @@ describe("GAP-298: a Backdrop and a TourStep inside a native Dialog are inside i
       focusInDialog: true,
       heard: ["close"],
     });
-    // Focus lost as the step goes is the Dialog's content's: Radix's focus
-    // scope takes it there when the cut-out leaves the content with focus
-    // on the body, before the card's close is told, a task later
-    // (shared/layers.ts matches both for Reka's scopes).
+    // Focus lost as the step goes is given back by the card's close, a task
+    // later, to the step's target: the Dialog's focus scope is paused under
+    // the card's until then, as Radix's FocusScope stack holds it (from the
+    // 30 June 2026 releases, whose stable refs no longer re-push the
+    // Dialog's scope on each render; shared/layers.ts).
     expect(seen.react[3]).toMatchObject({
-      focus: "SitesEvery site of this client.Healthcare Center",
+      focus: "Healthcare Center",
     });
     expect(seen.vue).toEqual(seen.react);
   });

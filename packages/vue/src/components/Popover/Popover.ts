@@ -45,6 +45,8 @@ import {
   useOverlayPortal,
   useTouchClicks,
 } from "../shared/layers";
+import { useAnchorPlacement } from "../shared/anchorPlacement";
+import { useDeferredOutsidePress } from "../shared/deferredPress";
 import type { KozmosOverlayAlign } from "../Tooltip/types";
 
 /** Anything a popover can be placed beside: an element, or a rect. */
@@ -63,6 +65,14 @@ export type KozmosVirtualRef =
 const AnchorKey: InjectionKey<ShallowRef<HTMLElement | null>> = Symbol(
   "KozmosPopoverAnchor",
 );
+
+/**
+ * The popover's own anchor, as Radix's `hasCustomAnchor`: null with none (the
+ * trigger anchors it), the element an app's KozmosPopoverAnchor draws, or
+ * "virtual" for one placed by a `virtualRef`, which draws no element.
+ */
+const CustomAnchorKey: InjectionKey<ShallowRef<Element | "virtual" | null>> =
+  Symbol("KozmosPopoverCustomAnchor");
 
 /** The rect a virtual ref names, read as React reads `virtualRef.current`. */
 function measurable(virtual: KozmosVirtualRef | undefined) {
@@ -92,6 +102,7 @@ export const KozmosPopover = defineComponent({
   slots: Object as SlotsType<{ default?: () => VNode[] }>,
   setup(props, { emit, slots }) {
     provide(AnchorKey, shallowRef<HTMLElement | null>(null));
+    provide(CustomAnchorKey, shallowRef<Element | "virtual" | null>(null));
     return () =>
       h(
         RekaPopoverRoot,
@@ -147,7 +158,9 @@ export const KozmosPopoverTrigger = defineComponent({
         if (
           typeof Element !== "undefined" &&
           element instanceof Element &&
-          attrs["aria-controls"] === undefined
+          attrs["aria-controls"] === undefined &&
+          // Radix names the content only while it is open (Popover 1.1.17).
+          root.open.value
         )
           element.setAttribute("aria-controls", root.contentId);
       });
@@ -194,8 +207,15 @@ export const KozmosPopoverAnchor = defineComponent({
   slots: Object as SlotsType<{ default?: () => VNode[] }>,
   setup(props, { attrs, slots }) {
     const anchor = inject(AnchorKey, undefined);
+    const custom = inject(CustomAnchorKey, undefined);
     const own = shallowRef<{ $el?: unknown } | null>(null);
     const sync = () => {
+      if (custom)
+        custom.value = props.virtualRef
+          ? "virtual"
+          : own.value?.$el instanceof Element
+            ? own.value.$el
+            : null;
       if (!anchor) return;
       const virtual = measurable(props.virtualRef);
       const element = own.value?.$el;
@@ -212,6 +232,7 @@ export const KozmosPopoverAnchor = defineComponent({
     onUpdated(sync);
     onBeforeUnmount(() => {
       if (anchor) anchor.value = null;
+      if (custom) custom.value = null;
     });
     return () => {
       if (props.virtualRef)
@@ -292,6 +313,7 @@ export const KozmosPopoverContent = defineComponent({
   slots: Object as SlotsType<{ default?: () => VNode[] }>,
   setup(props, { attrs, emit, slots }) {
     const anchor = inject(AnchorKey, undefined);
+    const custom = inject(CustomAnchorKey, undefined);
     const portal = useOverlayPortal(() => props.portalContainer);
     const root = injectPopoverRootContext();
     // Modal, a focused node leaving the panel gives the panel focus, as
@@ -300,6 +322,20 @@ export const KozmosPopoverContent = defineComponent({
     const setScope = useModalRefocus(() => root.open.value && root.modal.value);
     // A tap outside heard in mobile WebKit (GAP-315).
     useTouchClicks(() => root.open.value);
+    // Where the panel was placed, on its anchor while it is drawn: an app's
+    // KozmosPopoverAnchor, or else the trigger, as Radix's Popover anchors;
+    // a virtual anchor draws no element and takes nothing.
+    const placement = useAnchorPlacement(
+      () =>
+        root.open.value && root.contentId
+          ? document.getElementById(root.contentId)
+          : null,
+      () => {
+        const own = custom?.value ?? null;
+        if (own === "virtual") return null;
+        return own ?? root.triggerElement.value;
+      },
+    );
     // Radix names the panel only as an app does; Reka names it by its
     // trigger, which would outrank an app's aria-label, and writes its
     // trigger's id over an app's own aria-labelledby (empty, with no
@@ -313,6 +349,7 @@ export const KozmosPopoverContent = defineComponent({
         const own = attrs["aria-labelledby"];
         if (element && typeof own === "string")
           element.setAttribute("aria-labelledby", own);
+        placement();
       });
     watch(() => root.open.value, tidy);
     onMounted(tidy);
@@ -332,10 +369,22 @@ export const KozmosPopoverContent = defineComponent({
         told.set(event, names);
         handler(event);
       };
+    // A press outside is heard on its click (Radix's Popover 1.1.17).
+    const press = useDeferredOutsidePress({
+      dismiss: () => root.onOpenChange(false),
+    });
     // What had focus as it opened, before Reka moved it in.
     let invoker: Element | null = null;
     // A press outside leaves focus where it landed.
     let pressedOutside = false;
+    const interact = (event: CustomEvent) => {
+      emit("interactOutside", event as never);
+      if (
+        !event.defaultPrevented &&
+        event.detail?.originalEvent?.type === "pointerdown"
+      )
+        pressedOutside = true;
+    };
     return () => {
       const to = portal.to.value;
       if (to === null) return null;
@@ -364,16 +413,8 @@ export const KozmosPopoverContent = defineComponent({
               pressedOutside = false;
               emit("openAutoFocus", event);
             }),
-            onInteractOutside: once(
-              "onInteractOutside",
-              (event: CustomEvent) => {
-                emit("interactOutside", event as never);
-                if (
-                  !event.defaultPrevented &&
-                  event.detail?.originalEvent?.type === "pointerdown"
-                )
-                  pressedOutside = true;
-              },
+            onInteractOutside: once("onInteractOutside", (event: CustomEvent) =>
+              press.interactOutside(event, interact),
             ),
             onCloseAutoFocus: once("onCloseAutoFocus", (event: Event) => {
               emit("closeAutoFocus", event);
@@ -397,10 +438,16 @@ export const KozmosPopoverContent = defineComponent({
             onPointerDownOutside: once(
               "onPointerDownOutside",
               (event: CustomEvent) =>
-                emit("pointerDownOutside", event as never),
+                press.pointerDownOutside(event, {
+                  pointerDownOutside: (told) =>
+                    emit("pointerDownOutside", told as never),
+                  interactOutside: interact,
+                }),
             ),
             onFocusOutside: once("onFocusOutside", (event: CustomEvent) =>
-              emit("focusOutside", event as never),
+              press.focusOutside(event, (told) =>
+                emit("focusOutside", told as never),
+              ),
             ),
             ...rest,
           },

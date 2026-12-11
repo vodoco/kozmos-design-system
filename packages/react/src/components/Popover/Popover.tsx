@@ -107,7 +107,10 @@ PopoverAnchor.displayName = PopoverPrimitive.Anchor.displayName;
  */
 const PopoverContent = React.forwardRef<
   React.ElementRef<typeof PopoverPrimitive.Content>,
-  React.ComponentPropsWithoutRef<typeof PopoverPrimitive.Content> & {
+  Omit<
+    React.ComponentPropsWithoutRef<typeof PopoverPrimitive.Content>,
+    "deferPointerDownOutside"
+  > & {
     portalContainer?: React.ComponentPropsWithoutRef<
       typeof PopoverPrimitive.Portal
     >["container"];

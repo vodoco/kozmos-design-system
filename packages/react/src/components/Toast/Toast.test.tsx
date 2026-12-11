@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import {
   Toast,
   ToastAction,
@@ -36,6 +36,69 @@ describe("Toast", () => {
       ).toHaveAttribute("data-swipe-direction", expected);
     },
   );
+
+  // GAP-302: Radix portals a toast's announcement into the body unless its
+  // provider is told where; under a ThemeProvider it is the theme's portal.
+  // A provider with no ThemeProvider keeps Radix's body, and a product's own
+  // container wins.
+  describe("its announcement", () => {
+    const announcement = () =>
+      waitFor(() => {
+        const found = Array.from(
+          document.querySelectorAll('[role="status"][aria-live]'),
+        ).filter((node) => !node.closest("li") && node.textContent);
+        expect(found).toHaveLength(1);
+        return found[0];
+      });
+
+    it("is drawn in the theme's portal under a ThemeProvider", async () => {
+      render(
+        <ThemeProvider theme="dark">
+          <ToastProvider>
+            <Toast open={true}>
+              <ToastTitle>Saved</ToastTitle>
+            </Toast>
+            <ToastViewport />
+          </ToastProvider>
+        </ThemeProvider>,
+      );
+      const said = await announcement();
+      expect(said).toHaveTextContent("Notification Saved");
+      expect(said.closest("[data-kozmos-portal]")).toHaveAttribute(
+        "data-theme",
+        "dark",
+      );
+    });
+
+    it("stays in the body with no ThemeProvider, and goes where a product says", async () => {
+      const own = document.createElement("section");
+      document.body.append(own);
+      const { unmount } = render(
+        <ToastProvider>
+          <Toast open={true}>
+            <ToastTitle>Plain</ToastTitle>
+          </Toast>
+          <ToastViewport />
+        </ToastProvider>,
+      );
+      const plain = await announcement();
+      expect(plain.parentElement).toBe(document.body);
+      unmount();
+      render(
+        <ThemeProvider theme="light">
+          <ToastProvider announcerContainer={own}>
+            <Toast open={true}>
+              <ToastTitle>Placed</ToastTitle>
+            </Toast>
+            <ToastViewport />
+          </ToastProvider>
+        </ThemeProvider>,
+      );
+      const placed = await announcement();
+      expect(placed.parentElement).toBe(own);
+      own.remove();
+    });
+  });
 
   it("renders correctly", () => {
     render(

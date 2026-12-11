@@ -28,6 +28,7 @@ import {
   Primitive,
   injectDropdownMenuRootContext,
 } from "reka-ui";
+import { useAnchorPlacement } from "../shared/anchorPlacement";
 import { cn, menuContentClass } from "#kozmos-recipes";
 import { POPPER_PROPS, popperProps } from "../Tooltip/Tooltip";
 import type { KozmosOverlayAlign } from "../Tooltip/types";
@@ -229,6 +230,12 @@ export const KozmosMenuContent = defineComponent({
       modal: () => !!modal?.value,
       open: () => root.open.value,
     });
+    // Where the panel was placed, on the trigger while it is drawn, as
+    // Radix's Popper (1.3) writes it.
+    useAnchorPlacement(
+      () => (root.open.value ? panelOf(self.value) : null),
+      () => root.triggerElement.value,
+    );
     // Radix gives focus back at once, unless a press outside a menu that
     // is not modal, or a right click, took it; Reka a task later.
     let interacted = false;

@@ -124,6 +124,7 @@ export const KozmosSwitch = defineComponent({
       type: "checkbox",
       checked: shown,
       form: () => attrs.form,
+      defaultChecked: () => props.defaultChecked,
     });
     const toggle = (checked: boolean) => {
       trackEvent("Switch", "switch_toggled", { checked });
