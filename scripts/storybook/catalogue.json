@@ -937,7 +937,11 @@
         "Tabs",
         "TabsInTheDark",
         "TabsRightToLeft",
-        "TravelTimeBands"
+        "TravelTimeBands",
+        "LiveStatusAvailable",
+        "LiveStatusBusy",
+        "LiveStatusUnknown",
+        "LiveStatusStale"
       ]
     },
     {
@@ -1137,7 +1141,11 @@
         "HostedWithImage",
         "NavigationSteps",
         "HostedSteps",
-        "RoutePreview"
+        "RoutePreview",
+        "LiveStatusAvailable",
+        "LiveStatusBusy",
+        "LiveStatusUnknown",
+        "LiveStatusStale"
       ]
     },
     {
