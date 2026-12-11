@@ -216,7 +216,7 @@ convention that avoids variant explosion:
   Emotion/alert/text, and Stale "Busy · As of 09:36" in foreground/400. None
   draws nothing. Update renames the variants it has `LiveStatus=None`, keeping
   their node ids, and adds the four statuses. RouteSummary's destination
-  status is not drawn: its set has no navigation layout yet.
+  status is not drawn: its set has no navigation layout yet (GAP-371).
 - **RouteProgressRail** — `Content` of the step disc's Start, Midway, Arriving,
   Unknown and Waypoints, and the route mode's ActiveLeg (static),
   WalkingWithinLeg, AtTransition, AfterTransition, RoutePositionUnknown,
