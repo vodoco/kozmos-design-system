@@ -19,7 +19,7 @@ figma.connect(SaveLocationCard, saveLocationCardUrl, {
   props: {
     title: figma.string("Title Text"),
     description: figma.string("Description Text"),
-    isSaved: figma.enum("State", { Default: false, Saved: true }),
+    isSaved: figma.enum("State", { Default: undefined, Saved: true }),
   },
   example: ({ title, description, isSaved }) => (
     <SaveLocationCard

@@ -401,8 +401,8 @@ try {
           );
         assert.deepEqual(
           titles,
-          ["600", "500"],
-          `${mode}, ${theme}: a running step's title is not semibold beside a medium one (${titles})`,
+          ["600", "500", "500"],
+          `${mode}, ${theme}: a running step's own title is not semibold, its sub-step's and the next step's medium (${titles})`,
         );
         console.log(
           `PASS ListItemStatus, ${theme}, ${mode}: todo ${notStarted.edge}; inProgress ${inProgress.edge}; done ${done.fill}; running ${running.ink} arc ${running.glyph}; failed ${failed.ink} ${failed.glyph}; skipped ${skipped.edge} dash ${skipped.dash}; titles ${titles.join("/")}`,

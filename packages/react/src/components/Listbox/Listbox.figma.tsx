@@ -8,12 +8,12 @@ figma.connect(
     variant: { "Show Group Labels": false },
     props: {
       multiple: figma.enum("Selection", {
-        Single: false,
+        Single: undefined,
         Multiple: true,
       }),
       disabled: figma.enum("State", {
-        Default: false,
-        Focus: false,
+        Default: undefined,
+        Focus: undefined,
         Disabled: true,
       }),
       defaultValue: figma.enum("Selection", {
@@ -100,12 +100,12 @@ figma.connect(
     variant: { "Show Group Labels": true },
     props: {
       multiple: figma.enum("Selection", {
-        Single: false,
+        Single: undefined,
         Multiple: true,
       }),
       disabled: figma.enum("State", {
-        Default: false,
-        Focus: false,
+        Default: undefined,
+        Focus: undefined,
         Disabled: true,
       }),
       defaultValue: figma.enum("Selection", {

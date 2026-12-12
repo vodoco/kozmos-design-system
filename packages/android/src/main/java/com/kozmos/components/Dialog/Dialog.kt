@@ -65,13 +65,23 @@ data class KozmosDialogMedia(
     val content: @Composable () -> Unit
 )
 
+/**
+ * A dialog's words and its close.
+ *
+ * @param showCloseButton false draws no close; back, a tap outside and the
+ *   dialog's own actions still close it.
+ * @param closeLabel the close's name, read by TalkBack: "Close dialog" by
+ *   default, as Drawer's is "Close drawer" and React's `closeLabel` is
+ *   (decision 245).
+ */
 data class KozmosDialogContent(
     val title: String,
     val description: String? = null,
     val bodyText: String? = null,
     val primaryActionText: String? = null,
     val secondaryActionText: String? = null,
-    val showCloseButton: Boolean = true
+    val showCloseButton: Boolean = true,
+    val closeLabel: String = "Close dialog"
 )
 
 @Composable
@@ -133,7 +143,9 @@ fun KozmosDialog(
     onPrimaryAction: (() -> Unit)? = null,
     onSecondaryAction: (() -> Unit)? = null,
     size: KozmosDialogSize = KozmosDialogSize.Default,
-    media: KozmosDialogMedia? = null
+    media: KozmosDialogMedia? = null,
+    // Last, so a call by position still compiles.
+    closeLabel: String = "Close dialog"
 ) {
     KozmosDialog(
         onDismissRequest = onDismissRequest,
@@ -145,7 +157,8 @@ fun KozmosDialog(
             bodyText = bodyText,
             primaryActionText = primaryActionText,
             secondaryActionText = secondaryActionText,
-            showCloseButton = showCloseButton
+            showCloseButton = showCloseButton,
+            closeLabel = closeLabel
         ),
         modifier = modifier,
         onPrimaryAction = onPrimaryAction,
@@ -229,7 +242,7 @@ internal fun KozmosDialogPanel(
                     }
 
                     if (content.showCloseButton && media == null) {
-                        KozmosDialogCloseButton(onDismissRequest)
+                        KozmosDialogCloseButton(onDismissRequest, content.closeLabel)
                     }
                 }
 
@@ -287,7 +300,7 @@ internal fun KozmosDialogPanel(
                     shape = CircleShape,
                     color = KozmosThemeTokens.semanticsSurface0
                 ) {
-                    KozmosDialogCloseButton(onDismissRequest)
+                    KozmosDialogCloseButton(onDismissRequest, content.closeLabel)
                 }
             }
         }
@@ -296,18 +309,18 @@ internal fun KozmosDialogPanel(
 
 /**
  * Drawer's close (decision 245, GAP-360): borderless, its glyph muted grey, a
- * 44 target at least. `showCloseButton = false` draws none; back, a tap
- * outside and the dialog's own actions still close it.
+ * 44 target at least, named by [label]. `showCloseButton = false` draws none;
+ * back, a tap outside and the dialog's own actions still close it.
  */
 @Composable
-private fun KozmosDialogCloseButton(onDismissRequest: () -> Unit) {
+private fun KozmosDialogCloseButton(onDismissRequest: () -> Unit, label: String) {
     IconButton(
         modifier = Modifier.defaultMinSize(minWidth = 44.dp, minHeight = 44.dp),
         onClick = onDismissRequest
     ) {
         Icon(
             imageVector = Icons.Default.Close,
-            contentDescription = "Close dialog",
+            contentDescription = label,
             tint = KozmosThemeTokens.primitivesColorsForeground400
         )
     }

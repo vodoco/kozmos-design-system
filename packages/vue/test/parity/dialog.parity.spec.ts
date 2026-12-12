@@ -323,7 +323,7 @@ describe("KozmosDialog, mounted, behaves as React's", () => {
   }
 
   it("closes from its close, giving the trigger focus back, and reports it", async () => {
-    const { react, vue } = await run(() => press(button("Close")!));
+    const { react, vue } = await run(() => press(button("Close dialog")!));
     expect(react.open).toBe(false);
     expect(react.focus).toBe("Edit Profile");
     // The trigger is a Button, which reports its press; the close reports
@@ -357,7 +357,7 @@ describe("KozmosDialog, mounted, behaves as React's", () => {
     let drawn = 0;
     const noClose = (dialog: Element) => {
       drawn += dialog.querySelectorAll(".kozmos-dialog-close").length;
-      drawn += button("Close") ? 1 : 0;
+      drawn += button("Close dialog") ? 1 : 0;
     };
     for (const close of [
       (dialog: Element) => {

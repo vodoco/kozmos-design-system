@@ -1,9 +1,12 @@
 import {
   defineComponent,
   h,
+  inject,
   normalizeClass,
+  provide,
   shallowRef,
   useId,
+  type InjectionKey,
   type PropType,
   type SlotsType,
   type VNode,
@@ -30,9 +33,9 @@ import {
   DIALOG_HEADER_CLASS,
   DIALOG_MEDIA_CLASS,
   DIALOG_OVERLAY_CLASS,
-  DIALOG_TITLE_CLASS,
   dialogContentSizeClass,
   dialogFooterLayoutClass,
+  dialogTitleClass,
   MODAL_CLOSE_ICON_CLASS,
   MODAL_CLOSE_NAME_CLASS,
 } from "#kozmos-recipes";
@@ -203,6 +206,15 @@ export const KozmosDialogClose = defineComponent({
 });
 
 /**
+ * Whether the dialog draws its close, for its title: the title keeps room for
+ * the close at its end only while it is drawn (decision 245), as React's
+ * DialogTitle reads it. Outside a content, the title keeps that room.
+ */
+const DIALOG_CLOSE_SHOWN: InjectionKey<() => boolean> = Symbol(
+  "KozmosDialogCloseShown",
+);
+
+/**
  * The dialog, in the theme's portal (or `portal-container`) over its scrim,
  * carrying the density where it opened, with its close at its corner unless
  * `show-close` is false: Drawer's borderless grey close (decision 245,
@@ -217,12 +229,16 @@ export const KozmosDialogContent = defineComponent({
   name: "KozmosDialogContent",
   inheritAttrs: false,
   props: {
-    /** Localized name of the close. */
-    closeLabel: { type: String, default: "Close" },
+    /**
+     * The close's name, read by a screen reader: "Close dialog" by default,
+     * as Drawer's is "Close drawer" (decision 245). Localize it here.
+     */
+    closeLabel: { type: String, default: "Close dialog" },
     /**
      * Draws the close, true by default, as React's `showClose` (decision 245,
-     * GAP-360). False, for a dialog its own buttons close: Escape and a
-     * KozmosDialogClose in the footer still close it.
+     * GAP-360). False, for a dialog its own buttons close: the title takes
+     * the full width, and Escape and a KozmosDialogClose in the footer still
+     * close it.
      */
     showClose: { type: Boolean, default: true },
     portalContainer: {
@@ -244,6 +260,7 @@ export const KozmosDialogContent = defineComponent({
   emits: CONTENT_EVENTS,
   slots: Object as SlotsType<{ default?: () => VNode[] }>,
   setup(props, { attrs, emit, slots }) {
+    provide(DIALOG_CLOSE_SHOWN, () => props.showClose);
     const portal = useOverlayPortal(() => props.portalContainer);
     // A Backdrop drawn inside is drawn in this content, not beside it, where
     // the modal would make it inert (shared/layers.ts).
@@ -402,13 +419,15 @@ export const KozmosDialogTitle = defineComponent({
   },
   slots: Object as SlotsType<{ default?: () => VNode[] }>,
   setup(props, { attrs, slots }) {
+    // Room for the close at its end only while the close is drawn.
+    const closeShown = inject(DIALOG_CLOSE_SHOWN, () => true);
     return () => {
       const { class: className, ...rest } = attrs;
       return h(
         RekaDialogTitle,
         {
           asChild: props.asChild,
-          class: cn(DIALOG_TITLE_CLASS, normalizeClass(className)),
+          class: cn(dialogTitleClass(closeShown()), normalizeClass(className)),
           ...rest,
         },
         () => slots.default?.(),

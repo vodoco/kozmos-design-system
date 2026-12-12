@@ -47,6 +47,50 @@ final class KozmosDialogCloseTests: XCTestCase {
         }
     }
 
+    /// Over media, in the padding or bled, the close sits on the dialog's
+    /// surface, a 44 circle with no edge: just inside the circle reads the
+    /// surface, where #684 drew a Border/Subtle ring, and just outside it the
+    /// media shows.
+    @MainActor func testOverMediaTheCloseSitsOnTheSurfaceWithNoEdge() throws {
+        // Plain, so a Mac draws no push-button bezel of its own under the
+        // glyph, as iOS draws none: the circle is the dialog's, outside it.
+        let drawn = try draw(
+            KozmosDialog(isPresented: .constant(true), title: "Interested in Analytics?")
+                .media { Color(red: 1, green: 0, blue: 0).frame(height: 80) }
+                .buttonStyle(.plain)
+        )
+        let dialog = try surface(drawn)
+        let fill = try DrawnPixels.resolved(KozmosColors.semanticsSurface0, in: .light)
+        // The close is inscribed in the media's top end corner, both 24 in:
+        // the media is round it toward the start and the bottom. The circle
+        // is what is not media there.
+        let region = closeRegion(in: dialog)
+        let around = CGRect(x: region.minX - 6, y: region.minY, width: region.width + 6, height: region.height + 6)
+        let circle = try XCTUnwrap(
+            drawn.boundingBox(in: around) { r, g, b, a in !(a > 240 && r > 220 && g < 40 && b < 40) },
+            "no close drawn over the media"
+        )
+        XCTAssertEqual(circle.width, 44, accuracy: 1.5, "the close is a 44 circle: \(circle)")
+        XCTAssertEqual(circle.height, 44, accuracy: 1.5, "the close is a 44 circle: \(circle)")
+        let centre = CGPoint(x: circle.midX, y: circle.midY)
+        let radius = circle.width / 2
+        // Four directions toward the start and the bottom, clear of the glyph:
+        // 1.25 inside the circle reads the surface, where a 1 edge would read
+        // Border/Subtle, and 1.5 outside it the media.
+        for step in [3.0, 5, 7, 9] {
+            let angle = step * .pi / 8
+            func at(_ r: Double) -> CGPoint {
+                CGPoint(x: centre.x + r * cos(angle), y: centre.y + r * sin(angle))
+            }
+            let inside = drawn.pixel(at: at(radius - 1.25))
+            for (read, token) in [(inside.r, fill.r), (inside.g, fill.g), (inside.b, fill.b)] {
+                XCTAssertEqual(Int(read), Int(token), accuracy: 8, "just inside the close's circle at \(at(radius - 1.25)) reads the surface, no edge: \(inside)")
+            }
+            let outside = drawn.pixel(at: at(radius + 1.5))
+            XCTAssertTrue(outside.r > 220 && outside.g < 40 && outside.b < 40, "the media shows just outside the close at \(at(radius + 1.5)): \(outside)")
+        }
+    }
+
     @MainActor func testShowsCloseButtonFalseDrawsNoClose() throws {
         let drawn = try draw(KozmosDialog(isPresented: .constant(true), title: "Route", showsCloseButton: false))
         let dialog = try surface(drawn)

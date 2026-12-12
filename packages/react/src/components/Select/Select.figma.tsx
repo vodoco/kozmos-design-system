@@ -13,16 +13,16 @@ figma.connect(
   {
     props: {
       disabled: figma.enum("State", {
-        Default: false,
-        Focus: false,
+        Default: undefined,
+        Focus: undefined,
         Disabled: true,
-        Mixed: false,
+        Mixed: undefined,
       }),
       autoFocus: figma.enum("State", {
-        Default: false,
+        Default: undefined,
         Focus: true,
-        Disabled: false,
-        Mixed: false,
+        Disabled: undefined,
+        Mixed: undefined,
       }),
       // GAP-153: a field of a multi-selection whose values differ, and its
       // way back once chosen. Both are the root's: it holds the value.
@@ -34,7 +34,7 @@ figma.connect(
       mixedLabel: figma.string("Mixed Text"),
       resetMixedLabel: figma.string("Reset Mixed Text"),
       error: figma.enum("Status", {
-        Default: false,
+        Default: undefined,
         Error: true,
       }),
       // Decision 151 (CLOUD-UI-009): Ghost is the borderless trigger, the

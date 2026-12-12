@@ -18,6 +18,9 @@ public struct KozmosDialog<Content: View>: View {
     let primaryActionTitle: String?
     let secondaryActionTitle: String?
     let showsCloseButton: Bool
+    /// The close's name, read by VoiceOver: "Close dialog" by default, as
+    /// Drawer's is "Close drawer" and React's `closeLabel` is (decision 245).
+    let closeLabel: String
     let onPrimaryAction: (() -> Void)?
     let onSecondaryAction: (() -> Void)?
     let size: KozmosDialogSize
@@ -30,6 +33,7 @@ public struct KozmosDialog<Content: View>: View {
     public init(
         isPresented: Binding<Bool>,
         showsCloseButton: Bool = true,
+        closeLabel: String = "Close dialog",
         size: KozmosDialogSize = .default,
         @ViewBuilder content: @escaping () -> Content
     ) {
@@ -40,6 +44,7 @@ public struct KozmosDialog<Content: View>: View {
         self.primaryActionTitle = nil
         self.secondaryActionTitle = nil
         self.showsCloseButton = showsCloseButton
+        self.closeLabel = closeLabel
         self.onPrimaryAction = nil
         self.onSecondaryAction = nil
         self.size = size
@@ -54,6 +59,7 @@ public struct KozmosDialog<Content: View>: View {
         primaryActionTitle: String? = nil,
         secondaryActionTitle: String? = nil,
         showsCloseButton: Bool = true,
+        closeLabel: String = "Close dialog",
         onPrimaryAction: (() -> Void)? = nil,
         onSecondaryAction: (() -> Void)? = nil,
         size: KozmosDialogSize = .default
@@ -65,6 +71,7 @@ public struct KozmosDialog<Content: View>: View {
         self.primaryActionTitle = primaryActionTitle
         self.secondaryActionTitle = secondaryActionTitle
         self.showsCloseButton = showsCloseButton
+        self.closeLabel = closeLabel
         self.onPrimaryAction = onPrimaryAction
         self.onSecondaryAction = onSecondaryAction
         self.size = size
@@ -103,6 +110,15 @@ public struct KozmosDialog<Content: View>: View {
                     }
 
                 dialogSurface
+                    // A modal: VoiceOver stays in the dialog, and its escape
+                    // gesture (a two-finger Z) closes it, as Drawer's panel
+                    // takes it, so a dialog drawn with no close
+                    // (`showsCloseButton: false`) still has a way out.
+                    .accessibilityElement(children: .contain)
+                    .accessibilityAddTraits(.isModal)
+                    .accessibilityAction(.escape) {
+                        withAnimation { isPresented = false }
+                    }
                     // Full is the window less 16 each side (decision 202).
                     .padding(size == .full
                         ? KozmosDimensions.primitivesLayoutSpacing200
@@ -197,8 +213,9 @@ public struct KozmosDialog<Content: View>: View {
     }
 
     /// Drawer's close (decision 245, GAP-360): borderless, its glyph muted
-    /// grey, a 44 target. `showsCloseButton: false` draws none; a tap on the
-    /// scrim and the dialog's own actions still close it.
+    /// grey, a 44 target, named by `closeLabel`. `showsCloseButton: false`
+    /// draws none; a tap on the scrim, VoiceOver's escape and the dialog's own
+    /// actions still close it.
     private var closeButton: some View {
         Button {
             withAnimation {
@@ -210,7 +227,7 @@ public struct KozmosDialog<Content: View>: View {
                 .foregroundColor(KozmosColors.primitivesColorsForeground400)
                 .frame(width: 44, height: 44)
         }
-        .accessibilityLabel("Close dialog")
+        .accessibilityLabel(closeLabel)
     }
 
     /// The media, inside the padding or, bleeding, out to the dialog's edges

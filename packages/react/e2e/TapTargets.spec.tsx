@@ -155,6 +155,23 @@ test("Notice's close is 44 square and leaves More its own (decision 243)", async
   });
   expect(look.drawn).toEqual([20, 20]);
   expect(look.colour).toBe(look.tone);
+  // Where SwiftUI, Compose and Figma put the x: 16 from what is drawn before
+  // it (More's chevron here; More's box reaches 4 past it) and flush with
+  // the row's end, its 20 box reaching 2 past it.
+  const place = await page.evaluate(() => {
+    const button = document.querySelector(".kozmos-notice-dismiss")!;
+    const row = button.parentElement!;
+    const x = button.querySelector("svg")!.getBoundingClientRect();
+    const before = button
+      .previousElementSibling!.querySelector("svg")!
+      .getBoundingClientRect();
+    const end = row.getBoundingClientRect();
+    return {
+      fromBefore: Math.round((x.left - before.right) * 10) / 10,
+      fromEnd: Math.round((end.right - x.right) * 10) / 10,
+    };
+  });
+  expect(place).toEqual({ fromBefore: 16, fromEnd: 0 });
 });
 
 test("the targets leave each control drawn its own size (GAP-313)", async ({

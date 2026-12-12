@@ -13,8 +13,8 @@ figma.connect(
     props: {
       label: figma.string("Label"),
       disabled: figma.enum("State", {
-        Default: false,
-        Full: false,
+        Default: undefined,
+        Full: undefined,
         Disabled: true,
       }),
     },

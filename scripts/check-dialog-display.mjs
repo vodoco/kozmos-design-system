@@ -23,8 +23,9 @@
  *   as built.
  *
  * - DialogContent's close (decision 245, GAP-360): Drawer's, borderless and
- *   clear, its glyph 16 in Drawer's colour, its target 44; over bled media on
- *   the dialog's surface; `showClose={false}` draws none.
+ *   clear, its glyph 16 in Drawer's colour, its target 44; over media, bled
+ *   or inside the padding, on the dialog's surface; `showClose={false}` draws
+ *   none.
  *
  *   pnpm --filter "@kozmos-ds/react..." build
  *   node scripts/check-dialog-display.mjs
@@ -177,7 +178,7 @@ for (const mode of ["full", "without-scope"]) {
       // Close and focus as any Dialog's: the close button is there, and the
       // dialog holds focus.
       assert.equal(
-        await page.getByRole("button", { name: "Close" }).count(),
+        await page.getByRole("button", { name: "Close dialog" }).count(),
         1,
         "its close",
       );
@@ -287,6 +288,40 @@ for (const mode of ["full", "without-scope"]) {
         "true",
         "unnamed media is hidden",
       );
+      // The close, 24 in from the top and the end, lies over media that
+      // starts 24 under the top and spans the padding: on the dialog's
+      // surface, as over bled media and as SwiftUI and Compose draw it over
+      // any media, so its grey × never sits on the picture.
+      const over = await page.evaluate(() => {
+        const dialog = document.querySelector('[role="dialog"]');
+        const media = dialog.querySelector(".kozmos-dialog-media");
+        const close = dialog.querySelector(".kozmos-dialog-close");
+        const c = close.getBoundingClientRect();
+        const m = media.getBoundingClientRect();
+        const hit = document.elementFromPoint(
+          c.left + c.width / 2,
+          c.top + c.height / 2,
+        );
+        return {
+          overlaps:
+            c.left < m.right &&
+            c.right > m.left &&
+            c.top < m.bottom &&
+            c.bottom > m.top,
+          closeOnTop: !!hit && close.contains(hit),
+          background: getComputedStyle(close).backgroundColor,
+          surface: getComputedStyle(dialog).backgroundColor,
+          border: getComputedStyle(close).borderTopWidth,
+        };
+      });
+      assert.ok(over.overlaps, "the close lies over the media");
+      assert.ok(over.closeOnTop, "above it: a press lands on the close");
+      assert.equal(
+        over.background,
+        over.surface,
+        "over media inside the padding the close sits on the dialog's surface",
+      );
+      assert.equal(over.border, "0px", "still with no border");
     },
   );
 
@@ -453,7 +488,7 @@ for (const mode of ["full", "without-scope"]) {
       near(dialog.width, 44, "its 44 target, wide");
       near(dialog.height, 44, "and tall");
       assert.deepEqual(dialog.glyph, [16, 16], "a 16 glyph");
-      assert.equal(dialog.name, "Close", "named by its words");
+      assert.equal(dialog.name, "Close dialog", "named as Drawer's is, by its words");
 
       await mount(page, "no-close");
       const none = await page.evaluate(() => ({
@@ -464,6 +499,17 @@ for (const mode of ["full", "without-scope"]) {
       }));
       assert.ok(none.dialog, "the dialog opens");
       assert.equal(none.close, 0, "showClose={false} draws no close");
+      if (mode === "full") {
+        // With no close the title keeps no room for one: its words reach
+        // the padding's end, as SwiftUI, Compose and Figma draw them. (Its
+        // room is a utility, which a host without @scope drops.)
+        const padding = await page.evaluate(
+          () =>
+            getComputedStyle(document.querySelector('[role="dialog"] h2'))
+              .paddingInlineEnd,
+        );
+        assert.equal(padding, "0px", "the title keeps no room for a close");
+      }
 
       await mount(page, "media-bleed");
       const over = await page.evaluate(() => {

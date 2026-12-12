@@ -1,5 +1,7 @@
 package com.kozmos.components.drawer
 
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -20,6 +22,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
@@ -69,6 +73,9 @@ enum class KozmosDrawerPlacement {
 internal val KozmosDrawerInlineMaxWidth = 420.dp
 internal val KozmosDrawerInlineEdge = KozmosDimensions.primitivesLayoutSpacing200
 
+/** The close's words, and the scrim's, which closes a fixed drawer as the close does. */
+internal const val KozmosDrawerCloseLabel = "Close drawer"
+
 data class KozmosDrawerContent(
     val title: String,
     val description: String? = null,
@@ -87,7 +94,7 @@ fun KozmosDrawer(
     showCloseButton: Boolean = true,
     /** [KozmosDrawerPlacement.Inline]: a panel in this box, with no scrim (GAP-198). */
     placement: KozmosDrawerPlacement = KozmosDrawerPlacement.Fixed,
-    /** The inline panel's name, its pane title: what a screen reader calls it. */
+    /** The panel's name, its pane title: what a screen reader calls it, fixed or inline. */
     label: String? = null,
     drawerContent: @Composable ColumnScope.() -> Unit,
     content: @Composable () -> Unit
@@ -98,15 +105,36 @@ fun KozmosDrawer(
         if (open && placement == KozmosDrawerPlacement.Inline) {
             InlineDrawer(side, showCloseButton, label, onDismissRequest, drawerContent)
         } else if (open) {
+            // The platform's escape: back, and TalkBack's back gesture, close
+            // a fixed drawer while it is open, as its scrim and its close do
+            // (review of decision 245, GAP-372). Composed only while it is
+            // open, and only where the host gives a back dispatcher, as an
+            // Activity or a Fragment does.
+            if (LocalOnBackPressedDispatcherOwner.current != null) {
+                BackHandler(enabled = open, onBack = onDismissRequest)
+            }
             Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .background(KozmosThemeTokens.semanticsOverlayScrim)
-                    .clickable(onClick = onDismissRequest)
+                    // A named action, as the close is: TalkBack reads "Close
+                    // drawer, button", not an unnamed node the size of the
+                    // screen.
+                    .semantics { contentDescription = KozmosDrawerCloseLabel }
+                    .clickable(
+                        onClickLabel = KozmosDrawerCloseLabel,
+                        role = Role.Button,
+                        onClick = onDismissRequest
+                    )
             )
 
             Surface(
-                modifier = drawerSurfaceModifier(side),
+                // A pane named by its title or label, as Compose's own sheets
+                // announce themselves. TalkBack still reaches the page under
+                // the scrim: the drawer is drawn in its caller's box, not a
+                // window (GAP-372).
+                modifier = drawerSurfaceModifier(side)
+                    .semantics { if (label != null) paneTitle = label },
                 shape = drawerShape(side),
                 color = KozmosThemeTokens.semanticsSurface0,
                 border = BorderStroke(1.dp, KozmosThemeTokens.semanticsBorderSubtle),
@@ -128,7 +156,7 @@ fun KozmosDrawer(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Close,
-                        contentDescription = "Close drawer",
+                        contentDescription = KozmosDrawerCloseLabel,
                         tint = KozmosThemeTokens.primitivesColorsForeground400
                     )
                 }
@@ -284,7 +312,7 @@ fun DrawerHeader(
             ) {
                 Icon(
                     imageVector = Icons.Default.Close,
-                    contentDescription = "Close drawer",
+                    contentDescription = KozmosDrawerCloseLabel,
                     tint = KozmosThemeTokens.primitivesColorsForeground400
                 )
             }
@@ -362,7 +390,7 @@ private fun androidx.compose.foundation.layout.BoxScope.InlineDrawer(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Close,
-                        contentDescription = "Close drawer",
+                        contentDescription = KozmosDrawerCloseLabel,
                         tint = KozmosThemeTokens.primitivesColorsForeground400
                     )
                 }

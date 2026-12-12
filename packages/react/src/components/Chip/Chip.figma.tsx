@@ -17,13 +17,13 @@ const chipProps = {
   }),
   children: figma.string("Label Text"),
   selected: figma.enum("State", {
-    Default: false,
+    Default: undefined,
     Selected: true,
-    Disabled: false,
+    Disabled: undefined,
   }),
   disabled: figma.enum("State", {
-    Default: false,
-    Selected: false,
+    Default: undefined,
+    Selected: undefined,
     Disabled: true,
   }),
   // GAP-170, decision 200: one of Tag's six emotions, deciding the colour

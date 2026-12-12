@@ -11,12 +11,12 @@ figma.connect(
   {
     props: {
       disabled: figma.enum("State", {
-        Default: false,
-        Focus: false,
+        Default: undefined,
+        Focus: undefined,
         Disabled: true,
       }),
       error: figma.enum("Status", {
-        Default: false,
+        Default: undefined,
         Error: true,
       }),
       label: figma.string("Label Text"),
@@ -28,7 +28,7 @@ figma.connect(
         Single: 1,
         Range: 2,
       }),
-      showValue: figma.boolean("Show Value"),
+      showValue: figma.boolean("Show Value", { true: true, false: undefined }),
     },
     example: ({
       disabled,

@@ -133,7 +133,7 @@ describe("ListItem slots", () => {
       '.kozmos-list-item-status[data-status="running"] {\n    @apply text-primary;\n    border-width: 0;',
       '.kozmos-list-item-status[data-status="failed"] {\n    color: var(--semantics-emotion-danger-text);\n    border-width: 0;',
       '.kozmos-list-item-status[data-status="skipped"] {\n    color: var(--primitives-colors-foreground-500);',
-      '.kozmos-list-item-status[data-status="running"]\n    )\n    .kozmos-list-item-title {\n    @apply font-semibold;',
+      '.kozmos-list-item-status[data-status="running"]\n    )\n    > .kozmos-list-item-body\n    > .kozmos-list-item-heading\n    > .kozmos-list-item-title {\n    @apply font-semibold;',
       ".kozmos-list-item-status-dash {",
     ]) {
       expect(OWNED).toContain(rule);

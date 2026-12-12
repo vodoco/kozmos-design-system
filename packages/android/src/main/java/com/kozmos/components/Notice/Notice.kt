@@ -227,6 +227,11 @@ private fun Modifier.targetHeldTo(drawn: Dp, target: Dp): Modifier = layout { me
  * [dismissLabel] ("Dismiss notice"). Pressed, it calls [onDismiss] and the
  * product takes the notice away. No swipe: the notice sits in a sheet a
  * visitor drags. The map's status pills take no close.
+ *
+ * TalkBack's focus, and a keyboard's, was on the close, and it goes with the
+ * notice: once the notice is gone, move it to what follows where the notice
+ * was (the next control, or the sheet's heading) with a `FocusRequester`, so
+ * the visitor keeps their place, as a dialog hands focus back when it closes.
  */
 @Composable
 fun KozmosNotice(

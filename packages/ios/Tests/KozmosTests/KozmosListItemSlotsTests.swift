@@ -43,6 +43,32 @@ final class KozmosListItemSlotsTests: XCTestCase {
         XCTAssertTrue(value)
     }
 
+    /// End to end: a row whose leading status is running draws its title
+    /// semibold, heavier than the same title beside a to-do or done mark.
+    /// Read off the title's ink, right of the 20 mark and its 12 gap, so
+    /// removing the row's `.onPreferenceChange` or the mark's preference
+    /// fails it, where `testARunningStatusTellsItsRow` reads only the key.
+    /// (The row reads the mark from its leading slot alone, so a sub-step's
+    /// mark elsewhere in it cannot reach its title.)
+    @MainActor func testARunningRowDrawsItsTitleSemibold() throws {
+        func ink<V: View>(_ row: V) throws -> Int {
+            let drawn = try DrawnPixels.draw(
+                row.frame(width: 320).background(Color.white).environment(\.colorScheme, .light),
+                scale: 2
+            )
+            // The title's 20 line, right of the mark and its 12 gap (a row
+            // alone has no padding: its List gives it).
+            let title = CGRect(x: 20 + 12, y: 0, width: 320 - 32, height: 20)
+            return drawn.count(in: title) { r, g, b, a in a > 200 && Int(r) + Int(g) + Int(b) < 300 }
+        }
+        let todo = try ink(KozmosListItem("Matching floors").leading { KozmosListItemStatus(.todo) })
+        let running = try ink(KozmosListItem("Matching floors").leading { KozmosListItemStatus(.running) })
+        let done = try ink(KozmosListItem("Matching floors").leading { KozmosListItemStatus(.done) })
+        XCTAssertGreaterThan(todo, 100, "no title drawn")
+        XCTAssertEqual(Double(done), Double(todo), accuracy: Double(todo) * 0.02, "a done row's title is medium, as a to-do's")
+        XCTAssertGreaterThan(Double(running), Double(todo) * 1.06, "a running row's title is not semibold: \(running) dark pixels, \(todo) on a to-do row")
+    }
+
     func testARowWithoutSlotsIsItsTextAndAnyFilledSlotDrawsTheSlots() {
         XCTAssertFalse(KozmosListItem("Reception").isSlotted)
         XCTAssertTrue(KozmosListItem("Explore the map", meta: "2 min").isSlotted)

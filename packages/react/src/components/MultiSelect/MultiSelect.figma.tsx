@@ -8,18 +8,18 @@ figma.connect(
     variant: { "Show Group Labels": false },
     props: {
       disabled: figma.enum("State", {
-        Default: false,
-        Focus: false,
+        Default: undefined,
+        Focus: undefined,
         Disabled: true,
-        Readonly: false,
-        Mixed: false,
+        Readonly: undefined,
+        Mixed: undefined,
       }),
       readOnly: figma.enum("State", {
-        Default: false,
-        Focus: false,
-        Disabled: false,
+        Default: undefined,
+        Focus: undefined,
+        Disabled: undefined,
         Readonly: true,
-        Mixed: false,
+        Mixed: undefined,
       }),
       // GAP-255: a field of a multi-selection whose values differ, and its
       // way back once edited.
@@ -144,18 +144,18 @@ figma.connect(
     variant: { "Show Group Labels": true },
     props: {
       disabled: figma.enum("State", {
-        Default: false,
-        Focus: false,
+        Default: undefined,
+        Focus: undefined,
         Disabled: true,
-        Readonly: false,
-        Mixed: false,
+        Readonly: undefined,
+        Mixed: undefined,
       }),
       readOnly: figma.enum("State", {
-        Default: false,
-        Focus: false,
-        Disabled: false,
+        Default: undefined,
+        Focus: undefined,
+        Disabled: undefined,
         Readonly: true,
-        Mixed: false,
+        Mixed: undefined,
       }),
       // GAP-255: a field of a multi-selection whose values differ, and its
       // way back once edited.

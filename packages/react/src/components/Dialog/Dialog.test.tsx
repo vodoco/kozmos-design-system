@@ -39,7 +39,9 @@ describe("Dialog", () => {
         </DialogContent>
       </Dialog>,
     );
-    const close = screen.getByRole("button", { name: "Close" });
+    // Named as Drawer's is, "Close" and the part it closes (decision 245):
+    // "Close dialog" on every platform.
+    const close = screen.getByRole("button", { name: "Close dialog" });
     expect(close).toHaveClass(
       "kozmos-dialog-close",
       "text-muted-foreground",
@@ -51,7 +53,7 @@ describe("Dialog", () => {
     expect(close).not.toHaveClass("border");
     // Named as Drawer's is: words a screen reader reads, never drawn.
     expect(close.querySelector(".kozmos-modal-close-name")).toHaveTextContent(
-      "Close",
+      /^Close dialog$/,
     );
     expect(close.querySelector("svg")).toHaveClass("h-4", "w-4");
   });
@@ -77,7 +79,7 @@ describe("Dialog", () => {
     await user.click(trigger);
     const dialog = screen.getByRole("dialog");
     expect(
-      screen.queryByRole("button", { name: "Close" }),
+      screen.queryByRole("button", { name: "Close dialog" }),
     ).not.toBeInTheDocument();
     expect(dialog.querySelector(".kozmos-dialog-close")).toBeNull();
     await user.keyboard("{Escape}");
@@ -88,6 +90,33 @@ describe("Dialog", () => {
     await user.click(screen.getByRole("button", { name: "Keep it" }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(trigger).toHaveFocus();
+  });
+  it("gives the title the full width with showClose={false}, and room for the close only when it is drawn (decision 245)", () => {
+    const room =
+      "pe-[calc(var(--density-icon-control-size-md,2.75rem)_+_0.75rem)]";
+    const { unmount } = render(
+      <Dialog open>
+        <DialogContent>
+          <DialogTitle>Route unavailable</DialogTitle>
+        </DialogContent>
+      </Dialog>,
+    );
+    expect(
+      screen.getByRole("heading", { name: "Route unavailable" }),
+    ).toHaveClass(room);
+    unmount();
+    render(
+      <Dialog open>
+        <DialogContent showClose={false}>
+          <DialogTitle>Delete this source?</DialogTitle>
+        </DialogContent>
+      </Dialog>,
+    );
+    const title = screen.getByRole("heading", { name: "Delete this source?" });
+    // As SwiftUI, Compose and Figma draw it: no close, so no room kept for it.
+    expect(title).not.toHaveClass(room);
+    expect(title.className).not.toMatch(/(^|\s)pe-/);
+    expect(title).toHaveClass("min-w-0", "pt-2", "text-xl", "font-semibold");
   });
   it("offers a stacked action layout without reversing reading or keyboard order", () => {
     render(
@@ -134,7 +163,7 @@ describe("Dialog", () => {
       </Dialog>,
     );
     await user.click(screen.getByRole("button", { name: "Open recovery" }));
-    await user.click(screen.getByRole("button", { name: "Close" }));
+    await user.click(screen.getByRole("button", { name: "Close dialog" }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Open recovery" })).toHaveFocus();
   });
@@ -161,7 +190,9 @@ describe("Dialog", () => {
     );
     expect(dialog).not.toHaveClass("max-w-lg");
     // Its close and focus are any Dialog's.
-    expect(screen.getByRole("button", { name: "Close" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Close dialog" }),
+    ).toBeInTheDocument();
   });
   it("keeps the default size at most 512 wide", () => {
     render(
@@ -221,7 +252,7 @@ describe("Dialog", () => {
     expect(media).toHaveAttribute("data-bleed", "");
     expect(media).not.toHaveAttribute("aria-hidden");
     // The close keeps its place, the dialog's last child, after the header.
-    expect(screen.getByRole("button", { name: "Close" })).toHaveClass(
+    expect(screen.getByRole("button", { name: "Close dialog" })).toHaveClass(
       "kozmos-dialog-close",
     );
   });

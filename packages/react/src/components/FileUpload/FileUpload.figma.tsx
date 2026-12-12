@@ -7,9 +7,9 @@ figma.connect(
   {
     props: {
       disabled: figma.enum("State", {
-        Default: false,
-        Focus: false,
-        Dragging: false,
+        Default: undefined,
+        Focus: undefined,
+        Dragging: undefined,
         Disabled: true,
       }),
       status: figma.enum("Status", {
@@ -19,10 +19,10 @@ figma.connect(
         Success: "success",
       }),
       multiple: figma.enum("Content", {
-        Dropzone: false,
+        Dropzone: undefined,
         Files: true,
-        Preview: false,
-        Button: false,
+        Preview: undefined,
+        Button: undefined,
       }),
       // GAP-274: an outline Button-sized trigger in place of the drop area,
       // its words Browse Text.
