@@ -950,7 +950,10 @@
         "LiveStatusAvailable",
         "LiveStatusBusy",
         "LiveStatusUnknown",
-        "LiveStatusStale"
+        "LiveStatusStale",
+        "LiveStatusWithOpeningHours",
+        "LiveStatusInAGlassPanel",
+        "LiveStatusRightToLeft"
       ]
     },
     {
@@ -1154,7 +1157,8 @@
         "LiveStatusAvailable",
         "LiveStatusBusy",
         "LiveStatusUnknown",
-        "LiveStatusStale"
+        "LiveStatusStale",
+        "LiveStatusOnGlass"
       ]
     },
     {
