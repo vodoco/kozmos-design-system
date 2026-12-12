@@ -965,14 +965,55 @@ section("POIDetailPanel");
       }),
     `POIDetailPanel's axes are Presentation and GoState (${JSON.stringify(plugin.expectedVariantAxesForComponentSetName("POIDetailPanel"))})`,
   );
+  // Decision 249: Go is 56 tall in every GoState, with or without a line
+  // under its label, and Ready draws the code's default story: "Go" alone,
+  // centred in the 56, its estimate hidden under it until Show Estimate.
   const ready = named(panel, "Navigate Action");
+  const readyLines = ready && named(ready, "Navigate Action Lines");
+  const readyLabel = readyLines && named(readyLines, "Navigate Action Label");
+  const estimate =
+    readyLines && named(readyLines, "Navigate Action Estimate Text");
+  const onFillWords = "Primary Buttons/themed/button/foreground/content/idle";
   ok(
     panel.name === "Presentation=Panel, GoState=Ready" &&
       ready?.children.map((child) => child.name).join(", ") ===
-        "Navigate Action Icon, Navigate Action Label" &&
-      ready.height === 44 &&
-      strip.height === 44,
-    `Ready: Go is its arrow and its words, 44 tall, as before (${panel.name}: ${ready?.children.map((child) => child.name).join(", ")}, ${ready?.height})`,
+        "Navigate Action Icon, Navigate Action Lines" &&
+      readyLines.children.map((child) => child.name).join(", ") ===
+        "Navigate Action Label, Navigate Action Estimate Text" &&
+      readyLabel.characters === "Go",
+    `Ready: Go is its arrow and "Go" over its estimate, as the code's default story (${panel.name}: ${ready?.children.map((child) => child.name).join(", ")}; ${readyLines?.children.map((child) => child.characters).join(" / ")})`,
+  );
+  ok(
+    ready.height === 56 &&
+      ready.counterAxisAlignItems === "CENTER" &&
+      strip.height === 56 &&
+      named(panel, "Save Action").height === 44,
+    `Ready: Go is 56, its words centred in it, the strip 56 and the others 44 (${ready.height}, ${ready.counterAxisAlignItems}, ${strip.height})`,
+  );
+  ok(
+    estimate?.visible === false &&
+      estimate.characters === "4 min · 300 m" &&
+      estimate.fontSize === 11 &&
+      estimate.lineHeight.value === 14 &&
+      estimate.fontName.style === "Regular" &&
+      boundVariableName(estimate.fills[0]) === onFillWords,
+    `Ready: the estimate is hidden, as the default story has none, in the second line's 11/14 on the fill's foreground (${estimate?.visible}, "${estimate?.characters}", ${estimate?.fontSize}/${estimate?.lineHeight?.value})`,
+  );
+  const showEstimate = byBase("Show Estimate", "BOOLEAN");
+  const estimateText = byBase("Estimate Text", "TEXT");
+  ok(
+    showEstimate &&
+      definitions[showEstimate].defaultValue === false &&
+      estimateText &&
+      definitions[estimateText].defaultValue === "4 min · 300 m" &&
+      variants.every((variant) => {
+        const node = named(variant, "Navigate Action Estimate Text");
+        return (
+          node?.componentPropertyReferences?.visible === showEstimate &&
+          node.componentPropertyReferences.characters === estimateText
+        );
+      }),
+    `a Show Estimate boolean, off, and Estimate Text on Go's estimate in every Ready variant (${Object.keys(definitions).join(", ")})`,
   );
   for (const [goState, words] of [
     ["Finding location", "Finding your location…"],
@@ -1008,9 +1049,10 @@ section("POIDetailPanel");
     ok(
       lines?.children.map((child) => child.name).join(", ") ===
         "Navigate Action Label, Navigate Action Wait Text" &&
-        label.characters === "Navigate" &&
-        wait.characters === words,
-      `${goState}: Go's words over "${words}" (${lines?.children.map((child) => child.characters).join(" / ")})`,
+        label.characters === "Go" &&
+        wait.characters === words &&
+        !named(go, "Navigate Action Estimate Text"),
+      `${goState}: "Go" over "${words}", in the estimate's place (${lines?.children.map((child) => child.characters).join(" / ")})`,
     );
     ok(
       wait?.fontSize === 11 &&
@@ -1024,7 +1066,7 @@ section("POIDetailPanel");
         go.opacity === 1 &&
         boundVariableName(go.fills[0]) ===
           "Primary Buttons/themed/button/background/idle",
-      `${goState}: Go is two lines, 56, in its own fill at full strength (${go.height}, ${go.opacity}, ${boundVariableName(go.fills[0])})`,
+      `${goState}: Go is 56, in its own fill at full strength (${go.height}, ${go.opacity}, ${boundVariableName(go.fills[0])})`,
     );
     ok(
       waitStrip.height === 56 &&

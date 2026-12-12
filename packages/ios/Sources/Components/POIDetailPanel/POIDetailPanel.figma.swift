@@ -30,6 +30,16 @@ struct KozmosPOIDetailPanelConnect: FigmaConnect {
     )
     var go: KozmosPOIActionState = KozmosPOIActionState()
 
+    // Show Estimate draws Go's travel estimate under its label, its words
+    // Estimate Text: the time and the distance, which Kozmos joins with " · "
+    // from durationLabel and distanceLabel (the example passes the line as
+    // durationLabel). Go is 56 tall with it or without it (decision 249).
+    @FigmaBoolean("Show Estimate")
+    var showsEstimate: Bool = false
+
+    @FigmaString("Estimate Text")
+    var estimate: String = "4 min · 300 m"
+
     // Host Action is one of `details.hostActions` (GAP-130), which
     // `onHostAction` runs.
     var body: some View {
@@ -46,6 +56,11 @@ struct KozmosPOIDetailPanelConnect: FigmaConnect {
             actionStates: [.navigate: self.go],
             onClose: {},
             presentation: self.presentation,
+            details: KozmosPOIDetailsPresentation(
+                travelEstimate: self.showsEstimate
+                    ? KozmosTravelEstimatePresentation(durationSeconds: 240, durationLabel: self.estimate)
+                    : nil
+            ),
             onHostAction: { _, _ in }
         )
     }

@@ -6,7 +6,9 @@ import com.figma.code.connect.FigmaConnect
 import com.figma.code.connect.FigmaProperty
 import com.figma.code.connect.FigmaType
 import com.kozmos.contracts.KozmosPOIAction
+import com.kozmos.contracts.KozmosPOIDetailsPresentation
 import com.kozmos.contracts.KozmosPOIPresentation
+import com.kozmos.contracts.KozmosTravelEstimatePresentation
 
 @FigmaConnect("https://figma.com/design/Yj4O8p6Y9h2Sa9zJVoAiVY?node-id=1351-8103")
 class KozmosPOIDetailPanelConnect {
@@ -29,6 +31,16 @@ class KozmosPOIDetailPanelConnect {
         "Finding route" to KozmosPOIActionState(loading = true, loadingLabel = "Finding your route…")
     )
 
+    // Show Estimate draws Go's travel estimate under its label, its words
+    // Estimate Text: the time and the distance, which Kozmos joins with " · "
+    // from durationLabel and distanceLabel (the example passes the line as
+    // durationLabel). Go is 56 tall with it or without it (decision 249).
+    @FigmaProperty(FigmaType.Boolean, "Show Estimate")
+    val showsEstimate: Boolean = false
+
+    @FigmaProperty(FigmaType.Text, "Estimate Text")
+    val estimate: String = "4 min · 300 m"
+
     // Host Action is one of `details.hostActions` (GAP-130), which
     // `onHostAction` runs.
     @Composable
@@ -43,6 +55,13 @@ class KozmosPOIDetailPanelConnect {
             actionStates = mapOf(KozmosPOIAction.Navigate to go),
             onClose = {},
             presentation = presentation,
+            details = KozmosPOIDetailsPresentation(
+                travelEstimate = if (showsEstimate) {
+                    KozmosTravelEstimatePresentation(durationSeconds = 240.0, durationLabel = estimate)
+                } else {
+                    null
+                }
+            ),
             onHostAction = { _, _ -> }
         )
     }

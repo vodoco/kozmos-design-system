@@ -19,7 +19,7 @@ const RUN_NAMESPACE = "kozmos_ds_importer";
  * Derived from a hash of this file by `pnpm figma:stamp`, and held current by
  * `pnpm figma:stamp --check`. Never edit it by hand.
  */
-const PLUGIN_BUILD = "d1d727e6fceb";
+const PLUGIN_BUILD = "ba8fdbf76523";
 const EXAMPLE_CHILD_SIZING_DATA_KEY = "exampleChildSizing";
 // Inter, because Figma takes one real family and the System role is a stack.
 // `ui-sans-serif, system-ui, -apple-system, ... Roboto ...` resolves to SF Pro
@@ -55300,6 +55300,17 @@ const POI_DETAIL_PANEL_ACTION_ICONS = {
   Save: "bookmark",
   Share: "share-01",
 };
+// The words each action shows: Go's is the code's default story's
+// (actionLabels.navigate, "Go"), not the action's name.
+const POI_DETAIL_PANEL_ACTION_LABELS = {
+  Navigate: "Go",
+  Save: "Save",
+  Share: "Share",
+};
+// Go's travel estimate, its time and distance as the code joins them, under
+// its label: hidden until Show Estimate, as the code's default story has
+// none; its words are Estimate Text.
+const POI_DETAIL_PANEL_ESTIMATE = "4 min · 300 m";
 
 async function createPOIDetailPanelVariant(args) {
   const component = figma.createComponent();
@@ -55336,11 +55347,53 @@ const POI_DETAIL_PANEL_GO_WAIT_WORDS = {
 };
 
 /**
+ * Go's two lines, as the code draws them: its label over a second line in
+ * the estimate's 11/14 regular, on the fill's foreground, the pair centred in
+ * Go. Go is 56 tall with the second line or without it (decision 249): with
+ * the second line hidden, the label alone sits centred in the 56.
+ */
+async function drawPOIDetailPanelGoLines(
+  go,
+  { name, words, visible },
+  { fonts, variableByName, stats },
+) {
+  const label = go.children.find(
+    (child) => child.name === "Navigate Action Label",
+  );
+  const lines = productSdkFrame("Navigate Action Lines", {
+    direction: "vertical",
+    primarySizing: "AUTO",
+    counterSizing: "AUTO",
+  });
+  go.appendChild(lines);
+  if (label) lines.appendChild(label);
+  const second = await productSdkText({
+    name,
+    characters: words,
+    styleKey: "poiDetailGoSecondLine",
+    fonts,
+    bold: false,
+    fontSize: 11,
+    lineHeight: 14,
+    colorToken: THEME_FILL_FOREGROUND.name,
+    colorFallback: THEME_FILL_FOREGROUND.fallback,
+    variableByName,
+    stats,
+    width: 140,
+  });
+  second.textAutoResize = "WIDTH_AND_HEIGHT";
+  lines.appendChild(second);
+  second.visible = visible;
+  go.resize(go.width, 56);
+  return second;
+}
+
+/**
  * Go while it waits (decision 248), as the code draws a loading Go with its
  * state's loadingLabel: the spinner in the arrow's place, never beside it,
- * Go's words over the wait's in the estimate's 11/14, and Go two lines tall,
- * 56. It keeps its fill and its foreground at full strength: busy, not
- * unavailable (decision 197).
+ * Go's words over the wait's in the estimate's 11/14, and Go 56 tall, as it
+ * always is (decision 249). It keeps its fill and its foreground at full
+ * strength: busy, not unavailable (decision 197).
  */
 async function drawPOIDetailPanelGoWait(
   go,
@@ -55361,34 +55414,11 @@ async function drawPOIDetailPanelGoWait(
     16,
   );
   go.insertChild(0, spinner);
-
-  const label = go.children.find(
-    (child) => child.name === "Navigate Action Label",
+  await drawPOIDetailPanelGoLines(
+    go,
+    { name: "Navigate Action Wait Text", words, visible: true },
+    { fonts, variableByName, stats },
   );
-  const lines = productSdkFrame("Navigate Action Lines", {
-    direction: "vertical",
-    primarySizing: "AUTO",
-    counterSizing: "AUTO",
-  });
-  go.appendChild(lines);
-  if (label) lines.appendChild(label);
-  const wait = await productSdkText({
-    name: "Navigate Action Wait Text",
-    characters: words,
-    styleKey: "poiDetailGoSecondLine",
-    fonts,
-    bold: false,
-    fontSize: 11,
-    lineHeight: 14,
-    colorToken: THEME_FILL_FOREGROUND.name,
-    colorFallback: THEME_FILL_FOREGROUND.fallback,
-    variableByName,
-    stats,
-    width: 140,
-  });
-  wait.textAutoResize = "WIDTH_AND_HEIGHT";
-  lines.appendChild(wait);
-  go.resize(go.width, 56);
 }
 
 async function updatePOIDetailPanelVariant(
@@ -55514,8 +55544,8 @@ async function updatePOIDetailPanelVariant(
   if (sheet) services.fills = [clonePaint(sheetInset)];
   appendWithSizing(component, services, "FILL", "FIXED");
 
-  // While Go waits it is two lines, 56, and the strip with it; the other
-  // actions stay 44, centred, as the code's strip centres them.
+  // Go is 56 in every GoState (decision 249), and the strip with it; the
+  // other actions stay 44, centred, as the code's strip centres them.
   const actions = productSdkFrame("Actions Slot", {
     direction: "horizontal",
     primarySizing: "FIXED",
@@ -55523,14 +55553,14 @@ async function updatePOIDetailPanelVariant(
     counterAlign: "CENTER",
     spacing: 8,
     width: contentWidth,
-    height: goWait ? 56 : 44,
+    height: 56,
   });
   for (const actionLabel of ["Navigate", "Save", "Share"]) {
     const action = await productSdkControlButton({
       name: actionLabel + " Action",
       glyph: POI_DETAIL_PANEL_ACTION_GLYPHS[actionLabel],
       iconName: POI_DETAIL_PANEL_ACTION_ICONS[actionLabel],
-      label: actionLabel,
+      label: POI_DETAIL_PANEL_ACTION_LABELS[actionLabel],
       // Navigate is React's default Button; Save and Share are outline ones.
       filled: actionLabel === "Navigate",
       fonts,
@@ -55543,6 +55573,18 @@ async function updatePOIDetailPanelVariant(
         variableByName,
         stats,
       });
+    } else if (actionLabel === "Navigate") {
+      // Ready: "Go" alone, centred in its 56, as the code's default story
+      // draws it; Show Estimate shows the estimate under it.
+      await drawPOIDetailPanelGoLines(
+        action,
+        {
+          name: "Navigate Action Estimate Text",
+          words: POI_DETAIL_PANEL_ESTIMATE,
+          visible: false,
+        },
+        { fonts, variableByName, stats },
+      );
     }
     appendWithSizing(actions, action, "HUG", "FIXED");
   }
@@ -55604,6 +55646,23 @@ function configurePOIDetailPanelProperties(componentSet, stats) {
     "Open in app",
     stats,
   );
+  // Go's travel estimate under its label, details.travelEstimate: hidden, as
+  // the code's default story has none, in Ready only; while Go waits, the
+  // wait's words take its place.
+  configureNamedBooleanProperty(
+    componentSet,
+    "Navigate Action Estimate Text",
+    "Show Estimate",
+    false,
+    stats,
+  );
+  configureNamedTextProperty(
+    componentSet,
+    "Navigate Action Estimate Text",
+    "Estimate Text",
+    POI_DETAIL_PANEL_ESTIMATE,
+    stats,
+  );
 }
 
 // A GoState takes its own row under the last, a card's height and a gap.
@@ -55614,9 +55673,10 @@ const POI_DETAIL_PANEL_DESCRIPTION = [
   "Presentation maps to POIDetailPanel.presentation (inline, sheet, panel).",
   "Title Text maps to poi.name, Subtitle Text to the category, floor, and availability labels.",
   "Description Text maps to poi.description.",
-  "Actions Slot maps to poi.actions with actionLabels; actionStates stay product state.",
+  "Actions Slot maps to poi.actions with actionLabels; actionStates stay product state. Go is 56 tall in every GoState, with or without a line under its label (decision 249).",
+  "Show Estimate shows Go's travel estimate under its label in Ready, details.travelEstimate; its words are Estimate Text, the time and distance as the code joins them.",
   "Host Action, last in the Actions Slot, is a product's own action, details.hostActions (GAP-130): its words are Host Action Text, its icon the product's.",
-  "GoState maps to actionStates.navigate while the SDK waits after a tap on Go (decision 248): Ready is Go as it is; Finding location and Finding route are Go loading with its state's loadingLabel, \"Finding your location…\" then \"Finding your route…\", drawn on Go's second line in the estimate's 11/14, the spinner in the arrow's place, Go 56 tall in its own colours and taking no press.",
+  "GoState maps to actionStates.navigate while the SDK waits after a tap on Go (decision 248): Ready is Go as it is; Finding location and Finding route are Go loading with its state's loadingLabel, \"Finding your location…\" then \"Finding your route…\", drawn on Go's second line in the estimate's 11/14, the spinner in the arrow's place, Go in its own colours and taking no press.",
   "Sheet paints no surface, border or shadow of its own — it sits on the sheet's grey, which draws the handle — rounds only its top corners at the control radius, and its inset blocks (media, services) go white; Inline has no surface chrome.",
 ];
 
