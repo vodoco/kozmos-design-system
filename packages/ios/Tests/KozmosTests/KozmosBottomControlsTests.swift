@@ -256,6 +256,46 @@ final class KozmosBottomControlsTests: XCTestCase {
         }
     }
 
+    // Decision 246, one rule on every platform: a phone is the shell's bottom-sheet layout. Beside
+    // a side panel, a tablet's (a regular width class), the credits show by default, as on the
+    // web, and with too little room the brand gives way first and the credits keep their full
+    // height (decision 58). A landscape phone, in a compact width class, is the bottom-sheet
+    // layout: the logo alone.
+    @MainActor func testBesideASidePanelTheCreditsShowAndTheBrandGivesWayFirst() async throws {
+        let old = try XCTUnwrap(setAutomation(1))
+        defer { _ = setAutomation(old) }
+        for (sizeClass, width, height, barHeight, logoShown, creditsShown) in [
+            (UserInterfaceSizeClass.regular, CGFloat(1024), CGFloat(768), CGFloat(200), true, true),
+            (.regular, 1024, 768, 600, false, true),
+            (.compact, 844, 390, 40, true, false),
+        ] {
+            let view = KozmosAdaptiveMapShell(
+                panelDetent: .constant(.collapsed),
+                attribution: AnyView(KozmosMapAttribution(credits: [.init(id: "a", label: "Indoor contributors")])),
+                map: { Color.clear }, mapStatusContent: { EmptyView() },
+                controls: { EmptyView() },
+                topBar: { Color.clear.frame(height: barHeight) },
+                panel: { Text("Details").frame(height: 120) }
+            ).frame(width: width, height: height).environment(\.horizontalSizeClass, sizeClass)
+            let window = TestWindow(frame: CGRect(x: 0, y: 0, width: width, height: height))
+            window.rootViewController = UIHostingController(rootView: view)
+            window.makeKeyAndVisible()
+            defer { window.isHidden = true }
+            try await Task.sleep(nanoseconds: 600_000_000)
+            let state = "\(sizeClass) \(width) × \(height), bar \(barHeight)"
+            let labels = elements(in: window).compactMap(\.accessibilityLabel)
+            XCTAssertEqual(labels.contains("Pointr"), logoShown, "\(state): \(labels)")
+            let scrolls = scrollViews(in: window)
+            let creditRow = scrolls.first {
+                $0.bounds.height > 10 && $0.bounds.height < 60 && $0.contentSize.width > 0
+                    && $0.contentSize.height <= $0.bounds.height + 1
+            }
+            XCTAssertEqual(creditRow != nil, creditsShown, "\(state): \(scrolls.map(\.frame))")
+            let clipped = scrolls.filter { $0.bounds.height > 0 && $0.contentSize.height > $0.bounds.height + 1 }
+            XCTAssertTrue(clipped.isEmpty, "\(state): clipped into \(clipped.map(\.frame))")
+        }
+    }
+
     /// Two 120 × 44 corner controls, as a phone's language and floor buttons.
     private static func corner(_ label: String) -> some View {
         probe(label, width: 120, height: 44)
@@ -489,6 +529,58 @@ final class KozmosBottomControlsTests: XCTestCase {
             XCTAssertEqual(direction == .leftToRight ? start.minX : 360 - start.maxX, 16, accuracy: 1, "\(direction)")
             XCTAssertEqual(start.maxY, 284, accuracy: 1, "\(direction)")
             XCTAssertEqual(hosted.cameraPadding, 44 + 16, accuracy: 1, "\(direction): the empty end corner takes room")
+        }
+    }
+
+    /// Decision 246: a phone is the shell's bottom-sheet layout, as React's
+    /// reads its shell's presentation. The shell tells its attribution which
+    /// layout it is in; on a Mac, and in a regular width class, it is beside a
+    /// side panel, where the attribution draws its credits as the web does.
+    @MainActor func testTheShellTellsItsAttributionItsLayout() async throws {
+        var sizeClasses: [UserInterfaceSizeClass?] = [nil]
+        #if os(iOS)
+        sizeClasses = [.compact, .regular]
+        #endif
+        for sizeClass in sizeClasses {
+            var told: [String: CGRect] = [:]
+            let view = KozmosAdaptiveMapShell(
+                attribution: AnyView(ShellLayoutProbe()),
+                map: { Color.clear }, panel: { Text("Details") }
+            )
+            .frame(width: 1000, height: 600)
+            .onPreferenceChange(Frames.self) { told = $0 }
+            #if os(iOS)
+            let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 1000, height: 600))
+            window.rootViewController = UIHostingController(rootView: view.environment(\.horizontalSizeClass, sizeClass))
+            window.makeKeyAndVisible()
+            defer { window.isHidden = true }
+            try await Task.sleep(nanoseconds: 300_000_000)
+            #else
+            let host = NSHostingView(rootView: view)
+            let window = NSWindow(contentRect: CGRect(x: 0, y: 0, width: 1000, height: 600),
+                                  styleMask: [.borderless], backing: .buffered, defer: false)
+            window.isReleasedWhenClosed = false
+            window.contentView = host
+            window.orderFront(nil)
+            defer { window.close() }
+            for _ in 0..<5 {
+                host.layoutSubtreeIfNeeded()
+                try await Task.sleep(nanoseconds: 50_000_000)
+            }
+            #endif
+            let expected = sizeClass == .compact ? "bottom sheet" : "side panel"
+            XCTAssertEqual(Set(told.keys.filter { $0.hasPrefix("layout:") }), ["layout: \(expected)"],
+                           "size class \(String(describing: sizeClass)): \(told.keys.sorted())")
+        }
+    }
+
+    /// Reports the shell layout the attribution is told, by its preference key.
+    private struct ShellLayoutProbe: View {
+        @Environment(\.kozmosMapShellBottomSheet) private var bottomSheet
+        var body: some View {
+            Color.clear.frame(height: 20).preference(key: Frames.self, value: [
+                "layout: \(bottomSheet.map { $0 ? "bottom sheet" : "side panel" } ?? "none")": .zero
+            ])
         }
     }
 

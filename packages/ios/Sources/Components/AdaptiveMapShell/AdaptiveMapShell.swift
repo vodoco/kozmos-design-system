@@ -227,7 +227,9 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
     /// The top corners' height, and the status's size, whether or not shown.
     @State private var topControlsHeight: CGFloat = 0
     @State private var statusSize: CGSize = .zero
-    /// The attribution's height as drawn: without its brand when compact.
+    /// The attribution's height as drawn: when compact, without its brand
+    /// beside a side panel or with no brand drawn, and nothing on a phone
+    /// while its brand shows (decision 246).
     @State private var attributionHeight: CGFloat = 0
     /// Its height with the brand: what the panel's sizing reserves, so the
     /// brand giving way never moves it. Measured as drawn while the brand
@@ -235,8 +237,9 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
     /// a change of size or text either way (GAP-135).
     @State private var attributionFullHeight: CGFloat = 0
     /// True when the credits slot has less room than the full height: the
-    /// attribution gives way, whole while its brand shows (decision 246), and
-    /// credits drawn alone are never clipped (GAP-135).
+    /// attribution gives way, the brand first beside a side panel or with no
+    /// brand drawn (decision 58), whole on a phone while its brand shows
+    /// (decision 246); credits that stay are never clipped (GAP-135).
     @State private var attributionCompact = false
     @State private var bottomControlsHeight: CGFloat = 0
     @State private var cornerWidths: [Int: CGFloat] = [:]
@@ -710,10 +713,11 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
             - topControlsInset(in: size, safeArea: safeArea))
     }
 
-    /// Credits drawn alone, with the brand hidden, never clip: still too tall
-    /// to sit above the corners, they send them away and return to the bottom
-    /// row (decision 58). An attribution whose brand shows gives way whole and
-    /// draws nothing (decision 246), so it leaves the corners where they are.
+    /// Credits that stay when the brand gives way, beside a side panel or with
+    /// no brand drawn, never clip: still too tall to sit above the corners,
+    /// they send them away and return to the bottom row (decision 58). On a
+    /// phone an attribution whose brand shows gives way whole and draws
+    /// nothing (decision 246), so it leaves the corners where they are.
     private func cornersGiveWay(in size: CGSize, safeArea: EdgeInsets) -> Bool {
         guard attribution != nil, attributionCompact else { return false }
         let lift = attributionLiftOverCorners(in: size, safeArea: safeArea)
@@ -1036,23 +1040,27 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
                     let above = corners > 0 && innerWidth - symmetricReserve * 2 < 128
                     let lift = above ? corners + gap : 0
                     // With less room than its full height, lifted above the
-                    // corners when they fit, the attribution gives way: whole
-                    // while its brand shows, since the logo never gives way to
-                    // the credits (decision 246, which replaces decision 58's
-                    // brand-first); credits drawn alone keep their height and
-                    // are never clipped.
+                    // corners when they fit, the attribution gives way. Beside
+                    // a side panel, and with no brand drawn, the brand goes
+                    // first and the credits keep their height, never clipped
+                    // (decision 58); in the bottom-sheet layout, a phone's, the
+                    // logo never gives way to the credits, and the whole
+                    // attribution gives way while its brand shows (decision
+                    // 246). The attribution is told which layout it is in.
                     let compact = attributionFullHeight > min(
                         attributionCap(in: geometry.size, safeArea: safeArea),
                         max(0, footerBand - attributionLiftOverCorners(in: geometry.size, safeArea: safeArea)
                             - statusRaise(in: geometry.size, safeArea: safeArea)))
+                    let bottomSheet = !isRegularWidth
                     ZStack(alignment: .bottom) {
                         // Given way, the whole attribution is still measured:
                         // an unseen, unreachable copy, laid out at the width it
                         // would be drawn, so the shell knows when it fits
                         // again. It hangs from a holder that is always there,
                         // not from the attribution: one that has given way
-                        // whole (the logo, decision 246) draws nothing, and
-                        // nothing carries no background and sees no change.
+                        // whole (a logo alone, or on a phone the logo with its
+                        // credits, decision 246) draws nothing, and nothing
+                        // carries no background and sees no change.
                         Color.clear
                             .frame(maxWidth: .infinity)
                             .frame(height: 0)
@@ -1060,6 +1068,7 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
                                 if attributionCompact {
                                     attribution
                                         .environment(\.kozmosMapAttributionCompact, false)
+                                        .environment(\.kozmosMapShellBottomSheet, bottomSheet)
                                         .frame(maxWidth: .infinity)
                                         .fixedSize(horizontal: false, vertical: true)
                                         .background(GeometryReader { proxy in
@@ -1071,6 +1080,7 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
                             }
                         attribution
                             .environment(\.kozmosMapAttributionCompact, attributionCompact)
+                            .environment(\.kozmosMapShellBottomSheet, bottomSheet)
                             .frame(maxWidth: .infinity)
                             .fixedSize(horizontal: false, vertical: true)
                             .background(GeometryReader { proxy in

@@ -19,27 +19,34 @@ public struct KozmosMapAttributionCredit: Identifiable, Equatable, Sendable {
     var destination: URL? { KozmosSafeLink.destination(href) }
 }
 
-/// Credits turned on never disappear when optional branding is hidden. Host owns approved
-/// replacement brand content, provider copy, destinations, deduplication and overlay placement.
-/// Omitted brand uses the bundled Pointr artwork.
+/// Hiding the brand never hides the credits. Host owns approved replacement brand content,
+/// provider copy, destinations, deduplication and overlay placement. Omitted brand uses the
+/// bundled Pointr artwork.
 ///
-/// On a phone the attribution is the Pointr logo alone (decision 246): the credits are an
-/// option the product turns on with `showCredits`, off by default. A product whose map data's
-/// licence asks for a visible credit (OpenStreetMap's, for one) turns them on.
+/// On a phone an attribution that draws its brand is the Pointr logo alone (decision 246): the
+/// credits under it are an option the product turns on with `showCredits`. A product whose map
+/// data's licence asks for a visible credit (OpenStreetMap's, for one) turns them on. With
+/// `showCredits` unset (nil) they show with no brand drawn, and anywhere but a phone; `false`
+/// turns them off everywhere. A phone is `KozmosAdaptiveMapShell`'s bottom-sheet layout in a
+/// shell, and a compact horizontal size class outside one.
 public struct KozmosMapAttribution: View {
     let credits: [KozmosMapAttributionCredit]
     let brand: AnyView?
     let showBrand: Bool
-    let showCredits: Bool
+    let showCredits: Bool?
     let label: String
     let appearance: KozmosMapAttributionAppearance
     @Environment(\.displayScale) private var displayScale
     /// In a map shell with no room for the whole attribution, it gives way.
-    /// The logo never gives way to the credits (decision 246, which replaces
-    /// decision 58's brand-first on phones): with the brand shown the whole
-    /// attribution gives way, as a logo alone always has; credits drawn alone
-    /// keep their full height and are never clipped.
+    /// Beside a side panel, and with no brand drawn, the brand goes first and
+    /// the credits keep their full height, never clipped (decision 58). On a
+    /// phone the logo never gives way to the credits (decision 246): with the
+    /// brand shown the whole attribution gives way, as a logo alone always has.
     @Environment(\.kozmosMapAttributionCompact) private var compact
+    /// The shell's layout: its bottom sheet (a phone's), beside a side panel,
+    /// or nil outside a shell.
+    @Environment(\.kozmosMapShellBottomSheet) private var shellBottomSheet
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @State private var creditViewportWidth: CGFloat = 0
     @State private var creditRowHeight: CGFloat = 18
 
@@ -47,7 +54,7 @@ public struct KozmosMapAttribution: View {
         credits: [KozmosMapAttributionCredit],
         brand: AnyView? = nil,
         showBrand: Bool = true,
-        showCredits: Bool = false,
+        showCredits: Bool? = nil,
         label: String = "Map attribution",
         appearance: KozmosMapAttributionAppearance = .map
     ) {
@@ -59,13 +66,49 @@ public struct KozmosMapAttribution: View {
         self.appearance = appearance
     }
 
-    /// The credits as drawn: none unless the product turns them on.
-    private var shownCredits: [KozmosMapAttributionCredit] { showCredits ? credits : [] }
+    /// Whether this is a phone (decision 246): the shell's bottom-sheet
+    /// layout in a shell, as React's reads its shell's presentation; outside
+    /// one, where there is no layout to read, a compact horizontal size class.
+    private var onAPhone: Bool {
+        if let shellBottomSheet { return shellBottomSheet }
+        #if os(iOS)
+        return horizontalSizeClass == .compact
+        #else
+        return false
+        #endif
+    }
+
+    /// Whether the credits are drawn (decision 246), React's
+    /// `mapAttributionShowsCredits`: unset, they show unless a brand is drawn
+    /// on a phone, where the attribution is the Pointr logo alone.
+    static func showsCredits(_ showCredits: Bool?, brand: Bool, phone: Bool) -> Bool {
+        showCredits ?? (!brand || !phone)
+    }
+
+    /// What is drawn: the brand, the credit line, both or neither. With no
+    /// room (`compact`) the attribution gives way: the brand alone beside a
+    /// side panel or with no brand drawn (decision 58), and on a phone the
+    /// whole of it while its brand shows (decision 246).
+    static func drawn(
+        showBrand: Bool, showCredits: Bool?, hasCredits: Bool, compact: Bool, phone: Bool
+    ) -> (brand: Bool, credits: Bool) {
+        let credits = hasCredits && showsCredits(showCredits, brand: showBrand, phone: phone)
+        // The box that gives way whole: a brand with no credits, or on a
+        // phone the brand with the credits under it.
+        let whole = !credits || showBrand && phone
+        if compact && whole { return (false, false) }
+        return (showBrand && !compact, credits)
+    }
 
     public var body: some View {
-        if showBrand ? !compact : !shownCredits.isEmpty {
+        let drawn = Self.drawn(
+            showBrand: showBrand, showCredits: showCredits, hasCredits: !credits.isEmpty,
+            compact: compact, phone: onAPhone
+        )
+        let shownCredits = drawn.credits ? credits : []
+        if drawn.brand || drawn.credits {
             VStack(spacing: KozmosDimensions.primitivesLayoutSpacing50) {
-                if showBrand {
+                if drawn.brand {
                     if let brand { brand } else {
                         Image("PointrLogo", bundle: .module)
                             .resizable()
