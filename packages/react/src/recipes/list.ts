@@ -43,18 +43,44 @@ export const LIST_ITEM_META_CLASS = "kozmos-list-item-meta";
 
 export const LIST_ITEM_TRAILING_CLASS = "kozmos-list-item-trailing";
 
-export type ListItemStatusValue = "todo" | "inProgress" | "done";
+/**
+ * A step's status (GAP-195; decision 244 added `running`, `failed` and
+ * `skipped`): not started, in progress (a step someone has started),
+ * running (work the system is doing), done, failed or skipped.
+ */
+export type ListItemStatusValue =
+  | "todo"
+  | "inProgress"
+  | "running"
+  | "done"
+  | "failed"
+  | "skipped";
 
 /** What a screen reader hears for each status, in English by default. */
 export const LIST_ITEM_STATUS_LABELS: Record<ListItemStatusValue, string> = {
   todo: "Not started",
   inProgress: "In progress",
+  running: "Running",
   done: "Done",
+  failed: "Failed",
+  skipped: "Skipped",
 };
 
-/** The status mark's box, its check (done) and its dot (in progress). */
+/**
+ * The status mark's box, its check (done), its dot (in progress), its arc
+ * (running), its alert circle (failed) and its dash (skipped).
+ */
 export const LIST_ITEM_STATUS_CLASS = "kozmos-list-item-status";
 
 export const LIST_ITEM_STATUS_CHECK_CLASS = "kozmos-list-item-status-check";
 
 export const LIST_ITEM_STATUS_DOT_CLASS = "kozmos-list-item-status-dot";
+
+export const LIST_ITEM_STATUS_ARC_CLASS = "kozmos-list-item-status-arc";
+
+export const LIST_ITEM_STATUS_ALERT_CLASS = "kozmos-list-item-status-alert";
+
+export const LIST_ITEM_STATUS_DASH_CLASS = "kozmos-list-item-status-dash";
+
+/** The arc's and the alert circle's drawn size: the mark's own 20. */
+export const LIST_ITEM_STATUS_GLYPH_SIZE = 20;

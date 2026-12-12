@@ -5,6 +5,7 @@ import {
   Check,
   ChevronDown,
   InfoCircle,
+  X,
 } from "@kozmos-ds/icons";
 import { cn } from "../../utils";
 import { impliedLive, LIVE_ROLES } from "../../recipes/live-region";
@@ -16,6 +17,7 @@ import {
   NOTICE_MORE_CLASS,
   NOTICE_SUMMARY_CLASS,
   NOTICE_TONES,
+  noticeDismissClass,
   noticeParts,
   type NoticeLiveness,
   type NoticeStatus,
@@ -93,6 +95,20 @@ export interface NoticeProps extends Omit<
   collapsible?: boolean;
   /** Defaults to `polite`. Use `assertive` only for an emergency. */
   live?: NoticeLiveness;
+  /**
+   * Lets the visitor dismiss the notice (decision 243, GAP-356). Given, a
+   * close (×) sits at the top end of the notice's first row, in the tone's
+   * text colour, with a 44 target; pressed, it calls this, and the product
+   * takes the notice away (the notice does not hide itself, so a product
+   * that remembers the dismissal owns it). Left out, there is no close.
+   *
+   * No swipe: a notice sits in a sheet a visitor drags, and a swipe would
+   * still need a button. The map's status pills take no close; they clear
+   * themselves.
+   */
+  onDismiss?: () => void;
+  /** Names the close for assistive technology. Defaults to "Dismiss notice". */
+  dismissLabel?: string;
 }
 
 /** Each tone's own mark, the ones Toast draws for the same four tones. */
@@ -140,6 +156,8 @@ const Notice = React.forwardRef<HTMLDivElement, NoticeProps>(
       action,
       collapsible,
       live = "polite",
+      onDismiss,
+      dismissLabel = "Dismiss notice",
       role,
       ...props
     },
@@ -230,6 +248,19 @@ const Notice = React.forwardRef<HTMLDivElement, NoticeProps>(
             >
               {expandLabel}
               <ChevronDown aria-hidden="true" className={chevronClass} />
+            </button>
+          )}
+          {onDismiss && (
+            // Last in the row, so at its top end in either direction, and
+            // reached after More by Tab.
+            <button
+              aria-label={dismissLabel}
+              className={noticeDismissClass(iconAlign)}
+              data-kozmos-notice-dismiss=""
+              onClick={() => onDismiss()}
+              type="button"
+            >
+              <X aria-hidden="true" className={NOTICE_MARK_CLASS} />
             </button>
           )}
         </div>

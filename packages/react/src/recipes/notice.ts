@@ -59,6 +59,27 @@ export const NOTICE_MORE_CLASS =
 export const NOTICE_DETAIL_TEXT_CLASS = "text-sm leading-snug";
 
 /**
+ * The notice's close (decision 243, GAP-356): a × at the top end of its
+ * first row, in the tone's text colour (it draws in `currentColor`), shown
+ * only when the product can dismiss the notice. Drawn 20 round the tone's
+ * 16 mark; `kozmos-notice-dismiss` (owned CSS) carries its 44 target. The
+ * `ms-2` keeps that target, which reaches 12 past the drawn box, off More's
+ * when both sit in the row.
+ */
+export const NOTICE_DISMISS_CLASS =
+  "kozmos-notice-dismiss ms-2 inline-flex shrink-0 items-center justify-center rounded-control p-0.5 transition-colors hover:bg-hover-fill focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+
+/**
+ * The close's box by where the icon sits: at the start its × centres on the
+ * first line, as the mark's does, taking the line's height and no more (its
+ * 20 drawn box, held to 16 by `-mb-1`, so a one-line notice does not grow);
+ * centred, it centres on the row as the mark does.
+ */
+export function noticeDismissClass(iconAlign: NoticeIconAlign): string {
+  return `${NOTICE_DISMISS_CLASS} ${iconAlign === "center" ? "-my-0.5" : "-mb-1"}`;
+}
+
+/**
  * Everything else a notice draws that its state decides, in one call: the
  * tone it draws (`warning`, its default, for a tone it does not know); the
  * summary's line; the mark's box at the start; the done check at the end;

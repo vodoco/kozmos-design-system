@@ -81,22 +81,28 @@ It also takes the attributes React's DOM types give it (`className`, `style`, `i
 
 ## ListItemStatus
 
-A checklist row's status mark, for ListItem's `leading`: Stepper's step
-marks at 20. Done is the theme fill with a check; in progress a theme
-ring around a dot; not started a ring in the muted line colour. The mark
-is drawn only; its words are read, first in the row, so a screen reader
-hears the status with the name.
+A step's status mark, for ListItem's `leading`: Stepper's step marks at 20. Done is the theme fill with a check; in progress a theme ring around
+a dot; running the theme's turning arc; failed the danger alert circle;
+skipped a ring in the muted line colour with a dash; not started that
+ring alone. Only the mark is coloured: the row's title stays in ink, and
+a running step's is semibold. The mark is drawn only; its words are read,
+first in the row, so a screen reader hears the status with the name.
 
 It forwards its ref to `HTMLSpanElement`. Its props are `ListItemStatusProps`, which extends `Omit<React.HTMLAttributes<HTMLSpanElement>, "children">`.
 
 - `status`: `ListItemStatusValue`, **required**.
 
-  Not started, in progress or done: a checklist row's mark (GAP-195).
+  A step's status (GAP-195, decision 244): `todo` not started, an empty
+  ring; `inProgress` a step someone has started, a ring round a dot;
+  `running` work the system is doing, the turning arc (still under
+  reduced motion), its row's title semibold; `done` a check on the theme
+  fill; `failed` the danger alert circle; `skipped` a muted ring with a
+  dash.
 
 - `label`: `string`, optional.
 
   What a screen reader hears before the row's title. English by default:
-  "Not started", "In progress", "Done".
+  "Not started", "In progress", "Running", "Done", "Failed", "Skipped".
 
 It also takes the attributes React's DOM types give it (`className`, `style`, `id`, `aria-*`, the event handlers among them).
 
@@ -115,7 +121,18 @@ type ListDensity = "default" | "compact";
 From `@kozmos-ds/react`.
 
 ```ts
-type ListItemStatusValue = "todo" | "inProgress" | "done";
+/**
+ * A step's status (GAP-195; decision 244 added `running`, `failed` and
+ * `skipped`): not started, in progress (a step someone has started),
+ * running (work the system is doing), done, failed or skipped.
+ */
+type ListItemStatusValue =
+  | "todo"
+  | "inProgress"
+  | "running"
+  | "done"
+  | "failed"
+  | "skipped";
 ```
 
 ## Also exported

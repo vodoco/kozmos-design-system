@@ -21,6 +21,17 @@ class KozmosListItemConnect {
         "True" to true
     )
 
+    // GAP-357, decision 244: the leading mark's status.
+    @FigmaProperty(FigmaType.Enum, "Status")
+    val status: KozmosListItemStatusValue = Figma.mapping(
+        "Done" to KozmosListItemStatusValue.Done,
+        "Not Started" to KozmosListItemStatusValue.Todo,
+        "In Progress" to KozmosListItemStatusValue.InProgress,
+        "Running" to KozmosListItemStatusValue.Running,
+        "Failed" to KozmosListItemStatusValue.Failed,
+        "Skipped" to KozmosListItemStatusValue.Skipped
+    )
+
     @FigmaProperty(FigmaType.Text, "Title Text")
     val title: String = "Explore the map"
 
@@ -43,7 +54,7 @@ class KozmosListItemConnect {
             description = description,
             meta = meta,
             selected = selected,
-            leading = { KozmosListItemStatus(status = KozmosListItemStatusValue.Done) },
+            leading = { KozmosListItemStatus(status = status) },
             titleAddon = { KozmosTag(text = addon, variant = KozmosTagVariant.Secondary) },
             trailing = {
                 KozmosButton(onClick = {}, variant = KozmosButtonVariant.Outline, size = KozmosButtonSize.Sm) {

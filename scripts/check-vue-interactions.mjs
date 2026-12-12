@@ -2232,6 +2232,72 @@ const INTERACTIONS = {
   },
 
   /**
+   * Notice's close (KozmosNotice with @dismiss, decision 243): one close at
+   * the end of the first row, after More; Tab reaches More and then it, and
+   * as a button it draws focus and hover and fires one click for Enter,
+   * Space and a press. Its × draws in the notice's own text colour (the
+   * tone's), and its 44 target reaches no further inward than More's edge.
+   */
+  async "notice-dismiss"(page) {
+    const close = controls(page, "button.kozmos-notice-dismiss");
+    assert.equal(await close.count(), 1, "the notice draws one close");
+    const more = controls(page, "button[aria-expanded]");
+    assert.equal(await more.count(), 1, "the notice offers one disclosure");
+    const label = await close.getAttribute("aria-label");
+    assert(label, "the close is named");
+    const read = await close.evaluate((el) => {
+      const notice = el.closest("[data-tone]");
+      const row = el.parentElement;
+      const after = getComputedStyle(el, "::after");
+      const svg = el.querySelector("svg");
+      const box = el.getBoundingClientRect();
+      const moreBox = row
+        .querySelector("button[aria-expanded]")
+        .getBoundingClientRect();
+      const rtl = getComputedStyle(row).direction === "rtl";
+      return {
+        last: row.lastElementChild === el,
+        first: row === notice.firstElementChild,
+        colour: getComputedStyle(svg).color,
+        tone: getComputedStyle(notice).color,
+        width: after.width,
+        height: after.height,
+        // How far the target's inner edge sits from More's: never inside it.
+        clear: rtl
+          ? moreBox.left - (box.left + box.width / 2 + 22)
+          : box.left + box.width / 2 - 22 - moreBox.right,
+      };
+    });
+    assert(read.first && read.last, "the close ends the notice's first row");
+    assert.equal(
+      read.colour,
+      read.tone,
+      "the close draws in the notice's text colour",
+    );
+    assert.deepEqual(
+      [read.width, read.height],
+      ["44px", "44px"],
+      "the close's target is 44 square",
+    );
+    assert(
+      read.clear >= -0.5,
+      `the close's target stays off More (it reaches ${-read.clear}px into it)`,
+    );
+    await focusStart(page);
+    await page.keyboard.press("Tab");
+    await settle(page);
+    assert.equal(
+      await more.evaluate((el) => el === document.activeElement),
+      true,
+      `Tab reaches More first (focus is on ${await focused(page)})`,
+    );
+    await page.keyboard.press("Tab");
+    await settle(page);
+    const name = await pressButton(page, close, { tabbed: true });
+    return `Tab to More, then the close; ${name}, named "${label}", in the tone's colour with a 44 target clear of More, draws focus and hover and fires one click for Enter, Space and a press`;
+  },
+
+  /**
    * An accordion's triggers (KozmosAccordion): Tab reaches the first;
    * Enter opens its section, its region shown and measured
    * (`--radix-collapsible-content-height` set, as React's keyframes read

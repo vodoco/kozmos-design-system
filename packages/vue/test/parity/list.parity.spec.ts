@@ -9,6 +9,7 @@ import {
   KozmosListItem,
   KozmosListItemStatus,
   KozmosTag,
+  KozmosText,
   KozmosThemeProvider,
 } from "../../src/index";
 import { renderBoth, type Drawn } from "./render";
@@ -252,8 +253,75 @@ describe("KozmosList draws what React's List draws", () => {
     ["in progress", { status: "inProgress" }],
     ["done", { status: "done" }],
     ["a product's own words", { status: "done", label: "Terminé" }],
+    // GAP-357, decision 244.
+    ["running", { status: "running" }],
+    ["failed", { status: "failed" }],
+    ["skipped", { status: "skipped" }],
+    ["failed in a product's own words", { status: "failed", label: "Échec" }],
   ] as const)("ListItemStatus: %s", async (_name, props) => {
     const { react, vue } = await both(status({ ...props }));
+    expect(vue).toBe(react);
+  });
+
+  // GAP-357, decision 244: the step status stories, drawn in both.
+  const word = (text: string) =>
+    slotted(
+      KozmosReact.Text,
+      KozmosText,
+      { as: "span", size: "sm", color: "muted", "aria-hidden": "true" },
+      { default: [text] },
+    );
+  const step = (state: string, title: string, trailing?: string) =>
+    row(
+      {},
+      {
+        leading: [status({ status: state })],
+        title: [title],
+        ...(trailing ? { trailing: [word(trailing)] } : {}),
+      },
+    );
+
+  it("StepStatus: draws what React's story draws", async () => {
+    const { react, vue } = await both(
+      list({ density: "compact", className: "w-mobile" }, [
+        step("done", "Check the connection"),
+        step("running", "Match the records", "Running"),
+        step("todo", "Save the source"),
+      ]),
+    );
+    expect(react).toContain("kozmos-list-item-status-arc");
+    expect(react).toContain("kozmos-spinner-arc");
+    expect(vue).toBe(react);
+  });
+
+  it("StepStatusFailed: draws what React's story draws", async () => {
+    const { react, vue } = await both(
+      list({ density: "compact", className: "w-mobile" }, [
+        step("done", "Check the connection"),
+        step("failed", "Match the records", "Failed"),
+        step("skipped", "Save the source"),
+        step("skipped", "Publish"),
+      ]),
+    );
+    expect(react).toContain("kozmos-list-item-status-alert");
+    expect(react).toContain("kozmos-list-item-status-dash");
+    expect(vue).toBe(react);
+  });
+
+  it("AllStatuses: draws what React's story draws", async () => {
+    const { react, vue } = await both(
+      list(
+        { density: "compact", className: "w-mobile" },
+        [
+          ["todo", "Not started"],
+          ["inProgress", "In progress"],
+          ["running", "Running"],
+          ["done", "Done"],
+          ["failed", "Failed"],
+          ["skipped", "Skipped"],
+        ].map(([state, title]) => step(state, title)),
+      ),
+    );
     expect(vue).toBe(react);
   });
 });

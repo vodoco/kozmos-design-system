@@ -75,6 +75,75 @@ describe("ListItem slots", () => {
     expect(screen.getByTestId("todo").querySelector("svg")).toBeNull();
   });
 
+  // GAP-357, decision 244: one step status for Pointr Cloud's publish steps
+  // and MapScale's processing.
+  it("speaks running, failed and skipped in English by default, and a product's own words", () => {
+    render(
+      <>
+        <ListItemStatus status="running" data-testid="running" />
+        <ListItemStatus status="failed" data-testid="failed" />
+        <ListItemStatus status="skipped" data-testid="skipped" />
+        <ListItemStatus status="failed" label="Échec" data-testid="fr" />
+      </>,
+    );
+    expect(screen.getByTestId("running")).toHaveTextContent(/^Running$/);
+    expect(screen.getByTestId("failed")).toHaveTextContent(/^Failed$/);
+    expect(screen.getByTestId("skipped")).toHaveTextContent(/^Skipped$/);
+    expect(screen.getByTestId("fr")).toHaveTextContent(/^Échec$/);
+    for (const id of ["running", "failed", "skipped"])
+      expect(screen.getByTestId(id)).toHaveAttribute("data-status", id);
+  });
+
+  it("draws running as Spinner's arc, failed as the alert circle, skipped as a dash, never read", () => {
+    render(
+      <>
+        <ListItemStatus status="running" data-testid="running" />
+        <ListItemStatus status="failed" data-testid="failed" />
+        <ListItemStatus status="skipped" data-testid="skipped" />
+      </>,
+    );
+    const arc = screen.getByTestId("running").querySelector("svg");
+    expect(arc).toHaveClass(
+      "kozmos-spinner-arc",
+      "kozmos-list-item-status-arc",
+    );
+    expect(arc).toHaveAttribute("aria-hidden", "true");
+    expect(arc).toHaveAttribute("width", "20");
+    // One status role per wait: the row says its words, not a live region.
+    expect(screen.queryByRole("status")).toBeNull();
+    const alert = screen.getByTestId("failed").querySelector("svg");
+    expect(alert).toHaveClass("kozmos-list-item-status-alert");
+    expect(alert).toHaveAttribute("aria-hidden", "true");
+    const dash = screen
+      .getByTestId("skipped")
+      .querySelector(".kozmos-list-item-status-dash");
+    expect(dash).toHaveAttribute("aria-hidden", "true");
+    expect(screen.getByTestId("skipped").querySelector("svg")).toBeNull();
+  });
+
+  it("keeps todo an empty ring: no hourglass, no queued mark", () => {
+    render(<ListItemStatus status="todo" data-testid="todo" />);
+    const todo = screen.getByTestId("todo");
+    expect(todo.querySelectorAll("[aria-hidden]")).toHaveLength(0);
+    expect(todo.children).toHaveLength(1);
+  });
+
+  it("owns the new marks, the running title's weight and the arc's rest in the stylesheet", () => {
+    for (const rule of [
+      '.kozmos-list-item-status[data-status="running"] {\n    @apply text-primary;\n    border-width: 0;',
+      '.kozmos-list-item-status[data-status="failed"] {\n    color: var(--semantics-emotion-danger-text);\n    border-width: 0;',
+      '.kozmos-list-item-status[data-status="skipped"] {\n    color: var(--primitives-colors-foreground-500);',
+      '.kozmos-list-item-status[data-status="running"]\n    )\n    .kozmos-list-item-title {\n    @apply font-semibold;',
+      ".kozmos-list-item-status-dash {",
+    ]) {
+      expect(OWNED).toContain(rule);
+    }
+    // The arc is Spinner's, so the one rule that rests every loop rests it.
+    expect(OWNED).toMatch(
+      /@media \(prefers-reduced-motion: reduce\) \{\s*\.kozmos-ai-search-ring,\s*\.kozmos-spinner-arc,/,
+    );
+  });
+
   it("draws Map Persona Visibility's row: a mark, a name, an info button, a checkbox, tinted when ticked", () => {
     render(
       <List>

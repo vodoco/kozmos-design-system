@@ -128,11 +128,13 @@ struct KozmosNoticeAppearance: Equatable {
     var drawsLead: Bool { lead != .none }
 
     /// What follows the summary on its row, in order: the done check, then
-    /// "More" when there is detail to open, as React draws them.
-    enum Trailing: Hashable { case check, more }
+    /// "More" when there is detail to open, then the close when the notice
+    /// can be dismissed (decision 243), as React draws them. The close is
+    /// last, so it sits at the row's top end in either direction.
+    enum Trailing: Hashable { case check, more, dismiss }
 
-    func trailing(hasMore: Bool) -> [Trailing] {
-        (trailingCheck ? [.check] : []) + (hasMore ? [.more] : [])
+    func trailing(hasMore: Bool, dismissible: Bool = false) -> [Trailing] {
+        (trailingCheck ? [.check] : []) + (hasMore ? [.more] : []) + (dismissible ? [.dismiss] : [])
     }
 
     /// The traits the notice adds: none in any state. `.updatesFrequently`
@@ -168,6 +170,12 @@ struct KozmosNoticeAnnouncement: Equatable {
 /// The summary is words, or a view for a summary that holds a control on its
 /// line ("Not finding it? [Search with AI]", GAP-118), with `spokenSummary`
 /// as the words announced when it changes.
+///
+/// With `onDismiss` the visitor can dismiss it (decision 243, GAP-356): a
+/// close (×) at the top end of its first row, in the tone's colour, with a
+/// 44 target, named by `dismissLabel` ("Dismiss notice"). Pressed, it calls
+/// `onDismiss` and the product takes the notice away. No swipe: the notice
+/// sits in a sheet a visitor drags. The map's status pills take no close.
 public struct KozmosNotice<Action: View>: View {
     private let summary: String
     private let summaryView: AnyView?
@@ -181,6 +189,8 @@ public struct KozmosNotice<Action: View>: View {
     private let expandedLabel: String
     private let collapsedLabel: String
     private let live: KozmosNoticeLive
+    private let dismissLabel: String
+    private let onDismiss: (() -> Void)?
     private let isExpanded: Binding<Bool>?
     private let action: Action?
     @State private var uncontrolled: Bool
@@ -201,6 +211,8 @@ public struct KozmosNotice<Action: View>: View {
     ///   - expandedLabel: The disclosure's state when open, "Expanded".
     ///   - collapsedLabel: The disclosure's state when closed, "Collapsed".
     ///   - live: How loudly it announces itself.
+    ///   - dismissLabel: The close's name, "Dismiss notice" by default.
+    ///   - onDismiss: Given, a close at the top end calls it (decision 243).
     ///   - action: A control under the text.
     public init(
         _ summary: String,
@@ -216,13 +228,16 @@ public struct KozmosNotice<Action: View>: View {
         expandedLabel: String = "Expanded",
         collapsedLabel: String = "Collapsed",
         live: KozmosNoticeLive = .polite,
+        dismissLabel: String = "Dismiss notice",
+        onDismiss: (() -> Void)? = nil,
         @ViewBuilder action: () -> Action
     ) {
         self.init(
             spokenSummary: summary, summaryView: nil, detail: detail, tone: tone, status: status,
             icon: icon, iconAlign: iconAlign, collapsible: collapsible, defaultExpanded: defaultExpanded,
             isExpanded: isExpanded, expandLabel: expandLabel, expandedLabel: expandedLabel,
-            collapsedLabel: collapsedLabel, live: live, action: action()
+            collapsedLabel: collapsedLabel, live: live, dismissLabel: dismissLabel,
+            onDismiss: onDismiss, action: action()
         )
     }
 
@@ -244,6 +259,8 @@ public struct KozmosNotice<Action: View>: View {
         expandedLabel: String = "Expanded",
         collapsedLabel: String = "Collapsed",
         live: KozmosNoticeLive = .polite,
+        dismissLabel: String = "Dismiss notice",
+        onDismiss: (() -> Void)? = nil,
         @ViewBuilder summary: () -> Summary,
         @ViewBuilder action: () -> Action
     ) {
@@ -251,7 +268,8 @@ public struct KozmosNotice<Action: View>: View {
             spokenSummary: spokenSummary, summaryView: AnyView(summary()), detail: detail, tone: tone,
             status: status, icon: icon, iconAlign: iconAlign, collapsible: collapsible,
             defaultExpanded: defaultExpanded, isExpanded: isExpanded, expandLabel: expandLabel,
-            expandedLabel: expandedLabel, collapsedLabel: collapsedLabel, live: live, action: action()
+            expandedLabel: expandedLabel, collapsedLabel: collapsedLabel, live: live,
+            dismissLabel: dismissLabel, onDismiss: onDismiss, action: action()
         )
     }
 
@@ -270,6 +288,8 @@ public struct KozmosNotice<Action: View>: View {
         expandedLabel: String,
         collapsedLabel: String,
         live: KozmosNoticeLive,
+        dismissLabel: String,
+        onDismiss: (() -> Void)?,
         action: Action
     ) {
         self.summary = summary
@@ -284,6 +304,8 @@ public struct KozmosNotice<Action: View>: View {
         self.expandedLabel = expandedLabel
         self.collapsedLabel = collapsedLabel
         self.live = live
+        self.dismissLabel = dismissLabel
+        self.onDismiss = onDismiss
         self.isExpanded = isExpanded
         self.action = action
         self._uncontrolled = State(initialValue: defaultExpanded)
@@ -322,6 +344,10 @@ public struct KozmosNotice<Action: View>: View {
     private static var firstLineInset: CGFloat { KozmosDimensions.primitivesLayoutSpacing50 / 2 }
     /// The mark's column and its gap: the detail and the action start here.
     private static var leadInset: CGFloat { markSize + gap }
+    /// The close's target, 44 square round its 16 ×: it reaches 14 past the
+    /// × on each side without moving anything (decision 243).
+    static var dismissTarget: CGFloat { 44 }
+    private static var dismissOutset: CGFloat { (dismissTarget - markSize) / 2 }
 
     @ViewBuilder
     private var lead: some View {
@@ -353,7 +379,7 @@ public struct KozmosNotice<Action: View>: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
             // Summary, then the done check, then More: React's order.
-            ForEach(appearance.trailing(hasMore: hasDetail && collapsible), id: \.self) { part in
+            ForEach(appearance.trailing(hasMore: hasDetail && collapsible, dismissible: onDismiss != nil), id: \.self) { part in
                 switch part {
                 case .check:
                     KozmosIcon("check", size: .sm)
@@ -375,6 +401,23 @@ public struct KozmosNotice<Action: View>: View {
                     .buttonStyle(.plain)
                     .accessibilityLabel(expandLabel)
                     .accessibilityValue(open ? expandedLabel : collapsedLabel)
+                case .dismiss:
+                    // React's ms-2 and its 20 box round the ×: the × centres
+                    // on the first line as the mark does, and the 44 target
+                    // is its content shape, held to the ×'s 16 in the row.
+                    Button(action: { onDismiss?() }) {
+                        KozmosIcon("x", size: .sm)
+                            .frame(width: Self.markSize, height: Self.markSize)
+                            .foregroundColor(tone.ink)
+                            .environment(\.kozmosIconHostInk, tone.ink)
+                            .padding(Self.dismissOutset)
+                            .contentShape(Rectangle())
+                            .padding(-Self.dismissOutset)
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.top, iconAlign == .start ? Self.firstLineInset : 0)
+                    .padding(.leading, Self.gap)
+                    .accessibilityLabel(dismissLabel)
                 }
             }
         }
@@ -454,13 +497,16 @@ extension KozmosNotice where Action == EmptyView {
         expandLabel: String = "More",
         expandedLabel: String = "Expanded",
         collapsedLabel: String = "Collapsed",
-        live: KozmosNoticeLive = .polite
+        live: KozmosNoticeLive = .polite,
+        dismissLabel: String = "Dismiss notice",
+        onDismiss: (() -> Void)? = nil
     ) {
         self.init(
             summary, detail: detail, tone: tone, status: status, icon: icon,
             iconAlign: iconAlign, collapsible: collapsible, defaultExpanded: defaultExpanded,
             isExpanded: isExpanded, expandLabel: expandLabel, expandedLabel: expandedLabel,
-            collapsedLabel: collapsedLabel, live: live
+            collapsedLabel: collapsedLabel, live: live, dismissLabel: dismissLabel,
+            onDismiss: onDismiss
         ) { EmptyView() }
     }
 
@@ -479,13 +525,16 @@ extension KozmosNotice where Action == EmptyView {
         expandedLabel: String = "Expanded",
         collapsedLabel: String = "Collapsed",
         live: KozmosNoticeLive = .polite,
+        dismissLabel: String = "Dismiss notice",
+        onDismiss: (() -> Void)? = nil,
         @ViewBuilder summary: () -> Summary
     ) {
         self.init(
             spokenSummary: spokenSummary, detail: detail, tone: tone, status: status, icon: icon,
             iconAlign: iconAlign, collapsible: collapsible, defaultExpanded: defaultExpanded,
             isExpanded: isExpanded, expandLabel: expandLabel, expandedLabel: expandedLabel,
-            collapsedLabel: collapsedLabel, live: live, summary: summary
+            collapsedLabel: collapsedLabel, live: live, dismissLabel: dismissLabel,
+            onDismiss: onDismiss, summary: summary
         ) { EmptyView() }
     }
 }

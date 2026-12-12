@@ -135,3 +135,18 @@ export const Success: Story = {
     summary: "Your changes are published.",
   },
 };
+
+/**
+ * Decision 243 (GAP-356): MAP-577's out-of-date warning, which the visitor
+ * can dismiss. Listened to with `@dismiss`, a close sits at the notice's top
+ * end, after More, in the tone's text colour, with a 44 target.
+ */
+export const Dismissible: Story = {
+  args: {
+    tone: "warning",
+    summary: "This status is out of date.",
+    children:
+      "It was last updated three hours ago and may have changed since. Check with the venue before you go.",
+    onDismiss: () => {},
+  },
+};

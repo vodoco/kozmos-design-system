@@ -16,8 +16,16 @@ figma.connect(ListItem, listItemUrl, {
   props: {
     selected: figma.enum("Selected", { False: false, True: true }),
     title: figma.string("Title Text"),
+    // GAP-357, decision 244: Status is the leading mark's status.
     leading: figma.boolean("Show Leading", {
-      true: <ListItemStatus status="done" />,
+      true: figma.enum("Status", {
+        Done: <ListItemStatus status="done" />,
+        "Not Started": <ListItemStatus status="todo" />,
+        "In Progress": <ListItemStatus status="inProgress" />,
+        Running: <ListItemStatus status="running" />,
+        Failed: <ListItemStatus status="failed" />,
+        Skipped: <ListItemStatus status="skipped" />,
+      }),
       false: undefined,
     }),
     titleAddon: figma.boolean("Show Title Addon", {

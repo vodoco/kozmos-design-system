@@ -126,6 +126,22 @@ It forwards its ref to `HTMLDivElement`. Its props are `NoticeProps`, which exte
 
   Defaults to `polite`. Use `assertive` only for an emergency.
 
+- `onDismiss`: `() => void`, optional.
+
+  Lets the visitor dismiss the notice (decision 243, GAP-356). Given, a
+  close (×) sits at the top end of the notice's first row, in the tone's
+  text colour, with a 44 target; pressed, it calls this, and the product
+  takes the notice away (the notice does not hide itself, so a product
+  that remembers the dismissal owns it). Left out, there is no close.
+
+  No swipe: a notice sits in a sheet a visitor drags, and a swipe would
+  still need a button. The map's status pills take no close; they clear
+  themselves.
+
+- `dismissLabel`: `string`, optional, default `"Dismiss notice"`.
+
+  Names the close for assistive technology. Defaults to "Dismiss notice".
+
 It also takes the attributes React's DOM types give it (`className`, `style`, `id`, `aria-*`, the event handlers among them).
 
 ## Types these props take
