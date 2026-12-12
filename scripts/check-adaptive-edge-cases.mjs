@@ -337,6 +337,15 @@ const FLOATING_TEXT = {
   "save-location": ["Terminal 2, Level 1"],
 };
 
+// A place's live status in each of its four looks, by its words (decision
+// 241): the fixture's route summaries and its first four results.
+const LIVE_STATUS_WORDS = [
+  "Available",
+  "Busy",
+  "Status unknown",
+  "Busy · As of 09:36",
+];
+
 // The floating card's text by its words, found only inside that card.
 function floatingText(page, card, words) {
   return page
@@ -365,6 +374,23 @@ async function mutedColour(node) {
     probe.remove();
     return measured;
   });
+}
+
+// The text colour of the one element `node` finds, beside `property`, a
+// colour token, resolved in the same place.
+async function statusColour(node, property) {
+  assert.equal(await node.count(), 1, `${node} is drawn once`);
+  return node.evaluate((element, property) => {
+    const probe = document.createElement("span");
+    probe.style.color = `var(${property})`;
+    element.append(probe);
+    const measured = {
+      colour: getComputedStyle(element).color,
+      expected: getComputedStyle(probe).color,
+    };
+    probe.remove();
+    return measured;
+  }, property);
 }
 
 // The pixels drawn in `box` (viewport pixels), as flat RGBA: the page's
@@ -1776,6 +1802,181 @@ const cases = [
         }
       }
       assert.deepEqual(low, [], `below 4.5:1 on glass: ${low.join("; ")}`);
+    },
+  ],
+  [
+    "on glass over a saturated map, a place's live status reads at 4.5:1 or more, light and dark (decision 241)",
+    async (page) => {
+      // Decision 241 draws a place's live status in its emotion's text
+      // colour, measured at 4.5:1 on the page's own white and greys; glass
+      // is none of those. Where a status can sit on glass: under
+      // RouteSummary's destination, the summary on a glass surface of its
+      // own, and on a result card in a glass sheet, a card of its own.
+      // Each read over each room, as decision 48 read muted text.
+      const low = [];
+      for (const theme of ["light", "dark"]) {
+        for (const amberFirst of [false, true]) {
+          const room = amberFirst ? "amber" : "blue";
+          await fresh(page);
+          await page.emulateMedia({ reducedMotion: "reduce" });
+          await page.evaluate((t) => (document.body.dataset.theme = t), theme);
+          await page.evaluate(
+            (amberFirst) =>
+              window.showFloatingCard(
+                "route-summary-status",
+                "glass",
+                amberFirst,
+              ),
+            amberFirst,
+          );
+          await page.waitForSelector(
+            '[data-floating-card="route-summary-status"] > *',
+          );
+          await settleLayout(page);
+          for (const words of LIVE_STATUS_WORDS) {
+            const at = await textContrast(
+              page,
+              floatingText(page, "route-summary-status", words),
+            );
+            if (at.lowest < 4.5)
+              low.push(
+                `route summary ${theme} over ${room} "${at.text}" ${at.lowest.toFixed(2)}:1 in ${at.colour}`,
+              );
+          }
+          await fresh(page);
+          await page.emulateMedia({ reducedMotion: "reduce" });
+          await page.evaluate((t) => (document.body.dataset.theme = t), theme);
+          await page.evaluate((a) => window.showSaturatedMap(a), amberFirst);
+          await page.evaluate(() =>
+            window.showResults(undefined, { liveStatus: true }),
+          );
+          await page.evaluate(() =>
+            window.setAdaptiveOptions({
+              panelSurface: "glass",
+              panelDetent: "large",
+            }),
+          );
+          await settleLayout(page);
+          for (const words of LIVE_STATUS_WORDS) {
+            const at = await textContrast(
+              page,
+              page.locator("aside").getByText(words, { exact: true }),
+            );
+            if (at.lowest < 4.5)
+              low.push(
+                `result card ${theme} over ${room} "${at.text}" ${at.lowest.toFixed(2)}:1 in ${at.colour}`,
+              );
+          }
+        }
+      }
+      assert.deepEqual(
+        low,
+        [],
+        `a live status below 4.5:1 on glass: ${low.join("; ")}`,
+      );
+    },
+  ],
+  [
+    "on a glass sheet, a result's out-of-date status keeps the card's own grey, as its place's lines do; on a glass summary it takes the glass's ink (decision 241)",
+    async (page) => {
+      // A result card is opaque, a card of its own, so the text it draws
+      // muted keeps the theme's muted colour on glass, as its category and
+      // level lines do. An out-of-date status read the glass's ink through
+      // it, the full foreground, darker than the card's own grey lines. On
+      // RouteSummary's glass, where the status sits on the glass itself,
+      // it takes the ink, as the summary's other muted text does.
+      const wrong = [];
+      for (const theme of ["light", "dark"]) {
+        for (const surface of ["glass", "solid"]) {
+          await fresh(page);
+          await page.emulateMedia({ reducedMotion: "reduce" });
+          await page.evaluate((t) => (document.body.dataset.theme = t), theme);
+          await page.evaluate(() =>
+            window.showResults(undefined, { liveStatus: true }),
+          );
+          await page.evaluate(
+            (surface) =>
+              window.setAdaptiveOptions({
+                panelSurface: surface,
+                panelDetent: "large",
+              }),
+            surface,
+          );
+          await settleLayout(page);
+          const at = await mutedColour(
+            page.locator("aside").getByText("Busy · As of 09:36", {
+              exact: true,
+            }),
+          );
+          const line = await page
+            .locator("aside")
+            .getByText("Level one", { exact: true })
+            .first()
+            .evaluate((element) => getComputedStyle(element).color);
+          if (at.colour !== at.muted || at.colour !== line)
+            wrong.push(
+              `result card on a ${surface} sheet, ${theme}: ${at.colour}, not the muted ${at.muted} of its level line (${line})`,
+            );
+          // A current status on the card is its emotion's Text role, measured
+          // on the card's own fill, not the glass's step.
+          for (const [words, role] of [
+            ["Available", "--semantics-emotion-success-text"],
+            ["Busy", "--semantics-emotion-danger-text"],
+          ]) {
+            const drawn = await statusColour(
+              page.locator("aside").getByText(words, { exact: true }),
+              role,
+            );
+            if (drawn.colour !== drawn.expected)
+              wrong.push(
+                `result card on a ${surface} sheet, ${theme}: "${words}" ${drawn.colour}, not ${role} ${drawn.expected}`,
+              );
+          }
+        }
+        await fresh(page);
+        await page.evaluate((t) => (document.body.dataset.theme = t), theme);
+        await page.evaluate(() =>
+          window.showFloatingCard("route-summary-status", "glass"),
+        );
+        await page.waitForSelector(
+          '[data-floating-card="route-summary-status"] > *',
+        );
+        const ink = await floatingText(
+          page,
+          "route-summary-status",
+          "Busy · As of 09:36",
+        ).evaluate((element) => {
+          const probe = document.createElement("span");
+          probe.style.color = "var(--primitives-colors-foreground-0)";
+          element.append(probe);
+          const measured = {
+            colour: getComputedStyle(element).color,
+            ink: getComputedStyle(probe).color,
+          };
+          probe.remove();
+          return measured;
+        });
+        if (ink.colour !== ink.ink)
+          wrong.push(
+            `route summary on glass, ${theme}: ${ink.colour}, not the glass's ink ${ink.ink}`,
+          );
+        // A current status on the glass itself takes the step that reads
+        // there; on a solid summary, its Text role.
+        for (const [words, step] of [
+          ["Available", "--primitives-colors-emotional-success-1000"],
+          ["Busy", "--primitives-colors-emotional-danger-800"],
+        ]) {
+          const drawn = await statusColour(
+            floatingText(page, "route-summary-status", words),
+            step,
+          );
+          if (drawn.colour !== drawn.expected)
+            wrong.push(
+              `route summary on glass, ${theme}: "${words}" ${drawn.colour}, not ${step} ${drawn.expected}`,
+            );
+        }
+      }
+      assert.deepEqual(wrong, [], `out of date: ${wrong.join("; ")}`);
     },
   ],
   [

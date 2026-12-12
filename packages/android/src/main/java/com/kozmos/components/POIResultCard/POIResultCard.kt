@@ -24,6 +24,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Star
+import com.kozmos.components.KozmosLiveStatusText
+import com.kozmos.components.surface.KozmosSurfaceStyle
+import com.kozmos.components.surface.LocalKozmosGuidanceForeground
+import com.kozmos.components.surface.LocalKozmosSurfaceStyle
 import com.kozmos.components.icon.KozmosIcon
 import com.kozmos.components.icon.knownIconVector
 import androidx.compose.material3.Divider
@@ -32,6 +36,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -240,6 +245,10 @@ fun KozmosPOIResultCard(
     // One generated line about this result, or nothing: an empty one is none.
     val summary = result.summary?.takeIf { it.isNotEmpty() }
 
+    // The place's live status, apart from its opening hours (decision 241):
+    // the result's, else the place's.
+    val liveStatus = result.liveStatus ?: poi.liveStatus
+
     // What TalkBack says for the row, phrase by phrase, in the web's order.
     // The name is in the language it is authored in and the summary in the
     // query's, which may not be the interface's (GAP-004, GAP-125).
@@ -253,6 +262,8 @@ fun KozmosPOIResultCard(
         KozmosSpokenPhrase(poi.locationLabel),
         summary?.let { KozmosSpokenPhrase(it, result.summaryLanguage) },
         poi.availabilityLabel?.let(::KozmosSpokenPhrase),
+        // Its words, and out of date its time with them (decision 241).
+        liveStatus?.text?.let(::KozmosSpokenPhrase),
         travelTimeText?.let(::KozmosSpokenPhrase),
         breakdownText?.let(::KozmosSpokenPhrase),
         (if (available) null else result.unavailableReason)?.let(::KozmosSpokenPhrase)
@@ -334,260 +345,279 @@ fun KozmosPOIResultCard(
             color = kozmosPOIResultCardEdge(selected = result.selected && !sdk, featured = tab is KozmosPOIResultTab.Featured)
         )
     ) {
-        Box {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                if (sdk && tab != null) {
-                    KozmosPOIResultTabView(tab, result.selected, sdk = true, number = numberText)
-                }
-                // 80 tall: the prototype's row.
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .defaultMinSize(minHeight = KozmosDimensions.primitivesLayoutSizing1000)
-                        .padding(
-                            start = KozmosDimensions.primitivesLayoutSpacing200,
-                            end = KozmosDimensions.primitivesLayoutSpacing200,
-                            top = if (tab != null && !sdk) tabHeight + KozmosDimensions.primitivesLayoutSpacing100 else KozmosDimensions.primitivesLayoutSpacing150,
-                            bottom = KozmosDimensions.primitivesLayoutSpacing150
-                        ),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(
-                        KozmosDimensions.primitivesLayoutSpacing150
-                    )
-                ) {
-                    Column(
-                        modifier = Modifier.weight(1f).then(saidByTheRow),
-                        verticalArrangement = Arrangement.spacedBy(
-                            KozmosDimensions.primitivesLayoutSpacing25
-                        )
-                    ) {
-                        Text(
-                            // Drawn in its language too, so its glyphs are
-                            // that language's, as the web's lang does.
-                            text = kozmosLocalizedText(poi.name, result.nameLanguage),
-                            style = MaterialTheme.typography.bodyLarge.copy(textDirection = ownDirection),
-                            textAlign = cardStart,
-                            fontWeight = FontWeight.Normal,
-                            color = KozmosThemeTokens.primitivesColorsForeground100,
-                            maxLines = if (sdk) Int.MAX_VALUE else 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-
-                        poi.categoryLabel?.let { categoryLabel ->
-                            Text(
-                                text = categoryLabel,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = secondaryText,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(
-                                KozmosDimensions.primitivesLayoutSpacing50
-                            )
-                        ) {
-                            // A dot before the floor when it is the one the map
-                            // shows: a mark on the card, theme/600, as React's
-                            // bg-primary is (decision 59).
-                            if (currentFloorId != null && result.floorId == currentFloorId) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(KozmosDimensions.primitivesLayoutSpacing75)
-                                        .clip(CircleShape)
-                                        .background(KozmosThemeTokens.primitivesColorsTheme600)
-                                )
-                            }
-                            Text(
-                                text = poi.locationLabel,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = secondaryText,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-
-                        summary?.let { line ->
-                            // One generated line about this result, as on the
-                            // web: two lines at most, since a summary that
-                            // grows moves the results below it (GAP-029).
-                            Text(
-                                text = kozmosLocalizedText(line, result.summaryLanguage),
-                                style = MaterialTheme.typography.bodyMedium.copy(textDirection = ownDirection),
-                                textAlign = cardStart,
-                                color = secondaryText,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.padding(top = KozmosDimensions.primitivesLayoutSpacing25)
-                            )
-                        }
-
-                        poi.availabilityLabel?.let { availabilityLabel ->
-                            Text(
-                                text = availabilityLabel,
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                // Three tones, not two. "Closing soon" is a reason
-                                // to hurry, so it cannot look like open; the place
-                                // is still open, so it is not closed either.
-                                color = when (poi.availability) {
-                                    KozmosPOIAvailability.Open ->
-                                        if (sdk) KozmosThemeTokens.semanticsEmotionSuccessText else KozmosThemeTokens.componentsPrimaryButtonsSuccessButtonBackgroundIdle
-                                    KozmosPOIAvailability.OpeningSoon,
-                                    KozmosPOIAvailability.ClosingSoon ->
-                                        if (sdk) KozmosThemeTokens.semanticsEmotionAlertText else KozmosThemeTokens.componentsPrimaryButtonsAlertButtonBackgroundIdle
-                                    else -> secondaryText
-                                }
-                            )
-                        }
+        // A result is an opaque card of its own, in a list and as a group's
+        // row, as React's `.kozmos-poi-result-card` and SwiftUI's card are:
+        // what it holds doesn't read the glass around it. An out-of-date live
+        // status is the card's grey, as its category and level lines are, and
+        // a current one its emotion's Text role (decision 241).
+        CompositionLocalProvider(
+            LocalKozmosSurfaceStyle provides KozmosSurfaceStyle.Solid,
+            LocalKozmosGuidanceForeground provides null
+        ) {
+            Box {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    if (sdk && tab != null) {
+                        KozmosPOIResultTabView(tab, result.selected, sdk = true, number = numberText)
                     }
-
-                    Column(
-                        horizontalAlignment = Alignment.End,
-                        verticalArrangement = Arrangement.spacedBy(
-                            KozmosDimensions.primitivesLayoutSpacing100
-                        )
-                    ) {
-                        POILogo(poi = poi)
-
-                        travelTimeText?.let { text ->
-                            Box(saidByTheRow) {
-                                Text(
-                                    text = text,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    // Nearby in the success emotion's Text role, which
-                                    // reads at 4.5:1 or more on the card in both
-                                    // themes; every other band, and the exact minutes,
-                                    // in the card's text colour. The word is Nearby,
-                                    // so the colour is never the only signal.
-                                    color = when (result.travelEstimate?.band?.tone) {
-                                        KozmosTravelTimeTone.Success -> KozmosThemeTokens.semanticsEmotionSuccessText
-                                        KozmosTravelTimeTone.Neutral, null -> KozmosThemeTokens.primitivesColorsForeground100
-                                    }
-                                )
-                            }
-                        }
-
-                        breakdownText?.let { text ->
-                            // Secondary text, as the location line is, kept
-                            // narrow so the name keeps the row: longer words
-                            // wrap, at the end, as on the web (GAP-047). Up
-                            // to 2dp under the time, as on the web and iOS.
-                            Box(
-                                saidByTheRow
-                                    .offset(y = -KozmosDimensions.primitivesLayoutSpacing75)
-                                    .widthIn(max = KozmosDimensions.primitivesLayoutSpacing1000)
-                            ) {
-                                Text(
-                                    text = text,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = secondaryText,
-                                    textAlign = TextAlign.End
-                                )
-                            }
-                        }
-                    }
-                }
-
-                languageDisclosure?.let { label ->
-                    Box(
-                        saidByTheRow.padding(
-                            start = KozmosDimensions.primitivesLayoutSpacing200,
-                            end = KozmosDimensions.primitivesLayoutSpacing200,
-                            bottom = KozmosDimensions.primitivesLayoutSpacing150
-                        )
-                    ) {
-                        Text(text = label, style = MaterialTheme.typography.bodySmall, color = secondaryText)
-                    }
-                }
-
-                if (visibleActions.isNotEmpty() || visibleHostActions.isNotEmpty()) {
-                    Divider(color = KozmosThemeTokens.semanticsBorderSubtle)
-
-                    @OptIn(ExperimentalLayoutApi::class)
-                    FlowRow(
+                    // 80 tall: the prototype's row.
+                    Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .semantics(mergeDescendants = true) { contentDescription = actionsLabel }
+                            .defaultMinSize(minHeight = KozmosDimensions.primitivesLayoutSizing1000)
                             .padding(
+                                start = KozmosDimensions.primitivesLayoutSpacing200,
+                                end = KozmosDimensions.primitivesLayoutSpacing200,
+                                top = if (tab != null && !sdk) tabHeight + KozmosDimensions.primitivesLayoutSpacing100 else KozmosDimensions.primitivesLayoutSpacing150,
+                                bottom = KozmosDimensions.primitivesLayoutSpacing150
+                            ),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(
+                            KozmosDimensions.primitivesLayoutSpacing150
+                        )
+                    ) {
+                        Column(
+                            modifier = Modifier.weight(1f).then(saidByTheRow),
+                            verticalArrangement = Arrangement.spacedBy(
+                                KozmosDimensions.primitivesLayoutSpacing25
+                            )
+                        ) {
+                            Text(
+                                // Drawn in its language too, so its glyphs are
+                                // that language's, as the web's lang does.
+                                text = kozmosLocalizedText(poi.name, result.nameLanguage),
+                                style = MaterialTheme.typography.bodyLarge.copy(textDirection = ownDirection),
+                                textAlign = cardStart,
+                                fontWeight = FontWeight.Normal,
+                                color = KozmosThemeTokens.primitivesColorsForeground100,
+                                maxLines = if (sdk) Int.MAX_VALUE else 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+
+                            poi.categoryLabel?.let { categoryLabel ->
+                                Text(
+                                    text = categoryLabel,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = secondaryText,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(
+                                    KozmosDimensions.primitivesLayoutSpacing50
+                                )
+                            ) {
+                                // A dot before the floor when it is the one the map
+                                // shows: a mark on the card, theme/600, as React's
+                                // bg-primary is (decision 59).
+                                if (currentFloorId != null && result.floorId == currentFloorId) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(KozmosDimensions.primitivesLayoutSpacing75)
+                                            .clip(CircleShape)
+                                            .background(KozmosThemeTokens.primitivesColorsTheme600)
+                                    )
+                                }
+                                Text(
+                                    text = poi.locationLabel,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = secondaryText,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+
+                            summary?.let { line ->
+                                // One generated line about this result, as on the
+                                // web: two lines at most, since a summary that
+                                // grows moves the results below it (GAP-029).
+                                Text(
+                                    text = kozmosLocalizedText(line, result.summaryLanguage),
+                                    style = MaterialTheme.typography.bodyMedium.copy(textDirection = ownDirection),
+                                    textAlign = cardStart,
+                                    color = secondaryText,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.padding(top = KozmosDimensions.primitivesLayoutSpacing25)
+                                )
+                            }
+
+                            poi.availabilityLabel?.let { availabilityLabel ->
+                                Text(
+                                    text = availabilityLabel,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    // Three tones, not two. "Closing soon" is a reason
+                                    // to hurry, so it cannot look like open; the place
+                                    // is still open, so it is not closed either.
+                                    color = when (poi.availability) {
+                                        KozmosPOIAvailability.Open ->
+                                            if (sdk) KozmosThemeTokens.semanticsEmotionSuccessText else KozmosThemeTokens.componentsPrimaryButtonsSuccessButtonBackgroundIdle
+                                        KozmosPOIAvailability.OpeningSoon,
+                                        KozmosPOIAvailability.ClosingSoon ->
+                                            if (sdk) KozmosThemeTokens.semanticsEmotionAlertText else KozmosThemeTokens.componentsPrimaryButtonsAlertButtonBackgroundIdle
+                                        else -> secondaryText
+                                    }
+                                )
+                            }
+
+                            // In words with its emotion, as React's, under the
+                            // opening hours (decision 241).
+                            liveStatus?.let { status ->
+                                KozmosLiveStatusText(
+                                    status = status,
+                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold)
+                                )
+                            }
+                        }
+
+                        Column(
+                            horizontalAlignment = Alignment.End,
+                            verticalArrangement = Arrangement.spacedBy(
+                                KozmosDimensions.primitivesLayoutSpacing100
+                            )
+                        ) {
+                            POILogo(poi = poi)
+
+                            travelTimeText?.let { text ->
+                                Box(saidByTheRow) {
+                                    Text(
+                                        text = text,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        // Nearby in the success emotion's Text role, which
+                                        // reads at 4.5:1 or more on the card in both
+                                        // themes; every other band, and the exact minutes,
+                                        // in the card's text colour. The word is Nearby,
+                                        // so the colour is never the only signal.
+                                        color = when (result.travelEstimate?.band?.tone) {
+                                            KozmosTravelTimeTone.Success -> KozmosThemeTokens.semanticsEmotionSuccessText
+                                            KozmosTravelTimeTone.Neutral, null -> KozmosThemeTokens.primitivesColorsForeground100
+                                        }
+                                    )
+                                }
+                            }
+
+                            breakdownText?.let { text ->
+                                // Secondary text, as the location line is, kept
+                                // narrow so the name keeps the row: longer words
+                                // wrap, at the end, as on the web (GAP-047). Up
+                                // to 2dp under the time, as on the web and iOS.
+                                Box(
+                                    saidByTheRow
+                                        .offset(y = -KozmosDimensions.primitivesLayoutSpacing75)
+                                        .widthIn(max = KozmosDimensions.primitivesLayoutSpacing1000)
+                                ) {
+                                    Text(
+                                        text = text,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = secondaryText,
+                                        textAlign = TextAlign.End
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    languageDisclosure?.let { label ->
+                        Box(
+                            saidByTheRow.padding(
+                                start = KozmosDimensions.primitivesLayoutSpacing200,
+                                end = KozmosDimensions.primitivesLayoutSpacing200,
+                                bottom = KozmosDimensions.primitivesLayoutSpacing150
+                            )
+                        ) {
+                            Text(text = label, style = MaterialTheme.typography.bodySmall, color = secondaryText)
+                        }
+                    }
+
+                    if (visibleActions.isNotEmpty() || visibleHostActions.isNotEmpty()) {
+                        Divider(color = KozmosThemeTokens.semanticsBorderSubtle)
+
+                        @OptIn(ExperimentalLayoutApi::class)
+                        FlowRow(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .semantics(mergeDescendants = true) { contentDescription = actionsLabel }
+                                .padding(
+                                    horizontal = KozmosDimensions.primitivesLayoutSpacing200,
+                                    vertical = KozmosDimensions.primitivesLayoutSpacing100
+                                ),
+                            verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing100),
+                            horizontalArrangement = Arrangement.spacedBy(
+                                KozmosDimensions.primitivesLayoutSpacing100
+                            )
+                        ) {
+                            visibleActions.forEach { entry ->
+                                val canRun = !entry.disabled && onAction != null
+                                KozmosPOIResultActionButton(
+                                    entry = entry,
+                                    enabled = canRun,
+                                    showsNavigationIcon = sdk && entry.action == KozmosPOIResultAction.Navigate,
+                                    onClick = {
+                                        if (canRun) {
+                                            trackEvent(
+                                                KozmosAnalyticsEvent(
+                                                    component = "POIResultCard",
+                                                    eventName = "poi_result_action",
+                                                    properties = mapOf(
+                                                        "poiId" to poi.id,
+                                                        "resultIndex" to result.resultIndex.toString(),
+                                                        "action" to entry.action.value
+                                                    )
+                                                )
+                                            )
+                                            onAction?.invoke(entry.action, poi.id)
+                                        }
+                                    }
+                                )
+                            }
+                            // The product's own, after the card's: reported as
+                            // `host` with its id, so one event counts every action.
+                            visibleHostActions.forEach { entry ->
+                                val canRun = !entry.disabled && onHostAction != null
+                                KozmosPOIResultHostActionButton(
+                                    entry = entry,
+                                    enabled = canRun,
+                                    onClick = {
+                                        if (canRun) {
+                                            trackEvent(
+                                                KozmosAnalyticsEvent(
+                                                    component = "POIResultCard",
+                                                    eventName = "poi_result_action",
+                                                    properties = mapOf(
+                                                        "poiId" to poi.id,
+                                                        "resultIndex" to result.resultIndex.toString(),
+                                                        "action" to "host",
+                                                        "hostActionId" to entry.id
+                                                    )
+                                                )
+                                            )
+                                            onHostAction?.invoke(entry.id, poi.id)
+                                        }
+                                    }
+                                )
+                            }
+                        }
+                    }
+
+                    if (!available && result.unavailableReason != null) {
+                        Divider(color = KozmosThemeTokens.semanticsBorderSubtle)
+
+                        Box(
+                            saidByTheRow.padding(
                                 horizontal = KozmosDimensions.primitivesLayoutSpacing200,
                                 vertical = KozmosDimensions.primitivesLayoutSpacing100
-                            ),
-                        verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing100),
-                        horizontalArrangement = Arrangement.spacedBy(
-                            KozmosDimensions.primitivesLayoutSpacing100
-                        )
-                    ) {
-                        visibleActions.forEach { entry ->
-                            val canRun = !entry.disabled && onAction != null
-                            KozmosPOIResultActionButton(
-                                entry = entry,
-                                enabled = canRun,
-                                showsNavigationIcon = sdk && entry.action == KozmosPOIResultAction.Navigate,
-                                onClick = {
-                                    if (canRun) {
-                                        trackEvent(
-                                            KozmosAnalyticsEvent(
-                                                component = "POIResultCard",
-                                                eventName = "poi_result_action",
-                                                properties = mapOf(
-                                                    "poiId" to poi.id,
-                                                    "resultIndex" to result.resultIndex.toString(),
-                                                    "action" to entry.action.value
-                                                )
-                                            )
-                                        )
-                                        onAction?.invoke(entry.action, poi.id)
-                                    }
-                                }
                             )
-                        }
-                        // The product's own, after the card's: reported as
-                        // `host` with its id, so one event counts every action.
-                        visibleHostActions.forEach { entry ->
-                            val canRun = !entry.disabled && onHostAction != null
-                            KozmosPOIResultHostActionButton(
-                                entry = entry,
-                                enabled = canRun,
-                                onClick = {
-                                    if (canRun) {
-                                        trackEvent(
-                                            KozmosAnalyticsEvent(
-                                                component = "POIResultCard",
-                                                eventName = "poi_result_action",
-                                                properties = mapOf(
-                                                    "poiId" to poi.id,
-                                                    "resultIndex" to result.resultIndex.toString(),
-                                                    "action" to "host",
-                                                    "hostActionId" to entry.id
-                                                )
-                                            )
-                                        )
-                                        onHostAction?.invoke(entry.id, poi.id)
-                                    }
-                                }
-                            )
+                        ) {
+                            Text(text = result.unavailableReason, style = MaterialTheme.typography.bodySmall, color = secondaryText)
                         }
                     }
                 }
-
-                if (!available && result.unavailableReason != null) {
-                    Divider(color = KozmosThemeTokens.semanticsBorderSubtle)
-
-                    Box(
-                        saidByTheRow.padding(
-                            horizontal = KozmosDimensions.primitivesLayoutSpacing200,
-                            vertical = KozmosDimensions.primitivesLayoutSpacing100
-                        )
-                    ) {
-                        Text(text = result.unavailableReason, style = MaterialTheme.typography.bodySmall, color = secondaryText)
-                    }
+                if (tab != null && !sdk) {
+                    KozmosPOIResultTabView(tab = tab, selected = result.selected, modifier = Modifier.align(Alignment.TopStart))
                 }
-            }
-            if (tab != null && !sdk) {
-                KozmosPOIResultTabView(tab = tab, selected = result.selected, modifier = Modifier.align(Alignment.TopStart))
             }
         }
     }

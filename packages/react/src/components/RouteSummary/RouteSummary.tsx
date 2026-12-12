@@ -1,5 +1,7 @@
 import React from "react";
+import type { LiveStatusPresentation } from "@kozmos-ds/product-contracts";
 import { cn } from "../../utils";
+import { LiveStatusText } from "../../utils/live-status";
 import { surfaceClass, type SurfaceVariant } from "../../recipes/surface";
 import { Button } from "../Button";
 import { DestinationImage } from "../../utils/navigation-presentation";
@@ -38,6 +40,15 @@ export interface RouteSummaryNavigationProps extends RouteSummaryBaseProps {
   destination: string;
   /** The place's line under the destination, muted: "Store · Level 1 · Harbour Point Mall". */
   locationText?: string;
+  /**
+   * The destination's live status (decision 241, GAP-349), on the line
+   * under its name, before `locationText`: its words in its emotion,
+   * Available green, Busy red, Status unknown orange, and out of date grey
+   * with its time, "Busy · As of 09:36". The place's
+   * `POIPresentation.liveStatus`, passed as it is. Absent, as once it has
+   * expired, nothing is drawn.
+   */
+  destinationStatus?: LiveStatusPresentation;
   /** Localized remaining estimate; omitted when the host cannot provide one. */
   durationText?: string;
   /** Decorative destination image; failures retain a same-size map-pin fallback. */
@@ -80,6 +91,7 @@ const RouteSummaryNavigation = React.forwardRef<
       className,
       destination,
       locationText,
+      destinationStatus,
       destinationImage,
       presentation: presentationProp,
       durationText,
@@ -97,11 +109,13 @@ const RouteSummaryNavigation = React.forwardRef<
     const inShellPanel = React.useContext(MapShellPanelContext);
     const presentation =
       presentationProp ?? (inShellPanel ? "hosted" : "standalone");
+    // A line under the name: the destination's live status, its place, or both.
+    const underName = Boolean(locationText || destinationStatus?.label);
     const heading = (
       <h2
         className={cn(
           "kozmos-route-summary-destination m-0 text-xl font-semibold leading-tight text-foreground",
-          !locationText && "min-w-0 flex-1 basis-40",
+          !underName && "min-w-0 flex-1 basis-40",
         )}
       >
         {destination}
@@ -126,13 +140,20 @@ const RouteSummaryNavigation = React.forwardRef<
             {destinationImage && (
               <DestinationImage key={destinationImage} src={destinationImage} />
             )}
-            {locationText ? (
+            {underName ? (
               <div className="min-w-0 flex-1 basis-40">
                 {heading}
+                <LiveStatusText
+                  as="p"
+                  status={destinationStatus}
+                  className="kozmos-route-summary-destination m-0 text-sm font-semibold"
+                />
                 {/* Muted, and on glass the foreground colour (decision 48). */}
-                <p className="kozmos-route-summary-destination kozmos-muted-text m-0 text-sm">
-                  {locationText}
-                </p>
+                {locationText && (
+                  <p className="kozmos-route-summary-destination kozmos-muted-text m-0 text-sm">
+                    {locationText}
+                  </p>
+                )}
               </div>
             ) : (
               heading

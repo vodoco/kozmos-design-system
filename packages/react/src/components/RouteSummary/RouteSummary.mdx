@@ -102,6 +102,82 @@ fun NavigationSummary() {
     `}
 />
 
+## The destination's live status
+
+While the visitor walks, the summary keeps the destination's live status on the line under its name (decision 241, GAP-349): `destinationStatus`, the place's `liveStatus` from `@kozmos-ds/product-contracts` passed as it is. Its words are drawn in its emotion, Available green, Busy red and Status unknown orange, and out of date grey with its time, "Busy · As of 09:36". Once the status has expired the product passes none and nothing is drawn. The name stays the heading; the status is a line of text under it, read after it, so a screen reader hears the words and never only a colour. Given a `locationText` too, as in the route preview, the status comes first. On glass, where the summary draws on what shows through, Available and Busy take the step of their ramp that reads 4.5:1 there, success 1000 and danger 800, and out of date the glass's ink, as its other muted text does (decision 48; see Surface). The result card draws the same status, by the same rule (`liveStatusTone`).
+
+SwiftUI and Compose take `destinationStatus` under the same name, a `KozmosLiveStatusPresentation`.
+
+<Canvas of={RouteSummaryStories.LiveStatusAvailable} />
+<Canvas of={RouteSummaryStories.LiveStatusBusy} />
+<Canvas of={RouteSummaryStories.LiveStatusUnknown} />
+<Canvas of={RouteSummaryStories.LiveStatusStale} />
+
+<PlatformSnippets
+    react={`
+import { RouteProgressRail, RouteSummary } from "@kozmos-ds/react";
+import type { LiveStatusPresentation } from "@kozmos-ds/product-contracts";
+
+// The place's liveStatus, as the product has it: none once it has expired.
+export function NavigationWithStatus({ status }: { status?: LiveStatusPresentation }) {
+  return (
+    <RouteSummary
+      destination="Meeting Room 3B"
+      destinationStatus={status}
+      durationText="2 min"
+      distanceText="120 m"
+      arrivalText="Arrive 12:58"
+      onEndRoute={() => {}}
+      progress={<RouteProgressRail progress={0.4} type="straight" label="Step 2 of 4" />}
+    />
+  );
+}
+    `}
+    swift={`
+import SwiftUI
+import Kozmos
+
+// The place's liveStatus, as the product has it: nil once it has expired.
+struct NavigationWithStatus: View {
+    let status: KozmosLiveStatusPresentation?
+
+    var body: some View {
+        KozmosRouteSummary(
+            destination: "Meeting Room 3B",
+            destinationStatus: status,
+            durationText: "2 min",
+            distanceText: "120 m",
+            arrivalText: "Arrive 12:58",
+            onEndRoute: {}
+        ) {
+            KozmosRouteProgressRail(progress: 0.4, type: .straight, label: "Step 2 of 4")
+        }
+    }
+}
+    `}
+    kotlin={`
+import androidx.compose.runtime.Composable
+import com.kozmos.components.directionstep.DirectionType
+import com.kozmos.components.routeprogressrail.KozmosRouteProgressRail
+import com.kozmos.components.routesummary.KozmosRouteSummary
+import com.kozmos.contracts.KozmosLiveStatusPresentation
+
+// The place's liveStatus, as the product has it: null once it has expired.
+@Composable
+fun NavigationWithStatus(status: KozmosLiveStatusPresentation?) {
+    KozmosRouteSummary(
+        destination = "Meeting Room 3B",
+        durationText = "2 min",
+        distanceText = "120 m",
+        arrivalText = "Arrive 12:58",
+        onEndRoute = {},
+        destinationStatus = status,
+        progress = { KozmosRouteProgressRail(progress = 0.4f, type = DirectionType.Straight, label = "Step 2 of 4") }
+    )
+}
+    `}
+/>
+
 ## Actions
 
 The navigation layout takes `actions` after its progress: the journey's own actions, Previous and Next in static wayfinding (Step-by-Step, and the web fallback, which has no live position). Live guidance draws none. Kozmos owns the row's layout: equal columns in reading order, so in a right-to-left language Previous sits on the right, each as tall as the tallest. A Kozmos Button there fills its column, grows to two lines rather than overflow, and keeps its 44px (Android's 48dp touch target included). The words are text only, as on the boards; an arrow, if a product adds one, must be logical, so that it mirrors.

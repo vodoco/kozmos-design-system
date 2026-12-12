@@ -4,8 +4,10 @@ import { fn } from "@storybook/test";
 import { Calendar } from "@kozmos-ds/icons";
 import {
   travelTimeBand,
+  type LiveStatusPresentation,
   type POIPresentation,
 } from "@kozmos-ds/product-contracts";
+import { Surface } from "../Surface";
 import { ThemeProvider } from "../ThemeProvider";
 import { POIResultCard } from "./POIResultCard";
 
@@ -384,4 +386,175 @@ export const TravelTimeBands: Story = {
       ))}
     </div>
   ),
+};
+
+/**
+ * A place's live status (decision 241, GAP-348): the result's `liveStatus`,
+ * or the place's, drawn in words with its emotion under the place's lines,
+ * apart from its opening hours. Available green, Busy red, Status unknown
+ * orange, and out of date grey with its time, "Busy · As of 09:36". Once
+ * the status has expired the product clears it on the result and on its
+ * place alike, and nothing is drawn.
+ * The same four stories, by the same names, are RouteSummary's.
+ */
+const room: POIPresentation = {
+  ...poi,
+  id: "meeting-room-3b",
+  name: "Meeting Room 3B",
+  categoryLabel: "Meeting room",
+  floorLabel: "Level 3",
+  // A room has no opening hours here, so the one tone on the card is its
+  // status's.
+  availability: undefined,
+  availabilityLabel: undefined,
+};
+
+const roomResult = {
+  poiId: room.id,
+  resultIndex: 1,
+  selected: false,
+  featured: false,
+  floorId: room.floorId,
+  travelEstimate: { durationSeconds: 120, durationLabel: "2 min" },
+};
+
+export const LiveStatusAvailable: Story = {
+  args: {
+    poi: room,
+    result: {
+      ...roomResult,
+      liveStatus: { state: "available", label: "Available" },
+    },
+  },
+};
+
+export const LiveStatusBusy: Story = {
+  args: {
+    poi: room,
+    result: { ...roomResult, liveStatus: { state: "busy", label: "Busy" } },
+  },
+};
+
+export const LiveStatusUnknown: Story = {
+  args: {
+    poi: room,
+    result: {
+      ...roomResult,
+      liveStatus: { state: "unknown", label: "Status unknown" },
+    },
+  },
+};
+
+export const LiveStatusStale: Story = {
+  args: {
+    poi: room,
+    result: {
+      ...roomResult,
+      liveStatus: { state: "busy", label: "Busy", staleLabel: "As of 09:36" },
+    },
+  },
+};
+
+/**
+ * Opening hours and a live status on one card: the hours on the place's
+ * line, in their own colour, and the status on a line of its own after
+ * them, in its emotion. A screen reader hears the hours, then the status.
+ */
+export const LiveStatusWithOpeningHours: Story = {
+  args: {
+    poi: {
+      ...room,
+      availability: "open",
+      availabilityLabel: "Open until 18:00",
+    },
+    result: { ...roomResult, liveStatus: { state: "busy", label: "Busy" } },
+  },
+};
+
+const liveStatuses: LiveStatusPresentation[] = [
+  { state: "available", label: "Available" },
+  { state: "busy", label: "Busy" },
+  { state: "unknown", label: "Status unknown" },
+  { state: "busy", label: "Busy", staleLabel: "As of 09:36" },
+];
+
+/**
+ * The four statuses on result cards in a glass panel, over what shows
+ * through it. A result card is a card of its own, opaque: each status keeps
+ * its emotion's text colour, and out of date the card's own grey, the grey
+ * of its place's lines, not the glass's darker ink (decision 48, the review
+ * of decision 241).
+ */
+export const LiveStatusInAGlassPanel: Story = {
+  render: (args) => (
+    <div
+      className="w-full max-w-[24rem] rounded-panel p-4"
+      style={{
+        backgroundImage:
+          "linear-gradient(135deg, var(--primitives-colors-theme-500) 0%, var(--primitives-colors-theme-200) 45%, var(--primitives-colors-background-300) 100%)",
+      }}
+    >
+      <Surface
+        variant="glass"
+        className="flex flex-col gap-3 rounded-panel p-4 shadow-overlay"
+      >
+        {liveStatuses.map((liveStatus, index) => (
+          <POIResultCard
+            key={index}
+            {...args}
+            className="w-full"
+            poi={room}
+            result={{ ...roomResult, resultIndex: index + 1, liveStatus }}
+          />
+        ))}
+      </Surface>
+    </div>
+  ),
+};
+
+/**
+ * Right to left, the status sits under the place's lines at the start, the
+ * right, and out of date its time follows its label in reading order.
+ */
+export const LiveStatusRightToLeft: Story = {
+  render: function LiveStatusRightToLeftStory(args, { globals }) {
+    const words: LiveStatusPresentation[] = [
+      { state: "available", label: "متاح" },
+      { state: "busy", label: "مشغول" },
+      { state: "unknown", label: "الحالة غير معروفة" },
+      { state: "busy", label: "مشغول", staleLabel: "آخر تحديث 09:36" },
+    ];
+    return (
+      <ThemeProvider
+        dir="rtl"
+        theme={globals.theme === "dark" ? "dark" : "light"}
+      >
+        <div className="flex w-full max-w-[24rem] flex-col gap-3">
+          {words.map((liveStatus, index) => (
+            <POIResultCard
+              key={index}
+              {...args}
+              className="w-full"
+              poi={{
+                ...room,
+                name: "قاعة الاجتماعات 3B",
+                categoryLabel: "قاعة اجتماعات",
+                floorLabel: "الطابق 3",
+                buildingLabel: "المبنى أ",
+              }}
+              result={{
+                ...roomResult,
+                resultIndex: index + 1,
+                travelEstimate: {
+                  durationSeconds: 120,
+                  durationLabel: "دقيقتان",
+                },
+                liveStatus,
+              }}
+            />
+          ))}
+        </div>
+      </ThemeProvider>
+    );
+  },
 };

@@ -15,6 +15,7 @@ import {
 } from "@kozmos-ds/icons";
 import { cn, poiLocationLabel } from "../../utils";
 import { travelEstimateBreakdownLabel } from "../../utils/travel-estimate";
+import { LiveStatusText } from "../../utils/live-status";
 import { useKozmosAnalytics } from "../../utils/analytics";
 import { Button } from "../Button/Button";
 import { WithoutGenericClick } from "../../utils/generic-click";
@@ -549,6 +550,12 @@ const POIResultCard = React.forwardRef<HTMLElement, POIResultCardProps>(
                     {poi.availabilityLabel}
                   </span>
                 )}
+                {/* The place's live status, apart from its opening hours
+                  (decision 241): the result's, else the place's. */}
+                <LiveStatusText
+                  status={result.liveStatus ?? poi.liveStatus}
+                  className="mt-1 block text-xs font-semibold"
+                />
               </span>
 
               <span className="flex shrink-0 flex-col items-end gap-2">

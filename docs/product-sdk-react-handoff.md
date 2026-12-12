@@ -121,6 +121,35 @@ shows no number, as its pin shows its logo, so number the other results 1, 2,
 />
 ```
 
+## Show A Place's Live Status
+
+A place's live status (decision 241) is kept apart from its opening hours: the
+app passes what its live feed says as `liveStatus`, a state, the visitor's word
+for it and, once it is out of date, its time. It clears the status once it has
+expired, on the result and on its place alike: the card draws the result's
+status or, without one, its place's, so a place's status left in place is
+still drawn.
+
+```tsx
+const liveStatus = feed.expired
+  ? undefined // cleared on the place and the result: nothing is drawn
+  : {
+      state: feed.state, // "available", "busy" or "unknown"
+      label: copy.status(feed.state), // "Busy"
+      staleLabel: feed.stale ? copy.asOf(feed.time) : undefined, // "As of 09:36"
+    };
+const poi = { ...place, liveStatus };
+const result = { ...base, liveStatus };
+```
+
+`POIResultCard` draws it under the place's lines, Available green, Busy red,
+Status unknown orange, out of date grey with its time; a result's own status
+wins over its place's. `RouteSummary` takes the same object as
+`destinationStatus` and draws it under the destination's name while the
+visitor walks. `POIDetailPanel` does not read it: the details show a status as
+a `details.summary` fact with a tone. `liveStatusTone` gives the tone to an app
+that draws a status anywhere else.
+
 ## Compose The Adaptive Map Surface
 
 ```tsx

@@ -25,6 +25,8 @@ public struct KozmosRouteSummary<TransportModeIcon: View>: View {
     /// The journey's actions, laid out in equal columns; nil without any.
     private var actions: AnyView? = nil
     private var locationText: String? = nil
+    /// The destination's live status (decision 241, GAP-349), under its name.
+    private var destinationStatus: KozmosLiveStatusPresentation? = nil
     /// The estimate layout's words, as React's `endRouteLabel` and
     /// `startNavigationLabel`: End's accessible name and Start's label.
     private var endRouteLabel = "End route"
@@ -85,9 +87,17 @@ public struct KozmosRouteSummary<TransportModeIcon: View>: View {
     /// Without `onEndRoute` there is no End: the route preview, where
     /// `locationText` is the place's line under the destination, muted. The
     /// preview has no progress: pass `progress: { EmptyView() }`.
+    ///
+    /// `destinationStatus` is the destination's live status (decision 241,
+    /// GAP-349), on the line under its name, before `locationText`: its words
+    /// in its emotion, Available green, Busy red, Status unknown orange, and
+    /// out of date grey with its time, "Busy · As of 09:36". The place's
+    /// `liveStatus`, passed as it is; nil, as once it has expired, draws
+    /// nothing. React's prop of the same name.
     public init<Actions: View>(
         destination: String,
         locationText: String? = nil,
+        destinationStatus: KozmosLiveStatusPresentation? = nil,
         durationText: String? = nil,
         distanceText: String? = nil,
         arrivalText: String? = nil,
@@ -118,6 +128,7 @@ public struct KozmosRouteSummary<TransportModeIcon: View>: View {
                 .environment(\.kozmosButtonFillsCell, true)
         )
         self.locationText = locationText
+        self.destinationStatus = destinationStatus
         self.surface = surface
         self.presentation = presentation
         self.destinationImage = destinationImage
@@ -135,15 +146,23 @@ public struct KozmosRouteSummary<TransportModeIcon: View>: View {
         VStack(spacing: KozmosDimensions.primitivesLayoutSpacing150) {
             HStack(alignment: .center, spacing: KozmosDimensions.primitivesLayoutSpacing150) {
                 if let destinationImage, !destinationImage.isEmpty { KozmosDestinationImage(source: destinationImage) }
-                if let locationText, !locationText.isEmpty {
+                if !(locationText ?? "").isEmpty || destinationStatus?.text != nil {
                     VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing25) {
                         title(destination)
-                        // Muted, and on glass the foreground colour (decision 48).
-                        Text(locationText)
-                            .font(KozmosTypography.subheadline)
-                            .kozmosMutedText()
-                            .fixedSize(horizontal: false, vertical: true)
-                            .frame(maxWidth: .infinity, alignment: .leading)
+                        if let destinationStatus, destinationStatus.text != nil {
+                            KozmosLiveStatusText(status: destinationStatus,
+                                                 font: KozmosTypography.subheadline.weight(.semibold))
+                                .fixedSize(horizontal: false, vertical: true)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        if let locationText, !locationText.isEmpty {
+                            // Muted, and on glass the foreground colour (decision 48).
+                            Text(locationText)
+                                .font(KozmosTypography.subheadline)
+                                .kozmosMutedText()
+                                .fixedSize(horizontal: false, vertical: true)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
                     }
                 } else {
                     title(destination)

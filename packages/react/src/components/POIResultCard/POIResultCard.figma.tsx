@@ -11,7 +11,9 @@ declare const result: POIResultCardProps["result"];
 declare const selectPoi: POIResultCardProps["onSelect"];
 declare const runHostAction: NonNullable<POIResultCardProps["onHostAction"]>;
 
+// A card with no live status.
 figma.connect(POIResultCard, poiResultCardUrl, {
+  variant: { LiveStatus: "None" },
   props: {
     featuredLabel: figma.enum("State", {
       Default: undefined,
@@ -31,6 +33,66 @@ figma.connect(POIResultCard, poiResultCardUrl, {
       selectionLabel="Show on map"
       onSelect={(poiId) => selectPoi(poiId)}
       onHostAction={(actionId, poiId) => runHostAction(actionId, poiId)}
+    />
+  ),
+});
+
+// Decision 241 (GAP-348): a live status, drawn on the Default card and row,
+// is result.liveStatus, or the place's poi.liveStatus. Its words are each
+// status's own text property, so a designer's survive an Update: one
+// document per status, as a set's text property has one default.
+figma.connect(POIResultCard, poiResultCardUrl, {
+  variant: { LiveStatus: "Available" },
+  props: { label: figma.string("Available Text") },
+  example: ({ label }) => (
+    <POIResultCard
+      poi={poi}
+      result={{ ...result, liveStatus: { state: "available", label } }}
+      selectionLabel="Show on map"
+      onSelect={(poiId) => selectPoi(poiId)}
+    />
+  ),
+});
+
+figma.connect(POIResultCard, poiResultCardUrl, {
+  variant: { LiveStatus: "Busy" },
+  props: { label: figma.string("Busy Text") },
+  example: ({ label }) => (
+    <POIResultCard
+      poi={poi}
+      result={{ ...result, liveStatus: { state: "busy", label } }}
+      selectionLabel="Show on map"
+      onSelect={(poiId) => selectPoi(poiId)}
+    />
+  ),
+});
+
+figma.connect(POIResultCard, poiResultCardUrl, {
+  variant: { LiveStatus: "Unknown" },
+  props: { label: figma.string("Unknown Text") },
+  example: ({ label }) => (
+    <POIResultCard
+      poi={poi}
+      result={{ ...result, liveStatus: { state: "unknown", label } }}
+      selectionLabel="Show on map"
+      onSelect={(poiId) => selectPoi(poiId)}
+    />
+  ),
+});
+
+// Out of date: grey with its time, "Busy · As of 09:36", whatever its state.
+figma.connect(POIResultCard, poiResultCardUrl, {
+  variant: { LiveStatus: "Stale" },
+  props: {
+    label: figma.string("Stale Status Text"),
+    staleLabel: figma.string("Stale Time Text"),
+  },
+  example: ({ label, staleLabel }) => (
+    <POIResultCard
+      poi={poi}
+      result={{ ...result, liveStatus: { state: "busy", label, staleLabel } }}
+      selectionLabel="Show on map"
+      onSelect={(poiId) => selectPoi(poiId)}
     />
   ),
 });

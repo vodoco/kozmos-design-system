@@ -20078,6 +20078,7 @@
           "children",
           "destination",
           "destinationImage",
+          "destinationStatus",
           "distanceText",
           "durationText",
           "endLabel",
