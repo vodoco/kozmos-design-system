@@ -21,11 +21,14 @@ public struct KozmosPOIActionState: Sendable, Hashable {
     /// routes the card never offers.
     ///
     /// Go draws them under its label, in its estimate's type and place, and
-    /// stays two lines tall; its spinner takes its arrow's place, and it
-    /// keeps its colours and takes no touch (decision 197). Every action says
-    /// them as its value, in place of the panel's `loadingLabel`, and
-    /// VoiceOver reads each phase as it changes. Nil, a loading Go draws its
-    /// estimate and says the panel's `loadingLabel`, as before. With no
+    /// is 56 tall with them or without them (decision 249); its spinner takes
+    /// its arrow's place, and it keeps its colours and takes no touch
+    /// (decision 197). Every action, the header's toggles too, says them as
+    /// its value, in place of the panel's `loadingLabel`, and VoiceOver hears
+    /// each phase as it changes: the focused action reads its value again,
+    /// and one VoiceOver is not on is announced politely. Nil or blank (empty
+    /// or white space), a loading Go draws its estimate and says the panel's
+    /// `loadingLabel`, as before. With no
     /// position, the product goes on to ask for a starting point
     /// (`KozmosRouteSetupPanel`); where no indoor position arrives in hybrid
     /// mode, it stops the wait and says so in `message`, `.error`.
@@ -498,6 +501,9 @@ struct POIDetailActionButton: View {
     /// False under a `.disabled` set round the action: a supplementary one
     /// with no handler. Drawn as `state.disabled` is.
     @Environment(\.isEnabled) private var isEnabled
+    /// Whether VoiceOver is on this action: it then reads the wait's new
+    /// words itself, as its value, and needs no announcement.
+    @AccessibilityFocusState private var voiceOverFocused: Bool
 
     private var filled: Bool { primary || state.pressed }
     /// Disabled, the action is drawn from the disabled pair, as a disabled
@@ -505,10 +511,15 @@ struct POIDetailActionButton: View {
     /// foreground, or an outline in the disabled foreground. Loading alone
     /// is busy, not unavailable: it takes no touch and keeps its colours.
     private var drawsDisabled: Bool { state.disabled || !isEnabled }
-    /// What a loading action waits for, in the product's words (decision 248).
-    private var wait: String? { state.loading ? state.loadingLabel : nil }
+    /// What a loading action waits for, in the product's words (decision
+    /// 248). Blank words, empty or white space, are none, as on the web.
+    private var wait: String? {
+        guard state.loading, let words = state.loadingLabel,
+              !words.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
+        return words
+    }
     /// Go's second line: the estimate, or while Go waits, the wait's words
-    /// in its place, in its type, and Go two lines tall as with an estimate.
+    /// in its place, in its type. Go is 56 tall with it or without it.
     var secondLine: String? { primary ? (wait ?? estimate) : estimate }
     /// The estimate as VoiceOver says it: the time and distance, then what
     /// the time includes. Without a detail, the estimate as before.
@@ -517,7 +528,31 @@ struct POIDetailActionButton: View {
     }
     /// The action's value: while it loads, what it waits for in the
     /// estimate's place, or the panel's word for loading; else the estimate.
-    var spokenValue: String { state.loading ? state.loadingLabel ?? loadingLabel : spokenEstimate }
+    var spokenValue: String { state.loading ? wait ?? loadingLabel : spokenEstimate }
+
+    /// What VoiceOver is told when a waiting action's words change (decision
+    /// 248), the first phase's included: the new words, queued behind what
+    /// it is saying, as the web's polite status region and Compose's polite
+    /// live region say them. Nothing when VoiceOver is on the action, which
+    /// reads its own value again (`.updatesFrequently`), so it is not told
+    /// twice; and nothing when the wait ends, as on the web.
+    static func waitAnnouncement(to new: String?, focused: Bool) -> KozmosPOIWaitAnnouncement? {
+        guard let new, !focused else { return nil }
+        return KozmosPOIWaitAnnouncement(message: new, queued: true)
+    }
+
+    /// Where the announcement goes: VoiceOver, or a test's record of it.
+    @MainActor static var post: (KozmosPOIWaitAnnouncement) -> Void = { announcement in
+        #if canImport(UIKit)
+        UIAccessibility.post(
+            notification: .announcement,
+            argument: NSAttributedString(
+                string: announcement.message,
+                attributes: [.accessibilitySpeechQueueAnnouncement: announcement.queued]
+            )
+        )
+        #endif
+    }
     private var foreground: Color {
         if drawsDisabled { return KozmosColors.semanticsDisabledForeground }
         return filled ? KozmosColors.componentsPrimaryButtonsThemedButtonForegroundContentIdle
@@ -557,7 +592,10 @@ struct POIDetailActionButton: View {
             }
             .foregroundColor(foreground)
             .padding(.horizontal, iconOnly ? 0 : 16).padding(.vertical, 8)
-            .frame(minWidth: 44, minHeight: primary && secondLine != nil ? 56 : 44)
+            // Go is 56 with or without a second line, its label alone
+            // centred in it (decision 249): it never jumps from 44 to 56 as
+            // its wait's words appear, and is never Share's 44.
+            .frame(minWidth: 44, minHeight: primary ? 56 : 44)
             .background(fill)
             .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
             // Inside the frame, as the web's border and Compose's BorderStroke
@@ -575,12 +613,27 @@ struct POIDetailActionButton: View {
         .buttonStyle(KozmosPlainPressButtonStyle(hoverShape: RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)))
         .disabled(state.disabled || state.loading)
         .accessibilityLabel(label)
-        // VoiceOver reads each phase of a wait again as it changes, as it
-        // reads an action's message (decision 248).
+        // VoiceOver reads each phase of a wait again as it changes while it
+        // is on the action (decision 248); `.updatesFrequently` has it poll
+        // the focused element's value, and only that one.
         .accessibilityValue(Text(spokenValue))
         .accessibilityAddTraits(state.pressed ? [.isSelected] : [])
         .accessibilityAddTraits(wait != nil ? [.updatesFrequently] : [])
+        .accessibilityFocused($voiceOverFocused)
+        // With VoiceOver elsewhere, each phase is announced, politely.
+        .onChange(of: wait) { new in
+            if let announcement = Self.waitAnnouncement(to: new, focused: voiceOverFocused) {
+                Self.post(announcement)
+            }
+        }
     }
+}
+
+/// What VoiceOver is told as a waiting action's words change (decision 248).
+struct KozmosPOIWaitAnnouncement: Equatable {
+    let message: String
+    /// Behind what VoiceOver is saying, not over it: polite.
+    let queued: Bool
 }
 
 /// The details header's first row: the name, taking what the quick buttons

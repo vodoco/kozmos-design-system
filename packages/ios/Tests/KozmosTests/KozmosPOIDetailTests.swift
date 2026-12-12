@@ -58,17 +58,82 @@ final class KozmosPOIDetailTests: XCTestCase {
         XCTAssertEqual(book.spokenValue, "Booking…")
     }
 
-    /// While it waits, Go is two lines tall, 56, as an estimate makes it,
-    /// with or without an estimate; ready and with none, 44.
-    @MainActor func testAWaitingGoIsTwoLinesTall() throws {
-        let go = { (state: KozmosPOIActionState) in
+    /// Decision 249: Go is 56 tall with or without a line under its label,
+    /// its estimate or its wait's words, and Share beside it 44.
+    @MainActor func testGoIs56TallWithOrWithoutASecondLine() throws {
+        let go = { (state: KozmosPOIActionState, estimate: String?) in
             POIDetailActionButton(label: "Go", systemImage: nil, iconName: "navigation-pointer-01",
-                                  primary: true, state: state, action: {}).fixedSize()
+                                  estimate: estimate, primary: true, state: state, action: {}).fixedSize()
         }
-        let waiting = try DrawnPixels.draw(go(.init(loading: true, loadingLabel: "Finding your route…")))
-        XCTAssertEqual(waiting.size.height, 56, accuracy: 0.5)
-        let ready = try DrawnPixels.draw(go(.init()))
-        XCTAssertEqual(ready.size.height, 44, accuracy: 0.5)
+        let cases: [(String, KozmosPOIActionState, String?)] = [
+            ("ready, with no estimate", .init(), nil),
+            ("ready, with its estimate", .init(), "4 min · 300 m"),
+            ("waiting, with no estimate", .init(loading: true, loadingLabel: "Finding your route…"), nil),
+            ("loading, with no words or estimate", .init(loading: true), nil),
+        ]
+        for (name, state, estimate) in cases {
+            XCTAssertEqual(try DrawnPixels.draw(go(state, estimate)).size.height, 56, accuracy: 0.5, name)
+        }
+        let share = try DrawnPixels.draw(POIDetailActionButton(label: "Share", systemImage: nil, action: {}).fixedSize())
+        XCTAssertEqual(share.size.height, 44, accuracy: 0.5)
+    }
+
+    /// A Go with no estimate keeps its height as the wait's words appear,
+    /// change and go: it never jumps from 44 to 56 and back (decision 249).
+    @MainActor func testAGoWithNoEstimateKeepsItsHeightAsTheWaitsWordsComeAndGo() throws {
+        let phases: [String?] = [nil, "Finding your location…", "Finding your route…", nil]
+        let heights = try phases.map { words in
+            try DrawnPixels.draw(POIDetailActionButton(
+                label: "Go", systemImage: nil, iconName: "navigation-pointer-01", primary: true,
+                state: words.map { KozmosPOIActionState(loading: true, loadingLabel: $0) } ?? .init(),
+                action: {}).fixedSize()).size.height
+        }
+        for height in heights { XCTAssertEqual(height, 56, accuracy: 0.5, "\(heights)") }
+    }
+
+    /// Blank words, empty or white space, are none, as on the web: Go keeps
+    /// its estimate, and VoiceOver hears the panel's loading label, not an
+    /// empty value; with no estimate Go draws no second line at all.
+    func testBlankWaitWordsAreNone() {
+        for blank in ["", "   "] {
+            let go = POIDetailActionButton(label: "Go", systemImage: nil, iconName: "navigation-pointer-01",
+                                           estimate: "4 min · 300 m", primary: true, loadingLabel: "Loading",
+                                           state: .init(loading: true, loadingLabel: blank), action: {})
+            XCTAssertEqual(go.secondLine, "4 min · 300 m", "\"\(blank)\"")
+            XCTAssertEqual(go.spokenValue, "Loading", "\"\(blank)\"")
+            let alone = POIDetailActionButton(label: "Go", systemImage: nil, primary: true, loadingLabel: "Loading",
+                                              state: .init(loading: true, loadingLabel: blank), action: {})
+            XCTAssertNil(alone.secondLine, "\"\(blank)\"")
+        }
+    }
+
+    /// A header toggle waits as every action does: its spinner in its icon's
+    /// place, its words its value in place of the panel's loading label, and
+    /// no second line drawn; without words, the panel's loading label.
+    func testAWaitingHeaderToggleSaysWhatItWaitsFor() {
+        let toggle = { (state: KozmosPOIActionState) in
+            POIDetailActionButton(label: "Bookmark", systemImage: "bookmark", iconOnly: true,
+                                  loadingLabel: "Loading", state: state, action: {})
+        }
+        let waiting = toggle(.init(loading: true, loadingLabel: "Saving…"))
+        XCTAssertNil(waiting.secondLine)
+        XCTAssertEqual(waiting.spokenValue, "Saving…")
+        XCTAssertEqual(toggle(.init(loading: true)).spokenValue, "Loading")
+        XCTAssertEqual(toggle(.init(pressed: true)).spokenValue, "")
+    }
+
+    /// VoiceOver is told each phase of a wait as its words change, politely,
+    /// when focus is elsewhere; the focused action reads its own value again
+    /// (`.updatesFrequently`), so it is not told twice. A wait that ends, or
+    /// blank words, says nothing.
+    func testAWaitsWordsAreAnnouncedPolitelyUnlessTheActionHasFocus() {
+        typealias B = POIDetailActionButton
+        XCTAssertEqual(B.waitAnnouncement(to: "Finding your location…", focused: false),
+                       KozmosPOIWaitAnnouncement(message: "Finding your location…", queued: true))
+        XCTAssertEqual(B.waitAnnouncement(to: "Finding your route…", focused: false),
+                       KozmosPOIWaitAnnouncement(message: "Finding your route…", queued: true))
+        XCTAssertNil(B.waitAnnouncement(to: "Finding your route…", focused: true))
+        XCTAssertNil(B.waitAnnouncement(to: nil, focused: false))
     }
 
     func testMetadataCapPreservesPriorityAndAdaptsToMissingItems() {
