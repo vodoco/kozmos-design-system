@@ -13,14 +13,14 @@ figma.connect(Tabs, tabsUrl, {
       Four: "four",
     }),
     disabled: figma.enum("State", {
-      Default: false,
-      Focus: false,
+      Default: undefined,
+      Focus: undefined,
       Disabled: true,
     }),
     autoFocus: figma.enum("State", {
-      Default: false,
+      Default: undefined,
       Focus: true,
-      Disabled: false,
+      Disabled: undefined,
     }),
     tab1Text: figma.string("Tab 1 Text"),
     tab2Text: figma.string("Tab 2 Text"),

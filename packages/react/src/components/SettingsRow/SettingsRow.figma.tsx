@@ -18,7 +18,7 @@ figma.connect(SettingsRow, settingsRowUrl, {
       Inherited: "inherited",
       Overridden: "overridden",
     }),
-    disabled: figma.enum("Disabled", { False: false, True: true }),
+    disabled: figma.enum("Disabled", { False: undefined, True: true }),
     disabledReason: figma.enum("Disabled", {
       False: undefined,
       True: figma.string("Reason Text"),

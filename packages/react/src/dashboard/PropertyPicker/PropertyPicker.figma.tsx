@@ -13,7 +13,7 @@ figma.connect(
     props: {
       label: figma.string("Label"),
       defaultOpen: figma.enum("State", {
-        Closed: false,
+        Closed: undefined,
         Open: true,
         Suggested: true,
         Empty: true,

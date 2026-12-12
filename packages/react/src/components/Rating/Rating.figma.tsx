@@ -22,7 +22,7 @@ figma.connect(
         "5": 5,
       }),
       readOnly: figma.enum("State", {
-        Default: false,
+        Default: undefined,
         Readonly: true,
       }),
     },

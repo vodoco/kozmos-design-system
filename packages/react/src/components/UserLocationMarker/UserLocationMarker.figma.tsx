@@ -11,16 +11,18 @@ const userLocationMarkerUrl =
 // example type-checks against it; Code Connect renders the name as written.
 declare const deviceHeading: UserLocationMarkerProps["heading"];
 
+// heading is a bearing in degrees supplied by the location provider; it
+// rotates the cone rather than adding a variant. A visible heading is
+// UserLocationMarker's default; Hidden is showHeading={false}, written out:
+// Code Connect writes nothing for a prop mapped to false.
 figma.connect(UserLocationMarker, userLocationMarkerUrl, {
-  props: {
-    showHeading: figma.enum("Heading", {
-      Hidden: false,
-      Visible: true,
-    }),
-  },
-  // heading is a bearing in degrees supplied by the location provider; it
-  // rotates the cone rather than adding a variant.
-  example: ({ showHeading }) => (
-    <UserLocationMarker showHeading={showHeading} heading={deviceHeading} />
+  variant: { Heading: "Visible" },
+  example: () => <UserLocationMarker heading={deviceHeading} />,
+});
+
+figma.connect(UserLocationMarker, userLocationMarkerUrl, {
+  variant: { Heading: "Hidden" },
+  example: () => (
+    <UserLocationMarker showHeading={false} heading={deviceHeading} />
   ),
 });

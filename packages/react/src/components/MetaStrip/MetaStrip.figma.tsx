@@ -13,7 +13,7 @@ figma.connect(
     props: {
       showLabel: figma.enum("Label", {
         Shown: true,
-        Hidden: false,
+        Hidden: undefined,
       }),
       valueOne: figma.string("Value 1"),
       labelOne: figma.string("Label 1"),

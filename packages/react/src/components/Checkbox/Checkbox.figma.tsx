@@ -12,18 +12,18 @@ figma.connect(
     props: {
       // Decision 188: Indeterminate is the mixed state.
       checked: figma.enum("Checked", {
-        Unchecked: false,
+        Unchecked: undefined,
         Checked: true,
         Indeterminate: "indeterminate",
       }),
       disabled: figma.enum("State", {
-        Default: false,
+        Default: undefined,
         Disabled: true,
-        Error: false,
+        Error: undefined,
       }),
       error: figma.enum("State", {
-        Default: false,
-        Disabled: false,
+        Default: undefined,
+        Disabled: undefined,
         Error: true,
       }),
       label: figma.string("Label Text"),

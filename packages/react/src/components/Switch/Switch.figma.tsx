@@ -11,25 +11,25 @@ figma.connect(
   {
     props: {
       checked: figma.enum("Checked", {
-        Unchecked: false,
+        Unchecked: undefined,
         Checked: true,
-        Mixed: false,
+        Mixed: undefined,
       }),
       // Decision 189: Mixed is a value of the Checked axis, so a mixed
       // switch can be disabled or in error too.
       mixed: figma.enum("Checked", {
-        Unchecked: false,
-        Checked: false,
+        Unchecked: undefined,
+        Checked: undefined,
         Mixed: true,
       }),
       disabled: figma.enum("State", {
-        Default: false,
+        Default: undefined,
         Disabled: true,
-        Error: false,
+        Error: undefined,
       }),
       error: figma.enum("State", {
-        Default: false,
-        Disabled: false,
+        Default: undefined,
+        Disabled: undefined,
         Error: true,
       }),
       label: figma.string("Label Text"),
@@ -38,7 +38,10 @@ figma.connect(
         true: figma.string("Description Text"),
         false: undefined,
       }),
-      showStateLabel: figma.boolean("Show State Label"),
+      showStateLabel: figma.boolean("Show State Label", {
+        true: true,
+        false: undefined,
+      }),
     },
     example: ({
       checked,

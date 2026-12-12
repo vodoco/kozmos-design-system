@@ -21,9 +21,9 @@ figma.connect(
         Large: "lg",
       }),
       disabled: figma.enum("State", {
-        Default: false,
+        Default: undefined,
         Disabled: true,
-        Focus: false,
+        Focus: undefined,
       }),
       children: figma.instance("Icon"),
     },

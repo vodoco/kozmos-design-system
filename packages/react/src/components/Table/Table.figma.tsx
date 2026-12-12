@@ -42,7 +42,7 @@ figma.connect(Table, tableUrl, {
     row3Cell3: figma.string("Row 3 Cell 3 Text"),
     // GAP-171: Selectable is a selectable Table, the header's TableSelectAll
     // and each row's TableRowSelect, the last row selected as Figma draws it.
-    selectable: figma.boolean("Selectable"),
+    selectable: figma.boolean("Selectable", { true: true, false: undefined }),
     defaultSelectedIds: figma.boolean("Selectable", {
       true: ["row-3"],
       false: undefined,
