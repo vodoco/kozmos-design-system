@@ -76,6 +76,62 @@ final class KozmosLiveStatusTests: XCTestCase {
         XCTAssertFalse(card(result: nil).accessibilityDescription.contains("Busy"))
     }
 
+    // MARK: The result card, drawn
+
+    /// A card with no opening hours, so the one emotion it draws is its
+    /// status's, on the page's white, or inside a glass panel when `glass`.
+    private func drawnCard(_ status: KozmosLiveStatusPresentation?, glass: Bool = false) -> some View {
+        KozmosPOIResultCard(
+            poi: KozmosPOIPresentation(id: room.id, name: room.name, floorLabel: room.floorLabel),
+            result: KozmosPOIResultPresentation(poiId: room.id, resultIndex: 1, liveStatus: status),
+            onSelect: { _ in }
+        )
+        .frame(width: 320)
+        .padding(16)
+        .background(KozmosColors.primitivesColorsBackground0)
+        .environment(\.kozmosSurfaceStyle, glass ? .glass : nil)
+        .environment(\.colorScheme, .light)
+    }
+
+    private func inks(_ drawn: DrawnPixels, _ ink: (r: UInt8, g: UInt8, b: UInt8, a: UInt8)) -> Int {
+        drawn.count(in: CGRect(origin: .zero, size: drawn.size), where: DrawnPixels.matches(ink, tolerance: 24))
+    }
+
+    @MainActor func testTheCardDrawsTheStatusInItsTone() throws {
+        let without = try DrawnPixels.draw(drawnCard(nil))
+        for status in [available, busy, unknown] {
+            let drawn = try DrawnPixels.draw(drawnCard(status))
+            let ink = try DrawnPixels.resolved(status.tone.color, in: .light)
+            // The line fits the card's 80: what it adds is its ink.
+            XCTAssertGreaterThan(inks(drawn, ink) - inks(without, ink), 10, "\(status.label) is not drawn in its tone")
+        }
+    }
+
+    @MainActor func testOutOfDateTheCardDrawsItsGreyAndNoEmotion() throws {
+        let without = try DrawnPixels.draw(drawnCard(nil))
+        let drawn = try DrawnPixels.draw(drawnCard(stale))
+        let danger = try DrawnPixels.resolved(KozmosColors.semanticsEmotionDangerText, in: .light)
+        let grey = try DrawnPixels.resolved(KozmosColors.primitivesColorsForeground400, in: .light)
+        XCTAssertEqual(inks(drawn, danger), 0, "an out-of-date Busy is drawn red")
+        XCTAssertGreaterThan(inks(drawn, grey) - inks(without, grey), 10, "an out-of-date Busy is not drawn grey")
+    }
+
+    /// Finding of 12 Dec: in a glass panel an out-of-date status read the
+    /// glass's ink, the foreground colour, darker than the card's own grey
+    /// lines. The card is a solid surface of its own, as React's is.
+    @MainActor func testInAGlassPanelTheCardKeepsItsOwnGreyForAnOutOfDateStatus() throws {
+        let without = try DrawnPixels.draw(drawnCard(nil, glass: true))
+        let drawn = try DrawnPixels.draw(drawnCard(stale, glass: true))
+        let ink = try DrawnPixels.resolved(KozmosColors.primitivesColorsForeground100, in: .light)
+        let grey = try DrawnPixels.resolved(KozmosColors.primitivesColorsForeground400, in: .light)
+        XCTAssertLessThan(inks(drawn, ink) - inks(without, ink), 10, "the status is drawn in the glass's ink")
+        XCTAssertGreaterThan(inks(drawn, grey) - inks(without, grey), 10, "the status is not the card's grey")
+        // And a current one keeps its Text role, measured on the card.
+        let busyOnGlass = try DrawnPixels.draw(drawnCard(busy, glass: true))
+        let role = try DrawnPixels.resolved(KozmosColors.semanticsEmotionDangerText, in: .light)
+        XCTAssertGreaterThan(inks(busyOnGlass, role), 10, "Busy on the card in a glass panel is not its Text role")
+    }
+
     func testSelectingAResultKeepsItsStatus() {
         let result = KozmosPOIResultPresentation(poiId: room.id, resultIndex: 1, liveStatus: busy)
         XCTAssertEqual(result.selecting(room.id).liveStatus, busy)
@@ -102,6 +158,61 @@ final class KozmosLiveStatusTests: XCTestCase {
             XCTAssertGreaterThan(drawn.count(in: region, where: DrawnPixels.matches(ink, tolerance: 24)), 10,
                                  "\(status.label) is not drawn in its tone")
         }
+    }
+
+    /// Finding of 12 Dec: the status comes first under the name, then the
+    /// place's line, as React's and Compose's do.
+    @MainActor func testTheSummaryDrawsTheStatusBeforeThePlacesLine() throws {
+        let drawn = try DrawnPixels.draw(
+            KozmosRouteSummary(destination: "Meeting Room 3B", locationText: "Meeting room · Level 3",
+                               destinationStatus: busy, durationText: "2 min", distanceText: "120 m",
+                               presentation: .hosted) { EmptyView() }
+                .frame(width: 320)
+                .background(KozmosColors.primitivesColorsBackground0)
+                .environment(\.colorScheme, .light)
+        )
+        let red = DrawnPixels.matches(try DrawnPixels.resolved(KozmosColors.semanticsEmotionDangerText, in: .light),
+                                      tolerance: 24)
+        // The lines of text, top to bottom: anything drawn on the white.
+        let lines = drawn.bands(where: { r, g, b, a in a > 240 && min(r, g, b) < 200 })
+        XCTAssertGreaterThanOrEqual(lines.count, 3, "not the name, its two lines and the estimate: \(lines)")
+        guard lines.count >= 3 else { return }
+        XCTAssertGreaterThan(drawn.count(in: lines[1], where: red), 10,
+                             "the line under the name is not the status: \(lines)")
+        XCTAssertEqual(drawn.count(in: lines[2], where: red), 0, "the status is not first: \(lines)")
+    }
+
+    /// Finding of 12 Dec: on the glass itself, a current status takes the
+    /// step of its emotion that reads at 4.5:1 over a saturated map, as the
+    /// web measured: success 1000 and danger 800. Alert's Text role reads
+    /// there and stays; out of date, the glass's ink.
+    @MainActor func testOnGlassTheSummaryDrawsTheStepThatReadsThere() throws {
+        func onGlass(_ status: KozmosLiveStatusPresentation) throws -> DrawnPixels {
+            try DrawnPixels.draw(
+                KozmosRouteSummary(destination: "Meeting Room 3B", destinationStatus: status,
+                                   durationText: "2 min", distanceText: "120 m", presentation: .hosted) { EmptyView() }
+                    .frame(width: 320)
+                    .background(KozmosColors.primitivesColorsBackground0)
+                    .environment(\.kozmosSurfaceStyle, .glass)
+                    .environment(\.colorScheme, .light)
+            )
+        }
+        for (status, step, role) in [
+            (available, KozmosColors.primitivesColorsEmotionalSuccess1000, KozmosColors.semanticsEmotionSuccessText),
+            (busy, KozmosColors.primitivesColorsEmotionalDanger800, KozmosColors.semanticsEmotionDangerText),
+        ] {
+            let drawn = try onGlass(status)
+            // Read close, 8 a channel: a darker step's edges blend through
+            // the lighter one's colour on the way to white.
+            let inStep = drawn.count(in: CGRect(origin: .zero, size: drawn.size),
+                                     where: DrawnPixels.matches(try DrawnPixels.resolved(step, in: .light), tolerance: 8))
+            let inRole = drawn.count(in: CGRect(origin: .zero, size: drawn.size),
+                                     where: DrawnPixels.matches(try DrawnPixels.resolved(role, in: .light), tolerance: 8))
+            XCTAssertGreaterThan(inStep, 10, "\(status.label) on glass is not its step that reads there")
+            XCTAssertLessThan(inRole, inStep / 2, "\(status.label) on glass is drawn in its Text role (\(inRole) to \(inStep))")
+        }
+        XCTAssertGreaterThan(inks(try onGlass(unknown), try DrawnPixels.resolved(KozmosColors.semanticsEmotionAlertText, in: .light)), 10,
+                             "Status unknown on glass is not its Text role")
     }
 
     @MainActor func testOutOfDateTheSummaryDrawsNoEmotionAndAnExpiredStatusNothing() throws {

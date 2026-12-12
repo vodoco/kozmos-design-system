@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
@@ -16,6 +17,8 @@ import com.kozmos.components.pixelsPaparazzi
 import com.kozmos.components.readSemantics
 import com.kozmos.components.routesummary.KozmosRoutePresentation
 import com.kozmos.components.routesummary.KozmosRouteSummary
+import com.kozmos.components.surface.KozmosSurfaceStyle
+import com.kozmos.components.surface.LocalKozmosSurfaceStyle
 import com.kozmos.components.themeprovider.KozmosMaterialTheme
 import com.kozmos.contracts.KozmosLiveStatusPresentation
 import com.kozmos.contracts.KozmosLiveStatusState
@@ -85,23 +88,158 @@ class KozmosLiveStatusPartsTest {
         assertTrue(none, "Busy" !in none && "Available" !in none)
     }
 
-    // region the route summary, drawn
+    // region the result card, drawn
 
-    private fun summary(status: KozmosLiveStatusPresentation?): DrawnPixels = paparazzi.drawn(frames) {
+    /**
+     * A card with no opening hours, so the one emotion it draws is its
+     * status's, on the page's white, or inside a glass panel when [glass].
+     */
+    private fun card(status: KozmosLiveStatusPresentation?, glass: Boolean = false): DrawnPixels = paparazzi.drawn(frames) {
         KozmosMaterialTheme {
-            Box(Modifier.fillMaxSize().background(KozmosThemeTokens.primitivesColorsBackground0)) {
-                Box(Modifier.padding(16.dp).width(320.dp)) {
-                    KozmosRouteSummary(
-                        destination = "Meeting Room 3B",
-                        durationText = "2 min",
-                        distanceText = "120 m",
-                        // No End: its danger outline would be the red this reads for.
-                        presentation = KozmosRoutePresentation.Hosted,
-                        destinationStatus = status
-                    )
+            CompositionLocalProvider(LocalKozmosSurfaceStyle provides if (glass) KozmosSurfaceStyle.Glass else null) {
+                Box(Modifier.fillMaxSize().background(KozmosThemeTokens.primitivesColorsBackground0)) {
+                    Box(Modifier.padding(16.dp).width(320.dp)) {
+                        KozmosPOIResultCard(
+                            poi = KozmosPOIPresentation(id = "room-3b", name = "Meeting Room 3B", floorLabel = "Level 3"),
+                            result = result(status),
+                            onSelect = {}
+                        )
+                    }
                 }
             }
         }
+    }
+
+    /**
+     * Finding of 12 Dec: in a glass panel an out-of-date status read the
+     * glass's ink, the foreground colour, darker than the card's own grey
+     * lines. The card is a solid surface of its own, as React's is, and a
+     * current status on it keeps its Text role.
+     */
+    @Test
+    fun inAGlassPanelTheCardKeepsItsOwnGreyForAnOutOfDateStatus() {
+        val ink = swatch { KozmosThemeTokens.primitivesColorsForeground100 }
+        val grey = swatch { KozmosThemeTokens.primitivesColorsForeground400 }
+        val without = card(null, glass = true)
+        val drawn = card(stale, glass = true)
+        val inInk = drawn.count(ink) - without.count(ink)
+        val inGrey = drawn.count(grey) - without.count(grey)
+        assertTrue("the status adds $inInk pixels in the glass's ink ${DrawnPixels.hex(ink)}", inInk < 10)
+        assertTrue("the status adds $inGrey pixels in the card's grey ${DrawnPixels.hex(grey)}", inGrey > 10)
+        val role = swatch { KozmosThemeTokens.semanticsEmotionDangerText }
+        val busyOnGlass = card(busy, glass = true).count(role)
+        assertTrue("Busy on the card in a glass panel draws $busyOnGlass pixels in its Text role", busyOnGlass > 10)
+    }
+
+    /** Finding of 12 Dec: a status with no words draws nothing, not an empty line. */
+    @Test
+    fun aStatusWithNoWordsDrawsNothing() {
+        val empty = KozmosLiveStatusPresentation(KozmosLiveStatusState.Busy, "")
+        assertTrue("an empty label changes the card", card(empty).sameAs(card(null)))
+        assertTrue("an empty label changes the summary", summary(empty).sameAs(summary(null)))
+        assertEquals("an empty label is said", said(null, null), said(null, empty))
+    }
+
+    // region the route summary, drawn
+
+    private fun summary(
+        status: KozmosLiveStatusPresentation?,
+        locationText: String? = null,
+        glass: Boolean = false
+    ): DrawnPixels = paparazzi.drawn(frames) {
+        KozmosMaterialTheme {
+            CompositionLocalProvider(LocalKozmosSurfaceStyle provides if (glass) KozmosSurfaceStyle.Glass else null) {
+                Box(Modifier.fillMaxSize().background(KozmosThemeTokens.primitivesColorsBackground0)) {
+                    Box(Modifier.padding(16.dp).width(320.dp)) {
+                        KozmosRouteSummary(
+                            destination = "Meeting Room 3B",
+                            durationText = "2 min",
+                            distanceText = "120 m",
+                            // No End: its danger outline would be the red this reads for.
+                            presentation = KozmosRoutePresentation.Hosted,
+                            locationText = locationText,
+                            destinationStatus = status
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    private fun DrawnPixels.sameAs(other: DrawnPixels): Boolean {
+        if (width != other.width || height != other.height) return false
+        for (y in 0 until height) for (x in 0 until width) if (argb(x, y) != other.argb(x, y)) return false
+        return true
+    }
+
+    /** Runs of pixel rows holding anything drawn on the white, top to bottom: the lines of text. */
+    private fun DrawnPixels.lines(): List<IntRange> {
+        val white = argb(0, 0)
+        val found = mutableListOf<IntRange>()
+        var start = -1
+        for (y in 0 until height) {
+            var inked = false
+            for (x in 0 until width) if (!DrawnPixels.matches(argb(x, y), white, 40)) { inked = true; break }
+            if (inked && start < 0) start = y
+            if (!inked && start >= 0) { found += start until y; start = -1 }
+        }
+        if (start >= 0) found += start until height
+        return found
+    }
+
+    private fun DrawnPixels.count(ink: Int, rows: IntRange): Int {
+        var found = 0
+        for (y in rows) for (x in 0 until width) if (DrawnPixels.matches(argb(x, y), ink, 24)) found++
+        return found
+    }
+
+    /** Finding of 12 Dec: the status comes first under the name, then the place's line, as React's and SwiftUI's. */
+    @Test
+    fun theSummaryDrawsTheStatusBeforeThePlacesLine() {
+        val red = swatch { KozmosThemeTokens.semanticsEmotionDangerText }
+        val drawn = summary(busy, locationText = "Meeting room · Level 3")
+        val lines = drawn.lines()
+        assertTrue("not the name, its two lines and the estimate: $lines", lines.size >= 3)
+        assertTrue("the line under the name is not the status: $lines", drawn.count(red, lines[1]) > 10)
+        assertEquals("the status is not first: $lines", 0, drawn.count(red, lines[2]))
+    }
+
+    /**
+     * Finding of 12 Dec: on the glass itself a current status takes the step
+     * of its emotion that reads at 4.5:1 over a saturated map, as the web
+     * measured: success 1000 and danger 800. Alert's Text role reads there and
+     * stays.
+     */
+    @Test
+    fun onGlassTheSummaryDrawsTheStepThatReadsThere() {
+        assertGlassStep(
+            available,
+            swatch { KozmosThemeTokens.primitivesColorsEmotionalSuccess1000 },
+            swatch { KozmosThemeTokens.semanticsEmotionSuccessText }
+        )
+        assertGlassStep(
+            busy,
+            swatch { KozmosThemeTokens.primitivesColorsEmotionalDanger800 },
+            swatch { KozmosThemeTokens.semanticsEmotionDangerText }
+        )
+        val alert = swatch { KozmosThemeTokens.semanticsEmotionAlertText }
+        assertTrue("Status unknown on glass is not its Text role", summary(unknown, glass = true).count(alert) > 10)
+    }
+
+    private fun assertGlassStep(status: KozmosLiveStatusPresentation, step: Int, role: Int) {
+        val drawn = summary(status, glass = true)
+        // Read close: a darker step's edges blend through the lighter one's
+        // colour on the way to white.
+        val inStep = drawn.closeCount(step)
+        val inRole = drawn.closeCount(role)
+        assertTrue("${status.label} on glass draws $inStep pixels in its step", inStep > 10)
+        assertTrue("${status.label} on glass draws $inRole in its Text role to $inStep in its step", inRole < inStep / 2)
+    }
+
+    private fun DrawnPixels.closeCount(ink: Int): Int {
+        var found = 0
+        for (y in 0 until height) for (x in 0 until width) if (DrawnPixels.matches(argb(x, y), ink, 8)) found++
+        return found
     }
 
     private fun swatch(colour: @Composable () -> Color): Int {

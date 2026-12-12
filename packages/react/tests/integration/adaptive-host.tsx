@@ -17,6 +17,7 @@ import {
   SearchBar,
   Stack,
 } from "@kozmos-ds/react";
+import type { LiveStatusPresentation } from "@kozmos-ds/product-contracts";
 import type {
   AdaptiveMapShellProps,
   AdaptiveMapLayoutSnapshot,
@@ -29,6 +30,7 @@ type FloatingCard =
   | "manoeuvre"
   | "manoeuvre-open"
   | "route-summary"
+  | "route-summary-status"
   | "feedback"
   | "save-location";
 
@@ -42,8 +44,15 @@ declare global {
     panelMounts: number;
     /** Give the sheet a panel header: a search field and two buttons. */
     showPanelHeader: () => void;
-    /** Swap the panel for a list of results, with this one selected. */
-    showResults: (selectedPoiId?: string) => void;
+    /**
+     * Swap the panel for a list of results, with this one selected. With
+     * `liveStatus`, the first four carry a place's live status (decision
+     * 241): Available, Busy, Status unknown, and Busy out of date.
+     */
+    showResults: (
+      selectedPoiId?: string,
+      options?: { liveStatus?: boolean },
+    ) => void;
     /**
      * Swap the panel for a place's details, hosted as a product hosts them:
      * the card alone, with its close button, in this presentation. With
@@ -87,8 +96,9 @@ declare global {
     /**
      * Draw a card that floats over the map, on `surface`, over the saturated
      * rooms, in a box of its own after the fixture: the manoeuvre closed or
-     * open on its itinerary, the route summary, the feedback card or the
-     * save-location card.
+     * open on its itinerary, the route summary, the route summary's
+     * navigation layout once for each live status (decision 241), the
+     * feedback card or the save-location card.
      */
     showFloatingCard: (
       card: FloatingCard,
@@ -175,6 +185,22 @@ const results: POIResultListItem[] = Array.from({ length: 12 }, (_, index) => ({
     actions: [{ action: "navigate", label: "Go" }],
   },
 }));
+
+// A place's live status in each of its four looks (decision 241): its three
+// states, and Busy out of date. The words are what a test finds them by.
+const liveStatuses: LiveStatusPresentation[] = [
+  { state: "available", label: "Available" },
+  { state: "busy", label: "Busy" },
+  { state: "unknown", label: "Status unknown" },
+  { state: "busy", label: "Busy", staleLabel: "As of 09:36" },
+];
+
+// The twelve, the first four with a live status each.
+const resultsWithStatus: POIResultListItem[] = results.map((item, index) =>
+  index < liveStatuses.length
+    ? { ...item, result: { ...item.result, liveStatus: liveStatuses[index] } }
+    : item,
+);
 
 // Eight tiles: two rows of four, as a venue's quick access has them.
 const categories = [
@@ -370,6 +396,24 @@ function floatingCard(card: FloatingCard, surface: "glass" | "solid") {
           surface={surface}
         />
       );
+    case "route-summary-status":
+      // The navigation layout, the destination's status on the line under
+      // its name, once for each look, each summary on its own surface.
+      return (
+        <Stack gap={4}>
+          {liveStatuses.map((status) => (
+            <RouteSummary
+              key={`${status.label} ${status.staleLabel ?? ""}`}
+              destination="Meeting Room 3B"
+              destinationStatus={status}
+              durationText="2 min"
+              distanceText="120 m"
+              onEndRoute={() => undefined}
+              surface={surface}
+            />
+          ))}
+        </Stack>
+      );
     case "feedback":
       return (
         <FeedbackCard
@@ -444,6 +488,7 @@ function Host() {
   const [header, setHeader] = useState(false);
   const [shownResults, setShownResults] = useState<{
     selectedPoiId?: string;
+    liveStatus?: boolean;
   } | null>(null);
   const [details, setDetails] = useState<{
     presentation: "sheet" | "panel";
@@ -461,7 +506,11 @@ function Host() {
   window.showSaturatedMap = (amberFirst = false) =>
     setSaturated({ amberFirst });
   window.showPanelHeader = () => setHeader(true);
-  window.showResults = (selectedPoiId) => setShownResults({ selectedPoiId });
+  window.showResults = (selectedPoiId, resultsOptions) =>
+    setShownResults({
+      selectedPoiId,
+      liveStatus: resultsOptions?.liveStatus,
+    });
   window.showDetails = (presentation, detailsOptions) =>
     setDetails({
       presentation,
@@ -497,8 +546,10 @@ function Host() {
           )
         ) : shownResults ? (
           <POIResultList
-            items={results}
-            onSelect={(poiId) => setShownResults({ selectedPoiId: poiId })}
+            items={shownResults.liveStatus ? resultsWithStatus : results}
+            onSelect={(poiId) =>
+              setShownResults({ ...shownResults, selectedPoiId: poiId })
+            }
             resultCountLabel="12 results"
             selectedPoiId={shownResults.selectedPoiId}
           />

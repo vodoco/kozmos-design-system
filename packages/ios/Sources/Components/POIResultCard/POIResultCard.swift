@@ -606,6 +606,13 @@ public struct KozmosPOIResultCard: View {
                 .stroke(appearance == .row ? .clear : edgeColor, lineWidth: result.selected && !sdk ? 2 : 1)
         )
         .accessibilityIdentifier(kozmosPOIResultIdentifier(poi.id))
+        // A result is an opaque card of its own, in a list and as a group's
+        // row, as `KozmosCard` and React's `.kozmos-poi-result-card` are:
+        // what it holds doesn't read the glass around it. An out-of-date live
+        // status is the card's grey, as its category and level lines are,
+        // and a current one its emotion's Text role (decision 241).
+        .environment(\.kozmosSurfaceStyle, .solid)
+        .environment(\.kozmosGuidanceForeground, nil)
     }
 
     /// The card's edge. Selected, the theme's 600 at 2pt — an edge on a
