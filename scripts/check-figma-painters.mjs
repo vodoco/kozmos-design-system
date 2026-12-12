@@ -6709,7 +6709,7 @@ section("Decision 241: POIResultCard's live status");
       "Stale",
       [
         ["Stale Status Text", "Busy"],
-        ["Stale Separator", "·"],
+        ["Separator", "·"],
         ["Stale Time Text", "As of 09:36"],
       ],
       "Colors/foreground/400",
@@ -6819,12 +6819,31 @@ section("Decision 241: POIResultCard's live status");
       `${name}: a TEXT property, "${words}" by default, driving its layer on the card and the row (${key ? `${definitions[key].defaultValue}, ${layers.length} layers: ${layers.map((l) => `"${l.characters}" ${l.componentPropertyReferences?.characters}`).join(", ")}` : `none in ${Object.keys(definitions).join(", ")}`})`,
     );
   }
+  // The stale dot, on the card's and the row's Stale variant.
+  const staleDots = set
+    .findAll((node) => node.name === "Live Status")
+    .flatMap((line) =>
+      line.children.filter((node) => node.name === "Separator"),
+    );
   ok(
     !propertyFor("Live Status Text") &&
-      set
-        .findAll((node) => node.name === "Stale Separator")
-        .every((node) => !node.componentPropertyReferences?.characters),
-    "no one property for every status's words, and the dot is drawn, not a property",
+      staleDots.length === 2 &&
+      staleDots.every(
+        (node) =>
+          node.characters === "·" &&
+          !node.componentPropertyReferences?.characters,
+      ),
+    `no one property for every status's words, and the dot is drawn, not a property (${staleDots.length} dots)`,
+  );
+  // figma:verify holds every layer to icons-typed-as-characters: the dot
+  // between a status and its time is exempt only as a layer named Separator,
+  // the name every other dot in the library has.
+  const typedGlyphs = set
+    .findAll((node) => isTypedGlyph(node))
+    .map((node) => `${node.name} "${node.characters}"`);
+  ok(
+    typedGlyphs.length === 0,
+    `no layer is a symbol typed where an icon belongs, so the stale dot is a Separator (${typedGlyphs.join(", ") || "none"})`,
   );
   const describes = (plugin.COMPONENT_DOCS || []).find(
     (entry) => entry.componentSetName === "POIResultCard",

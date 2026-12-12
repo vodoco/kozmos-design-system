@@ -19,7 +19,7 @@ const RUN_NAMESPACE = "kozmos_ds_importer";
  * Derived from a hash of this file by `pnpm figma:stamp`, and held current by
  * `pnpm figma:stamp --check`. Never edit it by hand.
  */
-const PLUGIN_BUILD = "19a2ce725697";
+const PLUGIN_BUILD = "c324796de51c";
 const EXAMPLE_CHILD_SIZING_DATA_KEY = "exampleChildSizing";
 // Inter, because Figma takes one real family and the System role is a stack.
 // `ui-sans-serif, system-ui, -apple-system, ... Roboto ...` resolves to SF Pro
@@ -1265,7 +1265,7 @@ const POI_RESULT_CARD_LIVE_STATUS_SPECS = {
   Stale: {
     words: [
       { name: "Stale Status Text", characters: "Busy" },
-      { name: "Stale Separator", characters: "·" },
+      { name: "Separator", characters: "·" },
       { name: "Stale Time Text", characters: "As of 09:36" },
     ],
     ink: { name: "Colors/foreground/400", fallback: "#5D626F" },
@@ -1279,7 +1279,7 @@ const POI_RESULT_CARD_LIVE_STATUS_TEXT = Object.keys(
   (all, status) =>
     all.concat(
       POI_RESULT_CARD_LIVE_STATUS_SPECS[status].words.filter(
-        (part) => part.name !== "Stale Separator",
+        (part) => part.name !== "Separator",
       ),
     ),
   [],
