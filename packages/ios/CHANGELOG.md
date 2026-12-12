@@ -24,6 +24,10 @@ Native source changes on `main` after the 0.18.0 snapshot below. Nothing here is
   as React's `closeLabel` does. The dialog's surface is now a modal to VoiceOver and takes its escape gesture (a
   two-finger Z), which closes it as Drawer's panel does, so a dialog with `showsCloseButton: false` has a way out
   besides the scrim. Nothing is drawn differently.
+- **A fixed KozmosDrawer is a modal VoiceOver's escape closes (review of decision 245).** Its panel is now a
+  modal to VoiceOver and takes the escape gesture, which closes it, as the inline drawer's panel and
+  KozmosDialog do, so a drawer with `showsCloseButton: false` has a way out besides the scrim. Nothing is drawn
+  differently.
 
 ## 0.18.0 — repository snapshot
 
