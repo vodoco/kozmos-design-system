@@ -28,12 +28,28 @@ class KozmosMapAttributionPaparazziTest {
             KozmosMaterialTheme {
                 Column {
                     for (background in listOf(Color.White, Color.Gray, Color.Black)) {
+                        KozmosMapAttribution(credits, modifier = Modifier.fillMaxWidth().background(background), showCredits = true)
+                    }
+                    KozmosMapAttribution(credits, appearance = KozmosMapAttributionAppearance.Surface, showCredits = true)
+                    CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 2f)) {
+                        KozmosMapAttribution(credits, modifier = Modifier.width(200.dp).background(Color.Gray), showBrand = false, showCredits = true)
+                    }
+                }
+            }
+        }
+    }
+
+    // Decision 246: what a phone draws by default, the Pointr logo alone, on the map and on a
+    // surface.
+    @Test fun logoAloneByDefault() {
+        val credits = listOf(KozmosMapAttributionCredit("outdoor", "© OpenStreetMap contributors"))
+        paparazzi.snapshot {
+            KozmosMaterialTheme {
+                Column {
+                    for (background in listOf(Color.White, Color.Gray, Color.Black)) {
                         KozmosMapAttribution(credits, modifier = Modifier.fillMaxWidth().background(background))
                     }
                     KozmosMapAttribution(credits, appearance = KozmosMapAttributionAppearance.Surface)
-                    CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 2f)) {
-                        KozmosMapAttribution(credits, modifier = Modifier.width(200.dp).background(Color.Gray), showBrand = false)
-                    }
                 }
             }
         }

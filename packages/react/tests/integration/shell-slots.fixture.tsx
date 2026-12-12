@@ -145,7 +145,10 @@ function Fixture({
         }
         attribution={
           attribution ? (
+            // The credits on, as a product whose licence asks for them:
+            // on a phone they are off unless turned on (decision 246).
             <MapAttribution
+              showCredits
               showBrand={!brandless}
               credits={[
                 {

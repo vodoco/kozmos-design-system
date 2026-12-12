@@ -1,6 +1,5 @@
 import {
   Comment,
-  computed,
   defineComponent,
   Fragment,
   h,
@@ -29,12 +28,16 @@ import {
   mapAttributionBrandClass,
   mapAttributionClass,
   mapAttributionOverflows,
+  mapAttributionShowsCredits,
   pointrLogo,
   safeHref,
 } from "#kozmos-recipes";
 import { KozmosDensityScope } from "../DensityScope/DensityScope";
 import { KozmosLink } from "../Link/Link";
-import { injectMapShellAttributionCompact } from "../shared/mapShell";
+import {
+  injectMapShellAttributionCompact,
+  injectMapShellPresentation,
+} from "../shared/mapShell";
 import type {
   KozmosMapAttributionAppearance,
   KozmosMapAttributionCredit,
@@ -64,13 +67,20 @@ const drawsSomething = (nodes: VNode[] | undefined): boolean =>
  * allows, else plain text. No SDK detection, provider wording, dates or
  * persistence are owned here.
  *
+ * On a phone, the map shell's bottom-sheet layout (`shared/mapShell.ts`'
+ * presentation key, `bottom`), an attribution that draws its brand is the
+ * Pointr logo alone unless `showCredits` turns the credits on; with no brand
+ * drawn, or anywhere else, they show unless it turns them off (decision 246).
+ *
  * In a map shell with no room for the whole attribution
  * (`shared/mapShell.ts`' attribution-compact key, GAP-135), the brand gives
  * way first: it stays laid out where it would be, unseen, out of flow and
  * out of reach, so the shell can tell when it fits again; with no credits
- * the whole region does. The credit line is a named tab stop only while it
- * overflows, so a keyboard can scroll it. With neither brand nor credits it
- * draws nothing. Attributes, `class` and `style` land on the section.
+ * the whole region does, and on a phone too, where the logo never gives
+ * way to the credits (decision 246). The credit line is a named tab stop
+ * only while it overflows, so a keyboard can scroll it. With neither brand
+ * nor credits it draws nothing. Attributes, `class` and `style` land on the
+ * section.
  *
  * React's `brand` node is the `brand` slot; a slot that draws nothing is
  * React's `brand={null}`. React's `children` is never drawn, so the default
@@ -86,6 +96,15 @@ export const KozmosMapAttribution = defineComponent({
     },
     /** Controls branding only, never the supplied credits. */
     showBrand: { type: Boolean, default: true },
+    /**
+     * Whether the credits show (decision 246). Unset, they show everywhere
+     * but on a phone, AdaptiveMapShell's bottom-sheet layout, where an
+     * attribution that draws its brand is the Pointr logo alone. A product
+     * whose map data's licence asks for a visible credit (OpenStreetMap's,
+     * for one) turns them on there. With no brand drawn they show unless
+     * turned off.
+     */
+    showCredits: { type: Boolean, default: undefined },
     /** Map uses transparent, haloed credits; surface uses an opaque themed background. */
     appearance: {
       type: String as PropType<KozmosMapAttributionAppearance>,
@@ -101,7 +120,11 @@ export const KozmosMapAttribution = defineComponent({
   }>,
   setup(props, { attrs, slots }) {
     const compact = injectMapShellAttributionCompact();
-    const hasCredits = computed(() => props.credits.length > 0);
+    const presentation = injectMapShellPresentation();
+    // Whether the credit line is drawn: set by each render, which reads the
+    // brand slot to know whether a brand draws (with none, the credits show
+    // unless turned off), as React's reads its `brand` node.
+    const creditsDrawn = ref(false);
 
     // The credits are one line that scrolls sideways when it is longer than
     // the space; only then is it a tab stop, as React's measures it.
@@ -124,7 +147,7 @@ export const KozmosMapAttribution = defineComponent({
     };
     onMounted(() => {
       watchLine();
-      watch(hasCredits, watchLine, { flush: "post" });
+      watch(creditsDrawn, watchLine, { flush: "post" });
     });
     onBeforeUnmount(() => sizes?.disconnect());
 
@@ -146,11 +169,19 @@ export const KozmosMapAttribution = defineComponent({
     return () => {
       const brand = props.showBrand ? brandNodes() : [];
       const hasBrand = props.showBrand && drawsSomething(brand);
-      const credited = hasCredits.value;
+      const credited =
+        mapAttributionShowsCredits(
+          props.showCredits,
+          presentation.value,
+          hasBrand,
+        ) && props.credits.length > 0;
+      creditsDrawn.value = credited;
       if (!hasBrand && !credited) return null;
       const given = compact.value;
       // The brand's box, which the shell measures (GAP-135); with no credits
-      // it is the whole attribution.
+      // it is the whole attribution, and on a phone too: the logo and the
+      // credits under it are whole or absent (decision 246).
+      const whole = !credited || (hasBrand && presentation.value === "bottom");
       const brandBox = {
         [MAP_ATTRIBUTION_BRAND_ATTRIBUTE]: "",
         ...(given && { "aria-hidden": "true", inert: "" }),
@@ -162,7 +193,7 @@ export const KozmosMapAttribution = defineComponent({
       if (given) shrunk = true;
       const emptied = shrunk ? {} : undefined;
       const sectionStyle = (
-        !credited && given
+        whole && given
           ? [style, MAP_ATTRIBUTION_MEASURED_ONLY]
           : (style ?? emptied)
       ) as StyleValue;
@@ -181,7 +212,7 @@ export const KozmosMapAttribution = defineComponent({
                   normalizeClass(className),
                 ),
                 ...rest,
-                ...(!credited && brandBox),
+                ...(whole && brandBox),
                 ...(sectionStyle != null && { style: sectionStyle }),
               },
               [
@@ -190,11 +221,11 @@ export const KozmosMapAttribution = defineComponent({
                       "div",
                       {
                         class: mapAttributionBrandClass(credited),
-                        ...(credited && brandBox),
-                        ...((credited && given) || emptied
+                        ...(!whole && brandBox),
+                        ...((!whole && given) || emptied
                           ? {
                               style:
-                                credited && given
+                                !whole && given
                                   ? MAP_ATTRIBUTION_BRAND_MEASURED_ONLY
                                   : emptied,
                             }

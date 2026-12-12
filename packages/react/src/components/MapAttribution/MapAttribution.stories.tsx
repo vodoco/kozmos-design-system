@@ -39,6 +39,8 @@ export const Branded: Story = { args: { brand: <span>Example venue</span> } };
 export const WhiteLabel: Story = {
   args: { brand: <span>Example venue</span>, showBrand: false },
 };
+// The Pointr logo alone: what a phone draws unless the product turns the credits on (decision 246).
+export const CreditsOff: Story = { args: { showCredits: false } };
 export const Narrow: Story = {
   render: (args) => <MapAttribution {...args} style={{ width: 240 }} />,
 };

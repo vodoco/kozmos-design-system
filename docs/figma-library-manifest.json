@@ -18567,7 +18567,7 @@
           "status": "linked",
           "issues": [],
           "connectedComponents": ["MapAttribution"],
-          "mappedProps": ["appearance", "credits", "showBrand"],
+          "mappedProps": ["appearance", "credits", "showBrand", "showCredits"],
           "unmappedProps": []
         },
         "props": [
@@ -18582,6 +18582,7 @@
           "label",
           "role",
           "showBrand",
+          "showCredits",
           "tabIndex",
           "title"
         ],
