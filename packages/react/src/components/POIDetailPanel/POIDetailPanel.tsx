@@ -29,8 +29,9 @@ export interface POIActionState {
   /**
    * What the action is waiting for while `loading`, in the product's words
    * (decision 248): "Finding your location…", then "Finding your route…".
-   * Go draws it under its label in its estimate's place; every action says
-   * it in its name and politely as it changes.
+   * Go draws it under its label in its estimate's place, and is 56 tall
+   * with or without it (decision 249); every action says it in its name
+   * and politely as it changes. Blank, empty or white space, is none.
    */
   loadingLabel?: string;
   pressed?: boolean;
@@ -96,9 +97,13 @@ const actionIcons = {
 const isToggle = (action: POIAction): action is "favourite" | "bookmark" =>
   action === "favourite" || action === "bookmark";
 
-/** What a loading action is waiting for, while it waits (decision 248). */
+/**
+ * What a loading action is waiting for, while it waits (decision 248).
+ * Blank words, empty or white space, are none, as on SwiftUI and Compose.
+ */
 const waitFor = (state?: POIActionState) =>
-  (state?.loading && state.loadingLabel) || undefined;
+  (state?.loading && state.loadingLabel?.trim() && state.loadingLabel) ||
+  undefined;
 
 function ActionMessage({ state }: { state?: POIActionState }) {
   const message = state?.message;
@@ -233,19 +238,27 @@ const POIDetailPanel = React.forwardRef<HTMLElement, POIDetailPanelProps>(
               {poi.actions.filter(isToggle).map((action) => {
                 const Icon = actionIcons[action];
                 const state = actionStates[action];
+                // While it waits, said with its name as every action's
+                // wait is (decision 248), and its spinner in its icon's
+                // place, never beside it.
+                const wait = waitFor(state);
                 return (
                   <IconButton
                     key={action}
                     variant={state?.pressed ? "default" : "outline"}
                     emotion={state?.pressed ? "themed" : "neutral"}
-                    aria-label={actionLabels[action]}
+                    aria-label={
+                      wait
+                        ? `${actionLabels[action]} ${wait}`
+                        : actionLabels[action]
+                    }
                     aria-pressed={state?.pressed ?? false}
                     disabled={state?.disabled}
                     isLoading={state?.loading}
                     onClick={() => onAction(action, poi.id)}
                     type="button"
                   >
-                    <Icon aria-hidden="true" size={20} />
+                    {!state?.loading && <Icon aria-hidden="true" size={20} />}
                   </IconButton>
                 );
               })}
@@ -326,7 +339,6 @@ const POIDetailPanel = React.forwardRef<HTMLElement, POIDetailPanelProps>(
                       "kozmos-poi-action",
                       navigate && "kozmos-poi-action-primary",
                     )}
-                    data-has-estimate={Boolean(second) || undefined}
                     disabled={state?.disabled}
                     isLoading={state?.loading}
                     onClick={() => onAction(action, poi.id)}

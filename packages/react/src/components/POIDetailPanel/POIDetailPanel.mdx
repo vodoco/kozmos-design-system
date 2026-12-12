@@ -37,28 +37,42 @@ Explain the wait on Go's second line, in two phases (decision 248):
 
 Set the words as `loadingLabel` on Go's action state, `actionStates.navigate`, with `loading`, and
 change them between the phases. They are the product's words, translated like every other label.
-Go draws them under its label, in its estimate's type and in its place, and keeps the 56px height
-its estimate gives it; its spinner takes its arrow's place. Go keeps its colours and takes no press,
-as a loading Button does (decision 197): it is busy, not unavailable. Without words, a loading Go
-draws its estimate as before.
+Go draws them under its label, in its estimate's type and in its place; its spinner takes its
+arrow's place. Go keeps its colours and takes no press, as a loading Button does (decision 197): it
+is busy, not unavailable. Without words, or with blank ones (empty or white space), a loading Go
+draws its estimate as before, on every platform.
+
+Go is 56px tall on every platform, with its estimate, with the words or with neither (decision
+249). With nothing under its label, the label sits centred in the 56. So Go never jumps from 44
+to 56 when the words appear, nor back when they go, and it is never as short as Share beside it.
+
+Long words follow the estimate's rule, the line they take the place of, on each platform. On the
+web Go widens to hold the line and, once it is as wide as the strip, wraps it. On iOS and Android
+each line stays whole and Go widens with it, the strip scrolling to show it, as the strip's other
+buttons do.
 
 Why these words: "Calculating" tells a visitor nothing they can use, and "Reviewing your route
 options…" suggests a choice of routes the card never offers. Each phase says what the wait is for.
 
 A screen reader hears the words in Go's name, after its label, in the estimate's place ("Go Finding
-your location…"), and each phase politely as it changes, from the status region the action keeps
-mounted (GAP-226), without moving focus. On iOS the words are Go's value, which VoiceOver reads
-again as it changes; on Android they are Go's state, in a polite live region. Without words, iOS
-and Android say the panel's `loadingLabel`, as before. Any action takes `loadingLabel` and says it
-the same way; only Go draws it.
+your location…"), with no description, and each phase politely as it changes, from the status
+region the action keeps mounted (GAP-226), without moving focus. On iOS the words are Go's value:
+VoiceOver reads it again as it changes while it is on Go, and is told each phase politely, queued
+behind what it is saying, while it is elsewhere, so it hears each phase once. On Android they are
+Go's state, in a polite live region. Without words, iOS and Android say the panel's
+`loadingLabel`, as before. Any action takes `loadingLabel` and says it the same way, the header's
+favourite and bookmark toggles too, each with its spinner in its icon's place; only Go draws the
+words.
 
 When the route is ready, clear `loading`. A product with no position goes on to Kozmos's routing
 parts to ask for a starting point: RouteSetupPanel, with a RouteLocationField for where the visitor
 is. In hybrid mode, when no indoor position arrives, stop the wait and say so in Go's `message`
 with `messageTone: "error"`: it is drawn under the strip and said as an alert.
 
-In Figma, the set's GoState property draws Go Ready, Finding location and Finding route; Code
-Connect maps the last two to Go's state with these words.
+In Figma, the set's GoState property draws Go Ready, Finding location and Finding route, Go 56
+tall in each; Code Connect maps the last two to Go's state with these words. Ready is "Go" alone,
+as this page's first story draws it; Show Estimate shows its travel estimate under it, its words
+Estimate Text, and Code Connect passes them as `details.travelEstimate`.
 
 <Canvas of={Stories.GoFindingYourLocation} />
 <Canvas of={Stories.GoFindingYourRoute} />
@@ -329,7 +343,7 @@ then truncates, and never pushes the buttons under it — the same rule on iOS a
 Selected favourites/bookmarks use the themed filled Button treatment with an
 outline Pointr icon; unselected controls remain outlined. Navigation uses a
 24px icon and 16px/24px semibold label, with the existing ~11px/14px token for
-the estimate. Information chips/tags are non-interactive, with a 32px minimum
+the estimate, and is 56px tall with or without it (decision 249). Information chips/tags are non-interactive, with a 32px minimum
 height, ~13px/16px type, 16px corners and room to grow for wrapped/zoomed text.
 They are not 44px action targets.
 

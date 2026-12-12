@@ -679,7 +679,7 @@ describe("POIDetailPanel", () => {
       />
     );
 
-    it("draws the words in the estimate's place and the spinner in the arrow's, busy, two lines tall", () => {
+    it("draws the words in the estimate's place and the spinner in the arrow's, busy", () => {
       render(panel({ loading: true, loadingLabel: "Finding your location…" }));
       const go = screen.getByRole("button", {
         name: "Go Finding your location…",
@@ -688,8 +688,6 @@ describe("POIDetailPanel", () => {
         "Finding your location…",
       );
       expect(go).not.toHaveTextContent("4 min");
-      // The estimate's two lines, 56 tall (owned-poi-detail.css).
-      expect(go).toHaveAttribute("data-has-estimate");
       // Busy, not unavailable (decision 197): it keeps its colours and
       // takes no press.
       expect(go).toHaveAttribute("data-loading", "");
@@ -731,6 +729,109 @@ describe("POIDetailPanel", () => {
       expect(
         screen.getAllByRole("status").every((node) => !node.textContent),
       ).toBe(true);
+    });
+
+    // With no estimate, the words alone make Go's second line (decision
+    // 249 keeps Go 56 tall either way: the e2e POIGoHeight spec measures).
+    it("draws the words alone under Go's label when it has no estimate", () => {
+      render(
+        <POIDetailPanel
+          poi={poi}
+          actionLabels={labels}
+          actionStates={{
+            navigate: { loading: true, loadingLabel: "Finding your location…" },
+          }}
+          onAction={vi.fn()}
+        />,
+      );
+      const go = screen.getByRole("button", {
+        name: "Go Finding your location…",
+      });
+      expect(go.querySelector(".kozmos-poi-estimate")).toHaveTextContent(
+        "Finding your location…",
+      );
+      expect(go.querySelectorAll("svg")).toHaveLength(1);
+      expect(go.querySelector("svg")).toHaveClass("kozmos-button-loader");
+      expect(saying("status")).toHaveTextContent("Finding your location…");
+    });
+
+    // The words are Go's name after its label, in the estimate's place,
+    // and nothing else: not the estimate, not what the estimate includes
+    // (GAP-047), and no description.
+    it("names a waiting Go by its label and words alone, with no description", () => {
+      render(
+        <POIDetailPanel
+          poi={poi}
+          details={{
+            travelEstimate: {
+              ...walk.travelEstimate,
+              breakdown: [
+                {
+                  kind: "securityQueue",
+                  durationSeconds: 120,
+                  label: "Includes security (about 2 min)",
+                },
+              ],
+            },
+          }}
+          actionLabels={labels}
+          actionStates={{
+            navigate: { loading: true, loadingLabel: "Finding your route…" },
+          }}
+          onAction={vi.fn()}
+        />,
+      );
+      const go = screen.getByRole("button", { name: /^Go/ });
+      expect(go).toHaveAccessibleName("Go Finding your route…");
+      expect(go).toHaveAccessibleDescription("");
+    });
+
+    // Blank words are no words, on every platform: Go keeps its estimate
+    // and its name, and nothing is said.
+    it("takes blank words for none", () => {
+      for (const blank of ["", "   "]) {
+        const { unmount } = render(
+          panel({ loading: true, loadingLabel: blank }),
+        );
+        const go = screen.getByRole("button", { name: "Go 4 min 300 m" });
+        expect(go.querySelector(".kozmos-poi-estimate")).toHaveTextContent(
+          "4 min · 300 m",
+        );
+        expect(
+          screen.getAllByRole("status").every((node) => !node.textContent),
+        ).toBe(true);
+        unmount();
+      }
+    });
+
+    // The header's toggles wait as every action does: the spinner in the
+    // icon's place, never beside it, and the words said with the name.
+    it("draws a waiting header toggle's spinner in its icon's place and says what it waits for", () => {
+      render(
+        <POIDetailPanel
+          poi={{ ...poi, actions: ["navigate", "favourite", "bookmark"] }}
+          actionLabels={labels}
+          actionStates={{
+            bookmark: { loading: true, loadingLabel: "Saving…" },
+            favourite: { loading: true },
+          }}
+          onAction={vi.fn()}
+        />,
+      );
+      const bookmark = screen.getByRole("button", {
+        name: "Bookmark Saving…",
+      });
+      expect(bookmark).toHaveAttribute("aria-pressed", "false");
+      expect(bookmark).toBeDisabled();
+      expect(bookmark.querySelectorAll("svg")).toHaveLength(1);
+      expect(bookmark.querySelector("svg")).toHaveClass("kozmos-button-loader");
+      expect(saying("status")).toHaveTextContent("Saving…");
+      // Without words, its name alone, and still one mark.
+      const favourite = screen.getByRole("button", { name: "Favourite" });
+      expect(favourite.querySelectorAll("svg")).toHaveLength(1);
+      expect(favourite.querySelector("svg")).toHaveClass(
+        "kozmos-button-loader",
+      );
     });
 
     it("draws no words while Go is not loading", () => {
