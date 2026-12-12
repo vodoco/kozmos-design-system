@@ -6,6 +6,35 @@ Kozmos is consumed from this repository's `packages/ios` source as the `Kozmos` 
 
 Native source changes on `main` after the 0.18.0 snapshot below. Nothing here is tagged yet.
 
+- **On a phone MapAttribution draws the Pointr logo alone unless the product turns the credits on (decision
+  246).** This changes what a phone shows by default. `KozmosMapAttribution(credits:brand:showBrand:showCredits:…)`
+  takes `showCredits: Bool?`, `nil` by default: a product whose map data's licence asks for a visible credit
+  (OpenStreetMap's, for one) passes `showCredits: true`, and `false` turns them off anywhere. A phone is
+  `KozmosAdaptiveMapShell`'s bottom-sheet layout, a compact horizontal size class, which the shell now tells
+  its attribution; outside a shell, a compact horizontal size class. Beside a
+  side panel (a regular width: an iPad, a Mac, and the largest iPhones in landscape), outside a shell in a
+  regular width, and with no brand drawn (`showBrand: false`), an unset `showCredits` shows the credits as
+  before: a white-label attribution keeps its credits on a phone too. On a phone the logo no longer gives way
+  to the credits (decision 58's logo-first order now holds beside a side panel only): with no room for the
+  logo and the credits under it, the whole attribution gives way, as a logo alone always did, and comes back
+  once it fits; credits drawn alone, with `showBrand: false`, keep their full height and send the corners
+  away, as before.
+- **An attribution that has given way whole comes back once it fits again.** `KozmosAdaptiveMapShell`
+  measured the whole attribution, and heard that it fitted, on the drawn attribution itself, so one that had
+  given way whole and drew nothing (a logo alone, now a phone's default) never came back after a larger text
+  size or a narrower shell. The shell now measures it from a holder that is always there.
+- **A place's live status, apart from its opening hours (decision 241, GAP-348, GAP-349).** The contracts add
+  `KozmosLiveStatusPresentation` (`state`: `.available`, `.busy` or `.unknown`; `label`; `staleLabel` once it is
+  out of date), with `tone` (success, danger, warning; neutral whenever it is out of date), `text` and `isStale`.
+  `KozmosPOIPresentation` and `KozmosPOIResultPresentation` take it as `liveStatus`. `KozmosPOIResultCard` draws
+  the result's status, or its place's, on its own line after the opening hours, read after them by VoiceOver, and
+  `KozmosRouteSummary`'s navigation init takes `destinationStatus`, drawn on the line under the destination's name,
+  before `locationText`. Out of date it reads "Busy · As of 09:36" in the muted grey; an empty label draws nothing.
+  The product clears an expired status on the result and on its place alike: the card draws the place's when the
+  result has none. The card is a surface of its own (`kozmosSurfaceStyle` `.solid`, as `KozmosCard`), so in a glass
+  panel its out-of-date status is the card's grey. On glass itself, RouteSummary's, Available and Busy take
+  `primitivesColorsEmotionalSuccess1000` and `primitivesColorsEmotionalDanger800`, the steps that read 4.5:1 there
+  over a saturated map, where their Text roles read 4.35:1 and 4.26:1; Status unknown keeps its Text role.
 - **Go says what it waits for after a tap (decision 248, GAP-370).** `KozmosPOIActionState` takes
   `loadingLabel` (default `nil`, added last). With `loading`, Go draws the words on its second line in the
   estimate's place, "Finding your location…" and then "Finding your route…"; blank words are none. VoiceOver hears

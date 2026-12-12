@@ -41,6 +41,82 @@ public enum KozmosPOIAvailability: String, Sendable, Hashable, CaseIterable, Cod
     case unknown
 }
 
+/// Whether a place can take a visitor now, as a live feed reports it: a
+/// room's occupancy, a desk's booking (decision 241, GAP-348).
+///
+/// Kept apart from ``KozmosPOIAvailability``, which is opening hours: a
+/// meeting room can be open and busy. `unknown` is a feed with no answer for
+/// this place, not a place with no feed, which has no live status at all.
+/// Mirrors `LiveStatusState` on the web and Compose.
+public enum KozmosLiveStatusState: String, Sendable, Hashable, CaseIterable, Codable {
+    case available
+    case busy
+    case unknown
+}
+
+/// The tone a live status is drawn in, one of the tones a details summary
+/// fact already takes. A status's ``KozmosLiveStatusPresentation/tone`` says
+/// which. Mirrors `LiveStatusTone` on the web and Compose.
+public enum KozmosLiveStatusTone: String, Sendable, Hashable, CaseIterable, Codable {
+    case success
+    case danger
+    case warning
+    case neutral
+}
+
+/// A place's live status, as a result card and `KozmosRouteSummary`'s
+/// destination draw it (decision 241, GAP-348): its state, its words, and
+/// when it is out of date, the time it was last true. The details card does
+/// not read it; a product shows it there as a summary fact in its tone.
+///
+/// Drawn in words with its emotion: Available in success, Busy in danger,
+/// Status unknown in warning, and out of date in neutral grey with its time,
+/// "Busy · As of 09:36". The words are always drawn, so the colour is never
+/// the only signal. Once a status has expired the product clears it, on the
+/// result and on its place alike: a result card draws the result's status
+/// or, without one, its place's. Mirrors `LiveStatusPresentation` on the web
+/// and Compose.
+public struct KozmosLiveStatusPresentation: Sendable, Hashable, Codable {
+    public let state: KozmosLiveStatusState
+    /// Already localized: "Available", "Busy", "Status unknown". What is
+    /// drawn and what VoiceOver says. Empty, nothing is drawn.
+    public let label: String
+    /// Set only when the status is out of date, already localized with its
+    /// time: "As of 09:36". The status is then drawn in neutral grey, this
+    /// after its label, and said with it. Nil or empty, the status is current.
+    public let staleLabel: String?
+
+    public init(state: KozmosLiveStatusState, label: String, staleLabel: String? = nil) {
+        self.state = state
+        self.label = label
+        self.staleLabel = staleLabel
+    }
+
+    /// Whether the status is out of date: it carries a stale time.
+    public var isStale: Bool { !(staleLabel ?? "").isEmpty }
+
+    /// The tone it is drawn in (decision 241), the web's `liveStatusTone`:
+    /// neutral when out of date, else success for available, danger for busy
+    /// and warning for unknown. The same colours on every platform.
+    public var tone: KozmosLiveStatusTone {
+        if isStale { return .neutral }
+        switch state {
+        case .available: return .success
+        case .busy: return .danger
+        case .unknown: return .warning
+        }
+    }
+
+    /// What is drawn and said: the label, and out of date its time after it,
+    /// "Busy · As of 09:36". Nil when the label is empty, and then nothing is
+    /// drawn.
+    public var text: String? {
+        guard !label.isEmpty else { return nil }
+        guard let staleLabel, !staleLabel.isEmpty else { return label }
+        return label + " · " + staleLabel
+    }
+}
+
 public enum KozmosPOIAccessRestrictions: String, Sendable, Hashable, CaseIterable, Codable {
     /// The POI is known to have no access restrictions.
     ///
@@ -236,6 +312,11 @@ public struct KozmosPOIPresentation: Sendable, Hashable, Identifiable, Codable {
     public let media: [KozmosPOIMediaPresentation]
     public let availability: KozmosPOIAvailability?
     public let availabilityLabel: String?
+    /// The place's live status, apart from its opening hours (decision 241):
+    /// one value that serves the place everywhere. A result card draws it
+    /// when its result carries none. `KozmosPOIDetailPanel` does not read it:
+    /// a summary fact with the status's `tone` draws it there.
+    public let liveStatus: KozmosLiveStatusPresentation?
     public let description: String?
     public let accessRestrictions: KozmosPOIAccessRestrictions?
     public let accessRestrictionsLabel: String?
@@ -259,7 +340,8 @@ public struct KozmosPOIPresentation: Sendable, Hashable, Identifiable, Codable {
         accessRestrictions: KozmosPOIAccessRestrictions? = nil,
         accessRestrictionsLabel: String? = nil,
         services: [KozmosPOIServicePresentation]? = nil,
-        actions: [KozmosPOIAction] = []
+        actions: [KozmosPOIAction] = [],
+        liveStatus: KozmosLiveStatusPresentation? = nil
     ) {
         self.id = id
         self.name = name
@@ -273,6 +355,7 @@ public struct KozmosPOIPresentation: Sendable, Hashable, Identifiable, Codable {
         self.media = media
         self.availability = availability
         self.availabilityLabel = availabilityLabel
+        self.liveStatus = liveStatus
         self.description = description
         self.accessRestrictions = accessRestrictions
         self.accessRestrictionsLabel = accessRestrictionsLabel
@@ -480,6 +563,11 @@ public struct KozmosPOIResultPresentation: Sendable, Hashable {
     public let travelEstimate: KozmosTravelEstimatePresentation?
     public let available: Bool?
     public let unavailableReason: String?
+    /// The place's live status (decision 241, GAP-348), drawn in words with
+    /// its emotion under the place's opening hours, and said with the result.
+    /// Nil, the card draws `poi.liveStatus` if the place carries one, so a
+    /// product may set it on either; this wins when both are set.
+    public let liveStatus: KozmosLiveStatusPresentation?
     /// A quiet tab: why this result is in this list. Ignored when `featured`.
     /// SDK presentation keeps it beside the supplied number when numbering
     /// is enabled; only legacy presentation replaces it with a number.
@@ -541,7 +629,8 @@ public struct KozmosPOIResultPresentation: Sendable, Hashable {
         actions: [KozmosPOIResultActionPresentation] = [],
         languageNotListed: Bool? = nil,
         summaryLanguage: String? = nil,
-        hostActions: [KozmosPOIHostActionPresentation] = []
+        hostActions: [KozmosPOIHostActionPresentation] = [],
+        liveStatus: KozmosLiveStatusPresentation? = nil
     ) {
         self.poiId = poiId
         self.resultIndex = resultIndex
@@ -560,6 +649,7 @@ public struct KozmosPOIResultPresentation: Sendable, Hashable {
         self.languageNotListed = languageNotListed
         self.summaryLanguage = summaryLanguage
         self.hostActions = hostActions
+        self.liveStatus = liveStatus
     }
 
     /// Mirrors the web rule: only an explicit `false` marks a result unavailable.
@@ -591,7 +681,8 @@ public struct KozmosPOIResultPresentation: Sendable, Hashable {
             actions: actions,
             languageNotListed: languageNotListed,
             summaryLanguage: summaryLanguage,
-            hostActions: hostActions
+            hostActions: hostActions,
+            liveStatus: liveStatus
         )
     }
 }

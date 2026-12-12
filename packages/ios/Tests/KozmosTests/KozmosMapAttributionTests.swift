@@ -15,6 +15,68 @@ final class KozmosMapAttributionTests: XCTestCase {
         height = AttributionRowHeight.stabilized(current: height, measured: 15.333333333333332, scale: 3)
         XCTAssertEqual(height, 46.0 / 3.0, accuracy: 0.0001)
     }
+    // Decision 246, one rule on every platform: unset, the credits show unless a brand is drawn
+    // on a phone, where the attribution is the Pointr logo alone. With no brand drawn (white
+    // label) they show; only `showCredits: false` turns them off.
+    func testTheCreditsShowUnlessABrandIsDrawnOnAPhone() {
+        for (showCredits, brand, phone, shown) in [
+            (nil, true, true, false), (nil, true, false, true),
+            (nil, false, true, true), (nil, false, false, true),
+            (true, true, true, true), (false, false, true, false), (false, true, false, false),
+        ] as [(Bool?, Bool, Bool, Bool)] {
+            XCTAssertEqual(
+                KozmosMapAttribution.showsCredits(showCredits, brand: brand, phone: phone), shown,
+                "showCredits \(String(describing: showCredits)), brand \(brand), phone \(phone)"
+            )
+        }
+    }
+    // With no room in a shell: beside a side panel, and with no brand drawn, the brand gives way
+    // first and the credits stay (decision 58); on a phone the logo with its credits gives way
+    // whole (decision 246).
+    func testWithNoRoomTheBrandGoesFirstBesideAPanelAndTheWholeOfItOnAPhone() {
+        for (showBrand, showCredits, compact, phone, brand, line) in [
+            (true, nil, false, true, true, false), (true, true, false, true, true, true),
+            (true, true, true, true, false, false), (true, nil, true, true, false, false),
+            (true, nil, false, false, true, true), (true, nil, true, false, false, true),
+            (false, nil, false, true, false, true), (false, nil, true, true, false, true),
+            (false, false, false, true, false, false), (true, false, true, false, false, false),
+        ] as [(Bool, Bool?, Bool, Bool, Bool, Bool)] {
+            let drawn = KozmosMapAttribution.drawn(
+                showBrand: showBrand, showCredits: showCredits, hasCredits: true,
+                compact: compact, phone: phone
+            )
+            let state = "brand \(showBrand), credits \(String(describing: showCredits)), compact \(compact), phone \(phone)"
+            XCTAssertEqual(drawn.brand, brand, state)
+            XCTAssertEqual(drawn.credits, line, state)
+        }
+        // A logo alone, with no credits, gives way whole wherever it is.
+        for phone in [true, false] {
+            let drawn = KozmosMapAttribution.drawn(
+                showBrand: true, showCredits: nil, hasCredits: false, compact: true, phone: phone)
+            XCTAssertFalse(drawn.brand || drawn.credits, "phone \(phone)")
+        }
+    }
+    // A phone is the shell's bottom-sheet layout; beside a side panel the credits show, as on
+    // the web. Outside a shell on a Mac, with no compact width class, they show too.
+    @MainActor func testTheAttributionReadsItsShellsLayout() {
+        let credits: [KozmosMapAttributionCredit] = [.init(id: "a", label: "Indoor")]
+        func height(_ bottomSheet: Bool?, showBrand: Bool = true) -> CGFloat {
+            let view = KozmosMapAttribution(credits: credits, showBrand: showBrand)
+                .environment(\.kozmosMapShellBottomSheet, bottomSheet)
+                .frame(width: 240)
+            #if os(iOS)
+            return UIHostingController(rootView: view.environment(\.horizontalSizeClass, .regular))
+                .sizeThatFits(in: CGSize(width: 240, height: 1000)).height
+            #else
+            return NSHostingController(rootView: view).sizeThatFits(in: CGSize(width: 240, height: 1000)).height
+            #endif
+        }
+        let logoAlone = height(true)
+        XCTAssertGreaterThan(logoAlone, 30, "the logo shows in a bottom sheet")
+        XCTAssertGreaterThan(height(false), logoAlone + 10, "beside a side panel the credits show under the logo")
+        XCTAssertGreaterThan(height(nil), logoAlone + 10, "outside a shell, not compact, the credits show")
+        XCTAssertGreaterThan(height(true, showBrand: false), 10, "with no brand the credits show in a bottom sheet")
+    }
     func testOnlyWebDestinationsBecomeLinks() {
         for href in ["javascript:alert(1)", "file:///private/file", "/relative", "https://"] {
             XCTAssertNil(KozmosMapAttributionCredit(id: "x", label: "Credit", href: href).destination)
@@ -29,13 +91,24 @@ final class KozmosMapAttributionTests: XCTestCase {
             .init(id: "outdoor", label: "Outdoor contributors", href: "https://example.com")
         ]
         let view = VStack(spacing: 0) {
+            KozmosMapAttribution(credits: credits, showCredits: true).frame(maxWidth: .infinity).background(Color.white)
+            KozmosMapAttribution(credits: credits, showCredits: true).frame(maxWidth: .infinity).background(Color.gray)
+            KozmosMapAttribution(credits: credits, showCredits: true).frame(maxWidth: .infinity).background(Color.black)
+            KozmosMapAttribution(credits: credits, showCredits: true, appearance: .surface).frame(maxWidth: .infinity)
+            KozmosMapAttribution(credits: credits, showBrand: false, showCredits: true)
+                .frame(width: 200).background(Color.gray)
+                .environment(\.dynamicTypeSize, .accessibility2)
+        }
+        assertSnapshot(of: UIHostingController(rootView: view), as: .image(on: .iPhone13))
+    }
+    /// Decision 246: what a phone draws by default, the Pointr logo alone, on the map and on a surface.
+    @MainActor func testLogoAloneByDefault() {
+        let credits: [KozmosMapAttributionCredit] = [.init(id: "outdoor", label: "© OpenStreetMap contributors")]
+        let view = VStack(spacing: 0) {
             KozmosMapAttribution(credits: credits).frame(maxWidth: .infinity).background(Color.white)
             KozmosMapAttribution(credits: credits).frame(maxWidth: .infinity).background(Color.gray)
             KozmosMapAttribution(credits: credits).frame(maxWidth: .infinity).background(Color.black)
             KozmosMapAttribution(credits: credits, appearance: .surface).frame(maxWidth: .infinity)
-            KozmosMapAttribution(credits: credits, showBrand: false)
-                .frame(width: 200).background(Color.gray)
-                .environment(\.dynamicTypeSize, .accessibility2)
         }
         assertSnapshot(of: UIHostingController(rootView: view), as: .image(on: .iPhone13))
     }
@@ -43,7 +116,7 @@ final class KozmosMapAttributionTests: XCTestCase {
         let host = UIHostingController(rootView: KozmosMapAttribution(credits: [
             .init(id: "a", label: "Indoor"),
             .init(id: "b", label: "Outdoor", href: "https://example.com")
-        ], showBrand: false))
+        ], showBrand: false, showCredits: true))
         let size = host.sizeThatFits(in: CGSize(width: 240, height: 1000))
         XCTAssertLessThanOrEqual(size.height, 40, "One text row plus padding must not reserve a 48pt button row")
     }
@@ -59,7 +132,8 @@ final class KozmosMapAttributionTests: XCTestCase {
             let content = KozmosMapAttribution(
                 credits: [.init(id: "a", label: "Indoor")],
                 brand: mode == 1 ? AnyView(Text("Custom venue")) : nil,
-                showBrand: mode != 2
+                showBrand: mode != 2,
+                showCredits: true
             ).frame(width: 240)
             .background(GeometryReader { proxy in
                 Color.clear.preference(key: CreditBounds.self, value: proxy.frame(in: .global))
@@ -97,6 +171,39 @@ final class KozmosMapAttributionTests: XCTestCase {
         unsafeBitCast(set, to: Set.self)(on)
         return old
     }
+    // Decision 246: on a phone (here a compact width class) the attribution is the Pointr logo
+    // alone; the credits are an option the product turns on, off by default. With no brand drawn
+    // they show unless `showCredits` is false, which with the brand hidden draws nothing. In a
+    // shell with no room, the logo never gives way to the credits: with the brand shown the whole
+    // attribution leaves; credits drawn alone stay.
+    @MainActor func testDrawsThePointrLogoAloneUnlessTheProductTurnsTheCreditsOn() async throws {
+        let old = try XCTUnwrap(setAutomation(1))
+        defer { _ = setAutomation(old) }
+        let credits: [KozmosMapAttributionCredit] = [.init(id: "a", label: "Indoor")]
+        for (showBrand, showCredits, compact, logo, line) in [
+            (true, nil, false, true, false), (true, false, false, true, false),
+            (true, true, false, true, true),
+            (false, nil, false, false, true), (false, false, false, false, false),
+            (true, true, true, false, false), (false, true, true, false, true),
+            (false, nil, true, false, true),
+        ] as [(Bool, Bool?, Bool, Bool, Bool)] {
+            let content = KozmosMapAttribution(credits: credits, showBrand: showBrand, showCredits: showCredits)
+                .environment(\.kozmosMapAttributionCompact, compact)
+                .environment(\.horizontalSizeClass, .compact)
+                .frame(width: 240)
+            let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 280, height: 300))
+            window.rootViewController = UIHostingController(rootView: content)
+            window.makeKeyAndVisible()
+            defer { window.isHidden = true }
+            try await Task.sleep(nanoseconds: 300_000_000)
+            let state = "brand \(showBrand), credits \(String(describing: showCredits)), compact \(compact)"
+            let labels = elements(in: window).compactMap(\.accessibilityLabel)
+            XCTAssertEqual(labels.contains("Pointr"), logo, "\(state): \(labels)")
+            // An in-process AX walk can't see SwiftUI ScrollView children on iOS 26.5: the
+            // credits are their native one-line viewport.
+            XCTAssertEqual(scrollView(in: window) != nil, line, state)
+        }
+    }
     @MainActor func testWhiteLabelCreditsScrollAtLargeTextInBothDirections() async throws {
         // Same test-only accessibility activation as KozmosManoeuvreCardTests.
         let old = try XCTUnwrap(setAutomation(1))
@@ -110,6 +217,7 @@ final class KozmosMapAttributionTests: XCTestCase {
                 ],
                 brand: AnyView(Text("Hidden brand")),
                 showBrand: false,
+                showCredits: true,
                 appearance: appearance
             )
             .frame(width: 240)

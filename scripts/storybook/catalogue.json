@@ -138,6 +138,7 @@
         "RegisteredBottomCorners",
         "RegisteredAttribution",
         "AttributionWithSheet",
+        "AttributionCreditsOnPhone",
         "AttributionBesidePanel",
         "StatusAndTopCorners",
         "StatusAndTopCornersBesidePanel",
@@ -701,6 +702,7 @@
         "OverMap",
         "Branded",
         "WhiteLabel",
+        "CreditsOff",
         "Narrow",
         "LongCredit",
         "RightToLeft"
@@ -949,7 +951,14 @@
         "Tabs",
         "TabsInTheDark",
         "TabsRightToLeft",
-        "TravelTimeBands"
+        "TravelTimeBands",
+        "LiveStatusAvailable",
+        "LiveStatusBusy",
+        "LiveStatusUnknown",
+        "LiveStatusStale",
+        "LiveStatusWithOpeningHours",
+        "LiveStatusInAGlassPanel",
+        "LiveStatusRightToLeft"
       ]
     },
     {
@@ -1149,7 +1158,12 @@
         "HostedWithImage",
         "NavigationSteps",
         "HostedSteps",
-        "RoutePreview"
+        "RoutePreview",
+        "LiveStatusAvailable",
+        "LiveStatusBusy",
+        "LiveStatusUnknown",
+        "LiveStatusStale",
+        "LiveStatusOnGlass"
       ]
     },
     {

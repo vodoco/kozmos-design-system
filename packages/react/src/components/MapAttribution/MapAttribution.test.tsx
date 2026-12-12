@@ -3,6 +3,7 @@ import { render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MapAttribution } from "./MapAttribution";
 import { MapShellAttributionCompactContext } from "../AdaptiveMapShell/map-shell-attribution";
+import { MapShellPresentationContext } from "../AdaptiveMapShell/map-shell-presentation";
 
 const credits = [
   { id: "owner", label: "© Example indoor data" },
@@ -172,6 +173,160 @@ describe("MapAttribution", () => {
       expect(
         container.querySelector("[data-kozmos-attribution-brand]"),
       ).toBeNull();
+    });
+  });
+  // Decision 246: on a phone, AdaptiveMapShell's bottom-sheet layout, the attribution is the
+  // Pointr logo alone; the credits are an option the product turns on, and the logo never gives
+  // way to them. Anywhere else the credits show unless the product turns them off.
+  describe("on a phone", () => {
+    const shell = (
+      presentation: "bottom" | "side" | "separated",
+      children: ReactNode,
+      compact = false,
+    ) => (
+      <MapShellPresentationContext.Provider value={presentation}>
+        <MapShellAttributionCompactContext.Provider value={compact}>
+          {children}
+        </MapShellAttributionCompactContext.Provider>
+      </MapShellPresentationContext.Provider>
+    );
+    it("draws the Pointr logo alone unless the product turns the credits on", () => {
+      const { rerender } = render(
+        shell("bottom", <MapAttribution credits={credits} />),
+      );
+      expect(screen.getByRole("img", { name: "Pointr" })).toBeInTheDocument();
+      expect(
+        screen.queryByText("© Example indoor data"),
+      ).not.toBeInTheDocument();
+      expect(screen.queryByRole("link")).not.toBeInTheDocument();
+      rerender(
+        shell("bottom", <MapAttribution credits={credits} showCredits />),
+      );
+      expect(screen.getByRole("img", { name: "Pointr" })).toBeInTheDocument();
+      expect(screen.getByText("© Example indoor data")).toBeInTheDocument();
+      expect(
+        screen.getByRole("link", { name: "Outdoor contributors" }),
+      ).toHaveAttribute("href", credits[1].href);
+    });
+    it("draws the credits beside a panel and outside a shell unless turned off", () => {
+      for (const presentation of ["side", "separated"] as const) {
+        const { unmount } = render(
+          shell(presentation, <MapAttribution credits={credits} />),
+        );
+        expect(screen.getByText("© Example indoor data")).toBeInTheDocument();
+        unmount();
+      }
+      const { rerender } = render(<MapAttribution credits={credits} />);
+      expect(screen.getByText("© Example indoor data")).toBeInTheDocument();
+      rerender(<MapAttribution credits={credits} showCredits={false} />);
+      expect(
+        screen.queryByText("© Example indoor data"),
+      ).not.toBeInTheDocument();
+      expect(screen.getByRole("img", { name: "Pointr" })).toBeInTheDocument();
+    });
+    // White label: with no brand drawn, an unset showCredits draws the credits on a phone too.
+    // Hiding the brand never hides the credits; only showCredits={false} does.
+    it("draws the credits with no brand drawn unless the product turns them off", () => {
+      for (const part of [
+        <MapAttribution key="hidden" credits={credits} showBrand={false} />,
+        <MapAttribution key="none" credits={credits} brand={null} />,
+      ]) {
+        const { unmount } = render(shell("bottom", part));
+        expect(screen.getByText("© Example indoor data")).toBeInTheDocument();
+        expect(
+          screen.getByRole("link", { name: "Outdoor contributors" }),
+        ).toBeInTheDocument();
+        expect(screen.queryByRole("img")).not.toBeInTheDocument();
+        unmount();
+      }
+    });
+    it("draws nothing with the brand hidden and the credits turned off", () => {
+      const { container } = render(
+        shell(
+          "bottom",
+          <MapAttribution
+            credits={credits}
+            showBrand={false}
+            showCredits={false}
+          />,
+        ),
+      );
+      expect(container).toBeEmptyDOMElement();
+    });
+    it("keeps white-label credits drawn alone, with an unset showCredits, whatever the room (decision 58)", () => {
+      const { container } = render(
+        shell(
+          "bottom",
+          <MapAttribution credits={credits} showBrand={false} />,
+          true,
+        ),
+      );
+      expect(
+        container.querySelector("[data-kozmos-attribution-brand]"),
+      ).toBeNull();
+      expect(
+        screen.getByRole("link", { name: "Outdoor contributors" }),
+      ).toBeInTheDocument();
+    });
+    it("never gives the logo way to the credits: with no room they give way together", () => {
+      const { container } = render(
+        shell("bottom", <MapAttribution credits={credits} showCredits />, true),
+      );
+      const section = container.querySelector("section")!;
+      // The whole attribution is the brand's box: unseen, out of flow and out of reach, and the
+      // shell measures all of it, so it comes back whole once it fits.
+      expect(section).toHaveAttribute("data-kozmos-attribution-brand");
+      expect(section).toHaveAttribute("inert");
+      expect(section.style.visibility).toBe("hidden");
+      expect(
+        container.querySelectorAll("[data-kozmos-attribution-brand]"),
+      ).toHaveLength(1);
+      expect(screen.queryByRole("region")).not.toBeInTheDocument();
+      expect(screen.queryByRole("link")).not.toBeInTheDocument();
+    });
+    it("draws the logo and the credits whole, the logo unmarked, once they fit", () => {
+      const { container } = render(
+        shell("bottom", <MapAttribution credits={credits} showCredits />),
+      );
+      const section = container.querySelector("section")!;
+      expect(section).toHaveAttribute("data-kozmos-attribution-brand");
+      expect(section).not.toHaveAttribute("inert");
+      expect(section.style.position).toBe("");
+      expect(
+        container.querySelectorAll("[data-kozmos-attribution-brand]"),
+      ).toHaveLength(1);
+      expect(screen.getByRole("img", { name: "Pointr" })).toBeInTheDocument();
+      expect(
+        screen.getByRole("link", { name: "Outdoor contributors" }),
+      ).toBeInTheDocument();
+    });
+    it("keeps credits drawn alone, with the brand hidden, whatever the room (decision 58)", () => {
+      const { container } = render(
+        shell(
+          "bottom",
+          <MapAttribution credits={credits} showBrand={false} showCredits />,
+          true,
+        ),
+      );
+      expect(
+        container.querySelector("[data-kozmos-attribution-brand]"),
+      ).toBeNull();
+      expect(
+        screen.getByRole("link", { name: "Outdoor contributors" }),
+      ).toBeInTheDocument();
+    });
+    it("still gives the brand way first beside a panel (decision 58)", () => {
+      const { container } = render(
+        shell("side", <MapAttribution credits={credits} />, true),
+      );
+      const brand = container.querySelector<HTMLElement>(
+        "[data-kozmos-attribution-brand]",
+      )!;
+      expect(brand.tagName).toBe("DIV");
+      expect(brand).toHaveAttribute("inert");
+      expect(
+        screen.getByRole("link", { name: "Outdoor contributors" }),
+      ).toBeInTheDocument();
     });
   });
   describe("the credit line", () => {
