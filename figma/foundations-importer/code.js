@@ -19,7 +19,7 @@ const RUN_NAMESPACE = "kozmos_ds_importer";
  * Derived from a hash of this file by `pnpm figma:stamp`, and held current by
  * `pnpm figma:stamp --check`. Never edit it by hand.
  */
-const PLUGIN_BUILD = "19a2a11d32a4";
+const PLUGIN_BUILD = "aea07708e378";
 const EXAMPLE_CHILD_SIZING_DATA_KEY = "exampleChildSizing";
 // Inter, because Figma takes one real family and the System role is a stack.
 // `ui-sans-serif, system-ui, -apple-system, ... Roboto ...` resolves to SF Pro
@@ -1228,7 +1228,8 @@ const POI_RESULT_CARD_STATES = [
 // card's meta in words with its emotion, as result.liveStatus draws it in
 // code. None comes first, so a variant drawn before the axis is None and
 // Update renames it, keeping its node id. A status reads the same whatever
-// the State, so it is drawn once, on the Default card: 12 variants, not 40.
+// the State, so it is drawn on the Default card and the Default row (the
+// row is how POIResultGroup draws its members): 16 variants, not 40.
 const POI_RESULT_CARD_LIVE_STATUSES = [
   "None",
   "Available",
@@ -1238,30 +1239,63 @@ const POI_RESULT_CARD_LIVE_STATUSES = [
 ];
 // Each status's words and their colour: the emotion's Text role, Available
 // success, Busy danger, Status unknown alert (the 1 Dec colours), and out of
-// date the muted text with its time, as `.kozmos-live-status` draws them.
+// date the muted text with its time, as `.kozmos-live-status` draws them on
+// a result card, a card of its own.
+//
+// The words are a designer's to edit, so each is a TEXT property and
+// survives an Update, which redraws every layer. Each status has its own:
+// a set's TEXT property has one default, and it replaces the words of every
+// layer bound to it in every variant, so one Live Status Text would draw the
+// same word on Available, Busy and Status unknown. Out of date, the label
+// and its time are two, as `label` and `staleLabel` are in code, with the
+// dot between them drawn, "Busy · As of 09:36".
 const POI_RESULT_CARD_LIVE_STATUS_SPECS = {
   Available: {
-    words: "Available",
+    words: [{ name: "Available Text", characters: "Available" }],
     ink: { name: "Emotion/success/text", fallback: "#14653D" },
   },
   Busy: {
-    words: "Busy",
+    words: [{ name: "Busy Text", characters: "Busy" }],
     ink: { name: "Emotion/danger/text", fallback: "#B01736" },
   },
   Unknown: {
-    words: "Status unknown",
+    words: [{ name: "Unknown Text", characters: "Status unknown" }],
     ink: { name: "Emotion/alert/text", fallback: "#744D03" },
   },
   Stale: {
-    words: "Busy · As of 09:36",
+    words: [
+      { name: "Stale Status Text", characters: "Busy" },
+      { name: "Stale Separator", characters: "·" },
+      { name: "Stale Time Text", characters: "As of 09:36" },
+    ],
     ink: { name: "Colors/foreground/400", fallback: "#5D626F" },
   },
 };
+// The TEXT properties a status's words are, each bound to its layers on the
+// Default card and the Default row, with the words its variant draws.
+const POI_RESULT_CARD_LIVE_STATUS_TEXT = Object.keys(
+  POI_RESULT_CARD_LIVE_STATUS_SPECS,
+).reduce(
+  (all, status) =>
+    all.concat(
+      POI_RESULT_CARD_LIVE_STATUS_SPECS[status].words.filter(
+        (part) => part.name !== "Stale Separator",
+      ),
+    ),
+  [],
+);
 // The single-axis builder's second axis carries Appearance and, after a
-// slash, a live status: "Card", "Row", "Card/Busy". Each status is a row of
-// its own, on the Default column only.
-const POI_RESULT_CARD_SECONDS = POI_RESULT_CARD_APPEARANCES.concat(
-  POI_RESULT_CARD_LIVE_STATUSES.slice(1).map((status) => "Card/" + status),
+// slash, a live status: "Card", "Row", "Card/Busy", "Row/Busy". Each status
+// is a row of its own, on the Default column only. The Card statuses come
+// before the Row ones, so the rows Update drew first keep their place.
+const POI_RESULT_CARD_SECONDS = POI_RESULT_CARD_APPEARANCES.reduce(
+  (all, appearance) =>
+    all.concat(
+      POI_RESULT_CARD_LIVE_STATUSES.slice(1).map(
+        (status) => appearance + "/" + status,
+      ),
+    ),
+  POI_RESULT_CARD_APPEARANCES.slice(),
 );
 
 /** A POIResultCard second, "Card/Busy", as its Appearance and LiveStatus. */
@@ -2850,13 +2884,19 @@ const COMPONENT_DOCS = [
     ],
     api: [
       "State maps to result.selected, result.featured, and result.available.",
+      "Appearance maps to appearance: Card in a list, Row as POIResultGroup draws its members.",
+      "LiveStatus maps to result.liveStatus, or poi.liveStatus (decision 241): None draws nothing.",
+      "Available Text, Busy Text and Unknown Text map to the status's label; Stale Status Text to its label and Stale Time Text to its staleLabel.",
       "Title Text maps to poi.name.",
       "Meta Text maps to floorLabel and travelEstimate.",
       "onSelect receives the canonical POI ID.",
     ],
     properties: [
       "State: Default, Selected, Featured, Unavailable",
+      "Appearance: Card, Row",
+      "LiveStatus: None, Available, Busy, Unknown, Stale (on Default only)",
       "Title Text, Meta Text",
+      "Available Text, Busy Text, Unknown Text, Stale Status Text, Stale Time Text",
     ],
     accessibility: [
       "Featured uses a labelled badge, so a sponsored result is never identified by colour alone.",
@@ -59004,24 +59044,40 @@ async function updatePOIResultCardVariant(
 
   // The place's live status (decision 241), under the meta in its emotion,
   // 12/16 semibold as the code's text-xs font-semibold. Drawn only on a
-  // status's own variant: None has no layer, as code draws nothing.
+  // status's own variant: None has no layer, as code draws nothing. Its
+  // words are one line, each part as wide as its words and wrapping as code's
+  // run of text does, 4 apart for the spaces around the dot.
   const status = POI_RESULT_CARD_LIVE_STATUS_SPECS[liveStatus];
   if (status) {
-    const statusText = await productSdkText({
-      name: "Live Status Text",
-      characters: status.words,
-      styleKey: "poiResultLiveStatus",
-      fonts,
-      bold: true,
-      fontSize: 12,
-      lineHeight: 16,
-      colorToken: status.ink.name,
-      colorFallback: status.ink.fallback,
-      variableByName,
-      stats,
+    const line = productSdkFrame("Live Status", {
+      direction: "horizontal",
+      primarySizing: "FIXED",
+      counterSizing: "AUTO",
+      spacing: 4,
       width: 240,
+      height: 16,
     });
-    appendWithSizing(copy, statusText, "FILL", null);
+    setNodePropertyIfSupported(line, "layoutWrap", "WRAP");
+    for (const part of status.words) {
+      const words = await productSdkText({
+        name: part.name,
+        characters: part.characters,
+        styleKey: "poiResultLiveStatus",
+        fonts,
+        bold: true,
+        fontSize: 12,
+        lineHeight: 16,
+        colorToken: status.ink.name,
+        colorFallback: status.ink.fallback,
+        variableByName,
+        stats,
+        width: 240,
+        wrap: true,
+      });
+      words.textAutoResize = "WIDTH_AND_HEIGHT";
+      line.appendChild(words);
+    }
+    appendWithSizing(copy, line, "FILL", "HUG");
   }
 
   appendWithSizing(resultRow, copy, "FILL", "HUG");
@@ -59173,6 +59229,19 @@ function configurePOIResultCardProperties(componentSet, stats) {
     "Level 2 · 3 min · 180 m",
     stats,
   );
+  // A live status's words (decision 241), one property each, so each
+  // status's variants keep their own words and a designer's survive an
+  // Update: Available Text, Busy Text, Unknown Text, and out of date Stale
+  // Status Text and Stale Time Text.
+  for (const part of POI_RESULT_CARD_LIVE_STATUS_TEXT) {
+    configureNamedTextProperty(
+      componentSet,
+      part.name,
+      part.name,
+      part.characters,
+      stats,
+    );
+  }
 }
 
 const POI_RESULT_CARD_DESCRIPTION = [
@@ -59182,7 +59251,8 @@ const POI_RESULT_CARD_DESCRIPTION = [
   "Featured uses a labelled badge, so a sponsored result is not identified by colour alone.",
   "Selection must stay in step with the matching LocationPin on the map.",
   "Host Action, in the action row, is a product's own action, result.hostActions (GAP-028): its words are Host Action Text, its icon the product's.",
-  "LiveStatus maps to result.liveStatus, or poi.liveStatus (decision 241, GAP-348): Available, Busy and Status unknown in their emotion's text colour, Stale grey with its time. None draws nothing. Drawn on the Default card; edit the words on the instance.",
+  "LiveStatus maps to result.liveStatus, or poi.liveStatus (decision 241, GAP-348): Available, Busy and Status unknown in their emotion's text colour, Stale grey with its time. None draws nothing. Drawn on the Default card and the Default row.",
+  "A status's words are its own text property, so they survive an Update: Available Text, Busy Text and Unknown Text are the label; out of date, Stale Status Text is the label and Stale Time Text its time (staleLabel).",
 ];
 
 async function buildPOIResultCardComponent() {
