@@ -3,6 +3,7 @@ package com.kozmos.components.adaptivemapshell
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.Text
@@ -282,6 +283,44 @@ class BottomControlsTest {
         val scrolls = tree.unmerged.filter { it.scrollBy != null && it.horizontalScroll == null }
         expect(scrolls.isEmpty(), "a vertical scroll region at ${scrolls.map { it.frame }}")
         assertTrue("bar $barHeight, credits $showCredits, brand $showBrand:\n" + failures.joinToString("\n"), failures.isEmpty())
+    }
+
+    // Decision 246, one rule on every platform: a phone is the shell's bottom-sheet layout. Beside a
+    // side panel, a tablet's (600dp wide and more), the credits show by default, as on the web, and
+    // with too little room the brand gives way first and the credits keep their full height
+    // (decision 58). A phone in landscape, 851dp wide, is the side-panel layout too.
+    @Test fun besideASidePanelTheCreditsShowByDefault() = sidePanelAttribution(app.cash.paparazzi.DeviceConfig.PIXEL_C, 100, logoShown = true)
+    @Test fun besideASidePanelTheBrandGivesWayFirst() = sidePanelAttribution(app.cash.paparazzi.DeviceConfig.PIXEL_C, 440, logoShown = false)
+    @Test fun aLandscapePhoneIsTheSidePanelLayout() = sidePanelAttribution(
+        app.cash.paparazzi.DeviceConfig.PIXEL_5.copy(
+            screenWidth = 2340, screenHeight = 1080, orientation = com.android.resources.ScreenOrientation.LANDSCAPE
+        ), 40, logoShown = true, fill = true)
+    private fun sidePanelAttribution(device: app.cash.paparazzi.DeviceConfig, barHeight: Int, logoShown: Boolean, fill: Boolean = false) {
+        paparazzi.unsafeUpdateConfig(deviceConfig = device)
+        val tree = paparazzi.readSettledSemantics {
+            KozmosMaterialTheme {
+                KozmosAdaptiveMapShell(
+                    modifier = if (fill) Modifier.fillMaxSize() else Modifier.size(1000.dp, 600.dp), map = {},
+                    topBar = { Box(Modifier.fillMaxWidth().height(barHeight.dp)) },
+                    attribution = {
+                        KozmosMapAttribution(credits = listOf(KozmosMapAttributionCredit("a", "Indoor contributors")))
+                    },
+                    panel = { Box(Modifier.size(300.dp, 120.dp)) },
+                    panelDetent = KozmosMapPanelDetent.Collapsed
+                )
+            }
+        }
+        val failures = mutableListOf<String>()
+        fun expect(ok: Boolean, message: String) { if (!ok) failures += message }
+        val logo = tree.merged.filter { it.description == "Pointr" }
+        expect(logo.isNotEmpty() == logoShown, "logo shown ${logo.isNotEmpty()}, expected $logoShown: ${tree.names()}")
+        // The copy the shell measures while the brand has given way is never placed.
+        val credit = tree.unmerged.filter { it.placed && "Indoor contributors" in it.texts }
+        expect(credit.isNotEmpty(), "the credits show beside a side panel: ${tree.names()}")
+        for (node in credit) expect(node.frame.height - node.bounds.height < 1f, "the credits are cut, ${node.bounds} of ${node.frame}")
+        val scrolls = tree.unmerged.filter { it.scrollBy != null && it.horizontalScroll == null }
+        expect(scrolls.isEmpty(), "a vertical scroll region at ${scrolls.map { it.frame }}")
+        assertTrue("$device, bar $barHeight:\n" + failures.joinToString("\n"), failures.isEmpty())
     }
 
     // GAP-135's follow-up (decision 58, extended): two 44-tall corners on a phone leave no middle

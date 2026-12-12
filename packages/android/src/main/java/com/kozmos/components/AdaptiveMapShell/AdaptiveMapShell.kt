@@ -174,11 +174,22 @@ val LocalKozmosPanelSurface = compositionLocalOf<KozmosSurfaceStyle?> { null }
 /**
  * True when the map shell's credits slot has less room than the
  * attribution's full height: `KozmosMapAttribution` then gives way, never
- * clipped into a scroll region (GAP-135). The logo never gives way to the
- * credits (decision 246): with the brand shown the whole attribution leaves;
- * credits drawn alone stay. Provided by the shell; never a product's.
+ * clipped into a scroll region (GAP-135). Beside a side panel, and with no
+ * brand drawn, the brand gives way first and the credits stay (decision 58);
+ * on a phone, where the logo never gives way to the credits (decision 246),
+ * the whole attribution leaves while its brand shows. Provided by the shell;
+ * never a product's.
  */
 internal val LocalKozmosMapAttributionCompact = compositionLocalOf { false }
+
+/**
+ * The map shell's layout, for what it hosts: true in its bottom-sheet layout,
+ * a phone's, false beside a side panel, null outside a shell, as React's
+ * shell presentation context is `bottom`, `side` or null.
+ * `KozmosMapAttribution` reads it to know whether it is on a phone
+ * (decision 246). Provided by the shell; never a product's.
+ */
+internal val LocalKozmosMapShellBottomSheet = compositionLocalOf<Boolean?> { null }
 
 /** The handle's row: deliberately shallow, an affordance at the sheet's top edge. */
 private val SheetHandleRowHeight = KozmosDimensions.primitivesLayoutSpacing200
@@ -304,8 +315,9 @@ fun KozmosAdaptiveMapShell(
     var bottomControlsHeight by remember { mutableStateOf(0.dp) }
     var bottomStartWidth by remember { mutableStateOf(0.dp) }
     var bottomEndWidth by remember { mutableStateOf(0.dp) }
-    // The attribution as drawn (without its brand when compact), and its full
-    // height with the brand: what the panel's sizing reserves, so the brand
+    // The attribution as drawn (when compact, without its brand beside a side
+    // panel or with no brand drawn, and nothing on a phone while its brand
+    // shows, decision 246), and its full height with the brand: what the panel's sizing reserves, so the brand
     // giving way never moves the panel. Measured as drawn while the brand
     // shows, and from an unplaced copy while it has given way, so it follows a
     // change of size or text either way (GAP-135).
@@ -380,10 +392,12 @@ fun KozmosAdaptiveMapShell(
         val maximumPanelHeight = if (reservedFooterHeight > 0.dp)
             (availableHeight - topInset - safeTop - reservedFooterHeight - gap * 3).coerceAtLeast(0.dp) else availableHeight
         // With less room than its full height, lifted above the corners when
-        // they fit, the attribution gives way: whole while its brand shows,
-        // since the logo never gives way to the credits (decision 246, which
-        // replaces decision 58's brand-first); credits drawn alone keep their
-        // height.
+        // they fit, the attribution gives way. Beside a side panel, and with
+        // no brand drawn, the brand goes first and the credits keep their
+        // height (decision 58); in the bottom-sheet layout, a phone's, the logo
+        // never gives way to the credits, and the whole attribution gives way
+        // while its brand shows (decision 246). The attribution is told which
+        // layout it is in (LocalKozmosMapShellBottomSheet).
         val compactAttribution = attribution != null &&
             attributionFullHeight > minOf(attributionCap, (band - liftOverCorners - statusRaise).coerceAtLeast(0.dp))
         SideEffect { if (attributionCompact != compactAttribution) attributionCompact = compactAttribution }
@@ -585,15 +599,22 @@ fun KozmosAdaptiveMapShell(
                     attributionHeight = height
                     if (!attributionCompact) attributionFullHeight = height
                 }, contentAlignment = Alignment.Center) {
-                    CompositionLocalProvider(LocalKozmosMapAttributionCompact provides attributionCompact) { attribution() }
+                    CompositionLocalProvider(
+                        LocalKozmosMapAttributionCompact provides attributionCompact,
+                        LocalKozmosMapShellBottomSheet provides !isRegularWidth
+                    ) { attribution() }
                 }
                 if (attributionCompact) {
-                    // Given way, the brand is still measured: the whole
-                    // attribution, at the width it would be drawn, never
-                    // placed and without semantics, so the shell knows when it
-                    // fits again.
+                    // Given way, the whole attribution is still measured, at
+                    // the width it would be drawn, never placed and without
+                    // semantics, so the shell knows when it fits again.
                     Layout(
-                        content = { CompositionLocalProvider(LocalKozmosMapAttributionCompact provides false) { attribution() } },
+                        content = {
+                            CompositionLocalProvider(
+                                LocalKozmosMapAttributionCompact provides false,
+                                LocalKozmosMapShellBottomSheet provides !isRegularWidth
+                            ) { attribution() }
+                        },
                         modifier = Modifier.fillMaxWidth().clearAndSetSemantics {}
                     ) { measurables, constraints ->
                         val loose = constraints.copy(minWidth = 0, minHeight = 0)

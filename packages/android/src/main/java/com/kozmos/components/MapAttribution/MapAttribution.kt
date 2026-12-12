@@ -11,8 +11,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import com.kozmos.components.adaptivemapshell.LocalKozmosMapAttributionCompact
+import com.kozmos.components.adaptivemapshell.LocalKozmosMapShellBottomSheet
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
@@ -34,14 +36,48 @@ data class KozmosMapAttributionCredit(val id: String, val label: String, val hre
 }
 
 /**
+ * Whether the credits are drawn (decision 246), React's
+ * `mapAttributionShowsCredits`: unset, they show unless a brand is drawn on a
+ * phone, where the attribution is the Pointr logo alone.
+ */
+internal fun kozmosMapAttributionShowsCredits(showCredits: Boolean?, brand: Boolean, phone: Boolean): Boolean =
+    showCredits ?: (!brand || !phone)
+
+/** What [KozmosMapAttribution] draws: its brand, its credit line, both or neither. */
+internal data class KozmosMapAttributionDrawn(val brand: Boolean, val credits: Boolean)
+
+/**
+ * With no room (`compact`) the attribution gives way: the brand alone beside a
+ * side panel or with no brand drawn (decision 58), and on a phone the whole of
+ * it while its brand shows (decision 246).
+ */
+internal fun kozmosMapAttributionDrawn(
+    showBrand: Boolean,
+    showCredits: Boolean?,
+    hasCredits: Boolean,
+    compact: Boolean,
+    phone: Boolean
+): KozmosMapAttributionDrawn {
+    val credits = hasCredits && kozmosMapAttributionShowsCredits(showCredits, showBrand, phone)
+    // The box that gives way whole: a brand with no credits, or on a phone the
+    // brand with the credits under it.
+    val whole = !credits || (showBrand && phone)
+    if (compact && whole) return KozmosMapAttributionDrawn(brand = false, credits = false)
+    return KozmosMapAttributionDrawn(brand = showBrand && !compact, credits = credits)
+}
+
+/**
  * Provider-neutral credits and optional approved brand content.
  * Hiding the brand never hides credits. No SDK detection, dates or provider copy.
  * An omitted brand uses bundled Pointr artwork. The host owns replacement assets,
  * placement, destinations and deduplication.
  *
- * On a phone the attribution is the Pointr logo alone (decision 246): the credits are
- * an option the product turns on with [showCredits], off by default. A product whose
- * map data's licence asks for a visible credit (OpenStreetMap's, for one) turns them on.
+ * On a phone an attribution that draws its brand is the Pointr logo alone (decision 246):
+ * the credits under it are an option the product turns on with [showCredits]. A product
+ * whose map data's licence asks for a visible credit (OpenStreetMap's, for one) turns them
+ * on. With [showCredits] unset (null) they show with no brand drawn, and anywhere but a
+ * phone; `false` turns them off everywhere. A phone is `KozmosAdaptiveMapShell`'s
+ * bottom-sheet layout in a shell, and a compact window width (under 600dp) outside one.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -52,15 +88,22 @@ fun KozmosMapAttribution(
     showBrand: Boolean = true,
     label: String = "Map attribution",
     appearance: KozmosMapAttributionAppearance = KozmosMapAttributionAppearance.Map,
-    showCredits: Boolean = false
+    showCredits: Boolean? = null
 ) {
-    val shownCredits = if (showCredits) credits else emptyList()
-    // In a map shell with no room for the whole attribution, it gives way.
-    // The logo never gives way to the credits (decision 246, which replaces
-    // decision 58's brand-first on phones): with the brand shown the whole
-    // attribution gives way, as a logo alone always has; credits drawn alone
-    // keep their full height.
-    if (if (showBrand) LocalKozmosMapAttributionCompact.current else shownCredits.isEmpty()) return
+    // A phone: the shell's bottom-sheet layout, as React's reads its shell's
+    // presentation; outside one, where there is no layout to read, a compact
+    // window width.
+    val phone = LocalKozmosMapShellBottomSheet.current ?: (LocalConfiguration.current.screenWidthDp < 600)
+    // In a map shell with no room for the whole attribution, it gives way:
+    // beside a side panel, and with no brand drawn, the brand first, and the
+    // credits keep their full height (decision 58); on a phone the logo never
+    // gives way to the credits, and the whole attribution gives way while its
+    // brand shows, as a logo alone always has (decision 246).
+    val drawn = kozmosMapAttributionDrawn(
+        showBrand, showCredits, credits.isNotEmpty(), LocalKozmosMapAttributionCompact.current, phone
+    )
+    if (!drawn.brand && !drawn.credits) return
+    val shownCredits = if (drawn.credits) credits else emptyList()
     val uriHandler = LocalUriHandler.current
     Column(
         modifier = modifier
@@ -77,7 +120,7 @@ fun KozmosMapAttribution(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing50)
     ) {
-        if (showBrand) {
+        if (drawn.brand) {
             if (brand != null) brand() else Image(
                 painter = painterResource(R.drawable.kozmos_pointr_logo),
                 contentDescription = "Pointr",
