@@ -123,12 +123,31 @@ struct KozmosMapAttributionCompactKey: EnvironmentKey {
 
 extension EnvironmentValues {
     /// True when the map shell's credits slot has less room than the
-    /// attribution's full height: `KozmosMapAttribution` then leaves out its
-    /// brand, so the credits keep their full height and are never clipped
-    /// into a scroll region (GAP-135). Set by the shell; never a product's.
+    /// attribution's full height: `KozmosMapAttribution` then gives way, never
+    /// clipped into a scroll region (GAP-135). Beside a side panel, and with
+    /// no brand drawn, the brand gives way first and the credits stay
+    /// (decision 58); on a phone, where the logo never gives way to the
+    /// credits (decision 246), the whole attribution leaves while its brand
+    /// shows. Set by the shell; never a product's.
     var kozmosMapAttributionCompact: Bool {
         get { self[KozmosMapAttributionCompactKey.self] }
         set { self[KozmosMapAttributionCompactKey.self] = newValue }
+    }
+}
+
+struct KozmosMapShellBottomSheetKey: EnvironmentKey {
+    static let defaultValue: Bool? = nil
+}
+
+extension EnvironmentValues {
+    /// The map shell's layout, for what it hosts: true in its bottom-sheet
+    /// layout, a phone's, false beside a side panel, nil outside a shell, as
+    /// React's shell presentation context is `bottom`, `side` or null.
+    /// `KozmosMapAttribution` reads it to know whether it is on a phone
+    /// (decision 246). Set by the shell; never a product's.
+    var kozmosMapShellBottomSheet: Bool? {
+        get { self[KozmosMapShellBottomSheetKey.self] }
+        set { self[KozmosMapShellBottomSheetKey.self] = newValue }
     }
 }
 

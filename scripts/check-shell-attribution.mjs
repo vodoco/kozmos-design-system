@@ -22,13 +22,100 @@ try {
   await page.setContent('<div id="root"></div>');
   await page.addStyleTag({ content: fixture.css });
   await page.addScriptTag({ content: fixture.code });
+  // Decision 246: on a phone, the bottom-sheet layout, the attribution is the Pointr logo alone
+  // unless the product turns the credits on; beside a side panel they show unless turned off.
+  // With no brand drawn (white label) they show unless turned off, on a phone too. A phone is
+  // the layout, not the device: a phone in landscape (844 by 390) and a tablet in portrait (768
+  // by 1024) are the side-panel layout.
+  let defaults = 0;
+  for (const dir of ["ltr", "rtl"])
+    for (const [width, height] of [
+      [390, 720],
+      [844, 390],
+      [768, 1024],
+      [1200, 720],
+    ])
+      for (const panel of [false, true])
+        for (const showBrand of [true, false])
+          for (const showCredits of [undefined, true, false]) {
+            await page.evaluate(
+              (config) => window.renderAttributionShell(config),
+              { dir, width, height, panel, showBrand, showCredits },
+            );
+            await settled(page);
+            const phone = width === 390;
+            const state = await page.evaluate(() => {
+              const shell = document.querySelector('[data-testid="shell"]');
+              const section = document.querySelector(
+                "[data-kozmos-attribution] section",
+              );
+              const logo = section?.querySelector("img");
+              return {
+                presentation: shell.getAttribute("data-panel-presentation"),
+                logo:
+                  !!logo &&
+                  getComputedStyle(logo).visibility === "visible" &&
+                  logo.getBoundingClientRect().height > 0,
+                credits: !!section?.querySelector("ul"),
+                brands: section
+                  ? [
+                      section,
+                      ...section.querySelectorAll(
+                        "[data-kozmos-attribution-brand]",
+                      ),
+                    ].filter((node) =>
+                      node.hasAttribute("data-kozmos-attribution-brand"),
+                    ).length
+                  : 0,
+                wholeMarked: !!section?.hasAttribute(
+                  "data-kozmos-attribution-brand",
+                ),
+              };
+            });
+            const where = JSON.stringify({
+              dir,
+              width,
+              height,
+              panel,
+              showBrand,
+              showCredits,
+              state,
+            });
+            assert.equal(
+              state.presentation,
+              phone ? "bottom" : "side",
+              `a phone is the bottom-sheet layout: ${where}`,
+            );
+            assert.equal(state.logo, showBrand, `the logo shows: ${where}`);
+            assert.equal(
+              state.credits,
+              showCredits ?? (!showBrand || !phone),
+              `the credits show ${phone && showBrand ? "only when turned on" : "unless turned off"}: ${where}`,
+            );
+            // On a phone the logo and the credits under it are one box the shell measures: the
+            // logo never gives way to them. Beside a panel the brand is its own (decision 58), and
+            // credits drawn alone have none: they never give way.
+            assert.equal(
+              state.brands,
+              showBrand ? 1 : 0,
+              `one box for the shell with a brand: ${where}`,
+            );
+            assert.equal(
+              state.wholeMarked,
+              showBrand && (phone || !state.credits),
+              `the whole attribution is the box on a phone: ${where}`,
+            );
+            defaults++;
+          }
+  // The layouts that follow draw the credits, as a product whose map data's licence asks for a
+  // visible credit does on a phone (decision 246).
   for (const dir of ["ltr", "rtl"])
     for (const width of [390, 1200])
       for (const panel of [false, true])
         for (const large of [false, true]) {
           await page.evaluate(
             (config) => window.renderAttributionShell(config),
-            { dir, width, panel, large },
+            { dir, width, panel, large, showCredits: true },
           );
           await settled(page);
           const attribution = page.getByRole("region", {
@@ -133,6 +220,7 @@ try {
       height: 390,
       long: true,
       tallBrand: true,
+      showCredits: true,
     }),
   );
   await settled(page);
@@ -149,6 +237,7 @@ try {
         await page.evaluate(
           ({ scale, keyboard, dir }) => {
             document.documentElement.style.fontSize = `${16 * scale}px`;
+            // Credits drawn alone, which never give way (decision 58).
             window.renderAttributionShell({
               width: 390,
               height: 720,
@@ -156,6 +245,8 @@ try {
               dir,
               long: true,
               panel: true,
+              showCredits: true,
+              showBrand: false,
             });
           },
           { scale, keyboard, dir },
@@ -204,11 +295,13 @@ try {
     document.documentElement.style.fontSize = "";
   });
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.evaluate(() => window.renderAttributionShell({ panel: true }));
+  await page.evaluate(() =>
+    window.renderAttributionShell({ panel: true, showCredits: true }),
+  );
   await settled(page);
   for (const large of [true, false]) {
     const collisions = await page.evaluate(async (large) => {
-      window.renderAttributionShell({ panel: true, large });
+      window.renderAttributionShell({ panel: true, large, showCredits: true });
       const failures = [];
       const start = performance.now();
       while (performance.now() - start < 500) {
@@ -231,18 +324,31 @@ try {
     );
     await settled(page);
   }
-  // GAP-135: an opened direction card and the sheet can leave the credits less room than they need.
-  // They are never clipped into a scroll region: the Pointr logo goes first, and the credits keep
-  // their full height. A logo is whole or absent.
+  // GAP-135: an opened direction card and the sheet can leave the attribution less room than it
+  // needs. It is never clipped into a scroll region. Beside a side panel the Pointr logo goes
+  // first, and the credits keep their full height (decision 58). On a phone the logo never gives
+  // way to the credits (decision 246): the logo, with the credits under it when the product turns
+  // them on, is whole or absent; credits drawn alone, with the brand hidden, keep their full
+  // height. A logo is whole or absent.
   const squeezeStates = new Set();
-  for (const brandOnly of [false, true])
+  const squeezes = [
+    // [mode, width, config]
+    ["side", 1200, {}],
+    ["phone", 390, { showCredits: true }],
+    ["credits alone", 390, { showCredits: true, showBrand: false }],
+    // White label: with no brand drawn an unset showCredits draws the credits on a phone.
+    ["white label", 390, { showBrand: false }],
+    ["logo alone", 390, {}],
+    ["brand-only", 390, { brandOnly: true }],
+  ];
+  for (const [mode, width, extra] of squeezes)
     for (let barHeight = 200; barHeight <= 660; barHeight += 20) {
       await page.evaluate((config) => window.renderAttributionShell(config), {
         panel: true,
         barHeight,
-        brandOnly,
-        width: 390,
+        width,
         height: 720,
+        ...extra,
       });
       await settled(page);
       const state = await page.evaluate(() => {
@@ -256,7 +362,9 @@ try {
           return r.top >= box.top - 1 && r.bottom <= box.bottom + 1;
         };
         const logo = slot.querySelector("img");
-        const link = slot.querySelector("a");
+        const link = [...slot.querySelectorAll("a")].find(
+          (node) => getComputedStyle(node).visibility === "visible",
+        );
         const unreachable = [...slot.querySelectorAll("*"), slot].filter(
           (node) => {
             const s = getComputedStyle(node);
@@ -284,10 +392,15 @@ try {
           unreachable: unreachable.length,
         };
       });
-      const where = JSON.stringify({ brandOnly, barHeight, state });
+      const where = JSON.stringify({ mode, barHeight, state });
+      // A logo alone, or on a phone the logo with its credits, gives way whole; credits drawn
+      // alone, or beside a panel, never disappear.
+      const givesWayWhole = !["side", "credits alone", "white label"].includes(
+        mode,
+      );
       if (state.empty) {
-        squeezeStates.add(brandOnly ? "brand-only gone" : "empty");
-        assert.ok(brandOnly, `credits never disappear: ${where}`);
+        squeezeStates.add(`${mode} gone`);
+        assert.ok(givesWayWhole, `credits never disappear: ${where}`);
         continue;
       }
       assert.equal(state.clipped, false, `credits are never clipped: ${where}`);
@@ -297,19 +410,36 @@ try {
         `no scroll region a keyboard can't reach: ${where}`,
       );
       assert.notEqual(state.logo, "cut", `a logo is whole or absent: ${where}`);
-      if (!brandOnly)
+      if (
+        mode === "side" ||
+        mode === "phone" ||
+        mode === "credits alone" ||
+        mode === "white label"
+      )
         assert.equal(
           state.link,
           "whole",
           `credits keep their full height: ${where}`,
         );
-      squeezeStates.add(
-        `${brandOnly ? "brand-only" : "credits"} logo ${state.logo}`,
-      );
+      if (mode === "logo alone")
+        assert.equal(state.link, "none", `no credits on a phone: ${where}`);
+      if (mode === "phone")
+        assert.equal(
+          state.logo,
+          "whole",
+          `on a phone the logo never gives way to the credits: ${where}`,
+        );
+      squeezeStates.add(`${mode} logo ${state.logo}`);
     }
   for (const expected of [
-    "credits logo whole",
-    "credits logo absent",
+    "side logo whole",
+    "side logo absent",
+    "phone logo whole",
+    "phone gone",
+    "credits alone logo absent",
+    "white label logo absent",
+    "logo alone logo whole",
+    "logo alone gone",
     "brand-only logo whole",
     "brand-only gone",
   ])
@@ -323,6 +453,7 @@ try {
       barHeight: 200,
       width: 390,
       height: 720,
+      showCredits: true,
     }),
   );
   await settled(page);
@@ -333,138 +464,193 @@ try {
   );
   // GAP-135's follow-up (decision 58, extended): two 44-tall corners on a phone leave no middle
   // slot, so the attribution sits above them. However tall an opened card grows, the attribution
-  // never reaches into it: the logo gives way first, then the corners, and the credits never clip.
-  // A layout that has settled stays settled: nothing in the shell changes over the next frames.
+  // never reaches into it. Credits drawn alone, with the brand hidden, send the corners away and
+  // never clip. The logo with the credits under it never drops the logo for them (decision 246):
+  // they give way together, whole. A layout that has settled stays settled: nothing in the shell
+  // changes over the next frames.
   const liftStates = new Set();
   let swept = 0;
-  for (const dir of ["ltr", "rtl"])
-    for (const panel of [false, true])
-      for (const info of [true, false])
-        for (let barHeight = 100; barHeight <= 640; barHeight += 8) {
-          await page.evaluate(
-            (config) => window.renderAttributionShell(config),
-            {
+  for (const mode of ["credits alone", "phone"])
+    for (const dir of ["ltr", "rtl"])
+      for (const panel of [false, true])
+        for (const info of mode === "phone" ? [true] : [true, false])
+          for (
+            let barHeight = 100;
+            barHeight <= 640;
+            barHeight += mode === "phone" ? 16 : 8
+          ) {
+            await page.evaluate(
+              (config) => window.renderAttributionShell(config),
+              {
+                dir,
+                panel,
+                info,
+                barHeight,
+                corners: "small",
+                width: 390,
+                height: 720,
+                showCredits: true,
+                showBrand: mode === "phone",
+              },
+            );
+            await settled(page);
+            const state = await page.evaluate(async () => {
+              const shell = document.querySelector('[data-testid="shell"]');
+              let changes = 0;
+              const watch = new MutationObserver((list) => {
+                changes += list.length;
+              });
+              watch.observe(shell, {
+                attributes: true,
+                childList: true,
+                subtree: true,
+              });
+              for (let frame = 0; frame < 6; frame++)
+                await new Promise(requestAnimationFrame);
+              watch.disconnect();
+              const rect = (node) => node.getBoundingClientRect();
+              const meets = (a, b) =>
+                a.left < b.right &&
+                b.left < a.right &&
+                a.top < b.bottom &&
+                b.top < a.bottom;
+              const hits = (node, x, y) => {
+                const hit = document.elementFromPoint(x, y);
+                return node === hit || node.contains(hit);
+              };
+              const section = document.querySelector(
+                "[data-kozmos-attribution] section",
+              );
+              const bar = document.querySelector(
+                '[data-testid="bar"]',
+              ).parentElement;
+              const credits = section.querySelector("a");
+              const logo = section.querySelector("img");
+              // Given way whole, the attribution stays laid out, unseen and out of reach.
+              if (getComputedStyle(section).visibility === "hidden")
+                return {
+                  changes,
+                  gone: true,
+                  creditsShown:
+                    getComputedStyle(credits).visibility === "visible",
+                  logo:
+                    !!logo && getComputedStyle(logo).visibility === "visible",
+                  corners:
+                    getComputedStyle(
+                      document.querySelector("[data-kozmos-bottom-controls]"),
+                    ).visibility !== "hidden",
+                };
+              const logoShown =
+                !!logo && getComputedStyle(logo).visibility === "visible";
+              const corners = document.querySelector(
+                "[data-kozmos-bottom-controls]",
+              );
+              const cornersShown =
+                getComputedStyle(corners).visibility !== "hidden";
+              const box = rect(section);
+              const barBox = rect(bar);
+              const link = rect(credits);
+              const scroller = rect(
+                section.querySelector(".kozmos-map-attribution-scroll"),
+              );
+              return {
+                changes,
+                logo: logoShown,
+                corners: cornersShown,
+                lifted: cornersShown && box.bottom < rect(corners).top,
+                box: box.toJSON(),
+                bar: barBox.toJSON(),
+                intoBar: meets(box, barBox),
+                intoCorners:
+                  cornersShown &&
+                  ["start", "end"].some((id) =>
+                    meets(
+                      box,
+                      rect(document.querySelector(`[data-testid="${id}"]`)),
+                    ),
+                  ),
+                // What a finger finds just above the bar's bottom edge, and on the credits.
+                barOnTop: hits(
+                  bar,
+                  barBox.left + barBox.width / 2,
+                  barBox.bottom - 1,
+                ),
+                creditsReachable: hits(
+                  credits,
+                  (Math.max(link.left, scroller.left) +
+                    Math.min(link.right, scroller.right)) /
+                    2,
+                  link.top + link.height / 2,
+                ),
+                logoReachable:
+                  !logoShown ||
+                  hits(
+                    logo,
+                    rect(logo).left + rect(logo).width / 2,
+                    rect(logo).top + rect(logo).height / 2,
+                  ),
+                clipped: box.height < section.scrollHeight - 1,
+              };
+            });
+            const where = JSON.stringify({
+              mode,
               dir,
               panel,
               info,
               barHeight,
-              corners: "small",
-              width: 390,
-              height: 720,
-            },
-          );
-          await settled(page);
-          const state = await page.evaluate(async () => {
-            const shell = document.querySelector('[data-testid="shell"]');
-            let changes = 0;
-            const watch = new MutationObserver((list) => {
-              changes += list.length;
+              state,
             });
-            watch.observe(shell, {
-              attributes: true,
-              childList: true,
-              subtree: true,
-            });
-            for (let frame = 0; frame < 6; frame++)
-              await new Promise(requestAnimationFrame);
-            watch.disconnect();
-            const rect = (node) => node.getBoundingClientRect();
-            const meets = (a, b) =>
-              a.left < b.right &&
-              b.left < a.right &&
-              a.top < b.bottom &&
-              b.top < a.bottom;
-            const hits = (node, x, y) => {
-              const hit = document.elementFromPoint(x, y);
-              return node === hit || node.contains(hit);
-            };
-            const section = document.querySelector(
-              "[data-kozmos-attribution] section",
+            assert.equal(state.changes, 0, `the layout settles: ${where}`);
+            if (state.gone) {
+              assert.equal(mode, "phone", `credits alone never go: ${where}`);
+              assert.ok(
+                !state.creditsShown && !state.logo,
+                `given way whole: ${where}`,
+              );
+              liftStates.add(
+                `${mode} gone ${state.corners ? "with corners" : "without corners"}`,
+              );
+              swept++;
+              continue;
+            }
+            if (mode === "phone")
+              assert.ok(
+                state.logo,
+                `on a phone the credits never show without the logo: ${where}`,
+              );
+            assert.equal(
+              state.intoBar,
+              false,
+              `the attribution never reaches into the top bar: ${where}`,
             );
-            const bar = document.querySelector(
-              '[data-testid="bar"]',
-            ).parentElement;
-            const credits = section.querySelector("a");
-            const logo = section.querySelector("img");
-            const logoShown =
-              !!logo && getComputedStyle(logo).visibility === "visible";
-            const corners = document.querySelector(
-              "[data-kozmos-bottom-controls]",
+            assert.ok(
+              state.barOnTop,
+              `the top bar is what a finger finds: ${where}`,
             );
-            const cornersShown =
-              getComputedStyle(corners).visibility !== "hidden";
-            const box = rect(section);
-            const barBox = rect(bar);
-            const link = rect(credits);
-            const scroller = rect(
-              section.querySelector(".kozmos-map-attribution-scroll"),
+            assert.equal(
+              state.intoCorners,
+              false,
+              `nor into a corner: ${where}`,
             );
-            return {
-              changes,
-              logo: logoShown,
-              corners: cornersShown,
-              lifted: cornersShown && box.bottom < rect(corners).top,
-              box: box.toJSON(),
-              bar: barBox.toJSON(),
-              intoBar: meets(box, barBox),
-              intoCorners:
-                cornersShown &&
-                ["start", "end"].some((id) =>
-                  meets(
-                    box,
-                    rect(document.querySelector(`[data-testid="${id}"]`)),
-                  ),
-                ),
-              // What a finger finds just above the bar's bottom edge, and on the credits.
-              barOnTop: hits(
-                bar,
-                barBox.left + barBox.width / 2,
-                barBox.bottom - 1,
-              ),
-              creditsReachable: hits(
-                credits,
-                (Math.max(link.left, scroller.left) +
-                  Math.min(link.right, scroller.right)) /
-                  2,
-                link.top + link.height / 2,
-              ),
-              logoReachable:
-                !logoShown ||
-                hits(
-                  logo,
-                  rect(logo).left + rect(logo).width / 2,
-                  rect(logo).top + rect(logo).height / 2,
-                ),
-              clipped: box.height < section.scrollHeight - 1,
-            };
-          });
-          const where = JSON.stringify({ dir, panel, info, barHeight, state });
-          assert.equal(state.changes, 0, `the layout settles: ${where}`);
-          assert.equal(
-            state.intoBar,
-            false,
-            `the attribution never reaches into the top bar: ${where}`,
-          );
-          assert.ok(
-            state.barOnTop,
-            `the top bar is what a finger finds: ${where}`,
-          );
-          assert.equal(state.intoCorners, false, `nor into a corner: ${where}`);
-          assert.ok(
-            state.creditsReachable,
-            `the credits stay reachable: ${where}`,
-          );
-          assert.ok(state.logoReachable, `a shown logo is reachable: ${where}`);
-          assert.equal(state.clipped, false, `nothing is clipped: ${where}`);
-          liftStates.add(
-            `${state.logo ? "logo" : "credits"} ${state.corners ? (state.lifted ? "above corners" : "beside corners") : "without corners"}`,
-          );
-          swept++;
-        }
+            assert.ok(
+              state.creditsReachable,
+              `the credits stay reachable: ${where}`,
+            );
+            assert.ok(
+              state.logoReachable,
+              `a shown logo is reachable: ${where}`,
+            );
+            assert.equal(state.clipped, false, `nothing is clipped: ${where}`);
+            liftStates.add(
+              `${mode} ${state.corners ? (state.lifted ? "above corners" : "beside corners") : "without corners"}`,
+            );
+            swept++;
+          }
   for (const expected of [
-    "logo above corners",
-    "credits above corners",
-    "credits without corners",
+    "credits alone above corners",
+    "credits alone without corners",
+    "phone above corners",
+    "phone gone with corners",
   ])
     assert.ok(
       liftStates.has(expected),
@@ -497,11 +683,30 @@ try {
           .querySelector('[data-slot="map-shell-panel"]')
           ?.getBoundingClientRect().height ?? 0,
     );
-  for (const trip of ["text", "width"]) {
+  for (const [trip, showCredits] of [
+    ["text", true],
+    ["width", true],
+    ["text", undefined],
+  ]) {
+    // With the credits on, as a product whose licence asks for them: on a phone the logo gives
+    // way with them, whole (decision 246). With them unset, a phone's default, the logo alone
+    // gives way, drawing nothing, and still comes back. A logo alone grows only by its padding with
+    // the text, 42 to 54, so a taller card leaves it 48 under it.
     const config =
       trip === "text"
-        ? { panel: true, barHeight: 480, height: 720 }
-        : { barHeight: 540, wordBrand: true, corners: false, height: 720 };
+        ? {
+            panel: true,
+            barHeight: showCredits ? 480 : 560,
+            height: 720,
+            showCredits,
+          }
+        : {
+            barHeight: 540,
+            wordBrand: true,
+            corners: false,
+            height: 720,
+            showCredits,
+          };
     // The text by the root's font size, as a browser's zoom of text alone does; the width by
     // the shell's own size, as a rotated or resized host gives it.
     const go = (scale, width) =>
@@ -514,24 +719,25 @@ try {
         },
         { config, scale, width },
       );
+    const name = `${trip}, credits ${showCredits ? "on" : "unset"}`;
     await go(0, 390);
     await settled(page);
-    assert.ok(await logoShown(), `${trip}: the logo shows at first`);
+    assert.ok(await logoShown(), `${name}: the logo shows at first`);
     const sheet = await sheetHeight();
     await go(trip === "text" ? 2.5 : 0, trip === "text" ? 390 : 200);
     await settled(page);
     await settled(page);
-    assert.equal(await logoShown(), false, `${trip}: the logo gives way`);
+    assert.equal(await logoShown(), false, `${name}: the logo gives way`);
     await go(0, 390);
     await settled(page);
     await settled(page);
     assert.ok(
       await logoShown(),
-      `${trip}: the logo comes back when it fits again`,
+      `${name}: the logo comes back when it fits again`,
     );
     assert.ok(
       Math.abs((await sheetHeight()) - sheet) < 1,
-      `${trip}: the sheet takes back its height: ${sheet} → ${await sheetHeight()}`,
+      `${name}: the sheet takes back its height: ${sheet} → ${await sheetHeight()}`,
     );
   }
   await page.evaluate(() => window.renderAttributionShell({ credits: false }));
@@ -549,7 +755,7 @@ try {
     false,
   );
   console.log(
-    `PASS shell attribution: 29 layouts, 48 squeezed (never clipped, the logo first), ${swept} with the attribution above two phone corners (never into the top bar: the logo, then the corners give way; settled), the logo back after a text and a width round trip, full-map centering, logo clearance, animated detents, RTL, side panels with/without corners, large/capped sheets, keyboard insets, 200% text, long credits, link hit testing and removal`,
+    `PASS shell attribution: ${defaults} layouts by showBrand and showCredits (decision 246: a phone, the bottom-sheet layout and not a landscape phone or a tablet, draws the logo alone unless the credits are on, and marks the whole attribution; with no brand the credits unless turned off), 29 more, 144 squeezed (never clipped; beside a panel the logo first, on a phone the logo and its credits whole or absent, credits alone and white-label credits kept), ${swept} with the attribution above two phone corners (never into the top bar: credits alone send the corners away, a phone's logo and credits give way whole; settled), the logo back after a text and a width round trip with the credits on and a text round trip with them unset, full-map centering, logo clearance, animated detents, RTL, side panels with/without corners, large/capped sheets, keyboard insets, 200% text, long credits, link hit testing and removal`,
   );
 } finally {
   await browser.close();
