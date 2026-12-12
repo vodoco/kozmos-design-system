@@ -79,7 +79,7 @@ try {
           "Recovery must have exactly one primary action",
         );
         const close = dialog.getByRole("button", {
-          name: "Close",
+          name: "Close dialog",
           exact: true,
         });
         const rect = await close.boundingBox();

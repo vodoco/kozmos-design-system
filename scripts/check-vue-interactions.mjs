@@ -3691,7 +3691,7 @@ const INTERACTIONS = {
    * fails.
    */
   async dialog(page) {
-    return modal(page, "Close");
+    return modal(page, "Close dialog");
   },
   /**
    * `show-close` false (decision 245, GAP-360): the same modal, with no
