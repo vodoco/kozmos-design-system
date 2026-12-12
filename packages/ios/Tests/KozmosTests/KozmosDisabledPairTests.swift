@@ -350,6 +350,56 @@ final class KozmosDisabledPairTests: XCTestCase {
         XCTAssertTrue(problems.isEmpty, problems.joined(separator: "\n"))
     }
 
+    // MARK: The details card's actions
+
+    /// A POI detail action loading — Go waiting for a position or a route
+    /// (decision 248), or any other — is busy, not unavailable: it keeps its
+    /// fill, its edge and its words at full strength, the spinner in its
+    /// words' colour. Under the plain style it was drawn at half.
+    @MainActor func testALoadingPOIDetailActionKeepsItsColoursInLightAndDark() throws {
+        let inset: (CGRect) -> CGRect = { CGRect(x: $0.minX + 3, y: $0.midY - 4, width: 4, height: 8) }
+        var problems: [String] = []
+        problems += try loadingProblems("a waiting Go",
+                                        ground: KozmosColors.componentsPrimaryButtonsThemedButtonBackgroundIdle,
+                                        ink: KozmosColors.componentsPrimaryButtonsThemedButtonForegroundContentIdle,
+                                        patch: inset,
+                                        AnyView(POIDetailActionButton(label: "Go", systemImage: nil, iconName: "navigation-pointer-01",
+                                                                      primary: true,
+                                                                      state: .init(loading: true, loadingLabel: "Finding your location…"),
+                                                                      action: {})))
+        problems += try loadingProblems("a loading outline action", ground: KozmosColors.primitivesColorsBackground0,
+                                        ink: KozmosColors.primitivesColorsForeground100,
+                                        patch: { CGRect(x: $0.minX + 4, y: $0.midY - 4, width: 4, height: 8) },
+                                        AnyView(POIDetailActionButton(label: "Book", systemImage: nil,
+                                                                      state: .init(loading: true), action: {})))
+        XCTAssertTrue(problems.isEmpty, problems.joined(separator: "\n"))
+    }
+
+    /// A disabled POI detail action is drawn from the disabled pair, as a
+    /// disabled Button is (decision 197): Go on the disabled fill under the
+    /// disabled foreground, an outlined action with its edge and words in
+    /// the disabled foreground, and so is one disabled from outside, a
+    /// supplementary action with no handler. The plain style drew it at half.
+    @MainActor func testADisabledPOIDetailActionIsDrawnFromTheDisabledPairInLightAndDark() throws {
+        var problems: [String] = []
+        problems += try filledProblems("a disabled Go",
+                                       AnyView(POIDetailActionButton(label: "Go", systemImage: nil, iconName: "navigation-pointer-01",
+                                                                     primary: true, state: .init(disabled: true), action: {})),
+                                       patch: Self.leading)
+        problems += try filledProblems("a disabled and loading Go",
+                                       AnyView(POIDetailActionButton(label: "Go", systemImage: nil, iconName: "navigation-pointer-01",
+                                                                     primary: true, state: .init(disabled: true, loading: true),
+                                                                     action: {})),
+                                       patch: Self.leading)
+        problems += try unfilledProblems("a disabled outline action", edge: KozmosColors.semanticsBorderSubtle) {
+            AnyView(POIDetailActionButton(label: "Share", systemImage: nil, state: .init(disabled: $0), action: {}))
+        }
+        problems += try unfilledProblems("an outline action under .disabled", edge: KozmosColors.semanticsBorderSubtle) {
+            AnyView(POIDetailActionButton(label: "Book", systemImage: nil, action: {}).disabled($0))
+        }
+        XCTAssertTrue(problems.isEmpty, problems.joined(separator: "\n"))
+    }
+
     // MARK: The rest of the family
 
     @MainActor func testADisabledIconButtonIsDrawnFromTheDisabledPairInLightAndDark() throws {

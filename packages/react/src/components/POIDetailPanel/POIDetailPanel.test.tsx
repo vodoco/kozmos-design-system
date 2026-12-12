@@ -653,6 +653,211 @@ describe("POIDetailPanel", () => {
     expect(saying("alert")).toHaveTextContent("Ordering is unavailable.");
   });
 
+  // Decision 248 (GAP-370): after a tap on Go the SDK waits for a position,
+  // then plans the route. Go says which on its second line, in the product's
+  // words, its spinner in its arrow's place.
+  describe("Go's wait", () => {
+    const walk = {
+      travelEstimate: {
+        durationSeconds: 240,
+        durationLabel: "4 min",
+        distanceLabel: "300 m",
+      },
+    };
+    const panel = (navigate?: {
+      loading?: boolean;
+      loadingLabel?: string;
+      message?: string;
+      messageTone?: "status" | "error";
+    }) => (
+      <POIDetailPanel
+        poi={poi}
+        details={walk}
+        actionLabels={labels}
+        actionStates={navigate ? { navigate } : {}}
+        onAction={vi.fn()}
+      />
+    );
+
+    it("draws the words in the estimate's place and the spinner in the arrow's, busy", () => {
+      render(panel({ loading: true, loadingLabel: "Finding your location…" }));
+      const go = screen.getByRole("button", {
+        name: "Go Finding your location…",
+      });
+      expect(go.querySelector(".kozmos-poi-estimate")).toHaveTextContent(
+        "Finding your location…",
+      );
+      expect(go).not.toHaveTextContent("4 min");
+      // Busy, not unavailable (decision 197): it keeps its colours and
+      // takes no press.
+      expect(go).toHaveAttribute("data-loading", "");
+      expect(go).toBeDisabled();
+      // One mark: the spinner, where the arrow was.
+      expect(go.querySelectorAll("svg")).toHaveLength(1);
+      expect(go.querySelector("svg")).toHaveClass("kozmos-button-loader");
+    });
+
+    it("says each phase politely in the region it keeps mounted, and the estimate again after", () => {
+      const { rerender } = render(
+        panel({ loading: true, loadingLabel: "Finding your location…" }),
+      );
+      const region = saying("status");
+      expect(region).toHaveTextContent("Finding your location…");
+
+      rerender(panel({ loading: true, loadingLabel: "Finding your route…" }));
+      expect(saying("status")).toBe(region);
+      expect(region).toHaveTextContent("Finding your route…");
+      expect(
+        screen.getByRole("button", { name: "Go Finding your route…" }),
+      ).toBeDisabled();
+
+      rerender(panel());
+      expect(region).toBeEmptyDOMElement();
+      const go = screen.getByRole("button", { name: "Go 4 min 300 m" });
+      expect(go).toBeEnabled();
+      expect(go.querySelector("svg")).not.toHaveClass("kozmos-button-loader");
+    });
+
+    it("draws the estimate as before while loading without words", () => {
+      render(panel({ loading: true }));
+      const go = screen.getByRole("button", { name: "Go 4 min 300 m" });
+      expect(go.querySelector(".kozmos-poi-estimate")).toHaveTextContent(
+        "4 min · 300 m",
+      );
+      expect(go.querySelectorAll("svg")).toHaveLength(1);
+      expect(go.querySelector("svg")).toHaveClass("kozmos-button-loader");
+      expect(
+        screen.getAllByRole("status").every((node) => !node.textContent),
+      ).toBe(true);
+    });
+
+    // With no estimate, the words alone make Go's second line (decision
+    // 249 keeps Go 56 tall either way: the e2e POIGoHeight spec measures).
+    it("draws the words alone under Go's label when it has no estimate", () => {
+      render(
+        <POIDetailPanel
+          poi={poi}
+          actionLabels={labels}
+          actionStates={{
+            navigate: { loading: true, loadingLabel: "Finding your location…" },
+          }}
+          onAction={vi.fn()}
+        />,
+      );
+      const go = screen.getByRole("button", {
+        name: "Go Finding your location…",
+      });
+      expect(go.querySelector(".kozmos-poi-estimate")).toHaveTextContent(
+        "Finding your location…",
+      );
+      expect(go.querySelectorAll("svg")).toHaveLength(1);
+      expect(go.querySelector("svg")).toHaveClass("kozmos-button-loader");
+      expect(saying("status")).toHaveTextContent("Finding your location…");
+    });
+
+    // The words are Go's name after its label, in the estimate's place,
+    // and nothing else: not the estimate, not what the estimate includes
+    // (GAP-047), and no description.
+    it("names a waiting Go by its label and words alone, with no description", () => {
+      render(
+        <POIDetailPanel
+          poi={poi}
+          details={{
+            travelEstimate: {
+              ...walk.travelEstimate,
+              breakdown: [
+                {
+                  kind: "securityQueue",
+                  durationSeconds: 120,
+                  label: "Includes security (about 2 min)",
+                },
+              ],
+            },
+          }}
+          actionLabels={labels}
+          actionStates={{
+            navigate: { loading: true, loadingLabel: "Finding your route…" },
+          }}
+          onAction={vi.fn()}
+        />,
+      );
+      const go = screen.getByRole("button", { name: /^Go/ });
+      expect(go).toHaveAccessibleName("Go Finding your route…");
+      expect(go).toHaveAccessibleDescription("");
+    });
+
+    // Blank words are no words, on every platform: Go keeps its estimate
+    // and its name, and nothing is said.
+    it("takes blank words for none", () => {
+      for (const blank of ["", "   "]) {
+        const { unmount } = render(
+          panel({ loading: true, loadingLabel: blank }),
+        );
+        const go = screen.getByRole("button", { name: "Go 4 min 300 m" });
+        expect(go.querySelector(".kozmos-poi-estimate")).toHaveTextContent(
+          "4 min · 300 m",
+        );
+        expect(
+          screen.getAllByRole("status").every((node) => !node.textContent),
+        ).toBe(true);
+        unmount();
+      }
+    });
+
+    // The header's toggles wait as every action does: the spinner in the
+    // icon's place, never beside it, and the words said with the name.
+    it("draws a waiting header toggle's spinner in its icon's place and says what it waits for", () => {
+      render(
+        <POIDetailPanel
+          poi={{ ...poi, actions: ["navigate", "favourite", "bookmark"] }}
+          actionLabels={labels}
+          actionStates={{
+            bookmark: { loading: true, loadingLabel: "Saving…" },
+            favourite: { loading: true },
+          }}
+          onAction={vi.fn()}
+        />,
+      );
+      const bookmark = screen.getByRole("button", {
+        name: "Bookmark Saving…",
+      });
+      expect(bookmark).toHaveAttribute("aria-pressed", "false");
+      expect(bookmark).toBeDisabled();
+      expect(bookmark.querySelectorAll("svg")).toHaveLength(1);
+      expect(bookmark.querySelector("svg")).toHaveClass("kozmos-button-loader");
+      expect(saying("status")).toHaveTextContent("Saving…");
+      // Without words, its name alone, and still one mark.
+      const favourite = screen.getByRole("button", { name: "Favourite" });
+      expect(favourite.querySelectorAll("svg")).toHaveLength(1);
+      expect(favourite.querySelector("svg")).toHaveClass(
+        "kozmos-button-loader",
+      );
+    });
+
+    it("draws no words while Go is not loading", () => {
+      render(panel({ loadingLabel: "Finding your location…" }));
+      expect(
+        screen.getByRole("button", { name: "Go 4 min 300 m" }),
+      ).toBeEnabled();
+      expect(screen.queryByText("Finding your location…")).toBeNull();
+    });
+
+    it("says a hybrid failure in the action's alert, under the strip, with Go ready again", () => {
+      render(
+        panel({
+          message: "We couldn't find your location indoors. Try again.",
+          messageTone: "error",
+        }),
+      );
+      expect(saying("alert")).toHaveTextContent(
+        "We couldn't find your location indoors. Try again.",
+      );
+      expect(
+        screen.getByRole("button", { name: "Go 4 min 300 m" }),
+      ).toBeEnabled();
+    });
+  });
+
   // GAP-131: the product's own content, a place's QR code on desktop and
   // kiosk, is drawn last in the body, inside its padding and the card's
   // scroll. It was dropped.

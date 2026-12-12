@@ -104,8 +104,10 @@ class KozmosPOIDetailPanelActionStripTest {
      */
     private fun assertOneWholeStrip(tree: ReadSemantics, density: Float) {
         val buttons = strip.map { tree.showing(it) }
-        val tops = buttons.map { it.frame.top }
-        assertTrue("the actions wrapped onto more than one row: tops $tops", tops.all { abs(it - tops.first()) < 1f })
+        // One row, its buttons centred on one line: Go is 56 and the others
+        // 44 (decision 249), so their tops differ and their middles do not.
+        val middles = buttons.map { it.frame.center.y }
+        assertTrue("the actions wrapped onto more than one row: middles $middles", middles.all { abs(it - middles.first()) < 1f })
         for (button in buttons) {
             assertEquals("${button.texts} is not a button", Role.Button, button.role)
             assertTrue("${button.texts} is shorter than 44dp: ${button.frame}", dp(button.frame.height, density) >= 44f - 0.5f)

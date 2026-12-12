@@ -19,7 +19,7 @@ const RUN_NAMESPACE = "kozmos_ds_importer";
  * Derived from a hash of this file by `pnpm figma:stamp`, and held current by
  * `pnpm figma:stamp --check`. Never edit it by hand.
  */
-const PLUGIN_BUILD = "8c28fb90a79d";
+const PLUGIN_BUILD = "ba8fdbf76523";
 const EXAMPLE_CHILD_SIZING_DATA_KEY = "exampleChildSizing";
 // Inter, because Figma takes one real family and the System role is a stack.
 // `ui-sans-serif, system-ui, -apple-system, ... Roboto ...` resolves to SF Pro
@@ -1140,6 +1140,13 @@ const MAP_OVERLAY_WIDTH_SIZES = {
   Full: 640,
 };
 const POI_DETAIL_PANEL_PRESENTATIONS = ["Inline", "Sheet", "Panel"];
+// Go while the SDK waits after a tap (decision 248): for a position, then for
+// the route. Ready is Go as it is.
+const POI_DETAIL_PANEL_GO_STATES = [
+  "Ready",
+  "Finding location",
+  "Finding route",
+];
 const BROWSE_CATEGORIES_PANEL_CONTENT = ["Basic", "Search", "Empty"];
 const CATEGORY_TILE_STATES = ["Default", "Selected", "Disabled"];
 // The taxonomy's eight quick-access colours, as `Semantics.Category` carries
@@ -20982,6 +20989,7 @@ function expectedVariantAxesForComponentSetName(name) {
   if (canonicalName === "POIDetailPanel") {
     return {
       Presentation: POI_DETAIL_PANEL_PRESENTATIONS,
+      GoState: POI_DETAIL_PANEL_GO_STATES,
     };
   }
 
@@ -28207,6 +28215,15 @@ function addComponentTextStyleSpecs(specs, fonts) {
     11,
     14,
     "Kozmos Accordion's boxed label: paragraph xsmall, on line height 50.",
+  );
+  addTextStyleSpec(
+    specs,
+    "poiDetailGoSecondLine",
+    "POIDetailPanel / Go Second Line",
+    fonts.regular,
+    11,
+    14,
+    "Go's second line in the details card's strip: its travel estimate, or while it waits the product's words for the wait (decision 248). Paragraph xsmall, on line height 50.",
   );
 }
 
@@ -55283,6 +55300,17 @@ const POI_DETAIL_PANEL_ACTION_ICONS = {
   Save: "bookmark",
   Share: "share-01",
 };
+// The words each action shows: Go's is the code's default story's
+// (actionLabels.navigate, "Go"), not the action's name.
+const POI_DETAIL_PANEL_ACTION_LABELS = {
+  Navigate: "Go",
+  Save: "Save",
+  Share: "Share",
+};
+// Go's travel estimate, its time and distance as the code joins them, under
+// its label: hidden until Show Estimate, as the code's default story has
+// none; its words are Estimate Text.
+const POI_DETAIL_PANEL_ESTIMATE = "4 min · 300 m";
 
 async function createPOIDetailPanelVariant(args) {
   const component = figma.createComponent();
@@ -55291,28 +55319,134 @@ async function createPOIDetailPanelVariant(args) {
 }
 
 function parsePOIDetailPanelVariantName(name) {
-  return productSdkVariantValues(
+  const presentation = productSdkVariantValues(
     name,
     "Presentation",
     POI_DETAIL_PANEL_PRESENTATIONS,
+  );
+  if (!presentation) return null;
+  // A variant drawn before GoState existed is Go ready: Update renames it
+  // in place, so the node ids Code Connect pins survive.
+  const goState = productSdkVariantValues(
+    name,
+    "GoState",
+    POI_DETAIL_PANEL_GO_STATES,
+  );
+  if (!goState && /(^|,)\s*GoState\s*=/.test(name)) return null;
+  return {
+    value: presentation.value,
+    second: goState ? goState.value : "Ready",
+  };
+}
+
+// The words a product sets on Go's state for each phase of the wait
+// (decision 248): drawn on Go's second line, in the estimate's place.
+const POI_DETAIL_PANEL_GO_WAIT_WORDS = {
+  "Finding location": "Finding your location…",
+  "Finding route": "Finding your route…",
+};
+
+/**
+ * Go's two lines, as the code draws them: its label over a second line in
+ * the estimate's 11/14 regular, on the fill's foreground, the pair centred in
+ * Go. Go is 56 tall with the second line or without it (decision 249): with
+ * the second line hidden, the label alone sits centred in the 56.
+ */
+async function drawPOIDetailPanelGoLines(
+  go,
+  { name, words, visible },
+  { fonts, variableByName, stats },
+) {
+  const label = go.children.find(
+    (child) => child.name === "Navigate Action Label",
+  );
+  const lines = productSdkFrame("Navigate Action Lines", {
+    direction: "vertical",
+    primarySizing: "AUTO",
+    counterSizing: "AUTO",
+  });
+  go.appendChild(lines);
+  if (label) lines.appendChild(label);
+  const second = await productSdkText({
+    name,
+    characters: words,
+    styleKey: "poiDetailGoSecondLine",
+    fonts,
+    bold: false,
+    fontSize: 11,
+    lineHeight: 14,
+    colorToken: THEME_FILL_FOREGROUND.name,
+    colorFallback: THEME_FILL_FOREGROUND.fallback,
+    variableByName,
+    stats,
+    width: 140,
+  });
+  second.textAutoResize = "WIDTH_AND_HEIGHT";
+  lines.appendChild(second);
+  second.visible = visible;
+  go.resize(go.width, 56);
+  return second;
+}
+
+/**
+ * Go while it waits (decision 248), as the code draws a loading Go with its
+ * state's loadingLabel: the spinner in the arrow's place, never beside it,
+ * Go's words over the wait's in the estimate's 11/14, and Go 56 tall, as it
+ * always is (decision 249). It keeps its fill and its foreground at full
+ * strength: busy, not unavailable (decision 197).
+ */
+async function drawPOIDetailPanelGoWait(
+  go,
+  words,
+  { fonts, variableByName, stats },
+) {
+  const mark = go.children.find(
+    (child) =>
+      child.name === "Navigate Action Icon" ||
+      child.name === "Navigate Action Glyph",
+  );
+  if (mark) mark.remove();
+  const spinner = createSpinnerGlyph(
+    THEME_FILL_FOREGROUND.name,
+    THEME_FILL_FOREGROUND.fallback,
+    variableByName,
+    stats,
+    16,
+  );
+  go.insertChild(0, spinner);
+  await drawPOIDetailPanelGoLines(
+    go,
+    { name: "Navigate Action Wait Text", words, visible: true },
+    { fonts, variableByName, stats },
   );
 }
 
 async function updatePOIDetailPanelVariant(
   component,
-  { value, variableByName, fonts, stats },
+  { value, second, variableByName, fonts, stats },
 ) {
   const width = 380;
   const contentWidth = width - 32;
-  productSdkVariantRoot(component, "POIDetailPanel", "Presentation=" + value, {
-    primarySizing: "AUTO",
-    counterSizing: "FIXED",
-    spacing: 12,
-    padding: 16,
-    width,
-    height: 420,
-  });
+  const goState = second || "Ready";
+  const goWait = POI_DETAIL_PANEL_GO_WAIT_WORDS[goState] || null;
+  productSdkVariantRoot(
+    component,
+    "POIDetailPanel",
+    "Presentation=" + value + ", GoState=" + goState,
+    {
+      primarySizing: "AUTO",
+      counterSizing: "FIXED",
+      spacing: 12,
+      padding: 16,
+      width,
+      height: 420,
+    },
+  );
   productSdkSurface(component, KOZMOS_RADIUS.container, variableByName, stats);
+  // The card's edge takes no room, in every variant: Figma lays a new frame's
+  // stroke out and leaves an old one's out, and an Update adds six GoState
+  // variants beside the three kept (8 Dec, Badge's and Chip's added ones).
+  setNodePropertyIfSupported(component, "strokesIncludedInLayout", false);
 
   // Sheet is anchored to the bottom edge, so only its top corners round and it
   // carries a grabber. Inline sits in the document flow with no elevation
@@ -55410,26 +55544,48 @@ async function updatePOIDetailPanelVariant(
   if (sheet) services.fills = [clonePaint(sheetInset)];
   appendWithSizing(component, services, "FILL", "FIXED");
 
+  // Go is 56 in every GoState (decision 249), and the strip with it; the
+  // other actions stay 44, centred, as the code's strip centres them.
   const actions = productSdkFrame("Actions Slot", {
     direction: "horizontal",
     primarySizing: "FIXED",
     counterSizing: "FIXED",
+    counterAlign: "CENTER",
     spacing: 8,
     width: contentWidth,
-    height: 44,
+    height: 56,
   });
   for (const actionLabel of ["Navigate", "Save", "Share"]) {
     const action = await productSdkControlButton({
       name: actionLabel + " Action",
       glyph: POI_DETAIL_PANEL_ACTION_GLYPHS[actionLabel],
       iconName: POI_DETAIL_PANEL_ACTION_ICONS[actionLabel],
-      label: actionLabel,
+      label: POI_DETAIL_PANEL_ACTION_LABELS[actionLabel],
       // Navigate is React's default Button; Save and Share are outline ones.
       filled: actionLabel === "Navigate",
       fonts,
       variableByName,
       stats,
     });
+    if (actionLabel === "Navigate" && goWait) {
+      await drawPOIDetailPanelGoWait(action, goWait, {
+        fonts,
+        variableByName,
+        stats,
+      });
+    } else if (actionLabel === "Navigate") {
+      // Ready: "Go" alone, centred in its 56, as the code's default story
+      // draws it; Show Estimate shows the estimate under it.
+      await drawPOIDetailPanelGoLines(
+        action,
+        {
+          name: "Navigate Action Estimate Text",
+          words: POI_DETAIL_PANEL_ESTIMATE,
+          visible: false,
+        },
+        { fonts, variableByName, stats },
+      );
+    }
     appendWithSizing(actions, action, "HUG", "FIXED");
   }
   // The product's own action, details.hostActions (GAP-130): last in the
@@ -55490,15 +55646,37 @@ function configurePOIDetailPanelProperties(componentSet, stats) {
     "Open in app",
     stats,
   );
+  // Go's travel estimate under its label, details.travelEstimate: hidden, as
+  // the code's default story has none, in Ready only; while Go waits, the
+  // wait's words take its place.
+  configureNamedBooleanProperty(
+    componentSet,
+    "Navigate Action Estimate Text",
+    "Show Estimate",
+    false,
+    stats,
+  );
+  configureNamedTextProperty(
+    componentSet,
+    "Navigate Action Estimate Text",
+    "Estimate Text",
+    POI_DETAIL_PANEL_ESTIMATE,
+    stats,
+  );
 }
+
+// A GoState takes its own row under the last, a card's height and a gap.
+const POI_DETAIL_PANEL_GO_STATE_Y_STEP = 520;
 
 const POI_DETAIL_PANEL_DESCRIPTION = [
   "Kozmos POIDetailPanel generated from the React POIDetailPanel API.",
   "Presentation maps to POIDetailPanel.presentation (inline, sheet, panel).",
   "Title Text maps to poi.name, Subtitle Text to the category, floor, and availability labels.",
   "Description Text maps to poi.description.",
-  "Actions Slot maps to poi.actions with actionLabels; actionStates stay product state.",
+  "Actions Slot maps to poi.actions with actionLabels; actionStates stay product state. Go is 56 tall in every GoState, with or without a line under its label (decision 249).",
+  "Show Estimate shows Go's travel estimate under its label in Ready, details.travelEstimate; its words are Estimate Text, the time and distance as the code joins them.",
   "Host Action, last in the Actions Slot, is a product's own action, details.hostActions (GAP-130): its words are Host Action Text, its icon the product's.",
+  "GoState maps to actionStates.navigate while the SDK waits after a tap on Go (decision 248): Ready is Go as it is; Finding location and Finding route are Go loading with its state's loadingLabel, \"Finding your location…\" then \"Finding your route…\", drawn on Go's second line in the estimate's 11/14, the spinner in the arrow's place, Go in its own colours and taking no press.",
   "Sheet paints no surface, border or shadow of its own — it sits on the sheet's grey, which draws the handle — rounds only its top corners at the control radius, and its inset blocks (media, services) go white; Inline has no surface chrome.",
 ];
 
@@ -55508,9 +55686,12 @@ async function buildPOIDetailPanelComponent() {
     componentSetName: "POIDetailPanel",
     axisName: "Presentation",
     values: POI_DETAIL_PANEL_PRESENTATIONS,
+    axis2Name: "GoState",
+    axis2Values: POI_DETAIL_PANEL_GO_STATES,
     x: 80,
     y: 13000,
     xStep: 440,
+    yStep: POI_DETAIL_PANEL_GO_STATE_Y_STEP,
     createVariant: createPOIDetailPanelVariant,
     configureProperties: configurePOIDetailPanelProperties,
     autoReorganize: true,
@@ -55524,7 +55705,10 @@ async function updatePOIDetailPanelComponent() {
     componentSetName: "POIDetailPanel",
     axisName: "Presentation",
     values: POI_DETAIL_PANEL_PRESENTATIONS,
+    axis2Name: "GoState",
+    axis2Values: POI_DETAIL_PANEL_GO_STATES,
     xStep: 440,
+    yStep: POI_DETAIL_PANEL_GO_STATE_Y_STEP,
     createVariant: createPOIDetailPanelVariant,
     updateVariant: updatePOIDetailPanelVariant,
     parseVariantName: parsePOIDetailPanelVariantName,

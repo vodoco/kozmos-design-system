@@ -937,6 +937,203 @@ section("POIDetailPanel");
       ),
     `a Host Action boolean, off, and Host Action Text, on every variant (${Object.keys(definitions).join(", ")})`,
   );
+
+  // Decision 248 (GAP-370): GoState draws Go while the SDK waits after a
+  // tap, for a position and then for the route. The spinner takes the
+  // arrow's place, never sits beside it; Go's words sit over the wait's, in
+  // the estimate's 11/14, and Go is two lines, 56, in its own fill at full
+  // strength (decision 197). The strip grows with it, the other actions
+  // centred, as the code's strip centres them. Ready is Go as it was, and a
+  // variant drawn before the axis is Ready, so Update renames it in place.
+  const parse = plugin.parsePOIDetailPanelVariantName;
+  ok(
+    typeof parse === "function" &&
+      JSON.stringify(parse("Presentation=Sheet")) ===
+        JSON.stringify({ value: "Sheet", second: "Ready" }) &&
+      JSON.stringify(parse("Presentation=Panel, GoState=Finding route")) ===
+        JSON.stringify({ value: "Panel", second: "Finding route" }) &&
+      parse("Presentation=Panel, GoState=Calculating") === null,
+    "a variant from before GoState is Go ready; an unknown GoState is skipped",
+  );
+  ok(
+    JSON.stringify(
+      plugin.expectedVariantAxesForComponentSetName("POIDetailPanel"),
+    ) ===
+      JSON.stringify({
+        Presentation: ["Inline", "Sheet", "Panel"],
+        GoState: ["Ready", "Finding location", "Finding route"],
+      }),
+    `POIDetailPanel's axes are Presentation and GoState (${JSON.stringify(plugin.expectedVariantAxesForComponentSetName("POIDetailPanel"))})`,
+  );
+  // Decision 249: Go is 56 tall in every GoState, with or without a line
+  // under its label, and Ready draws the code's default story: "Go" alone,
+  // centred in the 56, its estimate hidden under it until Show Estimate.
+  const ready = named(panel, "Navigate Action");
+  const readyLines = ready && named(ready, "Navigate Action Lines");
+  const readyLabel = readyLines && named(readyLines, "Navigate Action Label");
+  const estimate =
+    readyLines && named(readyLines, "Navigate Action Estimate Text");
+  const onFillWords = "Primary Buttons/themed/button/foreground/content/idle";
+  ok(
+    panel.name === "Presentation=Panel, GoState=Ready" &&
+      ready?.children.map((child) => child.name).join(", ") ===
+        "Navigate Action Icon, Navigate Action Lines" &&
+      readyLines.children.map((child) => child.name).join(", ") ===
+        "Navigate Action Label, Navigate Action Estimate Text" &&
+      readyLabel.characters === "Go",
+    `Ready: Go is its arrow and "Go" over its estimate, as the code's default story (${panel.name}: ${ready?.children.map((child) => child.name).join(", ")}; ${readyLines?.children.map((child) => child.characters).join(" / ")})`,
+  );
+  ok(
+    ready.height === 56 &&
+      ready.counterAxisAlignItems === "CENTER" &&
+      strip.height === 56 &&
+      named(panel, "Save Action").height === 44,
+    `Ready: Go is 56, its words centred in it, the strip 56 and the others 44 (${ready.height}, ${ready.counterAxisAlignItems}, ${strip.height})`,
+  );
+  ok(
+    estimate?.visible === false &&
+      estimate.characters === "4 min · 300 m" &&
+      estimate.fontSize === 11 &&
+      estimate.lineHeight.value === 14 &&
+      estimate.fontName.style === "Regular" &&
+      boundVariableName(estimate.fills[0]) === onFillWords,
+    `Ready: the estimate is hidden, as the default story has none, in the second line's 11/14 on the fill's foreground (${estimate?.visible}, "${estimate?.characters}", ${estimate?.fontSize}/${estimate?.lineHeight?.value})`,
+  );
+  const showEstimate = byBase("Show Estimate", "BOOLEAN");
+  const estimateText = byBase("Estimate Text", "TEXT");
+  ok(
+    showEstimate &&
+      definitions[showEstimate].defaultValue === false &&
+      estimateText &&
+      definitions[estimateText].defaultValue === "4 min · 300 m" &&
+      variants.every((variant) => {
+        const node = named(variant, "Navigate Action Estimate Text");
+        return (
+          node?.componentPropertyReferences?.visible === showEstimate &&
+          node.componentPropertyReferences.characters === estimateText
+        );
+      }),
+    `a Show Estimate boolean, off, and Estimate Text on Go's estimate in every Ready variant (${Object.keys(definitions).join(", ")})`,
+  );
+  for (const [goState, words] of [
+    ["Finding location", "Finding your location…"],
+    ["Finding route", "Finding your route…"],
+  ]) {
+    const component = figma.createComponent();
+    await plugin.updatePOIDetailPanelVariant(component, {
+      value: "Sheet",
+      second: goState,
+      variableByName,
+      fonts: FONTS,
+      stats: freshStats(),
+    });
+    const go = named(component, "Navigate Action");
+    const waitStrip = named(component, "Actions Slot");
+    const spinner = go && go.children[0];
+    const lines = go && named(go, "Navigate Action Lines");
+    const label = lines && named(lines, "Navigate Action Label");
+    const wait = lines && named(lines, "Navigate Action Wait Text");
+    const onFill = "Primary Buttons/themed/button/foreground/content/idle";
+    ok(
+      component.name === `Presentation=Sheet, GoState=${goState}`,
+      `${goState}: the variant is named for both axes (${component.name})`,
+    );
+    ok(
+      go?.children.map((child) => child.name).join(", ") ===
+        "Loading Indicator, Navigate Action Lines" &&
+        spinner.type === "ELLIPSE" &&
+        spinner.width === 16 &&
+        boundVariableName(spinner.strokes[0]) === onFill,
+      `${goState}: the spinner, on the fill's foreground, takes the arrow's place (${go?.children.map((child) => `${child.type} ${child.name}`).join(", ")})`,
+    );
+    ok(
+      lines?.children.map((child) => child.name).join(", ") ===
+        "Navigate Action Label, Navigate Action Wait Text" &&
+        label.characters === "Go" &&
+        wait.characters === words &&
+        !named(go, "Navigate Action Estimate Text"),
+      `${goState}: "Go" over "${words}", in the estimate's place (${lines?.children.map((child) => child.characters).join(" / ")})`,
+    );
+    ok(
+      wait?.fontSize === 11 &&
+        wait.lineHeight.value === 14 &&
+        wait.fontName.style === "Regular" &&
+        boundVariableName(wait.fills[0]) === onFill,
+      `${goState}: the wait's words are the estimate's 11/14 regular, in the fill's foreground (${wait?.fontSize}/${wait?.lineHeight?.value} ${wait?.fontName?.style}, ${wait && boundVariableName(wait.fills[0])})`,
+    );
+    ok(
+      go.height === 56 &&
+        go.opacity === 1 &&
+        boundVariableName(go.fills[0]) ===
+          "Primary Buttons/themed/button/background/idle",
+      `${goState}: Go is 56, in its own fill at full strength (${go.height}, ${go.opacity}, ${boundVariableName(go.fills[0])})`,
+    );
+    ok(
+      waitStrip.height === 56 &&
+        waitStrip.counterAxisAlignItems === "CENTER" &&
+        named(waitStrip, "Save Action").height === 44,
+      `${goState}: the strip is as tall as Go, the other actions 44 and centred (${waitStrip.height}, ${waitStrip.counterAxisAlignItems})`,
+    );
+  }
+
+  // With the library's styles present, as a Build or Update has them, the
+  // wait's words take Go's own second-line style, and keep it.
+  const styleFigma = createFigmaMock({ pages: pages() });
+  styleFigma.createTextStyle = createMockTextStyle;
+  const stylePlugin = loadPlugin({ pluginPath: PLUGIN, figma: styleFigma });
+  await stylePlugin.ensureKozmosTextStyles(FONTS, freshStats());
+  const styled = styleFigma.createComponent();
+  await stylePlugin.updatePOIDetailPanelVariant(styled, {
+    value: "Panel",
+    second: "Finding route",
+    variableByName,
+    fonts: FONTS,
+    stats: freshStats(),
+  });
+  const styledWait = named(styled, "Navigate Action Wait Text");
+  const waitStyle = styledWait && mockTextStyleById(styledWait.textStyleId);
+  ok(
+    waitStyle?.name === "POIDetailPanel / Go Second Line" &&
+      waitStyle.fontSize === 11 &&
+      waitStyle.lineHeight.value === 14 &&
+      waitStyle.fontName.style === "Regular",
+    `the wait's words are POIDetailPanel / Go Second Line, 11/14 regular (${waitStyle?.name}, ${waitStyle?.fontSize}/${waitStyle?.lineHeight?.value} ${waitStyle?.fontName?.style})`,
+  );
+
+  // The three variants in the file today, named before GoState existed. An
+  // Update renames them in place, keeping the node ids Code Connect pins, and
+  // adds six; every one leaves its edge out of the layout, kept or added.
+  const oldNames = [
+    "Presentation=Inline",
+    "Presentation=Sheet",
+    "Presentation=Panel",
+  ];
+  const replay = await replayUpdate(
+    "POIDetailPanel",
+    oldNames,
+    "updatePOIDetailPanelComponent",
+  );
+  ok(
+    replay.result.updated === true &&
+      replay.result.componentSetId === replay.setId &&
+      replay.result.variantsUpdated === 3 &&
+      replay.result.variantsCreated === 6 &&
+      replay.liveSet.children.length === 9 &&
+      new Set(replay.names).size === 9,
+    `Update keeps the set and its 3 variants, and adds 6: 9 in all, each named once (${replay.result.variantsUpdated} updated, ${replay.result.variantsCreated} created; ${replay.names.join("; ")})`,
+  );
+  ok(
+    replay.kept.every(
+      (variant, i) => variant && variant.name === `${oldNames[i]}, GoState=Ready`,
+    ),
+    `each of the 3 keeps its node id and is renamed GoState=Ready (${replay.kept.map((v) => (v ? v.name : "gone")).join("; ")})`,
+  );
+  ok(
+    replay.liveSet.children.every(
+      (variant) => variant.strokesIncludedInLayout === false,
+    ),
+    `every variant leaves its edge out of the layout, kept or added (${replay.liveSet.children.map((v) => `${v.name}: ${v.strokesIncludedInLayout}`).join("; ")})`,
+  );
 }
 
 // --- CategoryField ---------------------------------------------------------------

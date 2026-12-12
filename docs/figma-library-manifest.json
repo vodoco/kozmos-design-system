@@ -19445,7 +19445,14 @@
           "status": "linked",
           "issues": [],
           "connectedComponents": ["POIDetailPanel"],
-          "mappedProps": ["actionLabels", "closeLabel", "poi", "presentation"],
+          "mappedProps": [
+            "actionLabels",
+            "actionStates",
+            "closeLabel",
+            "details",
+            "poi",
+            "presentation"
+          ],
           "unmappedProps": []
         },
         "props": [

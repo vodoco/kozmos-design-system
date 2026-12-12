@@ -221,13 +221,14 @@
   .kozmos-poi-action svg {
     flex-shrink: 0;
   }
+  /* Go is 56 tall with or without a second line (decision 249): its label
+     alone sits centred in it, and it never jumps from 44 to 56 when its
+     estimate or its wait's words appear. */
   .kozmos-poi-action-primary {
     @apply text-base font-semibold;
+    min-block-size: 3.5rem;
     padding-block: 0.5rem;
     padding-inline: 1rem;
-  }
-  .kozmos-poi-action-primary[data-has-estimate] {
-    min-block-size: 3.5rem;
   }
   .kozmos-poi-estimate {
     display: block;
@@ -454,5 +455,11 @@
   /* An error message, in the alert region it is put into (GAP-226). */
   [role="alert"] > .kozmos-poi-action-message {
     @apply text-destructive-text bg-background;
+  }
+  /* What a loading action waits for (decision 248), said in its status
+     region and drawn in the action, so hidden here: owned, so it holds
+     where @scope, and with it the sr-only utility, is dropped. */
+  .kozmos-poi-action-wait {
+    @apply sr-only;
   }
 }

@@ -6,6 +6,16 @@ Kozmos is consumed from this repository's `packages/ios` source as the `Kozmos` 
 
 Native source changes on `main` after the 0.18.0 snapshot below. Nothing here is tagged yet.
 
+- **Go says what it waits for after a tap (decision 248, GAP-370).** `KozmosPOIActionState` takes
+  `loadingLabel` (default `nil`, added last). With `loading`, Go draws the words on its second line in the
+  estimate's place, "Finding your location…" and then "Finding your route…"; blank words are none. VoiceOver hears
+  them as Go's value, read again as they change while it is on Go, and posted as a queued announcement while it is
+  elsewhere, so each phase is heard once. The header's favourite and bookmark toggles say theirs as their value.
+  Every POI action draws `KozmosSpinner` in its icon's place while it loads, where the `ProgressView` it replaces
+  was drawn. A loading action keeps its colours and a disabled one is drawn from the disabled pair, as decision 197
+  asks: under `.plain` both were dimmed to half strength.
+- **Go is 56 tall always (decision 249).** With its estimate, with the wait's words or with neither: with nothing
+  under its label, the label sits centred. It was 44 without an estimate.
 - **`KozmosListItemStatus` is the one step status (GAP-357, decision 244).** `KozmosListItemStatusValue` gains
   `.running` (Spinner's arc in theme 600, at rest under Reduce Motion; its row's title semibold), `.failed` (the
   `alert-circle` icon in the danger text colour) and `.skipped` (the 1-point foreground 500 ring with an 8 by 2
