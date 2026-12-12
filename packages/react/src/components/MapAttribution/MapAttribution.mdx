@@ -17,11 +17,20 @@ a provider, invents copyright wording or inserts a year.
 ## On a phone: the logo alone, credits on request
 
 On a phone the attribution is the Pointr logo alone (decision 246). The credits are an option the
-product turns on with `showCredits`, off by default, and the logo never gives way to them. A phone
-is SwiftUI and Compose, where `showCredits` defaults to false, and AdaptiveMapShell's bottom-sheet
-layout on the web, where an unset `showCredits` leaves them off. Anywhere else on the web, beside a
-side panel or outside a shell, an unset `showCredits` shows them, as before; `showCredits={false}`
-turns them off there too.
+product turns on with `showCredits`, and the logo never gives way to them. A phone is
+AdaptiveMapShell's bottom-sheet layout, on every platform: the shell tells its attribution which
+layout it is in. Beside a side panel an unset `showCredits` shows the credits, as before, and
+`showCredits={false}` turns them off. Each shell lays out a side panel by its own measure: the
+web's from 720 wide, SwiftUI's in a regular horizontal size class, Compose's from 600dp. So a phone
+in landscape is the side-panel layout on the web and in Compose, and in SwiftUI only where iOS
+gives it a regular width (the largest iPhones). Outside a shell, SwiftUI takes a compact horizontal
+size class for a phone, and Compose a window under 600dp wide; on the web, outside a shell, an unset
+`showCredits` shows them. `showCredits` is unset by default everywhere: `nil` in SwiftUI, `null`
+in Compose.
+
+With no brand drawn (`showBrand={false}`, or a `brand` of `null` on the web) an unset `showCredits`
+shows the credits on a phone too, as before: a white-label product keeps its credits. With the
+brand hidden and `showCredits={false}`, nothing is drawn.
 
 This changes what phones show by default: an attribution that drew its credits under the logo now
 draws the logo alone. A product whose map data's licence asks for a visible credit
@@ -39,12 +48,12 @@ KozmosMapAttribution(credits: credits, showCredits: true)
 KozmosMapAttribution(credits = credits, showCredits = true)
 ```
 
-Turned on, the credits sit under the logo, and the logo stays with them: in a shell with no room
+Turned on, the credits sit under the logo, and on a phone the logo stays with them: in a shell with no room
 for both, they give way together, whole, as the logo alone does, rather than leave the credits
 without the logo. A product whose credits must stay in view whatever the room hides the brand
-(`showBrand={false}`): credits drawn alone keep decision 58's guarantee, below. With the brand
-hidden and the credits off, nothing is drawn. In the Figma library the same option is the
-MapAttribution set's Show Credits: turn it off on a phone's board.
+(`showBrand={false}`): credits drawn alone keep decision 58's guarantee, below. In the Figma
+library the same option is the MapAttribution set's Show Credits, off by default as on a phone's
+board: turn it on where the credits show, beside a side panel or with the brand hidden.
 
 <Canvas of={Stories.CreditsOff} />
 
@@ -141,10 +150,13 @@ SwiftUI:
 KozmosMapAttribution(credits: [.init(id: "owner", label: "© Example data")], showCredits: true)
 ```
 
-Pass brand: AnyView(...) for approved content; showBrand: false with showCredits: true draws the
-credits alone. showCredits: true draws the credits under the logo; off by default (decision 246).
+Pass brand: AnyView(...) for approved content; showBrand: false draws the credits alone.
+showCredits is nil by default: the credits show unless the logo is drawn on a phone, where
+showCredits: true draws them under it (decision 246); false turns them off everywhere.
 Use appearance: .surface for the opaque presentation (default: .map).
-In KozmosAdaptiveMapShell, pass attribution: AnyView(KozmosMapAttribution(credits: credits)).
+In KozmosAdaptiveMapShell, pass
+`attribution: AnyView(KozmosMapAttribution(credits: credits, showCredits: true))` where the
+credits are meant on a phone too; with showCredits left nil they show beside a side panel only.
 
 Compose (from com.kozmos.components.mapattribution):
 
@@ -156,8 +168,10 @@ KozmosMapAttribution(
 ```
 
 An optional composable brand and showBrand=false have the same ownership. showCredits, the last
-parameter, is false by default (decision 246).
-In KozmosAdaptiveMapShell, pass `attribution = { KozmosMapAttribution(credits = credits) }`.
+parameter, is null by default: the credits show unless the logo is drawn on a phone (decision 246).
+In KozmosAdaptiveMapShell, pass
+`attribution = { KozmosMapAttribution(credits = credits, showCredits = true) }` where the credits
+are meant on a phone too; with showCredits left null they show beside a side panel only.
 Use appearance = KozmosMapAttributionAppearance.Surface for opaque presentation
 (default: Map).
 Override label with localized region copy. Compose exposes linked credits as URL-opening

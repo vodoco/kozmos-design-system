@@ -71,7 +71,8 @@ export interface AdaptiveMapShellProps extends React.HTMLAttributes<HTMLDivEleme
    * Measured map credits above sheets, centered across the full map
    * independently of side panels. In the bottom-sheet layout, a phone's,
    * MapAttribution draws the Pointr logo alone unless its `showCredits` is
-   * on (decision 246).
+   * on (decision 246); with no brand drawn, and beside a side panel, the
+   * credits show unless it is off.
    */
   attribution?: React.ReactNode;
   /** Opt in to conservative bottom camera padding for the measured corner region. */

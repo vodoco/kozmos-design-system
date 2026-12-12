@@ -28,7 +28,7 @@ interface Config {
   wordBrand?: boolean;
   /** The legacy top controls; on unless false. */
   info?: boolean;
-  /** MapAttribution's showCredits; unset, its default (off on a phone, decision 246). */
+  /** MapAttribution's showCredits; unset, its default (off on a phone while the logo shows, decision 246). */
   showCredits?: boolean;
   /** MapAttribution's showBrand; on unless false. */
   showBrand?: boolean;

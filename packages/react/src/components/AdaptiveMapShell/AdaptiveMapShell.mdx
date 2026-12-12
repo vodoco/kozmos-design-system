@@ -407,9 +407,13 @@ On a phone, the bottom-sheet layout, MapAttribution draws the Pointr logo alone 
 `showCredits` is on (decision 246), and the logo never gives way to the credits: turned on, they
 sit under it, and with no room for both they give way together, whole, as the logo alone does,
 leaving the corners where they are. Credits drawn alone, with `showBrand={false}`, keep decision
-58's guarantee. A product whose map data's licence asks for a visible credit (OpenStreetMap's,
-for one) passes `<MapAttribution showCredits credits={credits} />`. Beside a side panel the
-credits show unless turned off, and decision 58 holds as above.
+58's guarantee, and with no brand drawn an unset `showCredits` shows them on a phone too, as
+before. A product whose map data's licence asks for a visible credit (OpenStreetMap's, for one)
+passes `<MapAttribution showCredits credits={credits} />`. Beside a side panel the credits show
+unless turned off, and decision 58 holds as above: a tablet's, a desktop's, and a phone's in
+landscape, which this shell lays out beside a side panel from 720 wide. SwiftUI's and Compose's
+shells tell their attribution their own layout the same way, a side panel in a regular horizontal
+size class and from 600dp wide.
 
 <Canvas of={Stories.AttributionCreditsOnPhone} />
 MapAttribution's transparent appearance aligns the credit text's bottom, rather than an

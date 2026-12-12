@@ -6,13 +6,19 @@ Kozmos is consumed from this repository's `packages/ios` source as the `Kozmos` 
 
 Native source changes on `main` after the 0.18.0 snapshot below. Nothing here is tagged yet.
 
-- **MapAttribution draws the Pointr logo alone unless the product turns the credits on (decision 246).**
-  This changes what a phone shows by default. `KozmosMapAttribution(credits:brand:showBrand:showCredits:…)`
-  takes `showCredits`, `false` by default: a product whose map data's licence asks for a visible credit
-  (OpenStreetMap's, for one) passes `showCredits: true`. In `KozmosAdaptiveMapShell` the logo no longer gives
-  way to the credits (decision 58's logo-first order is replaced): with no room for the logo and the credits
-  under it, the whole attribution gives way, as a logo alone always did, and comes back once it fits; credits
-  drawn alone, with `showBrand: false`, keep their full height and send the corners away, as before.
+- **On a phone MapAttribution draws the Pointr logo alone unless the product turns the credits on (decision
+  246).** This changes what a phone shows by default. `KozmosMapAttribution(credits:brand:showBrand:showCredits:…)`
+  takes `showCredits: Bool?`, `nil` by default: a product whose map data's licence asks for a visible credit
+  (OpenStreetMap's, for one) passes `showCredits: true`, and `false` turns them off anywhere. A phone is
+  `KozmosAdaptiveMapShell`'s bottom-sheet layout, a compact horizontal size class, which the shell now tells
+  its attribution; outside a shell, a compact horizontal size class. Beside a
+  side panel (a regular width: an iPad, a Mac, and the largest iPhones in landscape), outside a shell in a
+  regular width, and with no brand drawn (`showBrand: false`), an unset `showCredits` shows the credits as
+  before: a white-label attribution keeps its credits on a phone too. On a phone the logo no longer gives way
+  to the credits (decision 58's logo-first order now holds beside a side panel only): with no room for the
+  logo and the credits under it, the whole attribution gives way, as a logo alone always did, and comes back
+  once it fits; credits drawn alone, with `showBrand: false`, keep their full height and send the corners
+  away, as before.
 - **An attribution that has given way whole comes back once it fits again.** `KozmosAdaptiveMapShell`
   measured the whole attribution, and heard that it fitted, on the drawn attribution itself, so one that had
   given way whole and drew nothing (a logo alone, now a phone's default) never came back after a larger text

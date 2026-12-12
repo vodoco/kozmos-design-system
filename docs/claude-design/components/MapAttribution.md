@@ -53,9 +53,10 @@ It forwards its ref to `HTMLElement`. Its props are `MapAttributionProps`, which
 - `showCredits`: `boolean`, optional.
 
   Whether the credits show (decision 246). Unset, they show everywhere but
-  on a phone, AdaptiveMapShell's bottom-sheet layout, where the attribution
-  is the Pointr logo alone. A product whose map data's licence asks for a
-  visible credit (OpenStreetMap's, for one) turns them on there.
+  on a phone, AdaptiveMapShell's bottom-sheet layout, where an attribution
+  that draws its brand is the Pointr logo alone. A product whose map data's
+  licence asks for a visible credit (OpenStreetMap's, for one) turns them
+  on there. With no brand drawn they show unless turned off.
 
 - `appearance`: `"map" | "surface"`, optional, default `"map"`.
 

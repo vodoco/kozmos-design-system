@@ -6,13 +6,18 @@ Kozmos is consumed from this repository's `packages/android` source as an Androi
 
 Native source changes on `main` after the 0.18.0 snapshot below. Nothing here is tagged yet.
 
-- **MapAttribution draws the Pointr logo alone unless the product turns the credits on (decision 246).**
-  This changes what a phone shows by default. `KozmosMapAttribution` takes `showCredits`, its last parameter,
-  `false` by default: a product whose map data's licence asks for a visible credit (OpenStreetMap's, for one)
-  passes `showCredits = true`. In `KozmosAdaptiveMapShell` the logo no longer gives way to the credits
-  (decision 58's logo-first order is replaced): with no room for the logo and the credits under it, the whole
-  attribution gives way, as a logo alone always did, and comes back once it fits; credits drawn alone, with
-  `showBrand = false`, keep their full height and send the corners away, as before.
+- **On a phone MapAttribution draws the Pointr logo alone unless the product turns the credits on (decision
+  246).** This changes what a phone shows by default. `KozmosMapAttribution` takes `showCredits: Boolean?`,
+  its last parameter, `null` by default: a product whose map data's licence asks for a visible credit
+  (OpenStreetMap's, for one) passes `showCredits = true`, and `false` turns them off anywhere. A phone is
+  `KozmosAdaptiveMapShell`'s bottom-sheet layout, under 600dp wide, which the shell now tells its attribution;
+  outside a shell, a window under 600dp wide. Beside a side panel (600dp and wider: a tablet, and a phone in
+  landscape), outside a shell in a wider window, and with no brand drawn (`showBrand = false`), an unset
+  `showCredits` shows the credits as before: a white-label attribution keeps its credits on a phone too. On a
+  phone the logo no longer gives way to the credits (decision 58's logo-first order now holds beside a side
+  panel only): with no room for the logo and the credits under it, the whole attribution gives way, as a logo
+  alone always did, and comes back once it fits; credits drawn alone, with `showBrand = false`, keep their
+  full height and send the corners away, as before.
 - **`KozmosListItemStatus` is the one step status (GAP-357, decision 244).** `KozmosListItemStatusValue` gains
   `Running` (Spinner's arc in theme 600, at rest when the system's animations are off; its row's title
   semibold), `Failed` (the outlined error icon in the danger text colour) and `Skipped` (the 1dp foreground 500
