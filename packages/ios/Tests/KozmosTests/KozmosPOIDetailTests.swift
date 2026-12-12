@@ -127,7 +127,7 @@ final class KozmosPOIDetailTests: XCTestCase {
     /// (`.updatesFrequently`), so it is not told twice. A wait that ends, or
     /// blank words, says nothing.
     func testAWaitsWordsAreAnnouncedPolitelyUnlessTheActionHasFocus() {
-        typealias B = POIDetailActionButton
+        typealias B = POIDetailWaitAnnouncer
         XCTAssertEqual(B.waitAnnouncement(to: "Finding your location…", focused: false),
                        KozmosPOIWaitAnnouncement(message: "Finding your location…", queued: true))
         XCTAssertEqual(B.waitAnnouncement(to: "Finding your route…", focused: false),
