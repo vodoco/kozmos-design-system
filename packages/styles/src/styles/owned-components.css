@@ -2685,14 +2685,18 @@
   .kozmos-notice-more::after {
     width: max(100%, 44px);
   }
-  /* The notice's close (decision 243, GAP-356): 20 drawn at the top end of
-     its first row, its target 44 square. Centred on the close it reaches 12
-     past it: at the end to the notice's own edge (the close sits on the
-     12px padding), at the start no further than the 8px gap and 8px margin
-     before it, so it never lands on More; above and below, 3 past the
-     notice's edge on a one-line notice. */
+  /* The notice's close (decision 243, GAP-356): 20 drawn round its 16 ×
+     at the top end of its first row, the × 16 from what is drawn before it
+     and flush with the row's end, as on SwiftUI, Compose and Figma. Its
+     target is 44 square, set 2 toward the end of the close's middle: More's
+     box reaches 4 past its chevron, so it reaches 10 inward of the drawn
+     box, to More's edge and never onto it, and 14 outward, 3 past the
+     notice's edge, as it reaches above and below on a one-line notice. */
   .kozmos-notice-dismiss::after {
-    width: 44px;
+    left: auto;
+    inset-inline-start: -10px;
+    inset-inline-end: -14px;
+    transform: translateY(-50%);
   }
   /* Tag's remove: 16px drawn, at the end of a 24px Tag (decision 239), its
      target 24 wide and the Tag's own 24 tall round the mark (it was the

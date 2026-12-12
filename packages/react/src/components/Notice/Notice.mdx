@@ -186,6 +186,17 @@ the top left. Its × centres on the first line as the mark does, or on the row w
 `dismiss-label`, SwiftUI's as `onDismiss` with `dismissLabel`, Compose's as `onDismiss` with
 `dismissLabel`. In Figma, Notice's Dismissible property shows the close.
 
+### Where focus goes after Dismiss
+
+The close has focus when a keyboard or screen-reader visitor presses it, and it goes with the
+notice: when the product takes the notice away, the browser drops focus to the page's
+`<body>`, and the visitor loses their place. So, once the notice is gone, move focus to what
+follows where it was: the next control in reading order, or, with none, the heading of the
+region the notice sat in, given `tabIndex={-1}` so it can take focus. A Dialog does the same
+for its close, handing focus back to its trigger. On SwiftUI move VoiceOver's focus there with
+`@AccessibilityFocusState`; on Compose move TalkBack's and the keyboard's with a
+`FocusRequester`.
+
 <Canvas of={Stories.Dismissible} />
 
 <Controls />

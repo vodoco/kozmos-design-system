@@ -176,6 +176,11 @@ struct KozmosNoticeAnnouncement: Equatable {
 /// 44 target, named by `dismissLabel` ("Dismiss notice"). Pressed, it calls
 /// `onDismiss` and the product takes the notice away. No swipe: the notice
 /// sits in a sheet a visitor drags. The map's status pills take no close.
+///
+/// VoiceOver's cursor was on the close, and it goes with the notice: once
+/// the notice is gone, move it to what follows where the notice was (the
+/// next control, or the sheet's heading) with `@AccessibilityFocusState`, so
+/// the visitor keeps their place, as a dialog hands focus back when it closes.
 public struct KozmosNotice<Action: View>: View {
     private let summary: String
     private let summaryView: AnyView?
@@ -213,6 +218,8 @@ public struct KozmosNotice<Action: View>: View {
     ///   - live: How loudly it announces itself.
     ///   - dismissLabel: The close's name, "Dismiss notice" by default.
     ///   - onDismiss: Given, a close at the top end calls it (decision 243).
+    ///     Take the notice away, then move VoiceOver's focus to what follows
+    ///     it with `@AccessibilityFocusState`: the close's focus goes with it.
     ///   - action: A control under the text.
     public init(
         _ summary: String,
