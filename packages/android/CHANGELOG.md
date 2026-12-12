@@ -22,6 +22,13 @@ Native source changes on `main` after the 0.18.0 snapshot below. Nothing here is
 - **KozmosDialog takes `closeLabel` (review of decision 245).** `KozmosDialogContent` and the title overload of
   `KozmosDialog` (last, so calls by position still compile) take `closeLabel`, "Close dialog" by default as
   before, to name the close in the product's words, as React's `closeLabel` does. Nothing is drawn differently.
+- **A fixed KozmosDrawer closes on back, names its scrim and its pane (review of decision 245, GAP-372).**
+  While it is open, back, and so TalkBack's back gesture, calls `onDismissRequest`, as its scrim and its close
+  do (a `BackHandler`, where the host gives a back dispatcher, as an Activity or a Fragment does). The scrim is
+  a button named "Close drawer", the close's own words, where it was an unnamed node, and the panel is a pane
+  named by its title or `label`, so a drawer with `showCloseButton = false` has a named way out. TalkBack
+  still reaches the page under the scrim: the drawer is drawn in its caller's box, not a window. Nothing is
+  drawn differently.
 
 ## 0.18.0 — repository snapshot
 
