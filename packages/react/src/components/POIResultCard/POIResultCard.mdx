@@ -706,8 +706,9 @@ A place can say how it is right now, apart from its opening hours (decision 241,
   somewhere of its own.
 - **Words, never colour alone.** The label says the state, and a screen reader hears the status
   after the opening hours, the time with it when it is out of date.
-- **Expired.** A product leaves out a status past its use, and nothing is drawn; an empty `label`
-  draws nothing either.
+- **Expired.** The product clears a status past its use on the result and on its place alike: the
+  card draws the result's status or, without one, its place's, so a place's status left in place
+  is still drawn. Kozmos never decides when a status is too old. An empty `label` draws nothing.
 - **The details card** does not read it: POIDetailPanel shows a status as a `details.summary` fact
   with a tone. RouteSummary draws the same status under its destination, as `destinationStatus`.
 
@@ -736,7 +737,8 @@ export function ResultWithLiveStatus({
 }: {
   poi: POIPresentation;
   result: POIResultPresentation;
-  // What the product's live feed says, in the visitor's words: none once it has expired.
+  // What the product's live feed says, in the visitor's words: none once it has expired,
+  // and then none on the place either, or the card draws the place's.
   occupancy?: LiveStatusPresentation;
   onSelect: (poiId: string) => void;
 }) {
@@ -755,7 +757,7 @@ import SwiftUI
 import Kozmos
 
 // What the product's live feed says, in the visitor's words: nil once it has
-// expired.
+// expired, and then nil on the place too, or the card draws the place's.
 struct ResultWithLiveStatus: View {
     let poi: KozmosPOIPresentation
     // The result's number, counted from 1: the one its map marker shows.
@@ -785,7 +787,7 @@ import com.kozmos.contracts.KozmosPOIPresentation
 import com.kozmos.contracts.KozmosPOIResultPresentation
 
 // What the product's live feed says, in the visitor's words: null once it has
-// expired.
+// expired, and then null on the place too, or the card draws the place's.
 @Composable
 fun ResultWithLiveStatus(
     poi: KozmosPOIPresentation,

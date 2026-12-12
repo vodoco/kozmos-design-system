@@ -89,7 +89,8 @@ is out of date, its time. `liveStatusTone` gives the tone it is drawn in:
 `"success"`, `"danger"` or `"warning"` by state, and `"neutral"` whenever it
 is out of date. POIResultCard draws a result's status, or its place's, under
 the place's lines, and RouteSummary takes it as `destinationStatus`, under the
-destination's name. A status past its use is left out, and nothing is drawn.
+destination's name. The product clears a status past its use on the result
+and on its place alike: the card draws the place's when the result has none.
 SwiftUI and Compose have the same shape, `KozmosLiveStatusPresentation`, with
 the rule as its `tone`.
 

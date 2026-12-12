@@ -13,6 +13,11 @@ Native source changes on `main` after the 0.18.0 snapshot below. Nothing here is
   the result's status, or its place's, on its own line after the opening hours, read after them by TalkBack, and
   `KozmosRouteSummary`'s full navigation overload takes `destinationStatus`, drawn on the line under the destination's name,
   before `locationText`. Out of date it reads "Busy · As of 09:36" in the muted grey; an empty label draws nothing.
+  The product clears an expired status on the result and on its place alike: the card draws the place's when the
+  result has none. The card is a surface of its own (it provides `LocalKozmosSurfaceStyle` `Solid`), so in a glass
+  panel its out-of-date status is the card's grey. On glass itself, RouteSummary's, Available and Busy take
+  `primitivesColorsEmotionalSuccess1000` and `primitivesColorsEmotionalDanger800`, the steps that read 4.5:1 there
+  over a saturated map, where their Text roles read 4.35:1 and 4.26:1; Status unknown keeps its Text role.
 - **`KozmosListItemStatus` is the one step status (GAP-357, decision 244).** `KozmosListItemStatusValue` gains
   `Running` (Spinner's arc in theme 600, at rest when the system's animations are off; its row's title
   semibold), `Failed` (the outlined error icon in the danger text colour) and `Skipped` (the 1dp foreground 500

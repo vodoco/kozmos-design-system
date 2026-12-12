@@ -12,7 +12,8 @@ import { RouteSummary } from "../RouteSummary";
  * Decision 241 (GAP-348, GAP-349 folded in): a place's live status is drawn
  * in words with its emotion on a result and under RouteSummary's
  * destination, apart from its opening hours. Out of date it is grey with its
- * time; expired, the product leaves it out and nothing is drawn.
+ * time; expired, the product clears it on the result and on its place, and
+ * nothing is drawn.
  */
 const poi: POIPresentation = {
   id: "room-3b",

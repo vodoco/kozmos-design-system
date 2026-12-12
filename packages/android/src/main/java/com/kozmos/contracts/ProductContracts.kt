@@ -75,8 +75,10 @@ enum class KozmosLiveStatusTone(val value: String) {
  * Drawn in words with its emotion: Available in success, Busy in danger,
  * Status unknown in warning, and out of date in neutral grey with its time,
  * "Busy · As of 09:36". The words are always drawn, so the colour is never the
- * only signal. Once a status has expired the product leaves it out, and
- * nothing is drawn. Mirrors `LiveStatusPresentation` on the web and SwiftUI.
+ * only signal. Once a status has expired the product clears it, on the
+ * result and on its place alike: a result card draws the result's status or,
+ * without one, its place's. Mirrors `LiveStatusPresentation` on the web and
+ * SwiftUI.
  */
 data class KozmosLiveStatusPresentation(
     val state: KozmosLiveStatusState,

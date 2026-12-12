@@ -177,9 +177,11 @@ From `@kozmos-ds/product-contracts`.
  * "Busy · As of 09:36". `liveStatusTone` says which. The words are always
  * drawn, so the colour is never the only signal.
  *
- * Once a status has expired the product leaves it out, and nothing is drawn:
- * Kozmos never decides when a status is too old to show. SwiftUI and Compose
- * have the same shape, `KozmosLiveStatusPresentation`.
+ * Once a status has expired the product clears it, on the result and on its
+ * place alike: a result card draws the result's status or, without one, its
+ * place's, so a place's status left in place is still drawn. Kozmos never
+ * decides when a status is too old to show. SwiftUI and Compose have the
+ * same shape, `KozmosLiveStatusPresentation`.
  */
 interface LiveStatusPresentation {
   state: LiveStatusState;

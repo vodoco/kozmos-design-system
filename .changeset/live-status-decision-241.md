@@ -16,8 +16,15 @@ on `POIResultPresentation`, and `liveStatusTone(status)` gives the tone it is dr
   it after the opening hours. POIResultList and POIResultGroup draw their results through the card.
 - **RouteSummary** takes `destinationStatus`, the same object, and draws it on the line under the destination's name,
   before `locationText`, so a product no longer passes a coloured span through `locationText`.
-- A product leaves out a status that has expired, and nothing is drawn; an empty `label` draws nothing either.
-  `POIDetailPanel` does not read it.
+- A product clears a status that has expired on the result and on its place alike: the card draws the place's when
+  the result has none. An empty `label` draws nothing. `POIDetailPanel` does not read it.
+- **A result card is a surface of its own.** In a glass panel its out-of-date status, like its place's lines, is the
+  card's own grey, not the glass's darker ink: `.kozmos-poi-result-card` resets the surface colours as `.kozmos-card`
+  does.
+- **On glass**, where RouteSummary draws on the glass itself, Available and Busy take the step of their ramp that reads
+  there at 4.5:1 over a saturated map (decision 48's measure): success 1000 and danger 800, where their Text roles read
+  4.35:1 and 4.26:1 (3.75:1 in Dark). Status unknown keeps its Text role, 4.59:1. The glass says so through
+  `--kozmos-surface-success-text` and `--kozmos-surface-danger-text`, reset wherever its muted colour is.
 
 The stylesheet adds `.kozmos-live-status`, its colour from its `data-tone`, owned so it holds without `@scope`.
 SwiftUI and Compose take the same: `KozmosLiveStatusPresentation` (its `tone` the same rule), `liveStatus` on

@@ -10,7 +10,7 @@ import com.kozmos.contracts.KozmosPOIPresentation
 import com.kozmos.contracts.KozmosPOIResultPresentation
 
 // What the product's live feed says, in the visitor's words: null once it has
-// expired.
+// expired, and then null on the place too, or the card draws the place's.
 @Composable
 fun ResultWithLiveStatus(
     poi: KozmosPOIPresentation,
