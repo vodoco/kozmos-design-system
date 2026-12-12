@@ -232,10 +232,10 @@ RouteLocationField before RouteSetupPanel, as Update All Product / SDK does.
   and Show Mark.
 - **MapAttribution** — `Appearance` of Map and Surface: the brand slot over one
   line of 10/12 credits, in Map attribution/text on the map (its halo is a
-  text shadow Figma cannot bind) and the ink on the surface. Show Brand, and
-  Show Credits, on by default: a phone's board turns it off, since a phone
-  draws the Pointr logo alone unless the product turns the credits on
-  (decision 246).
+  text shadow Figma cannot bind) and the ink on the surface. Show Brand, on by
+  default, and Show Credits, off by default: a phone draws the Pointr logo
+  alone unless the product turns the credits on (decision 246), so a board
+  that shows the credits turns it on.
 - **MapInfoPanel** — `Content` of Default, ExpandedFAQ and Minimal: the
   title, the introduction, an Accordion FAQ, the credits, a Link and the
   versions, with a ghost IconButton close.

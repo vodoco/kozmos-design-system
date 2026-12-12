@@ -25485,8 +25485,9 @@ loadButtonFonts = async () => (${JSON.stringify(FONTS)});
   }
 
   // Decision 246: Show Credits shows and hides the credit line, and only it,
-  // and starts on, as the web draws them outside a phone's layout; a phone's
-  // board turns it off for the Pointr logo alone.
+  // and starts off, the Pointr logo alone, as a phone draws it unless the
+  // product turns the credits on (the owner, 12 Dec 2026); a board that shows
+  // the credits turns it on.
   {
     const set = setOf("MapAttribution");
     const definitions = (set && set.componentPropertyDefinitions) || {};
@@ -25505,10 +25506,10 @@ loadButtonFonts = async () => (${JSON.stringify(FONTS)});
     ok(
       key !== undefined &&
         definitions[key].type === "BOOLEAN" &&
-        definitions[key].defaultValue === true &&
+        definitions[key].defaultValue === false &&
         drives.length === 2 &&
         drives.every((names) => names === "Credits"),
-      `MapAttribution: Show Credits, on by default, shows and hides the credit line alone (${key || "missing"}; drives ${drives.join(" | ") || "nothing"})`,
+      `MapAttribution: Show Credits, off by default, shows and hides the credit line alone (${key || "missing"}, ${key ? definitions[key].defaultValue : "no default"}; drives ${drives.join(" | ") || "nothing"})`,
     );
   }
 

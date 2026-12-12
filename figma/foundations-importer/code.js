@@ -19,7 +19,7 @@ const RUN_NAMESPACE = "kozmos_ds_importer";
  * Derived from a hash of this file by `pnpm figma:stamp`, and held current by
  * `pnpm figma:stamp --check`. Never edit it by hand.
  */
-const PLUGIN_BUILD = "936859841bd5";
+const PLUGIN_BUILD = "8d18a56c74ac";
 const EXAMPLE_CHILD_SIZING_DATA_KEY = "exampleChildSizing";
 // Inter, because Figma takes one real family and the System role is a stack.
 // `ui-sans-serif, system-ui, -apple-system, ... Roboto ...` resolves to SF Pro
@@ -2946,7 +2946,7 @@ const COMPONENT_DOCS = [
     usage: [
       "Use Map over the map canvas, in the attribution's own colour; Surface on an opaque background.",
       "Credits are the host's, in its order; the brand is optional and never replaces them.",
-      "On a phone the Pointr logo shows alone unless the product turns the credits on (decision 246): turn Show Credits off on a phone's board.",
+      "On a phone the Pointr logo shows alone unless the product turns the credits on (decision 246): Show Credits is off by default; turn it on where the credits show.",
     ],
     api: [
       "Appearance maps to appearance (map, surface).",
@@ -60491,15 +60491,14 @@ function configureMapAttributionProperties(componentSet, stats) {
     true,
     stats,
   );
-  // Decision 246: off, the Pointr logo alone, as a phone draws it unless the
-  // product turns the credits on. On by default, as the web draws them
-  // outside a phone's layout, so the contrast audit still reads the credits
-  // on their halo.
+  // Decision 246: off by default, the Pointr logo alone, as a phone draws it
+  // unless the product turns the credits on (the owner, 12 Dec 2026). A board
+  // that shows the credits turns it on.
   configureNamedBooleanProperty(
     componentSet,
     "Credits",
     "Show Credits",
-    true,
+    false,
     stats,
   );
 }
@@ -60509,7 +60508,7 @@ const MAP_ATTRIBUTION_DESCRIPTION = [
   "Appearance maps to appearance: Map (transparent, the attribution colour) or Surface (the page's background).",
   "Credit Text and Credit Text 2 map to credits[].label, in order; the first is drawn as a credit with an href, underlined.",
   "Show Brand maps to showBrand; Brand Slot is the bundled Pointr logo, or brand.",
-  "Show Credits maps to showCredits. Turn it off on a phone's board: a phone draws the Pointr logo alone unless the product turns the credits on, and the logo never gives way to them (decision 246).",
+  "Show Credits maps to showCredits, off by default: a phone draws the Pointr logo alone unless the product turns the credits on, and the logo never gives way to them (decision 246). Turn it on where the credits show.",
   "label names the region for assistive technology and draws nothing.",
 ];
 
