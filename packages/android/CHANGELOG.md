@@ -8,9 +8,12 @@ Native source changes on `main` after the 0.18.0 snapshot below. Nothing here is
 
 - **Go says what it waits for after a tap (decision 248, GAP-370).** `KozmosPOIActionState` takes
   `loadingLabel` (default `null`, added last). With `loading`, Go draws the words on its second line in the
-  estimate's place, "Finding your location…" and then "Finding your route…", and stays 56 tall; TalkBack hears
-  them as Go's state, in a polite live region while it waits. Every POI action draws its spinner in its icon's
-  place while it loads (it was drawn beside it).
+  estimate's place, "Finding your location…" and then "Finding your route…"; blank words are none. TalkBack hears
+  them as Go's state, in a polite live region while it waits, and the header's favourite and bookmark toggles say
+  theirs the same way. Every action in the strip draws its spinner in its icon's place while it loads (it was
+  drawn beside it); the header's toggles already did.
+- **Go is 56dp tall always (decision 249).** With its estimate, with the wait's words or with neither: with nothing
+  under its label, the label sits centred. It was 44 without an estimate.
 - **`KozmosListItemStatus` is the one step status (GAP-357, decision 244).** `KozmosListItemStatusValue` gains
   `Running` (Spinner's arc in theme 600, at rest when the system's animations are off; its row's title
   semibold), `Failed` (the outlined error icon in the danger text colour) and `Skipped` (the 1dp foreground 500

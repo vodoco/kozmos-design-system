@@ -91,11 +91,13 @@ import kotlin.math.sqrt
  * "Finding your route…". "Calculating" tells a visitor nothing they can use,
  * and "Reviewing your route options…" suggests a choice of routes the card
  * never offers. Go draws them under its label, in its estimate's type and
- * place, and stays two lines tall; its spinner takes its arrow's place, and
- * it keeps its colours and takes no press (decision 197). Every action says
- * them as its state, in place of the panel's `loadingLabel`, politely as they
- * change. Null, a loading Go draws its estimate and says the panel's
- * `loadingLabel`, as before. With no position, the product goes on to ask for
+ * place, and is 56 tall with them or without them (decision 249); its spinner
+ * takes its arrow's place, and it keeps its colours and takes no press
+ * (decision 197). Every action, the header's toggles too, says them as its
+ * state, in place of the panel's `loadingLabel`, politely as they change.
+ * Null or blank (empty or white space), a loading Go draws its estimate and
+ * says the panel's `loadingLabel`, as before. With no position, the product
+ * goes on to ask for
  * a starting point (`KozmosRouteSetupPanel`); where no indoor position arrives
  * in hybrid mode, it stops the wait and says so in [message], as an error.
  */
@@ -314,6 +316,7 @@ fun KozmosPOIDetailPanel(
                 onAction = onAction,
                 onClose = onClose,
                 closeLabel = closeLabel,
+                loadingLabel = loadingLabel,
                 surface = insetSurface,
                 top = headerTop
             )
@@ -577,6 +580,7 @@ private fun Header(
     onAction: (KozmosPOIAction, String) -> Unit,
     onClose: (() -> Unit)?,
     closeLabel: String,
+    loadingLabel: String,
     surface: Color = KozmosThemeTokens.primitivesColorsBackground100,
     top: Dp = KozmosDimensions.primitivesLayoutSpacing200
 ) {
@@ -630,7 +634,9 @@ private fun Header(
                             onClick = { onAction(action, poi.id) },
                             pressed = state?.pressed ?: false,
                             enabled = !(state?.disabled ?: false),
-                            loading = state?.loading ?: false
+                            loading = state?.loading ?: false,
+                            wait = waitFor(state),
+                            loadingLabel = loadingLabel
                         )
                     }
                     if (onClose != null) {
@@ -690,6 +696,9 @@ private fun Header(
  * the neutral emotion with a 20dp glyph. A toggle ([pressed] not null) takes
  * the themed fill while pressed, and TalkBack hears it as selected. The name
  * is the button's own, so a loader in the icon's place leaves it named.
+ * Loading, it says what it waits for ([wait]) or else the panel's
+ * [loadingLabel] as its state, as the strip's buttons do, and with words it
+ * is a polite live region, each phase said as it changes (decision 248).
  */
 @Composable
 private fun HeaderButton(
@@ -698,7 +707,9 @@ private fun HeaderButton(
     onClick: () -> Unit,
     pressed: Boolean? = null,
     enabled: Boolean = true,
-    loading: Boolean = false
+    loading: Boolean = false,
+    wait: String? = null,
+    loadingLabel: String? = null
 ) {
     val filled = pressed == true
     KozmosButton(
@@ -706,6 +717,10 @@ private fun HeaderButton(
         modifier = Modifier.semantics {
             contentDescription = label
             if (pressed != null) selected = pressed
+            if (loading) {
+                (wait ?: loadingLabel)?.let { stateDescription = it }
+                if (wait != null) liveRegion = LiveRegionMode.Polite
+            }
         },
         variant = if (filled) KozmosButtonVariant.Default else KozmosButtonVariant.Outline,
         emotion = if (filled) KozmosButtonEmotion.Themed else KozmosButtonEmotion.Neutral,
@@ -729,9 +744,10 @@ private fun HeaderButton(
  * loading one says its state's `loadingLabel`, or the panel's
  * [loadingLabel], instead; with its state's words it is a polite live
  * region while it loads, so each phase of a wait is said as it changes
- * (decision 248). Its spinner takes its icon's place. While Go waits, the words take its estimate's line. A
- * pressed one is filled and selected. Every button keeps Android's 48dp
- * target ([KozmosButton]).
+ * (decision 248). Its spinner takes its icon's place. While Go waits, the
+ * words take its estimate's line, and Go is 56 tall with a second line or
+ * without one (decision 249). A pressed one is filled and selected. Every
+ * button keeps Android's 48dp target ([KozmosButton]).
  */
 @Composable
 private fun StripButton(
@@ -750,7 +766,7 @@ private fun StripButton(
     val pressed = state?.pressed == true
     val loading = state?.loading == true
     // What it waits for, in the product's words (decision 248).
-    val wait = state?.loadingLabel?.takeIf { loading }
+    val wait = waitFor(state)
     val estimateParts = estimate
         ?.let { listOfNotNull(it.durationLabel, it.distanceLabel).filter { part -> part.isNotEmpty() } }
         ?.takeIf { it.isNotEmpty() }
@@ -763,8 +779,10 @@ private fun StripButton(
         // click action still runs when TalkBack or a test invokes it.
         onClick = { if (enabled && !loading) onClick() },
         modifier = Modifier
-            // Two lines want 56, as on iOS and the web.
-            .then(if (secondLine != null) Modifier.heightIn(min = KozmosDimensions.primitivesLayoutSizing700) else Modifier)
+            // Go is 56 with a second line or without one, its label alone
+            // centred in it (decision 249), as on iOS and the web: it never
+            // jumps from 44 to 56 as its wait's words appear.
+            .then(if (primary) Modifier.heightIn(min = KozmosDimensions.primitivesLayoutSizing700) else Modifier)
             .semantics {
                 if (pressed) selected = true
                 if (loading) {
@@ -803,6 +821,14 @@ private fun StripButton(
         }
     }
 }
+
+/**
+ * What a loading action waits for, in the product's words (decision 248):
+ * its state's `loadingLabel` while it loads. Blank words, empty or white
+ * space, are none, as on the web and iOS.
+ */
+private fun waitFor(state: KozmosPOIActionState?): String? =
+    state?.loadingLabel?.takeIf { state.loading && it.isNotBlank() }
 
 /**
  * An action's message, under the strip on the inset surface, said politely
