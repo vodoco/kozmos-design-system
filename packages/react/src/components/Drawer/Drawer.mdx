@@ -71,6 +71,11 @@ title: a contained element on SwiftUI, whose escape gesture closes it from insid
 Compose, `label` naming it where no title does. As a fixed drawer's sides are on those platforms,
 `left` and `right` are the leading and trailing sides there, and mirror right to left.
 
+A fixed drawer on SwiftUI is a modal, as `KozmosDialog` is: VoiceOver stays in it, and its escape
+gesture closes it, so one drawn with `showsCloseButton: false` still has a way out besides the scrim.
+Compose's fixed drawer is drawn in its caller's box, not a window: it takes no back press and leaves
+the page under its scrim in TalkBack's reach (GAP-372), so give it its close there.
+
 The close sits at the inline end and the header's room for it with it, so they mirror right to left,
 whichever `side` the drawer is on. `closeLabel` names the close, "Close drawer" by default, as
 Dialog's does.
