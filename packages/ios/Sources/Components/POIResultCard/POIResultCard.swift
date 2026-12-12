@@ -328,6 +328,12 @@ public struct KozmosPOIResultCard: View {
         }
     }
 
+    /// The place's live status, apart from its opening hours (decision 241):
+    /// the result's, else the place's. Nil draws nothing.
+    var liveStatus: KozmosLiveStatusPresentation? {
+        result.liveStatus ?? poi.liveStatus
+    }
+
     /// One generated line about this result, or nil: an empty one is none.
     var summaryText: String? {
         guard let summary = result.summary, !summary.isEmpty else { return nil }
@@ -354,6 +360,8 @@ public struct KozmosPOIResultCard: View {
             plain(poi.locationLabel),
             summaryText.map { KozmosSpokenPhrase($0, lang: result.summaryLanguage) },
             plain(poi.availabilityLabel),
+            // Its words, and out of date its time with them (decision 241).
+            plain(liveStatus?.text),
             plain(travelTimeText),
             plain(breakdownText),
             plain(available ? nil : result.unavailableReason),
@@ -478,6 +486,12 @@ public struct KozmosPOIResultCard: View {
                                 .font(.caption.weight(.semibold))
                                 .foregroundColor(availabilityTone)
                         }
+
+                        if let liveStatus, liveStatus.text != nil {
+                            // In words with its emotion, as React's, under
+                            // the opening hours (decision 241).
+                            KozmosLiveStatusText(status: liveStatus, font: .caption.weight(.semibold))
+                        }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
 
@@ -592,6 +606,13 @@ public struct KozmosPOIResultCard: View {
                 .stroke(appearance == .row ? .clear : edgeColor, lineWidth: result.selected && !sdk ? 2 : 1)
         )
         .accessibilityIdentifier(kozmosPOIResultIdentifier(poi.id))
+        // A result is an opaque card of its own, in a list and as a group's
+        // row, as `KozmosCard` and React's `.kozmos-poi-result-card` are:
+        // what it holds doesn't read the glass around it. An out-of-date live
+        // status is the card's grey, as its category and level lines are,
+        // and a current one its emotion's Text role (decision 241).
+        .environment(\.kozmosSurfaceStyle, .solid)
+        .environment(\.kozmosGuidanceForeground, nil)
     }
 
     /// The card's edge. Selected, the theme's 600 at 2pt — an edge on a

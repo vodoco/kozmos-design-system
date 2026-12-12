@@ -33,6 +33,8 @@
      sheet. */
   .kozmos-poi-detail:not([data-presentation="sheet"]) {
     --kozmos-surface-muted-foreground: initial;
+    --kozmos-surface-success-text: initial;
+    --kozmos-surface-danger-text: initial;
   }
   /* In the shell's panel the summary strip paints no fill of its own, as the
      card's sheet presentation paints none (decision 43): on a glass sheet it

@@ -207,6 +207,21 @@ convention that avoids variant explosion:
   is renderer output and must not be drawn in Figma.
 - **POICard** — `Content` of Basic, Media, Full. Omit the Media variant when no
   licensed venue imagery exists rather than substituting stock photography.
+- **POIResultCard** — `State` of Default, Selected, Featured and Unavailable by
+  `Appearance` of Card and Row, and `LiveStatus` (decision 241, GAP-348) of
+  None, Available, Busy, Unknown and Stale, a status drawn on the Default card
+  and the Default row (the row POIResultGroup draws its members with): the
+  place's live status under the meta, in the text style
+  `POIResultCard / Live Status` (12/16 Medium), Available in
+  Emotion/success/text, Busy in Emotion/danger/text, Status unknown in
+  Emotion/alert/text, and Stale "Busy · As of 09:36" in foreground/400. None
+  draws nothing. A status's words are its own text property, so they survive
+  an Update: `Available Text`, `Busy Text`, `Unknown Text`, and out of date
+  `Stale Status Text` and `Stale Time Text` (one property for every status
+  would draw one word on all of them: a set's text property has one default).
+  Update renames the variants it has `LiveStatus=None`, keeping their node
+  ids, and adds the eight statuses. RouteSummary's destination status is not
+  drawn: its set has no navigation layout yet (GAP-371).
 - **RouteProgressRail** — `Content` of the step disc's Start, Midway, Arriving,
   Unknown and Waypoints, and the route mode's ActiveLeg (static),
   WalkingWithinLeg, AtTransition, AfterTransition, RoutePositionUnknown,
@@ -240,7 +255,8 @@ RouteLocationField before RouteSetupPanel, as Update All Product / SDK does.
   title, the introduction, an Accordion FAQ, the credits, a Link and the
   versions, with a ghost IconButton close.
 - **POIResultGroup** — `State` of Collapsed and Expanded: POIResultCard Row
-  instances under one edge, divided, over the Show more or Hide toggle.
+  instances (the row with `LiveStatus=None`) under one edge, divided, over the
+  Show more or Hide toggle.
 - **RouteLocationField** — `State` of Search, Loading, Empty, Error and
   Resolved: the label over a Combobox (its own label hidden, as React's is)
   or the resolved place in its box, with a ghost Button action.

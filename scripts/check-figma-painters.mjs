@@ -6633,6 +6633,240 @@ section("POIResultCard actions");
   );
 }
 
+// --- POIResultCard's live status (decision 241) ------------------------------
+
+// Decision 241 (Olcay, 9 Dec 2026, GAP-348): a place's live status draws on
+// its result under the meta, in words and its emotion's text colour:
+// Available success, Busy danger, Status unknown alert, and out of date grey
+// with its time. Figma's text and boolean properties cannot change a colour,
+// so each status is a LiveStatus variant, None first so a variant drawn
+// before the axis is None and an Update renames it. A status reads the same
+// whatever the State, so the set draws it on the Default card and, since the
+// review of 12 Dec, the Default row, as code draws one on appearance="row",
+// POIResultGroup's members. Its words are TEXT properties, one per status:
+// a set's TEXT property has one default and it replaces every bound layer's
+// words, so one property for all would draw one word in every colour.
+section("Decision 241: POIResultCard's live status");
+{
+  const tokens = payloadVariables([
+    ...variableByName.keys(),
+    "Emotion/success/text",
+    "Emotion/danger/text",
+    "Emotion/alert/text",
+  ]);
+  ok(
+    JSON.stringify(
+      plugin.expectedVariantAxesForComponentSetName("POIResultCard")
+        ?.LiveStatus,
+    ) === JSON.stringify(["None", "Available", "Busy", "Unknown", "Stale"]),
+    `POIResultCard expects a LiveStatus, None first (got ${JSON.stringify(plugin.expectedVariantAxesForComponentSetName("POIResultCard"))})`,
+  );
+  const combos =
+    typeof plugin.poiResultCardHasCombination === "function"
+      ? plugin.generatedVariantCombinations({
+          values: plugin.POI_RESULT_CARD_STATES,
+          axis2Values: plugin.POI_RESULT_CARD_SECONDS,
+          hasCombination: plugin.poiResultCardHasCombination,
+        })
+      : [];
+  const keys = combos.map((c) => `${c.value}/${c.second}`);
+  ok(
+    combos.length === 16 &&
+      ["Card", "Row"].every((appearance) =>
+        ["Available", "Busy", "Unknown", "Stale"].every((status) =>
+          keys.includes(`Default/${appearance}/${status}`),
+        ),
+      ) &&
+      keys.filter((key) => key.split("/").length > 2).length === 8 &&
+      // The Card rows Update drew before the Row statuses keep their place.
+      JSON.stringify(plugin.POI_RESULT_CARD_SECONDS.slice(0, 6)) ===
+        JSON.stringify([
+          "Card",
+          "Row",
+          "Card/Available",
+          "Card/Busy",
+          "Card/Unknown",
+          "Card/Stale",
+        ]),
+    `the set draws 16: the 8 it drew, and the four statuses on the Default card and the Default row alone (${keys.join(", ")})`,
+  );
+  const draw = async (value, second) => {
+    const component = figma.createComponent();
+    await plugin.updatePOIResultCardVariant(component, {
+      value,
+      second,
+      variableByName: tokens.variableByName,
+      fonts: FONTS,
+      stats: freshStats(),
+    });
+    return component;
+  };
+  const statuses = [
+    ["Available", [["Available Text", "Available"]], "Emotion/success/text"],
+    ["Busy", [["Busy Text", "Busy"]], "Emotion/danger/text"],
+    ["Unknown", [["Unknown Text", "Status unknown"]], "Emotion/alert/text"],
+    [
+      "Stale",
+      [
+        ["Stale Status Text", "Busy"],
+        ["Separator", "·"],
+        ["Stale Time Text", "As of 09:36"],
+      ],
+      "Colors/foreground/400",
+    ],
+  ];
+  const drawn = [];
+  for (const appearance of ["Card", "Row"]) {
+    for (const [status, parts, ink] of statuses) {
+      const card = await draw("Default", `${appearance}/${status}`);
+      drawn.push(card);
+      const copy = named(card, "Result Copy");
+      const order = copy ? copy.children.map((child) => child.name) : [];
+      const line = named(card, "Live Status");
+      const words = line ? line.children : [];
+      ok(
+        card.name ===
+          `State=Default, Appearance=${appearance}, LiveStatus=${status}` &&
+          JSON.stringify(plugin.parsePOIResultCardVariantName(card.name)) ===
+            JSON.stringify({
+              value: "Default",
+              second: `${appearance}/${status}`,
+            }),
+        `${appearance} ${status}: named LiveStatus=${status}, and reads back as itself (${card.name})`,
+      );
+      ok(
+        line &&
+          order.indexOf("Live Status") === order.indexOf("Meta Text") + 1 &&
+          line.layoutMode === "HORIZONTAL" &&
+          line.layoutWrap === "WRAP" &&
+          line.itemSpacing === 4 &&
+          JSON.stringify(words.map((w) => [w.name, w.characters])) ===
+            JSON.stringify(parts) &&
+          words.every(
+            (w) =>
+              boundVariableName(w.fills[0]) === ink &&
+              w.fontSize === 12 &&
+              w.lineHeight.value === 16 &&
+              w.textAutoResize === "WIDTH_AND_HEIGHT",
+          ),
+        `${appearance} ${status}: ${parts.map(([, c]) => `"${c}"`).join(" ")} in ${ink}, 12/16, as wide as its words on one wrapping line 4 apart, under the meta (got ${words.map((w) => `${w.name} "${w.characters}" ${boundVariableName(w.fills[0])} ${w.fontSize}/${w.lineHeight.value} ${w.textAutoResize}`).join("; ")}; ${order.join(", ")})`,
+      );
+    }
+  }
+  for (const [value, second] of [
+    ["Default", "Card"],
+    ["Selected", "Card"],
+    ["Default", "Row"],
+  ]) {
+    const card = await draw(value, second);
+    ok(
+      card.name === `State=${value}, Appearance=${second}, LiveStatus=None` &&
+        named(card, "Live Status") === null,
+      `${value} ${second}: LiveStatus=None draws no status, as code draws none (${card.name})`,
+    );
+  }
+  ok(
+    JSON.stringify(
+      plugin.parsePOIResultCardVariantName("State=Default, Appearance=Card"),
+    ) === JSON.stringify({ value: "Default", second: "Card" }) &&
+      plugin.parsePOIResultCardVariantName(
+        "State=Selected, Appearance=Card, LiveStatus=Busy",
+      ) === null &&
+      plugin.parsePOIResultCardVariantName(
+        "State=Selected, Appearance=Row, LiveStatus=Busy",
+      ) === null &&
+      JSON.stringify(
+        plugin.parsePOIResultCardVariantName(
+          "State=Default, Appearance=Row, LiveStatus=Busy",
+        ),
+      ) === JSON.stringify({ value: "Default", second: "Row/Busy" }),
+    "a variant drawn before the axis reads as None, the Default row's statuses are variants, and a status the set does not draw is not one",
+  );
+
+  // The words are properties, one per status, each bound to its layers on
+  // the card and the row, with its own words as its default: once bound,
+  // every variant still reads its own status's words.
+  const set = figma.combineAsVariants(drawn, figma.currentPage);
+  set.name = "POIResultCard";
+  const propertyStats = freshStats();
+  plugin.configurePOIResultCardProperties(set, propertyStats);
+  const definitions = set.componentPropertyDefinitions;
+  const propertyFor = (name) =>
+    Object.keys(definitions).find(
+      (key) => key.split("#")[0] === name && definitions[key].type === "TEXT",
+    );
+  const texts = [
+    ["Available Text", "Available"],
+    ["Busy Text", "Busy"],
+    ["Unknown Text", "Status unknown"],
+    ["Stale Status Text", "Busy"],
+    ["Stale Time Text", "As of 09:36"],
+  ];
+  for (const [name, words] of texts) {
+    const key = propertyFor(name);
+    const layers = set.findAll(
+      (node) => node.type === "TEXT" && node.name === name,
+    );
+    ok(
+      key &&
+        definitions[key].defaultValue === words &&
+        layers.length === 2 &&
+        layers.every(
+          (layer) =>
+            layer.componentPropertyReferences?.characters === key &&
+            layer.characters === words,
+        ),
+      `${name}: a TEXT property, "${words}" by default, driving its layer on the card and the row (${key ? `${definitions[key].defaultValue}, ${layers.length} layers: ${layers.map((l) => `"${l.characters}" ${l.componentPropertyReferences?.characters}`).join(", ")}` : `none in ${Object.keys(definitions).join(", ")}`})`,
+    );
+  }
+  // The stale dot, on the card's and the row's Stale variant.
+  const staleDots = set
+    .findAll((node) => node.name === "Live Status")
+    .flatMap((line) =>
+      line.children.filter((node) => node.name === "Separator"),
+    );
+  ok(
+    !propertyFor("Live Status Text") &&
+      staleDots.length === 2 &&
+      staleDots.every(
+        (node) =>
+          node.characters === "·" &&
+          !node.componentPropertyReferences?.characters,
+      ),
+    `no one property for every status's words, and the dot is drawn, not a property (${staleDots.length} dots)`,
+  );
+  // figma:verify holds every layer to icons-typed-as-characters: the dot
+  // between a status and its time is exempt only as a layer named Separator,
+  // the name every other dot in the library has.
+  const typedGlyphs = set
+    .findAll((node) => isTypedGlyph(node))
+    .map((node) => `${node.name} "${node.characters}"`);
+  ok(
+    typedGlyphs.length === 0,
+    `no layer is a symbol typed where an icon belongs, so the stale dot is a Separator (${typedGlyphs.join(", ") || "none"})`,
+  );
+  const describes = (plugin.COMPONENT_DOCS || []).find(
+    (entry) => entry.componentSetName === "POIResultCard",
+  );
+  ok(
+    describes &&
+      describes.properties.some((line) =>
+        /^Appearance: Card, Row/.test(line),
+      ) &&
+      describes.properties.some((line) =>
+        /^LiveStatus: None, Available, Busy, Unknown, Stale/.test(line),
+      ) &&
+      texts.every(([name]) =>
+        describes.properties.some((line) => line.includes(name)),
+      ) &&
+      describes.api.some((line) =>
+        /LiveStatus maps to result\.liveStatus/.test(line),
+      ) &&
+      describes.api.some((line) => /Appearance maps to appearance/.test(line)),
+    `POIResultCard's documentation names Appearance, LiveStatus and the status's words (${describes ? describes.properties.join(" | ") : "no entry"})`,
+  );
+}
+
 // --- Variants keep their own room, and kept defaults are drawn again --------------
 
 // Two things the renders of 2026-11-04 showed that no check read. Card's Full
@@ -7483,6 +7717,28 @@ section("Text styles stay attached");
         sideLabel.fontName.style === "Medium" &&
         sideLabel.fontSize === 12,
       `LocationPin's side label is LocationPin / Label, 12 Medium (got ${sideLabel && sideLabel.fontName && sideLabel.fontName.style} ${sideLabel && sideLabel.fontSize}, style ${sideLabel && sideLabel.textStyleId})`,
+    );
+  }
+  // A result's live status (decision 241): code's 12/16 semibold, Medium by
+  // the three weights, its own style as the pin's label has.
+  {
+    const card = styleFigma.createComponent();
+    await stylePlugin.updatePOIResultCardVariant(card, {
+      value: "Default",
+      second: "Card/Busy",
+      variableByName,
+      fonts: FONTS,
+      stats: freshStats(),
+    });
+    const status = card.findOne((node) => node.name === "Busy Text");
+    ok(
+      status &&
+        styles.poiResultLiveStatus &&
+        status.textStyleId === styles.poiResultLiveStatus.id &&
+        status.fontName.style === "Medium" &&
+        status.fontSize === 12 &&
+        status.lineHeight.value === 16,
+      `POIResultCard's live status is POIResultCard / Live Status, 12/16 Medium (got ${status && status.fontName && status.fontName.style} ${status && status.fontSize}, style ${status && status.textStyleId})`,
     );
   }
   // SpriteIcon's hidden source words take Field / Meta as they are painted,
@@ -11213,7 +11469,8 @@ section("The rest of the batch");
   const asCard = await paint("updatePOIResultCardVariant", "Selected", "Card");
   const asRow = await paint("updatePOIResultCardVariant", "Selected", "Row");
   ok(
-    asCard.name === "State=Selected, Appearance=Card",
+    // Decision 241 adds LiveStatus, None for a card with no status.
+    asCard.name === "State=Selected, Appearance=Card, LiveStatus=None",
     `POIResultCard carries both axes (got "${asCard.name}")`,
   );
   // A row sits in a list that already draws the edges, so it has none of its
@@ -25746,7 +26003,8 @@ loadButtonFonts = async () => (${JSON.stringify(FONTS)});
         rows.length === members &&
         rows.every(
           (row) =>
-            source(row) === "POIResultCard/State=Default, Appearance=Row" &&
+            source(row) ===
+              "POIResultCard/State=Default, Appearance=Row, LiveStatus=None" &&
             row.isExposedInstance === true,
         ) &&
         dividers.length === members &&
@@ -25763,6 +26021,34 @@ loadButtonFonts = async () => (${JSON.stringify(FONTS)});
         icon.mainComponent.name.endsWith(chevron) &&
         icon.width === 16,
       `POIResultGroup ${state}: ${rows.length} POIResultCard rows, ${dividers.length} dividers, "${text && text.characters}" with ${icon && icon.mainComponent.name}`,
+    );
+  }
+
+  // The card draws a status on the Default row too (decision 241's review),
+  // so State=Default, Appearance=Row names five variants. A group's members
+  // are the row with no status, whatever order the set keeps its variants in:
+  // a designer may move them, and Update adds new ones at the end.
+  {
+    const cards = setOf("POIResultCard");
+    const plain = cards
+      ? cards.children.find(
+          (child) =>
+            child.name === "State=Default, Appearance=Row, LiveStatus=None",
+        )
+      : null;
+    const before = cards ? cards.children.indexOf(plain) : -1;
+    if (plain) cards.appendChild(plain);
+    const result = await paint("POIResultGroup", "Collapsed");
+    if (plain) cards.insertChild(before, plain);
+    const rows = result.component.children.filter(
+      (child) => child.type === "INSTANCE",
+    );
+    ok(
+      plain &&
+        rows.length === 1 &&
+        source(rows[0]) ===
+          "POIResultCard/State=Default, Appearance=Row, LiveStatus=None",
+      `POIResultGroup's member is the row with no status, even after the statuses in the set (${rows.map(source).join(", ") || "no rows"})`,
     );
   }
 

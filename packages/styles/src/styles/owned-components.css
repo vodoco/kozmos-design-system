@@ -789,11 +789,21 @@
     background-color: var(--primitives-colors-background-0);
     border: 1px solid var(--semantics-border-subtle);
     --kozmos-surface-muted-foreground: initial;
+    --kozmos-surface-success-text: initial;
+    --kozmos-surface-danger-text: initial;
   }
   /* An opaque Card is a card of its own, as the solid surface is: muted
-     text on it keeps its muted colour on glass, as CardDescription does. */
-  .kozmos-card {
+     text on it keeps its muted colour on glass, as CardDescription does.
+     So is a result card, opaque in a list and as a group's row: an
+     out-of-date live status on it is the card's own grey, as its category
+     and level lines are, and a current one its emotion's text colour
+     (decision 241). It read the glass's ink, black in light, darker than
+     the lines above it. */
+  .kozmos-card,
+  .kozmos-poi-result-card {
     --kozmos-surface-muted-foreground: initial;
+    --kozmos-surface-success-text: initial;
+    --kozmos-surface-danger-text: initial;
   }
   /* The glass resolves its foreground where it is set, so a provider of the
      other theme nested on it (DynamicIsland's dark one, on its capsule)
@@ -803,14 +813,28 @@
   [data-kozmos-root][data-theme="light"] [data-kozmos-root][data-theme="dark"],
   [data-kozmos-root][data-theme="dark"] [data-kozmos-root][data-theme="light"] {
     --kozmos-surface-muted-foreground: initial;
+    --kozmos-surface-success-text: initial;
+    --kozmos-surface-danger-text: initial;
   }
   /* The glass surface. It says what text that is muted elsewhere draws in
      on it, --kozmos-surface-muted-foreground: the foreground colour, so it
      reads at 4.5:1 over any map (decision 48), where muted it read 3.6:1
      over a saturated one. Text that follows it reads the property; the
-     glass itself is as it was. */
+     glass itself is as it was.
+
+     Text in an emotion that sits on the glass itself, a live status under
+     RouteSummary's destination (decision 241), reads the step of its ramp
+     that reads at 4.5:1 there, measured as decision 48 measured, over a
+     saturated map in both themes (check-adaptive-edge-cases): success 1000
+     (6.16:1 light, 9.47:1 dark), where its text role, 900, read 4.35:1 in
+     light; and danger 800 (5.74:1, 4.95:1), where 700 read 4.26:1 and
+     3.75:1. Alert's text role, 900, reads 4.59:1 there, so it has none. */
   .kozmos-surface-glass {
     --kozmos-surface-muted-foreground: var(--primitives-colors-foreground-0);
+    --kozmos-surface-success-text: var(
+      --primitives-colors-emotional-success-1000
+    );
+    --kozmos-surface-danger-text: var(--primitives-colors-emotional-danger-800);
     background-color: rgba(
       var(--kozmos-glass-rgb),
       var(--kozmos-surface-glass-opacity, var(--semantics-effect-glass-opacity))
@@ -1430,6 +1454,37 @@
      colour is never the only signal. */
   .kozmos-travel-time-success {
     color: var(--semantics-emotion-success-text);
+  }
+  /* A place's live status (decision 241, GAP-348), on POIResultCard and
+     under RouteSummary's destination: its words in its emotion's Text role,
+     Available success, Busy danger and Status unknown alert (the 1 Dec
+     colours), and out of date in the muted text colour with its time. Each
+     reads what the surface under it says, as muted text does (decision 48):
+     on the glass itself, its ink for out of date and its emotion's step
+     that reads there (.kozmos-surface-glass); on a result card, a card of
+     its own, the card's grey and the Text roles. Owned, so the tone holds
+     in a browser without @scope, where the parts' utilities do not reach.
+     The words are always drawn, so the colour is never the only signal. */
+  .kozmos-live-status {
+    color: var(
+      --kozmos-surface-muted-foreground,
+      var(--primitives-colors-foreground-400)
+    );
+  }
+  .kozmos-live-status[data-tone="success"] {
+    color: var(
+      --kozmos-surface-success-text,
+      var(--semantics-emotion-success-text)
+    );
+  }
+  .kozmos-live-status[data-tone="danger"] {
+    color: var(
+      --kozmos-surface-danger-text,
+      var(--semantics-emotion-danger-text)
+    );
+  }
+  .kozmos-live-status[data-tone="warning"] {
+    color: var(--semantics-emotion-alert-text);
   }
   /* The result card's one tab, painted for what it says. Owned, so a badge
      stays quiet and a number stays unlike a selected card in a browser
