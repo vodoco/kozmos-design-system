@@ -656,7 +656,16 @@ function Controls({ id }: { id: string }) {
         <ListItemStatus status="skipped" />
       </div>
       <List data-testid={`${id}-list-steps`}>
-        <ListItem leading={<ListItemStatus status="running" />} title="Match" />
+        {/* A running step's own title is semibold; its sub-steps, a List
+            drawn in its body, keep theirs. */}
+        <ListItem leading={<ListItemStatus status="running" />} title="Match">
+          <List>
+            <ListItem
+              leading={<ListItemStatus status="todo" />}
+              title="Read rows"
+            />
+          </List>
+        </ListItem>
         <ListItem leading={<ListItemStatus status="todo" />} title="Save" />
       </List>
       {/* The route rail's waypoints, in route mode, for the edge each draws. */}

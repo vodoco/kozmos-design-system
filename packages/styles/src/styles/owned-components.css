@@ -722,11 +722,15 @@
   .kozmos-list-item-status[data-status="skipped"] {
     color: var(--primitives-colors-foreground-500);
   }
-  /* A running step's name is semibold, still in ink (decision 244). */
+  /* A running step's name is semibold, still in ink (decision 244): the
+     row's own title only, by child steps, so a List of sub-steps drawn in
+     its body keeps each sub-step's own weight. */
   .kozmos-list-item-slotted:has(
       > .kozmos-list-item-leading .kozmos-list-item-status[data-status="running"]
     )
-    .kozmos-list-item-title {
+    > .kozmos-list-item-body
+    > .kozmos-list-item-heading
+    > .kozmos-list-item-title {
     @apply font-semibold;
   }
   /* The check and the dot never shrink. The status's spoken label sits
