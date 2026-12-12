@@ -37,9 +37,10 @@ export interface MapAttributionProps extends React.HTMLAttributes<HTMLElement> {
   showBrand?: boolean;
   /**
    * Whether the credits show (decision 246). Unset, they show everywhere but
-   * on a phone, AdaptiveMapShell's bottom-sheet layout, where the attribution
-   * is the Pointr logo alone. A product whose map data's licence asks for a
-   * visible credit (OpenStreetMap's, for one) turns them on there.
+   * on a phone, AdaptiveMapShell's bottom-sheet layout, where an attribution
+   * that draws its brand is the Pointr logo alone. A product whose map data's
+   * licence asks for a visible credit (OpenStreetMap's, for one) turns them
+   * on there. With no brand drawn they show unless turned off.
    */
   showCredits?: boolean;
   /** Map uses transparent, haloed credits; surface uses an opaque themed background. */
@@ -89,14 +90,15 @@ export const MapAttribution = React.forwardRef<
   ) => {
     // In a map shell with no room for the whole attribution, the brand goes
     // first: the credits are what a map provider's licence asks for
-    // (decision 58). Not on a phone (decision 246): there the credits are
-    // off unless the product turns them on, and the logo never gives way to
-    // them.
+    // (decision 58). Not on a phone (decision 246): there the credits under
+    // a brand are off unless the product turns them on, and the logo never
+    // gives way to them. With no brand drawn, the credits show unless turned
+    // off, and keep their full height, wherever they are.
     const compact = React.useContext(MapShellAttributionCompactContext);
     const presentation = React.useContext(MapShellPresentationContext);
     const hasBrand = showBrand && brand != null && brand !== false;
     const hasCredits =
-      mapAttributionShowsCredits(showCredits, presentation) &&
+      mapAttributionShowsCredits(showCredits, presentation, hasBrand) &&
       credits.length > 0;
     // The brand's box, which the shell measures to know whether the whole
     // attribution fits. Given way, it stays laid out at the width it would

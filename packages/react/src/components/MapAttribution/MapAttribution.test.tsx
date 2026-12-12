@@ -224,11 +224,49 @@ describe("MapAttribution", () => {
       ).not.toBeInTheDocument();
       expect(screen.getByRole("img", { name: "Pointr" })).toBeInTheDocument();
     });
-    it("draws nothing with the brand hidden and the credits off", () => {
+    // White label: with no brand drawn, an unset showCredits draws the credits on a phone too.
+    // Hiding the brand never hides the credits; only showCredits={false} does.
+    it("draws the credits with no brand drawn unless the product turns them off", () => {
+      for (const part of [
+        <MapAttribution key="hidden" credits={credits} showBrand={false} />,
+        <MapAttribution key="none" credits={credits} brand={null} />,
+      ]) {
+        const { unmount } = render(shell("bottom", part));
+        expect(screen.getByText("© Example indoor data")).toBeInTheDocument();
+        expect(
+          screen.getByRole("link", { name: "Outdoor contributors" }),
+        ).toBeInTheDocument();
+        expect(screen.queryByRole("img")).not.toBeInTheDocument();
+        unmount();
+      }
+    });
+    it("draws nothing with the brand hidden and the credits turned off", () => {
       const { container } = render(
-        shell("bottom", <MapAttribution credits={credits} showBrand={false} />),
+        shell(
+          "bottom",
+          <MapAttribution
+            credits={credits}
+            showBrand={false}
+            showCredits={false}
+          />,
+        ),
       );
       expect(container).toBeEmptyDOMElement();
+    });
+    it("keeps white-label credits drawn alone, with an unset showCredits, whatever the room (decision 58)", () => {
+      const { container } = render(
+        shell(
+          "bottom",
+          <MapAttribution credits={credits} showBrand={false} />,
+          true,
+        ),
+      );
+      expect(
+        container.querySelector("[data-kozmos-attribution-brand]"),
+      ).toBeNull();
+      expect(
+        screen.getByRole("link", { name: "Outdoor contributors" }),
+      ).toBeInTheDocument();
     });
     it("never gives the logo way to the credits: with no room they give way together", () => {
       const { container } = render(

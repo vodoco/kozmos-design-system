@@ -1,6 +1,5 @@
 import {
   Comment,
-  computed,
   defineComponent,
   Fragment,
   h,
@@ -69,9 +68,9 @@ const drawsSomething = (nodes: VNode[] | undefined): boolean =>
  * persistence are owned here.
  *
  * On a phone, the map shell's bottom-sheet layout (`shared/mapShell.ts`'
- * presentation key, `bottom`), the attribution is the Pointr logo alone
- * unless `showCredits` turns the credits on; anywhere else they show unless
- * it turns them off (decision 246).
+ * presentation key, `bottom`), an attribution that draws its brand is the
+ * Pointr logo alone unless `showCredits` turns the credits on; with no brand
+ * drawn, or anywhere else, they show unless it turns them off (decision 246).
  *
  * In a map shell with no room for the whole attribution
  * (`shared/mapShell.ts`' attribution-compact key, GAP-135), the brand gives
@@ -99,10 +98,11 @@ export const KozmosMapAttribution = defineComponent({
     showBrand: { type: Boolean, default: true },
     /**
      * Whether the credits show (decision 246). Unset, they show everywhere
-     * but on a phone, AdaptiveMapShell's bottom-sheet layout, where the
-     * attribution is the Pointr logo alone. A product whose map data's
-     * licence asks for a visible credit (OpenStreetMap's, for one) turns
-     * them on there.
+     * but on a phone, AdaptiveMapShell's bottom-sheet layout, where an
+     * attribution that draws its brand is the Pointr logo alone. A product
+     * whose map data's licence asks for a visible credit (OpenStreetMap's,
+     * for one) turns them on there. With no brand drawn they show unless
+     * turned off.
      */
     showCredits: { type: Boolean, default: undefined },
     /** Map uses transparent, haloed credits; surface uses an opaque themed background. */
@@ -121,11 +121,10 @@ export const KozmosMapAttribution = defineComponent({
   setup(props, { attrs, slots }) {
     const compact = injectMapShellAttributionCompact();
     const presentation = injectMapShellPresentation();
-    const hasCredits = computed(
-      () =>
-        mapAttributionShowsCredits(props.showCredits, presentation.value) &&
-        props.credits.length > 0,
-    );
+    // Whether the credit line is drawn: set by each render, which reads the
+    // brand slot to know whether a brand draws (with none, the credits show
+    // unless turned off), as React's reads its `brand` node.
+    const creditsDrawn = ref(false);
 
     // The credits are one line that scrolls sideways when it is longer than
     // the space; only then is it a tab stop, as React's measures it.
@@ -148,7 +147,7 @@ export const KozmosMapAttribution = defineComponent({
     };
     onMounted(() => {
       watchLine();
-      watch(hasCredits, watchLine, { flush: "post" });
+      watch(creditsDrawn, watchLine, { flush: "post" });
     });
     onBeforeUnmount(() => sizes?.disconnect());
 
@@ -170,7 +169,13 @@ export const KozmosMapAttribution = defineComponent({
     return () => {
       const brand = props.showBrand ? brandNodes() : [];
       const hasBrand = props.showBrand && drawsSomething(brand);
-      const credited = hasCredits.value;
+      const credited =
+        mapAttributionShowsCredits(
+          props.showCredits,
+          presentation.value,
+          hasBrand,
+        ) && props.credits.length > 0;
+      creditsDrawn.value = credited;
       if (!hasBrand && !credited) return null;
       const given = compact.value;
       // The brand's box, which the shell measures (GAP-135); with no credits

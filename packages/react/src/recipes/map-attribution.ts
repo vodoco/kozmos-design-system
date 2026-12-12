@@ -34,14 +34,17 @@ export type MapAttributionAppearance = "map" | "surface";
 
 /**
  * Whether the credits are drawn (decision 246). On a phone — the map
- * shell's bottom-sheet layout, presentation `bottom` — the attribution is
- * the Pointr logo alone, and its credits an option the product turns on;
- * anywhere else they show unless the product turns them off.
+ * shell's bottom-sheet layout, presentation `bottom` — an attribution that
+ * draws its brand is the Pointr logo alone, and its credits an option the
+ * product turns on. With no brand drawn (white label), or anywhere else,
+ * they show unless the product turns them off: hiding the brand never hides
+ * the credits.
  */
 export const mapAttributionShowsCredits = (
   showCredits: boolean | undefined,
   presentation: string | null,
-) => showCredits ?? presentation !== "bottom";
+  hasBrand: boolean,
+) => showCredits ?? (!hasBrand || presentation !== "bottom");
 
 /** The region, before a caller's class: transparent over the map, or on a surface. */
 export function mapAttributionClass(

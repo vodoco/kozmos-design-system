@@ -40,7 +40,9 @@ import { element, slotted } from "./slotted";
  * back in flow once it fits; and the credit line a named tab stop only
  * while it overflows. Then, given the presentation key as React's context
  * is, a phone's (decision 246): the logo alone unless `showCredits` is on,
- * and the logo with the credits under it giving way whole.
+ * and the logo with the credits under it giving way whole; with the brand
+ * hidden, the credits unless `showCredits` is off. Beside a panel and apart
+ * from the map (`side`, `separated`), the credits unless it is off.
  */
 const credits = [
   { id: "indoor", label: "© Example indoor data" },
@@ -329,13 +331,14 @@ describe("KozmosMapAttribution on a phone draws what React's draws (decision 246
     "draws the logo alone unless the credits are turned on, and never gives the logo way to them",
     { timeout: STEPS_TIMEOUT },
     async () => {
-      for (const presentation of ["bottom", "side"] as const)
+      for (const presentation of ["bottom", "side", "separated"] as const)
         for (const part of [
           { credits },
           { credits, showCredits: true },
           { credits, showCredits: false },
           { credits, showBrand: false },
           { credits, showBrand: false, showCredits: true },
+          { credits, showBrand: false, showCredits: false },
         ]) {
           const reactPages: string[] = [];
           let setReact: (compact: boolean) => void = () => {};
@@ -365,9 +368,13 @@ describe("KozmosMapAttribution on a phone draws what React's draws (decision 246
           await settle();
           vuePages.push(body());
 
+          // With no brand drawn (white label) an unset showCredits draws the credits on a phone
+          // too.
           const phone = presentation === "bottom";
           const shown =
-            (part.showCredits ?? !phone) ? "Outdoor contributors" : null;
+            (part.showCredits ?? (part.showBrand === false || !phone))
+              ? "Outdoor contributors"
+              : null;
           if (shown) expect(reactPages[0]).toContain(shown);
           else expect(reactPages[0]).not.toContain("Outdoor contributors");
           // On a phone the logo and the credits under it give way whole.
