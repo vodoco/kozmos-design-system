@@ -19,6 +19,9 @@ Native source changes on `main` after the 0.18.0 snapshot below. Nothing here is
 - **KozmosDialog's close is Drawer's (decision 245, GAP-360).** Its glyph is Foreground/400, muted grey, as
   Drawer's is (was Foreground/500), and over media it sits on the dialog's surface with no edge (it had the
   subtle border). `showCloseButton`, true by default, already drew no close when false, as React's new `showClose` does.
+- **KozmosDialog takes `closeLabel` (review of decision 245).** `KozmosDialogContent` and the title overload of
+  `KozmosDialog` (last, so calls by position still compile) take `closeLabel`, "Close dialog" by default as
+  before, to name the close in the product's words, as React's `closeLabel` does. Nothing is drawn differently.
 
 ## 0.18.0 — repository snapshot
 
