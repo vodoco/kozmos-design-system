@@ -25969,6 +25969,34 @@ loadButtonFonts = async () => (${JSON.stringify(FONTS)});
     );
   }
 
+  // The card draws a status on the Default row too (decision 241's review),
+  // so State=Default, Appearance=Row names five variants. A group's members
+  // are the row with no status, whatever order the set keeps its variants in:
+  // a designer may move them, and Update adds new ones at the end.
+  {
+    const cards = setOf("POIResultCard");
+    const plain = cards
+      ? cards.children.find(
+          (child) =>
+            child.name === "State=Default, Appearance=Row, LiveStatus=None",
+        )
+      : null;
+    const before = cards ? cards.children.indexOf(plain) : -1;
+    if (plain) cards.appendChild(plain);
+    const result = await paint("POIResultGroup", "Collapsed");
+    if (plain) cards.insertChild(before, plain);
+    const rows = result.component.children.filter(
+      (child) => child.type === "INSTANCE",
+    );
+    ok(
+      plain &&
+        rows.length === 1 &&
+        source(rows[0]) ===
+          "POIResultCard/State=Default, Appearance=Row, LiveStatus=None",
+      `POIResultGroup's member is the row with no status, even after the statuses in the set (${rows.map(source).join(", ") || "no rows"})`,
+    );
+  }
+
   // RouteLocationField: the muted label over a Combobox whose own label is
   // hidden, its status words its helper; Resolved, the place in a bordered
   // box, 12 inside, its name 16 semibold over its description.

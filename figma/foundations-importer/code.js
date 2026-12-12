@@ -19,7 +19,7 @@ const RUN_NAMESPACE = "kozmos_ds_importer";
  * Derived from a hash of this file by `pnpm figma:stamp`, and held current by
  * `pnpm figma:stamp --check`. Never edit it by hand.
  */
-const PLUGIN_BUILD = "aea07708e378";
+const PLUGIN_BUILD = "f323e7a3c1cc";
 const EXAMPLE_CHILD_SIZING_DATA_KEY = "exampleChildSizing";
 // Inter, because Figma takes one real family and the System role is a stack.
 // `ui-sans-serif, system-ui, -apple-system, ... Roboto ...` resolves to SF Pro
@@ -61050,7 +61050,13 @@ async function updatePOIResultGroupVariant(
     const member = await mapPartInstance({
       owner: "POIResultGroup",
       setName: "POIResultCard",
-      variant: { State: "Default", Appearance: "Row" },
+      // The row with no live status (decision 241): the Default row has a
+      // variant per status too, and the first match would be whichever the
+      // set keeps first. A set drawn before the axis has only the one row.
+      variant: [
+        { State: "Default", Appearance: "Row", LiveStatus: "None" },
+        { State: "Default", Appearance: "Row" },
+      ],
       name: index === 0 ? "Representative" : `Member ${index + 1}`,
       stats,
     });

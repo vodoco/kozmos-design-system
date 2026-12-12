@@ -252,7 +252,8 @@ RouteLocationField before RouteSetupPanel, as Update All Product / SDK does.
   title, the introduction, an Accordion FAQ, the credits, a Link and the
   versions, with a ghost IconButton close.
 - **POIResultGroup** — `State` of Collapsed and Expanded: POIResultCard Row
-  instances under one edge, divided, over the Show more or Hide toggle.
+  instances (the row with `LiveStatus=None`) under one edge, divided, over the
+  Show more or Hide toggle.
 - **RouteLocationField** — `State` of Search, Loading, Empty, Error and
   Resolved: the label over a Combobox (its own label hidden, as React's is)
   or the resolved place in its box, with a ghost Button action.
