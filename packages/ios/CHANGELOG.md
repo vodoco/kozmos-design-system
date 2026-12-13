@@ -18,6 +18,11 @@ Native source changes on `main` after the 0.18.0 snapshot below. Nothing here is
   danger 200 under the Button's danger words), and selected the danger fill under foreground/1000 (it was
   danger 700). Icon `.destructive` is the danger role, `semanticsEmotionDangerText`, where it was danger 600,
   the fill. The status-colour audit of 13 Dec, items 1 to 3.
+- **Badge `.secondary` and `.outline` draw React's recipe too (decision 256, extended on 13 Dec).** `.secondary` is
+  background/200 under foreground/0, 12.80:1 light and 13.02:1 dark; it was the neutral Button's fill,
+  background/300 in the dark (8.88:1). `.outline` is React's `border border-input bg-background` under the page's
+  words: foreground/0 on background/0, 21:1, edged in `semanticsBorderInput` (4.24:1 light, 5.65:1 dark on the
+  page). It was theme 700 words and edge on no fill. Ghost and link are unchanged.
 - **RoutePreviewPanel's alert slot is the alert emotion's surface under its onSurface words**, 6.54:1 in both
   themes, as React draws it. It was alert 500 at 15 % under the page's words (audit item 6).
 - **On a phone MapAttribution draws the Pointr logo alone unless the product turns the credits on (decision

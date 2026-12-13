@@ -45,12 +45,19 @@ fun KozmosBadge(
     // Destructive is React's recipe (`packages/react/src/recipes/badge.ts`,
     // decision 256): `bg-destructive`, the danger fill, danger 600, under
     // foreground/1000, 5.19:1 light and 6.19:1 dark. It was the Button's
-    // danger fill, danger 700.
+    // danger fill, danger 700. Secondary and outline are React's recipe too
+    // (decision 256, extended on 13 Dec): secondary `bg-secondary
+    // text-secondary-foreground`, background/200 under foreground/0 (it was
+    // the neutral Button's fill, background/300 in the dark); outline
+    // `border border-input bg-background` under the page's words,
+    // foreground/0 on background/0, edged in the input edge (it was theme 700
+    // words and edge on no fill).
     val (containerColor, contentColor) = when (variant) {
         BadgeVariant.Default -> KozmosThemeTokens.componentsPrimaryButtonsThemedButtonBackgroundIdle to KozmosThemeTokens.componentsPrimaryButtonsThemedButtonForegroundContentIdle
-        BadgeVariant.Secondary -> KozmosThemeTokens.componentsPrimaryButtonsNeutralButtonBackgroundIdle to KozmosThemeTokens.componentsPrimaryButtonsNeutralButtonForegroundContentIdle
+        BadgeVariant.Secondary -> KozmosThemeTokens.primitivesColorsBackground200 to KozmosThemeTokens.primitivesColorsForeground0
         BadgeVariant.Destructive -> KozmosThemeTokens.primitivesColorsEmotionalDanger600 to KozmosThemeTokens.primitivesColorsForeground1000
-        BadgeVariant.Outline, BadgeVariant.Ghost, BadgeVariant.Link -> Color.Transparent to KozmosThemeTokens.componentsSecondaryButtonsThemedButtonForegroundContentIdle
+        BadgeVariant.Outline -> KozmosThemeTokens.primitivesColorsBackground0 to KozmosThemeTokens.primitivesColorsForeground0
+        BadgeVariant.Ghost, BadgeVariant.Link -> Color.Transparent to KozmosThemeTokens.componentsSecondaryButtonsThemedButtonForegroundContentIdle
     }
 
     val horizontalPadding = when (size) {
@@ -77,7 +84,7 @@ fun KozmosBadge(
             .background(containerColor, RoundedCornerShape(KozmosDimensions.semanticsRadiusControl))
             .border(
                 width = if (variant == BadgeVariant.Outline) 1.dp else 0.dp,
-                color = if (variant == BadgeVariant.Outline) contentColor else Color.Transparent,
+                color = if (variant == BadgeVariant.Outline) KozmosThemeTokens.semanticsBorderInput else Color.Transparent,
                 shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl)
             )
             // A counter at the end sits concentric with the Badge's round

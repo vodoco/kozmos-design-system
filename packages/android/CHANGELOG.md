@@ -17,6 +17,11 @@ Native source changes on `main` after the 0.18.0 snapshot below. Nothing here is
   selected the danger fill under foreground/1000 (it was danger 700). `KozmosIconColor.Destructive` is the
   danger role, `semanticsEmotionDangerText`, where it was danger 600, the fill. The status-colour audit of
   13 Dec, items 1 and 2.
+- **Badge `Secondary` and `Outline` draw React's recipe too (decision 256, extended on 13 Dec).** `Secondary` is
+  background/200 under foreground/0, 12.80:1 light and 13.02:1 dark; it was the neutral Button's fill,
+  background/300 in the dark (8.88:1). `Outline` is React's `border border-input bg-background` under the page's
+  words: foreground/0 on background/0, 21:1, edged in `semanticsBorderInput` (4.24:1 light, 5.65:1 dark on the
+  page). It was theme 700 words and edge on no fill. Ghost and link are unchanged.
 - **RoutePreviewPanel's alert slot is the alert emotion's surface under its onSurface words**, 6.54:1 in both
   themes, as React draws it: the slot's words take `semanticsEmotionAlertOnsurface` as their content colour.
   It was alert 500 at 15 % under the page's words (audit item 6).

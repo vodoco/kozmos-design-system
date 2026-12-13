@@ -19,6 +19,10 @@ import SwiftUI
 ///   foreground/1000 (`recipes/badge.ts`, `counter.ts`, `tag.ts`): danger 600.
 ///   Badge and Counter drew the Button's danger fill, danger 700; Tag drew
 ///   Data.Red, a chart colour.
+/// - Badge `.secondary` is `bg-secondary text-secondary-foreground` and
+///   `.outline` `border border-input bg-background` under the page's words
+///   (decision 256, extended on 13 Dec). Secondary was the neutral Button's
+///   fill, background/300 in the dark; outline drew theme 700 words and edge.
 /// - Badge and Tag `.success`, SwiftUI's own, are the success fill role,
 ///   success 800, under foreground/1000, as the destructive fill pairs. They
 ///   were white on Data.Teal, 3.74:1 in light.
@@ -173,6 +177,28 @@ final class KozmosRecipeParityTests: XCTestCase {
             try check(KozmosBadge("Open", variant: .success), scheme, "\(name(scheme)) Badge success",
                       want: Want(fill: try DrawnPixels.resolved(KozmosColors.primitivesColorsEmotionalSuccess800, in: scheme),
                                  ink: ink, edge: nil),
+                      fillAt: CGPoint(x: 6, y: 16), words: words, into: &wrong)
+        }
+        XCTAssertEqual(wrong, [])
+    }
+
+    /// Decision 256, extended by the owner on 13 Dec: Badge `.secondary` is
+    /// React's `bg-secondary text-secondary-foreground`, background/200 under
+    /// foreground/0; `.outline` is `border border-input bg-background` under
+    /// the page's words, foreground/0, edged in the input edge.
+    @MainActor func testBadgeSecondaryAndOutlineAreReacts() throws {
+        var wrong: [String] = []
+        for scheme in Self.schemes {
+            let words = { (size: CGSize) in CGRect(x: 17, y: 8, width: size.width - 34, height: size.height - 16) }
+            let ink = try DrawnPixels.resolved(KozmosColors.primitivesColorsForeground0, in: scheme)
+            try check(KozmosBadge("Draft", variant: .secondary), scheme, "\(name(scheme)) Badge secondary",
+                      want: Want(fill: try DrawnPixels.resolved(KozmosColors.primitivesColorsBackground200, in: scheme),
+                                 ink: ink, edge: nil),
+                      fillAt: CGPoint(x: 6, y: 16), words: words, into: &wrong)
+            try check(KozmosBadge("Optional", variant: .outline), scheme, "\(name(scheme)) Badge outline",
+                      want: Want(fill: try DrawnPixels.resolved(KozmosColors.primitivesColorsBackground0, in: scheme),
+                                 ink: ink,
+                                 edge: try DrawnPixels.resolved(KozmosColors.semanticsBorderInput, in: scheme)),
                       fillAt: CGPoint(x: 6, y: 16), words: words, into: &wrong)
         }
         XCTAssertEqual(wrong, [])

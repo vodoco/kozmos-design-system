@@ -61,6 +61,10 @@ import org.junit.Test
  * - Badge, Counter and Tag `Destructive` are `bg-destructive` under
  *   foreground/1000: danger 600. Badge and Counter drew the Button's danger
  *   fill, danger 700; Tag drew Data.Red, a chart colour.
+ * - Badge `Secondary` is `bg-secondary text-secondary-foreground` and
+ *   `Outline` `border border-input bg-background` under the page's words
+ *   (decision 256, extended on 13 Dec). Secondary was the neutral Button's
+ *   fill, background/300 in the dark; outline drew theme 700 words and edge.
  * - Chip `Destructive` at rest is danger 600 at 10 %, edged in it at 30 %,
  *   under danger's onSurface; selected, danger 600 edged in it under
  *   foreground/1000. At rest it drew danger 0 edged in danger 200 under the
@@ -198,6 +202,21 @@ class KozmosRecipeParityPixelsTest {
         KozmosBadge(text = "Closed", variant = BadgeVariant.Destructive, modifier = Modifier.testTag("Badge destructive"))
         cases += Case("Counter destructive", "128", 3f, fill, ink)
         KozmosCounter(text = "128", tone = CounterTone.Destructive, modifier = Modifier.testTag("Counter destructive"))
+    }
+
+    /**
+     * Decision 256, extended by the owner on 13 Dec: Badge `Secondary` is
+     * React's `bg-secondary text-secondary-foreground`, background/200 under
+     * foreground/0; `Outline` is `border border-input bg-background` under the
+     * page's words, foreground/0, edged in the input edge.
+     */
+    @Test fun badgeSecondaryAndOutlineAreReactsInBothThemes() = check { cases ->
+        val ink = KozmosThemeTokens.primitivesColorsForeground0.toArgb()
+        cases += Case("Badge secondary", "Draft", 6f, KozmosThemeTokens.primitivesColorsBackground200.toArgb(), ink)
+        KozmosBadge(text = "Draft", variant = BadgeVariant.Secondary, modifier = Modifier.testTag("Badge secondary"))
+        cases += Case("Badge outline", "Optional", 6f, KozmosThemeTokens.primitivesColorsBackground0.toArgb(), ink,
+            edge = KozmosThemeTokens.semanticsBorderInput.toArgb())
+        KozmosBadge(text = "Optional", variant = BadgeVariant.Outline, modifier = Modifier.testTag("Badge outline"))
     }
 
     /** Decision 256: Chip destructive, at rest and selected, is React's recipe. */
