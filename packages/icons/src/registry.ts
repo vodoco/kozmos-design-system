@@ -936,7 +936,10 @@ export const kozmosIconAliases = {
   user: "user-01",
   users: "users-01",
   warning: "alert-triangle",
-  x: "x-close",
+  // No `x` (decision 253): Pointr's `x` is another cross, `X`, 8 across at 16
+  // where `x-close` is about 9.3. A close is `x-close`, the one cross in
+  // Figma's icon library, by name as by glyph; `x` drew it under the other's
+  // name until 13 Dec 2026.
 
   // The venue set's: what a product holds for a place. Each is a taxonomy
   // mainType or subType as Pointr publishes it (10.16.0), a `serviceTypes`

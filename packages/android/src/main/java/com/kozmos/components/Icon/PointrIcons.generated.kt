@@ -13,7 +13,7 @@ import androidx.compose.ui.unit.dp
  * Pointr's own artwork, as React draws it: the web registry's names Compose's
  * hand mapping has no glyph for, the layers glyph and walking figure the map
  * controls draw by name, the marks the details summary draws, Link's
- * new-tab icon and the X of Drawer's and Dialog's close.
+ * new-tab icon and the cross of Drawer's and Dialog's close.
  * Outlines are stroked 2 with round caps and joins on the 24 grid; a solid
  * mark fills its own squared viewBox. None is mirrored.
  */
@@ -132,8 +132,8 @@ internal object KozmosPointrIcons {
     /** Pointr `link-external-01`, node `1007:10029`, drawn by Link, as its new-tab icon. */
     val LinkExternal01: ImageVector by lazy { outline("LinkExternal01", "M15 3H21L21 9M21 3L13 11M10 5H7.8C6.11984 5 5.27976 5 4.63803 5.32698C4.07354 5.6146 3.6146 6.07354 3.32698 6.63803C3 7.27976 3 8.11984 3 9.8V16.2C3 17.8802 3 18.7202 3.32698 19.362C3.6146 19.9265 4.07354 20.3854 4.63803 20.673C5.27976 21 6.11984 21 7.8 21H14.2C15.8802 21 16.7202 21 17.362 20.673C17.9265 20.3854 18.3854 19.9265 18.673 19.362C19 18.7202 19 17.8802 19 16.2V14") }
 
-    /** Pointr `x`, node `1007:10002`, drawn by Drawer's and Dialog's close (decision 251). */
-    val X: ImageVector by lazy { outline("X", "M17 7L7 17M7 7L17 17") }
+    /** Pointr `x-close`, node `1007:9999`, drawn by Drawer's and Dialog's close (decisions 251 and 253). */
+    val XClose: ImageVector by lazy { outline("XClose", "M18 6L6 18M6 6L18 18") }
 
     /** The vector for a web registry name listed in the generator, or null. */
     fun named(name: String): ImageVector? = when (name) {
@@ -215,7 +215,6 @@ internal object KozmosIconAliases {
         "user" -> "user-01"
         "users" -> "users-01"
         "warning" -> "alert-triangle"
-        "x" -> "x-close"
         "amenity-space" -> "info-circle"
         "atm" -> "credit-card-01"
         "bag-drop-checkin" -> "luggage-01"

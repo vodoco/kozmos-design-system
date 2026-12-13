@@ -454,18 +454,19 @@ fun DrawerHeader(
 
 /**
  * Drawer's and Dialog's close, one on every platform (decision 251,
- * GAP-372): Figma's close, the web's X. Pointr's `x`, as `@kozmos-ds/icons`
- * exports it and React and Vue draw it, is the 16 icon stroked 2 × 16 / 24
- * with round caps, 8 across, in muted grey (Foreground/400, decision 245),
- * centred in a 48 target, Compose's minimum touch target, where the web and
- * SwiftUI draw 44. It was Material's `Icons.Default.Close` at its own 24, 14
- * across, in a 44 target.
+ * GAP-372): Figma's close. Pointr's `x-close` (decision 253), as
+ * `@kozmos-ds/icons` exports it and React and Vue draw it, is the 16 icon
+ * stroked 2 × 16 / 24 with round caps, about 9.3 across, in muted grey
+ * (Foreground/400, decision 245), centred in a 48 target, Compose's minimum
+ * touch target, where the web and SwiftUI draw 44. It was Material's
+ * `Icons.Default.Close` at its own 24, 14 across, in a 44 target, and then
+ * Pointr's `x`, 8 across, until decision 253.
  */
 @Composable
 internal fun KozmosModalCloseButton(onClick: () -> Unit, label: String, modifier: Modifier = Modifier) {
     IconButton(modifier = modifier.size(KozmosModalCloseTarget), onClick = onClick) {
         Icon(
-            imageVector = KozmosPointrIcons.X,
+            imageVector = KozmosPointrIcons.XClose,
             contentDescription = label,
             tint = KozmosThemeTokens.primitivesColorsForeground400,
             modifier = Modifier.size(KozmosModalCloseIconSize)

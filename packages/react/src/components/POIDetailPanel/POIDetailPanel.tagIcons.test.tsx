@@ -284,8 +284,9 @@ describe("POIDetailPanel tag icons", () => {
       ...kozmosIconNames,
       ...(Object.keys(kozmosIconAliases) as KozmosIconKey[]),
     ];
-    // 73 registry names since crop-01 (GAP-264), and 57 aliases.
-    expect(names).toHaveLength(73 + 57);
+    // 73 registry names since crop-01 (GAP-264), and 56 aliases since the
+    // alias x went (decision 253).
+    expect(names).toHaveLength(73 + 56);
     const iconOf = renderTags(names);
     for (const name of names) {
       expect(iconOf(name)?.outerHTML, name).toBe(
@@ -307,7 +308,7 @@ describe("POIDetailPanel tag icons", () => {
     const compose = namesComposeDraws();
     // At least the names each platform's own tests hold it to; fewer means
     // the sources above were not read.
-    const floor = kozmosIconNames.length + 57 + glyphs.length;
+    const floor = kozmosIconNames.length + 56 + glyphs.length;
     expect(swiftUI.size).toBeGreaterThanOrEqual(floor);
     expect(compose.size).toBeGreaterThanOrEqual(floor);
     const candidates = Array.from(

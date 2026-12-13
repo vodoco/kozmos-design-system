@@ -413,7 +413,9 @@ fun KozmosNotice(
                             },
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(resolveIconVector("x"), contentDescription = null, tint = ink, modifier = Modifier.size(markSize))
+                        // By its name, x-close: KozmosIcon draws it as Material's
+                        // Close. The alias x is gone (decision 253).
+                        Icon(resolveIconVector("x-close"), contentDescription = null, tint = ink, modifier = Modifier.size(markSize))
                     }
                 }
             }
