@@ -70,13 +70,26 @@ Native source changes on `main` after the 0.18.0 snapshot below. Nothing here is
 - **Drawer's and Dialog's close are one close, Figma's (decisions 251 and 253, GAP-372).** Both draw Pointr's
   `x-close`, the cross Figma draws for every close and the web now draws, at 16, stroked 2 × 16 / 24 with round
   caps (about 9.3 points across), in Foreground/400, centred in a 44 target; it was SF Symbols' `xmark` at 14,
-  semibold (11.5 across). The glyph is generated from `@kozmos-ds/icons` into
-  `KozmosPointrIconPaths.part("XClose")`, as Link's new-tab icon is (decision 251 drew Pointr's `x`, 8 across,
-  until decision 253 ruled every close `x-close`). The close's place, its colour and Dialog's circle over media
-  are unchanged.
-- **`KozmosIcon` no longer takes the name `x` (decision 253).** The web registry dropped the alias `x` → `x-close`:
-  Pointr's `x` is another cross, so a close called `x` in code was not Figma's. Pass `x-close`, or its alias
-  `close`, which draw SF Symbols' `xmark` as `x` did. Notice's dismiss names `x-close` and draws what it drew.
+  semibold (11.5 across). The glyph is `x-close` by name, generated from `@kozmos-ds/icons` (decision 251 drew
+  Pointr's `x`, 8 across, until decision 253 ruled every close `x-close`). The close's place, its colour and
+  Dialog's circle over media are unchanged.
+- **Every close, remove and clear draws Pointr's `x-close`, at the size the web draws it there (decision 253).**
+  Each drew SF Symbols' `xmark`, at its own size and weight; each now draws Figma's cross, stroked 2 × size / 24
+  with round caps, in the colour it had: Chip's and Tag's remove at 12, SearchBar's clear at 14, Search's,
+  Combobox's, MultiSelect's and CategoryField's clear, Toast's and WayfindingCard's close, Notice's dismiss and
+  RoutingInputGroup's remove at 16, POIDetailPanel's close, ClientAppBanner's dismiss and RouteSummary's End at
+  20, and MapInfoPanel's and RouteSetupPanel's close at 24. FileUpload's remove, a grey filled
+  `xmark.circle.fill`, is the web's: `x-close` at 16 in the ghost `KozmosIconButton`, a 44 target, so a file's
+  row is taller. POICard's close, which the web's card does not have, draws as the web's card closes do,
+  WayfindingCard's: the same ghost button and 16 cross. Left without `closeLabel` it still says the system's
+  word for its cross in the reader's language ("Close", "Schließen"), spoken and no longer drawn. Alert's
+  destructive mark, `xmark.circle`, is not a close and is unchanged.
+- **`KozmosIcon("x-close")` draws Pointr's cross, not SF Symbols' `xmark` (decision 253),** and so does its
+  alias `close`, at the icon's size.
+- **`KozmosIcon` no longer takes the names `x` and `delete` (decision 253).** The web registry dropped the
+  aliases `x` → `x-close` and `delete` → `trash-01`: Pointr's `x` is another cross and Pointr's `delete` a
+  backspace key, so each drew another icon than Figma's under its name. Pass `x-close` (or `close`), or
+  `trash-01`. Notice's dismiss names `x-close`.
 - **KozmosDrawer takes `closeLabel` (GAP-372).** Every initialiser takes `closeLabel`, after
   `showsCloseButton`, "Close drawer" by default as before, to name the close in the product's words, as React's
   `closeLabel` and KozmosDialog's do. Fixed or inline, with a title or a label.

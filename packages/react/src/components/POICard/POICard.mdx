@@ -20,8 +20,9 @@ Its selectable identity and action footer are separate; use POIResultCard for SD
 
 The web card has no close button. SwiftUI's and Compose's draw one when given `onClose`, named by
 `closeLabel`, which a product that translates passes in its own words. Left out, Compose's is
-"Close", and SwiftUI's keeps its symbol's own name, which the system says in the reader's language
-("Close", "Schließen").
+"Close", and SwiftUI's says the system's word for its cross in the reader's language ("Close",
+"Schließen"). It draws as the web's card closes do, WayfindingCard's: Pointr's `x-close` at 16 in
+the ghost icon button (decision 253).
 
 <div className="subheading">Code</div>
 

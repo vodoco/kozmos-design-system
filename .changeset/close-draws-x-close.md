@@ -12,7 +12,10 @@ RoutingInputGroup's remove, Search's and SearchBar's clear, Tag's remove, Toast,
 native `KozmosBottomSheet`, `KozmosChip`, `KozmosCombobox`, `KozmosDialog`, `KozmosDrawer`, `KozmosFileUpload`,
 `KozmosMultiSelect`, `KozmosNotice`, `KozmosSearch`, `KozmosTag`, `KozmosToast` and `KozmosTourStep` draw it too.
 
-**Breaking for a lookup by name:** the icon registry no longer takes the alias `x`. It stood for `x-close` while
-`X`, a named export, was another cross, so a close called `x` in code was not Figma's. `Icon`'s `name`,
-`resolveIconName`, `getIconComponent` and `isKozmosIconKey` no longer know `"x"`, and `KozmosIconKey` no longer
-includes it: pass `"x-close"`, or its alias `"close"`, which draw the same as `"x"` did. `X` stays a named export.
+**Breaking for a lookup by name:** the icon registry no longer takes the aliases `x` and `delete`. `x` stood for
+`x-close` while `X`, a named export, was another cross, so a close called `x` in code was not Figma's; `delete`
+stood for `trash-01` while Pointr's `delete`, the named export `Delete`, is a backspace key. `Icon`'s `name`,
+`resolveIconName`, `getIconComponent` and `isKozmosIconKey` no longer know `"x"` or `"delete"`, and
+`KozmosIconKey` no longer includes them: pass `"x-close"`, or its alias `"close"`, which draw the same as `"x"`
+did, and `"trash-01"`, which draws what `"delete"` did. `X` and `Delete` stay named exports. No alias is now
+spelled like another Pointr icon, and `pnpm icons:names:check` refuses one that is.
