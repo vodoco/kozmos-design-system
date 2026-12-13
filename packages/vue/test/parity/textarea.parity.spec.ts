@@ -72,24 +72,21 @@ describe("KozmosTextarea draws what React's Textarea draws", () => {
       inTheme(
         box(
           "grid w-full gap-1.5",
-          label("message-error"),
           textarea({
+            label: "Your message",
             placeholder: "Type your message here.",
             id: "message-error",
-            error: true,
+            error: "Message cannot be empty.",
           }),
-          {
-            react: "span",
-            vue: "span",
-            props: { className: "text-sm font-medium text-destructive-text" },
-            vueProps: { class: "text-sm font-medium text-destructive-text" },
-            children: ["Message cannot be empty."],
-          },
         ),
       ),
       { keepIds: ["message-error"] },
     );
     expect(react).toContain("kozmos-textarea-error");
+    // The field's own label and message, both in the danger text role
+    // (decision 255).
+    expect(react).toContain("kozmos-field-label kozmos-field-error");
+    expect(react).toContain("Message cannot be empty.");
     expect(vue).toBe(react);
   });
 
