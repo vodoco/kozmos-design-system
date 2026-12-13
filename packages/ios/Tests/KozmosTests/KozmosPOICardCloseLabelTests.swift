@@ -6,8 +6,9 @@ import XCTest
 /// GAP-182: the card's close button had no name of its own, only its
 /// symbol's, which the system says in the reader's language ("Close",
 /// "Schließen"). It is named by `closeLabel`, as Compose's is; left out, it
-/// keeps the symbol's own name, so a product that passes nothing loses no
-/// language. Read from the accessibility tree VoiceOver walks, in a window on
+/// says the name the system gives its cross, so a product that passes
+/// nothing loses no language. Since decision 253 the cross is spoken, never
+/// drawn: the close draws Pointr's x-close. Read from the accessibility tree VoiceOver walks, in a window on
 /// the simulator; run with `-testLanguage de` too.
 final class KozmosPOICardCloseLabelTests: XCTestCase {
     private final class TestWindow: UIWindow {
@@ -33,7 +34,7 @@ final class KozmosPOICardCloseLabelTests: XCTestCase {
         XCTAssertEqual(read.close, "Schließen", "\(read.all)")
     }
 
-    @MainActor func testLeftOutTheCloseButtonKeepsItsSymbolsNameInTheReadersLanguage() async throws {
+    @MainActor func testLeftOutTheCloseButtonSaysTheSystemsNameForItsCrossInTheReadersLanguage() async throws {
         let old = try XCTUnwrap(setAutomation(1))
         defer { _ = setAutomation(old) }
         let card = try await read { KozmosPOICard(title: "Atrium Café", onClose: {}) }

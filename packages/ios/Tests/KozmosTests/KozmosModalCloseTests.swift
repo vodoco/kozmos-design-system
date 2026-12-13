@@ -45,33 +45,33 @@ final class KozmosModalCloseTests: XCTestCase {
     /// The cross is about 9.3 across and 9.3 tall, x-close's and not `x`'s 8,
     /// centred in the 44 target, and muted grey, Foreground/400, as decision
     /// 245 made it.
-    @MainActor private func assertTheWebsX(_ view: some View, _ name: String) throws {
+    @MainActor private func assertXCloseAtSixteen(_ view: some View, _ name: String) throws {
         let drawn = try draw(view)
         let (glyph, target) = try close(in: drawn, name)
         print("Decision 253 iOS: \(name) cross \(glyph.width) by \(glyph.height)")
         XCTAssertEqual(glyph.width, Self.across, accuracy: 0.6, "\(name): the close's cross is x-close's 16 icon, about 9.3 across: \(glyph)")
         XCTAssertEqual(glyph.height, Self.across, accuracy: 0.6, "\(name): the close's cross is x-close's 16 icon, about 9.3 tall: \(glyph)")
-        XCTAssertEqual(glyph.midX, target.midX, accuracy: 1.5, "\(name): the X is not centred in its 44 target: \(glyph) in \(target)")
-        XCTAssertEqual(glyph.midY, target.midY, accuracy: 1.5, "\(name): the X is not centred in its 44 target: \(glyph) in \(target)")
+        XCTAssertEqual(glyph.midX, target.midX, accuracy: 1.5, "\(name): the cross is not centred in its 44 target: \(glyph) in \(target)")
+        XCTAssertEqual(glyph.midY, target.midY, accuracy: 1.5, "\(name): the cross is not centred in its 44 target: \(glyph) in \(target)")
         let muted = try DrawnPixels.resolved(KozmosColors.primitivesColorsForeground400, in: .light)
         let ink = try XCTUnwrap(drawn.darkest(in: target), "\(name): no close drawn")
         for (read, token) in [(ink.r, muted.r), (ink.g, muted.g), (ink.b, muted.b)] {
-            XCTAssertEqual(Int(read), Int(token), accuracy: 12, "\(name): the X is Foreground/400: read \(ink), token \(muted)")
+            XCTAssertEqual(Int(read), Int(token), accuracy: 12, "\(name): the cross is Foreground/400: read \(ink), token \(muted)")
         }
     }
 
-    @MainActor func testTheFixedDrawersCloseIsTheWebsSixteenX() throws {
-        try assertTheWebsX(KozmosDrawer(isPresented: .constant(true), title: "Filters"), "fixed drawer")
+    @MainActor func testTheFixedDrawersCloseIsXCloseAtSixteen() throws {
+        try assertXCloseAtSixteen(KozmosDrawer(isPresented: .constant(true), title: "Filters"), "fixed drawer")
     }
 
-    @MainActor func testTheInlineDrawersCloseIsTheWebsSixteenX() throws {
-        try assertTheWebsX(
+    @MainActor func testTheInlineDrawersCloseIsXCloseAtSixteen() throws {
+        try assertXCloseAtSixteen(
             KozmosDrawer(isPresented: .constant(true), placement: .inline, title: "Filters"),
             "inline drawer"
         )
     }
 
-    @MainActor func testTheDialogsCloseIsTheWebsSixteenX() throws {
-        try assertTheWebsX(KozmosDialog(isPresented: .constant(true), title: "Route"), "dialog")
+    @MainActor func testTheDialogsCloseIsXCloseAtSixteen() throws {
+        try assertXCloseAtSixteen(KozmosDialog(isPresented: .constant(true), title: "Route"), "dialog")
     }
 }
