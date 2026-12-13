@@ -16,3 +16,9 @@ the map status pill's success, Tag, Chip and EmptyState in those emotions, and F
 `Emotion/alert/text` variables. Each reads 4.5:1 or more on black, on the dark greys a panel, card or sheet paints
 (10.03:1 and 9.97:1 on background/100), and on its own subtle fill (5.72:1 on success 0, 7.10:1 on alert 0), held by
 `tokens:contrast:check`, which pins the step in each theme.
+
+**On glass**, where RouteSummary draws a place's live status on the glass itself, Available in dark takes the success
+text role, success 600, a green (5.57:1 over a saturated map, measured as decision 48 measures), where success 1000
+read near-white. Light glass keeps success 1000 (6.16:1). The stylesheet sets the step on each Kozmos root for its own
+theme, `--kozmos-glass-success-text`, as it sets the field wash, so a nested root of the other theme takes its own.
+Status unknown keeps its text role on glass, alert 500 in dark (5.54:1); Busy keeps danger 800 in both.

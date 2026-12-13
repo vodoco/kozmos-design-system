@@ -6,6 +6,14 @@ Kozmos is consumed from this repository's `packages/ios` source as the `Kozmos` 
 
 Native source changes on `main` after the 0.18.0 snapshot below. Nothing here is tagged yet.
 
+- **A visible change in dark: success and warning text read green and amber (the owner's ruling of 13 Dec,
+  decision 250, GAP-373).** In dark, `KozmosColors.semanticsEmotionSuccessText` is success 600 (#4BDC93), where it
+  was success 900 (#CBF5E0, near-white), and `semanticsEmotionAlertText` alert 500 (#FAB735), where it was alert 900
+  (#FEEED0); light is unchanged. Everything drawn in the two roles follows: Notice, Toast's icon, the map status
+  pill's success, Tag, Chip, EmptyState and the progress ring in those emotions, a result's Nearby walk and opening
+  hours, POIDetailPanel's toned summary, and a place's live status. On glass, `KozmosRouteSummary`'s Available takes
+  the role in dark (5.57:1 over a saturated map, as the web measures), where success 1000 read near-white; light
+  keeps success 1000.
 - **On a phone MapAttribution draws the Pointr logo alone unless the product turns the credits on (decision
   246).** This changes what a phone shows by default. `KozmosMapAttribution(credits:brand:showBrand:showCredits:…)`
   takes `showCredits: Bool?`, `nil` by default: a product whose map data's licence asks for a visible credit
@@ -34,7 +42,8 @@ Native source changes on `main` after the 0.18.0 snapshot below. Nothing here is
   result has none. The card is a surface of its own (`kozmosSurfaceStyle` `.solid`, as `KozmosCard`), so in a glass
   panel its out-of-date status is the card's grey. On glass itself, RouteSummary's, Available and Busy take
   `primitivesColorsEmotionalSuccess1000` and `primitivesColorsEmotionalDanger800`, the steps that read 4.5:1 there
-  over a saturated map, where their Text roles read 4.35:1 and 4.26:1; Status unknown keeps its Text role.
+  over a saturated map, where their Text roles read 4.35:1 and 4.26:1; Status unknown keeps its Text role. In dark,
+  Available takes its Text role, success 600 (decision 250, below).
 - **Go says what it waits for after a tap (decision 248, GAP-370).** `KozmosPOIActionState` takes
   `loadingLabel` (default `nil`, added last). With `loading`, Go draws the words on its second line in the
   estimate's place, "Finding your location…" and then "Finding your route…"; blank words are none. VoiceOver hears

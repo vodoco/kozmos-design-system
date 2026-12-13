@@ -17,10 +17,12 @@ import com.kozmos.tokens.KozmosThemeTokens
  * it, as muted text reads it (decision 48): on a card or a solid surface its
  * emotion's Text role, which reads at 4.5:1 or more on a card in both themes,
  * and neutral in the muted text colour. On glass a current status takes the
- * step of its ramp that reads at 4.5:1 over a saturated map: success 1000,
- * where its Text role, 900, read 4.35:1 in light, and danger 800, where 700
- * read 4.26:1 in light and 3.75:1 in dark. Alert's Text role reads 4.59:1
- * there and stays. Neutral on glass is the foreground colour. The web's
+ * step of its ramp that reads at 4.5:1 over a saturated map: success 1000 in
+ * light, where its Text role, 900, read 4.35:1, and its Text role in dark,
+ * success 600 (5.57:1), a green, where 1000 read near-white (decision 250);
+ * and danger 800 in both, where 700 read 4.26:1 in light and 3.75:1 in dark.
+ * Alert's Text role reads there and stays: 900 in light (4.59:1), 500 in dark
+ * (5.54:1). Neutral on glass is the foreground colour. The web's
  * `.kozmos-live-status` and `.kozmos-surface-glass`.
  */
 internal val KozmosLiveStatusTone.color: Color
@@ -28,7 +30,7 @@ internal val KozmosLiveStatusTone.color: Color
         val glass = LocalKozmosSurfaceStyle.current == KozmosSurfaceStyle.Glass
         return when (this) {
             KozmosLiveStatusTone.Success ->
-                if (glass) KozmosThemeTokens.primitivesColorsEmotionalSuccess1000
+                if (glass && !KozmosThemeTokens.isDark) KozmosThemeTokens.primitivesColorsEmotionalSuccess1000
                 else KozmosThemeTokens.semanticsEmotionSuccessText
             KozmosLiveStatusTone.Danger ->
                 if (glass) KozmosThemeTokens.primitivesColorsEmotionalDanger800

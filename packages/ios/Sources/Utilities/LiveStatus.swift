@@ -5,20 +5,25 @@ extension KozmosLiveStatusTone {
     /// surface (decision 241): its emotion's Text role, which reads at 4.5:1
     /// or more on a card in both themes, and neutral in the muted text
     /// colour. The web's `.kozmos-live-status`.
-    var color: Color { color(on: nil) }
+    var color: Color { color(on: nil, in: .light) }
 
-    /// The colour a live status's words take on `surface`. On glass a
-    /// current status takes the step of its ramp that reads at 4.5:1 over a
-    /// saturated map, as decision 48 measured muted text there: success
-    /// 1000, where its Text role, 900, read 4.35:1 in light, and danger 800,
-    /// where 700 read 4.26:1 in light and 3.75:1 in dark. Alert's Text role
-    /// reads 4.59:1 there and stays. Neutral is the muted text colour, and
-    /// on glass the foreground colour. The web's `.kozmos-surface-glass`.
-    func color(on surface: KozmosSurfaceStyle?) -> Color {
+    /// The colour a live status's words take on `surface`, in `scheme`. On
+    /// glass a current status takes the step of its ramp that reads at 4.5:1
+    /// over a saturated map, as decision 48 measured muted text there:
+    /// success 1000 in light, where its Text role, 900, read 4.35:1, and its
+    /// Text role in dark, success 600 (5.57:1), a green, where 1000 read
+    /// near-white (decision 250); and danger 800 in both, where 700 read
+    /// 4.26:1 in light and 3.75:1 in dark. Alert's Text role reads there and
+    /// stays: 900 in light (4.59:1), 500 in dark (5.54:1). Neutral is the
+    /// muted text colour, and on glass the foreground colour. The web's
+    /// `.kozmos-surface-glass`.
+    func color(on surface: KozmosSurfaceStyle?, in scheme: ColorScheme) -> Color {
         let glass = surface == .glass
         switch self {
         case .success:
-            return glass ? KozmosColors.primitivesColorsEmotionalSuccess1000 : KozmosColors.semanticsEmotionSuccessText
+            return glass && scheme != .dark
+                ? KozmosColors.primitivesColorsEmotionalSuccess1000
+                : KozmosColors.semanticsEmotionSuccessText
         case .danger:
             return glass ? KozmosColors.primitivesColorsEmotionalDanger800 : KozmosColors.semanticsEmotionDangerText
         case .warning: return KozmosColors.semanticsEmotionAlertText
@@ -39,13 +44,14 @@ struct KozmosLiveStatusText: View {
     let status: KozmosLiveStatusPresentation
     let font: Font
     @Environment(\.kozmosSurfaceStyle) private var surface
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         if let text = status.text {
             if status.tone == .neutral {
                 Text(text).font(font).kozmosMutedText()
             } else {
-                Text(text).font(font).foregroundColor(status.tone.color(on: surface))
+                Text(text).font(font).foregroundColor(status.tone.color(on: surface, in: scheme))
             }
         }
     }
