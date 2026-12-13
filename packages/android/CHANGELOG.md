@@ -6,28 +6,46 @@ Kozmos is consumed from this repository's `packages/android` source as an Androi
 
 Native source changes on `main` after the 0.18.0 snapshot below. Nothing here is tagged yet.
 
-- **A visible change in dark: success and warning text read green and amber (the owner's ruling of 13 Dec,
-  decision 250, GAP-373).** In dark, `KozmosThemeTokens.semanticsEmotionSuccessText` is success 600 (#4BDC93), where it
-  was success 900 (#CBF5E0, near-white), and `semanticsEmotionAlertText` alert 500 (#FAB735), where it was alert 900
-  (#FEEED0); light is unchanged. Everything drawn in the two roles follows: Notice, Toast's icon, the map status
-  pill's success, Tag, Chip, EmptyState and the progress ring in those emotions, a result's Nearby walk and opening
-  hours, POIDetailPanel's toned summary, and a place's live status. On glass, `KozmosRouteSummary`'s Available takes
-  the role in dark (5.57:1 over a saturated map, as the web measures), where success 1000 read near-white; light
-  keeps success 1000. `KozmosAlert`'s success and warning words, icon and edge take the two roles, where they took
-  the primitives' 900 in both themes: unchanged in light, green and amber in dark, as the web's Alert draws them.
-  Its destructive words, icon and edge take the danger text role, 700, where they were danger 600.
-- **Fields draw their status colours as React's do, in light as well as dark (decision 250).** Compose's fields drew a
-  status's words and edge in each ramp's 600, which as words read 2.8:1 (success) and 1.9:1 (alert) on white. A
-  status's words, the label, the message, an error's value and a stepper's or a password toggle's glyph, are now the
-  emotion's text role (`semanticsEmotionSuccessText`, `semanticsEmotionAlertText`, `semanticsEmotionDangerText`), and
-  the edge React's `border-warning` and `border-success`, alert 800 and success 800; an error's edge stays danger 600.
-  This is a parity and contrast fix toward React's colours, not a change of the light tokens, and it shows in light:
-  success words were #23B26B and are #14653D, warning words #F9A707 and are #744D03, error words #D41C42 and are
-  #B01736; success and warning edges are #197F4C and #A06B04. Input, PasswordInput, NumberInput, OTPInput, Combobox,
-  MultiSelect, ChipInput, ColorPicker, DatePicker, TimePicker, DateRangePicker and FieldWrapper move. A required mark,
-  a FileUpload's refusal, and the label of a Checkbox, Radio or Switch in error take the danger text role;
-  FeedbackCard's thanks mark takes the success text role and RouteOptionCard's warning the alert text role, as React's
-  do.
+- **A visible change in dark: success and warning text read green and amber (the owner's ruling of 13 Dec, decision 250,
+  GAP-373).** In dark, `KozmosThemeTokens.semanticsEmotionSuccessText` is success 600 (#4BDC93), where it was success
+  900 (#CBF5E0, near-white), and `semanticsEmotionAlertText` alert 500 (#FAB735), where it was alert 900 (#FEEED0);
+  light is unchanged. Everything drawn in the two roles follows: Notice, Toast's icon, the map status pill's success,
+  Tag, Chip, EmptyState and the progress ring in those emotions, a result's Nearby walk and opening hours,
+  POIDetailPanel's toned summary, and a place's live status. On glass, `KozmosRouteSummary`'s Available takes the role
+  in dark (5.57:1 over a saturated map, as the web measures), where success 1000 read near-white; light keeps
+  success 1000. `KozmosAlert`'s success and warning words and icon take the two roles, where they took the primitives'
+  900 in both themes: unchanged in light, green and amber in dark. Its destructive words and icon take the danger text
+  role, 700, where they were danger 600. Its edge is decision 256's, below.
+- **A field in a status: its label and its message take the status, its typed value stays plain (decisions 250 and
+  255).** Compose's fields drew a status's label, message and edge in each ramp's 600, words that read 2.8:1 (success)
+  and 1.9:1 (alert) on white, and coloured an error's typed value, OTP digits in every status, a stepper's glyph and the
+  password toggle too. By the owner's ruling of 13 Dec (decision 255, Material's convention, on every platform), a
+  field's label and message are the status's text role (`semanticsEmotionDangerText`, `semanticsEmotionAlertText`,
+  `semanticsEmotionSuccessText`), and its typed value, OTP digits included, its placeholder, its steppers' glyphs and
+  the password toggle are as at rest: the field's foreground, and the toggle foreground 400. The edge is React's
+  `border-destructive`, `border-warning` and `border-success` (decision 250): danger 600, alert 800 and success 800. It
+  shows in light: success words were #23B26B and are #14653D, warning words #F9A707 and are #744D03, error words #D41C42
+  and are #B01736; an error's typed value was #D41C42 and is the field's foreground; success and warning edges are
+  #197F4C and #A06B04. Input, PasswordInput, NumberInput, OTPInput, Combobox, MultiSelect, ChipInput, ColorPicker,
+  DatePicker, TimePicker, DateRangePicker and FieldWrapper move. `KozmosSelectTrigger` in error keeps its choice,
+  placeholder and chevron as at rest; a `KozmosFieldWrapper` around it draws the label and message in the danger text
+  role. ColorPicker's labels take the status, where they were foreground 100. DateRangePicker's Start and End labels
+  take it too, where React's range ends are plain. A required mark, a FileUpload's refusal, and the label of a Checkbox,
+  Radio or Switch in error take the danger text role. RouteOptionCard's warning takes the alert text role, as React's
+  does.
+- **A status Alert and a chosen Radio in error draw as React's (decision 256).** `KozmosAlert`'s `Info`, `Success`,
+  `Warning` and `Destructive` have no fill of their own, where they drew the surface, and their edge is their emotion's
+  fill step at 50 %, info 700, success 800, alert 800 and danger 600, as React's `border-info/50` and the rest, where it
+  was the words' colour. `Info`'s words and icon are the informative text role, `semanticsEmotionInformativeText`, where
+  they were theme 600. `Default` is unchanged. A chosen `KozmosRadio`'s dot in error is the danger text role, where it
+  was danger 600; its ring stays danger 600. A checked `KozmosCheckbox` in error already kept the theme fill, as React's
+  does.
+- **FeedbackCard's thanks and a place's status words, as React's.** `KozmosFeedbackCard`'s thanks mark is React's: a
+  check circle in the success text role on a 48 disc of success 800 at 10 %, where it was a filled check circle in
+  success 600. `KozmosPOIDetailPanel`'s error message is the danger text role, where it was danger 600, and its Open the
+  success text role, where it was success 800, a Button's fill. `KozmosPOIResultCard`'s opening hours outside the SDK
+  presentation take the roles as the other presentations do: Open in success's, Opening soon and Closing soon in
+  alert's, where they were success 800 and alert 800.
 - **On a phone MapAttribution draws the Pointr logo alone unless the product turns the credits on (decision
   246).** This changes what a phone shows by default. `KozmosMapAttribution` takes `showCredits: Boolean?`,
   its last parameter, `null` by default: a product whose map data's licence asks for a visible credit
