@@ -143,8 +143,8 @@ public struct KozmosMultiSelect: View {
                     // Mixed, there is no choice to clear.
                     if clearable && !shownValues.isEmpty && !disabled && !readOnly {
                         Button(action: clearSelection) {
-                            Image(systemName: "xmark")
-                                .font(.subheadline.weight(.semibold))
+                            // Pointr's x-close at 16, as the web's (decision 253).
+                            KozmosCloseMark(size: 16)
                                 .frame(minWidth: 44, minHeight: 44)
                                 .contentShape(Rectangle())
                         }

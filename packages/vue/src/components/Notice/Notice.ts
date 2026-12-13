@@ -4,7 +4,7 @@ import {
   Check,
   ChevronDown,
   InfoCircle,
-  X,
+  XClose,
 } from "@kozmos-ds/icons/vue";
 import {
   defineComponent,
@@ -229,7 +229,12 @@ export const KozmosNotice = defineComponent({
                     onClick: () => emit("dismiss"),
                     type: "button",
                   },
-                  [h(X, { "aria-hidden": "true", class: NOTICE_MARK_CLASS })],
+                  [
+                    h(XClose, {
+                      "aria-hidden": "true",
+                      class: NOTICE_MARK_CLASS,
+                    }),
+                  ],
                 )
               : null,
           ]),

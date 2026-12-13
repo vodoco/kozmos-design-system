@@ -17,7 +17,7 @@ import {
 import {
   File01 as FileIcon,
   Upload01 as Upload,
-  X,
+  XClose,
 } from "@kozmos-ds/icons/vue";
 import {
   cn,
@@ -328,7 +328,7 @@ export const KozmosFileUpload = defineComponent({
           },
           {
             default: () => [
-              h(X, {
+              h(XClose, {
                 class: FILE_UPLOAD_REMOVE_ICON_CLASS,
                 "aria-hidden": "true",
               }),

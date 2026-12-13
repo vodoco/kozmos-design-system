@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/vue3";
 import { h } from "vue";
-import { HelpCircle, Pencil01, X } from "@kozmos-ds/icons/vue";
+import { HelpCircle, Pencil01, XClose } from "@kozmos-ds/icons/vue";
 import {
   KozmosButton,
   KozmosCard,
@@ -209,7 +209,7 @@ export const HeaderActions: Story = {
 export const SubtleHeader: Story = {
   parameters: { layout: "padded" },
   render: () => ({
-    components: { ...parts, KozmosIconButton, HelpCircle, X },
+    components: { ...parts, KozmosIconButton, HelpCircle, XClose },
     template: `
       <div class="flex flex-wrap gap-6">
         <KozmosCard padding="compact" class="w-[400px] max-w-full">
@@ -219,7 +219,7 @@ export const SubtleHeader: Story = {
                 <HelpCircle aria-hidden="true" class="h-5 w-5" />
               </KozmosIconButton>
               <KozmosIconButton aria-label="Close" size="sm">
-                <X aria-hidden="true" class="h-5 w-5" />
+                <XClose aria-hidden="true" class="h-5 w-5" />
               </KozmosIconButton>
             </template>
             <KozmosCardTitle>Add beacon</KozmosCardTitle>

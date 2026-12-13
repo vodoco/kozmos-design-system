@@ -25,7 +25,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material3.Card
@@ -52,6 +51,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.kozmos.providers.LocalKozmosAnalytics
 import com.kozmos.tokens.KozmosThemeTokens
+import com.kozmos.components.icon.KozmosPointrIcons
 
 @Composable
 fun KozmosWayfindingCard(
@@ -86,7 +86,8 @@ fun KozmosWayfindingCard(
                 )
                 if (onClose != null) {
                     IconButton(onClick = onClose) {
-                        Icon(Icons.Default.Close, contentDescription = closeLabel)
+                        // Pointr's x-close at 16, as the web's (decision 253).
+                        Icon(KozmosPointrIcons.XClose, contentDescription = closeLabel, modifier = Modifier.size(16.dp))
                     }
                 }
             }

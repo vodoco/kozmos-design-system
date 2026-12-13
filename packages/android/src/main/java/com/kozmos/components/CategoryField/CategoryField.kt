@@ -15,8 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
@@ -39,6 +37,7 @@ import com.kozmos.components.categorytile.KozmosCategoryTint
 import com.kozmos.components.counter.KozmosInkedFill
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
+import com.kozmos.components.icon.KozmosPointrIcons
 
 /**
  * The search field's form once a quick-access category is chosen — the
@@ -149,7 +148,8 @@ fun KozmosCategoryField(
                         .indication(clearInteraction, LocalIndication.current),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(imageVector = Icons.Default.Close, contentDescription = null, tint = KozmosThemeTokens.primitivesColorsForeground0, modifier = Modifier.size(16.dp))
+                    // Pointr's x-close at 16, as the web's (decision 253).
+                    Icon(imageVector = KozmosPointrIcons.XClose, contentDescription = null, tint = KozmosThemeTokens.primitivesColorsForeground0, modifier = Modifier.size(16.dp))
                 }
             }
         }

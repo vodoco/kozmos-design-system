@@ -23,7 +23,7 @@ import {
   injectDialogRootContext,
 } from "reka-ui";
 import { useDeferredOutsidePress } from "../shared/deferredPress";
-import { X } from "@kozmos-ds/icons/vue";
+import { XClose } from "@kozmos-ds/icons/vue";
 import {
   cn,
   DIALOG_CLOSE_CLASS,
@@ -314,7 +314,7 @@ export const KozmosDialogContent = defineComponent({
             slots.default?.(),
             props.showClose
               ? h(RekaDialogClose, { class: DIALOG_CLOSE_CLASS }, () => [
-                  h(X, {
+                  h(XClose, {
                     "aria-hidden": "true",
                     class: MODAL_CLOSE_ICON_CLASS,
                   }),

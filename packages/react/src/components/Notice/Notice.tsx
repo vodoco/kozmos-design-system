@@ -5,7 +5,7 @@ import {
   Check,
   ChevronDown,
   InfoCircle,
-  X,
+  XClose,
 } from "@kozmos-ds/icons";
 import { cn } from "../../utils";
 import { impliedLive, LIVE_ROLES } from "../../recipes/live-region";
@@ -267,7 +267,7 @@ const Notice = React.forwardRef<HTMLDivElement, NoticeProps>(
               onClick={() => onDismiss()}
               type="button"
             >
-              <X aria-hidden="true" className={NOTICE_MARK_CLASS} />
+              <XClose aria-hidden="true" className={NOTICE_MARK_CLASS} />
             </button>
           )}
         </div>

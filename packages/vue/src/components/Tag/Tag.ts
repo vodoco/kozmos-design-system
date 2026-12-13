@@ -9,7 +9,7 @@ import {
   type SlotsType,
   type VNode,
 } from "vue";
-import { X } from "@kozmos-ds/icons/vue";
+import { XClose } from "@kozmos-ds/icons/vue";
 import {
   cn,
   emotionSurfaceVariables,
@@ -111,7 +111,7 @@ export const KozmosTag = defineComponent({
                   class: removeClasses,
                 },
                 [
-                  h(X, { class: TAG_REMOVE_ICON_CLASS }),
+                  h(XClose, { class: TAG_REMOVE_ICON_CLASS }),
                   h("span", { class: "sr-only" }, props.removeLabel),
                 ],
               )

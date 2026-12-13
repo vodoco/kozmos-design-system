@@ -1,6 +1,6 @@
 // The by-name registry, held to itself and to its three platforms.
 //
-// Every alias resolves: a typo in a list of 57 is a name that silently draws
+// Every alias resolves: a typo in the list is a name that silently draws
 // nothing on the web and a stand-in on the natives, and an alias spelled like a
 // name would take that name's place.
 //
@@ -8,8 +8,31 @@
 // `KozmosIcon` draw by name is the web's list, no more and no less, and their
 // aliases are the web's. KozmosIconNamesTests and IconNamesTest prove the
 // drawing, on a simulator and under Gradle; this says the same of the lists in
-// a second, on any machine, before either has run. scripts/ci/icon-names.test.mjs
-// breaks each rule and reads the refusal.
+// a second, on any machine, before either has run.
+//
+// A close draws x-close (decision 253): the one cross in Figma's icon library,
+// `Icon / x-close`, which every close Figma draws is. Until 13 Dec 2026 every
+// close in code drew Pointr's other cross, `x` (`X`, 7 to 17 on the grid, so 8
+// across at 16 where x-close is about 9.3), and the alias `x` → `x-close` hid
+// the difference by name. So no part on the web, in Vue or in a story imports
+// `X`, no alias is spelled `x`, the natives generate no `X` part glyph, and
+// their overlay close draws `XClose`. Every X a part drew was a close, dismiss,
+// remove or clear; one that means something else would take another glyph.
+//
+// So does every native close, remove and clear (decision 253, extended the same
+// day): SwiftUI's drew SF Symbols' `xmark` and Compose's Material's `Close`,
+// each its platform's cross, where Figma and the web draw x-close. No SwiftUI
+// source names an `xmark` symbol and no Compose source draws Material's
+// `Close`, `Clear` or `Cancel`, but for the two crosses NATIVE_CROSSES_ALLOWED
+// names, neither of which is a close drawn; and both natives' `KozmosIcon`
+// draws `x-close` from Pointr's artwork.
+//
+// An alias spelled like a Pointr icon draws that icon (the owner, 13 Dec 2026):
+// `delete` stood for `trash-01` where Pointr's `delete` is a backspace key, so
+// code and Figma drew different artwork under one name. An alias whose name the
+// Pointr Icon Library also has must draw that icon's own paths.
+//
+// scripts/ci/icon-names.test.mjs breaks each rule and reads the refusal.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -18,6 +41,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 export const FILES = {
   registry: "packages/icons/src/registry.ts",
+  pointrIcons: "packages/icons/src/pointr/icons.generated.ts",
   swiftIcon: "packages/ios/Sources/Components/Icon/Icon.swift",
   swiftGlyph: "packages/ios/Sources/Components/Icon/PointrGlyph.swift",
   swiftGenerated:
@@ -26,7 +50,43 @@ export const FILES = {
     "packages/android/src/main/java/com/kozmos/components/Icon/Icon.kt",
   kotlinGenerated:
     "packages/android/src/main/java/com/kozmos/components/Icon/PointrIcons.generated.kt",
+  // KozmosModalCloseButton, Drawer's and Dialog's close (decisions 251, 253).
+  swiftModalClose: "packages/ios/Sources/Components/Drawer/Drawer.swift",
+  kotlinModalClose:
+    "packages/android/src/main/java/com/kozmos/components/Drawer/Drawer.kt",
 };
+
+/** Where the web's and Vue's parts and the stories import their icons from. */
+export const PART_ROOTS = [
+  "packages/react/src",
+  "packages/vue/src",
+  "apps/docs/stories",
+];
+
+/** Where SwiftUI's and Compose's parts are. */
+export const NATIVE_ROOTS = [
+  "packages/ios/Sources",
+  "packages/android/src/main/java",
+];
+
+/**
+ * The SF Symbols crosses a SwiftUI source may still name, and why: neither is
+ * a close that draws its cross. `spokenOnly` is a cross never drawn, only the
+ * name VoiceOver says, on a line that hands it to `accessibilityRepresentation`.
+ */
+export const NATIVE_CROSSES_ALLOWED = [
+  {
+    file: "packages/ios/Sources/Components/Alert/Alert.swift",
+    symbol: "xmark.circle",
+    why: "the destructive alert's mark, not a close",
+  },
+  {
+    file: "packages/ios/Sources/Components/POICard/POICard.swift",
+    symbol: "xmark.circle.fill",
+    why: "the name the system says for the close in the reader's language when a product passes none (GAP-182); the close draws x-close",
+    spokenOnly: true,
+  },
+];
 
 /** The source between two markers, or nothing to read if either has moved. */
 function between(source, start, end, where) {
@@ -177,6 +237,80 @@ function readCompose(files) {
   };
 }
 
+/**
+ * The parts that import Pointr's `X`, by the file and the name it takes
+ * there: an import from `@kozmos-ds/icons` or its Vue entry that names `X`,
+ * alone or `as` another name.
+ */
+export function partsDrawingX(parts) {
+  const found = [];
+  for (const [file, source] of Object.entries(parts)) {
+    const imports = source.matchAll(
+      /import\s*(?:type\s+)?\{([^}]*)\}\s*from\s*["']@kozmos-ds\/icons(?:\/vue)?["']/g,
+    );
+    for (const [, specifiers] of imports)
+      for (const specifier of specifiers.split(",")) {
+        const match = specifier.trim().match(/^X(?:\s+as\s+(\w+))?$/);
+        if (match) found.push(`${file} (${match[1] ?? "X"})`);
+      }
+  }
+  return found;
+}
+
+/** The source with its comments blanked, line for line. */
+const withoutComments = (source) =>
+  source
+    .replace(/\/\*[\s\S]*?\*\//g, (comment) => comment.replace(/[^\n]/g, " "))
+    .split("\n")
+    .map((line) => line.replace(/(^|\s)\/\/.*$/, ""))
+    .join("\n");
+
+/**
+ * The native sources that draw their platform's cross where Figma draws
+ * x-close: an SF Symbols `xmark` in SwiftUI, Material's `Close`, `Clear` or
+ * `Cancel` in Compose, each by its file and what it draws.
+ */
+export function nativeClosesDrawingAPlatformCross(natives) {
+  const found = [];
+  for (const [file, source] of Object.entries(natives)) {
+    for (const line of withoutComments(source).split("\n")) {
+      if (file.endsWith(".swift"))
+        for (const [, symbol] of line.matchAll(/"(xmark[a-z0-9.]*)"/g)) {
+          const allowed = NATIVE_CROSSES_ALLOWED.find(
+            (entry) => entry.file === file && entry.symbol === symbol,
+          );
+          if (
+            !allowed ||
+            (allowed.spokenOnly &&
+              !line.includes(".accessibilityRepresentation"))
+          )
+            found.push(`${file} draws SF Symbols' ${symbol}`);
+        }
+      if (file.endsWith(".kt"))
+        for (const [cross] of line.matchAll(
+          /\bIcons\.(?:Default|Filled|Outlined|Rounded|Sharp|TwoTone)\.(?:Close|Clear|Cancel)\b|\bmaterial\.icons\.\w+\.(?:Close|Clear|Cancel)\b/g,
+        ))
+          found.push(`${file} draws Material's ${cross}`);
+    }
+  }
+  return found;
+}
+
+/** Pointr's icons by their library name: the export, and its path data. */
+export function readPointrIcons(source) {
+  const icons = new Map();
+  for (const block of source.split("\n/** ").slice(1)) {
+    const name = block.match(/Pointr `([^`]+)`, node `/)?.[1];
+    const component = block.match(/\nexport const (\w+) =/)?.[1];
+    if (!name || !component) continue;
+    const paths = [...block.matchAll(/\bd: "([^"]+)"/g)].map(
+      (match) => match[1],
+    );
+    icons.set(name, { component, paths });
+  }
+  return icons;
+}
+
 /** Every rule the registry breaks, each as a sentence naming what to fix. */
 export function findProblems(files) {
   const problems = [];
@@ -218,6 +352,68 @@ export function findProblems(files) {
       );
   }
 
+  // An alias spelled like a Pointr icon draws that icon's artwork: one name,
+  // one drawing, in code as in Figma.
+  const pointr = readPointrIcons(files.pointrIcons);
+  const pathsOf = new Map(
+    [...pointr.values()].map(({ component, paths }) => [component, paths]),
+  );
+  const drawnBy = new Map([...web.lookup, ...web.beyondMap]);
+  for (const [alias, target] of web.aliases) {
+    const library = pointr.get(alias);
+    if (!library) continue;
+    const component = drawnBy.get(target);
+    const drawn = pathsOf.get(component);
+    if (!drawn || drawn.join(" ") !== library.paths.join(" "))
+      problems.push(
+        `the alias ${alias} draws ${target} (${component ?? "nothing"}), and Pointr's ${alias} is other artwork (${library.component}): code and Figma draw different icons under one name`,
+      );
+  }
+
+  // A close draws x-close (decision 253), by name and by glyph.
+  for (const [alias, target] of web.aliases)
+    if (alias === "x")
+      problems.push(
+        `the alias x stands for ${target}: Pointr's x is another cross, so a close named x in code is not Figma's x-close (decision 253)`,
+      );
+  for (const part of partsDrawingX(files.parts ?? {}))
+    problems.push(
+      `${part} draws Pointr's x: a close draws XClose, Figma's x-close (decision 253)`,
+    );
+  if (/^\s*case "X":/m.test(files.swiftGenerated))
+    problems.push(
+      "SwiftUI generates Pointr's x as a part glyph: a close draws XClose, Figma's x-close (decision 253): run pnpm icons:native:generate",
+    );
+  if (/^\s*val X: ImageVector/m.test(files.kotlinGenerated))
+    problems.push(
+      "Compose generates Pointr's x as a part glyph: a close draws XClose, Figma's x-close (decision 253): run pnpm icons:native:generate",
+    );
+  if (!/\bKozmosCloseMark\(size: Self\.glyphSize\)/.test(files.swiftModalClose))
+    problems.push(
+      "SwiftUI's KozmosModalCloseButton does not draw KozmosCloseMark, Figma's x-close (decision 253)",
+    );
+  if (!/imageVector = KozmosPointrIcons\.XClose\b/.test(files.kotlinModalClose))
+    problems.push(
+      "Compose's KozmosModalCloseButton does not draw XClose, Figma's x-close (decision 253)",
+    );
+
+  for (const close of nativeClosesDrawingAPlatformCross(files.natives ?? {}))
+    problems.push(
+      `${close}: a native close, remove or clear draws Pointr's x-close, as Figma and the web do (decision 253)`,
+    );
+  if (
+    !/^\s*case "x-close": return \["M18 6L6 18M6 6L18 18"\]$/m.test(
+      files.swiftGenerated,
+    )
+  )
+    problems.push(
+      "SwiftUI's KozmosIcon does not draw x-close from Pointr's artwork (decision 253): add it to REGISTRY_NAMES in scripts/generate-native-icons.mjs",
+    );
+  if (!/^\s*"x-close" -> XClose$/m.test(files.kotlinGenerated))
+    problems.push(
+      "Compose's KozmosIcon does not draw x-close from Pointr's artwork (decision 253): add it to REGISTRY_NAMES in scripts/generate-native-icons.mjs",
+    );
+
   // The three platforms.
   for (const [platform, read] of [
     ["SwiftUI", readSwift],
@@ -244,23 +440,65 @@ export function findProblems(files) {
   return { problems, web };
 }
 
+/** Every source under the part roots that imports from `@kozmos-ds/icons`. */
+function readParts() {
+  const parts = {};
+  const walk = (relative) => {
+    for (const entry of fs.readdirSync(path.join(root, relative), {
+      withFileTypes: true,
+    })) {
+      const child = `${relative}/${entry.name}`;
+      if (entry.isDirectory()) {
+        if (entry.name !== "node_modules") walk(child);
+      } else if (/\.(?:tsx?|vue|mdx)$/.test(entry.name)) {
+        const source = fs.readFileSync(path.join(root, child), "utf8");
+        if (source.includes("@kozmos-ds/icons")) parts[child] = source;
+      }
+    }
+  };
+  for (const relative of PART_ROOTS) walk(relative);
+  return parts;
+}
+
+/** Every SwiftUI and Compose source of the natives' parts. */
+function readNatives() {
+  const natives = {};
+  const walk = (relative) => {
+    for (const entry of fs.readdirSync(path.join(root, relative), {
+      withFileTypes: true,
+    })) {
+      const child = `${relative}/${entry.name}`;
+      if (entry.isDirectory()) walk(child);
+      else if (/\.(?:swift|kt)$/.test(entry.name))
+        natives[child] = fs.readFileSync(path.join(root, child), "utf8");
+    }
+  };
+  for (const relative of NATIVE_ROOTS) walk(relative);
+  return natives;
+}
+
 export function readFiles() {
-  return Object.fromEntries(
-    Object.entries(FILES).map(([key, relative]) => [
-      key,
-      fs.readFileSync(path.join(root, relative), "utf8"),
-    ]),
-  );
+  return {
+    ...Object.fromEntries(
+      Object.entries(FILES).map(([key, relative]) => [
+        key,
+        fs.readFileSync(path.join(root, relative), "utf8"),
+      ]),
+    ),
+    parts: readParts(),
+    natives: readNatives(),
+  };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const { problems, web } = findProblems(readFiles());
+  const files = readFiles();
+  const { problems, web } = findProblems(files);
   if (problems.length) {
     console.error(`${problems.length} icon name problem(s):`);
     for (const problem of problems) console.error(`  ${problem}`);
     process.exit(1);
   }
   console.log(
-    `Icon names: ${web.names.length} in the registry, ${web.beyond.length} beyond it and ${web.aliases.length} aliases, on all three platforms`,
+    `Icon names: ${web.names.length} in the registry, ${web.beyond.length} beyond it and ${web.aliases.length} aliases, on all three platforms; every close draws x-close, in ${Object.keys(files.parts).length} sources that import icons and ${Object.keys(files.natives).length} native sources (decision 253); no alias names another Pointr icon`,
   );
 }

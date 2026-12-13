@@ -5,7 +5,7 @@ import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { DismissableLayer } from "@radix-ui/react-dismissable-layer";
 import { FocusScope } from "@radix-ui/react-focus-scope";
 import { Presence } from "@radix-ui/react-presence";
-import { X } from "@kozmos-ds/icons";
+import { XClose } from "@kozmos-ds/icons";
 import { cn } from "../../utils";
 import {
   OverlayContainerContext,
@@ -253,7 +253,7 @@ const DrawerContent = React.forwardRef<
           // The icon button's size, its centre where touch's 44 puts it, on
           // the title (decision 82): 16 from the top at 44, 22 at 32.
           <DialogPrimitive.Close className={DRAWER_CLOSE_CLASS}>
-            <X aria-hidden="true" className={MODAL_CLOSE_ICON_CLASS} />
+            <XClose aria-hidden="true" className={MODAL_CLOSE_ICON_CLASS} />
             <span className={MODAL_CLOSE_NAME_CLASS}>{closeLabel}</span>
           </DialogPrimitive.Close>
         ) : null}

@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Navigation
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -47,6 +46,7 @@ import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.components.adaptivemapshell.LocalKozmosPanelSurface
 import com.kozmos.utils.KozmosRoutePanelSurface
 import com.kozmos.utils.KozmosDestinationImage
+import com.kozmos.components.icon.KozmosPointrIcons
 
 enum class KozmosRoutePresentation { Standalone, Hosted }
 
@@ -129,10 +129,12 @@ fun KozmosRouteSummary(
                         onClick = onEndRoute,
                         modifier = Modifier.semantics { contentDescription = endRouteLabel }
                     ) {
+                        // Pointr's x-close at 20, as the web's (decision 253).
                         Icon(
-                            imageVector = Icons.Default.Close,
+                            imageVector = KozmosPointrIcons.XClose,
                             contentDescription = null,
-                            tint = KozmosThemeTokens.primitivesColorsEmotionalDanger600
+                            tint = KozmosThemeTokens.primitivesColorsEmotionalDanger600,
+                            modifier = Modifier.size(20.dp)
                         )
                     }
                 }

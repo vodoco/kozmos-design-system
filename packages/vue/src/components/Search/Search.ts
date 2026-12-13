@@ -7,7 +7,7 @@ import {
   type PropType,
   type SlotsType,
 } from "vue";
-import { SearchMd, X } from "@kozmos-ds/icons/vue";
+import { SearchMd, XClose } from "@kozmos-ds/icons/vue";
 import {
   cn,
   emptySearchField,
@@ -205,7 +205,7 @@ export const KozmosSearch = defineComponent({
                     onClick: clear,
                   },
                   [
-                    h(X, {
+                    h(XClose, {
                       class: FIELD_ACTION_ICON_CLASS,
                       "aria-hidden": "true",
                     }),

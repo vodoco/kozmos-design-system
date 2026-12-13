@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -30,6 +29,9 @@ import com.kozmos.components.mapcontrolbutton.KozmosMapControlButton
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.utils.kozmosSafeLink
+import com.kozmos.components.icon.KozmosPointrIcons
+import androidx.compose.runtime.CompositionLocalProvider
+import com.kozmos.components.iconbutton.LocalKozmosIconButtonGlyphSize
 
 data class KozmosMapInfoEntry(val id: String, val label: String, val href: String? = null) {
     internal val destination: String? get() = kozmosSafeLink(href, contact = true)
@@ -54,7 +56,10 @@ fun KozmosMapInfoPanel(content: KozmosMapInfoContent, onClose: () -> Unit, modif
                 if (brand != null) Box(Modifier.widthIn(max = 160.dp).heightIn(max = 48.dp)) { brand() }
                 Text(content.title, style = MaterialTheme.typography.titleLarge, color = KozmosThemeTokens.primitivesColorsForeground100, modifier = Modifier.semantics { heading() })
             }
-            KozmosIconButton(Icons.Outlined.Close, onClick = onClose, contentDescription = closeLabel)
+            // Pointr's x-close at 24, as the web's (decision 253).
+            CompositionLocalProvider(LocalKozmosIconButtonGlyphSize provides 24.dp) {
+                KozmosIconButton(KozmosPointrIcons.XClose, onClick = onClose, contentDescription = closeLabel)
+            }
         }
         content.introduction?.takeIf { it.isNotEmpty() }?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = KozmosThemeTokens.primitivesColorsForeground400) }
         if (content.faqs.isNotEmpty()) {

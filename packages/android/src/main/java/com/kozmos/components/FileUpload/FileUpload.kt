@@ -23,10 +23,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.UploadFile
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -54,6 +52,8 @@ import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.kozmos.components.icon.KozmosPointrIcons
+import com.kozmos.components.iconbutton.KozmosIconButton
 
 /** What FileUpload shows of the file it holds, as React's `preview` prop. */
 enum class KozmosFileUploadPreview {
@@ -378,9 +378,9 @@ private fun FileUploadBody(
             ) {
                 Text(changeLabel)
             }
-            IconButton(onClick = remove) {
-                Icon(Icons.Default.Close, contentDescription = removeLabel)
-            }
+            // Pointr's x-close at 16 in the ghost icon button, as the web's
+            // remove (decision 253).
+            KozmosIconButton(KozmosPointrIcons.XClose, onClick = remove, contentDescription = removeLabel)
         }
     } else if (held.size == 1) {
         FileUploadRow(modifier, first!!.second, removeLabel) { removeFile(first.first) }
@@ -460,9 +460,9 @@ private fun FileUploadRow(modifier: Modifier, fileName: String, removeLabel: Str
             style = MaterialTheme.typography.bodyMedium,
             color = KozmosThemeTokens.primitivesColorsForeground100
         )
-        IconButton(onClick = remove) {
-            Icon(Icons.Default.Close, contentDescription = removeLabel)
-        }
+        // Pointr's x-close at 16 in the ghost icon button, as the web's
+        // remove (decision 253).
+        KozmosIconButton(KozmosPointrIcons.XClose, onClick = remove, contentDescription = removeLabel)
     }
 }
 

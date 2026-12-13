@@ -24,7 +24,7 @@ import {
   AlertTriangle,
   Check,
   InfoCircle,
-  X,
+  XClose,
 } from "@kozmos-ds/icons/vue";
 import {
   cn,
@@ -1079,7 +1079,7 @@ export const KozmosToastClose = defineComponent({
         props.asChild,
         close,
         // Its cross, as React's draws it in place of any children.
-        () => [h(X, { class: TOAST_CLOSE_ICON_CLASS })],
+        () => [h(XClose, { class: TOAST_CLOSE_ICON_CLASS })],
       );
     };
   },

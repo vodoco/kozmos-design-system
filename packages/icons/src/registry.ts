@@ -923,7 +923,6 @@ export const kozmosIconAliases = {
   add: "plus",
   back: "arrow-left",
   close: "x-close",
-  delete: "trash-01",
   edit: "edit-01",
   home: "home-line",
   location: "marker-pin-01",
@@ -936,7 +935,12 @@ export const kozmosIconAliases = {
   user: "user-01",
   users: "users-01",
   warning: "alert-triangle",
-  x: "x-close",
+  // No `x` (decision 253): Pointr's `x` is another cross, `X`, 8 across at 16
+  // where `x-close` is about 9.3. A close is `x-close`, the one cross in
+  // Figma's icon library, by name as by glyph; `x` drew it under the other's
+  // name until 13 Dec 2026. No `delete` either: Pointr's `delete` is a
+  // backspace key, and the alias drew `trash-01` under its name. An alias the
+  // Pointr Icon Library also names draws that icon (pnpm icons:names:check).
 
   // The venue set's: what a product holds for a place. Each is a taxonomy
   // mainType or subType as Pointr publishes it (10.16.0), a `serviceTypes`

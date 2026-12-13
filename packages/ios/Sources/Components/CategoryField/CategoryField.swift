@@ -78,8 +78,8 @@ public struct KozmosCategoryField<Icon: View>: View {
             // 2, so the circle sits 8 from the edge, where the prototype
             // measured it.
             Button(action: onClear) {
-                Image(systemName: "xmark")
-                    .font(.system(size: 14, weight: .semibold))
+                // Pointr's x-close at 16, as the web's (decision 253).
+                KozmosCloseMark(size: 16)
                     .foregroundColor(KozmosColors.primitivesColorsForeground0)
                     .frame(width: Self.clearSize, height: Self.clearSize)
                     .frame(width: Self.clearHitArea, height: Self.clearHitArea)

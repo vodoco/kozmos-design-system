@@ -213,8 +213,8 @@ public struct KozmosDialog<Content: View>: View {
     }
 
     /// Drawer's close (decision 245, GAP-360): borderless, its glyph muted
-    /// grey, the web's 16 X in a 44 target (decision 251), named by
-    /// `closeLabel`. `showsCloseButton: false` draws none; a tap on the scrim,
+    /// grey, Figma's 16 `x-close` in a 44 target (decisions 251 and 253),
+    /// named by `closeLabel`. `showsCloseButton: false` draws none; a tap on the scrim,
     /// VoiceOver's escape and the dialog's own actions still close it.
     private var closeButton: some View {
         KozmosModalCloseButton(label: closeLabel) {

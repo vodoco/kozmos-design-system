@@ -103,7 +103,8 @@ final class KozmosIconNamesTests: XCTestCase {
     @MainActor func testEveryAliasTheWebRegistryAcceptsDrawsItsName() throws {
         let names = Set(try Self.webRegistryNames() + Self.webNamesBeyondTheLibrary())
         let aliases = try Self.webRegistryAliases()
-        XCTAssertGreaterThanOrEqual(aliases.count, 57, "the web registry lists \(aliases.count) aliases; the list was not read")
+        // 55 since the aliases x and delete went (decision 253).
+        XCTAssertGreaterThanOrEqual(aliases.count, 55, "the web registry lists \(aliases.count) aliases; the list was not read")
         for (alias, name) in aliases {
             XCTAssertTrue(names.contains(name), "\(alias) stands for \(name), which the registry does not know")
             let drawn = try DrawnPixels.draw(KozmosIcon(alias, size: .xl), scale: 3)

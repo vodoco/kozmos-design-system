@@ -413,7 +413,9 @@ fun KozmosNotice(
                             },
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(resolveIconVector("x"), contentDescription = null, tint = ink, modifier = Modifier.size(markSize))
+                        // By its name, x-close: KozmosIcon draws Pointr's, at
+                        // 16, as the web's (decision 253).
+                        Icon(resolveIconVector("x-close"), contentDescription = null, tint = ink, modifier = Modifier.size(markSize))
                     }
                 }
             }

@@ -16,7 +16,7 @@ import {
   type VNode,
 } from "vue";
 import { useDirection } from "reka-ui";
-import { X } from "@kozmos-ds/icons/vue";
+import { XClose } from "@kozmos-ds/icons/vue";
 import {
   CHIP_ICON_CLASS,
   CHIP_LABEL_CLASS,
@@ -333,7 +333,7 @@ export const KozmosChip = defineComponent({
                   type: "button",
                 },
                 [
-                  h(X, {
+                  h(XClose, {
                     "aria-hidden": "true",
                     class: CHIP_REMOVE_ICON_CLASS,
                   }),

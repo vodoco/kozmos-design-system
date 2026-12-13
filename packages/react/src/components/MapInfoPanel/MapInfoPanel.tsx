@@ -1,5 +1,5 @@
 import React from "react";
-import { X } from "@kozmos-ds/icons";
+import { XClose } from "@kozmos-ds/icons";
 import {
   Accordion,
   AccordionItem,
@@ -119,7 +119,7 @@ export const MapInfoPanel = React.forwardRef<HTMLElement, MapInfoPanelProps>(
               aria-label={closeLabel}
               onClick={onClose}
             >
-              <X aria-hidden="true" />
+              <XClose aria-hidden="true" />
             </Button>
           </div>
           <div className="kozmos-map-info-heading">

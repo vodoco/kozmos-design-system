@@ -137,8 +137,8 @@ public struct KozmosCombobox: View {
 
                 if clearable && !inputValue.isEmpty && !disabled && !readOnly {
                     Button(action: clearSelection) {
-                        Image(systemName: "xmark")
-                            .font(.subheadline.weight(.semibold))
+                        // Pointr's x-close at 16, as the web's (decision 253).
+                        KozmosCloseMark(size: 16)
                             .frame(width: 44, height: 44)
                             .contentShape(Rectangle())
                     }

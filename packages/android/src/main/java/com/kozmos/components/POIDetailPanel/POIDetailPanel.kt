@@ -20,7 +20,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BookmarkBorder
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material3.Divider
@@ -80,6 +79,7 @@ import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
 import kotlin.math.ceil
 import kotlin.math.sqrt
+import com.kozmos.components.icon.KozmosPointrIcons
 
 /**
  * Controlled state for a single POI action button.
@@ -640,7 +640,8 @@ private fun Header(
                         )
                     }
                     if (onClose != null) {
-                        HeaderButton(icon = Icons.Default.Close, label = closeLabel, onClick = onClose)
+                        // Pointr's x-close at 20, as the web's (decision 253).
+                        HeaderButton(icon = KozmosPointrIcons.XClose, label = closeLabel, onClick = onClose)
                     }
                 }
             }
