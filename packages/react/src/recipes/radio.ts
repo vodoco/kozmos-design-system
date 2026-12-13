@@ -136,3 +136,11 @@ export const RADIO_CARD_DESCRIPTION_CLASS =
 export function untitledRadioBoxWarning(variant: "card" | "tile") {
   return `RadioGroupItem: a ${variant} has no label and no aria-label, so nothing names it to a screen reader; its description is never its name. Pass label, or aria-label for an icon-only tile.`;
 }
+
+/**
+ * What an item given its own `checked` says in development, once an item
+ * (decision 254): it is ignored, as the group's value alone chooses an item
+ * (Radix's RadioGroup 1.4.1), and it is removed in 1.0.
+ */
+export const IGNORED_RADIO_CHECKED_WARNING =
+  "RadioGroupItem: checked is deprecated and ignored, as the group's value alone chooses an item; it is removed in 1.0. Pass the item's value to the group as its value or defaultValue instead (v-model or default-value in Vue).";

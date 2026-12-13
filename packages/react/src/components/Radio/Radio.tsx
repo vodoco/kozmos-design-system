@@ -10,6 +10,7 @@ import { ControlText } from "../Label/ControlText";
 import { useKozmosAnalytics } from "../../utils/analytics";
 // The recipe is shared with Vue's KozmosRadioGroup (recipes/radio.ts).
 import {
+  IGNORED_RADIO_CHECKED_WARNING,
   RADIO_CARD_DESCRIPTION_CLASS,
   RADIO_CARD_LINE_CLASS,
   RADIO_CARD_TITLE_CLASS,
@@ -158,6 +159,21 @@ export type RadioGroupItemVariant = "default" | "card" | "tile";
 // Once a page: a card or tile with no title and no name of its own.
 let warnedUntitledBox = false;
 
+/**
+ * Warns once an item, in development, when it is given its own `checked`
+ * (decision 254): ignored, so no product loses it silently. Called only in
+ * development, so an app's production build drops it whole.
+ */
+function useWarnIgnoredChecked(checked: boolean | undefined) {
+  const warned = React.useRef(false);
+  const given = checked !== undefined;
+  React.useEffect(() => {
+    if (!given || warned.current) return;
+    warned.current = true;
+    console.warn(IGNORED_RADIO_CHECKED_WARNING);
+  }, [given]);
+}
+
 export interface RadioGroupItemProps extends React.ComponentPropsWithoutRef<
   typeof RadioGroupPrimitive.Item
 > {
@@ -181,8 +197,11 @@ export interface RadioGroupItemProps extends React.ComponentPropsWithoutRef<
   media?: React.ReactNode;
   error?: boolean;
   /**
-   * @deprecated Ignored: the group's value alone chooses an item. Radix's
-   * RadioGroup (1.4.1) no longer lets an item's own `checked` override it.
+   * @deprecated Ignored, and removed in 1.0: the group's value alone chooses
+   * an item, as Radix's RadioGroup (1.4.1) decides it, never an item's own
+   * `checked`. Pass the item's value to the group as its `value` or
+   * `defaultValue` instead. Given, it says so once an item in development
+   * (decision 254).
    */
   checked?: boolean;
 }
@@ -203,11 +222,16 @@ const RadioGroupItem = React.forwardRef<
       "aria-describedby": ariaDescribedBy,
       onKeyDown,
       // Not handed on: Radix's item (1.4.1) would write it on its button.
-      checked: _checked,
+      checked,
       ...props
     },
     ref,
   ) => {
+    // `process.env.NODE_ENV` is the build's, never changed while an app
+    // runs, so every render calls the same hooks. An app's production build
+    // replaces it and drops the call, the hook and the warning's words, so
+    // the warning costs it nothing.
+    if (process.env.NODE_ENV !== "production") useWarnIgnoredChecked(checked);
     // Radix's item sets its own onKeyDown over the app's, so the app's was
     // never called (GAP-296). The item is drawn on a button of Kozmos's own,
     // which Radix slots onto: the button's handler runs first, then Radix's,

@@ -39,7 +39,8 @@ import { element } from "./slotted";
  * one Tab stop that sends focus to the chosen option, the arrows move and
  * choose (and pass a disabled option), Enter does not choose, a controlled
  * group waits for its owner, a mixed group drops its choice and the reset
- * brings it back with focus on an option, and an untitled card warns once.
+ * brings it back with focus on an option, an untitled card warns once, and
+ * an item given its own `checked` warns once, choosing nothing (decision 254).
  */
 const inTheme = (...children: (Drawn | string)[]): Drawn => ({
   react: KozmosReact.ThemeProvider,
@@ -937,5 +938,104 @@ describe("KozmosRadioGroup, mounted, as React's", () => {
         "RadioGroupItem: a card has no label and no aria-label, so nothing names it to a screen reader; its description is never its name. Pass label, or aria-label for an icon-only tile.",
       ],
     ]);
+  });
+
+  // Decision 254: an item's own `checked` stays ignored until 1.0, and says
+  // so once an item in development, as React's does.
+  it("an item's own checked chooses nothing, and says so once an item in development, as React's", async () => {
+    const IGNORED_CHECKED =
+      "RadioGroupItem: checked is deprecated and ignored, as the group's value alone chooses an item; it is removed in 1.0. Pass the item's value to the group as its value or defaultValue instead (v-model or default-value in Vue).";
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const levels = [
+      { value: "a", label: "Option A", checked: false },
+      { value: "b", label: "Option B" },
+      { value: "c", label: "Option C" },
+      { value: "d", label: "Option D" },
+    ];
+    // Drawn twice: b says it is checked, then that it is not; d is given
+    // nothing, then checked.
+    const given = (index: number, again: boolean) =>
+      index === 1
+        ? { checked: !again }
+        : index === 3 && again
+          ? { checked: true }
+          : {};
+    const reactGroup = (again: boolean) =>
+      React.createElement(
+        KozmosReact.RadioGroup,
+        { "aria-label": "Level", defaultValue: "a" },
+        levels.map((level, index) =>
+          React.createElement(KozmosReact.RadioGroupItem, {
+            key: level.value,
+            ...level,
+            ...given(index, again),
+          }),
+        ),
+      );
+    const reactHost = await mountReact(reactGroup(false));
+    await act(async () => reactRoot!.render(reactGroup(true)));
+    const reactWarnings = warn.mock.calls.splice(0);
+    // a, b and d were each given it: one warning each, however often drawn.
+    expect(reactWarnings).toEqual([
+      [IGNORED_CHECKED],
+      [IGNORED_CHECKED],
+      [IGNORED_CHECKED],
+    ]);
+
+    const again = ref(false);
+    const vueHost = await mountVue(() =>
+      h(KozmosRadioGroup, { "aria-label": "Level", defaultValue: "a" }, () =>
+        levels.map((level, index) =>
+          h(KozmosRadioGroupItem, {
+            key: level.value,
+            ...level,
+            ...given(index, again.value),
+          }),
+        ),
+      ),
+    );
+    again.value = true;
+    await nextTick();
+    expect(warn.mock.calls).toEqual(reactWarnings);
+    // The group's value alone chooses: a, which says it is not checked,
+    // and none that says it is.
+    const states = (root: HTMLElement) =>
+      radios(root).map((radio) => radio.getAttribute("aria-checked"));
+    expect(states(reactHost)).toEqual(["true", "false", "false", "false"]);
+    expect(states(vueHost)).toEqual(states(reactHost));
+    expect(snapshot(vueHost)).toBe(snapshot(reactHost));
+  });
+
+  it("says nothing of checked without it, nor in production, as React's", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    await mountReact(
+      React.createElement(
+        KozmosReact.RadioGroup,
+        { "aria-label": "Level", defaultValue: "1" },
+        reactItems(),
+      ),
+    );
+    await mountVue(() =>
+      h(KozmosRadioGroup, { "aria-label": "Level", defaultValue: "1" }, () =>
+        vueItems(),
+      ),
+    );
+    expect(warn).not.toHaveBeenCalled();
+    vueApp?.unmount();
+    vi.stubEnv("NODE_ENV", "production");
+    try {
+      await mountVue(() =>
+        h(KozmosRadioGroup, { "aria-label": "Level", defaultValue: "1" }, () =>
+          h(KozmosRadioGroupItem, {
+            value: "1",
+            label: "Level 1",
+            checked: true,
+          }),
+        ),
+      );
+    } finally {
+      vi.unstubAllEnvs();
+    }
+    expect(warn).not.toHaveBeenCalled();
   });
 });
