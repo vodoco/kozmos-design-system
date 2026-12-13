@@ -100,8 +100,11 @@ It forwards its ref to `HTMLButtonElement`. Its props are `RadioGroupItemProps`,
 - `error`: `boolean`, optional, default `false`.
 - `checked`: `boolean`, optional.
 
-  **Deprecated.** Ignored: the group's value alone chooses an item. Radix's
-  RadioGroup (1.4.1) no longer lets an item's own `checked` override it.
+  **Deprecated.** Ignored, and removed in 1.0: the group's value alone chooses
+  an item, as Radix's RadioGroup (1.4.1) decides it, never an item's own
+  `checked`. Pass the item's value to the group as its `value` or
+  `defaultValue` instead. Given, it says so once an item in development
+  (decision 254).
 
 - `asChild`: `boolean`, optional.
 - `value`: `string`, **required**.
