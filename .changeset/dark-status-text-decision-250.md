@@ -22,3 +22,14 @@ text role, success 600, a green (5.57:1 over a saturated map, measured as decisi
 read near-white. Light glass keeps success 1000 (6.16:1). The stylesheet sets the step on each Kozmos root for its own
 theme, `--kozmos-glass-success-text`, as it sets the field wash, so a nested root of the other theme takes its own.
 Status unknown keeps its text role on glass, alert 500 in dark (5.54:1); Busy keeps danger 800 in both.
+
+**RouteOptionCard's warning is the alert text role, `text-warning-text`.** It was `text-warning-foreground`,
+foreground 1000, the ink for a warning fill: white on the white card in light and black on the black card in dark, so
+the warning could not be seen in either theme. Vue's RouteOptionCard, bridged to React's, follows.
+
+SwiftUI and Compose draw their fields' status colours as React's field recipe does, in light as well as dark: the
+words, the label and the message, in the emotion's text role, and the edge in `border-warning` and `border-success`,
+the ramp's 800. That is a parity and contrast fix toward React's colours, not a change of the light tokens: the light
+values of every role and step above are unchanged. The native changelogs say what moved; Figma binds the field's edge
+and focus ring at the ramp's 800, as the code draws them, and FeedbackCard's thanks and RouteOptionCard's warning in
+the text roles.

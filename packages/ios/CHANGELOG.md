@@ -15,6 +15,20 @@ Native source changes on `main` after the 0.18.0 snapshot below. Nothing here is
   the role in dark (5.57:1 over a saturated map, as the web measures), where success 1000 read near-white; light
   keeps success 1000. `KozmosAlert`'s success and warning words, icon and edge take the two roles, where they took
   the primitives' 900 in both themes: unchanged in light, green and amber in dark, as the web's Alert draws them.
+  Its destructive words, icon and edge take the danger text role, 700, where they were danger 600.
+- **Fields draw their status colours as React's do, in light as well as dark (decision 250).** SwiftUI's fields drew a
+  status's words and edge in each ramp's 600, which as words read 2.8:1 (success) and 1.9:1 (alert) on white. A
+  status's words, the label, the message, an error's value and a stepper's or a password toggle's glyph, are now the
+  emotion's text role (`semanticsEmotionSuccessText`, `semanticsEmotionAlertText`, `semanticsEmotionDangerText`), and
+  the edge React's `border-warning` and `border-success`, alert 800 and success 800; an error's edge stays danger 600.
+  This is a parity and contrast fix toward React's colours, not a change of the light tokens, and it shows in light:
+  success words were #23B26B and are #14653D, warning words #F9A707 and are #744D03, error words #D41C42 and are
+  #B01736; success and warning edges are #197F4C and #A06B04. Input, PasswordInput, NumberInput, OTPInput, Combobox,
+  MultiSelect, ChipInput, ColorPicker, DatePicker, TimePicker, DateRangePicker and FieldWrapper move. A required mark,
+  a FileUpload's refusal, and the label of a Checkbox, Radio or Switch in error take the danger text role; Select's
+  value in error does too; FeedbackCard's thanks mark takes the success text role and RouteOptionCard's warning the
+  alert text role, as React's do. `KozmosText`'s `.success`, `.warning` and `.danger` tones are the three text roles,
+  as React's `color="destructive"` is, where they were each ramp's 600.
 - **On a phone MapAttribution draws the Pointr logo alone unless the product turns the credits on (decision
   246).** This changes what a phone shows by default. `KozmosMapAttribution(credits:brand:showBrand:showCredits:…)`
   takes `showCredits: Bool?`, `nil` by default: a product whose map data's licence asks for a visible credit
