@@ -4486,8 +4486,11 @@ section("TourStep (GAP-188, decision 136)");
         const toneInk = warning
           ? "Emotion/alert/text"
           : "Emotion/informative/text";
+        // The warning's mark is its words' role, alert as text, an amber in
+        // dark (decision 250); the info pointer keeps info 800, which is the
+        // informative text role's step in both themes.
         const toneMark = warning
-          ? "Colors/emotional/alert/900"
+          ? "Emotion/alert/text"
           : "Colors/emotional/info/800";
         const wash = named(instruction, "Instruction Fill");
         const edge = named(instruction, "Instruction Edge");
@@ -5919,6 +5922,27 @@ section("Decision 59: the theme fill and what sits on it");
       plugin.searchBarConfig("Default", "Focus").stroke === ACCENT,
     `a focused field's edge is the theme's 600 (${plugin.inputConfig("Focus", "Default").fieldStroke}, ${plugin.searchBarConfig("Default", "Focus").stroke})`,
   );
+  // Decision 250 (the owner's ruling of 13 Dec 2026, GAP-373): a field's
+  // warning and success words, its label and its message, and an Alert's
+  // success and warning words, icon and edge bind their emotion's text
+  // role, as the code's do: the ramp's 900 in light, the primitive they
+  // bound, and a green and an amber in dark, where 900 read near-white. A
+  // field's edge keeps its step.
+  for (const [status, role, step] of [
+    ["Warning", "Emotion/alert/text", "Colors/emotional/alert/900"],
+    ["Success", "Emotion/success/text", "Colors/emotional/success/900"],
+  ]) {
+    const field = plugin.inputConfig("Default", status);
+    const alert = plugin.alertConfig(status);
+    ok(
+      field.label === role &&
+        field.helper === role &&
+        field.fieldStroke === step &&
+        alert.foreground === role &&
+        alert.stroke === role,
+      `a ${status} field's words and a ${status} Alert bind ${role} (decision 250): the field's label ${field.label}, message ${field.helper}, edge ${field.fieldStroke}; the Alert's ink ${alert.foreground}, edge ${alert.stroke}`,
+    );
+  }
   const button = await plugin.createButtonVariant({
     variant: "Default",
     size: "Default",

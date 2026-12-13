@@ -19,7 +19,7 @@ const RUN_NAMESPACE = "kozmos_ds_importer";
  * Derived from a hash of this file by `pnpm figma:stamp`, and held current by
  * `pnpm figma:stamp --check`. Never edit it by hand.
  */
-const PLUGIN_BUILD = "422ebe447ade";
+const PLUGIN_BUILD = "8258deb8115f";
 const EXAMPLE_CHILD_SIZING_DATA_KEY = "exampleChildSizing";
 // Inter, because Figma takes one real family and the System role is a stack.
 // `ui-sans-serif, system-ui, -apple-system, ... Roboto ...` resolves to SF Pro
@@ -72670,8 +72670,11 @@ const TOUR_STEP_SAMPLE = {
 const TOUR_STEP_POINTER_PATH =
   "M13.3724 13.8278L10.7756 20.5054C10.5356 21.1223 10.4157 21.4308 10.2461 21.5174C10.0991 21.5924 9.92465 21.5901 9.77973 21.5113C9.61246 21.4203 9.50064 21.1088 9.277 20.4858L3.57304 4.59605C3.39008 4.08635 3.29859 3.8315 3.35629 3.6649C3.40645 3.52004 3.52029 3.40621 3.66514 3.35605C3.83175 3.29835 4.0866 3.38983 4.59629 3.5728L20.486 9.2768C21.109 9.50044 21.4205 9.61226 21.5115 9.77954C21.5903 9.92446 21.5926 10.099 21.5176 10.2459C21.431 10.4155 21.1225 10.5355 20.5056 10.7754L13.828 13.3722C13.7072 13.4192 13.6468 13.4427 13.5959 13.479C13.5508 13.5112 13.5114 13.5506 13.4792 13.5957C13.4429 13.6466 13.4194 13.707 13.3724 13.8278Z";
 // The instruction's tones, as Notice draws them: info with the pointer,
-// warning with Notice's own mark. The words take the tone's text role; the
-// mark its primitive, which the icons' strokes may bind.
+// warning with Notice's own mark. The words take the tone's text role, and
+// so does the warning's mark, as the code's mark takes its words' colour:
+// alert 900 stayed near-white in dark, where the role is an amber (decision
+// 250). The info pointer keeps info 800, the informative role's step in
+// both themes.
 const TOUR_STEP_TONES = {
   Info: {
     fill: { name: "Colors/emotional/info/700", fallback: "#2379A4" },
@@ -72682,7 +72685,7 @@ const TOUR_STEP_TONES = {
   Warning: {
     fill: { name: "Colors/emotional/alert/800", fallback: "#A06B04" },
     ink: { name: "Emotion/alert/text", fallback: "#744D03" },
-    mark: { name: "Colors/emotional/alert/900", fallback: "#744D03" },
+    mark: { name: "Emotion/alert/text", fallback: "#744D03" },
     icon: "alert-triangle",
   },
 };
@@ -102022,27 +102025,34 @@ function inputConfig(state, status) {
   }
 
   if (isError || isWarning || isSuccess) {
+    // A warning's and a success's words, the label and the message, are
+    // their emotion's text role, as the code's field message is: the
+    // ramp's 900 in light, and a green and an amber in dark (decision 250),
+    // where 900 read near-white. The edge keeps the step.
     const tone = isError
       ? {
           token: "Colors/emotional/danger/600",
+          words: "Colors/emotional/danger/600",
           fallback: "#D41C42",
         }
       : isWarning
         ? {
             token: "Colors/emotional/alert/900",
+            words: "Emotion/alert/text",
             fallback: "#744D03",
           }
         : {
             token: "Colors/emotional/success/900",
+            words: "Emotion/success/text",
             fallback: "#14653D",
           };
 
     return {
       fieldFill: isReadonly ? "Colors/background/100" : "Colors/background/0",
       fieldStroke: tone.token,
-      label: tone.token,
+      label: tone.words,
       placeholder: "Colors/foreground/400",
-      helper: tone.token,
+      helper: tone.words,
       fieldFillFallback: isReadonly ? "#E3E4E8" : "#FFFFFF",
       fieldStrokeFallback: tone.fallback,
       labelFallback: tone.fallback,
@@ -102198,11 +102208,14 @@ function alertConfig(variant) {
       strokeFallback: "#D41C42",
       foregroundFallback: "#D41C42",
     },
+    // Success and warning are their emotion's text role, words, icon and
+    // edge, as SwiftUI's and Compose's alerts draw them and React's words:
+    // the ramp's 900 in light, a green and an amber in dark (decision 250).
     Success: {
       icon: "check",
       background: "Surface/0",
-      stroke: "Colors/emotional/success/900",
-      foreground: "Colors/emotional/success/900",
+      stroke: "Emotion/success/text",
+      foreground: "Emotion/success/text",
       backgroundFallback: "#FFFFFF",
       strokeFallback: "#14653D",
       foregroundFallback: "#14653D",
@@ -102210,8 +102223,8 @@ function alertConfig(variant) {
     Warning: {
       icon: "alert-triangle",
       background: "Surface/0",
-      stroke: "Colors/emotional/alert/900",
-      foreground: "Colors/emotional/alert/900",
+      stroke: "Emotion/alert/text",
+      foreground: "Emotion/alert/text",
       backgroundFallback: "#FFFFFF",
       strokeFallback: "#744D03",
       foregroundFallback: "#744D03",

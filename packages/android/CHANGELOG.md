@@ -13,7 +13,8 @@ Native source changes on `main` after the 0.18.0 snapshot below. Nothing here is
   pill's success, Tag, Chip, EmptyState and the progress ring in those emotions, a result's Nearby walk and opening
   hours, POIDetailPanel's toned summary, and a place's live status. On glass, `KozmosRouteSummary`'s Available takes
   the role in dark (5.57:1 over a saturated map, as the web measures), where success 1000 read near-white; light
-  keeps success 1000.
+  keeps success 1000. `KozmosAlert`'s success and warning words, icon and edge take the two roles, where they took
+  the primitives' 900 in both themes: unchanged in light, green and amber in dark, as the web's Alert draws them.
 - **On a phone MapAttribution draws the Pointr logo alone unless the product turns the credits on (decision
   246).** This changes what a phone shows by default. `KozmosMapAttribution` takes `showCredits: Boolean?`,
   its last parameter, `null` by default: a product whose map data's licence asks for a visible credit

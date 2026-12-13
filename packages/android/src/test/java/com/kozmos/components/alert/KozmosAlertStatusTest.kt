@@ -24,6 +24,7 @@ import com.kozmos.components.themeprovider.KozmosMaterialTheme
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.tokens.LocalKozmosUseDarkTokens
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -103,6 +104,50 @@ class KozmosAlertStatusTest {
             }
         }
         assertEquals("parts not drawn in their alert's status", emptyList<String>(), wrong)
+    }
+
+    /**
+     * Decision 250 (the owner's ruling of 13 Dec 2026, GAP-373): a success
+     * alert's words, icon and edge are the success text role, and a warning
+     * alert's the alert text role, as React's Alert draws them. They were each
+     * ramp's 900 in both themes, near-white in dark; in dark they are now
+     * success 600 and alert 500, a green and an amber. Light is unchanged: the
+     * roles are 900 there.
+     */
+    @Test fun theSuccessAndWarningAlertsTakeTheTextRoles() {
+        for ((status, step) in listOf<Pair<AlertStatus, @Composable () -> Color>>(
+            AlertStatus.Success to { KozmosThemeTokens.primitivesColorsEmotionalSuccess600 },
+            AlertStatus.Warning to { KozmosThemeTokens.primitivesColorsEmotionalAlert500 }
+        )) {
+            var ink = 0
+            val drawn = paparazzi.drawn(frames) {
+                CompositionLocalProvider(LocalKozmosUseDarkTokens provides true) {
+                    KozmosMaterialTheme {
+                        ink = step().toArgb()
+                        Box(Modifier.fillMaxSize().background(KozmosThemeTokens.primitivesColorsBackground0)) {
+                            KozmosAlert(status = status, modifier = Modifier.padding(20.dp).width(320.dp)) {
+                                KozmosAlertTitle(title = "Level 2 is closed")
+                            }
+                        }
+                    }
+                }
+            }
+            var inked = 0
+            for (y in 0 until drawn.height) for (x in 0 until drawn.width) if (DrawnPixels.matches(drawn.argb(x, y), ink, 24)) inked++
+            assertTrue("a $status alert in dark draws $inked pixels in its Text role ${DrawnPixels.hex(ink)}", inked > 10)
+        }
+        var light = emptyList<Int>()
+        var was = emptyList<Int>()
+        paparazzi.drawn(frames) {
+            CompositionLocalProvider(LocalKozmosUseDarkTokens provides false) {
+                light = listOf(colourOf(AlertStatus.Success).toArgb(), colourOf(AlertStatus.Warning).toArgb())
+                was = listOf(
+                    KozmosThemeTokens.primitivesColorsEmotionalSuccess900.toArgb(),
+                    KozmosThemeTokens.primitivesColorsEmotionalAlert900.toArgb()
+                )
+            }
+        }
+        assertEquals("success and warning in light", was.map { DrawnPixels.hex(it) }, light.map { DrawnPixels.hex(it) })
     }
 
     /** A status or a colour given to a part still wins over its alert's. */

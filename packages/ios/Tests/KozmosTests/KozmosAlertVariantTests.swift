@@ -66,6 +66,33 @@ final class KozmosAlertVariantTests: XCTestCase {
                        "the icon in a destructive alert is not the destructive icon")
     }
 
+    /// Decision 250 (the owner's ruling of 13 Dec 2026, GAP-373): a success
+    /// alert's words, icon and edge are the success text role, and a warning
+    /// alert's the alert text role, as React's Alert draws them. They were each
+    /// ramp's 900 in both themes, near-white in dark; in dark they are now
+    /// success 600 and alert 500, a green and an amber. Light is unchanged:
+    /// the roles are 900 there.
+    @MainActor func testTheSuccessAndWarningAlertsTakeTheTextRoles() throws {
+        for (variant, name, light, dark, words) in [
+            (Variant.success, "success", KozmosColors.primitivesColorsEmotionalSuccess900,
+             KozmosColors.primitivesColorsEmotionalSuccess600, "success 600"),
+            (Variant.warning, "warning", KozmosColors.primitivesColorsEmotionalAlert900,
+             KozmosColors.primitivesColorsEmotionalAlert500, "alert 500"),
+        ] {
+            let drawn = try DrawnPixels.draw(
+                KozmosAlert<AnyView>(variant: variant) { AnyView(KozmosAlertTitle("Level 2 is closed")) }
+                    .frame(width: 320)
+                    .environment(\.colorScheme, .dark)
+            )
+            let ink = try DrawnPixels.resolved(dark, in: .dark)
+            let inked = drawn.count(in: CGRect(origin: .zero, size: drawn.size), where: DrawnPixels.matches(ink, tolerance: 24))
+            XCTAssertGreaterThan(inked, 10, "a \(name) alert in dark is not drawn in \(words) (\(inked) pixels)")
+            let inLight = try DrawnPixels.resolved(variant.foregroundColor, in: .light)
+            let was = try DrawnPixels.resolved(light, in: .light)
+            XCTAssertTrue(inLight == was, "a \(name) alert in light is \(describe(inLight)), not \(describe(was))")
+        }
+    }
+
     /// A variant or a colour given to a part still wins over its alert's.
     @MainActor func testAPartsOwnVariantOrColourWins() throws {
         let theme = try DrawnPixels.resolved(KozmosColors.primitivesColorsTheme600, in: .light)
