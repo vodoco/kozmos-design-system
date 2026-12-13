@@ -358,6 +358,25 @@
         "textLineHeight": 20,
         "radius": 16,
         "strokeWidth": 1
+      },
+      "statusColors": {
+        "decision": 255,
+        "label": "role",
+        "message": "role",
+        "value": "rest",
+        "placeholder": "rest",
+        "actions": "rest",
+        "edge": "step",
+        "roles": {
+          "error": "danger",
+          "warning": "alert",
+          "success": "success"
+        },
+        "edges": {
+          "error": "danger/600",
+          "warning": "alert/800",
+          "success": "success/800"
+        }
       }
     }
   }

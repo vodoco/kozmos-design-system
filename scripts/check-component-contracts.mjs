@@ -11717,6 +11717,279 @@ assertContains(
   "semanticsRadiusControl",
   "Android Input field radius uses the Control role",
 );
+
+// A field in a status (decision 255, Material's convention, on every
+// platform): its label and its message are the status's text role; its typed
+// value, its digits, its placeholder and its action icons (the password
+// toggle, the steppers' glyphs) stay as at rest; its edge is the status's
+// step. Every rule broken is listed, not the first.
+{
+  const statusColors = contract.components.input.statusColors;
+  if (
+    statusColors?.decision !== 255 ||
+    statusColors.label !== "role" ||
+    statusColors.message !== "role" ||
+    statusColors.value !== "rest" ||
+    statusColors.placeholder !== "rest" ||
+    statusColors.actions !== "rest" ||
+    statusColors.edge !== "step"
+  ) {
+    fail(
+      `${contractPath}: components.input.statusColors is not decision 255's (label and message in the role, value, placeholder and actions at rest, edge in the step)`,
+    );
+  }
+  const broken = [];
+  /** The text between the brace after `head` and its partner. */
+  const body = (filePath, content, head) => {
+    const start = content.indexOf(head);
+    if (start < 0) {
+      broken.push(`${filePath}: no ${JSON.stringify(head)}`);
+      return "";
+    }
+    const open = content.indexOf("{", start + head.length - 1);
+    let depth = 0;
+    for (let at = open; at < content.length; at += 1) {
+      if (content[at] === "{") depth += 1;
+      if (content[at] === "}") depth -= 1;
+      if (depth === 0) return content.slice(open + 1, at);
+    }
+    return content.slice(open + 1);
+  };
+  const lacks = (filePath, text, pattern, label) => {
+    if (
+      pattern instanceof RegExp ? pattern.test(text) : text.includes(pattern)
+    ) {
+      broken.push(`${filePath}: ${label}`);
+    }
+  };
+  const has = (filePath, text, pattern, label) => {
+    if (
+      !(pattern instanceof RegExp ? pattern.test(text) : text.includes(pattern))
+    ) {
+      broken.push(`${filePath}: ${label}`);
+    }
+  };
+  const webRole = {
+    danger: "text-destructive-text",
+    alert: "text-warning-text",
+    success: "text-success-text",
+  };
+  const webStatus = { error: "error", warning: "warning", success: "success" };
+
+  // The web, React's and Vue's: the stylesheet and the shared recipes.
+  const ownedPath = "packages/styles/src/styles/owned-components.css";
+  const owned = read(ownedPath);
+  for (const status of Object.keys(statusColors.roles)) {
+    lacks(
+      ownedPath,
+      body(ownedPath, owned, `.kozmos-input-${webStatus[status]} {`),
+      /\btext-/,
+      `.kozmos-input-${status} colours the typed value (decision 255: it stays plain)`,
+    );
+    has(
+      ownedPath,
+      body(ownedPath, owned, `.kozmos-field-label.kozmos-field-${status} {`),
+      webRole[statusColors.roles[status]],
+      `the label in ${status} is not ${webRole[statusColors.roles[status]]} (decision 255)`,
+    );
+  }
+  lacks(
+    ownedPath,
+    body(ownedPath, owned, ".kozmos-textarea-error {"),
+    /\btext-/,
+    ".kozmos-textarea-error colours the typed value (decision 255)",
+  );
+  const stepsPath = "packages/styles/src/styles/owned-native-fields.css";
+  const steps = read(stepsPath);
+  for (const status of Object.keys(statusColors.roles)) {
+    lacks(
+      stepsPath,
+      body(stepsPath, steps, `.kozmos-number-step-${status} {`),
+      /\btext-/,
+      `.kozmos-number-step-${status} colours the stepper's glyph (decision 255: as at rest)`,
+    );
+  }
+  const fieldRecipePath = "packages/react/src/recipes/field.ts";
+  const fieldRecipe = read(fieldRecipePath);
+  const labelClass = body(
+    fieldRecipePath,
+    fieldRecipe,
+    "export function fieldLabelClass(",
+  );
+  for (const status of Object.keys(statusColors.roles)) {
+    has(
+      fieldRecipePath,
+      labelClass,
+      `"kozmos-field-${status}"`,
+      `fieldLabelClass gives the label no ${status} (decision 255: the label carries it)`,
+    );
+  }
+  for (const [label, filePath] of [
+    ["React", "packages/react/src/components/FieldWrapper/FieldWrapper.tsx"],
+    ["Vue", "packages/vue/src/components/FieldWrapper/FieldWrapper.ts"],
+  ]) {
+    has(
+      filePath,
+      read(filePath),
+      /fieldLabelClass\([^)]*fieldLabelStatus\(/,
+      `${label} FieldWrapper's label is not given its status (decision 255)`,
+    );
+  }
+  const selectRecipePath = "packages/react/src/recipes/select.ts";
+  const selectError =
+    /SELECT_TRIGGER_ERROR_CLASS\s*=\s*"([^"]*)"/.exec(
+      read(selectRecipePath),
+    )?.[1] ?? "";
+  has(
+    selectRecipePath,
+    selectError,
+    "border-destructive",
+    "Select's error edge is not border-destructive",
+  );
+  lacks(
+    selectRecipePath,
+    selectError,
+    /\btext-/,
+    "Select's error colours its value or its placeholder (decision 255: as at rest)",
+  );
+  const checkboxRecipePath = "packages/react/src/recipes/checkbox.ts";
+  has(
+    checkboxRecipePath,
+    read(checkboxRecipePath),
+    'CHECKBOX_LABEL_ERROR_CLASS = "text-destructive-text"',
+    "Checkbox's label in error is not text-destructive-text (decision 255)",
+  );
+  for (const [label, filePath] of [
+    ["React", "packages/react/src/components/Checkbox/Checkbox.tsx"],
+    ["Vue", "packages/vue/src/components/Checkbox/Checkbox.ts"],
+  ]) {
+    has(
+      filePath,
+      read(filePath),
+      "hasError && CHECKBOX_LABEL_ERROR_CLASS",
+      `${label} Checkbox's label in error does not take the danger role (decision 255)`,
+    );
+  }
+
+  // SwiftUI: a value, digits and action icons in no role; Select's and
+  // ColorPicker's labels in theirs.
+  const ios = (name) => `packages/ios/Sources/Components/${name}/${name}.swift`;
+  const swiftRole = /semanticsEmotion(Danger|Alert|Success)Text/;
+  for (const name of [
+    "Input",
+    "PasswordInput",
+    "OTPInput",
+    "Combobox",
+    "MultiSelect",
+    "ChipInput",
+    "Select",
+  ]) {
+    lacks(
+      ios(name),
+      body(ios(name), read(ios(name)), "var textColor: Color {"),
+      swiftRole,
+      `SwiftUI ${name}'s value takes the status (decision 255: it stays plain)`,
+    );
+  }
+  const passwordSwift = read(ios("PasswordInput"));
+  const toggleSwift = body(
+    ios("PasswordInput"),
+    passwordSwift,
+    "private var toggleColor: Color {",
+  );
+  lacks(
+    ios("PasswordInput"),
+    toggleSwift,
+    swiftRole,
+    "SwiftUI PasswordInput's toggle takes the status (decision 255)",
+  );
+  has(
+    ios("PasswordInput"),
+    toggleSwift,
+    "primitivesColorsForeground400",
+    "SwiftUI PasswordInput's toggle is not foreground 400",
+  );
+  lacks(
+    ios("NumberInput"),
+    body(
+      ios("NumberInput"),
+      read(ios("NumberInput")),
+      "private var stepperColor: Color {",
+    ),
+    swiftRole,
+    "SwiftUI NumberInput's steppers take the status (decision 255: as at rest)",
+  );
+  has(
+    ios("Select"),
+    body(ios("Select"), read(ios("Select")), "private var labelColor: Color {"),
+    "semanticsEmotionDangerText",
+    "SwiftUI Select's label in error is not the danger text role (decision 255)",
+  );
+  const colorPickerLabel = body(
+    ios("ColorPicker"),
+    read(ios("ColorPicker")),
+    "private var labelColor: Color {",
+  );
+  for (const role of ["Danger", "Alert", "Success"]) {
+    has(
+      ios("ColorPicker"),
+      colorPickerLabel,
+      `semanticsEmotion${role}Text`,
+      `SwiftUI ColorPicker's label is not semanticsEmotion${role}Text in its status (decision 255)`,
+    );
+  }
+
+  // Compose: the same.
+  const compose = (name) =>
+    `packages/android/src/main/java/com/kozmos/components/${name}/${name}.kt`;
+  const kotlinRole =
+    /semanticsEmotion(Danger|Alert|Success)Text|statusColor|fieldWords/;
+  for (const name of ["Input", "PasswordInput", "OTPInput", "NumberInput"]) {
+    lacks(
+      compose(name),
+      body(compose(name), read(compose(name)), "val textColor ="),
+      kotlinRole,
+      `Compose ${name}'s value takes the status (decision 255: it stays plain)`,
+    );
+  }
+  lacks(
+    compose("Combobox"),
+    body(
+      compose("Combobox"),
+      read(compose("Combobox")),
+      "internal fun selectionFieldColors(",
+    ).split("return SelectionFieldColors(")[0],
+    /semanticsEmotion(Danger|Alert|Success)Text/,
+    "Compose selectionFieldColors' value takes the status (Combobox, MultiSelect, ChipInput and Select; decision 255)",
+  );
+  lacks(
+    compose("PasswordInput"),
+    body(
+      compose("PasswordInput"),
+      read(compose("PasswordInput")),
+      "val toggleColor =",
+    ),
+    kotlinRole,
+    "Compose PasswordInput's toggle takes the status (decision 255: foreground 400)",
+  );
+  lacks(
+    compose("NumberInput"),
+    read(compose("NumberInput")),
+    "contentColor = statusColor",
+    "Compose NumberInput's steppers take the status (decision 255: as at rest)",
+  );
+  const colorPickerKotlin = read(compose("ColorPicker"));
+  if ((colorPickerKotlin.match(/status\.fieldWords/g) ?? []).length < 2) {
+    broken.push(
+      `${compose("ColorPicker")}: Compose ColorPicker's label does not take its status's text role (decision 255)`,
+    );
+  }
+  if (broken.length > 0) {
+    fail(
+      `a field's status colours are not decision 255's:\n  ${broken.join("\n  ")}`,
+    );
+  }
+}
 assertContains(
   files.androidThemeTokens,
   source.androidThemeTokens,
