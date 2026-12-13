@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -193,8 +192,11 @@ fun KozmosMultiSelect(
                                 stateParts = listOfNotNull(mixedLabel.takeIf { mixed && searchValue.isEmpty() })
                             )
                         }
-                        .weight(1f)
-                        .fillMaxHeight(),
+                        // Its own height, centred in the row: it filled the
+                        // height the row was given, which in a parent that
+                        // bounds it was all of it, so the field stretched to
+                        // the parent's foot and pushed its message off.
+                        .weight(1f),
                     decorationBox = { innerTextField ->
                         Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterStart) {
                             if (searchValue.isEmpty() && shownValues.isEmpty()) {

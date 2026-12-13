@@ -129,9 +129,7 @@ class KozmosFieldStatusRolesTest {
 
     /**
      * Draws [content] in the theme, and gives back what it drew and the
-     * colours [colours] resolve to there. In a scroller, as a form is:
-     * MultiSelect's field fills the height it is given, and in the frame's
-     * whole height it pushes its message out of the picture.
+     * colours [colours] resolve to there. In a scroller, as a form is.
      */
     private fun draw(dark: Boolean, colours: List<@Composable () -> Color>, content: @Composable () -> Unit): Pair<DrawnPixels, List<Int>> {
         var resolved = emptyList<Int>()
