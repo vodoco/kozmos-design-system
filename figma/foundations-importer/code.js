@@ -19,7 +19,7 @@ const RUN_NAMESPACE = "kozmos_ds_importer";
  * Derived from a hash of this file by `pnpm figma:stamp`, and held current by
  * `pnpm figma:stamp --check`. Never edit it by hand.
  */
-const PLUGIN_BUILD = "8258deb8115f";
+const PLUGIN_BUILD = "0e46cf31e966";
 const EXAMPLE_CHILD_SIZING_DATA_KEY = "exampleChildSizing";
 // Inter, because Figma takes one real family and the System role is a stack.
 // `ui-sans-serif, system-ui, -apple-system, ... Roboto ...` resolves to SF Pro
@@ -807,11 +807,11 @@ const NOTICE_TONE_SPECS = {
     ink: { name: "Emotion/danger/text", fallback: "#B01736" },
     icon: "alert-circle",
   },
-  // Success's edge is a step darker, 900: success 800's scopes are fills
-  // only, and 900 is the step Alert's success edge binds.
+  // Success's edge is its fill at 50 %, as the code's `border-success/50`
+  // is. It was a step darker, 900, while success 800 could not be a stroke;
+  // decision 250 gave it the scope, for a field's success edge.
   Success: {
     fill: { name: "Colors/emotional/success/800", fallback: "#197F4C" },
-    stroke: { name: "Colors/emotional/success/900", fallback: "#14653D" },
     edge: 0.5,
     ink: { name: "Emotion/success/text", fallback: "#14653D" },
     icon: "check",
@@ -59748,7 +59748,8 @@ async function updateRouteOptionCardVariant(
       bold: true,
       fontSize: 12,
       lineHeight: 16,
-      colorToken: "Colors/emotional/alert/900",
+      // The alert text role, as the code's warning is (decision 250).
+      colorToken: "Emotion/alert/text",
       colorFallback: "#744D03",
       variableByName,
       stats,
@@ -63045,7 +63046,8 @@ async function updateFeedbackCardVariant(
       bold: true,
       fontSize: 16,
       lineHeight: 24,
-      colorToken: "Colors/emotional/success/900",
+      // The success text role (decision 250), where it bound success 900.
+      colorToken: "Emotion/success/text",
       colorFallback: "#14653D",
       variableByName,
       stats,
@@ -97677,17 +97679,20 @@ function focusRingFallbackForState(state) {
   return state === "Error" ? "#D41C42" : "#1051E8";
 }
 
+// A field's focus ring in a status is its edge's colour, as React's
+// `ring-warning` and `ring-success` are: the ramp's 800 (decision 250), where
+// it was 900.
 function focusRingVariableForInputStatus(status) {
   if (status === "Error") return "Colors/emotional/danger/600";
-  if (status === "Warning") return "Colors/emotional/alert/900";
-  if (status === "Success") return "Colors/emotional/success/900";
+  if (status === "Warning") return "Colors/emotional/alert/800";
+  if (status === "Success") return "Colors/emotional/success/800";
   return "Colors/theme/600";
 }
 
 function focusRingFallbackForInputStatus(status) {
   if (status === "Error") return "#D41C42";
-  if (status === "Warning") return "#744D03";
-  if (status === "Success") return "#14653D";
+  if (status === "Warning") return "#A06B04";
+  if (status === "Success") return "#197F4C";
   return "#1051E8";
 }
 
@@ -102028,23 +102033,28 @@ function inputConfig(state, status) {
     // A warning's and a success's words, the label and the message, are
     // their emotion's text role, as the code's field message is: the
     // ramp's 900 in light, and a green and an amber in dark (decision 250),
-    // where 900 read near-white. The edge keeps the step.
+    // where 900 read near-white. The edge is what the code draws, React's
+    // `border-warning` and `border-success`, and SwiftUI's and Compose's
+    // since: the ramp's 800, where it was 900.
     const tone = isError
       ? {
           token: "Colors/emotional/danger/600",
           words: "Colors/emotional/danger/600",
           fallback: "#D41C42",
+          edgeFallback: "#D41C42",
         }
       : isWarning
         ? {
-            token: "Colors/emotional/alert/900",
+            token: "Colors/emotional/alert/800",
             words: "Emotion/alert/text",
             fallback: "#744D03",
+            edgeFallback: "#A06B04",
           }
         : {
-            token: "Colors/emotional/success/900",
+            token: "Colors/emotional/success/800",
             words: "Emotion/success/text",
             fallback: "#14653D",
+            edgeFallback: "#197F4C",
           };
 
     return {
@@ -102054,7 +102064,7 @@ function inputConfig(state, status) {
       placeholder: "Colors/foreground/400",
       helper: tone.words,
       fieldFillFallback: isReadonly ? "#E3E4E8" : "#FFFFFF",
-      fieldStrokeFallback: tone.fallback,
+      fieldStrokeFallback: tone.edgeFallback,
       labelFallback: tone.fallback,
       placeholderFallback: "#5D626F",
       helperFallback: tone.fallback,

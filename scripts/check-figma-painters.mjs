@@ -3114,7 +3114,10 @@ loadButtonFonts = async () => (${JSON.stringify(FONTS)});
         "check",
       ],
     };
-    const EDGE = { Success: "Colors/emotional/success/900" };
+    // Every tone's edge is its fill at a strength, as the code's
+    // `border-success/50` is: success's was 900, while success 800 could
+    // not be a stroke (decision 250 gave it the scope).
+    const EDGE = {};
     for (const tone of plugin.NOTICE_TONES) {
       const [fill, edge, ink, icon] = SPEC[tone];
       for (const status of ["None", "Progress", "Done"]) {
@@ -5927,10 +5930,12 @@ section("Decision 59: the theme fill and what sits on it");
   // success and warning words, icon and edge bind their emotion's text
   // role, as the code's do: the ramp's 900 in light, the primitive they
   // bound, and a green and an amber in dark, where 900 read near-white. A
-  // field's edge keeps its step.
-  for (const [status, role, step] of [
-    ["Warning", "Emotion/alert/text", "Colors/emotional/alert/900"],
-    ["Success", "Emotion/success/text", "Colors/emotional/success/900"],
+  // field's edge and its focus ring are what the code draws, React's
+  // `border-warning` and `ring-warning` and their success pair: the ramp's
+  // 800, where they bound 900.
+  for (const [status, role, step, stepHex] of [
+    ["Warning", "Emotion/alert/text", "Colors/emotional/alert/800", "#A06B04"],
+    ["Success", "Emotion/success/text", "Colors/emotional/success/800", "#197F4C"],
   ]) {
     const field = plugin.inputConfig("Default", status);
     const alert = plugin.alertConfig(status);
@@ -5938,9 +5943,26 @@ section("Decision 59: the theme fill and what sits on it");
       field.label === role &&
         field.helper === role &&
         field.fieldStroke === step &&
+        field.fieldStrokeFallback === stepHex &&
+        plugin.focusRingVariableForInputStatus(status) === step &&
+        plugin.focusRingFallbackForInputStatus(status) === stepHex &&
         alert.foreground === role &&
         alert.stroke === role,
-      `a ${status} field's words and a ${status} Alert bind ${role} (decision 250): the field's label ${field.label}, message ${field.helper}, edge ${field.fieldStroke}; the Alert's ink ${alert.foreground}, edge ${alert.stroke}`,
+      `a ${status} field's words and a ${status} Alert bind ${role}, and the field's edge and focus ring ${step} (decision 250): the field's label ${field.label}, message ${field.helper}, edge ${field.fieldStroke} ${field.fieldStrokeFallback}, focus ring ${plugin.focusRingVariableForInputStatus(status)} ${plugin.focusRingFallbackForInputStatus(status)}; the Alert's ink ${alert.foreground}, edge ${alert.stroke}`,
+    );
+  }
+  // FeedbackCard's thanks and RouteOptionCard's warning are status words
+  // too: the success and alert text roles (decision 250), where they bound
+  // the 900 steps.
+  for (const [painter, value, layer, role] of [
+    ["updateFeedbackCardVariant", "Success", "Success Text", "Emotion/success/text"],
+    ["updateRouteOptionCardVariant", "Warning", "Warning Text", "Emotion/alert/text"],
+  ]) {
+    const component = await painted(painter, { value });
+    const text = named(component, layer);
+    ok(
+      text && boundVariableName(text.fills[0]) === role,
+      `${painter.replace(/^update|Variant$/g, "")} ${value}: ${layer} binds ${role} (${text && boundVariableName(text.fills[0])})`,
     );
   }
   const button = await plugin.createButtonVariant({

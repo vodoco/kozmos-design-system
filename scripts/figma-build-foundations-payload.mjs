@@ -189,6 +189,9 @@ const ADDED_SCOPES_BY_PATH = new Map([
   // the info and warning tones.
   ["Primitives/Colors/emotional/info/700", ["STROKE_COLOR"]],
   ["Primitives/Colors/emotional/alert/800", ["STROKE_COLOR"]],
+  // A field's edge and focus ring in success, React's `border-success` and
+  // `ring-success` (decision 250), as alert's 800 is in a warning.
+  ["Primitives/Colors/emotional/success/800", ["STROKE_COLOR"]],
   // The bevel's shade is a soft edge under a shape: a tour step's arrow.
   ["Primitives/Border/bevel/bottom", ["EFFECT_COLOR"]],
   // The alert's on-fill is the number on the featured pin's amber

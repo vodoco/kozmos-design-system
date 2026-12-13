@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-13T14:43:17.703Z",
+  "generatedAt": "2026-12-13T15:41:04.579Z",
   "target": {
     "fileKey": null,
     "fileName": "Kozmos DS - Core Library",
@@ -2334,7 +2334,7 @@
         "ios": "primitivesColorsEmotionalSuccess800",
         "android": "primitivesColorsEmotionalSuccess800"
       },
-      "suggestedScopes": ["FRAME_FILL", "SHAPE_FILL"],
+      "suggestedScopes": ["FRAME_FILL", "SHAPE_FILL", "STROKE_COLOR"],
       "values": {
         "light": {
           "kind": "raw",
