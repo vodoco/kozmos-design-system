@@ -454,7 +454,7 @@ try {
             4,
             at("result-128", "a label at the side is 4 from the marker"),
           );
-          // Semibold on every platform (16 Oct); Figma draws it Medium. A
+          // Semibold on every platform (16 Oct), and in Figma (GAP-374). A
           // utility: a browser without @scope has no Kozmos utilities at all
           // (docs/embedding-isolation.md), so only that pass reads it.
           if (mode !== "without-scope" && m.labelWeight !== "600") {
