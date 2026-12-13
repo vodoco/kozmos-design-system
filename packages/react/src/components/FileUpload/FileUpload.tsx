@@ -1,5 +1,9 @@
 import React from "react";
-import { File01 as FileIcon, Upload01 as Upload, X } from "@kozmos-ds/icons";
+import {
+  File01 as FileIcon,
+  Upload01 as Upload,
+  XClose,
+} from "@kozmos-ds/icons";
 import { cn, mergeAriaIds } from "../../utils";
 import { useKozmosAnalytics } from "../../utils/analytics";
 import { Button } from "../Button";
@@ -466,7 +470,7 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
                   disabled={disabled}
                   onClick={() => removeFile(previewFile)}
                 >
-                  <X
+                  <XClose
                     className={FILE_UPLOAD_REMOVE_ICON_CLASS}
                     aria-hidden="true"
                   />
@@ -568,7 +572,7 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
                       disabled={disabled}
                       onClick={() => removeFile(file)}
                     >
-                      <X
+                      <XClose
                         className={FILE_UPLOAD_REMOVE_ICON_CLASS}
                         aria-hidden="true"
                       />

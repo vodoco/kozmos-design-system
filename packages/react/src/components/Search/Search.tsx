@@ -1,6 +1,6 @@
 import React from "react";
 import { DismissableLayer } from "@radix-ui/react-dismissable-layer";
-import { SearchMd as SearchIcon, X } from "@kozmos-ds/icons";
+import { SearchMd as SearchIcon, XClose } from "@kozmos-ds/icons";
 import { inputVariants } from "../Input/inputVariants";
 import { cn, mergeAriaIds } from "../../utils";
 import { useKozmosAnalytics } from "../../utils/analytics";
@@ -175,7 +175,7 @@ const Search = React.forwardRef<HTMLInputElement, SearchProps>(
               className={INPUT_ACTION_CLASS}
               onClick={clear}
             >
-              <X className={FIELD_ACTION_ICON_CLASS} aria-hidden="true" />
+              <XClose className={FIELD_ACTION_ICON_CLASS} aria-hidden="true" />
             </button>
           ) : null}
         </div>

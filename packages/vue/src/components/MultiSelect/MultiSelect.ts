@@ -14,7 +14,7 @@ import {
   type PropType,
   type SlotsType,
 } from "vue";
-import { ChevronDown, X } from "@kozmos-ds/icons/vue";
+import { ChevronDown, XClose } from "@kozmos-ds/icons/vue";
 import {
   CHIP_FIELD_GROUP_CLASS,
   CHIP_FIELD_INPUT_CLASS,
@@ -720,7 +720,7 @@ export const KozmosMultiSelect = defineComponent({
                             },
                           },
                           [
-                            h(X, {
+                            h(XClose, {
                               class: COMBOBOX_ACTION_GLYPH_CLASS,
                               "aria-hidden": "true",
                             }),

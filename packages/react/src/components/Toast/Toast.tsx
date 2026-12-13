@@ -6,7 +6,7 @@ import {
   AlertTriangle,
   Check,
   InfoCircle,
-  X,
+  XClose,
 } from "@kozmos-ds/icons";
 import { ThemeProviderContext } from "../../theme/theme-context";
 import { useKozmosAnalytics } from "../../utils/analytics";
@@ -183,7 +183,7 @@ const ToastClose = React.forwardRef<
       toast-close=""
       {...props}
     >
-      <X className={TOAST_CLOSE_ICON_CLASS} />
+      <XClose className={TOAST_CLOSE_ICON_CLASS} />
     </ToastPrimitive.Close>
   ),
 );

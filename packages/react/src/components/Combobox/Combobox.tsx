@@ -18,7 +18,7 @@ import {
   MapShellPresentationContext,
   scrollbarFor,
 } from "../AdaptiveMapShell/map-shell-presentation";
-import { ChevronDown, X } from "@kozmos-ds/icons";
+import { ChevronDown, XClose } from "@kozmos-ds/icons";
 import { cn, mergeAriaIds } from "../../utils";
 import { OptionRow } from "../Listbox/OptionRow";
 import {
@@ -631,7 +631,7 @@ export const Combobox = React.forwardRef<HTMLInputElement, ComboboxProps>(
                       aria-label={clearLabel}
                       onClick={clearSelection}
                     >
-                      <X
+                      <XClose
                         className={COMBOBOX_ACTION_GLYPH_CLASS}
                         aria-hidden="true"
                       />

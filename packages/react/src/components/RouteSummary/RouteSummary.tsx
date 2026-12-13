@@ -6,7 +6,7 @@ import { surfaceClass, type SurfaceVariant } from "../../recipes/surface";
 import { Button } from "../Button";
 import { DestinationImage } from "../../utils/navigation-presentation";
 import { MapShellPanelContext } from "../AdaptiveMapShell/map-shell-panel";
-import { X, NavigationPointer01 as Navigation } from "@kozmos-ds/icons";
+import { XClose, NavigationPointer01 as Navigation } from "@kozmos-ds/icons";
 import { DensityScope } from "../../theme/DensityScope";
 
 interface RouteSummaryBaseProps extends React.HTMLAttributes<HTMLDivElement> {
@@ -248,7 +248,7 @@ const RouteSummary = React.forwardRef<HTMLDivElement, RouteSummaryProps>(
                 onClick={onEndRoute}
                 aria-label={endRouteLabel}
               >
-                <X aria-hidden="true" className="w-5 h-5" />
+                <XClose aria-hidden="true" className="w-5 h-5" />
               </Button>
             )}
           </div>

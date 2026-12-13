@@ -9,7 +9,7 @@ import {
 } from "./Card";
 import { Button } from "../Button/Button";
 import { IconButton } from "../IconButton/IconButton";
-import { HelpCircle, Pencil01, X } from "@kozmos-ds/icons";
+import { HelpCircle, Pencil01, XClose } from "@kozmos-ds/icons";
 import { Input } from "../Input/Input";
 import { Label } from "../Label/Label";
 import { Heading } from "../Heading/Heading";
@@ -174,7 +174,7 @@ export const SubtleHeader: Story = {
                 <HelpCircle aria-hidden="true" className="h-5 w-5" />
               </IconButton>
               <IconButton aria-label="Close" size="sm">
-                <X aria-hidden="true" className="h-5 w-5" />
+                <XClose aria-hidden="true" className="h-5 w-5" />
               </IconButton>
             </>
           }

@@ -1,5 +1,5 @@
 import React from "react";
-import { X } from "@kozmos-ds/icons";
+import { XClose } from "@kozmos-ds/icons";
 import { cn } from "../../utils";
 import { Avatar, AvatarFallback, AvatarImage } from "../Avatar";
 import { Button } from "../Button";
@@ -167,7 +167,7 @@ const ClientAppBanner = React.forwardRef<HTMLElement, ClientAppBannerProps>(
               onClick={onDismiss}
               type="button"
             >
-              <X aria-hidden="true" size={20} />
+              <XClose aria-hidden="true" size={20} />
             </IconButton>
           )}
         </section>

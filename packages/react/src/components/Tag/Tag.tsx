@@ -1,7 +1,7 @@
 import React from "react";
 import { type VariantProps } from "class-variance-authority";
 import { cn } from "../../utils";
-import { X } from "@kozmos-ds/icons";
+import { XClose } from "@kozmos-ds/icons";
 import { emotionSurfaceProperties, type Emotion } from "../../utils/emotion";
 import { useKozmosAnalytics } from "../../utils/analytics";
 import {
@@ -75,7 +75,7 @@ const Tag = React.forwardRef<HTMLDivElement, TagProps>(
             // The recipe says why each class is there (recipes/tag.ts).
             className={removeClasses}
           >
-            <X className={TAG_REMOVE_ICON_CLASS} />
+            <XClose className={TAG_REMOVE_ICON_CLASS} />
             <span className="sr-only">{removeLabel}</span>
           </button>
         )}

@@ -1,6 +1,6 @@
 import React from "react";
 import { IconButton } from "../IconButton/IconButton";
-import { Stars01, X } from "@kozmos-ds/icons";
+import { Stars01, XClose } from "@kozmos-ds/icons";
 import { cn } from "../../utils";
 import { inertOutside } from "../../utils/modal-inert";
 import { Text } from "../Text";
@@ -356,7 +356,7 @@ const AICompanionPanel = React.forwardRef<
                 type="button"
                 variant="outline"
               >
-                <X aria-hidden="true" size={20} />
+                <XClose aria-hidden="true" size={20} />
               </IconButton>
             )}
           </div>

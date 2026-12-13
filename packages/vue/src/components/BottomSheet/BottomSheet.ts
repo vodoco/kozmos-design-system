@@ -7,7 +7,7 @@ import {
   type VNode,
 } from "vue";
 import { DialogClose as RekaDialogClose } from "reka-ui";
-import { X } from "@kozmos-ds/icons/vue";
+import { XClose } from "@kozmos-ds/icons/vue";
 import {
   BOTTOM_SHEET_CLOSE_CLASS,
   BOTTOM_SHEET_CLOSE_LABEL,
@@ -139,7 +139,10 @@ export const KozmosBottomSheetContent = defineComponent({
           slots.default?.(),
           props.showClose
             ? h(RekaDialogClose, { class: BOTTOM_SHEET_CLOSE_CLASS }, () => [
-                h(X, { "aria-hidden": "true", class: MODAL_CLOSE_ICON_CLASS }),
+                h(XClose, {
+                  "aria-hidden": "true",
+                  class: MODAL_CLOSE_ICON_CLASS,
+                }),
                 h(
                   "span",
                   { class: MODAL_CLOSE_NAME_CLASS },
