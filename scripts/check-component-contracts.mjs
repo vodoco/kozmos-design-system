@@ -12683,7 +12683,10 @@ for (const [file, symbols] of [
       [
         'endRouteLabel: String = "End route",',
         'startNavigationLabel: String = "Start Navigation",',
-        "modifier = Modifier.semantics { contentDescription = endRouteLabel }",
+        // End is the filled destructive icon button React and SwiftUI
+        // draw, named by its label (the status-colour audit's item 7).
+        "contentDescription = endRouteLabel,",
+        "variant = KozmosIconButtonVariant.Destructive",
         "Text(startNavigationLabel)",
       ],
     ],
