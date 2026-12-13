@@ -3181,9 +3181,9 @@ loadButtonFonts = async () => (${JSON.stringify(FONTS)});
           summary &&
             summary.type === "TEXT" &&
             summary.fontSize === 14 &&
-            summary.fontName.style === "Medium" &&
+            summary.fontName.style === "Semi Bold" &&
             boundVariableName(summary.fills[0]) === ink,
-          `${at}: the summary is 14 medium in ${ink} (${summary && [summary.fontSize, summary.fontName.style, boundVariableName(summary.fills[0])].join(", ")})`,
+          `${at}: the summary is 14 semibold in ${ink}, React's font-semibold (${summary && [summary.fontSize, summary.fontName.style, boundVariableName(summary.fills[0])].join(", ")})`,
         );
         if (status === "None") {
           const mark = named(row, "Mark");
@@ -7897,7 +7897,7 @@ section("Text styles stay attached");
   ]);
   const styles = await stylePlugin.ensureKozmosTextStyles(FONTS, freshStats());
   // A pin's side label, painted with the library's styles present, as in
-  // Figma: code's 12/16 semibold, Medium by the three weights (Olcay, 16 Oct).
+  // Figma: code's 12/16 semibold (Olcay, 16 Oct), Semi Bold since GAP-374.
   // Field / Meta, which it took before, set it Regular.
   {
     const pin = styleFigma.createComponent();
@@ -7911,13 +7911,13 @@ section("Text styles stay attached");
     ok(
       sideLabel &&
         sideLabel.textStyleId === styles.locationPinLabel?.id &&
-        sideLabel.fontName.style === "Medium" &&
+        sideLabel.fontName.style === "Semi Bold" &&
         sideLabel.fontSize === 12,
-      `LocationPin's side label is LocationPin / Label, 12 Medium (got ${sideLabel && sideLabel.fontName && sideLabel.fontName.style} ${sideLabel && sideLabel.fontSize}, style ${sideLabel && sideLabel.textStyleId})`,
+      `LocationPin's side label is LocationPin / Label, 12 Semi Bold (got ${sideLabel && sideLabel.fontName && sideLabel.fontName.style} ${sideLabel && sideLabel.fontSize}, style ${sideLabel && sideLabel.textStyleId})`,
     );
   }
-  // A result's live status (decision 241): code's 12/16 semibold, Medium by
-  // the three weights, its own style as the pin's label has.
+  // A result's live status (decision 241): code's 12/16 semibold, Semi Bold
+  // (GAP-374), its own style as the pin's label has.
   {
     const card = styleFigma.createComponent();
     await stylePlugin.updatePOIResultCardVariant(card, {
@@ -7932,10 +7932,10 @@ section("Text styles stay attached");
       status &&
         styles.poiResultLiveStatus &&
         status.textStyleId === styles.poiResultLiveStatus.id &&
-        status.fontName.style === "Medium" &&
+        status.fontName.style === "Semi Bold" &&
         status.fontSize === 12 &&
         status.lineHeight.value === 16,
-      `POIResultCard's live status is POIResultCard / Live Status, 12/16 Medium (got ${status && status.fontName && status.fontName.style} ${status && status.fontSize}, style ${status && status.textStyleId})`,
+      `POIResultCard's live status is POIResultCard / Live Status, 12/16 Semi Bold (got ${status && status.fontName && status.fontName.style} ${status && status.fontSize}, style ${status && status.textStyleId})`,
     );
   }
   // SpriteIcon's hidden source words take Field / Meta as they are painted,
@@ -9502,24 +9502,46 @@ section("Surface QA specs name real variants");
 
 section("Typography inference");
 {
-  // Each field painter draws its label-like texts with the Medium label style;
-  // the audit guesses a style from the set and the node's name. On 2026-09-21
-  // the guess called 160 of those texts stale in the live file.
+  // Each field painter draws its label in Field / Label, FieldWrapper's
+  // semibold, and what it draws beside the label at 500 in a style of 500
+  // (GAP-374); the audit guesses a style from the set and the node's name.
+  // On 2026-09-21 the guess called 160 of those texts stale in the live file.
+  const medium = plugin.textStyleKeyForText
+    ? plugin.textStyleKeyForText("Small", "Medium")
+    : "text.Small.Medium";
   const cases = [
     // SpriteIcon's hidden source words (decision 219) keep a style, as
     // Avatar's hidden Image URL and Alt Text do: unguessed, the 2026-12-06
     // audit counted all six of them unstyled.
     ["SpriteIcon", "Sprite", "fieldMeta", undefined, "Size=24"],
     ["SpriteIcon", "Cell Name", "fieldMeta", undefined, "Size=16"],
-    ["DateRangePicker", "Start Label Text", "fieldLabel"],
-    ["DateRangePicker", "End Label Text", "fieldLabel"],
-    ["DateRangePicker", "Start Month Text", "fieldLabel"],
-    ["DatePicker", "Month Text", "fieldLabel"],
+    // From and To, and the calendar's months, are font-medium in React.
+    ["DateRangePicker", "Start Label Text", medium],
+    ["DateRangePicker", "End Label Text", medium],
+    ["DateRangePicker", "Start Month Text", medium],
+    ["DateRangePicker", "Label Text", "fieldLabel"],
+    ["DatePicker", "Month Text", medium],
     ["FormField", "Required Mark", "fieldLabel"],
-    ["FileUpload", "Browse Text", "fieldLabel"],
+    ["Input", "Reset Mixed", medium],
+    // The drop area's browse action is semibold in the code; the Button
+    // content's words are Button's medium label (GAP-374).
+    [
+      "FileUpload",
+      "Browse Text",
+      "fieldLabel",
+      undefined,
+      "State=Default, Status=Default, Content=Dropzone",
+    ],
+    [
+      "FileUpload",
+      "Browse Text",
+      "buttonLabel",
+      undefined,
+      "State=Default, Status=Default, Content=Button",
+    ],
     ["FileUpload", "Drop Text", "fieldText"],
-    // GAP-270: Content=Preview's Change button, drawn as Browse Text is.
-    ["FileUpload", "Change Text", "fieldLabel"],
+    // GAP-270: Content=Preview's Change button, Button's medium label.
+    ["FileUpload", "Change Text", "buttonLabel"],
     ["Input", "Label Text", "fieldLabel"],
     ["Input", "Optional Text", "fieldMeta"],
     ["Input", "Value Text", "fieldText"],
@@ -9595,7 +9617,7 @@ section("Typography inference");
     /browse\.name = "Browse Text";[\s\S]{0,400}?applyFieldLabelTypography\(\s*browse,/.test(
       source,
     ) && !/browse\.fontName = fonts\.medium/.test(source),
-    "FileUpload's browse text takes the Medium label style, no weight override",
+    "FileUpload's browse text takes the field label's style, no weight override",
   );
 }
 
@@ -18531,13 +18553,14 @@ section("GAP-195 and GAP-040: ListItem's slots and SettingsRow");
         `${at}: ${glyphs[status][0]} ${want[0]} by ${want[1]} in ${want[2]} (${glyph && glyph.width}x${glyph && glyph.height}, ${glyph && boundVariableName(glyph.fills[0])})`,
       );
     }
-    // Only the mark is coloured: the name stays ink, semibold while running.
+    // Only the mark is coloured: the name stays ink, semibold while running,
+    // Semi Bold, code's 600 (GAP-374), and medium otherwise.
     textLooks(
       named(component, "Title Text"),
       `${at} / Title Text`,
       14,
       20,
-      "Medium",
+      status === "Running" ? "Semi Bold" : "Medium",
       "Colors/foreground/0",
     );
   }
@@ -20208,8 +20231,8 @@ section("GAP-151: TreeSection draws a section's heading");
     const expected = (node) =>
       node ? plugin.inferTextStyleKeyForComponentText(node, set) : null;
     ok(
-      expected(name) === "treeSection" && expected(pill) === "counterSmall",
-      `the audit expects Tree / Section on the name and Counter / Small in the pill (${expected(name)}, ${expected(pill)})`,
+      expected(name) === "treeSection" && expected(pill) === "treeCount",
+      `the audit expects Tree / Section on the name and Tree / Count, medium as React's pill (GAP-374), in the pill (${expected(name)}, ${expected(pill)})`,
     );
     set.remove();
   }
@@ -27138,7 +27161,7 @@ const aiPanel = await aiBuild(
         title.characters === "Assistant" &&
         title.fontSize === 16 &&
         title.lineHeight.value === 24 &&
-        title.fontName === FONTS.medium &&
+        title.fontName === FONTS.semibold &&
         aiFill(title) === "Colors/foreground/0" &&
         title.layoutSizingHorizontal === "FILL",
       `AICompanionPanel ${variant.name}: the title 16/24 semibold in the foreground, filling the header (${title && `${title.fontSize}/${title.lineHeight.value} ${title.fontName && title.fontName.style}`})`,
@@ -27233,6 +27256,525 @@ const aiPanel = await aiBuild(
   ok(
     aiPanel.warnings.length === 0,
     `AICompanionPanel: no warning (${aiPanel.warnings.join("; ")})`,
+  );
+}
+
+// --- GAP-374: semibold is Inter Semi Bold ----------------------------------------
+
+// Code draws semibold at 600 on every platform, and Figma's Inter has Semi
+// Bold. The plugin loaded only Regular, Medium and Bold, so every Text / … /
+// Semibold style, and every text it drew for code's 600, was Inter Medium
+// (500). It loads Semi Bold now, falls back to the family's Medium (with a
+// warning) where a family has none, and draws 600 wherever code does; what
+// code draws at 500 stays Medium.
+section("GAP-374: semibold draws Inter Semi Bold, code's 600");
+{
+  const fontLabel = (font) =>
+    font && font.family ? `${font.family} ${font.style}` : "none";
+
+  // Loading: Semi Bold is loaded with the other weights, by default with no
+  // warning, and the audit's typography reads it back.
+  const loaded = [];
+  const fontFigma = createFigmaMock({ pages: pages() });
+  fontFigma.loadFontAsync = async (font) => {
+    loaded.push(fontLabel(font));
+  };
+  const fontPlugin = loadPlugin({ pluginPath: PLUGIN, figma: fontFigma });
+  const fontStats = freshStats();
+  const resolved = await fontPlugin.resolveConfiguredFonts(fontStats);
+  ok(
+    fontLabel(resolved.semibold) === "Inter Semi Bold" &&
+      loaded.includes("Inter Semi Bold") &&
+      fontLabel(resolved.medium) === "Inter Medium" &&
+      fontLabel(resolved.bold) === "Inter Bold" &&
+      fontStats.warnings.length === 0 &&
+      fontStats.fontConfig &&
+      fontStats.fontConfig.semibold === "Inter Semi Bold",
+    `the default fonts load Inter Semi Bold for semibold, with no warning (semibold ${fontLabel(resolved.semibold)}; loaded ${loaded.join(", ")}; ${fontStats.warnings.join(" | ")})`,
+  );
+
+  // Missing: a file whose Inter has only the three weights draws its Medium
+  // for semibold, as before, and the run says so.
+  const missingFigma = createFigmaMock({ pages: pages() });
+  missingFigma.loadFontAsync = async (font) => {
+    if (
+      font.family !== "Inter" ||
+      ["Regular", "Medium", "Bold"].indexOf(font.style) === -1
+    )
+      throw new Error(`${fontLabel(font)} is not available`);
+  };
+  const missingPlugin = loadPlugin({
+    pluginPath: PLUGIN,
+    figma: missingFigma,
+  });
+  const missingStats = freshStats();
+  const missing = await missingPlugin.resolveConfiguredFonts(missingStats);
+  ok(
+    fontLabel(missing.semibold) === "Inter Medium" &&
+      missingStats.warnings.some((warning) =>
+        warning.includes(
+          "Configured Inter Semi Bold was unavailable for semibold text; using Inter Medium.",
+        ),
+      ),
+    `without Semi Bold, semibold falls back to Inter Medium with a warning (${fontLabel(missing.semibold)}; ${missingStats.warnings.join(" | ")})`,
+  );
+
+  // A configured family is asked for its own semibold style first, then the
+  // names a semibold goes by, then its Medium.
+  const configPlugin = loadPlugin({
+    pluginPath: PLUGIN,
+    figma: createFigmaMock({ pages: pages() }),
+  });
+  configPlugin.configureFontConfig({
+    family: "Roboto",
+    semiboldStyle: "SemiBold",
+  });
+  const candidates = configPlugin
+    .fontCandidatesForRole("semibold", { family: "Roboto", style: "Medium" })
+    .map(fontLabel);
+  ok(
+    candidates[0] === "Roboto SemiBold" &&
+      candidates.indexOf("Roboto Semi Bold") > 0 &&
+      candidates.indexOf("Roboto Medium") >
+        candidates.indexOf("Roboto Semi Bold") &&
+      candidates.indexOf("Inter Semi Bold") >
+        candidates.indexOf("Roboto Medium"),
+    `a configured family's semibold style comes first, its Medium before Inter (${candidates.join(", ")})`,
+  );
+  configPlugin.configureFontConfig({});
+  ok(
+    configPlugin.currentFontConfig().semiboldStyle === "Semi Bold",
+    `the default semibold style is Inter's "Semi Bold" (${configPlugin.currentFontConfig().semiboldStyle})`,
+  );
+
+  // The weights: Semibold is the semibold font; the others are unchanged, and
+  // fonts from before the semibold role fall back to medium.
+  const older = {
+    regular: FONTS.regular,
+    medium: FONTS.medium,
+    bold: FONTS.bold,
+  };
+  ok(
+    plugin.textFontForWeight("Semibold", FONTS) === FONTS.semibold &&
+      plugin.textFontForWeight("Medium", FONTS) === FONTS.medium &&
+      plugin.textFontForWeight("Bold", FONTS) === FONTS.bold &&
+      plugin.textFontForWeight("Normal", FONTS) === FONTS.regular &&
+      plugin.textFontForWeight("Semibold", older) === FONTS.medium,
+    `Semibold draws the semibold font, Medium medium (${fontLabel(plugin.textFontForWeight("Semibold", FONTS))}, ${fontLabel(plugin.textFontForWeight("Medium", FONTS))})`,
+  );
+
+  // The text styles: every Text / … / Semibold is Semi Bold, and so is every
+  // component style code draws at 600; those code draws at 500 stay Medium.
+  const specs = plugin.kozmosTextStyleSpecs(FONTS);
+  const styleFont = (name) => {
+    const spec = specs.find((entry) => entry.name === name);
+    return spec ? spec.fontName.style : "missing";
+  };
+  const wrong = (names, style) =>
+    names
+      .filter((name) => styleFont(name) !== style)
+      .map((name) => `${name}: ${styleFont(name)}`);
+  const sizes = plugin.TEXT_SIZES;
+  const textSemibold = sizes.map((size) => `Text / ${size} / Semibold`);
+  ok(
+    sizes.length === 9 && wrong(textSemibold, "Semi Bold").length === 0,
+    `the ${textSemibold.length} Text / … / Semibold styles are Inter Semi Bold (${wrong(textSemibold, "Semi Bold").join("; ") || "all"})`,
+  );
+  const textMedium = sizes.map((size) => `Text / ${size} / Medium`);
+  ok(
+    wrong(textMedium, "Medium").length === 0,
+    `the Text / … / Medium styles stay Inter Medium (${wrong(textMedium, "Medium").join("; ") || "all"})`,
+  );
+  // Each is font-semibold (or 600) in React: CardTitle, Counter, DialogTitle
+  // and DrawerTitle, FieldWrapper's label, the menu's label, ToastTitle, the
+  // pin's label, the live status, CategoryField's name, Itinerary's current
+  // step, the tour step's eyebrow and its Notice's summary.
+  const semibold = [
+    "Card / Title",
+    "Card / Title Medium",
+    "Card / Title Small",
+    "CategoryField / Label",
+    "Counter / Default",
+    "Counter / Small",
+    "Dialog / Title",
+    "Field / Label",
+    "Itinerary / Text Strong",
+    "LocationPin / Label",
+    "Menu / Item Strong",
+    "POIResultCard / Live Status",
+    "Toast / Title",
+    "TourStep / Eyebrow",
+    "TourStep / Instruction",
+  ];
+  ok(
+    wrong(semibold, "Semi Bold").length === 0,
+    `the component styles code draws at 600 are Inter Semi Bold (${wrong(semibold, "Semi Bold").join("; ") || "all"})`,
+  );
+  // font-medium in React: Button, Badge, Chip, SegmentedControl, Tabs,
+  // Table's header, Alert's title, Label, Control's label, Link, the large
+  // ManoeuvreCard's instruction, Tree's section and its count pill,
+  // NavigationItem.
+  const medium = [
+    "Tree / Count",
+    "Button / Label",
+    "Badge / Label",
+    "Chip / Label",
+    "SegmentedControl / Label",
+    "Tabs / Trigger",
+    "Table / Header",
+    "Alert / Title",
+    "Label / Text",
+    "Control / Label",
+    "Link / Text",
+    "ManoeuvreCard / Instruction",
+    "Tree / Section",
+    "NavigationItem / Label",
+  ];
+  ok(
+    wrong(medium, "Medium").length === 0,
+    `the component styles code draws at 500 stay Inter Medium (${wrong(medium, "Medium").join("; ") || "all"})`,
+  );
+
+  // The painters, with the library's styles present as in Figma: each text
+  // code draws at 600 is Semi Bold in its style; those beside it at 500 are
+  // Medium in a style of 500.
+  const tokens = payloadVariables([
+    ...variableByName.keys(),
+    "Colors/theme/600",
+    "Colors/foreground/1000",
+    "Colors/background/300",
+  ]);
+  const styleFigma = createFigmaMock({
+    pages: pages(),
+    collections: tokens.collections,
+  });
+  styleFigma.createTextStyle = createMockTextStyle;
+  const stylePlugin = loadPlugin({ pluginPath: PLUGIN, figma: styleFigma });
+  const styles = await stylePlugin.ensureKozmosTextStyles(FONTS, freshStats());
+  const paint = async (painter, props) => {
+    try {
+      const component = styleFigma.createComponent();
+      await withAutoLayout(() =>
+        stylePlugin[painter](
+          component,
+          Object.assign(
+            {
+              variableByName: tokens.variableByName,
+              fonts: FONTS,
+              stats: freshStats(),
+            },
+            props,
+          ),
+        ),
+      );
+      return component;
+    } catch (error) {
+      ok(false, `${painter} paints (${error.message})`);
+      return null;
+    }
+  };
+  const textNamed = (root, name) =>
+    root
+      ? root.findOne((node) => node.type === "TEXT" && node.name === name)
+      : null;
+  const draws = (at, text, styleKey, style) => {
+    const attached = text ? mockTextStyleById(text.textStyleId) : null;
+    ok(
+      Boolean(
+        text &&
+        text.fontName &&
+        text.fontName.style === style &&
+        styles[styleKey] &&
+        text.textStyleId === styles[styleKey].id,
+      ),
+      `${at}: Inter ${style}, ${styles[styleKey] ? styles[styleKey].name : styleKey} (${text ? `${fontLabel(text.fontName)}, ${attached ? attached.name : "no style"}` : "no text"})`,
+    );
+  };
+  const textKey = (size, weight) =>
+    stylePlugin.textStyleKeyForText(size, weight);
+
+  const textVariant = await paint("updateTextVariant", {
+    size: "Small",
+    weight: "Semibold",
+    tone: "Default",
+  });
+  draws(
+    "Text Size=Small, Weight=Semibold",
+    textVariant ? textVariant.findOne((node) => node.type === "TEXT") : null,
+    textKey("Small", "Semibold"),
+    "Semi Bold",
+  );
+  const card = await paint("updateCardVariant", {
+    value: "Full",
+    second: "Default",
+  });
+  draws(
+    "Card's title",
+    textNamed(card, "Title Text"),
+    "cardTitle",
+    "Semi Bold",
+  );
+  const dialog = await paint("updateDialogVariant", { value: "Footer" });
+  draws(
+    "Dialog's title",
+    textNamed(dialog, "Title Text"),
+    "dialogTitle",
+    "Semi Bold",
+  );
+  const counter = await paint("updateCounterVariant", {
+    tone: "Neutral",
+    size: "Small",
+  });
+  draws(
+    "Counter Small's digits",
+    counter ? counter.findOne((node) => node.type === "TEXT") : null,
+    "counterSmall",
+    "Semi Bold",
+  );
+  // Tree's count pill is font-medium in React, though drawn at Counter's
+  // small size: Tree / Count, not Counter / Small.
+  const treeCount = await stylePlugin.createTreeCount({
+    name: "Count Text",
+    value: "12",
+    variableByName: tokens.variableByName,
+    fonts: FONTS,
+    stats: freshStats(),
+  });
+  draws(
+    "Tree's count",
+    treeCount ? treeCount.findOne((node) => node.type === "TEXT") : null,
+    "treeCount",
+    "Medium",
+  );
+  const menu = await paint("updateMenuVariant", { value: "Basic" });
+  draws(
+    "Menu's label",
+    textNamed(menu, "Label Text"),
+    "menuItemStrong",
+    "Semi Bold",
+  );
+  const toast = await paint("updateToastVariant", {
+    value: "Action",
+    second: "Neutral",
+  });
+  draws(
+    "Toast's title",
+    textNamed(toast, "Title Text"),
+    "toastTitle",
+    "Semi Bold",
+  );
+  // ToastAction is font-medium: Button's label, not the title's.
+  draws(
+    "Toast's action",
+    textNamed(toast, "Action Text"),
+    "buttonLabel",
+    "Medium",
+  );
+  // Notice's summary is font-semibold: Text / Small / Semibold, not Alert's
+  // medium title.
+  const notice = await paint("updateNoticeVariant", {
+    value: "Info",
+    second: "None",
+  });
+  draws(
+    "Notice's summary",
+    textNamed(notice, "Summary"),
+    textKey("Small", "Semibold"),
+    "Semi Bold",
+  );
+  // FieldWrapper's label is font-semibold; the calendar's month, a range's
+  // From and To, Reset to multiple values and FileUpload's Button labels are
+  // font-medium.
+  const input = await paint("updateInputVariant", {
+    state: "Default",
+    status: "Default",
+  });
+  draws(
+    "Input's label",
+    textNamed(input, "Label Text"),
+    "fieldLabel",
+    "Semi Bold",
+  );
+  draws(
+    "Input's Reset Mixed",
+    textNamed(input, "Reset Mixed"),
+    textKey("Small", "Medium"),
+    "Medium",
+  );
+  const datePicker = await paint("updateDatePickerVariant", {
+    state: "Default",
+    status: "Default",
+    content: "Open",
+  });
+  draws(
+    "DatePicker's label",
+    textNamed(datePicker, "Label Text"),
+    "fieldLabel",
+    "Semi Bold",
+  );
+  draws(
+    "DatePicker's month",
+    textNamed(datePicker, "Month Text"),
+    textKey("Small", "Medium"),
+    "Medium",
+  );
+  const rangePicker = await paint("updateDateRangePickerVariant", {
+    state: "Default",
+    status: "Default",
+    content: "Open",
+  });
+  draws(
+    "DateRangePicker's From",
+    textNamed(rangePicker, "Start Label Text"),
+    textKey("Small", "Medium"),
+    "Medium",
+  );
+  draws(
+    "DateRangePicker's first month",
+    textNamed(rangePicker, "Start Month Text"),
+    textKey("Small", "Medium"),
+    "Medium",
+  );
+  const dropzone = await paint("updateFileUploadVariant", {
+    state: "Default",
+    status: "Default",
+    content: "Dropzone",
+  });
+  draws(
+    "FileUpload Dropzone's browse",
+    textNamed(dropzone, "Browse Text"),
+    "fieldLabel",
+    "Semi Bold",
+  );
+  const uploadButton = await paint("updateFileUploadVariant", {
+    state: "Default",
+    status: "Default",
+    content: "Button",
+  });
+  draws(
+    "FileUpload Button's words",
+    textNamed(uploadButton, "Browse Text"),
+    "buttonLabel",
+    "Medium",
+  );
+  const preview = await paint("updateFileUploadVariant", {
+    state: "Default",
+    status: "Default",
+    content: "Preview",
+  });
+  draws(
+    "FileUpload Preview's Change",
+    textNamed(preview, "Change Text"),
+    "buttonLabel",
+    "Medium",
+  );
+
+  // OpeningHoursEditor's day is Text sm medium in React, not a field label.
+  const hours = await paint("updateOpeningHoursEditorVariant", {
+    value: "Default",
+  });
+  draws(
+    "OpeningHoursEditor's day",
+    textNamed(hours, "Day Text"),
+    textKey("Small", "Medium"),
+    "Medium",
+  );
+
+  // A painter's own semibold, with no style yet: the weight it writes first
+  // is the semibold font, so the text is 600 before its style attaches.
+  const bare = loadPlugin({
+    pluginPath: PLUGIN,
+    figma: createFigmaMock({ pages: pages() }),
+  });
+  const bareText = await bare.mapPartText({
+    name: "Bare Text",
+    characters: "Semibold",
+    size: "Small",
+    weight: "Semibold",
+    token: { name: "Colors/foreground/0", fallback: "#000000" },
+    variableByName: tokens.variableByName,
+    fonts: FONTS,
+    stats: freshStats(),
+  });
+  ok(
+    bareText && fontLabel(bareText.fontName) === "Inter Semi Bold",
+    `a map part's Semibold text is written Inter Semi Bold (${bareText && fontLabel(bareText.fontName)})`,
+  );
+
+  // The audit's guess for unstyled text follows the painters.
+  const guess = (setName, variantName, textName) => {
+    const set = new MockNode("COMPONENT_SET", setName);
+    const variant = new MockNode("COMPONENT", variantName);
+    const text = new MockNode("TEXT", textName);
+    variant.appendChild(text);
+    set.appendChild(variant);
+    return plugin.inferTextStyleKeyForComponentText(text, set);
+  };
+  const guesses = [
+    ["TreeItem", "State=Default", "Count Text", "treeCount"],
+    ["TreeSection", "State=Default", "Count Text", "treeCount"],
+    ["Toast", "Content=Action, Tone=Neutral", "Title Text", "toastTitle"],
+    ["Toast", "Content=Action, Tone=Neutral", "Action Text", "buttonLabel"],
+    [
+      "Notice",
+      "Tone=Info, Status=None",
+      "Summary",
+      plugin.textStyleKeyForText("Small", "Semibold"),
+    ],
+    [
+      "DatePicker",
+      "State=Default, Status=Default, Content=Open",
+      "Month Text",
+      plugin.textStyleKeyForText("Small", "Medium"),
+    ],
+    [
+      "DateRangePicker",
+      "State=Default, Status=Default, Content=Open",
+      "Start Label Text",
+      plugin.textStyleKeyForText("Small", "Medium"),
+    ],
+    [
+      "DateRangePicker",
+      "State=Default, Status=Default, Content=Open",
+      "Label Text",
+      "fieldLabel",
+    ],
+    [
+      "Input",
+      "State=Default, Status=Default",
+      "Reset Mixed",
+      plugin.textStyleKeyForText("Small", "Medium"),
+    ],
+    [
+      "FileUpload",
+      "State=Default, Status=Default, Content=Dropzone",
+      "Browse Text",
+      "fieldLabel",
+    ],
+    [
+      "FileUpload",
+      "State=Default, Status=Default, Content=Button",
+      "Browse Text",
+      "buttonLabel",
+    ],
+    [
+      "FileUpload",
+      "State=Default, Status=Default, Content=Preview",
+      "Change Text",
+      "buttonLabel",
+    ],
+  ];
+  const missed = guesses
+    .map(([setName, variantName, textName, want]) => [
+      `${setName} ${textName}`,
+      guess(setName, variantName, textName),
+      want,
+    ])
+    .filter(([, got, want]) => got !== want)
+    .map(([at, got, want]) => `${at}: ${got}, not ${want}`);
+  ok(
+    missed.length === 0,
+    `the audit's guess for unstyled text follows the painters (${missed.join("; ") || "all"})`,
   );
 }
 
