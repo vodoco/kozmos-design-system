@@ -89,17 +89,34 @@ public struct KozmosBadge: View {
         }
     }
 
+    /// Destructive is React's recipe (`packages/react/src/recipes/badge.ts`,
+    /// decision 256): `bg-destructive`, the danger fill, danger 600, under
+    /// foreground/1000; it was the Button's danger fill, danger 700. Success,
+    /// SwiftUI's own, is the success fill, success 800, under the same
+    /// foreground, as the destructive fill pairs (the audit of 13 Dec: white
+    /// on Data.Teal read 3.74:1). White on them in light, black in dark:
+    /// 5.19:1 and 6.19:1 on danger 600, 5.02:1 and 15.31:1 on success 800.
+    ///
+    /// Secondary and outline are React's recipe too (decision 256, extended
+    /// on 13 Dec), read through to the token: secondary `bg-secondary
+    /// text-secondary-foreground`, background/200 under foreground/0 (it was
+    /// the neutral Button's fill, background/300 in the dark); outline
+    /// `border border-input bg-background` under the page's words,
+    /// foreground/0 on background/0, edged in the input edge (it was theme 700
+    /// words and edge on no fill).
     private var backgroundColor: Color {
         switch variant {
         case .default:
             return KozmosColors.componentsPrimaryButtonsThemedButtonBackgroundIdle
         case .secondary:
-            return KozmosColors.componentsPrimaryButtonsNeutralButtonBackgroundIdle
+            return KozmosColors.primitivesColorsBackground200
         case .destructive:
-            return KozmosColors.componentsPrimaryButtonsDangerButtonBackgroundIdle
+            return KozmosColors.primitivesColorsEmotionalDanger600
         case .success:
-            return KozmosColors.semanticsDataTeal
-        case .outline, .ghost, .link:
+            return KozmosColors.primitivesColorsEmotionalSuccess800
+        case .outline:
+            return KozmosColors.primitivesColorsBackground0
+        case .ghost, .link:
             return Color.clear
         }
     }
@@ -108,19 +125,17 @@ public struct KozmosBadge: View {
         switch variant {
         case .default:
             return KozmosColors.componentsPrimaryButtonsThemedButtonForegroundContentIdle
-        case .secondary:
-            return KozmosColors.componentsPrimaryButtonsNeutralButtonForegroundContentIdle
-        case .destructive:
-            return KozmosColors.componentsPrimaryButtonsDangerButtonForegroundContentIdle
-        case .success:
+        case .secondary, .outline:
+            return KozmosColors.primitivesColorsForeground0
+        case .destructive, .success:
             return KozmosColors.primitivesColorsForeground1000
-        case .outline, .ghost, .link:
+        case .ghost, .link:
             return KozmosColors.componentsSecondaryButtonsThemedButtonForegroundContentIdle
         }
     }
 
     private var borderColor: Color {
-        variant == .outline ? KozmosColors.componentsSecondaryButtonsThemedButtonForegroundContentIdle : Color.clear
+        variant == .outline ? KozmosColors.semanticsBorderInput : Color.clear
     }
 
     private var hasCounter: Bool {

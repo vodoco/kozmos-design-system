@@ -57,9 +57,11 @@ final class KozmosPartIconInkTests: XCTestCase {
     @MainActor func testAChipsIconIsTheChipsColour() throws {
         let cases: [(String, KozmosChipVariant, Bool, Color)] = [
             ("brand", .brand, false, KozmosColors.componentsSecondaryButtonsThemedButtonForegroundContentIdle),
-            ("destructive", .destructive, false, KozmosColors.componentsSecondaryButtonsDangerButtonForegroundContentIdle),
+            // React's destructive chip (decision 256): danger's onSurface at
+            // rest, foreground/1000 on the danger fill selected.
+            ("destructive", .destructive, false, KozmosColors.semanticsEmotionDangerOnsurface),
             ("selected", .neutral, true, KozmosColors.componentsPrimaryButtonsThemedButtonForegroundContentIdle),
-            ("selected destructive", .destructive, true, KozmosColors.componentsPrimaryButtonsDangerButtonForegroundContentIdle),
+            ("selected destructive", .destructive, true, KozmosColors.primitivesColorsForeground1000),
         ]
         var wrong: [String] = []
         for (name, variant, selected, token) in cases {

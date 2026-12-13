@@ -58,24 +58,38 @@ public struct KozmosTag: View {
     public enum KozmosTagVariant {
         case `default`, secondary, destructive, outline, success
         
+        // React's recipe (`packages/react/src/recipes/tag.ts`), read through
+        // to the token: secondary is `bg-secondary`, background/200;
+        // destructive `bg-destructive`, the danger fill, danger 600 (decision
+        // 256; it was Data.Red, a chart colour); outline no fill. Success,
+        // SwiftUI's own, is the success fill, success 800, paired as the
+        // destructive fill is (the audit of 13 Dec: white on Data.Teal read
+        // 3.74:1).
         var backgroundColor: Color {
             switch self {
             // Decision 59: a prominent fill, the theme fill.
             case .default: return KozmosColors.componentsPrimaryButtonsThemedButtonBackgroundIdle
-            case .secondary: return KozmosColors.primitivesColorsBackground100
-            case .destructive: return KozmosColors.semanticsDataRed
+            case .secondary: return KozmosColors.primitivesColorsBackground200
+            case .destructive: return KozmosColors.primitivesColorsEmotionalDanger600
             case .outline: return Color.clear
-            case .success: return KozmosColors.semanticsDataTeal
+            case .success: return KozmosColors.primitivesColorsEmotionalSuccess800
             }
         }
-        
+
+        // On the status fills, foreground/1000, React's
+        // `text-destructive-foreground`: white on them in light, black in
+        // dark, 5.19:1 and 6.19:1 on danger 600, 5.02:1 and 15.31:1 on
+        // success 800. Secondary and outline words are the page's foreground,
+        // foreground/0, as React's `text-secondary-foreground` and
+        // `text-foreground` are: they were foreground/900, 1.00:1 on the
+        // secondary fill and 1.27:1 on white (the audit of 13 Dec).
         var foregroundColor: Color {
             switch self {
             // The theme foreground on the theme fill, white in both themes:
             // background/0 turned black on it in the dark (3.74:1).
             case .default: return KozmosColors.componentsPrimaryButtonsThemedButtonForegroundContentIdle
-            case .destructive, .success: return KozmosColors.primitivesColorsBackground0
-            case .secondary, .outline: return KozmosColors.primitivesColorsForeground900
+            case .destructive, .success: return KozmosColors.primitivesColorsForeground1000
+            case .secondary, .outline: return KozmosColors.primitivesColorsForeground0
             }
         }
     }
@@ -102,6 +116,14 @@ public struct KozmosTag: View {
     private var resolvedForeground: Color {
         guard let emotion else { return variant.foregroundColor }
         return variant == .outline ? emotion.text : emotion.onSurface
+    }
+
+    /// An outline's edge: the container edge, `--semantics-border-subtle`,
+    /// as React's bare `border` draws it, or the emotion's text colour with
+    /// an emotion. It was the words' colour at 30 %.
+    private var resolvedEdge: Color {
+        guard variant == .outline else { return Color.clear }
+        return emotion?.text ?? KozmosColors.semanticsBorderSubtle
     }
     
     public var body: some View {
@@ -142,7 +164,7 @@ public struct KozmosTag: View {
         .cornerRadius(KozmosDimensions.primitivesLayoutSpacing150)
         .overlay(
             RoundedRectangle(cornerRadius: KozmosDimensions.primitivesLayoutSpacing150)
-                .stroke(variant == .outline ? resolvedForeground.opacity(emotion == nil ? 0.3 : 1) : Color.clear, lineWidth: variant == .outline ? 1 : 0)
+                .stroke(resolvedEdge, lineWidth: variant == .outline ? 1 : 0)
         )
     }
 }

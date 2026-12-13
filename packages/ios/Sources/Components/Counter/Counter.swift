@@ -87,8 +87,11 @@ public struct KozmosCounter: View {
             return KozmosColors.componentsPrimaryButtonsNeutralButtonBackgroundIdle
         case .brand:
             return KozmosColors.componentsPrimaryButtonsThemedButtonBackgroundIdle
+        // React's recipe (`packages/react/src/recipes/counter.ts`, decision
+        // 256): `bg-destructive`, the danger fill, danger 600; it was the
+        // Button's danger fill, danger 700.
         case .destructive:
-            return KozmosColors.componentsPrimaryButtonsDangerButtonBackgroundIdle
+            return KozmosColors.primitivesColorsEmotionalDanger600
         case .inverse:
             return KozmosColors.primitivesColorsBackground0
         }
@@ -100,8 +103,10 @@ public struct KozmosCounter: View {
             return KozmosColors.componentsPrimaryButtonsNeutralButtonForegroundContentIdle
         case .brand:
             return KozmosColors.componentsPrimaryButtonsThemedButtonForegroundContentIdle
+        // foreground/1000, white in light and black in dark: 5.19:1 and
+        // 6.19:1 on danger 600.
         case .destructive:
-            return KozmosColors.componentsPrimaryButtonsDangerButtonForegroundContentIdle
+            return KozmosColors.primitivesColorsForeground1000
         case .inverse:
             return KozmosColors.primitivesColorsForeground100
         }
