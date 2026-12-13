@@ -73,13 +73,15 @@ Compose, `label` naming it where no title does. As a fixed drawer's sides are on
 
 A fixed drawer on SwiftUI is a modal, as `KozmosDialog` is: VoiceOver stays in it, and its escape
 gesture closes it, so one drawn with `showsCloseButton: false` still has a way out besides the scrim.
-Compose's fixed drawer closes on back, and TalkBack's back gesture, while it is open; its scrim is a
-button named "Close drawer", and its panel a pane named by its title or `label`. It is drawn in its
-caller's box, not a window, so TalkBack still reaches the page under its scrim (GAP-372).
+On Compose an open fixed drawer is a window of its own over the whole window, as `KozmosDialog` is:
+TalkBack stays in it, and back, and TalkBack's back gesture, close it; its scrim is a button named
+by `closeLabel`, and its panel a pane named by its title or `label` (GAP-372).
 
 The close sits at the inline end and the header's room for it with it, so they mirror right to left,
-whichever `side` the drawer is on. `closeLabel` names the close, "Close drawer" by default, as
-Dialog's does.
+whichever `side` the drawer is on. `closeLabel` names the close, "Close drawer" by default, on every
+platform, as Dialog's does. Drawer's close and Dialog's are one on every platform: the web's 16 X in
+muted grey, in a 44 target on the web and SwiftUI and a 48 one on Compose, its minimum touch target
+(decision 251).
 
 <Canvas of={DrawerStories.Inline} />
 

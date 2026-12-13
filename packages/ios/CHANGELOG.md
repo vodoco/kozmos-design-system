@@ -67,6 +67,14 @@ Native source changes on `main` after the 0.18.0 snapshot below. Nothing here is
   modal to VoiceOver and takes the escape gesture, which closes it, as the inline drawer's panel and
   KozmosDialog do, so a drawer with `showsCloseButton: false` has a way out besides the scrim. Nothing is drawn
   differently.
+- **Drawer's and Dialog's close are one close, the web's (decision 251, GAP-372).** Both draw Pointr's `x`, the
+  X the web draws, at 16, stroked 2 × 16 / 24 with round caps (8 points across), in Foreground/400, centred in a
+  44 target; it was SF Symbols' `xmark` at 14, semibold (11.5 across). The glyph is generated from
+  `@kozmos-ds/icons` into `KozmosPointrIconPaths.part("X")`, as Link's new-tab icon is. The close's place, its
+  colour and Dialog's circle over media are unchanged.
+- **KozmosDrawer takes `closeLabel` (GAP-372).** Every initialiser takes `closeLabel`, after
+  `showsCloseButton`, "Close drawer" by default as before, to name the close in the product's words, as React's
+  `closeLabel` and KozmosDialog's do. Fixed or inline, with a title or a label.
 
 ## 0.18.0 — repository snapshot
 
