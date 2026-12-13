@@ -48,6 +48,9 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isSpecified
+import com.kozmos.components.surface.KozmosSurfaceStyle
+import com.kozmos.components.surface.LocalKozmosGuidanceForeground
+import com.kozmos.components.surface.LocalKozmosSurfaceStyle
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.tokens.KozmosDimensions
 import kotlin.math.max
@@ -138,7 +141,16 @@ fun KozmosCard(
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         content = {
-            CompositionLocalProvider(LocalKozmosCardPadding provides padding) {
+            CompositionLocalProvider(
+                LocalKozmosCardPadding provides padding,
+                // A card is a solid surface of its own, so what it holds
+                // doesn't read the glass round it, nor a themed guidance
+                // card's foreground, which can't be seen on this fill: its
+                // muted text and a live status keep the card's colours, as
+                // SwiftUI's Card and React's `.kozmos-card` do.
+                LocalKozmosSurfaceStyle provides KozmosSurfaceStyle.Solid,
+                LocalKozmosGuidanceForeground provides null
+            ) {
                 val policy = remember(padding) { KozmosCardColumnPolicy(padding.length) }
                 Layout(content = { KozmosCardColumnScope.content() }, measurePolicy = policy)
             }
