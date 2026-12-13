@@ -312,8 +312,11 @@ public struct KozmosRadioGroupItem<Media: View>: View {
         return KozmosColors.primitivesColorsForeground500
     }
 
+    /// In error, the danger text role, as React's
+    /// `aria-checked:text-destructive-text` is (decision 256): it was danger
+    /// 600. The ring stays danger 600, `border-destructive`.
     private var dotColor: Color {
-        if error { return KozmosColors.primitivesColorsEmotionalDanger600 }
+        if error { return KozmosColors.semanticsEmotionDangerText }
         return disabled ? KozmosColors.primitivesColorsForeground500 : KozmosColors.componentsPrimaryButtonsThemedButtonBackgroundIdle
     }
 

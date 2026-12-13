@@ -23,8 +23,10 @@ final class KozmosAlertVariantTests: XCTestCase {
     /// The colour the part inside an alert of `variant` is drawn in.
     @MainActor private func ink(_ variant: Variant, _ part: AnyView) throws -> (r: UInt8, g: UInt8, b: UInt8, a: UInt8) {
         // The part fills the alert, so the alert's edge is the drawing's.
+        // On the surface: a status alert has no fill of its own (decision 256).
         let alert = KozmosAlert<AnyView>(variant: variant) { AnyView(part.frame(maxWidth: .infinity, alignment: .leading)) }
             .frame(width: 320)
+            .background(KozmosColors.semanticsSurface0)
             .environment(\.colorScheme, .light)
         let drawn = try DrawnPixels.draw(alert)
         // Clear of the edge, which is the variant's colour too: 4 in from the
@@ -96,6 +98,57 @@ final class KozmosAlertVariantTests: XCTestCase {
             let was = try DrawnPixels.resolved(light, in: .light)
             XCTAssertTrue(inLight == was, "a \(name) alert in light is \(describe(inLight)), not \(describe(was))")
         }
+    }
+
+    /// Decision 256 (the owner's ruling of 13 Dec 2026): a status alert is
+    /// React's. Its edge is its emotion's fill step at 50 %, as
+    /// `border-destructive/50`, `border-warning/50`, `border-success/50` and
+    /// `border-info/50` are: danger 600, alert 800, success 800 and info 700.
+    /// It has no fill of its own, as React's status variants have none. An
+    /// info alert's words are the informative text role, `text-info-text`,
+    /// where they were theme 600. The edge was the words' colour at full
+    /// strength, on the surface's fill. The default alert keeps its surface
+    /// and its foreground 500 edge.
+    ///
+    /// Each alert is drawn on a page no token is, light and dark: its edge
+    /// must be its step at half over the page, as SwiftUI composites it, and
+    /// its inside the page.
+    @MainActor func testAStatusAlertsEdgeIsItsFillStepAtHalfAndItHasNoFill() throws {
+        let page = Color(red: 1, green: 0.85, blue: 0.4)
+        var wrong: [String] = []
+        for scheme in [ColorScheme.light, .dark] {
+            for (variant, name, step) in [
+                (Variant.info, "info", KozmosColors.primitivesColorsEmotionalInfo700),
+                (Variant.success, "success", KozmosColors.primitivesColorsEmotionalSuccess800),
+                (Variant.warning, "warning", KozmosColors.primitivesColorsEmotionalAlert800),
+                (Variant.destructive, "destructive", KozmosColors.primitivesColorsEmotionalDanger600),
+            ] {
+                let half = try DrawnPixels.draw(Rectangle().fill(step.opacity(0.5)).frame(width: 8, height: 8).background(page)
+                    .environment(\.colorScheme, scheme)).pixel(at: CGPoint(x: 4, y: 4))
+                let pageInk = try DrawnPixels.draw(Rectangle().fill(page).frame(width: 8, height: 8)).pixel(at: CGPoint(x: 4, y: 4))
+                let drawn = try DrawnPixels.draw(
+                    KozmosAlert<AnyView>(variant: variant) { AnyView(Color.clear.frame(maxWidth: .infinity, minHeight: 40)) }
+                        .frame(width: 320)
+                        .padding(8)
+                        .background(page)
+                        .environment(\.colorScheme, scheme)
+                )
+                let edge = drawn.count(in: CGRect(origin: .zero, size: drawn.size), where: DrawnPixels.matches(half, tolerance: 6))
+                if edge < 500 {
+                    wrong.append("\(name), \(scheme): \(edge) pixels of its step at half over the page")
+                }
+                let inside = drawn.pixel(at: CGPoint(x: drawn.size.width / 2, y: drawn.size.height / 2))
+                if !DrawnPixels.matches(pageInk, tolerance: 2)(inside.r, inside.g, inside.b, inside.a) {
+                    wrong.append("\(name), \(scheme): filled \(describe(inside)) inside, not the page")
+                }
+            }
+            let info = try DrawnPixels.resolved(Variant.info.foregroundColor, in: scheme)
+            let informative = try DrawnPixels.resolved(KozmosColors.semanticsEmotionInformativeText, in: scheme)
+            if info != informative {
+                wrong.append("info, \(scheme): its words are \(describe(info)), not the informative text role \(describe(informative))")
+            }
+        }
+        XCTAssertEqual(wrong, [], "status alerts that are not React's")
     }
 
     /// A variant or a colour given to a part still wins over its alert's.

@@ -56,7 +56,10 @@ fun KozmosAlert(
             modifier = modifier
                 .fillMaxWidth()
                 // A container's corner, 20, as React's rounded-container (decision 156).
-                .background(KozmosThemeTokens.semanticsSurface0, RoundedCornerShape(KozmosDimensions.semanticsRadiusContainer))
+                // The surface for the default alert, as React's
+                // `bg-background`; none for a status, as React's status
+                // variants have none (decision 256).
+                .background(alertBackgroundColor(status), RoundedCornerShape(KozmosDimensions.semanticsRadiusContainer))
                 .border(1.dp, borderColor, RoundedCornerShape(KozmosDimensions.semanticsRadiusContainer))
                 .padding(KozmosDimensions.primitivesLayoutSpacing200),
             verticalAlignment = alignment
@@ -161,24 +164,42 @@ fun KozmosAlertDescription(
 }
 
 /**
- * The words, the icon and the edge. Success, warning and error are their
- * emotions' Text roles, as React's are: success and alert 900 in light, and in
- * dark success 600 and alert 500, a green and an amber (decision 250), where
- * 900 read near-white; danger 700 in both, where it was 600.
+ * The words and the icon. Success, warning and error are their emotions' Text
+ * roles, as React's are: success and alert 900 in light, and in dark success
+ * 600 and alert 500, a green and an amber (decision 250), where 900 read
+ * near-white; danger 700 in both, where it was 600. Info is the informative
+ * text role, React's `text-info-text` (decision 256): it was theme 600.
  */
 @Composable
 @ReadOnlyComposable
 internal fun alertForegroundColor(status: AlertStatus): Color = when (status) {
     AlertStatus.Default -> KozmosThemeTokens.primitivesColorsForeground0
-    AlertStatus.Info -> KozmosThemeTokens.primitivesColorsTheme600
+    AlertStatus.Info -> KozmosThemeTokens.semanticsEmotionInformativeText
     AlertStatus.Success -> KozmosThemeTokens.semanticsEmotionSuccessText
     AlertStatus.Warning -> KozmosThemeTokens.semanticsEmotionAlertText
     AlertStatus.Error -> KozmosThemeTokens.semanticsEmotionDangerText
 }
 
+/**
+ * The edge. A status's is its emotion's fill step at 50 %, as React's
+ * `border-info/50`, `border-success/50`, `border-warning/50` and
+ * `border-destructive/50` are (decisions 230 and 256): info 700, success 800,
+ * alert 800 and danger 600. It was the words' colour at full strength.
+ */
 @Composable
 @ReadOnlyComposable
 private fun alertBorderColor(status: AlertStatus): Color = when (status) {
     AlertStatus.Default -> KozmosThemeTokens.primitivesColorsForeground500
-    else -> alertForegroundColor(status)
+    AlertStatus.Info -> KozmosThemeTokens.primitivesColorsEmotionalInfo700.copy(alpha = 0.5f)
+    AlertStatus.Success -> KozmosThemeTokens.primitivesColorsEmotionalSuccess800.copy(alpha = 0.5f)
+    AlertStatus.Warning -> KozmosThemeTokens.primitivesColorsEmotionalAlert800.copy(alpha = 0.5f)
+    AlertStatus.Error -> KozmosThemeTokens.primitivesColorsEmotionalDanger600.copy(alpha = 0.5f)
+}
+
+/** The surface for the default alert; none for a status (decision 256). */
+@Composable
+@ReadOnlyComposable
+private fun alertBackgroundColor(status: AlertStatus): Color = when (status) {
+    AlertStatus.Default -> KozmosThemeTokens.semanticsSurface0
+    else -> Color.Transparent
 }

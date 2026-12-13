@@ -4,6 +4,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
@@ -156,6 +158,64 @@ class KozmosAlertStatusTest {
             }
         }
         assertEquals("success, warning and error in light", was.map { DrawnPixels.hex(it) }, light.map { DrawnPixels.hex(it) })
+    }
+
+    /**
+     * Decision 256 (the owner's ruling of 13 Dec 2026): a status alert is
+     * React's. Its edge is its emotion's fill step at 50 %, as
+     * `border-info/50`, `border-success/50`, `border-warning/50` and
+     * `border-destructive/50` are: info 700, success 800, alert 800 and
+     * danger 600. It has no fill of its own, as React's status variants have
+     * none. An info alert's words are the informative text role,
+     * `text-info-text`, where they were theme 600. The edge was the words'
+     * colour at full strength, on the surface's fill.
+     *
+     * Each alert is drawn on a page no token is, light and dark: its edge must
+     * be its step at half over the page, as Compose composites it, and its
+     * inside the page.
+     */
+    @Test fun aStatusAlertsEdgeIsItsFillStepAtHalfAndItHasNoFill() {
+        val page = Color(0xFFFFD966)
+        val wrong = mutableListOf<String>()
+        for (dark in listOf(false, true)) {
+            val theme = if (dark) "dark" else "light"
+            for ((status, step) in listOf<Pair<AlertStatus, @Composable () -> Color>>(
+                AlertStatus.Info to { KozmosThemeTokens.primitivesColorsEmotionalInfo700 },
+                AlertStatus.Success to { KozmosThemeTokens.primitivesColorsEmotionalSuccess800 },
+                AlertStatus.Warning to { KozmosThemeTokens.primitivesColorsEmotionalAlert800 },
+                AlertStatus.Error to { KozmosThemeTokens.primitivesColorsEmotionalDanger600 }
+            )) {
+                var info = 0
+                var informative = 0
+                val drawn = paparazzi.drawn(frames) {
+                    CompositionLocalProvider(LocalKozmosUseDarkTokens provides dark) {
+                        KozmosMaterialTheme {
+                            info = colourOf(AlertStatus.Info).toArgb()
+                            informative = KozmosThemeTokens.semanticsEmotionInformativeText.toArgb()
+                            Box(Modifier.fillMaxSize().background(page)) {
+                                // The step at half over the page, as Compose composites it, at the top left.
+                                Box(Modifier.size(8.dp).background(step().copy(alpha = 0.5f)))
+                                KozmosAlert(status = status, modifier = Modifier.padding(top = 20.dp, start = 20.dp).width(320.dp)) {
+                                    Box(Modifier.fillMaxWidth().height(40.dp))
+                                }
+                            }
+                        }
+                    }
+                }
+                val half = drawn.argb(2, 2)
+                // Below the 8dp swatch, the alert's edge.
+                val below = 14 * drawn.width / 360
+                var edge = 0
+                for (y in below until drawn.height) for (x in 0 until drawn.width) if (DrawnPixels.matches(drawn.argb(x, y), half, 6)) edge++
+                if (edge < 300) wrong += "$status, $theme: $edge pixels of its step at half ${DrawnPixels.hex(half)} over the page"
+                val inside = drawn.argb((20 + 160) * drawn.width / 360, (20 + 36) * drawn.width / 360)
+                if (!DrawnPixels.matches(inside, page.toArgb(), 2)) wrong += "$status, $theme: filled ${DrawnPixels.hex(inside)} inside, not the page"
+                if (status == AlertStatus.Info && info != informative) {
+                    wrong += "Info, $theme: its words are ${DrawnPixels.hex(info)}, not the informative text role ${DrawnPixels.hex(informative)}"
+                }
+            }
+        }
+        assertEquals("status alerts that are not React's", emptyList<String>(), wrong)
     }
 
     /** A status or a colour given to a part still wins over its alert's. */
