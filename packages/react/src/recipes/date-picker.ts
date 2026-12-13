@@ -33,6 +33,24 @@ export const DATE_PICKER_PANEL_CLASS = "kozmos-date-picker-panel";
 export const DATE_PICKER_COLLISION_PADDING = 8;
 export const DATE_RANGE_CLASS = "kozmos-reset kozmos-date-range";
 export const DATE_RANGE_LABEL_CLASS = "kozmos-reset kozmos-date-range-label";
+/**
+ * A range end's own words, "Start date" or "End date": plain at rest, in a
+ * status the status's text role, as the range's label and message are
+ * (decision 255), and as SwiftUI's, Compose's and Figma's range ends are.
+ * Hidden (`hideFieldLabels`), they are for screen readers only.
+ */
+export function dateRangeEndLabelClass(
+  hidden: boolean | undefined,
+  status: "default" | "error" | "warning" | "success" = "default",
+): string {
+  return [
+    "kozmos-reset",
+    status !== "default" && `kozmos-field-${status}`,
+    hidden && "sr-only",
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
 
 /** The two months the range panel shows side by side, 12 apart, 12 inside. */
 export const TWO_MONTHS_WIDTH = 2 * (7 * 40 + 6 * 4) + 12 + 2 * 12 + 2;

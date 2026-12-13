@@ -140,6 +140,30 @@
       "modes": ["dark"]
     },
     {
+      "name": "success as text is success 900 in light (decision 250 leaves light as it was)",
+      "token": "semantics-emotion-success-text",
+      "sameAs": "primitives-colors-emotional-success-900",
+      "modes": ["light"]
+    },
+    {
+      "name": "success as text is success 600 in dark, a green, where 900 read near-white (the owner's ruling of 13 Dec, decision 250, GAP-373)",
+      "token": "semantics-emotion-success-text",
+      "sameAs": "primitives-colors-emotional-success-600",
+      "modes": ["dark"]
+    },
+    {
+      "name": "alert as text is alert 900 in light (decision 250 leaves light as it was)",
+      "token": "semantics-emotion-alert-text",
+      "sameAs": "primitives-colors-emotional-alert-900",
+      "modes": ["light"]
+    },
+    {
+      "name": "alert as text is alert 500 in dark, an amber, where 900 read near-white (the owner's ruling of 13 Dec, decision 250, GAP-373)",
+      "token": "semantics-emotion-alert-text",
+      "sameAs": "primitives-colors-emotional-alert-500",
+      "modes": ["dark"]
+    },
+    {
       "name": "the theme fill is theme 500, the client's base colour, in both themes (decision 59)",
       "token": "components-primary-buttons-themed-button-background-idle",
       "sameAs": "primitives-colors-theme-500"
@@ -253,6 +277,18 @@
     ]
   },
   "pairs": [
+    {
+      "name": "success as text on its own subtle fill, success 0 (decision 250)",
+      "background": "primitives-colors-emotional-success-0",
+      "foreground": "semantics-emotion-success-text",
+      "minimum": 4.5
+    },
+    {
+      "name": "alert as text on its own subtle fill, alert 0 (decision 250)",
+      "background": "primitives-colors-emotional-alert-0",
+      "foreground": "semantics-emotion-alert-text",
+      "minimum": 4.5
+    },
     {
       "name": "a disabled Button's label and icon on its fill, every filled variant (decision 197, GAP-218: at least 3:1)",
       "background": "semantics-disabled-fill",

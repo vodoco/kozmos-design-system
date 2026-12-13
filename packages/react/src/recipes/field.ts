@@ -19,9 +19,33 @@ export const FIELD_DESCRIPTION_CLASS =
   "kozmos-reset kozmos-field-message kozmos-field-default";
 export const FIELD_RESET_CLASS = "kozmos-reset kozmos-field-reset";
 
-/** The label's class: hidden, it is still the field's name. */
-export function fieldLabelClass(hideLabel?: boolean) {
-  return cn("kozmos-field-label", hideLabel && "kozmos-field-hidden");
+/**
+ * The label's class: hidden, it is still the field's name. In a status it is
+ * the status's text role, as the message is (decision 255, Material's
+ * convention); the typed value stays plain.
+ */
+export function fieldLabelClass(
+  hideLabel?: boolean,
+  status: FieldStatus = "default",
+) {
+  return cn(
+    "kozmos-field-label",
+    status === "error" && "kozmos-field-error",
+    status === "warning" && "kozmos-field-warning",
+    status === "success" && "kozmos-field-success",
+    hideLabel && "kozmos-field-hidden",
+  );
+}
+
+/**
+ * The status a field's label is drawn in: error whenever the field is in
+ * error, a string or `true`, else the field's status.
+ */
+export function fieldLabelStatus(
+  error: boolean | string | undefined,
+  status: FieldStatus,
+): FieldStatus {
+  return error ? "error" : status;
 }
 
 /** The message line's class, in the message's status. */

@@ -41,5 +41,11 @@ export const CHECKBOX_MARK_CLASS = "h-4 w-4";
 export const CHECKBOX_LABEL_CLASS =
   "text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-50";
 
+/**
+ * The label in error, with or without a description: the danger text role,
+ * as Radio's and Switch's are (decision 255).
+ */
+export const CHECKBOX_LABEL_ERROR_CLASS = "text-destructive-text";
+
 /** The error's words, under the row. */
 export const CHECKBOX_ERROR_TEXT_CLASS = "text-sm text-destructive-text";

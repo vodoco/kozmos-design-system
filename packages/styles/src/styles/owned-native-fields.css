@@ -183,14 +183,16 @@
   .kozmos-number-increment {
     @apply rounded-e-control border-s-0;
   }
+  /* A step in a status: the field's edge and ring; its glyph is as at rest,
+     an action, not words (decision 255). */
   .kozmos-number-step-error {
-    @apply border-destructive text-destructive-text focus-visible:ring-destructive;
+    @apply border-destructive focus-visible:ring-destructive;
   }
   .kozmos-number-step-warning {
-    @apply border-warning text-warning-text focus-visible:ring-warning;
+    @apply border-warning focus-visible:ring-warning;
   }
   .kozmos-number-step-success {
-    @apply border-success text-success-text focus-visible:ring-success;
+    @apply border-success focus-visible:ring-success;
   }
 }
 /* GAP-174: what every part's field must hold in Safari. Safari 26.0 to 26.3

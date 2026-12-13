@@ -551,16 +551,19 @@
   .kozmos-input.kozmos-search-input {
     padding-inline-start: 2.25rem;
   }
+  /* A field in a status: its edge and ring in the status's step; its typed
+     value stays plain, as at rest (decision 255, Material's convention). The
+     label and the message carry the status's text role. */
   .kozmos-input-warning {
-    @apply border-warning text-warning-text focus-visible:ring-warning;
+    @apply border-warning focus-visible:ring-warning;
   }
   .kozmos-input-success {
-    @apply border-success text-success-text focus-visible:ring-success;
+    @apply border-success focus-visible:ring-success;
   }
   /* The public helper also accepts error=true alongside a status. Error wins,
      consistently with Input's resolvedStatus, without relying on class order. */
   .kozmos-input-error {
-    @apply border-destructive text-destructive-text focus-visible:ring-destructive;
+    @apply border-destructive focus-visible:ring-destructive;
   }
   .kozmos-textarea {
     @apply flex min-h-20 w-full rounded-control border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50;
@@ -569,7 +572,7 @@
   /* The old placeholder:text-destructive/60 compiled to nothing. Do not invent
      a replacement colour during this behavior-preserving migration. */
   .kozmos-textarea-error {
-    @apply border-destructive text-destructive-text focus-visible:ring-destructive;
+    @apply border-destructive focus-visible:ring-destructive;
   }
   /* text-sm's size with leading-none's line height: `text-sm` would set a
      line height of its own for leading-none to overwrite. */
@@ -585,6 +588,26 @@
   }
   .kozmos-field-label {
     @apply text-sm font-semibold text-foreground;
+  }
+  /* In a status the label is the status's text role, as the message is
+     (decision 255). */
+  .kozmos-field-label.kozmos-field-error {
+    @apply text-destructive-text;
+  }
+  .kozmos-field-label.kozmos-field-warning {
+    @apply text-warning-text;
+  }
+  .kozmos-field-label.kozmos-field-success {
+    @apply text-success-text;
+  }
+  /* A Select showing its placeholder, which Radix and Reka mark on the
+     trigger with data-placeholder, draws it in foreground/400, as every
+     other field's placeholder is, at rest and in every status; mixed, its
+     mixed label is in the placeholder's colour, as SwiftUI's is. Its
+     chevron keeps the trigger's colour. (`placeholder:` reaches an input's
+     placeholder only, so a Select's read foreground/0, as a chosen value.) */
+  .kozmos-select-trigger[data-placeholder] > span {
+    color: var(--primitives-colors-foreground-400);
   }
   .kozmos-field-hidden {
     @apply sr-only;
@@ -820,6 +843,16 @@
     --kozmos-surface-success-text: initial;
     --kozmos-surface-danger-text: initial;
   }
+  /* The success step the glass gives its live status, set on each root for
+     its own theme, as the field wash is (owned-native-fields.css), so a
+     nested root of the other theme takes its own: success 1000 in light,
+     the success text role, success 600, in dark (decision 250). */
+  [data-kozmos-root] {
+    --kozmos-glass-success-text: var(--primitives-colors-emotional-success-1000);
+  }
+  [data-kozmos-root][data-theme="dark"] {
+    --kozmos-glass-success-text: var(--semantics-emotion-success-text);
+  }
   /* The glass surface. It says what text that is muted elsewhere draws in
      on it, --kozmos-surface-muted-foreground: the foreground colour, so it
      reads at 4.5:1 over any map (decision 48), where muted it read 3.6:1
@@ -829,15 +862,16 @@
      Text in an emotion that sits on the glass itself, a live status under
      RouteSummary's destination (decision 241), reads the step of its ramp
      that reads at 4.5:1 there, measured as decision 48 measured, over a
-     saturated map in both themes (check-adaptive-edge-cases): success 1000
-     (6.16:1 light, 9.47:1 dark), where its text role, 900, read 4.35:1 in
-     light; and danger 800 (5.74:1, 4.95:1), where 700 read 4.26:1 and
-     3.75:1. Alert's text role, 900, reads 4.59:1 there, so it has none. */
+     saturated map in both themes (check-adaptive-edge-cases): in light,
+     success 1000 (6.16:1), where its text role, 900, read 4.35:1; in dark,
+     its text role, success 600 (5.57:1, decision 250), a green, where 1000
+     read near-white beside Busy's pink: --kozmos-glass-success-text,
+     above. Danger is 800 in both (5.74:1, 4.95:1), where 700 read 4.26:1
+     and 3.75:1. Alert keeps its text role, which reads there in both
+     themes: 900 in light (4.59:1), 500 in dark (5.54:1). */
   .kozmos-surface-glass {
     --kozmos-surface-muted-foreground: var(--primitives-colors-foreground-0);
-    --kozmos-surface-success-text: var(
-      --primitives-colors-emotional-success-1000
-    );
+    --kozmos-surface-success-text: var(--kozmos-glass-success-text);
     --kozmos-surface-danger-text: var(--primitives-colors-emotional-danger-800);
     background-color: rgba(
       var(--kozmos-glass-rgb),

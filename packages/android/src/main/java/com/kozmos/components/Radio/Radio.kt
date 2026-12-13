@@ -152,8 +152,11 @@ fun KozmosRadioGroupItem(
     } else {
         KozmosThemeTokens.primitivesColorsTheme600
     }
+    // In error the dot is the danger text role, as React's
+    // `aria-checked:text-destructive-text` is (decision 256): it was danger
+    // 600. The ring stays danger 600, `border-destructive`.
     val dotColor = if (error) {
-        KozmosThemeTokens.primitivesColorsEmotionalDanger600
+        KozmosThemeTokens.semanticsEmotionDangerText
     } else {
         KozmosThemeTokens.componentsPrimaryButtonsThemedButtonBackgroundIdle
     }
@@ -164,7 +167,7 @@ fun KozmosRadioGroupItem(
     }
     val disabledColor = KozmosThemeTokens.primitivesColorsForeground500
     val labelColor = when {
-        error -> KozmosThemeTokens.primitivesColorsEmotionalDanger600
+        error -> KozmosThemeTokens.semanticsEmotionDangerText
         !enabled -> disabledColor
         // Full ink from the theme's tokens, as a card's title is, not
         // Material's onSurface.

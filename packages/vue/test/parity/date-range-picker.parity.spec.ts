@@ -159,6 +159,39 @@ describe("KozmosDateRangePicker draws what React's DateRangePicker draws", () =>
     expect(vue).toBe(react);
   });
 
+  // Decision 255: in a status a range's Start and End words are the
+  // status's text role (`kozmos-field-<status>`), as its label and message
+  // are, and as SwiftUI's, Compose's and Figma's range ends are; at rest
+  // they are plain. They were plain in every status.
+  it.each([
+    ["at rest", { label: "Range" }, undefined],
+    ["in error", { label: "Range", error: "Pick an end" }, "error"],
+    ["warning", { label: "Range", status: "warning" }, "warning"],
+    ["success", { label: "Range", status: "success" }, "success"],
+  ] as const)(
+    "a range's Start and End words %s take its status",
+    async (_name, props, status) => {
+      const { raw } = await both(rangePicker({ ...props }));
+      const { react, vue } = raw;
+      const classes = (html: string) => {
+        const box = document.createElement("div");
+        box.innerHTML = html;
+        return ["Start date", "End date"].map((words) => {
+          const found = [...box.querySelectorAll("label, span")].filter(
+            (node) => node.children.length === 0 && node.textContent === words,
+          );
+          expect(found, words).toHaveLength(1);
+          return [...found[0].classList].filter((c) =>
+            c.startsWith("kozmos-field-"),
+          );
+        });
+      };
+      const expected = status ? [`kozmos-field-${status}`] : [];
+      expect(classes(vue)).toEqual([expected, expected]);
+      expect(classes(vue)).toEqual(classes(react));
+    },
+  );
+
   it.each([
     ["a controlled range", { label: "Range", value: RANGE }],
     [

@@ -137,8 +137,11 @@ fun KozmosSelect(
  * field 44 high with the control radius, the input border on background/0,
  * 12 in at each end; the choice in the field's words, or the placeholder in
  * foreground/400 until there is one; and a 16dp chevron at the end in the
- * placeholder's colour. Focused, it is edged in theme/600; in error, in
- * danger/600 with its words in it; disabled, it is background/100 with
+ * placeholder's colour. Focused, it is edged in theme/600; in error, edged
+ * in danger/600, with its choice, its placeholder and its chevron as at rest
+ * (decision 255): it has no label or message of its own, and a
+ * [com.kozmos.components.fieldwrapper.KozmosFieldWrapper] around it draws
+ * those in the danger text role. Disabled, it is background/100 with
  * foreground/500 words and opens nothing.
  *
  * It is one control for TalkBack, a drop-down list that says its choice or

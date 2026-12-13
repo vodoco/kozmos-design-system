@@ -677,8 +677,11 @@ private fun Header(
                     text = availabilityLabel,
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.SemiBold,
+                    // Open is the success text role, as React's
+                    // `text-success-text` is: it was the success Button's
+                    // fill, words at 3.95:1.
                     color = if (poi.availability == KozmosPOIAvailability.Open) {
-                        KozmosThemeTokens.componentsPrimaryButtonsSuccessButtonBackgroundIdle
+                        KozmosThemeTokens.semanticsEmotionSuccessText
                     } else {
                         kozmosMutedForeground()
                     },
@@ -841,8 +844,10 @@ private fun ActionMessage(state: KozmosPOIActionState, surface: Color) {
     Text(
         text = message,
         style = MaterialTheme.typography.bodyMedium,
+        // An error is the danger text role, as React's is: it was raw danger
+        // 600, 4.09:1 on the inset.
         color = if (state.messageTone == KozmosPOIActionState.MessageTone.Error) {
-            KozmosThemeTokens.primitivesColorsEmotionalDanger600
+            KozmosThemeTokens.semanticsEmotionDangerText
         } else {
             KozmosThemeTokens.primitivesColorsForeground100
         },

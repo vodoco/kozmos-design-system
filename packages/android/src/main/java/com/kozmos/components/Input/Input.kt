@@ -15,6 +15,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.SolidColor
@@ -61,6 +62,38 @@ enum class KozmosInputStatus {
     Warning,
     Success
 }
+
+/**
+ * A field's edge in this status, as React's `border-destructive`,
+ * `border-warning` and `border-success` are: danger 600, alert 800 and
+ * success 800. Null by default, when the field keeps its own edge.
+ */
+internal val KozmosInputStatus.fieldEdge: Color?
+    @Composable @ReadOnlyComposable
+    get() = when (this) {
+        KozmosInputStatus.Error -> KozmosThemeTokens.primitivesColorsEmotionalDanger600
+        KozmosInputStatus.Warning -> KozmosThemeTokens.primitivesColorsEmotionalAlert800
+        KozmosInputStatus.Success -> KozmosThemeTokens.primitivesColorsEmotionalSuccess800
+        KozmosInputStatus.Default -> null
+    }
+
+/**
+ * A field's words in this status, its label and its message, in the
+ * emotion's text role, as React's `text-destructive-text`,
+ * `text-warning-text` and `text-success-text` are (decision 250). Nothing
+ * else takes it: the typed value, the digits, the placeholder and the
+ * action icons stay as at rest (decision 255). Words and edge were each
+ * ramp's 600, which as words read 2.8:1 (success) and 1.9:1 (alert) on
+ * white. Null by default.
+ */
+internal val KozmosInputStatus.fieldWords: Color?
+    @Composable @ReadOnlyComposable
+    get() = when (this) {
+        KozmosInputStatus.Error -> KozmosThemeTokens.semanticsEmotionDangerText
+        KozmosInputStatus.Warning -> KozmosThemeTokens.semanticsEmotionAlertText
+        KozmosInputStatus.Success -> KozmosThemeTokens.semanticsEmotionSuccessText
+        KozmosInputStatus.Default -> null
+    }
 
 /**
  * A button inside the field's end (GAP-154, decision 137), drawn as
@@ -145,20 +178,16 @@ fun KozmosInput(
     val effectiveStatus = if (error) KozmosInputStatus.Error else status
     val supportingText = errorMessage ?: helperText
     val fieldShape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl)
-    val statusColor = when (effectiveStatus) {
-        KozmosInputStatus.Error -> KozmosThemeTokens.primitivesColorsEmotionalDanger600
-        KozmosInputStatus.Warning -> KozmosThemeTokens.primitivesColorsEmotionalAlert600
-        KozmosInputStatus.Success -> KozmosThemeTokens.primitivesColorsEmotionalSuccess600
-        KozmosInputStatus.Default -> null
-    }
-    val borderColor = statusColor ?: KozmosThemeTokens.semanticsBorderInput
+    val statusColor = effectiveStatus.fieldWords
+    val borderColor = effectiveStatus.fieldEdge ?: KozmosThemeTokens.semanticsBorderInput
     val fieldBackground = if (!enabled || readOnly) {
         KozmosThemeTokens.primitivesColorsBackground100
     } else {
         KozmosThemeTokens.primitivesColorsBackground0
     }
+    // The typed value: plain, as at rest, in every status (decision 255); the
+    // label and the message carry the status.
     val textColor = when {
-        effectiveStatus == KozmosInputStatus.Error -> KozmosThemeTokens.primitivesColorsEmotionalDanger600
         !enabled -> KozmosThemeTokens.primitivesColorsForeground500
         else -> MaterialTheme.colorScheme.onSurface
     }

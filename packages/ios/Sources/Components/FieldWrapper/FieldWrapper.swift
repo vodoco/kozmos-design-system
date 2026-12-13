@@ -49,7 +49,7 @@ public struct KozmosFieldWrapper<Content: View>: View {
                         if required {
                             Text("*")
                                 .font(.subheadline.weight(.semibold))
-                                .foregroundColor(KozmosColors.primitivesColorsEmotionalDanger600)
+                                .foregroundColor(KozmosColors.semanticsEmotionDangerText)
                         }
                     }
 
@@ -104,11 +104,11 @@ public struct KozmosFieldWrapper<Content: View>: View {
     private var labelColor: Color {
         switch effectiveStatus {
         case .error:
-            return KozmosColors.primitivesColorsEmotionalDanger600
+            return KozmosColors.semanticsEmotionDangerText
         case .warning:
-            return KozmosColors.primitivesColorsEmotionalAlert600
+            return KozmosColors.semanticsEmotionAlertText
         case .success:
-            return KozmosColors.primitivesColorsEmotionalSuccess600
+            return KozmosColors.semanticsEmotionSuccessText
         case .default:
             return KozmosColors.primitivesColorsForeground100
         }
@@ -117,11 +117,11 @@ public struct KozmosFieldWrapper<Content: View>: View {
     private var supportingTextColor: Color {
         switch effectiveStatus {
         case .error:
-            return KozmosColors.primitivesColorsEmotionalDanger600
+            return KozmosColors.semanticsEmotionDangerText
         case .warning:
-            return KozmosColors.primitivesColorsEmotionalAlert600
+            return KozmosColors.semanticsEmotionAlertText
         case .success:
-            return KozmosColors.primitivesColorsEmotionalSuccess600
+            return KozmosColors.semanticsEmotionSuccessText
         case .default:
             return KozmosColors.primitivesColorsForeground400
         }

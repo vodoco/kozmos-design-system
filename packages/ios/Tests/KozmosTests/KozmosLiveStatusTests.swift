@@ -215,6 +215,33 @@ final class KozmosLiveStatusTests: XCTestCase {
                              "Status unknown on glass is not its Text role")
     }
 
+    /// Decision 250 (the owner's ruling of 13 Dec 2026, GAP-373): in dark,
+    /// on the glass itself, Available takes its Text role, success 600, a
+    /// green, as the web's glass does: success 1000 read near-white there,
+    /// like the old Text roles beside Busy's pink. Status unknown is its
+    /// Text role, alert 500, an amber. Light keeps success 1000 (above).
+    @MainActor func testInDarkOnGlassTheSummaryDrawsTheTextRoles() throws {
+        func onGlass(_ status: KozmosLiveStatusPresentation?) throws -> DrawnPixels {
+            try DrawnPixels.draw(
+                KozmosRouteSummary(destination: "Meeting Room 3B", destinationStatus: status,
+                                   durationText: "2 min", distanceText: "120 m", presentation: .hosted) { EmptyView() }
+                    .frame(width: 320)
+                    .background(KozmosColors.primitivesColorsBackground0)
+                    .environment(\.kozmosSurfaceStyle, .glass)
+                    .environment(\.colorScheme, .dark)
+            )
+        }
+        let without = try onGlass(nil)
+        for (status, role, words) in [
+            (available, KozmosColors.primitivesColorsEmotionalSuccess600, "success 600"),
+            (unknown, KozmosColors.primitivesColorsEmotionalAlert500, "alert 500"),
+        ] {
+            let ink = try DrawnPixels.resolved(role, in: .dark)
+            let added = inks(try onGlass(status), ink) - inks(without, ink)
+            XCTAssertGreaterThan(added, 10, "\(status.label) on glass in dark is not \(words), its Text role (\(added) pixels)")
+        }
+    }
+
     @MainActor func testOutOfDateTheSummaryDrawsNoEmotionAndAnExpiredStatusNothing() throws {
         let drawn = try DrawnPixels.draw(summary(stale))
         let danger = try DrawnPixels.resolved(KozmosColors.semanticsEmotionDangerText, in: .light)

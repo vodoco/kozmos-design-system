@@ -2574,7 +2574,7 @@
         "text": {
           "$value": "{Primitives.Colors.foreground.400}",
           "$type": "color",
-          "$description": "The emotion as text or a glyph on the page itself — white or either grey a panel, card or sheet paints (background/0, /50, /100). The step differs per emotion because the ramps reach 4.5:1 on background/100 at different places: success and alert 900, informative 800, danger 700, themed 600. Measured on white alone they were one step lighter, and four of six failed on a sheet's grey. The product draws success at 600, which is 2.74:1 even on white."
+          "$description": "The emotion as text or a glyph on the page itself — white or either grey a panel, card or sheet paints (background/0, /50, /100). The step differs per emotion because the ramps reach 4.5:1 on background/100 at different places: in light, success and alert 900, informative 800, danger 700, themed 600. Measured on white alone they were one step lighter, and four of six failed on a sheet's grey. The product draws success at 600, which is 2.74:1 even on white. In dark, success 600 and alert 500 (decision 250: their 900 read near-white, so Available and Status unknown looked alike beside Busy's pink), informative 800, danger 700 and themed 600, each 4.5:1 or more on the dark greys."
         }
       },
       "themed": {
@@ -2591,7 +2591,7 @@
         "text": {
           "$value": "{Primitives.Colors.theme.600}",
           "$type": "color",
-          "$description": "The emotion as text or a glyph on the page itself — white or either grey a panel, card or sheet paints (background/0, /50, /100). The step differs per emotion because the ramps reach 4.5:1 on background/100 at different places: success and alert 900, informative 800, danger 700, themed 600. Measured on white alone they were one step lighter, and four of six failed on a sheet's grey. The product draws success at 600, which is 2.74:1 even on white."
+          "$description": "The emotion as text or a glyph on the page itself — white or either grey a panel, card or sheet paints (background/0, /50, /100). The step differs per emotion because the ramps reach 4.5:1 on background/100 at different places: in light, success and alert 900, informative 800, danger 700, themed 600. Measured on white alone they were one step lighter, and four of six failed on a sheet's grey. The product draws success at 600, which is 2.74:1 even on white. In dark, success 600 and alert 500 (decision 250: their 900 read near-white, so Available and Status unknown looked alike beside Busy's pink), informative 800, danger 700 and themed 600, each 4.5:1 or more on the dark greys."
         }
       },
       "success": {
@@ -2608,7 +2608,7 @@
         "text": {
           "$value": "{Primitives.Colors.emotional.success.900}",
           "$type": "color",
-          "$description": "The emotion as text or a glyph on the page itself — white or either grey a panel, card or sheet paints (background/0, /50, /100). The step differs per emotion because the ramps reach 4.5:1 on background/100 at different places: success and alert 900, informative 800, danger 700, themed 600. Measured on white alone they were one step lighter, and four of six failed on a sheet's grey. The product draws success at 600, which is 2.74:1 even on white."
+          "$description": "The emotion as text or a glyph on the page itself — white or either grey a panel, card or sheet paints (background/0, /50, /100). The step differs per emotion because the ramps reach 4.5:1 on background/100 at different places: in light, success and alert 900, informative 800, danger 700, themed 600. Measured on white alone they were one step lighter, and four of six failed on a sheet's grey. The product draws success at 600, which is 2.74:1 even on white. In dark, success 600 and alert 500 (decision 250: their 900 read near-white, so Available and Status unknown looked alike beside Busy's pink), informative 800, danger 700 and themed 600, each 4.5:1 or more on the dark greys."
         }
       },
       "danger": {
@@ -2625,7 +2625,7 @@
         "text": {
           "$value": "{Primitives.Colors.emotional.danger.700}",
           "$type": "color",
-          "$description": "The emotion as text or a glyph on the page itself — white or either grey a panel, card or sheet paints (background/0, /50, /100). The step differs per emotion because the ramps reach 4.5:1 on background/100 at different places: success and alert 900, informative 800, danger 700, themed 600. Measured on white alone they were one step lighter, and four of six failed on a sheet's grey. The product draws success at 600, which is 2.74:1 even on white."
+          "$description": "The emotion as text or a glyph on the page itself — white or either grey a panel, card or sheet paints (background/0, /50, /100). The step differs per emotion because the ramps reach 4.5:1 on background/100 at different places: in light, success and alert 900, informative 800, danger 700, themed 600. Measured on white alone they were one step lighter, and four of six failed on a sheet's grey. The product draws success at 600, which is 2.74:1 even on white. In dark, success 600 and alert 500 (decision 250: their 900 read near-white, so Available and Status unknown looked alike beside Busy's pink), informative 800, danger 700 and themed 600, each 4.5:1 or more on the dark greys."
         }
       },
       "alert": {
@@ -2642,7 +2642,7 @@
         "text": {
           "$value": "{Primitives.Colors.emotional.alert.900}",
           "$type": "color",
-          "$description": "The emotion as text or a glyph on the page itself — white or either grey a panel, card or sheet paints (background/0, /50, /100). The step differs per emotion because the ramps reach 4.5:1 on background/100 at different places: success and alert 900, informative 800, danger 700, themed 600. Measured on white alone they were one step lighter, and four of six failed on a sheet's grey. The product draws success at 600, which is 2.74:1 even on white."
+          "$description": "The emotion as text or a glyph on the page itself — white or either grey a panel, card or sheet paints (background/0, /50, /100). The step differs per emotion because the ramps reach 4.5:1 on background/100 at different places: in light, success and alert 900, informative 800, danger 700, themed 600. Measured on white alone they were one step lighter, and four of six failed on a sheet's grey. The product draws success at 600, which is 2.74:1 even on white. In dark, success 600 and alert 500 (decision 250: their 900 read near-white, so Available and Status unknown looked alike beside Busy's pink), informative 800, danger 700 and themed 600, each 4.5:1 or more on the dark greys."
         },
         "fill": {
           "$value": "{Primitives.Colors.emotional.alert.600}",
@@ -2669,7 +2669,7 @@
         "text": {
           "$value": "{Primitives.Colors.emotional.info.800}",
           "$type": "color",
-          "$description": "The emotion as text or a glyph on the page itself — white or either grey a panel, card or sheet paints (background/0, /50, /100). The step differs per emotion because the ramps reach 4.5:1 on background/100 at different places: success and alert 900, informative 800, danger 700, themed 600. Measured on white alone they were one step lighter, and four of six failed on a sheet's grey. The product draws success at 600, which is 2.74:1 even on white."
+          "$description": "The emotion as text or a glyph on the page itself — white or either grey a panel, card or sheet paints (background/0, /50, /100). The step differs per emotion because the ramps reach 4.5:1 on background/100 at different places: in light, success and alert 900, informative 800, danger 700, themed 600. Measured on white alone they were one step lighter, and four of six failed on a sheet's grey. The product draws success at 600, which is 2.74:1 even on white. In dark, success 600 and alert 500 (decision 250: their 900 read near-white, so Available and Status unknown looked alike beside Busy's pink), informative 800, danger 700 and themed 600, each 4.5:1 or more on the dark greys."
         }
       }
     },

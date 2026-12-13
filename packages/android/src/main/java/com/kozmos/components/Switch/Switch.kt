@@ -154,7 +154,7 @@ private fun KozmosSwitchRow(
         KozmosThemeTokens.primitivesColorsBackground0
     }
     val labelColor = if (error) {
-        KozmosThemeTokens.primitivesColorsEmotionalDanger600
+        KozmosThemeTokens.semanticsEmotionDangerText
     } else {
         // Full ink, foreground/0, as React's text-foreground label is: every
         // control's label is the same colour on every platform.

@@ -1961,10 +1961,19 @@ const cases = [
             `route summary on glass, ${theme}: ${ink.colour}, not the glass's ink ${ink.ink}`,
           );
         // A current status on the glass itself takes the step that reads
-        // there; on a solid summary, its Text role.
+        // there; on a solid summary, its Text role. In dark, Available is
+        // its Text role, success 600, a green (decision 250): success 1000
+        // read near-white there, like Status unknown's old 900. Status
+        // unknown is its Text role in both, alert 500 in dark.
         for (const [words, step] of [
-          ["Available", "--primitives-colors-emotional-success-1000"],
+          [
+            "Available",
+            theme === "dark"
+              ? "--semantics-emotion-success-text"
+              : "--primitives-colors-emotional-success-1000",
+          ],
           ["Busy", "--primitives-colors-emotional-danger-800"],
+          ["Status unknown", "--semantics-emotion-alert-text"],
         ]) {
           const drawn = await statusColour(
             floatingText(page, "route-summary-status", words),

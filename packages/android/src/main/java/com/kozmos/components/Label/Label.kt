@@ -34,7 +34,7 @@ fun KozmosLabel(
             Spacer(modifier = Modifier.width(2.dp))
             Text(
                 text = "*",
-                color = KozmosThemeTokens.primitivesColorsEmotionalDanger600,
+                color = KozmosThemeTokens.semanticsEmotionDangerText,
                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
             )
         } else if (optionalText != null) {

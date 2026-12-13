@@ -35,9 +35,9 @@ import org.junit.Test
  * 8dp of the field's end padding, so it runs to the field's end, and the
  * clear sits beside it. The glyphs keep their sizes and colours.
  *
- * The field is laid out in a scrolling column, as a form lays it out: in a
- * parent that bounds its height, its search field fills that height
- * (`fillMaxHeight` in a Row of no height of its own), whatever its buttons.
+ * The field is laid out in a scrolling column, as a form lays it out
+ * (KozmosMultiSelectBoundedTest holds it to the same height in a parent that
+ * bounds it).
  *
  * Presses 1dp inside each edge of a 44dp square on each control's centre,
  * off its glyph, by a pointer Compose does not widen ([Press.Pointer]), so

@@ -1,13 +1,16 @@
 package com.kozmos.components.feedbackcard
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -71,23 +74,14 @@ fun KozmosFeedbackCard(
                 .padding(KozmosDimensions.primitivesLayoutSpacing300)
         ) {
             if (submitted) {
-                Icon(
-                    imageVector = Icons.Default.CheckCircle,
-                    contentDescription = null,
-                    tint = KozmosThemeTokens.primitivesColorsEmotionalSuccess600,
-                    modifier = Modifier.size(48.dp)
-                )
-                Text(
-                    text = successMessage,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = KozmosThemeTokens.primitivesColorsForeground100,
-                    textAlign = TextAlign.Center
-                )
+                KozmosFeedbackThanks(successMessage)
             } else {
+                // React's text-foreground, as the thanks: it was
+                // foreground/100.
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleMedium,
-                    color = KozmosThemeTokens.primitivesColorsForeground100,
+                    color = KozmosThemeTokens.primitivesColorsForeground0,
                     textAlign = TextAlign.Center
                 )
                 // Muted, and on glass the foreground colour (decision 48).
@@ -123,5 +117,42 @@ fun KozmosFeedbackCard(
                 }
             }
         }
+    }
+}
+
+/**
+ * The thanks, once sent: the mark over the message, in the card's column. The
+ * message is foreground/0, React's `text-foreground` (it was foreground/100).
+ */
+@Composable
+internal fun KozmosFeedbackThanks(message: String) {
+    KozmosFeedbackMark()
+    Text(
+        text = message,
+        style = MaterialTheme.typography.titleMedium,
+        color = KozmosThemeTokens.primitivesColorsForeground0,
+        textAlign = TextAlign.Center
+    )
+}
+
+/**
+ * The thanks' mark, as React's: a 24dp check in the success text role on a
+ * 48dp disc of success 800 at 10 %, `bg-success/10 text-success-text`. It was
+ * a 48dp filled check with no disc.
+ */
+@Composable
+internal fun KozmosFeedbackMark() {
+    Box(
+        modifier = Modifier
+            .size(48.dp)
+            .background(KozmosThemeTokens.primitivesColorsEmotionalSuccess800.copy(alpha = 0.1f), CircleShape),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = Icons.Outlined.CheckCircle,
+            contentDescription = null,
+            tint = KozmosThemeTokens.semanticsEmotionSuccessText,
+            modifier = Modifier.size(24.dp)
+        )
     }
 }

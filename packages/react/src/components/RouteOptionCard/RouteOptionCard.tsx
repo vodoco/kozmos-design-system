@@ -84,7 +84,7 @@ const RouteOptionCard = React.forwardRef<
           </span>
           {option.warning && (
             <span
-              className="mt-2 block text-xs text-warning-foreground"
+              className="mt-2 block text-xs text-warning-text"
               id={warningId}
             >
               {option.warning}

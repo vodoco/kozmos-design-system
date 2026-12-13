@@ -38,6 +38,8 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.kozmos.components.input.KozmosInputStatus
+import com.kozmos.components.input.fieldEdge
+import com.kozmos.components.input.fieldWords
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
 
@@ -67,20 +69,16 @@ fun KozmosPasswordInput(
     val effectiveStatus = if (error) KozmosInputStatus.Error else status
     val supportingText = errorMessage ?: helperText
     val fieldShape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl)
-    val statusColor = when (effectiveStatus) {
-        KozmosInputStatus.Error -> KozmosThemeTokens.primitivesColorsEmotionalDanger600
-        KozmosInputStatus.Warning -> KozmosThemeTokens.primitivesColorsEmotionalAlert600
-        KozmosInputStatus.Success -> KozmosThemeTokens.primitivesColorsEmotionalSuccess600
-        KozmosInputStatus.Default -> null
-    }
-    val borderColor = statusColor ?: KozmosThemeTokens.semanticsBorderInput
+    val statusColor = effectiveStatus.fieldWords
+    val borderColor = effectiveStatus.fieldEdge ?: KozmosThemeTokens.semanticsBorderInput
     val fieldBackground = if (!enabled || readOnly) {
         KozmosThemeTokens.primitivesColorsBackground100
     } else {
         KozmosThemeTokens.primitivesColorsBackground0
     }
+    // The typed value: plain, as at rest, in every status (decision 255); the
+    // label and the message carry the status.
     val textColor = when {
-        effectiveStatus == KozmosInputStatus.Error -> KozmosThemeTokens.primitivesColorsEmotionalDanger600
         !enabled -> KozmosThemeTokens.primitivesColorsForeground500
         else -> MaterialTheme.colorScheme.onSurface
     }
@@ -93,9 +91,10 @@ fun KozmosPasswordInput(
         statusColor != null -> statusColor
         else -> KozmosThemeTokens.primitivesColorsForeground400
     }
+    // The show and hide toggle: foreground 400 in every status, an action
+    // icon, as React's is (decision 255).
     val toggleColor = when {
         !enabled || readOnly -> KozmosThemeTokens.primitivesColorsForeground500
-        statusColor != null -> statusColor
         else -> KozmosThemeTokens.primitivesColorsForeground400
     }
 

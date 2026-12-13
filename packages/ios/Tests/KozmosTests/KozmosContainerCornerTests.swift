@@ -35,7 +35,10 @@ final class KozmosContainerCornerTests: XCTestCase {
     }
 
     @MainActor func testAnAlertsCornerIsTheContainers() throws {
-        let alert = KozmosAlert<AnyView>(variant: .info) { AnyView(Color.clear.frame(height: 60)) }
+        // The default alert, the one with a fill: a status alert has none,
+        // and its edge is its step at 50 % (decision 256), too faint to read
+        // as covered. Every variant clips and edges the same rounded shape.
+        let alert = KozmosAlert<AnyView>(variant: .default) { AnyView(Color.clear.frame(height: 60)) }
             .frame(width: 320)
             .environment(\.colorScheme, .light)
         let drawn = try DrawnPixels.draw(alert, scale: 4)

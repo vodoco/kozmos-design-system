@@ -199,25 +199,39 @@ struct KozmosTemporalFieldBox: View {
 enum KozmosTemporalFieldColors {
     static func label(status: KozmosInputStatus, disabled: Bool) -> Color {
         if disabled { return KozmosColors.primitivesColorsForeground500 }
-        return emotion(status) ?? KozmosColors.primitivesColorsForeground100
+        return words(status) ?? KozmosColors.primitivesColorsForeground100
     }
 
     /// The muted colour, as `KozmosFieldWrapper`'s helper; disabled, the
     /// disabled text's colour, never darker than the dimmed words beside it.
     static func helper(status: KozmosInputStatus, disabled: Bool) -> Color {
         if disabled { return KozmosColors.primitivesColorsForeground500 }
-        return emotion(status) ?? KozmosColors.primitivesColorsForeground400
+        return words(status) ?? KozmosColors.primitivesColorsForeground400
     }
 
     static func border(status: KozmosInputStatus) -> Color {
-        emotion(status) ?? KozmosColors.primitivesColorsForeground500
+        edge(status) ?? KozmosColors.primitivesColorsForeground500
     }
 
-    private static func emotion(_ status: KozmosInputStatus) -> Color? {
+    /// A status's words, the label and the message, in its emotion's text
+    /// role, as React's field message is (decision 250): they were each
+    /// ramp's 600, 2.8:1 (success) and 1.9:1 (alert) on white.
+    private static func words(_ status: KozmosInputStatus) -> Color? {
+        switch status {
+        case .error: return KozmosColors.semanticsEmotionDangerText
+        case .warning: return KozmosColors.semanticsEmotionAlertText
+        case .success: return KozmosColors.semanticsEmotionSuccessText
+        case .default: return nil
+        }
+    }
+
+    /// A status's edge, as React's `border-destructive`, `border-warning`
+    /// and `border-success`: danger 600, alert 800 and success 800.
+    private static func edge(_ status: KozmosInputStatus) -> Color? {
         switch status {
         case .error: return KozmosColors.primitivesColorsEmotionalDanger600
-        case .warning: return KozmosColors.primitivesColorsEmotionalAlert600
-        case .success: return KozmosColors.primitivesColorsEmotionalSuccess600
+        case .warning: return KozmosColors.primitivesColorsEmotionalAlert800
+        case .success: return KozmosColors.primitivesColorsEmotionalSuccess800
         case .default: return nil
         }
     }

@@ -11093,7 +11093,7 @@
       {
         "name": "Semantics/Emotion/success/text",
         "type": "color",
-        "value": "{Primitives.Colors.emotional.success.900}",
+        "value": "{Primitives.Colors.emotional.success.600}",
         "scopes": [],
         "recommendedFigmaScopes": [
           "FRAME_FILL",
@@ -11165,7 +11165,7 @@
       {
         "name": "Semantics/Emotion/alert/text",
         "type": "color",
-        "value": "{Primitives.Colors.emotional.alert.900}",
+        "value": "{Primitives.Colors.emotional.alert.500}",
         "scopes": [],
         "recommendedFigmaScopes": [
           "FRAME_FILL",

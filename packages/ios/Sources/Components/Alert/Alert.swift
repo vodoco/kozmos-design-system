@@ -7,20 +7,44 @@ public struct KozmosAlert<Content: View>: View {
     public enum KozmosAlertVariant {
         case `default`, info, success, warning, destructive
 
+        /// The words and the icon. Success, warning and destructive are their
+        /// emotions' Text roles, as React's are: success and alert 900 in
+        /// light, and in dark success 600 and alert 500, a green and an amber
+        /// (decision 250), where 900 read near-white; danger 700 in both,
+        /// where it was 600. Info is the informative text role, React's
+        /// `text-info-text` (decision 256): it was theme 600.
         var foregroundColor: Color {
             switch self {
             case .default: return KozmosColors.primitivesColorsForeground0
-            case .info: return KozmosColors.primitivesColorsTheme600
-            case .success: return KozmosColors.primitivesColorsEmotionalSuccess900
-            case .warning: return KozmosColors.primitivesColorsEmotionalAlert900
-            case .destructive: return KozmosColors.primitivesColorsEmotionalDanger600
+            case .info: return KozmosColors.semanticsEmotionInformativeText
+            case .success: return KozmosColors.semanticsEmotionSuccessText
+            case .warning: return KozmosColors.semanticsEmotionAlertText
+            case .destructive: return KozmosColors.semanticsEmotionDangerText
             }
         }
 
+        /// The edge. A status's is its emotion's fill step at 50 %, as
+        /// React's `border-info/50`, `border-success/50`, `border-warning/50`
+        /// and `border-destructive/50` are (decisions 230 and 256): info 700,
+        /// success 800, alert 800 and danger 600. It was the words' colour at
+        /// full strength.
         var borderColor: Color {
             switch self {
             case .default: return KozmosColors.primitivesColorsForeground500
-            default: return foregroundColor
+            case .info: return KozmosColors.primitivesColorsEmotionalInfo700.opacity(0.5)
+            case .success: return KozmosColors.primitivesColorsEmotionalSuccess800.opacity(0.5)
+            case .warning: return KozmosColors.primitivesColorsEmotionalAlert800.opacity(0.5)
+            case .destructive: return KozmosColors.primitivesColorsEmotionalDanger600.opacity(0.5)
+            }
+        }
+
+        /// The fill: the surface for the default alert, as React's
+        /// `bg-background`; none for a status, as React's status variants
+        /// have none (decision 256), so the page shows through.
+        var backgroundColor: Color {
+            switch self {
+            case .default: return KozmosColors.semanticsSurface0
+            default: return .clear
             }
         }
 
@@ -49,7 +73,7 @@ public struct KozmosAlert<Content: View>: View {
         .environment(\.kozmosAlertVariant, variant.shared)
         .environment(\.isInKozmosAlert, true)
         .padding()
-        .background(KozmosColors.semanticsSurface0)
+        .background(variant.backgroundColor)
         // A container's corner, 20, as React's rounded-container (decision 156).
         .cornerRadius(KozmosDimensions.semanticsRadiusContainer)
         .overlay(

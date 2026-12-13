@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import fs from "node:fs";
+import path from "node:path";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import * as React from "react";
 import { act } from "react";
@@ -438,6 +440,53 @@ describe("KozmosSelect draws what React's Select draws, closed", () => {
         );
         expect(vue).toBe(react);
       }
+  });
+
+  // The owned rule that draws a Select's placeholder in foreground/400, as
+  // every other field's (keyed off Radix's and Reka's data-placeholder),
+  // names the words Vue's trigger shows with no value and mixed, and never
+  // a chosen value's. Until then a Select's placeholder was foreground/0.
+  it("the stylesheet's placeholder rule names Vue's placeholder and mixed words, never a value", async () => {
+    const css = fs.readFileSync(
+      path.resolve(
+        __dirname,
+        "../../../styles/src/styles/owned-components.css",
+      ),
+      "utf8",
+    );
+    const rule = css.match(
+      /(\.kozmos-select-trigger[^{]*)\{\s*color:\s*var\(--primitives-colors-foreground-400\);?\s*\}/,
+    );
+    expect(rule, "an owned rule draws a Select's placeholder").not.toBeNull();
+    const selector = rule![1].trim();
+    const words = async (partial: Partial<Spec>) => {
+      const spec: Spec = {
+        trigger: fruitTrigger,
+        placeholder: "Select a fruit",
+        nodes: fruit,
+        ...partial,
+      };
+      // As a server draws each, before the HTML is normalised.
+      const react = reactToString(reactInTheme(reactTree(spec)));
+      const vue = await vueToString(
+        createSSRApp({ render: () => vueInTheme(() => vueTree(spec)) }),
+      );
+      const drawn = (html: string) => {
+        const box = document.createElement("div");
+        box.innerHTML = html;
+        return [...box.querySelectorAll(selector)].map((n) => n.textContent);
+      };
+      expect(drawn(vue)).toEqual(drawn(react));
+      return drawn(vue);
+    };
+    expect(await words({})).toEqual(["Select a fruit"]);
+    expect(
+      await words({ trigger: { ...fruitTrigger, error: "Pick one" } }),
+    ).toEqual(["Select a fruit"]);
+    expect(
+      await words({ root: { mixed: true, mixedLabel: "Several" } }),
+    ).toEqual(["Several"]);
+    expect(await words({ root: { value: "banana" } })).toEqual([]);
   });
 });
 

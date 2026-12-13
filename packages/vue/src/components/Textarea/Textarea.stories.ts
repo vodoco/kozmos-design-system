@@ -37,20 +37,16 @@ export const WithError: Story = {
   render: () => ({
     setup: () => () =>
       h("div", { class: "grid w-full gap-1.5" }, [
-        h(KozmosLabel, { for: "message-error" }, () => "Your message"),
-        // error draws the edge, the text and the focus ring, and sets
-        // aria-invalid: a class here never lands in Safari 26.0 to 26.3,
-        // which apply no @scope rule to a <textarea> (GAP-174).
+        // The textarea's own label and message: in error both take the
+        // danger text role, the edge and focus ring are danger, and the
+        // typed words stay plain (decision 255); the message names the
+        // field's error (aria-describedby, aria-invalid).
         h(KozmosTextarea, {
+          label: "Your message",
           placeholder: "Type your message here.",
           id: "message-error",
-          error: true,
+          error: "Message cannot be empty.",
         }),
-        h(
-          "span",
-          { class: "text-sm font-medium text-destructive-text" },
-          "Message cannot be empty.",
-        ),
       ]),
   }),
 };
