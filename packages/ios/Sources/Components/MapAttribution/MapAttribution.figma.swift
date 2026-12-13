@@ -2,7 +2,9 @@ import SwiftUI
 import Figma
 
 // GAP-206: Appearance is appearance; Credit Text and Credit Text 2 are the
-// credits' labels, in order; Show Brand is showBrand. The brand is the
+// credits' labels, in order; Show Brand is showBrand and Show Credits is
+// showCredits, off by default: the Pointr logo alone, as a phone draws it
+// unless the product turns the credits on (decision 246). The brand is the
 // product's mark.
 struct KozmosMapAttributionConnect: FigmaConnect {
     let component = KozmosMapAttribution.self
@@ -16,6 +18,9 @@ struct KozmosMapAttributionConnect: FigmaConnect {
 
     @FigmaBoolean("Show Brand")
     var showBrand: Bool = true
+
+    @FigmaBoolean("Show Credits")
+    var showCredits: Bool = false
 
     @FigmaEnum(
         "Appearance",
@@ -33,6 +38,7 @@ struct KozmosMapAttributionConnect: FigmaConnect {
                 KozmosMapAttributionCredit(id: "basemap", label: self.credit2)
             ],
             showBrand: self.showBrand,
+            showCredits: self.showCredits,
             appearance: self.appearance
         )
     }

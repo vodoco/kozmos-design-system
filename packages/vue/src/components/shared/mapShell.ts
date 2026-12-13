@@ -19,7 +19,7 @@ import type { AdaptiveMapLayoutSnapshot } from "@kozmos-ds/product-contracts";
  *
  * | React (packages/react/src/components/AdaptiveMapShell/) | Vue key                         | outside a shell | read by                         |
  * | ------------------------------------------------------- | ------------------------------- | --------------- | ------------------------------- |
- * | `MapShellPresentationContext`                           | `MapShellPresentationKey`       | `null`          | FloorSelector, ManoeuvreCard, Combobox, MultiSelect |
+ * | `MapShellPresentationContext`                           | `MapShellPresentationKey`       | `null`          | FloorSelector, ManoeuvreCard, Combobox, MultiSelect, MapAttribution |
  * | `MapPopupRegionContext`                                 | `MapPopupRegionKey`             | `null`          | FloorSelector, LanguageSwitcher |
  * | `MapShellAttributionCompactContext`                     | `MapShellAttributionCompactKey` | `false`         | MapAttribution                  |
  * | `MapShellPanelContext`                                  | `MapShellPanelKey`              | `false`         | RouteSummary                    |

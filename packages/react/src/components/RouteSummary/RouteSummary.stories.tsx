@@ -184,3 +184,95 @@ export const RoutePreview: Story = {
   },
   render: Active.render,
 };
+
+/**
+ * The destination's live status (decision 241, GAP-349) on the line under
+ * its name, while the visitor walks: its words in its emotion, Available
+ * green, Busy red, Status unknown orange, and out of date grey with its
+ * time. The product passes the place's `liveStatus` as it is; once it has
+ * expired it passes none, and nothing is drawn. No `locationText`: the
+ * place's line belongs to the route preview (decision 234). The same four
+ * stories, by the same names, are POIResultCard's.
+ */
+const liveStatusArgs = {
+  destination: "Meeting Room 3B",
+  durationText: "2 min",
+  distanceText: "120 m",
+  arrivalText: "Arrive 12:58",
+  onEndRoute: () => {},
+  progress: (
+    <RouteProgressRail progress={0.4} type="straight" label="Step 2 of 4" />
+  ),
+};
+
+export const LiveStatusAvailable: Story = {
+  args: {
+    ...liveStatusArgs,
+    destinationStatus: { state: "available", label: "Available" },
+  },
+  render: Active.render,
+};
+
+export const LiveStatusBusy: Story = {
+  args: {
+    ...liveStatusArgs,
+    destinationStatus: { state: "busy", label: "Busy" },
+  },
+  render: Active.render,
+};
+
+export const LiveStatusUnknown: Story = {
+  args: {
+    ...liveStatusArgs,
+    destinationStatus: { state: "unknown", label: "Status unknown" },
+  },
+  render: Active.render,
+};
+
+export const LiveStatusStale: Story = {
+  args: {
+    ...liveStatusArgs,
+    destinationStatus: {
+      state: "busy",
+      label: "Busy",
+      staleLabel: "As of 09:36",
+    },
+  },
+  render: Active.render,
+};
+
+/**
+ * On glass, the summary draws on what shows through it, so its status takes
+ * the step of its ramp that reads 4.5:1 there over a saturated map:
+ * Available success 1000, Busy danger 800, Status unknown its alert Text
+ * role, and out of date the glass's ink, as its other muted text (decision
+ * 48). The adaptive check measures them over the map's rooms.
+ */
+export const LiveStatusOnGlass: Story = {
+  args: { ...liveStatusArgs, surface: "glass" },
+  // The four summaries each take their own status: the navigation layout's
+  // props, as the other live status stories pass them.
+  render: () => (
+    <div
+      className="flex flex-col gap-4 p-4"
+      style={{
+        backgroundImage:
+          "linear-gradient(135deg, var(--primitives-colors-theme-500) 0%, var(--primitives-colors-theme-200) 45%, var(--primitives-colors-background-300) 100%)",
+      }}
+    >
+      {[
+        { state: "available" as const, label: "Available" },
+        { state: "busy" as const, label: "Busy" },
+        { state: "unknown" as const, label: "Status unknown" },
+        { state: "busy" as const, label: "Busy", staleLabel: "As of 09:36" },
+      ].map((destinationStatus, index) => (
+        <RouteSummary
+          key={index}
+          {...liveStatusArgs}
+          surface="glass"
+          destinationStatus={destinationStatus}
+        />
+      ))}
+    </div>
+  ),
+};

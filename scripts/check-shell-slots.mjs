@@ -449,6 +449,9 @@ try {
         attribution: b.attribution,
       },
     );
+    // Credits drawn alone, which never give way (decision 58): the top
+    // corners give way to them. A phone's logo with its credits gives way
+    // whole (decision 246), and leaves the top corners their room.
     const full = await render({
       dir,
       density: "touch",
@@ -457,6 +460,7 @@ try {
       panel: true,
       detent: { fraction: 0.8 },
       status: STATUS,
+      brandless: true,
     });
     const f = full.boxes;
     read(

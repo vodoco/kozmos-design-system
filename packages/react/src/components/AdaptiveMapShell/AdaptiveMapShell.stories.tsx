@@ -485,7 +485,10 @@ export const RegisteredBottomCorners: Story = {
   },
 };
 
-/** The shell reserves credits separately from its controls and panel. */
+/**
+ * The shell reserves credits separately from its controls and panel. On a
+ * phone the attribution is the Pointr logo alone (decision 246).
+ */
 export const RegisteredAttribution: Story = {
   args: {
     ...RegisteredBottomCorners.args,
@@ -524,6 +527,30 @@ export const AttributionWithSheet: Story = {
       </div>
     ),
     defaultPanelDetent: "collapsed",
+  },
+};
+
+/**
+ * A product whose map data's licence asks for a visible credit turns the
+ * credits on: on a phone they sit under the logo, which never gives way to
+ * them (decision 246).
+ */
+export const AttributionCreditsOnPhone: Story = {
+  args: {
+    ...AttributionWithSheet.args,
+    attribution: (
+      <MapAttribution
+        showCredits
+        credits={[
+          { id: "owner", label: "© Example indoor data" },
+          {
+            id: "outdoor",
+            label: "© OpenStreetMap contributors",
+            href: "https://www.openstreetmap.org/copyright",
+          },
+        ]}
+      />
+    ),
   },
 };
 

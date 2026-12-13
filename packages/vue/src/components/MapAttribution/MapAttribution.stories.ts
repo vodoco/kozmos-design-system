@@ -80,6 +80,9 @@ export const WhiteLabel: Story = {
   args: { brand: exampleVenue, showBrand: false },
 };
 
+// The Pointr logo alone: what a phone draws unless the product turns the credits on (decision 246).
+export const CreditsOff: Story = { args: { showCredits: false } };
+
 export const Narrow: Story = {
   render: (args) => ({
     setup: () => () => attribution(args, { style: { width: "240px" } }),
