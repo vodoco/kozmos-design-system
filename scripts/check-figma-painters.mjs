@@ -23368,6 +23368,30 @@ section(
       `${label}: the danger fill, danger 600, under foreground/1000 (${config.background} ${config.backgroundFallback}, ${config.foreground} ${config.foregroundFallback})`,
     );
   }
+  // Decision 256, extended on 13 Dec: Badge secondary is `bg-secondary
+  // text-secondary-foreground`, and outline `border border-input
+  // bg-background` under the page's words.
+  {
+    const secondary = plugin.badgeConfig("Secondary");
+    const outline = plugin.badgeConfig("Outline");
+    ok(
+      secondary.background === "Colors/background/200" &&
+        secondary.backgroundFallback === "#C7CAD1" &&
+        secondary.foreground === "Colors/foreground/0" &&
+        secondary.foregroundFallback === "#000000" &&
+        !secondary.stroke,
+      `Badge, secondary: background/200 under foreground/0 (${secondary.background} ${secondary.backgroundFallback}, ${secondary.foreground} ${secondary.foregroundFallback})`,
+    );
+    ok(
+      outline.background === "Colors/background/0" &&
+        outline.backgroundFallback === "#FFFFFF" &&
+        outline.foreground === "Colors/foreground/0" &&
+        outline.foregroundFallback === "#000000" &&
+        outline.stroke === "Border/Input" &&
+        outline.strokeFallback === "#747B8B",
+      `Badge, outline: background/0 under foreground/0, edged in the input edge (${outline.background} ${outline.backgroundFallback}, ${outline.foreground} ${outline.foregroundFallback}, edge ${outline.stroke} ${outline.strokeFallback})`,
+    );
+  }
   for (const state of ["Default", "Selected"]) {
     for (const removable of ["False", "True"]) {
       const chip = await attemptPaint("updateChipVariant", {

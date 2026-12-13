@@ -19,7 +19,7 @@ const RUN_NAMESPACE = "kozmos_ds_importer";
  * Derived from a hash of this file by `pnpm figma:stamp`, and held current by
  * `pnpm figma:stamp --check`. Never edit it by hand.
  */
-const PLUGIN_BUILD = "0118d0b75187";
+const PLUGIN_BUILD = "8a2ff153840f";
 const EXAMPLE_CHILD_SIZING_DATA_KEY = "exampleChildSizing";
 // Inter, because Figma takes one real family and the System role is a stack.
 // `ui-sans-serif, system-ui, -apple-system, ... Roboto ...` resolves to SF Pro
@@ -101620,13 +101620,16 @@ function badgeConfig(variant) {
       backgroundFallback: "#C7CAD1",
       foregroundFallback: "#000000",
     },
+    // React's `border border-input bg-background` under the page's words
+    // (decision 256, extended on 13 Dec): background/0, the input edge,
+    // foreground/0. Its edge was the container edge, Border/Subtle.
     Outline: {
-      background: "Surface/0",
+      background: "Colors/background/0",
       foreground: "Colors/foreground/0",
-      stroke: "Border/Subtle",
+      stroke: "Border/Input",
       backgroundFallback: "#FFFFFF",
       foregroundFallback: "#000000",
-      strokeFallback: "#C7CAD1",
+      strokeFallback: "#747B8B",
     },
     Ghost: {
       foreground: "Colors/foreground/0",
