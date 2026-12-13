@@ -124,7 +124,8 @@ public extension KozmosSelect where Trigger == KozmosSelectField {
 /// border on background/0, 12 in at each end; the choice in the field's
 /// words, or the placeholder in foreground/400 until there is one, or, mixed
 /// (GAP-153), the mixed label in the placeholder's colour; a chevron at the
-/// end. In error it is edged in danger/600; disabled, it is background/100
+/// end. In error it is edged in danger/600 and its label is the danger text
+/// role, its value as at rest (decision 255); disabled, it is background/100
 /// with foreground/500 words. `label`, as KozmosInput's, is drawn over the
 /// field and names it: VoiceOver reads one element, the property's name, then
 /// its value, the choice, the placeholder or the mixed label.
@@ -182,9 +183,7 @@ public struct KozmosSelectField: View {
             if let label {
                 Text(label)
                     .font(.subheadline.weight(.semibold))
-                    .foregroundColor(
-                        disabled ? KozmosColors.primitivesColorsForeground500 : KozmosColors.primitivesColorsForeground100
-                    )
+                    .foregroundColor(labelColor)
             }
             field
         }
@@ -235,10 +234,18 @@ public struct KozmosSelectField: View {
         disabled ? KozmosColors.primitivesColorsForeground500 : KozmosColors.primitivesColorsForeground400
     }
 
+    /// The label: the danger text role in error, as every field's label in a
+    /// status is (decision 255).
+    private var labelColor: Color {
+        if disabled { return KozmosColors.primitivesColorsForeground500 }
+        return error ? KozmosColors.semanticsEmotionDangerText : KozmosColors.primitivesColorsForeground100
+    }
+
+    /// The value, or the placeholder: as at rest in error (decision 255).
     private var textColor: Color {
         if disabled { return KozmosColors.primitivesColorsForeground500 }
         if showsPlaceholder { return KozmosColors.primitivesColorsForeground400 }
-        return error ? KozmosColors.semanticsEmotionDangerText : KozmosColors.primitivesColorsForeground0
+        return KozmosColors.primitivesColorsForeground0
     }
 }
 

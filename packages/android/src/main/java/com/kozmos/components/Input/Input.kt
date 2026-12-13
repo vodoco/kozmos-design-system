@@ -78,11 +78,13 @@ internal val KozmosInputStatus.fieldEdge: Color?
     }
 
 /**
- * A field's words in this status, its label, its message, an error's value
- * and a stepper's or a toggle's glyph, in the emotion's text role, as React's
- * `text-destructive-text`, `text-warning-text` and `text-success-text` are
- * (decision 250). Words and edge were each ramp's 600, which as words read
- * 2.8:1 (success) and 1.9:1 (alert) on white. Null by default.
+ * A field's words in this status, its label and its message, in the
+ * emotion's text role, as React's `text-destructive-text`,
+ * `text-warning-text` and `text-success-text` are (decision 250). Nothing
+ * else takes it: the typed value, the digits, the placeholder and the
+ * action icons stay as at rest (decision 255). Words and edge were each
+ * ramp's 600, which as words read 2.8:1 (success) and 1.9:1 (alert) on
+ * white. Null by default.
  */
 internal val KozmosInputStatus.fieldWords: Color?
     @Composable @ReadOnlyComposable
@@ -183,8 +185,9 @@ fun KozmosInput(
     } else {
         KozmosThemeTokens.primitivesColorsBackground0
     }
+    // The typed value: plain, as at rest, in every status (decision 255); the
+    // label and the message carry the status.
     val textColor = when {
-        effectiveStatus == KozmosInputStatus.Error -> KozmosThemeTokens.semanticsEmotionDangerText
         !enabled -> KozmosThemeTokens.primitivesColorsForeground500
         else -> MaterialTheme.colorScheme.onSurface
     }

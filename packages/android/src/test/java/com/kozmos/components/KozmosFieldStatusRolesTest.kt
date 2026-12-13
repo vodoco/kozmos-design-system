@@ -5,6 +5,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -12,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
+import com.kozmos.components.checkbox.KozmosCheckbox
 import com.kozmos.components.chipinput.KozmosChipInput
 import com.kozmos.components.colorpicker.KozmosColorPicker
 import com.kozmos.components.combobox.KozmosCombobox
@@ -28,6 +32,8 @@ import com.kozmos.components.numberinput.KozmosNumberInput
 import com.kozmos.components.otpinput.KozmosOTPInput
 import com.kozmos.components.passwordinput.KozmosPasswordInput
 import com.kozmos.components.routeoptioncard.KozmosRouteOptionCard
+import com.kozmos.components.select.KozmosSelect
+import com.kozmos.components.select.KozmosSelectTrigger
 import com.kozmos.components.switch.KozmosSwitch
 import com.kozmos.components.themeprovider.KozmosMaterialTheme
 import com.kozmos.components.timepicker.KozmosTimePicker
@@ -42,18 +48,19 @@ import org.junit.Rule
 import org.junit.Test
 
 /**
- * A field's status colours, as React's field recipe draws them (decision
- * 250, GAP-373). Its words in a status, the label and the message, are the
- * emotion's text role: `text-destructive-text`, `text-warning-text` and
- * `text-success-text`, danger 700, and success and alert 900 in light,
- * success 600 and alert 500 in dark. Its edge is `border-destructive`,
- * `border-warning` and `border-success`: danger 600, alert 800 and success
- * 800. Compose drew both in each ramp's 600, which as words read 2.8:1
- * (success) and 1.9:1 (alert) on white.
+ * A field in a status (decision 255, the owner's ruling of 13 Dec 2026,
+ * Material's convention, on every platform): its label and its message are
+ * the status's text role, danger 700, and success and alert 900 in light,
+ * success 600 and alert 500 in dark (decision 250); its typed value stays
+ * plain, as at rest; its placeholder and its action icons (the password
+ * toggle, the steppers' glyphs) are as at rest; and its edge is the status's
+ * step, danger 600, alert 800 or success 800.
  *
- * Each field is drawn in each status, light and dark, and must draw its
- * words in the role and, where it draws a status edge, the edge in its step.
+ * Each field is drawn in each status, light and dark: with a label alone, and
+ * with a message alone, each in the role; and with neither, when it draws
+ * nothing in the role at all.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 class KozmosFieldStatusRolesTest {
     private val frames = KeptFrames()
 
@@ -72,32 +79,46 @@ class KozmosFieldStatusRolesTest {
     )
 
     private val options = listOf(KozmosListboxOption("l2", "Level 2"), KozmosListboxOption("l3", "Level 3"))
-    private val message = "Check this value."
     private val day = LocalDate.of(2026, 5, 21)
 
-    /** Each field, given a status, and whether it draws its edge in it. */
-    private val fields: List<Triple<String, Boolean, @Composable (KozmosInputStatus) -> Unit>> = listOf(
-        Triple("Input", true) { s -> KozmosInput(value = "Level 2", onValueChange = {}, label = "Floor", status = s, helperText = message) },
-        Triple("PasswordInput", true) { s -> KozmosPasswordInput(value = "lift", onValueChange = {}, label = "Password", status = s, helperText = message) },
-        Triple("NumberInput", true) { s -> KozmosNumberInput(value = 2.0, onValueChange = {}, label = "Floor", status = s, helperText = message) },
-        Triple("OTPInput", true) { s -> KozmosOTPInput(value = "12", onValueChange = {}, length = 4, label = "Code", status = s, helperText = message) },
-        Triple("Combobox", true) { s ->
-            KozmosCombobox(value = "", onValueChange = { _, _ -> }, inputValue = "", onInputValueChange = {}, options = options,
-                label = "Floor", status = s, helperText = message)
+    private class Field(
+        val name: String,
+        val edged: Boolean,
+        /** Whether it draws a label and a message of its own. */
+        val worded: Boolean = true,
+        val draw: @Composable (KozmosInputStatus, String?, String?) -> Unit
+    )
+
+    /** Each field, given a status, a label and a message. */
+    private val fields: List<Field> = listOf(
+        Field("Input", true) { s, l, m -> KozmosInput(value = "Level 2", onValueChange = {}, label = l, status = s, helperText = m) },
+        Field("PasswordInput", true) { s, l, m -> KozmosPasswordInput(value = "lift", onValueChange = {}, label = l, status = s, helperText = m) },
+        Field("NumberInput", true) { s, l, m -> KozmosNumberInput(value = 2.0, onValueChange = {}, label = l, status = s, helperText = m) },
+        Field("OTPInput", true) { s, l, m -> KozmosOTPInput(value = "12", onValueChange = {}, length = 4, label = l, status = s, helperText = m) },
+        Field("Combobox", true) { s, l, m ->
+            KozmosCombobox(value = "l2", onValueChange = { _, _ -> }, inputValue = "Level 2", onInputValueChange = {}, options = options,
+                label = l, status = s, helperText = m)
         },
-        Triple("MultiSelect", true) { s ->
-            KozmosMultiSelect(selectedValues = emptyList(), onValueChange = {}, searchValue = "", onSearchValueChange = {}, options = options,
-                label = "Floors", status = s, helperText = message)
+        Field("MultiSelect", true) { s, l, m ->
+            KozmosMultiSelect(selectedValues = emptyList(), onValueChange = {}, searchValue = "Lev", onSearchValueChange = {}, options = options,
+                label = l, status = s, helperText = m)
         },
-        Triple("ChipInput", true) { s -> KozmosChipInput(values = listOf("Lift"), onValuesChange = {}, label = "Tags", status = s, helperText = message) },
-        Triple("ColorPicker", true) { s -> KozmosColorPicker(value = "#135BEC", onValueChange = {}, label = "Colour", helperText = message, status = s) },
-        Triple("DatePicker", true) { s -> KozmosDatePicker(date = day, onDateSelected = {}, label = "Date", status = s, helperText = message) },
-        Triple("TimePicker", true) { s -> KozmosTimePicker(time = LocalTime.of(9, 30), onTimeSelected = {}, label = "Time", status = s, helperText = message) },
-        Triple("DateRangePicker", true) { s ->
-            KozmosDateRangePicker(value = KozmosDateRangeValue(day, day.plusDays(4)), onValueChange = {}, label = "Dates",
-                helperText = message, status = s)
+        Field("ChipInput", true) { s, l, m -> KozmosChipInput(values = listOf("Lift"), onValuesChange = {}, label = l, status = s, helperText = m) },
+        Field("ColorPicker", true) { s, l, m -> KozmosColorPicker(value = "#135BEC", onValueChange = {}, label = l, helperText = m, status = s) },
+        Field("DatePicker", true) { s, l, m -> KozmosDatePicker(date = day, onDateSelected = {}, label = l ?: "", status = s, helperText = m) },
+        Field("TimePicker", true) { s, l, m -> KozmosTimePicker(time = LocalTime.of(9, 30), onTimeSelected = {}, label = l ?: "", status = s, helperText = m) },
+        Field("DateRangePicker", true) { s, l, m ->
+            KozmosDateRangePicker(value = KozmosDateRangeValue(day, day.plusDays(4)), onValueChange = {}, label = l,
+                helperText = m, status = s)
         },
-        Triple("FieldWrapper", false) { s -> KozmosFieldWrapper(label = "Floor", status = s, helperText = message) { Text("Level 2") } }
+        Field("FieldWrapper", false) { s, l, m -> KozmosFieldWrapper(label = l, status = s, helperText = m) { Text("Level 2") } },
+        // Compose's Select has no label and no message: its value and its
+        // edge, in error.
+        Field("Select", true, worded = false) { s, _, _ ->
+            KozmosSelect(expanded = false, onExpandedChange = {}, trigger = {
+                KozmosSelectTrigger(value = "Level 2", placeholder = "Choose a floor", error = s == KozmosInputStatus.Error)
+            }) {}
+        }
     )
 
     private fun inks(drawn: DrawnPixels, ink: Int, tolerance: Int): Int {
@@ -106,7 +127,12 @@ class KozmosFieldStatusRolesTest {
         return n
     }
 
-    /** Draws [content] in the theme, and gives back what it drew and the colours [colours] resolve to there. */
+    /**
+     * Draws [content] in the theme, and gives back what it drew and the
+     * colours [colours] resolve to there. In a scroller, as a form is:
+     * MultiSelect's field fills the height it is given, and in the frame's
+     * whole height it pushes its message out of the picture.
+     */
     private fun draw(dark: Boolean, colours: List<@Composable () -> Color>, content: @Composable () -> Unit): Pair<DrawnPixels, List<Int>> {
         var resolved = emptyList<Int>()
         val drawn = paparazzi.drawn(frames) {
@@ -114,7 +140,7 @@ class KozmosFieldStatusRolesTest {
                 KozmosMaterialTheme {
                     resolved = colours.map { it().toArgb() }
                     Box(Modifier.fillMaxSize().background(KozmosThemeTokens.primitivesColorsBackground0)) {
-                        Box(Modifier.padding(16.dp).width(320.dp)) { content() }
+                        Box(Modifier.verticalScroll(rememberScrollState()).padding(16.dp).width(320.dp)) { content() }
                     }
                 }
             }
@@ -122,23 +148,53 @@ class KozmosFieldStatusRolesTest {
         return drawn to resolved
     }
 
-    @Test fun everyFieldDrawsItsStatusWordsInTheTextRoleAndItsEdgeInReactsStep() {
+    @Test fun everyFieldsLabelAndMessageAreTheTextRoleAndItsEdgeItsStep() {
         val wrong = mutableListOf<String>()
         for (dark in listOf(false, true)) {
             val theme = if (dark) "dark" else "light"
-            for ((name, edged, field) in fields) {
+            for (field in fields) {
                 for (status in statuses) {
-                    val (drawn, inks) = draw(dark, listOf(status.words, status.edge)) { field(status.status) }
-                    val words = inks(drawn, inks[0], 12)
-                    if (words <= 10) wrong += "$name, ${status.status}, $theme: $words pixels of its words' text role ${DrawnPixels.hex(inks[0])}"
-                    if (edged) {
-                        val edge = inks(drawn, inks[1], 6)
-                        if (edge <= 10) wrong += "$name, ${status.status}, $theme: $edge pixels of its edge's step ${DrawnPixels.hex(inks[1])}"
+                    if (field.worded) {
+                        val (labelled, inks) = draw(dark, listOf(status.words, status.edge)) { field.draw(status.status, "Floor", null) }
+                        val label = inks(labelled, inks[0], 12)
+                        if (label <= 10) wrong += "${field.name}, ${status.status}, $theme: $label pixels of the text role ${DrawnPixels.hex(inks[0])} in its label"
+                        val (messaged, _) = draw(dark, emptyList()) { field.draw(status.status, null, "Check this value.") }
+                        val message = inks(messaged, inks[0], 12)
+                        if (message <= 10) wrong += "${field.name}, ${status.status}, $theme: $message pixels of the text role ${DrawnPixels.hex(inks[0])} in its message"
+                    }
+                    if (field.edged && (field.worded || status.status == KozmosInputStatus.Error)) {
+                        val (drawn, inks) = draw(dark, listOf(status.edge)) { field.draw(status.status, "Floor", null) }
+                        val edge = inks(drawn, inks[0], 6)
+                        if (edge <= 10) wrong += "${field.name}, ${status.status}, $theme: $edge pixels of its edge's step ${DrawnPixels.hex(inks[0])}"
                     }
                 }
             }
         }
-        assertEquals("fields whose status words or edge are not React's", emptyList<String>(), wrong)
+        assertEquals("fields whose label, message or edge are not decision 255's", emptyList<String>(), wrong)
+    }
+
+    /**
+     * With no label and no message, a field in a status draws nothing in the
+     * status's text role: its typed value, its digits, its password toggle,
+     * its steppers' glyphs, its chevron and its placeholder are as at rest.
+     * DateRangePicker is left out: its two ends carry labels of their own,
+     * "Start" and "End", which are the role. ChipInput's typed text is
+     * Combobox's and MultiSelect's colour, `selectionFieldColors`.
+     */
+    @Test fun withNoLabelAndNoMessageAFieldDrawsNothingInTheTextRole() {
+        val wrong = mutableListOf<String>()
+        for (dark in listOf(false, true)) {
+            val theme = if (dark) "dark" else "light"
+            for (field in fields.filter { it.name != "DateRangePicker" }) {
+                for (status in statuses) {
+                    if (!field.worded && status.status != KozmosInputStatus.Error) continue
+                    val (drawn, inks) = draw(dark, listOf(status.words)) { field.draw(status.status, null, null) }
+                    val words = inks(drawn, inks[0], 12)
+                    if (words > 3) wrong += "${field.name}, ${status.status}, $theme: $words pixels of the text role ${DrawnPixels.hex(inks[0])} with no label and no message"
+                }
+            }
+        }
+        assertEquals("fields that draw something other than the label and the message in the status's text role", emptyList<String>(), wrong)
     }
 
     /**
@@ -153,6 +209,7 @@ class KozmosFieldStatusRolesTest {
         val parts: List<Triple<String, @Composable () -> Color, @Composable () -> Unit>> = listOf(
             Triple("Label's required mark", danger) { KozmosLabel(text = "Floor", required = true) },
             Triple("FieldWrapper's required mark", danger) { KozmosFieldWrapper(label = "Floor", required = true) { Text("Level 2") } },
+            Triple("Checkbox's label in error", danger) { KozmosCheckbox(checked = false, onCheckedChange = {}, label = "Step-free routes", error = true) },
             Triple("Switch's label in error", danger) { KozmosSwitch(checked = false, onCheckedChange = {}, label = "Step-free routes", error = true) },
             Triple("RouteOptionCard's warning", alert) {
                 KozmosRouteOptionCard(

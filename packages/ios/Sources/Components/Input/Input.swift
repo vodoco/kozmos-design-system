@@ -291,10 +291,10 @@ public struct KozmosInput: View {
 
     /// The edge in a status, as React's `border-destructive`,
     /// `border-warning` and `border-success`: danger 600, alert 800 and
-    /// success 800. The words, the label, the message and an error's value,
-    /// are the emotion's text role, as React's are (decision 250): both were
-    /// each ramp's 600, which as words read 2.8:1 (success) and 1.9:1
-    /// (alert) on white.
+    /// success 800. The label and the message are the emotion's text role,
+    /// as React's are (decision 250), and the typed value is as at rest
+    /// (decision 255): both were each ramp's 600, which as words read 2.8:1
+    /// (success) and 1.9:1 (alert) on white.
     private var fieldBorderColor: Color {
         switch effectiveStatus {
         case .error:
@@ -336,9 +336,9 @@ public struct KozmosInput: View {
         }
     }
 
-    private var textColor: Color {
-        if disabled { return KozmosColors.primitivesColorsForeground500 }
-        if effectiveStatus == .error { return KozmosColors.semanticsEmotionDangerText }
-        return KozmosColors.primitivesColorsForeground0
+    /// The typed value: plain, as at rest, in every status (decision 255);
+    /// the label and the message carry the status.
+    var textColor: Color {
+        disabled ? KozmosColors.primitivesColorsForeground500 : KozmosColors.primitivesColorsForeground0
     }
 }

@@ -409,8 +409,9 @@ internal fun selectionFieldColors(
     readOnly: Boolean
 ): SelectionFieldColors {
     val statusColor = status.fieldWords
+    // The typed value: plain, as at rest, in every status (decision 255); the
+    // label and the message carry the status.
     val textColor = when {
-        status == KozmosInputStatus.Error -> KozmosThemeTokens.semanticsEmotionDangerText
         !enabled -> KozmosThemeTokens.primitivesColorsForeground500
         else -> MaterialTheme.colorScheme.onSurface
     }

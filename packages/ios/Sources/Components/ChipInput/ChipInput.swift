@@ -299,10 +299,10 @@ public struct KozmosChipInput: View {
         }
     }
 
-    private var textColor: Color {
-        if disabled { return KozmosColors.primitivesColorsForeground500 }
-        if effectiveStatus == .error { return KozmosColors.semanticsEmotionDangerText }
-        return KozmosColors.primitivesColorsForeground0
+    /// The typed value: plain, as at rest, in every status (decision 255);
+    /// the label and the message carry the status.
+    var textColor: Color {
+        disabled ? KozmosColors.primitivesColorsForeground500 : KozmosColors.primitivesColorsForeground0
     }
 }
 

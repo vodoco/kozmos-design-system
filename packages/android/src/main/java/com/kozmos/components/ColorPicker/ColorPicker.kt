@@ -105,7 +105,12 @@ fun KozmosColorPicker(
             Text(
                 text = label,
                 style = MaterialTheme.typography.bodyMedium,
-                color = if (enabled) KozmosThemeTokens.primitivesColorsForeground100 else KozmosThemeTokens.primitivesColorsForeground500
+                // In a status, its text role, as every field's label is
+                // (decision 255).
+                color = when {
+                    !enabled -> KozmosThemeTokens.primitivesColorsForeground500
+                    else -> status.fieldWords ?: KozmosThemeTokens.primitivesColorsForeground100
+                }
             )
         }
 

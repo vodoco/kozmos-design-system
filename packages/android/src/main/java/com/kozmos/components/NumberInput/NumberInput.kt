@@ -174,8 +174,10 @@ fun KozmosNumberInput(
                     onClick = { onValueChange(clampValue((shownValue ?: 0.0) - step)) },
                     enabled = stepperEnabled,
                     modifier = Modifier.size(44.dp),
+                    // As at rest in every status, an action, not words
+                    // (decision 255).
                     colors = IconButtonDefaults.iconButtonColors(
-                        contentColor = statusColor ?: textColor,
+                        contentColor = textColor,
                         disabledContentColor = KozmosThemeTokens.primitivesColorsForeground500
                     )
                 ) {
@@ -264,8 +266,10 @@ fun KozmosNumberInput(
                     onClick = { onValueChange(clampValue((shownValue ?: 0.0) + step)) },
                     enabled = stepperEnabled,
                     modifier = Modifier.size(44.dp),
+                    // As at rest in every status, an action, not words
+                    // (decision 255).
                     colors = IconButtonDefaults.iconButtonColors(
-                        contentColor = statusColor ?: textColor,
+                        contentColor = textColor,
                         disabledContentColor = KozmosThemeTokens.primitivesColorsForeground500
                     )
                 ) {

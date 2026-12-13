@@ -338,18 +338,10 @@ public struct KozmosNumberInput: View {
         return KozmosColors.primitivesColorsForeground0
     }
 
+    /// The steppers' glyphs: as at rest in every status, an action, not words
+    /// (decision 255). Their edges are the field's.
     private var stepperColor: Color {
-        if steppersDisabled { return KozmosColors.primitivesColorsForeground500 }
-        switch effectiveStatus {
-        case .error:
-            return KozmosColors.semanticsEmotionDangerText
-        case .warning:
-            return KozmosColors.semanticsEmotionAlertText
-        case .success:
-            return KozmosColors.semanticsEmotionSuccessText
-        case .default:
-            return KozmosColors.primitivesColorsForeground0
-        }
+        steppersDisabled ? KozmosColors.primitivesColorsForeground500 : KozmosColors.primitivesColorsForeground0
     }
 }
 

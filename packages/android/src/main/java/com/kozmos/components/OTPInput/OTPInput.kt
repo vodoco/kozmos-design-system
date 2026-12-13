@@ -122,9 +122,10 @@ fun KozmosOTPInput(
     } else {
         KozmosThemeTokens.primitivesColorsBackground0
     }
+    // The digits: plain, as at rest, in every status (decision 255); the
+    // label, the message and the cells' edges carry the status.
     val textColor = when {
         !enabled -> KozmosThemeTokens.primitivesColorsForeground500
-        statusColor != null -> statusColor
         else -> MaterialTheme.colorScheme.onSurface
     }
     val helperColor = when {

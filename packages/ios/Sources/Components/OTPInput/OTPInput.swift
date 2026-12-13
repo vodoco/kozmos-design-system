@@ -333,18 +333,10 @@ public struct KozmosOTPInput: View {
         }
     }
 
-    private var textColor: Color {
-        if disabled { return KozmosColors.primitivesColorsForeground500 }
-        switch effectiveStatus {
-        case .error:
-            return KozmosColors.semanticsEmotionDangerText
-        case .warning:
-            return KozmosColors.semanticsEmotionAlertText
-        case .success:
-            return KozmosColors.semanticsEmotionSuccessText
-        case .default:
-            return KozmosColors.primitivesColorsForeground0
-        }
+    /// The digits: plain, as at rest, in every status (decision 255); the
+    /// label, the message and the cells' edges carry the status.
+    var textColor: Color {
+        disabled ? KozmosColors.primitivesColorsForeground500 : KozmosColors.primitivesColorsForeground0
     }
 }
 

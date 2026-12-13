@@ -76,8 +76,9 @@ fun KozmosPasswordInput(
     } else {
         KozmosThemeTokens.primitivesColorsBackground0
     }
+    // The typed value: plain, as at rest, in every status (decision 255); the
+    // label and the message carry the status.
     val textColor = when {
-        effectiveStatus == KozmosInputStatus.Error -> KozmosThemeTokens.semanticsEmotionDangerText
         !enabled -> KozmosThemeTokens.primitivesColorsForeground500
         else -> MaterialTheme.colorScheme.onSurface
     }
@@ -90,9 +91,10 @@ fun KozmosPasswordInput(
         statusColor != null -> statusColor
         else -> KozmosThemeTokens.primitivesColorsForeground400
     }
+    // The show and hide toggle: foreground 400 in every status, an action
+    // icon, as React's is (decision 255).
     val toggleColor = when {
         !enabled || readOnly -> KozmosThemeTokens.primitivesColorsForeground500
-        statusColor != null -> statusColor
         else -> KozmosThemeTokens.primitivesColorsForeground400
     }
 
