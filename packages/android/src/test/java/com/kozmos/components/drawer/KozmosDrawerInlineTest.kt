@@ -1,10 +1,12 @@
 package com.kozmos.components.drawer
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
@@ -54,17 +56,32 @@ class KozmosDrawerInlineTest {
             CompositionLocalProvider(LocalLayoutDirection provides direction) {
                 KozmosMaterialTheme {
                     Box(Modifier.size(width.dp, height.dp).semantics { contentDescription = "Region" }) {
-                        KozmosDrawer(
-                            open = true,
-                            onDismissRequest = {},
-                            side = side,
-                            placement = placement,
-                            label = "Get started",
-                            drawerContent = {
-                                Box(Modifier.fillMaxWidth().height(contentHeight.dp).semantics { contentDescription = "Body" })
-                            }
-                        ) {
+                        val body: @Composable ColumnScope.() -> Unit = {
+                            Box(Modifier.fillMaxWidth().height(contentHeight.dp).semantics { contentDescription = "Body" })
+                        }
+                        if (placement == KozmosDrawerPlacement.Fixed) {
+                            // An open fixed drawer is drawn in a window of its
+                            // own (GAP-372): what the window holds, here in
+                            // the region, as the window would be.
                             Box(Modifier.fillMaxSize().semantics { contentDescription = "Page" })
+                            KozmosFixedDrawerLayer(
+                                side = side,
+                                showCloseButton = true,
+                                label = "Get started",
+                                onDismissRequest = {},
+                                drawerContent = body
+                            )
+                        } else {
+                            KozmosDrawer(
+                                open = true,
+                                onDismissRequest = {},
+                                side = side,
+                                placement = placement,
+                                label = "Get started",
+                                drawerContent = body
+                            ) {
+                                Box(Modifier.fillMaxSize().semantics { contentDescription = "Page" })
+                            }
                         }
                     }
                 }
@@ -142,8 +159,8 @@ class KozmosDrawerInlineTest {
     }
 
     /**
-     * The fixed side drawer is 88% of its box, at most 384: in an 800 box its
-     * body, inside the 24 padding, is 336. `fillMaxWidth(0.88f)` before
+     * The fixed side drawer is 88% of its window, at most 384: in an 800 one
+     * its body, inside the 24 padding, is 336. `fillMaxWidth(0.88f)` before
      * `widthIn(max = 384)` never capped it: it was 704.
      */
     @Test fun aFixedSideDrawerIsAtMost384Wide() {
@@ -151,7 +168,7 @@ class KozmosDrawerInlineTest {
         assertEquals(384f - 48f, body.width, 1f)
     }
 
-    /** On a phone it is still 88% of the box. */
+    /** On a phone it is still 88% of the window. */
     @Test fun aFixedSideDrawerOnAPhoneIs88Percent() {
         val body = read(width = 360, placement = KozmosDrawerPlacement.Fixed).named("Body").dp()
         assertEquals(360f * 0.88f - 48f, body.width, 1.5f)
