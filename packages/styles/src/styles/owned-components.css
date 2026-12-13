@@ -551,16 +551,19 @@
   .kozmos-input.kozmos-search-input {
     padding-inline-start: 2.25rem;
   }
+  /* A field in a status: its edge and ring in the status's step; its typed
+     value stays plain, as at rest (decision 255, Material's convention). The
+     label and the message carry the status's text role. */
   .kozmos-input-warning {
-    @apply border-warning text-warning-text focus-visible:ring-warning;
+    @apply border-warning focus-visible:ring-warning;
   }
   .kozmos-input-success {
-    @apply border-success text-success-text focus-visible:ring-success;
+    @apply border-success focus-visible:ring-success;
   }
   /* The public helper also accepts error=true alongside a status. Error wins,
      consistently with Input's resolvedStatus, without relying on class order. */
   .kozmos-input-error {
-    @apply border-destructive text-destructive-text focus-visible:ring-destructive;
+    @apply border-destructive focus-visible:ring-destructive;
   }
   .kozmos-textarea {
     @apply flex min-h-20 w-full rounded-control border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50;
@@ -569,7 +572,7 @@
   /* The old placeholder:text-destructive/60 compiled to nothing. Do not invent
      a replacement colour during this behavior-preserving migration. */
   .kozmos-textarea-error {
-    @apply border-destructive text-destructive-text focus-visible:ring-destructive;
+    @apply border-destructive focus-visible:ring-destructive;
   }
   /* text-sm's size with leading-none's line height: `text-sm` would set a
      line height of its own for leading-none to overwrite. */
@@ -585,6 +588,17 @@
   }
   .kozmos-field-label {
     @apply text-sm font-semibold text-foreground;
+  }
+  /* In a status the label is the status's text role, as the message is
+     (decision 255). */
+  .kozmos-field-label.kozmos-field-error {
+    @apply text-destructive-text;
+  }
+  .kozmos-field-label.kozmos-field-warning {
+    @apply text-warning-text;
+  }
+  .kozmos-field-label.kozmos-field-success {
+    @apply text-success-text;
   }
   .kozmos-field-hidden {
     @apply sr-only;

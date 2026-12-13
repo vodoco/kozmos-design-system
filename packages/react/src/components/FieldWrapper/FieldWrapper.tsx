@@ -9,6 +9,7 @@ import {
   FIELD_REQUIRED_CLASS,
   FIELD_RESET_CLASS,
   fieldLabelClass,
+  fieldLabelStatus,
   fieldMessage,
   fieldMessageClass,
   type FieldStatus,
@@ -155,7 +156,10 @@ export const FieldWrapper = React.forwardRef<HTMLDivElement, FieldWrapperProps>(
           <div className={FIELD_HEADING_CLASS}>
             <LabelElement
               {...(group ? { id: groupLabelId } : { htmlFor: inputId })}
-              className={fieldLabelClass(hideLabel)}
+              className={fieldLabelClass(
+                hideLabel,
+                fieldLabelStatus(error, status),
+              )}
             >
               {label}
               {showRequiredMark && (

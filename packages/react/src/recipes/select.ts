@@ -15,8 +15,12 @@ export const SELECT_TRIGGER_CLASS =
  */
 export const SELECT_TRIGGER_GHOST_CLASS =
   "w-auto max-w-full self-start justify-start gap-2 border-transparent bg-transparent hover:bg-hover-fill data-[state=open]:bg-hover-fill";
+/**
+ * The trigger in error: the danger edge and ring. Its value, placeholder and
+ * chevron stay as at rest (decision 255); the message is in the role.
+ */
 export const SELECT_TRIGGER_ERROR_CLASS =
-  "border-destructive text-destructive-text focus:ring-destructive";
+  "border-destructive focus:ring-destructive";
 /** The trigger's chevron. */
 export const SELECT_ICON_CLASS = "h-4 w-4 opacity-50";
 
