@@ -91,6 +91,56 @@ export const PartialData: Story = {
   },
 };
 
+// Go's walk, which its wait takes the place of.
+const walk = {
+  travelEstimate: {
+    durationSeconds: 240,
+    durationLabel: "4 min",
+    distanceLabel: "300 m",
+  },
+};
+
+/**
+ * After a tap on Go, the SDK waits for a position on the site before it
+ * plans the route (decision 248): Go says so on its second line, the
+ * product's words in its estimate's place, its spinner in its arrow's.
+ */
+export const GoFindingYourLocation: Story = {
+  args: {
+    details: walk,
+    actionStates: {
+      navigate: { loading: true, loadingLabel: "Finding your location…" },
+    },
+  },
+};
+
+/** With a position, the SDK plans the route: the second phase's words. */
+export const GoFindingYourRoute: Story = {
+  args: {
+    details: walk,
+    actionStates: {
+      navigate: { loading: true, loadingLabel: "Finding your route…" },
+    },
+  },
+};
+
+/**
+ * In hybrid mode, no indoor position arrived: Go stops waiting and the
+ * product says why in the action's message, under the strip. The words
+ * are an example's.
+ */
+export const GoNoIndoorPosition: Story = {
+  args: {
+    details: walk,
+    actionStates: {
+      navigate: {
+        message: "We couldn't find your location indoors. Try again.",
+        messageTone: "error",
+      },
+    },
+  },
+};
+
 /**
  * The product's own action (GAP-130): a hand-off to the product's app, in
  * the card's own strip after the place's actions, with its own words and
