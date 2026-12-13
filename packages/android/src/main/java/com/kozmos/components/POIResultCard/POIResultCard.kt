@@ -451,13 +451,14 @@ fun KozmosPOIResultCard(
                                     fontWeight = FontWeight.SemiBold,
                                     // Three tones, not two. "Closing soon" is a reason
                                     // to hurry, so it cannot look like open; the place
-                                    // is still open, so it is not closed either.
+                                    // is still open, so it is not closed either. The
+                                    // emotions' text roles in every presentation, as
+                                    // React's are: the legacy one drew the success and
+                                    // alert Buttons' fills, words at 3.95:1 and 3.59:1.
                                     color = when (poi.availability) {
-                                        KozmosPOIAvailability.Open ->
-                                            if (sdk) KozmosThemeTokens.semanticsEmotionSuccessText else KozmosThemeTokens.componentsPrimaryButtonsSuccessButtonBackgroundIdle
+                                        KozmosPOIAvailability.Open -> KozmosThemeTokens.semanticsEmotionSuccessText
                                         KozmosPOIAvailability.OpeningSoon,
-                                        KozmosPOIAvailability.ClosingSoon ->
-                                            if (sdk) KozmosThemeTokens.semanticsEmotionAlertText else KozmosThemeTokens.componentsPrimaryButtonsAlertButtonBackgroundIdle
+                                        KozmosPOIAvailability.ClosingSoon -> KozmosThemeTokens.semanticsEmotionAlertText
                                         else -> secondaryText
                                     }
                                 )

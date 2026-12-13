@@ -42,10 +42,7 @@ public struct KozmosFeedbackCard: View {
         VStack(spacing: KozmosDimensions.primitivesLayoutSpacing200) {
             if submitted {
                 VStack(spacing: KozmosDimensions.primitivesLayoutSpacing100) {
-                    Image(systemName: "checkmark.circle.fill")
-                        .font(.system(size: 44, weight: .semibold))
-                        // The success text role, as React's mark is.
-                        .foregroundColor(KozmosColors.semanticsEmotionSuccessText)
+                    KozmosFeedbackMark()
 
                     Text(successMessage)
                         .font(.headline.weight(.semibold))
@@ -92,5 +89,18 @@ public struct KozmosFeedbackCard: View {
         // near-black hairline at 8 % until 2026-09-22.
         .kozmosSurface(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusPanel, style: .continuous), style: surface)
         .kozmosElevation(KozmosShadows.semanticsElevationOverlay)
+    }
+}
+
+/// The thanks' mark, as React's: a 24 check in the success text role on a
+/// 48 disc of success 800 at 10 %, `bg-success/10 text-success-text`. It
+/// was a 44 filled check with no disc.
+struct KozmosFeedbackMark: View {
+    var body: some View {
+        Image(systemName: "checkmark.circle")
+            .font(.system(size: 24, weight: .semibold))
+            .foregroundColor(KozmosColors.semanticsEmotionSuccessText)
+            .frame(width: 48, height: 48)
+            .background(Circle().fill(KozmosColors.primitivesColorsEmotionalSuccess800.opacity(0.1)))
     }
 }

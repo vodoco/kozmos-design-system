@@ -386,12 +386,23 @@ public struct KozmosPOIDetailPanel: View {
             .fixedSize(horizontal: false, vertical: true)
     }
 
+    /// "Open"'s colour: the success text role, as React's `text-success-text`
+    /// is; it was the success Button's fill, words at 3.95:1. Nil, the muted
+    /// words'.
+    static func availabilityTone(_ availability: KozmosPOIAvailability?) -> Color? {
+        availability == .open ? KozmosColors.semanticsEmotionSuccessText : nil
+    }
+
+    /// An action's message's colour: an error is the danger text role, as
+    /// React's is; it was raw danger 600, 4.09:1 on the inset.
+    static func messageColor(_ tone: KozmosPOIActionState.MessageTone) -> Color {
+        tone == .error ? KozmosColors.semanticsEmotionDangerText : KozmosColors.primitivesColorsForeground100
+    }
+
     @ViewBuilder private var availability: some View {
         if let label = poi.availabilityLabel {
             Text(label).font(KozmosTypography.caption.weight(.semibold))
-                .foregroundColor(poi.availability == .open
-                    ? KozmosColors.componentsPrimaryButtonsSuccessButtonBackgroundIdle
-                    : kozmosMutedForeground(on: textSurface))
+                .foregroundColor(Self.availabilityTone(poi.availability) ?? kozmosMutedForeground(on: textSurface))
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -485,9 +496,7 @@ public struct KozmosPOIDetailPanel: View {
         ForEach(allMessages.filter { $0.1.message != nil }, id: \.0) { _, state in
             if let message = state.message {
                 Text(message).font(KozmosTypography.subheadline)
-                    .foregroundColor(state.messageTone == .error
-                        ? KozmosColors.primitivesColorsEmotionalDanger600
-                        : KozmosColors.primitivesColorsForeground100)
+                    .foregroundColor(Self.messageColor(state.messageTone))
                     .padding(12).frame(maxWidth: .infinity, alignment: .leading)
                     .background(insetSurface)
                     .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
