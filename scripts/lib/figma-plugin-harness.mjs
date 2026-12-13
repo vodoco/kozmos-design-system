@@ -1685,9 +1685,12 @@ export function payloadVariables(extraNames = []) {
   return { collections, variables, variableByName };
 }
 
+// The four weights the plugin loads, as resolveConfiguredFonts returns them
+// with the default configuration: Semi Bold is code's semibold, 600 (GAP-374).
 export const FONTS = {
   regular: { family: "Inter", style: "Regular" },
   medium: { family: "Inter", style: "Medium" },
+  semibold: { family: "Inter", style: "Semi Bold" },
   bold: { family: "Inter", style: "Bold" },
 };
 

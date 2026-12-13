@@ -395,7 +395,7 @@
 
       .font-config-grid {
         display: grid;
-        grid-template-columns: 2fr 1fr 1fr 1fr;
+        grid-template-columns: 2fr 1fr 1fr 1fr 1fr;
         gap: 8px;
       }
 
@@ -950,6 +950,16 @@
               />
             </label>
             <label class="field">
+              <span class="field-label">Semibold</span>
+              <input
+                id="fontSemiboldStyle"
+                type="text"
+                value="Semi Bold"
+                autocomplete="off"
+                spellcheck="false"
+              />
+            </label>
+            <label class="field">
               <span class="field-label">Bold</span>
               <input
                 id="fontBoldStyle"
@@ -1335,6 +1345,8 @@
       const fontFamilyInput = document.getElementById("fontFamily");
       const fontRegularStyleInput = document.getElementById("fontRegularStyle");
       const fontMediumStyleInput = document.getElementById("fontMediumStyle");
+      const fontSemiboldStyleInput =
+        document.getElementById("fontSemiboldStyle");
       const fontBoldStyleInput = document.getElementById("fontBoldStyle");
       const fontStatus = document.getElementById("fontStatus");
       const importButton = document.getElementById("import");
@@ -1477,6 +1489,10 @@
             fontMediumStyleInput.value,
             defaultFontConfig.mediumStyle,
           ),
+          semiboldStyle: compactConfigValue(
+            fontSemiboldStyleInput.value,
+            defaultFontConfig.semiboldStyle,
+          ),
           boldStyle: compactConfigValue(
             fontBoldStyleInput.value,
             defaultFontConfig.boldStyle,
@@ -1506,6 +1522,10 @@
           config.mediumStyle,
           defaultFontConfig.mediumStyle,
         );
+        fontSemiboldStyleInput.value = compactConfigValue(
+          config.semiboldStyle,
+          defaultFontConfig.semiboldStyle,
+        );
         fontBoldStyleInput.value = compactConfigValue(
           config.boldStyle,
           defaultFontConfig.boldStyle,
@@ -1525,7 +1545,7 @@
 
       function renderFontStatus() {
         const config = currentFontConfig();
-        fontStatus.textContent = `${config.family}: ${config.regularStyle}, ${config.mediumStyle}, ${config.boldStyle}`;
+        fontStatus.textContent = `${config.family}: ${config.regularStyle}, ${config.mediumStyle}, ${config.semiboldStyle}, ${config.boldStyle}`;
       }
 
       function initializeFontConfig() {
@@ -1557,6 +1577,7 @@
         family: "Inter",
         regularStyle: "Regular",
         mediumStyle: "Medium",
+        semiboldStyle: "Semi Bold",
         boldStyle: "Bold",
       });
       const libraryState = {
@@ -2585,6 +2606,7 @@
         fontFamilyInput,
         fontRegularStyleInput,
         fontMediumStyleInput,
+        fontSemiboldStyleInput,
         fontBoldStyleInput,
       ].forEach((input) => {
         input.addEventListener("input", () => {
