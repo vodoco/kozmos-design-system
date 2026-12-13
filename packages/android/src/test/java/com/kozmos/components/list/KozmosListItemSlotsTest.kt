@@ -1,6 +1,8 @@
 package com.kozmos.components.list
 
+import androidx.compose.foundation.layout.Column
 import com.kozmos.components.checkbox.KozmosCheckbox
+import com.kozmos.components.live
 import com.kozmos.components.readSemantics
 import com.kozmos.components.semanticsPaparazzi
 import com.kozmos.components.tag.KozmosTag
@@ -99,6 +101,30 @@ class KozmosListItemSlotsTest {
     @Test fun aRunningStepsTitleIsSemibold() {
         assertEquals(FontWeight.SemiBold, listItemTitleWeight(running = true))
         assertEquals(FontWeight.Medium, listItemTitleWeight(running = false))
+    }
+
+    /**
+     * End to end: a row whose leading mark is running draws its title
+     * semibold, and a to-do row beside it medium. Read off the drawn title
+     * once the mark's effect has told its row, so removing the row's sink or
+     * the mark's effect fails it, where [aRunningStepsTitleIsSemibold] reads
+     * only the weight function.
+     */
+    @Test fun aRunningRowDrawsItsTitleSemibold() {
+        paparazzi.live(content = {
+            KozmosMaterialTheme {
+                Column {
+                    KozmosListItem("Matching floors", leading = { KozmosListItemStatus(status = KozmosListItemStatusValue.Running) })
+                    KozmosListItem("Reading rows", leading = { KozmosListItemStatus(status = KozmosListItemStatusValue.Todo) })
+                }
+            }
+        }) {
+            frames(3)
+            val titles = read().unmerged
+            fun weight(title: String) = titles.first { it.texts.contains(title) }.fontWeight
+            assertEquals("the running row's title", FontWeight.SemiBold, weight("Matching floors"))
+            assertEquals("the to-do row's title", FontWeight.Medium, weight("Reading rows"))
+        }
     }
 
     @Test fun everyStepMarkIs20dp() {

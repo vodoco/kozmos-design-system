@@ -13,7 +13,7 @@ figma.connect(
         Success: "success",
       }),
       required: figma.enum("Required", {
-        False: false,
+        False: undefined,
         True: true,
       }),
       description: figma.enum("Content", {

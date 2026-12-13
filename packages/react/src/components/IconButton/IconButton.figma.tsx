@@ -26,13 +26,13 @@ figma.connect(
         Large: "lg",
       }),
       disabled: figma.enum("State", {
-        Default: false,
+        Default: undefined,
         Disabled: true,
-        Loading: false,
+        Loading: undefined,
       }),
       isLoading: figma.enum("State", {
-        Default: false,
-        Disabled: false,
+        Default: undefined,
+        Disabled: undefined,
         Loading: true,
       }),
       icon: figma.instance("Icon"),

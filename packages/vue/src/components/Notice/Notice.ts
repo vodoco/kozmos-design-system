@@ -70,7 +70,10 @@ const TONE_MARKS: Record<NoticeTone, typeof Check> = {
  * Listened to with `@dismiss`, as React's `onDismiss` is given, it draws a
  * close (×) at the top end of its first row, in the tone's text colour with
  * a 44 target, named by `dismiss-label` (decision 243, GAP-356). Pressed, it
- * emits `dismiss`; the app takes the notice away.
+ * emits `dismiss`; the app takes the notice away. The close had focus, and
+ * it goes with the notice, dropping focus to the page's `<body>`: once the
+ * notice is gone, move focus to what follows where it was (the next control,
+ * or the region's heading with `tabindex="-1"`), as React's docs say.
  */
 export const KozmosNotice = defineComponent({
   name: "KozmosNotice",

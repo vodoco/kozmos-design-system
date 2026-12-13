@@ -18,21 +18,56 @@
 // hid a required nested `icon` here until 22 Nov.
 const NESTED = "INSTANCE";
 
+/** The properties a document's template reads, and each enum's values, as
+ * Figma offers them. The parse's valueMapping cannot say: it is JSON, which
+ * drops a value mapped to undefined, and two props mapping one property each
+ * list their own keys; RouteSetupPanel's State=Incomplete was never rendered
+ * for both reasons. So the template is run once with a runtime that records
+ * every read, nested ones too (a mapping's values are built as it is read),
+ * and what the parse lists is added. */
+function readProperties(doc) {
+  const enums = new Map();
+  const booleans = new Set();
+  const addEnum = (name, keys) => {
+    const known = enums.get(name) ?? [];
+    for (const key of keys) if (!known.includes(key)) known.push(key);
+    enums.set(name, known);
+  };
+  const recorder = runtime({});
+  const properties = recorder.currentLayer.__properties__;
+  const { enum: readEnum, boolean: readBoolean } = properties;
+  properties.enum = (name, mapping) => {
+    addEnum(name, Object.keys(mapping ?? {}));
+    return readEnum(name, mapping);
+  };
+  properties.boolean = (name, mapping) => {
+    booleans.add(name);
+    return readBoolean(name, mapping);
+  };
+  try {
+    templateFunction(doc.template)(recorder);
+  } catch {
+    // A template that throws is reported where it is rendered.
+  }
+  const listed = (prop) => {
+    if (!prop || typeof prop !== "object") return;
+    const name = prop.args?.figmaPropName;
+    if (name && prop.kind === "enum" && prop.args.valueMapping)
+      addEnum(name, Object.keys(prop.args.valueMapping));
+    if (name && prop.kind === "boolean") booleans.add(name);
+    Object.values(prop.args?.valueMapping ?? {}).forEach(listed);
+    Object.values(prop.args?.props ?? {}).forEach(listed);
+  };
+  Object.values(doc.templateData?.props ?? {}).forEach(listed);
+  return { enums, booleans };
+}
+
 /** The assignments a document is rendered at: its first value for every
  * enum and false for every boolean, then each other enum value and each
  * boolean true, one at a time. `variant` pins what the document is for. */
 export function assignments(doc) {
-  const props = Object.values(doc.templateData?.props ?? {});
   const pinned = doc.variant ?? {};
-  const enums = new Map();
-  const booleans = new Set();
-  for (const prop of props) {
-    const name = prop.args?.figmaPropName;
-    if (!name) continue;
-    if (prop.kind === "enum" && prop.args.valueMapping)
-      enums.set(name, Object.keys(prop.args.valueMapping));
-    if (prop.kind === "boolean") booleans.add(name);
-  }
+  const { enums, booleans } = readProperties(doc);
   const base = {};
   for (const [name, keys] of enums)
     base[name] = name in pinned ? pinned[name] : keys[0];
@@ -151,4 +186,59 @@ export function renderDocument(doc, options) {
     if (!seen.has(code)) seen.set(code, { assignment, code });
   }
   return [...seen.values()];
+}
+
+const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** The properties a document maps to false that reach an attribute or its
+ * children, where Code Connect 1.4.2 writes nothing for them: its
+ * `_fcc_renderReactProp` returns '' for false, and `_fcc_renderReactChildren`
+ * nothing. That is harmless for a prop whose default is false and the
+ * opposite of the layer for any other: DialogContent's showClose mapped to
+ * false (#684) showed a dialog with its close. A bare figma.boolean maps its
+ * off to false too. Inside an object or array literal false is written:
+ * those are counted as `written`. */
+export function falsesInAttributes(doc) {
+  const dropped = [];
+  let written = 0;
+  const template = doc.template ?? "";
+  const falses = (prop, path) => {
+    if (prop === false) return [path.join(" > ")];
+    if (!prop || typeof prop !== "object") return [];
+    const name = prop.args?.figmaPropName;
+    if (prop.kind === "boolean" && !prop.args?.valueMapping)
+      return [[...path, `${name}, a bare figma.boolean`].join(" > ")];
+    return Object.entries(prop.args?.valueMapping ?? {}).flatMap(
+      ([key, mapped]) => falses(mapped, [...path, `${name}=${key}`]),
+    );
+  };
+  const check = (expression, prop) => {
+    const found = falses(prop, []);
+    if (!found.length) return;
+    const value = escapeRegExp(expression);
+    const attributes = [
+      ...template.matchAll(
+        new RegExp(`_fcc_renderReactProp\\('([^']+)',\\s*${value}\\)`, "g"),
+      ),
+    ].map((match) => match[1]);
+    const children = new RegExp(
+      `_fcc_renderReactChildren\\(\\s*${value}\\s*\\)`,
+    ).test(template);
+    if (!attributes.length && !children) {
+      written += found.length;
+      return;
+    }
+    const where = [
+      ...new Set(attributes.map((attribute) => `${attribute}={…}`)),
+      ...(children ? ["its children"] : []),
+    ].join(", ");
+    for (const path of found) dropped.push({ expression, path, where });
+  };
+  for (const [key, prop] of Object.entries(doc.templateData?.props ?? {})) {
+    if (prop?.kind === "nested-props")
+      for (const [inner, nested] of Object.entries(prop.args?.props ?? {}))
+        check(`${key}.${inner}`, nested);
+    else check(key, prop);
+  }
+  return { dropped, written };
 }

@@ -134,6 +134,13 @@ It forwards its ref to `HTMLDivElement`. Its props are `NoticeProps`, which exte
   takes the notice away (the notice does not hide itself, so a product
   that remembers the dismissal owns it). Left out, there is no close.
 
+  The close had focus, and it goes with the notice: the browser drops
+  focus to the page's `<body>`, and a keyboard or screen-reader visitor
+  loses their place. Once the notice is gone, move focus to what follows
+  where it was, the next control in reading order, or, with none, the
+  heading of the region it sat in (`tabIndex={-1}`), as a Dialog hands
+  focus back to its trigger when it closes.
+
   No swipe: a notice sits in a sheet a visitor drags, and a swipe would
   still need a button. The map's status pills take no close; they clear
   themselves.

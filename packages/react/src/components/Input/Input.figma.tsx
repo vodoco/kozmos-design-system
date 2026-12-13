@@ -10,33 +10,33 @@ const inputUrl =
 
 const inputProps = {
   disabled: figma.enum("State", {
-    Default: false,
-    Focus: false,
+    Default: undefined,
+    Focus: undefined,
     Disabled: true,
-    Readonly: false,
-    Mixed: false,
+    Readonly: undefined,
+    Mixed: undefined,
   }),
   readOnly: figma.enum("State", {
-    Default: false,
-    Focus: false,
-    Disabled: false,
+    Default: undefined,
+    Focus: undefined,
+    Disabled: undefined,
     Readonly: true,
-    Mixed: false,
+    Mixed: undefined,
   }),
   autoFocus: figma.enum("State", {
-    Default: false,
+    Default: undefined,
     Focus: true,
-    Disabled: false,
-    Readonly: false,
-    Mixed: false,
+    Disabled: undefined,
+    Readonly: undefined,
+    Mixed: undefined,
   }),
   // GAP-153: a field of a multi-selection whose values differ, and its way
   // back once edited.
   mixed: figma.enum("State", {
-    Default: false,
-    Focus: false,
-    Disabled: false,
-    Readonly: false,
+    Default: undefined,
+    Focus: undefined,
+    Disabled: undefined,
+    Readonly: undefined,
     Mixed: true,
   }),
   onResetMixed: figma.boolean("Reset Mixed", {

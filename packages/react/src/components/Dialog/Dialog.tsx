@@ -17,9 +17,9 @@ import {
   DIALOG_HEADER_CLASS,
   DIALOG_MEDIA_CLASS,
   DIALOG_OVERLAY_CLASS,
-  DIALOG_TITLE_CLASS,
   dialogContentSizeClass,
   dialogFooterLayoutClass,
+  dialogTitleClass,
 } from "../../recipes/dialog";
 import {
   MODAL_CLOSE_ICON_CLASS,
@@ -60,6 +60,13 @@ const DialogOverlay = React.forwardRef<
 ));
 DialogOverlay.displayName = DialogPrimitive.Overlay.displayName;
 
+/**
+ * Whether the dialog draws its close, for its title: the title keeps room for
+ * the close at its end only while it is drawn (decision 245). True outside a
+ * DialogContent, as the title always kept that room.
+ */
+const DialogCloseShownContext = React.createContext(true);
+
 /** How large a dialog is. */
 export type DialogContentSize = "default" | "full";
 
@@ -69,7 +76,11 @@ const DialogContent = React.forwardRef<
     React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>,
     "deferPointerDownOutside"
   > & {
-    /** Localized name of the close. */
+    /**
+     * The close's name, read by a screen reader: "Close dialog" by default,
+     * as Drawer's is "Close drawer" (decision 245), on every platform.
+     * Localize it here.
+     */
     closeLabel?: string;
     portalContainer?: React.ComponentPropsWithoutRef<
       typeof DialogPrimitive.Portal
@@ -85,7 +96,8 @@ const DialogContent = React.forwardRef<
      * Draws the close in the corner, as DrawerContent's `showClose` does
      * (decision 245, GAP-360). True by default. False, for a dialog its own
      * buttons close (a confirmation's Cancel and Keep it): no close is drawn,
-     * and Escape and a DialogClose in the footer still close it.
+     * the title takes the full width, and Escape and a DialogClose in the
+     * footer still close it.
      */
     showClose?: boolean;
   }
@@ -95,7 +107,7 @@ const DialogContent = React.forwardRef<
       className,
       children,
       portalContainer,
-      closeLabel = "Close",
+      closeLabel = "Close dialog",
       size = "default",
       showClose = true,
       ...props
@@ -119,7 +131,9 @@ const DialogContent = React.forwardRef<
           {...props}
         >
           <OverlayContainerContext.Provider value={container}>
-            {children}
+            <DialogCloseShownContext.Provider value={showClose}>
+              {children}
+            </DialogCloseShownContext.Provider>
           </OverlayContainerContext.Provider>
           {showClose ? (
             // Drawer's borderless grey close (decision 245), centred on the
@@ -204,13 +218,17 @@ DialogFooter.displayName = "DialogFooter";
 const DialogTitle = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Title>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Title>
->(({ className, ...props }, ref) => (
-  <DialogPrimitive.Title
-    ref={ref}
-    className={cn(DIALOG_TITLE_CLASS, className)}
-    {...props}
-  />
-));
+>(({ className, ...props }, ref) => {
+  // Room for the close at its end only while the close is drawn.
+  const closeShown = React.useContext(DialogCloseShownContext);
+  return (
+    <DialogPrimitive.Title
+      ref={ref}
+      className={cn(dialogTitleClass(closeShown), className)}
+      {...props}
+    />
+  );
+});
 DialogTitle.displayName = DialogPrimitive.Title.displayName;
 
 const DialogDescription = React.forwardRef<

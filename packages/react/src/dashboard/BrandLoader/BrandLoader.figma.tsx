@@ -12,7 +12,7 @@ figma.connect(
   {
     props: {
       overlay: figma.enum("Overlay", {
-        False: false,
+        False: undefined,
         True: true,
       }),
     },

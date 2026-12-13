@@ -19,13 +19,16 @@ figma.connect(NavigationItem, navigationItemUrl, {
       Compact: "compact",
     }),
     disabled: figma.enum("State", {
-      Default: false,
-      Hover: false,
-      Selected: false,
-      Focus: false,
+      Default: undefined,
+      Hover: undefined,
+      Selected: undefined,
+      Focus: undefined,
       Disabled: true,
     }),
-    focusVisible: figma.boolean("Focus Visible"),
+    focusVisible: figma.boolean("Focus Visible", {
+      true: true,
+      false: undefined,
+    }),
     label: figma.string("Label Text"),
     // An instance-swap rather than a slot: Figma will not let a component's own
     // property drive a node inside that component's slot, and Sidebar's rows
@@ -44,11 +47,11 @@ figma.connect(NavigationItem, navigationItemUrl, {
       Disabled: "disabled",
     }),
     selected: figma.enum("State", {
-      Default: false,
-      Hover: false,
+      Default: undefined,
+      Hover: undefined,
       Selected: true,
-      Focus: false,
-      Disabled: false,
+      Focus: undefined,
+      Disabled: undefined,
     }),
     trailingSlot: figma.slot("Trailing Slot"),
   },

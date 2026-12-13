@@ -113,9 +113,11 @@ It also takes the attributes React's DOM types give it (`className`, `style`, `i
 
 It forwards its ref to `HTMLDivElement`. Its props are `Omit<Omit<DialogPrimitive.DialogContentProps & React.RefAttributes<HTMLDivElement>, "ref">, "deferPointerDownOutside"> & { closeLabel?: string; portalContainer?: React.ComponentPropsWithoutRef<typeof DialogPrimitive.Portal>["container"]; size?: DialogContentSize; showClose?: boolean }`.
 
-- `closeLabel`: `string`, optional, default `"Close"`.
+- `closeLabel`: `string`, optional, default `"Close dialog"`.
 
-  Localized name of the close.
+  The close's name, read by a screen reader: "Close dialog" by default,
+  as Drawer's is "Close drawer" (decision 245), on every platform.
+  Localize it here.
 
 - `portalContainer`: `React.ComponentPropsWithoutRef<typeof DialogPrimitive.Portal>["container"]`, optional.
 - `size`: `DialogContentSize`, optional, default `"default"`.
@@ -130,7 +132,8 @@ It forwards its ref to `HTMLDivElement`. Its props are `Omit<Omit<DialogPrimitiv
   Draws the close in the corner, as DrawerContent's `showClose` does
   (decision 245, GAP-360). True by default. False, for a dialog its own
   buttons close (a confirmation's Cancel and Keep it): no close is drawn,
-  and Escape and a DialogClose in the footer still close it.
+  the title takes the full width, and Escape and a DialogClose in the
+  footer still close it.
 
 - `asChild`: `boolean`, optional.
 - `forceMount`: `true`, optional.

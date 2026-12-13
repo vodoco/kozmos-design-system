@@ -17,18 +17,18 @@ figma.connect(
         Three: "three",
       }),
       disabled: figma.enum("State", {
-        Default: false,
-        Focus: false,
+        Default: undefined,
+        Focus: undefined,
         Disabled: true,
-        Error: false,
-        Mixed: false,
+        Error: undefined,
+        Mixed: undefined,
       }),
       error: figma.enum("State", {
-        Default: false,
-        Focus: false,
-        Disabled: false,
+        Default: undefined,
+        Focus: undefined,
+        Disabled: undefined,
         Error: true,
-        Mixed: false,
+        Mixed: undefined,
       }),
       // Decision 191: no option chosen, whatever Active says, and the
       // "Multiple values" line, Mixed Text, under the track.

@@ -1518,11 +1518,19 @@ assertContains(
   "node-id=170-1034",
   "Container Code Connect node ID",
 );
+// Centered=False is its own connect that writes centered={false}: Code
+// Connect writes nothing for a prop mapped to false (figma:snippets:check).
 assertContains(
   files.reactContainerFigma,
   source.reactContainerFigma,
-  'centered: figma.enum("Centered"',
-  "Container Code Connect centered mapping",
+  'variant: { Centered: "False" }',
+  "Container Code Connect not-centered variant",
+);
+assertContains(
+  files.reactContainerFigma,
+  source.reactContainerFigma,
+  "<Container centered={false}",
+  "Container Code Connect centered={false} written",
 );
 assertContains(
   files.reactContainerFigma,
@@ -7054,7 +7062,7 @@ assertContains(
   // The leading region is an instance-swap, not a slot: a component property
   // cannot drive a node inside its own component's slot, and Sidebar's rows set
   // their icons through this one. Badge and Trailing are the real slots.
-  /figma\.connect\(NavigationItem[\s\S]*?figma\.boolean\("Focus Visible"\)[\s\S]*?figma\.instance\("Leading Icon"\)[\s\S]*?figma\.enum\("Placement"/,
+  /figma\.connect\(NavigationItem[\s\S]*?figma\.boolean\("Focus Visible"[\s\S]*?figma\.instance\("Leading Icon"\)[\s\S]*?figma\.enum\("Placement"/,
   "React NavigationItem Code Connect maps placement, the leading icon swap, and focus visibility",
 );
 assertNotContains(
@@ -7659,10 +7667,12 @@ assertNotContains(
   "val textColor = when {\n        effectiveStatus == KozmosInputStatus.Error -> KozmosThemeTokens.primitivesColorsEmotionalDanger600",
   "Android NumberInput value text inheriting validation text colors",
 );
+// Steppers=False is its own connect that writes showSteppers={false}: Code
+// Connect writes nothing for a prop mapped to false (figma:snippets:check).
 assertContains(
   files.reactNumberInputFigma,
   source.reactNumberInputFigma,
-  'figma.enum("Steppers"',
+  'variant: { Steppers: "False" }',
   "React NumberInput Code Connect maps Steppers axis",
 );
 assertContains(

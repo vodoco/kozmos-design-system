@@ -11,9 +11,9 @@ figma.connect(SearchBar, searchBarUrl, {
       Floating: "floating",
     }),
     disabled: figma.enum("State", {
-      Default: false,
-      Focus: false,
-      Filled: false,
+      Default: undefined,
+      Focus: undefined,
+      Filled: undefined,
       Disabled: true,
     }),
     placeholder: figma.string("Placeholder Text"),

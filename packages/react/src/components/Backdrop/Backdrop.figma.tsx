@@ -9,14 +9,15 @@ const backdropUrl =
  * @url https://figma.com/design/Yj4O8p6Y9h2Sa9zJVoAiVY?node-id=613-4791
  */
 figma.connect(Backdrop, backdropUrl, {
-  variant: { Target: "None" },
-  props: {
-    visible: figma.enum("Visibility", {
-      Visible: true,
-      Hidden: false,
-    }),
-  },
-  example: ({ visible }) => <Backdrop visible={visible} />,
+  variant: { Target: "None", Visibility: "Visible" },
+  example: () => <Backdrop />,
+});
+
+// Visible is Backdrop's default; Hidden is visible={false}, written out:
+// Code Connect writes nothing for a prop mapped to false.
+figma.connect(Backdrop, backdropUrl, {
+  variant: { Target: "None", Visibility: "Hidden" },
+  example: () => <Backdrop visible={false} />,
 });
 
 // GAP-189: Cut-out lights the control a tour's step points at. The variant

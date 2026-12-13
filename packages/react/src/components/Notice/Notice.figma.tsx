@@ -16,64 +16,84 @@ declare const dismissNotice: NonNullable<NoticeProps["onDismiss"]>;
  * action under the text, and Dismissible onDismiss, its close at the top end
  * (decision 243, GAP-356).
  */
-figma.connect(
-  Notice,
-  "https://figma.com/design/Yj4O8p6Y9h2Sa9zJVoAiVY?node-id=2416-21502",
-  {
-    // Show Action's Button is drawn only by a mapping, which Code Connect does
-    // not collect imports from: they are listed here.
-    imports: ["import { Notice, Button } from '@kozmos-ds/react';"],
-    props: {
-      // Warning is the default, so it names no tone.
-      tone: figma.enum("Tone", {
-        Warning: undefined,
-        Info: "info",
-        Critical: "critical",
-        Success: "success",
-      }),
-      status: figma.enum("Status", {
-        None: undefined,
-        Progress: "progress",
-        Done: "done",
-      }),
-      summary: figma.string("Summary"),
-      icon: figma.boolean("Show Icon", {
-        true: undefined,
-        false: false,
-      }),
-      detail: figma.boolean("Show Detail", {
-        true: figma.string("Detail"),
-        false: undefined,
-      }),
-      expanded: figma.boolean("Show Detail", {
-        true: true,
-        false: undefined,
-      }),
-      action: figma.boolean("Show Action", {
-        true: (
-          <Button size="sm" variant="outline">
-            Action
-          </Button>
-        ),
-        false: undefined,
-      }),
-      onDismiss: figma.boolean("Dismissible", {
-        true: () => dismissNotice(),
-        false: undefined,
-      }),
-    },
-    example: (props) => (
-      <Notice
-        tone={props.tone}
-        status={props.status}
-        icon={props.icon}
-        summary={props.summary}
-        defaultExpanded={props.expanded}
-        action={props.action}
-        onDismiss={props.onDismiss}
-      >
-        {props.detail}
-      </Notice>
+const noticeUrl =
+  "https://figma.com/design/Yj4O8p6Y9h2Sa9zJVoAiVY?node-id=2416-21502";
+
+// Show Action's Button is drawn only by a mapping, which Code Connect does
+// not collect imports from: they are listed here.
+const noticeImports = ["import { Notice, Button } from '@kozmos-ds/react';"];
+
+const noticeProps = {
+  // Warning is the default, so it names no tone.
+  tone: figma.enum("Tone", {
+    Warning: undefined,
+    Info: "info",
+    Critical: "critical",
+    Success: "success",
+  }),
+  status: figma.enum("Status", {
+    None: undefined,
+    Progress: "progress",
+    Done: "done",
+  }),
+  summary: figma.string("Summary"),
+  detail: figma.boolean("Show Detail", {
+    true: figma.string("Detail"),
+    false: undefined,
+  }),
+  expanded: figma.boolean("Show Detail", {
+    true: true,
+    false: undefined,
+  }),
+  action: figma.boolean("Show Action", {
+    true: (
+      <Button size="sm" variant="outline">
+        Action
+      </Button>
     ),
-  },
-);
+    false: undefined,
+  }),
+  onDismiss: figma.boolean("Dismissible", {
+    true: () => dismissNotice(),
+    false: undefined,
+  }),
+};
+
+// Show Icon on is the tone's mark, Notice's default. Off is icon={false},
+// written out: Code Connect writes nothing for a prop mapped to false.
+figma.connect(Notice, noticeUrl, {
+  variant: { "Show Icon": true },
+  imports: noticeImports,
+  props: noticeProps,
+  example: (props) => (
+    <Notice
+      tone={props.tone}
+      status={props.status}
+      summary={props.summary}
+      defaultExpanded={props.expanded}
+      action={props.action}
+      onDismiss={props.onDismiss}
+    >
+      {props.detail}
+    </Notice>
+  ),
+});
+
+figma.connect(Notice, noticeUrl, {
+  variant: { "Show Icon": false },
+  imports: noticeImports,
+  props: noticeProps,
+  example: (props) => (
+    <Notice
+      tone={props.tone}
+      status={props.status}
+      icon={false}
+      summary={props.summary}
+      defaultExpanded={props.expanded}
+      action={props.action}
+      onDismiss={props.onDismiss}
+    >
+      {props.detail}
+    </Notice>
+  ),
+});

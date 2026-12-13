@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { assignments, renderDocument } from "../lib/code-connect-render.mjs";
+import {
+  assignments,
+  falsesInAttributes,
+  renderDocument,
+} from "../lib/code-connect-render.mjs";
 
 // The shape `figma connect parse` gives a React document.
 const doc = (body, props = {}, variant) => ({
@@ -43,12 +47,58 @@ export default { ...figma.tsx\`<Part size="\${size}" on={\${on}}>\${figma.curren
       { size: enumProp("Size", { Small: "sm", Large: "lg" }) },
     ),
   );
+  // On is read by the template, so it is rendered both ways, though the
+  // parse lists no prop for it.
   assert.deepEqual(
     rendered.map((r) => r.code),
     [
       '<Part size="sm" on={false}><></></Part>',
       '<Part size="lg" on={false}><></></Part>',
+      '<Part size="sm" on={true}><></></Part>',
     ],
+  );
+});
+
+test("a value mapped to undefined, or listed by another prop, is rendered", () => {
+  // RouteSetupPanel's State=Incomplete, 12 Dec 2026: ready mapped it and
+  // pending did not, so pending's keys stood for State's; and the parse's
+  // JSON drops a key mapped to undefined. Neither was ever rendered.
+  const states = assignments(
+    doc(
+      `const ready = figma.currentLayer.__properties__.enum('State', {"Incomplete": undefined, "Ready": true, "Pending": true})
+const pending = figma.currentLayer.__properties__.enum('State', {"Pending": true})
+export default figma.tsx\`<Part />\``,
+      {
+        ready: enumProp("State", { Ready: true, Pending: true }),
+        pending: enumProp("State", { Pending: true }),
+      },
+    ),
+  ).map((assignment) => assignment.State);
+  assert.deepEqual(states, ["Incomplete", "Ready", "Pending"]);
+});
+
+test("a boolean read inside another's mapping is rendered both ways", () => {
+  // A tree row's Checked, read only when Checkable is on.
+  const rendered = assignments(
+    doc(
+      `const checked = figma.currentLayer.__properties__.boolean('Checkable', { "true": figma.currentLayer.__properties__.boolean('Checked'), "false": undefined })
+export default figma.tsx\`<Part />\``,
+      {
+        checked: {
+          kind: "boolean",
+          args: {
+            figmaPropName: "Checkable",
+            valueMapping: {
+              true: { kind: "boolean", args: { figmaPropName: "Checked" } },
+            },
+          },
+        },
+      },
+    ),
+  );
+  assert.ok(
+    rendered.some((assignment) => assignment.Checked === true),
+    `Checked is never on: ${JSON.stringify(rendered)}`,
   );
 });
 
@@ -74,4 +124,44 @@ export default figma.tsx\`<Part\${_fcc_renderReactProp('icon', icon)} />\``,
     ),
   );
   assert.equal(rendered.code, "<Part icon={<></>} />");
+});
+
+test("a false mapped to an attribute or children is found; one in a literal is written", () => {
+  // DialogContent's showClose, #684: mapped to false, written as nothing.
+  const found = falsesInAttributes(
+    doc(
+      `const showClose = figma.currentLayer.__properties__.boolean('Show Close', { "false": false })
+const wrap = figma.currentLayer.__properties__.boolean('Wrap')
+const items = figma.currentLayer.__properties__.enum('Count', { "One": false })
+const label = figma.currentLayer.__properties__.enum('Label', { "Off": false })
+export default figma.tsx\`<Part\${_fcc_renderReactProp('showClose', showClose)}\${_fcc_renderReactProp('wrap', wrap)} items={[\${_fcc_renderPropValue(items)}]}>\${_fcc_renderReactChildren(label)}</Part>\``,
+      {
+        showClose: {
+          kind: "boolean",
+          args: { figmaPropName: "Show Close", valueMapping: { false: false } },
+        },
+        wrap: { kind: "boolean", args: { figmaPropName: "Wrap" } },
+        items: enumProp("Count", { One: false }),
+        label: enumProp("Label", { Off: false }),
+      },
+    ),
+  );
+  assert.deepEqual(found.dropped, [
+    {
+      expression: "showClose",
+      path: "Show Close=false",
+      where: "showClose={…}",
+    },
+    {
+      expression: "wrap",
+      path: "Wrap, a bare figma.boolean",
+      where: "wrap={…}",
+    },
+    { expression: "label", path: "Label=Off", where: "its children" },
+  ]);
+  assert.equal(
+    found.written,
+    1,
+    "the false inside items' array literal is written",
+  );
 });

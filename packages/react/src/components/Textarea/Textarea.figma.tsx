@@ -11,25 +11,25 @@ figma.connect(
   {
     props: {
       disabled: figma.enum("State", {
-        Default: false,
-        Focus: false,
+        Default: undefined,
+        Focus: undefined,
         Disabled: true,
-        Readonly: false,
+        Readonly: undefined,
       }),
       readOnly: figma.enum("State", {
-        Default: false,
-        Focus: false,
-        Disabled: false,
+        Default: undefined,
+        Focus: undefined,
+        Disabled: undefined,
         Readonly: true,
       }),
       autoFocus: figma.enum("State", {
-        Default: false,
+        Default: undefined,
         Focus: true,
-        Disabled: false,
-        Readonly: false,
+        Disabled: undefined,
+        Readonly: undefined,
       }),
       error: figma.enum("Status", {
-        Default: false,
+        Default: undefined,
         Error: true,
       }),
       label: figma.string("Label Text"),

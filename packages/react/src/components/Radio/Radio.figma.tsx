@@ -24,13 +24,13 @@ const shared = {
   mixed: figma.enum("Checked", { Mixed: true }),
   mixedLabel: figma.string("Mixed Text"),
   disabled: figma.enum("State", {
-    Default: false,
+    Default: undefined,
     Disabled: true,
-    Error: false,
+    Error: undefined,
   }),
   error: figma.enum("State", {
-    Default: false,
-    Disabled: false,
+    Default: undefined,
+    Disabled: undefined,
     Error: true,
   }),
   label: figma.string("Label Text"),

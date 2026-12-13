@@ -21,18 +21,18 @@ figma.connect(
         Empty: undefined,
       }),
       disabled: figma.enum("State", {
-        Default: false,
-        Focus: false,
+        Default: undefined,
+        Focus: undefined,
         Disabled: true,
-        Readonly: false,
-        Error: false,
+        Readonly: undefined,
+        Error: undefined,
       }),
       readOnly: figma.enum("State", {
-        Default: false,
-        Focus: false,
-        Disabled: false,
+        Default: undefined,
+        Focus: undefined,
+        Disabled: undefined,
         Readonly: true,
-        Error: false,
+        Error: undefined,
       }),
       // Error is `error` with its message, Error Text.
       error: figma.enum("State", {

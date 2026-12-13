@@ -9,7 +9,7 @@ import { PlatformSnippets } from "../PlatformSnippets";
 
 A window overlaid on existing content.
 
-Web `DialogContent` keeps its dismiss target at least 44 pixels, reserves title clearance and scrolls long content within the viewport. Set `closeLabel` for a localized dismiss action. Its close is Drawer's and BottomSheet's: borderless, its glyph muted grey, filled on hover (decision 245, GAP-360). Keep titles and descriptions short; the dialog is not a replacement for a full-screen task. For controlled recovery without a persistent DialogTrigger, explicitly restore focus in `onCloseAutoFocus` to a surviving control after dismissal. A missing or removed trigger cannot restore itself. Native modal focus isolation and physical VoiceOver/TalkBack acceptance belong to the consuming host; a rendered overlay alone does not prove them.
+Web `DialogContent` keeps its dismiss target at least 44 pixels, reserves title clearance and scrolls long content within the viewport. Set `closeLabel` for a localized dismiss action: it is "Close dialog" by default, as Drawer's is "Close drawer", and SwiftUI's and Compose's `KozmosDialog` take `closeLabel` too. Its close is Drawer's and BottomSheet's: borderless, its glyph muted grey, filled on hover (decision 245, GAP-360). Keep titles and descriptions short; the dialog is not a replacement for a full-screen task. For controlled recovery without a persistent DialogTrigger, explicitly restore focus in `onCloseAutoFocus` to a surviving control after dismissal. A missing or removed trigger cannot restore itself. Native modal focus isolation and physical VoiceOver/TalkBack acceptance belong to the consuming host; a rendered overlay alone does not prove them.
 
 ## Recovery overlays
 
@@ -29,7 +29,7 @@ See **Examples / Navigation journey** for five controlled failure states and act
 
 ## Without a close
 
-`showClose` on `DialogContent` draws the close, and is true by default, as `DrawerContent`'s is (decision 245, GAP-360). A dialog its own buttons close, such as a confirmation's Keep it and Delete, takes `showClose={false}`: no close is drawn, and Escape and a `DialogClose` in the footer still close it, giving focus back to what opened it. Give such a dialog at least one footer button that closes it. SwiftUI's `KozmosDialog(showsCloseButton: false)` and Compose's `KozmosDialog(showCloseButton = false)` are the same, and drew none before; there a tap on the scrim still closes it, and on Android the back gesture too.
+`showClose` on `DialogContent` draws the close, and is true by default, as `DrawerContent`'s is (decision 245, GAP-360). A dialog its own buttons close, such as a confirmation's Keep it and Delete, takes `showClose={false}`: no close is drawn, and Escape and a `DialogClose` in the footer still close it, giving focus back to what opened it. Give such a dialog at least one footer button that closes it. SwiftUI's `KozmosDialog(showsCloseButton: false)` and Compose's `KozmosDialog(showCloseButton = false)` are the same, and drew none before; there a tap on the scrim still closes it, and on Android the back gesture too. With no close the title keeps no room for one and takes the dialog's full width, on every platform. SwiftUI's dialog is a modal, and VoiceOver's escape gesture closes it, so a dialog with no close still has a way out besides the scrim.
 
 <Canvas>
   <Story of={DialogStories.WithoutClose} />
@@ -164,7 +164,7 @@ fun DeleteSource(onDelete: () -> Unit, onDismiss: () -> Unit) {
 
 ## Media above the title
 
-`DialogHeader` takes `media`, an illustration or a photo above the title (decision 195, GAP-214), 16 over it. With `mediaBleed` it reaches the dialog's edges and top corners, past the dialog's 24 of padding, and the dialog's corner rounds it; the header is then the dialog's first child. The dialog's padding and its close stay as they are: the close keeps its corner, over the media, borderless still, on the dialog's surface so it reads over a picture. The media is decorative, hidden from assistive technology, unless `mediaLabel` names it, when it is read as one image. Analytics' "Interested in Analytics?" is one.
+`DialogHeader` takes `media`, an illustration or a photo above the title (decision 195, GAP-214), 16 over it. With `mediaBleed` it reaches the dialog's edges and top corners, past the dialog's 24 of padding, and the dialog's corner rounds it; the header is then the dialog's first child. The dialog's padding and its close stay as they are: the close keeps its corner, over the media, inside the padding or bled, borderless still, on the dialog's surface so it reads over a picture. The media is decorative, hidden from assistive technology, unless `mediaLabel` names it, when it is read as one image. Analytics' "Interested in Analytics?" is one.
 
 SwiftUI takes the media through `.media(label:bleeds:_:)` on `KozmosDialog`, and Compose through `media`, a `KozmosDialogMedia(label, bleed) { … }`; both keep the close in the dialog's top corner, 24 in, on the dialog's surface with no edge, and hide unnamed media from VoiceOver and TalkBack.
 

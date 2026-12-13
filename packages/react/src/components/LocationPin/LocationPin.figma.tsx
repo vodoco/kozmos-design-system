@@ -13,17 +13,17 @@ figma.connect(LocationPin, locationPinUrl, {
   props: {
     label: figma.string("Label Text"),
     featured: figma.enum("Kind", {
-      Result: false,
+      Result: undefined,
       Featured: true,
-      Place: false,
+      Place: undefined,
     }),
     place: figma.enum("Kind", {
-      Result: false,
-      Featured: false,
+      Result: undefined,
+      Featured: undefined,
       Place: true,
     }),
     selected: figma.enum("State", {
-      Default: false,
+      Default: undefined,
       Selected: true,
     }),
     number: figma.enum("Content", {

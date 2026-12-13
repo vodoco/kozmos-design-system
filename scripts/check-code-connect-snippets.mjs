@@ -15,13 +15,19 @@
 // instance renders as an empty fragment: its own document brings its code and
 // imports. Without --from it parses the linked configuration itself, which
 // needs no Figma token.
+//
+// It also fails a property mapped to false that reaches an attribute or
+// children: Code Connect writes nothing for it (below).
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import { createRequire } from "node:module";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { renderDocument } from "./lib/code-connect-render.mjs";
+import {
+  falsesInAttributes,
+  renderDocument,
+} from "./lib/code-connect-render.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const require = createRequire(import.meta.url);
@@ -81,8 +87,38 @@ const LEAKS = [
 ];
 const files = new Map();
 const node = (doc) => doc.figmaNode.match(/node-id=([0-9-]+)/)?.[1] ?? "?";
+
+// A property mapped to false says nothing in the snippet: Code Connect
+// writes nothing for it (falsesInAttributes, scripts/lib/code-connect-render.mjs).
+// Which defaults are false the parse cannot say, so every mapped false that
+// reaches an attribute or children fails. Map it to undefined where false is
+// the default, or write the literal in a connect of its own, restricted to
+// the variant, as MapStatusPill writes icon={null}.
+//
+// Another pull request's to fix, and left to it: what it fixes passes here
+// until it lands, and the check says when an entry is no longer needed.
+const FIXED_ELSEWHERE = new Map([["MapAttribution showBrand", "#689"]]);
+const fixedElsewhereSeen = new Set();
+let falsesWritten = 0;
+function droppedFalses(doc) {
+  const { dropped, written } = falsesInAttributes(doc);
+  falsesWritten += written;
+  return dropped.flatMap(({ expression, path, where }) => {
+    const known = `${doc.component} ${expression}`;
+    if (FIXED_ELSEWHERE.has(known)) {
+      fixedElsewhereSeen.add(known);
+      return [];
+    }
+    return [
+      `${expression} maps ${path || "its value"} to false, which Code Connect writes as nothing in ${where}: map it to undefined where false is the default, or write the literal in a connect restricted to that variant`,
+    ];
+  });
+}
+
 docs.forEach((doc, index) => {
   const label = `${doc.component} (${node(doc)}${doc.variant ? ` ${JSON.stringify(doc.variant)}` : ""})`;
+  for (const message of droppedFalses(doc))
+    problems.push(`${label}: ${message}`);
   const imports = (doc.templateData?.imports ?? []).join("\n");
   renderDocument(doc).forEach((rendered, n) => {
     const at = JSON.stringify(rendered.assignment);
@@ -175,10 +211,16 @@ for (const [label, messages] of byDoc)
 
 if (problems.length) {
   console.error(
-    `${problems.length} Code Connect document(s) show a snippet that does not compile:\n${problems.map((p) => `- ${p}`).join("\n")}`,
+    `${problems.length} Code Connect document(s) show a snippet that does not compile or does not say what the layer does:\n${problems.map((p) => `- ${p}`).join("\n")}`,
   );
   process.exit(1);
 }
+for (const [known, pullRequest] of FIXED_ELSEWHERE)
+  console.log(
+    fixedElsewhereSeen.has(known)
+      ? `${known} maps false to an attribute, which ${pullRequest} fixes: left to it.`
+      : `${known} no longer maps false to an attribute (${pullRequest}): remove it from FIXED_ELSEWHERE in this check.`,
+  );
 console.log(
-  `Every React Code Connect snippet compiles: ${files.size} snippets from ${docs.length} documents, with ${placeholders.size} host placeholders (${[...placeholders].sort().join(", ")}).`,
+  `Every React Code Connect snippet compiles: ${files.size} snippets from ${docs.length} documents, with ${placeholders.size} host placeholders (${[...placeholders].sort().join(", ")}). No mapped false reaches an attribute or children, where Code Connect would write nothing; ${falsesWritten} false values inside object or array literals are written.`,
 );

@@ -9,7 +9,7 @@ const aiSearchButtonUrl =
 
 figma.connect(AISearchButton, aiSearchButtonUrl, {
   props: {
-    disabled: figma.enum("State", { Default: false, Disabled: true }),
+    disabled: figma.enum("State", { Default: undefined, Disabled: true }),
   },
   // The ring turns in the product (3.6 s a turn, still under reduced motion);
   // Figma holds it at rest. label is what assistive technology hears.

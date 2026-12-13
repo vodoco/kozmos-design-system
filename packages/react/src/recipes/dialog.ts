@@ -61,14 +61,28 @@ export const dialogFooterLayoutClass = (layout: string | undefined) =>
     : DIALOG_FOOTER_LAYOUT_CLASSES.responsive;
 
 /**
- * Room for the close, the icon button's size, and 12 (decision 82). GAP-275:
- * 8 over the words, so the first line centres on the close, and none under
- * them, so a description sits 8 under a one-line title; 36 tall at least, so
- * the description starts where the close's 44 target ends (24 + 44 = 68 =
- * 24 + 36 + the header's 8).
+ * The title. GAP-275: 8 over the words, so the first line centres on the
+ * close, and none under them, so a description sits 8 under a one-line
+ * title; 36 tall at least, so the description starts where the close's 44
+ * target ends (24 + 44 = 68 = 24 + 36 + the header's 8).
  */
 export const DIALOG_TITLE_CLASS =
-  "min-h-9 min-w-0 pt-2 pe-[calc(var(--density-icon-control-size-md,2.75rem)_+_0.75rem)] text-xl font-semibold leading-snug tracking-tight [overflow-wrap:anywhere]";
+  "min-h-9 min-w-0 pt-2 text-xl font-semibold leading-snug tracking-tight [overflow-wrap:anywhere]";
+
+/**
+ * Room for the close at the title's end, the icon button's size and 12
+ * (decision 82), only while the close is drawn: with `showClose` false the
+ * title takes the full width, as SwiftUI, Compose and Figma draw it
+ * (decision 245, GAP-360).
+ */
+export const DIALOG_TITLE_CLOSE_ROOM_CLASS =
+  "pe-[calc(var(--density-icon-control-size-md,2.75rem)_+_0.75rem)]";
+
+/** The title's classes, with room for the close when it is drawn. */
+export const dialogTitleClass = (closeShown: boolean) =>
+  closeShown
+    ? `${DIALOG_TITLE_CLASS} ${DIALOG_TITLE_CLOSE_ROOM_CLASS}`
+    : DIALOG_TITLE_CLASS;
 
 export const DIALOG_DESCRIPTION_CLASS =
   "min-w-0 text-sm leading-relaxed text-muted-foreground [overflow-wrap:anywhere]";

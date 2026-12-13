@@ -44,7 +44,10 @@
      top corners past its 24 of padding, and the dialog's corner, which clips
      what scrolls in it, rounds the media's top corners. The close stays in
      the corner over it, borderless still, on the dialog's surface so it
-     reads over a picture; hovered, the hover fill lies over that surface. */
+     reads over a picture; hovered, the hover fill lies over that surface.
+     Inside the padding the media starts 24 under the top and spans to 24
+     from the end, where the close is too, so the close takes the surface
+     over any media, bled or not, as SwiftUI and Compose draw it. */
   .kozmos-dialog-content .kozmos-dialog-media {
     display: block;
     min-inline-size: 0;
@@ -62,12 +65,10 @@
       var(--semantics-radius-container) * 1px - 1px
     );
   }
-  .kozmos-dialog-content:has(.kozmos-dialog-media[data-bleed])
-    .kozmos-dialog-close {
+  .kozmos-dialog-content:has(.kozmos-dialog-media) .kozmos-dialog-close {
     @apply bg-background;
   }
-  .kozmos-dialog-content:has(.kozmos-dialog-media[data-bleed])
-    .kozmos-dialog-close:hover {
+  .kozmos-dialog-content:has(.kozmos-dialog-media) .kozmos-dialog-close:hover {
     background-image: linear-gradient(
       var(--semantics-hover-fill),
       var(--semantics-hover-fill)

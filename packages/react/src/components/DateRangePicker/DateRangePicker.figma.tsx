@@ -7,25 +7,25 @@ figma.connect(
   {
     props: {
       disabled: figma.enum("State", {
-        Default: false,
-        Focus: false,
+        Default: undefined,
+        Focus: undefined,
         Disabled: true,
-        Readonly: false,
-        Mixed: false,
+        Readonly: undefined,
+        Mixed: undefined,
       }),
       readOnly: figma.enum("State", {
-        Default: false,
-        Focus: false,
-        Disabled: false,
+        Default: undefined,
+        Focus: undefined,
+        Disabled: undefined,
         Readonly: true,
-        Mixed: false,
+        Mixed: undefined,
       }),
       autoFocus: figma.enum("State", {
-        Default: false,
+        Default: undefined,
         Focus: true,
-        Disabled: false,
-        Readonly: false,
-        Mixed: false,
+        Disabled: undefined,
+        Readonly: undefined,
+        Mixed: undefined,
       }),
       // GAP-255: a field of a multi-selection whose values differ, and its
       // way back once edited.
@@ -45,7 +45,7 @@ figma.connect(
       // The open range calendar, where the browser's own button gives way
       // (decision 105); Firefox keeps the browser's.
       defaultOpen: figma.enum("Content", {
-        Closed: false,
+        Closed: undefined,
         Open: true,
       }),
       label: figma.string("Label Text"),

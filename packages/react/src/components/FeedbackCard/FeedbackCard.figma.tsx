@@ -15,9 +15,9 @@ figma.connect(FeedbackCard, feedbackCardUrl, {
     title: figma.string("Title Text"),
     description: figma.string("Description Text"),
     isSubmitting: figma.enum("State", {
-      Default: false,
+      Default: undefined,
       Submitting: true,
-      Success: false,
+      Success: undefined,
     }),
     successMessage: figma.enum("State", {
       Default: undefined,

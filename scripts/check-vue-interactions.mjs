@@ -2263,9 +2263,11 @@ const INTERACTIONS = {
         width: after.width,
         height: after.height,
         // How far the target's inner edge sits from More's: never inside it.
+        // The target is set toward the notice's end (More's box reaches 4
+        // past its chevron), so its inner edge is read from its own inset.
         clear: rtl
-          ? moreBox.left - (box.left + box.width / 2 + 22)
-          : box.left + box.width / 2 - 22 - moreBox.right,
+          ? moreBox.left - (box.right - parseFloat(after.right))
+          : box.left + parseFloat(after.left) - moreBox.right,
       };
     });
     assert(read.first && read.last, "the close ends the notice's first row");
@@ -3689,7 +3691,7 @@ const INTERACTIONS = {
    * fails.
    */
   async dialog(page) {
-    return modal(page, "Close");
+    return modal(page, "Close dialog");
   },
   /**
    * `show-close` false (decision 245, GAP-360): the same modal, with no

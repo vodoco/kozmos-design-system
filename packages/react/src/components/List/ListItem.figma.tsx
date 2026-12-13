@@ -14,7 +14,7 @@ figma.connect(ListItem, listItemUrl, {
     "import { ListItem, ListItemStatus, Button, Tag } from '@kozmos-ds/react';",
   ],
   props: {
-    selected: figma.enum("Selected", { False: false, True: true }),
+    selected: figma.enum("Selected", { False: undefined, True: true }),
     title: figma.string("Title Text"),
     // GAP-357, decision 244: Status is the leading mark's status.
     leading: figma.boolean("Show Leading", {

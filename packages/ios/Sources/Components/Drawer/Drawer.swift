@@ -305,6 +305,16 @@ public struct KozmosDrawer<Content: View>: View {
                     }
 
                 drawerSurface
+                    // A modal over its scrim, as KozmosDialog is: VoiceOver
+                    // stays in the panel, and its escape (a two-finger Z)
+                    // closes it, as the inline drawer's does, so a drawer with
+                    // no close (`showsCloseButton: false`) still has a way out
+                    // that is not a tap on the scrim.
+                    .accessibilityElement(children: .contain)
+                    .accessibilityAddTraits(.isModal)
+                    .accessibilityAction(.escape) {
+                        withAnimation { isPresented = false }
+                    }
                     .transition(.move(edge: side.transitionEdge))
             }
         }
