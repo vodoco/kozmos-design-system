@@ -127,7 +127,12 @@ const MAX_BUTTON_GZIP_KB = 2;
 // Radix's 30 June 2026 train with GAP-302 (#682) measured 126.33 KB in CI's
 // bundle job (125.86 on a Mac), so 126.83 by the same rule (the owner's
 // ruling of 11 Dec).
-const MAX_TOTAL_GZIP_KB = 126.83;
+// Decisions 241 (live status, #690) and 246 (the attribution on phones,
+// #689) took main to 126.78 KB in CI's bundle job; decision 248 (Go's wait
+// in two phases) with 249 (Go always 56), #691, measured 126.88 KB there
+// (0.10 KB over main), so 127.38 by the same rule (the owner's ruling of
+// 12 Dec: the PR that crosses on CI sets it).
+const MAX_TOTAL_GZIP_KB = 127.38;
 // Olcay approved 30.5 KB on 2026-10-02 for the SDK result presentation.
 // The candidate measured 30.12 KB CSS gzip; a lossless selector simplification
 // saved only 14 bytes. JavaScript total/per-export/Button limits stay unchanged.
