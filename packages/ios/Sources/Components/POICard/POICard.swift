@@ -59,11 +59,12 @@ public struct KozmosPOICard<ImageContent: View, DescriptionContent: View, Action
                     Spacer()
                     
                     if let onClose = onClose {
-                        Button(action: onClose) {
-                            Image(systemName: "xmark.circle.fill")
-                                .foregroundColor(KozmosColors.primitivesColorsForeground400.opacity(0.6))
-                        }
-                        .modifier(KozmosPOICardCloseName(label: closeLabel))
+                        // The web's card has no close: this draws as the web's
+                        // card closes do, WayfindingCard's, Pointr's x-close at
+                        // 16 in the ghost icon button, where a grey filled
+                        // disc was (decision 253).
+                        KozmosIconButton(closeMarkSize: 16, action: onClose)
+                            .modifier(KozmosPOICardCloseName(label: closeLabel, action: onClose))
                     }
                 }
                 
@@ -86,15 +87,18 @@ public struct KozmosPOICard<ImageContent: View, DescriptionContent: View, Action
 }
 
 /// The close button's name: the product's words when it passes them, and
-/// otherwise the symbol's own, which the system says in the reader's language.
+/// otherwise the name the system gives its own cross, in the reader's
+/// language (GAP-182). That cross is spoken, never drawn: the close draws
+/// Pointr's x-close (decision 253).
 private struct KozmosPOICardCloseName: ViewModifier {
     let label: String?
+    let action: () -> Void
 
     func body(content: Content) -> some View {
         if let label {
             content.accessibilityLabel(Text(verbatim: label))
         } else {
-            content
+            content.accessibilityRepresentation { Button(action: action) { Image(systemName: "xmark.circle.fill") } }
         }
     }
 }

@@ -56,8 +56,8 @@ public struct KozmosSearchBar<Trailing: View>: View {
                     onClear?()
                 }) {
                     // A 24 grey circle to see; the 44 button around it to hit.
-                    Image(systemName: "xmark")
-                        .font(.system(size: 11, weight: .bold))
+                    // Pointr's x-close at 14, as the web's (decision 253).
+                    KozmosCloseMark(size: 14)
                         .foregroundColor(KozmosColors.primitivesColorsForeground400)
                         .frame(width: KozmosDimensions.primitivesLayoutSizing300, height: KozmosDimensions.primitivesLayoutSizing300)
                         .background(Circle().fill(KozmosColors.primitivesColorsBackground300))

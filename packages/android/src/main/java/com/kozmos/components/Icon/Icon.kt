@@ -13,7 +13,6 @@ import androidx.compose.material.icons.filled.BluetoothDisabled
 import androidx.compose.material.icons.filled.Business
 import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DirectionsBus
 import androidx.compose.material.icons.filled.Download
@@ -143,7 +142,8 @@ internal fun knownIconVector(rawName: String): ImageVector? {
         "user-01" -> Icons.Default.Person
         "users-01" -> Icons.Default.PersonAddAlt
         "wifi" -> Icons.Default.Wifi
-        "x-close" -> Icons.Default.Close
+        // No x-close: every close draws Pointr's, as Figma and the web do, not
+        // Material's Close (decision 253).
         // Pointr's wayfinding artwork from Pointr Maps - Express, filled, by
         // the kebab case of the names @kozmos-ds/icons exports it under; the
         // SwiftUI KozmosIcon accepts the same names. The directions draw

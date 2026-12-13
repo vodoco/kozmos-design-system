@@ -249,7 +249,8 @@ public struct KozmosRouteSummary<TransportModeIcon: View>: View {
                 Spacer()
 
                 if state == .active, let onEndRoute {
-                    KozmosIconButton(iconName: "xmark", variant: .destructive, action: onEndRoute)
+                    // Pointr's x-close at 20, as the web's (decision 253).
+                    KozmosIconButton(closeMarkSize: 20, variant: .destructive, action: onEndRoute)
                     .accessibilityLabel(endRouteLabel)
                 }
             }

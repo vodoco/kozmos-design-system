@@ -41,6 +41,8 @@ import androidx.compose.foundation.shape.CircleShape
 import com.kozmos.components.surface.KozmosSurfaceDefaults
 import com.kozmos.components.surface.KozmosSurfaceStyle
 import com.kozmos.tokens.KozmosThemeTokens
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.ui.unit.Dp
 
 enum class KozmosIconButtonVariant {
     Default,
@@ -57,6 +59,13 @@ enum class KozmosIconButtonSize {
     Sm,
     Lg
 }
+
+/**
+ * The size a [KozmosIconButton] draws its icon at inside a part whose web twin
+ * draws its own: MapInfoPanel's and RouteSetupPanel's close, Pointr's x-close
+ * at 24, as the web's (decision 253). Null, the button's size's.
+ */
+internal val LocalKozmosIconButtonGlyphSize = compositionLocalOf<Dp?> { null }
 
 /**
  * @param counter A count at the button's top-end corner (GAP-197): the tours
@@ -130,7 +139,7 @@ fun KozmosIconButton(
         }
         // Outside the button's clip, which would cut it.
         .then(if (counter != null) Modifier.iconButtonCounter(counter, disabled) else Modifier)
-    val iconSize = when (size) {
+    val iconSize = LocalKozmosIconButtonGlyphSize.current ?: when (size) {
         KozmosIconButtonSize.Sm -> 14.dp
         KozmosIconButtonSize.Lg -> 20.dp
         KozmosIconButtonSize.Default -> 16.dp

@@ -69,6 +69,10 @@ const REGISTRY_NAMES = [
   "scissors-01",
   "ticket-01",
   "crop-01",
+  // Every close, remove and clear (decision 253): Figma's and the web's cross,
+  // Pointr's own, where SwiftUI drew SF Symbols' xmark and Compose Material's
+  // Close.
+  "x-close",
 ];
 
 /**
@@ -106,17 +110,12 @@ const SUMMARY_EXPORTS = ["Star01"];
 /**
  * Exports a part draws by component, under no name, as React imports them
  * (decision 121: a UI glyph stays a named import and never joins the by-name
- * registry): Link's new-tab icon (GAP-202), and the cross that Drawer's and
- * Dialog's close draws at 16 (decisions 251 and 253, GAP-372), Pointr's
- * `x-close`, Figma's close, as React and Vue import it. Both natives draw them.
- * It was Pointr's `x`, `X`, until decision 253.
+ * registry): Link's new-tab icon (GAP-202). Both natives draw it. Drawer's and
+ * Dialog's close drew `X` here, Pointr's `x`, and then `XClose`, until every
+ * native close drew `x-close` by name (decision 253).
  */
 const PART_EXPORTS = [
   { component: "LinkExternal01", part: "Link, as its new-tab icon" },
-  {
-    component: "XClose",
-    part: "Drawer's and Dialog's close (decisions 251 and 253)",
-  },
 ];
 
 const read = (relative) => {
@@ -300,9 +299,8 @@ const swiftWanted = [
   ...BEYOND_REGISTRY,
 ];
 // A part draws a registry name's artwork by component only where neither
-// native draws that name from Pointr's artwork already: x-close is a platform
-// symbol by name on both (Material's Close, SF Symbols' xmark), and the
-// overlay close draws Pointr's own (decision 253).
+// native draws that name from Pointr's artwork already: where one does, the
+// part draws it by name, as every native close draws x-close (decision 253).
 const generatedNames = new Set([
   ...REGISTRY_NAMES,
   ...SWIFTUI_REGISTRY_NAMES,

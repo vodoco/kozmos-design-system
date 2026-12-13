@@ -54,7 +54,7 @@ test("Swift legacy route ending delegates its danger action to Core", () => {
   assert.doesNotMatch(source, /\bButton\(action: onEndRoute\)/);
   assert.match(
     source,
-    /KozmosIconButton\(iconName: "xmark", variant: \.destructive, action: onEndRoute\)/,
+    /KozmosIconButton\(closeMarkSize: 20, variant: \.destructive, action: onEndRoute\)/,
   );
 });
 

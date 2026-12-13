@@ -16,7 +16,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material3.Icon
@@ -40,6 +39,7 @@ import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.components.surface.KozmosSurfaceDefaults
 import com.kozmos.components.surface.KozmosSurfaceStyle
+import com.kozmos.components.icon.KozmosPointrIcons
 
 data class KozmosRoutePoint(
     val id: String,
@@ -123,8 +123,9 @@ fun KozmosRoutingInputGroup(
                         )
 
                         if (points.size > 2 && index > 0 && index < points.lastIndex && onRemovePoint != null) {
+                            // Pointr's x-close at 16, as the web's (decision 253).
                             RoutingAction(
-                                icon = Icons.Default.Close,
+                                icon = KozmosPointrIcons.XClose,
                                 label = labels.removePoint(point),
                                 filled = false
                             ) {

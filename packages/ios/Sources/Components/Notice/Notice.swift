@@ -413,8 +413,8 @@ public struct KozmosNotice<Action: View>: View {
                     // on the first line as the mark does, and the 44 target
                     // is its content shape, held to the ×'s 16 in the row.
                     Button(action: { onDismiss?() }) {
-                        // By its name, x-close: KozmosIcon draws it as SF
-                        // Symbols' xmark. The alias x is gone (decision 253).
+                        // By its name, x-close: KozmosIcon draws Pointr's,
+                        // at 16, as the web's (decision 253).
                         KozmosIcon("x-close", size: .sm)
                             .frame(width: Self.markSize, height: Self.markSize)
                             .foregroundColor(tone.ink)

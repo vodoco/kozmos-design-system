@@ -296,8 +296,8 @@ class IconNamesTest {
     @Test
     fun everyAliasTheWebRegistryAcceptsDrawsItsName() {
         val aliases = webRegistryAliases()
-        // 56 since the alias x went (decision 253).
-        assertTrue("the web registry lists ${aliases.size} aliases; the list was not read", aliases.size >= 56)
+        // 55 since the aliases x and delete went (decision 253).
+        assertTrue("the web registry lists ${aliases.size} aliases; the list was not read", aliases.size >= 55)
         val names = (webRegistryNames() + webNamesBeyondTheLibrary()).toSet()
         for ((alias, name) in aliases) {
             assertTrue("$alias stands for $name, which the web does not know", name in names)

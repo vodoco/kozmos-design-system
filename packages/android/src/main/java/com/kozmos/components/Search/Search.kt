@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -27,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import com.kozmos.providers.KozmosAnalyticsEvent
 import com.kozmos.providers.LocalKozmosAnalytics
 import com.kozmos.tokens.KozmosThemeTokens
+import com.kozmos.components.icon.KozmosPointrIcons
 
 /**
  * A search field. With [clearable], a clear button at its end while it holds
@@ -72,7 +72,8 @@ fun KozmosSearch(
                     modifier = Modifier.size(48.dp),
                     colors = IconButtonDefaults.iconButtonColors(contentColor = KozmosThemeTokens.primitivesColorsForeground400)
                 ) {
-                    Icon(Icons.Default.Close, contentDescription = clearLabel, modifier = Modifier.size(16.dp))
+                    // Pointr's x-close at 16, as the web's (decision 253).
+                    Icon(KozmosPointrIcons.XClose, contentDescription = clearLabel, modifier = Modifier.size(16.dp))
                 }
             }
         } else {

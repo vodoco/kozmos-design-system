@@ -2631,8 +2631,8 @@ for (const [folder, parts] of [
     assertContains(
       files.iosCategoryField,
       source.iosCategoryField,
-      /Image\(systemName: "xmark"\)\s*\.font\([^)]*\)\)\s*\.foregroundColor\(KozmosColors\.primitivesColorsForeground0\)/,
-      "iOS CategoryField clear in foreground/0",
+      /KozmosCloseMark\(size: 16\)\s*\.foregroundColor\(KozmosColors\.primitivesColorsForeground0\)/,
+      "iOS CategoryField clear, Pointr's x-close at 16 (decision 253), in foreground/0",
     );
     assertContains(
       files.androidCategoryField,

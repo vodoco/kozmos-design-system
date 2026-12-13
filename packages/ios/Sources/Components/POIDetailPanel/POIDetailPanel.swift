@@ -408,7 +408,9 @@ public struct KozmosPOIDetailPanel: View {
                     .accessibilityIdentifier("poi-action-\(action.rawValue)")
             }
             if let onClose {
-                POIDetailActionButton(label: closeLabel, systemImage: "xmark", iconOnly: true, action: onClose)
+                // Pointr's x-close at 20, as the web's (decision 253).
+                POIDetailActionButton(label: closeLabel, systemImage: nil, iconName: "x-close", iconSize: .md,
+                                      iconOnly: true, action: onClose)
                     .accessibilityIdentifier("poi-close")
             }
         }
@@ -502,6 +504,8 @@ struct POIDetailActionButton: View {
     let label: String
     let systemImage: String?
     var iconName: String? = nil
+    /// The size `iconName` is drawn at: 24, and the close's 20, as the web's.
+    var iconSize: KozmosIconSize = .lg
     var estimate: String? = nil
     /// Said after the estimate, not drawn in the button: what it includes
     /// (GAP-047), drawn under the strip.
@@ -564,7 +568,7 @@ struct POIDetailActionButton: View {
                     KozmosSpinner(size: .sm, color: foreground)
                         .accessibilityHidden(true)
                 } else if let iconName {
-                    KozmosIcon(iconName, size: .lg)
+                    KozmosIcon(iconName, size: iconSize)
                         .environment(\.kozmosIconHostInk, foreground)
                 } else if let systemImage {
                     Image(systemName: systemImage)

@@ -416,21 +416,10 @@ struct KozmosModalCloseButton: View {
     /// The target, `Drawer/close/size` in Figma, as the web's icon button.
     static var targetSize: CGFloat { 44 }
 
-    /// Pointr's `x-close`, as `@kozmos-ds/icons` exports it, `XClose`.
-    static let glyph: KozmosPointrGlyph = {
-        guard let data = KozmosPointrIconPaths.part("XClose"),
-              let glyph = KozmosPointrGlyph.outline(data.joined(separator: " ")) else {
-            preconditionFailure("XClose is generated into PointrIcons.generated.swift")
-        }
-        return glyph
-    }()
-
     var body: some View {
         Button(action: action) {
-            Self.glyph
-                .stroke(style: KozmosPointrGlyph.style(size: Self.glyphSize))
+            KozmosCloseMark(size: Self.glyphSize)
                 .foregroundColor(KozmosColors.primitivesColorsForeground400)
-                .frame(width: Self.glyphSize, height: Self.glyphSize)
                 .frame(width: Self.targetSize, height: Self.targetSize)
                 // The whole target takes the tap, not the glyph's strokes.
                 .contentShape(Rectangle())

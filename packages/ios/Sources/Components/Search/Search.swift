@@ -52,8 +52,8 @@ public struct KozmosSearch: View {
 
             if showsClear {
                 Button(action: clear) {
-                    Image(systemName: "xmark")
-                        .font(.subheadline.weight(.semibold))
+                    // Pointr's x-close at 16, as the web's (decision 253).
+                    KozmosCloseMark(size: 16)
                         .frame(width: Self.clearHitArea, height: Self.clearHitArea)
                         .contentShape(Rectangle())
                 }
