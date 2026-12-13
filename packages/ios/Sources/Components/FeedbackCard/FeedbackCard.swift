@@ -41,20 +41,14 @@ public struct KozmosFeedbackCard: View {
     public var body: some View {
         VStack(spacing: KozmosDimensions.primitivesLayoutSpacing200) {
             if submitted {
-                VStack(spacing: KozmosDimensions.primitivesLayoutSpacing100) {
-                    KozmosFeedbackMark()
-
-                    Text(successMessage)
-                        .font(.headline.weight(.semibold))
-                        .foregroundColor(KozmosColors.primitivesColorsForeground100)
-                        .multilineTextAlignment(.center)
-                }
-                .frame(maxWidth: .infinity, minHeight: 148)
+                KozmosFeedbackThanks(message: successMessage)
             } else {
                 VStack(spacing: KozmosDimensions.primitivesLayoutSpacing50) {
+                    // React's text-foreground, as the thanks: it was
+                    // foreground/100.
                     Text(title)
                         .font(.headline.weight(.semibold))
-                        .foregroundColor(KozmosColors.primitivesColorsForeground100)
+                        .foregroundColor(KozmosColors.primitivesColorsForeground0)
 
                     // Muted, and on glass the foreground colour (decision
                     // 48): the card's surface says which.
@@ -89,6 +83,24 @@ public struct KozmosFeedbackCard: View {
         // near-black hairline at 8 % until 2026-09-22.
         .kozmosSurface(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusPanel, style: .continuous), style: surface)
         .kozmosElevation(KozmosShadows.semanticsElevationOverlay)
+    }
+}
+
+/// The thanks, once sent: the mark over the message, in foreground/0, React's
+/// `text-foreground` (it was foreground/100).
+struct KozmosFeedbackThanks: View {
+    let message: String
+
+    var body: some View {
+        VStack(spacing: KozmosDimensions.primitivesLayoutSpacing100) {
+            KozmosFeedbackMark()
+
+            Text(message)
+                .font(.headline.weight(.semibold))
+                .foregroundColor(KozmosColors.primitivesColorsForeground0)
+                .multilineTextAlignment(.center)
+        }
+        .frame(maxWidth: .infinity, minHeight: 148)
     }
 }
 

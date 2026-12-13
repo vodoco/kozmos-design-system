@@ -74,18 +74,14 @@ fun KozmosFeedbackCard(
                 .padding(KozmosDimensions.primitivesLayoutSpacing300)
         ) {
             if (submitted) {
-                KozmosFeedbackMark()
-                Text(
-                    text = successMessage,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = KozmosThemeTokens.primitivesColorsForeground100,
-                    textAlign = TextAlign.Center
-                )
+                KozmosFeedbackThanks(successMessage)
             } else {
+                // React's text-foreground, as the thanks: it was
+                // foreground/100.
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleMedium,
-                    color = KozmosThemeTokens.primitivesColorsForeground100,
+                    color = KozmosThemeTokens.primitivesColorsForeground0,
                     textAlign = TextAlign.Center
                 )
                 // Muted, and on glass the foreground colour (decision 48).
@@ -122,6 +118,21 @@ fun KozmosFeedbackCard(
             }
         }
     }
+}
+
+/**
+ * The thanks, once sent: the mark over the message, in the card's column. The
+ * message is foreground/0, React's `text-foreground` (it was foreground/100).
+ */
+@Composable
+internal fun KozmosFeedbackThanks(message: String) {
+    KozmosFeedbackMark()
+    Text(
+        text = message,
+        style = MaterialTheme.typography.titleMedium,
+        color = KozmosThemeTokens.primitivesColorsForeground0,
+        textAlign = TextAlign.Center
+    )
 }
 
 /**
