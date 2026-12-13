@@ -29,6 +29,8 @@ for (const theme of ["light", "dark"] as const) {
       warning: await edge(component.getByTestId("edge-warning")),
       success: await edge(component.getByTestId("edge-success")),
     };
+    const placeholder = await colour(component.getByTestId("ref-placeholder"));
+    const plain = await colour(component.getByTestId("ref-plain"));
     const fields = [
       ["input", "Input", "input"],
       ["password", "Password", "input"],
@@ -69,6 +71,26 @@ for (const theme of ["light", "dark"] as const) {
           )
           .toBe(step[status]);
       }
+    }
+    // A DateRangePicker's Start and End labels take the status's text role,
+    // as its label and message do, and as SwiftUI's, Compose's and Figma's
+    // range ends do; at rest they are plain. They were plain in a status.
+    for (const status of ["default", "error", "warning", "success"] as const) {
+      const range = component.getByTestId(`range-${status}`);
+      for (const end of ["Start date", "End date"]) {
+        expect
+          .soft(
+            await colour(range.getByText(end, { exact: true })),
+            `${theme} DateRangePicker ${status}: ${end}'s label`,
+          )
+          .toBe(status === "default" ? plain : role[status]);
+      }
+      expect
+        .soft(
+          await colour(range.locator("input").first()),
+          `${theme} DateRangePicker ${status}: the value is plain`,
+        )
+        .toBe(plain);
     }
     // The password toggle and the steppers' glyphs are as at rest in every
     // status; the steppers' edges are the field's.
@@ -123,23 +145,54 @@ for (const theme of ["light", "dark"] as const) {
           component.getByTestId("textarea-default").locator("textarea"),
         ),
       );
-    // Select in error: its placeholder and chevron as at rest, its edge red.
-    const trigger = (status: string) =>
-      component.getByTestId(`select-${status}`).getByRole("combobox");
+    // Select: its placeholder in foreground/400 at rest and in error, as
+    // every other field's placeholder and as SwiftUI's, Compose's and
+    // Figma's Select draw it, its mixed label in the placeholder's colour,
+    // a chosen value plain; its chevron as it was; in error its edge red.
+    // Radix and Reka mark a trigger showing its placeholder with
+    // data-placeholder. Until then the placeholder was foreground/0, as a
+    // chosen value is: `placeholder:` reaches an input's placeholder only.
+    const trigger = (id: string, status: string) =>
+      component.getByTestId(`${id}-${status}`).getByRole("combobox");
+    const chevron = await colour(
+      trigger("select-chosen", "default").locator("svg"),
+    );
+    for (const status of ["default", "error"] as const) {
+      const at = `${theme} Select ${status}`;
+      expect
+        .soft(
+          await colour(trigger("select", status).getByText("Choose a floor")),
+          `${at}: the placeholder is foreground/400`,
+        )
+        .toBe(placeholder);
+      expect
+        .soft(
+          await colour(
+            trigger("select-mixed", status).getByText("Several floors"),
+          ),
+          `${at}: the mixed label is in the placeholder's colour`,
+        )
+        .toBe(placeholder);
+      expect
+        .soft(
+          await colour(trigger("select-chosen", status).getByText("Level 1")),
+          `${at}: a chosen value is plain`,
+        )
+        .toBe(plain);
+      for (const id of ["select", "select-mixed", "select-chosen"]) {
+        expect
+          .soft(
+            await colour(trigger(id, status).locator("svg")),
+            `${at}: ${id}'s chevron is as a chosen value's at rest`,
+          )
+          .toBe(chevron);
+      }
+    }
     expect
       .soft(
-        await colour(trigger("error").getByText("Choose a floor")),
-        `${theme}: Select's placeholder in error`,
+        await edge(trigger("select", "error")),
+        `${theme}: Select's edge in error`,
       )
-      .toBe(await colour(trigger("default").getByText("Choose a floor")));
-    expect
-      .soft(
-        await colour(trigger("error").locator("svg")),
-        `${theme}: Select's chevron in error`,
-      )
-      .toBe(await colour(trigger("default").locator("svg")));
-    expect
-      .soft(await edge(trigger("error")), `${theme}: Select's edge in error`)
       .toBe(step.error);
     // Every choice control's label in error is the danger role.
     for (const [id, name] of [

@@ -5,6 +5,7 @@ import { PasswordInput } from "../src/components/PasswordInput";
 import { NumberInput } from "../src/components/NumberInput";
 import { OTPInput } from "../src/components/OTPInput";
 import { Textarea } from "../src/components/Textarea";
+import { DateRangePicker } from "../src/components/DateRangePicker";
 import {
   Select,
   SelectContent,
@@ -27,8 +28,9 @@ export type FieldStatusName = (typeof FIELD_STATUSES)[number];
 /**
  * A field in each status, in one theme (decision 255): its label and its
  * message in the status's text role, its typed value plain, its action
- * icons and placeholders as at rest, its edge in the status's step. The
- * spans and boxes at the top are the roles and edges to compare with.
+ * icons as at rest, its placeholders in foreground/400 (a Select's too),
+ * its edge in the status's step. The spans and boxes at the top are the
+ * roles and edges to compare with.
  */
 export function FieldStatus({ theme }: { theme: "light" | "dark" }) {
   return (
@@ -49,6 +51,12 @@ export function FieldStatus({ theme }: { theme: "light" | "dark" }) {
         />
         <div data-testid="edge-warning" className="h-2 border border-warning" />
         <div data-testid="edge-success" className="h-2 border border-success" />
+        <span data-testid="ref-placeholder" className="text-muted-foreground">
+          Placeholder
+        </span>
+        <span data-testid="ref-plain" className="text-foreground">
+          Plain
+        </span>
         {FIELD_STATUSES.map((status) => (
           <div key={status}>
             <div data-testid={`input-${status}`}>
@@ -73,6 +81,14 @@ export function FieldStatus({ theme }: { theme: "light" | "dark" }) {
                 helperText={`Number ${status} message`}
                 status={status}
                 defaultValue={4}
+              />
+            </div>
+            <div data-testid={`range-${status}`}>
+              <DateRangePicker
+                label={`Range ${status}`}
+                helperText={`Range ${status} message`}
+                status={status}
+                defaultValue={{ start: "2026-12-01", end: "2026-12-05" }}
               />
             </div>
             <div data-testid={`otp-${status}`}>
@@ -100,6 +116,38 @@ export function FieldStatus({ theme }: { theme: "light" | "dark" }) {
                 <SelectTrigger
                   aria-label={`Floor ${status}`}
                   error={status === "error" ? "Floor error message" : undefined}
+                >
+                  <SelectValue placeholder="Choose a floor" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="1">Level 1</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div data-testid={`select-chosen-${status}`}>
+              <Select defaultValue="1">
+                <SelectTrigger
+                  aria-label={`Chosen floor ${status}`}
+                  error={
+                    status === "error"
+                      ? "Chosen floor error message"
+                      : undefined
+                  }
+                >
+                  <SelectValue placeholder="Choose a floor" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="1">Level 1</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div data-testid={`select-mixed-${status}`}>
+              <Select mixed mixedLabel="Several floors">
+                <SelectTrigger
+                  aria-label={`Mixed floor ${status}`}
+                  error={
+                    status === "error" ? "Mixed floor error message" : undefined
+                  }
                 >
                   <SelectValue placeholder="Choose a floor" />
                 </SelectTrigger>

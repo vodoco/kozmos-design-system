@@ -6,9 +6,13 @@
  * (`recipes.framework-free.test.ts`).
  */
 
-/** The closed field: the trigger, bordered by default. */
+/**
+ * The closed field: the trigger, bordered by default. `kozmos-select-trigger`
+ * draws its placeholder in foreground/400 (owned CSS, keyed off Radix's and
+ * Reka's `data-placeholder`).
+ */
 export const SELECT_TRIGGER_CLASS =
-  "flex h-field w-full items-center justify-between rounded-control border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1";
+  "kozmos-select-trigger flex h-field w-full items-center justify-between rounded-control border border-input bg-background px-3 py-2 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1";
 /**
  * `ghost`: no edge and no fill at rest, as wide as its words, the hover
  * fill under the pointer and while open (decision 151, CLOUD-UI-009).

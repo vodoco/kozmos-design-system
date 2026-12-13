@@ -600,6 +600,15 @@
   .kozmos-field-label.kozmos-field-success {
     @apply text-success-text;
   }
+  /* A Select showing its placeholder, which Radix and Reka mark on the
+     trigger with data-placeholder, draws it in foreground/400, as every
+     other field's placeholder is, at rest and in every status; mixed, its
+     mixed label is in the placeholder's colour, as SwiftUI's is. Its
+     chevron keeps the trigger's colour. (`placeholder:` reaches an input's
+     placeholder only, so a Select's read foreground/0, as a chosen value.) */
+  .kozmos-select-trigger[data-placeholder] > span {
+    color: var(--primitives-colors-foreground-400);
+  }
   .kozmos-field-hidden {
     @apply sr-only;
   }
