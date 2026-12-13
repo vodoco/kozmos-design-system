@@ -741,6 +741,19 @@ assertContains(
   'id="fontMediumStyle"',
   "importer medium font style config field",
 );
+// GAP-374: semibold is a weight of its own, Inter's Semi Bold, code's 600.
+assertContains(
+  files.figmaUi,
+  source.figmaUi,
+  'id="fontSemiboldStyle"',
+  "importer semibold font style config field",
+);
+assertContains(
+  files.figma,
+  source.figma,
+  'semiboldStyle: "Semi Bold",',
+  "Figma importer loads Inter Semi Bold for semibold by default",
+);
 assertContains(
   files.figmaUi,
   source.figmaUi,

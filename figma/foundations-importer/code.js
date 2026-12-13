@@ -19,7 +19,7 @@ const RUN_NAMESPACE = "kozmos_ds_importer";
  * Derived from a hash of this file by `pnpm figma:stamp`, and held current by
  * `pnpm figma:stamp --check`. Never edit it by hand.
  */
-const PLUGIN_BUILD = "422ebe447ade";
+const PLUGIN_BUILD = "655b0a275843";
 const EXAMPLE_CHILD_SIZING_DATA_KEY = "exampleChildSizing";
 // Inter, because Figma takes one real family and the System role is a stack.
 // `ui-sans-serif, system-ui, -apple-system, ... Roboto ...` resolves to SF Pro
@@ -32,16 +32,23 @@ const EXAMPLE_CHILD_SIZING_DATA_KEY = "exampleChildSizing";
 // and nothing in this repo has ever loaded it — no @font-face, no webfont link,
 // no font file — so the plugin was the only surface rendering it and the
 // mockups described type that no platform shipped.
+//
+// Four weights, as code draws them: Regular (400), Medium (500), Semi Bold
+// (600, Inter's name for it, with a space) and Bold (700). Until GAP-374 the
+// plugin loaded three and drew semibold as Medium, so every Text / … /
+// Semibold style and every text code draws at 600 read 500 in Figma.
 const DEFAULT_FONT_CONFIG = Object.freeze({
   family: "Inter",
   regularStyle: "Regular",
   mediumStyle: "Medium",
+  semiboldStyle: "Semi Bold",
   boldStyle: "Bold",
 });
 let activeFontConfig = {
   family: DEFAULT_FONT_CONFIG.family,
   regularStyle: DEFAULT_FONT_CONFIG.regularStyle,
   mediumStyle: DEFAULT_FONT_CONFIG.mediumStyle,
+  semiboldStyle: DEFAULT_FONT_CONFIG.semiboldStyle,
   boldStyle: DEFAULT_FONT_CONFIG.boldStyle,
 };
 let activeFontConfigKey = fontConfigKey(activeFontConfig);
@@ -27317,6 +27324,10 @@ function normalizeFontConfig(config) {
       source.mediumStyle,
       DEFAULT_FONT_CONFIG.mediumStyle,
     ),
+    semiboldStyle: compactConfigValue(
+      source.semiboldStyle,
+      DEFAULT_FONT_CONFIG.semiboldStyle,
+    ),
     boldStyle: compactConfigValue(
       source.boldStyle,
       DEFAULT_FONT_CONFIG.boldStyle,
@@ -27330,6 +27341,7 @@ function fontConfigKey(config) {
     normalized.family,
     normalized.regularStyle,
     normalized.mediumStyle,
+    normalized.semiboldStyle,
     normalized.boldStyle,
   ].join("\u0001");
 }
@@ -27422,6 +27434,30 @@ function fontCandidatesForRole(role, fallbackFont) {
       { family: "Inter", style: "Medium" },
       { family: "Inter", style: "Semi Bold" },
       { family: "Inter", style: "Bold" },
+      fallbackFont,
+    ]);
+  }
+
+  // Semibold (GAP-374): the family's own semibold under the names it goes
+  // by, then its Medium (fallbackFont, the medium resolved), as the plugin
+  // drew semibold before; Inter's Semi Bold only for a family with neither.
+  if (role === "semibold") {
+    return compactFontCandidates([
+      { family, style: config.semiboldStyle },
+      { family, style: "Semi Bold" },
+      { family, style: "SemiBold" },
+      { family, style: "Semibold" },
+      { family, style: "Demi Bold" },
+      { family, style: "DemiBold" },
+      { family, style: config.mediumStyle },
+      { family, style: "Medium" },
+      fallbackFont,
+      {
+        family: DEFAULT_FONT_CONFIG.family,
+        style: DEFAULT_FONT_CONFIG.semiboldStyle,
+      },
+      { family: "Inter", style: "Semi Bold" },
+      { family: "Inter", style: "Medium" },
       fallbackFont,
     ]);
   }
@@ -27827,7 +27863,10 @@ function kozmosTextStyleSpecs(fonts) {
   return specs;
 }
 
+// A style is Semi Bold where code draws its text font-semibold (600), and
+// Medium where code draws font-medium (500) (GAP-374).
 function addComponentTextStyleSpecs(specs, fonts) {
+  const semibold = textFontForWeight("Semibold", fonts);
   addTextStyleSpec(
     specs,
     "buttonLabel",
@@ -27886,7 +27925,7 @@ function addComponentTextStyleSpecs(specs, fonts) {
     specs,
     "counterSmall",
     "Counter / Small",
-    fonts.medium,
+    semibold,
     11,
     14,
     "Typography contract for small Kozmos counters.",
@@ -27895,7 +27934,7 @@ function addComponentTextStyleSpecs(specs, fonts) {
     specs,
     "counterDefault",
     "Counter / Default",
-    fonts.medium,
+    semibold,
     12,
     16,
     "Typography contract for default Kozmos counters.",
@@ -27913,7 +27952,7 @@ function addComponentTextStyleSpecs(specs, fonts) {
     specs,
     "categoryFieldLabel",
     "CategoryField / Label",
-    fonts.medium,
+    semibold,
     CATEGORY_FIELD_LABEL_FONT_SIZE,
     CATEGORY_FIELD_LABEL_LINE_HEIGHT,
     "Typography contract for the chosen category's name in the search row: 15/20 semibold.",
@@ -27931,7 +27970,7 @@ function addComponentTextStyleSpecs(specs, fonts) {
     specs,
     "itineraryTextStrong",
     "Itinerary / Text Strong",
-    fonts.medium,
+    semibold,
     15,
     22.5,
     "Typography contract for an itinerary's current step and destination: 15/22.5 semibold.",
@@ -27965,14 +28004,14 @@ function addComponentTextStyleSpecs(specs, fonts) {
     22,
     "Typography contract for the current manoeuvre's time and distance on the large card: 17/22 (decision 235). Below 343 wide the code draws 14/20.",
   );
-  addTextStyleSpec(specs, "cardTitle", "Card / Title", fonts.medium, 24, 24);
+  addTextStyleSpec(specs, "cardTitle", "Card / Title", semibold, 24, 24);
   // CardTitle's sizes (GAP-035): Medium for a compact or dashboard card,
   // Small the subtle strip's.
   addTextStyleSpec(
     specs,
     "cardTitleMedium",
     "Card / Title Medium",
-    fonts.medium,
+    semibold,
     18,
     18,
   );
@@ -27980,7 +28019,7 @@ function addComponentTextStyleSpecs(specs, fonts) {
     specs,
     "cardTitleSmall",
     "Card / Title Small",
-    fonts.medium,
+    semibold,
     14,
     14,
   );
@@ -27997,7 +28036,7 @@ function addComponentTextStyleSpecs(specs, fonts) {
     specs,
     "tourStepEyebrow",
     "TourStep / Eyebrow",
-    fonts.medium,
+    semibold,
     12,
     16,
     "Typography contract for a tour step's name and position: 12/16 semibold, in sentence case.",
@@ -28006,7 +28045,7 @@ function addComponentTextStyleSpecs(specs, fonts) {
     specs,
     "tourStepInstruction",
     "TourStep / Instruction",
-    fonts.medium,
+    semibold,
     14,
     19.25,
     "Typography contract for a tour step's instruction, Notice's summary: 14 semibold at 19.25 (leading-snug).",
@@ -28021,6 +28060,18 @@ function addComponentTextStyleSpecs(specs, fonts) {
     11,
     14,
     "Typography contract for a tree section's heading: 11/14 medium (GAP-151).",
+  );
+  // A tree row's or section's count: React's count pill is font-medium, so
+  // it keeps Counter's small size and lines but not Counter's semibold
+  // (GAP-374).
+  addTextStyleSpec(
+    specs,
+    "treeCount",
+    "Tree / Count",
+    fonts.medium,
+    11,
+    14,
+    "Typography contract for a tree row's or section's count: medium, as React's count pill (font-medium), at Counter's small 11/14.",
   );
   addTextStyleSpec(
     specs,
@@ -28106,14 +28157,7 @@ function addComponentTextStyleSpecs(specs, fonts) {
     14,
     20,
   );
-  addTextStyleSpec(
-    specs,
-    "dialogTitle",
-    "Dialog / Title",
-    fonts.medium,
-    18,
-    24,
-  );
+  addTextStyleSpec(specs, "dialogTitle", "Dialog / Title", semibold, 18, 24);
   addTextStyleSpec(
     specs,
     "dialogDescription",
@@ -28144,7 +28188,7 @@ function addComponentTextStyleSpecs(specs, fonts) {
     specs,
     "menuItemStrong",
     "Menu / Item Strong",
-    fonts.medium,
+    semibold,
     14,
     20,
   );
@@ -28156,7 +28200,7 @@ function addComponentTextStyleSpecs(specs, fonts) {
     12,
     16,
   );
-  addTextStyleSpec(specs, "toastTitle", "Toast / Title", fonts.medium, 14, 20);
+  addTextStyleSpec(specs, "toastTitle", "Toast / Title", semibold, 14, 20);
   addTextStyleSpec(
     specs,
     "toastDescription",
@@ -28173,26 +28217,29 @@ function addComponentTextStyleSpecs(specs, fonts) {
     14,
     20,
   );
-  addTextStyleSpec(specs, "fieldLabel", "Field / Label", fonts.medium, 14, 20);
+  // FieldWrapper's label, font-semibold. What the field painters draw beside
+  // it at 500 (a calendar's month, a range's From and To, Reset to multiple
+  // values, FileUpload's Button labels) takes a style of 500 instead.
+  addTextStyleSpec(specs, "fieldLabel", "Field / Label", semibold, 14, 20);
   addTextStyleSpec(specs, "fieldText", "Field / Text", fonts.regular, 14, 20);
   addTextStyleSpec(specs, "fieldMeta", "Field / Meta", fonts.regular, 12, 16);
   // A pin's side label: code draws it 12/16 semibold on every platform
-  // (Olcay, 16 Oct), Medium here by the library's three weights.
+  // (Olcay, 16 Oct), Semi Bold here (GAP-374).
   addTextStyleSpec(
     specs,
     "locationPinLabel",
     "LocationPin / Label",
-    fonts.medium,
+    semibold,
     12,
     16,
   );
   // A result's live status (decision 241): code draws it 12/16 semibold,
-  // Medium here by the library's three weights, as the pin's label.
+  // Semi Bold here, as the pin's label (GAP-374).
   addTextStyleSpec(
     specs,
     "poiResultLiveStatus",
     "POIResultCard / Live Status",
-    fonts.medium,
+    semibold,
     12,
     16,
   );
@@ -28752,8 +28799,11 @@ function inferTextStyleKeyForComponentText(text, componentSet) {
   if (setName === "Alert") {
     return textName === "Title" ? "alertTitle" : "alertDescription";
   }
+  // Notice's summary is font-semibold, Text / Small / Semibold (GAP-374).
   if (setName === "Notice") {
-    return textName === "Summary" ? "alertTitle" : "alertDescription";
+    return textName === "Summary"
+      ? textStyleKeyForText("Small", "Semibold")
+      : "alertDescription";
   }
   {
     const gap206 = gap206TextStyleKey(setName, textName);
@@ -28781,17 +28831,18 @@ function inferTextStyleKeyForComponentText(text, componentSet) {
     setName === "TreeParentItem" ||
     setName === "TreeChildItem"
   ) {
-    // A row's count is drawn with the Counter's small typography — see
-    // createTreeCount — so the audit must expect that, not the row text.
-    // Expecting treeItem here flagged every parent count as stale, 96 of
-    // them, and an Update could never clear it because the painter and the
-    // expectation disagreed with each other.
-    if (/Count Text$/.test(textName)) return "counterSmall";
+    // A row's count is drawn at the Counter's small size in Tree / Count,
+    // medium as React's count pill is (GAP-374) — see createTreeCount — so
+    // the audit must expect that, not the row text. Expecting treeItem here
+    // flagged every parent count as stale, 96 of them, and an Update could
+    // never clear it because the painter and the expectation disagreed with
+    // each other.
+    if (/Count Text$/.test(textName)) return "treeCount";
     if (textName === TREE_META.name) return textStyleKeyForText("XS", "Normal");
     return "treeItem";
   }
   if (setName === "TreeSection") {
-    if (/Count Text$/.test(textName)) return "counterSmall";
+    if (/Count Text$/.test(textName)) return "treeCount";
     return "treeSection";
   }
   if (setName === "MapEditToolbar") {
@@ -28839,6 +28890,8 @@ function inferTextStyleKeyForComponentText(text, componentSet) {
   }
   if (setName === "Toast") {
     if (textName === "Description Text") return "toastDescription";
+    // ToastAction's words are Button's medium label (GAP-374).
+    if (textName === "Action Text") return "buttonLabel";
     return "toastTitle";
   }
   if (setName === "Checkbox" || setName === "Radio" || setName === "Switch") {
@@ -28872,18 +28925,38 @@ function inferTextStyleKeyForComponentText(text, componentSet) {
     setName === "Slider"
   ) {
     if (textName === "Optional Text") return "fieldMeta";
-    // The field painters draw every label-like text with
-    // applyFieldLabelTypography: a range's Start and End labels, the
-    // calendar's month titles, the required mark inside the label, and
-    // FileUpload's browse action (semibold in the code; Medium is the
-    // importer's nearest weight). The guess follows the painters, so the
-    // audit reports a real drift rather than 160 false ones (2026-09-21).
+    // The field painters draw the label, FieldWrapper's semibold, in Field /
+    // Label with applyFieldLabelTypography, and the required mark inside it.
+    // Beside it at 500 they draw the calendar's month titles, a range's
+    // Start and End labels and Reset to multiple values in Text / Small /
+    // Medium, and FileUpload's Button labels (the Button content's Browse
+    // Text, the preview's Change Text) in Button / Label; the drop area's
+    // browse action is semibold in the code, Field / Label (GAP-374). The
+    // guess follows the painters, so the audit reports a real drift rather
+    // than 160 false ones (2026-09-21).
+    if (
+      /Month Text$/.test(textName) ||
+      (setName === "DateRangePicker" &&
+        /^(Start|End) Label Text$/.test(textName)) ||
+      textName === RESET_MIXED_LAYER
+    ) {
+      return FIELD_MEDIUM_TEXT_STYLE_KEY;
+    }
+    if (setName === "FileUpload" && textName === "Change Text") {
+      return "buttonLabel";
+    }
+    if (setName === "FileUpload" && textName === "Browse Text") {
+      const uploadProps = component
+        ? parseFileUploadVariantName(component.name)
+        : null;
+      if (uploadProps && uploadProps.content === "Button") {
+        return "buttonLabel";
+      }
+    }
     if (
       /Label Text$/.test(textName) ||
-      /Month Text$/.test(textName) ||
       textName === "Required Mark" ||
-      textName === "Browse Text" ||
-      (setName === "FileUpload" && textName === "Change Text")
+      textName === "Browse Text"
     ) {
       return "fieldLabel";
     }
@@ -29082,23 +29155,25 @@ async function applySegmentedControlLabelTypography(
   );
 }
 
+// Counter is font-semibold (GAP-374); a tree's count, drawn at Counter's
+// small size, is the medium Tree / Count (styleKey "treeCount").
 async function applyCounterTypography(
   label,
   size,
   fonts,
   variableByName,
   stats,
+  styleKey,
 ) {
   const metrics = counterMetrics(size);
-  label.fontName = fonts.medium;
+  const key =
+    styleKey || (size === "Small" ? "counterSmall" : "counterDefault");
+  label.fontName =
+    key === "treeCount" ? fonts.medium : textFontForWeight("Semibold", fonts);
   label.fontSize = metrics.fontSize;
   label.lineHeight = { unit: "PIXELS", value: metrics.lineHeight };
   label.textAutoResize = "WIDTH_AND_HEIGHT";
-  await applyTextStyleToNodeAsync(
-    label,
-    size === "Small" ? "counterSmall" : "counterDefault",
-    stats,
-  );
+  await applyTextStyleToNodeAsync(label, key, stats);
 
   bindFloatVariable(
     label,
@@ -29125,7 +29200,8 @@ async function applyCardTitleTypography(
 ) {
   // The size is the title's own style and tokens (GAP-035): a style's field
   // written over detaches the style, so each size is a style of its own.
-  text.fontName = fonts.medium;
+  // CardTitle is font-semibold (GAP-374).
+  text.fontName = textFontForWeight("Semibold", fonts);
   text.fontSize = metrics.fontSize;
   text.lineHeight = { unit: "PIXELS", value: metrics.lineHeight };
   text.textAutoResize = "HEIGHT";
@@ -29556,7 +29632,7 @@ async function applyTooltipContentTypography(
 }
 
 async function applyDialogTitleTypography(text, fonts, variableByName, stats) {
-  text.fontName = fonts.medium;
+  text.fontName = textFontForWeight("Semibold", fonts);
   text.fontSize = 18;
   text.lineHeight = { unit: "PIXELS", value: 24 };
   text.textAutoResize = "HEIGHT";
@@ -29630,7 +29706,7 @@ async function applyDialogBodyTypography(text, fonts, variableByName, stats) {
 }
 
 async function applyDrawerTitleTypography(text, fonts, variableByName, stats) {
-  text.fontName = fonts.medium;
+  text.fontName = textFontForWeight("Semibold", fonts);
   text.fontSize = 18;
   text.lineHeight = { unit: "PIXELS", value: 24 };
   text.textAutoResize = "HEIGHT";
@@ -29761,7 +29837,7 @@ async function applyMenuItemTypography(
   stats,
   strong,
 ) {
-  text.fontName = strong ? fonts.medium : fonts.regular;
+  text.fontName = strong ? textFontForWeight("Semibold", fonts) : fonts.regular;
   text.fontSize = 14;
   text.lineHeight = { unit: "PIXELS", value: 20 };
   text.textAutoResize = "WIDTH_AND_HEIGHT";
@@ -29811,7 +29887,7 @@ async function applyMenuShortcutTypography(text, fonts, variableByName, stats) {
 }
 
 async function applyToastTitleTypography(text, fonts, variableByName, stats) {
-  text.fontName = fonts.medium;
+  text.fontName = textFontForWeight("Semibold", fonts);
   text.fontSize = 14;
   text.lineHeight = { unit: "PIXELS", value: 20 };
   text.textAutoResize = "HEIGHT";
@@ -29935,12 +30011,18 @@ async function applySwitchLabelTypography(label, fonts, variableByName, stats) {
   );
 }
 
-async function applyInputLabelTypography(label, fonts, variableByName, stats) {
-  label.fontName = fonts.medium;
+async function applyInputLabelTypography(
+  label,
+  fonts,
+  variableByName,
+  stats,
+  styleKey = "fieldLabel",
+) {
+  label.fontName = fieldLabelFont(styleKey, fonts);
   label.fontSize = 14;
   label.lineHeight = { unit: "PIXELS", value: 20 };
   label.textAutoResize = "WIDTH_AND_HEIGHT";
-  await applyTextStyleToNodeAsync(label, "fieldLabel", stats);
+  await applyTextStyleToNodeAsync(label, styleKey, stats);
 
   bindFloatVariable(
     label,
@@ -29981,18 +30063,36 @@ async function applyInputTextTypography(text, fonts, variableByName, stats) {
   );
 }
 
+/**
+ * The font a field painter writes before the style attaches: Field / Label's
+ * semibold, FieldWrapper's label (GAP-374), or Medium for a style of 500.
+ */
+function fieldLabelFont(styleKey, fonts) {
+  return styleKey === "fieldLabel"
+    ? textFontForWeight("Semibold", fonts)
+    : fonts.medium;
+}
+
+/**
+ * The style of 500 for text a field painter draws beside its label at the
+ * label's 14/20: a calendar's month, a range's From and To, Reset to multiple
+ * values. FileUpload's Button labels take Button / Label.
+ */
+const FIELD_MEDIUM_TEXT_STYLE_KEY = textStyleKeyForText("Small", "Medium");
+
 async function applyFieldLabelTypography(
   label,
   fonts,
   tokenPrefix,
   variableByName,
   stats,
+  styleKey = "fieldLabel",
 ) {
-  label.fontName = fonts.medium;
+  label.fontName = fieldLabelFont(styleKey, fonts);
   label.fontSize = 14;
   label.lineHeight = { unit: "PIXELS", value: 20 };
   label.textAutoResize = "WIDTH_AND_HEIGHT";
-  await applyTextStyleToNodeAsync(label, "fieldLabel", stats);
+  await applyTextStyleToNodeAsync(label, styleKey, stats);
 
   bindFloatVariable(
     label,
@@ -45275,7 +45375,14 @@ async function createTreeCount({ name, value, variableByName, fonts, stats }) {
 
   const label = figma.createText();
   label.name = name;
-  await applyCounterTypography(label, "Small", fonts, variableByName, stats);
+  await applyCounterTypography(
+    label,
+    "Small",
+    fonts,
+    variableByName,
+    stats,
+    "treeCount",
+  );
   label.characters = value;
   label.fills = [
     paintFromVariable("Colors/foreground/0", "#000000", variableByName, stats),
@@ -50957,6 +51064,7 @@ async function productSdkText({
   styleKey,
   fonts,
   bold,
+  weight,
   fontSize,
   lineHeight,
   colorToken,
@@ -50968,7 +51076,14 @@ async function productSdkText({
 }) {
   const text = figma.createText();
   text.name = name;
-  text.fontName = bold ? fonts.medium : fonts.regular;
+  // A weight names its font, Semibold Semi Bold (GAP-374); `bold` is the
+  // older switch, Medium or Regular. Either holds only until the style's
+  // own font is written over it.
+  text.fontName = weight
+    ? textFontForWeight(weight, fonts)
+    : bold
+      ? fonts.medium
+      : fonts.regular;
   text.fontSize = fontSize;
   text.lineHeight = { unit: "PIXELS", value: lineHeight };
   text.textAutoResize = wrap ? "HEIGHT" : "TRUNCATE";
@@ -51936,7 +52051,7 @@ async function updateLocationPinVariant(
     characters: "Gate 42",
     styleKey: "locationPinLabel",
     fonts,
-    bold: true,
+    weight: "Semibold",
     fontSize: 12,
     lineHeight: 16,
     colorToken: "Colors/foreground/0",
@@ -52604,7 +52719,7 @@ async function createItineraryEndpoint({
     characters: name,
     styleKey: emphasised ? "itineraryTextStrong" : "itineraryText",
     fonts,
-    bold: emphasised,
+    weight: emphasised ? "Semibold" : "Normal",
     fontSize: 15,
     lineHeight: 22.5,
     colorToken: emphasised ? palette.text.name : palette.muted.name,
@@ -52691,7 +52806,7 @@ async function createItineraryStep({
     characters: step.instruction,
     styleKey: current ? "itineraryTextStrong" : "itineraryText",
     fonts,
-    bold: current,
+    weight: current ? "Semibold" : "Normal",
     fontSize: 15,
     lineHeight: 22.5,
     colorToken: current ? palette.accent.name : palette.text.name,
@@ -54598,7 +54713,7 @@ async function productSdkPanelHeader({
     characters: title,
     styleKey: "cardTitle",
     fonts,
-    bold: true,
+    weight: "Semibold",
     fontSize: 16,
     lineHeight: 24,
     colorToken: "Colors/foreground/0",
@@ -55309,7 +55424,7 @@ async function updateMapOverlayVariant(
     characters: "Overlay",
     styleKey: "cardTitle",
     fonts,
-    bold: true,
+    weight: "Semibold",
     fontSize: 14,
     lineHeight: 20,
     colorToken: "Colors/foreground/0",
@@ -55888,7 +56003,7 @@ async function updateBrowseCategoriesPanelVariant(
     characters: "Browse categories",
     styleKey: "cardTitle",
     fonts,
-    bold: true,
+    weight: "Semibold",
     fontSize: 16,
     lineHeight: 24,
     colorToken: "Colors/foreground/0",
@@ -57843,7 +57958,7 @@ async function aiPanelHeader(
     characters: keptTitle || AI_WORDS.title,
     styleKey: "cardTitle",
     fonts,
-    bold: true,
+    weight: "Semibold",
     fontSize: 16,
     lineHeight: 24,
     colorToken: AI_INK.name,
@@ -58153,7 +58268,7 @@ async function updateCategoryFieldVariant(
     characters: "Gates",
     styleKey: "categoryFieldLabel",
     fonts,
-    bold: true,
+    weight: "Semibold",
     fontSize: CATEGORY_FIELD_LABEL_FONT_SIZE,
     lineHeight: CATEGORY_FIELD_LABEL_LINE_HEIGHT,
     // The label in the foreground, as the tile's: the category colour on its
@@ -58211,7 +58326,7 @@ async function updateCategoryFieldVariant(
     characters: "12",
     styleKey: "counterDefault",
     fonts,
-    bold: true,
+    weight: "Semibold",
     fontSize: 12,
     lineHeight: 16,
     colorToken: tint.onFill.name,
@@ -59249,7 +59364,7 @@ async function updatePOIResultCardVariant(
         characters: part.characters,
         styleKey: "poiResultLiveStatus",
         fonts,
-        bold: true,
+        weight: "Semibold",
         fontSize: 12,
         lineHeight: 16,
         colorToken: status.ink.name,
@@ -60097,7 +60212,7 @@ async function updateRouteSummaryVariant(
     characters: "6 min",
     styleKey: "cardTitle",
     fonts,
-    bold: true,
+    weight: "Semibold",
     fontSize: 16,
     lineHeight: 24,
     colorToken: "Colors/foreground/0",
@@ -60283,7 +60398,7 @@ async function mapPartText({
     characters,
     styleKey: textStyleKeyForText(size, weight || "Normal"),
     fonts,
-    bold: weight === "Semibold" || weight === "Medium",
+    weight: weight || "Normal",
     fontSize: metrics.fontSize,
     lineHeight: metrics.lineHeight,
     colorToken: token.name,
@@ -62361,7 +62476,7 @@ async function updateSaveLocationCardVariant(
     characters: "Save this location",
     styleKey: "cardTitle",
     fonts,
-    bold: true,
+    weight: "Semibold",
     fontSize: 16,
     lineHeight: 24,
     colorToken: "Colors/foreground/0",
@@ -63042,7 +63157,7 @@ async function updateFeedbackCardVariant(
       characters: "Thanks for your feedback.",
       styleKey: "cardTitle",
       fonts,
-      bold: true,
+      weight: "Semibold",
       fontSize: 16,
       lineHeight: 24,
       colorToken: "Colors/emotional/success/900",
@@ -63061,7 +63176,7 @@ async function updateFeedbackCardVariant(
     characters: "How was your visit?",
     styleKey: "cardTitle",
     fonts,
-    bold: true,
+    weight: "Semibold",
     fontSize: 16,
     lineHeight: 24,
     colorToken: "Colors/foreground/0",
@@ -63493,7 +63608,7 @@ async function updateImageFieldVariant(
     characters: "Images",
     styleKey: "fieldLabel",
     fonts,
-    bold: true,
+    weight: "Semibold",
     fontSize: 14,
     lineHeight: 20,
     colorToken: "Colors/foreground/0",
@@ -64214,7 +64329,8 @@ async function propertyPickerText(
     characters,
     styleKey,
     fonts,
-    bold: false,
+    // The search's label is Field / Label's semibold (GAP-374).
+    weight: styleKey === "fieldLabel" ? "Semibold" : "Normal",
     fontSize: 14,
     lineHeight: 20,
     colorToken,
@@ -64664,7 +64780,15 @@ async function dashboardText(
     characters,
     styleKey,
     fonts,
-    bold: styleKey === "fieldLabel" || styleKey === "controlLabel",
+    // Field / Label is semibold, FieldWrapper's (GAP-374); Control / Label
+    // and Text / Small / Medium are medium.
+    weight:
+      styleKey === "fieldLabel"
+        ? "Semibold"
+        : styleKey === "controlLabel" ||
+            styleKey === FIELD_MEDIUM_TEXT_STYLE_KEY
+          ? "Medium"
+          : "Normal",
     fontSize: styleKey === "fieldMeta" ? 12 : 14,
     lineHeight: styleKey === "fieldMeta" ? 16 : 20,
     colorToken: colour.name,
@@ -65085,7 +65209,16 @@ async function updateOpeningHoursEditorVariant(
     });
     appendWithSizing(
       line,
-      await dashboardText("Day Text", name, "fieldLabel", null, 96, context),
+      // The day's name is Text sm medium in React, not a field's semibold
+      // label (GAP-374).
+      await dashboardText(
+        "Day Text",
+        name,
+        FIELD_MEDIUM_TEXT_STYLE_KEY,
+        null,
+        96,
+        context,
+      ),
       "FILL",
       null,
     );
@@ -67378,6 +67511,9 @@ async function resolveConfiguredFonts(stats) {
   const medium = await loadFirstAvailableFont(
     fontCandidatesForRole("medium", regular),
   );
+  const semibold = await loadFirstAvailableFont(
+    fontCandidatesForRole("semibold", medium),
+  );
   const bold = await loadFirstAvailableFont(
     fontCandidatesForRole("bold", medium),
   );
@@ -67409,6 +67545,19 @@ async function resolveConfiguredFonts(stats) {
   }
 
   if (
+    !sameFont(semibold, {
+      family: config.family,
+      style: config.semiboldStyle,
+    })
+  ) {
+    pushUniqueWarning(
+      stats,
+      `font-fallback:semibold:${config.family}:${config.semiboldStyle}`,
+      `Configured ${config.family} ${config.semiboldStyle} was unavailable for semibold text; using ${fontLabel(semibold)}.`,
+    );
+  }
+
+  if (
     !sameFont(bold, {
       family: config.family,
       style: config.boldStyle,
@@ -67426,11 +67575,12 @@ async function resolveConfiguredFonts(stats) {
       requestedFamily: config.family,
       regular: fontLabel(regular),
       medium: fontLabel(medium),
+      semibold: fontLabel(semibold),
       bold: fontLabel(bold),
     };
   }
 
-  const fonts = { regular, medium, bold };
+  const fonts = { regular, medium, semibold, bold };
   return fonts;
 }
 
@@ -72851,6 +73001,7 @@ async function tourStepText({
   styleKey,
   fonts,
   bold,
+  weight,
   fontSize,
   lineHeight,
   colorToken,
@@ -72866,6 +73017,7 @@ async function tourStepText({
     styleKey,
     fonts,
     bold,
+    weight,
     fontSize,
     lineHeight,
     colorToken,
@@ -73092,7 +73244,7 @@ async function tourStepInstruction({
     characters: TOUR_STEP_SAMPLE.instruction,
     styleKey: "tourStepInstruction",
     fonts,
-    bold: true,
+    weight: "Semibold",
     fontSize: 14,
     lineHeight: TOUR_STEP_INSTRUCTION_LINE,
     colorToken: tone.ink.name,
@@ -73372,7 +73524,7 @@ async function updateTourStepVariant(
         characters,
         styleKey: "tourStepEyebrow",
         fonts,
-        bold: true,
+        weight: "Semibold",
         fontSize: 12,
         lineHeight: TOUR_STEP_EYEBROW_LINE,
         colorToken: "Colors/theme/600",
@@ -80193,11 +80345,13 @@ async function updateNoticeVariant(
     slot.appendChild(icon);
     row.appendChild(slot);
   }
+  // The summary is font-semibold at 14 (NOTICE_SUMMARY_CLASS): Text / Small
+  // / Semibold, where Alert's title is medium (GAP-374).
   const summary = await noticeText({
     name: "Summary",
     characters: NOTICE_SAMPLE.summary,
-    styleKey: "alertTitle",
-    font: fonts.medium,
+    styleKey: textStyleKeyForText("Small", "Semibold"),
+    font: textFontForWeight("Semibold", fonts),
     ink: spec.ink,
     variableByName,
     stats,
@@ -87371,11 +87525,13 @@ async function syncToastVariantChildren({
       actionText = figma.createText();
       actionText.name = "Action Text";
     }
+    // ToastAction is font-medium, Button's label; the title beside it is
+    // semibold (GAP-374).
     actionText.fontName = fonts.medium;
     actionText.fontSize = 14;
     actionText.lineHeight = { unit: "PIXELS", value: 20 };
     actionText.textAutoResize = "WIDTH_AND_HEIGHT";
-    await applyTextStyleToNodeAsync(actionText, "toastTitle", stats);
+    await applyTextStyleToNodeAsync(actionText, "buttonLabel", stats);
     bindFloatVariable(
       actionText,
       "fontSize",
@@ -92421,12 +92577,14 @@ async function createDatePickerCalendar({
 
   const month = figma.createText();
   month.name = "Month Text";
+  // The calendar's title is 500 (.kozmos-calendar-title), not the label's 600.
   await applyFieldLabelTypography(
     month,
     fonts,
     "DatePicker",
     variableByName,
     stats,
+    FIELD_MEDIUM_TEXT_STYLE_KEY,
   );
   month.characters = monthText;
   setHorizontalFillTextSizing(month);
@@ -92996,12 +93154,15 @@ async function createDateRangePickerField({
 
   const label = figma.createText();
   label.name = labelName;
+  // From and To are font-medium (.kozmos-date-range-label), under the
+  // field's own semibold label.
   await applyFieldLabelTypography(
     label,
     fonts,
     "DateRangePicker",
     variableByName,
     stats,
+    FIELD_MEDIUM_TEXT_STYLE_KEY,
   );
   label.characters = labelText;
   label.fills = [
@@ -93228,6 +93389,7 @@ async function createDateRangePickerMonth({
     "DateRangePicker",
     variableByName,
     stats,
+    FIELD_MEDIUM_TEXT_STYLE_KEY,
   );
   heading.characters = monthText;
   heading.resizeWithoutConstraints(318, 32);
@@ -93978,9 +94140,8 @@ async function syncFileUploadVariantChildren({
 
   const browse = figma.createText();
   browse.name = "Browse Text";
-  // The code draws it semibold; the Medium label style is the importer's
-  // nearest, attached rather than a Regular text style with its weight
-  // overridden.
+  // The code draws it semibold, as Field / Label is (GAP-374), attached
+  // rather than a Regular text style with its weight overridden.
   await applyFieldLabelTypography(
     browse,
     fonts,
@@ -94230,14 +94391,15 @@ async function syncFileUploadButtonChildren({
 
   const browse = figma.createText();
   browse.name = "Browse Text";
-  // Button's medium 14/20 label; the field label style is the same face and
-  // size, attached as the drop area's Browse Text is.
+  // Button's medium 14/20 label, Button / Label, where the drop area's
+  // Browse Text is the field label's semibold (GAP-374).
   await applyFieldLabelTypography(
     browse,
     fonts,
     "FileUpload",
     variableByName,
     stats,
+    "buttonLabel",
   );
   browse.characters = preservedText["Browse Text"] || "Choose file";
   browse.fills = [
@@ -94444,14 +94606,15 @@ async function syncFileUploadPreviewChildren({
 
   const changeText = figma.createText();
   changeText.name = "Change Text";
-  // React draws Button's medium 14/20 label; the field label style is the
-  // same face and size, attached as Browse Text's is.
+  // React draws Button's medium 14/20 label, Button / Label, as the Button
+  // content's Browse Text is (GAP-374).
   await applyFieldLabelTypography(
     changeText,
     fonts,
     "FileUpload",
     variableByName,
     stats,
+    "buttonLabel",
   );
   changeText.characters = preservedText["Change Text"] || "Change";
   changeText.fills = [
@@ -97926,7 +98089,14 @@ async function syncMixedFieldText(
  */
 async function drawResetMixedText(text, { fonts, variableByName, stats }) {
   text.name = RESET_MIXED_LAYER;
-  await applyInputLabelTypography(text, fonts, variableByName, stats);
+  // .kozmos-field-reset is font-medium, under the semibold label (GAP-374).
+  await applyInputLabelTypography(
+    text,
+    fonts,
+    variableByName,
+    stats,
+    FIELD_MEDIUM_TEXT_STYLE_KEY,
+  );
   text.characters = RESET_MIXED_TEXT;
   text.fills = [
     paintFromVariable("Colors/theme/600", "#1051E8", variableByName, stats),
@@ -101101,11 +101271,15 @@ function textMetrics(size) {
   return metrics[size] || metrics.Base;
 }
 
+// Each weight its own font: Semibold is Semi Bold, code's 600 (GAP-374), no
+// longer Medium. A fonts object from before the semibold role falls back to
+// its medium.
 function textFontForWeight(weight, fonts) {
   if (weight === "Bold") return fonts.bold || fonts.medium || fonts.regular;
-  if (weight === "Semibold" || weight === "Medium") {
-    return fonts.medium || fonts.regular;
+  if (weight === "Semibold") {
+    return fonts.semibold || fonts.medium || fonts.regular;
   }
+  if (weight === "Medium") return fonts.medium || fonts.regular;
   return fonts.regular;
 }
 
