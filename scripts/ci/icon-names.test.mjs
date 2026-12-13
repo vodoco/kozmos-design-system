@@ -131,3 +131,91 @@ test("a platform's aliases are the web's, one for one", () => {
     /Compose has the alias bank, which the web does not/,
   );
 });
+
+/** The real sources with one more part, as a file under the part roots. */
+const withPart = (file, source) => ({
+  ...files,
+  parts: { ...files.parts, [file]: source },
+});
+
+test("the parts are read: every close the web and Vue draw imports its icons", () => {
+  for (const file of [
+    "packages/react/src/components/Dialog/Dialog.tsx",
+    "packages/vue/src/components/Dialog/Dialog.ts",
+    "packages/react/src/components/Card/Card.mdx",
+  ])
+    assert.ok(file in files.parts, `${file} was not read`);
+});
+
+test("a part that draws Pointr's x for a close is refused, by any name (decision 253)", () => {
+  refused(
+    withPart(
+      "packages/react/src/components/Odd/Odd.tsx",
+      'import { Check, X } from "@kozmos-ds/icons";\n',
+    ),
+    /Odd\.tsx \(X\) draws Pointr's x: a close draws XClose/,
+  );
+  refused(
+    withPart(
+      "packages/vue/src/components/Odd/Odd.ts",
+      'import {\n  X as Cross,\n  Check,\n} from "@kozmos-ds/icons/vue";\n',
+    ),
+    /Odd\.ts \(Cross\) draws Pointr's x/,
+  );
+  refused(
+    broken(
+      "swiftModalClose",
+      'KozmosPointrIconPaths.part("XClose")',
+      'KozmosPointrIconPaths.part("X")',
+    ),
+    /SwiftUI's KozmosModalCloseButton does not draw XClose/,
+  );
+  refused(
+    broken(
+      "kotlinModalClose",
+      "imageVector = KozmosPointrIcons.XClose",
+      "imageVector = KozmosPointrIcons.X",
+    ),
+    /Compose's KozmosModalCloseButton does not draw XClose/,
+  );
+});
+
+test("XClose, and another icon whose name starts with X, are not Pointr's x", () => {
+  const { problems } = findProblems(
+    withPart(
+      "packages/react/src/components/Odd/Odd.tsx",
+      'import { XClose, XCircle as Clear } from "@kozmos-ds/icons";\n',
+    ),
+  );
+  assert.deepEqual(problems, []);
+});
+
+test("the alias x is refused: a close by name is x-close, as Figma names it (decision 253)", () => {
+  refused(
+    broken(
+      "registry",
+      '  warning: "alert-triangle",',
+      '  warning: "alert-triangle",\n  x: "x-close",',
+    ),
+    /the alias x stands for x-close: Pointr's x is another cross/,
+  );
+});
+
+test("a native part glyph of Pointr's x is refused (decision 253)", () => {
+  refused(
+    broken(
+      "swiftGenerated",
+      '        case "LinkExternal01": return',
+      '        case "X": return ["M17 7L7 17M7 7L17 17"]\n        case "LinkExternal01": return',
+    ),
+    /SwiftUI generates Pointr's x as a part glyph/,
+  );
+  refused(
+    broken(
+      "kotlinGenerated",
+      "    val LinkExternal01: ImageVector",
+      '    val X: ImageVector by lazy { outline("X", "M17 7L7 17M7 7L17 17") }\n\n    val LinkExternal01: ImageVector',
+    ),
+    /Compose generates Pointr's x as a part glyph/,
+  );
+});

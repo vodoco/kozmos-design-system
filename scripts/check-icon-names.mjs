@@ -8,8 +8,18 @@
 // `KozmosIcon` draw by name is the web's list, no more and no less, and their
 // aliases are the web's. KozmosIconNamesTests and IconNamesTest prove the
 // drawing, on a simulator and under Gradle; this says the same of the lists in
-// a second, on any machine, before either has run. scripts/ci/icon-names.test.mjs
-// breaks each rule and reads the refusal.
+// a second, on any machine, before either has run.
+//
+// A close draws x-close (decision 253): the one cross in Figma's icon library,
+// `Icon / x-close`, which every close Figma draws is. Until 13 Dec 2026 every
+// close in code drew Pointr's other cross, `x` (`X`, 7 to 17 on the grid, so 8
+// across at 16 where x-close is about 9.3), and the alias `x` → `x-close` hid
+// the difference by name. So no part on the web, in Vue or in a story imports
+// `X`, no alias is spelled `x`, the natives generate no `X` part glyph, and
+// their overlay close draws `XClose`. Every X a part drew was a close, dismiss,
+// remove or clear; one that means something else would take another glyph.
+//
+// scripts/ci/icon-names.test.mjs breaks each rule and reads the refusal.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -26,7 +36,18 @@ export const FILES = {
     "packages/android/src/main/java/com/kozmos/components/Icon/Icon.kt",
   kotlinGenerated:
     "packages/android/src/main/java/com/kozmos/components/Icon/PointrIcons.generated.kt",
+  // KozmosModalCloseButton, Drawer's and Dialog's close (decisions 251, 253).
+  swiftModalClose: "packages/ios/Sources/Components/Drawer/Drawer.swift",
+  kotlinModalClose:
+    "packages/android/src/main/java/com/kozmos/components/Drawer/Drawer.kt",
 };
+
+/** Where the web's and Vue's parts and the stories import their icons from. */
+export const PART_ROOTS = [
+  "packages/react/src",
+  "packages/vue/src",
+  "apps/docs/stories",
+];
 
 /** The source between two markers, or nothing to read if either has moved. */
 function between(source, start, end, where) {
@@ -177,6 +198,26 @@ function readCompose(files) {
   };
 }
 
+/**
+ * The parts that import Pointr's `X`, by the file and the name it takes
+ * there: an import from `@kozmos-ds/icons` or its Vue entry that names `X`,
+ * alone or `as` another name.
+ */
+export function partsDrawingX(parts) {
+  const found = [];
+  for (const [file, source] of Object.entries(parts)) {
+    const imports = source.matchAll(
+      /import\s*(?:type\s+)?\{([^}]*)\}\s*from\s*["']@kozmos-ds\/icons(?:\/vue)?["']/g,
+    );
+    for (const [, specifiers] of imports)
+      for (const specifier of specifiers.split(",")) {
+        const match = specifier.trim().match(/^X(?:\s+as\s+(\w+))?$/);
+        if (match) found.push(`${file} (${match[1] ?? "X"})`);
+      }
+  }
+  return found;
+}
+
 /** Every rule the registry breaks, each as a sentence naming what to fix. */
 export function findProblems(files) {
   const problems = [];
@@ -218,6 +259,33 @@ export function findProblems(files) {
       );
   }
 
+  // A close draws x-close (decision 253), by name and by glyph.
+  for (const [alias, target] of web.aliases)
+    if (alias === "x")
+      problems.push(
+        `the alias x stands for ${target}: Pointr's x is another cross, so a close named x in code is not Figma's x-close (decision 253)`,
+      );
+  for (const part of partsDrawingX(files.parts ?? {}))
+    problems.push(
+      `${part} draws Pointr's x: a close draws XClose, Figma's x-close (decision 253)`,
+    );
+  if (/^\s*case "X":/m.test(files.swiftGenerated))
+    problems.push(
+      "SwiftUI generates Pointr's x as a part glyph: a close draws XClose, Figma's x-close (decision 253): run pnpm icons:native:generate",
+    );
+  if (/^\s*val X: ImageVector/m.test(files.kotlinGenerated))
+    problems.push(
+      "Compose generates Pointr's x as a part glyph: a close draws XClose, Figma's x-close (decision 253): run pnpm icons:native:generate",
+    );
+  if (!/KozmosPointrIconPaths\.part\("XClose"\)/.test(files.swiftModalClose))
+    problems.push(
+      "SwiftUI's KozmosModalCloseButton does not draw XClose, Figma's x-close (decision 253)",
+    );
+  if (!/imageVector = KozmosPointrIcons\.XClose\b/.test(files.kotlinModalClose))
+    problems.push(
+      "Compose's KozmosModalCloseButton does not draw XClose, Figma's x-close (decision 253)",
+    );
+
   // The three platforms.
   for (const [platform, read] of [
     ["SwiftUI", readSwift],
@@ -244,23 +312,47 @@ export function findProblems(files) {
   return { problems, web };
 }
 
+/** Every source under the part roots that imports from `@kozmos-ds/icons`. */
+function readParts() {
+  const parts = {};
+  const walk = (relative) => {
+    for (const entry of fs.readdirSync(path.join(root, relative), {
+      withFileTypes: true,
+    })) {
+      const child = `${relative}/${entry.name}`;
+      if (entry.isDirectory()) {
+        if (entry.name !== "node_modules") walk(child);
+      } else if (/\.(?:tsx?|vue|mdx)$/.test(entry.name)) {
+        const source = fs.readFileSync(path.join(root, child), "utf8");
+        if (source.includes("@kozmos-ds/icons")) parts[child] = source;
+      }
+    }
+  };
+  for (const relative of PART_ROOTS) walk(relative);
+  return parts;
+}
+
 export function readFiles() {
-  return Object.fromEntries(
-    Object.entries(FILES).map(([key, relative]) => [
-      key,
-      fs.readFileSync(path.join(root, relative), "utf8"),
-    ]),
-  );
+  return {
+    ...Object.fromEntries(
+      Object.entries(FILES).map(([key, relative]) => [
+        key,
+        fs.readFileSync(path.join(root, relative), "utf8"),
+      ]),
+    ),
+    parts: readParts(),
+  };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const { problems, web } = findProblems(readFiles());
+  const files = readFiles();
+  const { problems, web } = findProblems(files);
   if (problems.length) {
     console.error(`${problems.length} icon name problem(s):`);
     for (const problem of problems) console.error(`  ${problem}`);
     process.exit(1);
   }
   console.log(
-    `Icon names: ${web.names.length} in the registry, ${web.beyond.length} beyond it and ${web.aliases.length} aliases, on all three platforms`,
+    `Icon names: ${web.names.length} in the registry, ${web.beyond.length} beyond it and ${web.aliases.length} aliases, on all three platforms; every close draws x-close, in ${Object.keys(files.parts).length} sources that import icons and both natives (decision 253)`,
   );
 }
