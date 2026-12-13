@@ -67,11 +67,16 @@ Native source changes on `main` after the 0.18.0 snapshot below. Nothing here is
   modal to VoiceOver and takes the escape gesture, which closes it, as the inline drawer's panel and
   KozmosDialog do, so a drawer with `showsCloseButton: false` has a way out besides the scrim. Nothing is drawn
   differently.
-- **Drawer's and Dialog's close are one close, the web's (decision 251, GAP-372).** Both draw Pointr's `x`, the
-  X the web draws, at 16, stroked 2 × 16 / 24 with round caps (8 points across), in Foreground/400, centred in a
-  44 target; it was SF Symbols' `xmark` at 14, semibold (11.5 across). The glyph is generated from
-  `@kozmos-ds/icons` into `KozmosPointrIconPaths.part("X")`, as Link's new-tab icon is. The close's place, its
-  colour and Dialog's circle over media are unchanged.
+- **Drawer's and Dialog's close are one close, Figma's (decisions 251 and 253, GAP-372).** Both draw Pointr's
+  `x-close`, the cross Figma draws for every close and the web now draws, at 16, stroked 2 × 16 / 24 with round
+  caps (about 9.3 points across), in Foreground/400, centred in a 44 target; it was SF Symbols' `xmark` at 14,
+  semibold (11.5 across). The glyph is generated from `@kozmos-ds/icons` into
+  `KozmosPointrIconPaths.part("XClose")`, as Link's new-tab icon is (decision 251 drew Pointr's `x`, 8 across,
+  until decision 253 ruled every close `x-close`). The close's place, its colour and Dialog's circle over media
+  are unchanged.
+- **`KozmosIcon` no longer takes the name `x` (decision 253).** The web registry dropped the alias `x` → `x-close`:
+  Pointr's `x` is another cross, so a close called `x` in code was not Figma's. Pass `x-close`, or its alias
+  `close`, which draw SF Symbols' `xmark` as `x` did. Notice's dismiss names `x-close` and draws what it drew.
 - **KozmosDrawer takes `closeLabel` (GAP-372).** Every initialiser takes `closeLabel`, after
   `showsCloseButton`, "Close drawer" by default as before, to name the close in the product's words, as React's
   `closeLabel` and KozmosDialog's do. Fixed or inline, with a title or a label.

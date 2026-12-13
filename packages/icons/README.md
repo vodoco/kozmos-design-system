@@ -44,6 +44,10 @@ Names are stable keys such as `arrow-left`, `bell-01` and `calendar`.
 `back`, `close`, `delete`, a taxonomy type such as `boarding-gate` — into its key. Icons with their own outlines are also
 named exports, for example `import { Heart } from "@kozmos-ds/icons"`.
 
+A close is `x-close`, by name and as the export `XClose`: the cross Figma
+draws for every close. `X`, Pointr's `x`, is a shorter cross Figma's library
+does not have, so no name reaches it and no Kozmos part draws it (decision 253).
+
 `kozmosIconNamesBeyondTheLibrary` lists 29 more names a lookup takes, the ones
 SwiftUI's and Compose's `KozmosIcon` draw beyond the registry: the 23 wayfinding
 glyphs of Pointr Maps - Express in the kebab case of their export names

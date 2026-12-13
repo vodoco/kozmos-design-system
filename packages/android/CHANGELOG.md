@@ -66,13 +66,17 @@ Native source changes on `main` after the 0.18.0 snapshot below. Nothing here is
   `KozmosDrawerPlacement.Inline`. Its look, side, scrim, pane name and inline mode are unchanged: the window
   draws no dim and no motion of its own, so it appears at once, as it did. Back reaches it through its window
   wherever it is shown; it needs no back dispatcher from the host.
-- **Drawer's and Dialog's close are one close, the web's (decision 251, GAP-372).** Both draw Pointr's `x`, the
-  X the web draws, at 16, stroked 2 × 16 / 24 with round caps (8dp across), in Foreground/400, centred in a
-  48dp target, Compose's minimum touch target, where the web and SwiftUI draw 44. It was Material's
-  `Icons.Default.Close` at its own 24 (14dp across), and TalkBack read a 44dp target. The glyph is
-  `KozmosPointrIcons.X`, generated from `@kozmos-ds/icons` as Link's new-tab icon is. A drawer's own close keeps
-  its centre 38dp from the panel's top and end; the close's colour and Dialog's 48dp circle over media are
-  unchanged.
+- **Drawer's and Dialog's close are one close, Figma's (decisions 251 and 253, GAP-372).** Both draw Pointr's
+  `x-close`, the cross Figma draws for every close and the web now draws, at 16, stroked 2 × 16 / 24 with round
+  caps (about 9.3dp across), in Foreground/400, centred in a 48dp target, Compose's minimum touch target, where
+  the web and SwiftUI draw 44. It was Material's `Icons.Default.Close` at its own 24 (14dp across), and TalkBack
+  read a 44dp target. The glyph is `KozmosPointrIcons.XClose`, generated from `@kozmos-ds/icons` as Link's
+  new-tab icon is (decision 251 drew Pointr's `x`, 8dp across, until decision 253 ruled every close `x-close`).
+  A drawer's own close keeps its centre 38dp from the panel's top and end; the close's colour and Dialog's 48dp
+  circle over media are unchanged.
+- **`KozmosIcon` no longer takes the name `x` (decision 253).** The web registry dropped the alias `x` → `x-close`:
+  Pointr's `x` is another cross, so a close called `x` in code was not Figma's. Pass `x-close`, or its alias
+  `close`, which draw Material's Close as `x` did. Notice's dismiss names `x-close` and draws what it drew.
 - **KozmosDrawer takes `closeLabel` (GAP-372).** `KozmosDrawerContent` (last), `DrawerHeader` (last), and the
   `drawerContent` and title overloads of `KozmosDrawer` (before their lambdas; the signatures before it are
   kept, so calls by position still compile) take `closeLabel`, "Close drawer" by default as before. It names the
