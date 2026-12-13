@@ -8,6 +8,7 @@ import androidx.compose.ui.Modifier
 import com.kozmos.components.adaptivemapshell.KozmosAdaptiveMapShell
 import com.kozmos.components.adaptivemapshell.KozmosDefaultPanelDetents
 import com.kozmos.components.adaptivemapshell.KozmosMapPanelPlacement
+import com.kozmos.components.drawer.DrawerHeader
 import com.kozmos.components.drawer.KozmosDrawer
 import com.kozmos.components.drawer.KozmosDrawerContent
 import com.kozmos.components.drawer.KozmosDrawerPlacement
@@ -26,8 +27,9 @@ import org.junit.Test
 
 /**
  * Every call Drawer, Tree, Input and AdaptiveMapShell took before decision
- * 134's native parameters (GAP-198, 201, 154, 123), by position, by name and
- * with a trailing lambda, beside the new ones. Nothing here runs: the target
+ * 134's native parameters (GAP-198, 201, 154, 123), and Drawer before its
+ * `closeLabel` (GAP-372), by position, by name and with a trailing lambda,
+ * beside the new ones. Nothing here runs: the target
  * fails to compile when a new parameter breaks an old call, as it did when
  * `placement` sat before the Drawer's lambdas and the shell's slots before
  * its detent callback.
@@ -50,6 +52,19 @@ class KozmosNativePropsCallFormsTest {
         KozmosDrawer(true, {}, placement = KozmosDrawerPlacement.Inline, label = "Panel", drawerContent = { Text("D") }) { Text("Page") }
         KozmosDrawer(true, {}, "Title", placement = KozmosDrawerPlacement.Inline) { Text("Page") }
         KozmosDrawer(true, {}, KozmosDrawerContent("Title", placement = KozmosDrawerPlacement.Inline))
+        // Before closeLabel (GAP-372), by position, and with it.
+        KozmosDrawer(true, {}, Modifier, KozmosDrawerSide.Right, true, KozmosDrawerPlacement.Inline, "Panel", { Text("D") }) { Text("Page") }
+        KozmosDrawer(true, {}, Modifier, KozmosDrawerSide.Right, true, KozmosDrawerPlacement.Inline, "Panel", { Text("D") }, { Text("Page") })
+        KozmosDrawer(true, {}, "Title", Modifier, null, null, KozmosDrawerSide.Left, true, KozmosDrawerPlacement.Fixed) { Text("Page") }
+        KozmosDrawer(true, {}, "Title", Modifier, null, null, KozmosDrawerSide.Left, true, KozmosDrawerPlacement.Fixed, { Text("Page") })
+        KozmosDrawer(true, {}, KozmosDrawerContent("Title", null, null, KozmosDrawerSide.Right, true, KozmosDrawerPlacement.Fixed))
+        KozmosDrawer(true, {}, label = "Panel", closeLabel = "Fermer", drawerContent = { Text("D") }) { Text("Page") }
+        KozmosDrawer(true, {}, Modifier, KozmosDrawerSide.Right, true, KozmosDrawerPlacement.Inline, "Panel", "Fermer", { Text("D") }) { Text("Page") }
+        KozmosDrawer(true, {}, "Title", closeLabel = "Fermer") { Text("Page") }
+        KozmosDrawer(true, {}, "Title", Modifier, null, null, KozmosDrawerSide.Left, true, KozmosDrawerPlacement.Fixed, "Fermer") { Text("Page") }
+        KozmosDrawer(true, {}, KozmosDrawerContent("Title", closeLabel = "Fermer"))
+        DrawerHeader("Title", null, true, {})
+        DrawerHeader("Title", closeLabel = "Fermer", onDismissRequest = {})
     }
 
     @Composable

@@ -15,7 +15,8 @@ import org.junit.Test
 
 /**
  * Decision 245 (GAP-360) on Compose: KozmosDialog's close is Drawer's, a
- * borderless 44 target named "Close dialog" (or `closeLabel`), drawn by default, and
+ * borderless target of 44 at least (48, Compose's minimum, since decision
+ * 251) named "Close dialog" (or `closeLabel`), drawn by default, and
  * `showCloseButton = false` draws none, so a confirmation its own actions
  * close has no close in its corner; its actions are still there to close it.
  *

@@ -68,6 +68,7 @@ class KozmosDrawerInlineTest {
                                 side = side,
                                 showCloseButton = true,
                                 label = "Get started",
+                                closeLabel = "Close drawer",
                                 onDismissRequest = {},
                                 drawerContent = body
                             )
