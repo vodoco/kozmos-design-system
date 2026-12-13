@@ -6,6 +6,23 @@ Kozmos is consumed from this repository's `packages/android` source as an Androi
 
 Native source changes on `main` after the 0.18.0 snapshot below. Nothing here is tagged yet.
 
+- **Tag, Badge, Counter, Chip and Icon draw React's recipes for their status variants (decision 256).** Read
+  through to the token: Tag `Secondary` is background/200 under foreground/0 (it was foreground/900 on
+  background/100, 1.00:1 light and 1.02:1 dark), and `Outline` foreground/0 edged in the container edge,
+  `semanticsBorderSubtle` (its words were foreground/900, 1.27:1 on white; its edge was background/200).
+  Destructive Badge, Counter and Tag are the danger fill, danger 600, under foreground/1000, 5.19:1 light and
+  6.19:1 dark: Badge and Counter drew the Button's danger fill, danger 700, and Tag drew `semanticsDataRed`, a
+  chart colour. A destructive Chip at rest is danger 600 at 10 %, edged in it at 30 %, under danger's onSurface
+  (10.75:1 light, 12.91:1 dark; it was danger 0 edged in danger 200 under the Button's danger words), and
+  selected the danger fill under foreground/1000 (it was danger 700). `KozmosIconColor.Destructive` is the
+  danger role, `semanticsEmotionDangerText`, where it was danger 600, the fill. The status-colour audit of
+  13 Dec, items 1 and 2.
+- **RoutePreviewPanel's alert slot is the alert emotion's surface under its onSurface words**, 6.54:1 in both
+  themes, as React draws it: the slot's words take `semanticsEmotionAlertOnsurface` as their content colour.
+  It was alert 500 at 15 % under the page's words (audit item 6).
+- **RouteSummary's End is the filled destructive icon button React and SwiftUI draw**, `KozmosIconButton` in
+  its `Destructive` variant: the danger Button's fill, 44 across, under its foreground, in the 48dp target the
+  row kept for it. It was a bare X in danger 600 (audit item 7).
 - **On a phone MapAttribution draws the Pointr logo alone unless the product turns the credits on (decision
   246).** This changes what a phone shows by default. `KozmosMapAttribution` takes `showCredits: Boolean?`,
   its last parameter, `null` by default: a product whose map data's licence asks for a visible credit

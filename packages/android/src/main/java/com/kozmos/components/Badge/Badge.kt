@@ -42,10 +42,14 @@ fun KozmosBadge(
     counter: String? = null,
     showCounter: Boolean = false
 ) {
+    // Destructive is React's recipe (`packages/react/src/recipes/badge.ts`,
+    // decision 256): `bg-destructive`, the danger fill, danger 600, under
+    // foreground/1000, 5.19:1 light and 6.19:1 dark. It was the Button's
+    // danger fill, danger 700.
     val (containerColor, contentColor) = when (variant) {
         BadgeVariant.Default -> KozmosThemeTokens.componentsPrimaryButtonsThemedButtonBackgroundIdle to KozmosThemeTokens.componentsPrimaryButtonsThemedButtonForegroundContentIdle
         BadgeVariant.Secondary -> KozmosThemeTokens.componentsPrimaryButtonsNeutralButtonBackgroundIdle to KozmosThemeTokens.componentsPrimaryButtonsNeutralButtonForegroundContentIdle
-        BadgeVariant.Destructive -> KozmosThemeTokens.componentsPrimaryButtonsDangerButtonBackgroundIdle to KozmosThemeTokens.componentsPrimaryButtonsDangerButtonForegroundContentIdle
+        BadgeVariant.Destructive -> KozmosThemeTokens.primitivesColorsEmotionalDanger600 to KozmosThemeTokens.primitivesColorsForeground1000
         BadgeVariant.Outline, BadgeVariant.Ghost, BadgeVariant.Link -> Color.Transparent to KozmosThemeTokens.componentsSecondaryButtonsThemedButtonForegroundContentIdle
     }
 

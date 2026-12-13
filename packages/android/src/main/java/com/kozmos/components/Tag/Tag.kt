@@ -60,18 +60,24 @@ fun KozmosTag(
     val emotionText = emotion?.text
     // Default is the theme fill with the theme foreground on it, the same in
     // both themes (decision 59): background/0 turned its words black on it in
-    // the dark.
+    // the dark. The rest are React's recipe (`packages/react/src/recipes/tag.ts`),
+    // read through to the token: secondary `bg-secondary`, background/200,
+    // under foreground/0; destructive `bg-destructive`, the danger fill,
+    // danger 600, under foreground/1000 (decision 256; it was Data.Red, a
+    // chart colour); outline no fill under foreground/0. Secondary's and
+    // outline's words were foreground/900, 1.00:1 on the secondary fill and
+    // 1.27:1 on white (the status-colour audit of 13 Dec).
     val backgroundColor = when (variant) {
         KozmosTagVariant.Default -> KozmosThemeTokens.componentsPrimaryButtonsThemedButtonBackgroundIdle
-        KozmosTagVariant.Secondary -> KozmosThemeTokens.primitivesColorsBackground100
-        KozmosTagVariant.Destructive -> KozmosThemeTokens.semanticsDataRed
+        KozmosTagVariant.Secondary -> KozmosThemeTokens.primitivesColorsBackground200
+        KozmosTagVariant.Destructive -> KozmosThemeTokens.primitivesColorsEmotionalDanger600
         KozmosTagVariant.Outline -> Color.Transparent
     }
     val foregroundColor = when (variant) {
         KozmosTagVariant.Default -> KozmosThemeTokens.componentsPrimaryButtonsThemedButtonForegroundContentIdle
-        KozmosTagVariant.Destructive -> KozmosThemeTokens.primitivesColorsBackground0
+        KozmosTagVariant.Destructive -> KozmosThemeTokens.primitivesColorsForeground1000
         KozmosTagVariant.Secondary,
-        KozmosTagVariant.Outline -> KozmosThemeTokens.primitivesColorsForeground900
+        KozmosTagVariant.Outline -> KozmosThemeTokens.primitivesColorsForeground0
     }
     val resolvedBackground = when {
         emotion == null -> backgroundColor
@@ -83,10 +89,12 @@ fun KozmosTag(
         variant == KozmosTagVariant.Outline -> emotionText!!
         else -> emotionOnSurface!!
     }
+    // An outline's edge is the container edge, React's bare `border`
+    // (`--semantics-border-subtle`), or the emotion's text colour.
     val borderedModifier = if (variant == KozmosTagVariant.Outline) {
         Modifier.border(
             width = 1.dp,
-            color = emotionText ?: KozmosThemeTokens.primitivesColorsBackground200,
+            color = emotionText ?: KozmosThemeTokens.semanticsBorderSubtle,
             shape = shape
         )
     } else {

@@ -51,7 +51,8 @@ class KozmosTagRemovePixelsTest {
                 ) {
                     KozmosMaterialTheme {
                         ink = KozmosEmotion.Success.onSurface.toArgb()
-                        variantInk = KozmosThemeTokens.primitivesColorsBackground0.toArgb()
+                        // The destructive variant's own ink, foreground/1000 (decision 256).
+                        variantInk = KozmosThemeTokens.primitivesColorsForeground1000.toArgb()
                         Box(Modifier.fillMaxSize().background(Color(0xFF808080)).padding(8.dp)) {
                             KozmosTag(
                                 text = " ",
