@@ -34,7 +34,8 @@ final class KozmosIconTests: XCTestCase {
         let standIn = try DrawnPixels.draw(KozmosIcon("no-such-kozmos-name", size: .xl, color: .destructive), scale: 3)
         XCTAssertNotEqual(drawn.largestDifference(from: standIn), 0, "bluetooth-off draws the stand-in an unknown name gets")
 
-        let danger = try DrawnPixels.resolved(KozmosColors.primitivesColorsEmotionalDanger600, in: .light)
+        // The destructive colour, the danger role (decision 256).
+        let danger = try DrawnPixels.resolved(KozmosColors.semanticsEmotionDangerText, in: .light)
         let isInk = DrawnPixels.matches(danger, tolerance: 12)
         // M21 21L3 3, the strike; and the B's spine, M12 7V2 and 12 12V22.
         for (x, y) in [(5.0, 5.0), (19.0, 19.0), (12.0, 4.0), (12.0, 20.0)] {

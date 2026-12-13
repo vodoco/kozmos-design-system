@@ -54,14 +54,18 @@ fun KozmosCounter(
     val containerColor = when (tone) {
         CounterTone.Neutral -> KozmosThemeTokens.componentsPrimaryButtonsNeutralButtonBackgroundIdle
         CounterTone.Brand -> KozmosThemeTokens.componentsPrimaryButtonsThemedButtonBackgroundIdle
-        CounterTone.Destructive -> KozmosThemeTokens.componentsPrimaryButtonsDangerButtonBackgroundIdle
+        // React's recipe (`packages/react/src/recipes/counter.ts`, decision
+        // 256): `bg-destructive`, the danger fill, danger 600; it was the
+        // Button's danger fill, danger 700.
+        CounterTone.Destructive -> KozmosThemeTokens.primitivesColorsEmotionalDanger600
         CounterTone.Inverse -> KozmosThemeTokens.primitivesColorsBackground0
     }
 
     val contentColor = when (tone) {
         CounterTone.Neutral -> KozmosThemeTokens.componentsPrimaryButtonsNeutralButtonForegroundContentIdle
         CounterTone.Brand -> KozmosThemeTokens.componentsPrimaryButtonsThemedButtonForegroundContentIdle
-        CounterTone.Destructive -> KozmosThemeTokens.componentsPrimaryButtonsDangerButtonForegroundContentIdle
+        // foreground/1000: 5.19:1 light and 6.19:1 dark on danger 600.
+        CounterTone.Destructive -> KozmosThemeTokens.primitivesColorsForeground1000
         CounterTone.Inverse -> KozmosThemeTokens.primitivesColorsForeground100
     }
 

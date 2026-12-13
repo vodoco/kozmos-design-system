@@ -19,7 +19,7 @@ const RUN_NAMESPACE = "kozmos_ds_importer";
  * Derived from a hash of this file by `pnpm figma:stamp`, and held current by
  * `pnpm figma:stamp --check`. Never edit it by hand.
  */
-const PLUGIN_BUILD = "655b0a275843";
+const PLUGIN_BUILD = "ed5b99b4b215";
 const EXAMPLE_CHILD_SIZING_DATA_KEY = "exampleChildSizing";
 // Inter, because Figma takes one real family and the System role is a stack.
 // `ui-sans-serif, system-ui, -apple-system, ... Roboto ...` resolves to SF Pro
@@ -71464,14 +71464,16 @@ async function updateChipVariant(
         ),
       ]
     : [];
-  component.strokes = [
-    paintFromVariable(
-      config.stroke,
-      config.strokeFallback,
-      variableByName,
-      stats,
-    ),
-  ];
+  component.strokes = config.stroke
+    ? [
+        paintFromVariable(
+          config.stroke,
+          config.strokeFallback,
+          variableByName,
+          stats,
+        ),
+      ]
+    : [];
   component.strokeWeight = 1;
   // The edge takes no room, in every variant: React measures each end from
   // the pill's outer edge (decision 238). Figma lays a new frame's stroke
@@ -71497,6 +71499,7 @@ async function updateChipVariant(
     fonts,
     stats,
   });
+  syncChipTranslucentLayers(component, config, variableByName, stats);
 
   syncFocusRing(component, {
     enabled: state !== "Disabled",
@@ -83091,6 +83094,73 @@ async function syncBadgeCounterChild(component, variant, stats) {
 
   if (counter.type === "INSTANCE" && counterSet) {
     exposeNestedCounterInstance(counter, stats);
+  }
+}
+
+/**
+ * A chip whose fill and edge are a token at a strength, the destructive chip
+ * at rest (decision 256): each a layer of its own, out of the flow, the
+ * chip's size and corner once it hugs its words, the fill at the back and the
+ * edge laid 1 inside over it. Every other chip draws neither, and an Update
+ * drops the ones an earlier paint left.
+ */
+function syncChipTranslucentLayers(component, config, variableByName, stats) {
+  for (const name of ["Chip Fill", "Chip Edge"]) {
+    let layer = directChildNamed(component, name);
+    while (layer) {
+      layer.remove();
+      layer = directChildNamed(component, name);
+    }
+  }
+  if (!config.wash && !config.edge) return;
+  const radius = component.cornerRadius;
+  if (config.wash) {
+    insertTranslucentTokenLayer(component, {
+      name: "Chip Fill",
+      token: config.wash.token,
+      opacity: config.wash.opacity,
+      cornerRadius: radius,
+      variableByName,
+      stats,
+    });
+  }
+  if (config.edge) {
+    const edge = figma.createRectangle();
+    edge.name = "Chip Edge";
+    edge.resize(component.width, component.height);
+    edge.cornerRadius = radius;
+    edge.fills = [];
+    setTranslucentTokenPaint(
+      edge,
+      "strokes",
+      config.edge.token,
+      config.edge.opacity,
+      variableByName,
+      stats,
+    );
+    edge.strokeWeight = 1;
+    edge.strokeAlign = "INSIDE";
+    edge.setSharedPluginData(RUN_NAMESPACE, "role", "translucent-token-layer");
+    component.insertChild(config.wash ? 1 : 0, edge);
+    edge.layoutPositioning = "ABSOLUTE";
+    edge.x = 0;
+    edge.y = 0;
+    edge.constraints = { horizontal: "STRETCH", vertical: "STRETCH" };
+  }
+  for (const name of ["Chip Fill", "Chip Edge"]) {
+    const layer = directChildNamed(component, name);
+    if (!layer) continue;
+    layer.x = 0;
+    layer.y = 0;
+    layer.resizeWithoutConstraints(component.width, component.height);
+    if (
+      Math.abs(layer.width - component.width) > 0.5 ||
+      Math.abs(layer.height - component.height) > 0.5
+    ) {
+      stats.warnings.push(
+        `Chip: ${name} is ${layer.width} by ${layer.height} in a ${component.width} by ${component.height} chip.`,
+      );
+    }
   }
 }
 
@@ -101724,13 +101794,16 @@ function badgeConfig(variant) {
       backgroundFallback: "#C7CAD1",
       foregroundFallback: "#000000",
     },
+    // React's `border border-input bg-background` under the page's words
+    // (decision 256, extended on 13 Dec): background/0, the input edge,
+    // foreground/0. Its edge was the container edge, Border/Subtle.
     Outline: {
-      background: "Surface/0",
+      background: "Colors/background/0",
       foreground: "Colors/foreground/0",
-      stroke: "Border/Subtle",
+      stroke: "Border/Input",
       backgroundFallback: "#FFFFFF",
       foregroundFallback: "#000000",
-      strokeFallback: "#C7CAD1",
+      strokeFallback: "#747B8B",
     },
     Ghost: {
       foreground: "Colors/foreground/0",
@@ -101818,14 +101891,27 @@ function chipConfig(variant, state, emotion = "None") {
     };
   }
 
+  // React's recipe (decision 256): `bg-destructive/10 border-destructive/30`
+  // under danger's onSurface. A strength on a bound paint does not hold, so
+  // the chip paints neither itself: danger 600 at 10 % and its edge at 30 %
+  // are layers of their own, `Chip Fill` and `Chip Edge`. It was the page's
+  // surface edged in danger 600 under danger 600's words.
   if (variant === "Destructive") {
     return {
-      background: "Surface/0",
-      foreground: "Colors/emotional/danger/600",
-      stroke: "Colors/emotional/danger/600",
-      backgroundFallback: "#FFFFFF",
-      foregroundFallback: "#D41C42",
-      strokeFallback: "#D41C42",
+      background: null,
+      foreground: "Emotion/danger/onSurface",
+      stroke: null,
+      backgroundFallback: null,
+      foregroundFallback: "#670E20",
+      strokeFallback: null,
+      wash: {
+        token: { name: "Colors/emotional/danger/600", fallback: "#D41C42" },
+        opacity: 0.1,
+      },
+      edge: {
+        token: { name: "Colors/emotional/danger/600", fallback: "#D41C42" },
+        opacity: 0.3,
+      },
     };
   }
 

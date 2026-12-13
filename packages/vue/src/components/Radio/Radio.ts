@@ -19,6 +19,7 @@ import { Primitive, useDirection } from "reka-ui";
 import { Check, Circle } from "@kozmos-ds/icons/vue";
 import {
   cn,
+  IGNORED_RADIO_CHECKED_WARNING,
   mergeAriaIds,
   RADIO_CARD_DESCRIPTION_CLASS,
   RADIO_CARD_LINE_CLASS,
@@ -282,6 +283,8 @@ let warnedUntitledBox = false;
  *
  * `value` is what the group's `v-model` holds when it is chosen; `error`
  * marks it invalid. The app's `class`, `id` and attributes reach the radio.
+ * Its own `checked` is ignored, as React's, and says so once in development
+ * (decision 254).
  */
 export const KozmosRadioGroupItem = defineComponent({
   name: "KozmosRadioGroupItem",
@@ -303,8 +306,11 @@ export const KozmosRadioGroupItem = defineComponent({
     asChild: { type: Boolean, default: undefined },
     value: { type: String, required: true },
     /**
-     * @deprecated Ignored, as React's: the group's value alone chooses an
-     * item (Radix's RadioGroup 1.4.1).
+     * @deprecated Ignored, as React's, and removed in 1.0: the group's value
+     * alone chooses an item (Radix's RadioGroup 1.4.1), never an item's own
+     * `checked`. Pass the item's value to the group's `v-model` or
+     * `default-value` instead. Given, it says so once an item in development
+     * (decision 254).
      */
     checked: { type: Boolean, default: undefined },
     required: { type: Boolean, default: undefined },
@@ -360,6 +366,20 @@ export const KozmosRadioGroupItem = defineComponent({
       document.removeEventListener("keydown", keydown);
       document.removeEventListener("keyup", keyup);
     });
+    // Given its own `checked`, it says so once an item in development, as
+    // React's: as it mounts, or when it is first given it after. An app's
+    // production build replaces `process.env.NODE_ENV` and drops the hook,
+    // the watcher and the warning's words.
+    if (process.env.NODE_ENV !== "production") {
+      let warnedChecked = false;
+      const warnIgnoredChecked = () => {
+        if (props.checked === undefined || warnedChecked) return;
+        warnedChecked = true;
+        console.warn(IGNORED_RADIO_CHECKED_WARNING);
+      };
+      onMounted(warnIgnoredChecked);
+      watch(() => props.checked, warnIgnoredChecked);
+    }
 
     return () => {
       const {
