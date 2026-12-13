@@ -6,6 +6,20 @@ Kozmos is consumed from this repository's `packages/ios` source as the `Kozmos` 
 
 Native source changes on `main` after the 0.18.0 snapshot below. Nothing here is tagged yet.
 
+- **Tag, Badge, Counter, Chip and Icon draw React's recipes for their status variants (decision 256).** Read
+  through to the token: Tag `.secondary` is background/200 under foreground/0 (it was foreground/900 on
+  background/100, 1.00:1 light and 1.02:1 dark), and `.outline` foreground/0 edged in the container edge,
+  `semanticsBorderSubtle` (its words were foreground/900, 1.27:1 on white). Destructive Badge, Counter and Tag
+  are the danger fill, danger 600, under foreground/1000, 5.19:1 light and 6.19:1 dark: Badge and Counter drew
+  the Button's danger fill, danger 700, and Tag drew `semanticsDataRed`, a chart colour. Success Badge and Tag
+  are the success fill, success 800, under foreground/1000, 5.02:1 light and 15.31:1 dark; they drew
+  `semanticsDataTeal`, a chart colour, 3.74:1 under white. A destructive Chip at rest is danger 600 at 10 %,
+  edged in it at 30 %, under danger's onSurface (10.75:1 light, 12.93:1 dark; it was danger 0 edged in
+  danger 200 under the Button's danger words), and selected the danger fill under foreground/1000 (it was
+  danger 700). Icon `.destructive` is the danger role, `semanticsEmotionDangerText`, where it was danger 600,
+  the fill. The status-colour audit of 13 Dec, items 1 to 3.
+- **RoutePreviewPanel's alert slot is the alert emotion's surface under its onSurface words**, 6.54:1 in both
+  themes, as React draws it. It was alert 500 at 15 % under the page's words (audit item 6).
 - **On a phone MapAttribution draws the Pointr logo alone unless the product turns the credits on (decision
   246).** This changes what a phone shows by default. `KozmosMapAttribution(credits:brand:showBrand:showCredits:…)`
   takes `showCredits: Bool?`, `nil` by default: a product whose map data's licence asks for a visible credit
