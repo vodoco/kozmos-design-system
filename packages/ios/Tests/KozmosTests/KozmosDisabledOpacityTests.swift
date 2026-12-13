@@ -175,14 +175,12 @@ final class KozmosDisabledOpacityTests: XCTestCase {
         XCTAssertTrue(problems.isEmpty, problems.joined(separator: "\n"))
     }
 
-    @MainActor func testADisabledPOIDetailActionIsDrawnAtHalfInLightAndDark() throws {
-        let problems = try fillOnThePageProblems("a disabled primary action's fill",
-                                                 fill: KozmosColors.componentsPrimaryButtonsThemedButtonBackgroundIdle) {
-            POIDetailActionButton(label: "Directions", systemImage: "arrow.turn.up.right", primary: true,
-                                  state: .init(disabled: $0), action: {})
-        }
-        XCTAssertTrue(problems.isEmpty, problems.joined(separator: "\n"))
-    }
+    // A disabled POI detail action was drawn at half, as one, here
+    // (testADisabledPOIDetailActionIsDrawnAtHalfInLightAndDark). Decision
+    // 197 draws it from the disabled pair instead, and a loading one keeps
+    // its colours (decision 248): KozmosDisabledPairTests'
+    // testADisabledPOIDetailActionIsDrawnFromTheDisabledPairInLightAndDark
+    // and testALoadingPOIDetailActionKeepsItsColoursInLightAndDark.
 
     // MARK: Parts that dim themselves
 

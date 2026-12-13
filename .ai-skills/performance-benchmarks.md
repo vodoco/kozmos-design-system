@@ -53,18 +53,19 @@ tiers planned before the code are kept in
 The required `analyze-bundle` check (`.github/workflows/bundle-size.yml`) runs
 `scripts/performance/bundle-analyzer.ts`. It builds `@kozmos-ds/react`, bundles it the way a Vite
 app's production build would (Rollup, with `process.env.NODE_ENV` replaced as each module is read and
-the package's `sideEffects` honoured, its dependencies left out), and holds four
-budgets, gzipped:
+the package's `sideEffects` honoured, its dependencies left out; since 27 Nov, decision 231, each
+export alone is read with its dependencies, all but react and react-dom), and holds four budgets,
+gzipped:
 
-| Measure                              | Budget |
-| ------------------------------------ | ------ |
-| Any one public export, bundled alone | 9 KB   |
-| `Button` alone                       | 2 KB   |
-| Every export at once                 | 120 KB |
-| The stylesheet                       | 40 KB  |
+| Measure                                      | Budget    |
+| -------------------------------------------- | --------- |
+| Any one public export, with its dependencies | 51 KB     |
+| `Button` alone                               | 2 KB      |
+| Every export at once                         | 127.38 KB |
+| The stylesheet                               | 40 KB     |
 
 The whole library's budget went from 64 to 68 KB on 2026-09-28 (decision 53), to 80 KB on 2026-09-30
-to 88 KB on 2026-10-06 (decision 56), to 92 KB on 2026-10-21 (decision 114), for the web's date and time panels, to 94 KB on 2026-10-26 (decision 117), for MAP-64's tour family, to 100 KB on 2026-10-28 (decision 126), for 0.15.0's approved APIs, to 112 KB on 2026-11-09 (decision 175), for 0.16.0's promised items, and to 120 KB on 2026-11-17 (decision 213), for 0.17.0; the stylesheet's from 30 to 30.5 KB on 2026-10-02, to 32 KB on 2026-10-16 (decision 97), when Track 2's markers
+to 88 KB on 2026-10-06 (decision 56), to 92 KB on 2026-10-21 (decision 114), for the web's date and time panels, to 94 KB on 2026-10-26 (decision 117), for MAP-64's tour family, to 100 KB on 2026-10-28 (decision 126), for 0.15.0's approved APIs, to 112 KB on 2026-11-09 (decision 175), for 0.16.0's promised items, and to 120 KB on 2026-11-17 (decision 213), for 0.17.0; since 23 Nov it follows decision 229's rule, CI's measurement plus 0.5 KB at each step the log below records; the stylesheet's from 30 to 30.5 KB on 2026-10-02, to 32 KB on 2026-10-16 (decision 97), when Track 2's markers
 and compact density together measured 30.63 KB, with room for the next density groups, to 36 KB on 2026-11-09 (decision 175), for 0.16.0, and to 40 KB on 2026-11-18 (decision 214), for 0.17.0; and the per-export budget from 8 to 8.5 KB on 2026-10-16 (decision
 90), when compact density's `DensityScope` took `AdaptiveMapShell` to 8.03 KB on CI. Each was Olcay's decision. The `Button` budget is unchanged.
 
@@ -352,6 +353,7 @@ The published versions are what `npm view @kozmos-ds/react versions` lists: 0.1.
 | 2026-11-17 | Everything's budget went from 112 to 120 KB (decision 213), for 0.17.0 (decision 209); its first wave, the mixed state (#566, #571), measured 111.88 KB on a Mac                                                                                            |
 | 2026-11-18 | The stylesheet's budget went from 36 to 40 KB (decision 214), for 0.17.0; wave B (#577) measured 35.81 KB on a Mac                                                                                                                                          |
 | 2026-11-18 | The per-export budget went from 8.5 to 9 KB (decision 220); `AdaptiveMapShell` measured 8.60 KB after GAP-084, GAP-226 and GAP-265 (#582)                                                                                                                   |
+| 2026-11-27 | The per-export budget went from 9 to 51 KB, each export now read with its dependencies, React's and Vue's alike (decision 231); the heaviest, React's `DynamicIsland`, measured 46.28 KB, about 36 KB of it framer-motion                                   |
 | 2026-12-01 | Everything's budget went from 124.68 to 125.23 KB (the owner's ruling, by decision 229's rule: CI's measurement plus 0.5 KB); the tap targets folded into 0.17.4 (#647, GAP-313 to GAP-315) measured 124.73 KB on CI                                        |
 | 2026-12-05 | Everything's budget went from 125.23 to 125.76 KB, by decision 229's rule (CI's measurement plus 0.5 KB per Vue wave); the SDK's first Vue wave (#649, S0) measured 125.26 KB on CI                                                                         |
 | 2026-12-05 | `@kozmos-ds/vue`'s main entry budget went from 101.62 to 102.60 KB (the owner's ruling: DynamicIsland's native port counts as a Vue wave, CI's measurement plus 0.5 KB); #645 measured 102.10 KB on CI                                                      |
@@ -359,6 +361,7 @@ The published versions are what `npm view @kozmos-ds/react versions` lists: 0.1.
 | 2026-12-07 | Everything's budget went from 125.76 to 126.32 KB, by decision 229's rule (CI's measurement plus 0.5 KB per Vue wave); the SDK's second Vue wave (#666, S1) measured 125.82 KB on CI                                                                        |
 | 2026-12-11 | Everything's budget went from 126.32 to 126.83 KB, by decision 229's rule (CI's measurement plus 0.5 KB; the owner's ruling of 11 Dec); Radix's 30 June 2026 train with GAP-302 (#682) measured 126.33 KB on CI                                             |
 | 2026-12-07 | `@kozmos-ds/vue`'s main entry budget went from 109.45 to 117.20 KB (decision 229's rule: SDK S1, MapView, LocationPin, UserLocationMarker, NavigationAnnouncer and MapAttribution ported natively, the Pointr logo included); #666 measured 116.70 KB on CI |
+| 2026-12-12 | Everything's budget went from 126.83 to 127.38 KB, by decision 229's rule (CI's measurement plus 0.5 KB; the owner's ruling of 12 Dec); decisions 248 and 249 (#691) measured 126.88 KB on CI, 0.10 KB over main's 126.78                                   |
 
 No render or Core Web Vitals history is recorded.
 
