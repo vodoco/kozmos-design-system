@@ -289,14 +289,20 @@ public struct KozmosInput: View {
         (disabled || readOnly) ? KozmosColors.primitivesColorsBackground100 : KozmosColors.primitivesColorsBackground0
     }
 
+    /// The edge in a status, as React's `border-destructive`,
+    /// `border-warning` and `border-success`: danger 600, alert 800 and
+    /// success 800. The words, the label, the message and an error's value,
+    /// are the emotion's text role, as React's are (decision 250): both were
+    /// each ramp's 600, which as words read 2.8:1 (success) and 1.9:1
+    /// (alert) on white.
     private var fieldBorderColor: Color {
         switch effectiveStatus {
         case .error:
             return KozmosColors.primitivesColorsEmotionalDanger600
         case .warning:
-            return KozmosColors.primitivesColorsEmotionalAlert600
+            return KozmosColors.primitivesColorsEmotionalAlert800
         case .success:
-            return KozmosColors.primitivesColorsEmotionalSuccess600
+            return KozmosColors.primitivesColorsEmotionalSuccess800
         case .default:
             return KozmosColors.primitivesColorsForeground500
         }
@@ -306,11 +312,11 @@ public struct KozmosInput: View {
         if disabled { return KozmosColors.primitivesColorsForeground500 }
         switch effectiveStatus {
         case .error:
-            return KozmosColors.primitivesColorsEmotionalDanger600
+            return KozmosColors.semanticsEmotionDangerText
         case .warning:
-            return KozmosColors.primitivesColorsEmotionalAlert600
+            return KozmosColors.semanticsEmotionAlertText
         case .success:
-            return KozmosColors.primitivesColorsEmotionalSuccess600
+            return KozmosColors.semanticsEmotionSuccessText
         case .default:
             return KozmosColors.primitivesColorsForeground100
         }
@@ -320,11 +326,11 @@ public struct KozmosInput: View {
         if disabled { return KozmosColors.primitivesColorsForeground500 }
         switch effectiveStatus {
         case .error:
-            return KozmosColors.primitivesColorsEmotionalDanger600
+            return KozmosColors.semanticsEmotionDangerText
         case .warning:
-            return KozmosColors.primitivesColorsEmotionalAlert600
+            return KozmosColors.semanticsEmotionAlertText
         case .success:
-            return KozmosColors.primitivesColorsEmotionalSuccess600
+            return KozmosColors.semanticsEmotionSuccessText
         case .default:
             return KozmosColors.primitivesColorsForeground400
         }
@@ -332,7 +338,7 @@ public struct KozmosInput: View {
 
     private var textColor: Color {
         if disabled { return KozmosColors.primitivesColorsForeground500 }
-        if effectiveStatus == .error { return KozmosColors.primitivesColorsEmotionalDanger600 }
+        if effectiveStatus == .error { return KozmosColors.semanticsEmotionDangerText }
         return KozmosColors.primitivesColorsForeground0
     }
 }

@@ -148,9 +148,9 @@ public struct KozmosPasswordInput: View {
         case .error:
             return KozmosColors.primitivesColorsEmotionalDanger600
         case .warning:
-            return KozmosColors.primitivesColorsEmotionalAlert600
+            return KozmosColors.primitivesColorsEmotionalAlert800
         case .success:
-            return KozmosColors.primitivesColorsEmotionalSuccess600
+            return KozmosColors.primitivesColorsEmotionalSuccess800
         case .default:
             return KozmosColors.primitivesColorsForeground500
         }
@@ -160,11 +160,11 @@ public struct KozmosPasswordInput: View {
         if disabled { return KozmosColors.primitivesColorsForeground500 }
         switch effectiveStatus {
         case .error:
-            return KozmosColors.primitivesColorsEmotionalDanger600
+            return KozmosColors.semanticsEmotionDangerText
         case .warning:
-            return KozmosColors.primitivesColorsEmotionalAlert600
+            return KozmosColors.semanticsEmotionAlertText
         case .success:
-            return KozmosColors.primitivesColorsEmotionalSuccess600
+            return KozmosColors.semanticsEmotionSuccessText
         case .default:
             return KozmosColors.primitivesColorsForeground100
         }
@@ -174,11 +174,11 @@ public struct KozmosPasswordInput: View {
         if disabled { return KozmosColors.primitivesColorsForeground500 }
         switch effectiveStatus {
         case .error:
-            return KozmosColors.primitivesColorsEmotionalDanger600
+            return KozmosColors.semanticsEmotionDangerText
         case .warning:
-            return KozmosColors.primitivesColorsEmotionalAlert600
+            return KozmosColors.semanticsEmotionAlertText
         case .success:
-            return KozmosColors.primitivesColorsEmotionalSuccess600
+            return KozmosColors.semanticsEmotionSuccessText
         case .default:
             return KozmosColors.primitivesColorsForeground400
         }
@@ -186,7 +186,7 @@ public struct KozmosPasswordInput: View {
 
     private var textColor: Color {
         if disabled { return KozmosColors.primitivesColorsForeground500 }
-        if effectiveStatus == .error { return KozmosColors.primitivesColorsEmotionalDanger600 }
+        if effectiveStatus == .error { return KozmosColors.semanticsEmotionDangerText }
         return KozmosColors.primitivesColorsForeground0
     }
 
@@ -194,11 +194,11 @@ public struct KozmosPasswordInput: View {
         if disabled || readOnly { return KozmosColors.primitivesColorsForeground500 }
         switch effectiveStatus {
         case .error:
-            return KozmosColors.primitivesColorsEmotionalDanger600
+            return KozmosColors.semanticsEmotionDangerText
         case .warning:
-            return KozmosColors.primitivesColorsEmotionalAlert600
+            return KozmosColors.semanticsEmotionAlertText
         case .success:
-            return KozmosColors.primitivesColorsEmotionalSuccess600
+            return KozmosColors.semanticsEmotionSuccessText
         case .default:
             return KozmosColors.primitivesColorsForeground400
         }

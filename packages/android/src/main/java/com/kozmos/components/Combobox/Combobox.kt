@@ -29,6 +29,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import com.kozmos.components.input.fieldEdge
+import com.kozmos.components.input.fieldWords
 import com.kozmos.components.listbox.KozmosPickerAction
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -406,20 +408,15 @@ internal fun selectionFieldColors(
     enabled: Boolean,
     readOnly: Boolean
 ): SelectionFieldColors {
-    val statusColor = when (status) {
-        KozmosInputStatus.Error -> KozmosThemeTokens.primitivesColorsEmotionalDanger600
-        KozmosInputStatus.Warning -> KozmosThemeTokens.primitivesColorsEmotionalAlert600
-        KozmosInputStatus.Success -> KozmosThemeTokens.primitivesColorsEmotionalSuccess600
-        KozmosInputStatus.Default -> null
-    }
+    val statusColor = status.fieldWords
     val textColor = when {
-        status == KozmosInputStatus.Error -> KozmosThemeTokens.primitivesColorsEmotionalDanger600
+        status == KozmosInputStatus.Error -> KozmosThemeTokens.semanticsEmotionDangerText
         !enabled -> KozmosThemeTokens.primitivesColorsForeground500
         else -> MaterialTheme.colorScheme.onSurface
     }
     return SelectionFieldColors(
         background = if (!enabled || readOnly) KozmosThemeTokens.primitivesColorsBackground100 else KozmosThemeTokens.primitivesColorsBackground0,
-        border = statusColor ?: KozmosThemeTokens.semanticsBorderInput,
+        border = status.fieldEdge ?: KozmosThemeTokens.semanticsBorderInput,
         text = textColor,
         placeholder = if (!enabled) KozmosThemeTokens.primitivesColorsForeground500 else KozmosThemeTokens.primitivesColorsForeground400,
         label = statusColor ?: textColor,

@@ -164,7 +164,7 @@ fun KozmosRadioGroupItem(
     }
     val disabledColor = KozmosThemeTokens.primitivesColorsForeground500
     val labelColor = when {
-        error -> KozmosThemeTokens.primitivesColorsEmotionalDanger600
+        error -> KozmosThemeTokens.semanticsEmotionDangerText
         !enabled -> disabledColor
         // Full ink from the theme's tokens, as a card's title is, not
         // Material's onSurface.

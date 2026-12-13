@@ -112,12 +112,15 @@ class KozmosAlertStatusTest {
      * alert's the alert text role, as React's Alert draws them. They were each
      * ramp's 900 in both themes, near-white in dark; in dark they are now
      * success 600 and alert 500, a green and an amber. Light is unchanged: the
-     * roles are 900 there.
+     * roles are 900 there. An error alert's are the danger text role, 700,
+     * where they were 600.
      */
-    @Test fun theSuccessAndWarningAlertsTakeTheTextRoles() {
+    @Test fun theStatusAlertsTakeTheTextRoles() {
         for ((status, step) in listOf<Pair<AlertStatus, @Composable () -> Color>>(
             AlertStatus.Success to { KozmosThemeTokens.primitivesColorsEmotionalSuccess600 },
-            AlertStatus.Warning to { KozmosThemeTokens.primitivesColorsEmotionalAlert500 }
+            AlertStatus.Warning to { KozmosThemeTokens.primitivesColorsEmotionalAlert500 },
+            // An error alert's are the danger text role, 700, where they were 600.
+            AlertStatus.Error to { KozmosThemeTokens.primitivesColorsEmotionalDanger700 }
         )) {
             var ink = 0
             val drawn = paparazzi.drawn(frames) {
@@ -140,14 +143,19 @@ class KozmosAlertStatusTest {
         var was = emptyList<Int>()
         paparazzi.drawn(frames) {
             CompositionLocalProvider(LocalKozmosUseDarkTokens provides false) {
-                light = listOf(colourOf(AlertStatus.Success).toArgb(), colourOf(AlertStatus.Warning).toArgb())
+                light = listOf(
+                    colourOf(AlertStatus.Success).toArgb(),
+                    colourOf(AlertStatus.Warning).toArgb(),
+                    colourOf(AlertStatus.Error).toArgb()
+                )
                 was = listOf(
                     KozmosThemeTokens.primitivesColorsEmotionalSuccess900.toArgb(),
-                    KozmosThemeTokens.primitivesColorsEmotionalAlert900.toArgb()
+                    KozmosThemeTokens.primitivesColorsEmotionalAlert900.toArgb(),
+                    KozmosThemeTokens.primitivesColorsEmotionalDanger700.toArgb()
                 )
             }
         }
-        assertEquals("success and warning in light", was.map { DrawnPixels.hex(it) }, light.map { DrawnPixels.hex(it) })
+        assertEquals("success, warning and error in light", was.map { DrawnPixels.hex(it) }, light.map { DrawnPixels.hex(it) })
     }
 
     /** A status or a colour given to a part still wins over its alert's. */

@@ -315,7 +315,7 @@ fun KozmosFileUpload(
                 text = it,
                 modifier = Modifier.padding(top = KozmosDimensions.primitivesLayoutSpacing75),
                 style = MaterialTheme.typography.bodySmall,
-                color = KozmosThemeTokens.primitivesColorsEmotionalDanger600
+                color = KozmosThemeTokens.semanticsEmotionDangerText
             )
         }
     }

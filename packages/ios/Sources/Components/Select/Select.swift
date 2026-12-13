@@ -238,7 +238,7 @@ public struct KozmosSelectField: View {
     private var textColor: Color {
         if disabled { return KozmosColors.primitivesColorsForeground500 }
         if showsPlaceholder { return KozmosColors.primitivesColorsForeground400 }
-        return error ? KozmosColors.primitivesColorsEmotionalDanger600 : KozmosColors.primitivesColorsForeground0
+        return error ? KozmosColors.semanticsEmotionDangerText : KozmosColors.primitivesColorsForeground0
     }
 }
 

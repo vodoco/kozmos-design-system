@@ -46,6 +46,8 @@ import com.kozmos.components.fieldwrapper.kozmosUnsaidWhen
 import com.kozmos.components.fieldwrapper.KozmosMixedReset
 import com.kozmos.components.fieldwrapper.KozmosMixedValue
 import com.kozmos.components.input.KozmosInputStatus
+import com.kozmos.components.input.fieldEdge
+import com.kozmos.components.input.fieldWords
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
 
@@ -83,13 +85,8 @@ fun KozmosNumberInput(
     val effectiveStatus = if (error) KozmosInputStatus.Error else status
     val supportingText = errorMessage ?: helperText
     val fieldShape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl)
-    val statusColor = when (effectiveStatus) {
-        KozmosInputStatus.Error -> KozmosThemeTokens.primitivesColorsEmotionalDanger600
-        KozmosInputStatus.Warning -> KozmosThemeTokens.primitivesColorsEmotionalAlert600
-        KozmosInputStatus.Success -> KozmosThemeTokens.primitivesColorsEmotionalSuccess600
-        KozmosInputStatus.Default -> null
-    }
-    val borderColor = statusColor ?: KozmosThemeTokens.semanticsBorderInput
+    val statusColor = effectiveStatus.fieldWords
+    val borderColor = effectiveStatus.fieldEdge ?: KozmosThemeTokens.semanticsBorderInput
     val fieldBackground = if (!enabled || readOnly) {
         KozmosThemeTokens.primitivesColorsBackground100
     } else {

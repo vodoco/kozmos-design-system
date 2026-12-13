@@ -140,11 +140,11 @@ public struct KozmosDateRangePicker: View {
         if disabled { return KozmosColors.primitivesColorsForeground500 }
         switch status {
         case .error:
-            return KozmosColors.primitivesColorsEmotionalDanger600
+            return KozmosColors.semanticsEmotionDangerText
         case .warning:
-            return KozmosColors.primitivesColorsEmotionalAlert600
+            return KozmosColors.semanticsEmotionAlertText
         case .success:
-            return KozmosColors.primitivesColorsEmotionalSuccess600
+            return KozmosColors.semanticsEmotionSuccessText
         case .default:
             return KozmosColors.primitivesColorsForeground100
         }
@@ -154,11 +154,11 @@ public struct KozmosDateRangePicker: View {
         if disabled { return KozmosColors.primitivesColorsForeground500 }
         switch status {
         case .error:
-            return KozmosColors.primitivesColorsEmotionalDanger600
+            return KozmosColors.semanticsEmotionDangerText
         case .warning:
-            return KozmosColors.primitivesColorsEmotionalAlert600
+            return KozmosColors.semanticsEmotionAlertText
         case .success:
-            return KozmosColors.primitivesColorsEmotionalSuccess600
+            return KozmosColors.semanticsEmotionSuccessText
         case .default:
             return KozmosColors.primitivesColorsForeground400
         }

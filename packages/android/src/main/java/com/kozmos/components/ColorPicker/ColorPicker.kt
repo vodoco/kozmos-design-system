@@ -50,6 +50,8 @@ import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
 import com.kozmos.components.input.KozmosInputStatus
+import com.kozmos.components.input.fieldEdge
+import com.kozmos.components.input.fieldWords
 import com.kozmos.components.slider.KozmosSlider
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
@@ -88,7 +90,7 @@ fun KozmosColorPicker(
     val color = colorFromHex(normalizedValue)
     val hsl = rgbToHsl(hexToRgb(normalizedValue))
     val fieldShape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl)
-    val borderColor = statusColor(status) ?: KozmosThemeTokens.semanticsBorderInput
+    val borderColor = status.fieldEdge ?: KozmosThemeTokens.semanticsBorderInput
     val fieldBackground = if (!enabled || readOnly) {
         KozmosThemeTokens.primitivesColorsBackground100
     } else {
@@ -192,7 +194,7 @@ fun KozmosColorPicker(
             Text(
                 text = helperText,
                 style = MaterialTheme.typography.bodyMedium,
-                color = statusColor(status) ?: KozmosThemeTokens.primitivesColorsForeground400
+                color = status.fieldWords ?: KozmosThemeTokens.primitivesColorsForeground400
             )
         }
     }
@@ -632,12 +634,4 @@ private fun hslToRgb(hsl: HslColor): RgbColor {
         return (result * 255f).toInt().coerceIn(0, 255)
     }
     return RgbColor(channel(1f / 3f), channel(0f), channel(-1f / 3f))
-}
-
-@Composable
-private fun statusColor(status: KozmosInputStatus): Color? = when (status) {
-    KozmosInputStatus.Error -> KozmosThemeTokens.primitivesColorsEmotionalDanger600
-    KozmosInputStatus.Warning -> KozmosThemeTokens.primitivesColorsEmotionalAlert600
-    KozmosInputStatus.Success -> KozmosThemeTokens.primitivesColorsEmotionalSuccess600
-    KozmosInputStatus.Default -> null
 }

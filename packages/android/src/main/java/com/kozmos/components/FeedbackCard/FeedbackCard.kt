@@ -74,7 +74,8 @@ fun KozmosFeedbackCard(
                 Icon(
                     imageVector = Icons.Default.CheckCircle,
                     contentDescription = null,
-                    tint = KozmosThemeTokens.primitivesColorsEmotionalSuccess600,
+                    // The success text role, as React's mark is.
+                    tint = KozmosThemeTokens.semanticsEmotionSuccessText,
                     modifier = Modifier.size(48.dp)
                 )
                 Text(

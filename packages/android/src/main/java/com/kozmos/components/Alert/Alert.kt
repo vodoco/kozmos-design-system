@@ -161,9 +161,10 @@ fun KozmosAlertDescription(
 }
 
 /**
- * The words, the icon and the edge. Success and warning are their emotions'
- * Text roles, as React's are: 900 in light, and in dark success 600 and alert
- * 500, a green and an amber (decision 250), where 900 read near-white.
+ * The words, the icon and the edge. Success, warning and error are their
+ * emotions' Text roles, as React's are: success and alert 900 in light, and in
+ * dark success 600 and alert 500, a green and an amber (decision 250), where
+ * 900 read near-white; danger 700 in both, where it was 600.
  */
 @Composable
 @ReadOnlyComposable
@@ -172,7 +173,7 @@ internal fun alertForegroundColor(status: AlertStatus): Color = when (status) {
     AlertStatus.Info -> KozmosThemeTokens.primitivesColorsTheme600
     AlertStatus.Success -> KozmosThemeTokens.semanticsEmotionSuccessText
     AlertStatus.Warning -> KozmosThemeTokens.semanticsEmotionAlertText
-    AlertStatus.Error -> KozmosThemeTokens.primitivesColorsEmotionalDanger600
+    AlertStatus.Error -> KozmosThemeTokens.semanticsEmotionDangerText
 }
 
 @Composable

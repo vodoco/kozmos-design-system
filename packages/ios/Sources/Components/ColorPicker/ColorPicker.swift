@@ -363,9 +363,9 @@ public struct KozmosColorPicker: View {
         case .error:
             return KozmosColors.primitivesColorsEmotionalDanger600
         case .warning:
-            return KozmosColors.primitivesColorsEmotionalAlert600
+            return KozmosColors.primitivesColorsEmotionalAlert800
         case .success:
-            return KozmosColors.primitivesColorsEmotionalSuccess600
+            return KozmosColors.primitivesColorsEmotionalSuccess800
         case .default:
             return KozmosColors.primitivesColorsForeground500
         }
@@ -378,11 +378,11 @@ public struct KozmosColorPicker: View {
     private var helperTextColor: Color {
         switch status {
         case .error:
-            return KozmosColors.primitivesColorsEmotionalDanger600
+            return KozmosColors.semanticsEmotionDangerText
         case .warning:
-            return KozmosColors.primitivesColorsEmotionalAlert600
+            return KozmosColors.semanticsEmotionAlertText
         case .success:
-            return KozmosColors.primitivesColorsEmotionalSuccess600
+            return KozmosColors.semanticsEmotionSuccessText
         case .default:
             return KozmosColors.primitivesColorsForeground400
         }

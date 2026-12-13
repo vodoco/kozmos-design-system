@@ -146,7 +146,8 @@ fun KozmosRouteOptionCard(
                 Text(
                     text = warning,
                     style = MaterialTheme.typography.bodySmall,
-                    color = KozmosThemeTokens.primitivesColorsEmotionalAlert600
+                    // The alert text role, as React's is (decision 250).
+                    color = KozmosThemeTokens.semanticsEmotionAlertText
                 )
             }
         }

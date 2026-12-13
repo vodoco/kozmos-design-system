@@ -11684,18 +11684,33 @@ assertContains(
   "KozmosThemeTokens.primitivesColorsEmotionalDanger600",
   "Android Input error token",
 );
+// A field's warning and success edge is React's `border-warning` and
+// `border-success`, the ramp's 800, and a status's words are the emotion's
+// text role, as React's field message is (decision 250).
 assertContains(
   files.androidInput,
   source.androidInput,
-  "KozmosThemeTokens.primitivesColorsEmotionalAlert600",
-  "Android Input warning token",
+  "KozmosThemeTokens.primitivesColorsEmotionalAlert800",
+  "Android Input warning edge (alert 800, React's border-warning)",
 );
 assertContains(
   files.androidInput,
   source.androidInput,
-  "KozmosThemeTokens.primitivesColorsEmotionalSuccess600",
-  "Android Input success token",
+  "KozmosThemeTokens.primitivesColorsEmotionalSuccess800",
+  "Android Input success edge (success 800, React's border-success)",
 );
+for (const role of [
+  "semanticsEmotionDangerText",
+  "semanticsEmotionAlertText",
+  "semanticsEmotionSuccessText",
+]) {
+  assertContains(
+    files.androidInput,
+    source.androidInput,
+    `KozmosThemeTokens.${role}`,
+    `Android Input status words in ${role} (decision 250)`,
+  );
+}
 assertContains(
   files.androidInput,
   source.androidInput,

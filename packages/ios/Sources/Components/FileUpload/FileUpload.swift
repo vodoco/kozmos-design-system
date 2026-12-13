@@ -312,7 +312,7 @@ public struct KozmosFileUpload: View {
             if let refusal {
                 Text(refusal)
                     .font(KozmosTypography.subheadline)
-                    .foregroundColor(KozmosColors.primitivesColorsEmotionalDanger600)
+                    .foregroundColor(KozmosColors.semanticsEmotionDangerText)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .fixedSize(horizontal: false, vertical: true)
             }

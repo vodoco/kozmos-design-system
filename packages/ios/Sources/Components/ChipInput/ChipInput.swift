@@ -273,8 +273,8 @@ public struct KozmosChipInput: View {
     private var fieldBorderColor: Color {
         switch effectiveStatus {
         case .error: return KozmosColors.primitivesColorsEmotionalDanger600
-        case .warning: return KozmosColors.primitivesColorsEmotionalAlert600
-        case .success: return KozmosColors.primitivesColorsEmotionalSuccess600
+        case .warning: return KozmosColors.primitivesColorsEmotionalAlert800
+        case .success: return KozmosColors.primitivesColorsEmotionalSuccess800
         case .default: return KozmosColors.primitivesColorsForeground500
         }
     }
@@ -282,9 +282,9 @@ public struct KozmosChipInput: View {
     private var labelColor: Color {
         if disabled { return KozmosColors.primitivesColorsForeground500 }
         switch effectiveStatus {
-        case .error: return KozmosColors.primitivesColorsEmotionalDanger600
-        case .warning: return KozmosColors.primitivesColorsEmotionalAlert600
-        case .success: return KozmosColors.primitivesColorsEmotionalSuccess600
+        case .error: return KozmosColors.semanticsEmotionDangerText
+        case .warning: return KozmosColors.semanticsEmotionAlertText
+        case .success: return KozmosColors.semanticsEmotionSuccessText
         case .default: return KozmosColors.primitivesColorsForeground100
         }
     }
@@ -292,16 +292,16 @@ public struct KozmosChipInput: View {
     private var supportingTextColor: Color {
         if disabled { return KozmosColors.primitivesColorsForeground500 }
         switch effectiveStatus {
-        case .error: return KozmosColors.primitivesColorsEmotionalDanger600
-        case .warning: return KozmosColors.primitivesColorsEmotionalAlert600
-        case .success: return KozmosColors.primitivesColorsEmotionalSuccess600
+        case .error: return KozmosColors.semanticsEmotionDangerText
+        case .warning: return KozmosColors.semanticsEmotionAlertText
+        case .success: return KozmosColors.semanticsEmotionSuccessText
         case .default: return KozmosColors.primitivesColorsForeground400
         }
     }
 
     private var textColor: Color {
         if disabled { return KozmosColors.primitivesColorsForeground500 }
-        if effectiveStatus == .error { return KozmosColors.primitivesColorsEmotionalDanger600 }
+        if effectiveStatus == .error { return KozmosColors.semanticsEmotionDangerText }
         return KozmosColors.primitivesColorsForeground0
     }
 }

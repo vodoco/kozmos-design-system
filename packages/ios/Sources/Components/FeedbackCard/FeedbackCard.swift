@@ -44,7 +44,8 @@ public struct KozmosFeedbackCard: View {
                 VStack(spacing: KozmosDimensions.primitivesLayoutSpacing100) {
                     Image(systemName: "checkmark.circle.fill")
                         .font(.system(size: 44, weight: .semibold))
-                        .foregroundColor(KozmosColors.primitivesColorsEmotionalSuccess600)
+                        // The success text role, as React's mark is.
+                        .foregroundColor(KozmosColors.semanticsEmotionSuccessText)
 
                     Text(successMessage)
                         .font(.headline.weight(.semibold))

@@ -71,13 +71,18 @@ final class KozmosAlertVariantTests: XCTestCase {
     /// alert's the alert text role, as React's Alert draws them. They were each
     /// ramp's 900 in both themes, near-white in dark; in dark they are now
     /// success 600 and alert 500, a green and an amber. Light is unchanged:
-    /// the roles are 900 there.
-    @MainActor func testTheSuccessAndWarningAlertsTakeTheTextRoles() throws {
+    /// the roles are 900 there. A destructive alert's are the danger text
+    /// role, 700, where they were 600.
+    @MainActor func testTheStatusAlertsTakeTheTextRoles() throws {
         for (variant, name, light, dark, words) in [
             (Variant.success, "success", KozmosColors.primitivesColorsEmotionalSuccess900,
              KozmosColors.primitivesColorsEmotionalSuccess600, "success 600"),
             (Variant.warning, "warning", KozmosColors.primitivesColorsEmotionalAlert900,
              KozmosColors.primitivesColorsEmotionalAlert500, "alert 500"),
+            // Its error words are the danger text role, danger 700 in both
+            // themes, as React's `text-destructive-text` is: they were 600.
+            (Variant.destructive, "destructive", KozmosColors.primitivesColorsEmotionalDanger700,
+             KozmosColors.primitivesColorsEmotionalDanger700, "danger 700"),
         ] {
             let drawn = try DrawnPixels.draw(
                 KozmosAlert<AnyView>(variant: variant) { AnyView(KozmosAlertTitle("Level 2 is closed")) }

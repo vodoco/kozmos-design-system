@@ -27,7 +27,7 @@ public struct KozmosLabel: View {
             if required {
                 Text("*")
                     .font(.subheadline.weight(.semibold))
-                    .foregroundColor(KozmosColors.primitivesColorsEmotionalDanger600)
+                    .foregroundColor(KozmosColors.semanticsEmotionDangerText)
                     .accessibilityHidden(true)
             } else if let optionalText {
                 // Muted; disabled, the disabled label's colour, never darker than it.

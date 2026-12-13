@@ -7,17 +7,18 @@ public struct KozmosAlert<Content: View>: View {
     public enum KozmosAlertVariant {
         case `default`, info, success, warning, destructive
 
-        /// The words, the icon and the edge. Success and warning are their
-        /// emotions' Text roles, as React's are: 900 in light, and in dark
-        /// success 600 and alert 500, a green and an amber (decision 250),
-        /// where 900 read near-white.
+        /// The words, the icon and the edge. Success, warning and destructive
+        /// are their emotions' Text roles, as React's are: success and alert
+        /// 900 in light, and in dark success 600 and alert 500, a green and an
+        /// amber (decision 250), where 900 read near-white; danger 700 in
+        /// both, where it was 600.
         var foregroundColor: Color {
             switch self {
             case .default: return KozmosColors.primitivesColorsForeground0
             case .info: return KozmosColors.primitivesColorsTheme600
             case .success: return KozmosColors.semanticsEmotionSuccessText
             case .warning: return KozmosColors.semanticsEmotionAlertText
-            case .destructive: return KozmosColors.primitivesColorsEmotionalDanger600
+            case .destructive: return KozmosColors.semanticsEmotionDangerText
             }
         }
 
