@@ -213,21 +213,15 @@ public struct KozmosDialog<Content: View>: View {
     }
 
     /// Drawer's close (decision 245, GAP-360): borderless, its glyph muted
-    /// grey, a 44 target, named by `closeLabel`. `showsCloseButton: false`
-    /// draws none; a tap on the scrim, VoiceOver's escape and the dialog's own
-    /// actions still close it.
+    /// grey, the web's 16 X in a 44 target (decision 251), named by
+    /// `closeLabel`. `showsCloseButton: false` draws none; a tap on the scrim,
+    /// VoiceOver's escape and the dialog's own actions still close it.
     private var closeButton: some View {
-        Button {
+        KozmosModalCloseButton(label: closeLabel) {
             withAnimation {
                 isPresented = false
             }
-        } label: {
-            Image(systemName: "xmark")
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundColor(KozmosColors.primitivesColorsForeground400)
-                .frame(width: 44, height: 44)
         }
-        .accessibilityLabel(closeLabel)
     }
 
     /// The media, inside the padding or, bleeding, out to the dialog's edges
