@@ -30,9 +30,8 @@ Native source changes on `main` after the 0.18.0 snapshot below. Nothing here is
   DatePicker, TimePicker, DateRangePicker and FieldWrapper move. `KozmosSelectTrigger` in error keeps its choice,
   placeholder and chevron as at rest; a `KozmosFieldWrapper` around it draws the label and message in the danger text
   role. ColorPicker's labels take the status, where they were foreground 100. DateRangePicker's Start and End labels
-  take it too, where React's range ends are plain. A required mark, a FileUpload's refusal, and the label of a Checkbox,
-  Radio or Switch in error take the danger text role. RouteOptionCard's warning takes the alert text role, as React's
-  does.
+  take it too, as React's and Vue's now do. A required mark, a FileUpload's refusal, and the label of a Checkbox, Radio
+  or Switch in error take the danger text role. RouteOptionCard's warning takes the alert text role, as React's does.
 - **A status Alert and a chosen Radio in error draw as React's (decision 256).** `KozmosAlert`'s `Info`, `Success`,
   `Warning` and `Destructive` have no fill of their own, where they drew the surface, and their edge is their emotion's
   fill step at 50 %, info 700, success 800, alert 800 and danger 600, as React's `border-info/50` and the rest, where it
@@ -42,10 +41,15 @@ Native source changes on `main` after the 0.18.0 snapshot below. Nothing here is
   does.
 - **FeedbackCard's thanks and a place's status words, as React's.** `KozmosFeedbackCard`'s thanks mark is React's: a
   check circle in the success text role on a 48 disc of success 800 at 10 %, where it was a filled check circle in
-  success 600. `KozmosPOIDetailPanel`'s error message is the danger text role, where it was danger 600, and its Open the
-  success text role, where it was success 800, a Button's fill. `KozmosPOIResultCard`'s opening hours outside the SDK
-  presentation take the roles as the other presentations do: Open in success's, Opening soon and Closing soon in
-  alert's, where they were success 800 and alert 800.
+  success 600. Its question and its thanks are foreground 0, React's `text-foreground`, where they were foreground 100.
+  `KozmosPOIDetailPanel`'s error message is the danger text role, where it was danger 600, and its Open the success text
+  role, where it was success 800, a Button's fill. `KozmosPOIResultCard`'s opening hours outside the SDK presentation
+  take the roles as the other presentations do: Open in success's, Opening soon and Closing soon in alert's, where they
+  were success 800 and alert 800.
+- **MultiSelect keeps its height in a parent that bounds it.** `KozmosMultiSelect`'s search field is its own height,
+  centred in its row, where it filled the height the row was given: in a scrolling column, as a form lays it out, that
+  was no bound and nothing changes, but in a box of fixed height the field stretched to the box's foot and pushed its
+  message off it. `KozmosMultiSelectBoundedTest`.
 - **On a phone MapAttribution draws the Pointr logo alone unless the product turns the credits on (decision
   246).** This changes what a phone shows by default. `KozmosMapAttribution` takes `showCredits: Boolean?`,
   its last parameter, `null` by default: a product whose map data's licence asks for a visible credit

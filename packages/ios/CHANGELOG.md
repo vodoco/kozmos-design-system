@@ -29,10 +29,10 @@ Native source changes on `main` after the 0.18.0 snapshot below. Nothing here is
   #A06B04. Input, PasswordInput, NumberInput, OTPInput, Combobox, MultiSelect, ChipInput, ColorPicker, DatePicker,
   TimePicker, DateRangePicker and FieldWrapper move. `KozmosSelectField`'s label in error is the danger text role, where
   it was foreground 100, and its choice is as at rest, where it was danger 600. ColorPicker's labels take the status,
-  where they were foreground 100. DateRangePicker's Start and End labels take it too, where React's range ends are
-  plain. A required mark, a FileUpload's refusal, and the label of a Checkbox, Radio or Switch in error take the danger
-  text role. RouteOptionCard's warning takes the alert text role, as React's does. `KozmosText`'s `.success`, `.warning`
-  and `.danger` tones are the three text roles, as React's `color="destructive"` is, where they were each ramp's 600.
+  where they were foreground 100. DateRangePicker's Start and End labels take it too, as React's and Vue's now do. A
+  required mark, a FileUpload's refusal, and the label of a Checkbox, Radio or Switch in error take the danger text
+  role. RouteOptionCard's warning takes the alert text role, as React's does. `KozmosText`'s `.success`, `.warning` and
+  `.danger` tones are the three text roles, as React's `color="destructive"` is, where they were each ramp's 600.
 - **A status Alert, a chosen Radio and a checked Checkbox in error draw as React's (decision 256).** `KozmosAlert`'s
   `.info`, `.success`, `.warning` and `.destructive` have no fill of their own, where they drew the surface, and their
   edge is their emotion's fill step at 50 %, info 700, success 800, alert 800 and danger 600, as React's
@@ -42,10 +42,11 @@ Native source changes on `main` after the 0.18.0 snapshot below. Nothing here is
   in error keeps the theme fill's edge, where it was danger 600, as React and Compose draw it.
 - **FeedbackCard's thanks and a place's status words, as React's.** `KozmosFeedbackCard`'s thanks mark is React's: a
   check circle in the success text role on a 48 disc of success 800 at 10 %, where it was a filled check circle in
-  success 600. POIDetailPanel's error message is the danger text role, where it was danger 600, and its Open the success
-  text role, where it was success 800, a Button's fill. `KozmosPOIResultCard`'s opening hours outside the SDK
-  presentation take the roles as the other presentations do: Open in success's, Opening soon and Closing soon in
-  alert's, where they were success 800 and alert 800.
+  success 600. Its question and its thanks are foreground 0, React's `text-foreground`, where they were foreground 100.
+  POIDetailPanel's error message is the danger text role, where it was danger 600, and its Open the success text role,
+  where it was success 800, a Button's fill. `KozmosPOIResultCard`'s opening hours outside the SDK presentation take the
+  roles as the other presentations do: Open in success's, Opening soon and Closing soon in alert's, where they were
+  success 800 and alert 800.
 - **On a phone MapAttribution draws the Pointr logo alone unless the product turns the credits on (decision
   246).** This changes what a phone shows by default. `KozmosMapAttribution(credits:brand:showBrand:showCredits:…)`
   takes `showCredits: Bool?`, `nil` by default: a product whose map data's licence asks for a visible credit
