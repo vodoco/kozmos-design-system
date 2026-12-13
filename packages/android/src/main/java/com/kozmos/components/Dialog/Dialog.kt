@@ -12,10 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,6 +29,7 @@ import androidx.compose.ui.window.DialogProperties
 import com.kozmos.components.button.KozmosButton
 import com.kozmos.components.button.KozmosButtonSize
 import com.kozmos.components.button.KozmosButtonVariant
+import com.kozmos.components.drawer.KozmosModalCloseButton
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
 
@@ -308,23 +305,14 @@ internal fun KozmosDialogPanel(
 }
 
 /**
- * Drawer's close (decision 245, GAP-360): borderless, its glyph muted grey, a
- * 44 target at least, named by [label]. `showCloseButton = false` draws none;
- * back, a tap outside and the dialog's own actions still close it.
+ * Drawer's close (decision 245, GAP-360): borderless, its glyph muted grey,
+ * the web's 16 X in a 48 target, Compose's minimum (decision 251), named by
+ * [label]. `showCloseButton = false` draws none; back, a tap outside and the
+ * dialog's own actions still close it.
  */
 @Composable
-private fun KozmosDialogCloseButton(onDismissRequest: () -> Unit, label: String) {
-    IconButton(
-        modifier = Modifier.defaultMinSize(minWidth = 44.dp, minHeight = 44.dp),
-        onClick = onDismissRequest
-    ) {
-        Icon(
-            imageVector = Icons.Default.Close,
-            contentDescription = label,
-            tint = KozmosThemeTokens.primitivesColorsForeground400
-        )
-    }
-}
+private fun KozmosDialogCloseButton(onDismissRequest: () -> Unit, label: String) =
+    KozmosModalCloseButton(onDismissRequest, label)
 
 /**
  * The media above the title, 16 over it: inside the padding, or bleeding past

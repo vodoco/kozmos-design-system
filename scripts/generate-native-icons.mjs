@@ -106,10 +106,13 @@ const SUMMARY_EXPORTS = ["Star01"];
 /**
  * Exports a part draws by component, under no name, as React imports them
  * (decision 121: a UI glyph stays a named import and never joins the by-name
- * registry): Link's new-tab icon (GAP-202). Both natives draw them.
+ * registry): Link's new-tab icon (GAP-202), and the X that Drawer's and
+ * Dialog's close draws at 16 (decision 251, GAP-372), Pointr's `x`, as React
+ * and Vue import it. Both natives draw them.
  */
 const PART_EXPORTS = [
   { component: "LinkExternal01", part: "Link, as its new-tab icon" },
+  { component: "X", part: "Drawer's and Dialog's close (decision 251)" },
 ];
 
 const read = (relative) => {
@@ -375,8 +378,8 @@ import androidx.compose.ui.unit.dp
 /**
  * Pointr's own artwork, as React draws it: the web registry's names Compose's
  * hand mapping has no glyph for, the layers glyph and walking figure the map
- * controls draw by name, the marks the details summary draws, and Link's
- * new-tab icon.
+ * controls draw by name, the marks the details summary draws, Link's
+ * new-tab icon and the X of Drawer's and Dialog's close.
  * Outlines are stroked 2 with round caps and joins on the 24 grid; a solid
  * mark fills its own squared viewBox. None is mirrored.
  */
@@ -814,5 +817,5 @@ if (stale.length)
     `Stale native icons: ${stale.join(", ")}. Run pnpm icons:native:generate.`,
   );
 console.log(
-  `Native icons ${check ? "verified" : "generated"} from Pointr's artwork: Compose ${REGISTRY_NAMES.length + owned.length} registry names, ${BEYOND_REGISTRY.length} beyond it, ${SUMMARY_EXPORTS.length} summary marks and ${PART_EXPORTS.length} part glyph, SwiftUI ${swiftWanted.length - BEYOND_REGISTRY.length} registry names, ${BEYOND_REGISTRY.length} beyond it and ${PART_EXPORTS.length} part glyph, ${aliases.length} aliases on both, and the plugin's ${owned.length} owned SVGs`,
+  `Native icons ${check ? "verified" : "generated"} from Pointr's artwork: Compose ${REGISTRY_NAMES.length + owned.length} registry names, ${BEYOND_REGISTRY.length} beyond it, ${SUMMARY_EXPORTS.length} summary marks and ${PART_EXPORTS.length} part glyphs, SwiftUI ${swiftWanted.length - BEYOND_REGISTRY.length} registry names, ${BEYOND_REGISTRY.length} beyond it and ${PART_EXPORTS.length} part glyphs, ${aliases.length} aliases on both, and the plugin's ${owned.length} owned SVGs`,
 );

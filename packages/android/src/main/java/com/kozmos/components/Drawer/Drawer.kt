@@ -1,7 +1,6 @@
 package com.kozmos.components.drawer
 
-import androidx.activity.compose.BackHandler
-import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
+import android.view.WindowManager
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -11,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,7 +18,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -29,8 +31,6 @@ import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.layout.layout
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.DrawerState
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.Icon
@@ -41,10 +41,16 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
+import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.tokens.KozmosShadows
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
@@ -58,7 +64,11 @@ enum class KozmosDrawerSide {
 
 /** Where a drawer is drawn (GAP-198), as React's `placement`. */
 enum class KozmosDrawerPlacement {
-    /** Over the whole box from its edge, over a scrim that closes it: the drawer as it always was. */
+    /**
+     * Over the whole window from its edge, over a scrim that closes it: a
+     * window of its own while it is open, as `KozmosDialog` is, so TalkBack
+     * stays in it (GAP-372).
+     */
     Fixed,
 
     /**
@@ -73,16 +83,40 @@ enum class KozmosDrawerPlacement {
 internal val KozmosDrawerInlineMaxWidth = 420.dp
 internal val KozmosDrawerInlineEdge = KozmosDimensions.primitivesLayoutSpacing200
 
-/** The close's words, and the scrim's, which closes a fixed drawer as the close does. */
+/**
+ * The close's words by default, and the scrim's, which closes a fixed drawer
+ * as the close does: `closeLabel` gives the product's own (GAP-372).
+ */
 internal const val KozmosDrawerCloseLabel = "Close drawer"
 
+/** The close's target on Compose: its minimum touch target, 48 (decision 251). */
+internal val KozmosModalCloseTarget = 48.dp
+
+/** The close's icon, 16, `Drawer/close/icon/size` in Figma (decision 251). */
+internal val KozmosModalCloseIconSize = 16.dp
+
+/**
+ * How far in a drawer's own close sits: its centre 38 from the panel's top
+ * and end, where a 44 target 16 in put it and where the web's sits.
+ */
+private val KozmosDrawerCloseInset =
+    KozmosDimensions.primitivesLayoutSpacing200 - (KozmosModalCloseTarget - 44.dp) / 2
+
+/**
+ * A drawer's words and its close.
+ *
+ * @param closeLabel the close's name, read by TalkBack, and a fixed drawer's
+ *   scrim's: "Close drawer" by default, as React's `closeLabel` is and
+ *   `KozmosDialogContent`'s is "Close dialog" (GAP-372).
+ */
 data class KozmosDrawerContent(
     val title: String,
     val description: String? = null,
     val bodyText: String? = null,
     val side: KozmosDrawerSide = KozmosDrawerSide.Right,
     val showCloseButton: Boolean = true,
-    val placement: KozmosDrawerPlacement = KozmosDrawerPlacement.Fixed
+    val placement: KozmosDrawerPlacement = KozmosDrawerPlacement.Fixed,
+    val closeLabel: String = KozmosDrawerCloseLabel
 )
 
 @Composable
@@ -96,6 +130,12 @@ fun KozmosDrawer(
     placement: KozmosDrawerPlacement = KozmosDrawerPlacement.Fixed,
     /** The panel's name, its pane title: what a screen reader calls it, fixed or inline. */
     label: String? = null,
+    /**
+     * The close's name, and a fixed drawer's scrim's: "Close drawer" by
+     * default (GAP-372). Before the lambdas, as Kotlin's trailing lambda
+     * must be last; the signature without it is kept below.
+     */
+    closeLabel: String = KozmosDrawerCloseLabel,
     drawerContent: @Composable ColumnScope.() -> Unit,
     content: @Composable () -> Unit
 ) {
@@ -103,36 +143,83 @@ fun KozmosDrawer(
         content()
 
         if (open && placement == KozmosDrawerPlacement.Inline) {
-            InlineDrawer(side, showCloseButton, label, onDismissRequest, drawerContent)
+            InlineDrawer(side, showCloseButton, label, closeLabel, onDismissRequest, drawerContent)
         } else if (open) {
-            // The platform's escape: back, and TalkBack's back gesture, close
-            // a fixed drawer while it is open, as its scrim and its close do
-            // (review of decision 245, GAP-372). Composed only while it is
-            // open, and only where the host gives a back dispatcher, as an
-            // Activity or a Fragment does.
-            if (LocalOnBackPressedDispatcherOwner.current != null) {
-                BackHandler(enabled = open, onBack = onDismissRequest)
+            // A window of its own while it is open, as KozmosDialog's
+            // (GAP-372): TalkBack walks the drawer alone, the page's controls
+            // under its scrim left in the page's window, which this one
+            // covers. It was drawn here, in the caller's box, where TalkBack
+            // reached them. The window's back, and so TalkBack's back
+            // gesture, closes it, as its scrim and its close do; it closes
+            // on back wherever it is shown, needing no back dispatcher of the
+            // host's.
+            Dialog(
+                onDismissRequest = onDismissRequest,
+                properties = DialogProperties(
+                    usePlatformDefaultWidth = false,
+                    decorFitsSystemWindows = false
+                )
+            ) {
+                KozmosDrawerWindowKeepsItsLook()
+                KozmosFixedDrawerLayer(side, showCloseButton, label, closeLabel, onDismissRequest, drawerContent)
             }
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(KozmosThemeTokens.semanticsOverlayScrim)
-                    // A named action, as the close is: TalkBack reads "Close
-                    // drawer, button", not an unnamed node the size of the
-                    // screen.
-                    .semantics { contentDescription = KozmosDrawerCloseLabel }
-                    .clickable(
-                        onClickLabel = KozmosDrawerCloseLabel,
-                        role = Role.Button,
-                        onClick = onDismissRequest
-                    )
-            )
+        }
+    }
+}
 
+/**
+ * The drawer's window adds nothing of its own: no dim, as the drawer draws
+ * its own scrim, and no motion, as the drawer drawn in place had none. A
+ * dialog window takes both from its theme.
+ */
+@Composable
+private fun KozmosDrawerWindowKeepsItsLook() {
+    val window = (LocalView.current.parent as? DialogWindowProvider)?.window
+    SideEffect {
+        window?.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+        window?.setWindowAnimations(0)
+    }
+}
+
+/**
+ * What an open fixed drawer's window holds: the scrim over the whole window,
+ * a button named by [closeLabel] that closes it, and inside the system bars
+ * the panel at its side, a pane named by [label], with its close. Drawn apart
+ * from the window so its layout can be read on its own, as
+ * `KozmosDialogPanel` is.
+ */
+@Composable
+internal fun KozmosFixedDrawerLayer(
+    side: KozmosDrawerSide,
+    showCloseButton: Boolean,
+    label: String?,
+    closeLabel: String,
+    onDismissRequest: () -> Unit,
+    drawerContent: @Composable ColumnScope.() -> Unit
+) {
+    Box(modifier = Modifier.fillMaxSize()) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(KozmosThemeTokens.semanticsOverlayScrim)
+                // A named action, as the close is: TalkBack reads "Close
+                // drawer, button", not an unnamed node the size of the
+                // screen.
+                .semantics { contentDescription = closeLabel }
+                .clickable(
+                    onClickLabel = closeLabel,
+                    role = Role.Button,
+                    onClick = onDismissRequest
+                )
+        )
+
+        // The window reaches the screen's edges, so the scrim covers the
+        // system bars as the web's and SwiftUI's do; the panel and its close
+        // keep inside them.
+        Box(modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars)) {
             Surface(
                 // A pane named by its title or label, as Compose's own sheets
-                // announce themselves. TalkBack still reaches the page under
-                // the scrim: the drawer is drawn in its caller's box, not a
-                // window (GAP-372).
+                // announce themselves.
                 modifier = drawerSurfaceModifier(side)
                     .semantics { if (label != null) paneTitle = label },
                 shape = drawerShape(side),
@@ -150,16 +237,7 @@ fun KozmosDrawer(
             }
 
             if (showCloseButton) {
-                IconButton(
-                    modifier = closeButtonModifier(side),
-                    onClick = onDismissRequest
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Close,
-                        contentDescription = KozmosDrawerCloseLabel,
-                        tint = KozmosThemeTokens.primitivesColorsForeground400
-                    )
-                }
+                KozmosModalCloseButton(onDismissRequest, closeLabel, closeButtonModifier(side))
             }
         }
     }
@@ -176,6 +254,8 @@ fun KozmosDrawer(
     side: KozmosDrawerSide = KozmosDrawerSide.Right,
     showCloseButton: Boolean = true,
     placement: KozmosDrawerPlacement = KozmosDrawerPlacement.Fixed,
+    /** The close's name, and a fixed drawer's scrim's: "Close drawer" by default (GAP-372). */
+    closeLabel: String = KozmosDrawerCloseLabel,
     content: @Composable () -> Unit
 ) {
     KozmosDrawer(
@@ -187,7 +267,8 @@ fun KozmosDrawer(
             bodyText = bodyText,
             side = side,
             showCloseButton = showCloseButton,
-            placement = placement
+            placement = placement,
+            closeLabel = closeLabel
         ),
         modifier = modifier,
         screenContent = content
@@ -212,12 +293,14 @@ fun KozmosDrawer(
         showCloseButton = content.showCloseButton && content.placement == KozmosDrawerPlacement.Fixed,
         placement = content.placement,
         label = content.title,
+        closeLabel = content.closeLabel,
         drawerContent = {
             DrawerHeader(
                 title = content.title,
                 description = content.description,
                 showCloseButton = content.showCloseButton && content.placement == KozmosDrawerPlacement.Inline,
-                onDismissRequest = onDismissRequest
+                onDismissRequest = onDismissRequest,
+                closeLabel = content.closeLabel
             )
 
             content.bodyText?.let { bodyText ->
@@ -230,6 +313,62 @@ fun KozmosDrawer(
         content = screenContent
     )
 }
+
+/**
+ * The signature before `closeLabel` (GAP-372), kept for positional calls:
+ * `closeLabel` sits before the lambdas, so a call that passed `drawerContent`
+ * by position after `label` would otherwise not compile.
+ */
+@Composable
+fun KozmosDrawer(
+    open: Boolean,
+    onDismissRequest: () -> Unit,
+    modifier: Modifier,
+    side: KozmosDrawerSide,
+    showCloseButton: Boolean,
+    placement: KozmosDrawerPlacement,
+    label: String?,
+    drawerContent: @Composable ColumnScope.() -> Unit,
+    content: @Composable () -> Unit
+) = KozmosDrawer(
+    open = open,
+    onDismissRequest = onDismissRequest,
+    modifier = modifier,
+    side = side,
+    showCloseButton = showCloseButton,
+    placement = placement,
+    label = label,
+    closeLabel = KozmosDrawerCloseLabel,
+    drawerContent = drawerContent,
+    content = content
+)
+
+/** The title signature before `closeLabel` (GAP-372), kept for positional calls. */
+@Composable
+fun KozmosDrawer(
+    open: Boolean,
+    onDismissRequest: () -> Unit,
+    title: String,
+    modifier: Modifier,
+    description: String?,
+    bodyText: String?,
+    side: KozmosDrawerSide,
+    showCloseButton: Boolean,
+    placement: KozmosDrawerPlacement,
+    content: @Composable () -> Unit
+) = KozmosDrawer(
+    open = open,
+    onDismissRequest = onDismissRequest,
+    title = title,
+    modifier = modifier,
+    description = description,
+    bodyText = bodyText,
+    side = side,
+    showCloseButton = showCloseButton,
+    placement = placement,
+    closeLabel = KozmosDrawerCloseLabel,
+    content = content
+)
 
 /**
  * The signature before `placement` (GAP-198), kept for positional calls:
@@ -287,7 +426,9 @@ fun DrawerHeader(
     title: String,
     description: String? = null,
     showCloseButton: Boolean = true,
-    onDismissRequest: (() -> Unit)? = null
+    onDismissRequest: (() -> Unit)? = null,
+    /** The close's name: "Close drawer" by default (GAP-372). */
+    closeLabel: String = KozmosDrawerCloseLabel
 ) {
     Row(verticalAlignment = Alignment.Top) {
         Column(modifier = Modifier.weight(1f)) {
@@ -306,17 +447,29 @@ fun DrawerHeader(
         }
 
         if (showCloseButton && onDismissRequest != null) {
-            IconButton(
-                modifier = Modifier.defaultMinSize(minWidth = 44.dp, minHeight = 44.dp),
-                onClick = onDismissRequest
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Close,
-                    contentDescription = KozmosDrawerCloseLabel,
-                    tint = KozmosThemeTokens.primitivesColorsForeground400
-                )
-            }
+            KozmosModalCloseButton(onDismissRequest, closeLabel)
         }
+    }
+}
+
+/**
+ * Drawer's and Dialog's close, one on every platform (decision 251,
+ * GAP-372): Figma's close, the web's X. Pointr's `x`, as `@kozmos-ds/icons`
+ * exports it and React and Vue draw it, is the 16 icon stroked 2 × 16 / 24
+ * with round caps, 8 across, in muted grey (Foreground/400, decision 245),
+ * centred in a 48 target, Compose's minimum touch target, where the web and
+ * SwiftUI draw 44. It was Material's `Icons.Default.Close` at its own 24, 14
+ * across, in a 44 target.
+ */
+@Composable
+internal fun KozmosModalCloseButton(onClick: () -> Unit, label: String, modifier: Modifier = Modifier) {
+    IconButton(modifier = modifier.size(KozmosModalCloseTarget), onClick = onClick) {
+        Icon(
+            imageVector = KozmosPointrIcons.X,
+            contentDescription = label,
+            tint = KozmosThemeTokens.primitivesColorsForeground400,
+            modifier = Modifier.size(KozmosModalCloseIconSize)
+        )
     }
 }
 
@@ -354,6 +507,7 @@ private fun androidx.compose.foundation.layout.BoxScope.InlineDrawer(
     side: KozmosDrawerSide,
     showCloseButton: Boolean,
     label: String?,
+    closeLabel: String,
     onDismissRequest: () -> Unit,
     drawerContent: @Composable ColumnScope.() -> Unit
 ) {
@@ -381,19 +535,13 @@ private fun androidx.compose.foundation.layout.BoxScope.InlineDrawer(
                 content = drawerContent
             )
             if (showCloseButton) {
-                IconButton(
-                    modifier = Modifier
+                KozmosModalCloseButton(
+                    onDismissRequest,
+                    closeLabel,
+                    Modifier
                         .align(Alignment.TopEnd)
-                        .padding(KozmosDimensions.primitivesLayoutSpacing200)
-                        .size(44.dp),
-                    onClick = onDismissRequest
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Close,
-                        contentDescription = KozmosDrawerCloseLabel,
-                        tint = KozmosThemeTokens.primitivesColorsForeground400
-                    )
-                }
+                        .padding(KozmosDrawerCloseInset)
+                )
             }
         }
     }
@@ -467,8 +615,8 @@ private fun androidx.compose.foundation.layout.BoxScope.closeButtonModifier(side
         KozmosDrawerSide.Top -> Modifier.align(Alignment.TopEnd)
         KozmosDrawerSide.Bottom -> Modifier.align(Alignment.BottomEnd)
     }
-        .padding(KozmosDimensions.primitivesLayoutSpacing200)
-        .size(44.dp)
+        // The 48 target's centre where a 44 one 16 in put it (decision 251).
+        .padding(KozmosDrawerCloseInset)
 
 // A container's corner, 20, on the two corners that face the page, as React's
 // rounded-*-container (decision 156).

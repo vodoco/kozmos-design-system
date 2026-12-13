@@ -56,11 +56,31 @@ Native source changes on `main` after the 0.18.0 snapshot below. Nothing here is
   before, to name the close in the product's words, as React's `closeLabel` does. Nothing is drawn differently.
 - **A fixed KozmosDrawer closes on back, names its scrim and its pane (review of decision 245, GAP-372).**
   While it is open, back, and so TalkBack's back gesture, calls `onDismissRequest`, as its scrim and its close
-  do (a `BackHandler`, where the host gives a back dispatcher, as an Activity or a Fragment does). The scrim is
-  a button named "Close drawer", the close's own words, where it was an unnamed node, and the panel is a pane
-  named by its title or `label`, so a drawer with `showCloseButton = false` has a named way out. TalkBack
-  still reaches the page under the scrim: the drawer is drawn in its caller's box, not a window. Nothing is
-  drawn differently.
+  do. The scrim is a button named "Close drawer", the close's own words, where it was an unnamed node, and the
+  panel is a pane named by its title or `label`, so a drawer with `showCloseButton = false` has a named way
+  out. Nothing is drawn differently.
+- **An open fixed KozmosDrawer is a window of its own, so TalkBack stays in it (GAP-372).** It is hosted in a
+  window while it is open, as `KozmosDialog` is, so TalkBack no longer reaches the page's controls under its
+  scrim. It now covers the whole window, its scrim edge to edge and its panel inside the system bars, where it
+  covered the box its caller's `modifier` gave; a drawer in a box smaller than the window should be
+  `KozmosDrawerPlacement.Inline`. Its look, side, scrim, pane name and inline mode are unchanged: the window
+  draws no dim and no motion of its own, so it appears at once, as it did. Back reaches it through its window
+  wherever it is shown; it needs no back dispatcher from the host.
+- **Drawer's and Dialog's close are one close, the web's (decision 251, GAP-372).** Both draw Pointr's `x`, the
+  X the web draws, at 16, stroked 2 × 16 / 24 with round caps (8dp across), in Foreground/400, centred in a
+  48dp target, Compose's minimum touch target, where the web and SwiftUI draw 44. It was Material's
+  `Icons.Default.Close` at its own 24 (14dp across), and TalkBack read a 44dp target. The glyph is
+  `KozmosPointrIcons.X`, generated from `@kozmos-ds/icons` as Link's new-tab icon is. A drawer's own close keeps
+  its centre 38dp from the panel's top and end; the close's colour and Dialog's 48dp circle over media are
+  unchanged.
+- **KozmosDrawer takes `closeLabel` (GAP-372).** `KozmosDrawerContent` (last), `DrawerHeader` (last), and the
+  `drawerContent` and title overloads of `KozmosDrawer` (before their lambdas; the signatures before it are
+  kept, so calls by position still compile) take `closeLabel`, "Close drawer" by default as before. It names the
+  close and a fixed drawer's scrim in the product's words, as React's `closeLabel` and KozmosDialog's do.
+- **KozmosCard is a solid surface of its own, as SwiftUI's Card is.** It provides `LocalKozmosSurfaceStyle`
+  `Solid` and clears `LocalKozmosGuidanceForeground` for what it holds, so in a glass panel, or a themed guidance
+  card, its muted text and a live status keep the card's own colours (Foreground/400 and the emotion Text
+  roles), not the glass's, on the card's solid fill. SwiftUI's Card and React's `.kozmos-card` did already.
 
 ## 0.18.0 — repository snapshot
 

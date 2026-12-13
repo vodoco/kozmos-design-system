@@ -4,6 +4,7 @@ import android.os.Handler
 import android.os.Looper
 import android.view.Choreographer
 import android.view.View
+import android.view.ViewGroup
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.BroadcastFrameClock
 import androidx.compose.runtime.Composable
@@ -28,6 +29,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.toSize
+import androidx.compose.ui.window.DialogWindowProvider
 import app.cash.paparazzi.Paparazzi
 import app.cash.paparazzi.SnapshotHandler
 import java.lang.reflect.Proxy
@@ -215,6 +217,34 @@ fun Paparazzi.readSemantics(content: @Composable () -> Unit): ReadSemantics {
         }
     }
     return checkNotNull(read) { "the content was never laid out" }
+}
+
+/**
+ * What TalkBack is told by the composition [view] draws, read now: the tree
+ * of one window. A part that opens a window of its own (a Dialog's) draws
+ * there, in a tree apart from its caller's, which [LiveSemantics.read] reads;
+ * this reads the part's, from the `LocalView` its content was given.
+ */
+fun readSemanticsOf(view: View): ReadSemantics {
+    val owner = (view as ViewRootForTest).semanticsOwner
+    return ReadSemantics(
+        merged = owner.rootSemanticsNode.flatten().map(::copyOf),
+        unmerged = owner.unmergedRootSemanticsNode.flatten().map(::copyOf)
+    )
+}
+
+/**
+ * The compositions drawn in Dialog windows open now, under [root]: Paparazzi
+ * hosts a Dialog's window under the page's root view, each window's
+ * composition a view of its own, whose tree [readSemanticsOf] reads.
+ */
+fun dialogWindows(root: View): List<View> = buildList {
+    fun walk(view: View, inDialog: Boolean) {
+        val dialog = inDialog || view is DialogWindowProvider
+        if (dialog && view is ViewRootForTest) add(view)
+        if (view is ViewGroup) for (i in 0 until view.childCount) walk(view.getChildAt(i), dialog)
+    }
+    walk(root, false)
 }
 
 /**

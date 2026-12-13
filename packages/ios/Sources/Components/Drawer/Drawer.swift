@@ -125,6 +125,9 @@ public struct KozmosDrawer<Content: View>: View {
     private let description: String?
     private let bodyText: String?
     private let showsCloseButton: Bool
+    /// The close's name, read by VoiceOver: "Close drawer" by default, as
+    /// React's `closeLabel` is and KozmosDialog's is "Close dialog" (GAP-372).
+    let closeLabel: String
     private let content: () -> Content
 
     public init(
@@ -135,6 +138,7 @@ public struct KozmosDrawer<Content: View>: View {
         description: String? = nil,
         bodyText: String? = nil,
         showsCloseButton: Bool = true,
+        closeLabel: String = "Close drawer",
         @ViewBuilder content: @escaping () -> Content
     ) {
         self._isPresented = isPresented
@@ -145,6 +149,7 @@ public struct KozmosDrawer<Content: View>: View {
         self.description = description
         self.bodyText = bodyText
         self.showsCloseButton = showsCloseButton
+        self.closeLabel = closeLabel
         self.content = content
     }
 
@@ -154,6 +159,7 @@ public struct KozmosDrawer<Content: View>: View {
         placement: KozmosDrawerPlacement = .fixed,
         label: String? = nil,
         showsCloseButton: Bool = true,
+        closeLabel: String = "Close drawer",
         @ViewBuilder content: @escaping () -> Content
     ) {
         self._isPresented = isPresented
@@ -164,6 +170,7 @@ public struct KozmosDrawer<Content: View>: View {
         self.description = nil
         self.bodyText = nil
         self.showsCloseButton = showsCloseButton
+        self.closeLabel = closeLabel
         self.content = content
     }
 
@@ -174,7 +181,8 @@ public struct KozmosDrawer<Content: View>: View {
         title: String,
         description: String? = nil,
         bodyText: String? = nil,
-        showsCloseButton: Bool = true
+        showsCloseButton: Bool = true,
+        closeLabel: String = "Close drawer"
     ) where Content == EmptyView {
         self._isPresented = isPresented
         self.side = side
@@ -184,6 +192,7 @@ public struct KozmosDrawer<Content: View>: View {
         self.description = description
         self.bodyText = bodyText
         self.showsCloseButton = showsCloseButton
+        self.closeLabel = closeLabel
         self.content = { EmptyView() }
     }
 
@@ -369,17 +378,11 @@ public struct KozmosDrawer<Content: View>: View {
             .frame(maxWidth: .infinity, alignment: .leading)
 
             if showsCloseButton {
-                Button {
+                KozmosModalCloseButton(label: closeLabel) {
                     withAnimation {
                         isPresented = false
                     }
-                } label: {
-                    Image(systemName: "xmark")
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundColor(KozmosColors.primitivesColorsForeground400)
-                        .frame(width: 44, height: 44)
                 }
-                .accessibilityLabel("Close drawer")
             }
         }
     }
@@ -394,5 +397,43 @@ public struct KozmosDrawer<Content: View>: View {
             }
             content()
         }
+    }
+}
+
+/// Drawer's and Dialog's close, one on every platform (decision 251,
+/// GAP-372): Figma's close, the web's X. Pointr's `x`, as `@kozmos-ds/icons`
+/// exports it and React and Vue draw it, is the 16 icon stroked 2 × 16 / 24
+/// with round caps, 8 across, in muted grey (Foreground/400, decision 245),
+/// centred in a 44 target, and named by `label`. It was SF Symbols' `xmark`
+/// at 14 semibold, about 11 across.
+struct KozmosModalCloseButton: View {
+    let label: String
+    let action: () -> Void
+
+    /// The icon's size, `Drawer/close/icon/size` in Figma.
+    static var glyphSize: CGFloat { 16 }
+    /// The target, `Drawer/close/size` in Figma, as the web's icon button.
+    static var targetSize: CGFloat { 44 }
+
+    /// Pointr's `x`, as `@kozmos-ds/icons` exports it, `X`.
+    static let glyph: KozmosPointrGlyph = {
+        guard let data = KozmosPointrIconPaths.part("X"),
+              let glyph = KozmosPointrGlyph.outline(data.joined(separator: " ")) else {
+            preconditionFailure("X is generated into PointrIcons.generated.swift")
+        }
+        return glyph
+    }()
+
+    var body: some View {
+        Button(action: action) {
+            Self.glyph
+                .stroke(style: KozmosPointrGlyph.style(size: Self.glyphSize))
+                .foregroundColor(KozmosColors.primitivesColorsForeground400)
+                .frame(width: Self.glyphSize, height: Self.glyphSize)
+                .frame(width: Self.targetSize, height: Self.targetSize)
+                // The whole target takes the tap, not the glyph's strokes.
+                .contentShape(Rectangle())
+        }
+        .accessibilityLabel(label)
     }
 }
