@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, it, expect } from "vitest";
+import React from "react";
+import { afterEach, describe, it, expect, vi } from "vitest";
 import { RadioGroup, RadioGroupItem } from "./Radio";
 import "@testing-library/jest-dom/vitest";
 
@@ -114,5 +115,84 @@ describe("RadioGroupItem keys (GAP-296)", () => {
     // Radix moves focus a task later.
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(document.activeElement).toBe(prevent ? first : second);
+  });
+});
+
+// Decision 254 (the owner's ruling of 13 Dec): an item's own `checked`
+// stays deprecated and ignored until 1.0, as #682 left it, and says so once
+// an item in development, so no product loses it silently.
+describe("RadioGroupItem's own checked (decision 254)", () => {
+  const IGNORED_CHECKED =
+    "RadioGroupItem: checked is deprecated and ignored, as the group's value alone chooses an item; it is removed in 1.0. Pass the item's value to the group as its value or defaultValue instead (v-model or default-value in Vue).";
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllEnvs();
+  });
+
+  it("chooses nothing, and says so once an item in development", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const levels = (checked: boolean | undefined) => (
+      // Strict Mode draws twice and runs each effect twice: still once.
+      <React.StrictMode>
+        <RadioGroup aria-label="Level" defaultValue="a">
+          <RadioGroupItem value="a" label="Option A" checked={false} />
+          <RadioGroupItem value="b" label="Option B" checked={checked} />
+          <RadioGroupItem value="c" label="Option C" />
+        </RadioGroup>
+      </React.StrictMode>
+    );
+    const { rerender } = render(levels(true));
+    rerender(levels(true));
+    rerender(levels(false));
+    const [a, b, c] = screen.getAllByRole("radio");
+    // The group's value alone chooses: not b, which says it is checked,
+    // and still a, which says it is not.
+    expect(a).toHaveAttribute("aria-checked", "true");
+    expect(b).toHaveAttribute("aria-checked", "false");
+    expect(c).toHaveAttribute("aria-checked", "false");
+    expect(b).not.toHaveAttribute("checked");
+    // Once for each item that passed it, however often it is drawn.
+    expect(warn.mock.calls).toEqual([[IGNORED_CHECKED], [IGNORED_CHECKED]]);
+  });
+
+  it("says it as an item is first given it", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const levels = (checked: boolean | undefined) => (
+      <RadioGroup aria-label="Level" defaultValue="a">
+        <RadioGroupItem value="a" label="Option A" />
+        <RadioGroupItem value="b" label="Option B" checked={checked} />
+      </RadioGroup>
+    );
+    const { rerender } = render(levels(undefined));
+    expect(warn).not.toHaveBeenCalled();
+    rerender(levels(true));
+    rerender(levels(undefined));
+    rerender(levels(true));
+    expect(warn.mock.calls).toEqual([[IGNORED_CHECKED]]);
+    expect(screen.getAllByRole("radio")[0]).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+  });
+
+  it("says nothing without it, and nothing in production", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { unmount } = render(
+      <RadioGroup aria-label="Level" defaultValue="a">
+        <RadioGroupItem value="a" label="Option A" />
+        <RadioGroupItem value="b" label="Option B" variant="card" />
+        <RadioGroupItem value="c" label="Option C" variant="tile" />
+      </RadioGroup>,
+    );
+    expect(warn).not.toHaveBeenCalled();
+    unmount();
+    vi.stubEnv("NODE_ENV", "production");
+    render(
+      <RadioGroup aria-label="Level" defaultValue="a">
+        <RadioGroupItem value="a" label="Option A" checked />
+      </RadioGroup>,
+    );
+    expect(warn).not.toHaveBeenCalled();
   });
 });

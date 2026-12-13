@@ -30,7 +30,9 @@ public enum KozmosIconColor {
         case .muted: return KozmosColors.primitivesColorsForeground400
         // A theme-coloured icon on a surface: theme 600 (decision 59).
         case .primary: return KozmosColors.primitivesColorsTheme600
-        case .destructive: return KozmosColors.primitivesColorsEmotionalDanger600
+        // The danger role, React's `text-destructive-text` (decision 256):
+        // a glyph on a surface, where danger 600 is the fill.
+        case .destructive: return KozmosColors.semanticsEmotionDangerText
         }
     }
 }

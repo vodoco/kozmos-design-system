@@ -23623,6 +23623,154 @@ section(
       );
     }
   }
+  // Decision 256: destructive Badge, Counter, Tag and Chip draw React's
+  // recipes. Badge, Counter and Tag are `bg-destructive` under
+  // foreground/1000; a Chip at rest is `bg-destructive/10
+  // border-destructive/30` under danger's onSurface, the fill and the edge
+  // layers of their own at those strengths, as a strength on a bound paint
+  // does not hold, and selected `bg-destructive` edged in it under
+  // foreground/1000.
+  for (const [label, config] of [
+    ["Badge, destructive", plugin.badgeConfig("Destructive")],
+    ["Counter, destructive", plugin.counterConfig("Destructive")],
+    ["Tag, destructive", plugin.tagConfig("Destructive")],
+  ]) {
+    ok(
+      config.background === "Colors/emotional/danger/600" &&
+        config.backgroundFallback === "#D41C42" &&
+        config.foreground === "Colors/foreground/1000" &&
+        config.foregroundFallback === "#FFFFFF" &&
+        !config.stroke,
+      `${label}: the danger fill, danger 600, under foreground/1000 (${config.background} ${config.backgroundFallback}, ${config.foreground} ${config.foregroundFallback})`,
+    );
+  }
+  // Decision 256, extended on 13 Dec: Badge secondary is `bg-secondary
+  // text-secondary-foreground`, and outline `border border-input
+  // bg-background` under the page's words.
+  {
+    const secondary = plugin.badgeConfig("Secondary");
+    const outline = plugin.badgeConfig("Outline");
+    ok(
+      secondary.background === "Colors/background/200" &&
+        secondary.backgroundFallback === "#C7CAD1" &&
+        secondary.foreground === "Colors/foreground/0" &&
+        secondary.foregroundFallback === "#000000" &&
+        !secondary.stroke,
+      `Badge, secondary: background/200 under foreground/0 (${secondary.background} ${secondary.backgroundFallback}, ${secondary.foreground} ${secondary.foregroundFallback})`,
+    );
+    ok(
+      outline.background === "Colors/background/0" &&
+        outline.backgroundFallback === "#FFFFFF" &&
+        outline.foreground === "Colors/foreground/0" &&
+        outline.foregroundFallback === "#000000" &&
+        outline.stroke === "Border/Input" &&
+        outline.strokeFallback === "#747B8B",
+      `Badge, outline: background/0 under foreground/0, edged in the input edge (${outline.background} ${outline.backgroundFallback}, ${outline.foreground} ${outline.foregroundFallback}, edge ${outline.stroke} ${outline.strokeFallback})`,
+    );
+  }
+  for (const state of ["Default", "Selected"]) {
+    for (const removable of ["False", "True"]) {
+      const chip = await attemptPaint("updateChipVariant", {
+        variant: "Destructive",
+        size: "Default",
+        state,
+        removable,
+        emotion: "None",
+        variableByName: tokens.variableByName,
+        fonts: FONTS,
+        stats: freshStats(),
+      });
+      const label = named(chip, "Label Text");
+      const remove = named(chip, "Remove Button");
+      const at = `Chip Destructive ${state} Removable=${removable}`;
+      if (state === "Selected") {
+        ok(
+          fill(chip) === "Colors/emotional/danger/600" &&
+            stroke(chip) === "Colors/emotional/danger/600" &&
+            fill(label) === "Colors/foreground/1000" &&
+            (removable === "False" ||
+              iconToken(remove).join() === "Colors/foreground/1000") &&
+            !named(chip, "Chip Fill") &&
+            !named(chip, "Chip Edge"),
+          `${at}: danger 600 edged in it, foreground/1000 on it, no translucent layers (${fill(chip)}; ${stroke(chip)}; ${fill(label)}; remove ${iconToken(remove)})`,
+        );
+        continue;
+      }
+      const edge = named(chip, "Chip Edge");
+      ok(
+        chip.fills.length === 0 &&
+          chip.strokes.length === 0 &&
+          isWash(
+            chip,
+            "Chip Fill",
+            "Colors/emotional/danger/600",
+            0.1,
+            chip.width,
+            chip.height,
+          ) &&
+          named(chip, "Chip Fill").cornerRadius === chip.cornerRadius,
+        `${at}: unpainted itself, its fill danger 600 at 10 %, a layer of its own the chip's size and corner (${chip.fills.length} fills, ${chip.strokes.length} strokes; ${fill(named(chip, "Chip Fill"))} at ${named(chip, "Chip Fill") && named(chip, "Chip Fill").opacity})`,
+      );
+      ok(
+        edge &&
+          chip.children[1] === edge &&
+          edge.fills.length === 0 &&
+          edge.strokes.length === 1 &&
+          stroke(edge) === "Colors/emotional/danger/600" &&
+          Math.abs(edge.opacity - 0.3) < 1e-9 &&
+          edge.strokeWeight === 1 &&
+          edge.strokeAlign === "INSIDE" &&
+          edge.cornerRadius === chip.cornerRadius &&
+          edge.layoutPositioning === "ABSOLUTE" &&
+          edge.width === chip.width &&
+          edge.height === chip.height,
+        `${at}: its edge danger 600 at 30 %, 1 inside, a layer of its own (${edge && [stroke(edge), edge.opacity, edge.strokeAlign, edge.width, edge.height].join(", ")})`,
+      );
+      ok(
+        fill(label) === "Emotion/danger/onSurface" &&
+          (removable === "False" ||
+            iconToken(remove).join() === "Emotion/danger/onSurface"),
+        `${at}: its words and remove are danger's onSurface (${fill(label)}; remove ${iconToken(remove)})`,
+      );
+    }
+  }
+  // An Update that turns a destructive chip into another variant drops its
+  // layers, and one that paints it twice keeps one of each.
+  {
+    const chip = await attemptPaint("updateChipVariant", {
+      variant: "Destructive",
+      size: "Default",
+      state: "Default",
+      removable: "False",
+      emotion: "None",
+      variableByName: tokens.variableByName,
+      fonts: FONTS,
+      stats: freshStats(),
+    });
+    const args = (variant, state) => ({
+      variant,
+      size: "Default",
+      state,
+      removable: "False",
+      emotion: "None",
+      variableByName: tokens.variableByName,
+      fonts: FONTS,
+      stats: freshStats(),
+    });
+    await plugin.updateChipVariant(chip, args("Destructive", "Default"));
+    const twice = chip.children.map((child) => child.name);
+    await plugin.updateChipVariant(chip, args("Neutral", "Default"));
+    const neutral = chip.children.map((child) => child.name);
+    ok(
+      twice.filter((name) => name === "Chip Fill").length === 1 &&
+        twice.filter((name) => name === "Chip Edge").length === 1 &&
+        !neutral.includes("Chip Fill") &&
+        !neutral.includes("Chip Edge") &&
+        fill(chip) === "Surface/0" &&
+        stroke(chip) === "Border/Subtle",
+      `Chip: painted twice a destructive chip keeps one fill and one edge layer, and repainted Neutral it drops both (${twice.join(", ")} → ${neutral.join(", ")}; ${fill(chip)}; ${stroke(chip)})`,
+    );
+  }
   {
     const parsed = [
       "Variant=Neutral, Size=Default, State=Default, Removable=False",

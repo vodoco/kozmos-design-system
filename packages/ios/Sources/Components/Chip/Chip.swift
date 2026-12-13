@@ -228,12 +228,21 @@ public struct KozmosChip<Icon: View>: View {
     // the page, so 4.5:1 too. The variants map to emotions as neutral to
     // neutral, brand to themed and destructive to danger, and keep their own
     // drawing.
+    //
+    // Destructive is React's recipe (`packages/react/src/recipes/chip.ts`,
+    // decision 256), read through to the token. At rest the danger fill,
+    // danger 600, at 10 %, edged in it at 30 %, under danger's onSurface
+    // (`bg-destructive/10 border-destructive/30`); it was danger 0 edged in
+    // danger 200 under the Button's danger words. Selected the danger fill
+    // itself, edged in it, under foreground/1000
+    // (`bg-destructive text-destructive-foreground`); it was the Button's
+    // danger fill, danger 700.
     private var backgroundColor: Color {
         if let emotion { return selected ? emotion.text : emotion.surface }
         if selected {
             switch variant {
             case .destructive:
-                return KozmosColors.componentsPrimaryButtonsDangerButtonBackgroundIdle
+                return KozmosColors.primitivesColorsEmotionalDanger600
             case .neutral, .brand:
                 return KozmosColors.componentsPrimaryButtonsThemedButtonBackgroundIdle
             }
@@ -245,7 +254,7 @@ public struct KozmosChip<Icon: View>: View {
         case .brand:
             return KozmosColors.primitivesColorsTheme0
         case .destructive:
-            return KozmosColors.primitivesColorsEmotionalDanger0
+            return KozmosColors.primitivesColorsEmotionalDanger600.opacity(0.1)
         }
     }
 
@@ -254,7 +263,7 @@ public struct KozmosChip<Icon: View>: View {
         if selected {
             switch variant {
             case .destructive:
-                return KozmosColors.componentsPrimaryButtonsDangerButtonForegroundContentIdle
+                return KozmosColors.primitivesColorsForeground1000
             case .neutral, .brand:
                 return KozmosColors.componentsPrimaryButtonsThemedButtonForegroundContentIdle
             }
@@ -266,7 +275,7 @@ public struct KozmosChip<Icon: View>: View {
         case .brand:
             return KozmosColors.componentsSecondaryButtonsThemedButtonForegroundContentIdle
         case .destructive:
-            return KozmosColors.componentsSecondaryButtonsDangerButtonForegroundContentIdle
+            return KozmosColors.semanticsEmotionDangerOnsurface
         }
     }
 
@@ -275,7 +284,7 @@ public struct KozmosChip<Icon: View>: View {
         if selected {
             switch variant {
             case .destructive:
-                return KozmosColors.componentsPrimaryButtonsDangerButtonBackgroundIdle
+                return KozmosColors.primitivesColorsEmotionalDanger600
             case .neutral, .brand:
                 return KozmosColors.componentsPrimaryButtonsThemedButtonBackgroundIdle
             }
@@ -287,7 +296,7 @@ public struct KozmosChip<Icon: View>: View {
         case .brand:
             return KozmosColors.primitivesColorsTheme200
         case .destructive:
-            return KozmosColors.primitivesColorsEmotionalDanger200
+            return KozmosColors.primitivesColorsEmotionalDanger600.opacity(0.3)
         }
     }
 }

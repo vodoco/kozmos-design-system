@@ -184,5 +184,7 @@ internal fun resolveIconTint(color: KozmosIconColor): Color = when (color) {
     KozmosIconColor.Muted -> KozmosThemeTokens.primitivesColorsForeground400
     // An icon on a surface is theme/600, as React's text-primary is (decision 59).
     KozmosIconColor.Primary -> KozmosThemeTokens.primitivesColorsTheme600
-    KozmosIconColor.Destructive -> KozmosThemeTokens.primitivesColorsEmotionalDanger600
+    // The danger role, React's text-destructive-text (decision 256): a glyph
+    // on a surface, where danger 600 is the fill.
+    KozmosIconColor.Destructive -> KozmosThemeTokens.semanticsEmotionDangerText
 }

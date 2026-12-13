@@ -338,7 +338,8 @@ final class KozmosThemeFillTests: XCTestCase {
             XCTAssertGreaterThan(number, 4, "\(scheme): the counter's number is not the theme fill")
 
             let surface = try DrawnPixels.resolved(KozmosColors.primitivesColorsBackground0, in: scheme)
-            let dangerFill = try DrawnPixels.resolved(KozmosColors.componentsPrimaryButtonsDangerButtonBackgroundIdle, in: scheme)
+            // React's danger fill, danger 600 (decision 256).
+            let dangerFill = try DrawnPixels.resolved(KozmosColors.primitivesColorsEmotionalDanger600, in: scheme)
             let destructive = try draw(KozmosBadge("Closed", variant: .destructive, counter: "3", showCounter: true), in: scheme)
             guard let danger = destructive.boundingBox(where: DrawnPixels.matches(dangerFill, tolerance: 4)) else {
                 XCTFail("\(scheme): no destructive badge drawn")

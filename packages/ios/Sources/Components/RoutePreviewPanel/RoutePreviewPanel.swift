@@ -170,17 +170,7 @@ public struct KozmosRoutePreviewPanel<StatusContent: View, AlertContent: View>: 
                     }
 
                     if hasAlert {
-                        alert
-                            .font(KozmosTypography.subheadline)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(KozmosDimensions.primitivesLayoutSpacing150)
-                            .background(KozmosColors.primitivesColorsEmotionalAlert500.opacity(0.15))
-                            .clipShape(
-                                RoundedRectangle(
-                                    cornerRadius: KozmosDimensions.semanticsRadiusControl,
-                                    style: .continuous
-                                )
-                            )
+                        KozmosRoutePreviewAlertSlot(content: alert)
                     }
                 }
                 .padding(KozmosDimensions.primitivesLayoutSpacing200)
@@ -284,5 +274,30 @@ public extension KozmosRoutePreviewPanel where StatusContent == EmptyView, Alert
             statusContent: { EmptyView() },
             alert: { EmptyView() }
         )
+    }
+}
+
+/// The route preview's alert slot: the alert emotion's surface under its
+/// onSurface words, as React's slot draws it (`EMOTION_FILLED_CLASSES` with
+/// the alert emotion's properties, the status-colour audit of 13 Dec, item
+/// 6). It was alert 500 at 15 % under the page's words. A view of its own, so
+/// a test draws it as it is drawn here: the panel holds it in a scroll view,
+/// which a drawing without a window leaves empty.
+struct KozmosRoutePreviewAlertSlot<Content: View>: View {
+    let content: Content
+
+    var body: some View {
+        content
+            .font(KozmosTypography.subheadline)
+            .foregroundColor(KozmosColors.semanticsEmotionAlertOnsurface)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(KozmosDimensions.primitivesLayoutSpacing150)
+            .background(KozmosColors.semanticsEmotionAlertSurface)
+            .clipShape(
+                RoundedRectangle(
+                    cornerRadius: KozmosDimensions.semanticsRadiusControl,
+                    style: .continuous
+                )
+            )
     }
 }

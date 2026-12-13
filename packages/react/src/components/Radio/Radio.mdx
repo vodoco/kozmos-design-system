@@ -14,6 +14,10 @@ Use radio buttons when:
 - All available options should be visible at once (unlike Select).
 - There are fewer than 5-7 options.
 
+The group's value alone chooses an option: React's `value` or `defaultValue`, Vue's `v-model` or
+`default-value`. An item's own `checked` is deprecated and ignored, says so once in development
+(decision 254), and is removed in 1.0.
+
 ## Implementation
 
 import { PlatformSnippets } from '../PlatformSnippets';

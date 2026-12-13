@@ -14,14 +14,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Navigation
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.material3.LocalContentColor
@@ -34,6 +33,9 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import com.kozmos.components.KozmosLiveStatusText
 import com.kozmos.components.button.KozmosButton
+import com.kozmos.components.iconbutton.KozmosIconButton
+import com.kozmos.components.iconbutton.KozmosIconButtonVariant
+import com.kozmos.components.iconbutton.LocalKozmosIconButtonGlyphSize
 import com.kozmos.contracts.KozmosLiveStatusPresentation
 import com.kozmos.components.surface.KozmosSurfaceDefaults
 import com.kozmos.components.surface.KozmosSurfaceStyle
@@ -122,19 +124,23 @@ fun KozmosRouteSummary(
                 }
 
                 if (state == KozmosRouteSummaryState.Active) {
-                    // Material's own size: its 40dp state layer in a 48dp
-                    // target the row reserves. A size(40.dp) here made the
-                    // box 40, the rest left to Compose's touch-only widening.
-                    IconButton(
-                        onClick = onEndRoute,
-                        modifier = Modifier.semantics { contentDescription = endRouteLabel }
-                    ) {
-                        // Pointr's x-close at 20, as the web's (decision 253).
-                        Icon(
-                            imageVector = KozmosPointrIcons.XClose,
-                            contentDescription = null,
-                            tint = KozmosThemeTokens.primitivesColorsEmotionalDanger600,
-                            modifier = Modifier.size(20.dp)
+                    // The filled destructive icon button React
+                    // (`variant="destructive" size="icon"`) and SwiftUI
+                    // (`KozmosIconButton(variant: .destructive)`) draw: the
+                    // danger Button's fill, 44 across, under its foreground
+                    // (the status-colour audit of 13 Dec, item 7). It was a
+                    // bare X in danger 600. The row still reserves a 48dp
+                    // target round it, Material's minimum interactive size,
+                    // as every Kozmos Button's (D7). Its mark is Pointr's
+                    // x-close at 20, as the web's `w-5 h-5` and SwiftUI's
+                    // closeMarkSize (decision 253).
+                    CompositionLocalProvider(LocalKozmosIconButtonGlyphSize provides 20.dp) {
+                        KozmosIconButton(
+                            icon = KozmosPointrIcons.XClose,
+                            onClick = onEndRoute,
+                            contentDescription = endRouteLabel,
+                            modifier = Modifier.minimumInteractiveComponentSize(),
+                            variant = KozmosIconButtonVariant.Destructive
                         )
                     }
                 }

@@ -301,15 +301,24 @@ private data class ChipMetrics(
     val fontSize: androidx.compose.ui.unit.TextUnit
 )
 
+/**
+ * A chip's colours with no emotion. Destructive is React's recipe
+ * (`packages/react/src/recipes/chip.ts`, decision 256), read through to the
+ * token: at rest the danger fill, danger 600, at 10 %, edged in it at 30 %,
+ * under danger's onSurface (`bg-destructive/10 border-destructive/30`; it was
+ * danger 0 edged in danger 200 under the Button's danger words); selected the
+ * danger fill itself, edged in it, under foreground/1000 (it was the Button's
+ * danger fill, danger 700).
+ */
 @Composable
 @ReadOnlyComposable
 private fun chipColors(variant: ChipVariant, selected: Boolean): ChipColors {
     if (selected) {
         return when (variant) {
             ChipVariant.Destructive -> ChipColors(
-                container = KozmosThemeTokens.componentsPrimaryButtonsDangerButtonBackgroundIdle,
-                content = KozmosThemeTokens.componentsPrimaryButtonsDangerButtonForegroundContentIdle,
-                border = KozmosThemeTokens.componentsPrimaryButtonsDangerButtonBackgroundIdle
+                container = KozmosThemeTokens.primitivesColorsEmotionalDanger600,
+                content = KozmosThemeTokens.primitivesColorsForeground1000,
+                border = KozmosThemeTokens.primitivesColorsEmotionalDanger600
             )
             ChipVariant.Neutral,
             ChipVariant.Brand -> ChipColors(
@@ -332,9 +341,9 @@ private fun chipColors(variant: ChipVariant, selected: Boolean): ChipColors {
             border = KozmosThemeTokens.primitivesColorsTheme200
         )
         ChipVariant.Destructive -> ChipColors(
-            container = KozmosThemeTokens.primitivesColorsEmotionalDanger0,
-            content = KozmosThemeTokens.componentsSecondaryButtonsDangerButtonForegroundContentIdle,
-            border = KozmosThemeTokens.primitivesColorsEmotionalDanger200
+            container = KozmosThemeTokens.primitivesColorsEmotionalDanger600.copy(alpha = 0.1f),
+            content = KozmosThemeTokens.semanticsEmotionDangerOnsurface,
+            border = KozmosThemeTokens.primitivesColorsEmotionalDanger600.copy(alpha = 0.3f)
         )
     }
 }

@@ -20,6 +20,8 @@ import androidx.compose.material3.Divider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -216,15 +218,21 @@ fun KozmosRoutePreviewPanel(
                 }
             }
 
+            // The alert emotion's surface under its onSurface words, as
+            // React's slot draws it (`EMOTION_FILLED_CLASSES` with the alert
+            // emotion's properties; the status-colour audit of 13 Dec, item
+            // 6). It was alert 500 at 15 % under the page's words.
             if (alert != null) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(KozmosDimensions.semanticsRadiusControl))
-                        .background(KozmosThemeTokens.primitivesColorsEmotionalAlert500.copy(alpha = 0.15f))
+                        .background(KozmosThemeTokens.semanticsEmotionAlertSurface)
                         .padding(KozmosDimensions.primitivesLayoutSpacing150)
                 ) {
-                    alert()
+                    CompositionLocalProvider(LocalContentColor provides KozmosThemeTokens.semanticsEmotionAlertOnsurface) {
+                        alert()
+                    }
                 }
             }
         }

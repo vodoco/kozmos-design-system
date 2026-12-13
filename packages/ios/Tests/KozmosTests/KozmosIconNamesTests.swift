@@ -258,7 +258,7 @@ final class KozmosIconNamesTests: XCTestCase {
                 XCTAssertEqual(drawn.largestDifference(from: rtl), 0, "\(name) mirrors right to left")
             }
             let danger = try DrawnPixels.draw(KozmosIcon(name, size: .xl, color: .destructive), scale: 3)
-            let red = try DrawnPixels.resolved(KozmosColors.primitivesColorsEmotionalDanger600, in: .light)
+            let red = try DrawnPixels.resolved(KozmosColors.semanticsEmotionDangerText, in: .light)
             XCTAssertNotNil(danger.boundingBox(where: DrawnPixels.matches(red, tolerance: 12)),
                             "\(name) is not drawn in the icon's colour")
         }
@@ -312,7 +312,7 @@ final class KozmosIconNamesTests: XCTestCase {
             let rtl = try DrawnPixels.draw(KozmosIcon(name, size: .xl).environment(\.layoutDirection, .rightToLeft), scale: 3)
             XCTAssertEqual(drawn.largestDifference(from: rtl), 0, "\(name) mirrors right to left")
             let danger = try DrawnPixels.draw(KozmosIcon(name, size: .xl, color: .destructive), scale: 3)
-            let red = try DrawnPixels.resolved(KozmosColors.primitivesColorsEmotionalDanger600, in: .light)
+            let red = try DrawnPixels.resolved(KozmosColors.semanticsEmotionDangerText, in: .light)
             XCTAssertNotNil(danger.boundingBox(where: DrawnPixels.matches(red, tolerance: 12)), "\(name) is not drawn in the icon's colour")
         }
         XCTAssertEqual(KozmosPointrIconPaths.data("utensils")?.count, 3, "utensils is not the web's three paths")
@@ -371,7 +371,7 @@ final class KozmosIconNamesTests: XCTestCase {
                 XCTAssertEqual(drawn.largestDifference(from: rtl), 0, "\(name) mirrors right to left")
             }
             let danger = try DrawnPixels.draw(KozmosIcon(name, size: .xl, color: .destructive), scale: 3)
-            let red = try DrawnPixels.resolved(KozmosColors.primitivesColorsEmotionalDanger600, in: .light)
+            let red = try DrawnPixels.resolved(KozmosColors.semanticsEmotionDangerText, in: .light)
             XCTAssertNotNil(danger.boundingBox(where: DrawnPixels.matches(red, tolerance: 12)), "\(name) is not drawn in the icon's colour")
         }
     }
