@@ -19,7 +19,7 @@ const RUN_NAMESPACE = "kozmos_ds_importer";
  * Derived from a hash of this file by `pnpm figma:stamp`, and held current by
  * `pnpm figma:stamp --check`. Never edit it by hand.
  */
-const PLUGIN_BUILD = "0e46cf31e966";
+const PLUGIN_BUILD = "e63e5cb5e598";
 const EXAMPLE_CHILD_SIZING_DATA_KEY = "exampleChildSizing";
 // Inter, because Figma takes one real family and the System role is a stack.
 // `ui-sans-serif, system-ui, -apple-system, ... Roboto ...` resolves to SF Pro
@@ -63038,6 +63038,44 @@ async function updateFeedbackCardVariant(
   // Success replaces the form outright. Leaving a disabled form behind the
   // confirmation would suggest the rating is still editable.
   if (success) {
+    // React's thanks: its mark, a check in the success text role on a 48
+    // disc of success 800 at 10 % (bg-success/10 text-success-text), over
+    // its heading in text-foreground, both centred. The heading bound the
+    // success role, and there was no mark (the status colour audit of 13 Dec
+    // 2026, item 9). The check is the curated "check": the library has no
+    // check-circle, React's CheckCircle.
+    component.counterAxisAlignItems = "CENTER";
+    const mark = figma.createFrame();
+    mark.name = "Success Mark";
+    mark.layoutMode = "HORIZONTAL";
+    mark.primaryAxisSizingMode = "FIXED";
+    mark.counterAxisSizingMode = "FIXED";
+    mark.primaryAxisAlignItems = "CENTER";
+    mark.counterAxisAlignItems = "CENTER";
+    mark.resizeWithoutConstraints(48, 48);
+    mark.cornerRadius = 24;
+    mark.fills = [];
+    mark.strokes = [];
+    mark.clipsContent = false;
+    insertTranslucentTokenLayer(mark, {
+      name: "Success Mark Fill",
+      token: { name: "Colors/emotional/success/800", fallback: "#197F4C" },
+      opacity: 0.1,
+      shape: "ellipse",
+      variableByName,
+      stats,
+    });
+    const check = await productSdkIconInstance({
+      iconName: "check",
+      token: { name: "Emotion/success/text", fallback: "#14653D" },
+      size: 24,
+      variableByName,
+      stats,
+      owner: "FeedbackCard",
+      fallbackToDefault: false,
+    });
+    if (check) mark.appendChild(check);
+    component.appendChild(mark);
     const successText = await productSdkText({
       name: "Success Text",
       characters: "Thanks for your feedback.",
@@ -63046,14 +63084,14 @@ async function updateFeedbackCardVariant(
       bold: true,
       fontSize: 16,
       lineHeight: 24,
-      // The success text role (decision 250), where it bound success 900.
-      colorToken: "Emotion/success/text",
-      colorFallback: "#14653D",
+      colorToken: "Colors/foreground/0",
+      colorFallback: "#000000",
       variableByName,
       stats,
       width: contentWidth,
       wrap: true,
     });
+    successText.textAlignHorizontal = "CENTER";
     appendWithSizing(component, successText, "FILL", "HUG");
     return;
   }
@@ -64650,6 +64688,12 @@ const DASHBOARD_DANGER = {
   name: "Colors/emotional/danger/600",
   fallback: "#D41C42",
 };
+// A field's error words: the danger text role, as the code's are; they bound
+// danger 600. The edge and the remove icon keep DASHBOARD_DANGER.
+const DASHBOARD_DANGER_TEXT = {
+  name: "Emotion/danger/text",
+  fallback: "#B01736",
+};
 const DASHBOARD_MUTED = { name: "Colors/foreground/400", fallback: "#5D626F" };
 
 async function dashboardText(
@@ -64793,7 +64837,7 @@ async function dashboardLabelledField(
         "Error Text",
         error,
         "fieldMeta",
-        DASHBOARD_DANGER,
+        DASHBOARD_DANGER_TEXT,
         width,
         context,
       ),
@@ -82303,22 +82347,28 @@ async function updateAlertVariant(
   component.resizeWithoutConstraints(360, 92);
   component.cornerRadius = KOZMOS_RADIUS.container;
   component.clipsContent = false;
-  component.fills = [
-    paintFromVariable(
-      config.background,
-      config.backgroundFallback,
-      variableByName,
-      stats,
-    ),
-  ];
-  component.strokes = [
-    paintFromVariable(
-      config.stroke,
-      config.strokeFallback,
-      variableByName,
-      stats,
-    ),
-  ];
+  // A status alert has no fill and no edge of its own: its edge is the
+  // Alert Edge layer, at 50 % (decision 256).
+  component.fills = config.edge
+    ? []
+    : [
+        paintFromVariable(
+          config.background,
+          config.backgroundFallback,
+          variableByName,
+          stats,
+        ),
+      ];
+  component.strokes = config.edge
+    ? []
+    : [
+        paintFromVariable(
+          config.stroke,
+          config.strokeFallback,
+          variableByName,
+          stats,
+        ),
+      ];
   component.strokeWeight = 1;
   component.setSharedPluginData(RUN_NAMESPACE, "kind", "component-variant");
   component.setSharedPluginData(RUN_NAMESPACE, "component", "Alert");
@@ -82331,6 +82381,24 @@ async function updateAlertVariant(
     fonts,
     stats,
   });
+
+  const staleEdge = directChildNamed(component, "Alert Edge");
+  if (staleEdge) staleEdge.remove();
+  if (config.edge) {
+    const edge = insertGap206Edge(
+      component,
+      {
+        name: "Alert Edge",
+        token: config.edge,
+        opacity: 0.5,
+        radius: KOZMOS_RADIUS.container,
+      },
+      { variableByName, stats },
+    );
+    // Behind the icon and the words, the alert's size once it hugs them.
+    component.insertChild(0, edge);
+    holdGap206Layers(component, ["Alert Edge"], "Alert", stats);
+  }
 }
 
 async function createEmptyStateVariant({
@@ -89673,10 +89741,12 @@ async function syncFormFieldVariantChildren({
       stats,
     );
     mark.characters = "*";
+    // The danger text role, as React's `kozmos-field-required` is: it bound
+    // danger 600.
     mark.fills = [
       paintFromVariable(
-        "Colors/emotional/danger/600",
-        "#D41C42",
+        "Emotion/danger/text",
+        "#B01736",
         variableByName,
         stats,
       ),
@@ -101131,9 +101201,11 @@ function textToneConfig(tone) {
       foreground: "Colors/theme/600",
       foregroundFallback: "#1051E8",
     },
+    // The danger text role, as React's `color="destructive"` is: it bound
+    // danger 600.
     Destructive: {
-      foreground: "Colors/emotional/danger/600",
-      foregroundFallback: "#D41C42",
+      foreground: "Emotion/danger/text",
+      foregroundFallback: "#B01736",
     },
   };
 
@@ -101776,10 +101848,12 @@ function segmentedControlLabelColor({ disabled, error, selected }) {
     };
   }
 
+  // The danger text role, as the code's words in error are: it bound danger
+  // 600.
   if (error && selected) {
     return {
-      token: "Colors/emotional/danger/600",
-      fallback: "#D41C42",
+      token: "Emotion/danger/text",
+      fallback: "#B01736",
     };
   }
 
@@ -101850,23 +101924,27 @@ function checkboxConfig(checked, state) {
   // Checked, the box is a prominent fill: the theme fill, its edge the fill's
   // colour, and the mark on it the theme foreground, white in both themes
   // (decision 59). foreground/1000 turned the mark black in the dark.
+  // In error, checked or mixed, the theme fill's edge still, as React's
+  // aria-checked classes win over border-destructive (decision 256): it was
+  // danger 600. Unchecked, the danger 600 edge. The label in error is the
+  // danger text role, React's text-destructive-text, where it was danger 600.
   return {
     controlFill: isChecked ? THEME_FILL.name : null,
-    controlStroke: isError
-      ? "Colors/emotional/danger/600"
-      : isChecked
-        ? THEME_FILL.name
+    controlStroke: isChecked
+      ? THEME_FILL.name
+      : isError
+        ? "Colors/emotional/danger/600"
         : "Border/Input",
     mark: THEME_FILL_FOREGROUND.name,
-    label: isError ? "Colors/emotional/danger/600" : "Colors/foreground/0",
+    label: isError ? "Emotion/danger/text" : "Colors/foreground/0",
     controlFillFallback: THEME_FILL.fallback,
-    controlStrokeFallback: isError
-      ? "#D41C42"
-      : isChecked
-        ? THEME_FILL.fallback
+    controlStrokeFallback: isChecked
+      ? THEME_FILL.fallback
+      : isError
+        ? "#D41C42"
         : "#747B8B",
     markFallback: THEME_FILL_FOREGROUND.fallback,
-    labelFallback: isError ? "#D41C42" : "#000000",
+    labelFallback: isError ? "#B01736" : "#000000",
   };
 }
 
@@ -101894,15 +101972,18 @@ function radioConfig(checked, state) {
       : isChecked
         ? "Colors/theme/600"
         : "Border/Input",
-    dot: isError ? "Colors/emotional/danger/600" : THEME_FILL.name,
-    label: isError ? "Colors/emotional/danger/600" : "Colors/foreground/0",
+    // In error the dot is the danger text role, as React's
+    // aria-checked:text-destructive-text is, and the label too (decision
+    // 256): both were danger 600. The ring stays danger 600.
+    dot: isError ? "Emotion/danger/text" : THEME_FILL.name,
+    label: isError ? "Emotion/danger/text" : "Colors/foreground/0",
     controlStrokeFallback: isError
       ? "#D41C42"
       : isChecked
         ? "#1051E8"
         : "#747B8B",
-    dotFallback: isError ? "#D41C42" : THEME_FILL.fallback,
-    labelFallback: isError ? "#D41C42" : "#000000",
+    dotFallback: isError ? "#B01736" : THEME_FILL.fallback,
+    labelFallback: isError ? "#B01736" : "#000000",
   };
 }
 
@@ -101983,11 +102064,12 @@ function switchConfig(checked, state) {
         : "Colors/foreground/500",
       trackStroke: "Colors/emotional/danger/600",
       thumbFill: "Colors/background/0",
-      label: "Colors/emotional/danger/600",
+      // The danger text role, as the code's label in error is.
+      label: "Emotion/danger/text",
       trackFillFallback: isChecked ? "#D41C42" : "#747B8B",
       trackStrokeFallback: "#D41C42",
       thumbFillFallback: "#FFFFFF",
-      labelFallback: "#D41C42",
+      labelFallback: "#B01736",
     };
   }
 
@@ -102030,17 +102112,19 @@ function inputConfig(state, status) {
   }
 
   if (isError || isWarning || isSuccess) {
-    // A warning's and a success's words, the label and the message, are
-    // their emotion's text role, as the code's field message is: the
+    // A status's words, the label and the message, are its emotion's text
+    // role, as the code's are (decision 255, on every platform): the
     // ramp's 900 in light, and a green and an amber in dark (decision 250),
-    // where 900 read near-white. The edge is what the code draws, React's
+    // where 900 read near-white; an error's the danger text role, where it
+    // bound danger 600. The value, the placeholder and the field's action
+    // icons stay as at rest. The edge is what the code draws, React's
     // `border-warning` and `border-success`, and SwiftUI's and Compose's
     // since: the ramp's 800, where it was 900.
     const tone = isError
       ? {
           token: "Colors/emotional/danger/600",
-          words: "Colors/emotional/danger/600",
-          fallback: "#D41C42",
+          words: "Emotion/danger/text",
+          fallback: "#B01736",
           edgeFallback: "#D41C42",
         }
       : isWarning
@@ -102113,13 +102197,14 @@ function sliderConfig(state, status) {
       rangeFill: "Colors/emotional/danger/600",
       thumbFill: "Colors/background/0",
       thumbStroke: "Colors/emotional/danger/600",
-      label: "Colors/emotional/danger/600",
+      // The danger text role, as the code's label in error is.
+      label: "Emotion/danger/text",
       trackFillFallback: "#C7CAD1",
       trackStrokeFallback: "#747B8B",
       rangeFillFallback: "#D41C42",
       thumbFillFallback: "#FFFFFF",
       thumbStrokeFallback: "#D41C42",
-      labelFallback: "#D41C42",
+      labelFallback: "#B01736",
     };
   }
 
@@ -102209,44 +102294,36 @@ function alertConfig(variant) {
       strokeFallback: "#C7CAD1",
       foregroundFallback: "#000000",
     },
+    // A status alert is React's (decision 256): no fill of its own, and its
+    // edge its emotion's fill step at 50 %, as border-destructive/50,
+    // border-warning/50, border-success/50 and border-info/50 are, drawn
+    // as the Alert Edge layer (a strength on a bound paint does not hold).
+    // Its words and icon are the text role: the ramp's 900 in light, a green
+    // and an amber in dark (decision 250); danger's 700, where they bound
+    // danger 600; Info's the informative one, where they bound theme 600.
     Destructive: {
       icon: "alert-circle",
-      background: "Surface/0",
-      stroke: "Colors/emotional/danger/600",
-      foreground: "Colors/emotional/danger/600",
-      backgroundFallback: "#FFFFFF",
-      strokeFallback: "#D41C42",
-      foregroundFallback: "#D41C42",
+      edge: { name: "Colors/emotional/danger/600", fallback: "#D41C42" },
+      foreground: "Emotion/danger/text",
+      foregroundFallback: "#B01736",
     },
-    // Success and warning are their emotion's text role, words, icon and
-    // edge, as SwiftUI's and Compose's alerts draw them and React's words:
-    // the ramp's 900 in light, a green and an amber in dark (decision 250).
     Success: {
       icon: "check",
-      background: "Surface/0",
-      stroke: "Emotion/success/text",
+      edge: { name: "Colors/emotional/success/800", fallback: "#197F4C" },
       foreground: "Emotion/success/text",
-      backgroundFallback: "#FFFFFF",
-      strokeFallback: "#14653D",
       foregroundFallback: "#14653D",
     },
     Warning: {
       icon: "alert-triangle",
-      background: "Surface/0",
-      stroke: "Emotion/alert/text",
+      edge: { name: "Colors/emotional/alert/800", fallback: "#A06B04" },
       foreground: "Emotion/alert/text",
-      backgroundFallback: "#FFFFFF",
-      strokeFallback: "#744D03",
       foregroundFallback: "#744D03",
     },
     Info: {
       icon: "info-circle",
-      background: "Surface/0",
-      stroke: "Colors/theme/600",
-      foreground: "Colors/theme/600",
-      backgroundFallback: "#FFFFFF",
-      strokeFallback: "#1051E8",
-      foregroundFallback: "#1051E8",
+      edge: { name: "Colors/emotional/info/700", fallback: "#2379A4" },
+      foreground: "Emotion/informative/text",
+      foregroundFallback: "#1C6082",
     },
   };
 

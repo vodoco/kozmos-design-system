@@ -1124,7 +1124,8 @@ section("POIDetailPanel");
   );
   ok(
     replay.kept.every(
-      (variant, i) => variant && variant.name === `${oldNames[i]}, GoState=Ready`,
+      (variant, i) =>
+        variant && variant.name === `${oldNames[i]}, GoState=Ready`,
     ),
     `each of the 3 keeps its node id and is renamed GoState=Ready (${replay.kept.map((v) => (v ? v.name : "gone")).join("; ")})`,
   );
@@ -5601,14 +5602,13 @@ section("Decision 59: the theme fill and what sits on it");
     });
     const mixedBox = named(mixed, "Checkbox Control");
     const mixedMark = mixedBox && named(mixedBox, "Checkbox Mark");
-    const edge = state === "Error" ? "Colors/emotional/danger/600" : FILL;
+    // In error too, as React's aria-checked and aria-[checked=mixed]
+    // classes win over border-destructive (decision 256): it was danger 600.
     ok(
       mixed.name === `Checked=Indeterminate, State=${state}` &&
         mixedBox &&
         reads(mixedBox.fills[0]) === fill &&
-        (state === "Error"
-          ? boundVariableName(mixedBox.strokes[0]) === edge
-          : reads(mixedBox.strokes[0]) === fill) &&
+        reads(mixedBox.strokes[0]) === fill &&
         reads(markPaint(mixedMark)) === ink &&
         isDash(mixedMark) &&
         !isDash(check),
@@ -5935,7 +5935,12 @@ section("Decision 59: the theme fill and what sits on it");
   // 800, where they bound 900.
   for (const [status, role, step, stepHex] of [
     ["Warning", "Emotion/alert/text", "Colors/emotional/alert/800", "#A06B04"],
-    ["Success", "Emotion/success/text", "Colors/emotional/success/800", "#197F4C"],
+    [
+      "Success",
+      "Emotion/success/text",
+      "Colors/emotional/success/800",
+      "#197F4C",
+    ],
   ]) {
     const field = plugin.inputConfig("Default", status);
     const alert = plugin.alertConfig(status);
@@ -5946,23 +5951,225 @@ section("Decision 59: the theme fill and what sits on it");
         field.fieldStrokeFallback === stepHex &&
         plugin.focusRingVariableForInputStatus(status) === step &&
         plugin.focusRingFallbackForInputStatus(status) === stepHex &&
-        alert.foreground === role &&
-        alert.stroke === role,
-      `a ${status} field's words and a ${status} Alert bind ${role}, and the field's edge and focus ring ${step} (decision 250): the field's label ${field.label}, message ${field.helper}, edge ${field.fieldStroke} ${field.fieldStrokeFallback}, focus ring ${plugin.focusRingVariableForInputStatus(status)} ${plugin.focusRingFallbackForInputStatus(status)}; the Alert's ink ${alert.foreground}, edge ${alert.stroke}`,
+        alert.foreground === role,
+      `a ${status} field's words and a ${status} Alert's bind ${role}, and the field's edge and focus ring ${step} (decision 250): the field's label ${field.label}, message ${field.helper}, edge ${field.fieldStroke} ${field.fieldStrokeFallback}, focus ring ${plugin.focusRingVariableForInputStatus(status)} ${plugin.focusRingFallbackForInputStatus(status)}; the Alert's ink ${alert.foreground}`,
     );
   }
-  // FeedbackCard's thanks and RouteOptionCard's warning are status words
-  // too: the success and alert text roles (decision 250), where they bound
-  // the 900 steps.
+  // RouteOptionCard's warning is a status's words: the alert text role
+  // (decision 250), where it bound alert 900. FeedbackCard's thanks heading
+  // is React's `text-foreground`, foreground 0: it bound the success role
+  // (the status colour audit of 13 Dec 2026, item 9).
   for (const [painter, value, layer, role] of [
-    ["updateFeedbackCardVariant", "Success", "Success Text", "Emotion/success/text"],
-    ["updateRouteOptionCardVariant", "Warning", "Warning Text", "Emotion/alert/text"],
+    [
+      "updateFeedbackCardVariant",
+      "Success",
+      "Success Text",
+      "Colors/foreground/0",
+    ],
+    [
+      "updateRouteOptionCardVariant",
+      "Warning",
+      "Warning Text",
+      "Emotion/alert/text",
+    ],
   ]) {
     const component = await painted(painter, { value });
     const text = named(component, layer);
     ok(
       text && boundVariableName(text.fills[0]) === role,
       `${painter.replace(/^update|Variant$/g, "")} ${value}: ${layer} binds ${role} (${text && boundVariableName(text.fills[0])})`,
+    );
+  }
+  // Decision 255 (the owner's ruling of 13 Dec 2026, Material's convention,
+  // on every platform): a field's label and message are its status's text
+  // role, an error's the danger text role, where they bound danger 600; its
+  // value, its steppers' glyphs, its placeholder and its password toggle are
+  // as at rest; its edge is the status's step.
+  {
+    const field = plugin.inputConfig("Default", "Error");
+    ok(
+      field.label === "Emotion/danger/text" &&
+        field.helper === "Emotion/danger/text" &&
+        field.labelFallback === "#B01736" &&
+        field.helperFallback === "#B01736" &&
+        field.fieldStroke === "Colors/emotional/danger/600" &&
+        field.fieldStrokeFallback === "#D41C42",
+      `an Error field's label and message bind Emotion/danger/text and its edge danger 600 (decision 255): label ${field.label} ${field.labelFallback}, message ${field.helper} ${field.helperFallback}, edge ${field.fieldStroke} ${field.fieldStrokeFallback}`,
+    );
+    const input = await painted("updateInputVariant", {
+      state: "Default",
+      status: "Error",
+    });
+    const inputLabel = named(input, "Label Text");
+    ok(
+      inputLabel &&
+        boundVariableName(inputLabel.fills[0]) === "Emotion/danger/text",
+      `Input, Error: its Label Text binds Emotion/danger/text (${inputLabel && boundVariableName(inputLabel.fills[0])})`,
+    );
+    for (const status of ["Error", "Warning", "Success"]) {
+      const config = plugin.inputConfig("Default", status);
+      const value = plugin.numberInputValueColorConfig("Default", config);
+      ok(
+        value.token === "Colors/foreground/0" &&
+          config.placeholder === "Colors/foreground/400",
+        `a ${status} field's value and steppers bind foreground 0 and its placeholder and password toggle foreground 400, as at rest (decision 255): ${value.token}, ${config.placeholder}`,
+      );
+    }
+  }
+  // Decision 256: a status Alert is React's. Its edge is its emotion's fill
+  // step at 50 %, a layer of its own (a strength on a bound paint does not
+  // hold), as border-destructive/50 and the like: danger 600, alert 800,
+  // success 800, info 700. It has no fill and no edge of its own. Its words
+  // and icon are the text role, Info's the informative one, where it bound
+  // theme 600, and Destructive's the danger one, where it bound danger 600.
+  for (const [variant, step, stepHex, role] of [
+    [
+      "Destructive",
+      "Colors/emotional/danger/600",
+      "#D41C42",
+      "Emotion/danger/text",
+    ],
+    ["Warning", "Colors/emotional/alert/800", "#A06B04", "Emotion/alert/text"],
+    [
+      "Success",
+      "Colors/emotional/success/800",
+      "#197F4C",
+      "Emotion/success/text",
+    ],
+    [
+      "Info",
+      "Colors/emotional/info/700",
+      "#2379A4",
+      "Emotion/informative/text",
+    ],
+  ]) {
+    const alert = await painted("updateAlertVariant", { value: variant });
+    const edge = alert.children.find((child) => child.name === "Alert Edge");
+    const title = named(alert, "Title");
+    const description = named(alert, "Description");
+    const icon = alert.children.find((child) => child.name === "Icon") || null;
+    ok(
+      alert.fills.length === 0 &&
+        alert.strokes.length === 0 &&
+        edge &&
+        edge.layoutPositioning === "ABSOLUTE" &&
+        edge.fills.length === 0 &&
+        boundVariableName(edge.strokes[0]) === step &&
+        toHex(edge.strokes[0].color) === stepHex &&
+        Math.abs(edge.opacity - 0.5) < 0.001 &&
+        title &&
+        boundVariableName(title.fills[0]) === role &&
+        description &&
+        boundVariableName(description.fills[0]) === role &&
+        (!icon || boundVariableName(markPaint(icon)) === role),
+      `Alert ${variant}: no fill or edge of its own, an Alert Edge of ${step} at 50 %, and its words and icon ${role} (decision 256): fills ${alert.fills.length}, strokes ${alert.strokes.length}, edge ${edge ? `${boundVariableName(edge.strokes[0])} ${toHex(edge.strokes[0] && edge.strokes[0].color)} at ${edge.opacity}` : "none"}, title ${title && boundVariableName(title.fills[0])}, description ${description && boundVariableName(description.fills[0])}, icon ${icon && boundVariableName(markPaint(icon))}`,
+    );
+  }
+  {
+    const alert = await painted("updateAlertVariant", { value: "Default" });
+    ok(
+      boundVariableName(alert.fills[0]) === "Surface/0" &&
+        boundVariableName(alert.strokes[0]) === "Border/Subtle" &&
+        !alert.children.some((child) => child.name === "Alert Edge"),
+      `Alert Default keeps its surface and its subtle edge (${boundVariableName(alert.fills[0])}, ${boundVariableName(alert.strokes[0])})`,
+    );
+  }
+  // Decision 256: a chosen Radio's dot in error is the danger text role, as
+  // React's aria-checked:text-destructive-text; its ring stays danger 600.
+  // A checked Checkbox in error is the theme fill, edge and all.
+  {
+    const radio = plugin.radioConfig("Checked", "Error");
+    ok(
+      radio.dot === "Emotion/danger/text" &&
+        radio.dotFallback === "#B01736" &&
+        radio.controlStroke === "Colors/emotional/danger/600",
+      `Radio, checked, Error: the dot binds Emotion/danger/text and the ring danger 600 (decision 256): ${radio.dot} ${radio.dotFallback}, ${radio.controlStroke}`,
+    );
+    const checked = plugin.checkboxConfig("Checked", "Error");
+    const unchecked = plugin.checkboxConfig("Unchecked", "Error");
+    ok(
+      checked.controlStroke === FILL &&
+        checked.controlFill === FILL &&
+        unchecked.controlStroke === "Colors/emotional/danger/600",
+      `Checkbox, Error: checked, the theme fill edge and all; unchecked, the danger 600 edge (decision 256): ${checked.controlFill}/${checked.controlStroke}, ${unchecked.controlStroke}`,
+    );
+  }
+  // The status colour audit of 13 Dec 2026, item 8: words in error bind the
+  // danger text role, as the code's text-destructive-text, where they bound
+  // danger 600. Chip and RoutePreviewPanel are another branch's (Task F).
+  {
+    const words = [
+      [
+        "Checkbox's label in error",
+        plugin.checkboxConfig("Unchecked", "Error").label,
+      ],
+      [
+        "Radio's label in error",
+        plugin.radioConfig("Unchecked", "Error").label,
+      ],
+      [
+        "Switch's label in error",
+        plugin.switchConfig("Unchecked", "Error").label,
+      ],
+      [
+        "Slider's label in error",
+        plugin.sliderConfig("Default", "Error").label,
+      ],
+      [
+        "SegmentedControl's chosen word in error",
+        plugin.segmentedControlLabelColor({
+          disabled: false,
+          error: true,
+          selected: true,
+        }).token,
+      ],
+      ["Text, Destructive", plugin.textToneConfig("Destructive").foreground],
+    ];
+    const formField = await painted("updateFormFieldVariant", {
+      content: "Basic",
+      status: "Default",
+      required: "True",
+    });
+    const mark = named(formField, "Required Mark");
+    words.push([
+      "FormField's required mark",
+      mark && boundVariableName(mark.fills[0]),
+    ]);
+    const ratingEditor = await painted("updateRatingEditorVariant", {
+      value: "Error",
+    });
+    const ratingError = named(ratingEditor, "Error Text");
+    words.push([
+      "RatingEditor's error",
+      ratingError && boundVariableName(ratingError.fills[0]),
+    ]);
+    const wrong = words.filter(([, bound]) => bound !== "Emotion/danger/text");
+    ok(
+      wrong.length === 0,
+      `words in error bind Emotion/danger/text (the audit's item 8): ${wrong.map(([name, bound]) => `${name} ${bound}`).join("; ") || "all"}`,
+    );
+  }
+  // FeedbackCard's thanks mark is React's: a check in the success text role
+  // on a 48 disc of success 800 at 10 % (bg-success/10 text-success-text).
+  {
+    const card = await painted("updateFeedbackCardVariant", {
+      value: "Success",
+    });
+    const mark = named(card, "Success Mark");
+    const disc = mark && named(mark, "Success Mark Fill");
+    const check =
+      mark && mark.children.find((child) => child.type === "INSTANCE");
+    ok(
+      mark &&
+        Math.round(mark.width) === 48 &&
+        Math.round(mark.height) === 48 &&
+        disc &&
+        disc.type === "ELLIPSE" &&
+        boundVariableName(disc.fills[0]) === "Colors/emotional/success/800" &&
+        Math.abs(disc.opacity - 0.1) < 0.001 &&
+        check &&
+        boundVariableName(markPaint(check)) === "Emotion/success/text",
+      `FeedbackCard Success: a 48 Success Mark, a disc of success 800 at 10 % and a check in Emotion/success/text (${mark ? `${mark.width}×${mark.height}` : "no mark"}; disc ${disc && `${disc.type} ${boundVariableName(disc.fills[0])} at ${disc.opacity}`}; check ${check && boundVariableName(markPaint(check))})`,
     );
   }
   const button = await plugin.createButtonVariant({
