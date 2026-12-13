@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-18T17:55:15.451Z",
+  "generatedAt": "2026-12-13T14:43:17.703Z",
   "target": {
     "fileKey": null,
     "fileName": "Kozmos DS - Core Library",
@@ -7462,7 +7462,7 @@
         },
         "dark": {
           "kind": "alias",
-          "path": "Primitives/Colors/emotional/success/900"
+          "path": "Primitives/Colors/emotional/success/600"
         }
       }
     },
@@ -7626,7 +7626,7 @@
         },
         "dark": {
           "kind": "alias",
-          "path": "Primitives/Colors/emotional/alert/900"
+          "path": "Primitives/Colors/emotional/alert/500"
         }
       }
     },

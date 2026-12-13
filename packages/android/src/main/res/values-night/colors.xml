@@ -339,13 +339,13 @@
   <color name="semantics_emotion_themed_text">@color/primitives_colors_theme_600</color>
   <color name="semantics_emotion_success_surface">@color/primitives_colors_emotional_success_100</color>
   <color name="semantics_emotion_success_on_surface">@color/primitives_colors_emotional_success_900</color>
-  <color name="semantics_emotion_success_text">@color/primitives_colors_emotional_success_900</color>
+  <color name="semantics_emotion_success_text">@color/primitives_colors_emotional_success_600</color>
   <color name="semantics_emotion_danger_surface">@color/primitives_colors_emotional_danger_100</color>
   <color name="semantics_emotion_danger_on_surface">@color/primitives_colors_emotional_danger_900</color>
   <color name="semantics_emotion_danger_text">@color/primitives_colors_emotional_danger_700</color>
   <color name="semantics_emotion_alert_surface">@color/primitives_colors_emotional_alert_100</color>
   <color name="semantics_emotion_alert_on_surface">@color/primitives_colors_emotional_alert_900</color>
-  <color name="semantics_emotion_alert_text">@color/primitives_colors_emotional_alert_900</color>
+  <color name="semantics_emotion_alert_text">@color/primitives_colors_emotional_alert_500</color>
   <color name="semantics_emotion_alert_fill">@color/primitives_colors_emotional_alert_600</color>
   <color name="semantics_emotion_alert_on_fill">@color/primitives_colors_foreground_1000</color>
   <color name="semantics_emotion_informative_surface">@color/primitives_colors_emotional_info_100</color>

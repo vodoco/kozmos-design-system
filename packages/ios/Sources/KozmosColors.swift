@@ -2074,11 +2074,11 @@ public class KozmosColors {
     public static var semanticsEmotionSuccessText: Color {
         #if canImport(UIKit)
         return Color(UIColor { traitCollection in
-            return traitCollection.userInterfaceStyle == .dark ? UIColor(hex: "#CBF5E0") : UIColor(hex: "#14653D")
+            return traitCollection.userInterfaceStyle == .dark ? UIColor(hex: "#4BDC93") : UIColor(hex: "#14653D")
         })
         #elseif canImport(AppKit)
         return Color(NSColor(name: nil, dynamicProvider: { appearance in
-            return appearance.name == .darkAqua ? NSColor(hex: "#CBF5E0") : NSColor(hex: "#14653D")
+            return appearance.name == .darkAqua ? NSColor(hex: "#4BDC93") : NSColor(hex: "#14653D")
         }))
         #else
         return Color.clear
@@ -2152,11 +2152,11 @@ public class KozmosColors {
     public static var semanticsEmotionAlertText: Color {
         #if canImport(UIKit)
         return Color(UIColor { traitCollection in
-            return traitCollection.userInterfaceStyle == .dark ? UIColor(hex: "#FEEED0") : UIColor(hex: "#744D03")
+            return traitCollection.userInterfaceStyle == .dark ? UIColor(hex: "#FAB735") : UIColor(hex: "#744D03")
         })
         #elseif canImport(AppKit)
         return Color(NSColor(name: nil, dynamicProvider: { appearance in
-            return appearance.name == .darkAqua ? NSColor(hex: "#FEEED0") : NSColor(hex: "#744D03")
+            return appearance.name == .darkAqua ? NSColor(hex: "#FAB735") : NSColor(hex: "#744D03")
         }))
         #else
         return Color.clear

@@ -1010,10 +1010,13 @@ object KozmosThemeTokens {
      * The emotion as text or a glyph on the page itself — white or either grey
      * a panel, card or sheet paints (background/0, /50, /100). The step
      * differs per emotion because the ramps reach 4.5:1 on background/100 at
-     * different places: success and alert 900, informative 800, danger 700,
-     * themed 600. Measured on white alone they were one step lighter, and four
-     * of six failed on a sheet's grey. The product draws success at 600, which
-     * is 2.74:1 even on white.
+     * different places: in light, success and alert 900, informative 800,
+     * danger 700, themed 600. Measured on white alone they were one step
+     * lighter, and four of six failed on a sheet's grey. The product draws
+     * success at 600, which is 2.74:1 even on white. In dark, success 600 and
+     * alert 500 (decision 250: their 900 read near-white, so Available and
+     * Status unknown looked alike beside Busy's pink), informative 800, danger
+     * 700 and themed 600, each 4.5:1 or more on the dark greys.
      */
     val semanticsEmotionNeutralText: Color
         @Composable @ReadOnlyComposable get() = themed(
@@ -1046,10 +1049,13 @@ object KozmosThemeTokens {
      * The emotion as text or a glyph on the page itself — white or either grey
      * a panel, card or sheet paints (background/0, /50, /100). The step
      * differs per emotion because the ramps reach 4.5:1 on background/100 at
-     * different places: success and alert 900, informative 800, danger 700,
-     * themed 600. Measured on white alone they were one step lighter, and four
-     * of six failed on a sheet's grey. The product draws success at 600, which
-     * is 2.74:1 even on white.
+     * different places: in light, success and alert 900, informative 800,
+     * danger 700, themed 600. Measured on white alone they were one step
+     * lighter, and four of six failed on a sheet's grey. The product draws
+     * success at 600, which is 2.74:1 even on white. In dark, success 600 and
+     * alert 500 (decision 250: their 900 read near-white, so Available and
+     * Status unknown looked alike beside Busy's pink), informative 800, danger
+     * 700 and themed 600, each 4.5:1 or more on the dark greys.
      */
     val semanticsEmotionThemedText: Color
         @Composable @ReadOnlyComposable get() = themed(
@@ -1082,10 +1088,13 @@ object KozmosThemeTokens {
      * The emotion as text or a glyph on the page itself — white or either grey
      * a panel, card or sheet paints (background/0, /50, /100). The step
      * differs per emotion because the ramps reach 4.5:1 on background/100 at
-     * different places: success and alert 900, informative 800, danger 700,
-     * themed 600. Measured on white alone they were one step lighter, and four
-     * of six failed on a sheet's grey. The product draws success at 600, which
-     * is 2.74:1 even on white.
+     * different places: in light, success and alert 900, informative 800,
+     * danger 700, themed 600. Measured on white alone they were one step
+     * lighter, and four of six failed on a sheet's grey. The product draws
+     * success at 600, which is 2.74:1 even on white. In dark, success 600 and
+     * alert 500 (decision 250: their 900 read near-white, so Available and
+     * Status unknown looked alike beside Busy's pink), informative 800, danger
+     * 700 and themed 600, each 4.5:1 or more on the dark greys.
      */
     val semanticsEmotionSuccessText: Color
         @Composable @ReadOnlyComposable get() = themed(
@@ -1118,10 +1127,13 @@ object KozmosThemeTokens {
      * The emotion as text or a glyph on the page itself — white or either grey
      * a panel, card or sheet paints (background/0, /50, /100). The step
      * differs per emotion because the ramps reach 4.5:1 on background/100 at
-     * different places: success and alert 900, informative 800, danger 700,
-     * themed 600. Measured on white alone they were one step lighter, and four
-     * of six failed on a sheet's grey. The product draws success at 600, which
-     * is 2.74:1 even on white.
+     * different places: in light, success and alert 900, informative 800,
+     * danger 700, themed 600. Measured on white alone they were one step
+     * lighter, and four of six failed on a sheet's grey. The product draws
+     * success at 600, which is 2.74:1 even on white. In dark, success 600 and
+     * alert 500 (decision 250: their 900 read near-white, so Available and
+     * Status unknown looked alike beside Busy's pink), informative 800, danger
+     * 700 and themed 600, each 4.5:1 or more on the dark greys.
      */
     val semanticsEmotionDangerText: Color
         @Composable @ReadOnlyComposable get() = themed(
@@ -1154,10 +1166,13 @@ object KozmosThemeTokens {
      * The emotion as text or a glyph on the page itself — white or either grey
      * a panel, card or sheet paints (background/0, /50, /100). The step
      * differs per emotion because the ramps reach 4.5:1 on background/100 at
-     * different places: success and alert 900, informative 800, danger 700,
-     * themed 600. Measured on white alone they were one step lighter, and four
-     * of six failed on a sheet's grey. The product draws success at 600, which
-     * is 2.74:1 even on white.
+     * different places: in light, success and alert 900, informative 800,
+     * danger 700, themed 600. Measured on white alone they were one step
+     * lighter, and four of six failed on a sheet's grey. The product draws
+     * success at 600, which is 2.74:1 even on white. In dark, success 600 and
+     * alert 500 (decision 250: their 900 read near-white, so Available and
+     * Status unknown looked alike beside Busy's pink), informative 800, danger
+     * 700 and themed 600, each 4.5:1 or more on the dark greys.
      */
     val semanticsEmotionAlertText: Color
         @Composable @ReadOnlyComposable get() = themed(
@@ -1215,10 +1230,13 @@ object KozmosThemeTokens {
      * The emotion as text or a glyph on the page itself — white or either grey
      * a panel, card or sheet paints (background/0, /50, /100). The step
      * differs per emotion because the ramps reach 4.5:1 on background/100 at
-     * different places: success and alert 900, informative 800, danger 700,
-     * themed 600. Measured on white alone they were one step lighter, and four
-     * of six failed on a sheet's grey. The product draws success at 600, which
-     * is 2.74:1 even on white.
+     * different places: in light, success and alert 900, informative 800,
+     * danger 700, themed 600. Measured on white alone they were one step
+     * lighter, and four of six failed on a sheet's grey. The product draws
+     * success at 600, which is 2.74:1 even on white. In dark, success 600 and
+     * alert 500 (decision 250: their 900 read near-white, so Available and
+     * Status unknown looked alike beside Busy's pink), informative 800, danger
+     * 700 and themed 600, each 4.5:1 or more on the dark greys.
      */
     val semanticsEmotionInformativeText: Color
         @Composable @ReadOnlyComposable get() = themed(
