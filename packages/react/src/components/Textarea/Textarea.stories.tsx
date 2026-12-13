@@ -27,9 +27,11 @@ export const WithError: Story = {
   render: () => (
     <div className="grid w-full gap-1.5">
       <Label htmlFor="message-error">Your message</Label>
-      {/* error draws the edge, the text and the focus ring, and sets
-          aria-invalid: a className here never lands in Safari 26.0 to 26.3,
-          which apply no @scope rule to a <textarea> (GAP-174). */}
+      {/* error draws the edge and the focus ring, and sets aria-invalid;
+          the typed words stay plain (decision 255). A className here never
+          lands in Safari 26.0 to 26.3, which apply no @scope rule to a
+          <textarea> (GAP-174). This Label is the story's own: Textarea's
+          `label` would take the danger text role in error. */}
       <Textarea
         placeholder="Type your message here."
         id="message-error"
