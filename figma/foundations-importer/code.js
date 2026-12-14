@@ -19,7 +19,7 @@ const RUN_NAMESPACE = "kozmos_ds_importer";
  * Derived from a hash of this file by `pnpm figma:stamp`, and held current by
  * `pnpm figma:stamp --check`. Never edit it by hand.
  */
-const PLUGIN_BUILD = "cd9c4231868a";
+const PLUGIN_BUILD = "c9cef6038eba";
 const EXAMPLE_CHILD_SIZING_DATA_KEY = "exampleChildSizing";
 // Inter, because Figma takes one real family and the System role is a stack.
 // `ui-sans-serif, system-ui, -apple-system, ... Roboto ...` resolves to SF Pro
@@ -98671,31 +98671,82 @@ function directChildNamed(parent, name) {
  * `legacyParent`. Found in either place, it is reused, so its node id
  * survives a move into the new place.
  *
- * Found in both, the one in the new place is kept and the other removed: it is
- * the copy an older build drew again after a newer one had moved it. On
- * 2026-11-17 every Slider variant drew two sliders that way: an Update with
- * the 9-Nov build, which knew no Slider Row, drew a Slider Control beside the
- * row, and today's Update kept the row's and never looked at the other again.
- * Only a layer of the same name, type and importer kind is removed, so a
- * designer's own layer is never touched.
+ * Found in both, the older is kept (olderLayer) and the other removed. On
+ * 2026-11-17 every Slider variant drew two sliders: an Update with the 9-Nov
+ * build, which knew no Slider Row, drew a Slider Control beside the row, and
+ * today's Update kept the row's and never looked at the other again. The
+ * row's was the older, the one the set was built with.
+ *
+ * Found twice in one place, it is drawn once again (onlyLayerNamed). On
+ * 2026-12-14 Checkbox's and Switch's Label Rows still held two controls and
+ * two labels, a month after the fix above: the copy the 9-Nov build drew had
+ * been moved into the row by an Update whose finder looked beside the row
+ * first, so both were in the row, where nothing looked for a second.
+ *
+ * Only a layer of the same name, type and importer kind as the one kept is
+ * removed here. A layer of the name and another type is returned when it is
+ * the older, and its caller replaces it, as every caller did before.
  */
 function migratedLayerNamed(parent, legacyParent, name) {
-  const current = parent ? directChildNamed(parent, name) : null;
+  const current = parent ? onlyLayerNamed(parent, name) : null;
   const legacy =
     legacyParent && legacyParent !== parent
-      ? directChildNamed(legacyParent, name)
+      ? onlyLayerNamed(legacyParent, name)
       : null;
   if (current && legacy && legacy !== current) {
-    const kindOf = (node) =>
-      typeof node.getSharedPluginData === "function"
-        ? node.getSharedPluginData(RUN_NAMESPACE, "kind")
-        : "";
-    if (legacy.type === current.type && kindOf(legacy) === kindOf(current)) {
-      legacy.remove();
+    if (
+      legacy.type === current.type &&
+      generatedKind(legacy) === generatedKind(current)
+    ) {
+      const kept = olderLayer(current, legacy);
+      (kept === current ? legacy : current).remove();
+      return kept;
     }
     return current;
   }
   return current || legacy;
+}
+
+/**
+ * The one layer of `name` a painter draws in `parent`. Found more than once,
+ * the oldest is kept and every newer copy of its type and importer kind
+ * removed, wherever each stands: each Update moves the layer it paints to the
+ * end, so the order says nothing.
+ */
+function onlyLayerNamed(parent, name) {
+  if (!parent || !parent.children) return null;
+  const found = parent.children.filter((child) => child.name === name);
+  if (found.length < 2) return found[0] || null;
+  const kept = found.reduce(olderLayer);
+  for (const node of found) {
+    if (
+      node !== kept &&
+      node.type === kept.type &&
+      generatedKind(node) === generatedKind(kept)
+    ) {
+      node.remove();
+    }
+  }
+  return kept;
+}
+
+/**
+ * The older of two layers: the one instances and their overrides point at.
+ * Figma numbers a node by the session that drew it and its count in that
+ * session, so the smaller pair, compared as numbers, is the older. An id of
+ * another form counts as newest; of two such, the first is kept.
+ */
+function olderLayer(first, second) {
+  const age = (node) => {
+    const match = /^(\d+):(\d+)$/.exec(String(node.id));
+    return match ? [Number(match[1]), Number(match[2])] : [Infinity, Infinity];
+  };
+  const [firstSession, firstCount] = age(first);
+  const [secondSession, secondCount] = age(second);
+  return secondSession < firstSession ||
+    (secondSession === firstSession && secondCount < firstCount)
+    ? second
+    : first;
 }
 
 function collectDescendantTextCharactersByName(parent, names) {
