@@ -23004,10 +23004,13 @@ loadButtonFonts = async () => (${JSON.stringify(FONTS)});
 // beside the row first. #570 removes a copy beside the row, never a second
 // one in it, so every Update since painted the first pair it found and moved
 // it to the end, and the two pairs took turns. Replayed: each set built by
-// today's painter, a copy of every row part put in front of it in its row,
-// newer as build fa86312e5dfd's was, then an Update. Each row is to hold each
-// part once, under the node id the Build gave it: the one instances and their
-// overrides point at, wherever it stands in the row.
+// today's painter, a newer copy of every row part put in its row, in front of
+// it in one variant and behind it in the next, then an Update. The ids are
+// set as Figma's are, session:count: half the pairs differ in session (77:…
+// and 2556:…, as the file's do), half only in count (81:9… and 81:10…), so
+// keeping the first, the last, or the smaller id compared as text keeps a
+// copy somewhere. Each row is to hold each part once, under the original's
+// id: the one instances and their overrides point at.
 section("A part held twice in its row is drawn once");
 {
   const icons = new MockNode("PAGE", "Icons");
@@ -23034,15 +23037,24 @@ loadButtonFonts = async () => (${JSON.stringify(FONTS)});
     for (const [setName, rowName, partNames] of rows) {
       await plugin[`build${setName}Component`]();
       const set = plugin.findComponentSetOnPage(components, setName);
-      for (const variant of set.children) {
+      set.children.forEach((variant, index) => {
         const row = variant.children.find((child) => child.name === rowName);
         for (const partName of partNames) {
           const part = row.children.find((child) => child.name === partName);
+          const copy = part.clone();
+          const pair = doubled++;
+          if (pair % 2 === 0) {
+            part.id = `77:${1380 + pair}`;
+            copy.id = `2556:${13378 + pair}`;
+          } else {
+            part.id = `81:${900 + pair}`;
+            copy.id = `81:${10000 + pair}`;
+          }
           built.set(`${setName}/${variant.name}/${partName}`, part.id);
-          row.insertChild(0, part.clone());
-          doubled++;
+          if (index % 2 === 0) row.insertChild(0, copy);
+          else row.appendChild(copy);
         }
-      }
+      });
       await plugin[`update${setName}Component`]();
     }
   });
@@ -23070,7 +23082,7 @@ loadButtonFonts = async () => (${JSON.stringify(FONTS)});
   }
   ok(
     doubled > 0 && checked === doubled && wrong.length === 0,
-    `after an Update, Checkbox, Switch and Slider hold each of their ${checked} row parts once, in the row, under the node id the Build gave it, its newer copy in front of it removed${
+    `after an Update, Checkbox, Switch and Slider hold each of their ${checked} row parts once, in the row, under the original's id, its newer copy removed wherever it stood${
       wrong.length ? `; ${wrong.length} not: ${wrong.slice(0, 3).join("; ")}` : ""
     }`,
   );
