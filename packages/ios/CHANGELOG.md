@@ -4,7 +4,9 @@ Kozmos is consumed from this repository's `packages/ios` source as the `Kozmos` 
 
 ## Unreleased — repository source
 
-Native source changes on `main` after the 0.18.0 snapshot below. Nothing here is tagged yet.
+Native source changes on `main` after the 0.19.0 snapshot below. Nothing here is tagged yet.
+
+## 0.19.0 — repository snapshot
 
 - **A visible change in dark: success and warning text read green and amber (the owner's ruling of 13 Dec, decision 250,
   GAP-373).** In dark, `KozmosColors.semanticsEmotionSuccessText` is success 600 (#4BDC93), where it was success 900
