@@ -1,5 +1,250 @@
 # @kozmos-ds/react
 
+## 0.19.0
+
+### Minor Changes
+
+- 3619d65: Every close draws Pointr's `x-close`, the close Figma draws (decision 253, GAP-372). Each part drew Pointr's `x`
+  (`X`), a shorter cross, 8 across at 16 where `x-close` (`XClose`) is about 9.3. This changes what every close looks
+  like: its cross is a little larger, its size, colour, target and classes unchanged. The parts: AICompanionPanel,
+  BottomSheet, CategoryField, Chip's remove, ClientAppBanner's dismiss, Combobox's and MultiSelect's clear, Dialog,
+  Drawer, FileUpload's remove, MapInfoPanel, Notice's dismiss, POIDetailPanel, RouteSetupPanel, RouteSummary's End,
+  RoutingInputGroup's remove, Search's and SearchBar's clear, Tag's remove, Toast, TourStep and WayfindingCard. Vue's
+  native `KozmosBottomSheet`, `KozmosChip`, `KozmosCombobox`, `KozmosDialog`, `KozmosDrawer`, `KozmosFileUpload`,
+  `KozmosMultiSelect`, `KozmosNotice`, `KozmosSearch`, `KozmosTag`, `KozmosToast` and `KozmosTourStep` draw it too.
+
+  **Breaking for a lookup by name:** the icon registry no longer takes the aliases `x` and `delete`. `x` stood for
+  `x-close` while `X`, a named export, was another cross, so a close called `x` in code was not Figma's; `delete`
+  stood for `trash-01` while Pointr's `delete`, the named export `Delete`, is a backspace key. `Icon`'s `name`,
+  `resolveIconName`, `getIconComponent` and `isKozmosIconKey` no longer know `"x"` or `"delete"`, and
+  `KozmosIconKey` no longer includes them: pass `"x-close"`, or its alias `"close"`, which draw the same as `"x"`
+  did, and `"trash-01"`, which draws what `"delete"` did. `X` and `Delete` stay named exports. No alias is now
+  spelled like another Pointr icon, and `pnpm icons:names:check` refuses one that is.
+
+- fa3349b: **A visible change in the dark theme: success and warning text read green and amber (the owner's ruling of 13 Dec,
+  decision 250, GAP-373).** In dark, `Semantics.Emotion.success.text` moves from success 900 (#CBF5E0, near-white) to
+  success 600 (#4BDC93, 11.96:1 on black), and `Semantics.Emotion.alert.text` from alert 900 (#FEEED0) to alert 500
+  (#FAB735, 11.89:1). Danger's stays 700, and the light theme is unchanged. Near-white, "Available" and "Status unknown"
+  looked alike beside Busy's pink. The change is system-wide: everything drawn in the two roles follows it, in CSS
+  (`--semantics-emotion-success-text`, `--semantics-emotion-alert-text`), the Tailwind utilities (`text-success-text`,
+  `text-warning-text`), TypeScript, Swift, Kotlin and the Android resources: a field's success and warning label and
+  message (decision 255), a result's Nearby walk, opening hours, a place's live status (decision 241), Notice, Alert, Toast's icon,
+  the map status pill's success, Tag, Chip and EmptyState in those emotions, and Figma's `Emotion/success/text` and
+  `Emotion/alert/text` variables. Each reads 4.5:1 or more on black, on the dark greys a panel, card or sheet paints
+  (10.03:1 and 9.97:1 on background/100), and on its own subtle fill (5.72:1 on success 0, 7.10:1 on alert 0), held by
+  `tokens:contrast:check`, which pins the step in each theme.
+
+  **On glass**, where RouteSummary draws a place's live status on the glass itself, Available in dark takes the success
+  text role, success 600, a green (5.57:1 over a saturated map, measured as decision 48 measures), where success 1000
+  read near-white. Light glass keeps success 1000 (6.16:1). The stylesheet sets the step on each Kozmos root for its own
+  theme, `--kozmos-glass-success-text`, as it sets the field wash, so a nested root of the other theme takes its own.
+  Status unknown keeps its text role on glass, alert 500 in dark (5.54:1); Busy keeps danger 800 in both.
+
+  **RouteOptionCard's warning is the alert text role, `text-warning-text`.** It was `text-warning-foreground`,
+  foreground 1000, the ink for a warning fill: white on the white card in light and black on the black card in dark, so
+  the warning could not be seen in either theme. Vue's RouteOptionCard, bridged to React's, follows.
+
+  SwiftUI and Compose draw a field's warning and success edge as React's field recipe does, `border-warning` and
+  `border-success`, the ramp's 800, where they drew the ramp's 600, and a status's label and message in the emotion's
+  text role, where they drew each ramp's 600 (decision 255 says which words take the role, on every platform). That is a
+  parity and contrast fix, not a change of the light tokens: the light values of every role and step above are
+  unchanged. The native changelogs say what moved. Figma binds the field's edge and focus ring at the ramp's 800, as the
+  code draws them, and RouteOptionCard's warning in the alert text role.
+
+- be0d040: `DialogContent` takes `showClose`, true by default, as `DrawerContent` does (decision 245, GAP-360). A dialog its own
+  buttons close, such as a confirmation's Keep it and Delete, passes `showClose={false}`: no close is drawn, and Escape
+  and a `DialogClose` in the footer still close it, giving focus back to the trigger.
+
+  Every Dialog's close changes look: it is now Drawer's and BottomSheet's, borderless and clear, its glyph 16 in muted
+  grey and filled on hover, with the same 44 target in the same place, 24 in on the title's first line. It was an
+  outline `IconButton`. It is a plain button named by visually hidden words (`closeLabel`, "Close dialog" by default,
+  as Drawer's is "Close drawer"), and no longer carries the IconButton's `kozmos-button` classes; over a header's media,
+  bled or inside the padding, it sits on the dialog's surface. With `showClose={false}` the title takes the full width. The recipe exports `MODAL_CLOSE_CLASS`, the one close both draw from.
+
+- 70baea8: **A field in a status: its label and its message take the status, and its typed value stays plain (the owner's ruling
+  of 13 Dec, decision 255, Material's convention).** A visible change in both themes. With `error` or a `status`,
+  FieldWrapper's label is the status's text role, `text-destructive-text`, `text-warning-text` or `text-success-text`
+  (`.kozmos-field-label.kozmos-field-error`, `-warning` and `-success`; `fieldLabelClass(hideLabel, status)` takes the
+  status), where it was foreground; the message already was. The typed value is the field's foreground in every status:
+  `.kozmos-input-error`, `-warning` and `-success` and `.kozmos-textarea-error` keep their edge and focus ring and no
+  longer colour the words, so Input, PasswordInput, NumberInput, OTPInput, Search, Textarea, Combobox, MultiSelect,
+  ChipInput, ColorPicker's hex field, DatePicker, DateRangePicker and TimePicker draw their value as at rest. NumberInput's steppers in a status
+  keep the field's edge and ring, and their glyphs are as at rest. Select's trigger in error is
+  `border-destructive focus:ring-destructive`: its choice, placeholder and chevron are as at rest. Checkbox's label in
+  error is `text-destructive-text`, as Radio's and Switch's already were. The edges are unchanged: danger 600, alert 800
+  and success 800. `@kozmos-ds/vue` draws the same from the shared recipes and stylesheet in its next prerelease.
+  SwiftUI, Compose and Figma follow the same rule; their changelogs and the Figma importer say what moved.
+- 679f3ed: A place's live status, apart from its opening hours (decision 241, GAP-348, GAP-349). The contracts add
+  `LiveStatusPresentation`: a `state` (`"available"`, `"busy"` or `"unknown"`), a `label` in the visitor's words and,
+  once it is out of date, a `staleLabel` with its time ("As of 09:36"). `liveStatus` takes one on `POIPresentation` and
+  on `POIResultPresentation`, and `liveStatusTone(status)` gives the tone it is drawn in: `"success"`, `"danger"` or
+  `"warning"` by state, and `"neutral"` whenever it is out of date.
+  - **POIResultCard** draws a result's `liveStatus`, or its place's when the result carries none, on a line of its own
+    under the place's lines, after the opening hours: Available in the success text colour, Busy in danger, Status
+    unknown in alert (orange), and out of date grey with its time, "Busy · As of 09:36". The card's accessible name reads
+    it after the opening hours. POIResultList and POIResultGroup draw their results through the card.
+  - **RouteSummary** takes `destinationStatus`, the same object, and draws it on the line under the destination's name,
+    before `locationText`, so a product no longer passes a coloured span through `locationText`.
+  - A product clears a status that has expired on the result and on its place alike: the card draws the place's when
+    the result has none. An empty `label` draws nothing. `POIDetailPanel` does not read it.
+  - **A result card is a surface of its own.** In a glass panel its out-of-date status, like its place's lines, is the
+    card's own grey, not the glass's darker ink: `.kozmos-poi-result-card` resets the surface colours as `.kozmos-card`
+    does.
+  - **On glass**, where RouteSummary draws on the glass itself, Available and Busy take the step of their ramp that reads
+    there at 4.5:1 over a saturated map (decision 48's measure): success 1000 and danger 800, where their Text roles read
+    4.35:1 and 4.26:1 (3.75:1 in Dark). In Dark, Available takes its Text role, success 600 (decision 250). Status
+    unknown keeps its Text role, 4.59:1. The glass says so through
+    `--kozmos-surface-success-text` and `--kozmos-surface-danger-text`, reset wherever its muted colour is.
+
+  The stylesheet adds `.kozmos-live-status`, its colour from its `data-tone`, owned so it holds without `@scope`.
+  SwiftUI and Compose take the same: `KozmosLiveStatusPresentation` (its `tone` the same rule), `liveStatus` on
+  `KozmosPOIPresentation` and `KozmosPOIResultPresentation`, and `destinationStatus` on `KozmosRouteSummary`.
+
+- 9797600: On a phone, MapAttribution draws the Pointr logo alone (decision 246): this changes what a phone shows by default. Its
+  credits are a new option, `showCredits`, which a product turns on. A phone is AdaptiveMapShell's bottom-sheet layout:
+  there an unset `showCredits` leaves the credits off while the logo shows. Everywhere else it leaves them on, as in
+  0.18.0: beside a side panel (a tablet's, a desktop's, and a phone's in landscape, which the shell lays out beside a side
+  panel from 720 wide), outside a shell, and with no brand drawn (`showBrand={false}`, or `brand={null}`), so a
+  white-label attribution keeps its credits on a phone too. `showCredits={false}` turns them off anywhere; with the brand
+  hidden as well, nothing is drawn. A product whose map data's licence asks for a visible credit (OpenStreetMap's, for
+  one) passes `<MapAttribution showCredits credits={…} />` to keep them on a phone. There the logo no longer gives way to
+  the credits (decision 58's logo-first order now holds beside a side panel only): the logo, with the credits under it
+  when they are on, is one box the shell measures, and with no room for it the whole attribution gives way, as a logo
+  alone always did, and comes back once it fits. Credits drawn alone, with `showBrand={false}`, still never give way.
+  `showBrand` and AdaptiveMapShell's `attribution` are unchanged. `@kozmos-ds/vue`'s `KozmosMapAttribution` takes the same
+  `showCredits`, and draws the same, in its next prerelease; inside Vue's AdaptiveMapShell, still React's through the
+  bridge, it reads neither the shell's layout nor when to give way (GAP-369). SwiftUI's and Compose's
+  `KozmosMapAttribution` take `showCredits`, unset by default, and read their own shell's layout the same way.
+- e07d552: Notice can be dismissed (decision 243, GAP-356). Given `onDismiss`, a close (×) ends the notice's first row, after
+  More, so it sits at its top end in either direction, in the tone's text colour, with a 44 target from the owned
+  stylesheet's `kozmos-notice-dismiss` rule; `dismissLabel` names it, "Dismiss notice" by default. Pressed, it calls
+  `onDismiss` and the product takes the notice away: the notice does not hide itself. Its × centres on the first line as
+  the mark does, or on the row with `iconAlign="center"`, and a one-line notice keeps its height. With no `onDismiss`
+  nothing changes. There is no swipe to dismiss. Vue's `KozmosNotice` takes the same as `@dismiss` and `dismiss-label`.
+- 1205236: POIDetailPanel's Go says what it waits for after a tap (decision 248, GAP-370). Pointr's SDK waits for a position,
+  then calculates the route; set `loadingLabel` on Go's action state, `actionStates.navigate`, with `loading`: "Finding
+  your location…", then "Finding your route…", in the product's own words.
+  - **`POIActionState.loadingLabel`**, new and optional. While Go loads with it, Go draws the words under its label in
+    its travel estimate's place and type, and follows the estimate's rule when they are long. Without it, or with blank
+    words (empty or white space), a loading Go draws its estimate as before.
+  - **Go is 56px tall always** (decision 249), with its estimate, with the words or with neither; with nothing under its
+    label, the label sits centred. It was 44 without an estimate, so it no longer grows when the words appear. The
+    stylesheet sets `min-block-size: 3.5rem` on `.kozmos-poi-action-primary`, and Go no longer carries
+    `data-has-estimate`.
+  - **A loading action's spinner takes its icon's place**: Go's arrow and a host action's icon are no longer drawn
+    beside it.
+  - **A screen reader hears the words** in the action's name, after its label ("Go Finding your location…"), and each
+    phase politely from the status region the action keeps mounted, without moving focus. Any action takes
+    `loadingLabel` and says it; only Go draws it. The header's favourite and bookmark toggles say it in their names too,
+    and draw their spinner in their icon's place (it was drawn beside it).
+  - The stylesheet carries `.kozmos-poi-action-wait`, the visually hidden words in that status region.
+
+- 61622d2: Radix moves, every primitive together, to its 30 June 2026 releases (the owner's rulings of 9 and 10 Dec), from the
+  pins of 0.18.0: Dialog, Popover and Toast 1.1.18, 1.1.18 and 1.2.18, DropdownMenu 2.1.19, ContextMenu 2.3.2, Select
+  2.3.2, RadioGroup 1.4.2, Slot 1.3.0 and the rest of the set, each at one version. Its 15 June releases, which made
+  these changes, broke an app's type-checking (`react-primitive` 2.1.6 declared `--radix-*` style keys twice for a
+  node16 or nodenext app, TS2374); their 30 June patches take that out. What an app sees:
+  - **A press outside a Popover, a Dialog or a Drawer closes it on the click that ends it**, not as the press starts
+    (Radix's DismissableLayer 1.1.13). `onPointerDownOutside` and `onInteractOutside` are called then, with the press's
+    `pointerdown` as `originalEvent`. A press whose events something outside stopped on their way (a toast, a map that
+    takes its own drags) closes nothing, and focus moving outside while the press is held does not close it either. A
+    touch press was already heard on its click. Tests that close one with `fireEvent.pointerDown` alone need the whole
+    press: `pointerDown`, `pointerUp`, then `click`.
+  - **SegmentedControl is a `radiogroup` of `radio` segments**, as Radix's single-choice ToggleGroup (1.1.13) now draws
+    itself; it was a `group`. Queries by role change from `group` to `radiogroup`.
+  - **A trigger names what it opens in `aria-controls` only while it is open**: Dialog, Drawer, Popover, Menu,
+    ContextMenu, a submenu's row and Accordion's triggers. Select's trigger still names its listbox open or closed
+    (GAP-337).
+  - **A popper's anchor says where its content was placed**, in `data-radix-popper-side` and `data-radix-popper-align`,
+    while the content is drawn: a Popover's, a Menu's or a Select's trigger, a Tooltip's, a submenu's row, and the field
+    of a Combobox or a MultiSelect.
+  - **ContextMenu takes `open` and `onOpenChange`**, so an app can hold its state.
+  - **SelectContent takes `forceMount`**, to stay drawn while closed for an exit an app animates.
+  - **A part drawn `asChild`, or a portal, throws for children that are not one element** (Radix's Slot 1.3), where it
+    drew nothing before: give it one element.
+  - **RadioGroupItem's own `checked` is deprecated and ignored**: the group's value alone chooses an item, as Radix's
+    RadioGroup 1.4.1 decides it (it was an override in 1.3). Kozmos no longer hands it to Radix, which would write it on
+    the button as an attribute.
+  - **Types.** DialogContent, PopoverContent and DrawerContent do not take Radix's new `deferPointerDownOutside`, which
+    their content always sets. MenuSubContent and ContextMenuSubContent do not take Radix's new `align`: a submenu stays
+    aligned at its row's start, as Vue's Reka UI holds it.
+  - **A popover, a menu or a TourStep closing inside a Dialog gives focus back as it says it does** (to what had focus
+    as it opened, or its anchor), where the Dialog's content used to take it first: Radix's focus scopes no longer
+    re-stack on each render (their 30 June refs), so the Dialog's stays paused under the closing one until it is gone.
+  - The form's hidden input of a Switch or a radio keeps the state it was drawn with as its default (`checked`
+    attribute), what a form's reset returns to; Select's hidden native select draws its empty option as chosen while no
+    value is.
+
+- 1ef3bd9: **A Select's placeholder is foreground 400, and a DateRangePicker's Start and End words take its status (decision
+  255).** A visible change in both themes. A Select showing its placeholder, which Radix marks on the trigger with
+  `data-placeholder`, draws it in foreground 400 (`--primitives-colors-foreground-400`, `text-muted-foreground`), as every
+  other field's placeholder is, at rest and in error, where it read foreground 0, as a chosen value: `placeholder:`
+  reaches an input's placeholder only. A mixed Select's label takes the placeholder's colour, as SwiftUI's does. The
+  chevron is unchanged. The trigger carries `kozmos-select-trigger` (`SELECT_TRIGGER_CLASS`), the owned rule
+  `.kozmos-select-trigger[data-placeholder] > span` draws the placeholder, and the trigger's inert
+  `placeholder:text-muted-foreground` is gone. In a status, DateRangePicker's Start and End words are the status's text
+  role, as its label and message are, and as SwiftUI's, Compose's and Figma's range ends are, where they were plain
+  (`dateRangeEndLabelClass(hidden, status)`). `@kozmos-ds/vue` draws the same from the shared recipes and stylesheet in
+  its next prerelease.
+- 1c8c34b: `ListItemStatus` is the one step status for Pointr Cloud's publish steps and MapScale's processing (GAP-357, decision
+  244). `status` takes three new values: `running`, work the system is doing, drawn as Spinner's own arc in the theme,
+  which turns and rests under reduced motion as every Kozmos spinner does, and its row's title is semibold; `failed`,
+  the danger alert circle; and `skipped`, the not started ring with a dash. Each is read in its own words, "Running",
+  "Failed" or "Skipped", or the product's `label`. `todo` (an empty ring), `inProgress` (a step someone has started) and
+  `done` are unchanged. Only the mark is coloured: a step's name stays in ink. A status word may trail the row in
+  `trailing`, drawn only (`aria-hidden`), since the mark says it first. Vue's `KozmosListItemStatus` takes the same
+  values. `ListItemStatusValue` widens to the six values.
+
+### Patch Changes
+
+- 2a67f27: RadioGroupItem's own `checked` says it is ignored, in development (decision 254, the owner's ruling of 13 Dec). It
+  stays deprecated and ignored, as the Radix move left it: the group's `value` alone chooses an item, as Radix's
+  RadioGroup 1.4.1 decides it, and `checked` is removed in 1.0. An item given `checked`, true or false, now warns once
+  while it is drawn, as it mounts or when it is first given it, so no product loses it silently:
+
+  > RadioGroupItem: checked is deprecated and ignored, as the group's value alone chooses an item; it is removed in 1.0.
+  > Pass the item's value to the group as its value or defaultValue instead (v-model or default-value in Vue).
+
+  Pass the chosen item's value to the group as `value` (or `defaultValue`) instead. The warning runs only while
+  `process.env.NODE_ENV` is not `"production"`, which an app's production build replaces, so it drops the warning and
+  its words. Vue's native `KozmosRadioGroupItem` says the same, once an item, when it is given `checked`.
+
+- bea1e7d: Review fixes to the unreleased Dialog close, Notice dismiss and step status (decisions 243 to 245):
+  - Over a header's media inside the padding, as over bled media, Dialog's close sits on the dialog's surface, so its
+    grey × no longer lies on the picture.
+  - With `showClose={false}` the dialog's title keeps no room for a close and takes the full width, as on iOS, Android
+    and in Figma.
+  - Dialog's close is named "Close dialog" by default (`closeLabel`), as Drawer's is "Close drawer"; it was "Close".
+  - Notice's close sits 16 from what is drawn before it and flush with the row's end, as on iOS, Android and in Figma;
+    its 44 target still stops at More's edge, and the row keeps its height.
+  - A running step sets only its own title semibold: a List of sub-steps inside a running row keeps its titles medium.
+
+  Vue's `KozmosDialog`, `KozmosNotice` and `KozmosListItem` take the same.
+
+- 61622d2: Toast's announcement is drawn in the ThemeProvider's portal, in its theme, as Vue's is (GAP-302). Radix's Toast announces
+  each toast through a hidden status it portalled into the body, outside every Kozmos root; `ToastProvider`, and so the
+  Toaster, now gives Radix the theme's portal, unless a product passes its own `announcerContainer`. With no
+  ThemeProvider it stays in the body. Its words, its timing (two frames after the toast, gone a second later) and its
+  politeness are unchanged, and it is still announced once. `announcerContainer` is new in `@radix-ui/react-toast`
+  1.2.16; Toast moves to 1.2.18 with the rest of Radix (the Radix 30 June 2026 changeset). Vue's `KozmosToastProvider`
+  takes the same `announcerContainer`.
+- Updated dependencies [3619d65]
+- Updated dependencies [fa3349b]
+- Updated dependencies [be0d040]
+- Updated dependencies [70baea8]
+- Updated dependencies [679f3ed]
+- Updated dependencies [e07d552]
+- Updated dependencies [1205236]
+- Updated dependencies [61622d2]
+- Updated dependencies [bea1e7d]
+- Updated dependencies [1ef3bd9]
+- Updated dependencies [1c8c34b]
+- Updated dependencies [61622d2]
+  - @kozmos-ds/icons@0.13.0
+  - @kozmos-ds/tokens@0.11.0
+  - @kozmos-ds/styles@0.19.0
+  - @kozmos-ds/product-contracts@0.13.0
+
 ## 0.18.0
 
 ### Minor Changes
