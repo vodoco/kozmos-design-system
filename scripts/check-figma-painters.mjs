@@ -22994,6 +22994,100 @@ loadButtonFonts = async () => (${JSON.stringify(FONTS)});
   }
 }
 
+// --- A part held twice in its row is drawn once ------------------------------
+
+// On 2026-12-14 the file's Checkbox and Switch still drew two controls and two
+// labels in each of their first six variants, a month after #570: both pairs
+// were inside the Label Row. One was the pair the set was built with (node
+// ids 77:…); the other was build fa86312e5dfd's copy (2556:…), drawn beside
+// the row on 17 Nov and moved into it by the next Update, whose finder looked
+// beside the row first. #570 removes a copy beside the row, never a second
+// one in it, so every Update since painted the first pair it found and moved
+// it to the end, and the two pairs took turns. Replayed: each set built by
+// today's painter, a newer copy of every row part put in its row, in front of
+// it in one variant and behind it in the next, then an Update. The ids are
+// set as Figma's are, session:count: half the pairs differ in session (77:…
+// and 2556:…, as the file's do), half only in count (81:9… and 81:10…), so
+// keeping the first, the last, or the smaller id compared as text keeps a
+// copy somewhere. Each row is to hold each part once, under the original's
+// id: the one instances and their overrides point at.
+section("A part held twice in its row is drawn once");
+{
+  const icons = new MockNode("PAGE", "Icons");
+  for (const name of ["check", "minus"]) {
+    icons.appendChild(mockIconComponent(name));
+  }
+  const components = new MockNode("PAGE", "Components");
+  const plugin = loadPlugin({
+    pluginPath: PLUGIN,
+    figma: createFigmaMock({ pages: [components, icons] }),
+    append: `
+ensureComponentRuntimeVariables = async () => new Map();
+loadButtonFonts = async () => (${JSON.stringify(FONTS)});
+`,
+  });
+  const rows = [
+    ["Checkbox", "Label Row", ["Checkbox Control", "Label Text"]],
+    ["Switch", "Label Row", ["Switch Track", "Label Text"]],
+    ["Slider", "Slider Row", ["Slider Control"]],
+  ];
+  const built = new Map();
+  let doubled = 0;
+  await withAutoLayout(async () => {
+    for (const [setName, rowName, partNames] of rows) {
+      await plugin[`build${setName}Component`]();
+      const set = plugin.findComponentSetOnPage(components, setName);
+      set.children.forEach((variant, index) => {
+        const row = variant.children.find((child) => child.name === rowName);
+        for (const partName of partNames) {
+          const part = row.children.find((child) => child.name === partName);
+          const copy = part.clone();
+          const pair = doubled++;
+          if (pair % 2 === 0) {
+            part.id = `77:${1380 + pair}`;
+            copy.id = `2556:${13378 + pair}`;
+          } else {
+            part.id = `81:${900 + pair}`;
+            copy.id = `81:${10000 + pair}`;
+          }
+          built.set(`${setName}/${variant.name}/${partName}`, part.id);
+          if (index % 2 === 0) row.insertChild(0, copy);
+          else row.appendChild(copy);
+        }
+      });
+      await plugin[`update${setName}Component`]();
+    }
+  });
+  const wrong = [];
+  let checked = 0;
+  for (const [setName, rowName, partNames] of rows) {
+    const set = plugin.findComponentSetOnPage(components, setName);
+    for (const variant of set.children) {
+      const row = variant.children.find((child) => child.name === rowName);
+      for (const partName of partNames) {
+        checked++;
+        const found = variant.findAll((node) => node.name === partName);
+        const want = built.get(`${setName}/${variant.name}/${partName}`);
+        if (
+          found.length !== 1 ||
+          found[0].id !== want ||
+          found[0].parent !== row
+        ) {
+          wrong.push(
+            `${setName} / ${variant.name} / ${partName}: ${found.length} (${found.map((node) => node.id).join(", ")}, built ${want})`,
+          );
+        }
+      }
+    }
+  }
+  ok(
+    doubled > 0 && checked === doubled && wrong.length === 0,
+    `after an Update, Checkbox, Switch and Slider hold each of their ${checked} row parts once, in the row, under the original's id, its newer copy removed wherever it stood${
+      wrong.length ? `; ${wrong.length} not: ${wrong.slice(0, 3).join("; ")}` : ""
+    }`,
+  );
+}
+
 // Decision 191: a mixed RadioGroup and SegmentedControl have nothing chosen,
 // and under the options a "Multiple values" line, as React's group draws it
 // (a field's helper line, 14/20 in foreground/400), its words the Mixed Text
