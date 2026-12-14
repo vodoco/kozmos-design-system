@@ -41,8 +41,17 @@ resolveIconName("back"); // "arrow-left"
 
 Names are stable keys such as `arrow-left`, `bell-01` and `calendar`.
 `kozmosIconNames` lists every one, and `resolveIconName` turns an alias — `add`,
-`back`, `close`, `delete`, a taxonomy type such as `boarding-gate` — into its key. Icons with their own outlines are also
+`back`, `close`, a taxonomy type such as `boarding-gate` — into its key. Icons with their own outlines are also
 named exports, for example `import { Heart } from "@kozmos-ds/icons"`.
+
+A close is `x-close`, by name and as the export `XClose`: the cross Figma
+draws for every close. `X`, Pointr's `x`, is a shorter cross Figma's library
+does not have, so no name reaches it and no Kozmos part draws it (decision 253).
+SwiftUI's and Compose's parts draw `x-close` too, Pointr's own path, at the size
+the web draws each close.
+
+No alias is spelled like another Pointr icon: `delete` stood for `trash-01`
+where Pointr's `delete` is a backspace key, and it is gone. Ask for `trash-01`.
 
 `kozmosIconNamesBeyondTheLibrary` lists 29 more names a lookup takes, the ones
 SwiftUI's and Compose's `KozmosIcon` draw beyond the registry: the 23 wayfinding

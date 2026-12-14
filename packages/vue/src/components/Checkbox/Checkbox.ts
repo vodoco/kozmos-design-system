@@ -23,6 +23,7 @@ import {
   CHECKBOX_ERROR_TEXT_CLASS,
   CHECKBOX_INDICATOR_CLASS,
   CHECKBOX_LABEL_CLASS,
+  CHECKBOX_LABEL_ERROR_CLASS,
   CHECKBOX_MARK_CLASS,
   CHECKBOX_WRAPPER_CLASS,
   checkboxRowClass,
@@ -317,7 +318,13 @@ export const KozmosCheckbox = defineComponent({
             props.label
               ? h(
                   KozmosLabel,
-                  { for: inputId, class: cn(CONTROL_TEXT_LABEL_CLASS) },
+                  {
+                    for: inputId,
+                    class: cn(
+                      CONTROL_TEXT_LABEL_CLASS,
+                      hasError && CHECKBOX_LABEL_ERROR_CLASS,
+                    ),
+                  },
                   () => props.label,
                 )
               : null,
@@ -330,7 +337,13 @@ export const KozmosCheckbox = defineComponent({
         : props.label
           ? h(
               KozmosLabel,
-              { for: inputId, class: CHECKBOX_LABEL_CLASS },
+              {
+                for: inputId,
+                class: cn(
+                  CHECKBOX_LABEL_CLASS,
+                  hasError && CHECKBOX_LABEL_ERROR_CLASS,
+                ),
+              },
               () => props.label,
             )
           : null;

@@ -139,9 +139,8 @@ public struct KozmosTag: View {
                 // testing already gives it a 24pt target, which
                 // testTagRemoveIsNamedRemoveWithA24PointTarget taps.
                 Button(action: onRemove) {
-                    Image(systemName: "xmark")
-                        .font(KozmosTypography.caption2)
-                        .fontWeight(.bold)
+                    // Pointr's x-close at 12, as the web's (decision 253).
+                    KozmosCloseMark(size: 12)
                         .foregroundColor(resolvedForeground)
                         // A 16 box, as the web's and Compose's remove disc,
                         // so the end below can sit it concentric.

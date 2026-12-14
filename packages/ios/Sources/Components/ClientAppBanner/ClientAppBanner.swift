@@ -116,7 +116,8 @@ public struct KozmosClientAppBanner: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .overlay(alignment: .topTrailing) {
             if let onDismiss {
-                KozmosIconButton(iconName: "xmark", action: onDismiss)
+                // Pointr's x-close at 20, as the web's (decision 253).
+                KozmosIconButton(closeMarkSize: 20, action: onDismiss)
                     .accessibilityLabel(Text(verbatim: dismissLabel))
                     // At the top it is above the words; read by place it
                     // would come second. It is read last.

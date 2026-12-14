@@ -363,26 +363,38 @@ public struct KozmosColorPicker: View {
         case .error:
             return KozmosColors.primitivesColorsEmotionalDanger600
         case .warning:
-            return KozmosColors.primitivesColorsEmotionalAlert600
+            return KozmosColors.primitivesColorsEmotionalAlert800
         case .success:
-            return KozmosColors.primitivesColorsEmotionalSuccess600
+            return KozmosColors.primitivesColorsEmotionalSuccess800
         case .default:
             return KozmosColors.primitivesColorsForeground500
         }
     }
 
+    /// The label: the status's text role in a status, as every field's label
+    /// is (decision 255).
     private var labelColor: Color {
-        disabled ? KozmosColors.primitivesColorsForeground500 : KozmosColors.primitivesColorsForeground100
+        if disabled { return KozmosColors.primitivesColorsForeground500 }
+        switch status {
+        case .error:
+            return KozmosColors.semanticsEmotionDangerText
+        case .warning:
+            return KozmosColors.semanticsEmotionAlertText
+        case .success:
+            return KozmosColors.semanticsEmotionSuccessText
+        case .default:
+            return KozmosColors.primitivesColorsForeground100
+        }
     }
 
     private var helperTextColor: Color {
         switch status {
         case .error:
-            return KozmosColors.primitivesColorsEmotionalDanger600
+            return KozmosColors.semanticsEmotionDangerText
         case .warning:
-            return KozmosColors.primitivesColorsEmotionalAlert600
+            return KozmosColors.semanticsEmotionAlertText
         case .success:
-            return KozmosColors.primitivesColorsEmotionalSuccess600
+            return KozmosColors.semanticsEmotionSuccessText
         case .default:
             return KozmosColors.primitivesColorsForeground400
         }

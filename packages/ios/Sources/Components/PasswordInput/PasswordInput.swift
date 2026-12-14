@@ -148,9 +148,9 @@ public struct KozmosPasswordInput: View {
         case .error:
             return KozmosColors.primitivesColorsEmotionalDanger600
         case .warning:
-            return KozmosColors.primitivesColorsEmotionalAlert600
+            return KozmosColors.primitivesColorsEmotionalAlert800
         case .success:
-            return KozmosColors.primitivesColorsEmotionalSuccess600
+            return KozmosColors.primitivesColorsEmotionalSuccess800
         case .default:
             return KozmosColors.primitivesColorsForeground500
         }
@@ -160,11 +160,11 @@ public struct KozmosPasswordInput: View {
         if disabled { return KozmosColors.primitivesColorsForeground500 }
         switch effectiveStatus {
         case .error:
-            return KozmosColors.primitivesColorsEmotionalDanger600
+            return KozmosColors.semanticsEmotionDangerText
         case .warning:
-            return KozmosColors.primitivesColorsEmotionalAlert600
+            return KozmosColors.semanticsEmotionAlertText
         case .success:
-            return KozmosColors.primitivesColorsEmotionalSuccess600
+            return KozmosColors.semanticsEmotionSuccessText
         case .default:
             return KozmosColors.primitivesColorsForeground100
         }
@@ -174,33 +174,25 @@ public struct KozmosPasswordInput: View {
         if disabled { return KozmosColors.primitivesColorsForeground500 }
         switch effectiveStatus {
         case .error:
-            return KozmosColors.primitivesColorsEmotionalDanger600
+            return KozmosColors.semanticsEmotionDangerText
         case .warning:
-            return KozmosColors.primitivesColorsEmotionalAlert600
+            return KozmosColors.semanticsEmotionAlertText
         case .success:
-            return KozmosColors.primitivesColorsEmotionalSuccess600
+            return KozmosColors.semanticsEmotionSuccessText
         case .default:
             return KozmosColors.primitivesColorsForeground400
         }
     }
 
-    private var textColor: Color {
-        if disabled { return KozmosColors.primitivesColorsForeground500 }
-        if effectiveStatus == .error { return KozmosColors.primitivesColorsEmotionalDanger600 }
-        return KozmosColors.primitivesColorsForeground0
+    /// The typed value: plain, as at rest, in every status (decision 255);
+    /// the label and the message carry the status.
+    var textColor: Color {
+        disabled ? KozmosColors.primitivesColorsForeground500 : KozmosColors.primitivesColorsForeground0
     }
 
+    /// The show and hide toggle: foreground 400 in every status, an action
+    /// icon, as React's is (decision 255).
     private var toggleColor: Color {
-        if disabled || readOnly { return KozmosColors.primitivesColorsForeground500 }
-        switch effectiveStatus {
-        case .error:
-            return KozmosColors.primitivesColorsEmotionalDanger600
-        case .warning:
-            return KozmosColors.primitivesColorsEmotionalAlert600
-        case .success:
-            return KozmosColors.primitivesColorsEmotionalSuccess600
-        case .default:
-            return KozmosColors.primitivesColorsForeground400
-        }
+        disabled || readOnly ? KozmosColors.primitivesColorsForeground500 : KozmosColors.primitivesColorsForeground400
     }
 }

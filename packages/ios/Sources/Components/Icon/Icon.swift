@@ -176,7 +176,8 @@ public struct KozmosIcon: View {
         case "user-01": return "person"
         case "users-01": return "person.2"
         case "wifi": return "wifi"
-        case "x-close": return "xmark"
+        // No x-close: every close draws Pointr's, as Figma and the web do,
+        // not SF Symbols' xmark (decision 253).
         default: return nil
         }
     }

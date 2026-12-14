@@ -1,5 +1,5 @@
 import React, { forwardRef } from "react";
-import { SearchMd as Search, X } from "@kozmos-ds/icons";
+import { SearchMd as Search, XClose } from "@kozmos-ds/icons";
 import { cva } from "class-variance-authority";
 import { cn } from "../../utils";
 import { useKozmosAnalytics } from "../../utils/analytics";
@@ -153,7 +153,7 @@ export const SearchBar = forwardRef<HTMLInputElement, SearchBarProps>(
                   aria-hidden="true"
                   className="flex h-6 w-6 items-center justify-center rounded-pill bg-muted text-muted-foreground"
                 >
-                  <X className="h-3.5 w-3.5" />
+                  <XClose className="h-3.5 w-3.5" />
                 </span>
               </IconButton>
             </WithoutGenericClick>

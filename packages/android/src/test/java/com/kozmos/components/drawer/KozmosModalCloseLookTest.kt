@@ -38,12 +38,13 @@ import org.junit.Rule
 import org.junit.Test
 
 /**
- * Decision 251 (GAP-372) on Compose, as drawn: Drawer's and Dialog's close
- * draws Figma's close, the web's X. That is Pointr's `x`, as
- * `@kozmos-ds/icons` exports it and React and Vue draw it: the 16 icon,
- * stroked 2 × 16 / 24 with round caps, so 8 across, centred in the close's
- * target, in Foreground/400. It was Material's `Icons.Default.Close` at its
- * own 24, 14 across.
+ * Decisions 251 and 253 (GAP-372) on Compose, as drawn: Drawer's and Dialog's
+ * close draws Figma's close, Pointr's `x-close`, as `@kozmos-ds/icons`
+ * exports it and React and Vue draw it: the 16 icon, its cross 6 to 18 on the
+ * 24 grid, stroked 2 × 16 / 24 with round caps, so 8 + 1⅓, about 9.3 across,
+ * centred in the close's target, in Foreground/400. It was Material's
+ * `Icons.Default.Close` at its own 24, 14 across, and then Pointr's `x`, 7 to
+ * 17, 8 across, until decision 253.
  *
  * Read at twice the density, in light and dark: the glyph is what differs
  * from the surface inside the close's target, counting a pixel at a quarter
@@ -51,6 +52,9 @@ import org.junit.Test
  */
 class KozmosModalCloseLookTest {
     private val frames = KeptFrames()
+
+    /** x-close's 16 icon across and tall: 12 of the grid's 24, and a stroke. */
+    private val across = 12f * 16f / 24f + 2f * 16f / 24f
 
     @get:Rule
     val paparazzi = pixelsPaparazzi(frames)
@@ -109,7 +113,7 @@ class KozmosModalCloseLookTest {
         return Triple(drawn, Rect(target.left * scale, target.top * scale, target.right * scale, target.bottom * scale), density * scale)
     }
 
-    private fun checkTheX(part: String, closeName: String, wrong: MutableList<String>, draw: @Composable () -> Unit) {
+    private fun checkXCloseAtSixteen(part: String, closeName: String, wrong: MutableList<String>, draw: @Composable () -> Unit) {
         for (dark in listOf(false, true)) {
             val (drawn, target, dp) = draw(dark, closeName, draw)
             if (target == Rect.Zero) {
@@ -134,35 +138,35 @@ class KozmosModalCloseLookTest {
             val tall = (maxY + 1 - minY) / dp
             val centreX = (minX + maxX + 1) / 2f
             val centreY = (minY + maxY + 1) / 2f
-            println("Decision 251 Android: $part ${mode(dark)} X ${wide}dp by ${tall}dp, target ${target.width / dp}dp")
-            if (kotlin.math.abs(wide - 8f) > 1f || kotlin.math.abs(tall - 8f) > 1f) {
-                wrong += "$part ${mode(dark)}: the X is ${wide}dp by ${tall}dp, not the web's 16 icon's 8"
+            println("Decision 253 Android: $part ${mode(dark)} cross ${wide}dp by ${tall}dp, target ${target.width / dp}dp")
+            if (kotlin.math.abs(wide - across) > 0.6f || kotlin.math.abs(tall - across) > 0.6f) {
+                wrong += "$part ${mode(dark)}: the cross is ${wide}dp by ${tall}dp, not x-close's 16 icon's ${across}"
             }
             if (kotlin.math.abs(centreX - target.center.x) > 1.5f * dp || kotlin.math.abs(centreY - target.center.y) > 1.5f * dp) {
-                wrong += "$part ${mode(dark)}: the X is not centred in its target"
+                wrong += "$part ${mode(dark)}: the cross is not centred in its target"
             }
             if (!DrawnPixels.matches(darkest, muted(dark), 8)) {
-                wrong += "$part ${mode(dark)}: the X is ${DrawnPixels.hex(darkest)}, not Foreground/400 ${DrawnPixels.hex(muted(dark))}"
+                wrong += "$part ${mode(dark)}: the cross is ${DrawnPixels.hex(darkest)}, not Foreground/400 ${DrawnPixels.hex(muted(dark))}"
             }
         }
     }
 
     @Test
-    fun drawersAndDialogsCloseIsTheWebsSixteenX() {
+    fun drawersAndDialogsCloseIsXCloseAtSixteen() {
         val wrong = mutableListOf<String>()
-        checkTheX("fixed drawer", "Close drawer", wrong) {
+        checkXCloseAtSixteen("fixed drawer", "Close drawer", wrong) {
             Box(Modifier.fillMaxSize()) {
                 KozmosFixedDrawerLayer(KozmosDrawerSide.Right, true, "Filters", "Close drawer", {}) { Text("Levels") }
             }
         }
-        checkTheX("inline drawer", "Close drawer", wrong) {
+        checkXCloseAtSixteen("inline drawer", "Close drawer", wrong) {
             KozmosDrawer(open = true, onDismissRequest = {}, placement = KozmosDrawerPlacement.Inline, label = "Filters",
                 drawerContent = { Text("Levels") }) {}
         }
-        checkTheX("inline drawer's header", "Close drawer", wrong) {
+        checkXCloseAtSixteen("inline drawer's header", "Close drawer", wrong) {
             KozmosDrawer(open = true, onDismissRequest = {}, title = "Filters", placement = KozmosDrawerPlacement.Inline) {}
         }
-        checkTheX("dialog", "Close dialog", wrong) {
+        checkXCloseAtSixteen("dialog", "Close dialog", wrong) {
             KozmosDialogPanel(onDismissRequest = {}, content = KozmosDialogContent(title = "Route"))
         }
         assertTrue(wrong.joinToString("\n"), wrong.isEmpty())

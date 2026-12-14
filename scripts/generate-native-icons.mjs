@@ -69,6 +69,10 @@ const REGISTRY_NAMES = [
   "scissors-01",
   "ticket-01",
   "crop-01",
+  // Every close, remove and clear (decision 253): Figma's and the web's cross,
+  // Pointr's own, where SwiftUI drew SF Symbols' xmark and Compose Material's
+  // Close.
+  "x-close",
 ];
 
 /**
@@ -106,13 +110,12 @@ const SUMMARY_EXPORTS = ["Star01"];
 /**
  * Exports a part draws by component, under no name, as React imports them
  * (decision 121: a UI glyph stays a named import and never joins the by-name
- * registry): Link's new-tab icon (GAP-202), and the X that Drawer's and
- * Dialog's close draws at 16 (decision 251, GAP-372), Pointr's `x`, as React
- * and Vue import it. Both natives draw them.
+ * registry): Link's new-tab icon (GAP-202). Both natives draw it. Drawer's and
+ * Dialog's close drew `X` here, Pointr's `x`, and then `XClose`, until every
+ * native close drew `x-close` by name (decision 253).
  */
 const PART_EXPORTS = [
   { component: "LinkExternal01", part: "Link, as its new-tab icon" },
-  { component: "X", part: "Drawer's and Dialog's close (decision 251)" },
 ];
 
 const read = (relative) => {
@@ -295,9 +298,20 @@ const swiftWanted = [
   ...owned,
   ...BEYOND_REGISTRY,
 ];
+// A part draws a registry name's artwork by component only where neither
+// native draws that name from Pointr's artwork already: where one does, the
+// part draws it by name, as every native close draws x-close (decision 253).
+const generatedNames = new Set([
+  ...REGISTRY_NAMES,
+  ...SWIFTUI_REGISTRY_NAMES,
+  ...OWNED_REGISTRY_NAMES,
+]);
 for (const { component } of PART_EXPORTS)
-  if ([...components.values()].includes(component))
-    throw new Error(`${component} is in the web registry: a part draws it by name`);
+  for (const [name, registered] of components)
+    if (registered === component && generatedNames.has(name))
+      throw new Error(
+        `${component} is ${name}, which the natives draw by name: a part draws it by name`,
+      );
 for (const list of [wanted, swiftWanted])
   if (new Set(list.map((w) => w.component)).size !== list.length)
     throw new Error("An export is listed twice");
@@ -379,7 +393,7 @@ import androidx.compose.ui.unit.dp
  * Pointr's own artwork, as React draws it: the web registry's names Compose's
  * hand mapping has no glyph for, the layers glyph and walking figure the map
  * controls draw by name, the marks the details summary draws, Link's
- * new-tab icon and the X of Drawer's and Dialog's close.
+ * new-tab icon and the cross of Drawer's and Dialog's close.
  * Outlines are stroked 2 with round caps and joins on the 24 grid; a solid
  * mark fills its own squared viewBox. None is mirrored.
  */
@@ -703,7 +717,8 @@ const swiftSymbolCases = swiftWanted
 // The outlines a part draws by component, under no name.
 const swiftPartCases = PART_EXPORTS.map(({ component, part }) => {
   const icon = art.get(component);
-  if (!icon) throw new Error(`${component}: no Pointr artwork in packages/icons`);
+  if (!icon)
+    throw new Error(`${component}: no Pointr artwork in packages/icons`);
   if (icon.factory !== "createPointrIcon" || !icon.pointr || !icon.node)
     throw new Error(`${component}: a part's glyph is a Pointr outline`);
   const paths = icon.paths

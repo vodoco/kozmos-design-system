@@ -1,0 +1,193 @@
+import SwiftUI
+import XCTest
+@testable import Kozmos
+
+/// A field in a status (decision 255, the owner's ruling of 13 Dec 2026,
+/// Material's convention, on every platform): its label and its message are
+/// the status's text role, `semanticsEmotionDangerText`, `AlertText` or
+/// `SuccessText`; its typed value stays plain, as at rest; its placeholder
+/// and its action icons (the password toggle, the steppers' glyphs) are as at
+/// rest; and its edge is the status's step, danger 600, alert 800 or success
+/// 800 (decision 250).
+///
+/// A text field's own value is an AppKit view here, which `ImageRenderer`
+/// leaves out: the label, the message, the edge and every other word or
+/// glyph are SwiftUI's, and the value's colour is read from the field.
+final class KozmosFieldStatusRolesTests: XCTestCase {
+    private struct Status {
+        let status: KozmosInputStatus
+        let words: Color
+        let edge: Color
+        let name: String
+    }
+
+    private let statuses = [
+        Status(status: .warning, words: KozmosColors.semanticsEmotionAlertText,
+               edge: KozmosColors.primitivesColorsEmotionalAlert800, name: "warning"),
+        Status(status: .success, words: KozmosColors.semanticsEmotionSuccessText,
+               edge: KozmosColors.primitivesColorsEmotionalSuccess800, name: "success"),
+        Status(status: .error, words: KozmosColors.semanticsEmotionDangerText,
+               edge: KozmosColors.primitivesColorsEmotionalDanger600, name: "error"),
+    ]
+
+    private let options = [
+        KozmosListboxOption(value: "l2", label: "Level 2"),
+        KozmosListboxOption(value: "l3", label: "Level 3"),
+    ]
+
+    private typealias Draw = (KozmosInputStatus, String?, String?) -> AnyView
+
+    /// Each field, given a status, a label and a message, and whether it
+    /// draws its edge in the status. Select takes error alone.
+    @MainActor private var fields: [(name: String, edged: Bool, statuses: [KozmosInputStatus], draw: Draw)] {
+        let day = Date(timeIntervalSince1970: 1_769_299_200)
+        let all: [KozmosInputStatus] = [.warning, .success, .error]
+        return [
+            ("Input", true, all, { AnyView(KozmosInput(text: .constant("Level 2"), label: $1, status: $0, helperText: $2)) }),
+            ("PasswordInput", true, all, { AnyView(KozmosPasswordInput(text: .constant("lift"), label: $1, status: $0, helperText: $2)) }),
+            ("NumberInput", true, all, { AnyView(KozmosNumberInput(value: .constant(2), label: $1, status: $0, helperText: $2)) }),
+            ("OTPInput", true, all, { AnyView(KozmosOTPInput(length: 4, value: .constant("12"), label: $1, status: $0, helperText: $2)) }),
+            ("Combobox", true, all, { AnyView(KozmosCombobox(options: self.options, label: $1, status: $0, helperText: $2)) }),
+            ("MultiSelect", true, all, { AnyView(KozmosMultiSelect(options: self.options, label: $1, status: $0, helperText: $2)) }),
+            ("ChipInput", true, all, { AnyView(KozmosChipInput(values: .constant(["Lift"]), label: $1, status: $0, helperText: $2)) }),
+            ("ColorPicker", true, all, { AnyView(KozmosColorPicker(label: $1, helperText: $2, status: $0)) }),
+            ("DatePicker", true, all, { AnyView(KozmosDatePicker(selection: .constant(day), label: $1 ?? "", helperText: $2, status: $0)) }),
+            ("TimePicker", false, all, { AnyView(KozmosTimePicker(selection: .constant(day), label: $1 ?? "", helperText: $2, status: $0)) }),
+            ("DateRangePicker", false, all, { AnyView(KozmosDateRangePicker(label: $1, helperText: $2, status: $0)) }),
+            ("FieldWrapper", false, all, { AnyView(KozmosFieldWrapper(label: $1, status: $0, helperText: $2) { Text("Level 2") }) }),
+            // SwiftUI's Select has no message: its label and its edge. Named,
+            // it shows its placeholder, so its value cannot stand in for its
+            // label; unnamed, its value.
+            ("Select", true, [.error], { s, label, _ in
+                AnyView(KozmosSelectField(value: label == nil ? "Level 2" : nil, placeholder: "Choose a floor", label: label, error: s == .error))
+            }),
+        ]
+    }
+
+    @MainActor private func draw<V: View>(_ view: V, in scheme: ColorScheme) throws -> DrawnPixels {
+        try DrawnPixels.draw(
+            view
+                .frame(width: 320)
+                .padding(8)
+                .background(KozmosColors.primitivesColorsBackground0)
+                .environment(\.colorScheme, scheme)
+        )
+    }
+
+    @MainActor private func count(_ drawn: DrawnPixels, _ colour: Color, in scheme: ColorScheme, tolerance: Int) throws -> Int {
+        let ink = try DrawnPixels.resolved(colour, in: scheme)
+        return drawn.count(in: CGRect(origin: .zero, size: drawn.size), where: DrawnPixels.matches(ink, tolerance: tolerance))
+    }
+
+    /// The label alone, then the message alone, each in the status's text
+    /// role; the edge in the status's step.
+    @MainActor func testEveryFieldsLabelAndMessageAreTheTextRoleAndItsEdgeItsStep() throws {
+        var wrong: [String] = []
+        for scheme in [ColorScheme.light, .dark] {
+            let theme = scheme == .dark ? "dark" : "light"
+            for field in fields {
+                for status in statuses where field.statuses.contains(status.status) {
+                    let labelled = try draw(field.draw(status.status, "Floor", nil), in: scheme)
+                    let label = try count(labelled, status.words, in: scheme, tolerance: 12)
+                    if label <= 10 {
+                        wrong.append("\(field.name), \(status.name), \(theme): \(label) pixels of the text role in its label")
+                    }
+                    if field.name != "Select" {
+                        let messaged = try draw(field.draw(status.status, nil, "Check this value."), in: scheme)
+                        let message = try count(messaged, status.words, in: scheme, tolerance: 12)
+                        if message <= 10 {
+                            wrong.append("\(field.name), \(status.name), \(theme): \(message) pixels of the text role in its message")
+                        }
+                    }
+                    if field.edged {
+                        let edge = try count(labelled, status.edge, in: scheme, tolerance: 6)
+                        if edge <= 10 {
+                            wrong.append("\(field.name), \(status.name), \(theme): \(edge) pixels of its edge's step")
+                        }
+                    }
+                }
+            }
+        }
+        XCTAssertEqual(wrong, [], "fields whose label, message or edge are not decision 255's")
+    }
+
+    /// With no label and no message, a field in a status draws nothing in the
+    /// status's text role: its value, its password toggle, its steppers'
+    /// glyphs, its chevron and its placeholder are as at rest. DateRangePicker
+    /// is left out: its two ends carry labels of their own, "Start" and
+    /// "End", which are the role.
+    @MainActor func testWithNoLabelAndNoMessageAFieldDrawsNothingInTheTextRole() throws {
+        var wrong: [String] = []
+        for scheme in [ColorScheme.light, .dark] {
+            let theme = scheme == .dark ? "dark" : "light"
+            for field in fields where field.name != "DateRangePicker" {
+                for status in statuses where field.statuses.contains(status.status) {
+                    let drawn = try draw(field.draw(status.status, nil, nil), in: scheme)
+                    let words = try count(drawn, status.words, in: scheme, tolerance: 12)
+                    if words > 3 {
+                        wrong.append("\(field.name), \(status.name), \(theme): \(words) pixels of the text role with no label and no message")
+                    }
+                }
+            }
+        }
+        XCTAssertEqual(wrong, [], "fields that draw something other than the label and the message in the status's text role")
+    }
+
+    /// A text field's typed value, which `ImageRenderer` leaves out, read from
+    /// the field: as at rest in every status, OTPInput's digits too.
+    @MainActor func testATextFieldsTypedValueIsAsAtRestInEveryStatus() throws {
+        let values: [(String, (KozmosInputStatus) -> Color)] = [
+            ("Input", { KozmosInput(text: .constant("Level 2"), status: $0).textColor }),
+            ("PasswordInput", { KozmosPasswordInput(text: .constant("lift"), status: $0).textColor }),
+            ("Combobox", { KozmosCombobox(options: self.options, status: $0).textColor }),
+            ("MultiSelect", { KozmosMultiSelect(options: self.options, status: $0).textColor }),
+            ("ChipInput", { KozmosChipInput(values: .constant(["Lift"]), status: $0).textColor }),
+            ("OTPInput", { KozmosOTPInput(length: 4, value: .constant("12"), status: $0).textColor }),
+        ]
+        var wrong: [String] = []
+        for scheme in [ColorScheme.light, .dark] {
+            for (name, value) in values {
+                let rest = try DrawnPixels.resolved(value(.default), in: scheme)
+                for status in statuses {
+                    let drawn = try DrawnPixels.resolved(value(status.status), in: scheme)
+                    if drawn != rest {
+                        wrong.append("\(name), \(status.name), \(scheme): its value is \(drawn), at rest \(rest)")
+                    }
+                }
+            }
+        }
+        XCTAssertEqual(wrong, [], "typed values that take the status")
+    }
+
+    /// Words in a status elsewhere in a form: a required mark, the label of a
+    /// Checkbox, a Radio or a Switch in error, and a Text in the danger tone
+    /// are the danger text role, as React's `kozmos-field-required`, its
+    /// control labels in error and `color="destructive"` are. Text's success
+    /// and warning tones are their text roles too, and so is a route
+    /// option's warning.
+    @MainActor func testTheFormsOtherStatusWordsAreTheTextRoles() throws {
+        var wrong: [String] = []
+        for scheme in [ColorScheme.light, .dark] {
+            let theme = scheme == .dark ? "dark" : "light"
+            let parts: [(String, AnyView, Color)] = [
+                ("Label's required mark", AnyView(KozmosLabel("Floor", required: true).font(.system(size: 28))), KozmosColors.semanticsEmotionDangerText),
+                ("FieldWrapper's required mark", AnyView(KozmosFieldWrapper(label: "Floor", required: true) { Text("Level 2") }), KozmosColors.semanticsEmotionDangerText),
+                ("Checkbox's label in error", AnyView(KozmosCheckbox(checked: .constant(false), label: "Step-free routes", error: true)), KozmosColors.semanticsEmotionDangerText),
+                ("Switch's label in error", AnyView(KozmosSwitch(checked: .constant(false), label: "Step-free routes", error: true)), KozmosColors.semanticsEmotionDangerText),
+                ("Text, danger", AnyView(KozmosText("Level 2 is closed", tone: .danger)), KozmosColors.semanticsEmotionDangerText),
+                ("Text, warning", AnyView(KozmosText("Level 2 is closed", tone: .warning)), KozmosColors.semanticsEmotionAlertText),
+                ("Text, success", AnyView(KozmosText("Level 2 is open", tone: .success)), KozmosColors.semanticsEmotionSuccessText),
+                ("RouteOptionCard's warning", AnyView(KozmosRouteOptionCard(option: KozmosRouteOptionPresentation(
+                    id: "quickest", label: "Quickest", durationSeconds: 60, durationLabel: "1 min",
+                    distanceMetres: 80, distanceLabel: "80 m", preference: .quickest,
+                    warning: "Lift access is temporarily unavailable."), onSelect: { _ in })), KozmosColors.semanticsEmotionAlertText),
+            ]
+            for (name, view, role) in parts {
+                let drawn = try draw(view, in: scheme)
+                let words = try count(drawn, role, in: scheme, tolerance: 12)
+                if words <= 6 { wrong.append("\(name), \(theme): \(words) pixels of its text role") }
+            }
+        }
+        XCTAssertEqual(wrong, [], "status words not in their text role")
+    }
+}

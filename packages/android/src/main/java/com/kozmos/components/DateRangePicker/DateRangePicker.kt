@@ -34,7 +34,7 @@ import com.kozmos.components.PickerDismissButton
 import com.kozmos.components.fieldwrapper.KozmosMixedReset
 import com.kozmos.components.fieldwrapper.KozmosMixedValue
 import com.kozmos.components.input.KozmosInputStatus
-import com.kozmos.components.pickerStatusColor
+import com.kozmos.components.input.fieldWords
 import com.kozmos.components.pickerInitialValue
 import com.kozmos.components.toPickerDate
 import com.kozmos.components.toPickerMillis
@@ -76,7 +76,7 @@ fun KozmosDateRangePicker(
     onResetMixed: (() -> Unit)? = null,
     resetMixedLabel: String = KozmosMixedValue.RESET_LABEL
 ) {
-    val statusColor = pickerStatusColor(status)
+    val statusColor = status.fieldWords
     var open by remember { mutableStateOf(false) }
     val startFocus = remember { FocusRequester() }
     // The app's locale's own short date, for a field half the row wide:

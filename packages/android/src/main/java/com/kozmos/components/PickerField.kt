@@ -25,7 +25,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -40,6 +39,8 @@ import com.kozmos.components.fieldwrapper.KozmosMixedValue
 import com.kozmos.components.fieldwrapper.kozmosUnsaidWhen
 import androidx.compose.ui.unit.dp
 import com.kozmos.components.input.KozmosInputStatus
+import com.kozmos.components.input.fieldEdge
+import com.kozmos.components.input.fieldWords
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
 import java.time.Instant
@@ -85,12 +86,13 @@ internal fun KozmosPickerField(
     // to its start field.
     fieldFocus: FocusRequester = remember { FocusRequester() }
 ) {
-    val statusColor = pickerStatusColor(status)
+    val statusColor = status.fieldWords
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     val shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl)
+    val statusEdge = status.fieldEdge
     val edge = when {
-        statusColor != null -> statusColor
+        statusEdge != null -> statusEdge
         focused && enabled && !readOnly -> KozmosThemeTokens.primitivesColorsTheme600
         else -> KozmosThemeTokens.semanticsBorderInput
     }
@@ -194,14 +196,6 @@ internal fun KozmosPickerField(
             )
         }
     }
-}
-
-@Composable
-internal fun pickerStatusColor(status: KozmosInputStatus): Color? = when (status) {
-    KozmosInputStatus.Error -> KozmosThemeTokens.primitivesColorsEmotionalDanger600
-    KozmosInputStatus.Warning -> KozmosThemeTokens.primitivesColorsEmotionalAlert600
-    KozmosInputStatus.Success -> KozmosThemeTokens.primitivesColorsEmotionalSuccess600
-    KozmosInputStatus.Default -> null
 }
 
 /** A picker dialog's buttons, in the platform's own words for OK and Cancel. */

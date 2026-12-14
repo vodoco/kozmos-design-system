@@ -10,8 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -48,6 +46,7 @@ import com.kozmos.components.surface.kozmosMutedForeground
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosShadows
 import com.kozmos.tokens.KozmosThemeTokens
+import com.kozmos.components.icon.KozmosPointrIcons
 
 /**
  * What the words keep beside the icon before the action shares their line:
@@ -153,8 +152,10 @@ fun KozmosClientAppBanner(
                     }
                 )
                 if (onDismiss != null) {
+                    // Pointr's x-close at 20, the large button's, as the
+                    // web's (decision 253).
                     KozmosIconButton(
-                        icon = Icons.Outlined.Close,
+                        icon = KozmosPointrIcons.XClose,
                         onClick = onDismiss,
                         contentDescription = dismissLabel,
                         size = KozmosIconButtonSize.Lg,

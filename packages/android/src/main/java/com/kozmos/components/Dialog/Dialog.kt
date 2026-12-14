@@ -306,8 +306,8 @@ internal fun KozmosDialogPanel(
 
 /**
  * Drawer's close (decision 245, GAP-360): borderless, its glyph muted grey,
- * the web's 16 X in a 48 target, Compose's minimum (decision 251), named by
- * [label]. `showCloseButton = false` draws none; back, a tap outside and the
+ * Figma's 16 `x-close` in a 48 target, Compose's minimum (decisions 251 and
+ * 253), named by [label]. `showCloseButton = false` draws none; back, a tap outside and the
  * dialog's own actions still close it.
  */
 @Composable

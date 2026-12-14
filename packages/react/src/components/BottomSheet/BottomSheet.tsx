@@ -9,7 +9,7 @@ import {
   DrawerTitle,
   DrawerDescription,
 } from "../Drawer";
-import { X } from "@kozmos-ds/icons";
+import { XClose } from "@kozmos-ds/icons";
 import { cn } from "../../utils";
 import {
   BOTTOM_SHEET_CLOSE_CLASS,
@@ -65,7 +65,7 @@ const BottomSheetContent = React.forwardRef<
     {children}
     {showClose ? (
       <BottomSheetClose className={BOTTOM_SHEET_CLOSE_CLASS}>
-        <X aria-hidden="true" className={MODAL_CLOSE_ICON_CLASS} />
+        <XClose aria-hidden="true" className={MODAL_CLOSE_ICON_CLASS} />
         <span className={MODAL_CLOSE_NAME_CLASS}>
           {BOTTOM_SHEET_CLOSE_LABEL}
         </span>

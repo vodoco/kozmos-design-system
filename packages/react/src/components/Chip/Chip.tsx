@@ -1,7 +1,7 @@
 import * as React from "react";
 import * as RadioGroupPrimitive from "@radix-ui/react-radio-group";
 import { type VariantProps } from "class-variance-authority";
-import { X } from "@kozmos-ds/icons";
+import { XClose } from "@kozmos-ds/icons";
 import { emotionSurfaceProperties, type Emotion } from "../../utils/emotion";
 import {
   CHIP_ICON_CLASS,
@@ -193,7 +193,7 @@ export const Chip = React.forwardRef<HTMLSpanElement, ChipProps>(
             }}
             type="button"
           >
-            <X aria-hidden="true" className={CHIP_REMOVE_ICON_CLASS} />
+            <XClose aria-hidden="true" className={CHIP_REMOVE_ICON_CLASS} />
           </button>
         ) : null}
       </span>

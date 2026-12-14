@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -16,7 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -56,6 +54,7 @@ import com.kozmos.components.listbox.KozmosListbox
 import com.kozmos.components.listbox.KozmosListboxOption
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
+import com.kozmos.components.icon.KozmosPointrIcons
 
 /**
  * [mixed] (GAP-255, decision 188): the field stands for several selections
@@ -193,8 +192,11 @@ fun KozmosMultiSelect(
                                 stateParts = listOfNotNull(mixedLabel.takeIf { mixed && searchValue.isEmpty() })
                             )
                         }
-                        .weight(1f)
-                        .fillMaxHeight(),
+                        // Its own height, centred in the row: it filled the
+                        // height the row was given, which in a parent that
+                        // bounds it was all of it, so the field stretched to
+                        // the parent's foot and pushed its message off.
+                        .weight(1f),
                     decorationBox = { innerTextField ->
                         Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterStart) {
                             if (searchValue.isEmpty() && shownValues.isEmpty()) {
@@ -230,7 +232,8 @@ fun KozmosMultiSelect(
                             .size(TargetSize),
                         colors = IconButtonDefaults.iconButtonColors(contentColor = KozmosThemeTokens.primitivesColorsForeground400)
                     ) {
-                        Icon(Icons.Default.Close, contentDescription = "Clear selected options", modifier = Modifier.size(16.dp))
+                        // Pointr's x-close at 16, as the web's (decision 253).
+                        Icon(KozmosPointrIcons.XClose, contentDescription = "Clear selected options", modifier = Modifier.size(16.dp))
                     }
                 }
 

@@ -69,8 +69,8 @@ public struct KozmosRoutingInputGroup: View {
                         )
 
                         if canRemove(index: index), let onRemovePoint {
+                            // Pointr's x-close at 16, as the web's (decision 253).
                             iconAction(
-                                systemName: "xmark",
                                 label: removePointLabel(point),
                                 filled: false
                             ) {
@@ -149,10 +149,18 @@ public struct KozmosRoutingInputGroup: View {
     /// One of the group's 44-point icon actions, with the control radius. `filled`
     /// is the swap's secondary fill with the page ink; the others are ghost in
     /// the muted foreground, as React's are.
-    private func iconAction(systemName: String, label: String, filled: Bool, action: @escaping () -> Void) -> some View {
+    /// An action at the field's end: an SF Symbol, or with none the remove,
+    /// Pointr's x-close at 16, as the web's (decision 253).
+    private func iconAction(systemName: String? = nil, label: String, filled: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(systemName: systemName)
-                .font(.system(size: 13, weight: .semibold))
+            Group {
+                if let systemName {
+                    Image(systemName: systemName)
+                        .font(.system(size: 13, weight: .semibold))
+                } else {
+                    KozmosCloseMark(size: 16)
+                }
+            }
                 .frame(width: 16, height: 16)
                 .foregroundColor(filled ? KozmosColors.primitivesColorsForeground0 : KozmosColors.primitivesColorsForeground400)
                 .frame(width: 44, height: 44)

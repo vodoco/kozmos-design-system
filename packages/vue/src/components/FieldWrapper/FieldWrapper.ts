@@ -16,6 +16,7 @@ import {
   FIELD_REQUIRED_CLASS,
   FIELD_RESET_CLASS,
   fieldLabelClass,
+  fieldLabelStatus,
   fieldMessage,
   fieldMessageClass,
 } from "#kozmos-recipes";
@@ -116,6 +117,11 @@ export const KozmosFieldWrapper = defineComponent({
         helperId: props.helperId,
         status: props.status,
       });
+      // In a status the label is the status's text role (decision 255).
+      const labelClass = fieldLabelClass(
+        props.hideLabel,
+        fieldLabelStatus(props.error, props.status),
+      );
       const showRequiredMark = props.required && !props.hideLabel;
       const showOptionalText = Boolean(
         !props.required &&
@@ -157,7 +163,7 @@ export const KozmosFieldWrapper = defineComponent({
                       "span",
                       {
                         id: groupLabelId,
-                        class: fieldLabelClass(props.hideLabel),
+                        class: labelClass,
                       },
                       words,
                     )
@@ -165,7 +171,7 @@ export const KozmosFieldWrapper = defineComponent({
                       KozmosLabel,
                       {
                         for: props.inputId,
-                        class: fieldLabelClass(props.hideLabel),
+                        class: labelClass,
                       },
                       () => words,
                     ),

@@ -401,11 +401,12 @@ public struct KozmosDrawer<Content: View>: View {
 }
 
 /// Drawer's and Dialog's close, one on every platform (decision 251,
-/// GAP-372): Figma's close, the web's X. Pointr's `x`, as `@kozmos-ds/icons`
-/// exports it and React and Vue draw it, is the 16 icon stroked 2 × 16 / 24
-/// with round caps, 8 across, in muted grey (Foreground/400, decision 245),
-/// centred in a 44 target, and named by `label`. It was SF Symbols' `xmark`
-/// at 14 semibold, about 11 across.
+/// GAP-372): Figma's close. Pointr's `x-close` (decision 253), as
+/// `@kozmos-ds/icons` exports it and React and Vue draw it, is the 16 icon
+/// stroked 2 × 16 / 24 with round caps, about 9.3 across, in muted grey
+/// (Foreground/400, decision 245), centred in a 44 target, and named by
+/// `label`. It was SF Symbols' `xmark` at 14 semibold, about 11 across, and
+/// then Pointr's `x`, 8 across, until decision 253.
 struct KozmosModalCloseButton: View {
     let label: String
     let action: () -> Void
@@ -415,21 +416,10 @@ struct KozmosModalCloseButton: View {
     /// The target, `Drawer/close/size` in Figma, as the web's icon button.
     static var targetSize: CGFloat { 44 }
 
-    /// Pointr's `x`, as `@kozmos-ds/icons` exports it, `X`.
-    static let glyph: KozmosPointrGlyph = {
-        guard let data = KozmosPointrIconPaths.part("X"),
-              let glyph = KozmosPointrGlyph.outline(data.joined(separator: " ")) else {
-            preconditionFailure("X is generated into PointrIcons.generated.swift")
-        }
-        return glyph
-    }()
-
     var body: some View {
         Button(action: action) {
-            Self.glyph
-                .stroke(style: KozmosPointrGlyph.style(size: Self.glyphSize))
+            KozmosCloseMark(size: Self.glyphSize)
                 .foregroundColor(KozmosColors.primitivesColorsForeground400)
-                .frame(width: Self.glyphSize, height: Self.glyphSize)
                 .frame(width: Self.targetSize, height: Self.targetSize)
                 // The whole target takes the tap, not the glyph's strokes.
                 .contentShape(Rectangle())

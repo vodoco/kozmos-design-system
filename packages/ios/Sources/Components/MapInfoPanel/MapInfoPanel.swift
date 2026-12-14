@@ -64,7 +64,8 @@ public struct KozmosMapInfoPanel: View {
                     Text(verbatim: content.title).font(KozmosTypography.font(.title2).weight(.semibold)).accessibilityAddTraits(.isHeader)
                 }
                 Spacer(minLength: 8)
-                KozmosIconButton(iconName: "xmark", action: onClose)
+                // Pointr's x-close at 24, as the web's (decision 253).
+                KozmosIconButton(closeMarkSize: 24, action: onClose)
                     .accessibilityLabel(Text(verbatim: closeLabel))
                     .accessibilityFocused($closeFocused)
                     .keyboardShortcut(.cancelAction)

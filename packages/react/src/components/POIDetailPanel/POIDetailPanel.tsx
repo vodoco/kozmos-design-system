@@ -5,7 +5,7 @@ import type {
   POIPresentation,
   POISupplementaryAction,
 } from "@kozmos-ds/product-contracts";
-import { NavigationPointer01 as Navigation, X } from "@kozmos-ds/icons";
+import { NavigationPointer01 as Navigation, XClose } from "@kozmos-ds/icons";
 import { Bookmark, Heart, isKozmosIconKey } from "@kozmos-ds/icons";
 import { cn, poiLocationLabel } from "../../utils";
 import { travelEstimateBreakdownLabel } from "../../utils/travel-estimate";
@@ -270,7 +270,7 @@ const POIDetailPanel = React.forwardRef<HTMLElement, POIDetailPanelProps>(
                   onClick={onClose}
                   type="button"
                 >
-                  <X aria-hidden="true" size={20} />
+                  <XClose aria-hidden="true" size={20} />
                 </IconButton>
               )}
             </div>

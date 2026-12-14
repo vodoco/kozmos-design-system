@@ -20,7 +20,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BookmarkBorder
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material3.Divider
@@ -80,6 +79,7 @@ import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
 import kotlin.math.ceil
 import kotlin.math.sqrt
+import com.kozmos.components.icon.KozmosPointrIcons
 
 /**
  * Controlled state for a single POI action button.
@@ -640,7 +640,8 @@ private fun Header(
                         )
                     }
                     if (onClose != null) {
-                        HeaderButton(icon = Icons.Default.Close, label = closeLabel, onClick = onClose)
+                        // Pointr's x-close at 20, as the web's (decision 253).
+                        HeaderButton(icon = KozmosPointrIcons.XClose, label = closeLabel, onClick = onClose)
                     }
                 }
             }
@@ -676,8 +677,11 @@ private fun Header(
                     text = availabilityLabel,
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.SemiBold,
+                    // Open is the success text role, as React's
+                    // `text-success-text` is: it was the success Button's
+                    // fill, words at 3.95:1.
                     color = if (poi.availability == KozmosPOIAvailability.Open) {
-                        KozmosThemeTokens.componentsPrimaryButtonsSuccessButtonBackgroundIdle
+                        KozmosThemeTokens.semanticsEmotionSuccessText
                     } else {
                         kozmosMutedForeground()
                     },
@@ -840,8 +844,10 @@ private fun ActionMessage(state: KozmosPOIActionState, surface: Color) {
     Text(
         text = message,
         style = MaterialTheme.typography.bodyMedium,
+        // An error is the danger text role, as React's is: it was raw danger
+        // 600, 4.09:1 on the inset.
         color = if (state.messageTone == KozmosPOIActionState.MessageTone.Error) {
-            KozmosThemeTokens.primitivesColorsEmotionalDanger600
+            KozmosThemeTokens.semanticsEmotionDangerText
         } else {
             KozmosThemeTokens.primitivesColorsForeground100
         },

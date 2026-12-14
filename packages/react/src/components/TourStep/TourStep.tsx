@@ -1,6 +1,6 @@
 import * as React from "react";
 import * as PopoverPrimitive from "@radix-ui/react-popover";
-import { Cursor02, X } from "@kozmos-ds/icons";
+import { Cursor02, XClose } from "@kozmos-ds/icons";
 import { cn } from "../../utils";
 import { OverlayContainerContext } from "../../theme/overlay-container";
 import { Backdrop, type BackdropTargetItem } from "../Backdrop/Backdrop";
@@ -423,7 +423,7 @@ const TourStep = React.forwardRef<HTMLDivElement, TourStepProps>(
                     aria-label={closeLabel}
                     onClick={onClose}
                   >
-                    <X aria-hidden="true" size={16} />
+                    <XClose aria-hidden="true" size={16} />
                   </IconButton>
                 ) : null}
                 <Heading

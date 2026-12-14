@@ -15,8 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -37,6 +35,7 @@ import androidx.compose.ui.unit.sp
 import com.kozmos.components.KozmosEmotion
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.tokens.KozmosDimensions
+import com.kozmos.components.icon.KozmosPointrIcons
 
 enum class ChipVariant {
     Neutral, Brand, Destructive
@@ -226,8 +225,9 @@ private fun ChipBody(
                         .clickable(enabled = enabled, role = Role.Button) { if (enabled) onRemove() },
                     contentAlignment = Alignment.Center
                 ) {
+                    // Pointr's x-close at 12, as the web's (decision 253).
                     Icon(
-                        imageVector = Icons.Default.Close,
+                        imageVector = KozmosPointrIcons.XClose,
                         contentDescription = removeLabel,
                         modifier = Modifier.size(12.dp),
                         tint = colors.content

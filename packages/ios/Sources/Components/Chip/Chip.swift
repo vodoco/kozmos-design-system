@@ -123,8 +123,8 @@ public struct KozmosChip<Icon: View>: View {
                 guard !disabled else { return }
                 onRemove()
             } label: {
-                Image(systemName: "xmark")
-                    .font(.system(size: 10, weight: .bold))
+                // Pointr's x-close at 12, as the web's (decision 253).
+                KozmosCloseMark(size: 12)
                     .frame(width: Self.removeMark, height: Self.removeMark)
                     .padding(.leading, Self.removeLeadingReach)
                     .frame(width: Self.removeTarget, height: Self.removeTarget, alignment: .leading)

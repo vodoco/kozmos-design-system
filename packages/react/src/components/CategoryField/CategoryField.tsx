@@ -5,7 +5,7 @@ import {
   categoryFieldTintStyle,
 } from "../../recipes/category-tint";
 import React from "react";
-import { X } from "@kozmos-ds/icons";
+import { XClose } from "@kozmos-ds/icons";
 import { cn } from "../../utils";
 import { IconButton } from "../IconButton/IconButton";
 import { Counter } from "../Counter/Counter";
@@ -145,7 +145,7 @@ const CategoryField = React.forwardRef<HTMLDivElement, CategoryFieldProps>(
               aria-hidden="true"
               className="flex h-8 w-8 shrink-0 items-center justify-center rounded-pill"
             >
-              <X aria-hidden="true" className="h-4 w-4" />
+              <XClose aria-hidden="true" className="h-4 w-4" />
             </span>
           </IconButton>
         </div>

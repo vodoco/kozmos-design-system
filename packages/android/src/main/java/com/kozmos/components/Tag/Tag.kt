@@ -11,8 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
@@ -29,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kozmos.components.KozmosEmotion
 import com.kozmos.tokens.KozmosThemeTokens
+import com.kozmos.components.icon.KozmosPointrIcons
 
 enum class KozmosTagVariant {
     Default,
@@ -140,9 +139,10 @@ fun KozmosTag(
             // A button TalkBack names in the product's words; it was a
             // fixed "Remove" read as an image. Drawn 16, its target is
             // Compose's minimum touch target, 48 for a finger, without the
-            // Tag growing (KozmosTagRemoveTest).
+            // Tag growing (KozmosTagRemoveTest). Pointr's x-close at 12 in
+            // the 16 disc, as the web's (decision 253).
             Icon(
-                imageVector = Icons.Default.Close,
+                imageVector = KozmosPointrIcons.XClose,
                 contentDescription = removeLabel,
                 // The Tag's own ink, the emotion's when it has one, as its
                 // words are (KozmosTagRemovePixelsTest).
@@ -152,6 +152,7 @@ fun KozmosTag(
                     .size(KozmosDimensions.primitivesLayoutSizing200)
                     .clip(CircleShape)
                     .clickable(role = Role.Button) { onRemove() }
+                    .padding(KozmosDimensions.primitivesLayoutSpacing25)
             )
         }
     }

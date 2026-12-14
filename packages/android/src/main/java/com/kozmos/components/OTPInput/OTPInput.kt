@@ -42,6 +42,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.kozmos.components.input.KozmosInputStatus
+import com.kozmos.components.input.fieldEdge
+import com.kozmos.components.input.fieldWords
 import com.kozmos.providers.KozmosAnalyticsEvent
 import com.kozmos.providers.LocalKozmosAnalytics
 import com.kozmos.tokens.KozmosDimensions
@@ -113,21 +115,17 @@ fun KozmosOTPInput(
     val clipboard = LocalClipboardManager.current
     val paste = remember { KozmosOtpPaste() }
     val watchedClipboard = remember(clipboard) { paste.watching(clipboard) }
-    val statusColor = when (effectiveStatus) {
-        KozmosInputStatus.Error -> KozmosThemeTokens.primitivesColorsEmotionalDanger600
-        KozmosInputStatus.Warning -> KozmosThemeTokens.primitivesColorsEmotionalAlert600
-        KozmosInputStatus.Success -> KozmosThemeTokens.primitivesColorsEmotionalSuccess600
-        KozmosInputStatus.Default -> null
-    }
-    val inactiveBorderColor = statusColor ?: KozmosThemeTokens.semanticsBorderInput
+    val statusColor = effectiveStatus.fieldWords
+    val inactiveBorderColor = effectiveStatus.fieldEdge ?: KozmosThemeTokens.semanticsBorderInput
     val fieldBackground = if (!enabled || readOnly) {
         KozmosThemeTokens.primitivesColorsBackground100
     } else {
         KozmosThemeTokens.primitivesColorsBackground0
     }
+    // The digits: plain, as at rest, in every status (decision 255); the
+    // label, the message and the cells' edges carry the status.
     val textColor = when {
         !enabled -> KozmosThemeTokens.primitivesColorsForeground500
-        statusColor != null -> statusColor
         else -> MaterialTheme.colorScheme.onSurface
     }
     val helperColor = when {

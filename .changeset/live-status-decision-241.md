@@ -23,7 +23,8 @@ on `POIResultPresentation`, and `liveStatusTone(status)` gives the tone it is dr
   does.
 - **On glass**, where RouteSummary draws on the glass itself, Available and Busy take the step of their ramp that reads
   there at 4.5:1 over a saturated map (decision 48's measure): success 1000 and danger 800, where their Text roles read
-  4.35:1 and 4.26:1 (3.75:1 in Dark). Status unknown keeps its Text role, 4.59:1. The glass says so through
+  4.35:1 and 4.26:1 (3.75:1 in Dark). In Dark, Available takes its Text role, success 600 (decision 250). Status
+  unknown keeps its Text role, 4.59:1. The glass says so through
   `--kozmos-surface-success-text` and `--kozmos-surface-danger-text`, reset wherever its muted colour is.
 
 The stylesheet adds `.kozmos-live-status`, its colour from its `data-tone`, owned so it holds without `@scope`.

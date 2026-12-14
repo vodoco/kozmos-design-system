@@ -21,7 +21,8 @@ public struct KozmosWayfindingCard<Content: View>: View {
                 Spacer()
                 if let onClose = onClose {
                     Button(action: onClose) {
-                        Image(systemName: "xmark")
+                        // Pointr's x-close at 16, as the web's (decision 253).
+                        KozmosCloseMark(size: 16)
                             .foregroundColor(KozmosColors.primitivesColorsForeground500)
                             .frame(width: 44, height: 44)
                             .contentShape(Rectangle())

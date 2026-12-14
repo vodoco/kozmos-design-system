@@ -66,7 +66,8 @@ public struct KozmosRouteOptionCard<Icon: View>: View {
                 if let warning = option.warning {
                     Text(warning)
                         .font(KozmosTypography.caption)
-                        .foregroundColor(KozmosColors.primitivesColorsEmotionalAlert600)
+                        // The alert text role, as React's is (decision 250).
+                        .foregroundColor(KozmosColors.semanticsEmotionAlertText)
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.top, KozmosDimensions.primitivesLayoutSpacing100)
                 }

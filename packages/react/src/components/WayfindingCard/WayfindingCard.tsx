@@ -3,7 +3,7 @@ import { cn } from "../../utils";
 import { Card, CardContent, CardHeader, CardTitle } from "../Card/Card";
 import { Button } from "../Button/Button";
 import {
-  X,
+  XClose,
   MarkerPin01 as MapPin,
   SwitchVertical01 as ArrowDownUp,
 } from "@kozmos-ds/icons";
@@ -58,7 +58,7 @@ const WayfindingCard = React.forwardRef<HTMLDivElement, WayfindingCardProps>(
                   aria-label={closeLabel}
                   className="h-11 w-11 shrink-0"
                 >
-                  <X className="h-4 w-4" />
+                  <XClose className="h-4 w-4" />
                 </Button>
               </WithoutGenericClick>
             )}

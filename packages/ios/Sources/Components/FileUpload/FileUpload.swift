@@ -265,12 +265,12 @@ public struct KozmosFileUpload: View {
                             .lineLimit(1)
                             .truncationMode(.middle)
                         Spacer()
-                        Button(action: { remove(file) }) {
-                            Image(systemName: "xmark.circle.fill")
-                                .foregroundColor(KozmosColors.primitivesColorsForeground500)
-                        }
-                        // The symbol's own name, "Close", was all VoiceOver had.
-                        .accessibilityLabel(Text(verbatim: removeLabel))
+                        // Pointr's x-close at 16 in the ghost icon button, as
+                        // the web's remove, where a grey filled disc was
+                        // (decision 253).
+                        KozmosIconButton(closeMarkSize: 16, action: { remove(file) })
+                            // The symbol's own name, "Close", was all VoiceOver had.
+                            .accessibilityLabel(Text(verbatim: removeLabel))
                     }
                     .padding()
                     .background(KozmosColors.primitivesColorsBackground100)
@@ -312,7 +312,7 @@ public struct KozmosFileUpload: View {
             if let refusal {
                 Text(refusal)
                     .font(KozmosTypography.subheadline)
-                    .foregroundColor(KozmosColors.primitivesColorsEmotionalDanger600)
+                    .foregroundColor(KozmosColors.semanticsEmotionDangerText)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -357,11 +357,10 @@ public struct KozmosFileUpload: View {
                 .truncationMode(.middle)
             Spacer(minLength: 0)
             KozmosButton(changeLabel, variant: .outline, size: .sm) { isImporting = true }
-            Button(action: { remove(file) }) {
-                Image(systemName: "xmark.circle.fill")
-                    .foregroundColor(KozmosColors.primitivesColorsForeground500)
-            }
-            .accessibilityLabel(Text(verbatim: removeLabel))
+            // Pointr's x-close at 16 in the ghost icon button, as the web's
+            // remove, where a grey filled disc was (decision 253).
+            KozmosIconButton(closeMarkSize: 16, action: { remove(file) })
+                .accessibilityLabel(Text(verbatim: removeLabel))
         }
         .padding()
         .background(KozmosColors.primitivesColorsBackground100)

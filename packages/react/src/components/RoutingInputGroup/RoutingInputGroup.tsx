@@ -6,7 +6,7 @@ import { Button } from "../Button";
 import {
   SwitchVertical01 as ArrowDownUp,
   Plus,
-  X,
+  XClose,
   Circle,
   MarkerPin01 as MapPin,
 } from "@kozmos-ds/icons";
@@ -157,7 +157,7 @@ const RoutingInputGroup = React.forwardRef<
                         onClick={() => handleRemove(point.id)}
                         aria-label={removePointLabel(point)}
                       >
-                        <X className="w-4 h-4" />
+                        <XClose className="w-4 h-4" />
                       </Button>
                     </WithoutGenericClick>
                   )}

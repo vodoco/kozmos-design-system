@@ -68,6 +68,25 @@ describe("RouteOptionCard", () => {
     ).toBeVisible();
   });
 
+  it("says its warning in the alert text role", () => {
+    // `text-warning-foreground` was foreground 1000, the ink for a warning
+    // fill: white on the white card in light and black on black in dark, so
+    // the warning could not be seen (decision 250). The alert text role
+    // reads 4.5:1 on the card in both themes.
+    render(
+      <RouteOptionCard
+        onSelect={() => undefined}
+        option={{
+          ...option,
+          warning: "Lift access is temporarily unavailable.",
+        }}
+      />,
+    );
+    const warning = screen.getByText("Lift access is temporarily unavailable.");
+    expect(warning).toHaveClass("text-warning-text");
+    expect(warning).not.toHaveClass("text-warning-foreground");
+  });
+
   it("paints its fill, and the chosen option's tint, through the owned class", () => {
     // The chosen option's 5% tint was `bg-primary/5`, over nothing: on a
     // glass sheet the map showed through it while the others stood opaque.

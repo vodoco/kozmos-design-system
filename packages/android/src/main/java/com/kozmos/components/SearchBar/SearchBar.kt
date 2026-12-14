@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -36,6 +35,7 @@ import com.kozmos.providers.LocalKozmosAnalytics
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.ImeAction
+import com.kozmos.components.icon.KozmosPointrIcons
 
 /**
  * @param trailing What sits at the end of the search row — the assistant's
@@ -140,8 +140,9 @@ fun KozmosSearchBar(
                             .background(KozmosThemeTokens.primitivesColorsBackground300),
                         contentAlignment = Alignment.Center
                     ) {
+                        // Pointr's x-close at 14, as the web's (decision 253).
                         Icon(
-                            imageVector = Icons.Default.Close,
+                            imageVector = KozmosPointrIcons.XClose,
                             contentDescription = "Clear search",
                             tint = KozmosThemeTokens.primitivesColorsForeground400,
                             modifier = Modifier.size(14.dp)

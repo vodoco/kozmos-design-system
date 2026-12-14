@@ -12,18 +12,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -37,6 +32,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.providers.LocalKozmosAnalytics
+import com.kozmos.components.icon.KozmosPointrIcons
+import com.kozmos.components.iconbutton.KozmosIconButton
 
 @Composable
 fun KozmosPOICard(
@@ -81,9 +78,10 @@ fun KozmosPOICard(
                         }
                     }
                     if (onClose != null) {
-                        IconButton(onClick = onClose, modifier = Modifier.size(KozmosDimensions.primitivesLayoutSizing300)) {
-                            Icon(Icons.Default.Close, contentDescription = closeLabel)
-                        }
+                        // The web's card has no close: this draws as the web's
+                        // card closes do, WayfindingCard's, Pointr's x-close at
+                        // 16 in the ghost icon button (decision 253).
+                        KozmosIconButton(KozmosPointrIcons.XClose, onClick = onClose, contentDescription = closeLabel)
                     }
                 }
                 

@@ -5,8 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,6 +23,10 @@ import com.kozmos.components.surface.kozmosMutedForeground
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.utils.KozmosRoutePanelSurface
+import com.kozmos.components.icon.KozmosPointrIcons
+import androidx.compose.runtime.CompositionLocalProvider
+import com.kozmos.components.iconbutton.LocalKozmosIconButtonGlyphSize
+import androidx.compose.ui.unit.dp
 
 /** Hosted setup. The host owns point validation, requests, cancellation, focus and dismissal. */
 @Composable
@@ -40,7 +42,10 @@ fun KozmosRouteSetupPanel(
             Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing150)) {
                 Text(title, modifier = Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.SemiBold, color = KozmosThemeTokens.primitivesColorsForeground100)
-                KozmosIconButton(Icons.Default.Close, onClose, closeLabel, variant = KozmosIconButtonVariant.Outline, size = KozmosIconButtonSize.Lg)
+                // Pointr's x-close at 24, as the web's (decision 253).
+                CompositionLocalProvider(LocalKozmosIconButtonGlyphSize provides 24.dp) {
+                    KozmosIconButton(KozmosPointrIcons.XClose, onClose, closeLabel, variant = KozmosIconButtonVariant.Outline, size = KozmosIconButtonSize.Lg)
+                }
             }
             if (!description.isNullOrEmpty()) Text(description, style = MaterialTheme.typography.bodyMedium, color = kozmosMutedForeground())
             content()

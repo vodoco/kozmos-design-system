@@ -317,12 +317,15 @@ public struct KozmosPOIResultCard: View {
 
     /// Three tones, not two. "Closing soon" is a reason to hurry, so it cannot
     /// look like open; the place is still open, so it is not closed either.
+    /// The emotions' text roles in every presentation, as React's are: the
+    /// legacy one drew the success and alert Buttons' fills, words at 3.95:1
+    /// and 3.59:1.
     private var availabilityTone: Color {
         switch poi.availability {
         case .open:
-            return sdk ? KozmosColors.semanticsEmotionSuccessText : KozmosColors.componentsPrimaryButtonsSuccessButtonBackgroundIdle
+            return KozmosColors.semanticsEmotionSuccessText
         case .openingSoon, .closingSoon:
-            return sdk ? KozmosColors.semanticsEmotionAlertText : KozmosColors.componentsPrimaryButtonsAlertButtonBackgroundIdle
+            return KozmosColors.semanticsEmotionAlertText
         default:
             return KozmosColors.primitivesColorsForeground400
         }

@@ -63,9 +63,12 @@ public enum KozmosTextTone: String, CaseIterable, Sendable {
         case .muted: return KozmosColors.primitivesColorsForeground400
         // Theme-coloured text on a surface: theme 600 (decision 59).
         case .brand: return KozmosColors.primitivesColorsTheme600
-        case .success: return KozmosColors.primitivesColorsEmotionalSuccess600
-        case .warning: return KozmosColors.primitivesColorsEmotionalAlert600
-        case .danger: return KozmosColors.primitivesColorsEmotionalDanger600
+        // The emotions' text roles, as React's `color="destructive"` is
+        // (decision 250): each ramp's 600 read 2.8:1 (success) and 1.9:1
+        // (alert) on white.
+        case .success: return KozmosColors.semanticsEmotionSuccessText
+        case .warning: return KozmosColors.semanticsEmotionAlertText
+        case .danger: return KozmosColors.semanticsEmotionDangerText
         // Split on 2026-10-07 (Olcay): background/0 turned black on the theme
         // fill in the dark (3.74:1), and no one colour reads on both fills there.
         case .onEmphasis: return KozmosColors.componentsPrimaryButtonsThemedButtonForegroundContentIdle

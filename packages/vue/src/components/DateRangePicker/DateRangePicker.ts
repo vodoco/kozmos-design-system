@@ -24,6 +24,7 @@ import {
   DATE_PICKER_TRIGGER_CLASS,
   DATE_RANGE_CLASS,
   DATE_RANGE_LABEL_CLASS,
+  dateRangeEndLabelClass,
   dateRangeFieldBounds,
   FIELD_ACTION_ICON_CLASS,
   inputVariants,
@@ -359,10 +360,14 @@ export const KozmosDateRangePicker = defineComponent({
           ],
         );
         // Hidden, the label is out of the grid's rows, so no gap stays
-        // above the field. The browser's fields (Firefox) keep the markup
+        // above the field; in a status it is the status's text role
+        // (decision 255). The browser's fields (Firefox) keep the markup
         // they always had; a button cannot sit inside a <label>, so
         // Kozmos's fields label their input beside it.
-        const hidden = cn("kozmos-reset", props.hideFieldLabels && "sr-only");
+        const hidden = dateRangeEndLabelClass(
+          props.hideFieldLabels,
+          resolvedStatus,
+        );
         return canReplace
           ? h("div", { class: DATE_RANGE_LABEL_CLASS }, [
               h(

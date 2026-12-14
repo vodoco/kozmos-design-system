@@ -12,6 +12,7 @@ import {
   CHECKBOX_ERROR_TEXT_CLASS,
   CHECKBOX_INDICATOR_CLASS,
   CHECKBOX_LABEL_CLASS,
+  CHECKBOX_LABEL_ERROR_CLASS,
   CHECKBOX_MARK_CLASS,
   CHECKBOX_WRAPPER_CLASS,
   checkboxRowClass,
@@ -110,10 +111,17 @@ const Checkbox = React.forwardRef<
               label={label}
               description={description}
               descriptionId={descriptionId}
+              labelClassName={cn(hasError && CHECKBOX_LABEL_ERROR_CLASS)}
             />
           ) : (
             label && (
-              <Label htmlFor={inputId} className={CHECKBOX_LABEL_CLASS}>
+              <Label
+                htmlFor={inputId}
+                className={cn(
+                  CHECKBOX_LABEL_CLASS,
+                  hasError && CHECKBOX_LABEL_ERROR_CLASS,
+                )}
+              >
                 {label}
               </Label>
             )

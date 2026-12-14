@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-18T17:55:15.451Z",
+  "generatedAt": "2026-12-13T15:41:04.579Z",
   "target": {
     "fileKey": null,
     "fileName": "Kozmos DS - Core Library",
@@ -2334,7 +2334,7 @@
         "ios": "primitivesColorsEmotionalSuccess800",
         "android": "primitivesColorsEmotionalSuccess800"
       },
-      "suggestedScopes": ["FRAME_FILL", "SHAPE_FILL"],
+      "suggestedScopes": ["FRAME_FILL", "SHAPE_FILL", "STROKE_COLOR"],
       "values": {
         "light": {
           "kind": "raw",
@@ -7462,7 +7462,7 @@
         },
         "dark": {
           "kind": "alias",
-          "path": "Primitives/Colors/emotional/success/900"
+          "path": "Primitives/Colors/emotional/success/600"
         }
       }
     },
@@ -7626,7 +7626,7 @@
         },
         "dark": {
           "kind": "alias",
-          "path": "Primitives/Colors/emotional/alert/900"
+          "path": "Primitives/Colors/emotional/alert/500"
         }
       }
     },

@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Navigation
 import androidx.compose.material3.Icon
 import androidx.compose.material3.minimumInteractiveComponentSize
@@ -36,6 +35,7 @@ import com.kozmos.components.KozmosLiveStatusText
 import com.kozmos.components.button.KozmosButton
 import com.kozmos.components.iconbutton.KozmosIconButton
 import com.kozmos.components.iconbutton.KozmosIconButtonVariant
+import com.kozmos.components.iconbutton.LocalKozmosIconButtonGlyphSize
 import com.kozmos.contracts.KozmosLiveStatusPresentation
 import com.kozmos.components.surface.KozmosSurfaceDefaults
 import com.kozmos.components.surface.KozmosSurfaceStyle
@@ -48,6 +48,7 @@ import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.components.adaptivemapshell.LocalKozmosPanelSurface
 import com.kozmos.utils.KozmosRoutePanelSurface
 import com.kozmos.utils.KozmosDestinationImage
+import com.kozmos.components.icon.KozmosPointrIcons
 
 enum class KozmosRoutePresentation { Standalone, Hosted }
 
@@ -130,14 +131,18 @@ fun KozmosRouteSummary(
                     // (the status-colour audit of 13 Dec, item 7). It was a
                     // bare X in danger 600. The row still reserves a 48dp
                     // target round it, Material's minimum interactive size,
-                    // as every Kozmos Button's (D7).
-                    KozmosIconButton(
-                        icon = Icons.Default.Close,
-                        onClick = onEndRoute,
-                        contentDescription = endRouteLabel,
-                        modifier = Modifier.minimumInteractiveComponentSize(),
-                        variant = KozmosIconButtonVariant.Destructive
-                    )
+                    // as every Kozmos Button's (D7). Its mark is Pointr's
+                    // x-close at 20, as the web's `w-5 h-5` and SwiftUI's
+                    // closeMarkSize (decision 253).
+                    CompositionLocalProvider(LocalKozmosIconButtonGlyphSize provides 20.dp) {
+                        KozmosIconButton(
+                            icon = KozmosPointrIcons.XClose,
+                            onClick = onEndRoute,
+                            contentDescription = endRouteLabel,
+                            modifier = Modifier.minimumInteractiveComponentSize(),
+                            variant = KozmosIconButtonVariant.Destructive
+                        )
+                    }
                 }
             }
 

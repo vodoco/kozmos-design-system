@@ -15,7 +15,7 @@ import {
   type SlotsType,
   type VNode,
 } from "vue";
-import { Cursor02, X } from "@kozmos-ds/icons/vue";
+import { Cursor02, XClose } from "@kozmos-ds/icons/vue";
 import {
   cn,
   createTourAnchor,
@@ -311,7 +311,7 @@ export const KozmosTourStep = defineComponent({
                 "aria-label": props.closeLabel,
                 onClick: () => emit("close"),
               },
-              () => h(X, { "aria-hidden": "true", size: 16 }),
+              () => h(XClose, { "aria-hidden": "true", size: 16 }),
             )
           : null,
         h(

@@ -11,8 +11,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import com.kozmos.components.input.KozmosInputStatus
+import com.kozmos.components.input.fieldWords
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
 
@@ -32,7 +32,7 @@ fun KozmosFieldWrapper(
 ) {
     val effectiveStatus = if (error) KozmosInputStatus.Error else status
     val supportingText = errorMessage ?: helperText
-    val statusColor = fieldStatusColor(effectiveStatus)
+    val statusColor = effectiveStatus.fieldWords
     val labelColor = statusColor ?: MaterialTheme.colorScheme.onSurface
     val metaColor = KozmosThemeTokens.primitivesColorsForeground400
     val optionalDisplayText = optionalText?.takeUnless { required || it.isBlank() }
@@ -63,7 +63,7 @@ fun KozmosFieldWrapper(
                         Text(
                             text = "*",
                             style = MaterialTheme.typography.bodyMedium,
-                            color = KozmosThemeTokens.primitivesColorsEmotionalDanger600
+                            color = KozmosThemeTokens.semanticsEmotionDangerText
                         )
                     }
                 }
@@ -119,14 +119,4 @@ fun KozmosFormField(
         helperText = helperText,
         content = content
     )
-}
-
-@Composable
-private fun fieldStatusColor(status: KozmosInputStatus): Color? {
-    return when (status) {
-        KozmosInputStatus.Error -> KozmosThemeTokens.primitivesColorsEmotionalDanger600
-        KozmosInputStatus.Warning -> KozmosThemeTokens.primitivesColorsEmotionalAlert600
-        KozmosInputStatus.Success -> KozmosThemeTokens.primitivesColorsEmotionalSuccess600
-        KozmosInputStatus.Default -> null
-    }
 }

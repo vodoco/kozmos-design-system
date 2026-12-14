@@ -18,7 +18,7 @@ import {
   type SlotsType,
   type VNode,
 } from "vue";
-import { ChevronDown, X } from "@kozmos-ds/icons/vue";
+import { ChevronDown, XClose } from "@kozmos-ds/icons/vue";
 import {
   cn,
   COMBOBOX_ACTION_GLYPH_CLASS,
@@ -758,7 +758,7 @@ export const KozmosCombobox = defineComponent({
                           onClick: clearSelection,
                         },
                         [
-                          h(X, {
+                          h(XClose, {
                             class: COMBOBOX_ACTION_GLYPH_CLASS,
                             "aria-hidden": "true",
                           }),

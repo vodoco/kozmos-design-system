@@ -26,6 +26,7 @@ import com.kozmos.contracts.KozmosPOIAvailability
 import com.kozmos.contracts.KozmosPOIPresentation
 import com.kozmos.contracts.KozmosPOIResultPresentation
 import com.kozmos.tokens.KozmosThemeTokens
+import com.kozmos.tokens.LocalKozmosUseDarkTokens
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -145,10 +146,14 @@ class KozmosLiveStatusPartsTest {
     private fun summary(
         status: KozmosLiveStatusPresentation?,
         locationText: String? = null,
-        glass: Boolean = false
+        glass: Boolean = false,
+        dark: Boolean = false
     ): DrawnPixels = paparazzi.drawn(frames) {
         KozmosMaterialTheme {
-            CompositionLocalProvider(LocalKozmosSurfaceStyle provides if (glass) KozmosSurfaceStyle.Glass else null) {
+            CompositionLocalProvider(
+                LocalKozmosSurfaceStyle provides if (glass) KozmosSurfaceStyle.Glass else null,
+                LocalKozmosUseDarkTokens provides if (dark) true else null
+            ) {
                 Box(Modifier.fillMaxSize().background(KozmosThemeTokens.primitivesColorsBackground0)) {
                     Box(Modifier.padding(16.dp).width(320.dp)) {
                         KozmosRouteSummary(
@@ -226,6 +231,25 @@ class KozmosLiveStatusPartsTest {
         assertTrue("Status unknown on glass is not its Text role", summary(unknown, glass = true).count(alert) > 10)
     }
 
+    /**
+     * Decision 250 (the owner's ruling of 13 Dec 2026, GAP-373): in dark, on
+     * the glass itself, Available takes its Text role, success 600, a green,
+     * as the web's glass does: success 1000 read near-white there, like the
+     * old Text roles beside Busy's pink. Status unknown is its Text role,
+     * alert 500, an amber. Light keeps success 1000 (above).
+     */
+    @Test
+    fun inDarkOnGlassTheSummaryDrawsTheTextRoles() {
+        val without = summary(null, glass = true, dark = true)
+        for ((status, step) in listOf(
+            available to swatch(dark = true) { KozmosThemeTokens.primitivesColorsEmotionalSuccess600 },
+            unknown to swatch(dark = true) { KozmosThemeTokens.primitivesColorsEmotionalAlert500 }
+        )) {
+            val added = summary(status, glass = true, dark = true).count(step) - without.count(step)
+            assertTrue("${status.label} on glass in dark adds $added pixels in its Text role ${DrawnPixels.hex(step)}", added > 10)
+        }
+    }
+
     private fun assertGlassStep(status: KozmosLiveStatusPresentation, step: Int, role: Int) {
         val drawn = summary(status, glass = true)
         // Read close: a darker step's edges blend through the lighter one's
@@ -242,8 +266,12 @@ class KozmosLiveStatusPartsTest {
         return found
     }
 
-    private fun swatch(colour: @Composable () -> Color): Int {
-        val drawn = paparazzi.drawn(frames) { Box(Modifier.fillMaxSize().background(colour())) }
+    private fun swatch(dark: Boolean = false, colour: @Composable () -> Color): Int {
+        val drawn = paparazzi.drawn(frames) {
+            CompositionLocalProvider(LocalKozmosUseDarkTokens provides if (dark) true else null) {
+                Box(Modifier.fillMaxSize().background(colour()))
+            }
+        }
         return drawn.argb(drawn.width / 2, drawn.height / 2)
     }
 
@@ -260,7 +288,7 @@ class KozmosLiveStatusPartsTest {
             busy to { KozmosThemeTokens.semanticsEmotionDangerText },
             unknown to { KozmosThemeTokens.semanticsEmotionAlertText }
         )) {
-            val ink = swatch(colour)
+            val ink = swatch(colour = colour)
             val drawn = summary(status).count(ink)
             assertTrue("${status.label} draws $drawn pixels in ${DrawnPixels.hex(ink)}", drawn > 10)
         }

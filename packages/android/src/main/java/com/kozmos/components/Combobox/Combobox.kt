@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -29,6 +28,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import com.kozmos.components.input.fieldEdge
+import com.kozmos.components.input.fieldWords
 import com.kozmos.components.listbox.KozmosPickerAction
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -51,6 +52,7 @@ import com.kozmos.components.listbox.KozmosListbox
 import com.kozmos.components.listbox.KozmosListboxOption
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
+import com.kozmos.components.icon.KozmosPointrIcons
 
 data class KozmosComboboxLabels(
     val clear: String = "Clear selection",
@@ -304,7 +306,8 @@ fun KozmosCombobox(
                     modifier = Modifier.size(48.dp),
                     colors = IconButtonDefaults.iconButtonColors(contentColor = KozmosThemeTokens.primitivesColorsForeground400)
                 ) {
-                    Icon(Icons.Default.Close, contentDescription = controlLabels.clear, modifier = Modifier.size(16.dp))
+                    // Pointr's x-close at 16, as the web's (decision 253).
+                    Icon(KozmosPointrIcons.XClose, contentDescription = controlLabels.clear, modifier = Modifier.size(16.dp))
                 }
             }
 
@@ -406,20 +409,16 @@ internal fun selectionFieldColors(
     enabled: Boolean,
     readOnly: Boolean
 ): SelectionFieldColors {
-    val statusColor = when (status) {
-        KozmosInputStatus.Error -> KozmosThemeTokens.primitivesColorsEmotionalDanger600
-        KozmosInputStatus.Warning -> KozmosThemeTokens.primitivesColorsEmotionalAlert600
-        KozmosInputStatus.Success -> KozmosThemeTokens.primitivesColorsEmotionalSuccess600
-        KozmosInputStatus.Default -> null
-    }
+    val statusColor = status.fieldWords
+    // The typed value: plain, as at rest, in every status (decision 255); the
+    // label and the message carry the status.
     val textColor = when {
-        status == KozmosInputStatus.Error -> KozmosThemeTokens.primitivesColorsEmotionalDanger600
         !enabled -> KozmosThemeTokens.primitivesColorsForeground500
         else -> MaterialTheme.colorScheme.onSurface
     }
     return SelectionFieldColors(
         background = if (!enabled || readOnly) KozmosThemeTokens.primitivesColorsBackground100 else KozmosThemeTokens.primitivesColorsBackground0,
-        border = statusColor ?: KozmosThemeTokens.semanticsBorderInput,
+        border = status.fieldEdge ?: KozmosThemeTokens.semanticsBorderInput,
         text = textColor,
         placeholder = if (!enabled) KozmosThemeTokens.primitivesColorsForeground500 else KozmosThemeTokens.primitivesColorsForeground400,
         label = statusColor ?: textColor,

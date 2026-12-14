@@ -6,6 +6,47 @@ Kozmos is consumed from this repository's `packages/ios` source as the `Kozmos` 
 
 Native source changes on `main` after the 0.18.0 snapshot below. Nothing here is tagged yet.
 
+- **A visible change in dark: success and warning text read green and amber (the owner's ruling of 13 Dec, decision 250,
+  GAP-373).** In dark, `KozmosColors.semanticsEmotionSuccessText` is success 600 (#4BDC93), where it was success 900
+  (#CBF5E0, near-white), and `semanticsEmotionAlertText` alert 500 (#FAB735), where it was alert 900 (#FEEED0); light is
+  unchanged. Everything drawn in the two roles follows: Notice, Toast's icon, the map status pill's success, Tag, Chip,
+  EmptyState and the progress ring in those emotions, a result's Nearby walk and opening hours, POIDetailPanel's toned
+  summary, and a place's live status. On glass, `KozmosRouteSummary`'s Available takes the role in dark (5.57:1 over a
+  saturated map, as the web measures), where success 1000 read near-white; light keeps success 1000. `KozmosAlert`'s
+  success and warning words and icon take the two roles, where they took the primitives' 900 in both themes: unchanged
+  in light, green and amber in dark. Its destructive words and icon take the danger text role, 700, where they were
+  danger 600. Its edge is decision 256's, below.
+- **A field in a status: its label and its message take the status, its typed value stays plain (decisions 250 and
+  255).** SwiftUI's fields drew a status's label, message and edge in each ramp's 600, words that read 2.8:1 (success)
+  and 1.9:1 (alert) on white, and coloured an error's typed value, OTP digits in every status, a stepper's glyph and the
+  password toggle too. By the owner's ruling of 13 Dec (decision 255, Material's convention, on every platform), a
+  field's label and message are the status's text role (`semanticsEmotionDangerText`, `semanticsEmotionAlertText`,
+  `semanticsEmotionSuccessText`), and its typed value, OTP digits included, its placeholder, its steppers' glyphs and
+  the password toggle are as at rest: foreground 0, and the toggle foreground 400. The edge is React's
+  `border-destructive`, `border-warning` and `border-success` (decision 250): danger 600, alert 800 and success 800. It
+  shows in light: success words were #23B26B and are #14653D, warning words #F9A707 and are #744D03, error words #D41C42
+  and are #B01736; an error's typed value was #D41C42 and is foreground 0; success and warning edges are #197F4C and
+  #A06B04. Input, PasswordInput, NumberInput, OTPInput, Combobox, MultiSelect, ChipInput, ColorPicker, DatePicker,
+  TimePicker, DateRangePicker and FieldWrapper move. `KozmosSelectField`'s label in error is the danger text role, where
+  it was foreground 100, and its choice is as at rest, where it was danger 600. ColorPicker's labels take the status,
+  where they were foreground 100. DateRangePicker's Start and End labels take it too, as React's and Vue's now do. A
+  required mark, a FileUpload's refusal, and the label of a Checkbox, Radio or Switch in error take the danger text
+  role. RouteOptionCard's warning takes the alert text role, as React's does. `KozmosText`'s `.success`, `.warning` and
+  `.danger` tones are the three text roles, as React's `color="destructive"` is, where they were each ramp's 600.
+- **A status Alert, a chosen Radio and a checked Checkbox in error draw as React's (decision 256).** `KozmosAlert`'s
+  `.info`, `.success`, `.warning` and `.destructive` have no fill of their own, where they drew the surface, and their
+  edge is their emotion's fill step at 50 %, info 700, success 800, alert 800 and danger 600, as React's
+  `border-info/50` and the rest, where it was the words' colour. `.info`'s words and icon are the informative text role,
+  `semanticsEmotionInformativeText`, where they were theme 600. `.default` is unchanged. A chosen `KozmosRadio`'s dot in
+  error is the danger text role, where it was danger 600; its ring stays danger 600. A checked or mixed `KozmosCheckbox`
+  in error keeps the theme fill's edge, where it was danger 600, as React and Compose draw it.
+- **FeedbackCard's thanks and a place's status words, as React's.** `KozmosFeedbackCard`'s thanks mark is React's: a
+  check circle in the success text role on a 48 disc of success 800 at 10 %, where it was a filled check circle in
+  success 600. Its question and its thanks are foreground 0, React's `text-foreground`, where they were foreground 100.
+  POIDetailPanel's error message is the danger text role, where it was danger 600, and its Open the success text role,
+  where it was success 800, a Button's fill. `KozmosPOIResultCard`'s opening hours outside the SDK presentation take the
+  roles as the other presentations do: Open in success's, Opening soon and Closing soon in alert's, where they were
+  success 800 and alert 800.
 - **Tag, Badge, Counter, Chip and Icon draw React's recipes for their status variants (decision 256).** Read
   through to the token: Tag `.secondary` is background/200 under foreground/0 (it was foreground/900 on
   background/100, 1.00:1 light and 1.02:1 dark), and `.outline` foreground/0 edged in the container edge,
@@ -53,7 +94,8 @@ Native source changes on `main` after the 0.18.0 snapshot below. Nothing here is
   result has none. The card is a surface of its own (`kozmosSurfaceStyle` `.solid`, as `KozmosCard`), so in a glass
   panel its out-of-date status is the card's grey. On glass itself, RouteSummary's, Available and Busy take
   `primitivesColorsEmotionalSuccess1000` and `primitivesColorsEmotionalDanger800`, the steps that read 4.5:1 there
-  over a saturated map, where their Text roles read 4.35:1 and 4.26:1; Status unknown keeps its Text role.
+  over a saturated map, where their Text roles read 4.35:1 and 4.26:1; Status unknown keeps its Text role. In dark,
+  Available takes its Text role, success 600 (decision 250, below).
 - **Go says what it waits for after a tap (decision 248, GAP-370).** `KozmosPOIActionState` takes
   `loadingLabel` (default `nil`, added last). With `loading`, Go draws the words on its second line in the
   estimate's place, "Finding your location…" and then "Finding your route…"; blank words are none. VoiceOver hears
@@ -86,11 +128,29 @@ Native source changes on `main` after the 0.18.0 snapshot below. Nothing here is
   modal to VoiceOver and takes the escape gesture, which closes it, as the inline drawer's panel and
   KozmosDialog do, so a drawer with `showsCloseButton: false` has a way out besides the scrim. Nothing is drawn
   differently.
-- **Drawer's and Dialog's close are one close, the web's (decision 251, GAP-372).** Both draw Pointr's `x`, the
-  X the web draws, at 16, stroked 2 × 16 / 24 with round caps (8 points across), in Foreground/400, centred in a
-  44 target; it was SF Symbols' `xmark` at 14, semibold (11.5 across). The glyph is generated from
-  `@kozmos-ds/icons` into `KozmosPointrIconPaths.part("X")`, as Link's new-tab icon is. The close's place, its
-  colour and Dialog's circle over media are unchanged.
+- **Drawer's and Dialog's close are one close, Figma's (decisions 251 and 253, GAP-372).** Both draw Pointr's
+  `x-close`, the cross Figma draws for every close and the web now draws, at 16, stroked 2 × 16 / 24 with round
+  caps (about 9.3 points across), in Foreground/400, centred in a 44 target; it was SF Symbols' `xmark` at 14,
+  semibold (11.5 across). The glyph is `x-close` by name, generated from `@kozmos-ds/icons` (decision 251 drew
+  Pointr's `x`, 8 across, until decision 253 ruled every close `x-close`). The close's place, its colour and
+  Dialog's circle over media are unchanged.
+- **Every close, remove and clear draws Pointr's `x-close`, at the size the web draws it there (decision 253).**
+  Each drew SF Symbols' `xmark`, at its own size and weight; each now draws Figma's cross, stroked 2 × size / 24
+  with round caps, in the colour it had: Chip's and Tag's remove at 12, SearchBar's clear at 14, Search's,
+  Combobox's, MultiSelect's and CategoryField's clear, Toast's and WayfindingCard's close, Notice's dismiss and
+  RoutingInputGroup's remove at 16, POIDetailPanel's close, ClientAppBanner's dismiss and RouteSummary's End at
+  20, and MapInfoPanel's and RouteSetupPanel's close at 24. FileUpload's remove, a grey filled
+  `xmark.circle.fill`, is the web's: `x-close` at 16 in the ghost `KozmosIconButton`, a 44 target, so a file's
+  row is taller. POICard's close, which the web's card does not have, draws as the web's card closes do,
+  WayfindingCard's: the same ghost button and 16 cross. Left without `closeLabel` it still says the system's
+  word for its cross in the reader's language ("Close", "Schließen"), spoken and no longer drawn. Alert's
+  destructive mark, `xmark.circle`, is not a close and is unchanged.
+- **`KozmosIcon("x-close")` draws Pointr's cross, not SF Symbols' `xmark` (decision 253),** and so does its
+  alias `close`, at the icon's size.
+- **`KozmosIcon` no longer takes the names `x` and `delete` (decision 253).** The web registry dropped the
+  aliases `x` → `x-close` and `delete` → `trash-01`: Pointr's `x` is another cross and Pointr's `delete` a
+  backspace key, so each drew another icon than Figma's under its name. Pass `x-close` (or `close`), or
+  `trash-01`. Notice's dismiss names `x-close`.
 - **KozmosDrawer takes `closeLabel` (GAP-372).** Every initialiser takes `closeLabel`, after
   `showsCloseButton`, "Close drawer" by default as before, to name the close in the product's words, as React's
   `closeLabel` and KozmosDialog's do. Fixed or inline, with a title or a label.

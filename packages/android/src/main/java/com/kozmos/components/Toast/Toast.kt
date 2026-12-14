@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.WarningAmber
@@ -36,6 +35,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
+import com.kozmos.components.icon.KozmosPointrIcons
 
 /**
  * `toast()`'s tones, as React's (GAP-167): Notice's (Info, Warning,
@@ -220,10 +220,12 @@ internal fun KozmosToastSurface(
                     modifier = Modifier.size(44.dp),
                     onClick = onDismiss
                 ) {
+                    // Pointr's x-close at 16, as the web's (decision 253).
                     Icon(
-                        imageVector = Icons.Default.Close,
+                        imageVector = KozmosPointrIcons.XClose,
                         contentDescription = content.closeLabel,
-                        tint = KozmosThemeTokens.primitivesColorsForeground500
+                        tint = KozmosThemeTokens.primitivesColorsForeground500,
+                        modifier = Modifier.size(16.dp)
                     )
                 }
             }

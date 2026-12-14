@@ -137,8 +137,8 @@ public struct KozmosToast: View {
                         isPresented = false
                     }
                 } label: {
-                    Image(systemName: "xmark")
-                        .font(.system(size: 14, weight: .semibold))
+                    // Pointr's x-close at 16, as the web's (decision 253).
+                    KozmosCloseMark(size: 16)
                         .foregroundColor(KozmosColors.primitivesColorsForeground500)
                         .frame(width: 44, height: 44)
                 }

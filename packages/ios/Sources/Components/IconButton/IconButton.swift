@@ -25,6 +25,9 @@ public struct KozmosIconButton: View {
     let counter: Int?
     let counterLabel: (Int) -> String
     let action: () -> Void
+    /// A part's close, remove or clear (decision 253): Pointr's `x-close` at
+    /// this size, the size its web twin draws, in place of an SF Symbol.
+    var closeMarkSize: CGFloat? = nil
     /// False under a `.disabled` set round the button: drawn as `isDisabled` is.
     @Environment(\.isEnabled) private var isEnabled
 
@@ -61,6 +64,18 @@ public struct KozmosIconButton: View {
         self.counterLabel = counterLabel
         self.action = action
     }
+
+    /// A part's close, remove or clear: Pointr's `x-close`, as Figma and the
+    /// web draw it (decision 253), at `closeMarkSize`, its web twin's size.
+    init(
+        closeMarkSize: CGFloat,
+        variant: KozmosIconButtonVariant = .ghost,
+        size: KozmosIconButtonSize = .default,
+        action: @escaping () -> Void
+    ) {
+        self.init(iconName: "x-close", variant: variant, size: size, action: action)
+        self.closeMarkSize = closeMarkSize
+    }
     
     public var body: some View {
         Button(action: action) {
@@ -74,6 +89,8 @@ public struct KozmosIconButton: View {
                         // control is disabled and already named.
                         KozmosSpinner(size: .sm, color: foregroundColor)
                             .accessibilityHidden(true)
+                    } else if let closeMarkSize {
+                        KozmosCloseMark(size: closeMarkSize)
                     } else {
                         Image(systemName: iconName)
                             .font(iconFont)

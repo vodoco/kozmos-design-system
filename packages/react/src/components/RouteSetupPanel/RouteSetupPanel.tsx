@@ -1,5 +1,5 @@
 import React from "react";
-import { X } from "@kozmos-ds/icons";
+import { XClose } from "@kozmos-ds/icons";
 import { cn } from "../../utils";
 import { Button } from "../Button";
 import { IconButton } from "../IconButton";
@@ -76,7 +76,7 @@ export const RouteSetupPanel = React.forwardRef<
               aria-label={closeLabel}
               onClick={onClose}
             >
-              <X aria-hidden="true" />
+              <XClose aria-hidden="true" />
             </IconButton>
           </header>
           {description && (

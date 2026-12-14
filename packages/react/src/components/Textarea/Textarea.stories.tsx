@@ -26,18 +26,16 @@ export const Default: Story = {
 export const WithError: Story = {
   render: () => (
     <div className="grid w-full gap-1.5">
-      <Label htmlFor="message-error">Your message</Label>
-      {/* error draws the edge, the text and the focus ring, and sets
-          aria-invalid: a className here never lands in Safari 26.0 to 26.3,
-          which apply no @scope rule to a <textarea> (GAP-174). */}
+      {/* Textarea's own label and message: in error both take the danger
+          text role, the edge and focus ring are danger, and the typed words
+          stay plain (decision 255); the message names the field's error
+          (aria-describedby, aria-invalid). */}
       <Textarea
+        label="Your message"
         placeholder="Type your message here."
         id="message-error"
-        error
+        error="Message cannot be empty."
       />
-      <span className="text-sm font-medium text-destructive-text">
-        Message cannot be empty.
-      </span>
     </div>
   ),
 };
