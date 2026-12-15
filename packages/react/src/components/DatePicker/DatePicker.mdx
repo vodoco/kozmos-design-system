@@ -55,7 +55,9 @@ takes Kozmos's calendar with no change to your code.
 `KozmosDatePicker` is a Kozmos field on both, its label above, the date in the locale's medium
 style, a calendar at its start and a chevron at its end, up while it is open. Pressed, it opens
 Kozmos's own calendar (decision 258, which replaced the system pickers decision 104 kept) in
-Kozmos's Popover, under the field at its start and 6 below it, focus on the chosen day, else today.
+Kozmos's Popover, focus on the chosen day, else today: on Compose under the field at its start and
+6 below it, on iOS on whichever side of the field UIKit has room for it, as this one flips to the
+side with room.
 A day chosen is written, reported to `onValueChange` (Compose: `onDateSelected`) and closes it;
 dismissing it changes nothing, and focus goes back to the field. `minimumDate` and `maximumDate`
 (Compose's `min` and `max`), `isDateUnavailable`, `locale`, `today`, the month buttons' labels,

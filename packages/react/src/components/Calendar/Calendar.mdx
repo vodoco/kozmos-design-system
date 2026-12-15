@@ -116,7 +116,8 @@ pointer (GAP-313), one month's days 8 apart and the month buttons 12; SwiftUI on
 fine 4. Android grows text past 1.3 times its size less than in step, and the grid with it. Apple's
 short Arabic weekday names are its own CLDR's, which differ from those Intl writes. Compose draws
 the focus ring only once a keyboard is in use, as `:focus-visible` does; SwiftUI draws it whenever
-the grid has the keyboard's focus, which on iOS needs a hardware keyboard.
+the grid has the keyboard's focus, which `autoFocus` gives it as the calendar opens, however it was
+opened, so a picker opened by a tap shows it round the chosen day.
 
 ## Implementation
 

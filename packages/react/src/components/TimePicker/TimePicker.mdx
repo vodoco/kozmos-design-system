@@ -54,7 +54,8 @@ always drawn in the browser's own clock: `locale` and `hourCycle` set only the l
 
 `KozmosTimePicker` is a Kozmos field on both, its label above, the time in the locale's short style,
 a clock at its start and a chevron at its end, up while it is open. Pressed, it opens this list in
-Kozmos's Popover, as wide as the field and under it (decision 258, which replaced the system time
+Kozmos's Popover, as wide as the field and under it, on iOS on whichever side UIKit has room for
+it, as this one flips (decision 258, which replaced the system time
 pickers decision 104 kept): a time every `step` (30 minutes by default, in whole minutes) from the
 earliest to the latest (SwiftUI's `minimumDate` and `maximumDate`, their time of day; Compose's `min`
 and `max`), on the `hourCycle` clock, else the locale's, no taller than 16 rem, the chosen time

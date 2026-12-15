@@ -61,7 +61,8 @@ the browser's, untouched, until Firefox can hide its button (Mozilla bug 2051201
 
 `KozmosDateRangePicker` is two Kozmos fields on both, the start's and the end's, and either opens
 one Kozmos calendar in range mode (decision 258, which replaced the system pickers decision 104
-kept) in Kozmos's Popover, under the pair at its start: two months where the window has room, else
+kept) in Kozmos's Popover, under the pair at its start (on iOS on whichever side UIKit has room
+for it, as this one flips to the side with room): two months where the window has room, else
 one on the month of the field it opened from (`months` picks). On Compose the room is React's, a
 window 662 wide; on SwiftUI it is a regular horizontal size class, an iPad's or a large iPhone's in
 landscape, and a Mac has two. The first day chosen starts the range and the second ends it, both in
