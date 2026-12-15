@@ -9,7 +9,7 @@ implement every historical suggestion without checking its current criterion.
 Release reconciliation: React **0.19.0** on `latest` with `@kozmos-ds/styles` 0.19.0, tokens 0.11.0, icons 0.13.0
 and product-contracts 0.13.0 (published 2026-12-15 from `71a02d3c53c91e072c89a49931c0aa7a962b828e`; the
 [0.19.0 evidence](release-process.md#0190)). **Released in 0.19.0**: GAP-302, GAP-348, GAP-349, GAP-356, GAP-357,
-GAP-360, GAP-370, GAP-372 and GAP-373 (#695, #696), and decisions 241, 243 to 246 and 248 to 256, each row with its
+GAP-360, GAP-370, GAP-372 and GAP-373 (#696), and decisions 241, 243 to 246 and 248 to 256, each row with its
 pull request. Decision 251 is SwiftUI's and Compose's alone and decision 256 theirs and Figma's: their changelogs'
 `0.19.0 — repository snapshot` carries both, and 34 Core Library sets were Updated for decisions 250 to 256 on 14 Dec.
 `@kozmos-ds/vue`'s halves wait for its next prerelease: nothing was published for it. GAP-374, Figma's Semi Bold
