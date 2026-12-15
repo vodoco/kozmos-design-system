@@ -324,19 +324,39 @@ lit target still takes taps. `positionLabel` is a function only.
 
 As the step opens, and with each step, VoiceOver starts at the top of the card, its tour and
 position, and TalkBack hears a pane named by the title, with focus on Next, else on the card; in
-Android's touch mode, where TalkBack's users are and a button takes no focus, on the card. A new
-step's instruction is read with the step, and one that arrives or changes within a step is
-announced, as React's card is keyed by step. When the step closes with focus in it, focus goes
-back to the anchor, else the target, the element it was placed against: not to what had focus
-before the tour, which the natives do not track. VoiceOver's escape, a keyboard's Escape and
-Android's Back call `onClose`. A tap on the dim or on the lit target calls `onInteractOutside`,
-and the target still takes its tap; on Compose, so does focus moving out of the card from a
-keyboard. SwiftUI has no event for focus leaving a view and what is in it, so there focus moving
-out of the card is not reported. The natives' cut-out moves to the next target at once, with no
-glide, and the card arrives without React's zoom. The card is no taller than the room on its side
-of what it points at, 120 at least, and scrolls inside, as React's `max-block-size`. A step beside
-a target with no room on either side goes below or above it, where React's narrows the card. On
-Compose a target can be in another composition than the step's, a popup's or a dialog's.
+Android's touch mode, where TalkBack's users are and a button takes no focus, on the card. On iOS
+17 with a hardware keyboard, which Full Keyboard Access uses too, the keyboard's focus goes to
+Next, else the card, as React's; iOS 16 leaves it where it was, as a view there cannot be made to
+take a keyboard's focus. A new step's instruction is read with the step, and one that arrives or
+changes within a step is announced, as React's card is keyed by step. When the step closes with
+focus in it, focus goes back to the anchor, else the target, the element it was placed against:
+not to what had focus before the tour, which the natives do not track. On Android it goes back
+from a keyboard, and in touch mode only while TalkBack or another touch-exploring service is on,
+so a finger's user gets no focus ring and a text field opens no keyboard. SwiftUI hands back
+VoiceOver's focus, not a keyboard's: the marked view is the app's, and need not take a keyboard's
+focus. VoiceOver's escape, a keyboard's Escape and Android's Back call `onClose`. A tap on the dim
+or on the lit target calls `onInteractOutside`, and the target still takes its tap; a press in
+the card never does, even when the target holds the step. On Compose, so does focus moving out of
+the card from a keyboard, but not a focused Back or Next that goes with its step. SwiftUI has no
+event for focus leaving a view and what is in it, so there focus moving out of the card is not
+reported.
+
+Where the card goes is React's: on `side`, else the other side where it fits better, never off
+that axis. Beside a target with no room on either side it stays beside it, narrowed to the room on
+the roomier side, and it is no taller than the room on its side, where its sections scroll, as
+React's `max-block-size`; it slides along its side to keep 16 from the edges, never off what it
+points at. The cut-out glides to a new target over the standard duration and curve, a target that
+moves is followed, and the card arrives with each step as React's popover does: from 95 % and
+clear, 8 from its side, over the quick duration. Neither moves under iOS's Reduce Motion or with
+Android's animations off (an animator duration scale of 0), which stand for React's reduced
+motion: the natives have no `data-kozmos-motion` setting of their own. The card leaves at once,
+where React's fades and shrinks out: the natives take the card away with the step, and that exit
+is not built.
+
+A target marked on several views is lit and pointed at as one box round them all, as React lights
+an element drawn by several boxes; focus goes back to the first of them on Compose, and to one of
+them on SwiftUI. On Compose a target can be in another composition than the step's, a popup's or a
+dialog's.
 
 ## Implementation
 

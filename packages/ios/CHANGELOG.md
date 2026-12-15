@@ -13,16 +13,22 @@ Native source changes on `main` after the 0.19.0 snapshot below. Nothing here is
   position, Close, the title, the body, the instruction (an info Notice with Pointr's cursor-02 pointer, or a warning),
   any content, the progress bar and the footer (dismiss link, Back, secondary action, Next), with React's words and
   defaults; `positionLabel` is a closure, React's function form. With no `stepCount` no position or progress; with no
-  Back and no Next a coachmark (GAP-157). The card sits on `side`, moves to the other side where there is no room,
-  lines up by `align` (start and end follow the reader's direction), keeps 16 from the edges and points its arrow at
-  the target; with nothing to point at it sits in the middle, 420 wide. VoiceOver starts at the top of the card as it
-  opens and with each step, a new step's instruction is read with it and one that arrives or changes within the step
-  is announced, and focus goes back to the anchor, else the target, when the step closes with it in the card;
-  VoiceOver's escape and a keyboard's Escape call `onClose`, a tap on the dim or on the lit target calls
-  `onInteractOutside`, and the target still takes its tap. Not TipKit, which is iOS 17 and runs its own tips.
-- **`KozmosBackdrop`'s cut-out (GAP-189).** `target`, `targetPadding` (8) and `targetRadius` (16), as React's: the dim
-  covers everything but the target grown by the padding, ringed 2 in theme/600, and a tap inside it reaches what it
-  shows. Nil, the one scrim it always was.
+  Back and no Next a coachmark (GAP-157). The card is placed as React's: on `side`, else the other side where it fits
+  better, never off that axis, so beside a target with no room either side it is narrowed to the room on the roomier
+  side; no taller than the room on its side, where it scrolls; lined up by `align` (start and end follow the reader's
+  direction) and slid along its side to keep 16 from the edges, never off its target, its arrow pointing at it; with
+  nothing to point at it sits in the middle, 420 wide. Several views marked with one id are lit and pointed at as one
+  box round them. The cut-out glides to a new target over the standard duration and curve, and the card arrives with
+  each step as React's popover (from 95 % and clear, 8 from its side, over the quick duration); neither moves under
+  Reduce Motion. VoiceOver starts at the top of the card as it opens and with each step; on iOS 17 with a hardware
+  keyboard the keyboard's focus goes to Next, else the card (iOS 16 leaves it). A new step's instruction is read with
+  it and one that arrives or changes within the step is announced, and VoiceOver's focus goes back to the anchor, else
+  the target, when the step closes with it in the card; VoiceOver's escape and a keyboard's Escape call `onClose`, a
+  tap on the dim or on the lit target calls `onInteractOutside`, and the target still takes its tap. Not TipKit, which
+  is iOS 17 and runs its own tips.
+- **`KozmosBackdrop`'s cut-out (GAP-189).** `target`, `targets` (a list, lit as one box round them all and `target`),
+  `targetPadding` (8) and `targetRadius` (16), as React's: the dim covers everything but the target grown by the
+  padding, ringed 2 in theme/600, and a tap inside it reaches what it shows. Nil and none, the one scrim it always was.
 - **`KozmosCalendar`, new (decision 70).** React's `Calendar` with one day on SwiftUI: the system's graphical
   `DatePicker`, its chosen day and arrows in theme/500, with `selection`, `minimumDate` and `maximumDate` (React's
   `min` and `max`), `locale`, `disabled` (at half) and `readOnly` (the months can be moved through, a tap chooses
@@ -38,8 +44,9 @@ Native source changes on `main` after the 0.19.0 snapshot below. Nothing here is
   a change can be made. A map control 48 high and at least 128 wide on the system `Menu` (through `KozmosSelect`),
   hugging its name and narrowing to its room, the committed language checked and read as selected; dimmed and closed while pending, when VoiceOver keeps its focus and hears the
   pending words as its hint; the pending words and an error are drawn under it and announced, the error with a ghost
-  Retry that waits while disabled or pending. The system places the menu, and its items say each name in the
-  interface's voice, where React's and Compose's say it in its own language.
+  Retry that waits while disabled or pending. Each name is marked with its own language
+  (`AttributedString.languageIdentifier`), on the control, in what VoiceOver calls it and in the list; the system
+  places the menu, and its items take a plain title, so VoiceOver may read the list in the interface's voice.
 
 ## 0.19.0 — repository snapshot
 

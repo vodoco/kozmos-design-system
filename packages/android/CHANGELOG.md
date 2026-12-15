@@ -13,19 +13,26 @@ Native source changes on `main` after the 0.19.0 snapshot below. Nothing here is
   title, the body, the instruction (an info Notice with Pointr's cursor-02 pointer, or a warning), any content, the
   progress bar and the footer (dismiss link, Back, secondary action, Next), with React's words and defaults;
   `positionLabel` is a function, React's function form. With no `stepCount` no position or progress; with no Back
-  and no Next a coachmark (GAP-157). The card sits on `side`, moves to the other side where there is no room, lines
-  up by `align` (start and end follow the layout direction), keeps 16dp from the edges and points its arrow at the
-  target; with nothing on screen to point at it sits in the middle, 420 wide. It is no taller than the room on its
-  side of what it points at, 120 at least, and scrolls inside, and a target can be in another composition, a
-  popup's or a dialog's. Drawn in the window, not a popup, so it is in the same frame as the screen. A pane named by
-  its title for TalkBack; focus goes to Next, else the card (in touch mode, the card), as it opens and with each
-  step, and back to the anchor, else the target, when the step closes with focus in it; the instruction is a polite
-  live region mounted with each step, so a new step's is read with it and one that changes within the step is
-  announced. Escape and Back call `onClose`; a tap on the dim or on the lit target, and focus moving out of the card
-  from a keyboard, call `onInteractOutside`, and the target still takes its tap.
-- **`KozmosBackdrop`'s cut-out (GAP-189).** `target` (a rect in the backdrop's pixels), `targetPadding` (8dp) and
-  `targetRadius` (16dp), as React's: the dim covers everything but the target grown by the padding, ringed 2dp in
-  theme/600, and a tap inside it reaches what it shows. Null, the one scrim it always was.
+  and no Next a coachmark (GAP-157). The card is placed as React's: on `side`, else the other side where it fits
+  better, never off that axis, so beside a target with no room either side it is narrowed to the room on the roomier
+  side; no taller than the room on its side, where it scrolls; lined up by `align` (start and end follow the layout
+  direction) and slid along its side to keep 16dp from the edges, never off its target, its arrow pointing at it;
+  with nothing on screen to point at it sits in the middle, 420 wide. A target can be in another composition, a
+  popup's or a dialog's, and one marked on several controls is lit and pointed at as one box round them; a target
+  takes presses only while a step lights it. The cut-out glides to a new target over the standard duration and
+  curve, and the card arrives with each step as React's popover (from 95 % and clear, 8dp from its side, over the
+  quick duration); neither moves with the system's animations off. Drawn in the window, not a popup, so it is in the
+  same frame as the screen. A pane named by its title for TalkBack; focus goes to Next, else the card (in touch mode,
+  the card), as it opens and with each step, and back to the anchor, else the target, when the step closes with focus
+  in it (in touch mode, only while TalkBack is on); the instruction is a polite live region mounted with each step, so
+  a new step's is read with it and one that changes within the step is announced. Escape and Back call `onClose`; a
+  tap on the dim or on the lit target, and focus moving out of the card from a keyboard (not a focused Back or Next
+  that goes with its step), call `onInteractOutside`, and the target still takes its tap; a press in the card never
+  does.
+- **`KozmosBackdrop`'s cut-out (GAP-189).** `target` (a rect in the backdrop's pixels), `targets` (a list, lit as one
+  box round them all and `target`), `targetPadding` (8dp) and `targetRadius` (16dp), as React's: the dim covers
+  everything but the target grown by the padding, ringed 2dp in theme/600, and a tap inside it reaches what it shows.
+  Null and none, the one scrim it always was.
 - **`KozmosCalendar`, new (decision 70).** React's `Calendar` on Compose: Material's inline `DatePicker` for a day
   (`value: LocalDate?`) and its inline `DateRangePicker` for a range (`value: KozmosDateRangeValue`), drawn in
   Kozmos's tokens with no surface: the chosen day and a range's ends theme/500 with the themed button's words, the
