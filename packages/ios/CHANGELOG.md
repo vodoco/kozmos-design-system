@@ -6,6 +6,22 @@ Kozmos is consumed from this repository's `packages/ios` source as the `Kozmos` 
 
 Native source changes on `main` after the 0.19.0 snapshot below. Nothing here is tagged yet.
 
+- **`KozmosTourStep`, new (decision 70, GAP-188).** React's `TourStep` on SwiftUI: the card, `KozmosTourStep(title:...)`,
+  shown with `.kozmosTourStep(open:target:anchor:side:align:onInteractOutside:)` on the region it is drawn over, beside
+  the view marked `.kozmosTourTarget(_:)` with the `target` id, which Backdrop's new cut-out lights and which still
+  takes taps; `anchor` places the card beside another view while `target` stays lit (GAP-220). The tour's name and
+  position, Close, the title, the body, the instruction (an info Notice with Pointr's cursor-02 pointer, or a warning),
+  any content, the progress bar and the footer (dismiss link, Back, secondary action, Next), with React's words and
+  defaults; `positionLabel` is a closure, React's function form. With no `stepCount` no position or progress; with no
+  Back and no Next a coachmark (GAP-157). The card sits on `side`, moves to the other side where there is no room,
+  lines up by `align` (start and end follow the reader's direction), keeps 16 from the edges and points its arrow at
+  the target; with nothing to point at it sits in the middle, 420 wide. VoiceOver starts at the top of the card as it
+  opens and with each step, an instruction that arrives or changes is read out, and focus goes back to the anchor,
+  else the target, when the step closes with it in the card; VoiceOver's escape and a keyboard's Escape call
+  `onClose`, a tap on the dim calls `onInteractOutside`. Not TipKit, which is iOS 17 and runs its own tips.
+- **`KozmosBackdrop`'s cut-out (GAP-189).** `target`, `targetPadding` (8) and `targetRadius` (16), as React's: the dim
+  covers everything but the target grown by the padding, ringed 2 in theme/600, and a tap inside it reaches what it
+  shows. Nil, the one scrim it always was.
 - **`KozmosCalendar`, new (decision 70).** React's `Calendar` with one day on SwiftUI: the system's graphical
   `DatePicker`, its chosen day and arrows in theme/500, with `selection`, `minimumDate` and `maximumDate` (React's
   `min` and `max`), `locale`, `disabled` (at half) and `readOnly` (the months can be moved through, a tap chooses

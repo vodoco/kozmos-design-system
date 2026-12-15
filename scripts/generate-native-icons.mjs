@@ -110,12 +110,14 @@ const SUMMARY_EXPORTS = ["Star01"];
 /**
  * Exports a part draws by component, under no name, as React imports them
  * (decision 121: a UI glyph stays a named import and never joins the by-name
- * registry): Link's new-tab icon (GAP-202). Both natives draw it. Drawer's and
+ * registry): Link's new-tab icon (GAP-202) and TourStep's pointer, the info
+ * instruction's mark. Both natives draw them. Drawer's and
  * Dialog's close drew `X` here, Pointr's `x`, and then `XClose`, until every
  * native close drew `x-close` by name (decision 253).
  */
 const PART_EXPORTS = [
   { component: "LinkExternal01", part: "Link, as its new-tab icon" },
+  { component: "Cursor02", part: "TourStep, as its instruction's pointer" },
 ];
 
 const read = (relative) => {
