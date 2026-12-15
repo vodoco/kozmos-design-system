@@ -61,6 +61,17 @@ public struct KozmosBackdrop: View {
         }
     }
 
+    /// Where the dim takes a tap round `hole`, in a box `size` big: above
+    /// it, below it, and to its left and right, the full height. A tap in
+    /// the hole's box reaches what it lights, its rounded corners included,
+    /// as Compose's bands let it.
+    static func bands(around hole: CGRect, in size: CGSize) -> [CGRect] {
+        [CGRect(x: 0, y: 0, width: size.width, height: max(0, hole.minY)),
+         CGRect(x: 0, y: hole.maxY, width: size.width, height: max(0, size.height - hole.maxY)),
+         CGRect(x: 0, y: 0, width: max(0, hole.minX), height: size.height),
+         CGRect(x: hole.maxX, y: 0, width: max(0, size.width - hole.maxX), height: size.height)]
+    }
+
     /// What is lit: `target` and `targets`, as one box.
     var lit: CGRect? { Self.union((target.map { [$0] } ?? []) + targets) }
 
@@ -111,10 +122,20 @@ public struct KozmosBackdrop: View {
         return ZStack(alignment: .topLeading) {
             dim
                 .fill(KozmosColors.semanticsOverlayScrim, style: FillStyle(eoFill: true))
-                // Only the dim takes a tap: one inside the cut-out reaches
-                // the control it lights.
-                .contentShape(dim, eoFill: true)
-                .onTapGesture { onTap() }
+                .allowsHitTesting(false)
+            // Only the dim takes a tap: one inside the cut-out reaches the
+            // control it lights. Four plain bands round the cut-out, as
+            // Compose's, not the even-odd outline: macOS 26 hit-tests that
+            // outline as if it had no hole, and right to left with the hole
+            // where left to right would draw it (CI, 15 Dec 2026). iOS 26 and
+            // macOS 27 keep the hole, but the bands need no such luck.
+            ForEach(Array(Self.bands(around: lit.rect, in: size).enumerated()), id: \.offset) { _, band in
+                Color.clear
+                    .frame(width: band.width, height: band.height)
+                    .contentShape(Rectangle())
+                    .offset(x: band.minX, y: band.minY)
+                    .onTapGesture { onTap() }
+            }
             RoundedRectangle(cornerRadius: lit.radius + Self.ringWidth, style: .continuous)
                 .strokeBorder(KozmosColors.primitivesColorsTheme600, lineWidth: Self.ringWidth)
                 .frame(width: lit.rect.width + 2 * Self.ringWidth, height: lit.rect.height + 2 * Self.ringWidth)

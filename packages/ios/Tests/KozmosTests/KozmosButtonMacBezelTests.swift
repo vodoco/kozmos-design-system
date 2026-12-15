@@ -184,7 +184,11 @@ final class KozmosButtonMacBezelTests: XCTestCase {
         let half = CGRect(x: frame.maxX - 36, y: frame.minY, width: 36, height: frame.height)
         let pixels = Int(half.width * drawn.scale) * Int(half.height * drawn.scale)
         let filled = drawn.count(in: half, where: DrawnPixels.matches(fill, tolerance: 3))
-        XCTAssertGreaterThan(Double(filled) / Double(pixels), 0.75,
+        // Most of the half: the pull-down drew none of it (0 of 1728). The
+        // chevron and the rounded end take the rest, a little more on macOS
+        // 26 (74 %) than 27 (over 75 %); what else is drawn, the strays below
+        // say exactly.
+        XCTAssertGreaterThan(Double(filled) / Double(pixels), 0.6,
                              "the menu half is the theme fill over \(filled) of its \(pixels) pixels")
         // The fill, its chevron, and its rounded end against the white.
         let strays = drawn.strays(in: half, ground: fill, inks: [ink, Self.white])

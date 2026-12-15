@@ -234,6 +234,28 @@ final class KozmosTourStepTests: XCTestCase {
         XCTAssertNil(KozmosBackdrop().target, "no target: the one scrim it always was")
     }
 
+    /// The dim takes a tap through four bands round the cut-out, as
+    /// Compose's: they cover the box but the hole, and a tap in the hole's
+    /// box reaches what it lights. Not the even-odd outline, which macOS 26
+    /// hit-tests without its hole (CI, 15 Dec 2026).
+    func testTheDimTakesATapEverywhereButInTheCutout() {
+        let box = CGSize(width: 400, height: 300)
+        let hole = CGRect(x: 92, y: 92, width: 60, height: 60)
+        let bands = KozmosBackdrop.bands(around: hole, in: box)
+        let inABand = { (p: CGPoint) in bands.contains { $0.contains(p) } }
+        for p in [CGPoint(x: 1, y: 1), CGPoint(x: 120, y: 91), CGPoint(x: 120, y: 152), CGPoint(x: 91, y: 120),
+                  CGPoint(x: 152, y: 120), CGPoint(x: 399, y: 299), CGPoint(x: 300, y: 120)] {
+            XCTAssertTrue(inABand(p), "the dim at \(p)")
+        }
+        for p in [CGPoint(x: 92, y: 92), CGPoint(x: 122, y: 122), CGPoint(x: 151, y: 151)] {
+            XCTAssertFalse(inABand(p), "the cut-out at \(p) reaches what it lights")
+        }
+        // A hole partly off the box: the bands still cover the rest.
+        let off = KozmosBackdrop.bands(around: CGRect(x: -20, y: -20, width: 60, height: 60), in: box)
+        XCTAssertTrue(off.contains { $0.contains(CGPoint(x: 41, y: 10)) })
+        XCTAssertFalse(off.contains { $0.contains(CGPoint(x: 10, y: 10)) })
+    }
+
     func testAListOfTargetsIsLitAsOneBoxRoundThemAll() {
         // React's list: the one box round every rect, a 0 by 0 one a point.
         XCTAssertEqual(KozmosBackdrop.union([CGRect(x: 10, y: 20, width: 40, height: 40), CGRect(x: 300, y: 400, width: 0, height: 0)]),
@@ -302,16 +324,16 @@ final class KozmosTourStepTests: XCTestCase {
             .frame(width: 372)
             .environment(\.kozmosTourMotion, false)
             .environment(\.colorScheme, .light)
+        // Drawn in a window: ImageRenderer draws no label of a borderless
+        // button on iOS 26 and macOS 26 (nothing in Close at all: the
+        // simulator, and CI's Mac, 15 Dec 2026). The card at the top start.
+        let placed = card.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        let size = CGSize(width: 372, height: 160)
         #if os(iOS)
-        // iOS's ImageRenderer draws no label of a borderless button (seen on
-        // the simulator, 15 Dec 2026: nothing in Close at all); a window
-        // draws it, as the snapshots do. The card at the window's top start.
-        let rendered = try await RenderedPixels.render(
-            card.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading),
-            size: CGSize(width: 372, height: 160))
+        let rendered = try await RenderedPixels.render(placed, size: size)
         let drawn = try DrawnPixels(XCTUnwrap(rendered.image.cgImage), scale: rendered.scale)
         #else
-        let drawn = try DrawnPixels.draw(card)
+        let drawn = try await Self.drawnInAWindow(placed, size: size)
         #endif
         // Where the card lays Close: its 44 square 2 inside the card's end
         // and 8 from its top, centred on the title's first line. Read from
@@ -341,6 +363,26 @@ final class KozmosTourStepTests: XCTestCase {
     // MARK: - Clicked for real, in a window on a Mac
 
     #if os(macOS)
+    /// `view` drawn in a window `size` big, in the light appearance whatever
+    /// the Mac's own, read back as pixels.
+    @MainActor private static func drawnInAWindow<V: View>(_ view: V, size: CGSize) async throws -> DrawnPixels {
+        let hosting = NSHostingView(rootView: view.frame(width: size.width, height: size.height))
+        hosting.frame = CGRect(origin: .zero, size: size)
+        let window = NSWindow(contentRect: hosting.frame, styleMask: [.borderless], backing: .buffered, defer: false)
+        window.appearance = NSAppearance(named: .aqua)
+        window.isReleasedWhenClosed = false
+        window.contentView = hosting
+        window.orderFront(nil)
+        defer { window.close() }
+        for _ in 0..<4 {
+            hosting.layoutSubtreeIfNeeded()
+            try await Task.sleep(nanoseconds: 50_000_000)
+        }
+        let rep = try XCTUnwrap(hosting.bitmapImageRepForCachingDisplay(in: hosting.bounds))
+        hosting.cacheDisplay(in: hosting.bounds, to: rep)
+        return try DrawnPixels(XCTUnwrap(rep.cgImage), scale: CGFloat(rep.pixelsWide) / hosting.bounds.width)
+    }
+
     /// An iPad's width, so the card (372) lines up by its start, not by the
     /// region's edges.
     private static let window = CGSize(width: 1024, height: 600)
@@ -528,6 +570,10 @@ final class KozmosTourStepTests: XCTestCase {
         @ObservedObject var lit: Lit
         let seen: Seen
         var motion = true
+        /// The reader's Reduce Motion, pinned: GitHub's macOS runners turn
+        /// it on (`configure-system.sh` in actions/runner-images), and the
+        /// step then moves at once, as it should.
+        var reduceMotion = false
 
         var body: some View {
             HStack(spacing: 400) {
@@ -542,6 +588,8 @@ final class KozmosTourStepTests: XCTestCase {
                 KozmosTourStep(title: "Tools", step: lit.target == "layers" ? 1 : 2, onClose: {})
             }
             .environment(\.kozmosTourMotion, motion)
+            // The environment key the step reads is get-only, its storage not.
+            .environment(\._accessibilityReduceMotion, reduceMotion)
             .environment(\.kozmosTourArrivalProbe) { seen.arrivals.append($0) }
             .environment(\.kozmosTourCutoutProbe) { seen.holes.append($0) }
             .environment(\.colorScheme, .light)
@@ -591,10 +639,8 @@ final class KozmosTourStepTests: XCTestCase {
         let seen: Seen
 
         var body: some View {
-            Gliding(lit: lit, seen: seen)
-                // The reader's Reduce Motion, as the system sets it: the
-                // environment key the step reads is get-only, its storage not.
-                .environment(\._accessibilityReduceMotion, true)
+            // The reader's Reduce Motion, as the system sets it.
+            Gliding(lit: lit, seen: seen, reduceMotion: true)
         }
     }
 
@@ -651,6 +697,8 @@ final class KozmosTourStepTests: XCTestCase {
             .kozmosTourStep(target: "layers", side: .bottom, align: .start) {
                 KozmosTourStep(title: "Tools", onClose: {})
             }
+            // Motion on, whatever the runner's Reduce Motion (see Gliding).
+            .environment(\._accessibilityReduceMotion, false)
             .environment(\.kozmosTourCutoutProbe) { seen.holes.append($0) }
             .environment(\.colorScheme, .light)
         }
@@ -704,6 +752,8 @@ final class KozmosTourStepTests: XCTestCase {
             .kozmosTourStep(target: "layers", side: .bottom, align: .start) {
                 KozmosTourStep(title: "Tools", onClose: {})
             }
+            // Motion on, whatever the runner's Reduce Motion (see Gliding).
+            .environment(\._accessibilityReduceMotion, false)
             .environment(\.kozmosTourCutoutProbe) { seen.holes.append($0) }
             .environment(\.colorScheme, .light)
         }
@@ -938,19 +988,20 @@ final class KozmosTourStepTests: XCTestCase {
     // MARK: - A keyboard's focus, hosted in a window
 
     /// What the card says of a keyboard's focus, as it changes.
-    private final class KeyFocusLog {
+    private final class KeyFocusLog: ObservableObject {
         var reports: [(focus: KozmosTourStepFocus?, cardTakesFocus: Bool)] = []
         /// The field beside the card, each time its focus changes.
         var field: [Bool] = []
+        /// Set, the field beside the card takes the focus.
+        @Published var away = false
     }
 
     /// A step with no Next, so a keyboard's focus goes to the card, as a
     /// keyboard is attached, and a field beside it that takes the focus
-    /// `awayAfter` seconds after the host appears.
+    /// when the log says `away`.
     @available(iOS 17.0, *)
     private struct KeyFocusHost: View {
-        let log: KeyFocusLog
-        let awayAfter: Double?
+        @ObservedObject var log: KeyFocusLog
         @FocusState private var elsewhere: Bool
 
         var body: some View {
@@ -965,18 +1016,20 @@ final class KozmosTourStepTests: XCTestCase {
                     .focused($elsewhere)
             }
             .onChange(of: elsewhere) { log.field.append($0) }
-            .task {
-                guard let awayAfter else { return }
-                try? await Task.sleep(nanoseconds: UInt64(awayAfter * 1_000_000_000))
-                elsewhere = true
-            }
+            .onChange(of: log.away) { if $0 { elsewhere = true } }
         }
     }
 
-    /// Long enough for a step to open (150 ms) and for the card to wait for
-    /// the focus it asked for, and some.
-    private static var keyFocusSettle: UInt64 {
-        UInt64((0.15 + KozmosTourStep<EmptyView>.focusWait + 0.5) * 1_000_000_000)
+    /// Waits for `done`, up to `timeout` seconds, and says whether it came:
+    /// a fixed sleep tuned on this Mac was too short on CI's, where a step
+    /// took over 2 s to open and its card to give up the focus (15 Dec 2026).
+    @MainActor private func eventually(_ timeout: Double = 10, _ done: () -> Bool) async throws -> Bool {
+        let end = Date().addingTimeInterval(timeout)
+        while !done() {
+            if Date() >= end { return false }
+            try await Task.sleep(nanoseconds: 20_000_000)
+        }
+        return true
     }
 
     #if os(iOS)
@@ -990,18 +1043,18 @@ final class KozmosTourStepTests: XCTestCase {
     @MainActor func testTheCardTakesAKeyboardsFocusWhenGivenItAndIsNoTabStopAfter() async throws {
         guard #available(iOS 17.0, *) else { throw XCTSkip("a view takes a keyboard's focus from iOS 17") }
         let log = KeyFocusLog()
-        let settle = Double(Self.keyFocusSettle) / 1_000_000_000
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
-        let host = UIHostingController(rootView: KeyFocusHost(log: log, awayAfter: settle + 0.3))
+        let host = UIHostingController(rootView: KeyFocusHost(log: log))
         window.rootViewController = host
         window.makeKeyAndVisible()
         defer { window.isHidden = true }
-        try await Task.sleep(nanoseconds: Self.keyFocusSettle)
+        let given = try await eventually { log.reports.last?.focus == .card }
+        XCTAssertTrue(given, "the card was not given the focus: \(log.reports)")
         XCTAssertTrue(log.reports.contains { $0.cardTakesFocus }, "the card was never made to take focus: \(log.reports)")
-        XCTAssertEqual(log.reports.last?.focus, .card, "the card was not given the focus: \(log.reports)")
         XCTAssertEqual(log.reports.last?.cardTakesFocus, true, "the card holds the focus: \(log.reports)")
-        // The field takes the focus 0.3 s on.
-        try await Task.sleep(nanoseconds: 1_000_000_000)
+        log.away = true
+        let movedOn = try await eventually { log.field.last == true && log.reports.last?.cardTakesFocus == false }
+        XCTAssertTrue(movedOn, "the focus did not move on and leave the card: \(log.reports), field \(log.field)")
         XCTAssertEqual(log.field.last, true, "the field never took the focus: \(log.field)")
         XCTAssertNotEqual(log.reports.last?.focus, .card, "the focus did not move on: \(log.reports), field \(log.field)")
         XCTAssertEqual(log.reports.last?.cardTakesFocus, false,
@@ -1015,14 +1068,15 @@ final class KozmosTourStepTests: XCTestCase {
     /// takes none. The same wait as iOS's, where the system gives none.
     @MainActor func testTheCardNotGivenAKeyboardsFocusTakesNone() async throws {
         let log = KeyFocusLog()
-        let hosting = NSHostingView(rootView: KeyFocusHost(log: log, awayAfter: nil).frame(width: 390, height: 600))
+        let hosting = NSHostingView(rootView: KeyFocusHost(log: log).frame(width: 390, height: 600))
         hosting.frame = CGRect(x: 0, y: 0, width: 390, height: 600)
         let window = NSWindow(contentRect: hosting.frame, styleMask: [.borderless], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
         window.contentView = hosting
         window.orderFront(nil)
         defer { window.close() }
-        try await Task.sleep(nanoseconds: Self.keyFocusSettle)
+        let gaveUp = try await eventually { log.reports.last?.cardTakesFocus == false }
+        XCTAssertTrue(gaveUp, "not given the focus, the card still takes it: \(log.reports)")
         XCTAssertEqual(log.reports.first?.cardTakesFocus, true, "the card was never made to take focus: \(log.reports)")
         XCTAssertNotEqual(log.reports.last?.focus, .card, "\(log.reports)")
         XCTAssertEqual(log.reports.last?.cardTakesFocus, false, "not given the focus, the card still takes it: \(log.reports)")
