@@ -102,7 +102,11 @@ and `DateRangePicker` for a range (`KozmosDateRangeValue`, reported as React's i
 `max`, `isDateUnavailable`, `locale` (the months' names), `disabled` and `readOnly`. Material
 takes the first day of the week and the weekdays' names from the device, shows one month (a
 range, a list of months that scrolls), and has no `today`, `month`, `onMonthChange`, `autoFocus`
-or arrow names of its own.
+or arrow names of its own. Given less height than a month needs, Compose's day calendar scrolls.
+On Compose a day the host does not take is not drawn as chosen; disabled, nothing in it can be
+reached, as React's turns its navigation off, and TalkBack hears one disabled stop, the month and
+the chosen day. Material reports no tap on the day already chosen, so where React's calls
+`onValueChange` again, Compose calls nothing.
 
 ## Implementation
 

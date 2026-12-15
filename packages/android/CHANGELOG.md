@@ -15,11 +15,14 @@ Native source changes on `main` after the 0.19.0 snapshot below. Nothing here is
   `positionLabel` is a function, React's function form. With no `stepCount` no position or progress; with no Back
   and no Next a coachmark (GAP-157). The card sits on `side`, moves to the other side where there is no room, lines
   up by `align` (start and end follow the layout direction), keeps 16dp from the edges and points its arrow at the
-  target; with nothing to point at it sits in the middle, 420 wide. Drawn in the window, not a popup, so it is in
-  the same frame as the screen. A pane named by its title for TalkBack; focus goes to Next, else the card, as it
-  opens and with each step, and back to the anchor, else the target, when the step closes with focus in it; the
-  instruction is a polite live region mounted throughout. Escape and Back call `onClose`, a tap on the dim calls
-  `onInteractOutside`.
+  target; with nothing on screen to point at it sits in the middle, 420 wide. It is no taller than the room on its
+  side of what it points at, 120 at least, and scrolls inside, and a target can be in another composition, a
+  popup's or a dialog's. Drawn in the window, not a popup, so it is in the same frame as the screen. A pane named by
+  its title for TalkBack; focus goes to Next, else the card (in touch mode, the card), as it opens and with each
+  step, and back to the anchor, else the target, when the step closes with focus in it; the instruction is a polite
+  live region mounted with each step, so a new step's is read with it and one that changes within the step is
+  announced. Escape and Back call `onClose`; a tap on the dim or on the lit target, and focus moving out of the card
+  from a keyboard, call `onInteractOutside`, and the target still takes its tap.
 - **`KozmosBackdrop`'s cut-out (GAP-189).** `target` (a rect in the backdrop's pixels), `targetPadding` (8dp) and
   `targetRadius` (16dp), as React's: the dim covers everything but the target grown by the padding, ringed 2dp in
   theme/600, and a tap inside it reaches what it shows. Null, the one scrim it always was.
@@ -28,8 +31,11 @@ Native source changes on `main` after the 0.19.0 snapshot below. Nothing here is
   Kozmos's tokens with no surface: the chosen day and a range's ends theme/500 with the themed button's words, the
   days between theme/100, the weekdays and the days that cannot be chosen foreground/400, today ringed. It takes
   `onValueChange`, `min`, `max`, `isDateUnavailable`, `locale` (the months' names), `disabled` (at half, deaf to
-  touch) and `readOnly` (a tap chooses nothing), and the host's value is the one drawn. A range is reported as the
-  start alone, then both ends in order, as React's. Material 1.1.2 takes the first day of the week and the weekdays'
+  touch, out of TalkBack's and a keyboard's reach, one disabled stop that says the month and the chosen day) and
+  `readOnly` (a tap chooses nothing), and the host's value is the one drawn: a day it does not take is not drawn as
+  chosen. A range is reported as the start alone, then both ends in order, whichever is chosen first, as React's.
+  Given less height than its month needs, the day calendar scrolls. A tap on the day already chosen calls nothing:
+  Material reports only a change of day, where React's calls `onValueChange` again. Material 1.1.2 takes the first day of the week and the weekdays'
   names from the device's locale, shows one month (the range picker a list of months that scrolls, at most 456 high),
   and has no `today`, `month`, `defaultMonth`, `onMonthChange`, `autoFocus` or arrow names of its own.
 - **`KozmosLanguageSwitcher`, new (decision 70).** The map's language control on Compose, for tablets and other
@@ -39,9 +45,10 @@ Native source changes on `main` after the 0.19.0 snapshot below. Nothing here is
   the language itself: a choice is a request, made only for an enabled language that is not the committed one, while
   a change can be made. A map control 48 high and at least 128 wide on Material's exposed menu (through
   `KozmosSelect`), each row's name tagged with its language, so TalkBack says it in that language, the committed one
-  checked and selected; disabled for TalkBack but still focusable while pending, with the pending words as its
-  state; the pending words and an error are polite and assertive live regions, mounted throughout, the error with a
-  ghost Retry that waits while disabled or pending. Material places the menu, below the trigger when there is room.
+  checked and selected; dimmed to half, its shadow with it, and disabled for TalkBack but still focusable while
+  pending, with the pending words as its state; the pending words and an error are polite and assertive live regions,
+  mounted throughout and taking no place while empty, the error with a ghost Retry that waits while disabled or
+  pending. Material places the menu, below the trigger when there is room.
 
 ## 0.19.0 — repository snapshot
 

@@ -323,13 +323,20 @@ TipKit or a system popover: the card is drawn in the window with the screen it e
 lit target still takes taps. `positionLabel` is a function only.
 
 As the step opens, and with each step, VoiceOver starts at the top of the card, its tour and
-position, and TalkBack hears a pane named by the title, with focus on Next, else on the card. When
-the step closes with focus in it, focus goes back to the anchor, else the target, the element
-it was placed against: not to what had focus before the tour, which the natives do not track.
-VoiceOver's escape, a keyboard's Escape and Android's Back call `onClose`; a tap on the dim calls
-`onInteractOutside`. The natives' cut-out moves to the next target at once, with no glide, and the
-card arrives without React's zoom. A step beside a target with no room on either side goes below
-or above it, where React's narrows the card.
+position, and TalkBack hears a pane named by the title, with focus on Next, else on the card; in
+Android's touch mode, where TalkBack's users are and a button takes no focus, on the card. A new
+step's instruction is read with the step, and one that arrives or changes within a step is
+announced, as React's card is keyed by step. When the step closes with focus in it, focus goes
+back to the anchor, else the target, the element it was placed against: not to what had focus
+before the tour, which the natives do not track. VoiceOver's escape, a keyboard's Escape and
+Android's Back call `onClose`. A tap on the dim or on the lit target calls `onInteractOutside`,
+and the target still takes its tap; on Compose, so does focus moving out of the card from a
+keyboard. SwiftUI has no event for focus leaving a view and what is in it, so there focus moving
+out of the card is not reported. The natives' cut-out moves to the next target at once, with no
+glide, and the card arrives without React's zoom. The card is no taller than the room on its side
+of what it points at, 120 at least, and scrolls inside, as React's `max-block-size`. A step beside
+a target with no room on either side goes below or above it, where React's narrows the card. On
+Compose a target can be in another composition than the step's, a popup's or a dialog's.
 
 ## Implementation
 

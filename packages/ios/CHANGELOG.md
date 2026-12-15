@@ -16,9 +16,10 @@ Native source changes on `main` after the 0.19.0 snapshot below. Nothing here is
   Back and no Next a coachmark (GAP-157). The card sits on `side`, moves to the other side where there is no room,
   lines up by `align` (start and end follow the reader's direction), keeps 16 from the edges and points its arrow at
   the target; with nothing to point at it sits in the middle, 420 wide. VoiceOver starts at the top of the card as it
-  opens and with each step, an instruction that arrives or changes is read out, and focus goes back to the anchor,
-  else the target, when the step closes with it in the card; VoiceOver's escape and a keyboard's Escape call
-  `onClose`, a tap on the dim calls `onInteractOutside`. Not TipKit, which is iOS 17 and runs its own tips.
+  opens and with each step, a new step's instruction is read with it and one that arrives or changes within the step
+  is announced, and focus goes back to the anchor, else the target, when the step closes with it in the card;
+  VoiceOver's escape and a keyboard's Escape call `onClose`, a tap on the dim or on the lit target calls
+  `onInteractOutside`, and the target still takes its tap. Not TipKit, which is iOS 17 and runs its own tips.
 - **`KozmosBackdrop`'s cut-out (GAP-189).** `target`, `targetPadding` (8) and `targetRadius` (16), as React's: the dim
   covers everything but the target grown by the padding, ringed 2 in theme/600, and a tap inside it reaches what it
   shows. Nil, the one scrim it always was.
@@ -35,7 +36,7 @@ Native source changes on `main` after the 0.19.0 snapshot below. Nothing here is
   `error`, `onRetry`, `label`, `placeholder`, `pendingLabel` and `retryLabel`, with React's defaults. It never changes
   the language itself: a choice is a request, made only for an enabled language that is not the committed one, while
   a change can be made. A map control 48 high and at least 128 wide on the system `Menu` (through `KozmosSelect`),
-  the committed language checked; dimmed and closed while pending, when VoiceOver keeps its focus and hears the
+  hugging its name and narrowing to its room, the committed language checked and read as selected; dimmed and closed while pending, when VoiceOver keeps its focus and hears the
   pending words as its hint; the pending words and an error are drawn under it and announced, the error with a ghost
   Retry that waits while disabled or pending. The system places the menu, and its items say each name in the
   interface's voice, where React's and Compose's say it in its own language.

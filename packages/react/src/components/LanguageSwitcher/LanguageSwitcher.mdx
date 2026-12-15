@@ -65,8 +65,10 @@ React's: a choice is a request, made only for an enabled language that is not th
 while a change can be made; the control never changes the language itself. It is a map control 48
 high and at least 128 wide on each platform's own menu, through `KozmosSelect`: SwiftUI's `Menu`
 and Material's exposed menu, which place the list themselves, where React's opens above the
-control. Compose tags each row's name with its language, so TalkBack says it in that language;
-SwiftUI's menu items say a name in the interface's voice. While pending the control keeps
+control. The control hugs its name and narrows to its room, the name cut short, as React's
+`max-w-full`. The committed language is checked, and VoiceOver and TalkBack read it as selected.
+Compose tags each row's name with its language, so TalkBack says it in that language; SwiftUI's
+menu items say a name in the interface's voice. While pending the control keeps
 VoiceOver's and TalkBack's focus and says the pending words; the pending words and an error are
 announced, the error with a ghost Retry. The interface direction is the environment's.
 
