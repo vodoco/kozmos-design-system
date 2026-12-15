@@ -318,6 +318,8 @@ for (const mode of ["light", "dark"]) {
       "the shell's paired chrome, one half of which casts upward",
     ColorPicker:
       "the handle's hard ring, which must stay visible on any colour beneath it",
+    TourStep:
+      "the arrow's soft 1px edge in the bevel's colour, React's drop-shadow on .kozmos-tour-step-arrow: an edge, not a step on the scale (the card itself reads Overlay)",
   };
   const ANDROID_ALLOWED = {
     Card: "deliberately flat at 0.dp on Android",
