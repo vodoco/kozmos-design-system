@@ -37,11 +37,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
@@ -321,7 +323,9 @@ internal fun InteractionSource.collectIsPressedForAMomentAsState(): State<Boolea
  * theme 600 (`ring`), 2dp outside the control's [shape], with the page's
  * colour, background/0, in the gap, so it reads against the fill and against
  * the page. It is drawn outside the control's bounds, so a parent that clips
- * them clips the ring.
+ * them clips the ring, and only there: nothing of it is drawn inside the
+ * shape, so a control with no fill (a calendar's day) or a translucent one
+ * shows no second band inside its edge.
  */
 @Composable
 internal fun Modifier.kozmosFocusRing(shown: Boolean, shape: Shape): Modifier {
@@ -332,10 +336,13 @@ internal fun Modifier.kozmosFocusRing(shown: Boolean, shape: Shape): Modifier {
         val edge = Path().apply { addOutline(shape.createOutline(size, layoutDirection, this@drawBehind)) }
         val offset = 2.dp.toPx()
         val width = 2.dp.toPx()
-        // Strokes centred on the edge: the control's own fill covers their
-        // inner halves, leaving the gap, then the ring, outside it.
-        drawPath(edge, ring, style = Stroke(width = 2 * (offset + width)))
-        drawPath(edge, gap, style = Stroke(width = 2 * offset))
+        // Strokes centred on the edge, kept outside it: the gap, then the
+        // ring. Their inner halves were left for the control's fill to cover,
+        // and showed as a second band inside a day with none (15 Dec 2026).
+        clipPath(edge, clipOp = ClipOp.Difference) {
+            drawPath(edge, ring, style = Stroke(width = 2 * (offset + width)))
+            drawPath(edge, gap, style = Stroke(width = 2 * offset))
+        }
     }
 }
 

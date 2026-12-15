@@ -1,5 +1,6 @@
 package com.kozmos.components.calendar
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
@@ -17,6 +18,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -115,7 +118,10 @@ import java.util.Locale
  * grid is one focus stop: the arrows move a day or a week (as the layout
  * reads, so mirrored right to left), Home and End to the week's ends, Page
  * Up and Page Down a month, with Shift a year, and Enter or Space chooses;
- * [autoFocus] focuses it.
+ * [autoFocus] focuses it. React's ring marks the keyboard's day only while
+ * the keyboard is in use, as `:focus-visible`; a day a key moves to out of
+ * view (the largest font scales) is scrolled into view, as a browser
+ * scrolls a focused day into view.
  */
 @Composable
 fun KozmosCalendar(
@@ -183,6 +189,36 @@ fun KozmosCalendar(
         disabled = disabled, readOnly = readOnly, months = months, month = month, defaultMonth = defaultMonth,
         onMonthChange = onMonthChange, today = today, autoFocus = autoFocus,
         previousMonthLabel = previousMonthLabel, nextMonthLabel = nextMonthLabel
+    )
+}
+
+/**
+ * The range calendar a range picker opens, the keyboard starting on
+ * [startDay] where it is shown: opened from the end's field, the end, as
+ * React's focuses `[data-day=end]`.
+ */
+@Composable
+internal fun KozmosPickerRangeCalendar(
+    value: KozmosDateRangeValue,
+    onValueChange: (KozmosDateRangeValue) -> Unit,
+    startDay: LocalDate?,
+    months: Int,
+    defaultMonth: YearMonth?,
+    min: LocalDate?,
+    max: LocalDate?,
+    isDateUnavailable: ((LocalDate) -> Boolean)?,
+    locale: Locale?,
+    today: LocalDate?,
+    previousMonthLabel: String,
+    nextMonthLabel: String
+) {
+    CalendarCore(
+        range = true, single = null, start = value.start, end = value.end,
+        onChoose = { start, end -> onValueChange(KozmosDateRangeValue(start, end)) },
+        modifier = Modifier, min = min, max = max, isDateUnavailable = isDateUnavailable, locale = locale,
+        disabled = false, readOnly = false, months = months, month = null, defaultMonth = defaultMonth,
+        onMonthChange = null, today = today, autoFocus = true,
+        previousMonthLabel = previousMonthLabel, nextMonthLabel = nextMonthLabel, startDay = startDay
     )
 }
 
@@ -306,7 +342,8 @@ private fun CalendarCore(
     today: LocalDate?,
     autoFocus: Boolean,
     previousMonthLabel: String,
-    nextMonthLabel: String
+    nextMonthLabel: String,
+    startDay: LocalDate? = null
 ) {
     val names = CalendarNames.of(locale ?: LocalConfiguration.current.locales[0] ?: Locale.getDefault())
     val shownMonths = if (months >= 2) 2 else 1
@@ -317,7 +354,10 @@ private fun CalendarCore(
     )
     val opening = base.openingMonth(defaultMonth)
     var ownMonth by remember { mutableStateOf(opening) }
-    var focusedDay by remember { mutableStateOf<LocalDate?>(null) }
+    // The keyboard starts on [startDay] where it is shown, else as React's tab stop.
+    var focusedDay by remember { mutableStateOf(startDay?.takeIf { base.copy(first = month ?: opening).shows(it) }) }
+    // Each key that moves the day scrolls it into view.
+    var keyMoves by remember { mutableStateOf(0) }
     var pointerDay by remember { mutableStateOf<LocalDate?>(null) }
     var gridFocused by remember { mutableStateOf(false) }
     val model = base.copy(
@@ -362,8 +402,10 @@ private fun CalendarCore(
                         val (next, day) = model.pressing(key, event.isShiftPressed, names.firstDay, rtl)
                         setFirstMonth(next)
                         focusedDay = day
-                        // The keyboard moved last: its day shows where a range would end.
+                        // The keyboard moved last: its day shows where a range would end,
+                        // and is brought into view.
                         pointerDay = null
+                        keyMoves++
                         true
                     }
                 }
@@ -383,6 +425,7 @@ private fun CalendarCore(
                     // Drawn for a keyboard, as React's focus-visible ring: a
                     // calendar opened by touch takes focus and shows none.
                     ringShown = gridFocused && keyboard,
+                    keyMoves = keyMoves,
                     previousMonthLabel = previousMonthLabel,
                     nextMonthLabel = nextMonthLabel,
                     choose = ::choose,
@@ -423,6 +466,7 @@ private fun CalendarMonth(
     disabled: Boolean,
     readOnly: Boolean,
     ringShown: Boolean,
+    keyMoves: Int,
     previousMonthLabel: String,
     nextMonthLabel: String,
     choose: (LocalDate) -> Unit,
@@ -492,6 +536,7 @@ private fun CalendarMonth(
                             disabled = disabled,
                             readOnly = readOnly,
                             ringShown = ringShown,
+                            keyMoves = keyMoves,
                             choose = choose,
                             point = point
                         )
@@ -503,6 +548,7 @@ private fun CalendarMonth(
 }
 
 /** A day: another month's, drawn for the eye only, or one that says its full date and its state. */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun CalendarDay(
     cell: CalendarCell,
@@ -513,6 +559,7 @@ private fun CalendarDay(
     disabled: Boolean,
     readOnly: Boolean,
     ringShown: Boolean,
+    keyMoves: Int,
     choose: (LocalDate) -> Unit,
     point: (LocalDate, Boolean) -> Unit
 ) {
@@ -532,12 +579,19 @@ private fun CalendarDay(
     val pressed by interaction.collectIsPressedAsState()
     val hovered by interaction.collectIsHoveredAsState()
     LaunchedEffect(hovered) { point(cell.day, hovered) }
+    // The keyboard's day, once a key has moved it, scrolled into view: the
+    // month's own scroller sideways, the panel's down.
+    val inView = remember { BringIntoViewRequester() }
+    LaunchedEffect(keyMoves, cell.active) {
+        if (keyMoves > 0 && cell.active) inView.bringIntoView()
+    }
     val fill = calendarDayFill(cell.ends, cell.inRange, cell.today, hovered || (pressed && !readOnly), cell.closed, disabled)
     val ink = calendarDayInk(cell.ends, cell.closed)
     val name = if (cell.today) "${names.full(cell.day)}, ${names.today}" else names.full(cell.day)
     Box(
         Modifier
             .size(metrics.day)
+            .bringIntoViewRequester(inView)
             .kozmosFocusRing(ringShown && cell.active, shape)
             .clip(shape)
             .background(fill.color())

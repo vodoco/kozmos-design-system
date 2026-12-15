@@ -57,21 +57,30 @@ Native source changes on `main` after the 0.19.0 snapshot below. Nothing here is
   month's title as a heading (a new one announced), a grid of six weeks by seven days, and each day as one element
   named by its full date, selected, today, closed or read only said as React's; a keyboard has React's keys (the arrows,
   mirrored right to left, Home, End, Page Up and Down, with Shift a year, Enter and Space), its ring drawn only while a
-  keyboard is in use. No animation between months.
+  keyboard is in use, and a day a key moves to out of view, at the largest font scales, is brought into view. No
+  animation between months.
 - **The date and time pickers open Kozmos's own calendar and time list (decision 258).** `KozmosDatePicker`,
   `KozmosDateRangePicker` and `KozmosTimePicker` opened Material 3's pickers in a dialog (decision 106); each now opens
   Kozmos's Popover under its field, as React's do, a chevron at the field's end pointing up while it is open: the
   date picker `KozmosCalendar` on the chosen day, the range picker one range calendar, two months where the window is
   662 wide or more, as React's, and else one on the month of the field it opened from, and the time picker React's
   list of times, as wide as the field, every `step` from `min` to `max` on `hourCycle`'s clock, else the device's,
-  the chosen time marked and scrolled into view, with React's keys. A choice is reported and closes the panel (the
-  range's on its end); Back, Escape or a press outside changes nothing more, and focus goes back to the field. The
+  the chosen time marked and scrolled into view, with React's keys, the keyboard's row in Listbox's inset ring while a
+  keyboard is in use. Opened from the range's end field, the keyboard starts on the end's day, and each opening starts
+  from `value`, however the last closed. A choice is reported and closes the panel (the range's on its end); Back,
+  Escape or a press outside changes nothing more, and focus goes back to the field. The
   functions keep every parameter they had, so existing code compiles, and add React's: on all three `locale`, `open`
   and `onOpenChange`; `min`, `max`, `isDateUnavailable`, `today`, `previousMonthLabel`, `nextMonthLabel` and
   `chooseDateLabel` (`chooseDatesLabel` on the range, which also takes `months`); `step` (a `Duration`), `min`, `max`,
   `hourCycle` (`KozmosTimePickerHourCycle`) and `chooseTimeLabel` on the time picker. The fields cannot be typed in
   (decision 105), and a time is not stepped by the arrow keys (GAP-256). Mixed, the panel opens with nothing chosen;
   the time list no longer opens at 00:00.
+- **The focus ring is drawn outside its control only.** React's ring, 2dp of theme/600 2dp outside a control with the
+  page's colour between, was two strokes centred on the control's edge, their inner halves left for the control's
+  fill to cover: a control with no fill, a calendar's day, or a translucent one showed a second band of theme/600 2 to
+  4dp inside its edge. Nothing of the ring is drawn inside the shape now. Every control that draws it changes where
+  its fill let the inner band through: Button, SplitButton, FloatingActionButton, IconButton and MapControlButton's
+  fills, and the calendar's days.
 - **`KozmosLanguageSwitcher`, new (decision 70).** The map's language control on Compose, for tablets and other
   large-screen apps, as React's `LanguageSwitcher`: `languages` (`KozmosLanguageOption`, each named in its own
   language, with an optional `direction` and `disabled`), `selectedLocale`, `onLocaleRequest`, `disabled`, `pending`,

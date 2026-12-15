@@ -369,6 +369,33 @@ class KozmosCalendarTest {
         assertTrue(scroller!!.horizontalScrollMax!! > 0f)
     }
 
+    /**
+     * At twice the font size the month is wider than its room and scrolls
+     * sideways: a keyboard's arrow to a day out of view brings it into view,
+     * as a browser scrolls a focused day into view. Saturday the 30th is past
+     * the right edge of a 360 room; the arrows did not scroll to it.
+     */
+    @Test fun anArrowToADayOutOfViewScrollsItIntoView() {
+        paparazzi.live(content = {
+            val device = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(device.density, 2f)) {
+                KozmosMaterialTheme {
+                    Box(Modifier.width(360.dp)) {
+                        KozmosCalendar(locale = Locale.US, value = may(25), onValueChange = {}, today = may(1), autoFocus = true)
+                    }
+                }
+            }
+        }) {
+            frames(3)
+            val before = read().day(mayDay(30))
+            assertTrue("Saturday the 30th is in view: ${before.bounds} of ${before.frame}", before.bounds.width < before.frame.width - 1f)
+            repeat(5) { key(KeyEvent.KEYCODE_DPAD_RIGHT) }
+            frames(30)
+            val after = read().day(mayDay(30))
+            assertEquals("the arrows reached Saturday the 30th out of view: ${after.bounds}", after.frame.width, after.bounds.width, 1f)
+        }
+    }
+
     @Test fun theMonthIsDrawnAtReactsSize() {
         var density = 0f
         val tree = paparazzi.readSemantics {

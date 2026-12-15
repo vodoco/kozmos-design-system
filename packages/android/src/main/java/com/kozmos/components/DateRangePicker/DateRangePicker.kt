@@ -15,6 +15,7 @@ import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -26,6 +27,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 import com.kozmos.components.KozmosPickerField
 import com.kozmos.components.calendar.KozmosCalendar
+import com.kozmos.components.calendar.KozmosPickerRangeCalendar
 import com.kozmos.components.fieldwrapper.KozmosMixedReset
 import com.kozmos.components.fieldwrapper.KozmosMixedValue
 import com.kozmos.components.input.KozmosInputStatus
@@ -58,8 +60,11 @@ data class KozmosDateRangeValue(
  * [KozmosCalendar]'s: [onValueChange] hears the start alone when the first
  * day is chosen, then both ends, in order, and the calendar closes on the
  * end. Back, Escape or a press outside closes it, keeping what was chosen,
- * as React's; focus goes back to the field it opened from. The fields
- * cannot be typed in, as React's can (decision 105).
+ * as React's; focus goes back to the field it opened from. However it
+ * closes (its caller's [open] too), the next opening starts from [value]:
+ * a start chosen alone and not kept by the caller is forgotten. Opened from
+ * the end's field, the keyboard starts on the end's day, as React's. The
+ * fields cannot be typed in, as React's can (decision 105).
  *
  * [open] holds the calendar open or shut, for a product that controls it,
  * with [onOpenChange] told of each change; left null, the fields keep
@@ -116,6 +121,10 @@ fun KozmosDateRangePicker(
     // `innerWidth >= TWO_MONTHS_WIDTH + 16`.
     val roomy = LocalConfiguration.current.screenWidthDp >= TWO_MONTHS_WINDOW
     val shownMonths = months?.coerceIn(1, 2) ?: if (roomy) 2 else 1
+    // The calendar is shown only while the fields take a choice.
+    val shown = isOpen && enabled && !readOnly
+    // Each opening starts from the fields' range, however the last closed.
+    LaunchedEffect(shown) { if (!shown) pending = null }
     fun setOpen(next: Boolean, end: Boolean = fromEnd) {
         if (next == isOpen) return
         if (next) fromEnd = end else pending = null
@@ -189,20 +198,22 @@ fun KozmosDateRangePicker(
                 )
             }
             KozmosPickerPopover(
-                expanded = isOpen && enabled && !readOnly,
+                expanded = shown,
                 onDismissRequest = { setOpen(false) },
                 paneTitle = label?.takeIf { it.isNotBlank() } ?: chooseDatesLabel
             ) {
                 // Mixed (GAP-255), the calendar opens on no range.
-                val shown = pending ?: if (mixed) KozmosDateRangeValue() else value
-                val opened = if (fromEnd) shown.end else shown.start
-                KozmosCalendar(
-                    value = shown,
+                val range = pending ?: if (mixed) KozmosDateRangeValue() else value
+                val opened = if (fromEnd) range.end else range.start
+                KozmosPickerRangeCalendar(
+                    value = range,
                     onValueChange = { next ->
                         pending = next
                         onValueChange(next)
                         if (next.end != null) setOpen(false)
                     },
+                    // The keyboard starts on the day of the field it opened from.
+                    startDay = opened,
                     months = shownMonths,
                     // One month, the month of the field it opened from.
                     defaultMonth = if (shownMonths == 1) opened?.let(YearMonth::from) else null,
@@ -211,7 +222,6 @@ fun KozmosDateRangePicker(
                     isDateUnavailable = isDateUnavailable,
                     locale = locale,
                     today = today,
-                    autoFocus = true,
                     previousMonthLabel = previousMonthLabel,
                     nextMonthLabel = nextMonthLabel
                 )

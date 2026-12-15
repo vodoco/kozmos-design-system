@@ -174,6 +174,67 @@ class KozmosDatePickerCalendarTest {
         }
     }
 
+    /**
+     * Opened from the end's field, the keyboard starts on the end's day, as
+     * React's range focuses `[data-day=end]`: the right arrow goes from the
+     * 29th to the 30th, and Enter starts a range there. It started on the
+     * start's day, the 25th.
+     */
+    @Test fun theRangeOpenedFromItsEndStartsTheKeyboardOnTheEnd() {
+        val chosen = mutableListOf<KozmosDateRangeValue>()
+        paparazzi.live(content = page {
+            KozmosDateRangePicker(
+                value = KozmosDateRangeValue(may(25), may(29)), onValueChange = { chosen += it },
+                locale = Locale.US, today = may(1)
+            )
+        }) {
+            frames(2)
+            read().named("End date").click!!.invoke()
+            frames(4)
+            val open = checkNotNull(panel()) { "no panel is open" }
+            key(open, KeyEvent.KEYCODE_DPAD_RIGHT)
+            frames(3)
+            key(open, KeyEvent.KEYCODE_ENTER)
+            frames(3)
+            assertEquals("the arrow went on from the end's day", listOf(KozmosDateRangeValue(may(30), null)), chosen)
+        }
+    }
+
+    /**
+     * A start chosen alone is forgotten whenever the panel closes, however
+     * it closes: here its caller, holding `open` and keeping whole ranges
+     * only, closes it on the start. Opened again, the next day starts a
+     * range from the caller's; it ended the forgotten start's, 21 to 27,
+     * when only the picker's own closing forgot it.
+     */
+    @Test fun aPanelClosedByItsCallerForgetsAHalfChosenRange() {
+        var open by mutableStateOf(false)
+        var value by mutableStateOf(KozmosDateRangeValue(may(25), may(29)))
+        val chosen = mutableListOf<KozmosDateRangeValue>()
+        paparazzi.live(content = page {
+            KozmosDateRangePicker(
+                value = value,
+                onValueChange = { next ->
+                    chosen += next
+                    if (next.end != null) value = next else open = false
+                },
+                open = open, onOpenChange = { open = it }, locale = Locale.US, today = may(1)
+            )
+        }) {
+            frames(2)
+            read().named("Start date").click!!.invoke()
+            frames(4)
+            readPanel().day(21).click!!.invoke()
+            frames(4)
+            assertNull("its caller closed it", panel())
+            read().named("Start date").click!!.invoke()
+            frames(4)
+            readPanel().day(27).click!!.invoke()
+            frames(4)
+            assertEquals(listOf(KozmosDateRangeValue(may(21), null), KozmosDateRangeValue(may(27), null)), chosen)
+        }
+    }
+
     @Test fun aRangeShowsTwoMonthsWhereTheWindowHasRoomAndOneWhereNot() {
         fun months(widthDp: Int, months: Int? = null): Int {
             var count = 0

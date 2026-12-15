@@ -42,6 +42,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -51,6 +52,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -236,8 +238,10 @@ fun KozmosTimePicker(
  * React's TimePicker list, Combobox's Listbox: its own surface with a 1
  * edge, 4 inside, 2 between the rows, no taller than 16 rem; each row 44
  * high, its time medium; the chosen one on background/100 with a theme/600
- * check, the keyboard's or the pointer's on the hover fill. As it opens, it
- * takes the keyboard's focus and shows the chosen time.
+ * check, the keyboard's or the pointer's on the hover fill, and the
+ * keyboard's inside Listbox's 2 of theme/600 while the keyboard is in use,
+ * as React's keyboard modality draws it. As it opens, it takes the
+ * keyboard's focus and shows the chosen time.
  */
 @Composable
 internal fun KozmosTimeList(
@@ -255,6 +259,7 @@ internal fun KozmosTimeList(
     val scope = rememberCoroutineScope()
     val focus = remember { FocusRequester() }
     val rem = with(LocalDensity.current) { 16.sp.toDp() }
+    val keyboard = LocalInputModeManager.current.inputMode == InputMode.Keyboard
 
     LaunchedEffect(Unit) {
         if (chosenIndex >= 0) state.showNearest(chosenIndex)
@@ -293,7 +298,7 @@ internal fun KozmosTimeList(
         verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing25)
     ) {
         itemsIndexed(options, key = { _, option -> option.minutes }) { index, option ->
-            KozmosTimeRow(option, chosen = option.minutes == selected, active = index == active, choose = choose)
+            KozmosTimeRow(option, chosen = option.minutes == selected, active = index == active, ringed = keyboard, choose = choose)
         }
     }
 }
@@ -314,7 +319,7 @@ internal suspend fun LazyListState.showNearest(index: Int) {
 }
 
 @Composable
-private fun KozmosTimeRow(option: KozmosTimeOption, chosen: Boolean, active: Boolean, choose: (Int) -> Unit) {
+private fun KozmosTimeRow(option: KozmosTimeOption, chosen: Boolean, active: Boolean, ringed: Boolean, choose: (Int) -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
     val shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl)
@@ -324,6 +329,8 @@ private fun KozmosTimeRow(option: KozmosTimeOption, chosen: Boolean, active: Boo
             .heightIn(min = 44.dp)
             .clip(shape)
             .background(listboxRowFill(chosen, active = active || hovered))
+            // Listbox's `box-shadow: inset 0 0 0 2px theme-600` on the keyboard's row.
+            .then(if (active && ringed) Modifier.border(2.dp, KozmosThemeTokens.primitivesColorsTheme600, shape) else Modifier)
             .hoverable(interaction)
             .selectable(selected = chosen, interactionSource = interaction, indication = null) { choose(option.minutes) }
             .padding(horizontal = KozmosDimensions.primitivesLayoutSpacing150, vertical = KozmosDimensions.primitivesLayoutSpacing100),
