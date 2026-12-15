@@ -11,7 +11,10 @@ import SwiftUI
 /// calendar always holds one, so there is no empty calendar. A day can be
 /// chosen only from `minimumDate` to `maximumDate`, React's `min` and `max`.
 /// `readOnly`: the months can be moved through and the days read, and a tap
-/// chooses nothing (the calendar is drawn again on the chosen day).
+/// chooses nothing: the system calendar draws the tapped day as chosen, and
+/// is given the chosen day back at once, the same calendar, so VoiceOver's
+/// place in it is kept. Where the tap was in another month, the system
+/// calendar goes back to the chosen day's month as it takes the day back.
 /// `disabled`: nothing can be chosen or reached, drawn at half.
 ///
 /// It is the Gregorian calendar, as React's is, in `locale` (else the
@@ -33,9 +36,10 @@ public struct KozmosCalendar: View {
     let disabled: Bool
     let readOnly: Bool
     @Environment(\.locale) private var environmentLocale
-    /// Bumped when a tap is refused, so the system calendar is drawn again
-    /// on the chosen day: it draws a tapped day as chosen before asking.
-    @State private var refusals = 0
+    /// The day a refused tap chose, held for a moment: the system calendar
+    /// draws a tapped day as chosen before asking, so it is told that day,
+    /// then the chosen one, a change it draws, without being made anew.
+    @State private var refused: Date?
 
     public init(
         selection: Binding<Date>,
@@ -66,12 +70,13 @@ public struct KozmosCalendar: View {
     /// The selection as the system calendar sets it: passed on, or refused.
     var choice: Binding<Date> {
         Binding(
-            get: { selection },
+            get: { refused ?? selection },
             set: { day in
                 if Self.takesChoice(readOnly: readOnly, disabled: disabled) {
                     selection = day
                 } else {
-                    refusals += 1
+                    refused = day
+                    DispatchQueue.main.async { refused = nil }
                 }
             }
         )
@@ -87,7 +92,6 @@ public struct KozmosCalendar: View {
             .environment(\.calendar, Self.gregorian(in: shown))
             .disabled(disabled)
             .opacity(disabled ? 0.5 : 1)
-            .id(refusals)
     }
 
     @ViewBuilder private var picker: some View {
