@@ -254,6 +254,43 @@ final class KozmosTourStepTests: XCTestCase {
         let off = KozmosBackdrop.bands(around: CGRect(x: -20, y: -20, width: 60, height: 60), in: box)
         XCTAssertTrue(off.contains { $0.contains(CGPoint(x: 41, y: 10)) })
         XCTAssertFalse(off.contains { $0.contains(CGPoint(x: 10, y: 10)) })
+        // A hole wholly off the box, each way (a target scrolled away): the
+        // bands cover all the box and reach nowhere past it, where nothing
+        // is dimmed.
+        let whole = CGRect(origin: .zero, size: box)
+        for (side, away) in [("above", CGRect(x: 100, y: -300, width: 60, height: 60)),
+                             ("below", CGRect(x: 100, y: 500, width: 60, height: 60)),
+                             ("left", CGRect(x: -300, y: 100, width: 60, height: 60)),
+                             ("right", CGRect(x: 600, y: 100, width: 60, height: 60))] {
+            let bands = KozmosBackdrop.bands(around: away, in: box)
+            for band in bands where !band.isEmpty {
+                XCTAssertTrue(whole.contains(band), "\(side): a band \(band) reaches past the box")
+            }
+            for p in [CGPoint(x: 1, y: 1), CGPoint(x: 130, y: 1), CGPoint(x: 130, y: 299), CGPoint(x: 1, y: 150),
+                      CGPoint(x: 399, y: 150), CGPoint(x: 200, y: 150)] {
+                XCTAssertTrue(bands.contains { $0.contains(p) }, "\(side): the dim at \(p) takes no tap")
+            }
+        }
+    }
+
+    /// The dim and its ring cover their box and no more: a target scrolled
+    /// below the box leaves the white under it white. Even-odd, unclipped,
+    /// the hole's rect below was filled dim and ringed.
+    @MainActor func testTheDimAndItsRingStayInTheirBoxWhenTheTargetIsOffIt() throws {
+        // The backdrop over the white, so whatever it draws past its box
+        // shows, not under a view laid after it.
+        let view = ZStack(alignment: .top) {
+            Color.white.frame(width: 200, height: 300)
+            KozmosBackdrop(target: CGRect(x: 40, y: 160, width: 60, height: 40))
+                .frame(width: 200, height: 100)
+        }
+        .environment(\.colorScheme, .light)
+        let drawn = try DrawnPixels.draw(view)
+        let below = CGRect(x: 0, y: 100, width: 200, height: 200)
+        let marked = drawn.count(in: below) { r, g, b, _ in r < 245 || g < 245 || b < 245 }
+        XCTAssertEqual(marked, 0, "the dim or its ring drawn below its box, over \(marked) pixels")
+        let dimmed = drawn.count(in: CGRect(x: 0, y: 0, width: 200, height: 100)) { r, g, b, _ in r < 200 && g < 200 && b < 200 }
+        XCTAssertGreaterThan(dimmed, 200 * 100 * 4 * 9 / 10, "the box is dimmed all over")
     }
 
     func testAListOfTargetsIsLitAsOneBoxRoundThemAll() {
@@ -1051,6 +1088,11 @@ final class KozmosTourStepTests: XCTestCase {
         let given = try await eventually { log.reports.last?.focus == .card }
         XCTAssertTrue(given, "the card was not given the focus: \(log.reports)")
         XCTAssertTrue(log.reports.contains { $0.cardTakesFocus }, "the card was never made to take focus: \(log.reports)")
+        // A while longer, past the card's own wait for the focus with room
+        // for a slow runner: the card holds the focus it was given, not just
+        // got it, and nothing in the step or the system takes it back.
+        try await Task.sleep(nanoseconds: UInt64((KozmosTourStep<EmptyView>.focusWait * 2 + 1) * 1_000_000_000))
+        XCTAssertEqual(log.reports.last?.focus, .card, "the card lost the focus it was given: \(log.reports)")
         XCTAssertEqual(log.reports.last?.cardTakesFocus, true, "the card holds the focus: \(log.reports)")
         log.away = true
         let movedOn = try await eventually { log.field.last == true && log.reports.last?.cardTakesFocus == false }

@@ -54,6 +54,8 @@ Native source changes on `main` after the 0.19.0 snapshot below. Nothing here is
 - **`KozmosBackdrop`'s cut-out (GAP-189).** `target`, `targets` (a list, lit as one box round them all and `target`),
   `targetPadding` (8) and `targetRadius` (16), as React's: the dim covers everything but the target grown by the
   padding, ringed 2 in theme/600, and a tap inside it reaches what it shows. Nil and none, the one scrim it always was.
+  A tap in the slivers between its rounded corners and their box passes through, unreported, where React's scrim
+  reports it (GAP-383).
 - **`KozmosCalendar`, new (decision 70).** React's `Calendar` with one day on SwiftUI: the system's graphical
   `DatePicker`, its chosen day and arrows in theme/500, with `selection`, `minimumDate` and `maximumDate` (React's
   `min` and `max`), `locale`, `disabled` (at half) and `readOnly` (the months can be moved through, a tap chooses

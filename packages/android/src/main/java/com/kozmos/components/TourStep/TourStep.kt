@@ -52,6 +52,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
@@ -778,7 +779,8 @@ fun KozmosTourStep(
 
     Layout(
         content = {
-            Spacer(Modifier.fillMaxSize().drawBehind { drawKozmosCutout(hole, cutoutColors) })
+            // The dim and its ring cover their box and no more (Backdrop's).
+            Spacer(Modifier.fillMaxSize().clipToBounds().drawBehind { drawKozmosCutout(hole, cutoutColors) })
             KozmosCutoutBands { outside?.invoke() }
             KozmosTourStepCard(
                 title = title,

@@ -62,14 +62,19 @@ public struct KozmosBackdrop: View {
     }
 
     /// Where the dim takes a tap round `hole`, in a box `size` big: above
-    /// it, below it, and to its left and right, the full height. A tap in
-    /// the hole's box reaches what it lights, its rounded corners included,
-    /// as Compose's bands let it.
+    /// it, below it, and to its left and right, the full height, each kept
+    /// inside the box, so a hole partly or wholly off it (a target scrolled
+    /// away) leaves no band reaching past the dim. A tap in the hole's box
+    /// reaches what it lights, its rounded corners included (GAP-383).
     static func bands(around hole: CGRect, in size: CGSize) -> [CGRect] {
-        [CGRect(x: 0, y: 0, width: size.width, height: max(0, hole.minY)),
-         CGRect(x: 0, y: hole.maxY, width: size.width, height: max(0, size.height - hole.maxY)),
-         CGRect(x: 0, y: 0, width: max(0, hole.minX), height: size.height),
-         CGRect(x: hole.maxX, y: 0, width: max(0, size.width - hole.maxX), height: size.height)]
+        let top = min(max(hole.minY, 0), size.height)
+        let bottom = min(max(hole.maxY, 0), size.height)
+        let left = min(max(hole.minX, 0), size.width)
+        let right = min(max(hole.maxX, 0), size.width)
+        return [CGRect(x: 0, y: 0, width: size.width, height: top),
+                CGRect(x: 0, y: bottom, width: size.width, height: size.height - bottom),
+                CGRect(x: 0, y: 0, width: left, height: size.height),
+                CGRect(x: right, y: 0, width: size.width - right, height: size.height)]
     }
 
     /// What is lit: `target` and `targets`, as one box.
@@ -143,6 +148,10 @@ public struct KozmosBackdrop: View {
                 .allowsHitTesting(false)
         }
         .frame(width: size.width, height: size.height, alignment: .topLeading)
+        // The dim and its ring cover their box and no more, as React's: a
+        // hole off the box (a target scrolled away) is otherwise filled
+        // even-odd where it lies, ringed, over what is not dimmed.
+        .clipped()
         // Only a change of `glideKey` glides: a moving target is followed.
         .animation(glide, value: glideKey)
     }

@@ -330,16 +330,17 @@ is, so a text field keeps its focus and its keyboard as a step opens or moves on
 hardware keyboard, which Full Keyboard Access uses too, the keyboard's focus goes to Next, else
 the card, as React's; the card takes a keyboard's focus only while it is given it, so Tab never
 stops on it, as React's card is focusable but no Tab stop. iOS 16 leaves it where it was, as a
-view there cannot be made to take a keyboard's focus. A new step's instruction is read with the step, and one that arrives or
-changes within a step is announced, as React's card is keyed by step. When the step closes with
+view there cannot be made to take a keyboard's focus. A new step's instruction is read with the
+step, and one that arrives or changes within a step is announced, as React's card is keyed by step. When the step closes with
 focus in it, focus goes back to the anchor, else the target, the element it was placed against:
 not to what had focus before the tour, which the natives do not track. On Android it goes back
 from a keyboard, and in touch mode only while TalkBack or another touch-exploring service is on,
 so a finger's user gets no focus ring and a text field opens no keyboard. SwiftUI hands back
 VoiceOver's focus, not a keyboard's: the marked view is the app's, and need not take a keyboard's
 focus. VoiceOver's escape, a keyboard's Escape and Android's Back call `onClose`. A tap on the dim
-or on the lit target calls `onInteractOutside`, and the target still takes its tap; a press in
-the card never does, even when the target holds the step. On Compose, so does focus moving from a
+(but for the slivers between the cut-out's rounded corners and its box, which pass it through,
+unreported: GAP-383) or on the lit target calls `onInteractOutside`, and the target still takes its
+tap; a press in the card never does, even when the target holds the step. On Compose, so does focus moving from a
 keyboard to something outside the card, but not focus cleared because the node that held it went
 with its step, the card's Back or Next or a control in its `content`; a node outside that takes
 focus without saying so in its semantics (a bare `focusTarget`) is not seen. SwiftUI has no event

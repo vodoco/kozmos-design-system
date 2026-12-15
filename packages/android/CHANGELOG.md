@@ -40,7 +40,8 @@ Native source changes on `main` after the 0.19.0 snapshot below. Nothing here is
 - **`KozmosBackdrop`'s cut-out (GAP-189).** `target` (a rect in the backdrop's pixels), `targets` (a list, lit as one
   box round them all and `target`), `targetPadding` (8dp) and `targetRadius` (16dp), as React's: the dim covers
   everything but the target grown by the padding, ringed 2dp in theme/600, and a tap inside it reaches what it shows.
-  Null and none, the one scrim it always was.
+  Null and none, the one scrim it always was. A tap in the slivers between its rounded corners and their box passes
+  through, unreported, where React's scrim reports it (GAP-383).
 - **`KozmosCalendar`, new (decision 70).** React's `Calendar` on Compose: Material's inline `DatePicker` for a day
   (`value: LocalDate?`) and its inline `DateRangePicker` for a range (`value: KozmosDateRangeValue`), drawn in
   Kozmos's tokens with no surface: the chosen day and a range's ends theme/500 with the themed button's words, the

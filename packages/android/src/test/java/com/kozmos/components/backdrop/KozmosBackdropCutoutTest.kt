@@ -3,6 +3,9 @@ package com.kozmos.components.backdrop
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
@@ -21,6 +24,7 @@ import com.kozmos.components.press
 import com.kozmos.components.semanticsPaparazzi
 import com.kozmos.components.themeprovider.KozmosMaterialTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -39,6 +43,79 @@ class KozmosBackdropCutoutTest {
         assertEquals(Rect(92f, 92f, 152f, 152f), hole.rect)
         assertEquals(16f, hole.radius)
         assertEquals("a point is lit as a circle", 4f, kozmosCutoutHole(Rect(100f, 100f, 100f, 100f), 4f, 16f).radius)
+    }
+
+    @Test fun theBandsCoverTheBoxButTheHoleAndNothingPastIt() {
+        val (w, h) = 400f to 300f
+        val box = Rect(0f, 0f, w, h)
+        fun covered(bands: List<Rect>, x: Float, y: Float) = bands.any { x >= it.left && x < it.right && y >= it.top && y < it.bottom }
+        val bands = kozmosCutoutBandRects(Rect(92f, 92f, 152f, 152f), w, h)
+        for ((x, y) in listOf(1f to 1f, 120f to 91f, 120f to 152f, 91f to 120f, 152f to 120f, 399f to 299f)) {
+            assertTrue("the dim at $x, $y", covered(bands, x, y))
+        }
+        assertFalse("the hole reaches what it lights", covered(bands, 120f, 120f))
+        // Wholly off the box each way (a target scrolled away): the whole box
+        // takes the dim's taps, and no band reaches past it, where nothing is
+        // dimmed.
+        for ((side, away) in listOf(
+            "above" to Rect(100f, -300f, 160f, -240f), "below" to Rect(100f, 500f, 160f, 560f),
+            "left" to Rect(-300f, 100f, -240f, 160f), "right" to Rect(600f, 100f, 660f, 160f)
+        )) {
+            val off = kozmosCutoutBandRects(away, w, h)
+            for (band in off.filter { it.width > 0f && it.height > 0f }) {
+                assertTrue("$side: a band $band reaches past the box", box.intersect(band) == band)
+            }
+            for ((x, y) in listOf(1f to 1f, 130f to 1f, 130f to 299f, 1f to 150f, 399f to 150f, 200f to 150f)) {
+                assertTrue("$side: the dim at $x, $y takes no tap", covered(off, x, y))
+            }
+        }
+    }
+
+    @Test fun aTargetScrolledAboveTheBackdropLeavesWhatIsAboveItToItself() {
+        // The backdrop under a strip it does not dim, its target scrolled up
+        // into that strip: a tap on the strip is the strip's, not the dim's.
+        var above = 0
+        var dim = 0
+        paparazzi.live(content = {
+            KozmosMaterialTheme {
+                CompositionLocalProvider(LocalIndication provides UnpaintedIndication) {
+                    val target = with(LocalDensity.current) { Rect(40.dp.toPx(), -150.dp.toPx(), 88.dp.toPx(), -102.dp.toPx()) }
+                    Column(Modifier.fillMaxSize()) {
+                        Box(Modifier.fillMaxWidth().height(200.dp).semantics { contentDescription = "Above" }.clickable { above++ })
+                        Box(Modifier.fillMaxWidth().height(300.dp)) { KozmosBackdrop(onTap = { dim++ }, target = target) }
+                    }
+                }
+            }
+        }) {
+            val strip = read().named("Above")
+            // Right of the target, low in the strip: under where a band once reached.
+            press(Offset(strip.frame.right - 40f, strip.frame.bottom - 20f), Press.Pointer)
+            assertEquals("the strip takes its tap", 1, above)
+            assertEquals("the dim reports none", 0, dim)
+        }
+    }
+
+    @Test fun aTargetScrolledFarBelowLeavesNoPartOfTheDimThatTakesNoTap() {
+        // The column above a hole far below the box was in no band: a tap
+        // there reached what the dim covers, unreported.
+        var under = 0
+        var dim = 0
+        paparazzi.live(content = {
+            KozmosMaterialTheme {
+                CompositionLocalProvider(LocalIndication provides UnpaintedIndication) {
+                    val target = with(LocalDensity.current) { Rect(120.dp.toPx(), 3000.dp.toPx(), 168.dp.toPx(), 3048.dp.toPx()) }
+                    Box(Modifier.fillMaxSize()) {
+                        Box(Modifier.fillMaxSize().clickable { under++ })
+                        KozmosBackdrop(onTap = { dim++ }, target = target)
+                    }
+                }
+            }
+        }) {
+            val dp = view.resources.displayMetrics.density
+            press(Offset(144f * dp, 40f * dp), Press.Pointer)
+            assertEquals("the dim takes the tap over the target's column", 1, dim)
+            assertEquals("and what it covers takes none", 0, under)
+        }
     }
 
     @Test fun aListOfTargetsIsLitAsOneBoxRoundThemAll() {
