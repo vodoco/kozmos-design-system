@@ -21,6 +21,7 @@ import app.cash.paparazzi.Paparazzi
 import com.kozmos.components.CROSS_PLATFORM_MAX_PERCENT_DIFFERENCE
 import com.kozmos.components.button.KozmosButton
 import com.kozmos.components.button.KozmosButtonVariant
+import com.kozmos.components.motion.LocalKozmosAnimatorScale
 import com.kozmos.components.themeprovider.KozmosMaterialTheme
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.tokens.LocalKozmosUseDarkTokens
@@ -100,6 +101,9 @@ class KozmosTourStepPaparazziTest {
         paparazzi.snapshot {
             val density = LocalDensity.current
             CompositionLocalProvider(
+                // Drawn arrived: Paparazzi draws one frame, and the card's
+                // arrival would be at its start in it.
+                LocalKozmosAnimatorScale provides 0f,
                 LocalKozmosUseDarkTokens provides dark,
                 LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr,
                 LocalDensity provides Density(density.density, fontScale)

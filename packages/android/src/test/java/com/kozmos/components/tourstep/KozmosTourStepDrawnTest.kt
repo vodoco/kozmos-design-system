@@ -17,6 +17,7 @@ import com.kozmos.components.DrawnPixels
 import com.kozmos.components.KeptFrames
 import com.kozmos.components.drawn
 import com.kozmos.components.pixelsPaparazzi
+import com.kozmos.components.motion.LocalKozmosAnimatorScale
 import com.kozmos.components.themeprovider.KozmosMaterialTheme
 import com.kozmos.tokens.KozmosThemeTokens
 import org.junit.Assert.assertEquals
@@ -58,7 +59,8 @@ class KozmosTourStepDrawnTest {
         var ring = 0
         var surface = 0
         val drawn = paparazzi.drawn(frames) {
-            CompositionLocalProvider(LocalLayoutDirection provides direction) {
+            // Drawn arrived: one frame is drawn, at the arrival's start.
+            CompositionLocalProvider(LocalLayoutDirection provides direction, LocalKozmosAnimatorScale provides 0f) {
                 KozmosMaterialTheme {
                     ring = KozmosThemeTokens.primitivesColorsTheme600.toArgb()
                     surface = KozmosThemeTokens.semanticsSurface0.toArgb()

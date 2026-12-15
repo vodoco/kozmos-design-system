@@ -41,6 +41,34 @@ class KozmosBackdropCutoutTest {
         assertEquals("a point is lit as a circle", 4f, kozmosCutoutHole(Rect(100f, 100f, 100f, 100f), 4f, 16f).radius)
     }
 
+    @Test fun aListOfTargetsIsLitAsOneBoxRoundThemAll() {
+        // React's list: the one box round every rect, a 0 by 0 one a point.
+        assertEquals(Rect(10f, 20f, 300f, 400f), kozmosCutoutUnion(listOf(Rect(10f, 20f, 50f, 60f), Rect(300f, 400f, 300f, 400f))))
+        assertEquals(null, kozmosCutoutUnion(emptyList()))
+        var lit = 0
+        var dim = 0
+        paparazzi.live(content = {
+            KozmosMaterialTheme {
+                val density = LocalDensity.current
+                val (left, right) = with(density) {
+                    Rect(40.dp.toPx(), 40.dp.toPx(), 88.dp.toPx(), 88.dp.toPx()) to Rect(200.dp.toPx(), 40.dp.toPx(), 248.dp.toPx(), 88.dp.toPx())
+                }
+                Box(Modifier.fillMaxSize()) {
+                    Box(Modifier.fillMaxSize().clickable { lit++ })
+                    KozmosBackdrop(onTap = { dim++ }, targets = listOf(left, right))
+                }
+            }
+        }) {
+            val dp = view.resources.displayMetrics.density
+            // Between the two rects: inside the box round both.
+            press(Offset(144f * dp, 64f * dp), Press.Pointer)
+            assertEquals("between the two is lit", 0, dim)
+            assertEquals("and reaches what is under it", 1, lit)
+            press(Offset(144f * dp, 200f * dp), Press.Pointer)
+            assertEquals("under the box is dim", 1, dim)
+        }
+    }
+
     @Test fun aTapInTheCutoutReachesWhatItLightsAndOneOnTheDimIsReported() {
         var lit = 0
         var dim = 0
