@@ -138,6 +138,8 @@ private func previewDay(_ day: Int, month: Int = 5) -> Date {
 #Preview("Dark") {
     KozmosCalendar(selection: .constant(previewDay(25)), readOnly: true)
         .padding(12)
-        .preferredColorScheme(.dark)
+        .background(KozmosColors.semanticsSurface0)
+        // The subtree's scheme, not the window's (tokens:theme).
+        .environment(\.colorScheme, .dark)
 }
 #endif

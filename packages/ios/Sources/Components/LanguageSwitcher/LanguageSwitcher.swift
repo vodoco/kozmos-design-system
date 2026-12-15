@@ -337,7 +337,9 @@ private let previewLanguages = [
 #Preview("Dark, largest text") {
     KozmosLanguageSwitcher(languages: previewLanguages, selectedLocale: "tr-TR", onLocaleRequest: { _ in })
         .padding(24)
-        .preferredColorScheme(.dark)
+        .background(KozmosColors.semanticsSurface0)
+        // The subtree's scheme, not the window's (tokens:theme).
+        .environment(\.colorScheme, .dark)
         .dynamicTypeSize(.accessibility3)
 }
 #endif

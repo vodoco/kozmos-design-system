@@ -907,5 +907,6 @@ private struct KozmosTourStepPreviewScreen: View {
         }
         .environment(\.layoutDirection, .rightToLeft)
         .environment(\.dynamicTypeSize, .accessibility3)
-        .preferredColorScheme(.dark)
+        // The subtree's scheme, not the window's (tokens:theme).
+        .environment(\.colorScheme, .dark)
 }
