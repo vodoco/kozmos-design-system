@@ -88,6 +88,13 @@ Native source changes on `main` after the 0.19.0 snapshot below. Nothing here is
   `chooseTimeLabel` on the time picker. A date chosen keeps the binding's time of day, a time its day. The fields
   cannot be typed in (decision 105), and a time is not stepped by the arrow keys (GAP-256). Mixed, the panel opens with
   nothing chosen.
+- **`kozmosPopover(side:)` opens on React's side on iOS (GAP-384).** React's `side` is the side of its anchor the
+  popover opens on, and it is physical. The side was passed on as SwiftUI's arrow edge, which on iOS is the popover's
+  own edge its arrow is on, not the anchor's: from iOS 18.1, which keeps a popover on the one side asked, `.top`, the
+  default, opened below its anchor and `.bottom` above, and left to right `.left` opened on the right and `.right` on
+  the left. Each now opens on its own side on iOS, left to right and right to left. On a Mac, where the edge is the
+  anchor's, every side was already right, and nothing there changes. A popover that relied on the old placement opens
+  on the other side of its anchor now.
 - **`KozmosLanguageSwitcher`, new (decision 70).** The map's language control on SwiftUI, for iPad and other
   large-screen apps, as React's `LanguageSwitcher`: `languages` (`KozmosLanguageOption`, each named in its own
   language, with an optional `direction` and `disabled`), `selectedLocale`, `onLocaleRequest`, `disabled`, `pending`,

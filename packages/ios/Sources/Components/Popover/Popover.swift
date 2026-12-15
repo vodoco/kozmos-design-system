@@ -1,18 +1,39 @@
 import SwiftUI
 
+/// The side of its anchor the popover opens on, as React's `side`: physical,
+/// so `left` is the left whichever way the view runs (Radix).
 public enum KozmosPopoverSide: String, CaseIterable {
     case top
     case right
     case bottom
     case left
 
-    var arrowEdge: Edge {
+    /// The edge SwiftUI's `popover(arrowEdge:)` is given for this side, which
+    /// names a different thing on each platform (GAP-384). On a Mac it is
+    /// NSPopover's preferred edge, the anchor's edge the popover opens by,
+    /// and leading and trailing stay left and right whichever way the view
+    /// runs. On iOS it is the edge of the popover its arrow is on: `top`
+    /// gives an arrow pointing up, so a popover below its anchor, and leading
+    /// and trailing follow the layout direction, leading an arrow pointing
+    /// left when the view runs left to right and right when it runs right to
+    /// left. From iOS 18.1 the popover keeps to the one side asked.
+    func arrowEdge(in direction: LayoutDirection) -> Edge {
+        #if os(iOS)
+        let rightToLeft = direction == .rightToLeft
+        switch self {
+        case .top: return .bottom
+        case .right: return rightToLeft ? .trailing : .leading
+        case .bottom: return .top
+        case .left: return rightToLeft ? .leading : .trailing
+        }
+        #else
         switch self {
         case .top: return .top
         case .right: return .trailing
         case .bottom: return .bottom
         case .left: return .leading
         }
+        #endif
     }
 }
 
@@ -24,7 +45,8 @@ public struct KozmosPopover<PopoverContent: View>: ViewModifier {
     let popoverContent: () -> PopoverContent
     /// On iOS, on whichever side UIKit has room for it (`kozmosPanelPopover`).
     var anySide = false
-    
+    @Environment(\.layoutDirection) private var layoutDirection
+
     public init(
         isPresented: Binding<Bool>,
         side: KozmosPopoverSide = .top,
@@ -66,7 +88,7 @@ public struct KozmosPopover<PopoverContent: View>: ViewModifier {
         #if os(iOS)
         if anySide { return nil }
         #endif
-        return side.arrowEdge
+        return side.arrowEdge(in: layoutDirection)
     }
 
     @ViewBuilder

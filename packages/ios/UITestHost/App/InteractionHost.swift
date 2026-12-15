@@ -581,6 +581,8 @@ private struct InteractionFixture: View {
             SearchEscapeFixture(mode: scenario) { events.append($0) }
         case "date-picker", "date-picker-mixed", "date-picker-largest", "date-range-picker", "time-picker":
             TemporalFixture(mode: scenario) { events.append($0) }
+        case "popover-top", "popover-bottom", "popover-left", "popover-right", "popover-left-rtl", "popover-right-rtl":
+            PopoverSideFixture(mode: scenario)
         case "number-unit-empty":
             KozmosNumberInput(value: .constant(nil), label: "Width", unit: "m", unitLabel: "metres")
             Button("Inspect field accessibility") {
@@ -903,6 +905,42 @@ private struct InteractionFixture: View {
 /// on 25 May 2026 with 22 May as today; "date-picker-largest" is the date
 /// launched at the largest text size. Each opening, closing and choice is
 /// reported, a date in ISO's words.
+/// GAP-384: Kozmos's Popover on one of React's sides of an anchor in the
+/// middle of the screen, with room for it on every side. "-rtl" runs the
+/// fixture right to left in SwiftUI's environment; launched with the
+/// system's right-to-left arguments the app itself runs right to left. The
+/// direction the anchor is laid out in is shown, so a test knows which ran.
+private struct PopoverSideFixture: View {
+    let mode: String
+
+    var body: some View {
+        let name = mode.dropFirst("popover-".count).split(separator: "-").first.map(String.init) ?? ""
+        PopoverSideAnchor(side: KozmosPopoverSide(rawValue: name) ?? .top)
+            .transformEnvironment(\.layoutDirection) { if mode.hasSuffix("-rtl") { $0 = .rightToLeft } }
+            .frame(maxWidth: .infinity, minHeight: 560)
+    }
+}
+
+private struct PopoverSideAnchor: View {
+    let side: KozmosPopoverSide
+    @Environment(\.layoutDirection) private var direction
+    @State private var open = false
+
+    var body: some View {
+        VStack {
+            Text(direction == .rightToLeft ? "right to left" : "left to right")
+                .accessibilityIdentifier("popover-direction")
+            Spacer()
+            Button("Anchor") { open = true }
+                .frame(width: 80, height: 44)
+                .kozmosPopover(isPresented: $open, side: side) {
+                    Text("Body").frame(width: 100, height: 60).accessibilityIdentifier("popover-body")
+                }
+            Spacer()
+        }
+    }
+}
+
 private struct TemporalFixture: View {
     let mode: String
     let event: (String) -> Void

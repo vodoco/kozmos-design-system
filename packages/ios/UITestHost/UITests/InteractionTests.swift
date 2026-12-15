@@ -1678,6 +1678,60 @@ final class InteractionTests: XCTestCase {
         return drawn ? String(format: "#%02X%02X%02X", pixel[0], pixel[1], pixel[2]) : "none"
     }
 
+    // MARK: GAP-384: Popover opens on React's side
+
+    /// GAP-384: Kozmos's Popover opens on React's side of its anchor: `top`
+    /// above it, `bottom` below, `left` to its left and `right` to its right,
+    /// physical as React's (Radix) are, so the same left and right right to
+    /// left, set by SwiftUI's environment or by the app itself (the system's
+    /// right-to-left arguments, as an app in Arabic runs). Read off the
+    /// screen: the popover's body wholly beyond the anchor's edge on its
+    /// side, and across it on the other axis. Until 15 Dec 2026 `top` opened
+    /// below and `bottom` above: SwiftUI's arrow edge on iOS names the arrow.
+    func testEachPopoverSideOpensOnReactsSide() {
+        let rightToLeftApp = ["-AppleTextDirection", "YES", "-NSForceRightToLeftWritingDirection", "YES"]
+        let cases: [(scenario: String, arguments: [String], side: String, direction: String)] = [
+            ("popover-top", [], "top", "left to right"),
+            ("popover-bottom", [], "bottom", "left to right"),
+            ("popover-left", [], "left", "left to right"),
+            ("popover-right", [], "right", "left to right"),
+            ("popover-left-rtl", [], "left", "right to left"),
+            ("popover-right-rtl", [], "right", "right to left"),
+            ("popover-left", rightToLeftApp, "left", "right to left"),
+            ("popover-right", rightToLeftApp, "right", "right to left"),
+        ]
+        // Each case its own launch, so one that fails does not stop the rest.
+        continueAfterFailure = true
+        for (scenario, arguments, side, direction) in cases {
+            let name = "\(scenario)\(arguments.isEmpty ? "" : ", the app right to left")"
+            launch(scenario, arguments: arguments)
+            XCTAssertEqual(app.staticTexts["popover-direction"].label, direction, "\(name): laid out \(direction)")
+            let anchor = app.buttons["Anchor"]
+            XCTAssertTrue(anchor.waitForExistence(timeout: 5), "\(name): no anchor")
+            let a = anchor.frame
+            anchor.tap()
+            let body = app.staticTexts["popover-body"]
+            XCTAssertTrue(body.waitForExistence(timeout: 5), "\(name): no popover")
+            let b = body.frame
+            let at = "\(name): the body at \(b), the anchor at \(a)"
+            switch side {
+            case "top":
+                XCTAssertLessThanOrEqual(b.maxY, a.minY, "\(at): not above")
+                XCTAssertTrue(b.minX < a.maxX && b.maxX > a.minX, "\(at): not across it")
+            case "bottom":
+                XCTAssertGreaterThanOrEqual(b.minY, a.maxY, "\(at): not below")
+                XCTAssertTrue(b.minX < a.maxX && b.maxX > a.minX, "\(at): not across it")
+            case "left":
+                XCTAssertLessThanOrEqual(b.maxX, a.minX, "\(at): not to its left")
+                XCTAssertTrue(b.minY < a.maxY && b.maxY > a.minY, "\(at): not beside it")
+            default:
+                XCTAssertGreaterThanOrEqual(b.minX, a.maxX, "\(at): not to its right")
+                XCTAssertTrue(b.minY < a.maxY && b.maxY > a.minY, "\(at): not beside it")
+            }
+            app.terminate()
+        }
+    }
+
     // MARK: Decision 132: Search's clear, NumberInput's unit, Slider's readout
 
     /// GAP-161: the clear empties the field through its binding, tells the
