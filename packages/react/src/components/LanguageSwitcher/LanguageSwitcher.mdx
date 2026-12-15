@@ -67,13 +67,13 @@ high and at least 128 wide on each platform's own menu, through `KozmosSelect`: 
 and Material's exposed menu, which place the list themselves, where React's opens above the
 control. The control hugs its name and narrows to its room, the name cut short, as React's
 `max-w-full`. The committed language is checked, and VoiceOver and TalkBack read it as selected.
-Each name in the list is tagged with its own language, as React's `lang`: on Compose each row's,
-so TalkBack says it in that language. SwiftUI marks each item with its language
-(`AttributedString`'s `languageIdentifier`), but the system menu's items take a plain title, which
-carries no language, so VoiceOver may read the list in the interface's voice: the list is the
-system's `Menu`. SwiftUI marks the control's name, and what VoiceOver calls it, too, so it says
-"Deutsch" in German, where React's and Compose's control is named in the interface's voice
-(React's `aria-label`). While pending the control keeps
+Compose tags each row's name with its language, as React's `lang`, so TalkBack says it in that
+language. On iOS the list's names are read in the interface's voice: the list is the system's
+`Menu`, whose items take a plain title, and SwiftUI has no attribute that carries VoiceOver's
+speech language (the iOS SDK's one is UIKit's `accessibilitySpeechLanguage`;
+`AttributedString`'s `languageIdentifier` lays text out, and gives VoiceOver no speech language).
+The control itself is named in the interface's voice on every platform, as React's `aria-label`.
+While pending the control keeps
 VoiceOver's and TalkBack's focus and says the pending words; the pending words and an error are
 announced, the error with a ghost Retry. The interface direction is the environment's.
 

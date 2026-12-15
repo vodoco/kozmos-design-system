@@ -80,8 +80,11 @@ of them, lit as one box round them all as React's list is, with `targetPadding` 
 `targetRadius`: the dim, its ring and the taps through the cut-out are React's. They take rects,
 not elements, as the platforms have no element to look one up by: the caller passes where things
 are, and the cut-out follows the rects it is given, with no glide, as React follows a rect.
-`KozmosTourStep` finds its target's rect, passes it as the target moves, and glides the cut-out to
-a new target, as React's does.
+A rect of no size in the list is a point, as React lights a rect. `KozmosTourStep` finds its
+target's rect, the box round the views marked with it that are drawn (a view laid out with no size
+is left out, as React leaves out an element's empty box), passes it as the target moves, and
+glides the cut-out when what is lit changes, a new target or a view marked with it coming or
+going, as React's does.
 
 <Canvas>
   <Story of={BackdropStories.Target} />
