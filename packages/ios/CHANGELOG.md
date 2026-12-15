@@ -73,7 +73,11 @@ Native source changes on `main` after the 0.19.0 snapshot below. Nothing here is
   (the arrows, mirrored right to left, Home, End, Page Up and Down, with Shift a year, Enter and Space), and iOS 16
   has none. React's ring marks the keyboard's day as `:focus-visible` does: once a key moves it, not after a tap or a
   click (at once only where `autoFocus` focuses a calendar of its own); and a day a key moves to out of view, at the
-  largest text sizes, is scrolled into view. No animation between months.
+  largest text sizes, is scrolled into view. The grid takes its keys only while it has the keyboard's focus itself, as
+  React's takes them on its table: a key on a month button, which Full Keyboard Access or a Mac's keyboard navigation
+  focuses, is the button's, and the button draws the days' ring while it has that focus. A tap or a click on a
+  read-only or a closed day moves the keyboard's day there, as a click does in React's grid, and chooses nothing; a
+  closed day is still dimmed to VoiceOver. No animation between months.
 - **The date and time pickers open Kozmos's own calendar and time list (decision 258).** `KozmosDatePicker`,
   `KozmosDateRangePicker` and `KozmosTimePicker` were Kozmos fields round the system's compact pickers (decision 104);
   each is now a Kozmos field, the value in the locale's style, a chevron at its end, up while open, that opens
@@ -93,7 +97,7 @@ Native source changes on `main` after the 0.19.0 snapshot below. Nothing here is
   `chooseDateLabel` (`chooseDatesLabel` on the range) and, on the range, `months`; `step`, `hourCycle` and
   `chooseTimeLabel` on the time picker. A date chosen keeps the binding's time of day, a time its day. The fields
   cannot be typed in (decision 105), and a time is not stepped by the arrow keys (GAP-256). Mixed, the panel opens with
-  nothing chosen.
+  nothing chosen, and a day chosen there keeps the binding's time of day (a range's, the start's).
 - **`kozmosPopover(side:)` opens on React's side on iOS (GAP-384).** React's `side` is the side of its anchor the
   popover opens on, and it is physical. The side was passed on as SwiftUI's arrow edge, which on iOS is the popover's
   own edge its arrow is on, not the anchor's: from iOS 18.1, which keeps a popover on the one side asked, `.top`, the

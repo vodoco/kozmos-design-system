@@ -134,6 +134,9 @@ public struct KozmosDatePicker: View {
                         isOpen.wrappedValue = false
                     }
                 )
+                // Mixed, it shows no day chosen, and a day chosen still
+                // keeps the binding's time of day.
+                .keepingTimeOf(selection)
                 .environment(\.timeZone, timeZone)
             }
         }

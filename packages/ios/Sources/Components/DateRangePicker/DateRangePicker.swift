@@ -253,6 +253,9 @@ public struct KozmosDateRangePicker: View {
             // Opened from the end's field, the keyboard starts on the end's
             // day, as React's focuses `[data-day=end]`.
             .startingOn(openedFromEnd && !mixed ? endDate : nil)
+            // Mixed, it shows no range, and the start chosen still keeps
+            // the start's time of day.
+            .keepingTimeOf(startDate)
             .environment(\.timeZone, timeZone)
         }
     }

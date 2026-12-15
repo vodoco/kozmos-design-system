@@ -1541,6 +1541,69 @@ final class InteractionTests: XCTestCase {
         XCTAssertEqual(selected.count, 0, "a day selected in a mixed field's calendar")
     }
 
+    /// Mixed, the field shows no day chosen, and a day chosen keeps the
+    /// binding's time of day, 12:00 here, as an unmixed field's does. It fell
+    /// to midnight until 15 Dec 2026: the calendar was given no date.
+    func testAMixedDateFieldKeepsItsTimeOfDay() {
+        launch("date-picker-mixed")
+        app.buttons["Visit date"].tap()
+        let day = app.buttons["Thursday, May 21, 2026"]
+        XCTAssertTrue(day.waitForExistence(timeout: 3), "the calendar never opened")
+        day.tap()
+        XCTAssertTrue(gone(day), "a choice left the calendar open")
+        received("open|value 2026-05-21T12:00:00Z|close")
+    }
+
+    /// A mixed range, too: its start keeps the start's time of day, and its
+    /// end the start's, as an unmixed range's does.
+    func testAMixedRangeKeepsItsTimeOfDay() {
+        launch("date-range-picker-mixed")
+        app.buttons["Start date"].tap()
+        let start = app.buttons["Thursday, May 21, 2026"]
+        XCTAssertTrue(start.waitForExistence(timeout: 3), "the calendar never opened")
+        start.tap()
+        app.buttons["Wednesday, May 27, 2026"].tap()
+        XCTAssertTrue(gone(start), "the range's end left the calendar open")
+        received("open|range 2026-05-21T12:00:00Z none|range 2026-05-21T12:00:00Z 2026-05-27T12:00:00Z|close")
+    }
+
+    /// A tap on a closed day takes the keyboard's day, as React's grid sets
+    /// it before it refuses the choice, and the day is still dimmed: the left
+    /// arrow goes from Saturday the 23rd, closed, to Friday the 22nd, and
+    /// Return chooses it. The keyboard stayed on the chosen 25th, and its
+    /// left arrow reached Sunday the 24th, closed too, which Return refused.
+    func testATapOnAClosedDayTakesTheKeyboardsDay() {
+        launch("date-picker-closed")
+        app.buttons["Visit date"].tap()
+        let closed = app.buttons["Saturday, May 23, 2026"]
+        XCTAssertTrue(closed.waitForExistence(timeout: 3), "the calendar never opened")
+        XCTAssertFalse(closed.isEnabled, "the closed day is not dimmed")
+        closed.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        XCTAssertTrue(closed.exists, "the closed day closed the calendar")
+        app.typeKey(XCUIKeyboardKey.leftArrow, modifierFlags: [])
+        // Space, not Return: XCUITest's Return never reaches the app on the
+        // simulator (measured 15 Dec on 26.5: the arrow's press arrives,
+        // Return's does not), where Space does, and the grid takes both.
+        app.typeKey(XCUIKeyboardKey.space, modifierFlags: [])
+        XCTAssertTrue(gone(closed), "Space chose nothing: the keyboard's day was not the one before the closed day tapped")
+        received("open|value 2026-05-22T12:00:00Z|close")
+    }
+
+    /// A tap on a read-only day takes the keyboard's day, as React's grid
+    /// does: the right arrow goes from Sunday the 31st, tapped, to June's
+    /// first and shows June. The keyboard stayed on the chosen 25th, and the
+    /// arrow went to the 26th.
+    func testATapOnAReadOnlyDayTakesTheKeyboardsDay() {
+        launch("calendar-read-only")
+        let last = app.descendants(matching: .any).matching(identifier: "Sunday, May 31, 2026").firstMatch
+        XCTAssertTrue(last.waitForExistence(timeout: 3), "no calendar")
+        last.tap()
+        app.typeKey(XCUIKeyboardKey.rightArrow, modifierFlags: [])
+        XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "Monday, June 1, 2026").firstMatch.waitForExistence(timeout: 3),
+                      "the arrow did not go from the day tapped to June")
+        received("month 2026-06")
+    }
+
     /// Either field of a range opens one calendar; the first day starts the
     /// range, the second ends it, in order, and closes it.
     func testTheRangeOpensOneCalendarAndClosesOnItsEnd() {

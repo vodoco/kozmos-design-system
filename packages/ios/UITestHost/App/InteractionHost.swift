@@ -581,7 +581,8 @@ private struct InteractionFixture: View {
             SearchEscapeFixture(mode: scenario) { events.append($0) }
         case "date-picker", "date-picker-mixed", "date-picker-largest", "date-range-picker", "time-picker",
              "time-picker-largest", "date-picker-held-open", "date-range-picker-held-open", "time-picker-held-open",
-             "date-picker-locks", "date-range-picker-locks", "time-picker-locks", "date-range-picker-controlled":
+             "date-picker-locks", "date-range-picker-locks", "time-picker-locks", "date-range-picker-controlled",
+             "date-range-picker-mixed", "date-picker-closed", "calendar-read-only":
             TemporalFixture(mode: scenario) { events.append($0) }
         case "popover-top", "popover-bottom", "popover-left", "popover-right", "popover-left-rtl", "popover-right-rtl":
             PopoverSideFixture(mode: scenario)
@@ -947,8 +948,11 @@ private struct PopoverSideAnchor: View {
 /// tap's XCUI call returns only once the app is still, and a second had
 /// gone by then), and
 /// "date-range-picker-controlled" is a range whose caller holds `open` and
-/// closes it on a start alone. Each opening, closing and choice is
-/// reported, a date in ISO's words.
+/// closes it on a start alone; "-mixed" is mixed, its dates at 12:00;
+/// "date-picker-closed" closes the weekends; "calendar-read-only" is a
+/// read-only calendar alone on the screen, taking the keyboard's focus, its
+/// month changes reported. Each opening, closing and choice is reported, a
+/// date in ISO's words.
 private struct TemporalFixture: View {
     let mode: String
     let event: (String) -> Void
@@ -966,6 +970,22 @@ private struct TemporalFixture: View {
 
     private static func words(_ date: Date?) -> String {
         date.map { $0.formatted(Date.ISO8601FormatStyle(timeZone: utc)) } ?? "none"
+    }
+
+    private static var gregorian: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = utc
+        return calendar
+    }
+
+    /// A month as "2026-06".
+    private static func month(_ date: Date) -> String {
+        let parts = gregorian.dateComponents([.year, .month], from: date)
+        return String(format: "%04d-%02d", parts.year ?? 0, parts.month ?? 0)
+    }
+
+    private static func weekend(_ date: Date) -> Bool {
+        [1, 7].contains(gregorian.component(.weekday, from: date))
     }
 
     @State private var locked = false
@@ -993,9 +1013,10 @@ private struct TemporalFixture: View {
     var body: some View {
         Group {
             switch mode {
-            case "date-range-picker", "date-range-picker-locks":
+            case "date-range-picker", "date-range-picker-locks", "date-range-picker-mixed":
                 KozmosDateRangePicker(
-                    startDate: $date, endDate: $end, label: "Stay", disabled: locked, today: Self.day(22),
+                    startDate: $date, endDate: $end, label: "Stay", disabled: locked,
+                    mixed: mode == "date-range-picker-mixed", today: Self.day(22),
                     onOpenChange: opened, onValueChange: range
                 )
             case "date-range-picker-held-open":
@@ -1012,6 +1033,9 @@ private struct TemporalFixture: View {
                 KozmosTimePicker(selection: $time, label: "Opens at", disabled: locked || heldOpen, hourCycle: .h23,
                                  defaultOpen: heldOpen, onOpenChange: opened,
                                  onValueChange: { event("time \(Self.words($0))") })
+            case "calendar-read-only":
+                KozmosCalendar(selection: $date, readOnly: true, onMonthChange: { event("month \(Self.month($0))") },
+                               today: Self.day(22), autoFocus: true)
             case "time-picker-largest":
                 // In the middle of the screen: the list has less room than
                 // its 16 rem on either side of it.
@@ -1024,7 +1048,8 @@ private struct TemporalFixture: View {
                 .frame(minHeight: 640)
             default:
                 KozmosDatePicker(selection: $date, label: "Visit date", disabled: locked || heldOpen,
-                                 mixed: mode == "date-picker-mixed", today: Self.day(22),
+                                 mixed: mode == "date-picker-mixed",
+                                 isDateUnavailable: mode == "date-picker-closed" ? Self.weekend : nil, today: Self.day(22),
                                  open: heldOpen ? .constant(true) : nil, onOpenChange: opened,
                                  onValueChange: { event("value \(Self.words($0))") })
             }

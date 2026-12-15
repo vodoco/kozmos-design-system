@@ -179,6 +179,24 @@ final class KozmosCalendarTests: XCTestCase {
         XCTAssertEqual(cells.map(\.inRange), [false, false, true, true, true, false, false])
     }
 
+    /// The grid's keys are the grid's only while it has the keyboard's focus
+    /// itself, as React takes them on its table alone: a key on a focused
+    /// month button is the button's, and Space chose the keyboard's day, the
+    /// arrows and Page Down moved it, as they went on from the button to the
+    /// calendar round it. Nothing here focuses a month button (no Full
+    /// Keyboard Access, no Mac keyboard navigation), so this reads the rule
+    /// the calendar's key handler follows.
+    func testAKeyOnAMonthButtonIsNotTheGrids() throws {
+        guard #available(iOS 17.0, macOS 14.0, *) else { throw XCTSkip("SwiftUI has the keys from iOS 17 and macOS 14") }
+        let keys: [KeyEquivalent] = [.space, .return, .rightArrow, .pageDown, .home, .end]
+        let onAButton = keys.map { KozmosCalendarKeyPress.of($0, shift: false, gridFocused: false, enabled: true) }
+        XCTAssertEqual(onAButton, Array(repeating: nil, count: keys.count), "a key on a month button chose or moved the grid's day")
+        XCTAssertEqual(KozmosCalendarKeyPress.of(.space, shift: false, gridFocused: true, enabled: true), .choose)
+        XCTAssertEqual(KozmosCalendarKeyPress.of(.pageDown, shift: true, gridFocused: true, enabled: true), .move(.pageDown, shift: true))
+        XCTAssertNil(KozmosCalendarKeyPress.of(.space, shift: false, gridFocused: true, enabled: false), "disabled, nothing")
+        XCTAssertNil(KozmosCalendarKeyPress.of("a", shift: false, gridFocused: true, enabled: true), "a key the grid does not take")
+    }
+
     /// With a start and no end, the day under the pointer, or the keyboard's
     /// day, shows where the range would end: in the band, not selected.
     func testARangesEndIsPreviewedFromThePointerOrTheKeyboard() {
