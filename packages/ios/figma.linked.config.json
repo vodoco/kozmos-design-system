@@ -246,7 +246,9 @@
       "Sources/Components/ClientAppBanner/ClientAppBanner.figma.swift",
       "Sources/Components/ClientAppBanner/ClientAppBanner.swift",
       "Sources/Components/Surface/Surface.figma.swift",
-      "Sources/KozmosSurface.swift"
+      "Sources/KozmosSurface.swift",
+      "Sources/Components/LanguageSwitcher/LanguageSwitcher.figma.swift",
+      "Sources/Components/LanguageSwitcher/LanguageSwitcher.swift"
     ]
   }
 }

@@ -6,6 +6,17 @@ Kozmos is consumed from this repository's `packages/ios` source as the `Kozmos` 
 
 Native source changes on `main` after the 0.19.0 snapshot below. Nothing here is tagged yet.
 
+- **`KozmosLanguageSwitcher`, new (decision 70).** The map's language control on SwiftUI, for iPad and other
+  large-screen apps, as React's `LanguageSwitcher`: `languages` (`KozmosLanguageOption`, each named in its own
+  language, with an optional `direction` and `disabled`), `selectedLocale`, `onLocaleRequest`, `disabled`, `pending`,
+  `error`, `onRetry`, `label`, `placeholder`, `pendingLabel` and `retryLabel`, with React's defaults. It never changes
+  the language itself: a choice is a request, made only for an enabled language that is not the committed one, while
+  a change can be made. A map control 48 high and at least 128 wide on the system `Menu` (through `KozmosSelect`),
+  the committed language checked; dimmed and closed while pending, when VoiceOver keeps its focus and hears the
+  pending words as its hint; the pending words and an error are drawn under it and announced, the error with a ghost
+  Retry that waits while disabled or pending. The system places the menu, and its items say each name in the
+  interface's voice, where React's and Compose's say it in its own language.
+
 ## 0.19.0 — repository snapshot
 
 - **A visible change in dark: success and warning text read green and amber (the owner's ruling of 13 Dec, decision 250,

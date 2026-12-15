@@ -6,6 +6,17 @@ Kozmos is consumed from this repository's `packages/android` source as an Androi
 
 Native source changes on `main` after the 0.19.0 snapshot below. Nothing here is tagged yet.
 
+- **`KozmosLanguageSwitcher`, new (decision 70).** The map's language control on Compose, for tablets and other
+  large-screen apps, as React's `LanguageSwitcher`: `languages` (`KozmosLanguageOption`, each named in its own
+  language, with an optional `direction` and `disabled`), `selectedLocale`, `onLocaleRequest`, `disabled`, `pending`,
+  `error`, `onRetry`, `label`, `placeholder`, `pendingLabel` and `retryLabel`, with React's defaults. It never changes
+  the language itself: a choice is a request, made only for an enabled language that is not the committed one, while
+  a change can be made. A map control 48 high and at least 128 wide on Material's exposed menu (through
+  `KozmosSelect`), each row's name tagged with its language, so TalkBack says it in that language, the committed one
+  checked and selected; disabled for TalkBack but still focusable while pending, with the pending words as its
+  state; the pending words and an error are polite and assertive live regions, mounted throughout, the error with a
+  ghost Retry that waits while disabled or pending. Material places the menu, below the trigger when there is room.
+
 ## 0.19.0 — repository snapshot
 
 - **A visible change in dark: success and warning text read green and amber (the owner's ruling of 13 Dec, decision 250,
