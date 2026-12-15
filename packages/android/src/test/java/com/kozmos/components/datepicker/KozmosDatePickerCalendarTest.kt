@@ -109,7 +109,7 @@ class KozmosDatePickerCalendarTest {
             assertNull("a choice closes it", panel())
             assertEquals(listOf(true, false), opens)
             assertTrue("the field says the new date", read().named("Visit date").texts.contains("May 27, 2026"))
-            assertEquals("focus goes back to the field", true, read().unmerged.any { it.focused == true })
+            assertEquals("focus goes back to the field", true, read().named("Visit date").focused)
         }
     }
 

@@ -31,7 +31,8 @@ import java.util.Locale
 import kotlin.math.roundToInt
 
 /**
- * The keyboard's ring round a day with no fill, read off the drawn frame:
+ * The keyboard's ring round a day with no fill, and round a month button,
+ * read off the drawn frame:
  * React's `ring-2 ring-offset-2`, a 2dp band of theme/600 2dp outside the
  * day, and nothing of it inside the day's edge. `kozmosFocusRing` stroked
  * centred on the edge and left the control's fill to cover the inner
@@ -109,6 +110,63 @@ class KozmosCalendarFocusRingPixelsTest {
             "${inside.size} ${DrawnPixels.hex(ring)} pixels inside the day's edge (the day at ${px(day.left)}..${px(day.right)} × " +
                 "${px(day.top)}..${px(day.bottom)}): ${inside.take(8)}",
             inside.isEmpty()
+        )
+    }
+
+    /**
+     * A month button with the keyboard's focus is ringed as a day is, as
+     * React's `.kozmos-calendar-nav-button:focus-visible`: 2dp of theme/600
+     * 2dp outside its edge, on Control's corner. It drew none (15 Dec 2026).
+     */
+    @Test fun theKeyboardsRingIsDrawnRoundAFocusedMonthButton() {
+        var ring = 0
+        var density = 1f
+        var canvas = IntSize(1, 1)
+        var focused: Boolean? = null
+        var button = Rect.Zero
+        paparazzi.live(content = {
+            CompositionLocalProvider(LocalInputModeManager provides keyboard) {
+                KozmosMaterialTheme {
+                    ring = KozmosThemeTokens.primitivesColorsTheme600.toArgb()
+                    density = LocalDensity.current.density
+                    Box(
+                        Modifier
+                            .fillMaxSize()
+                            .background(KozmosThemeTokens.primitivesColorsBackground0)
+                            .onGloballyPositioned { canvas = it.size }
+                            .padding(16.dp)
+                    ) {
+                        KozmosCalendar(
+                            value = null, onValueChange = {}, locale = Locale.US,
+                            defaultMonth = YearMonth.of(2026, 5), today = LocalDate.of(2026, 6, 3)
+                        )
+                    }
+                }
+            }
+        }) {
+            frames(4)
+            read().merged.single { it.description == "Next month" }.requestFocus?.invoke()
+            frames(4)
+            val next = read().merged.single { it.description == "Next month" }
+            focused = next.focused
+            button = next.frame
+        }
+        assertTrue("Next month never took the keyboard's focus", focused == true)
+        val drawn = DrawnPixels(checkNotNull(frames.last) { "nothing was drawn" })
+        val scale = drawn.width.toFloat() / canvas.width
+        fun px(at: Float) = (at * scale).roundToInt()
+        fun isRing(x: Int, y: Int) = DrawnPixels.matches(drawn.argb(x, y), ring, 24)
+        val dp = density
+
+        // Past its end, where the calendar ends, and above it, across the
+        // middle of each edge: the ring 2 to 4dp out.
+        val middleY = px(button.center.y)
+        val middleX = px(button.center.x)
+        val outsideEnd = (px(button.right)..px(button.right + 5 * dp)).count { isRing(it, middleY) }
+        val outsideTop = (px(button.top - 5 * dp)..px(button.top)).count { isRing(middleX, it) }
+        assertTrue(
+            "no ${DrawnPixels.hex(ring)} ring outside Next month's edge: $outsideEnd past its end, $outsideTop above",
+            outsideEnd > 0 && outsideTop > 0
         )
     }
 }

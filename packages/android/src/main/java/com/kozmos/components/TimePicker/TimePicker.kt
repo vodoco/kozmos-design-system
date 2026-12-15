@@ -70,6 +70,7 @@ import kotlinx.coroutines.launch
 import java.time.Duration
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
+import java.time.format.DecimalStyle
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -88,10 +89,14 @@ internal data class KozmosTimeOption(val minutes: Int, val label: String)
 
 /**
  * The pattern a time is written in: the locale's own short time on the
- * clock asked for, else on the device's ("9:30 PM", "21:30").
+ * clock asked for, else on the device's ("9:30 PM", "21:30"), in the
+ * locale's own digits ("٢١:٣٠" in Egyptian Arabic), as the calendar's ICU,
+ * iOS's DateFormatter and React's Intl write them. java.time writes ASCII
+ * digits unless told the locale's.
  */
 internal fun kozmosTimeFormatter(locale: Locale, is24Hour: Boolean): DateTimeFormatter =
     DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, if (is24Hour) "Hm" else "hm"), locale)
+        .withDecimalStyle(DecimalStyle.of(locale))
 
 /**
  * React's `timeGrid` and `timeOptions`: a time every [step] (rounded to

@@ -38,6 +38,7 @@ import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
+import java.time.format.DecimalStyle
 import java.time.format.FormatStyle
 import java.time.YearMonth
 import java.util.Locale
@@ -132,10 +133,12 @@ fun KozmosDateRangePicker(
         onOpenChange?.invoke(next)
         if (!next) runCatching { (if (fromEnd) endFocus else startFocus).requestFocus() }
     }
-    // The app's locale's own short date, for a field half the row wide:
-    // "5/25/26", "25.05.26". It was "MMM d, yyyy" in Locale.US.
+    // The app's locale's own short date, in its own digits, for a field half
+    // the row wide: "5/25/26", "25.05.26". It was "MMM d, yyyy" in Locale.US.
+    val appLocale = LocalConfiguration.current.locales[0]
     val dates = DateTimeFormatter.ofLocalizedDate(FormatStyle.SHORT)
-        .withLocale(LocalConfiguration.current.locales[0])
+        .withLocale(appLocale)
+        .withDecimalStyle(DecimalStyle.of(appLocale))
     val helperColor = when {
         !enabled -> KozmosThemeTokens.primitivesColorsForeground500
         statusColor != null -> statusColor

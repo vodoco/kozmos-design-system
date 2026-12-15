@@ -9,11 +9,15 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusManager
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.InputModeManager
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -23,10 +27,12 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kozmos.components.LiveSemantics
+import com.kozmos.components.Press
 import com.kozmos.components.ReadNode
 import com.kozmos.components.ReadSemantics
 import com.kozmos.components.daterangepicker.KozmosDateRangeValue
 import com.kozmos.components.live
+import com.kozmos.components.press
 import com.kozmos.components.readSemantics
 import com.kozmos.components.semanticsPaparazzi
 import com.kozmos.components.themeprovider.KozmosMaterialTheme
@@ -62,6 +68,19 @@ class KozmosCalendarTest {
         val found = days().filter { it.description == name || it.description?.startsWith("$name,") == true }
         check(found.size == 1) { "expected one day named \"$name\", found ${days().map { it.description }}" }
         return found.single()
+    }
+
+    /** The months' one focus stop: the one node that takes focus and is no button. */
+    private fun ReadSemantics.grid(): ReadNode {
+        val found = unmerged.filter { it.requestFocus != null && it.role == null }
+        check(found.size == 1) { "expected one grid, found ${found.size}: ${found.map { it.description ?: it.texts }}" }
+        return found.single()
+    }
+
+    @OptIn(ExperimentalComposeUiApi::class)
+    private val keyboard = object : InputModeManager {
+        override val inputMode = InputMode.Keyboard
+        override fun requestInputMode(inputMode: InputMode) = false
     }
 
     private fun mayDay(day: Int) = "${may(day).dayOfWeek.name.lowercase().replaceFirstChar { it.uppercase() }}, May $day, 2026"
@@ -308,6 +327,93 @@ class KozmosCalendarTest {
             key(KeyEvent.KEYCODE_PAGE_UP, KeyEvent.META_SHIFT_ON)
             key(KeyEvent.KEYCODE_NUMPAD_ENTER)
             assertEquals(listOf(may(26), june(21), LocalDate.of(2025, 6, 28)), chosen)
+        }
+    }
+
+    /**
+     * A key on a focused month button is the button's, as React takes the
+     * grid's keys on its table alone. Space, which a clickable does not take,
+     * chose the keyboard's day, and the arrows and Page Down moved it, as the
+     * keys went on from the button to the months round it (15 Dec 2026).
+     */
+    @Test fun aKeyOnAMonthButtonIsNotTheGrids() {
+        val chosen = mutableListOf<LocalDate>()
+        val months = mutableListOf<YearMonth>()
+        paparazzi.live(content = {
+            CompositionLocalProvider(LocalInputModeManager provides keyboard) {
+                KozmosMaterialTheme {
+                    KozmosCalendar(
+                        locale = Locale.US, value = may(25), onValueChange = { chosen += it },
+                        onMonthChange = { months += it }, today = may(1), autoFocus = true
+                    )
+                }
+            }
+        }) {
+            frames(3)
+            assertEquals("autoFocus puts the keyboard on the grid", true, read().grid().focused)
+            assertTrue("Next month took no focus", read().named("Next month").requestFocus!!.invoke())
+            frames(3)
+            assertEquals("the keyboard is on Next month", true, read().named("Next month").focused)
+            key(KeyEvent.KEYCODE_SPACE)
+            key(KeyEvent.KEYCODE_DPAD_RIGHT)
+            key(KeyEvent.KEYCODE_PAGE_DOWN)
+            assertEquals("Space on a month button chose the grid's day", emptyList<LocalDate>(), chosen)
+            assertEquals("a key on a month button moved the grid's month", emptyList<YearMonth>(), months)
+            assertNotNull("May is still shown", read().merged.singleOrNull { it.words == "May 2026" })
+            // Back on the grid, the keyboard's day is still the 25th.
+            assertTrue("the grid took no focus", read().grid().requestFocus!!.invoke())
+            frames(3)
+            key(KeyEvent.KEYCODE_ENTER)
+            assertEquals("the keyboard's day moved while a month button had focus", listOf(may(25)), chosen)
+        }
+    }
+
+    /**
+     * A tap on a closed day takes the keyboard's day, as React's grid sets it
+     * before it refuses the choice: the left arrow goes from Saturday the
+     * 23rd, closed, to Friday the 22nd. The keyboard stayed on today, the
+     * 1st, and its arrow went to April's 30th.
+     */
+    @Test fun aTapOnAClosedDayTakesTheKeyboardsDay() {
+        val chosen = mutableListOf<LocalDate>()
+        paparazzi.live(content = {
+            KozmosMaterialTheme {
+                KozmosCalendar(
+                    locale = Locale.US, value = null, onValueChange = { chosen += it },
+                    isDateUnavailable = { it.dayOfWeek.value >= 6 }, today = may(1), autoFocus = true
+                )
+            }
+        }) {
+            frames(3)
+            press(read().day(mayDay(23)).frame.center, Press.Finger)
+            assertEquals("a closed day is not chosen", emptyList<LocalDate>(), chosen)
+            assertFalse("and is still read as one", read().day(mayDay(23)).enabled)
+            key(KeyEvent.KEYCODE_DPAD_LEFT)
+            key(KeyEvent.KEYCODE_ENTER)
+            assertEquals("the keyboard's day is not the closed day tapped", listOf(may(22)), chosen)
+        }
+    }
+
+    /**
+     * A tap on a read-only day takes the keyboard's day, as React's grid
+     * does: the right arrow goes from the 31st, tapped, to June. The keyboard
+     * stayed on the 25th, and its arrow went to the 26th.
+     */
+    @Test fun aTapOnAReadOnlyDayTakesTheKeyboardsDay() {
+        val months = mutableListOf<YearMonth>()
+        paparazzi.live(content = {
+            KozmosMaterialTheme {
+                KozmosCalendar(
+                    locale = Locale.US, value = may(25), onValueChange = {}, readOnly = true,
+                    onMonthChange = { months += it }, today = may(1), autoFocus = true
+                )
+            }
+        }) {
+            frames(3)
+            press(read().day(mayDay(31)).frame.center, Press.Finger)
+            assertTrue("a read-only day offers no press", read().day(mayDay(31)).click == null)
+            key(KeyEvent.KEYCODE_DPAD_RIGHT)
+            assertEquals("the keyboard's day is not the read-only day tapped", listOf(YearMonth.of(2026, 6)), months)
         }
     }
 

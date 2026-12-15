@@ -4,8 +4,10 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.hoverable
@@ -47,6 +49,7 @@ import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInputModeManager
@@ -379,6 +382,13 @@ private fun CalendarCore(
         onChoose(choice.first, choice.second)
     }
 
+    // A day tapped or clicked takes the keyboard's day, chosen or not, as
+    // React's grid sets it before it chooses: a closed or a read-only day
+    // too. Disabled, nothing.
+    fun reach(day: LocalDate) {
+        if (!disabled) focusedDay = day
+    }
+
     val rem = with(LocalDensity.current) { 16.sp.toDp() }
     val metrics = CalendarMetrics.of(range, rem)
 
@@ -391,7 +401,11 @@ private fun CalendarCore(
             .focusRequester(gridFocus)
             .onFocusChanged { gridFocused = it.isFocused }
             .onKeyEvent { event ->
-                if (disabled || event.type != KeyEventType.KeyDown) return@onKeyEvent false
+                // Only while the grid itself has focus, as React handles them
+                // on its table alone: a key on a focused month button is the
+                // button's (Space, which a clickable does not take, chose the
+                // day; the arrows moved it) and goes on past the grid.
+                if (disabled || !gridFocused || event.type != KeyEventType.KeyDown) return@onKeyEvent false
                 when (event.key) {
                     Key.Enter, Key.NumPadEnter, Key.Spacebar -> {
                         choose(model.activeDay)
@@ -429,6 +443,7 @@ private fun CalendarCore(
                     previousMonthLabel = previousMonthLabel,
                     nextMonthLabel = nextMonthLabel,
                     choose = ::choose,
+                    reach = ::reach,
                     step = { by ->
                         val (next, day) = model.stepping(by)
                         setFirstMonth(next)
@@ -470,6 +485,7 @@ private fun CalendarMonth(
     previousMonthLabel: String,
     nextMonthLabel: String,
     choose: (LocalDate) -> Unit,
+    reach: (LocalDate) -> Unit,
     step: (Long) -> Unit,
     point: (LocalDate, Boolean) -> Unit
 ) {
@@ -538,6 +554,7 @@ private fun CalendarMonth(
                             ringShown = ringShown,
                             keyMoves = keyMoves,
                             choose = choose,
+                            reach = reach,
                             point = point
                         )
                     }
@@ -561,6 +578,7 @@ private fun CalendarDay(
     ringShown: Boolean,
     keyMoves: Int,
     choose: (LocalDate) -> Unit,
+    reach: (LocalDate) -> Unit,
     point: (LocalDate, Boolean) -> Unit
 ) {
     val shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl)
@@ -598,6 +616,16 @@ private fun CalendarDay(
             .hoverable(interaction, enabled = !disabled)
             // The grid takes the keyboard's focus; a day is reached with its keys.
             .focusProperties { canFocus = false }
+            // A closed or read-only day takes no press, and is read so, but a
+            // tap on it takes the keyboard's day, as React's grid does: a
+            // gesture of its own, which TalkBack is not offered.
+            .then(
+                if (!disabled && (readOnly || cell.closed)) {
+                    Modifier.pointerInput(cell.day) { detectTapGestures(onTap = { reach(cell.day) }) }
+                } else {
+                    Modifier
+                }
+            )
             .then(
                 if (readOnly && !disabled) {
                     Modifier
@@ -630,16 +658,26 @@ private fun CalendarDay(
     }
 }
 
-/** A month button: a 32 square, its chevron in ink 400, ink 0 under the pointer or the finger; disabled at half. */
+/**
+ * A month button: a 32 square, its chevron in ink 400, ink 0 under the
+ * pointer or the finger; disabled at half; the days' ring while the keyboard
+ * has it.
+ */
 @Composable
 private fun CalendarMonthButton(icon: String, label: String, metrics: CalendarMetrics, enabled: Boolean, onClick: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val hovered by interaction.collectIsHoveredAsState()
+    val focused by interaction.collectIsFocusedAsState()
+    val keyboard = LocalInputModeManager.current.inputMode == InputMode.Keyboard
+    val shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl)
     Box(
         Modifier
             .size(metrics.navButton)
-            .clip(RoundedCornerShape(KozmosDimensions.semanticsRadiusControl))
+            // The days' ring, as React's `.kozmos-calendar-nav-button:focus-visible`:
+            // while the button has the keyboard's focus.
+            .kozmosFocusRing(focused && keyboard, shape)
+            .clip(shape)
             .alpha(if (enabled) 1f else 0.5f)
             .hoverable(interaction, enabled = enabled)
             .clickable(interactionSource = interaction, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)

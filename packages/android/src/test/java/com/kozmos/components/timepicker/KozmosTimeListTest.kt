@@ -54,6 +54,23 @@ class KozmosTimeListTest {
         KozmosMaterialTheme { Column(Modifier.padding(16.dp)) { content() } }
     }
 
+    /**
+     * The list writes the locale's own digits, as React's Intl and the
+     * calendar's ICU do: Egyptian Arabic's ٠ to ٩, 21:30 as ٢١:٣٠. java.time
+     * wrote ASCII digits in every locale until 15 Dec 2026.
+     */
+    @Test fun theListWritesTheLocalesOwnDigits() {
+        val labels = kozmosTimeOptions(null, null, null, kozmosTimeFormatter(Locale.forLanguageTag("ar-EG"), is24Hour = true))
+            .map { it.label }
+        val ascii = labels.filter { label -> label.any { it in '0'..'9' } }
+        assertTrue("written in ASCII digits: ${ascii.take(3)}", ascii.isEmpty())
+        assertEquals(
+            "21:30 in Egyptian Arabic's digits",
+            "\u0662\u0661\u0663\u0660",
+            labels[43].filter { it in '\u0660'..'\u0669' }
+        )
+    }
+
     @Test fun theListIsEveryStepFromMinToMax() {
         val clock = kozmosTimeFormatter(Locale.US, is24Hour = true)
         val day = kozmosTimeOptions(null, null, null, clock)
@@ -143,7 +160,7 @@ class KozmosTimeListTest {
             KozmosTimePicker(time = LocalTime.of(23, 30), onTimeSelected = { chosen += it }, label = "Arrival", hourCycle = KozmosTimePickerHourCycle.H23, open = true)
         }) {
             frames(4)
-            assertTrue("the list takes the keyboard's focus", readList().unmerged.any { it.focused == true })
+            assertEquals("the list takes the keyboard's focus", true, readList().unmerged.single { it.description == "Arrival" }.focused)
             key(KeyEvent.KEYCODE_DPAD_DOWN)
             frames(3)
             key(KeyEvent.KEYCODE_DPAD_DOWN)

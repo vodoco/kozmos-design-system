@@ -18,6 +18,7 @@ import com.kozmos.components.pickerInitialValue
 import com.kozmos.components.popover.KozmosPickerPopover
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
+import java.time.format.DecimalStyle
 import java.time.format.FormatStyle
 import java.util.Locale
 
@@ -89,9 +90,11 @@ fun KozmosDatePicker(
 
     KozmosPickerField(
         label = label,
-        // The locale's own medium date, as React's field writes it:
-        // "May 25, 2026", "25.05.2026".
-        value = date?.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(words)),
+        // The locale's own medium date, in its own digits, as React's field
+        // writes it: "May 25, 2026", "25.05.2026", Egyptian Arabic's in ٠ to ٩.
+        value = date?.format(
+            DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(words).withDecimalStyle(DecimalStyle.of(words))
+        ),
         icon = Icons.Default.CalendarToday,
         onOpen = { setOpen(true) },
         modifier = modifier,

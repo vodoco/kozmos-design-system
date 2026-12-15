@@ -57,8 +57,12 @@ Native source changes on `main` after the 0.19.0 snapshot below. Nothing here is
   month's title as a heading (a new one announced), a grid of six weeks by seven days, and each day as one element
   named by its full date, selected, today, closed or read only said as React's; a keyboard has React's keys (the arrows,
   mirrored right to left, Home, End, Page Up and Down, with Shift a year, Enter and Space), its ring drawn only while a
-  keyboard is in use, and a day a key moves to out of view, at the largest font scales, is brought into view. No
-  animation between months.
+  keyboard is in use, and a day a key moves to out of view, at the largest font scales, is brought into view. The grid
+  takes its keys only while it has the keyboard's focus itself, as React's takes them on its table: a key on a month
+  button is the button's (Space on one chose the keyboard's day, and the arrows moved it), and the month buttons draw
+  the days' ring while a keyboard has them. A tap on a read-only or a closed day moves the keyboard's day there, as a
+  click does in React's grid, and chooses nothing; TalkBack still reads a closed day as disabled. Tab reaches the grid
+  before the month buttons, where React's reaches the buttons first (GAP-386). No animation between months.
 - **The date and time pickers open Kozmos's own calendar and time list (decision 258).** `KozmosDatePicker`,
   `KozmosDateRangePicker` and `KozmosTimePicker` opened Material 3's pickers in a dialog (decision 106); each now opens
   Kozmos's Popover under its field, as React's do, a chevron at the field's end pointing up while it is open: the
@@ -74,7 +78,8 @@ Native source changes on `main` after the 0.19.0 snapshot below. Nothing here is
   `chooseDateLabel` (`chooseDatesLabel` on the range, which also takes `months`); `step` (a `Duration`), `min`, `max`,
   `hourCycle` (`KozmosTimePickerHourCycle`) and `chooseTimeLabel` on the time picker. The fields cannot be typed in
   (decision 105), and a time is not stepped by the arrow keys (GAP-256). Mixed, the panel opens with nothing chosen;
-  the time list no longer opens at 00:00.
+  the time list no longer opens at 00:00. The fields, the range's two and the time list write the locale's own
+  digits, as React's do (Egyptian Arabic's ٠ to ٩); java.time wrote ASCII digits in every locale.
 - **The focus ring is drawn outside its control only.** React's ring, 2dp of theme/600 2dp outside a control with the
   page's colour between, was two strokes centred on the control's edge, their inner halves left for the control's
   fill to cover: a control with no fill, a calendar's day, or a translucent one showed a second band of theme/600 2 to
