@@ -87,9 +87,25 @@ public struct KozmosMenu: View {
     }
 
     public var body: some View {
-        Menu(title) {
+        Menu {
             rows
+        } label: {
+            label
         }
+        // The title alone, as iOS draws a Menu: a Mac drew AppKit's
+        // pull-down button round it.
+        .kozmosMenuTriggerStyle(hoverShape: Rectangle())
+    }
+
+    /// The title, in the tint, as iOS's Menu draws a title with no colour of
+    /// its own: a Mac's menu is a button in Kozmos's borderless style, which
+    /// sets no colour, so there the title names the tint itself.
+    @ViewBuilder private var label: some View {
+        #if os(iOS) && !targetEnvironment(macCatalyst)
+        Text(title)
+        #else
+        Text(title).foregroundStyle(.tint)
+        #endif
     }
 }
 
@@ -158,6 +174,8 @@ struct KozmosMenuRows: View {
                     }
                 }
             } else {
+                // A submenu is a row of the menu it is in, which the system
+                // draws, as it draws the rest; it takes no trigger style.
                 Menu(item.text) {
                     ForEach(item.submenuItems, id: \.self) { submenuItem in
                         Button(submenuItem) {

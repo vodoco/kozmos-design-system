@@ -121,6 +121,115 @@ final class KozmosButtonMacBezelTests: XCTestCase {
         XCTAssertTrue(found.isEmpty, found.joined(separator: "\n"))
     }
 
+    /// What is wrong with `part` beside `label`, both drawn in a window: a
+    /// part that is its label and nothing else draws as the label does,
+    /// the same size and every pixel within a few levels.
+    @MainActor private func differences<A: View, B: View>(_ name: String, _ part: A, drawsAs label: B) async throws -> [String] {
+        let (drawn, frame) = try await host(part)
+        let (alone, own) = try await host(label)
+        guard frame.size == own.size, let largest = drawn.largestDifference(from: alone) else {
+            return ["\(name) is \(frame.width) by \(frame.height), where its label alone is \(own.width) by \(own.height)"]
+        }
+        return largest > 8 ? ["\(name) draws more than its label: a pixel differs from the label's by \(largest) levels"] : []
+    }
+
+    /// A Menu's trigger is its label and nothing round it, as iOS draws it.
+    /// A Mac draws SwiftUI's automatic Menu as AppKit's pull-down button, a
+    /// bezel and an indicator round a label it draws at its own size: until
+    /// 15 Dec 2026 KozmosMenu, a Select's field and the LanguageSwitcher sat
+    /// in that chrome on a Mac. KozmosMenu's title is in the tint, as iOS's
+    /// Menu draws it.
+    @MainActor func testMenuTriggersDrawTheirLabelAndNothingElseOnAMac() async throws {
+        var found: [String] = []
+        let tint = Color(red: 0.8, green: 0.1, blue: 0.1)
+        found += try await differences("KozmosMenu",
+                                       KozmosMenu(title: "Options", items: ["One"], onSelect: { _ in }).tint(tint),
+                                       drawsAs: Text("Options").foregroundStyle(tint))
+        found += try await differences("KozmosMenu under a bordered style",
+                                       KozmosMenu(title: "Options", items: ["One"], onSelect: { _ in })
+                                           .tint(tint).buttonStyle(.bordered).menuStyle(.borderlessButton),
+                                       drawsAs: Text("Options").foregroundStyle(tint))
+        for variant in KozmosSelectVariant.allCases {
+            let width: CGFloat? = variant == .ghost ? nil : 200
+            found += try await differences("a \(variant) Select",
+                                           KozmosSelect(value: "Level 2", placeholder: "Choose", variant: variant) {
+                                               Button("Level 1") {}
+                                           }.frame(width: width),
+                                           drawsAs: KozmosSelectField(value: "Level 2", placeholder: "Choose", variant: variant)
+                                               .frame(width: width))
+        }
+        let languages = [KozmosLanguageOption(id: "en-GB", label: "English (UK)"),
+                         KozmosLanguageOption(id: "de-DE", label: "Deutsch")]
+        let switcher = KozmosLanguageSwitcher(languages: languages, selectedLocale: "de-DE", onLocaleRequest: { _ in })
+        found += try await differences("the LanguageSwitcher", switcher,
+                                       drawsAs: KozmosLanguageSwitcherTrigger(state: switcher.state))
+        // The picker sets the plain style round its format menu; the menu
+        // keeps its label whatever is set round it.
+        for (style, menu) in [("plain", AnyView(KozmosColorFormatMenu(format: .constant(.hsl)).buttonStyle(.plain))),
+                              ("no", AnyView(KozmosColorFormatMenu(format: .constant(.hsl))))] {
+            found += try await differences("the ColorPicker's format menu under \(style) style", menu.frame(width: 70),
+                                           drawsAs: KozmosColorFormatMenu.label(.hsl).frame(width: 70))
+        }
+        XCTAssertTrue(found.isEmpty, found.joined(separator: "\n"))
+    }
+
+    /// SplitButton's menu half is a half of its own, as iOS draws it: the
+    /// theme fill the whole height of the button, its chevron on it, and
+    /// nothing else; a Mac drew a pull-down button 24 tall inside it.
+    @MainActor func testSplitButtonsMenuHalfIsItsOwnHalfOnAMac() async throws {
+        let (drawn, frame) = try await host(KozmosSplitButton(label: "Directions", mainAction: {}))
+        let fill = try DrawnPixels.resolved(KozmosFillStates.background(.themed, isPressed: false, isFocused: false), in: .light)
+        let ink = try DrawnPixels.resolved(KozmosFillStates.foreground(.themed, isPressed: false, isFocused: false), in: .light)
+        // The half's last 36 points: the chevron with 16 round it is wider.
+        let half = CGRect(x: frame.maxX - 36, y: frame.minY, width: 36, height: frame.height)
+        let pixels = Int(half.width * drawn.scale) * Int(half.height * drawn.scale)
+        let filled = drawn.count(in: half, where: DrawnPixels.matches(fill, tolerance: 3))
+        XCTAssertGreaterThan(Double(filled) / Double(pixels), 0.75,
+                             "the menu half is the theme fill over \(filled) of its \(pixels) pixels")
+        // The fill, its chevron, and its rounded end against the white.
+        let strays = drawn.strays(in: half, ground: fill, inks: [ink, Self.white])
+        XCTAssertTrue(strays.isEmpty, "the menu half draws \(strays.count) pixels that are not its own, first \(strays.first.map { "\($0.colour) at \($0.point)" } ?? "")")
+    }
+
+    /// The stepper's or the eye's mark, in the square at the field's end:
+    /// the colour the part sets on the button, on the field's ground.
+    @MainActor private func markProblems<V: View>(_ name: String, _ part: V, ground: Color, mark: Color) async throws -> [String] {
+        let (drawn, frame) = try await host(part.frame(width: 240))
+        // Inside the 44 square at the end, clear of its edge and the field's rounded corner.
+        let square = CGRect(x: frame.maxX - 34, y: frame.minY + 10, width: 24, height: 24)
+        let groundColour = try DrawnPixels.resolved(ground, in: .light)
+        let markColour = try DrawnPixels.resolved(mark, in: .light)
+        var found: [String] = []
+        let marked = drawn.count(in: square, where: DrawnPixels.matches(markColour, tolerance: 8))
+        if marked < 4 { found.append("\(name): its mark is not drawn in its colour (\(marked) pixels)") }
+        let strays = drawn.strays(in: square, ground: groundColour, inks: [markColour])
+        if let first = strays.first {
+            found.append(String(format: "%@ draws %d pixels in another colour, first #%02X%02X%02X", name, strays.count,
+                                first.colour.r, first.colour.g, first.colour.b))
+        }
+        return found
+    }
+
+    /// A colour set on a button from outside wins on a Mac, as iOS's
+    /// borderless style lets it: NumberInput's steppers are foreground/0,
+    /// and foreground/500 while they wait (mixed) or are disabled, and
+    /// PasswordInput's eye is foreground/400, and foreground/500 read only.
+    /// Kozmos's borderless style put the tint over them on a Mac.
+    @MainActor func testAColourSetRoundABorderlessButtonWinsOnAMac() async throws {
+        var found: [String] = []
+        found += try await markProblems("NumberInput's stepper", KozmosNumberInput(value: .constant(4)),
+                                        ground: KozmosColors.primitivesColorsBackground0, mark: KozmosColors.primitivesColorsForeground0)
+        found += try await markProblems("a mixed NumberInput's stepper", KozmosNumberInput(value: .constant(4), mixed: true),
+                                        ground: KozmosColors.primitivesColorsBackground0, mark: KozmosColors.primitivesColorsForeground500)
+        found += try await markProblems("a disabled NumberInput's stepper", KozmosNumberInput(value: .constant(4), disabled: true),
+                                        ground: KozmosColors.primitivesColorsBackground100, mark: KozmosColors.primitivesColorsForeground500)
+        found += try await markProblems("PasswordInput's eye", KozmosPasswordInput(text: .constant("secret")),
+                                        ground: KozmosColors.primitivesColorsBackground0, mark: KozmosColors.primitivesColorsForeground400)
+        found += try await markProblems("a read-only PasswordInput's eye", KozmosPasswordInput(text: .constant("secret"), readOnly: true),
+                                        ground: KozmosColors.primitivesColorsBackground100, mark: KozmosColors.primitivesColorsForeground500)
+        XCTAssertTrue(found.isEmpty, found.joined(separator: "\n"))
+    }
+
     /// The same Button's width with and without a style round it: a bezel
     /// adds its own padding, so the part is its own width only when it sets
     /// its style itself.

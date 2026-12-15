@@ -193,21 +193,50 @@ final class KozmosThemeFillPressTests: XCTestCase {
         drawn.count(in: CGRect(origin: .zero, size: drawn.size), where: DrawnPixels.matches(colour, tolerance: 3))
     }
 
+    /// SplitButton's action half, and its menu half after the seam: the
+    /// first point of the page between them, read 3 points under the
+    /// button's top, above its words, from 20 points into the action half.
+    private static func splitHalves(_ drawn: DrawnPixels, page: Pixel) -> (action: CGRect, menu: CGRect)? {
+        let top: CGFloat = 12 + 3, end = drawn.size.width - 12
+        var x: CGFloat = 12 + 20
+        while x < end {
+            if near(drawn.pixel(at: CGPoint(x: x, y: top)), page) {
+                let seam = KozmosDimensions.primitivesLayoutSpacing25
+                return (CGRect(x: 0, y: 0, width: x, height: drawn.size.height),
+                        CGRect(x: x + seam, y: 0, width: drawn.size.width - x - seam, height: drawn.size.height))
+            }
+            x += 1 / drawn.scale
+        }
+        return nil
+    }
+
     /// Each part, drawn as its style draws it under a press, is the pressed
     /// token where it was the idle fill, in light and dark; at rest it is the
-    /// idle fill and no pixel is the pressed token. SplitButton's menu half
-    /// is a `Menu`, which keeps SwiftUI's press and which `ImageRenderer`
-    /// draws as a placeholder, so the action half is what is read there.
+    /// idle fill and no pixel is the pressed token. SplitButton's press is
+    /// its action half's, so that half is what is read there; its menu half
+    /// is a `Menu`, whose press is the platform's (decision 64), and is
+    /// drawn under the action half's press as it is at rest: the idle fill,
+    /// or nothing where `ImageRenderer` draws a Menu as a placeholder, as
+    /// macOS 26's does.
     @MainActor func testEveryThemeFilledPartDrawsThePressedTokenUnderAPress() throws {
         for scheme in [ColorScheme.light, .dark] {
+            let page = try DrawnPixels.resolved(KozmosColors.primitivesColorsBackground0, in: scheme)
             for part in Self.parts {
                 let atRest = try draw(part.view, pressed: false, in: scheme)
                 let underAPress = try draw(part.view, pressed: true, in: scheme)
+                var pressed = CGRect(origin: .zero, size: underAPress.size)
+                if part.name == "SplitButton" {
+                    let halves = try XCTUnwrap(Self.splitHalves(atRest, page: page), "SplitButton, \(scheme): no seam between its halves")
+                    pressed = halves.action
+                    let menuAtRest = atRest.cropped(to: halves.menu), menuUnderAPress = underAPress.cropped(to: halves.menu)
+                    XCTAssertLessThanOrEqual(menuUnderAPress.largestDifference(from: menuAtRest) ?? 255, 2,
+                                             "SplitButton, \(scheme): the menu half changes under the action half's press")
+                }
                 XCTAssertGreaterThan(Self.count(atRest, Self.idle), 200, "\(part.name), \(scheme): no #135BEC fill at rest")
                 XCTAssertEqual(Self.count(atRest, Self.pressed), 0, "\(part.name), \(scheme): #0D44C2 drawn at rest")
-                XCTAssertGreaterThan(Self.count(underAPress, Self.pressed), 200,
+                XCTAssertGreaterThan(underAPress.count(in: pressed, where: DrawnPixels.matches(Self.pressed, tolerance: 3)), 200,
                                      "\(part.name), \(scheme): a press does not draw the pressed token #0D44C2")
-                XCTAssertEqual(Self.count(underAPress, Self.idle), 0,
+                XCTAssertEqual(underAPress.count(in: pressed, where: DrawnPixels.matches(Self.idle, tolerance: 3)), 0,
                                "\(part.name), \(scheme): #135BEC still drawn under a press")
             }
         }
