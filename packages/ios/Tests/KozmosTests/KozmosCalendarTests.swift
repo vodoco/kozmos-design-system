@@ -2,6 +2,9 @@ import SwiftUI
 import XCTest
 #if os(macOS)
 import AppKit
+#elseif os(iOS)
+import SnapshotTesting
+import UIKit
 #endif
 
 @testable import Kozmos
@@ -306,9 +309,9 @@ final class KozmosCalendarTests: XCTestCase {
     /// React on an iPhone draws the month 7 × 36 + 6 × 8 = 300 wide and 32 +
     /// 8 + 24 + 8 + 6 × 36 + 5 × 8 = 328 tall, its chevrons 44 apart; under a
     /// Mac's fine pointer it keeps the 4s: 276 by 304, the chevrons 36 apart.
-    /// iOS is touch, SwiftUI on a Mac is not. Drawn on iOS by ImageRenderer;
-    /// on a Mac in a window, as an app draws it, since macOS 26's
-    /// ImageRenderer leaves some controls out.
+    /// iOS is touch, SwiftUI on a Mac is not. Drawn in a window, as an app
+    /// draws it: the 26 releases' ImageRenderer leaves some buttons' labels
+    /// out.
     @MainActor func testTheMonthIsDrawnAtReactsSize() async throws {
         #if os(iOS) && !targetEnvironment(macCatalyst)
         let gap: CGFloat = 8, buttonGap: CGFloat = 12
@@ -342,17 +345,19 @@ final class KozmosCalendarTests: XCTestCase {
         // buttons' gap before it. A system chevron is not drawn on its box's
         // centre line, so each button's centre is its chevron's less where
         // that chevron sits in a 32 square drawn alone.
-        let opaque: (UInt8, UInt8, UInt8, UInt8) -> Bool = { _, _, _, a in a > 200 }
+        let ink400 = KozmosColors.primitivesColorsForeground400
+        let ink = DrawnPixels.matches(try DrawnPixels.resolved(ink400, in: .light))
         func offset(_ icon: String) async throws -> CGFloat {
             let alone = try await drawnAsAnAppDraws(
-                KozmosIcon(icon, size: .sm).environment(\.kozmosIconHostSize, 16).frame(width: 32, height: 32)
+                KozmosIcon(icon, size: .sm).environment(\.kozmosIconHostSize, 16).environment(\.kozmosIconHostInk, ink400)
+                    .frame(width: 32, height: 32)
             )
-            return try XCTUnwrap(alone.boundingBox(where: opaque), "no \(icon) drawn").midX - 16
+            return try XCTUnwrap(alone.boundingBox(where: ink), "no \(icon) drawn").midX - 16
         }
         let end = drawn.size.width
-        let nextInk = try XCTUnwrap(drawn.boundingBox(in: CGRect(x: end - 32, y: 0, width: 32, height: 32), where: opaque),
+        let nextInk = try XCTUnwrap(drawn.boundingBox(in: CGRect(x: end - 32, y: 0, width: 32, height: 32), where: ink),
                                     "no next-month chevron drawn")
-        let previousInk = try XCTUnwrap(drawn.boundingBox(in: CGRect(x: end - 92, y: 0, width: 60, height: 32), where: opaque),
+        let previousInk = try XCTUnwrap(drawn.boundingBox(in: CGRect(x: end - 92, y: 0, width: 60, height: 32), where: ink),
                                         "no previous-month chevron drawn")
         let next = nextInk.midX - (try await offset("chevron-right"))
         let previous = previousInk.midX - (try await offset("chevron-left"))
@@ -360,9 +365,11 @@ final class KozmosCalendarTests: XCTestCase {
         XCTAssertEqual(next - previous, 32 + buttonGap, accuracy: 0.5, "the month buttons \(buttonGap) apart")
     }
 
-    /// What `view` draws: on iOS by ImageRenderer, on clear; on a Mac in a
-    /// borderless window in the Aqua appearance, read back from AppKit's
-    /// cache, as KozmosButtonMacBezelTests draws, on clear too.
+    /// What `view` draws at its own size, in a window as an app draws it, on
+    /// clear: on iOS hosted as the snapshots are, as KozmosTourStepTests
+    /// draws its Close; on a Mac in a borderless window in the Aqua
+    /// appearance, read back from AppKit's cache, as KozmosButtonMacBezelTests
+    /// draws.
     @MainActor private func drawnAsAnAppDraws<V: View>(_ view: V) async throws -> DrawnPixels {
         #if os(macOS)
         let hosting = NSHostingView(rootView: view.environment(\.colorScheme, .light))
@@ -387,7 +394,14 @@ final class KozmosCalendarTests: XCTestCase {
         hosting.cacheDisplay(in: hosting.bounds, to: rep)
         return try DrawnPixels(try XCTUnwrap(rep.cgImage), scale: 2)
         #else
-        return try DrawnPixels.draw(view)
+        let controller = UIHostingController(rootView: view.environment(\.colorScheme, .light))
+        controller.view.backgroundColor = .clear
+        let size = controller.sizeThatFits(in: UIView.layoutFittingExpandedSize)
+        let image = await withCheckedContinuation { continuation in
+            Snapshotting<UIViewController, UIImage>.image(size: size).snapshot(controller).run { continuation.resume(returning: $0) }
+        }
+        let drawn = try XCTUnwrap(image.cgImage)
+        return try DrawnPixels(drawn, scale: CGFloat(drawn.width) / size.width)
         #endif
     }
 

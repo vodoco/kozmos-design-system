@@ -593,10 +593,15 @@ struct KozmosCalendarDayStyle: ButtonStyle {
                     // of box-shadow round the day, each filled, with CSS's
                     // circular corners growing by the band, as a browser
                     // draws them.
-                    KozmosCalendarRingBand(radius: radius, from: 0, to: 2)
-                        .fill(KozmosColors.primitivesColorsBackground0, style: FillStyle(eoFill: true))
-                    KozmosCalendarRingBand(radius: radius, from: 2, to: 4)
-                        .fill(KozmosColors.primitivesColorsTheme600, style: FillStyle(eoFill: true))
+                    ZStack {
+                        KozmosCalendarRingBand(radius: radius, from: 0, to: 2)
+                            .fill(KozmosColors.primitivesColorsBackground0, style: FillStyle(eoFill: true))
+                        KozmosCalendarRingBand(radius: radius, from: 2, to: 4)
+                            .fill(KozmosColors.primitivesColorsTheme600, style: FillStyle(eoFill: true))
+                    }
+                    // Drawn only: the day's target takes the taps (macOS 26
+                    // hit-tests an even-odd fill without its hole).
+                    .allowsHitTesting(false)
                 }
             }
             .padding(reach)
