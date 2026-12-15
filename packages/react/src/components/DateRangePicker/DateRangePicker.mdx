@@ -59,7 +59,8 @@ the browser's, untouched, until Firefox can hide its button (Mozilla bug 2051201
 
 ## SwiftUI and Compose
 
-`KozmosDateRangePicker` is two Kozmos fields on both, the start's and the end's, and either opens
+`KozmosDateRangePicker` is two Kozmos fields on both, the start's and the end's, each in the
+locale's own digits, and either opens
 one Kozmos calendar in range mode (decision 258, which replaced the system pickers decision 104
 kept) in Kozmos's Popover, under the pair at its start (on iOS on whichever side UIKit has room for
 it, as this one flips to the side with room): two months where the window has room, else one on the
@@ -72,8 +73,9 @@ opening starts from the fields' range, however the last closed (the caller's `op
 or read only, neither opens, even held open. `minimumDate` and `maximumDate` (Compose's `min` and
 `max`), `isDateUnavailable`, `locale`, `today`, the month buttons' labels, `open` with
 `onOpenChange` and `chooseDatesLabel` are this one's. Compose's `value` is a `KozmosDateRangeValue`,
-reported as this one's is. SwiftUI's ends are two `Date` bindings, `startDate` and `endDate`, and
-`onValueChange` hears a `KozmosDateRangeValue`, the start alone and then both ends.
+reported as this one's is. SwiftUI's ends are two `Date` bindings, `startDate` and `endDate`, each
+day chosen keeping its field's time of day (mixed, the start's), and `onValueChange` hears a
+`KozmosDateRangeValue`, the start alone and then both ends.
 
 Where they differ: the fields cannot be typed in (decision 105). SwiftUI's end is a `Date`, never
 empty, so while only the start is chosen the end field shows the start.

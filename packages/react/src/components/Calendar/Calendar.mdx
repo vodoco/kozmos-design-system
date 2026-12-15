@@ -110,7 +110,10 @@ months' days and the weekday row are not read, and a new month is announced. A k
 one's keys, the arrows mirrored right to left; SwiftUI's need iOS 17 or macOS 14, where `onKeyPress`
 is, so iOS 16 has none. The grid grows with the text size, as rems do here: two months with no room
 side by side stack, and a month with no room scrolls sideways, a day the keyboard moves to scrolled
-into view.
+into view. The grid takes the keys only while it has the keyboard's focus itself, as this one takes
+them on its table: a key on a month button is the button's, and the buttons draw the days' ring
+while a keyboard has them. A tap on a read-only or a closed day moves the keyboard's day there, as a
+click does here, and chooses nothing; a closed day is still read as dimmed or disabled.
 
 Where they differ: on a phone and a tablet the grid keeps the spacing this one keeps under a touch
 pointer (GAP-313), one month's days 8 apart and the month buttons 12; SwiftUI on a Mac keeps the
@@ -118,7 +121,9 @@ fine 4. Android grows text past 1.3 times its size less than in step, and the gr
 short Arabic weekday names are its own CLDR's, which differ from those Intl writes. Both draw the
 focus ring only for a keyboard, as `:focus-visible` does: Compose while Android's input is the
 keyboard; SwiftUI once a key moves the day, not after a tap or a click, and at once only on a
-calendar of its own that `autoFocus` focuses.
+calendar of its own that `autoFocus` focuses. Tab reaches Compose's grid before its month buttons,
+where this one's header puts the buttons first (GAP-386); SwiftUI's buttons are reached only under
+Full Keyboard Access or a Mac's keyboard navigation, in the system's order.
 
 ## Implementation
 
