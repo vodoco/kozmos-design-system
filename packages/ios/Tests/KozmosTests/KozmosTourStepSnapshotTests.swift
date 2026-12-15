@@ -19,12 +19,10 @@ final class KozmosTourStepSnapshotTests: XCTestCase {
         var body: some View {
             VStack(alignment: .leading, spacing: 24) {
                 HStack {
-                    KozmosIconButton(iconName: "layers-three-01", variant: .outline, action: {})
-                        .accessibilityLabel("Layers")
+                    KozmosButton("Layers", variant: .outline) {}
                         .kozmosTourTarget("layers")
                     Spacer()
-                    KozmosIconButton(iconName: "search-md", variant: .outline, action: {})
-                        .accessibilityLabel("Search")
+                    KozmosButton("Search", variant: .outline) {}
                         .kozmosTourTarget("search")
                 }
                 KozmosText("Floor plan", style: .headline)

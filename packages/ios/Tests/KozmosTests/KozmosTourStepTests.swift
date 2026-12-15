@@ -132,13 +132,38 @@ final class KozmosTourStepTests: XCTestCase {
         XCTAssertNil(KozmosBackdrop().target, "no target: the one scrim it always was")
     }
 
-    func testAnInstructionIsReadWhenItArrivesOrChangesAfterWhatIsSaid() {
-        XCTAssertEqual(KozmosTourStep<EmptyView>.announcement(from: nil, to: "Tap Layers."),
-                       KozmosNoticeAnnouncement(message: "Tap Layers.", queued: true))
-        XCTAssertEqual(KozmosTourStep<EmptyView>.announcement(from: "Tap Layers.", to: "Now pick Heat."),
+    func testOnlyAnInstructionThatArrivesOrChangesWithinAStepIsAnnounced() {
+        typealias Step = KozmosTourStep<EmptyView>
+        let first = KozmosTourStepSaid(step: 1, instruction: "Tap Layers.")
+        XCTAssertEqual(Step.announcement(from: first, to: KozmosTourStepSaid(step: 1, instruction: "Now pick Heat.")),
                        KozmosNoticeAnnouncement(message: "Now pick Heat.", queued: true))
-        XCTAssertNil(KozmosTourStep<EmptyView>.announcement(from: "Tap Layers.", to: "Tap Layers."))
-        XCTAssertNil(KozmosTourStep<EmptyView>.announcement(from: "Tap Layers.", to: nil), "a cleared one says nothing")
+        XCTAssertEqual(Step.announcement(from: KozmosTourStepSaid(step: 1, instruction: nil), to: first),
+                       KozmosNoticeAnnouncement(message: "Tap Layers.", queued: true), "one that arrives")
+        XCTAssertNil(Step.announcement(from: first, to: first))
+        XCTAssertNil(Step.announcement(from: first, to: KozmosTourStepSaid(step: 1, instruction: nil)), "a cleared one says nothing")
+        XCTAssertNil(Step.announcement(from: first, to: KozmosTourStepSaid(step: 2, instruction: "Tap Search.")),
+                     "a new step's is read with the step")
+    }
+
+    /// Close draws its mark, Pointr's x-close at 16 in a 44 ghost button in
+    /// the card's top end corner (decision 253): not an empty circle.
+    @MainActor func testCloseDrawsItsMarkInTheTopEndCorner() throws {
+        let drawn = try DrawnPixels.draw(
+            KozmosTourStep(title: "Draw a room", onClose: {})
+                .frame(width: 372)
+                .environment(\.colorScheme, .light))
+        // Close's 44 is past the title's end (318) and 2 inside the card's
+        // end; read it from its button's own fill, clear of the card's
+        // rounded corner. (A Mac draws the ghost button's fill and place a
+        // little apart from a phone, so where the mark sits is not read.)
+        let close = CGRect(x: 320, y: 8, width: 44, height: 40)
+        let fill = drawn.pixel(at: CGPoint(x: close.minX + 12, y: close.minY + 4))
+        let mark = drawn.boundingBox(in: close) { r, g, b, a in
+            a > 200 && abs(Int(r) - Int(fill.r)) + abs(Int(g) - Int(fill.g)) + abs(Int(b) - Int(fill.b)) > 120
+        }
+        let box = try XCTUnwrap(mark, "nothing is drawn where Close's mark goes")
+        XCTAssertGreaterThanOrEqual(min(box.width, box.height), 6, "a mark, not a speck")
+        XCTAssertLessThanOrEqual(max(box.width, box.height), 17, "a 16 mark")
     }
 
     // MARK: - Clicked for real, in a window on a Mac
@@ -221,13 +246,14 @@ final class KozmosTourStepTests: XCTestCase {
         return CGPoint(x: direction == .rightToLeft ? Self.window.width - x : x, y: Self.targetInset.y + 22)
     }
 
-    @MainActor func testTheCutoutLetsATapReachTheTargetAndTheDimOnlyReportsIt() async throws {
+    @MainActor func testATapOnTheLitTargetReachesItAndIsOutsideAsATapOnTheDimIs() async throws {
         for direction in [LayoutDirection.leftToRight, .rightToLeft] {
             let (window, events) = try await host(direction)
             defer { window.close() }
             let middle = targetMiddle(direction)
             click(window, middle)
-            XCTAssertEqual(events(), ["target"], "\(direction): the lit target takes the tap")
+            XCTAssertEqual(events().sorted(), ["outside", "target"],
+                           "\(direction): the lit target takes the tap, and it is outside the card, as React's")
             // Mirrored across: dim, not the target.
             click(window, CGPoint(x: Self.window.width - middle.x, y: middle.y))
             XCTAssertEqual(events(), ["outside"], "\(direction): a tap on the dim calls onInteractOutside, not onClose")
@@ -269,7 +295,7 @@ final class KozmosTourStepTests: XCTestCase {
             defer { window.close() }
             let middle = targetMiddle(direction)
             click(window, CGPoint(x: middle.x, y: middle.y + bar))
-            XCTAssertEqual(events(), ["target"], "\(direction): the lit target takes the tap")
+            XCTAssertEqual(events().sorted(), ["outside", "target"], "\(direction): the lit target takes the tap")
             click(window, CGPoint(x: Self.window.width / 2, y: bar / 2))
             XCTAssertEqual(events(), ["outside"], "\(direction): the dim covers the bar")
             let start = direction == .rightToLeft ? Self.window.width - Self.targetInset.x : Self.targetInset.x
@@ -277,6 +303,61 @@ final class KozmosTourStepTests: XCTestCase {
             click(window, CGPoint(x: start + into * 352, y: bar + Self.targetInset.y + 44 + 24 + 4))
             XCTAssertEqual(events(), ["close"], "\(direction): Close is in the card's top end corner")
         }
+    }
+
+    private final class Steps: ObservableObject {
+        @Published var step = 1
+        @Published var instruction: String? = "Tap Layers."
+    }
+
+    private final class Heard {
+        var said: [String] = []
+    }
+
+    private struct Told: View {
+        @ObservedObject var steps: Steps
+        let heard: Heard
+
+        var body: some View {
+            KozmosTourStep(title: "Layers", step: steps.step, stepCount: 5, instruction: steps.instruction, onNext: {})
+                .frame(width: 372)
+                .environment(\.kozmosTourAnnounce) { heard.said.append($0.message) }
+        }
+    }
+
+    /// React draws the card anew with each step: a new step's instruction is
+    /// read with the step, and only one that arrives or changes within a
+    /// step is announced, after what VoiceOver is saying.
+    @MainActor func testANewStepsInstructionIsReadWithItAndAChangeWithinAStepIsAnnounced() async throws {
+        let steps = Steps()
+        let heard = Heard()
+        let hosting = NSHostingView(rootView: Told(steps: steps, heard: heard))
+        let window = NSWindow(contentRect: CGRect(origin: .zero, size: Self.window),
+                              styleMask: [.borderless], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = hosting
+        window.orderFront(nil)
+        defer { window.close() }
+        func settle() async throws {
+            for _ in 0..<4 {
+                hosting.layoutSubtreeIfNeeded()
+                try await Task.sleep(nanoseconds: 30_000_000)
+            }
+        }
+        try await settle()
+        XCTAssertEqual(heard.said, [], "the first step's instruction is read with the step")
+        steps.instruction = "Now pick Heat."
+        try await settle()
+        XCTAssertEqual(heard.said, ["Now pick Heat."], "a change within a step is announced")
+        steps.step = 2
+        steps.instruction = "Tap Search."
+        try await settle()
+        XCTAssertEqual(heard.said, ["Now pick Heat."], "a new step's instruction is read with the step")
+        steps.instruction = nil
+        try await settle()
+        steps.instruction = "Tap Search to open it."
+        try await settle()
+        XCTAssertEqual(heard.said, ["Now pick Heat.", "Tap Search to open it."], "one that arrives within a step is announced")
     }
     #endif
 }

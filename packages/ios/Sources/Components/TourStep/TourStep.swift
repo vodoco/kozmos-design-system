@@ -185,6 +185,34 @@ private struct KozmosTourReturnFocusActionKey: EnvironmentKey {
     static let defaultValue: (() -> Void)? = nil
 }
 
+/// The lit target and what a press on it reports: it is outside the card,
+/// as React's onInteractOutside has it, and the target still takes it.
+struct KozmosTourOutside {
+    var target: AnyHashable?
+    var report: () -> Void
+}
+
+private struct KozmosTourOutsideKey: EnvironmentKey {
+    static let defaultValue: KozmosTourOutside? = nil
+}
+
+/// How the card says what it has to say: VoiceOver's announcement, else a
+/// test's ear.
+private struct KozmosTourAnnounceKey: EnvironmentKey {
+    static let defaultValue: (KozmosNoticeAnnouncement) -> Void = kozmosTourPost
+}
+
+/// Says an announcement through VoiceOver, after what it is saying when queued.
+func kozmosTourPost(_ announcement: KozmosNoticeAnnouncement) {
+    #if canImport(UIKit)
+    UIAccessibility.post(
+        notification: .announcement,
+        argument: NSAttributedString(
+            string: announcement.message,
+            attributes: [.accessibilitySpeechQueueAnnouncement: announcement.queued]))
+    #endif
+}
+
 extension EnvironmentValues {
     var kozmosTourFocusReturn: KozmosTourFocusReturn? {
         get { self[KozmosTourFocusReturnKey.self] }
@@ -195,16 +223,31 @@ extension EnvironmentValues {
         get { self[KozmosTourReturnFocusActionKey.self] }
         set { self[KozmosTourReturnFocusActionKey.self] = newValue }
     }
+
+    var kozmosTourOutside: KozmosTourOutside? {
+        get { self[KozmosTourOutsideKey.self] }
+        set { self[KozmosTourOutsideKey.self] = newValue }
+    }
+
+    var kozmosTourAnnounce: (KozmosNoticeAnnouncement) -> Void {
+        get { self[KozmosTourAnnounceKey.self] }
+        set { self[KozmosTourAnnounceKey.self] = newValue }
+    }
 }
 
 private struct KozmosTourTargetModifier: ViewModifier {
     let id: AnyHashable
     @Environment(\.kozmosTourFocusReturn) private var focusReturn
+    @Environment(\.kozmosTourOutside) private var outside
     @AccessibilityFocusState private var focused: Bool
 
     @ViewBuilder
     func body(content: Content) -> some View {
-        let marked = content.anchorPreference(key: KozmosTourTargetsKey.self, value: .bounds) { [id: $0] }
+        let report = outside.flatMap { $0.target == id ? $0.report : nil }
+        let marked = content
+            .anchorPreference(key: KozmosTourTargetsKey.self, value: .bounds) { [id: $0] }
+            // Lit, a press on it is outside the card too, and still its own.
+            .simultaneousGesture(TapGesture().onEnded { report?() }, including: report == nil ? .subviews : .all)
         // Only inside a tour's region: a view no tour can point at carries no
         // focus binding.
         if focusReturn != nil {
@@ -220,6 +263,13 @@ private struct KozmosTourTargetModifier: ViewModifier {
 }
 
 // MARK: - The card
+
+/// The step a card shows and its instruction: a new step is read from its
+/// top, so only a change within a step is announced.
+struct KozmosTourStepSaid: Equatable {
+    var step: Int
+    var instruction: String?
+}
 
 /// What VoiceOver's focus can be on in a step's card: where it starts, and
 /// whether it is still in the card when the step closes.
@@ -244,8 +294,9 @@ enum KozmosTourStepFocus: Hashable {
 /// VoiceOver's focus moves to the top of the card as it opens and with each
 /// new step, and back to the anchor, else the target, when it closes with
 /// focus in it. VoiceOver's escape (a two-finger scrub) and a keyboard's
-/// Escape call `onClose`; a tap on the dim calls `onInteractOutside` and
-/// leaves the step open.
+/// Escape call `onClose`; a tap on the dim or on the lit target calls
+/// `onInteractOutside` and leaves the step open, and the target still takes
+/// its tap.
 public struct KozmosTourStep<Content: View>: View {
     let title: String
     let tourLabel: String?
@@ -271,7 +322,10 @@ public struct KozmosTourStep<Content: View>: View {
 
     @AccessibilityFocusState private var focus: KozmosTourStepFocus?
     @State private var focusInCard = false
+    /// The step and instruction last drawn.
+    @State private var said: KozmosTourStepSaid
     @Environment(\.kozmosTourReturnFocus) private var returnFocus
+    @Environment(\.kozmosTourAnnounce) private var announce
 
     /// - Parameters:
     ///   - title: The step's title, its name.
@@ -317,7 +371,9 @@ public struct KozmosTourStep<Content: View>: View {
         self.step = step
         self.stepCount = stepCount
         self.bodyText = body.flatMap { $0.isEmpty ? nil : $0 }
-        self.instruction = instruction.flatMap { $0.isEmpty ? nil : $0 }
+        let instruction = instruction.flatMap { $0.isEmpty ? nil : $0 }
+        self.instruction = instruction
+        self._said = State(initialValue: KozmosTourStepSaid(step: step, instruction: instruction))
         self.instructionTone = instructionTone
         self.nextDisabled = nextDisabled
         self.backLabel = backLabel
@@ -379,8 +435,9 @@ public struct KozmosTourStep<Content: View>: View {
             focus = firstFocus
         }
         .onChange(of: focus) { focusInCard = $0 != nil }
-        .onChange(of: instruction) { now in
-            if let announcement = Self.announcement(from: nil, to: now) { Self.announce(announcement) }
+        .onChange(of: KozmosTourStepSaid(step: step, instruction: instruction)) { now in
+            if let announcement = Self.announcement(from: said, to: now) { announce(announcement) }
+            said = now
         }
         .onDisappear {
             if focusInCard { returnFocus?() }
@@ -444,7 +501,8 @@ public struct KozmosTourStep<Content: View>: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .overlay(alignment: .topTrailing) {
             if let onClose {
-                KozmosIconButton(iconName: "x-close", variant: .ghost, action: onClose)
+                // Pointr's x-close at 16, as React's XClose (decision 253).
+                KozmosIconButton(closeMarkSize: 16, variant: .ghost, action: onClose)
                     .accessibilityLabel(closeLabel)
                     .keyboardShortcut(.cancelAction)
                     .padding(.top, eyebrowLabel == nil ? Self.closeTopBesideTitle : Self.closeTopBesideEyebrow)
@@ -544,21 +602,12 @@ public struct KozmosTourStep<Content: View>: View {
         }
     }
 
-    /// An instruction that arrives or changes while the step is open is read
-    /// out after what VoiceOver is saying, as React's status region is.
-    static func announcement(from old: String?, to new: String?) -> KozmosNoticeAnnouncement? {
-        guard let new, !new.isEmpty, new != old else { return nil }
-        return KozmosNoticeAnnouncement(message: new, queued: true)
-    }
-
-    private static func announce(_ announcement: KozmosNoticeAnnouncement) {
-        #if canImport(UIKit)
-        UIAccessibility.post(
-            notification: .announcement,
-            argument: NSAttributedString(
-                string: announcement.message,
-                attributes: [.accessibilitySpeechQueueAnnouncement: announcement.queued]))
-        #endif
+    /// An instruction that arrives or changes within a step is read out
+    /// after what VoiceOver is saying, as React's status region is; a new
+    /// step's is read with the step, as React draws its card anew.
+    static func announcement(from old: KozmosTourStepSaid, to new: KozmosTourStepSaid) -> KozmosNoticeAnnouncement? {
+        guard new.step == old.step, let text = new.instruction, !text.isEmpty, text != old.instruction else { return nil }
+        return KozmosNoticeAnnouncement(message: text, queued: true)
     }
 }
 
@@ -752,6 +801,7 @@ private struct KozmosTourStepModifier<Card: View>: ViewModifier {
     func body(content: Content) -> some View {
         content
             .environment(\.kozmosTourFocusReturn, focusReturn)
+            .environment(\.kozmosTourOutside, open ? onInteractOutside.map { KozmosTourOutside(target: target, report: $0) } : nil)
             .overlayPreferenceValue(KozmosTourTargetsKey.self) { anchors in
                 if open {
                     GeometryReader { proxy in
@@ -816,7 +866,8 @@ extension View {
     ///
     /// - Parameters:
     ///   - open: Whether the step is drawn.
-    ///   - onInteractOutside: Called on a tap on the dim. The step stays open.
+    ///   - onInteractOutside: Called on a tap on the dim or on the lit target,
+    ///     which still takes it. The step stays open.
     ///   - step: The card, a `KozmosTourStep`.
     public func kozmosTourStep<Content: View>(
         open: Bool = true,
@@ -842,12 +893,10 @@ private struct KozmosTourStepPreviewScreen: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
             HStack {
-                KozmosIconButton(iconName: "layers-three-01", variant: .outline, action: {})
-                    .accessibilityLabel("Layers")
+                KozmosButton("Layers", variant: .outline) {}
                     .kozmosTourTarget("layers")
                 Spacer()
-                KozmosIconButton(iconName: "search-md", variant: .outline, action: {})
-                    .accessibilityLabel("Search")
+                KozmosButton("Search", variant: .outline) {}
                     .kozmosTourTarget("search")
             }
             KozmosText("Floor plan", style: .headline)
