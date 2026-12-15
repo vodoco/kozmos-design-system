@@ -386,6 +386,12 @@ class KozmosCalendarTest {
         assertEquals("the weeks start under the header and the weekdays", 32f + 8f + 24f + 8f, dp(first.top - calendar.top), 0.5f)
         assertEquals(dp(calendar.bottom), dp(last.bottom), 0.5f)
         assertEquals(300f, dp(grid.width), 0.5f)
+        // React's touch grid: "the buttons' 4 becomes 12", the 44 target less the 32 button.
+        val previous = tree.named("Previous month").frame
+        val next = tree.named("Next month").frame
+        assertEquals(32f, dp(next.width), 0.5f)
+        assertEquals("the next month's button at the header's end", dp(calendar.right), dp(next.right), 0.5f)
+        assertEquals("the month buttons 12 apart", 12f, dp(next.left - previous.right), 0.5f)
     }
 
     @Test fun theSizesAndColoursAreReacts() {
