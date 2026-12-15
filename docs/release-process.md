@@ -1494,3 +1494,71 @@ Change details: [React](../packages/react/CHANGELOG.md#0180), [styles](../packag
 DynamicIsland; a product that found Select's list by `role="listbox"` and read the panel's box or classes from it now
 reads the listbox's parent. SwiftUI and Compose each have six entries in their changelogs' `0.18.0 — repository snapshot`, the
 island's added on 10 Dec (#677 had changed the native source without one).
+
+### 0.19.0
+
+A minor, published on 2026-12-15 from `71a02d3c53c91e072c89a49931c0aa7a962b828e`, the version merge
+[#698](https://github.com/vodoco/kozmos-design-system/pull/698) (merged on 14 Dec at 21:58). React 0.19.0 and
+`@kozmos-ds/styles` 0.19.0 move together, with tokens 0.11.0, icons 0.13.0 and product-contracts 0.13.0, which React
+pins exactly. It carries every close drawing Pointr's `x-close` (decision 253, GAP-372; **breaking** for an icon looked
+up by name: the registry no longer takes the aliases `x` and `delete`), success and warning text that read green and
+amber in dark (decision 250, GAP-373), a field's status on its label and message with its typed value plain, a
+Select's placeholder in foreground 400 and DateRangePicker's Start and End words in its status (decision 255),
+DialogContent's `showClose` and Drawer's borderless close on every Dialog, named "Close dialog" (decisions 245 and 252,
+GAP-360, [#684](https://github.com/vodoco/kozmos-design-system/pull/684)), a place's live status on results and
+RouteSummary's destination (decision 241; GAP-348, GAP-349,
+[#690](https://github.com/vodoco/kozmos-design-system/pull/690)), MapAttribution's logo alone on a phone, its credits
+behind `showCredits` (decision 246, [#689](https://github.com/vodoco/kozmos-design-system/pull/689)), Notice's dismiss
+(decision 243, GAP-356, [#685](https://github.com/vodoco/kozmos-design-system/pull/685)), Go saying what it waits for,
+in two phases, and Go 56 tall always (decisions 248 and 249, GAP-370,
+[#691](https://github.com/vodoco/kozmos-design-system/pull/691)), ListItemStatus's running, failed and skipped
+(decision 244, GAP-357, [#686](https://github.com/vodoco/kozmos-design-system/pull/686)), Radix's 30 June 2026
+releases with Toast's announcement in the theme's portal (GAP-302, held out of 0.18.0;
+[#682](https://github.com/vodoco/kozmos-design-system/pull/682)), and a warning in development for RadioGroupItem's own
+`checked` (decision 254). [#692](https://github.com/vodoco/kozmos-design-system/pull/692) carried the review's fixes to
+decisions 243 to 245, and the trains [#695](https://github.com/vodoco/kozmos-design-system/pull/695) and
+[#696](https://github.com/vodoco/kozmos-design-system/pull/696) decisions 250 and 253 to 256. #698 consumed 18
+changesets, four of them empty, for a package whose build did not change. `@kozmos-ds/vue`'s manifest moved by hand
+from `0.18.0-next.0` to `0.19.0-next.0` with styles; nothing was published for it, so its halves of these changes wait
+for its next prerelease. GAP-374, the Figma importer's Semi Bold
+([#693](https://github.com/vodoco/kozmos-design-system/pull/693)), and
+[#697](https://github.com/vodoco/kozmos-design-system/pull/697) are fixes to the Figma importer, which no package
+carries: they reached the Core Library by Update (below). Times are UTC.
+
+Before the version merge, #697's main-push run
+[49286384845](https://github.com/vodoco/kozmos-design-system/actions/runs/49286384845), on `219c91bb`, failed only at
+"Verify Packages Install From Their Tarballs", where npm answered 404 to the tarball installs (12:44), and #698's run
+[49286451096](https://github.com/vodoco/kozmos-design-system/actions/runs/49286451096), on its merge of `main`
+(`635620c2`), failed the same step with `notarget` (12:42), and its iOS job on the known lost-tap flake
+(`InteractionTests.testEscapeInAPopoversSearchClearsItAndKeepsThePopover`: the tap on the field never focused).
+Neither change touched a third-party dependency. At 20:05 the full third-party tree resolved against npm, and one
+re-run of each failed job, at 20:05, passed; both runs concluded green. Which package npm refused was not recovered:
+CI keeps no npm debug log.
+
+The owner dispatched the release and approved the `npm-release` deployment themselves.
+
+| Evidence                | Verified result                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Versions                | On npm `latest`: React 0.19.0, `@kozmos-ds/styles` 0.19.0, tokens 0.11.0, icons 0.13.0, product-contracts 0.13.0. React pins all four exactly. `@kozmos-ds/vue` is not among them: npm's `next` is still `0.17.4-next.0` and its `latest` `0.17.0-next.0`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| Exact main-push CI      | [49403206515](https://github.com/vodoco/kozmos-design-system/actions/runs/49403206515), on `71a02d3c`, attempt 1, its 30 jobs green at 23:22. The other workflows on the commit succeeded: [Bundle Size Analysis](https://github.com/vodoco/kozmos-design-system/actions/runs/49403206452), [Visual Regression](https://github.com/vodoco/kozmos-design-system/actions/runs/49403206474), [Lighthouse CI](https://github.com/vodoco/kozmos-design-system/actions/runs/49403206453), [Site](https://github.com/vodoco/kozmos-design-system/actions/runs/49403206512) and [Pages](https://github.com/vodoco/kozmos-design-system/actions/runs/49403206577).                                                                                                                                                                                                                                                                   |
+| Preflight / publication | `pnpm release:preflight` against that run passed: `NPM_TOKEN` reachable only from the publish job on `main`, the 30 jobs green, the plan valid, none of the five on npm. [49425036016](https://github.com/vodoco/kozmos-design-system/actions/runs/49425036016), dispatched by the owner at 00:01 on 15 Dec, succeeded: guard and prepare succeeded, the owner approved the `npm-release` deployment, and publish ran from 00:04 to 00:17, ending "Approved tarballs verified in the npm registry". Nothing merged to `main` between the version merge and the dispatch.                                                                                                                                                                                                                                                                                                                                                    |
+| Registry readback       | All five on `latest`, published 00:06 to 00:17, each with SLSA v1 provenance, its Sigstore log index after it: `product-contracts@0.13.0` `sha512-klW9njG6…` (4409466757), `tokens@0.11.0` `sha512-fHPDyKMe…` (4409482086), `icons@0.13.0` `sha512-cDv2tYab…` (4409512119), `styles@0.19.0` `sha512-5sh2fKgD…` (4409539001), `react@0.19.0` `sha512-xiwNfAcW…` (4409556409). Each one's registry shasum and integrity equal what the publish job printed.                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| Installed consumer      | A clean installation of React 0.19.0 from the registry (`npm install --ignore-scripts`) with React 19.3.1 brought exactly tokens 0.11.0, icons 0.13.0, product-contracts 0.13.0 and styles 0.19.0, and no framer-motion; the ESM and CJS entries each expose 309 exports. On the server an `Input` with `error` words drew its label with `kozmos-field-error`, the input `aria-invalid="true"` with no status text class on its value (decision 255), and the message; a `RadioGroup` drew its value checked. `npm audit signatures` verified 72 registry signatures and 61 attestations.                                                                                                                                                                                                                                                                                                                                  |
+| Tags / GitHub releases  | `pnpm release:tag --dry-run` first, then the five tags at `71a02d3c`, each with its GitHub Release (00:23); a second dry run found all five in place. React 0.19.0 is Latest.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| Figma                   | Updated in the Core Library (`Yj4O8p6Y9h2Sa9zJVoAiVY`), never rebuilt, so the node ids Code Connect pins are kept. On 14 Dec, 34 sets with main's plugin build `cd9c4231868a`, for decisions 250 to 256: Badge, Chip, Checkbox, Radio, Switch, Slider, SegmentedControl, Input, PasswordInput, NumberInput, Textarea, Search, Select, Combobox, MultiSelect, ChipInput, OTPInput, DatePicker, DateRangePicker, TimePicker, ColorPicker, FileUpload, FormField, Alert, Notice, Toast, TourStep, FeedbackCard, RouteOptionCard, RatingEditor, OpeningHoursEditor, TreeItem, TreeChildItem and TreeParentItem. After #697 merged, Checkbox (`77:1410`), Switch (`77:1465`) and TreeSection (`2416:21301`) with build `c9cef6038eba`: every Checkbox and Switch Label Row holds one control and one label, the original layers, and TreeSection takes #693's Tree / Count style. `pnpm figma:verify` passed (variant drift ok). |
+
+Change details: [React](../packages/react/CHANGELOG.md#0190), [styles](../packages/styles/CHANGELOG.md#0190),
+[tokens](../packages/tokens/CHANGELOG.md#0110), [icons](../packages/icons/CHANGELOG.md#0130),
+[product-contracts](../packages/product-contracts/CHANGELOG.md#0130) and the
+[generated AI changelog](../.ai-skills/api-changelog.md). Upgrading from 0.18.0: look an icon up by name as `x-close`
+(or `close`) where it was `x`, and as `trash-01` where it was `delete`; choose a radio group's item by the group's
+`value` or `defaultValue`, since an item's own `checked` is ignored and now warns in development; close a Popover, a
+Dialog or a Drawer in a test with the whole press (`pointerDown`, `pointerUp`, then `click`), and find SegmentedControl
+by the role `radiogroup`, not `group`; give a part drawn `asChild`, or a portal, exactly one element; find a Dialog's
+close by "Close dialog", not "Close" or the `kozmos-button` classes; read Go as 56 tall, with no `data-has-estimate`;
+and where a map's data licence asks for a visible credit, pass `showCredits` to MapAttribution, which on a phone now
+draws the logo alone. Dark success and warning text, a field's plain value in a status and every close's cross are
+visible changes that need no code. SwiftUI and Compose have 22 and 25 entries in their changelogs'
+`0.19.0 — repository snapshot`, among them decision 251's one overlay close
+([#694](https://github.com/vodoco/kozmos-design-system/pull/694)) and decision 256's recipes; every pull request that
+changed their source since 0.18.0 has one.
