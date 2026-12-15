@@ -25,9 +25,10 @@ import java.util.Locale
 /**
  * React's Calendar stories, drawn by Compose's Material pickers in Kozmos's
  * tokens: one month with 25 May 2026 chosen, in each theme; a range, 21 to
- * 25 May; bounds and unavailable weekends; German; and Arabic right to left
- * at 1.5 times the text size. May 2026 is drawn whatever today is, so a
- * golden never moves with the date (today is in no month drawn here).
+ * 25 May; bounds; unavailable weekends; disabled; read only; German; and
+ * Arabic right to left at 1.5 times the text size. May 2026 is drawn
+ * whatever today is, so a golden never moves with the date (today is in no
+ * month drawn here).
  */
 class KozmosCalendarPaparazziTest {
     @get:Rule val paparazzi = Paparazzi(maxPercentDifference = CROSS_PLATFORM_MAX_PERCENT_DIFFERENCE)
@@ -46,13 +47,21 @@ class KozmosCalendarPaparazziTest {
         KozmosCalendar(value = KozmosDateRangeValue(may(21), may(25)), onValueChange = {})
     }
 
-    @Test fun boundsAndUnavailableDays() = snapshotIn(dark = false) {
+    // One calendar to a picture: a month needs the most of a phone's height.
+
+    @Test fun bounds() = snapshotIn(dark = false) {
         KozmosCalendar(value = may(25), onValueChange = {}, min = may(18), max = LocalDate.of(2026, 6, 12))
+    }
+
+    @Test fun unavailableDays() = snapshotIn(dark = false) {
         KozmosCalendar(value = may(25), onValueChange = {}, isDateUnavailable = { it.dayOfWeek.value >= 6 })
     }
 
-    @Test fun disabledAndReadOnly() = snapshotIn(dark = false) {
+    @Test fun disabled() = snapshotIn(dark = false) {
         KozmosCalendar(value = may(25), onValueChange = {}, disabled = true)
+    }
+
+    @Test fun readOnly() = snapshotIn(dark = false) {
         KozmosCalendar(value = may(25), onValueChange = {}, readOnly = true)
     }
 

@@ -1,10 +1,17 @@
 package com.kozmos.components.calendar
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
 import com.kozmos.components.ReadNode
 import com.kozmos.components.ReadSemantics
 import com.kozmos.components.daterangepicker.KozmosDateRangeValue
@@ -112,12 +119,89 @@ class KozmosCalendarTest {
         }
     }
 
-    @Test fun disabledChoosesNothing() {
-        val read = paparazzi.readSemantics {
-            KozmosMaterialTheme { KozmosCalendar(value = may(25), onValueChange = {}, disabled = true) }
+    @Test fun aDayTheHostRefusesIsNotDrawnAsChosen() {
+        val asked = mutableListOf<LocalDate>()
+        paparazzi.live(content = {
+            KozmosMaterialTheme { KozmosCalendar(value = may(25), onValueChange = { asked += it }) }
+        }) {
+            read().day(27).click!!.invoke()
+            frames(3)
+            assertEquals(listOf(may(27)), asked)
+            assertEquals("the host kept its day, so it is the one drawn", true, read().day(25).selected)
+            assertEquals(false, read().day(27).selected)
         }
-        assertFalse(read.day(27).enabled)
-        assertFalse(read.day(25).enabled)
+    }
+
+    @Test fun aRangeTheHostRefusesIsNotDrawnAsChosen() {
+        val asked = mutableListOf<KozmosDateRangeValue>()
+        paparazzi.live(content = {
+            KozmosMaterialTheme {
+                KozmosCalendar(value = KozmosDateRangeValue(may(21), may(25)), onValueChange = { asked += it })
+            }
+        }) {
+            read().day(3).click!!.invoke()
+            frames(3)
+            assertEquals(listOf(KozmosDateRangeValue(may(3), null)), asked)
+            assertEquals(false, read().day(3).selected)
+            assertEquals(true, read().day(21).selected)
+            assertEquals(true, read().day(25).selected)
+        }
+    }
+
+    @Test fun disabledNothingChoosesADayOrMovesTheMonthOrTheYear() {
+        var focus: FocusManager? = null
+        paparazzi.live(content = {
+            focus = LocalFocusManager.current
+            KozmosMaterialTheme { KozmosCalendar(value = may(25), onValueChange = {}, disabled = true) }
+        }) {
+            val tree = read()
+            assertTrue(
+                "TalkBack is offered nothing to press, where it was: ${tree.merged.filter { it.click != null }.map { it.words }}",
+                tree.merged.none { it.click != null }
+            )
+            assertFalse("a keyboard's Tab reaches nothing in it", focus!!.moveFocus(FocusDirection.Next))
+            assertTrue(
+                "the month and the chosen day are still read, disabled: ${tree.merged.map { it.words to it.enabled }}",
+                tree.merged.any { !it.enabled && it.words?.contains("2026") == true }
+            )
+        }
+    }
+
+    @Test fun givenLessHeightThanItNeedsTheWeekdaysStayAboveTheWeeks() {
+        val read = paparazzi.readSemantics {
+            KozmosMaterialTheme { Box(Modifier.height(300.dp)) { KozmosCalendar(value = may(25), onValueChange = {}) } }
+        }
+        val weekdays = read.unmerged.filter { node ->
+            node.description in setOf("Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday")
+        }
+        check(weekdays.size == 7) { "expected the seven weekdays, found ${read.unmerged.mapNotNull { it.description }}" }
+        val firstWeek = read.day(1)
+        assertTrue(
+            "the weekdays (${weekdays.first().frame}) end above the first week (${firstWeek.frame})",
+            weekdays.maxOf { it.frame.bottom } <= firstWeek.frame.top + 0.5f
+        )
+    }
+
+    @Test fun aRangeChosenInFallingOrderIsBothEndsInOrder() {
+        var value by mutableStateOf(KozmosDateRangeValue(may(3), may(5)))
+        val chosen = mutableListOf<KozmosDateRangeValue>()
+        paparazzi.live(content = {
+            KozmosMaterialTheme {
+                KozmosCalendar(value = value, onValueChange = { chosen += it; value = it }, min = may(1), max = may(31))
+            }
+        }) {
+            read().day(21).click!!.invoke()
+            frames(3)
+            read().day(18).click!!.invoke()
+            frames(3)
+            assertEquals(
+                "a day before the start ends the range there, as React's",
+                listOf(KozmosDateRangeValue(may(21), null), KozmosDateRangeValue(may(18), may(21))),
+                chosen
+            )
+            assertEquals(true, read().day(18).selected)
+            assertEquals(true, read().day(21).selected)
+        }
     }
 
     @Test fun aRangeIsTheStartAloneThenBothEndsInOrder() {
