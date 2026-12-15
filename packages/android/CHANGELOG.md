@@ -61,8 +61,10 @@ Native source changes on `main` after the 0.19.0 snapshot below. Nothing here is
   takes its keys only while it has the keyboard's focus itself, as React's takes them on its table: a key on a month
   button is the button's (Space on one chose the keyboard's day, and the arrows moved it), and the month buttons draw
   the days' ring while a keyboard has them. A tap on a read-only or a closed day moves the keyboard's day there, as a
-  click does in React's grid, and chooses nothing; TalkBack still reads a closed day as disabled. Tab reaches the grid
-  before the month buttons, where React's reaches the buttons first (GAP-386). No animation between months.
+  click does in React's grid, and chooses nothing; TalkBack still reads a closed day as disabled. Tab goes as React's DOM
+  does: each month's grid is a focus target of its own, the stop the month that holds the keyboard's day, after its
+  month's header, so after the month buttons on the last month, and a key that moves the day to the other month takes
+  the focus with it. No animation between months.
 - **The date and time pickers open Kozmos's own calendar and time list (decision 258).** `KozmosDatePicker`,
   `KozmosDateRangePicker` and `KozmosTimePicker` opened Material 3's pickers in a dialog (decision 106); each now opens
   Kozmos's Popover under its field, as React's do, a chevron at the field's end pointing up while it is open: the

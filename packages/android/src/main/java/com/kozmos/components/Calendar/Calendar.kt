@@ -3,7 +3,6 @@ package com.kozmos.components.calendar
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -32,6 +31,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -40,10 +40,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusTarget
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
@@ -63,8 +65,10 @@ import androidx.compose.ui.semantics.collectionInfo
 import androidx.compose.ui.semantics.collectionItemInfo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.focused
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.requestFocus
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -85,6 +89,7 @@ import com.kozmos.tokens.KozmosThemeTokens
 import java.time.LocalDate
 import java.time.YearMonth
 import java.util.Locale
+import kotlinx.coroutines.launch
 
 /**
  * A month grid, one month or two side by side, to choose a day in: Kozmos's
@@ -118,13 +123,16 @@ import java.util.Locale
  * day at a time: each day by its full date, with the locale's word for
  * today after today's, chosen days selected, closed days disabled; read
  * only, the days are text. A new month is announced. With a keyboard the
- * grid is one focus stop: the arrows move a day or a week (as the layout
- * reads, so mirrored right to left), Home and End to the week's ends, Page
- * Up and Page Down a month, with Shift a year, and Enter or Space chooses;
- * [autoFocus] focuses it. React's ring marks the keyboard's day only while
- * the keyboard is in use, as `:focus-visible`; a day a key moves to out of
- * view (the largest font scales) is scrolled into view, as a browser
- * scrolls a focused day into view.
+ * days are one focus stop, the grid of the month that holds the keyboard's
+ * day, which Tab reaches as React's DOM orders it: after that month's
+ * header, so after the month buttons on the last month, and the focus
+ * follows the day to the other month. The arrows move a day or a week
+ * (as the layout reads, so mirrored right to left), Home and End to the
+ * week's ends, Page Up and Page Down a month, with Shift a year, and Enter
+ * or Space chooses; [autoFocus] focuses it. React's ring marks the
+ * keyboard's day only while the keyboard is in use, as `:focus-visible`; a
+ * day a key moves to out of view (the largest font scales) is scrolled into
+ * view, as a browser scrolls a focused day into view.
  */
 @Composable
 fun KozmosCalendar(
@@ -324,6 +332,16 @@ private fun calendarKeyOf(key: Key): CalendarKey? = when (key) {
     else -> null
 }
 
+/**
+ * Which month's grid the focus is being handed to as the keyboard's day
+ * moves there: that grid takes the focus without bringing the months into
+ * view again.
+ */
+private class CalendarHandoff {
+    var to: Int? = null
+}
+
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun CalendarCore(
     range: Boolean,
@@ -362,13 +380,25 @@ private fun CalendarCore(
     // Each key that moves the day scrolls it into view.
     var keyMoves by remember { mutableStateOf(0) }
     var pointerDay by remember { mutableStateOf<LocalDate?>(null) }
-    var gridFocused by remember { mutableStateOf(false) }
+    // Which month's grid has the keyboard's focus, by its place among the
+    // months shown; none, null.
+    var focusedGrid by remember { mutableStateOf<Int?>(null) }
+    val gridFocused = focusedGrid.let { it != null && it < shownMonths }
     val model = base.copy(
         first = month ?: ownMonth, focusedDay = focusedDay, pointerDay = pointerDay, gridFocused = gridFocused
     )
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val keyboard = LocalInputModeManager.current.inputMode == InputMode.Keyboard
-    val gridFocus = remember { FocusRequester() }
+    // Each month's grid is a focus target of its own, and the one stop is the
+    // month that holds the keyboard's day, as React's one day with tabindex 0:
+    // after the month's header, so after the month buttons on the last month.
+    val gridFocus = remember { List(2) { FocusRequester() } }
+    val activeGrid = YearMonth.from(model.activeDay)
+        .let { (it.year - model.first.year) * 12 + it.monthValue - model.first.monthValue }
+        .coerceIn(0, shownMonths - 1)
+    val handoff = remember { CalendarHandoff() }
+    val monthsInView = remember { BringIntoViewRequester() }
+    val scope = rememberCoroutineScope()
 
     fun setFirstMonth(next: YearMonth) {
         if (next == model.first) return
@@ -389,48 +419,83 @@ private fun CalendarCore(
         if (!disabled) focusedDay = day
     }
 
+    // A key on a month's grid. Only while a grid itself has focus, as React
+    // handles them on its table alone: a key on a focused month button is the
+    // button's (Space, which a clickable does not take, chose the day; the
+    // arrows moved it). The focus is read as the key comes, not as composed.
+    fun onGridKey(event: KeyEvent): Boolean {
+        if (disabled || focusedGrid == null || event.type != KeyEventType.KeyDown) return false
+        return when (event.key) {
+            Key.Enter, Key.NumPadEnter, Key.Spacebar -> {
+                choose(model.activeDay)
+                true
+            }
+            else -> {
+                val key = calendarKeyOf(event.key) ?: return false
+                val (next, day) = model.pressing(key, event.isShiftPressed, names.firstDay, rtl)
+                setFirstMonth(next)
+                focusedDay = day
+                // The keyboard moved last: its day shows where a range would end,
+                // and is brought into view.
+                pointerDay = null
+                keyMoves++
+                true
+            }
+        }
+    }
+
+    // Month [offset]'s grid: the keyboard's stop while it holds the
+    // keyboard's day, and while it still has the focus, until the focus
+    // follows the day to the other month (a focused target that stops taking
+    // focus clears the whole window's). A focus target and what `focusable`
+    // says of it, without `focusable`'s bringing the grid alone into view: the
+    // months are brought into view as the focus comes to them, as they were
+    // while they were one focus target.
+    fun grid(offset: Int): Modifier {
+        if (disabled) return Modifier
+        val takes = offset == activeGrid || offset == focusedGrid
+        val focusedHere = gridFocused && offset == focusedGrid
+        return Modifier
+            .focusProperties { canFocus = takes }
+            .focusRequester(gridFocus[offset])
+            .onFocusChanged { state ->
+                if (state.isFocused) {
+                    val handed = handoff.to == offset
+                    handoff.to = null
+                    focusedGrid = offset
+                    if (!handed) scope.launch { monthsInView.bringIntoView() }
+                } else if (focusedGrid == offset) {
+                    focusedGrid = null
+                }
+            }
+            .onKeyEvent { onGridKey(it) }
+            .semantics {
+                focused = focusedHere
+                requestFocus {
+                    if (takes) gridFocus[offset].requestFocus()
+                    takes
+                }
+            }
+            .focusTarget()
+    }
+
     val rem = with(LocalDensity.current) { 16.sp.toDp() }
     val metrics = CalendarMetrics.of(range, rem)
 
     BoxWithConstraints(modifier.alpha(if (disabled) 0.5f else 1f)) {
         val sideBySide = shownMonths == 2 && maxWidth >= metrics.monthWidth * 2 + CalendarMetrics.monthGap
         val fits = maxWidth >= metrics.monthWidth
-        // The months are one focus stop, as React's grid: its days are
-        // reached with the keys, the month buttons with Tab.
+        // The days are reached with the keys on their month's grid, the
+        // month buttons with Tab.
         val keys = Modifier
-            .focusRequester(gridFocus)
-            .onFocusChanged { gridFocused = it.isFocused }
-            .onKeyEvent { event ->
-                // Only while the grid itself has focus, as React handles them
-                // on its table alone: a key on a focused month button is the
-                // button's (Space, which a clickable does not take, chose the
-                // day; the arrows moved it) and goes on past the grid.
-                if (disabled || !gridFocused || event.type != KeyEventType.KeyDown) return@onKeyEvent false
-                when (event.key) {
-                    Key.Enter, Key.NumPadEnter, Key.Spacebar -> {
-                        choose(model.activeDay)
-                        true
-                    }
-                    else -> {
-                        val key = calendarKeyOf(event.key) ?: return@onKeyEvent false
-                        val (next, day) = model.pressing(key, event.isShiftPressed, names.firstDay, rtl)
-                        setFirstMonth(next)
-                        focusedDay = day
-                        // The keyboard moved last: its day shows where a range would end,
-                        // and is brought into view.
-                        pointerDay = null
-                        keyMoves++
-                        true
-                    }
-                }
-            }
-            .focusable(enabled = !disabled)
+            .bringIntoViewRequester(monthsInView)
             .then(if (fits) Modifier else Modifier.horizontalScroll(rememberScrollState()))
         val each: @Composable () -> Unit = {
             for (offset in 0 until shownMonths) {
                 CalendarMonth(
                     month = model.first.plusMonths(offset.toLong()),
                     showsButtons = offset == shownMonths - 1,
+                    grid = grid(offset),
                     model = model,
                     names = names,
                     metrics = metrics,
@@ -462,19 +527,34 @@ private fun CalendarCore(
         } else {
             Column(keys, verticalArrangement = Arrangement.spacedBy(CalendarMetrics.monthGap)) { each() }
         }
-        // Here, where the grid is composed: BoxWithConstraints composes its
+        // Here, where the grids are composed: BoxWithConstraints composes its
         // content as it measures, after the calendar's own effects.
         LaunchedEffect(Unit) {
-            if (autoFocus && !disabled) runCatching { gridFocus.requestFocus() }
+            if (autoFocus && !disabled) runCatching { gridFocus[activeGrid].requestFocus() }
+        }
+        // A key that moves the keyboard's day to the other month hands the
+        // focus to that month's grid, as React's focus follows the day's
+        // button from one table to the other.
+        LaunchedEffect(activeGrid, focusedGrid) {
+            val holding = focusedGrid?.takeIf { it < shownMonths } ?: return@LaunchedEffect
+            if (holding != activeGrid) {
+                handoff.to = activeGrid
+                runCatching { gridFocus[activeGrid].requestFocus() }
+            }
         }
     }
 }
 
-/** One month: its title and, on the last month, the month buttons; 8 under them, the weekdays and six weeks. */
+/**
+ * One month: its title and, on the last month, the month buttons; 8 under
+ * them, the weekdays and six weeks, the grid that [grid] makes a focus
+ * target.
+ */
 @Composable
 private fun CalendarMonth(
     month: YearMonth,
     showsButtons: Boolean,
+    grid: Modifier,
     model: CalendarModel,
     names: CalendarNames,
     metrics: CalendarMetrics,
@@ -519,7 +599,9 @@ private fun CalendarMonth(
         Column(
             verticalArrangement = Arrangement.spacedBy(metrics.gap),
             // Each month is a grid of six weeks by seven days.
-            modifier = Modifier.semantics { collectionInfo = CollectionInfo(rowCount = 6, columnCount = 7) }
+            modifier = Modifier
+                .semantics { collectionInfo = CollectionInfo(rowCount = 6, columnCount = 7) }
+                .then(grid)
         ) {
             // Every day's name says its weekday, so the columns' names are not said here.
             Row(

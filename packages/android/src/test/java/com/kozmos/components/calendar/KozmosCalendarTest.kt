@@ -2,9 +2,13 @@ package com.kozmos.components.calendar
 
 import android.os.SystemClock
 import android.view.KeyEvent
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.requiredWidth
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -22,6 +26,8 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -47,6 +53,7 @@ import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
 import java.util.Locale
+import kotlin.math.abs
 
 /**
  * KozmosCalendar is React's Calendar (decision 258): its grid, its names,
@@ -70,7 +77,7 @@ class KozmosCalendarTest {
         return found.single()
     }
 
-    /** The months' one focus stop: the one node that takes focus and is no button. */
+    /** One month's grid, its one focus stop: the one node that takes focus and is no button. */
     private fun ReadSemantics.grid(): ReadNode {
         val found = unmerged.filter { it.requestFocus != null && it.role == null }
         check(found.size == 1) { "expected one grid, found ${found.size}: ${found.map { it.description ?: it.texts }}" }
@@ -84,6 +91,39 @@ class KozmosCalendarTest {
     }
 
     private fun mayDay(day: Int) = "${may(day).dayOfWeek.name.lowercase().replaceFirstChar { it.uppercase() }}, May $day, 2026"
+
+    /** A focus stop of the page's own, before or after the calendar. */
+    @Composable private fun Stop(name: String) {
+        Box(Modifier.size(8.dp).semantics { contentDescription = name }.focusable())
+    }
+
+    /**
+     * Where the keyboard's focus is: a stop or a month button by its name, a
+     * month's grid by the title over it, and a node that takes focus and
+     * says nothing, as the focus target round the months was, as "months".
+     */
+    private fun ReadSemantics.focusedStop(): String {
+        val focused = unmerged.filter { it.focused == true }
+        check(focused.size <= 1) { "${focused.size} nodes have the focus: ${focused.map { it.description }}" }
+        val node = focused.singleOrNull() ?: return "nothing"
+        if (node.collectionColumns != null) {
+            val title = merged.filter { it.heading && it.frame.bottom <= node.frame.top }
+                .minByOrNull { (node.frame.top - it.frame.bottom) + abs(node.frame.left - it.frame.left) }
+            return "${title?.words} grid"
+        }
+        return node.description ?: "months"
+    }
+
+    /** Where the focus goes, [count] times, one way. */
+    private suspend fun LiveSemantics.stops(focus: FocusManager, direction: FocusDirection, count: Int): List<String> {
+        val seen = mutableListOf<String>()
+        repeat(count) {
+            focus.moveFocus(direction)
+            frames(2)
+            seen += read().focusedStop()
+        }
+        return seen
+    }
 
     private suspend fun LiveSemantics.key(code: Int, meta: Int = 0) {
         val now = SystemClock.uptimeMillis()
@@ -414,6 +454,87 @@ class KozmosCalendarTest {
             assertTrue("a read-only day offers no press", read().day(mayDay(31)).click == null)
             key(KeyEvent.KEYCODE_DPAD_RIGHT)
             assertEquals("the keyboard's day is not the read-only day tapped", listOf(YearMonth.of(2026, 6)), months)
+        }
+    }
+
+    /**
+     * Tab goes through the calendar as through React's DOM: each month's
+     * header, the month buttons in the last month's, and under each header
+     * its grid, whose one stop is the keyboard's day. One month: the
+     * buttons, then the day. Two months, the day in the first: the day, then
+     * the buttons; in the second: the buttons, then the day. A key that moves
+     * the day to the other month takes the focus with it, and Shift-Tab
+     * walks back the same way. The months were one focus target round the
+     * buttons, which Tab reached before them (15 Dec 2026).
+     */
+    @Test fun tabReachesTheMonthButtonsAndTheDayInReactsOrder() {
+        val chosen = mutableListOf<LocalDate>()
+        fun page(months: Int, autoFocus: Boolean = false, durationMillis: Long = 3000, script: suspend LiveSemantics.(FocusManager) -> Unit) {
+            var focus: FocusManager? = null
+            paparazzi.live(durationMillis = durationMillis, content = {
+                focus = LocalFocusManager.current
+                KozmosMaterialTheme {
+                    Column {
+                        Stop("Before")
+                        Box(Modifier.requiredWidth(700.dp)) {
+                            KozmosCalendar(
+                                locale = Locale.US, value = may(25), onValueChange = { chosen += it },
+                                months = months, today = may(1), autoFocus = autoFocus
+                            )
+                        }
+                        Stop("After")
+                    }
+                }
+            }) {
+                frames(2)
+                script(focus!!)
+            }
+        }
+
+        page(months = 1) { focus ->
+            assertEquals(
+                "one month, Tab", listOf("Before", "Previous month", "Next month", "May 2026 grid", "After"),
+                stops(focus, FocusDirection.Next, 5)
+            )
+            assertEquals(
+                "one month, Shift-Tab", listOf("May 2026 grid", "Next month", "Previous month", "Before"),
+                stops(focus, FocusDirection.Previous, 4)
+            )
+        }
+        page(months = 2) { focus ->
+            assertEquals(
+                "two months, the day in the first, Tab", listOf("Before", "May 2026 grid", "Previous month", "Next month", "After"),
+                stops(focus, FocusDirection.Next, 5)
+            )
+            assertEquals(
+                "two months, the day in the first, Shift-Tab", listOf("Next month", "Previous month", "May 2026 grid", "Before"),
+                stops(focus, FocusDirection.Previous, 4)
+            )
+        }
+        page(months = 2, autoFocus = true, durationMillis = 5000) { focus ->
+            assertEquals("autoFocus, the day's month", "May 2026 grid", read().focusedStop())
+            // Monday the 25th, a week on: Monday, June 1, in the second month.
+            key(KeyEvent.KEYCODE_DPAD_DOWN)
+            frames(2)
+            assertEquals("a key to June takes the focus to June's grid", "June 2026 grid", read().focusedStop())
+            key(KeyEvent.KEYCODE_DPAD_DOWN)
+            key(KeyEvent.KEYCODE_ENTER)
+            assertEquals("June's grid takes the keys", listOf(june(8)), chosen)
+            assertEquals("two months, the day in the second, Tab", listOf("After"), stops(focus, FocusDirection.Next, 1))
+            assertEquals(
+                "two months, the day in the second, Shift-Tab", listOf("June 2026 grid", "Next month", "Previous month", "Before"),
+                stops(focus, FocusDirection.Previous, 4)
+            )
+            assertEquals(
+                "two months, the day in the second, Tab", listOf("Previous month", "Next month", "June 2026 grid"),
+                stops(focus, FocusDirection.Next, 3)
+            )
+            // Two weeks back, to May 25th: the focus goes back to May's grid.
+            key(KeyEvent.KEYCODE_DPAD_UP)
+            key(KeyEvent.KEYCODE_DPAD_UP)
+            frames(2)
+            assertEquals("a key to May takes the focus back to May's grid", "May 2026 grid", read().focusedStop())
+            assertEquals("and Tab goes on to the month buttons", listOf("Previous month"), stops(focus, FocusDirection.Next, 1))
         }
     }
 
