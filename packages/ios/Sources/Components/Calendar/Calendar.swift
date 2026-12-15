@@ -51,7 +51,12 @@ import UIKit
 /// reads, so mirrored right to left), Home and End the week's ends, Page Up
 /// and Page Down a month, with Shift a year, Return or Space chooses;
 /// `autoFocus` focuses it, and VoiceOver's focus goes to the day that takes
-/// focus. iOS 16 has no keyboard handling.
+/// focus. React's ring marks the keyboard's day as `:focus-visible` does:
+/// once a key moves it, not after a tap or a click, and at once as it opens
+/// only on its own with `autoFocus`, not in a picker's panel, which a tap or
+/// a click opened. A day a key moves to out of view (the
+/// largest text sizes) is scrolled into view. iOS 16 has no keyboard
+/// handling.
 public struct KozmosCalendar: View {
     let minimumDate: Date?
     let maximumDate: Date?
@@ -68,13 +73,22 @@ public struct KozmosCalendar: View {
     private let month: Binding<Date>?
     private let onMonthChange: ((Date) -> Void)?
     private let value: KozmosCalendarValue
+    /// The day the keyboard starts on, where it is shown (`startingOn`).
+    private var openingDay: Date?
 
     @State private var ownMonth: Int?
     @State private var focusedDay: Int?
     @State private var pointerDay: Int?
     @State private var hoveredDay: Int?
     @FocusState private var gridFocused: Bool
+    /// Whether a key, not a tap or a click, moved last: the ring is drawn only
+    /// then. Unset, whether it rings as it opens (`kozmosRingOnOpen`).
+    @State private var keyboardMoved: Bool?
+    /// Counts the keys that moved the day, each scrolling it into view.
+    @State private var keyMoves = 0
     @AccessibilityFocusState private var spokenDay: Int?
+    @Environment(\.kozmosRingOnOpen) private var ringOnOpen
+    @Environment(\.kozmosPanelScroller) private var panelScroller
     @Environment(\.locale) private var environmentLocale
     @Environment(\.timeZone) private var timeZone
     @Environment(\.layoutDirection) private var layoutDirection
@@ -198,16 +212,18 @@ public struct KozmosCalendar: View {
         self.nextMonthLabel = nextMonthLabel
     }
 
-    /// The Gregorian calendar in `locale`, which picks its first weekday.
-    static func gregorian(in locale: Locale) -> Calendar {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.locale = locale
-        return calendar
-    }
-
     var isRange: Bool {
         if case .range = value { return true }
         return false
+    }
+
+    /// The calendar with the keyboard starting on `date`, where it is shown:
+    /// a range picker opened from its end's field starts on the end, as
+    /// React's focuses `[data-day=end]`.
+    func startingOn(_ date: Date?) -> KozmosCalendar {
+        var calendar = self
+        calendar.openingDay = date
+        return calendar
     }
 
     private var calendar: Calendar { KozmosCalendarDays.gregorian(timeZone: timeZone) }
@@ -256,34 +272,65 @@ public struct KozmosCalendar: View {
                 metrics: metrics,
                 disabled: disabled,
                 readOnly: readOnly,
-                ringShown: gridFocused,
+                ringShown: gridFocused && (keyboardMoved ?? ringOnOpen),
                 hoveredDay: hoveredDay,
                 spokenDay: autoFocus ? $spokenDay : nil,
                 previousMonthLabel: previousMonthLabel,
                 nextMonthLabel: nextMonthLabel,
-                choose: choose,
+                choose: tap,
                 step: step,
                 hover: hover
             )
         }
-        KozmosCalendarMonths(months: monthViews, spacing: KozmosCalendarMetrics.monthGap)
-            .opacity(disabled ? 0.5 : 1)
-            .modifier(KozmosCalendarKeyboard(
-                focused: $gridFocused,
-                enabled: !disabled,
-                autoFocus: autoFocus,
-                onKey: press,
-                onChoose: { choose(model.activeDay) }
-            ))
-            .onAppear {
-                if ownMonth == nil { ownMonth = model.first }
-                if autoFocus, !disabled {
-                    // VoiceOver's focus on the day that takes focus, once
-                    // the calendar is on screen, as React focuses it.
-                    let day = model.activeDay
-                    DispatchQueue.main.async { spokenDay = day }
+        ScrollViewReader { scroller in
+            KozmosCalendarMonths(months: monthViews, spacing: KozmosCalendarMetrics.monthGap)
+                // The keyboard's day's row, marked outside the months' own
+                // scroller, for the panel's to scroll to: given the day
+                // itself, the panel's reader scrolled the inner one alone.
+                .overlayPreferenceValue(KozmosCalendarDayFrames.self) { frames in
+                    GeometryReader { space in
+                        if let frame = frames[model.activeDay].map({ space[$0] }) {
+                            Color.clear
+                                .frame(width: 1, height: frame.height)
+                                .id(KozmosCalendarKeyboardRow())
+                                .position(x: 0.5, y: frame.midY)
+                        }
+                    }
+                    .accessibilityHidden(true)
                 }
+                .onChange(of: keyMoves) { _ in
+                    // The day a key moved to, into view, as a browser
+                    // scrolls a focused day into view: sideways in the
+                    // months' scroller, down in the panel's.
+                    scroller.scrollTo(KozmosCalendarDayID(day: self.model.activeDay))
+                    panelScroller?.scrollTo(KozmosCalendarKeyboardRow())
+                }
+        }
+        .opacity(disabled ? 0.5 : 1)
+        .modifier(KozmosCalendarKeyboard(
+            focused: $gridFocused,
+            enabled: !disabled,
+            autoFocus: autoFocus,
+            onKey: press,
+            onChoose: {
+                keyboardMoved = true
+                choose(model.activeDay)
             }
+        ))
+        .onAppear {
+            if ownMonth == nil { ownMonth = model.first }
+            var opening = model
+            if focusedDay == nil, let day = dayOf(openingDay), model.shows(day) {
+                focusedDay = day
+                opening.focusedDay = day
+            }
+            if autoFocus, !disabled {
+                // VoiceOver's focus on the day that takes focus, once
+                // the calendar is on screen, as React focuses it.
+                let day = opening.activeDay
+                DispatchQueue.main.async { spokenDay = day }
+            }
+        }
     }
 
     // MARK: Actions
@@ -318,17 +365,29 @@ public struct KozmosCalendar: View {
         }
     }
 
+    /// A day tapped or clicked: chosen, and the ring hidden.
+    private func tap(_ day: Int) {
+        keyboardMoved = false
+        choose(day)
+    }
+
     private func press(_ key: KozmosCalendarKey, shift: Bool) {
         let model = self.model
         let names = KozmosCalendarNames.of(locale ?? environmentLocale)
         let moved = model.pressing(key, shift: shift, firstDay: names.firstDay, rtl: layoutDirection == .rightToLeft)
         setFirstMonth(moved.first, from: model)
         focusedDay = moved.focused
-        // The keyboard moved last, so its day shows where a range would end.
+        // The keyboard moved last, so its day shows where a range would end,
+        // ringed, and in view.
         pointerDay = nil
+        keyboardMoved = true
+        keyMoves += 1
     }
 
+    /// A month button pressed: the ring hidden, as the button, not the
+    /// grid, has React's focus then.
     private func step(_ by: Int) {
+        keyboardMoved = false
         let model = self.model
         let moved = model.stepping(by)
         setFirstMonth(moved.first, from: model)
@@ -350,6 +409,22 @@ public struct KozmosCalendar: View {
         #if canImport(UIKit) && !os(watchOS)
         UIAccessibility.post(notification: .announcement, argument: titles.joined(separator: ", "))
         #endif
+    }
+}
+
+/// A day's place in the months, for the keyboard's day to be scrolled to.
+struct KozmosCalendarDayID: Hashable {
+    let day: Int
+}
+
+/// The keyboard's day's row, for a scroller round the months to scroll to.
+struct KozmosCalendarKeyboardRow: Hashable {}
+
+/// Where each day of the months is, by its day number.
+struct KozmosCalendarDayFrames: PreferenceKey {
+    static var defaultValue: [Int: Anchor<CGRect>] = [:]
+    static func reduce(value: inout [Int: Anchor<CGRect>], nextValue: () -> [Int: Anchor<CGRect>]) {
+        value.merge(nextValue()) { $1 }
     }
 }
 
@@ -542,6 +617,8 @@ struct KozmosCalendarDayView: View {
                 .accessibilityAddTraits(cell.selected ? .isSelected : [])
                 .modifier(KozmosCalendarReadOnlyDay(readOnly: readOnly))
                 .modifier(KozmosCalendarSpokenDay(focus: spokenDay, day: cell.day))
+                .id(KozmosCalendarDayID(day: cell.day))
+                .anchorPreference(key: KozmosCalendarDayFrames.self, value: .bounds) { [cell.day: $0] }
         }
     }
 }

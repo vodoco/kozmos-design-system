@@ -175,9 +175,12 @@ struct KozmosTimeOption: Equatable, Identifiable {
         }
     }
 
-    /// A time chosen from the list, on the selection's own day.
+    /// A time chosen from the list: that wall-clock time on the selection's
+    /// own day, as React's `HH:MM`, on the days the clocks change too. A time
+    /// the spring change skips is the next one that exists (`.nextTime`).
     static func chosen(_ minutes: Int, on day: Date, in calendar: Calendar) -> Date {
-        calendar.date(byAdding: .minute, value: minutes, to: calendar.startOfDay(for: day)) ?? day
+        calendar.date(bySettingHour: minutes / 60, minute: minutes % 60, second: 0, of: day,
+                      matchingPolicy: .nextTime) ?? day
     }
 
     /// A date's time of day, in whole minutes, as React's `HH:MM`.
@@ -201,10 +204,12 @@ struct KozmosTimeOption: Equatable, Identifiable {
 enum KozmosTimeListKey { case up, down, home, end }
 
 /// React's TimePicker list: the Listbox's surface and rows, 2 between the
-/// rows, no taller than 16rem, the chosen time marked with the check on
-/// background/100 and scrolled into view as the list opens; the keyboard's
-/// row takes the hover fill. VoiceOver reads it as a list named by the
-/// field, each time a button, the chosen one selected.
+/// rows, no taller than 16rem or its room, the chosen time marked with the
+/// check on background/100 and scrolled into view as the list opens; the
+/// keyboard's row takes the hover fill, and Listbox's inset ring of 2
+/// theme/600 once a key has moved it, as React's keyboard modality draws
+/// it. VoiceOver reads it as a list named by the field, each time a button,
+/// the chosen one selected.
 struct KozmosTimeList: View {
     let options: [KozmosTimeOption]
     let selected: Int?
@@ -213,6 +218,9 @@ struct KozmosTimeList: View {
     let close: () -> Void
     @State private var active: Int?
     @State private var contentHeight: CGFloat?
+    /// Whether a key moved the row last; unset, whether it rings as it opens.
+    @State private var keyboardMoved: Bool?
+    @Environment(\.kozmosRingOnOpen) private var ringOnOpen
     @FocusState private var focused: Bool
     @AccessibilityFocusState private var spoken: Int?
     @ScaledMetric(relativeTo: .body) private var rem: CGFloat = 16
@@ -222,13 +230,17 @@ struct KozmosTimeList: View {
     var body: some View {
         ScrollViewReader { proxy in
             ScrollView(.vertical) {
-                KozmosTimeRows(options: options, selected: selected, active: active, spoken: $spoken, choose: choose)
+                KozmosTimeRows(options: options, selected: selected, active: active,
+                               ringed: keyboardMoved ?? ringOnOpen, spoken: $spoken, choose: choose)
                     .background(GeometryReader { geometry in
                         Color.clear.preference(key: KozmosTimeListHeightKey.self, value: geometry.size.height)
                     })
             }
             .frame(maxWidth: .infinity)
-            .frame(height: min(contentHeight ?? maxHeight, maxHeight))
+            // As tall as its rows up to 16 rem, and no taller than its room,
+            // as React's `min(16rem, available height)`: a fixed height was
+            // cut off by the popover at the largest text sizes.
+            .frame(idealHeight: min(contentHeight ?? maxHeight, maxHeight), maxHeight: min(contentHeight ?? maxHeight, maxHeight))
             .onPreferenceChange(KozmosTimeListHeightKey.self) { contentHeight = $0 }
             .onAppear {
                 // The chosen row, else the first, as React's Listbox starts.
@@ -255,7 +267,10 @@ struct KozmosTimeList: View {
         .accessibilityLabel(Text(verbatim: name))
         .modifier(KozmosTimeListKeys(
             focused: $focused,
-            onMove: { key in active = KozmosTimeOption.moved(active, by: key, count: options.count) },
+            onMove: { key in
+                keyboardMoved = true
+                active = KozmosTimeOption.moved(active, by: key, count: options.count)
+            },
             onChoose: { if let active, options.indices.contains(active) { choose(options[active].minutes) } },
             onEscape: close
         ))
@@ -264,11 +279,12 @@ struct KozmosTimeList: View {
 
 /// The list's rows, as Listbox's: each time a button, the chosen one marked
 /// with the check on background/100 and said selected, the keyboard's row
-/// on the hover fill.
+/// on the hover fill, and `ringed`, inside Listbox's 2 of theme/600.
 struct KozmosTimeRows: View {
     let options: [KozmosTimeOption]
     let selected: Int?
     let active: Int?
+    var ringed: Bool = false
     var spoken: AccessibilityFocusState<Int?>.Binding? = nil
     let choose: (Int) -> Void
 
@@ -311,6 +327,14 @@ struct KozmosTimeRows: View {
                     : active ? KozmosColors.semanticsHoverFill : Color.clear
             )
             .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
+            .overlay {
+                // Listbox's `box-shadow: inset 0 0 0 2px theme-600` on the
+                // keyboard's row.
+                if active && ringed {
+                    RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
+                        .strokeBorder(KozmosColors.primitivesColorsTheme600, lineWidth: 2)
+                }
+            }
             .contentShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
         }
         .buttonStyle(.plain)

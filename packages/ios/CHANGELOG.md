@@ -71,17 +71,23 @@ Native source changes on `main` after the 0.19.0 snapshot below. Nothing here is
   defaults. VoiceOver reads each month's title as a heading, a week a row, and each day as one element named by its
   full date, selected, today, closed or read only said as React's; on iOS 17 and macOS 14 the grid takes React's keys
   (the arrows, mirrored right to left, Home, End, Page Up and Down, with Shift a year, Enter and Space), and iOS 16
-  has none. No animation between months.
+  has none. React's ring marks the keyboard's day as `:focus-visible` does: once a key moves it, not after a tap or a
+  click (at once only where `autoFocus` focuses a calendar of its own); and a day a key moves to out of view, at the
+  largest text sizes, is scrolled into view. No animation between months.
 - **The date and time pickers open Kozmos's own calendar and time list (decision 258).** `KozmosDatePicker`,
   `KozmosDateRangePicker` and `KozmosTimePicker` were Kozmos fields round the system's compact pickers (decision 104);
   each is now a Kozmos field, the value in the locale's style, a chevron at its end, up while open, that opens
   Kozmos's Popover under it, as React's do, else on whichever side of it UIKit has room for: the date picker
-  `KozmosCalendar` on the chosen day, the keyboard's focus and React's ring on that day as it opens, the range picker one
-  range calendar, two months in a regular horizontal size class (an iPad, a large iPhone in landscape, a Mac) and
-  else one on the month of the field it opened from, and the time picker React's list of times, as wide as the field,
-  every `step` from the earliest time to the latest on the locale's clock or `hourCycle`'s, the chosen time marked and
-  scrolled into view, its keys React's on iOS 17. A choice writes the binding, is reported to the new `onValueChange`,
-  and closes the panel (the range's on its end); dismissing it changes nothing, and focus goes back to the field. The
+  `KozmosCalendar` with the keyboard's focus on the chosen day, React's ring round it once a key moves it, the range
+  picker one range calendar, two months in a regular horizontal size class (an iPad, a large iPhone in landscape, a
+  Mac) and else one on the month of the field it opened from, the keyboard on that field's day, and the time picker
+  React's list of times, as wide as the field and no taller than 16 rem or its room, every `step` from the earliest
+  time to the latest on the locale's clock or `hourCycle`'s, the chosen time marked and scrolled into view, its keys
+  React's on iOS 17, the row a key moves to in Listbox's inset ring. A choice writes the binding, is reported to the
+  new `onValueChange`, and closes the panel (the range's on its end); dismissing it changes nothing, and focus goes
+  back to the field. A time chosen is that time of day on the binding's day, on the days the clocks change too. A
+  disabled or read-only picker opens nothing, even held open by `open` or `defaultOpen`, and an open panel closes as
+  its field turns so; each opening of the range starts from its fields, however the last closed. The
   inits keep every parameter they had, so existing code compiles, and add React's: on all three `locale`, `open` (a
   binding), `defaultOpen` and `onOpenChange`; `isDateUnavailable`, `today`, `previousMonthLabel`, `nextMonthLabel`,
   `chooseDateLabel` (`chooseDatesLabel` on the range) and, on the range, `months`; `step`, `hourCycle` and
@@ -94,7 +100,8 @@ Native source changes on `main` after the 0.19.0 snapshot below. Nothing here is
   default, opened below its anchor and `.bottom` above, and left to right `.left` opened on the right and `.right` on
   the left. Each now opens on its own side on iOS, left to right and right to left. On a Mac, where the edge is the
   anchor's, every side was already right, and nothing there changes. A popover that relied on the old placement opens
-  on the other side of its anchor now.
+  on the other side of its anchor now. iOS keeps the side asked even where it has no room, where React's flips to the
+  side with room (GAP-385): an anchor near the screen's edge gets a squashed popover.
 - **`KozmosLanguageSwitcher`, new (decision 70).** The map's language control on SwiftUI, for iPad and other
   large-screen apps, as React's `LanguageSwitcher`: `languages` (`KozmosLanguageOption`, each named in its own
   language, with an optional `direction` and `disabled`), `selectedLocale`, `onLocaleRequest`, `disabled`, `pending`,

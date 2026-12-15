@@ -6,10 +6,13 @@ import SwiftUI
 /// fields (decision 258, which replaced the system pickers decision 104
 /// kept): the first day chosen starts the range and the second ends it, in
 /// order, and the panel closes; closing it any other way keeps what was
-/// chosen. It shows two months side by side where the window is regular
-/// width (an iPad), else one, as React's shows two where the window has
-/// room; `months` sets it. With one month it opens on the month of the field
-/// pressed.
+/// chosen, and the next opening starts from the fields' range, however it
+/// closed (its caller's `open` too). It shows two months side by side where
+/// the window is regular width (an iPad), else one, as React's shows two
+/// where the window has room; `months` sets it. With one month it opens on
+/// the month of the field pressed, and the keyboard starts on that field's
+/// day, as React's. Disabled or read only, it opens nothing, even held open,
+/// and an open panel closes, as `KozmosDatePicker`'s.
 ///
 /// The ends are `Binding<Date>`s, which cannot be empty, so the first day
 /// chosen is written to both (a one-day range) until the second is, where
@@ -122,15 +125,7 @@ public struct KozmosDateRangePicker: View {
     }
 
     private var isOpen: Binding<Bool> {
-        let state = KozmosOpenState(open: open, own: $ownOpen, onOpenChange: onOpenChange).binding
-        return Binding(
-            get: { state.wrappedValue },
-            set: { next in
-                // Each opening starts from the fields' range.
-                if !next { pending = nil }
-                state.wrappedValue = next
-            }
-        )
+        KozmosOpenState(open: open, own: $ownOpen, onOpenChange: onOpenChange).binding
     }
 
     /// One month or two: `months`, else two where the window is regular width.
@@ -152,12 +147,15 @@ public struct KozmosDateRangePicker: View {
         )
     }
 
-    private func shown(_ date: Date) -> String {
+    private func written(_ date: Date) -> String {
         KozmosTemporalFormat.date(date, locale: calendarLocale ?? locale, timeZone: timeZone)
     }
 
     public var body: some View {
         let isOpen = self.isOpen
+        // The panel is shown only while the fields take a choice.
+        let locked = disabled || readOnly
+        let shown = Binding(get: { isOpen.wrappedValue && !locked }, set: { isOpen.wrappedValue = $0 })
         let resets = KozmosMixedValue.showsReset(mixed: mixed, onReset: onResetMixed, disabled: disabled, readOnly: readOnly)
         VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing75) {
             if let label = label {
@@ -167,12 +165,19 @@ public struct KozmosDateRangePicker: View {
             }
 
             HStack(alignment: .top, spacing: KozmosDimensions.primitivesLayoutSpacing150) {
-                end(startLabel, shown(startDate), fromEnd: false)
+                end(startLabel, written(startDate), fromEnd: false, shown: shown)
                     .kozmosResetFocus($startAccessibilityFocused, offered: resets)
-                end(endLabel, shown(endDate), fromEnd: true)
+                end(endLabel, written(endDate), fromEnd: true, shown: shown)
             }
             // One panel for both, anchored to the two, as React's.
-            .kozmosPanelPopover(isPresented: isOpen) { panel(isOpen) }
+            .kozmosPanelPopover(isPresented: shown) {
+                panel(isOpen).environment(\.kozmosRingOnOpen, false)
+            }
+            // Each opening starts from the fields' range, however the last
+            // closed: a range half chosen is forgotten.
+            .onChange(of: shown.wrappedValue) { open in
+                if !open { pending = nil }
+            }
 
             // One reset for the range: the two ends were edited together.
             if resets {
@@ -198,7 +203,7 @@ public struct KozmosDateRangePicker: View {
     }
 
     /// One end: its label above its field.
-    private func end(_ name: String, _ value: String, fromEnd: Bool) -> some View {
+    private func end(_ name: String, _ value: String, fromEnd: Bool, shown: Binding<Bool>) -> some View {
         VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing75) {
             Text(name)
                 .font(.subheadline.weight(.semibold))
@@ -206,11 +211,11 @@ public struct KozmosDateRangePicker: View {
                 .accessibilityHidden(true)
             KozmosTemporalFieldBox(
                 name: name, value: value, hint: nil, status: status, disabled: disabled, readOnly: readOnly,
-                iconName: "calendar", open: isOpen.wrappedValue, mixed: mixed, mixedLabel: mixedLabel,
+                iconName: "calendar", open: shown.wrappedValue, mixed: mixed, mixedLabel: mixedLabel,
                 readOnlyLabel: readOnlyLabel,
                 onOpen: {
                     openedFromEnd = fromEnd
-                    isOpen.wrappedValue = true
+                    shown.wrappedValue = true
                 }
             )
         }
@@ -245,6 +250,9 @@ public struct KozmosDateRangePicker: View {
                     }
                 }
             )
+            // Opened from the end's field, the keyboard starts on the end's
+            // day, as React's focuses `[data-day=end]`.
+            .startingOn(openedFromEnd && !mixed ? endDate : nil)
             .environment(\.timeZone, timeZone)
         }
     }

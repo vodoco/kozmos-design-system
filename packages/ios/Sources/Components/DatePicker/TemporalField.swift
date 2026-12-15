@@ -18,7 +18,14 @@ import SwiftUI
 /// Disabled, the field is background/100 and its words foreground/500, and
 /// it opens nothing. Read only (decision 222), its value is drawn at full
 /// strength, selectable, and said with its name and "Read only"; it opens
-/// nothing either.
+/// nothing either. Neither shows its panel even held open by its caller
+/// (`open`, `defaultOpen`), and a panel open as the field turns disabled or
+/// read only closes, as React's `open = !locked && …`.
+///
+/// The panel rings the keyboard's day or time only once a key moves it, as
+/// `:focus-visible` after a pointer: the field is a button, opened by a tap,
+/// a click or the system's own keyboard activation, and no key of React's
+/// opens it (decision 105).
 ///
 /// Mixed (GAP-153, GAP-255), the field stands for several values that
 /// differ: its value is not shown, the mixed label is drawn in its place in
@@ -49,6 +56,8 @@ struct KozmosTemporalField<Panel: View>: View {
     @AccessibilityFocusState private var fieldAccessibilityFocused: Bool
 
     var body: some View {
+        // The panel is shown only while the field takes a choice.
+        let shown = Binding(get: { isOpen && !disabled && !readOnly }, set: { isOpen = $0 })
         let resets = KozmosMixedValue.showsReset(mixed: mixed, onReset: onResetMixed, disabled: disabled, readOnly: readOnly)
         VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing75) {
             if !label.isEmpty {
@@ -59,13 +68,15 @@ struct KozmosTemporalField<Panel: View>: View {
             }
             KozmosTemporalFieldBox(
                 name: label.isEmpty ? unlabelledName : label, value: value, hint: helperText, status: status,
-                disabled: disabled, readOnly: readOnly, iconName: iconName, open: isOpen,
+                disabled: disabled, readOnly: readOnly, iconName: iconName, open: shown.wrappedValue,
                 mixed: mixed, mixedLabel: mixedLabel, readOnlyLabel: readOnlyLabel,
                 onOpen: { isOpen = true }
             )
             .kozmosResetFocus($fieldAccessibilityFocused, offered: resets)
             .background(KozmosTemporalFieldWidth(onWidth: onWidth))
-            .kozmosPanelPopover(isPresented: $isOpen) { panel() }
+            .kozmosPanelPopover(isPresented: shown) {
+                panel().environment(\.kozmosRingOnOpen, false)
+            }
             if resets {
                 KozmosMixedReset(label: resetMixedLabel) {
                     // The reset goes as the field turns mixed again: VoiceOver
@@ -161,6 +172,33 @@ struct KozmosTemporalFieldBox: View {
     }
 }
 
+/// Whether a calendar or time list rings the keyboard's day or time as it
+/// takes focus, before any key. On its own, a calendar whose `autoFocus`
+/// focuses it does, as a browser's `:focus-visible` matches a focus from
+/// code with no pointer before it; a picker's panel, opened by a tap or a
+/// click, does not, as it matches no focus that follows a pointer.
+private struct KozmosRingOnOpenKey: EnvironmentKey {
+    static let defaultValue = true
+}
+
+/// The panel's scroller, for its calendar to scroll a day the keyboard
+/// moves to into view in it, as a browser scrolls a focused day into view.
+private struct KozmosPanelScrollerKey: EnvironmentKey {
+    static let defaultValue: ScrollViewProxy? = nil
+}
+
+extension EnvironmentValues {
+    var kozmosRingOnOpen: Bool {
+        get { self[KozmosRingOnOpenKey.self] }
+        set { self[KozmosRingOnOpenKey.self] = newValue }
+    }
+
+    var kozmosPanelScroller: ScrollViewProxy? {
+        get { self[KozmosPanelScrollerKey.self] }
+        set { self[KozmosPanelScrollerKey.self] = newValue }
+    }
+}
+
 /// The field's frame: its fill, its edge and its icon and chevron round the
 /// words, 44 tall and growing with its text.
 private struct KozmosTemporalFieldFrame<Words: View>: View {
@@ -207,9 +245,12 @@ struct KozmosTemporalPanel<Content: View>: View {
     @ViewBuilder let content: () -> Content
 
     var body: some View {
-        ViewThatFits(in: .vertical) {
-            inner
-            ScrollView(.vertical) { inner }
+        ScrollViewReader { scroller in
+            ViewThatFits(in: .vertical) {
+                inner
+                ScrollView(.vertical) { inner }
+            }
+            .environment(\.kozmosPanelScroller, scroller)
         }
         .background(KozmosColors.semanticsSurface0)
         .modifier(KozmosEscapeKey(onEscape: onEscape))

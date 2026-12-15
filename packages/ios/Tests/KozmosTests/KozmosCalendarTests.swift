@@ -43,10 +43,6 @@ final class KozmosCalendarTests: XCTestCase {
     /// React's stories: en-US starts on Sunday, de-DE on Monday, ar-EG on
     /// Saturday, in the Gregorian calendar whatever the locale's own.
     func testTheLocalePicksTheFirstDayOfTheWeek() {
-        XCTAssertEqual(KozmosCalendar.gregorian(in: Locale(identifier: "en-US")).firstWeekday, 1)
-        XCTAssertEqual(KozmosCalendar.gregorian(in: Locale(identifier: "de-DE")).firstWeekday, 2)
-        XCTAssertEqual(KozmosCalendar.gregorian(in: Locale(identifier: "ar-EG")).firstWeekday, 7)
-        XCTAssertEqual(KozmosCalendar.gregorian(in: Locale(identifier: "th-TH")).identifier, .gregorian)
         XCTAssertEqual(KozmosCalendarNames.of(Locale(identifier: "en-US")).firstDay, 0)
         XCTAssertEqual(KozmosCalendarNames.of(Locale(identifier: "de-DE")).firstDay, 1)
         XCTAssertEqual(KozmosCalendarNames.of(Locale(identifier: "ar-EG")).firstDay, 6)
@@ -425,6 +421,30 @@ final class KozmosCalendarTests: XCTestCase {
         XCTAssertEqual(KozmosTimeOption.list(step: 30, first: nil, last: nil, locale: Locale(identifier: "en-GB"), hourCycle: nil).count, 48,
                        "under a minute, 30 minutes")
         XCTAssertEqual(KozmosTimeOption.list(step: 3600, first: 600, last: 540, locale: Locale(identifier: "en-GB"), hourCycle: nil), [])
+    }
+
+    /// A time chosen is that wall-clock time on the selection's day, as
+    /// React's `HH:MM`, on the days the clocks change too. Minutes added to
+    /// the day's start count elapsed time: in New York, 09:00 on 8 March 2026
+    /// wrote 10:00, and 08:00 on 1 November wrote 07:00. A time the spring
+    /// change skips is the next one that exists, as Foundation's `.nextTime`.
+    func testATimeChosenIsItsWallClockTimeOnTheDaysTheClocksChange() {
+        var newYork = Calendar(identifier: .gregorian)
+        newYork.timeZone = TimeZone(identifier: "America/New_York")!
+        func on(_ month: Int, _ day: Int, at hour: Int = 12) -> Date {
+            newYork.date(from: DateComponents(year: 2026, month: month, day: day, hour: hour))!
+        }
+        func clock(_ date: Date) -> String {
+            let parts = newYork.dateComponents([.month, .day, .hour, .minute], from: date)
+            return String(format: "%02d-%02d %02d:%02d", parts.month!, parts.day!, parts.hour!, parts.minute!)
+        }
+        XCTAssertEqual(clock(KozmosTimeOption.chosen(9 * 60, on: on(3, 8), in: newYork)), "03-08 09:00", "spring forward")
+        XCTAssertEqual(clock(KozmosTimeOption.chosen(8 * 60, on: on(11, 1), in: newYork)), "11-01 08:00", "fall back")
+        XCTAssertEqual(clock(KozmosTimeOption.chosen(23 * 60 + 30, on: on(11, 1), in: newYork)), "11-01 23:30")
+        XCTAssertEqual(clock(KozmosTimeOption.chosen(2 * 60 + 30, on: on(3, 8), in: newYork)), "03-08 03:00",
+                       "02:30 never happens there that day: the next time that does")
+        XCTAssertEqual(clock(KozmosTimeOption.chosen(0, on: on(3, 8, at: 23), in: newYork)), "03-08 00:00")
+        XCTAssertEqual(clock(KozmosTimeOption.chosen(21 * 60, on: on(5, 25), in: newYork)), "05-25 21:00")
     }
 
     /// The list's keys: the arrows move through the rows, round the ends, as

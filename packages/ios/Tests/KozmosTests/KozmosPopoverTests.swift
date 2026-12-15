@@ -131,12 +131,14 @@ final class KozmosPopoverTests: XCTestCase {
 
     /// `side`'s popover opened by an 80 by 40 anchor in the middle of a 600
     /// square window: the anchor's and the popover window's frames on the
-    /// screen.
+    /// screen, the popover's read twice the same, so it has stopped moving.
+    /// The popover is then dismissed through its binding, and gone before
+    /// the next opens, so no popover is left to be taken for the next one.
     @MainActor private func opened(side: KozmosPopoverSide, direction: LayoutDirection) async throws -> (CGRect, CGRect) {
         let isPopover: (NSWindow) -> Bool = { $0.isVisible && String(describing: type(of: $0)).contains("Popover") }
         let earlier = Set(NSApplication.shared.windows.filter(isPopover).map(ObjectIdentifier.init))
-        let view = Text("Anchor").frame(width: 80, height: 40)
-            .kozmosPopover(isPresented: .constant(true), side: side) { Text("Body").frame(width: 120, height: 60) }
+        let shown = KozmosMacPopoverShown()
+        let view = KozmosMacPopoverAnchor(shown: shown, side: side)
             .frame(width: 600, height: 600)
             .environment(\.layoutDirection, direction)
         let hosting = NSHostingView(rootView: view)
@@ -149,15 +151,44 @@ final class KozmosPopoverTests: XCTestCase {
         window.contentView = hosting
         window.makeKeyAndOrderFront(nil)
         defer { window.close() }
+        let name = "\(side), \(direction)"
         var popover: NSWindow?
-        let deadline = Date().addingTimeInterval(5)
-        while popover == nil, Date() < deadline {
+        var frame: CGRect?
+        var deadline = Date().addingTimeInterval(5)
+        while Date() < deadline {
             try await Task.sleep(nanoseconds: 50_000_000)
-            popover = NSApplication.shared.windows.first { isPopover($0) && !earlier.contains(ObjectIdentifier($0)) }
+            popover = popover ?? NSApplication.shared.windows.first { isPopover($0) && !earlier.contains(ObjectIdentifier($0)) }
+            guard let popover else { continue }
+            if frame == popover.frame { break }
+            frame = popover.frame
         }
-        let shown = try XCTUnwrap(popover, "\(side), \(direction): no popover opened")
+        let opened = try XCTUnwrap(popover, "\(name): no popover opened")
+        XCTAssertEqual(frame, opened.frame, "\(name): the popover was still moving after 5 seconds")
+        shown.open = false
+        deadline = Date().addingTimeInterval(5)
+        while opened.isVisible, Date() < deadline {
+            try await Task.sleep(nanoseconds: 50_000_000)
+        }
+        XCTAssertFalse(opened.isVisible, "\(name): the popover stayed open after its binding closed it")
         let content = window.frame
-        return (CGRect(x: content.midX - 40, y: content.midY - 20, width: 80, height: 40), shown.frame)
+        return (CGRect(x: content.midX - 40, y: content.midY - 20, width: 80, height: 40), try XCTUnwrap(frame))
     }
     #endif
 }
+
+#if os(macOS)
+/// Whether the Mac test's popover is shown, for the test to close it.
+@MainActor private final class KozmosMacPopoverShown: ObservableObject {
+    @Published var open = true
+}
+
+private struct KozmosMacPopoverAnchor: View {
+    @ObservedObject var shown: KozmosMacPopoverShown
+    let side: KozmosPopoverSide
+
+    var body: some View {
+        Text("Anchor").frame(width: 80, height: 40)
+            .kozmosPopover(isPresented: $shown.open, side: side) { Text("Body").frame(width: 120, height: 60) }
+    }
+}
+#endif
