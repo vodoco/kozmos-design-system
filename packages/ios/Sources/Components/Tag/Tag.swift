@@ -146,6 +146,7 @@ public struct KozmosTag: View {
                         // so the end below can sit it concentric.
                         .frame(width: 16, height: 16)
                 }
+                .kozmosBorderlessButtonStyle(hoverShape: Circle())
                 .accessibilityLabel(removeLabel)
             }
         }

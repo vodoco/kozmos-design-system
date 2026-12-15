@@ -307,6 +307,31 @@ private struct KozmosTourCardProbeKey: EnvironmentKey {
     static let defaultValue: ((CGRect) -> Void)? = nil
 }
 
+/// Told where Close is, in the card, each time it is laid out: a test's eye.
+private struct KozmosTourCloseProbeKey: EnvironmentKey {
+    static let defaultValue: ((CGRect) -> Void)? = nil
+}
+
+/// The card's own coordinates, which the close probe reads in.
+private let kozmosTourCardSpace = "kozmos-tour-card"
+
+/// Tells `probe` the frame of the view it is on, in the card, as the view is
+/// laid out; nothing when there is no probe.
+private struct KozmosTourCardFrameProbe: ViewModifier {
+    let probe: ((CGRect) -> Void)?
+
+    func body(content: Content) -> some View {
+        if let probe {
+            content.background(GeometryReader { proxy in
+                let _ = probe(proxy.frame(in: .named(kozmosTourCardSpace)))
+                Color.clear
+            })
+        } else {
+            content
+        }
+    }
+}
+
 /// Told the cut-out each time it is drawn: a test's eye.
 private struct KozmosTourCutoutProbeKey: EnvironmentKey {
     static let defaultValue: (@Sendable (CGRect) -> Void)? = nil
@@ -357,6 +382,11 @@ extension EnvironmentValues {
     var kozmosTourCardProbe: ((CGRect) -> Void)? {
         get { self[KozmosTourCardProbeKey.self] }
         set { self[KozmosTourCardProbeKey.self] = newValue }
+    }
+
+    var kozmosTourCloseProbe: ((CGRect) -> Void)? {
+        get { self[KozmosTourCloseProbeKey.self] }
+        set { self[KozmosTourCloseProbeKey.self] = newValue }
     }
 
     var kozmosTourCutoutProbe: (@Sendable (CGRect) -> Void)? {
@@ -499,6 +529,7 @@ public struct KozmosTourStep<Content: View>: View {
     @State private var said: KozmosTourStepSaid
     @Environment(\.kozmosTourReturnFocus) private var returnFocus
     @Environment(\.kozmosTourAnnounce) private var announce
+    @Environment(\.kozmosTourCloseProbe) private var closeProbe
 
     /// - Parameters:
     ///   - title: The step's title, its name.
@@ -593,6 +624,7 @@ public struct KozmosTourStep<Content: View>: View {
             sections
             ScrollView { sections }
         }
+        .coordinateSpace(name: kozmosTourCardSpace)
         .background(KozmosColors.semanticsSurface0)
         .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl, style: .continuous))
         .overlay(
@@ -691,6 +723,7 @@ public struct KozmosTourStep<Content: View>: View {
             if let onClose {
                 // Pointr's x-close at 16, as React's XClose (decision 253).
                 KozmosIconButton(closeMarkSize: 16, variant: .ghost, action: onClose)
+                    .modifier(KozmosTourCardFrameProbe(probe: closeProbe))
                     .accessibilityLabel(closeLabel)
                     .keyboardShortcut(.cancelAction)
                     .padding(.top, eyebrowLabel == nil ? Self.closeTopBesideTitle : Self.closeTopBesideEyebrow)

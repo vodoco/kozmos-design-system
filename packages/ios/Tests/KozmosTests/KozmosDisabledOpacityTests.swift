@@ -274,14 +274,13 @@ final class KozmosDisabledOpacityTests: XCTestCase {
         XCTAssertTrue(problems.isEmpty, problems.joined(separator: "\n"))
     }
 
-    #if os(iOS)
     /// A selected result's disabled outline action is drawn from the
     /// disabled pair, as every disabled Button is since decision 197: its
     /// words and its edge are the disabled foreground itself, so no style
     /// round it dims it again. The plain style the card set round it drew
-    /// it, at half then, at half again, to a quarter. On the simulator only:
-    /// on a Mac the action's borderless style is AppKit's, which
-    /// `ImageRenderer` draws as a yellow placeholder.
+    /// it, at half then, at half again, to a quarter. On a Mac too since the
+    /// action sets its own style (15 Dec 2026): the card's borderless one was
+    /// AppKit's there, which `ImageRenderer` drew as a yellow placeholder.
     @MainActor func testADisabledResultActionIsDrawnFromTheDisabledPairInLightAndDark() throws {
         var problems: [String] = []
         // The card with the action, disabled, and the same card with none.
@@ -307,7 +306,6 @@ final class KozmosDisabledOpacityTests: XCTestCase {
         }
         XCTAssertTrue(problems.isEmpty, problems.joined(separator: "\n"))
     }
-    #endif
 
     // MARK: Still disabled
 

@@ -10,15 +10,13 @@ import XCTest
 /// across, and then Pointr's `x`, 7 to 17, 8 across, until decision 253.
 ///
 /// Drawn without a window by `DrawnPixels`, so these run in `swift test` on a
-/// Mac as well as on the simulator. Plain, so a Mac draws no push-button bezel
-/// of its own under the glyph, as iOS draws none.
+/// Mac as well as on the simulator.
 final class KozmosModalCloseTests: XCTestCase {
     private let window = CGSize(width: 600, height: 640)
 
     @MainActor private func draw<V: View>(_ view: V) throws -> DrawnPixels {
         try DrawnPixels.draw(
             view
-                .buttonStyle(.plain)
                 .frame(width: window.width, height: window.height)
                 .environment(\.colorScheme, .light),
             scale: 2

@@ -160,10 +160,11 @@ public struct KozmosPaginationPrevious: View {
             }
             .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing100)
             // As tall as the page links, 44pt, as React's are (decision 82).
-            // The default style takes a tap across the whole label.
+            // The borderless style takes a tap across the whole label.
             .frame(minHeight: 44)
             .foregroundColor(KozmosColors.primitivesColorsForeground100)
         }
+        .kozmosBorderlessButtonStyle()
     }
 }
 
@@ -191,6 +192,7 @@ public struct KozmosPaginationNext: View {
             .frame(minHeight: 44)
             .foregroundColor(KozmosColors.primitivesColorsForeground100)
         }
+        .kozmosBorderlessButtonStyle()
     }
 }
 

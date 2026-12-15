@@ -197,6 +197,31 @@ struct KozmosPlainPressButtonStyle<HoverShape: Shape>: ButtonStyle {
     }
 }
 
+/// The style of a Kozmos button with no fill: a ghost, outline, link or
+/// glass Button or IconButton, and a part's close, remove, stepper or text
+/// action, on a Mac. SwiftUI's own styles are not iOS's there: its
+/// automatic style, which is borderless on iOS and iPadOS, is AppKit's
+/// bordered push button on macOS and on Mac-idiom Catalyst, a grey bezel
+/// with padding of its own drawn round the part and making it bigger; and
+/// its borderless style is AppKit's too, which draws a label's own words
+/// grey and which `ImageRenderer` cannot draw (measured on a Mac,
+/// 15 Dec 2026). So a Mac gets this: the label and nothing round it, in the
+/// tint where it sets no colour of its own, as iOS's borderless style draws
+/// it, dimmed under a press as the plain style dims it, and with no
+/// disabled look of its own, as iOS's borderless style draws a label that
+/// sets its colours (a disabled part draws itself from the disabled pair,
+/// decision 197).
+struct KozmosBorderlessButtonStyle<HoverShape: Shape>: ButtonStyle {
+    let hoverShape: HoverShape
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .foregroundStyle(.tint)
+            .opacity(configuration.isPressed ? KozmosFillButtonStyle<HoverShape>.plainPressedOpacity : 1)
+            .kozmosPointerHover(hoverShape)
+    }
+}
+
 extension View {
     /// The pointer's hover effect in `shape`, where there is a pointer to hover.
     @ViewBuilder
@@ -208,17 +233,38 @@ extension View {
         #endif
     }
 
-    /// The fill's style when `fillEmotion` is set, and the button's own
-    /// style otherwise. Callers decide it from what does not change while the
-    /// part is on screen — its variant and emotion — so the button is never
-    /// rebuilt under someone's finger or VoiceOver's cursor.
+    /// The fill's style when `fillEmotion` is set, and the borderless one
+    /// otherwise: a Kozmos button always has a style of its own, so it never
+    /// takes SwiftUI's automatic one, a bordered push button on a Mac.
+    /// Callers decide it from what does not change while the part is on
+    /// screen — its variant and emotion — so the button is never rebuilt
+    /// under someone's finger or VoiceOver's cursor.
     @ViewBuilder
     func kozmosFillButtonStyle<S: Shape>(_ fillEmotion: KozmosButtonEmotion?, hoverShape: S) -> some View {
         if fillEmotion != nil {
             buttonStyle(KozmosFillButtonStyle(hoverShape: hoverShape))
         } else {
-            self
+            kozmosBorderlessButtonStyle(hoverShape: hoverShape)
         }
+    }
+
+    /// A button with no fill and no edge of the style's own: on iOS and
+    /// iPadOS SwiftUI's borderless style, which its automatic style drew
+    /// there, so nothing there changes; on macOS and Mac Catalyst
+    /// `KozmosBorderlessButtonStyle`, which draws the same label with no
+    /// bezel round it.
+    @ViewBuilder
+    func kozmosBorderlessButtonStyle<S: Shape>(hoverShape: S) -> some View {
+        #if os(iOS) && !targetEnvironment(macCatalyst)
+        buttonStyle(.borderless)
+        #else
+        buttonStyle(KozmosBorderlessButtonStyle(hoverShape: hoverShape))
+        #endif
+    }
+
+    /// The borderless style, hovered as a rectangle where there is a pointer.
+    func kozmosBorderlessButtonStyle() -> some View {
+        kozmosBorderlessButtonStyle(hoverShape: Rectangle())
     }
 }
 

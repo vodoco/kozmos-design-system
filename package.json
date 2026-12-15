@@ -160,6 +160,7 @@
     "tokens:unitless:check": "node scripts/check-unitless-tokens.mjs",
     "components:classes:check": "node scripts/check-compiled-classes.mjs",
     "ios:shapes:check": "node scripts/check-ios-shape-direction.mjs",
+    "ios:buttons:check": "node scripts/check-ios-button-styles.mjs",
     "ios:line-spacing:check": "node scripts/check-ios-line-spacing.mjs",
     "packages:install:check": "node scripts/check-package-install.mjs",
     "packages:scope:check": "node scripts/check-package-scope.mjs",

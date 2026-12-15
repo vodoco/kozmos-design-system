@@ -292,25 +292,38 @@ final class KozmosTourStepTests: XCTestCase {
     }
 
     /// Close draws its mark, Pointr's x-close at 16 in a 44 ghost button in
-    /// the card's top end corner (decision 253): not an empty circle.
+    /// the card's top end corner (decision 253): not an empty circle. Its
+    /// frame is read as the card lays it out, on each platform: the ghost
+    /// button's own 44, 2 inside the card's end and 8 from its top, with only
+    /// the mark in it, centred, in the theme's blue on the card's surface. A
+    /// Mac drew it inside AppKit's bordered bezel until 15 Dec 2026, a grey
+    /// box 68 by 52 round the mark.
     @MainActor func testCloseDrawsItsMarkInTheTopEndCorner() throws {
+        var laidOut: CGRect?
         let drawn = try DrawnPixels.draw(
             KozmosTourStep(title: "Draw a room", onClose: {})
                 .frame(width: 372)
+                .environment(\.kozmosTourCloseProbe) { laidOut = $0 }
                 .environment(\.colorScheme, .light))
-        // The mark is the only thing in the theme's blue in the card's top
-        // end corner: found by its colour across that corner, wherever each
-        // platform lays the button out (a phone and a Mac place it a little
-        // apart). An empty circle has no blue; a ring would be 44 across.
-        let corner = CGRect(x: drawn.size.width - 96, y: 0, width: 96, height: 64)
-        let mark = drawn.boundingBox(in: corner) { r, g, b, a in
-            a > 200 && Int(b) - Int(r) > 60 && Int(b) - Int(g) > 30
-        }
-        let box = try XCTUnwrap(mark, "nothing in the theme's blue where Close's mark goes")
-        XCTAssertGreaterThanOrEqual(min(box.width, box.height), 6, "a mark, not a speck")
-        XCTAssertGreaterThan(box.midX, drawn.size.width - 60, "at the card's end")
-        XCTAssertLessThan(box.midY, 44, "on the title's line")
-        XCTAssertLessThanOrEqual(max(box.width, box.height), 17, "a 16 mark, not a 44 circle")
+        let close = try XCTUnwrap(laidOut, "Close was not laid out")
+        XCTAssertEqual(close.width, 44, accuracy: 0.5, "the ghost button's own 44 across, nothing round it")
+        XCTAssertEqual(close.height, 44, accuracy: 0.5, "the ghost button's own 44 down, nothing round it")
+        XCTAssertEqual(close.maxX, drawn.size.width - 2, accuracy: 0.5, "2 inside the card's end")
+        XCTAssertEqual(close.minY, 8, accuracy: 0.5, "8 from the card's top, centred on the title's first line")
+        let mark = try XCTUnwrap(
+            drawn.boundingBox(in: close) { r, g, b, a in a > 200 && Int(b) - Int(r) > 60 && Int(b) - Int(g) > 30 },
+            "nothing in the theme's blue in Close")
+        XCTAssertEqual(mark.midX, close.midX, accuracy: 1, "the mark is centred across Close")
+        XCTAssertEqual(mark.midY, close.midY, accuracy: 1, "the mark is centred down Close")
+        XCTAssertGreaterThanOrEqual(min(mark.width, mark.height), 6, "a mark, not a speck")
+        XCTAssertLessThanOrEqual(max(mark.width, mark.height), 17, "a 16 mark, not a 44 circle")
+        let surface = try DrawnPixels.resolved(KozmosColors.semanticsSurface0, in: .light)
+        let ink = try DrawnPixels.resolved(KozmosColors.componentsSecondaryButtonsThemedButtonForegroundContentIdle, in: .light)
+        // Read in Close's circle: the card's own rounded corner and its edge
+        // reach into the square's top end corner.
+        let strays = drawn.strays(in: close, ground: surface, inks: [ink])
+            .filter { hypot($0.point.x - close.midX, $0.point.y - close.midY) < 22 }
+        XCTAssertTrue(strays.isEmpty, "\(strays.count) pixels in Close are neither the card's surface nor its mark, as \(strays.prefix(3))")
     }
 
     // MARK: - Clicked for real, in a window on a Mac
@@ -351,6 +364,10 @@ final class KozmosTourStepTests: XCTestCase {
                 KozmosTourStep(title: "Layers", tourLabel: "Map tour", step: 2, stepCount: 5,
                                body: "Turn the map's layers on and off.", onNext: next, onClose: closed)
             }
+            // The card in its place at once: in a window that is never shown
+            // its arrival barely starts, and the card stays 8 short of its
+            // place and all but clear, where a SwiftUI button takes no click.
+            .environment(\.kozmosTourMotion, false)
             .environment(\.layoutDirection, direction)
             .environment(\.colorScheme, .light)
             .safeAreaInset(edge: .top, spacing: 0) { Color.clear.frame(height: bar) }
@@ -416,17 +433,24 @@ final class KozmosTourStepTests: XCTestCase {
             // The card starts 24 under the target's 44 and runs 372 from the
             // target's start: from its left left to right, from its right right
             // to left. Just inside its top, 20 in from its start and in its
-            // middle, is the card, which calls nothing; 20 in from its end is
-            // Close, in the top end corner; 20 past either end, the dim.
+            // middle, is the card, which calls nothing; 20 past either end, the
+            // dim. Close is its own 44 in the top end corner, 2 in from the end
+            // and 2 down beside the eyebrow: its middle is 24 in and 24 down.
+            // 60 in from the end, beside it, is the card, where a Mac's bezel
+            // round Close took the click until 15 Dec 2026.
             let cardTop = Self.targetInset.y + 44 + 24
             let into: CGFloat = direction == .rightToLeft ? -1 : 1
             let start = direction == .rightToLeft ? Self.window.width - Self.targetInset.x : Self.targetInset.x
             for (along, expected) in [
-                (20.0, [String]()), (186, []), (352, ["close"]), (392, ["outside"]), (-20, ["outside"]),
+                (20.0, [String]()), (186, []), (392, ["outside"]), (-20, ["outside"]),
             ] {
                 click(window, CGPoint(x: start + into * along, y: cardTop + 4))
                 XCTAssertEqual(events(), expected, "\(direction): \(along) along the card from its start")
             }
+            click(window, CGPoint(x: start + into * 348, y: cardTop + 24))
+            XCTAssertEqual(events(), ["close"], "\(direction): Close is in the card's top end corner")
+            click(window, CGPoint(x: start + into * 312, y: cardTop + 24))
+            XCTAssertEqual(events(), [], "\(direction): beside Close's own 44 is the card")
             click(window, CGPoint(x: start + into * 186, y: cardTop - 14))
             XCTAssertEqual(events(), ["outside"], "\(direction): above the card is dim")
         }
@@ -837,7 +861,8 @@ final class KozmosTourStepTests: XCTestCase {
             XCTAssertEqual(events(), ["outside"], "\(direction): the dim covers the bar")
             let start = direction == .rightToLeft ? Self.window.width - Self.targetInset.x : Self.targetInset.x
             let into: CGFloat = direction == .rightToLeft ? -1 : 1
-            click(window, CGPoint(x: start + into * 352, y: bar + Self.targetInset.y + 44 + 24 + 4))
+            // Close's middle: 24 in from the card's end and 24 down.
+            click(window, CGPoint(x: start + into * 348, y: bar + Self.targetInset.y + 44 + 24 + 24))
             XCTAssertEqual(events(), ["close"], "\(direction): Close is in the card's top end corner")
         }
     }

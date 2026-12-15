@@ -286,6 +286,7 @@ struct POIDetailExtendedContent: View {
                                 .frame(minHeight: 44)
                                 .contentShape(Rectangle())
                         }
+                        .kozmosBorderlessButtonStyle()
                     }
                 }
             }

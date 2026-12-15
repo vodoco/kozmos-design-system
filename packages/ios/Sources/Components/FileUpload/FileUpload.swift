@@ -306,6 +306,7 @@ public struct KozmosFileUpload: View {
                             .foregroundColor(KozmosColors.primitivesColorsForeground400.opacity(0.5))
                     )
                 }
+                .kozmosBorderlessButtonStyle(hoverShape: RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
             }
             // A refused pick, said under the part as React's field error is,
             // in the error colour; the files held stay (GAP-280).

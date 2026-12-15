@@ -174,6 +174,41 @@ struct DrawnPixels {
         return found
     }
 
+    /// The pixels inside `region` (in points) that are neither `ground`, nor
+    /// one of `inks`, nor an edge blending one into the ground: anything else
+    /// drawn there, a bezel's grey or a greyed label. Each is where it is, in
+    /// points, and its colour. Opaque grounds only: a blend is read as how far
+    /// a pixel has gone from the ground toward an ink, in the channel they
+    /// differ most in, and the other two must have gone as far, within
+    /// `tolerance` levels.
+    func strays(in region: CGRect, ground: (r: UInt8, g: UInt8, b: UInt8, a: UInt8),
+                inks: [(r: UInt8, g: UInt8, b: UInt8, a: UInt8)], tolerance: Double = 10)
+        -> [(point: CGPoint, colour: (r: UInt8, g: UInt8, b: UInt8, a: UInt8))] {
+        let x0 = max(0, Int(region.minX * scale)), x1 = min(width, Int(region.maxX * scale))
+        let y0 = max(0, Int(region.minY * scale)), y1 = min(height, Int(region.maxY * scale))
+        guard x0 < x1, y0 < y1 else { return [] }
+        let from = [Double(ground.r), Double(ground.g), Double(ground.b)]
+        func blends(_ p: [Double], toward ink: (r: UInt8, g: UInt8, b: UInt8, a: UInt8)) -> Bool {
+            let to = [Double(ink.r), Double(ink.g), Double(ink.b)]
+            let widest = (0..<3).max { abs(to[$0] - from[$0]) < abs(to[$1] - from[$1]) }!
+            guard abs(to[widest] - from[widest]) > 0 else { return zip(p, from).allSatisfy { abs($0 - $1) <= tolerance } }
+            let t = (p[widest] - from[widest]) / (to[widest] - from[widest])
+            guard t > -0.05, t < 1.05 else { return false }
+            return (0..<3).allSatisfy { abs(p[$0] - (from[$0] + t * (to[$0] - from[$0]))) <= tolerance }
+        }
+        var found: [(point: CGPoint, colour: (r: UInt8, g: UInt8, b: UInt8, a: UInt8))] = []
+        for y in y0..<y1 {
+            for x in x0..<x1 {
+                let i = (y * width + x) * 4
+                let p = [Double(rgba[i]), Double(rgba[i + 1]), Double(rgba[i + 2])]
+                if inks.contains(where: { blends(p, toward: $0) }) { continue }
+                found.append((CGPoint(x: (CGFloat(x) + 0.5) / scale, y: (CGFloat(y) + 0.5) / scale),
+                              (rgba[i], rgba[i + 1], rgba[i + 2], rgba[i + 3])))
+            }
+        }
+        return found
+    }
+
     /// The largest difference, in any channel of any pixel, between two
     /// drawings of one size; nil when their sizes differ. Two renders of the
     /// same view are not bit-for-bit alike once anything else has been drawn:

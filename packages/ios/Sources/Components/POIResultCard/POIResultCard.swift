@@ -799,7 +799,6 @@ private struct KozmosPOIResultHostActionButton: View {
             isDisabled: !enabled,
             leadingIconName: entry.iconName.flatMap { KozmosIcon.drawsArtwork(for: $0) ? $0 : nil },
             action: action)
-            .buttonStyle(.borderless)
             .accessibilityIdentifier("poi-result-host-action-\(entry.id)")
     }
 }
@@ -824,9 +823,9 @@ private struct KozmosPOIResultActionButton: View {
             isDisabled: !enabled,
             leadingIconName: showsNavigationIcon ? "navigation-pointer-01" : nil,
             action: action)
-            // Each action its own target, in a list row too. Borderless, not
-            // plain: a disabled Button draws itself from the disabled pair
-            // (decision 197), and the plain style would draw that at half.
-            .buttonStyle(.borderless)
+            // Each action its own target, in a list row too: KozmosButton
+            // sets its own style, the fill's or the borderless one, never
+            // the plain one, which would draw a disabled Button, drawn from
+            // the disabled pair (decision 197), at half.
     }
 }

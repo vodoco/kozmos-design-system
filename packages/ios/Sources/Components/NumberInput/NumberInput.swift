@@ -200,6 +200,7 @@ public struct KozmosNumberInput: View {
                 .font(.subheadline.weight(.semibold))
                 .frame(width: 44, height: 44)
         }
+        .kozmosBorderlessButtonStyle()
         .disabled(steppersDisabled)
         .background(fieldBackgroundColor)
         .foregroundColor(stepperColor)

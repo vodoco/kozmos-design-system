@@ -148,7 +148,8 @@ public struct KozmosIconButton: View {
     /// The emotion whose Primary Buttons tokens fill the button at rest,
     /// pressed and focused: the default variant is the theme fill, the
     /// destructive the danger and the secondary the neutral, as in Compose.
-    /// The others keep SwiftUI's own press.
+    /// The others are borderless (`kozmosBorderlessButtonStyle`): iOS's own
+    /// press, and no bezel on a Mac.
     var fillEmotion: KozmosButtonEmotion? {
         switch variant {
         case .default: return .themed

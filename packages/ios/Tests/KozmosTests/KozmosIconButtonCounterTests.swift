@@ -21,9 +21,6 @@ final class KozmosIconButtonCounterTests: XCTestCase {
 
     private func button(_ counter: Int?, size: KozmosIconButtonSize = .default) -> some View {
         KozmosIconButton(iconName: "questionmark.circle", size: size, counter: counter, action: {})
-            // The ghost button keeps the system's style, which on a Mac is a
-            // bezel round the label: plain, it draws as it does on a phone.
-            .buttonStyle(.plain)
             .padding(margin)
             .environment(\.colorScheme, .light)
     }
@@ -80,7 +77,7 @@ final class KozmosIconButtonCounterTests: XCTestCase {
         XCTAssertNil(try counterBox(button(nil), button(nil)))
         // The call every product makes today draws as a button with no count.
         let plain = KozmosIconButton(iconName: "questionmark.circle", action: {})
-            .buttonStyle(.plain).padding(margin).environment(\.colorScheme, .light)
+            .padding(margin).environment(\.colorScheme, .light)
         XCTAssertNil(try counterBox(plain, button(nil)), "the default draws a counter")
     }
 

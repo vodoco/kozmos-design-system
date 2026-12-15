@@ -6,6 +6,17 @@ Kozmos is consumed from this repository's `packages/ios` source as the `Kozmos` 
 
 Native source changes on `main` after the 0.19.0 snapshot below. Nothing here is tagged yet.
 
+- **Kozmos buttons draw no system bezel on a Mac.** A SwiftUI `Button` with no style takes the automatic one, borderless
+  on iOS and AppKit's bordered push button on macOS and Mac-idiom Catalyst: every ghost, outline, link and glass
+  `KozmosButton` and `KozmosIconButton`, and the buttons of Breadcrumb, the modal close (Drawer, Dialog), FileUpload,
+  FloorSelector's Escape, NumberInput, POIDetail's Read more, Pagination's Previous and Next, PasswordInput, Tag's
+  remove, Toast and ToggleButton, drew inside a grey bezel with padding of its own there, and laid out bigger
+  (TourStep's close sat in a grey box 68 by 52). Each now sets its own style: on iOS and iPadOS SwiftUI's borderless,
+  which the automatic style already drew there, so nothing there changes but that a Kozmos button in a `List` row is its
+  own target; on macOS and Mac Catalyst a Kozmos style that draws the same label with nothing round it, in the tint
+  where it sets no colour, dimmed under a press. A style set round a Kozmos button no longer reaches it.
+  `scripts/check-ios-button-styles.mjs` (`pnpm ios:buttons:check`, in CI) keeps every new `Button` styled; the items of
+  system menus are the menus'.
 - **`KozmosTourStep`, new (decision 70, GAP-188).** React's `TourStep` on SwiftUI: the card, `KozmosTourStep(title:...)`,
   shown with `.kozmosTourStep(open:target:anchor:side:align:onInteractOutside:)` on the region it is drawn over, beside
   the view marked `.kozmosTourTarget(_:)` with the `target` id, which Backdrop's new cut-out lights and which still

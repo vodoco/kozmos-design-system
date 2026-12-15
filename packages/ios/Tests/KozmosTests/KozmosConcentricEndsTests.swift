@@ -150,10 +150,9 @@ final class KozmosConcentricEndsTests: XCTestCase {
         }
     }
 
-    #if os(iOS)
-    /// On the default Tag, the theme fill, the remove is a white mark. On
-    /// iOS only: the Mac's default button style draws the remove as a
-    /// bordered button, with padding of its own.
+    /// On the default Tag, the theme fill, the remove is a white mark. On a
+    /// Mac too: the remove drew as AppKit's bordered button there, with
+    /// padding of its own, until it took a style of its own (15 Dec 2026).
     @MainActor func testATagsRemoveIsConcentricWithItsEnd() throws {
         for rightToLeft in [false, true] {
             let pixels = try draw(KozmosTag("Removable", onRemove: {}), rightToLeft: rightToLeft)
@@ -161,5 +160,4 @@ final class KozmosConcentricEndsTests: XCTestCase {
                                  "\(rightToLeft ? "rtl " : "")tag remove", where: Self.white)
         }
     }
-    #endif
 }
