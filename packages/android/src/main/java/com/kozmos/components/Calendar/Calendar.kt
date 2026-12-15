@@ -1,121 +1,122 @@
 package com.kozmos.components.calendar
 
-import android.content.res.Configuration
 import androidx.compose.foundation.background
-import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerColors
-import androidx.compose.material3.DatePickerDefaults
-import androidx.compose.material3.DateRangePicker
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
-import androidx.compose.material3.rememberDatePickerState
-import androidx.compose.material3.rememberDateRangePickerState
-import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.CollectionInfo
+import androidx.compose.ui.semantics.CollectionItemInfo
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.collectionInfo
+import androidx.compose.ui.semantics.collectionItemInfo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
-import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.max
+import androidx.compose.ui.unit.sp
 import com.kozmos.components.daterangepicker.KozmosDateRangeValue
+import com.kozmos.components.icon.resolveIconVector
+import com.kozmos.components.kozmosFocusRing
 import com.kozmos.components.themeprovider.KozmosMaterialTheme
-import com.kozmos.components.toPickerDate
-import com.kozmos.components.toPickerMillis
+import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
+import java.time.YearMonth
 import java.util.Locale
 
 /**
- * The days a [KozmosCalendar] lets be chosen, from React's `min`, `max`,
- * `isDateUnavailable` and `disabled`: on or after [min], on or before
- * [max], not unavailable, and nothing while disabled. A day outside them is
- * drawn, and can be read, but not chosen. Internal so a test reads it.
- */
-internal fun calendarChoosable(
-    day: LocalDate,
-    min: LocalDate?,
-    max: LocalDate?,
-    isDateUnavailable: ((LocalDate) -> Boolean)?,
-    disabled: Boolean
-): Boolean = !disabled &&
-    (min == null || !day.isBefore(min)) &&
-    (max == null || !day.isAfter(max)) &&
-    isDateUnavailable?.invoke(day) != true
-
-/** The years a [KozmosCalendar] can be moved through: Material's own range, narrowed to the bounds' years. */
-@OptIn(ExperimentalMaterial3Api::class)
-internal fun calendarYears(min: LocalDate?, max: LocalDate?): IntRange =
-    (min?.year ?: DatePickerDefaults.YearRange.first)..(max?.year ?: DatePickerDefaults.YearRange.last)
-
-/**
- * The range after [day] is chosen, as React's: the start alone when there is
- * none or both ends are chosen; else both ends, in order, whichever was
- * chosen first.
- */
-internal fun calendarRangeAfter(held: KozmosDateRangeValue, day: LocalDate): KozmosDateRangeValue {
-    val start = held.start
-    if (start == null || held.end != null) return KozmosDateRangeValue(start = day)
-    return if (day.isBefore(start)) KozmosDateRangeValue(day, start) else KozmosDateRangeValue(start, day)
-}
-
-/** The month a calendar opens on: the chosen day's, else today's, as React's. */
-internal fun calendarOpeningMonth(chosen: LocalDate?, today: LocalDate = LocalDate.now()): LocalDate =
-    (chosen ?: today).withDayOfMonth(1)
-
-/**
- * A month to choose a day in, as React's `Calendar` with `mode="single"`
- * (decision 104): Material's inline date picker, which Compose gives, drawn
- * in Kozmos's tokens. The chosen day is theme/500 with the themed button's
- * words; the weekdays and the days that cannot be chosen are foreground/400;
- * today is ringed (Material marks today with a ring, where React fills it
- * with background/100); there is no surface, as React draws none: DatePicker
- * opens it in a dialog, and a page can set it on a Card. Each day keeps
- * Material's 48dp target.
+ * A month grid, one month or two side by side, to choose a day in: Kozmos's
+ * own calendar, drawn and behaving as React's `Calendar` with
+ * `mode="single"` (decision 258, which replaced the Material date picker
+ * decision 106 had drawn here). It draws no surface: DatePicker opens it in
+ * Kozmos's Popover, and a page can set it on a Card.
  *
- * Controlled, as React's `value` and `onValueChange`: [value] is the day
- * drawn as chosen, null for none, and [onValueChange] is called with each
- * day chosen; a day the host does not take is not drawn as chosen. A tap on
- * the day already chosen calls nothing: Material's picker reports no tap, only
- * a change of day, where React's calls `onValueChange` again. A day can be
- * chosen only on or after [min], on or before [max], and when
- * [isDateUnavailable] is not true of it. [readOnly]: the days can be reached
- * and read, and a tap chooses nothing. [disabled]: nothing can be chosen,
- * tapped or reached, as React's turns its navigation off; drawn at half,
- * TalkBack reads it as one disabled stop, its month and the chosen day.
- * Given less height than its month needs, it scrolls.
+ * Controlled, as Compose's state is hoisted: [value] is the day drawn as
+ * chosen, null for none, and [onValueChange] is called each time a day is
+ * chosen, the chosen one included, as React's is. A day can be chosen only
+ * on or after [min], on or before [max], and when [isDateUnavailable] is not
+ * true of it; such a day can still be reached and read, and the months stop
+ * at the bounds. [readOnly]: the days are reached and read, and nothing is
+ * chosen. [disabled]: nothing can be chosen or reached, drawn at half.
  *
- * [locale] names the months; null is the app's. Material 1.1.2 takes the
- * first day of the week and the weekdays' names from the device's default
- * locale, so those do not follow [locale]. It shows one month, with no
- * `months`, `today`, `defaultMonth` or `onMonthChange`, and its previous and
- * next month buttons are Material's, with Material's names.
+ * [months] shows one month or two, 12 apart, side by side where there is
+ * room and stacked where there is not, as React's wrap; where even one is
+ * wider than its room (the largest font scales), they scroll sideways. The
+ * first month shown is [month] (controlled) or the calendar's own, starting
+ * at [defaultMonth], else the value's month, else today's; [onMonthChange]
+ * hears each new one. [today] is the day drawn as today, by default the
+ * device's.
+ *
+ * [locale] (else the app's) names the months, the weekdays and the days and
+ * picks the first day of the week, as React's `Intl` does; the grid is
+ * Gregorian, as React's, so a locale whose own calendar is another shows the
+ * Gregorian months in its own words and digits.
+ *
+ * TalkBack reads each month's title as a heading, then a grid of weeks, a
+ * day at a time: each day by its full date, with the locale's word for
+ * today after today's, chosen days selected, closed days disabled; read
+ * only, the days are text. A new month is announced. With a keyboard the
+ * grid is one focus stop: the arrows move a day or a week (as the layout
+ * reads, so mirrored right to left), Home and End to the week's ends, Page
+ * Up and Page Down a month, with Shift a year, and Enter or Space chooses;
+ * [autoFocus] focuses it.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun KozmosCalendar(
     value: LocalDate?,
@@ -126,74 +127,35 @@ fun KozmosCalendar(
     isDateUnavailable: ((LocalDate) -> Boolean)? = null,
     locale: Locale? = null,
     disabled: Boolean = false,
-    readOnly: Boolean = false
+    readOnly: Boolean = false,
+    months: Int = 1,
+    month: YearMonth? = null,
+    defaultMonth: YearMonth? = null,
+    onMonthChange: ((YearMonth) -> Unit)? = null,
+    today: LocalDate? = null,
+    autoFocus: Boolean = false,
+    previousMonthLabel: String = "Previous month",
+    nextMonthLabel: String = "Next month"
 ) {
-    val state = rememberDatePickerState(
-        initialSelectedDateMillis = value?.toPickerMillis(),
-        initialDisplayedMonthMillis = calendarOpeningMonth(value).toPickerMillis(),
-        yearRange = calendarYears(min, max)
+    CalendarCore(
+        range = false, single = value, start = null, end = null,
+        onChoose = { day, _ -> onValueChange(day) },
+        modifier = modifier, min = min, max = max, isDateUnavailable = isDateUnavailable, locale = locale,
+        disabled = disabled, readOnly = readOnly, months = months, month = month, defaultMonth = defaultMonth,
+        onMonthChange = onMonthChange, today = today, autoFocus = autoFocus,
+        previousMonthLabel = previousMonthLabel, nextMonthLabel = nextMonthLabel
     )
-    val chosen by rememberUpdatedState(value)
-    val choose by rememberUpdatedState(onValueChange)
-    val refuses by rememberUpdatedState(readOnly || disabled)
-    // Each day passed to the host: once it has had its say, its day is drawn.
-    var asked by remember { mutableIntStateOf(0) }
-    // The host's day is the one drawn: a new value is shown at once, and a
-    // day it did not take goes back to its own.
-    LaunchedEffect(value, asked) {
-        val millis = value?.toPickerMillis()
-        if (state.selectedDateMillis != millis) state.setSelection(millis)
-    }
-    // A tap is the host's to keep: it is passed on, or, read-only, undone.
-    LaunchedEffect(state) {
-        snapshotFlow { state.selectedDateMillis }.collect { millis ->
-            val held = chosen?.toPickerMillis()
-            if (millis == held) return@collect
-            if (refuses || millis == null) {
-                state.setSelection(held)
-            } else {
-                choose(millis.toPickerDate())
-                asked++
-            }
-        }
-    }
-    CalendarFrame(
-        modifier,
-        locale,
-        disabled,
-        month = calendarOpeningMonth(value),
-        chosen = listOfNotNull(value)
-    ) {
-        BoxWithConstraints {
-            // Material's month is a set height: given less, it draws its weeks
-            // over its weekdays. Here it scrolls instead; in a list that
-            // scrolls already, it takes its height.
-            val fits = if (constraints.hasBoundedHeight) Modifier.verticalScroll(rememberScrollState()) else Modifier
-            DatePicker(
-                state = state,
-                modifier = fits,
-                dateValidator = { calendarChoosable(it.toPickerDate(), min, max, isDateUnavailable, disabled) },
-                title = null,
-                headline = null,
-                showModeToggle = false,
-                colors = kozmosCalendarColors()
-            )
-        }
-    }
 }
 
 /**
- * Days in a range, as React's `Calendar` with `mode="range"`: Material's
- * inline range picker, drawn in Kozmos's tokens, the two ends theme/500 and
- * the days between theme/100. [onValueChange] is called with the start
- * alone when a first day is chosen, and with both ends, in order, when the
- * second is, before the first or after it, as React's; a range the host
- * does not take is not drawn as chosen. Material's range picker is a list of months that
- * scrolls up and down, at most 456 high here, where React shows one or two
- * months side by side. Bounds, [readOnly], [disabled] and [locale] are the
- * single calendar's.
+ * Days in a range, as React's `Calendar` with `mode="range"`: the two ends
+ * theme/500 and the days between theme/100. [onValueChange] is called with
+ * the start alone when a first day is chosen, and with both ends, in order,
+ * when the second is, before the first or after it; the next choice starts
+ * again. While a range has only its start, the day under the pointer or the
+ * keyboard's day shows where it would end. The rest is the single
+ * calendar's.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun KozmosCalendar(
     value: KozmosDateRangeValue,
@@ -204,206 +166,468 @@ fun KozmosCalendar(
     isDateUnavailable: ((LocalDate) -> Boolean)? = null,
     locale: Locale? = null,
     disabled: Boolean = false,
-    readOnly: Boolean = false
+    readOnly: Boolean = false,
+    months: Int = 1,
+    month: YearMonth? = null,
+    defaultMonth: YearMonth? = null,
+    onMonthChange: ((YearMonth) -> Unit)? = null,
+    today: LocalDate? = null,
+    autoFocus: Boolean = false,
+    previousMonthLabel: String = "Previous month",
+    nextMonthLabel: String = "Next month"
 ) {
-    val state = rememberDateRangePickerState(
-        initialSelectedStartDateMillis = value.start?.toPickerMillis(),
-        initialSelectedEndDateMillis = value.end?.toPickerMillis(),
-        initialDisplayedMonthMillis = calendarOpeningMonth(value.start).toPickerMillis(),
-        yearRange = calendarYears(min, max)
+    CalendarCore(
+        range = true, single = null, start = value.start, end = value.end,
+        onChoose = { start, end -> onValueChange(KozmosDateRangeValue(start, end)) },
+        modifier = modifier, min = min, max = max, isDateUnavailable = isDateUnavailable, locale = locale,
+        disabled = disabled, readOnly = readOnly, months = months, month = month, defaultMonth = defaultMonth,
+        onMonthChange = onMonthChange, today = today, autoFocus = autoFocus,
+        previousMonthLabel = previousMonthLabel, nextMonthLabel = nextMonthLabel
     )
-    val chosen by rememberUpdatedState(value)
-    val choose by rememberUpdatedState(onValueChange)
-    val refuses by rememberUpdatedState(readOnly || disabled)
-    var asked by remember { mutableIntStateOf(0) }
-    LaunchedEffect(value, asked) {
-        val start = value.start?.toPickerMillis()
-        val end = value.end?.toPickerMillis()
-        if (state.selectedStartDateMillis != start || state.selectedEndDateMillis != end) {
-            state.setSelection(start, end)
+}
+
+/**
+ * The calendar's sizes, React's `owned-calendar.css`: a 36 day in one month
+ * and a 40 day in a range, with the Control corner; a 32 header and 32 month
+ * buttons with a 16 chevron; a 20 weekday row 4 above the weeks' spacing; 8
+ * between the header and the weekdays; months 12 apart. What React writes in
+ * rems is written here in sp, so it grows with the font scale; its pixels
+ * stay dp. Android is touch first, so React's `@media (pointer: coarse)`
+ * rule holds (GAP-313): each day and month button keeps a 44 target, and
+ * the space between them grows until neighbouring targets meet: one month's
+ * 36 days are 8 apart, a range's 40 keep 4, and the month buttons are 12
+ * apart.
+ */
+internal data class CalendarMetrics(
+    val day: Dp,
+    val gap: Dp,
+    val header: Dp,
+    val navButton: Dp,
+    val navIcon: Dp,
+    val navGap: Dp,
+    val weekdayRow: Dp
+) {
+    /** A month's width: seven days and the six spaces between them. */
+    val monthWidth: Dp get() = day * 7 + gap * 6
+
+    companion object {
+        val px: Dp = KozmosDimensions.primitivesLayoutSpacing50
+        val headerGap: Dp = KozmosDimensions.primitivesLayoutSpacing100
+        val monthGap: Dp = KozmosDimensions.primitivesLayoutSpacing150
+
+        /** The sizes for one rem, 16sp in dp at the font scale. */
+        fun of(range: Boolean, rem: Dp): CalendarMetrics {
+            val day = rem * if (range) 2.5f else 2.25f
+            val tap = rem * 2.75f
+            return CalendarMetrics(
+                day = day,
+                gap = max(px, tap - day),
+                header = rem * 2,
+                navButton = rem * 2,
+                navIcon = rem,
+                navGap = max(px, tap - rem * 2),
+                weekdayRow = rem * 1.25f
+            )
         }
-    }
-    LaunchedEffect(state) {
-        snapshotFlow { state.selectedStartDateMillis to state.selectedEndDateMillis }.collect { (start, end) ->
-            val held = chosen
-            if (start == held.start?.toPickerMillis() && end == held.end?.toPickerMillis()) return@collect
-            if (refuses || start == null) {
-                state.setSelection(held.start?.toPickerMillis(), held.end?.toPickerMillis())
-            } else {
-                // The day tapped: Material ends the range on it, or starts
-                // one with it, a day before the start too, where React ends
-                // the range there.
-                val day = (end ?: start).toPickerDate()
-                choose(calendarRangeAfter(held, day))
-                asked++
-            }
-        }
-    }
-    CalendarFrame(
-        modifier,
-        locale,
-        disabled,
-        month = calendarOpeningMonth(value.start),
-        chosen = listOfNotNull(value.start, value.end)
-    ) {
-        DateRangePicker(
-            state = state,
-            // Material's months scroll in a list, which needs a bounded height.
-            modifier = Modifier.heightIn(max = 456.dp),
-            dateValidator = { calendarChoosable(it.toPickerDate(), min, max, isDateUnavailable, disabled) },
-            title = null,
-            headline = null,
-            showModeToggle = false,
-            colors = kozmosCalendarColors()
-        )
     }
 }
 
 /**
- * The calendar in [locale], when there is one, and, disabled, at half, deaf
- * to touch and out of focus's way, as React's `data-disabled` with its
- * navigation off: what is drawn is the same month, so the shape does not
- * move, and TalkBack hears one disabled stop, [month] and the [chosen] days.
- * [month] is the one it opens on: Material 1.1.2's state does not say which
- * month is shown, and disabled, it is not moved.
+ * How a day is filled and inked, React's cascade: today background/100 at
+ * rest; under the pointer or the finger the hover fill, unless it is closed,
+ * chosen or in the range; the range's days theme/100; a chosen day and a
+ * range's ends theme/500 under the themed button's words (decision 59). A
+ * closed day is foreground/400, the closed rule after the chosen one.
  */
-@OptIn(ExperimentalComposeUiApi::class)
+internal enum class CalendarDayFill { None, Today, Hover, Band, Chosen }
+internal enum class CalendarDayInk { Text, Muted, OnChosen }
+
+internal fun calendarDayFill(selected: Boolean, inRange: Boolean, today: Boolean, hovered: Boolean, closed: Boolean, disabled: Boolean) = when {
+    selected -> CalendarDayFill.Chosen
+    inRange -> CalendarDayFill.Band
+    hovered && !closed && !disabled -> CalendarDayFill.Hover
+    today -> CalendarDayFill.Today
+    else -> CalendarDayFill.None
+}
+
+internal fun calendarDayInk(selected: Boolean, closed: Boolean) = when {
+    closed -> CalendarDayInk.Muted
+    selected -> CalendarDayInk.OnChosen
+    else -> CalendarDayInk.Text
+}
+
 @Composable
-private fun CalendarFrame(
+private fun CalendarDayFill.color(): Color = when (this) {
+    CalendarDayFill.None -> Color.Transparent
+    CalendarDayFill.Today -> KozmosThemeTokens.primitivesColorsBackground100
+    CalendarDayFill.Hover -> KozmosThemeTokens.semanticsHoverFill
+    CalendarDayFill.Band -> KozmosThemeTokens.primitivesColorsTheme100
+    CalendarDayFill.Chosen -> KozmosThemeTokens.primitivesColorsTheme500
+}
+
+@Composable
+private fun CalendarDayInk.color(): Color = when (this) {
+    CalendarDayInk.Text -> KozmosThemeTokens.primitivesColorsForeground0
+    CalendarDayInk.Muted -> KozmosThemeTokens.primitivesColorsForeground400
+    CalendarDayInk.OnChosen -> KozmosThemeTokens.componentsPrimaryButtonsThemedButtonForegroundContentIdle
+}
+
+/** The keys the grid takes, as React's. */
+private fun calendarKeyOf(key: Key): CalendarKey? = when (key) {
+    Key.DirectionLeft -> CalendarKey.Left
+    Key.DirectionRight -> CalendarKey.Right
+    Key.DirectionUp -> CalendarKey.Up
+    Key.DirectionDown -> CalendarKey.Down
+    Key.MoveHome -> CalendarKey.Home
+    Key.MoveEnd -> CalendarKey.End
+    Key.PageUp -> CalendarKey.PageUp
+    Key.PageDown -> CalendarKey.PageDown
+    else -> null
+}
+
+@Composable
+private fun CalendarCore(
+    range: Boolean,
+    single: LocalDate?,
+    start: LocalDate?,
+    end: LocalDate?,
+    onChoose: (LocalDate, LocalDate?) -> Unit,
     modifier: Modifier,
+    min: LocalDate?,
+    max: LocalDate?,
+    isDateUnavailable: ((LocalDate) -> Boolean)?,
     locale: Locale?,
     disabled: Boolean,
-    month: LocalDate,
-    chosen: List<LocalDate>,
-    content: @Composable () -> Unit
+    readOnly: Boolean,
+    months: Int,
+    month: YearMonth?,
+    defaultMonth: YearMonth?,
+    onMonthChange: ((YearMonth) -> Unit)?,
+    today: LocalDate?,
+    autoFocus: Boolean,
+    previousMonthLabel: String,
+    nextMonthLabel: String
 ) {
-    val base = LocalConfiguration.current
-    val configuration = remember(base, locale) {
-        if (locale == null) base else Configuration(base).apply { setLocale(locale) }
+    val names = CalendarNames.of(locale ?: LocalConfiguration.current.locales[0] ?: Locale.getDefault())
+    val shownMonths = if (months >= 2) 2 else 1
+    val todayDay = today ?: remember { LocalDate.now() }
+    val base = CalendarModel(
+        range = range, months = shownMonths, single = single, start = start, end = end, min = min, max = max,
+        today = todayDay, first = YearMonth.from(todayDay), isUnavailable = isDateUnavailable ?: { false }
+    )
+    val opening = base.openingMonth(defaultMonth)
+    var ownMonth by remember { mutableStateOf(opening) }
+    var focusedDay by remember { mutableStateOf<LocalDate?>(null) }
+    var pointerDay by remember { mutableStateOf<LocalDate?>(null) }
+    var gridFocused by remember { mutableStateOf(false) }
+    val model = base.copy(
+        first = month ?: ownMonth, focusedDay = focusedDay, pointerDay = pointerDay, gridFocused = gridFocused
+    )
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val keyboard = LocalInputModeManager.current.inputMode == InputMode.Keyboard
+    val gridFocus = remember { FocusRequester() }
+
+    fun setFirstMonth(next: YearMonth) {
+        if (next == model.first) return
+        ownMonth = next
+        onMonthChange?.invoke(next)
     }
-    val said = locale ?: configuration.locales[0] ?: Locale.getDefault()
-    val off = if (!disabled) Modifier else Modifier
-        .clearAndSetSemantics {
-            contentDescription = DateTimeFormatter.ofPattern("LLLL yyyy", said).format(month)
-            if (chosen.isNotEmpty()) {
-                val day = DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(said)
-                stateDescription = chosen.joinToString(" – ") { day.format(it) }
+
+    fun choose(day: LocalDate) {
+        val choice = model.choosing(day, disabled, readOnly) ?: return
+        focusedDay = day
+        onChoose(choice.first, choice.second)
+    }
+
+    val rem = with(LocalDensity.current) { 16.sp.toDp() }
+    val metrics = CalendarMetrics.of(range, rem)
+
+    BoxWithConstraints(modifier.alpha(if (disabled) 0.5f else 1f)) {
+        val sideBySide = shownMonths == 2 && maxWidth >= metrics.monthWidth * 2 + CalendarMetrics.monthGap
+        val fits = maxWidth >= metrics.monthWidth
+        // The months are one focus stop, as React's grid: its days are
+        // reached with the keys, the month buttons with Tab.
+        val keys = Modifier
+            .focusRequester(gridFocus)
+            .onFocusChanged { gridFocused = it.isFocused }
+            .onKeyEvent { event ->
+                if (disabled || event.type != KeyEventType.KeyDown) return@onKeyEvent false
+                when (event.key) {
+                    Key.Enter, Key.NumPadEnter, Key.Spacebar -> {
+                        choose(model.activeDay)
+                        true
+                    }
+                    else -> {
+                        val key = calendarKeyOf(event.key) ?: return@onKeyEvent false
+                        val (next, day) = model.pressing(key, event.isShiftPressed, names.firstDay, rtl)
+                        setFirstMonth(next)
+                        focusedDay = day
+                        // The keyboard moved last: its day shows where a range would end.
+                        pointerDay = null
+                        true
+                    }
+                }
             }
-            disabled()
-        }
-        // Neither Tab, the arrows nor a request can move focus into it.
-        .focusProperties { enter = { FocusRequester.Cancel } }
-        .focusGroup()
-    CompositionLocalProvider(LocalConfiguration provides configuration) {
-        Box(modifier.alpha(if (disabled) 0.5f else 1f).then(off)) {
-            content()
-            if (disabled) {
-                Box(
-                    Modifier
-                        .matchParentSize()
-                        .pointerInput(Unit) {
-                            awaitPointerEventScope {
-                                while (true) {
-                                    awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
-                                }
-                            }
+            .focusable(enabled = !disabled)
+            .then(if (fits) Modifier else Modifier.horizontalScroll(rememberScrollState()))
+        val each: @Composable () -> Unit = {
+            for (offset in 0 until shownMonths) {
+                CalendarMonth(
+                    month = model.first.plusMonths(offset.toLong()),
+                    showsButtons = offset == shownMonths - 1,
+                    model = model,
+                    names = names,
+                    metrics = metrics,
+                    disabled = disabled,
+                    readOnly = readOnly,
+                    // Drawn for a keyboard, as React's focus-visible ring: a
+                    // calendar opened by touch takes focus and shows none.
+                    ringShown = gridFocused && keyboard,
+                    previousMonthLabel = previousMonthLabel,
+                    nextMonthLabel = nextMonthLabel,
+                    choose = ::choose,
+                    step = { by ->
+                        val (next, day) = model.stepping(by)
+                        setFirstMonth(next)
+                        focusedDay = day
+                    },
+                    point = { day, inside ->
+                        if (range) {
+                            if (inside) pointerDay = day else if (pointerDay == day) pointerDay = null
                         }
+                    }
                 )
             }
         }
+        if (sideBySide) {
+            Row(keys, horizontalArrangement = Arrangement.spacedBy(CalendarMetrics.monthGap)) { each() }
+        } else {
+            Column(keys, verticalArrangement = Arrangement.spacedBy(CalendarMetrics.monthGap)) { each() }
+        }
+        // Here, where the grid is composed: BoxWithConstraints composes its
+        // content as it measures, after the calendar's own effects.
+        LaunchedEffect(Unit) {
+            if (autoFocus && !disabled) runCatching { gridFocus.requestFocus() }
+        }
     }
 }
 
-/**
- * Material's date picker colours in Kozmos's tokens, as React's calendar
- * draws them: no surface; the month, years and days in foreground/0; the
- * weekdays and days that cannot be chosen in foreground/400; a chosen day
- * and the range's ends theme/500 with the themed button's words; the days
- * between theme/100; today ringed in background/200.
- */
-@OptIn(ExperimentalMaterial3Api::class)
+/** One month: its title and, on the last month, the month buttons; 8 under them, the weekdays and six weeks. */
 @Composable
-internal fun kozmosCalendarColors(): DatePickerColors {
-    val chosenFill = KozmosThemeTokens.primitivesColorsTheme500
-    val chosenInk = KozmosThemeTokens.componentsPrimaryButtonsThemedButtonForegroundContentIdle
-    return DatePickerDefaults.colors(
-        containerColor = Color.Transparent,
-        titleContentColor = KozmosThemeTokens.primitivesColorsForeground0,
-        headlineContentColor = KozmosThemeTokens.primitivesColorsForeground0,
-        weekdayContentColor = KozmosThemeTokens.primitivesColorsForeground400,
-        subheadContentColor = KozmosThemeTokens.primitivesColorsForeground0,
-        yearContentColor = KozmosThemeTokens.primitivesColorsForeground0,
-        currentYearContentColor = KozmosThemeTokens.primitivesColorsTheme600,
-        selectedYearContentColor = chosenInk,
-        selectedYearContainerColor = chosenFill,
-        dayContentColor = KozmosThemeTokens.primitivesColorsForeground0,
-        disabledDayContentColor = KozmosThemeTokens.primitivesColorsForeground400,
-        selectedDayContentColor = chosenInk,
-        disabledSelectedDayContentColor = chosenInk.copy(alpha = 0.5f),
-        selectedDayContainerColor = chosenFill,
-        disabledSelectedDayContainerColor = chosenFill.copy(alpha = 0.5f),
-        todayContentColor = KozmosThemeTokens.primitivesColorsForeground0,
-        todayDateBorderColor = KozmosThemeTokens.primitivesColorsBackground200,
-        dayInSelectionRangeContentColor = KozmosThemeTokens.primitivesColorsForeground0,
-        dayInSelectionRangeContainerColor = KozmosThemeTokens.primitivesColorsTheme100
-    )
-}
-
-private val previewDay = LocalDate.of(2026, 5, 25)
-
-@Preview(name = "Default")
-@Composable
-private fun KozmosCalendarDefaultPreview() = KozmosMaterialTheme {
-    Box(Modifier.background(KozmosThemeTokens.semanticsSurface0).padding(12.dp)) {
-        KozmosCalendar(value = previewDay, onValueChange = {})
+private fun CalendarMonth(
+    month: YearMonth,
+    showsButtons: Boolean,
+    model: CalendarModel,
+    names: CalendarNames,
+    metrics: CalendarMetrics,
+    disabled: Boolean,
+    readOnly: Boolean,
+    ringShown: Boolean,
+    previousMonthLabel: String,
+    nextMonthLabel: String,
+    choose: (LocalDate) -> Unit,
+    step: (Long) -> Unit,
+    point: (LocalDate, Boolean) -> Unit
+) {
+    val days = calendarMonthGrid(month, names.firstDay)
+    Column(Modifier.width(metrics.monthWidth), verticalArrangement = Arrangement.spacedBy(CalendarMetrics.headerGap)) {
+        Row(
+            Modifier.heightIn(min = metrics.header),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing100)
+        ) {
+            Text(
+                text = names.title(month),
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Medium,
+                color = KozmosThemeTokens.primitivesColorsForeground0,
+                modifier = Modifier
+                    .weight(1f)
+                    // A heading, and a new month is said, as React's polite live title.
+                    .semantics {
+                        heading()
+                        liveRegion = LiveRegionMode.Polite
+                    }
+            )
+            if (showsButtons) {
+                Row(horizontalArrangement = Arrangement.spacedBy(metrics.navGap)) {
+                    CalendarMonthButton("chevron-left", previousMonthLabel, metrics, enabled = !disabled && model.canGoBack) { step(-1) }
+                    CalendarMonthButton("chevron-right", nextMonthLabel, metrics, enabled = !disabled && model.canGoForward) { step(1) }
+                }
+            }
+        }
+        Column(
+            verticalArrangement = Arrangement.spacedBy(metrics.gap),
+            // Each month is a grid of six weeks by seven days.
+            modifier = Modifier.semantics { collectionInfo = CollectionInfo(rowCount = 6, columnCount = 7) }
+        ) {
+            // Every day's name says its weekday, so the columns' names are not said here.
+            Row(
+                Modifier
+                    .padding(bottom = CalendarMetrics.px)
+                    .clearAndSetSemantics { },
+                horizontalArrangement = Arrangement.spacedBy(metrics.gap)
+            ) {
+                names.weekdays.forEach { weekday ->
+                    Box(Modifier.size(metrics.day, metrics.weekdayRow), contentAlignment = Alignment.Center) {
+                        Text(
+                            text = weekday,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = KozmosThemeTokens.primitivesColorsForeground400,
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                    }
+                }
+            }
+            for (week in 0 until 6) {
+                Row(horizontalArrangement = Arrangement.spacedBy(metrics.gap)) {
+                    for (column in 0 until 7) {
+                        CalendarDay(
+                            cell = model.cell(days[week * 7 + column], month, disabled),
+                            row = week,
+                            column = column,
+                            names = names,
+                            metrics = metrics,
+                            disabled = disabled,
+                            readOnly = readOnly,
+                            ringShown = ringShown,
+                            choose = choose,
+                            point = point
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 
-@Preview(name = "Range")
+/** A day: another month's, drawn for the eye only, or one that says its full date and its state. */
 @Composable
-private fun KozmosCalendarRangePreview() = KozmosMaterialTheme {
-    Box(Modifier.background(KozmosThemeTokens.semanticsSurface0).padding(12.dp)) {
-        KozmosCalendar(
-            value = KozmosDateRangeValue(LocalDate.of(2026, 5, 21), previewDay),
-            onValueChange = {}
+private fun CalendarDay(
+    cell: CalendarCell,
+    row: Int,
+    column: Int,
+    names: CalendarNames,
+    metrics: CalendarMetrics,
+    disabled: Boolean,
+    readOnly: Boolean,
+    ringShown: Boolean,
+    choose: (LocalDate) -> Unit,
+    point: (LocalDate, Boolean) -> Unit
+) {
+    val shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl)
+    if (cell.outside) {
+        Box(Modifier.size(metrics.day).clearAndSetSemantics { }, contentAlignment = Alignment.Center) {
+            Text(
+                text = names.number(cell.day),
+                style = MaterialTheme.typography.bodyMedium,
+                color = KozmosThemeTokens.primitivesColorsForeground400,
+                maxLines = 1
+            )
+        }
+        return
+    }
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val hovered by interaction.collectIsHoveredAsState()
+    LaunchedEffect(hovered) { point(cell.day, hovered) }
+    val fill = calendarDayFill(cell.ends, cell.inRange, cell.today, hovered || (pressed && !readOnly), cell.closed, disabled)
+    val ink = calendarDayInk(cell.ends, cell.closed)
+    val name = if (cell.today) "${names.full(cell.day)}, ${names.today}" else names.full(cell.day)
+    Box(
+        Modifier
+            .size(metrics.day)
+            .kozmosFocusRing(ringShown && cell.active, shape)
+            .clip(shape)
+            .background(fill.color())
+            .hoverable(interaction, enabled = !disabled)
+            // The grid takes the keyboard's focus; a day is reached with its keys.
+            .focusProperties { canFocus = false }
+            .then(
+                if (readOnly && !disabled) {
+                    Modifier
+                } else {
+                    Modifier.clickable(
+                        interactionSource = interaction,
+                        indication = null,
+                        enabled = !disabled && !cell.closed,
+                        role = Role.Button
+                    ) { choose(cell.day) }
+                }
+            )
+            .semantics(mergeDescendants = true) {
+                contentDescription = name
+                if (cell.selected) selected = true
+                if (cell.closed && readOnly) disabled()
+                collectionItemInfo = CollectionItemInfo(row, 1, column, 1)
+            },
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = names.number(cell.day),
+            style = MaterialTheme.typography.bodyMedium,
+            color = ink.color(),
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            overflow = TextOverflow.Clip,
+            modifier = Modifier.clearAndSetSemantics { }
         )
     }
 }
 
-@Preview(name = "Bounds")
+/** A month button: a 32 square, its chevron in ink 400, ink 0 under the pointer or the finger; disabled at half. */
 @Composable
-private fun KozmosCalendarBoundsPreview() = KozmosMaterialTheme {
-    Box(Modifier.background(KozmosThemeTokens.semanticsSurface0).padding(12.dp)) {
-        KozmosCalendar(
-            value = previewDay, onValueChange = {},
-            min = LocalDate.of(2026, 5, 18), max = LocalDate.of(2026, 6, 12)
+private fun CalendarMonthButton(icon: String, label: String, metrics: CalendarMetrics, enabled: Boolean, onClick: () -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val hovered by interaction.collectIsHoveredAsState()
+    Box(
+        Modifier
+            .size(metrics.navButton)
+            .clip(RoundedCornerShape(KozmosDimensions.semanticsRadiusControl))
+            .alpha(if (enabled) 1f else 0.5f)
+            .hoverable(interaction, enabled = enabled)
+            .clickable(interactionSource = interaction, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = label },
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = resolveIconVector(icon),
+            contentDescription = null,
+            tint = if (enabled && (pressed || hovered)) {
+                KozmosThemeTokens.primitivesColorsForeground0
+            } else {
+                KozmosThemeTokens.primitivesColorsForeground400
+            },
+            modifier = Modifier.size(metrics.navIcon)
         )
     }
 }
 
-@Preview(name = "Unavailable")
+@Preview(showBackground = true)
 @Composable
-private fun KozmosCalendarUnavailablePreview() = KozmosMaterialTheme {
-    Box(Modifier.background(KozmosThemeTokens.semanticsSurface0).padding(12.dp)) {
+private fun KozmosCalendarPreview() {
+    KozmosMaterialTheme {
         KozmosCalendar(
-            value = previewDay, onValueChange = {},
-            isDateUnavailable = { it.dayOfWeek.value >= 6 }
+            value = LocalDate.of(2026, 5, 25),
+            onValueChange = {},
+            today = LocalDate.of(2026, 5, 22),
+            modifier = Modifier.padding(12.dp)
         )
     }
 }
 
-@Preview(name = "Locale", locale = "de")
+@Preview(showBackground = true, widthDp = 700)
 @Composable
-private fun KozmosCalendarLocalePreview() = KozmosMaterialTheme {
-    Box(Modifier.background(KozmosThemeTokens.semanticsSurface0).padding(12.dp)) {
-        KozmosCalendar(value = previewDay, onValueChange = {}, locale = Locale.GERMANY)
-    }
-}
-
-@Preview(name = "Right to left, dark", locale = "ar", uiMode = Configuration.UI_MODE_NIGHT_YES, fontScale = 1.5f)
-@Composable
-private fun KozmosCalendarRtlPreview() = KozmosMaterialTheme {
-    Box(Modifier.background(KozmosThemeTokens.semanticsSurface0).padding(12.dp)) {
-        KozmosCalendar(value = previewDay, onValueChange = {}, locale = Locale.forLanguageTag("ar-EG"))
+private fun KozmosCalendarRangePreview() {
+    KozmosMaterialTheme {
+        KozmosCalendar(
+            value = KozmosDateRangeValue(LocalDate.of(2026, 5, 27), LocalDate.of(2026, 6, 3)),
+            onValueChange = {},
+            months = 2,
+            today = LocalDate.of(2026, 5, 22),
+            modifier = Modifier.padding(12.dp)
+        )
     }
 }

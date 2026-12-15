@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -16,17 +17,16 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -43,9 +43,6 @@ import com.kozmos.components.input.fieldEdge
 import com.kozmos.components.input.fieldWords
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneOffset
 
 /**
  * The field a picker opens from, drawn by Kozmos as React's pickers are
@@ -58,6 +55,10 @@ import java.time.ZoneOffset
  *
  * For TalkBack it is one control, a button named by its label, that says the
  * value it shows; the label drawn above is not read a second time.
+ *
+ * [panel] is drawn anchored to the field's box, the 44 row, not its label
+ * or helper (decision 258): a picker's Popover opens under it. While [open],
+ * the edge is theme/600, as a focused field's: focus is in the panel.
  *
  * [mixed] (GAP-153, GAP-255): the field stands for several values that
  * differ, and shows none of its own: [mixedLabel] in its place in the
@@ -84,7 +85,9 @@ internal fun KozmosPickerField(
     resetMixedLabel: String = KozmosMixedValue.RESET_LABEL,
     // The field's own, or the caller's, as a range's one reset hands focus
     // to its start field.
-    fieldFocus: FocusRequester = remember { FocusRequester() }
+    fieldFocus: FocusRequester = remember { FocusRequester() },
+    open: Boolean = false,
+    panel: @Composable () -> Unit = {}
 ) {
     val statusColor = status.fieldWords
     val interaction = remember { MutableInteractionSource() }
@@ -93,7 +96,7 @@ internal fun KozmosPickerField(
     val statusEdge = status.fieldEdge
     val edge = when {
         statusEdge != null -> statusEdge
-        focused && enabled && !readOnly -> KozmosThemeTokens.primitivesColorsTheme600
+        (focused || open) && enabled && !readOnly -> KozmosThemeTokens.primitivesColorsTheme600
         else -> KozmosThemeTokens.semanticsBorderInput
     }
     val fill = if (!enabled || readOnly) {
@@ -117,62 +120,70 @@ internal fun KozmosPickerField(
                 modifier = Modifier.clearAndSetSemantics { }
             )
         }
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(44.dp)
-                .background(fill, shape)
-                .border(1.dp, edge, shape)
-                // Read-only, it shows its value and opens nothing, and is not
-                // a disabled button; disabled, it is.
-                .focusRequester(fieldFocus)
-                .then(
-                    if (readOnly && enabled) {
-                        Modifier
-                    } else {
-                        Modifier.clickable(
-                            interactionSource = interaction,
-                            indication = null,
-                            enabled = enabled,
-                            role = Role.Button,
-                            onClick = onOpen
-                        )
+        // The panel anchors to the field's box, the 44 row.
+        Box {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(44.dp)
+                    .background(fill, shape)
+                    .border(1.dp, edge, shape)
+                    // Read-only, it shows its value and opens nothing, and is not
+                    // a disabled button; disabled, it is.
+                    .focusRequester(fieldFocus)
+                    .then(
+                        if (readOnly && enabled) {
+                            Modifier
+                        } else {
+                            Modifier.clickable(
+                                interactionSource = interaction,
+                                indication = null,
+                                enabled = enabled,
+                                role = Role.Button,
+                                onClick = onOpen
+                            )
+                        }
+                    )
+                    .semantics(mergeDescendants = true) {
+                        if (label != null) contentDescription = label
+                        // Mixed, said as its state; the drawn words are not said again.
+                        if (mixed) stateDescription = mixedLabel
                     }
-                )
-                .semantics(mergeDescendants = true) {
-                    if (label != null) contentDescription = label
-                    // Mixed, said as its state; the drawn words are not said again.
-                    if (mixed) stateDescription = mixedLabel
+                    .padding(horizontal = KozmosDimensions.primitivesLayoutSpacing150),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing100)
+            ) {
+                Icon(imageVector = icon, contentDescription = null, tint = mark, modifier = Modifier.size(18.dp))
+                if (mixed) {
+                    Text(
+                        text = mixedLabel,
+                        style = MaterialTheme.typography.bodyMedium,
+                        // The placeholder's colour, as a mixed Select's words.
+                        color = mark,
+                        maxLines = 1,
+                        modifier = Modifier.weight(1f).kozmosUnsaidWhen(true)
+                    )
+                } else if (value != null) {
+                    Text(
+                        text = value,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = words,
+                        maxLines = 1,
+                        modifier = Modifier.weight(1f)
+                    )
+                } else {
+                    // No value, no words: the chevron still keeps to the end.
+                    Spacer(Modifier.weight(1f))
                 }
-                .padding(horizontal = KozmosDimensions.primitivesLayoutSpacing150),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing100)
-        ) {
-            Icon(imageVector = icon, contentDescription = null, tint = mark, modifier = Modifier.size(18.dp))
-            if (mixed) {
-                Text(
-                    text = mixedLabel,
-                    style = MaterialTheme.typography.bodyMedium,
-                    // The placeholder's colour, as a mixed Select's words.
-                    color = mark,
-                    maxLines = 1,
-                    modifier = Modifier.weight(1f).kozmosUnsaidWhen(true)
-                )
-            } else if (value != null) {
-                Text(
-                    text = value,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = words,
-                    maxLines = 1,
-                    modifier = Modifier.weight(1f)
-                )
-            } else {
-                // No value, no words: the chevron still keeps to the end.
-                Spacer(Modifier.weight(1f))
+                if (chevron) {
+                    // Up while the panel is open, as React's.
+                    Icon(
+                        if (open) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+                        contentDescription = null, tint = mark, modifier = Modifier.size(16.dp)
+                    )
+                }
             }
-            if (chevron) {
-                Icon(Icons.Default.KeyboardArrowDown, contentDescription = null, tint = mark, modifier = Modifier.size(16.dp))
-            }
+            panel()
         }
         if (KozmosMixedValue.showsReset(mixed, onResetMixed, enabled, readOnly)) {
             KozmosMixedReset(label = resetMixedLabel, onClick = {
@@ -198,25 +209,8 @@ internal fun KozmosPickerField(
     }
 }
 
-/** A picker dialog's buttons, in the platform's own words for OK and Cancel. */
-@Composable
-internal fun PickerConfirmButton(enabled: Boolean = true, onClick: () -> Unit) =
-    TextButton(onClick = onClick, enabled = enabled) { Text(stringResource(android.R.string.ok)) }
-
-@Composable
-internal fun PickerDismissButton(onClick: () -> Unit) =
-    TextButton(onClick = onClick) { Text(stringResource(android.R.string.cancel)) }
-
 /**
- * Material's pickers hold a day as the UTC midnight that starts it, whatever
- * the device's zone: converted in UTC, a date never moves a day.
- */
-internal fun LocalDate.toPickerMillis(): Long = atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
-
-internal fun Long.toPickerDate(): LocalDate = Instant.ofEpochMilli(this).atZone(ZoneOffset.UTC).toLocalDate()
-
-/**
- * What a picker's dialog starts from: the field's value, or, mixed (GAP-255),
+ * What a picker's panel opens on: the field's value, or, mixed (GAP-255),
  * nothing chosen, so no one feature's value is offered as the field's.
  */
 internal fun <T> pickerInitialValue(value: T?, mixed: Boolean): T? = if (mixed) null else value

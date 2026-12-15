@@ -209,9 +209,9 @@ class KozmosMixedPickerTest {
         assertEquals("one reset for the range", 1, edited.merged.count { "Reset to multiple values" in it.texts })
     }
 
-    // The Material dialog opens on nothing chosen while mixed: what it is
-    // given to start from.
-    @Test fun aMixedPickersDialogStartsWithNothingChosen() {
+    // The calendar or the time list opens on nothing chosen while mixed:
+    // what it is given to start from.
+    @Test fun aMixedPickersPanelStartsWithNothingChosen() {
         val day = LocalDate.of(2026, 5, 25)
         assertNull(pickerInitialValue(day, mixed = true))
         assertEquals(day, pickerInitialValue(day, mixed = false))

@@ -3,6 +3,7 @@ package com.kozmos.components.daterangepicker
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -11,13 +12,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarToday
-import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.DateRangePicker
-import androidx.compose.material3.DateRangePickerState
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberDateRangePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -29,20 +25,23 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 import com.kozmos.components.KozmosPickerField
-import com.kozmos.components.PickerConfirmButton
-import com.kozmos.components.PickerDismissButton
+import com.kozmos.components.calendar.KozmosCalendar
 import com.kozmos.components.fieldwrapper.KozmosMixedReset
 import com.kozmos.components.fieldwrapper.KozmosMixedValue
 import com.kozmos.components.input.KozmosInputStatus
 import com.kozmos.components.input.fieldWords
 import com.kozmos.components.pickerInitialValue
-import com.kozmos.components.toPickerDate
-import com.kozmos.components.toPickerMillis
+import com.kozmos.components.popover.KozmosPickerPopover
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+import java.time.YearMonth
+import java.util.Locale
+
+/** React's `TWO_MONTHS_WIDTH + 16`: two 40 months 12 apart, 12 inside a 1 edge, and 8 round. */
+internal const val TWO_MONTHS_WINDOW = 2 * (7 * 40 + 6 * 4) + 12 + 2 * 12 + 2 + 16
 
 data class KozmosDateRangeValue(
     val start: LocalDate? = null,
@@ -50,14 +49,31 @@ data class KozmosDateRangeValue(
 )
 
 /**
+ * Two dates, a start and an end, in two Kozmos fields that open one
+ * calendar, Kozmos's own, in its Popover, as React's DateRangePicker does
+ * (decision 258; it opened Material 3's range picker in a dialog, decision
+ * 106). Either field opens it under the pair, at its start: two months
+ * where the window is 662 wide or more, as React's, else one, on the month
+ * of the field it opened from; [months] sets it. The range is chosen as
+ * [KozmosCalendar]'s: [onValueChange] hears the start alone when the first
+ * day is chosen, then both ends, in order, and the calendar closes on the
+ * end. Back, Escape or a press outside closes it, keeping what was chosen,
+ * as React's; focus goes back to the field it opened from. The fields
+ * cannot be typed in, as React's can (decision 105).
+ *
+ * [open] holds the calendar open or shut, for a product that controls it,
+ * with [onOpenChange] told of each change; left null, the fields keep
+ * their own. The calendar is a pane named [label], else [chooseDatesLabel].
+ * [min], [max], [isDateUnavailable], [today], [locale] and the month
+ * buttons' labels are the calendar's.
+ *
  * [mixed] (GAP-255, decision 188): the range stands for several that differ,
  * and both ends show [mixedLabel] in place of their dates, each said once as
- * its state; the dialog opens with no range chosen, and a confirmed range is
+ * its state; the calendar opens with no range chosen, and a chosen range is
  * the edit. [onResetMixed] offers [resetMixedLabel] once, under the range,
  * when it is no longer mixed; pressed, focus goes to the start field.
  * [KozmosMixedValue] has the whole of it.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun KozmosDateRangePicker(
     value: KozmosDateRangeValue,
@@ -74,11 +90,39 @@ fun KozmosDateRangePicker(
     mixed: Boolean = false,
     mixedLabel: String = KozmosMixedValue.LABEL,
     onResetMixed: (() -> Unit)? = null,
-    resetMixedLabel: String = KozmosMixedValue.RESET_LABEL
+    resetMixedLabel: String = KozmosMixedValue.RESET_LABEL,
+    months: Int? = null,
+    min: LocalDate? = null,
+    max: LocalDate? = null,
+    isDateUnavailable: ((LocalDate) -> Boolean)? = null,
+    today: LocalDate? = null,
+    locale: Locale? = null,
+    open: Boolean? = null,
+    onOpenChange: ((Boolean) -> Unit)? = null,
+    chooseDatesLabel: String = "Choose dates",
+    previousMonthLabel: String = "Previous month",
+    nextMonthLabel: String = "Next month"
 ) {
     val statusColor = status.fieldWords
-    var open by remember { mutableStateOf(false) }
+    var ownOpen by remember { mutableStateOf(false) }
+    val isOpen = open ?: ownOpen
+    // The field it opened from, which focus goes back to.
+    var fromEnd by remember { mutableStateOf(false) }
+    // What has been chosen since it opened: the start, before the end.
+    var pending by remember { mutableStateOf<KozmosDateRangeValue?>(null) }
     val startFocus = remember { FocusRequester() }
+    val endFocus = remember { FocusRequester() }
+    // Two months where the window has room for them, as React's
+    // `innerWidth >= TWO_MONTHS_WIDTH + 16`.
+    val roomy = LocalConfiguration.current.screenWidthDp >= TWO_MONTHS_WINDOW
+    val shownMonths = months?.coerceIn(1, 2) ?: if (roomy) 2 else 1
+    fun setOpen(next: Boolean, end: Boolean = fromEnd) {
+        if (next == isOpen) return
+        if (next) fromEnd = end else pending = null
+        ownOpen = next
+        onOpenChange?.invoke(next)
+        if (!next) runCatching { (if (fromEnd) endFocus else startFocus).requestFocus() }
+    }
     // The app's locale's own short date, for a field half the row wide:
     // "5/25/26", "25.05.26". It was "MMM d, yyyy" in Locale.US.
     val dates = DateTimeFormatter.ofLocalizedDate(FormatStyle.SHORT)
@@ -105,40 +149,73 @@ fun KozmosDateRangePicker(
             )
         }
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing150),
-            verticalAlignment = Alignment.Top
-        ) {
-            // Either field opens the one range picker: a range is one
-            // choice (decision 106). Each field opened a dialog of its own.
-            KozmosPickerField(
-                label = startLabel,
-                value = value.start?.format(dates),
-                icon = Icons.Default.CalendarToday,
-                onOpen = { open = true },
-                modifier = Modifier.weight(1f),
-                chevron = false,
-                status = status,
-                enabled = enabled,
-                readOnly = readOnly,
-                mixed = mixed,
-                mixedLabel = mixedLabel,
-                fieldFocus = startFocus
-            )
-            KozmosPickerField(
-                label = endLabel,
-                value = value.end?.format(dates),
-                icon = Icons.Default.CalendarToday,
-                onOpen = { open = true },
-                modifier = Modifier.weight(1f),
-                chevron = false,
-                status = status,
-                enabled = enabled,
-                readOnly = readOnly,
-                mixed = mixed,
-                mixedLabel = mixedLabel
-            )
+        // The calendar anchors to the pair, as React's to its group.
+        Box {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing150),
+                verticalAlignment = Alignment.Top
+            ) {
+                // Either field opens the one calendar: a range is one choice.
+                KozmosPickerField(
+                    label = startLabel,
+                    value = value.start?.format(dates),
+                    icon = Icons.Default.CalendarToday,
+                    onOpen = { setOpen(true, end = false) },
+                    modifier = Modifier.weight(1f),
+                    chevron = false,
+                    status = status,
+                    enabled = enabled,
+                    readOnly = readOnly,
+                    mixed = mixed,
+                    mixedLabel = mixedLabel,
+                    fieldFocus = startFocus,
+                    open = isOpen && !fromEnd
+                )
+                KozmosPickerField(
+                    label = endLabel,
+                    value = value.end?.format(dates),
+                    icon = Icons.Default.CalendarToday,
+                    onOpen = { setOpen(true, end = true) },
+                    modifier = Modifier.weight(1f),
+                    chevron = false,
+                    status = status,
+                    enabled = enabled,
+                    readOnly = readOnly,
+                    mixed = mixed,
+                    mixedLabel = mixedLabel,
+                    fieldFocus = endFocus,
+                    open = isOpen && fromEnd
+                )
+            }
+            KozmosPickerPopover(
+                expanded = isOpen && enabled && !readOnly,
+                onDismissRequest = { setOpen(false) },
+                paneTitle = label?.takeIf { it.isNotBlank() } ?: chooseDatesLabel
+            ) {
+                // Mixed (GAP-255), the calendar opens on no range.
+                val shown = pending ?: if (mixed) KozmosDateRangeValue() else value
+                val opened = if (fromEnd) shown.end else shown.start
+                KozmosCalendar(
+                    value = shown,
+                    onValueChange = { next ->
+                        pending = next
+                        onValueChange(next)
+                        if (next.end != null) setOpen(false)
+                    },
+                    months = shownMonths,
+                    // One month, the month of the field it opened from.
+                    defaultMonth = if (shownMonths == 1) opened?.let(YearMonth::from) else null,
+                    min = min,
+                    max = max,
+                    isDateUnavailable = isDateUnavailable,
+                    locale = locale,
+                    today = today,
+                    autoFocus = true,
+                    previousMonthLabel = previousMonthLabel,
+                    nextMonthLabel = nextMonthLabel
+                )
+            }
         }
 
         // One reset for the range, under both ends: a range is one choice.
@@ -169,38 +246,6 @@ fun KozmosDateRangePicker(
             )
         }
     }
-
-    if (open) {
-        val state = rememberDateRangePickerState(
-            // Mixed (GAP-255), no range is chosen.
-            initialSelectedStartDateMillis = pickerInitialValue(value.start, mixed)?.toPickerMillis(),
-            initialSelectedEndDateMillis = pickerInitialValue(value.end, mixed)?.toPickerMillis()
-        )
-        DatePickerDialog(
-            onDismissRequest = { open = false },
-            confirmButton = {
-                PickerConfirmButton(enabled = state.selectedStartDateMillis != null) {
-                    onValueChange(
-                        KozmosDateRangeValue(
-                            start = state.selectedStartDateMillis?.toPickerDate(),
-                            end = state.selectedEndDateMillis?.toPickerDate()
-                        )
-                    )
-                    open = false
-                }
-            },
-            dismissButton = { PickerDismissButton { open = false } }
-        ) {
-            KozmosDateRangePickerContent(state, Modifier.weight(1f))
-        }
-    }
-}
-
-/** What the dialog shows: Material's range picker, one choice of both ends, in the theme's colours. */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-internal fun KozmosDateRangePickerContent(state: DateRangePickerState, modifier: Modifier = Modifier) {
-    DateRangePicker(state = state, modifier = modifier)
 }
 
 @Composable
