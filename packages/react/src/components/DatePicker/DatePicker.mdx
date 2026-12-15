@@ -62,7 +62,8 @@ A day chosen is written, reported to `onValueChange` (Compose: `onDateSelected`)
 dismissing it changes nothing, and focus goes back to the field. `minimumDate` and `maximumDate`
 (Compose's `min` and `max`), `isDateUnavailable`, `locale`, `today`, the month buttons' labels,
 `open` with `onOpenChange` and `chooseDateLabel` are this one's; SwiftUI's `open` is a binding, with
-`defaultOpen`. SwiftUI's date is a `Date`, which keeps its time of day when a day is chosen;
+`defaultOpen`. Disabled or read only, neither opens, even held open, and an open calendar closes as
+its field turns so. SwiftUI's date is a `Date`, which keeps its time of day when a day is chosen;
 Compose's is a `LocalDate`.
 
 Where they differ: the field cannot be typed in, nor opened by Alt+Down Arrow or F4 (decision 105):

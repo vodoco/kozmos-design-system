@@ -109,15 +109,16 @@ as one element named by its full date, today followed by the locale's own word f
 months' days and the weekday row are not read, and a new month is announced. A keyboard has this
 one's keys, the arrows mirrored right to left; SwiftUI's need iOS 17 or macOS 14, where `onKeyPress`
 is, so iOS 16 has none. The grid grows with the text size, as rems do here: two months with no room
-side by side stack, and a month with no room scrolls sideways.
+side by side stack, and a month with no room scrolls sideways, a day the keyboard moves to scrolled
+into view.
 
 Where they differ: on a phone and a tablet the grid keeps the spacing this one keeps under a touch
 pointer (GAP-313), one month's days 8 apart and the month buttons 12; SwiftUI on a Mac keeps the
 fine 4. Android grows text past 1.3 times its size less than in step, and the grid with it. Apple's
-short Arabic weekday names are its own CLDR's, which differ from those Intl writes. Compose draws
-the focus ring only once a keyboard is in use, as `:focus-visible` does; SwiftUI draws it whenever
-the grid has the keyboard's focus, which `autoFocus` gives it as the calendar opens, however it was
-opened, so a picker opened by a tap shows it round the chosen day.
+short Arabic weekday names are its own CLDR's, which differ from those Intl writes. Both draw the
+focus ring only for a keyboard, as `:focus-visible` does: Compose while Android's input is the
+keyboard; SwiftUI once a key moves the day, not after a tap or a click, and at once only on a
+calendar of its own that `autoFocus` focuses.
 
 ## Implementation
 

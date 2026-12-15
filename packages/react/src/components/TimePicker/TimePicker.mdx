@@ -54,18 +54,20 @@ always drawn in the browser's own clock: `locale` and `hourCycle` set only the l
 
 `KozmosTimePicker` is a Kozmos field on both, its label above, the time in the locale's short style,
 a clock at its start and a chevron at its end, up while it is open. Pressed, it opens this list in
-Kozmos's Popover, as wide as the field and under it, on iOS on whichever side UIKit has room for
-it, as this one flips (decision 258, which replaced the system time
-pickers decision 104 kept): a time every `step` (30 minutes by default, in whole minutes) from the
-earliest to the latest (SwiftUI's `minimumDate` and `maximumDate`, their time of day; Compose's `min`
-and `max`), on the `hourCycle` clock, else the locale's, no taller than 16 rem, the chosen time
-marked and scrolled into view. A time chosen is written, reported, and closes the list; Escape, or a
-press outside, changes nothing, and focus goes back to the field. VoiceOver and TalkBack read a list
-named by the field, each time selectable, the chosen one selected. A keyboard moves through it with
-the Up and Down Arrows, round its ends, and Home and End, and chooses with Enter or Space; SwiftUI's
-keys need iOS 17 or macOS 14. `open` with `onOpenChange`, `locale` and `chooseTimeLabel` are this
-one's. SwiftUI's time is a `Date`, whose day is kept, and its `step` is in seconds, as this one's;
-Compose's time is a `LocalTime`, its `step` a `Duration`.
+Kozmos's Popover, as wide as the field and under it, on iOS on whichever side UIKit has room for it,
+as this one flips (decision 258, which replaced the system time pickers decision 104 kept): a time
+every `step` (30 minutes by default, in whole minutes) from the earliest to the latest (SwiftUI's
+`minimumDate` and `maximumDate`, their time of day; Compose's `min` and `max`), on the `hourCycle`
+clock, else the locale's, no taller than 16 rem or its room, the chosen time marked and scrolled
+into view. A time chosen is written, reported, and closes the list; Escape, or a press outside,
+changes nothing, and focus goes back to the field. VoiceOver and TalkBack read a list named by the
+field, each time selectable, the chosen one selected. A keyboard moves through it with the Up and
+Down Arrows, round its ends, and Home and End, and chooses with Enter or Space, the row it is on in
+this one's inset ring of theme/600 while the keyboard is in use; SwiftUI's keys need iOS 17 or macOS
+14. A time chosen is that time of day on SwiftUI's day, on the days the clocks change too. `open`
+with `onOpenChange`, `locale` and `chooseTimeLabel` are this one's. SwiftUI's time is a `Date`,
+whose day is kept, and its `step` is in seconds, as this one's; Compose's time is a `LocalTime`, its
+`step` a `Duration`.
 
 Where they differ: the field cannot be typed in, nor stepped with the arrow keys (decision 105,
 GAP-256): a time is chosen in the list. With no `hourCycle`, Compose takes the clock from the
