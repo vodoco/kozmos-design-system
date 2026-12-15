@@ -103,6 +103,41 @@ final class KozmosLanguageSwitcherTests: XCTestCase {
         )
     }
 
+    /// The trigger hugs its language's name, at least 128 wide; in less room
+    /// than the name takes it narrows to the room and the name ends in an
+    /// ellipsis, as React's max-w-full.
+    @MainActor func testTheTriggerHugsItsNameAndNarrowsToItsRoom() throws {
+        func width(_ name: String, room: CGFloat) throws -> CGFloat {
+            let trigger = KozmosLanguageSwitcherTrigger(
+                state: state([KozmosLanguageOption(id: "x", label: name)], selected: "x"))
+            let renderer = ImageRenderer(content: trigger)
+            renderer.scale = 1
+            renderer.proposedSize = ProposedViewSize(width: room, height: nil)
+            return CGFloat(try XCTUnwrap(renderer.cgImage, "nothing was drawn").width)
+        }
+        XCTAssertEqual(try width("Bahasa Indonesia (Indonesia), Bahasa Melayu", room: 160), 160, accuracy: 0.5,
+                       "a long name narrows to the room")
+        XCTAssertEqual(try width("Türkçe", room: 400), 128, accuracy: 0.5, "a short name hugs, at the 128 minimum")
+    }
+
+    /// The committed language is a toggle that is on, which the system menu
+    /// draws with its checkmark and VoiceOver reads as selected, as React's
+    /// aria-selected and Compose's selected; the others are off, and turning
+    /// one on chooses it.
+    func testTheCommittedLanguageIsReadAsSelected() {
+        var chose = 0
+        let committed = KozmosLanguageSwitcherItem(language: languages[0], chosen: true) { chose += 1 }
+        let other = KozmosLanguageSwitcherItem(language: languages[1], chosen: false) { chose += 1 }
+        for item in [committed, other] {
+            let drawn = String(describing: type(of: item.body))
+            XCTAssertTrue(drawn.hasPrefix("ModifiedContent<Toggle<"), "\(item.language.id) is drawn as \(drawn)")
+        }
+        XCTAssertTrue(committed.isOn.wrappedValue)
+        XCTAssertFalse(other.isOn.wrappedValue)
+        other.isOn.wrappedValue = true
+        XCTAssertEqual(chose, 1)
+    }
+
     #if os(iOS)
     /// One element for VoiceOver: "Language, English (UK)", a button that
     /// opens the list, at least 48 high.

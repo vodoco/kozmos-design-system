@@ -78,8 +78,9 @@ struct KozmosLanguageSwitcherState: Equatable {
 /// for iPad and other large-screen apps; on phones the SDK hides it. A map
 /// control 48 high and at least 128 wide (the map control's surface, radius
 /// and lift) that says the committed language in its own name and opens the
-/// system menu of languages, each by its own name, the committed one with
-/// the checkmark.
+/// system menu of languages, each by its own name, the committed one
+/// checked, which VoiceOver reads as selected. As wide as the name, up to
+/// the room it is given, where a long name ends in an ellipsis.
 ///
 /// It never changes the language itself: a choice is `onLocaleRequest`, and
 /// the host applies it, rolls it back or keeps it, and passes the committed
@@ -153,17 +154,9 @@ public struct KozmosLanguageSwitcher: View {
                 KozmosLanguageSwitcherTrigger(state: state)
             } content: {
                 ForEach(languages) { language in
-                    Button {
+                    KozmosLanguageSwitcherItem(language: language, chosen: language.id == selectedLocale) {
                         choose(language.id, in: state)
-                    } label: {
-                        HStack {
-                            Text(language.label)
-                            if language.id == selectedLocale {
-                                Image(systemName: "checkmark")
-                            }
-                        }
                     }
-                    .disabled(language.disabled)
                 }
             }
             // The list in the order given, top to bottom, wherever the system
@@ -230,6 +223,28 @@ public struct KozmosLanguageSwitcher: View {
     }
 }
 
+/// One language in the list, by its own name, the committed one checked.
+struct KozmosLanguageSwitcherItem: View {
+    let language: KozmosLanguageOption
+    let chosen: Bool
+    let choose: () -> Void
+
+    /// On for the committed language; turning any on chooses it.
+    var isOn: Binding<Bool> {
+        Binding(get: { chosen }, set: { _ in choose() })
+    }
+
+    /// A toggle, on for the committed language: the system menu draws it
+    /// with its checkmark and VoiceOver reads it as selected, as React's
+    /// aria-selected.
+    var body: some View {
+        Toggle(isOn: isOn) {
+            Text(language.label)
+        }
+        .disabled(language.disabled)
+    }
+}
+
 /// The closed switcher: the map control's surface (background/0, the control
 /// radius, the map control's lift, no edge), 48 high and at least 128 wide,
 /// 12 in at each end and 8 above and below, the language's name in the field's words and the
@@ -243,23 +258,26 @@ struct KozmosLanguageSwitcherTrigger: View {
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
-        HStack(spacing: KozmosDimensions.primitivesLayoutSpacing100) {
-            name
-                .font(KozmosTypography.subheadline)
-                .foregroundColor(KozmosColors.primitivesColorsForeground0)
-                .lineLimit(1)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            Image(systemName: "chevron.down")
-                .font(.footnote.weight(.semibold))
-                .foregroundColor(KozmosColors.primitivesColorsForeground400)
-                .accessibilityHidden(true)
+        // As wide as the name, up to the room it is given, as React's
+        // max-w-full: there a long name ends in an ellipsis.
+        KozmosHugToRoom {
+            HStack(spacing: KozmosDimensions.primitivesLayoutSpacing100) {
+                name
+                    .font(KozmosTypography.subheadline)
+                    .foregroundColor(KozmosColors.primitivesColorsForeground0)
+                    .lineLimit(1)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Image(systemName: "chevron.down")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundColor(KozmosColors.primitivesColorsForeground400)
+                    .accessibilityHidden(true)
+            }
+            .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing150)
+            // 8 above and below, as React's py-2: a larger text size grows the
+            // control past 48 rather than clipping its words.
+            .padding(.vertical, KozmosDimensions.primitivesLayoutSpacing100)
+            .frame(minWidth: Self.minWidth, minHeight: Self.height)
         }
-        .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing150)
-        // 8 above and below, as React's py-2: a larger text size grows the
-        // control past 48 rather than clipping its words.
-        .padding(.vertical, KozmosDimensions.primitivesLayoutSpacing100)
-        .frame(minWidth: Self.minWidth, minHeight: Self.height)
-        .fixedSize(horizontal: true, vertical: false)
         .background(KozmosColors.primitivesColorsBackground0)
         .clipShape(shape)
         .contentShape(shape)
@@ -280,6 +298,21 @@ struct KozmosLanguageSwitcherTrigger: View {
         } else {
             Text(state.display)
         }
+    }
+}
+
+/// Its one view at its own width, up to the width offered: React's
+/// `w-fit max-w-full`.
+struct KozmosHugToRoom: Layout {
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let child = subviews.first else { return .zero }
+        let own = child.sizeThatFits(.unspecified)
+        let width = min(own.width, proposal.width ?? own.width)
+        return child.sizeThatFits(ProposedViewSize(width: width, height: proposal.height))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
     }
 }
 
