@@ -248,7 +248,9 @@
       "Sources/Components/Surface/Surface.figma.swift",
       "Sources/KozmosSurface.swift",
       "Sources/Components/LanguageSwitcher/LanguageSwitcher.figma.swift",
-      "Sources/Components/LanguageSwitcher/LanguageSwitcher.swift"
+      "Sources/Components/LanguageSwitcher/LanguageSwitcher.swift",
+      "Sources/Components/Calendar/Calendar.figma.swift",
+      "Sources/Components/Calendar/Calendar.swift"
     ]
   }
 }

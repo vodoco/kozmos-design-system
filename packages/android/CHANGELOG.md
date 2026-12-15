@@ -6,6 +6,15 @@ Kozmos is consumed from this repository's `packages/android` source as an Androi
 
 Native source changes on `main` after the 0.19.0 snapshot below. Nothing here is tagged yet.
 
+- **`KozmosCalendar`, new (decision 70).** React's `Calendar` on Compose: Material's inline `DatePicker` for a day
+  (`value: LocalDate?`) and its inline `DateRangePicker` for a range (`value: KozmosDateRangeValue`), drawn in
+  Kozmos's tokens with no surface: the chosen day and a range's ends theme/500 with the themed button's words, the
+  days between theme/100, the weekdays and the days that cannot be chosen foreground/400, today ringed. It takes
+  `onValueChange`, `min`, `max`, `isDateUnavailable`, `locale` (the months' names), `disabled` (at half, deaf to
+  touch) and `readOnly` (a tap chooses nothing), and the host's value is the one drawn. A range is reported as the
+  start alone, then both ends in order, as React's. Material 1.1.2 takes the first day of the week and the weekdays'
+  names from the device's locale, shows one month (the range picker a list of months that scrolls, at most 456 high),
+  and has no `today`, `month`, `defaultMonth`, `onMonthChange`, `autoFocus` or arrow names of its own.
 - **`KozmosLanguageSwitcher`, new (decision 70).** The map's language control on Compose, for tablets and other
   large-screen apps, as React's `LanguageSwitcher`: `languages` (`KozmosLanguageOption`, each named in its own
   language, with an optional `direction` and `disabled`), `selectedLocale`, `onLocaleRequest`, `disabled`, `pending`,

@@ -6,6 +6,13 @@ Kozmos is consumed from this repository's `packages/ios` source as the `Kozmos` 
 
 Native source changes on `main` after the 0.19.0 snapshot below. Nothing here is tagged yet.
 
+- **`KozmosCalendar`, new (decision 70).** React's `Calendar` with one day on SwiftUI: the system's graphical
+  `DatePicker`, its chosen day and arrows in theme/500, with `selection`, `minimumDate` and `maximumDate` (React's
+  `min` and `max`), `locale`, `disabled` (at half) and `readOnly` (the months can be moved through, a tap chooses
+  nothing). It is the Gregorian calendar in the given or the environment's locale, which picks the first day of the
+  week, as React's. The system calendar has no range, second month, unavailable days, month apart from the chosen day,
+  today or arrow names, so `mode="range"`, `months`, `isDateUnavailable`, `month`, `defaultMonth`, `onMonthChange`,
+  `today`, `autoFocus`, `previousMonthLabel` and `nextMonthLabel` are not taken; a range is `KozmosDateRangePicker`'s.
 - **`KozmosLanguageSwitcher`, new (decision 70).** The map's language control on SwiftUI, for iPad and other
   large-screen apps, as React's `LanguageSwitcher`: `languages` (`KozmosLanguageOption`, each named in its own
   language, with an optional `direction` and `disabled`), `selectedLocale`, `onLocaleRequest`, `disabled`, `pending`,

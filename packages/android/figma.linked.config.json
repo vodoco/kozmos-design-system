@@ -244,7 +244,9 @@
       "src/main/java/com/kozmos/components/Surface/Surface.figma.kt",
       "src/main/java/com/kozmos/components/Surface/Surface.kt",
       "src/main/java/com/kozmos/components/LanguageSwitcher/LanguageSwitcher.figma.kt",
-      "src/main/java/com/kozmos/components/LanguageSwitcher/LanguageSwitcher.kt"
+      "src/main/java/com/kozmos/components/LanguageSwitcher/LanguageSwitcher.kt",
+      "src/main/java/com/kozmos/components/Calendar/Calendar.figma.kt",
+      "src/main/java/com/kozmos/components/Calendar/Calendar.kt"
     ]
   }
 }
