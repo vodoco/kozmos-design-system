@@ -5,9 +5,9 @@ the September 5 inventory, which predates the shipped collapsible floor selector
 states, metadata strip, itinerary and map-status component. It does **not** propose removing
 the existing public Product / SDK components.
 
-Baseline: React 0.18.0 on `latest` with `@kozmos-ds/styles` 0.18.0, tokens 0.10.1, icons 0.12.0 and
-product-contracts 0.12.0 (published 2026-12-10 from `229559c9b03c35ccac4f6c94eb838db314b6634b`;
-[release evidence](release-process.md#0180)).
+Baseline: React 0.19.0 on `latest` with `@kozmos-ds/styles` 0.19.0, tokens 0.11.0, icons 0.13.0 and
+product-contracts 0.13.0 (published 2026-12-15 from `71a02d3c53c91e072c89a49931c0aa7a962b828e`;
+[release evidence](release-process.md#0190)).
 This plan starts from release commit `152a31349db8832d8b87a9d5ea52e229fca245b5`, published 2026-10-02:
 React 0.8.0, tokens 0.4.0 and product-contracts 0.7.0, with icons 0.5.0. Matching SwiftUI/Compose source is in the
 repository, not a native registry release. See [release evidence](release-process.md#080).
@@ -72,6 +72,19 @@ with the `success` tone and progress and done states (GAP-142's Notice half, GAP
 is visible in dark (decision 173); FloorSelector's closing column chooses nothing (GAP-233). Its Cloud parts, the
 Dashboard modules in `@kozmos-ds/react/dashboard` (decision 183), are never loaded by an SDK product, and the main
 entry and `style.css` hold none of their code. See [release evidence](release-process.md#0160).
+
+React 0.19.0 (2026-12-15, `71a02d3c`; styles 0.19.0, tokens 0.11.0, icons 0.13.0, product-contracts 0.13.0). For the
+SDK, on React, SwiftUI and Compose: a place's live status, apart from its opening hours (decision 241; GAP-348,
+GAP-349), from the contracts' new `LiveStatusPresentation`, as `liveStatus` on `POIPresentation` and
+`POIResultPresentation`, drawn by POIResultCard and, as `destinationStatus`, under RouteSummary's destination; Go
+says what it waits for after a tap, in the product's words on its action state (`loadingLabel`; decision 248,
+GAP-370), and is 56 tall always (decision 249); on a phone MapAttribution draws the Pointr logo alone, its credits
+behind `showCredits`, which a product whose map data's licence asks for a visible credit turns on (decision 246);
+Notice takes `onDismiss` (decision 243, GAP-356); and every close, POIDetailPanel's, RouteSetupPanel's, RouteSummary's
+End and SearchBar's clear among them, draws Pointr's `x-close` (decision 253). In dark, success and warning text read
+green and amber (decision 250), a place's live status, its opening hours and a result's Nearby walk among them. Inside
+Vue's bridged AdaptiveMapShell, Vue's MapAttribution reads neither the shell's layout nor when to give way (GAP-369,
+open). See [release evidence](release-process.md#0190).
 
 React 0.18.0 (2026-12-10, `229559c9`; styles 0.18.0, tokens 0.10.1, icons 0.12.0, product-contracts 0.12.0). For the
 SDK, on React, SwiftUI and Compose: MapStatusPill takes route notices in an `info` tone, 12/15 words in at most three
