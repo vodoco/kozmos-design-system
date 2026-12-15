@@ -15,20 +15,24 @@ Native source changes on `main` after the 0.19.0 snapshot below. Nothing here is
   `positionLabel` is a function, React's function form. With no `stepCount` no position or progress; with no Back
   and no Next a coachmark (GAP-157). The card is placed as React's: on `side`, else the other side where it fits
   better, never off that axis, so beside a target with no room either side it is narrowed to the room on the roomier
-  side; no taller than the room on its side, where it scrolls; lined up by `align` (start and end follow the layout
-  direction) and slid along its side to keep 16dp from the edges, never off its target, its arrow pointing at it;
-  with nothing on screen to point at it sits in the middle, 420 wide. A target can be in another composition, a
-  popup's or a dialog's, and one marked on several controls is lit and pointed at as one box round them; a target
-  takes presses only while a step lights it. The cut-out glides to a new target over the standard duration and
-  curve, and the card arrives with each step as React's popover (from 95 % and clear, 8dp from its side, over the
-  quick duration); neither moves with the system's animations off. Drawn in the window, not a popup, so it is in the
-  same frame as the screen. A pane named by its title for TalkBack; focus goes to Next, else the card (in touch mode,
-  the card), as it opens and with each step, and back to the anchor, else the target, when the step closes with focus
-  in it (in touch mode, only while TalkBack is on); the instruction is a polite live region mounted with each step, so
-  a new step's is read with it and one that changes within the step is announced. Escape and Back call `onClose`; a
-  tap on the dim or on the lit target, and focus moving out of the card from a keyboard (not a focused Back or Next
-  that goes with its step), call `onInteractOutside`, and the target still takes its tap; a press in the card never
-  does.
+  side; no taller than the room on its side, where it scrolls; never narrower than 240dp nor shorter than 120dp
+  (GAP-382): below that, on the roomier side of the other axis, and where neither axis has room, or the target is
+  wholly outside the box, in the middle with no arrow, so it is always seen and can be closed; lined up by `align`
+  (start and end follow the layout direction) and slid along its side to keep 16dp from the edges, never off its
+  target, its arrow pointing at it; with nothing on screen to point at it sits in the middle, 420 wide. A target can
+  be in another composition, a popup's or a dialog's, and one marked on several controls is lit and pointed at as one
+  box round them, a control of no size left out; a target takes presses only while a step lights it. The cut-out
+  glides when what is lit changes (a new target, or a control marked with it coming or going) over the standard
+  duration and curve, and the card arrives with each step as React's popover (from 95 % and clear, 8dp from its side,
+  over the quick duration); both follow the animator duration scale, and neither moves with the system's animations
+  off. Drawn in the window, not a popup, so it is in the same frame as the screen. A pane named by its title for
+  TalkBack; from a keyboard focus goes to Next, else the card, as it opens and with each step, and back to the anchor,
+  else the target, when the step closes with focus in it; in touch mode it moves only while TalkBack is on (into the
+  card, and back), so a finger's user keeps focus where it is and a text field its keyboard. The instruction is a
+  polite live region mounted with each step, so a new step's is read with it and one that changes within the step is
+  announced. Escape and Back call `onClose`; a tap on the dim or on the lit target, and focus moving from a keyboard to
+  something outside the card (not focus cleared as the control that had it, the card's or the content's, goes with its
+  step), call `onInteractOutside`, and the target still takes its tap; a press in the card never does.
 - **`KozmosBackdrop`'s cut-out (GAP-189).** `target` (a rect in the backdrop's pixels), `targets` (a list, lit as one
   box round them all and `target`), `targetPadding` (8dp) and `targetRadius` (16dp), as React's: the dim covers
   everything but the target grown by the padding, ringed 2dp in theme/600, and a tap inside it reaches what it shows.

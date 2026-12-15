@@ -120,23 +120,107 @@ class KozmosTourStepTest {
         assertEquals(Offset(target.right + 24f, target.top), beside.origin)
     }
 
-    @Test fun besideATargetWithNoRoomEitherSideTheCardStaysBesideItNarrowed() {
-        // React's flip and size: no side fits the 372, so it stays on the
-        // side with more room, the preferred one on a tie, as wide as the room.
-        val target = Rect(150f, 100f, 240f, 144f)
-        val fits = KozmosTourStepPlacement.fit(372f, target, screen, KozmosTourStepSide.Right, edge = 16f, offset = 24f)
-        assertEquals("390 less 16, less the target's right and the offset", 110f, fits.width)
-        assertEquals("beside it, the region's height less its edges", 844f - 32f, fits.height)
-        val placed = place(target, side = KozmosTourStepSide.Right, size = Size(fits.width, 200f))
+    private val floor = Size(240f, 120f)
+
+    private fun fit(target: Rect?, side: KozmosTourStepSide, bounds: Rect = screen, wants: Float = 372f) =
+        KozmosTourStepPlacement.fit(wants, 420f, target, bounds, side, edge = 16f, offset = 24f, floor = floor)
+
+    @Test fun besideATargetTheCardNarrowsToTheRoomOnItsSideDownToTheFloor() {
+        // React's flip and size: no side fits the 372, so it goes to the side
+        // with more room, as wide as the room, while that is 240 or more.
+        val target = Rect(30f, 100f, 80f, 144f)
+        val fits = fit(target, KozmosTourStepSide.Right)
+        assertEquals(KozmosTourStepSide.Right, fits.side)
+        assertEquals("390 less 16, less the target's right and the offset", 270f, fits.size.width)
+        assertEquals("beside it, the region's height less its edges", 844f - 32f, fits.size.height)
+        val placed = place(target, side = fits.side!!, size = Size(fits.size.width, 200f))
         assertEquals(KozmosTourStepSide.Right, placed.side)
-        assertEquals(240f + 24f, placed.origin.x)
-        val left = Rect(200f, 100f, 290f, 144f)
-        val roomier = KozmosTourStepPlacement.fit(372f, left, screen, KozmosTourStepSide.Right, edge = 16f, offset = 24f)
-        assertEquals("more room on the left: there, 200 less 16 and 24", 160f, roomier.width)
-        assertEquals(KozmosTourStepSide.Left, place(left, side = KozmosTourStepSide.Right, size = Size(roomier.width, 200f)).side)
-        val above = KozmosTourStepPlacement.fit(372f, Rect(173f, 400f, 217f, 444f), screen, KozmosTourStepSide.Bottom, edge = 16f, offset = 24f)
-        assertEquals("above or below, the inner width", 358f, above.width)
-        assertEquals("as tall as the roomier side", 844f - 16f - 444f - 24f, above.height)
+        assertEquals(80f + 24f, placed.origin.x)
+        val left = Rect(310f, 100f, 360f, 144f)
+        val roomier = fit(left, KozmosTourStepSide.Right)
+        assertEquals("more room on the left: there, 310 less 16 and 24", KozmosTourStepSide.Left, roomier.side)
+        assertEquals(270f, roomier.size.width)
+        val above = fit(Rect(173f, 400f, 217f, 444f), KozmosTourStepSide.Bottom)
+        assertEquals(KozmosTourStepSide.Bottom, above.side)
+        assertEquals("above or below, the inner width", 358f, above.size.width)
+        assertEquals("as tall as the roomier side", 844f - 16f - 444f - 24f, above.size.height)
+    }
+
+    @Test fun aSideWithLessThanTheFloorSendsTheCardToTheRoomierSideOfTheOtherAxis() {
+        // GAP-382: 110 either side of it is less than 240, so the card goes
+        // below it, the roomier of above and below, where React narrows it
+        // to 110.
+        val target = Rect(150f, 100f, 240f, 144f)
+        val fits = fit(target, KozmosTourStepSide.Right)
+        assertEquals(KozmosTourStepSide.Bottom, fits.side)
+        assertEquals(358f, fits.size.width)
+        assertEquals(844f - 16f - 144f - 24f, fits.size.height)
+        // And from above or below: a target in a 200 tall band has 40 above
+        // and below it, so the card goes beside it, to the roomier side.
+        val band = Rect(0f, 0f, 390f, 200f)
+        val beside = fit(Rect(40f, 60f, 90f, 100f), KozmosTourStepSide.Top, bounds = band)
+        assertEquals(KozmosTourStepSide.Right, beside.side)
+        assertEquals("390 less 16, 90 and 24", 260f, beside.size.width)
+        assertEquals("the band less its edges", 168f, beside.size.height)
+    }
+
+    @Test fun aFullWidthFieldOnAPhoneWithItsCardOnTheRightPutsTheCardBelowIt() {
+        // The review's first case: on a 390 phone a field 16 from each edge
+        // leaves no room either side. React draws the card 0 wide at 398,
+        // off the screen; here it goes below the field, 358 wide.
+        val field = Rect(16f, 300f, 374f, 348f)
+        val fits = fit(field, KozmosTourStepSide.Right)
+        assertEquals(KozmosTourStepSide.Bottom, fits.side)
+        assertEquals(358f, fits.size.width)
+        assertEquals(844f - 16f - 348f - 24f, fits.size.height)
+        val placed = place(field, side = fits.side!!, size = Size(fits.size.width, 220f))
+        assertEquals(KozmosTourStepSide.Bottom, placed.side)
+        assertEquals(Offset(16f, 348f + 24f), placed.origin)
+    }
+
+    @Test fun aTargetFillingTheScreenCentresTheCard() {
+        // The review's second case: a full-screen map with the card below it
+        // has no room on any side, so the card is in the middle, as with
+        // nothing to point at, where React draws it 0 tall below the screen.
+        val fits = fit(screen, KozmosTourStepSide.Bottom)
+        assertNull(fits.side)
+        assertEquals("420, or the region less its edges", 358f, fits.size.width)
+        assertEquals(844f - 32f, fits.size.height)
+        val wide = fit(Rect(0f, 0f, 800f, 600f), KozmosTourStepSide.Bottom, bounds = Rect(0f, 0f, 800f, 600f))
+        assertNull(wide.side)
+        assertEquals("its 420 centred width", 420f, wide.size.width)
+    }
+
+    @Test fun aTargetOutsideTheRegionCentresTheCard() {
+        // The review's third case: a target below the fold of a scroll that
+        // is not lazy. Wholly outside the region on any side, the card is in
+        // the middle; touching its edge counts as outside too.
+        for (away in listOf(
+            Rect(16f, 1000f, 374f, 1048f),
+            Rect(16f, -100f, 374f, -52f),
+            Rect(-200f, 300f, -10f, 348f),
+            Rect(400f, 300f, 500f, 348f),
+            Rect(16f, 844f, 374f, 900f)
+        )) {
+            val fits = fit(away, KozmosTourStepSide.Bottom)
+            assertNull("$away", fits.side)
+            assertEquals("$away", Size(358f, 812f), fits.size)
+        }
+        // Partly in the region, it is pointed at: on its preferred axis, and
+        // placed above it, where there is room.
+        val partly = Rect(16f, 800f, 374f, 900f)
+        val fits = fit(partly, KozmosTourStepSide.Bottom)
+        assertEquals(KozmosTourStepSide.Bottom, fits.side)
+        assertEquals(KozmosTourStepSide.Top, place(partly, side = fits.side!!, size = Size(fits.size.width, 200f)).side)
+    }
+
+    @Test fun focusGoesInAsReactsFromAKeyboardIntoTheCardWithTalkBackAndNowhereForAFinger() {
+        val keyboard = KozmosTourStepFocusIn.of(touch = false, exploring = false, nextTakesFocus = true)
+        assertEquals(KozmosTourStepFocusIn.Next, keyboard)
+        assertEquals(KozmosTourStepFocusIn.Card, KozmosTourStepFocusIn.of(touch = false, exploring = false, nextTakesFocus = false))
+        assertEquals(KozmosTourStepFocusIn.Card, KozmosTourStepFocusIn.of(touch = true, exploring = true, nextTakesFocus = true))
+        assertEquals(KozmosTourStepFocusIn.None, KozmosTourStepFocusIn.of(touch = true, exploring = false, nextTakesFocus = true))
+        assertEquals(KozmosTourStepFocusIn.None, KozmosTourStepFocusIn.of(touch = true, exploring = false, nextTakesFocus = false))
     }
 
     @Test fun withNothingToPointAtTheCardIsCentredWithNoArrow() {
@@ -688,7 +772,7 @@ class KozmosTourStepTest {
         assertEquals("the card is 24 under the dialog's target", 24f, (cardTop - targetBottom) / density, 1f)
     }
 
-    @Test fun besideATargetWithNoRoomEitherSideTheCardNarrowsToTheRoomOnItsSide() {
+    @Test fun besideATargetWithNoRoomForItsWidthTheCardNarrowsToTheRoomOnItsSide() {
         var density = 0f
         var screen = 0f
         var card = Rect.Zero
@@ -698,7 +782,7 @@ class KozmosTourStepTest {
             KozmosMaterialTheme {
                 val layers = rememberKozmosTourTarget()
                 Box(Modifier.fillMaxSize()) {
-                    Column(Modifier.padding(start = 150.dp, top = 200.dp)) {
+                    Column(Modifier.padding(start = 300.dp, top = 200.dp)) {
                         KozmosButton(onClick = {}, modifier = Modifier.kozmosTourTarget(layers)) { Text("Layers") }
                     }
                     KozmosTourStep(title = "Map layers", target = layers, side = KozmosTourStepSide.Right, onClose = {})
@@ -712,8 +796,8 @@ class KozmosTourStepTest {
             target = tree.saying("Layers").frame
         }
         // React narrows the card beside its target (floating-ui's size), on
-        // the side with more room, here the left, where the natives moved it
-        // below.
+        // the side with more room, here the left, 260 wide: no less than the
+        // floor of 240 (GAP-382).
         assertTrue("the target ($target) has less room on its right", screen - target.right < target.left)
         assertEquals("the card ends 24 left of the target", 24f, (target.left - card.right) / density, 1f)
         assertEquals("and starts 16 from the edge", 16f, card.left / density, 1f)

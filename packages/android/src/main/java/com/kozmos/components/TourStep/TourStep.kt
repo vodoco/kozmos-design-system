@@ -87,6 +87,10 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.node.RootForTest
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getAllSemanticsNodes
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -100,6 +104,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kozmos.components.backdrop.KozmosCutoutBands
@@ -119,7 +124,7 @@ import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.icon.resolveIconVector
 import com.kozmos.components.iconbutton.KozmosIconButton
 import com.kozmos.components.motion.LocalKozmosAnimatorScale
-import com.kozmos.components.motion.rememberKozmosAnimationsOn
+import com.kozmos.components.motion.rememberKozmosAnimatorScale
 import com.kozmos.components.notice.KozmosNotice
 import com.kozmos.components.notice.KozmosNoticeIcon
 import com.kozmos.components.notice.KozmosNoticeIconAlign
@@ -161,13 +166,17 @@ internal data class KozmosTourStepCount(val count: Int, val shown: Int) {
     }
 }
 
+/** Where the card goes, [side], or the middle (null), and the most room it may take there. */
+internal data class KozmosTourStepFit(val side: KozmosTourStepSide?, val size: Size)
+
 /**
  * Where the card sits, worked out before anything is drawn: beside the anchor
  * on its side, or the other side where it runs out of room, lined up by its
  * align, slid along its side to keep 16dp from the region's edges, as
  * React's (Radix's) placement does, and narrowed or shortened to the room it
- * has there ([fit]). With nothing to point at it sits in the middle, no arrow
- * (decision 139). In pixels, from the region's top left.
+ * has there, never below the floor ([fit]). With nothing to point at, or no
+ * room to point at it, it sits in the middle, no arrow (decision 139,
+ * GAP-382). In pixels, from the region's top left.
  */
 internal data class KozmosTourStepPlacement(
     val origin: Offset,
@@ -205,7 +214,8 @@ internal data class KozmosTourStepPlacement(
          * where it fits there, else the one where it runs over less, the
          * preferred on a tie. It never leaves the axis: beside a target with
          * no room either side, the card stays beside it and is narrowed to
-         * the room ([room]), as React's.
+         * the room ([room]), as React's, down to the floor, below which [fit]
+         * moves it to the other axis or the middle.
          */
         fun side(card: Size, anchor: Rect, bounds: Rect, preferred: KozmosTourStepSide, edge: Float, offset: Float): KozmosTourStepSide {
             fun overflow(on: KozmosTourStepSide): Float =
@@ -228,21 +238,70 @@ internal data class KozmosTourStepPlacement(
         }
 
         /**
-         * The card's largest size beside [anchor] on [preferred], as React
-         * sizes it: beside it, the room on the side it goes to wide and the
-         * region's inner height tall; above or below it, the inner width wide
-         * and the room on the roomier side tall. [wants] is its own width.
+         * The least a card is drawn at beside or above and below what it
+         * points at (GAP-382): 240 wide, which the widest two-action footer
+         * (Back and Next, or a secondary action and Next) fits at the default
+         * text size, and 120 tall. Where no side gives that, it is drawn in
+         * the middle, so it can always be seen and closed.
          */
-        fun fit(wants: Float, anchor: Rect?, bounds: Rect, preferred: KozmosTourStepSide, edge: Float, offset: Float): Size {
+        val CardFloor = DpSize(240.dp, 120.dp)
+
+        /** Whether [anchor] is wholly outside [bounds]: scrolled away, or off the screen. */
+        fun outside(anchor: Rect, bounds: Rect): Boolean =
+            anchor.right <= bounds.left || anchor.left >= bounds.right ||
+                anchor.bottom <= bounds.top || anchor.top >= bounds.bottom
+
+        /**
+         * Where the card goes and the most room it may take, as React sizes
+         * it, with a floor (GAP-382). On [preferred]'s axis first, as React's
+         * flip: beside its anchor no wider than the room on the side it goes
+         * to and as tall as the region inside its edges; above or below it
+         * the region's inner width wide and as tall as the roomier side.
+         * Where that axis cannot give [floor], the roomier side of the other
+         * axis; where neither can, or the anchor is wholly outside the
+         * region, in the middle, [centred] wide, as with nothing to point at.
+         * [wants] is its width beside an anchor.
+         */
+        fun fit(
+            wants: Float,
+            centred: Float,
+            anchor: Rect?,
+            bounds: Rect,
+            preferred: KozmosTourStepSide,
+            edge: Float,
+            offset: Float,
+            floor: Size
+        ): KozmosTourStepFit {
             val innerWidth = (bounds.width - 2 * edge).coerceAtLeast(0f)
             val innerHeight = (bounds.height - 2 * edge).coerceAtLeast(0f)
-            if (anchor == null) return Size(minOf(wants, innerWidth), innerHeight)
-            if (!preferred.vertical) {
-                val on = side(Size(wants, 0f), anchor, bounds, preferred, edge, offset)
-                return Size(minOf(wants, room(on, anchor, bounds, edge, offset), innerWidth).coerceAtLeast(0f), innerHeight)
+            val middle = KozmosTourStepFit(null, Size(minOf(centred, innerWidth), innerHeight))
+            if (anchor == null || outside(anchor, bounds)) return middle
+            val narrowest = minOf(floor.width, wants)
+            fun room(on: KozmosTourStepSide) = room(on, anchor, bounds, edge, offset)
+            fun beside(on: KozmosTourStepSide): KozmosTourStepFit? {
+                val width = minOf(wants, room(on), innerWidth)
+                return if (width >= narrowest && innerHeight >= floor.height) KozmosTourStepFit(on, Size(width, innerHeight)) else null
             }
-            val tallest = maxOf(room(KozmosTourStepSide.Top, anchor, bounds, edge, offset), room(KozmosTourStepSide.Bottom, anchor, bounds, edge, offset))
-            return Size(minOf(wants, innerWidth), minOf(innerHeight, tallest).coerceAtLeast(0f))
+            fun aboveOrBelow(on: KozmosTourStepSide, tall: Float): KozmosTourStepFit? {
+                val width = minOf(wants, innerWidth)
+                return if (width >= narrowest && tall >= floor.height) KozmosTourStepFit(on, Size(width, minOf(innerHeight, tall))) else null
+            }
+            fun roomier(one: KozmosTourStepSide, other: KozmosTourStepSide) = if (room(other) > room(one)) other else one
+            val top = KozmosTourStepSide.Top
+            val bottom = KozmosTourStepSide.Bottom
+            val left = KozmosTourStepSide.Left
+            val right = KozmosTourStepSide.Right
+            return if (preferred.vertical) {
+                // React's flip picks top or bottom by the card's height as it
+                // is placed: it is no taller than the roomier side.
+                aboveOrBelow(preferred, maxOf(room(top), room(bottom)))
+                    ?: beside(roomier(right, left))
+                    ?: middle
+            } else {
+                beside(side(Size(wants, 0f), anchor, bounds, preferred, edge, offset))
+                    ?: roomier(bottom, top).let { aboveOrBelow(it, room(it)) }
+                    ?: middle
+            }
         }
 
         fun place(
@@ -507,22 +566,42 @@ private fun rememberTouchExploration(): () -> Boolean {
 private class KozmosTourStepFocusMemory {
     var inCard = false
     var wasOpen = false
-    val controls = KozmosTourStepControls()
 }
 
 /**
- * Which of the card's controls had focus last, and whether it has gone: a
- * control that goes with a recomposition (Back on a step whose next has
- * none) clears focus, which has not moved outside the card.
+ * Whether something now holds input focus in [view]'s window: another view, or
+ * a node of [view]'s composition that says it is focused. When the focused
+ * node leaves the composition, a control or the product's content going with
+ * its step, Compose clears focus and nothing holds it: focus has not moved.
+ * A node that takes focus without saying so in its semantics (a bare
+ * `focusTarget`) is not seen.
  */
-private class KozmosTourStepControls {
-    var last: KozmosTourStepHeld? = null
-    val lastGone: Boolean get() = last?.gone == true
+internal fun kozmosFocusHeld(view: View): Boolean {
+    val focused = view.rootView.findFocus()
+    if (focused != null && focused !== view) return true
+    val root = view as? RootForTest ?: return false
+    return root.semanticsOwner.getAllSemanticsNodes(mergingEnabled = false).any {
+        it.config.getOrNull(SemanticsProperties.Focused) == true
+    }
 }
 
-/** One of the card's controls: whether it has left the composition. */
-private class KozmosTourStepHeld {
-    var gone = false
+/**
+ * Where input focus goes as a step opens, and with each new step. From a
+ * keyboard, as React's: Next, else the card. In touch mode with TalkBack, or
+ * another service that explores by touch, the card, where a button takes no
+ * focus. In touch mode without one, nowhere: a finger's user keeps focus where
+ * it is, and a field its soft keyboard.
+ */
+internal enum class KozmosTourStepFocusIn {
+    None, Card, Next;
+
+    companion object {
+        fun of(touch: Boolean, exploring: Boolean, nextTakesFocus: Boolean): KozmosTourStepFocusIn = when {
+            !touch -> if (nextTakesFocus) Next else Card
+            exploring -> Card
+            else -> None
+        }
+    }
 }
 
 /** Whether Next had focus as it was turned off. */
@@ -545,7 +624,9 @@ private val ArrivalSlide = 8.dp
  * sits beside it on [side], lined up by [align], its arrow pointing at it. With
  * [anchor], the card sits beside that instead while [target] stays lit
  * (GAP-220). With no target, or one not on screen, the whole box is dimmed and
- * the card sits in its middle.
+ * the card sits in its middle; so it does where no side of its target has
+ * room for a card 240 wide and 120 tall (GAP-382), after the other axis's
+ * roomier side: it can always be seen and closed.
  *
  * The tour's name and position, Close, a title, a body, what to do now as an
  * info or warning Notice, any [content], the progress as a bar, and the
@@ -556,22 +637,25 @@ private val ArrivalSlide = 8.dp
  * It is one step and it is controlled: the sequence, pausing and resuming are
  * the product's. Keep one and change its values as the tour moves on. TalkBack
  * hears the card as a pane named by [title] as it opens and with each new
- * step; focus moves to Next, or to the card when Next is disabled or absent,
- * and back to the anchor, else the target, when the step closes with focus in
- * it. In touch mode, where a button takes no focus, it moves to the card,
- * and is handed back only while TalkBack (a service that explores by touch)
- * is on: a finger's user gets no focus ring on the target and no keyboard
- * for a field. Escape and Back call [onClose]; a tap on the dim or on the lit
- * target, and focus moving out of the card from a keyboard, call
- * [onInteractOutside] and leave the step open, and the target still takes
- * its tap. A press in the card is never outside it, nor is focus its own
- * control takes with it as it goes. Beside its target the card is no wider
- * than the room on its side; above or below, no taller; it scrolls inside.
+ * step. From a keyboard, focus moves to Next, or to the card when Next is
+ * disabled or absent, and back to the anchor, else the target, when the step
+ * closes with focus in it. In touch mode it moves only while TalkBack (a
+ * service that explores by touch) is on: into the card, where a button takes
+ * no focus, and back as the step closes. A finger's user keeps focus where it
+ * is, and a field its soft keyboard. Escape and Back call [onClose]; a tap
+ * on the dim or on the lit target, and focus moving from a keyboard to
+ * something outside the card, call [onInteractOutside] and leave the step
+ * open, and the target still takes its tap. A press in the card is never
+ * outside it, nor is focus cleared as the node that held it goes with its
+ * step, the card's control or [content]'s. Beside its target the card is no
+ * wider than the room on its side; above or below, no taller; it scrolls
+ * inside.
  *
  * It moves as React's does, on the motion tokens: each step's card arrives
  * as a popover does, and the cut-out glides from one target to the next over
- * the standard duration, while a target that moves is followed. Neither
- * moves with the system's animations off.
+ * the standard duration, while a target that moves is followed. Both follow
+ * the system's animator duration scale, and neither moves with the system's
+ * animations off.
  *
  * @param positionLabel The position's words, "2 of 5" by default.
  * @param instruction What to do now. One that arrives or changes within a
@@ -637,7 +721,10 @@ fun KozmosTourStep(
     val density = LocalDensity.current
     val direction = LocalLayoutDirection.current
     val ownView = LocalView.current
-    val animationsOn = rememberKozmosAnimationsOn()
+    // The system's animator duration scale: 0 with animations off. Compose
+    // scales the arrival's tween by it; the glide's frames are scaled here.
+    val animatorScale = rememberKozmosAnimatorScale()
+    val animationsOn = animatorScale > 0f && animatorScale.isFinite()
     val probe = LocalKozmosCutoutDrawn.current
     // Where the card is: a press in it is never outside it, even on a lit
     // target that holds the step.
@@ -712,24 +799,22 @@ fun KozmosTourStep(
                 closeLabel = closeLabel,
                 progressLabel = progressLabel,
                 inTouchMode = { inputMode.inputMode == InputMode.Touch },
+                exploring = exploring,
                 onFocusInCard = { inCard ->
                     val left = memory.inCard && !inCard
-                    // Back in the card, focus starts anew: a control it is
-                    // given marks itself.
-                    if (inCard && !memory.inCard) memory.controls.last = null
                     memory.inCard = inCard
                     // Focus moving out of the card from a keyboard is outside
-                    // it, as React's; not as the step closes, and not as a
-                    // control that had it goes.
+                    // it, as React's: once it is somewhere else. Not as the
+                    // step closes, and not as the focused node goes with its
+                    // step, the card's control or the product's content,
+                    // which leaves focus nowhere.
                     if (left && inputMode.inputMode == InputMode.Keyboard) {
                         scope.launch {
                             withFrameNanos { }
-                            val cleared = memory.controls.lastGone
-                            if (memory.wasOpen && !memory.inCard && !cleared) outside?.invoke()
+                            if (memory.wasOpen && !memory.inCard && kozmosFocusHeld(ownView)) outside?.invoke()
                         }
                     }
                 },
-                controls = memory.controls,
                 modifier = Modifier.onPlaced { cardAt[0] = it },
                 content = content
             )
@@ -749,18 +834,21 @@ fun KozmosTourStep(
         anchor?.moved
         val from = own
         val by = boundsOf(anchor, from, ownView) ?: boundsOf(target, from, ownView)
-        // With nothing on screen to point at, centred and 420, as React's.
-        val wants = when {
-            onDismiss != null -> wideWidth
-            by == null -> centredWidth
-            else -> stepWidth
-        }.toPx()
+        // Beside what it points at 372, with the dismiss link 432; with
+        // nothing to point at, or no room to point at it, centred and 420,
+        // as React's.
+        val wants = (if (onDismiss != null) wideWidth else stepWidth).toPx()
+        val centred = (if (onDismiss != null) wideWidth else centredWidth).toPx()
         // React's sizes: beside its target no wider than the room on the
-        // side it goes to, above or below it no taller (floating-ui's size).
-        val fits = KozmosTourStepPlacement.fit(wants, by, Rect(0f, 0f, width.toFloat(), height.toFloat()), side, edge, offset)
-        val cardWidth = fits.width.toInt()
+        // side it goes to, above or below it no taller (floating-ui's size),
+        // and never smaller than the floor: else in the middle (GAP-382).
+        val fits = KozmosTourStepPlacement.fit(
+            wants, centred, by, Rect(0f, 0f, width.toFloat(), height.toFloat()), side, edge, offset,
+            Size(KozmosTourStepPlacement.CardFloor.width.toPx(), KozmosTourStepPlacement.CardFloor.height.toPx())
+        )
+        val cardWidth = fits.size.width.toInt()
         val card = measurables[5].measure(
-            Constraints(minWidth = cardWidth, maxWidth = cardWidth, maxHeight = fits.height.toInt().coerceAtLeast(0))
+            Constraints(minWidth = cardWidth, maxWidth = cardWidth, maxHeight = fits.size.height.toInt().coerceAtLeast(0))
         )
         val arrow = measurables[6].measure(fixed)
         // Until the box has been placed once, what it points at is not known:
@@ -772,9 +860,10 @@ fun KozmosTourStep(
             val placedBy = boundsOf(anchor, placedAt, ownView) ?: lit
             val placed = KozmosTourStepPlacement.place(
                 card = Size(card.width.toFloat(), card.height.toFloat()),
-                anchor = placedBy,
+                // No room by it, or it is out of the region: in the middle.
+                anchor = placedBy?.takeIf { fits.side != null },
                 bounds = Rect(0f, 0f, width.toFloat(), height.toFloat()),
-                side = side,
+                side = fits.side ?: side,
                 align = align,
                 layoutDirection = direction,
                 edge = edge,
@@ -791,7 +880,7 @@ fun KozmosTourStep(
                 lit = target?.let { it to it.members },
                 hole = litHole,
                 animate = animationsOn,
-                durationNanos = KozmosMotion.semanticsMotionDurationStandard * 1_000_000L,
+                durationNanos = (KozmosMotion.semanticsMotionDurationStandard * 1_000_000L * animatorScale.coerceAtLeast(0f)).toLong(),
                 easing = KozmosMotion.semanticsMotionEasingStandard
             )
             probe?.invoke(drawnHole)
@@ -912,8 +1001,8 @@ private fun KozmosTourStepCard(
     closeLabel: String,
     progressLabel: String,
     inTouchMode: () -> Boolean,
+    exploring: () -> Boolean,
     onFocusInCard: (Boolean) -> Unit,
-    controls: KozmosTourStepControls,
     modifier: Modifier,
     content: (@Composable ColumnScope.() -> Unit)?
 ) {
@@ -922,13 +1011,18 @@ private fun KozmosTourStepCard(
     val nextFocus = remember { FocusRequester() }
     val close by rememberUpdatedState(onClose)
     val nextTakesFocus = onNext != null && !nextDisabled
-    // Focus into the step as it opens and with each new step: Next, else the
-    // card, as React's card takes it. In touch mode, as focus moves, a button
-    // takes none: the card does.
+    // Focus into the step as it opens and with each new step
+    // (KozmosTourStepFocusIn): from a keyboard Next, else the card, as
+    // React's; with TalkBack the card; with a finger alone, nowhere.
     LaunchedEffect(step) {
         withFrameNanos { }
+        val into = when (KozmosTourStepFocusIn.of(inTouchMode(), exploring(), nextTakesFocus)) {
+            KozmosTourStepFocusIn.Next -> nextFocus
+            KozmosTourStepFocusIn.Card -> cardFocus
+            KozmosTourStepFocusIn.None -> null
+        }
         try {
-            (if (nextTakesFocus && !inTouchMode()) nextFocus else cardFocus).requestFocus()
+            into?.requestFocus()
         } catch (_: IllegalStateException) {
             // Not laid out yet: the card stays where focus is.
         }
@@ -948,9 +1042,6 @@ private fun KozmosTourStepCard(
     }
     val gap = KozmosDimensions.primitivesLayoutSpacing150
     val hasActions = onBack != null || onSecondary != null || onNext != null
-    // A control of the card's that goes with focus clears it: not a move
-    // outside the card.
-    val leaves = Modifier.goesWithFocus(controls)
     Column(
         modifier
             .shadow(KozmosShadows.semanticsElevationOverlay, shape)
@@ -972,7 +1063,7 @@ private fun KozmosTourStepCard(
             .verticalScroll(rememberScrollState())
             .padding(KozmosDimensions.primitivesLayoutSpacing200)
     ) {
-        KozmosTourStepHeader(title, tourLabel, position, onClose, closeLabel, leaves)
+        KozmosTourStepHeader(title, tourLabel, position, onClose, closeLabel)
         if (body != null) {
             Spacer(Modifier.height(gap))
             Text(
@@ -1049,7 +1140,7 @@ private fun KozmosTourStepCard(
             KozmosTourStepFooter(
                 dismiss = onDismiss?.let { dismiss ->
                     {
-                        KozmosButton(onClick = dismiss, modifier = leaves, variant = KozmosButtonVariant.Link, size = KozmosButtonSize.Sm) {
+                        KozmosButton(onClick = dismiss, variant = KozmosButtonVariant.Link, size = KozmosButtonSize.Sm) {
                             Text(dismissLabel)
                         }
                     }
@@ -1061,19 +1152,19 @@ private fun KozmosTourStepCard(
                             verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing100)
                         ) {
                             if (onBack != null) {
-                                KozmosButton(onClick = onBack, modifier = leaves, variant = KozmosButtonVariant.Ghost, size = KozmosButtonSize.Sm) {
+                                KozmosButton(onClick = onBack, variant = KozmosButtonVariant.Ghost, size = KozmosButtonSize.Sm) {
                                     Text(backLabel)
                                 }
                             }
                             if (onSecondary != null) {
-                                KozmosButton(onClick = onSecondary, modifier = leaves, variant = KozmosButtonVariant.Outline, size = KozmosButtonSize.Sm) {
+                                KozmosButton(onClick = onSecondary, variant = KozmosButtonVariant.Outline, size = KozmosButtonSize.Sm) {
                                     Text(secondaryLabel)
                                 }
                             }
                             if (onNext != null) {
                                 KozmosButton(
                                     onClick = onNext,
-                                    modifier = leaves
+                                    modifier = Modifier
                                         .focusRequester(nextFocus)
                                         .onFocusChanged { if (it.isFocused) next.had = true else if (!nextDisabled) next.had = false },
                                     size = KozmosButtonSize.Sm,
@@ -1101,8 +1192,7 @@ private fun KozmosTourStepHeader(
     tourLabel: String?,
     position: String?,
     onClose: (() -> Unit)?,
-    closeLabel: String,
-    leaves: Modifier
+    closeLabel: String
 ) {
     val eyebrow = listOfNotNull(tourLabel, position)
     Box(Modifier.fillMaxWidth()) {
@@ -1132,7 +1222,7 @@ private fun KozmosTourStepHeader(
                 icon = resolveIconVector("x-close"),
                 onClick = onClose,
                 contentDescription = closeLabel,
-                modifier = leaves
+                modifier = Modifier
                     .align(Alignment.TopEnd)
                     .layout { measurable, constraints ->
                         val close = measurable.measure(constraints.copy(minHeight = 0))
@@ -1143,13 +1233,6 @@ private fun KozmosTourStepHeader(
             )
         }
     }
-}
-
-/** Marks one of the card's controls in [controls]: the last to have focus, and whether it has gone. */
-private fun Modifier.goesWithFocus(controls: KozmosTourStepControls): Modifier = composed {
-    val held = remember { KozmosTourStepHeld() }
-    DisposableEffect(Unit) { onDispose { held.gone = true } }
-    onFocusChanged { if (it.hasFocus) controls.last = held }
 }
 
 /** Close's 44 ends 2 inside the card's edge, its icon on the sections' 16. */
