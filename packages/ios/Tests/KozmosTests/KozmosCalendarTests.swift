@@ -1,5 +1,8 @@
 import SwiftUI
 import XCTest
+#if os(macOS)
+import AppKit
+#endif
 
 @testable import Kozmos
 
@@ -294,32 +297,98 @@ final class KozmosCalendarTests: XCTestCase {
         XCTAssertEqual(KozmosCalendarDayInk.of(selected: false, closed: false), .text)
     }
 
-    /// Drawn: one month is the size React's is (a pointer's spacing on the
-    /// Mac), the chosen day theme/500 and today background/100.
-    @MainActor func testTheMonthIsDrawnAtReactsSize() throws {
+    /// Drawn: one month is the size React's is, the chosen day theme/500 and
+    /// today background/100. React's day is `--kozmos-calendar-day: 2.25rem`
+    /// (36) in one month, 4 apart, and the previous- and next-month buttons
+    /// 32 squares 4 apart (owned-calendar.css). Under a coarse pointer, a
+    /// phone's or a tablet's finger (GAP-313), the days' 4 grows to the 44
+    /// target less the day, 8, and the buttons' 4 becomes 12, 44 less 32: so
+    /// React on an iPhone draws the month 7 × 36 + 6 × 8 = 300 wide and 32 +
+    /// 8 + 24 + 8 + 6 × 36 + 5 × 8 = 328 tall, its chevrons 44 apart; under a
+    /// Mac's fine pointer it keeps the 4s: 276 by 304, the chevrons 36 apart.
+    /// iOS is touch, SwiftUI on a Mac is not. Drawn on iOS by ImageRenderer;
+    /// on a Mac in a window, as an app draws it, since macOS 26's
+    /// ImageRenderer leaves some controls out.
+    @MainActor func testTheMonthIsDrawnAtReactsSize() async throws {
+        #if os(iOS) && !targetEnvironment(macCatalyst)
+        let gap: CGFloat = 8, buttonGap: CGFloat = 12
+        #else
+        let gap: CGFloat = 4, buttonGap: CGFloat = 4
+        #endif
         let view = KozmosCalendar(selection: .constant(day(25)), locale: Locale(identifier: "en-US"), today: day(22))
             .environment(\.timeZone, Calendar.current.timeZone)
-        let drawn = try DrawnPixels.draw(view)
-        XCTAssertEqual(drawn.size.width, 276, accuracy: 1)
-        // 32 header, 8, 24 weekdays, 4, six 36 weeks 4 apart.
-        let height: CGFloat = 304
-        XCTAssertEqual(drawn.size.height, height, accuracy: 1)
+        let drawn = try await drawnAsAnAppDraws(view)
+        XCTAssertEqual(drawn.size.width, 7 * 36 + 6 * gap, accuracy: 1)
+        // 32 header, 8, 24 weekdays, the gap, six 36 weeks the gap apart.
+        let firstWeek = 32 + 8 + 24 + gap
+        XCTAssertEqual(drawn.size.height, firstWeek + 6 * 36 + 5 * gap, accuracy: 1)
         let chosen = try DrawnPixels.resolved(KozmosColors.primitivesColorsTheme500, in: .light)
         let box = try XCTUnwrap(drawn.boundingBox(where: DrawnPixels.matches(chosen, tolerance: 4)), "no chosen day drawn")
         XCTAssertEqual(box.width, 36, accuracy: 1)
         XCTAssertEqual(box.height, 36, accuracy: 1)
         // May 25 2026 is the fifth week's Monday: column 1, row 4.
-        XCTAssertEqual(box.minX, 40, accuracy: 1)
-        let fifthWeek: CGFloat = 68 + 4 * 40
-        XCTAssertEqual(box.minY, fifthWeek, accuracy: 1)
+        XCTAssertEqual(box.minX, 36 + gap, accuracy: 1)
+        XCTAssertEqual(box.minY, firstWeek + 4 * (36 + gap), accuracy: 1)
         let today = try DrawnPixels.resolved(KozmosColors.primitivesColorsBackground100, in: .light)
         // Friday 22 May: column 5, the fourth week.
-        let todayBox = try XCTUnwrap(drawn.boundingBox(in: CGRect(x: 190, y: 178, width: 60, height: 60),
+        let todayAt = CGPoint(x: 5 * (36 + gap), y: firstWeek + 3 * (36 + gap))
+        let todayBox = try XCTUnwrap(drawn.boundingBox(in: CGRect(x: todayAt.x - 2, y: todayAt.y - 2, width: 40, height: 40),
                                                        where: DrawnPixels.matches(today, tolerance: 2)), "no today drawn")
         XCTAssertEqual(todayBox.width, 36, accuracy: 1)
-        XCTAssertEqual(todayBox.minX, 200, accuracy: 1)
-        let fourthWeek: CGFloat = 68 + 3 * 40
-        XCTAssertEqual(todayBox.minY, fourthWeek, accuracy: 1)
+        XCTAssertEqual(todayBox.minX, todayAt.x, accuracy: 1)
+        XCTAssertEqual(todayBox.minY, todayAt.y, accuracy: 1)
+        // The month buttons, found by their chevrons in the 32 header: the
+        // next month's at the header's end, the previous one's 32 and the
+        // buttons' gap before it. A system chevron is not drawn on its box's
+        // centre line, so each button's centre is its chevron's less where
+        // that chevron sits in a 32 square drawn alone.
+        let opaque: (UInt8, UInt8, UInt8, UInt8) -> Bool = { _, _, _, a in a > 200 }
+        func offset(_ icon: String) async throws -> CGFloat {
+            let alone = try await drawnAsAnAppDraws(
+                KozmosIcon(icon, size: .sm).environment(\.kozmosIconHostSize, 16).frame(width: 32, height: 32)
+            )
+            return try XCTUnwrap(alone.boundingBox(where: opaque), "no \(icon) drawn").midX - 16
+        }
+        let end = drawn.size.width
+        let nextInk = try XCTUnwrap(drawn.boundingBox(in: CGRect(x: end - 32, y: 0, width: 32, height: 32), where: opaque),
+                                    "no next-month chevron drawn")
+        let previousInk = try XCTUnwrap(drawn.boundingBox(in: CGRect(x: end - 92, y: 0, width: 60, height: 32), where: opaque),
+                                        "no previous-month chevron drawn")
+        let next = nextInk.midX - (try await offset("chevron-right"))
+        let previous = previousInk.midX - (try await offset("chevron-left"))
+        XCTAssertEqual(next, end - 16, accuracy: 0.5, "the next month's button at the header's end")
+        XCTAssertEqual(next - previous, 32 + buttonGap, accuracy: 0.5, "the month buttons \(buttonGap) apart")
+    }
+
+    /// What `view` draws: on iOS by ImageRenderer, on clear; on a Mac in a
+    /// borderless window in the Aqua appearance, read back from AppKit's
+    /// cache, as KozmosButtonMacBezelTests draws, on clear too.
+    @MainActor private func drawnAsAnAppDraws<V: View>(_ view: V) async throws -> DrawnPixels {
+        #if os(macOS)
+        let hosting = NSHostingView(rootView: view.environment(\.colorScheme, .light))
+        hosting.frame = CGRect(origin: .zero, size: hosting.fittingSize)
+        let window = NSWindow(contentRect: hosting.frame, styleMask: [.borderless], backing: .buffered, defer: false)
+        window.appearance = NSAppearance(named: .aqua)
+        window.isReleasedWhenClosed = false
+        window.backgroundColor = .clear
+        window.isOpaque = false
+        window.contentView = hosting
+        window.orderFront(nil)
+        defer { window.close() }
+        hosting.layoutSubtreeIfNeeded()
+        // At 2 pixels a point, as a Retina Mac draws: a window on no screen
+        // caches at 1, where a day's straight edges come out part covered.
+        let rep = try XCTUnwrap(NSBitmapImageRep(
+            bitmapDataPlanes: nil, pixelsWide: Int(hosting.bounds.width * 2), pixelsHigh: Int(hosting.bounds.height * 2),
+            bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB,
+            bytesPerRow: 0, bitsPerPixel: 0
+        ))
+        rep.size = hosting.bounds.size
+        hosting.cacheDisplay(in: hosting.bounds, to: rep)
+        return try DrawnPixels(try XCTUnwrap(rep.cgImage), scale: 2)
+        #else
+        return try DrawnPixels.draw(view)
+        #endif
     }
 
     // MARK: TimePicker's list

@@ -566,6 +566,8 @@ private struct KozmosCalendarSpokenDay: ViewModifier {
 /// A day's look: its fill, Control's corner, its number, and, where the
 /// keyboard is, React's focus ring (2 of theme/600, 2 outside the day, the
 /// page's colour between). The hit area is the 44 target round it on touch.
+/// The number is never shrunk to fit (GAP-354): the day grows with the text,
+/// by rems, as React's does.
 struct KozmosCalendarDayStyle: ButtonStyle {
     let fill: KozmosCalendarDayFill
     let pressedFill: KozmosCalendarDayFill
@@ -580,7 +582,6 @@ struct KozmosCalendarDayStyle: ButtonStyle {
             .font(KozmosTypography.subheadline)
             .foregroundColor(ink.color)
             .lineLimit(1)
-            .minimumScaleFactor(0.5)
             .frame(width: size, height: size)
             .background(
                 RoundedRectangle(cornerRadius: radius)
@@ -588,17 +589,41 @@ struct KozmosCalendarDayStyle: ButtonStyle {
             )
             .overlay {
                 if ring {
-                    RoundedRectangle(cornerRadius: radius + 2)
-                        .strokeBorder(KozmosColors.primitivesColorsBackground0, lineWidth: 2)
-                        .padding(-2)
-                    RoundedRectangle(cornerRadius: radius + 4)
-                        .strokeBorder(KozmosColors.primitivesColorsTheme600, lineWidth: 2)
-                        .padding(-4)
+                    // `ring-2 ring-offset-2 ring-offset-background`: two bands
+                    // of box-shadow round the day, each filled, with CSS's
+                    // circular corners growing by the band, as a browser
+                    // draws them.
+                    KozmosCalendarRingBand(radius: radius, from: 0, to: 2)
+                        .fill(KozmosColors.primitivesColorsBackground0, style: FillStyle(eoFill: true))
+                    KozmosCalendarRingBand(radius: radius, from: 2, to: 4)
+                        .fill(KozmosColors.primitivesColorsTheme600, style: FillStyle(eoFill: true))
                 }
             }
             .padding(reach)
             .contentShape(Rectangle())
             .padding(-reach)
+    }
+}
+
+/// A band round a rounded rectangle, `from` to `to` outside its edge, as CSS
+/// draws a box-shadow's spread: each edge's corner is the shape's radius
+/// grown by the spread, a circular arc. Two rounded rectangles filled even
+/// odd: a fill, so no stroke is laid along the edge in pieces.
+struct KozmosCalendarRingBand: Shape {
+    let radius: CGFloat
+    let from: CGFloat
+    let to: CGFloat
+
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        for spread in [to, from] {
+            path.addRoundedRect(
+                in: rect.insetBy(dx: -spread, dy: -spread),
+                cornerSize: CGSize(width: radius + spread, height: radius + spread),
+                style: .circular
+            )
+        }
+        return path
     }
 }
 
