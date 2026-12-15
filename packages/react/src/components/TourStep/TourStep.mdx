@@ -346,13 +346,16 @@ focus without saying so in its semantics (a bare `focusTarget`) is not seen. Swi
 for focus leaving a view and what is in it, so there focus moving out of the card is not reported.
 
 Where the card goes is React's: on `side`, else the other side where it fits better. Beside a
-target with no room on either side it stays beside it, narrowed to the room on the roomier side,
-and it is no taller than the room on its side, where its sections scroll, as React's
-`max-block-size`; it slides along its side to keep 16 from the edges, never off what it points at.
-Unlike React's, it is never narrower than 240 nor shorter than 120 (GAP-382): where its side
-cannot give that it goes to the roomier side of the other axis, and where neither axis can, or the
-target is wholly outside the region (scrolled away), it sits in the middle as with no target, with
-no arrow, the target still lit. So a card by a full-width field, by a target that fills the
+target it is no wider than the room on that side, and above or below one no taller than the room
+there, where its sections scroll, as React's `max-block-size`; it slides along its side to keep 16
+from the edges, never off what it points at. Unlike React's, a side is used only where it has room
+for the card 240 across (or the card's own width, where that is less) and 120 down (GAP-382):
+where its side cannot give that it goes to the roomier side of the other axis, and where neither
+axis can, or the target is wholly outside the region (scrolled away), it sits in the middle as with
+no target, with no arrow, the target still lit. The floor is the room a side must give, not the
+card's size: the card is as tall as its content, up to the room, so a coachmark with a title alone
+is shorter than 120; and in the middle it is at most the region less its 16 edges, so in a region
+under 272 by 152 it is smaller than the floor. So a card by a full-width field, by a target that fills the
 screen, or by one below the fold is always seen and can be closed, where React's is drawn 0 wide,
 0 tall or off the screen; React and Vue take the same rule in a follow-up. 240 holds the widest
 footers, Back and Next or a secondary action and Next, on one line at the default text size.

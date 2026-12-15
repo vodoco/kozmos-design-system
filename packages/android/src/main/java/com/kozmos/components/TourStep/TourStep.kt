@@ -238,11 +238,13 @@ internal data class KozmosTourStepPlacement(
         }
 
         /**
-         * The least a card is drawn at beside or above and below what it
-         * points at (GAP-382): 240 wide, which the widest two-action footer
-         * (Back and Next, or a secondary action and Next) fits at the default
-         * text size, and 120 tall. Where no side gives that, it is drawn in
-         * the middle, so it can always be seen and closed.
+         * The least room a side of what the card points at must give for
+         * the card to go there (GAP-382): 240 across (or the card's own
+         * width, where less), which the widest two-action footer (Back and
+         * Next, or a secondary action and Next) fits at the default text
+         * size, and 120 down. Where no side gives that, the card is drawn in
+         * the middle, so it can always be seen and closed. It is room, not
+         * the card's size.
          */
         val CardFloor = DpSize(240.dp, 120.dp)
 
@@ -625,8 +627,9 @@ private val ArrivalSlide = 8.dp
  * [anchor], the card sits beside that instead while [target] stays lit
  * (GAP-220). With no target, or one not on screen, the whole box is dimmed and
  * the card sits in its middle; so it does where no side of its target has
- * room for a card 240 wide and 120 tall (GAP-382), after the other axis's
- * roomier side: it can always be seen and closed.
+ * room for it 240 across (or its own width, where less) and 120 down
+ * (GAP-382), after the other axis's roomier side: it can always be seen and
+ * closed.
  *
  * The tour's name and position, Close, a title, a body, what to do now as an
  * info or warning Notice, any [content], the progress as a bar, and the
@@ -841,7 +844,8 @@ fun KozmosTourStep(
         val centred = (if (onDismiss != null) wideWidth else centredWidth).toPx()
         // React's sizes: beside its target no wider than the room on the
         // side it goes to, above or below it no taller (floating-ui's size),
-        // and never smaller than the floor: else in the middle (GAP-382).
+        // and on a side only where its room gives the floor: else in the
+        // middle (GAP-382).
         val fits = KozmosTourStepPlacement.fit(
             wants, centred, by, Rect(0f, 0f, width.toFloat(), height.toFloat()), side, edge, offset,
             Size(KozmosTourStepPlacement.CardFloor.width.toPx(), KozmosTourStepPlacement.CardFloor.height.toPx())

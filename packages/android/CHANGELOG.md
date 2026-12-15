@@ -14,12 +14,16 @@ Native source changes on `main` after the 0.19.0 snapshot below. Nothing here is
   progress bar and the footer (dismiss link, Back, secondary action, Next), with React's words and defaults;
   `positionLabel` is a function, React's function form. With no `stepCount` no position or progress; with no Back
   and no Next a coachmark (GAP-157). The card is placed as React's: on `side`, else the other side where it fits
-  better, never off that axis, so beside a target with no room either side it is narrowed to the room on the roomier
-  side; no taller than the room on its side, where it scrolls; never narrower than 240dp nor shorter than 120dp
-  (GAP-382): below that, on the roomier side of the other axis, and where neither axis has room, or the target is
-  wholly outside the box, in the middle with no arrow, so it is always seen and can be closed; lined up by `align`
-  (start and end follow the layout direction) and slid along its side to keep 16dp from the edges, never off its
-  target, its arrow pointing at it; with nothing on screen to point at it sits in the middle, 420 wide. A target can
+  better; beside a target no wider than the room on that side, above or below one no taller than the room there, where
+  it scrolls. A side is used only where it has room for the card 240dp across (or the card's own width, where that is
+  less) and 120dp down (GAP-382); else the roomier side of the other axis; and where neither axis has that room, or the
+  target is wholly outside the box, the card sits in the middle with no arrow, as wide as with nothing to point at
+  (420dp, or the box less its 16dp edges, so less than 240dp in a box under 272dp across), so it is always seen and can
+  be closed. That floor is the room a side must give, not the card's size: the card is as tall as its content, up to
+  the room, so a coachmark with a title alone is shorter than 120dp, and one in the middle of a box under 152dp tall is
+  shorter than the floor too. Lined up by `align` (start and end follow the layout direction) and slid along its side
+  to keep 16dp from the edges, never off its target, its arrow pointing at it; with nothing on screen to point at it
+  sits in the middle, 420 wide. A target can
   be in another composition, a popup's or a dialog's, and one marked on several controls is lit and pointed at as one
   box round them, a control of no size left out; a target takes presses only while a step lights it. The cut-out
   glides when what is lit changes (a new target, or a control marked with it coming or going) over the standard
