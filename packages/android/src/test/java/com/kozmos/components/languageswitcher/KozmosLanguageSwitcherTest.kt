@@ -1,9 +1,11 @@
 package com.kozmos.components.languageswitcher
 
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.LayoutDirection
 import com.kozmos.components.readSemantics
 import com.kozmos.components.semanticsPaparazzi
@@ -102,6 +104,20 @@ class KozmosLanguageSwitcherTest {
         assertTrue(trigger.enabled)
         assertTrue("the trigger is at least 48dp high", trigger.bounds.height / density >= 47.5f)
         assertTrue("the trigger is at least 128dp wide", trigger.bounds.width / density >= 127.5f)
+    }
+
+    @Test fun withNothingPendingAndNoErrorThePartIsTheTriggersHeight() {
+        val read = paparazzi.readSemantics {
+            KozmosMaterialTheme {
+                KozmosLanguageSwitcher(languages, "en-GB", onLocaleRequest = {}, modifier = Modifier.testTag("switcher"))
+            }
+        }
+        val part = read.unmerged.single { it.tag == "switcher" }
+        val trigger = read.named("Language, English (UK)")
+        assertEquals(
+            "the empty regions add nothing under the trigger, as React's and iOS's",
+            trigger.frame.height, part.frame.height, 0.5f
+        )
     }
 
     @Test fun pendingIsDisabledButKeepsFocusAndSaysWhy() {

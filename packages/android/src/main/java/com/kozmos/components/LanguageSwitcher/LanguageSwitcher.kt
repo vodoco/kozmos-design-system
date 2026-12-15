@@ -39,6 +39,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -51,9 +52,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.offset
 import com.kozmos.components.button.KozmosButton
 import com.kozmos.components.button.KozmosButtonVariant
 import com.kozmos.components.select.KozmosSelect
@@ -148,10 +151,11 @@ internal fun kozmosLanguageName(language: KozmosLanguageOption): AnnotatedString
  * the host applies it, rolls it back or keeps it, and passes the committed
  * locale back as [selectedLocale]. While [pending] the trigger is dimmed,
  * opens nothing and keeps focus, says [pendingLabel] as its state, and
- * [pendingLabel] is drawn under it; an [error] is drawn under it in the
+ * [pendingLabel] is drawn 8 under it; an [error] is drawn 8 under it in the
  * danger text role with a ghost Retry, which waits while disabled or
  * pending. Both are live regions mounted throughout: the pending words
- * polite, the error assertive, as React's status and alert.
+ * polite, the error assertive, as React's status and alert. Empty, they
+ * take no place: the part is the trigger's height.
  *
  * Material places the menu: below the trigger when there is room, else
  * above, where React's list always opens above. At the bottom of the map,
@@ -182,7 +186,10 @@ fun KozmosLanguageSwitcher(
     // A switcher that can no longer change closes its list, as React's does.
     LaunchedEffect(state.canChange) { if (!state.canChange) open = false }
 
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing100)) {
+    // The 8 between the trigger and its words is drawn only with words: the
+    // empty regions take no place, as React's and iOS's.
+    val gap = KozmosDimensions.primitivesLayoutSpacing100
+    Column(modifier) {
         KozmosSelect(
             expanded = open && state.canChange,
             onExpandedChange = { open = it && state.canChange },
@@ -215,7 +222,11 @@ fun KozmosLanguageSwitcher(
 
         // Mounted throughout, as React's status: a region that appears with
         // its words is often not announced.
-        Box(Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }) {
+        Box(
+            Modifier
+                .padding(top = if (pending) gap else 0.dp)
+                .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }
+        ) {
             if (pending) {
                 Text(
                     text = pendingLabel,
@@ -224,7 +235,7 @@ fun KozmosLanguageSwitcher(
                 )
             }
         }
-        Column {
+        Column(Modifier.padding(top = if (error != null) gap else 0.dp)) {
             Box(Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Assertive }) {
                 if (error != null) {
                     Text(
@@ -249,7 +260,8 @@ fun KozmosLanguageSwitcher(
  * The closed switcher: the map control's surface, 48 high and at least 128
  * wide, 12 in at each end and 8 above and below, the language's name in the
  * field's words and the Select's 16dp chevron in foreground/400. Dimmed to
- * half while unavailable or pending, as React's trigger is. One TalkBack
+ * half while unavailable or pending, its lift with it, uncut, as React's
+ * trigger at opacity 50 is. One TalkBack
  * stop, a drop-down list named "Language, Deutsch", disabled while it cannot
  * change but focusable while pending; a tap, TalkBack's double tap, and
  * Enter or Space open it.
@@ -275,7 +287,7 @@ internal fun ExposedDropdownMenuBoxScope.KozmosLanguageSwitcherTrigger(
             .then(if (state.canChange) Modifier.menuAnchor() else Modifier)
             .width(IntrinsicSize.Max)
             .defaultMinSize(minWidth = 128.dp, minHeight = 48.dp)
-            .alpha(if (state.dimmed) 0.5f else 1f)
+            .halfWithItsLift(state.dimmed, LiftOutset)
             .shadow(KozmosShadows.semanticsElevationMapControl, shape)
             .background(KozmosThemeTokens.primitivesColorsBackground0, shape)
             .onKeyEvent { event ->
@@ -380,3 +392,27 @@ private fun KozmosLanguageSwitcherDarkPreview() = KozmosMaterialTheme {
         KozmosLanguageSwitcher(previewLanguages, "tr-TR", onLocaleRequest = {})
     }
 }
+
+/** Room round the trigger for its lift's shadow, which the 8 elevation draws within. */
+private val LiftOutset = 24.dp
+
+/**
+ * Drawn at half, [dimmed], with what is drawn [outset] round it: the shadow
+ * after it as well as its fill. Alpha draws into a layer the node's size,
+ * which would cut the shadow at the edge; here the layer is [outset] larger
+ * all round, and the node keeps its size. The fill and the shadow are drawn
+ * together, then halved, so the shadow never shows through the fill.
+ */
+private fun Modifier.halfWithItsLift(dimmed: Boolean, outset: Dp): Modifier =
+    if (!dimmed) this else this
+        .layout { measurable, constraints ->
+            val e = outset.roundToPx()
+            val grown = measurable.measure(constraints.offset(2 * e, 2 * e))
+            layout(grown.width - 2 * e, grown.height - 2 * e) { grown.place(-e, -e) }
+        }
+        .alpha(0.5f)
+        .layout { measurable, constraints ->
+            val e = outset.roundToPx()
+            val own = measurable.measure(constraints.offset(-2 * e, -2 * e))
+            layout(own.width + 2 * e, own.height + 2 * e) { own.place(e, e) }
+        }
