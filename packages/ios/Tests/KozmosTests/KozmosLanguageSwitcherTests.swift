@@ -28,6 +28,19 @@ final class KozmosLanguageSwitcherTests: XCTestCase {
         ).state
     }
 
+    func testEachNameIsMarkedWithItsOwnLanguage() {
+        // React's lang on each name: VoiceOver can say "Deutsch" in German.
+        XCTAssertEqual(KozmosLanguageOption.spoken(languages[2]).languageIdentifier, "de-DE")
+        XCTAssertEqual(String(KozmosLanguageOption.spoken(languages[3]).characters), "العربية")
+        let said = state(selected: "tr-TR").spokenLabel
+        XCTAssertEqual(String(said.characters), "Language, Türkçe", "the same words as the label")
+        let runs = said.runs.map { (String(said[$0.range].characters), $0.languageIdentifier) }
+        XCTAssertEqual(runs.map(\.0), ["Language, ", "Türkçe"])
+        XCTAssertEqual(runs.map(\.1), [nil, "tr-TR"], "the label in the interface's language, the name in its own")
+        XCTAssertNil(state(selected: "fr-FR").spokenDisplay.runs.first?.languageIdentifier, "a tag not in the list has none")
+        XCTAssertNil(state(selected: "").spokenDisplay.runs.first?.languageIdentifier, "nor the placeholder")
+    }
+
     func testDefaultsAreReacts() {
         let switcher = KozmosLanguageSwitcher(languages: languages, selectedLocale: "en-GB", onLocaleRequest: { _ in })
         XCTAssertEqual(switcher.label, "Language")

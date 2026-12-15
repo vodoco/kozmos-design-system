@@ -50,7 +50,8 @@ final class KozmosTourStepSnapshotTests: XCTestCase {
         line: UInt = #line
     ) {
         assertSnapshot(
-            of: UIHostingController(rootView: view),
+            // Drawn arrived: no frame of the card's way in.
+            of: UIHostingController(rootView: view.environment(\.kozmosTourMotion, false)),
             // Dark through the host's traits, so the system background and
             // every dynamic colour resolve dark together.
             as: .image(on: .iPhone13, traits: UITraitCollection(userInterfaceStyle: dark ? .dark : .light)),

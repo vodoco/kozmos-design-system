@@ -8,21 +8,33 @@ public struct KozmosBackdrop: View {
     /// covers everything else, the cut-out is ringed 2 in the theme's 600, and
     /// a tap inside it reaches what it shows. Nil, the one scrim it always was.
     public var target: CGRect?
+    /// More to light, as React's `target` list: the cut-out is the one box
+    /// round `target` and all of these, a rect of no size a point in it.
+    public var targets: [CGRect]
     /// Room between the target and the cut-out's edge: layout.spacing.100, 8.
     public var targetPadding: CGFloat
     /// The cut-out's corner radius: radius.control, 16.
     public var targetRadius: CGFloat
     public var onTap: () -> Void
+    /// How the cut-out moves when `glideKey` changes: a tour step's glide
+    /// from one target to the next. Rects given by a caller are followed, as
+    /// React follows them, never glided.
+    var glide: Animation?
+    var glideKey: AnyHashable?
+    /// Told the cut-out each time it is drawn: a test's eye.
+    var drawn: (@Sendable (CGRect) -> Void)?
 
     public init(
         visible: Bool = true,
         target: CGRect? = nil,
+        targets: [CGRect] = [],
         targetPadding: CGFloat = KozmosDimensions.primitivesLayoutSpacing100,
         targetRadius: CGFloat = KozmosDimensions.semanticsRadiusControl,
         onTap: @escaping () -> Void = {}
     ) {
         self.visible = visible
         self.target = target
+        self.targets = targets
         self.targetPadding = targetPadding
         self.targetRadius = targetRadius
         self.onTap = onTap
@@ -38,10 +50,24 @@ public struct KozmosBackdrop: View {
         return (rect, max(0, min(radius, rect.width / 2, rect.height / 2)))
     }
 
+    /// The one box round them all, as React's union of its targets' boxes: a
+    /// rect of no size is a point in it. Nil for none.
+    static func union(_ rects: [CGRect]) -> CGRect? {
+        guard let first = rects.first else { return nil }
+        return rects.dropFirst().reduce(first) { united, rect in
+            let minX = min(united.minX, rect.minX)
+            let minY = min(united.minY, rect.minY)
+            return CGRect(x: minX, y: minY, width: max(united.maxX, rect.maxX) - minX, height: max(united.maxY, rect.maxY) - minY)
+        }
+    }
+
+    /// What is lit: `target` and `targets`, as one box.
+    var lit: CGRect? { Self.union((target.map { [$0] } ?? []) + targets) }
+
     public var body: some View {
         if visible {
-            if let target {
-                cutout(target)
+            if let lit {
+                cutout(lit)
             } else {
                 // The scrim role, as React, Figma, the dialog and the drawer draw
                 // it: black at half, in both themes. It was background/900 at 40 %
@@ -81,7 +107,7 @@ public struct KozmosBackdrop: View {
     }
 
     private func dim(_ lit: (rect: CGRect, radius: CGFloat), in size: CGSize) -> some View {
-        let dim = KozmosBackdropCutout(hole: lit.rect, radius: lit.radius)
+        let dim = KozmosBackdropCutout(hole: lit.rect, radius: lit.radius, drawn: drawn)
         return ZStack(alignment: .topLeading) {
             dim
                 .fill(KozmosColors.semanticsOverlayScrim, style: FillStyle(eoFill: true))
@@ -96,6 +122,8 @@ public struct KozmosBackdrop: View {
                 .allowsHitTesting(false)
         }
         .frame(width: size.width, height: size.height, alignment: .topLeading)
+        // Only a change of `glideKey` glides: a moving target is followed.
+        .animation(glide, value: glideKey)
     }
 }
 
@@ -104,10 +132,25 @@ public struct KozmosBackdrop: View {
 struct KozmosBackdropCutout: Shape {
     var hole: CGRect
     var radius: CGFloat
+    var drawn: (@Sendable (CGRect) -> Void)? = nil
+
+    /// The hole's place, size and corners, which a glide mixes, as React's
+    /// cut-out mixes its x, y, w, h and r.
+    var animatableData: AnimatablePair<AnimatablePair<CGFloat, CGFloat>, AnimatablePair<AnimatablePair<CGFloat, CGFloat>, CGFloat>> {
+        get { AnimatablePair(AnimatablePair(hole.minX, hole.minY), AnimatablePair(AnimatablePair(hole.width, hole.height), radius)) }
+        set {
+            hole = CGRect(x: newValue.first.first, y: newValue.first.second,
+                          width: newValue.second.first.first, height: newValue.second.first.second)
+            radius = newValue.second.second
+        }
+    }
 
     func path(in rect: CGRect) -> Path {
+        drawn?(hole)
+        // Its corners no rounder than half its shorter side, mid-glide too.
+        let corner = max(0, min(radius, hole.width / 2, hole.height / 2))
         var path = Path(rect)
-        path.addRoundedRect(in: hole, cornerSize: CGSize(width: radius, height: radius), style: .continuous)
+        path.addRoundedRect(in: hole, cornerSize: CGSize(width: corner, height: corner), style: .continuous)
         return path
     }
 
