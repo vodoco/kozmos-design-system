@@ -176,8 +176,8 @@ Next work after the 0.8.0 library release:
 
 The user confirmed **React, iOS and Android enhancements in sync**, not React first with
 native parity deferred. LanguageSwitcher was the one exception, web-only, until decision 70 (14 Oct):
-it goes to SwiftUI and Compose for iPad and other large-screen apps, and on phones the SDK hides it,
-the product's choice. Other shared batches include native implementation and named tests.
+SwiftUI and Compose have it for iPad and other large-screen apps (built 15 Dec), and on phones the
+SDK hides it, the product's choice. Other shared batches include native implementation and named tests.
 Figma and consuming-app adoption must still be checked separately before claiming end-to-end parity.
 No new version, merge or publication is authorized by this plan.
 

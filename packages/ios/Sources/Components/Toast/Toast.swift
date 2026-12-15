@@ -129,6 +129,7 @@ public struct KozmosToast: View {
                         .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing150)
                         .frame(minHeight: 44)
                 }
+                .kozmosBorderlessButtonStyle()
             }
 
             if showsCloseButton {
@@ -142,6 +143,7 @@ public struct KozmosToast: View {
                         .foregroundColor(KozmosColors.primitivesColorsForeground500)
                         .frame(width: 44, height: 44)
                 }
+                .kozmosBorderlessButtonStyle(hoverShape: Circle())
                 .accessibilityLabel(Text(verbatim: closeLabel))
             }
         }

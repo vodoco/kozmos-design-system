@@ -75,6 +75,19 @@ the viewport's coordinates, or a list of them lit as the one box round them all.
 Nothing in the dim is focusable, and the ring is hidden from assistive technology: saying which
 step this is, and what it lights, is the step card's job.
 
+On SwiftUI and Compose, `target` is a rect in the backdrop's own coordinates and `targets` a list
+of them, lit as one box round them all as React's list is, with `targetPadding` and
+`targetRadius`: the dim, its ring and the taps through the cut-out are React's, but for the four
+slivers between the cut-out's rounded corners and its box: a tap there passes through to what is
+under the dim, unreported, where React's scrim takes it and reports it (GAP-383). They take rects,
+not elements, as the platforms have no element to look one up by: the caller passes where things
+are, and the cut-out follows the rects it is given, with no glide, as React follows a rect.
+A rect of no size in the list is a point, as React lights a rect. `KozmosTourStep` finds its
+target's rect, the box round the views marked with it that are drawn (a view laid out with no size
+is left out, as React leaves out an element's empty box), passes it as the target moves, and
+glides the cut-out when what is lit changes, a new target or a view marked with it coming or
+going, as React's does.
+
 <Canvas>
   <Story of={BackdropStories.Target} />
 </Canvas>

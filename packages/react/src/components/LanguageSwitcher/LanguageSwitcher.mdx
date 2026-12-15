@@ -1,14 +1,15 @@
 import { Canvas, Meta } from "@storybook/blocks";
 import { Controls } from "../DocumentationControls";
+import { PlatformSnippets } from "../PlatformSnippets";
 import * as Stories from "./LanguageSwitcher.stories";
 
 <Meta of={Stories} />
 
 # LanguageSwitcher
 
-A language control built from Kozmos Select, in React today. SwiftUI and Compose get it too
-(decision 70), for iPad and other large-screen apps; on phones the SDK hides it and follows the
-device or app language, which is the product's choice.
+A language control built from Kozmos Select, on the web, SwiftUI and Compose (decision 70): the
+natives' are for iPad, tablets and other large-screen apps; on phones the SDK hides it and follows
+the device or app language, which is the product's choice.
 
 <Canvas of={Stories.EmbeddedMap} />
 <Controls />
@@ -55,10 +56,112 @@ trigger keeps keyboard focus and is announced as unavailable (`aria-disabled`): 
 <Canvas of={Stories.Pending} />
 <Canvas of={Stories.Failed} />
 
-## Native integration policy
+## SwiftUI and Compose
 
-No SwiftUI/Compose language-button API is introduced. Native hosts should use the effective
-device/app locale, negotiate supported translations, and respond to supported OS locale changes.
-This component does not certify native runtime locale reload or Pointr SDK fallback behavior.
-Figma mapping and live SDK host integration remain separate work; no placeholder Code Connect
-URL or fabricated SDK behavior is supplied.
+`KozmosLanguageSwitcher` takes React's props, with its defaults: `languages`
+(`KozmosLanguageOption`, with an optional `direction` and `disabled`), `selectedLocale`,
+`onLocaleRequest`, `disabled`, `pending`, `error`, `onRetry` and the four labels. The rules are
+React's: a choice is a request, made only for an enabled language that is not the committed one,
+while a change can be made; the control never changes the language itself. It is a map control 48
+high and at least 128 wide on each platform's own menu, through `KozmosSelect`: SwiftUI's `Menu`
+and Material's exposed menu, which place the list themselves, where React's opens above the
+control. The control hugs its name and narrows to its room, the name cut short, as React's
+`max-w-full`. The committed language is checked, and VoiceOver and TalkBack read it as selected.
+Compose tags each row's name with its language, as React's `lang`, so TalkBack says it in that
+language. On iOS each name in the list is marked with its language too (`AttributedString`'s
+`languageIdentifier`), and SwiftUI gives VoiceOver that mark as the name's speech language: tested
+on a name as drawn in a view. The list is the system's `Menu`, whose rows UIKit draws: that they
+keep the mark there is not verified. The control itself is named in the interface's voice on every
+platform, as React's `aria-label`.
+While pending the control keeps
+VoiceOver's and TalkBack's focus and says the pending words; the pending words and an error are
+announced, the error with a ghost Retry. The interface direction is the environment's.
+
+Neither reloads the app's language or the Pointr SDK's: that, and the fallback for a language the
+content lacks, stay the host's, as on the web. No SDK host integration is supplied.
+
+## Implementation
+
+<div className="subheading">Code</div>
+
+<PlatformSnippets
+    react={`
+import { useState } from "react";
+import { LanguageSwitcher } from "@kozmos-ds/react";
+
+// The committed language is the host's: a choice is a request, and the
+// host marks it pending, then commits it or reports an error.
+export function MapLanguage() {
+  const [committed] = useState("en-GB");
+  const [pending, setPending] = useState(false);
+  return (
+    <LanguageSwitcher
+      languages={[
+        { id: "en-GB", label: "English (UK)" },
+        { id: "tr-TR", label: "Türkçe" },
+        { id: "ar", label: "العربية", direction: "rtl" },
+      ]}
+      selectedLocale={committed}
+      onLocaleRequest={() => setPending(true)}
+      pending={pending}
+    />
+  );
+}
+    `}
+    swift={`
+import SwiftUI
+import Kozmos
+
+// The committed language is the host's: a choice is a request, and the
+// host marks it pending, then commits it or reports an error.
+struct MapLanguage: View {
+    @State private var committed = "en-GB"
+    @State private var pending = false
+
+    private let languages = [
+        KozmosLanguageOption(id: "en-GB", label: "English (UK)"),
+        KozmosLanguageOption(id: "tr-TR", label: "Türkçe"),
+        KozmosLanguageOption(id: "ar", label: "العربية", direction: .rightToLeft),
+    ]
+
+    var body: some View {
+        KozmosLanguageSwitcher(
+            languages: languages,
+            selectedLocale: committed,
+            onLocaleRequest: { _ in pending = true },
+            pending: pending
+        )
+    }
+}
+`}
+    kotlin={`
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.unit.LayoutDirection
+import com.kozmos.components.languageswitcher.KozmosLanguageOption
+import com.kozmos.components.languageswitcher.KozmosLanguageSwitcher
+
+// The committed language is the host's: a choice is a request, and the
+// host marks it pending, then commits it or reports an error.
+@Composable
+fun MapLanguage() {
+    val languages = listOf(
+        KozmosLanguageOption("en-GB", "English (UK)"),
+        KozmosLanguageOption("tr-TR", "Türkçe"),
+        KozmosLanguageOption("ar", "العربية", direction = LayoutDirection.Rtl)
+    )
+    var committed by remember { mutableStateOf("en-GB") }
+    var pending by remember { mutableStateOf(false) }
+    KozmosLanguageSwitcher(
+        languages = languages,
+        selectedLocale = committed,
+        onLocaleRequest = { pending = true },
+        pending = pending
+    )
+}
+`}
+
+/>

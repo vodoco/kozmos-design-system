@@ -424,6 +424,7 @@ struct KozmosModalCloseButton: View {
                 // The whole target takes the tap, not the glyph's strokes.
                 .contentShape(Rectangle())
         }
+        .kozmosBorderlessButtonStyle(hoverShape: Circle())
         .accessibilityLabel(label)
     }
 }

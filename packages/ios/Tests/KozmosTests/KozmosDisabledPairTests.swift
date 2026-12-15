@@ -135,15 +135,10 @@ final class KozmosDisabledPairTests: XCTestCase {
                     problems.append("\(name), \(scheme): the enabled part draws no edge in \(Self.hex(colour)) to read")
                 }
             }
-            // On a Mac a Button with no style of its own is AppKit's bordered
-            // button, whose bezel AppKit draws lighter when disabled: the
-            // ground is read where SwiftUI's own style is the borderless one.
-            #if os(iOS)
             let was = enabled.pixel(at: groundPoint), ground = drawn.pixel(at: groundPoint)
             if !Self.near(ground, was, within: 2) {
                 problems.append("\(name), \(scheme): its ground is \(Self.hex(ground)), not \(Self.hex(was)) as enabled")
             }
-            #endif
             if let problem = Self.inkProblem(name, scheme, drawn, region: part.insetBy(dx: 8, dy: 4), on: page, want: ink) {
                 problems.append(problem)
             }
@@ -211,13 +206,9 @@ final class KozmosDisabledPairTests: XCTestCase {
             let part = CGRect(origin: .zero, size: disabled.size).insetBy(dx: 16, dy: 16)
             let point = CGPoint(x: part.minX + 6, y: part.midY)
             let was = enabled.pixel(at: point), now = disabled.pixel(at: point)
-            // On a Mac AppKit's bordered bezel lies over the glass, and AppKit
-            // draws it lighter when disabled (see `unfilledProblems`).
-            #if os(iOS)
             if !Self.near(was, now, within: 2) {
                 problems.append("a disabled glass Button, \(scheme): its surface is \(Self.hex(now)), not the glass's \(Self.hex(was))")
             }
-            #endif
             if let problem = Self.inkProblem("a disabled glass Button", scheme, disabled, region: part.insetBy(dx: 8, dy: 4),
                                              on: now, want: ink) {
                 problems.append(problem)
@@ -249,10 +240,7 @@ final class KozmosDisabledPairTests: XCTestCase {
     /// What is wrong with a loading part: it is busy, not unavailable, so it
     /// keeps its variant's own ground, at full strength, in `patch`, and its
     /// spinner and words are its variant's label colour.
-    /// `bezelled`: a part SwiftUI gives no style of its own, which on a Mac is
-    /// AppKit's bordered button, whose bezel AppKit draws over the ground
-    /// while the button is disabled; its ground is read on the simulator.
-    @MainActor private func loadingProblems(_ name: String, ground: Color, ink: Color, bezelled: Bool = false, inkInset: CGFloat = 6,
+    @MainActor private func loadingProblems(_ name: String, ground: Color, ink: Color, inkInset: CGFloat = 6,
                                             patch: (CGRect) -> CGRect, _ view: AnyView) throws -> [String] {
         var problems: [String] = []
         for scheme in Self.schemes {
@@ -263,12 +251,7 @@ final class KozmosDisabledPairTests: XCTestCase {
             let region = patch(part)
             let area = Int(region.width * drawn.scale) * Int(region.height * drawn.scale)
             let matching = drawn.count(in: region, where: DrawnPixels.matches(groundColour, tolerance: 2))
-            #if !os(iOS)
-            let readsGround = !bezelled
-            #else
-            let readsGround = true
-            #endif
-            if readsGround, matching != area {
+            if matching != area {
                 let p = drawn.pixel(at: CGPoint(x: region.midX, y: region.midY))
                 problems.append("\(name), \(scheme): its ground is \(Self.hex(p)), not its variant's \(Self.hex(groundColour)) (\(matching) of \(area))")
             }
@@ -293,7 +276,7 @@ final class KozmosDisabledPairTests: XCTestCase {
                                         ink: KozmosColors.componentsPrimaryButtonsThemedButtonForegroundContentIdle,
                                         patch: inset, AnyView(KozmosButton("Go", isLoading: true, action: {})))
         problems += try loadingProblems("a loading outline Button", ground: KozmosColors.primitivesColorsBackground0,
-                                        ink: KozmosColors.componentsSecondaryButtonsThemedButtonForegroundContentIdle, bezelled: true,
+                                        ink: KozmosColors.componentsSecondaryButtonsThemedButtonForegroundContentIdle,
                                         patch: { CGRect(x: $0.minX + 4, y: $0.midY - 4, width: 4, height: 8) },
                                         AnyView(KozmosButton("Go", variant: .outline, isLoading: true, action: {})))
         problems += try loadingProblems("a loading default IconButton",

@@ -132,7 +132,8 @@ public struct KozmosButton: View {
     /// pressed and focused, or nil when it is not a fill. A filled variant
     /// takes its emotion; unset, the default variant is the theme fill, the
     /// destructive the danger and the secondary the neutral, as React and
-    /// Compose read them. Outline, ghost, link and glass keep SwiftUI's press.
+    /// Compose read them. Outline, ghost, link and glass are borderless
+    /// (`kozmosBorderlessButtonStyle`): iOS's own press, and no bezel on a Mac.
     var fillEmotion: KozmosButtonEmotion? {
         switch variant {
         case .default, .subtle: return emotion ?? .themed

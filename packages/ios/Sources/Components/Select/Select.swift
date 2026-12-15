@@ -73,13 +73,15 @@ public struct KozmosSelect<Trigger: View, Content: View>: View {
 }
 
 extension KozmosSelect {
+    /// The field and nothing round it, as iOS draws it: a Mac drew AppKit's
+    /// pull-down button, 24 tall, in place of the default field.
     @ViewBuilder var menu: some View {
         if ghost {
             Menu { content } label: { trigger }
-                .menuStyle(.button)
-                .buttonStyle(KozmosSelectGhostPressStyle())
+                .kozmosMenuTriggerStyle(KozmosSelectGhostPressStyle())
         } else {
             Menu { content } label: { trigger }
+                .kozmosMenuTriggerStyle(hoverShape: RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
         }
     }
 }

@@ -90,6 +90,24 @@ name says its weekday. `previousMonthLabel` and `nextMonthLabel` name the button
 month"` and `"Next month"` by default (decision 100). `disabled` takes the grid out of the tab order
 and turns the buttons off; `readOnly` keeps it reachable and chooses nothing.
 
+## SwiftUI and Compose
+
+`KozmosCalendar` (decision 70) is each platform's own calendar in Kozmos's theme, the chosen day
+in theme/500, with no surface. SwiftUI's is the system's graphical `DatePicker`: one day, bound
+to `selection`, with `minimumDate` and `maximumDate` (React's `min` and `max`), `locale`,
+`disabled` and `readOnly`. The system calendar always holds a day and has no range, second month,
+unavailable days, month apart from the chosen day, today or arrow names; on iOS a range is
+`KozmosDateRangePicker`'s. Compose's is Material's inline `DatePicker` for a day (`LocalDate?`)
+and `DateRangePicker` for a range (`KozmosDateRangeValue`, reported as React's is), with `min`,
+`max`, `isDateUnavailable`, `locale` (the months' names), `disabled` and `readOnly`. Material
+takes the first day of the week and the weekdays' names from the device, shows one month (a
+range, a list of months that scrolls), and has no `today`, `month`, `onMonthChange`, `autoFocus`
+or arrow names of its own. Given less height than a month needs, Compose's day calendar scrolls.
+On Compose a day the host does not take is not drawn as chosen; disabled, nothing in it can be
+reached, as React's turns its navigation off, and TalkBack hears one disabled stop, the month and
+the chosen day. Material reports no tap on the day already chosen, so where React's calls
+`onValueChange` again, Compose calls nothing.
+
 ## Implementation
 
 <div className="subheading">Code</div>
@@ -136,14 +154,55 @@ const stay = ref({})
 </template>
     `}
     swift={`
-// SwiftUI has no Calendar of its own (decision 104): iOS keeps the system's
-// date picker, its platform convention. KozmosDatePicker opens it in a
-// Kozmos field; the locale's names and first day are the device's.
+import SwiftUI
+import Kozmos
+
+// The system's calendar, SwiftUI's graphical DatePicker, in Kozmos's
+// theme: one day, chosen from minimumDate on, React's min. The system
+// calendar always holds a day and has no range: on iOS a range is
+// KozmosDateRangePicker's.
+struct ChooseADay: View {
+    @State private var day = DateComponents(
+        calendar: Calendar(identifier: .gregorian), year: 2026, month: 5, day: 25
+    ).date!
+
+    var body: some View {
+        KozmosCalendar(
+            selection: $day,
+            minimumDate: DateComponents(
+                calendar: Calendar(identifier: .gregorian), year: 2026, month: 5, day: 1
+            ).date
+        )
+    }
+}
 `}
     kotlin={`
-// Compose has no Calendar of its own (decision 104): Android keeps the
-// system's date picker, its platform convention. KozmosDatePicker opens it
-// in a Kozmos field; the locale's names and first day are the device's.
+import androidx.compose.foundation.layout.Column
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import com.kozmos.components.calendar.KozmosCalendar
+import com.kozmos.components.daterangepicker.KozmosDateRangeValue
+import java.time.LocalDate
+
+// Material's inline date pickers in Kozmos's theme: a day, chosen from min
+// on, and a range, reported as its start alone and then both ends. Material
+// takes the first day of the week from the device's locale.
+@Composable
+fun ChooseADay() {
+    var day by remember { mutableStateOf<LocalDate?>(LocalDate.of(2026, 5, 25)) }
+    var stay by remember { mutableStateOf(KozmosDateRangeValue()) }
+    Column {
+        KozmosCalendar(value = day, onValueChange = { day = it }, min = LocalDate.of(2026, 5, 1))
+        KozmosCalendar(
+            value = stay,
+            onValueChange = { stay = it },
+            isDateUnavailable = { it.dayOfMonth == 1 }
+        )
+    }
+}
 `}
 
 />

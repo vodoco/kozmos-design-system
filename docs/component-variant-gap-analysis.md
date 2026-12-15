@@ -17,10 +17,9 @@ React is the reference because it is the only platform carrying every
 component with stories and tests. A gap means "React can express this and the other platform
 cannot".
 
-**LanguageSwitcher goes native** (decision 70, 2026-10-09): SwiftUI and Compose get it
-for iPad and other large-screen apps; on phones the SDK hides it, which is the product's
-choice. It was once a web-only exception. It is React only today, so its native absence
-in the generated lists is a gap to close.
+**LanguageSwitcher is native** (decision 70, 2026-10-09): SwiftUI and Compose have
+`KozmosLanguageSwitcher` for iPad and other large-screen apps; on phones the SDK hides it,
+which is the product's choice. It was once a web-only exception.
 
 Platform difference, by decision: **iOS SplitButton's menu half keeps SwiftUI's system
 press** (decision 64, 2026-10-08). It is a `Menu`, which does not run a custom button
@@ -37,12 +36,12 @@ token was declined, so this is not a gap to close.
 | Components scanned                        | 132    |
 | Declaring at least one React variant axis | 74     |
 | Variations that are compositional only    | 58     |
-| Components with variant gaps — iOS        | 16/74  |
-| Components with variant gaps — Android    | 17/74  |
+| Components with variant gaps — iOS        | 13/74  |
+| Components with variant gaps — Android    | 14/74  |
 | Components with variant gaps — Figma      | 25/74  |
 | Components with variant gaps — Vue        | 9/74   |
-| Components absent entirely — iOS          | 9/132  |
-| Components absent entirely — Android      | 9/132  |
+| Components absent entirely — iOS          | 6/132  |
+| Components absent entirely — Android      | 6/132  |
 | Components absent entirely — Figma        | 4/132  |
 | Components absent entirely — Vue          | 17/132 |
 
@@ -103,8 +102,6 @@ FloorSelector
 Icon
   - figma: component/set absent
 LanguageSwitcher
-  - ios: component/set absent
-  - android: component/set absent
   - figma missing axes -> dir (ltr, rtl)
   - vue: component absent
 Link
@@ -150,16 +147,12 @@ Stepper
   - ios missing axes -> variant (numbered, dots)
   - android missing axes -> variant (numbered, dots)
 ThemeProvider
-  - ios missing axes -> dir (ltr, rtl)
-  - android missing axes -> dir (ltr, rtl)
   - figma: component/set absent
 TimePicker
   - ios missing axes -> hourCycle (h12, h23)
   - android missing axes -> hourCycle (h12, h23)
   - figma missing axes -> hourCycle (h12, h23)
 TourStep
-  - ios: component/set absent
-  - android: component/set absent
   - figma missing axes -> instructionTone (info, warning); side (top, right, bottom, left); align (start, center, end)
 Tree
   - ios missing axes -> activationMode (select, toggle, select-toggle)
@@ -233,13 +226,13 @@ The design-system contract here is the **spacing token**, not the container.
 
 <!-- generated:absent -->
 
-### iOS — 9 of 132
+### iOS — 6 of 132
 
-AICompanionPanel, AIInputBar, AIMessage, AIMessageList, ActionCard, Calendar, LanguageSwitcher, TourStep, UserMessage.
+AICompanionPanel, AIInputBar, AIMessage, AIMessageList, ActionCard, UserMessage.
 
-### Android — 9 of 132
+### Android — 6 of 132
 
-AICompanionPanel, AIInputBar, AIMessage, AIMessageList, ActionCard, Calendar, LanguageSwitcher, TourStep, UserMessage.
+AICompanionPanel, AIInputBar, AIMessage, AIMessageList, ActionCard, UserMessage.
 
 ### Figma — 4 of 132
 
@@ -274,6 +267,9 @@ Closed:
 - **FloatingActionButton, SearchBar, MapOverlay, ScrollArea** — recorded as
   intentional; see §2.
 - **Android variant catch-up** — never needed; it was a parser defect.
+- **LanguageSwitcher, TourStep and Calendar on SwiftUI and Compose** — built by decision 70
+  (GAP-188 for TourStep). TourStep's `side` and `align` are where the card sits beside its
+  target on every platform; in Figma, a drawing of the card alone does not show them.
 
 Remaining:
 
@@ -289,9 +285,6 @@ Remaining:
 4. **Vue** — the components §3 lists as absent from Vue. Vue is built on Reka UI (decision 76)
    and published only as prereleases on npm's `next` tag (decision 162), the first 0.17.0-next.0;
    a part not ported yet is drawn through `@kozmos-ds/vue/react-bridge`.
-5. **TourStep on SwiftUI and Compose** — later, by decision 116 (GAP-188): it ships on the web
-   and in Figma first. Its Figma `side` and `align` are where the card sits beside its target,
-   which a drawing of the card alone does not show.
 
 ## 5. Known Limits Of This Analysis
 

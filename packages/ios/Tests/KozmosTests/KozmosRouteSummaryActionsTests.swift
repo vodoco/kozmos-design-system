@@ -297,32 +297,37 @@ final class KozmosRouteSummaryActionsTests: XCTestCase {
 
     // MARK: The docs' snippets (DocSnippets/RouteSummaryActions.swift)
 
-    #if os(iOS)
     /// Compiling is most of the point; drawing each shows the filled action
-    /// takes its half of the row: Next in the steps, Go in the preview. On
-    /// the simulator: a Mac draws a SwiftUI Button in its own bordered chrome.
-    @MainActor func testTheDocsSnippetsDrawTheirActionsInEqualColumns() async throws {
+    /// takes its half of the row: Next in the steps, Go in the preview. On a
+    /// Mac too since every Kozmos button sets its own style (15 Dec 2026):
+    /// a Mac drew the outline action in AppKit's bordered chrome.
+    @MainActor func testTheDocsSnippetsDrawTheirActionsInEqualColumns() throws {
         // Standing alone in 320: the card's 16 each side, then two columns 8 apart.
         let column = (320 - 2 * KozmosDimensions.primitivesLayoutSpacing200 - KozmosDimensions.primitivesLayoutSpacing100) / 2
         let size = CGSize(width: 320, height: 260)
-        let steps = try await RenderedPixels.render(
+        let steps = try DrawnPixels.draw(
             StepByStepSummary(steps: ["Step 1 of 3", "Step 2 of 3", "Step 3 of 3"], onEnd: {})
                 .frame(maxHeight: .infinity, alignment: .top).background(Color.white)
-                .environment(\.colorScheme, .light), size: size)
-        let preview = try await RenderedPixels.render(
+                .environment(\.colorScheme, .light)
+                .frame(width: size.width, height: size.height))
+        let preview = try DrawnPixels.draw(
             RoutePreviewSummary(onGo: {}, onDetails: {})
                 .frame(maxHeight: .infinity, alignment: .top).background(Color.white)
-                .environment(\.colorScheme, .light), size: size)
+                .environment(\.colorScheme, .light)
+                .frame(width: size.width, height: size.height))
+        let isTheme: (UInt8, UInt8, UInt8, UInt8) -> Bool = { r, g, b, _ in
+            b > 120 && Int(b) > Int(r) + 60 && Int(b) > Int(g) + 40
+        }
         for (name, pixels) in [("steps", steps), ("preview", preview)] {
             // The filled action is the lowest themed thing; 6 points above its
             // foot no label is drawn, and an outline's themed label is not.
             let whole = CGRect(origin: .zero, size: size)
-            let themed = try XCTUnwrap(pixels.boundingBox(in: whole, where: RenderedPixels.isTheme),
+            let themed = try XCTUnwrap(pixels.boundingBox(in: whole, where: isTheme),
                                        "\(name): no filled action")
             let y = themed.maxY - 6
             let filled = stride(from: CGFloat(0), to: size.width, by: 1 / pixels.scale).filter {
-                let p = pixels.color(at: CGPoint(x: $0, y: y))
-                return RenderedPixels.isTheme(p.r, p.g, p.b)
+                let p = pixels.pixel(at: CGPoint(x: $0, y: y))
+                return isTheme(p.r, p.g, p.b, p.a)
             }
             // 6 above the foot, the rounded corners take a little of each end.
             let r = KozmosDimensions.semanticsRadiusControl, rise = min(6, r)
@@ -331,11 +336,10 @@ final class KozmosRouteSummaryActionsTests: XCTestCase {
                            "\(name): the filled action is not half the row")
             XCTAssertGreaterThanOrEqual(themed.maxY - themed.minY, 44 - 0.5, name)
         }
-        XCTAssertNil(preview.boundingBox(in: CGRect(origin: .zero, size: size), where: { r, g, b in
-            Self.isDanger(r, g, b, 255)
+        XCTAssertNil(preview.boundingBox(in: CGRect(origin: .zero, size: size), where: { r, g, b, a in
+            Self.isDanger(r, g, b, a)
         }), "the preview snippet draws End")
     }
-    #endif
 
     // MARK: Source compatibility
 

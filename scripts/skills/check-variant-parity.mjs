@@ -141,6 +141,22 @@ const INTENTIONAL = {
     android:
       "Expressed as LocalKozmosUseDarkTokens and the generated KozmosThemeTokens rather than as a parameter: Compose reads it from the composition, not from a prop.",
   },
+  // The web's `dir` is the interface direction, else inherited from the
+  // provider. SwiftUI and Compose carry that direction in the environment,
+  // which every part reads and a caller overrides around any view (decision
+  // 88: one API in each platform's idiom), so a parameter would be a second
+  // way to say the same thing. Ruled 15 Dec 2026, when LanguageSwitcher went
+  // native.
+  "ThemeProvider.dir": {
+    ios: "Inherited from the environment's layoutDirection, as every SwiftUI view's is; set it with .environment(\\.layoutDirection, .rightToLeft) around the views (decision 88).",
+    android:
+      "Inherited from LocalLayoutDirection, as every composable's is; set it with CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) around the content (decision 88).",
+  },
+  "LanguageSwitcher.dir": {
+    ios: "Inherited from the environment's layoutDirection, as React's dir is inherited from ThemeProvider when left out; override it with .environment(\\.layoutDirection, …) around the switcher (decision 88).",
+    android:
+      "Inherited from LocalLayoutDirection, as React's dir is inherited from ThemeProvider when left out; override it with CompositionLocalProvider(LocalLayoutDirection provides …) around the switcher (decision 88).",
+  },
   "ThemeProvider.density": {
     ios: "decision 82: density is web only; SwiftUI and Compose stay touch.",
     android:

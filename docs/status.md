@@ -14,8 +14,6 @@ Folders in a platform's component directory that hold no component are skipped t
 
 ## Scope Of This Report
 
-LanguageSwitcher is React only today. Decision 70 (2026-10-09) builds it on both natives, for iPad and other large-screen apps; on phones the SDK hides it, which is the product's choice. Its absent native implementations are a gap to close, not a policy. See decision 70 in `docs/product-design-gap-register.md`.
-
 A checkmark confirms repository structure only: the expected implementation, story, test, export, or Code Connect mapping file was found. It does not grade the depth or correctness of that file.
 
 This report does **not** prove visual fidelity, accessibility conformance, behavioral completeness, responsive coverage, API parity between React, Vue, SwiftUI, and Compose, meaningful test assertions, or production readiness. Those require separate contract, interaction, accessibility, visual-regression, and cross-platform review gates. Vue is not included in this table.
@@ -24,9 +22,9 @@ This report does **not** prove visual fidelity, accessibility conformance, behav
 
 | Lane                   | Components | Web   | Web Tests | Web CCL | iOS   | iOS CCL | Android | Android CCL |
 | ---------------------- | ---------- | ----- | --------- | ------- | ----- | ------- | ------- | ----------- |
-| Core                   | 84         | 84/84 | 84/84     | 83/84   | 80/84 | 80/84   | 80/84   | 80/84       |
+| Core                   | 84         | 84/84 | 84/84     | 83/84   | 82/84 | 81/84   | 82/84   | 81/84       |
 | Code-Only / Utility    | 4          | 4/4   | 4/4       | —       | 4/4   | —       | 4/4     | —           |
-| Product / SDK          | 42         | 42/42 | 42/42     | 41/41   | 37/42 | 36/41   | 37/42   | 36/41       |
+| Product / SDK          | 42         | 42/42 | 42/42     | 41/41   | 38/42 | 37/41   | 38/42   | 37/41       |
 | Platform / Form-Factor | 2          | 2/2   | 2/2       | 2/2     | 2/2   | 2/2     | 2/2     | 2/2         |
 | Dashboard              | 8          | 8/8   | 8/8       | 8/8     | 0/8   | 0/8     | 0/8     | 0/8         |
 
@@ -47,7 +45,7 @@ Domain-neutral design-system components expected to reach Figma, Code Connect, a
 | Box                  | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ✅         | ✅                      | ✅                        | ✅             | ✅                          | ✅                            |
 | Breadcrumb           | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ✅         | ✅                      | ✅                        | ✅             | ✅                          | ✅                            |
 | Button               | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ✅         | ✅                      | ✅                        | ✅             | ✅                          | ✅                            |
-| Calendar             | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ❌         | ❌                      | ❌                        | ❌             | ❌                          | ❌                            |
+| Calendar             | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ✅         | ✅                      | ✅                        | ✅             | ✅                          | ✅                            |
 | Card                 | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ✅         | ✅                      | ✅                        | ✅             | ✅                          | ✅                            |
 | Checkbox             | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ✅         | ✅                      | ✅                        | ✅             | ✅                          | ✅                            |
 | Chip                 | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ✅         | ✅                      | ✅                        | ✅             | ✅                          | ✅                            |
@@ -117,7 +115,7 @@ Domain-neutral design-system components expected to reach Figma, Code Connect, a
 | Toast                | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ✅         | ✅                      | ✅                        | ✅             | ✅                          | ✅                            |
 | ToggleButton         | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ✅         | ✅                      | ✅                        | ✅             | ✅                          | ✅                            |
 | Tooltip              | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ✅         | ✅                      | ✅                        | ✅             | ✅                          | ✅                            |
-| TourStep             | ✅         | ✅          | ✅         | ❌                      | ❌                        | ✅           | ✅           | ❌         | ❌                      | ❌                        | ❌             | ❌                          | ❌                            |
+| TourStep             | ✅         | ✅          | ✅         | ❌                      | ❌                        | ✅           | ✅           | ✅         | ❌                      | ❌                        | ✅             | ❌                          | ❌                            |
 | Tree                 | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ✅         | ✅                      | ✅                        | ✅             | ✅                          | ✅                            |
 | UserMessage          | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ❌         | ❌                      | ❌                        | ❌             | ❌                          | ❌                            |
 
@@ -152,7 +150,7 @@ Map, wayfinding, CMS, dashboard, or product-specific compositions that should co
 | DirectionStep         | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ✅         | ✅                      | ✅                        | ✅             | ✅                          | ✅                            |
 | FloorSelector         | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ✅         | ✅                      | ✅                        | ✅             | ✅                          | ✅                            |
 | Itinerary             | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ✅         | ✅                      | ✅                        | ✅             | ✅                          | ✅                            |
-| LanguageSwitcher      | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ❌         | ❌                      | ❌                        | ❌             | ❌                          | ❌                            |
+| LanguageSwitcher      | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ✅         | ✅                      | ✅                        | ✅             | ✅                          | ✅                            |
 | LocationPin           | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ✅         | ✅                      | ✅                        | ✅             | ✅                          | ✅                            |
 | ManoeuvreCard         | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ✅         | ✅                      | ✅                        | ✅             | ✅                          | ✅                            |
 | MapAttribution        | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ✅         | ✅                      | ✅                        | ✅             | ✅                          | ✅                            |
@@ -221,12 +219,12 @@ Pointr Cloud's Dashboard modules (decision 88): web parts built from Core, shipp
 - Web Code Connect files: 134/135
 - Web Code Connect scaffolds: 0/135
 - Web Code Connect linked: 134/135
-- iOS components: 123/140
-- iOS Code Connect files: 118/135
+- iOS components: 126/140
+- iOS Code Connect files: 120/135
 - iOS Code Connect scaffolds: 0/135
-- iOS Code Connect linked: 118/135
-- Android components: 123/140
-- Android Code Connect files: 118/135
+- iOS Code Connect linked: 120/135
+- Android components: 126/140
+- Android Code Connect files: 120/135
 - Android Code Connect scaffolds: 0/135
-- Android Code Connect linked: 118/135
+- Android Code Connect linked: 120/135
 - Code Connect not applicable: 5/140

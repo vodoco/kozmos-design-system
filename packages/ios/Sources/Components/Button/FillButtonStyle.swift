@@ -197,6 +197,34 @@ struct KozmosPlainPressButtonStyle<HoverShape: Shape>: ButtonStyle {
     }
 }
 
+/// The style of a Kozmos button with no fill: a ghost, outline, link or
+/// glass Button or IconButton, and a part's close, remove, stepper or text
+/// action, on a Mac. SwiftUI's own styles are not iOS's there: its
+/// automatic style, which is borderless on iOS and iPadOS, is AppKit's
+/// bordered push button on macOS and on Mac-idiom Catalyst, a grey bezel
+/// with padding of its own drawn round the part and making it bigger; and
+/// its borderless style is AppKit's too, which draws a label's own words
+/// grey and which `ImageRenderer` cannot draw (measured on a Mac,
+/// 15 Dec 2026). So a Mac gets this: the label and nothing round it,
+/// dimmed under a press as the plain style dims it, and with no disabled
+/// look of its own, as iOS's borderless style draws a label that sets its
+/// colours (a disabled part draws itself from the disabled pair, decision
+/// 197). It sets no colour: one set on the button from outside, as
+/// NumberInput sets its steppers' and PasswordInput its eye's, is what the
+/// label is drawn in, as iOS's borderless style lets it be. A style's own
+/// colour would be nearer the label and win over it. A label that wants the
+/// tint, which iOS's borderless style gives words with no colour of their
+/// own, names it.
+struct KozmosBorderlessButtonStyle<HoverShape: Shape>: ButtonStyle {
+    let hoverShape: HoverShape
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .opacity(configuration.isPressed ? KozmosFillButtonStyle<HoverShape>.plainPressedOpacity : 1)
+            .kozmosPointerHover(hoverShape)
+    }
+}
+
 extension View {
     /// The pointer's hover effect in `shape`, where there is a pointer to hover.
     @ViewBuilder
@@ -208,17 +236,70 @@ extension View {
         #endif
     }
 
-    /// The fill's style when `fillEmotion` is set, and the button's own
-    /// style otherwise. Callers decide it from what does not change while the
-    /// part is on screen — its variant and emotion — so the button is never
-    /// rebuilt under someone's finger or VoiceOver's cursor.
+    /// The fill's style when `fillEmotion` is set, and the borderless one
+    /// otherwise: a Kozmos button always has a style of its own, so it never
+    /// takes SwiftUI's automatic one, a bordered push button on a Mac.
+    /// Callers decide it from what does not change while the part is on
+    /// screen — its variant and emotion — so the button is never rebuilt
+    /// under someone's finger or VoiceOver's cursor.
     @ViewBuilder
     func kozmosFillButtonStyle<S: Shape>(_ fillEmotion: KozmosButtonEmotion?, hoverShape: S) -> some View {
         if fillEmotion != nil {
             buttonStyle(KozmosFillButtonStyle(hoverShape: hoverShape))
         } else {
-            self
+            kozmosBorderlessButtonStyle(hoverShape: hoverShape)
         }
+    }
+
+    /// A button with no fill and no edge of the style's own: on iOS and
+    /// iPadOS SwiftUI's borderless style, which its automatic style drew
+    /// there, so nothing there changes; on macOS and Mac Catalyst
+    /// `KozmosBorderlessButtonStyle`, which draws the same label with no
+    /// bezel round it.
+    @ViewBuilder
+    func kozmosBorderlessButtonStyle<S: Shape>(hoverShape: S) -> some View {
+        #if os(iOS) && !targetEnvironment(macCatalyst)
+        buttonStyle(.borderless)
+        #else
+        buttonStyle(KozmosBorderlessButtonStyle(hoverShape: hoverShape))
+        #endif
+    }
+
+    /// The borderless style, hovered as a rectangle where there is a pointer.
+    func kozmosBorderlessButtonStyle() -> some View {
+        kozmosBorderlessButtonStyle(hoverShape: Rectangle())
+    }
+
+    /// The style of a `Menu` whose trigger Kozmos draws: its label and
+    /// nothing round it, at the label's own size, as iOS draws a `Menu`. On
+    /// iOS and iPadOS that is the system's automatic menu style, set here so
+    /// that a menu style an app sets round a part does not reach it; nothing
+    /// there changes. On macOS and Mac Catalyst the automatic style is
+    /// AppKit's pull-down button, a bezel and an indicator round a label
+    /// AppKit draws at its own size (measured on a Mac, 15 Dec 2026), so
+    /// there the menu is a button in `KozmosBorderlessButtonStyle`, with no
+    /// indicator.
+    @ViewBuilder
+    func kozmosMenuTriggerStyle<S: Shape>(hoverShape: S) -> some View {
+        #if os(iOS) && !targetEnvironment(macCatalyst)
+        menuStyle(.automatic)
+        #else
+        menuStyle(.button)
+            .buttonStyle(KozmosBorderlessButtonStyle(hoverShape: hoverShape))
+            .menuIndicator(.hidden)
+        #endif
+    }
+
+    /// A `Menu` drawn as a button in `style` on every platform, as a ghost
+    /// Select's is, so its press draws what the part draws; on macOS and Mac
+    /// Catalyst with no indicator.
+    @ViewBuilder
+    func kozmosMenuTriggerStyle<Style: ButtonStyle>(_ style: Style) -> some View {
+        #if os(iOS) && !targetEnvironment(macCatalyst)
+        menuStyle(.button).buttonStyle(style)
+        #else
+        menuStyle(.button).buttonStyle(style).menuIndicator(.hidden)
+        #endif
     }
 }
 

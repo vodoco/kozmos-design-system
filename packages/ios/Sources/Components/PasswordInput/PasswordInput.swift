@@ -99,6 +99,7 @@ public struct KozmosPasswordInput: View {
                             .font(.subheadline.weight(.semibold))
                             .frame(width: 44, height: 44)
                     }
+                    .kozmosBorderlessButtonStyle()
                     .disabled(disabled || readOnly)
                     .foregroundColor(toggleColor)
                     .accessibilityLabel(isVisible ? hidePasswordLabel : showPasswordLabel)

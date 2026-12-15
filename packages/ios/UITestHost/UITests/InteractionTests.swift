@@ -480,6 +480,41 @@ final class InteractionTests: XCTestCase {
         received("select cafe")
     }
 
+    /// TourStep on a phone, tapped for real (decision 70): the lit control
+    /// takes its tap and the step hears it as outside, as React's does; a tap
+    /// on the dim is outside alone; Close closes. For a Kozmos button, a plain
+    /// SwiftUI one, and right to left. The Mac's window tests click with
+    /// synthetic events and drew different answers on macOS 26 and 27; this is
+    /// the platform the part ships on.
+    func testATourStepsLitControlTakesARealTapAndTheDimAndCloseReport() {
+        for scenario in ["tour-step", "tour-step-plain", "tour-step-rtl"] {
+            launch(scenario)
+            let close = app.buttons["Close"]
+            XCTAssertTrue(close.waitForExistence(timeout: 3), "\(scenario): the card is open")
+            let target = app.buttons["Layers"]
+            XCTAssertTrue(target.exists, "\(scenario): the lit control")
+            target.tap()
+            receivedInAnyOrder(["outside", "target"], scenario)
+            // The region's foot, below the card: the dim.
+            let events = app.staticTexts["received-events"].frame
+            app.coordinate(withNormalizedOffset: .zero)
+                .withOffset(CGVector(dx: events.midX, dy: events.minY - 40)).tap()
+            receivedInAnyOrder(["outside", "target", "outside"], scenario)
+            close.tap()
+            receivedInAnyOrder(["outside", "target", "outside", "close"], scenario)
+            app.terminate()
+        }
+    }
+
+    /// The callbacks so far, in any order: a press on a lit control reaches
+    /// both its own action and the step's, and which runs first is SwiftUI's.
+    private func receivedInAnyOrder(_ value: [String], _ scenario: String,
+                                    file: StaticString = #filePath, line: UInt = #line) {
+        let actual = app.staticTexts["received-events"].label
+        XCTAssertEqual(actual == "none" ? [] : actual.split(separator: "|").map(String.init).sorted(), value.sorted(),
+                       "\(scenario): callbacks \(actual)", file: file, line: line)
+    }
+
     private func received(_ value: String, file: StaticString = #filePath, line: UInt = #line) {
         // These fixture callbacks are synchronous; XCUI actions synchronize with
         // the app before the next accessibility query. Compare one snapshot,

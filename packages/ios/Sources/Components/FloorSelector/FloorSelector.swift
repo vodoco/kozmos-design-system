@@ -537,6 +537,7 @@ public struct KozmosFloorSelector: View {
             // an unnamed button in the column.
             .background(
                 Button { close(returningFocus: true) } label: { EmptyView() }
+                    .kozmosBorderlessButtonStyle()
                     .keyboardShortcut(.cancelAction)
                     .opacity(0)
                     .accessibilityRepresentation { EmptyView() }

@@ -213,22 +213,8 @@ public struct KozmosColorPicker: View {
             // React's columns: minmax(3.5rem, 1fr), and 6rem for HEX.
             minimumColumn: currentFormat == .hex ? 96 : 56
         ) {
-            Menu {
-                Button("HEX") { currentFormat = .hex }
-                Button("RGB") { currentFormat = .rgb }
-                Button("HSL") { currentFormat = .hsl }
-            } label: {
-                // The whole box opens the menu, as React's select does. The
-                // frame and padding were the menu's, outside its label, so it
-                // took a tap only on the format's word.
-                Text(currentFormat.label)
-                    .font(.subheadline.weight(.semibold))
-                    .frame(maxWidth: .infinity)
-                    .frame(minHeight: 36)
-                    .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing100)
-                    .contentShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
-            }
-            .buttonStyle(.plain)
+            KozmosColorFormatMenu(format: $currentFormat)
+                .buttonStyle(.plain)
             // Disabled with the picker, and named, as React's select is
             // (`aria-label="Color format"`): VoiceOver heard only the format.
             .disabled(disabled || readOnly)
@@ -698,4 +684,35 @@ private func hslToRgb(h: Double, s: Double, l: Double) -> RGBColor {
 
 private func clampInt(_ value: Int, _ minValue: Int, _ maxValue: Int) -> Int {
     min(max(value, minValue), maxValue)
+}
+
+/// The format box's menu, HEX, RGB or HSL: its label is the format's word,
+/// filling the box, so the whole box opens it, as React's select does. The
+/// picker draws the box round it.
+struct KozmosColorFormatMenu: View {
+    @Binding var format: KozmosColorPickerFormat
+
+    var body: some View {
+        Menu {
+            Button("HEX") { format = .hex }
+            Button("RGB") { format = .rgb }
+            Button("HSL") { format = .hsl }
+        } label: {
+            Self.label(format)
+        }
+        // The box's word and nothing round it, whatever style is set round
+        // the menu: a Mac draws an automatic Menu as AppKit's pull-down.
+        .kozmosMenuTriggerStyle(hoverShape: RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
+    }
+
+    /// The format's word, filling the box. The frame and padding were the
+    /// menu's once, outside its label, so it took a tap only on the word.
+    static func label(_ format: KozmosColorPickerFormat) -> some View {
+        Text(format.label)
+            .font(.subheadline.weight(.semibold))
+            .frame(maxWidth: .infinity)
+            .frame(minHeight: 36)
+            .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing100)
+            .contentShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
+    }
 }

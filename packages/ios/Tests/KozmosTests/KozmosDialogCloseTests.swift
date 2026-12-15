@@ -52,12 +52,9 @@ final class KozmosDialogCloseTests: XCTestCase {
     /// surface, where #684 drew a Border/Subtle ring, and just outside it the
     /// media shows.
     @MainActor func testOverMediaTheCloseSitsOnTheSurfaceWithNoEdge() throws {
-        // Plain, so a Mac draws no push-button bezel of its own under the
-        // glyph, as iOS draws none: the circle is the dialog's, outside it.
         let drawn = try draw(
             KozmosDialog(isPresented: .constant(true), title: "Interested in Analytics?")
                 .media { Color(red: 1, green: 0, blue: 0).frame(height: 80) }
-                .buttonStyle(.plain)
         )
         let dialog = try surface(drawn)
         let fill = try DrawnPixels.resolved(KozmosColors.semanticsSurface0, in: .light)

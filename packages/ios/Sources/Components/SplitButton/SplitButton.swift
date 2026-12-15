@@ -91,10 +91,11 @@ public struct KozmosSplitButton: View {
         HStack(spacing: KozmosDimensions.primitivesLayoutSpacing25) {
             Button(action: mainAction) {
                 // Pressed and focused, the themed button's tokens. The menu
-                // half is a `Menu`, whose press SwiftUI draws: a `Menu` does
-                // not run a custom button style's pressed state, and keeping
-                // the system's press there is a deliberate platform
-                // difference (decision 64; Olcay, 2026-10-08).
+                // half is a `Menu`, whose press is the system's on iOS and
+                // the borderless style's dimming on a Mac: neither draws the
+                // pressed token, and keeping the platform's press there is a
+                // deliberate platform difference (decision 64; Olcay,
+                // 2026-10-08).
                 KozmosButtonInteractionReader { isPressed, isFocused in
                     Text(label)
                         .padding()
@@ -113,6 +114,9 @@ public struct KozmosSplitButton: View {
                     .background(fill(isPressed: false, isFocused: false))
                     .foregroundColor(ink(isPressed: false, isFocused: false))
             }
+            // Its own half, as iOS draws it: a Mac drew AppKit's pull-down
+            // button inside it, 24 tall with its own chevron.
+            .kozmosMenuTriggerStyle(hoverShape: menuShape)
             .clipShape(menuShape)
             // The chevron's own name was all VoiceOver had for it.
             .accessibilityLabel(Text(verbatim: menuLabel))

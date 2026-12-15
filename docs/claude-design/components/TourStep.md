@@ -6,7 +6,7 @@ One step of a product tour (GAP-188, decision 116), drawn as the MAP-64 design d
 
 - **Import:** `import { TourStep } from "@kozmos-ds/react";`
 - **Group:** Core
-- **Platforms:** React; not linked to Figma yet.
+- **Platforms:** React, SwiftUI and Compose; not linked to Figma yet.
 - **Storybook:** <https://vodoco.github.io/kozmos-design-system/storybook/?path=/docs/overlay-tour-step--docs>
 
 ## Example

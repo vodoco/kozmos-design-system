@@ -2,11 +2,11 @@
 
 # LanguageSwitcher
 
-A language control built from Kozmos Select, in React today. SwiftUI and Compose get it too (decision 70), for iPad and other large-screen apps; on phones the SDK hides it and follows the device or app language, which is the product's choice.
+A language control built from Kozmos Select, on the web, SwiftUI and Compose (decision 70): the natives' are for iPad, tablets and other large-screen apps; on phones the SDK hides it and follows the device or app language, which is the product's choice.
 
 - **Import:** `import { LanguageSwitcher } from "@kozmos-ds/react";`
 - **Group:** SDK
-- **Platforms:** React; linked to its Figma component through Code Connect.
+- **Platforms:** React, SwiftUI and Compose; linked to its Figma component through Code Connect.
 - **Storybook:** <https://vodoco.github.io/kozmos-design-system/storybook/?path=/docs/product-sdk-languageswitcher--docs>
 
 ## Example
@@ -38,8 +38,9 @@ export function LanguageSwitcherExample() {
 
 ## LanguageSwitcher
 
-The map's language control. React only today; SwiftUI and Compose get it for
-large-screen apps (decision 70), and on phones the SDK hides it.
+The map's language control, on the web and, for large-screen apps, as
+SwiftUI's and Compose's KozmosLanguageSwitcher (decision 70); on phones the
+SDK hides it.
 
 It forwards its ref to `HTMLButtonElement`. Its props are `LanguageSwitcherProps`.
 

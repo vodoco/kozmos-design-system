@@ -200,6 +200,10 @@ public struct KozmosNotice<Action: View>: View {
     private let action: Action?
     @State private var uncontrolled: Bool
     @State private var heard: String?
+    /// A part's own glyph in place of the tone's mark or a named one, by its
+    /// `@kozmos-ds/icons` export: TourStep's pointer, `Cursor02`, a UI glyph
+    /// no name draws (decision 121). Internal: set by `partMark(_:)`.
+    private var partMark: String?
 
     /// - Parameters:
     ///   - summary: The one line that is always visible, informative alone.
@@ -364,8 +368,26 @@ public struct KozmosNotice<Action: View>: View {
         case .spinner:
             KozmosSpinner(diameter: Self.markSize, color: tone.ink)
         case .toneMark(let name), .named(let name):
-            KozmosIcon(name, size: .sm)
+            if let partMark, let glyph = Self.partGlyph(partMark) {
+                glyph
+                    .stroke(style: KozmosPointrGlyph.style(size: Self.markSize))
+                    .frame(width: Self.markSize, height: Self.markSize)
+            } else {
+                KozmosIcon(name, size: .sm)
+            }
         }
+    }
+
+    /// The notice with a part's glyph for its mark, in the tone's colour:
+    /// TourStep draws its instruction's pointer so.
+    func partMark(_ component: String?) -> Self {
+        var notice = self
+        notice.partMark = component
+        return notice
+    }
+
+    private static func partGlyph(_ component: String) -> KozmosPointrGlyph? {
+        KozmosPointrIconPaths.part(component).flatMap { KozmosPointrGlyph.outline($0.joined(separator: " ")) }
     }
 
     private var summaryRow: some View {

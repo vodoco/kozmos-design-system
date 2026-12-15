@@ -6,6 +6,66 @@ Kozmos is consumed from this repository's `packages/android` source as an Androi
 
 Native source changes on `main` after the 0.19.0 snapshot below. Nothing here is tagged yet.
 
+- **`KozmosTourStep`, new (decision 70, GAP-188).** React's `TourStep` on Compose, drawn last in the `Box` it dims:
+  `target` and `anchor` are `KozmosTourTarget`s (`rememberKozmosTourTarget()`, put on a control with
+  `Modifier.kozmosTourTarget`), Backdrop's new cut-out lights the target, which still takes taps, and `anchor` places
+  the card beside another control while the target stays lit (GAP-220). The tour's name and position, Close, the
+  title, the body, the instruction (an info Notice with Pointr's cursor-02 pointer, or a warning), any content, the
+  progress bar and the footer (dismiss link, Back, secondary action, Next), with React's words and defaults;
+  `positionLabel` is a function, React's function form. With no `stepCount` no position or progress; with no Back
+  and no Next a coachmark (GAP-157). The card is placed as React's: on `side`, else the other side where it fits
+  better; beside a target no wider than the room on that side, above or below one no taller than the room there, where
+  it scrolls. A side is used only where it has room for the card 240dp across (or the card's own width, where that is
+  less) and 120dp down (GAP-382); else the roomier side of the other axis; and where neither axis has that room, or the
+  target is wholly outside the box, the card sits in the middle with no arrow, as wide as with nothing to point at
+  (420dp, or the box less its 16dp edges, so less than 240dp in a box under 272dp across), so it is always seen and can
+  be closed. That floor is the room a side must give, not the card's size: the card is as tall as its content, up to
+  the room, so a coachmark with a title alone is shorter than 120dp, and one in the middle of a box under 152dp tall is
+  shorter than the floor too. Lined up by `align` (start and end follow the layout direction) and slid along its side
+  to keep 16dp from the edges, never off its target, its arrow pointing at it; with nothing on screen to point at it
+  sits in the middle, 420 wide. A target can
+  be in another composition, a popup's or a dialog's, and one marked on several controls is lit and pointed at as one
+  box round them, a control of no size left out; a target takes presses only while a step lights it. The cut-out
+  glides when what is lit changes (a new target, or a control marked with it coming or going) over the standard
+  duration and curve, and the card arrives with each step as React's popover (from 95 % and clear, 8dp from its side,
+  over the quick duration); both follow the animator duration scale, and neither moves with the system's animations
+  off. Drawn in the window, not a popup, so it is in the same frame as the screen. A pane named by its title for
+  TalkBack; from a keyboard focus goes to Next, else the card, as it opens and with each step, and back to the anchor,
+  else the target, when the step closes with focus in it; in touch mode it moves only while TalkBack is on (into the
+  card, and back), so a finger's user keeps focus where it is and a text field its keyboard. The instruction is a
+  polite live region mounted with each step, so a new step's is read with it and one that changes within the step is
+  announced. Escape and Back call `onClose`; a tap on the dim or on the lit target, and focus moving from a keyboard to
+  something outside the card (not focus cleared as the control that had it, the card's or the content's, goes with its
+  step), call `onInteractOutside`, and the target still takes its tap; a press in the card never does.
+- **`KozmosBackdrop`'s cut-out (GAP-189).** `target` (a rect in the backdrop's pixels), `targets` (a list, lit as one
+  box round them all and `target`), `targetPadding` (8dp) and `targetRadius` (16dp), as React's: the dim covers
+  everything but the target grown by the padding, ringed 2dp in theme/600, and a tap inside it reaches what it shows.
+  Null and none, the one scrim it always was. A tap in the slivers between its rounded corners and their box passes
+  through, unreported, where React's scrim reports it (GAP-383).
+- **`KozmosCalendar`, new (decision 70).** React's `Calendar` on Compose: Material's inline `DatePicker` for a day
+  (`value: LocalDate?`) and its inline `DateRangePicker` for a range (`value: KozmosDateRangeValue`), drawn in
+  Kozmos's tokens with no surface: the chosen day and a range's ends theme/500 with the themed button's words, the
+  days between theme/100, the weekdays and the days that cannot be chosen foreground/400, today ringed. It takes
+  `onValueChange`, `min`, `max`, `isDateUnavailable`, `locale` (the months' names), `disabled` (at half, deaf to
+  touch, out of TalkBack's and a keyboard's reach, one disabled stop that says the month and the chosen day) and
+  `readOnly` (a tap chooses nothing), and the host's value is the one drawn: a day it does not take is not drawn as
+  chosen. A range is reported as the start alone, then both ends in order, whichever is chosen first, as React's.
+  Given less height than its month needs, the day calendar scrolls. A tap on the day already chosen calls nothing:
+  Material reports only a change of day, where React's calls `onValueChange` again. Material 1.1.2 takes the first day of the week and the weekdays'
+  names from the device's locale, shows one month (the range picker a list of months that scrolls, at most 456 high),
+  and has no `today`, `month`, `defaultMonth`, `onMonthChange`, `autoFocus` or arrow names of its own.
+- **`KozmosLanguageSwitcher`, new (decision 70).** The map's language control on Compose, for tablets and other
+  large-screen apps, as React's `LanguageSwitcher`: `languages` (`KozmosLanguageOption`, each named in its own
+  language, with an optional `direction` and `disabled`), `selectedLocale`, `onLocaleRequest`, `disabled`, `pending`,
+  `error`, `onRetry`, `label`, `placeholder`, `pendingLabel` and `retryLabel`, with React's defaults. It never changes
+  the language itself: a choice is a request, made only for an enabled language that is not the committed one, while
+  a change can be made. A map control 48 high and at least 128 wide on Material's exposed menu (through
+  `KozmosSelect`), each row's name tagged with its language, so TalkBack says it in that language, the committed one
+  checked and selected; dimmed to half, its shadow with it, and disabled for TalkBack but still focusable while
+  pending, with the pending words as its state; the pending words and an error are polite and assertive live regions,
+  mounted throughout and taking no place while empty, the error with a ghost Retry that waits while disabled or
+  pending. Material places the menu, below the trigger when there is room.
+
 ## 0.19.0 — repository snapshot
 
 - **A visible change in dark: success and warning text read green and amber (the owner's ruling of 13 Dec, decision 250,

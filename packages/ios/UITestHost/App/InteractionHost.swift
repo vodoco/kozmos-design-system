@@ -320,6 +320,32 @@ private struct InteractionFixture: View {
             NavigationJourneyFixture()
         case "press-feedback":
             PressFeedbackFixture()
+        case "tour-step", "tour-step-plain", "tour-step-rtl":
+            // A step lighting one control in a region, as a product's tour
+            // does: a Kozmos button, or a plain SwiftUI one; the dim covers
+            // the region only, so this text stays readable below it.
+            VStack(alignment: .leading, spacing: 0) {
+                if scenario == "tour-step" {
+                    KozmosButton("Layers", variant: .outline) { events.append("target") }
+                        .kozmosTourTarget("layers")
+                } else {
+                    Button { events.append("target") } label: {
+                        Text("Layers").padding(12).background(Color.green)
+                    }
+                    .buttonStyle(.plain)
+                    .kozmosTourTarget("layers")
+                }
+                Spacer(minLength: 0)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(height: 520)
+            .kozmosTourStep(target: "layers", side: .bottom, align: .start,
+                            onInteractOutside: { events.append("outside") }) {
+                KozmosTourStep(title: "Layers", tourLabel: "Map tour", step: 2, stepCount: 5,
+                               body: "Turn the map's layers on and off.",
+                               onNext: { events.append("next") }, onClose: { events.append("close") })
+            }
+            .environment(\.layoutDirection, scenario == "tour-step-rtl" ? .rightToLeft : .leftToRight)
         case "route-setup-ready", "route-setup-pending", "route-setup-unresolved":
             KozmosRouteSetupPanel(ready: scenario != "route-setup-unresolved", pending: scenario == "route-setup-pending",
                 title: "Route planen", continueLabel: "Weiter", closeLabel: "Schließen",

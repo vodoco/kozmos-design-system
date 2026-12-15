@@ -179,12 +179,69 @@ const editor = ref(null)
 </template>
     `}
     swift={`
-// SwiftUI has no TourStep yet (decision 116): it ships on the web and in
-// Figma first, and comes to SwiftUI later.
+import SwiftUI
+import Kozmos
+
+// Lights the map, and sits beside the editor laid over it: anchor places
+// the card while target stays lit (GAP-220).
+struct DrawingStep: View {
+    var onNext: () -> Void
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            Color.clear
+                .kozmosTourTarget("map")
+            KozmosText("Level editor")
+                .padding()
+                .kozmosTourTarget("editor")
+        }
+        .kozmosTourStep(target: "map", anchor: "editor", side: .right) {
+            KozmosTourStep(
+                title: "Draw the outline",
+                tourLabel: "Draw a level",
+                step: 5,
+                stepCount: 7,
+                body: "Click each corner of the level on the map.",
+                onNext: onNext
+            )
+        }
+    }
+}
 `}
     kotlin={`
-// Compose has no TourStep yet (decision 116): it ships on the web and in
-// Figma first, and comes to Compose later.
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.kozmos.components.text.KozmosText
+import com.kozmos.components.tourstep.KozmosTourStep
+import com.kozmos.components.tourstep.KozmosTourStepSide
+import com.kozmos.components.tourstep.kozmosTourTarget
+import com.kozmos.components.tourstep.rememberKozmosTourTarget
+
+// Lights the map, and sits beside the editor laid over it: anchor places
+// the card while target stays lit (GAP-220).
+@Composable
+fun DrawingStep(onNext: () -> Unit) {
+    val map = rememberKozmosTourTarget()
+    val editor = rememberKozmosTourTarget()
+    Box(Modifier.fillMaxSize().kozmosTourTarget(map)) {
+        KozmosText("Level editor", modifier = Modifier.padding(16.dp).kozmosTourTarget(editor))
+        KozmosTourStep(
+            title = "Draw the outline",
+            target = map,
+            anchor = editor,
+            side = KozmosTourStepSide.Right,
+            tourLabel = "Draw a level",
+            step = 5,
+            stepCount = 7,
+            body = "Click each corner of the level on the map.",
+            onNext = onNext
+        )
+    }
+}
 `}
 
 />
@@ -253,6 +310,72 @@ arrow is drawn in the system's text colour.
 
 <Canvas of={TourStepStories.RightToLeft} />
 
+## SwiftUI and Compose
+
+`KozmosTourStep` (decision 70) takes React's words, callbacks and defaults, `side`, `align`,
+`target` and `anchor`, and draws the card, its arrow and Backdrop's cut-out as React's recipe does;
+its placement, its coachmark and its count are React's. Each target is the platform's own: on
+SwiftUI, an id, put on a view with `.kozmosTourTarget(_:)`, and the step is shown with
+`.kozmosTourStep(open:target:anchor:side:align:onInteractOutside:)` on the region it dims; on
+Compose, a `KozmosTourTarget` from `rememberKozmosTourTarget()`, put on a control with
+`Modifier.kozmosTourTarget`, and the step is drawn last in the `Box` it dims. Neither is a popup,
+TipKit or a system popover: the card is drawn in the window with the screen it explains, and the
+lit target still takes taps. `positionLabel` is a function only.
+
+As the step opens, and with each step, VoiceOver starts at the top of the card, its tour and
+position, and TalkBack hears a pane named by the title. On Android, from a keyboard, focus goes to
+Next, else the card, as React's; in touch mode only while TalkBack or another touch-exploring
+service is on, to the card, where a button takes no focus. A finger's user keeps focus where it
+is, so a text field keeps its focus and its keyboard as a step opens or moves on. On iOS 17 with a
+hardware keyboard, which Full Keyboard Access uses too, the keyboard's focus goes to Next, else
+the card, as React's; the card takes a keyboard's focus only while it is given it, so Tab never
+stops on it, as React's card is focusable but no Tab stop. iOS 16 leaves it where it was, as a
+view there cannot be made to take a keyboard's focus. A new step's instruction is read with the
+step, and one that arrives or changes within a step is announced, as React's card is keyed by step. When the step closes with
+focus in it, focus goes back to the anchor, else the target, the element it was placed against:
+not to what had focus before the tour, which the natives do not track. On Android it goes back
+from a keyboard, and in touch mode only while TalkBack or another touch-exploring service is on,
+so a finger's user gets no focus ring and a text field opens no keyboard. SwiftUI hands back
+VoiceOver's focus, not a keyboard's: the marked view is the app's, and need not take a keyboard's
+focus. VoiceOver's escape, a keyboard's Escape and Android's Back call `onClose`. A tap on the dim
+(but for the slivers between the cut-out's rounded corners and its box, which pass it through,
+unreported: GAP-383) or on the lit target calls `onInteractOutside`, and the target still takes its
+tap; a press in the card never does, even when the target holds the step. On Compose, so does focus moving from a
+keyboard to something outside the card, but not focus cleared because the node that held it went
+with its step, the card's Back or Next or a control in its `content`; a node outside that takes
+focus without saying so in its semantics (a bare `focusTarget`) is not seen. SwiftUI has no event
+for focus leaving a view and what is in it, so there focus moving out of the card is not reported.
+
+Where the card goes is React's: on `side`, else the other side where it fits better. Beside a
+target it is no wider than the room on that side, and above or below one no taller than the room
+there, where its sections scroll, as React's `max-block-size`; it slides along its side to keep 16
+from the edges, never off what it points at. Unlike React's, a side is used only where it has room
+for the card 240 across (or the card's own width, where that is less) and 120 down (GAP-382):
+where its side cannot give that it goes to the roomier side of the other axis, and where neither
+axis can, or the target is wholly outside the region (scrolled away), it sits in the middle as with
+no target, with no arrow, the target still lit. The floor is the room a side must give, not the
+card's size: the card is as tall as its content, up to the room, so a coachmark with a title alone
+is shorter than 120; and in the middle it is at most the region less its 16 edges, so in a region
+under 272 by 152 it is smaller than the floor. So a card by a full-width field, by a target that fills the
+screen, or by one below the fold is always seen and can be closed, where React's is drawn 0 wide,
+0 tall or off the screen; React and Vue take the same rule in a follow-up. 240 holds the widest
+footers, Back and Next or a secondary action and Next, on one line at the default text size.
+
+The cut-out glides over the standard duration and curve when what is lit changes: a new target, or
+a view marked with it coming or going; a target that moves is followed. The card arrives with each
+step as React's popover does: from 95 % and clear, 8 from its side, over the quick duration. On
+Android both follow the animator duration scale. Neither moves under iOS's Reduce Motion or with
+Android's animations off (an animator duration scale of 0), which stand for React's reduced
+motion: the natives have no `data-kozmos-motion` setting of their own. The card leaves at once,
+where React's fades and shrinks out: the natives take the card away with the step, and that exit
+is not built.
+
+A target marked on several views is lit and pointed at as one box round them all, as React lights
+an element drawn by several boxes; a view laid out with no size is left out, as React leaves out an
+element's empty box. Focus goes back to the first of them on Compose, and to one of them on
+SwiftUI. On Compose a target can be in another composition than the step's, a popup's or a
+dialog's.
+
 ## Implementation
 
 <div className="subheading">Code</div>
@@ -318,12 +441,83 @@ const step = ref(1)
 </template>
     `}
     swift={`
-// SwiftUI has no TourStep yet (decision 116): it ships on the web and in
-// Figma first, and comes to SwiftUI later.
+import SwiftUI
+import Kozmos
+
+// The step is drawn over the view it is put on, the screen here, and
+// lights the view marked kozmosTourTarget with the same id. The host
+// holds the step: nil closes the tour.
+struct SitesTour: View {
+    @State private var step: Int? = 1
+
+    var body: some View {
+        VStack(alignment: .leading) {
+            KozmosButton("Healthcare Center", variant: .outline) {}
+                .kozmosTourTarget("site")
+            Spacer()
+        }
+        .padding()
+        .kozmosTourStep(open: step != nil, target: "site") {
+            KozmosTourStep(
+                title: "Open a site",
+                tourLabel: "How Pointr Cloud is organised",
+                step: step ?? 1,
+                stepCount: 5,
+                body: "Each site in this client is listed here. Open one to see its buildings.",
+                instruction: "Open a site, or select Next to open the first one.",
+                onBack: (step ?? 1) > 1 ? { step = (step ?? 1) - 1 } : nil,
+                onNext: { step = (step ?? 1) + 1 },
+                onClose: { step = nil }
+            )
+        }
+    }
+}
 `}
     kotlin={`
-// Compose has no TourStep yet (decision 116): it ships on the web and in
-// Figma first, and comes to Compose later.
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.kozmos.components.button.KozmosButton
+import com.kozmos.components.button.KozmosButtonVariant
+import com.kozmos.components.tourstep.KozmosTourStep
+import com.kozmos.components.tourstep.kozmosTourTarget
+import com.kozmos.components.tourstep.rememberKozmosTourTarget
+
+// The step is drawn last in the Box it dims, and lights the control
+// marked with its target. The host holds the step: null closes the tour.
+@Composable
+fun SitesTour() {
+    val site = rememberKozmosTourTarget()
+    var step by remember { mutableStateOf<Int?>(1) }
+    Box(Modifier.fillMaxSize()) {
+        KozmosButton(
+            onClick = {},
+            modifier = Modifier.padding(16.dp).kozmosTourTarget(site),
+            variant = KozmosButtonVariant.Outline
+        ) { Text("Healthcare Center") }
+        KozmosTourStep(
+            title = "Open a site",
+            open = step != null,
+            target = site,
+            tourLabel = "How Pointr Cloud is organised",
+            step = step ?: 1,
+            stepCount = 5,
+            body = "Each site in this client is listed here. Open one to see its buildings.",
+            instruction = "Open a site, or select Next to open the first one.",
+            onBack = if ((step ?: 1) > 1) ({ step = (step ?: 1) - 1 }) else null,
+            onNext = { step = (step ?: 1) + 1 },
+            onClose = { step = null }
+        )
+    }
+}
 `}
 
 />

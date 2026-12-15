@@ -115,6 +115,7 @@ public struct KozmosToggleButton: View {
             )
             .cornerRadius(KozmosDimensions.semanticsRadiusControl)
         }
+        .kozmosBorderlessButtonStyle(hoverShape: RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
         // On, the toggle is selected, as React's `aria-pressed` and the chip's
         // own state: VoiceOver heard only the name, and the state only the
         // fill showed.
@@ -151,6 +152,7 @@ public struct KozmosToggleButton: View {
             )
             .cornerRadius(KozmosDimensions.semanticsRadiusControl)
         }
+        .kozmosBorderlessButtonStyle(hoverShape: RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
         // Never selected: said as "Multiple values", its value.
         .accessibilityValue(Text(mixedLabel))
         .kozmosResetFocus($toggleFocused, offered: onResetMixed != nil)

@@ -6,6 +6,76 @@ Kozmos is consumed from this repository's `packages/ios` source as the `Kozmos` 
 
 Native source changes on `main` after the 0.19.0 snapshot below. Nothing here is tagged yet.
 
+- **Kozmos buttons draw no system bezel on a Mac.** A SwiftUI `Button` with no style takes the automatic one, borderless
+  on iOS and AppKit's bordered push button on macOS and Mac-idiom Catalyst: every ghost, outline, link and glass
+  `KozmosButton` and `KozmosIconButton`, and the buttons of Breadcrumb, the modal close (Drawer, Dialog), FileUpload,
+  FloorSelector's Escape, NumberInput, POIDetail's Read more, Pagination's Previous and Next, PasswordInput, Tag's
+  remove, Toast and ToggleButton, drew inside a grey bezel with padding of its own there, and laid out bigger
+  (TourStep's close sat in a grey box 68 by 52). Each now sets its own style: on iOS and iPadOS SwiftUI's borderless,
+  which the automatic style already drew there, so nothing there changes but that a Kozmos button in a `List` row is its
+  own target; on macOS and Mac Catalyst a Kozmos style that draws the same label with nothing round it, dimmed under a
+  press. It sets no colour of its own, so a colour set on the button from outside is the one drawn, as iOS's
+  borderless style lets it be: NumberInput's steppers and PasswordInput's eye keep theirs, disabled, mixed or read only.
+  A style set round a Kozmos button no longer reaches it. Kozmos's menus draw no AppKit chrome on a Mac either: a
+  SwiftUI `Menu` with no style is AppKit's pull-down button there, a bezel and an indicator round a label 24 tall, and
+  `KozmosMenu`, `KozmosSelect`'s default field (and so `KozmosLanguageSwitcher`) and `KozmosSplitButton`'s menu half
+  drew in it. Each menu now draws its label alone, as iOS does (`KozmosMenu`'s title in the tint, as iOS's `Menu`
+  draws it), with no indicator; iOS keeps the system's menu. `scripts/check-ios-button-styles.mjs`
+  (`pnpm ios:buttons:check`, in CI) keeps every new `Button` and `Menu` styled, counting a style set inside `#if` only
+  where every branch sets one; the items of system menus are the menus'.
+- **`KozmosTourStep`, new (decision 70, GAP-188).** React's `TourStep` on SwiftUI: the card, `KozmosTourStep(title:...)`,
+  shown with `.kozmosTourStep(open:target:anchor:side:align:onInteractOutside:)` on the region it is drawn over, beside
+  the view marked `.kozmosTourTarget(_:)` with the `target` id, which Backdrop's new cut-out lights and which still
+  takes taps; `anchor` places the card beside another view while `target` stays lit (GAP-220). The tour's name and
+  position, Close, the title, the body, the instruction (an info Notice with Pointr's cursor-02 pointer, or a warning),
+  any content, the progress bar and the footer (dismiss link, Back, secondary action, Next), with React's words and
+  defaults; `positionLabel` is a closure, React's function form. With no `stepCount` no position or progress; with no
+  Back and no Next a coachmark (GAP-157). The card is placed as React's: on `side`, else the other side where it fits
+  better; beside a target no wider than the room on that side, above or below one no taller than the room there, where
+  it scrolls. A side is used only where it has room for the card 240 across (or the card's own width, where that is
+  less) and 120 down (GAP-382); else the roomier side of the other axis; and where neither axis has that room, or the
+  target is wholly outside the region, the card sits in the middle with no arrow, as wide as with nothing to point at
+  (420, or the region less its 16 edges, so less than 240 in a region under 272 across), so it is always seen and can
+  be closed. That floor is the room a side must give, not the card's size: the card is as tall as its content, up to
+  the room, so a coachmark with a title alone is shorter than 120, and one in the middle of a region under 152 tall is
+  shorter than the floor too. Lined up by `align` (start and end follow the reader's direction) and slid along its side
+  to keep 16 from the edges, never off its target, its arrow pointing at it; with nothing to point at it sits in the
+  middle, 420 wide. Several views marked with one id are lit and pointed at as one
+  box round them, a view of no size left out. The cut-out glides when what is lit changes (a new target, or a view
+  marked with it coming or going) over the standard duration and curve, and the card arrives with each step as
+  React's popover (from 95 % and clear, 8 from its side, over the quick duration); neither moves under Reduce Motion.
+  VoiceOver starts at the top of the card as it opens and with each step; on iOS 17 with a hardware keyboard the
+  keyboard's focus goes to Next, else the card, which takes it only while given it, so Tab never stops on the card, as
+  React's (iOS 16 leaves it). A new step's instruction is read with
+  it and one that arrives or changes within the step is announced, and VoiceOver's focus goes back to the anchor, else
+  the target, when the step closes with it in the card; VoiceOver's escape and a keyboard's Escape call `onClose`, a
+  tap on the dim or on the lit target calls `onInteractOutside`, and the target still takes its tap. Not TipKit, which
+  is iOS 17 and runs its own tips.
+- **`KozmosBackdrop`'s cut-out (GAP-189).** `target`, `targets` (a list, lit as one box round them all and `target`),
+  `targetPadding` (8) and `targetRadius` (16), as React's: the dim covers everything but the target grown by the
+  padding, ringed 2 in theme/600, and a tap inside it reaches what it shows. Nil and none, the one scrim it always was.
+  A tap in the slivers between its rounded corners and their box passes through, unreported, where React's scrim
+  reports it (GAP-383).
+- **`KozmosCalendar`, new (decision 70).** React's `Calendar` with one day on SwiftUI: the system's graphical
+  `DatePicker`, its chosen day and arrows in theme/500, with `selection`, `minimumDate` and `maximumDate` (React's
+  `min` and `max`), `locale`, `disabled` (at half) and `readOnly` (the months can be moved through, a tap chooses
+  nothing). It is the Gregorian calendar in the given or the environment's locale, which picks the first day of the
+  week, as React's. The system calendar has no range, second month, unavailable days, month apart from the chosen day,
+  today or arrow names, so `mode="range"`, `months`, `isDateUnavailable`, `month`, `defaultMonth`, `onMonthChange`,
+  `today`, `autoFocus`, `previousMonthLabel` and `nextMonthLabel` are not taken; a range is `KozmosDateRangePicker`'s.
+- **`KozmosLanguageSwitcher`, new (decision 70).** The map's language control on SwiftUI, for iPad and other
+  large-screen apps, as React's `LanguageSwitcher`: `languages` (`KozmosLanguageOption`, each named in its own
+  language, with an optional `direction` and `disabled`), `selectedLocale`, `onLocaleRequest`, `disabled`, `pending`,
+  `error`, `onRetry`, `label`, `placeholder`, `pendingLabel` and `retryLabel`, with React's defaults. It never changes
+  the language itself: a choice is a request, made only for an enabled language that is not the committed one, while
+  a change can be made. A map control 48 high and at least 128 wide on the system `Menu` (through `KozmosSelect`),
+  hugging its name and narrowing to its room, the committed language checked and read as selected; dimmed and closed while pending, when VoiceOver keeps its focus and hears the
+  pending words as its hint; the pending words and an error are drawn under it and announced, the error with a ghost
+  Retry that waits while disabled or pending. The system places the menu. Each name in it is marked with its own
+  language, as React's `lang`, and SwiftUI gives VoiceOver that mark as the name's speech language (tested on a name
+  as drawn in a view); whether the system menu's rows, which UIKit draws, keep it is not verified. The control is
+  named in the interface's voice ("Language, Deutsch"), as React's `aria-label`.
+
 ## 0.19.0 — repository snapshot
 
 - **A visible change in dark: success and warning text read green and amber (the owner's ruling of 13 Dec, decision 250,
