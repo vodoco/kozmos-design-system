@@ -36,8 +36,8 @@ token was declined, so this is not a gap to close.
 | Components scanned                        | 132    |
 | Declaring at least one React variant axis | 74     |
 | Variations that are compositional only    | 58     |
-| Components with variant gaps — iOS        | 15/74  |
-| Components with variant gaps — Android    | 16/74  |
+| Components with variant gaps — iOS        | 13/74  |
+| Components with variant gaps — Android    | 14/74  |
 | Components with variant gaps — Figma      | 25/74  |
 | Components with variant gaps — Vue        | 9/74   |
 | Components absent entirely — iOS          | 6/132  |
@@ -102,8 +102,6 @@ FloorSelector
 Icon
   - figma: component/set absent
 LanguageSwitcher
-  - ios missing axes -> dir (ltr, rtl)
-  - android missing axes -> dir (ltr, rtl)
   - figma missing axes -> dir (ltr, rtl)
   - vue: component absent
 Link
@@ -149,8 +147,6 @@ Stepper
   - ios missing axes -> variant (numbered, dots)
   - android missing axes -> variant (numbered, dots)
 ThemeProvider
-  - ios missing axes -> dir (ltr, rtl)
-  - android missing axes -> dir (ltr, rtl)
   - figma: component/set absent
 TimePicker
   - ios missing axes -> hourCycle (h12, h23)
