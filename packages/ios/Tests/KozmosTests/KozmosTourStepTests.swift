@@ -297,12 +297,22 @@ final class KozmosTourStepTests: XCTestCase {
     /// top, only the mark, centred, in the theme's blue on the card's
     /// surface. A Mac drew it inside AppKit's bordered bezel until 15 Dec
     /// 2026, a grey box 68 by 52 round the mark.
-    @MainActor func testCloseDrawsItsMarkInTheTopEndCorner() throws {
-        let drawn = try DrawnPixels.draw(
-            KozmosTourStep(title: "Draw a room", onClose: {})
-                .frame(width: 372)
-                .environment(\.kozmosTourMotion, false)
-                .environment(\.colorScheme, .light))
+    @MainActor func testCloseDrawsItsMarkInTheTopEndCorner() async throws {
+        let card = KozmosTourStep(title: "Draw a room", onClose: {})
+            .frame(width: 372)
+            .environment(\.kozmosTourMotion, false)
+            .environment(\.colorScheme, .light)
+        #if os(iOS)
+        // iOS's ImageRenderer draws no label of a borderless button (seen on
+        // the simulator, 15 Dec 2026: nothing in Close at all); a window
+        // draws it, as the snapshots do. The card at the window's top start.
+        let rendered = try await RenderedPixels.render(
+            card.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading),
+            size: CGSize(width: 372, height: 160))
+        let drawn = try DrawnPixels(XCTUnwrap(rendered.image.cgImage), scale: rendered.scale)
+        #else
+        let drawn = try DrawnPixels.draw(card)
+        #endif
         // Where the card lays Close: its 44 square 2 inside the card's end
         // and 8 from its top, centred on the title's first line. Read from
         // the layout, so the test runs where ImageRenderer runs no geometry
@@ -930,15 +940,17 @@ final class KozmosTourStepTests: XCTestCase {
     /// What the card says of a keyboard's focus, as it changes.
     private final class KeyFocusLog {
         var reports: [(focus: KozmosTourStepFocus?, cardTakesFocus: Bool)] = []
+        /// The field beside the card, each time its focus changes.
+        var field: [Bool] = []
     }
 
     /// A step with no Next, so a keyboard's focus goes to the card, as a
-    /// keyboard is attached, and a view beside it that can take the focus
-    /// away when told to.
+    /// keyboard is attached, and a field beside it that takes the focus
+    /// `awayAfter` seconds after the host appears.
     @available(iOS 17.0, *)
     private struct KeyFocusHost: View {
         let log: KeyFocusLog
-        let away: Binding<Bool>?
+        let awayAfter: Double?
         @FocusState private var elsewhere: Bool
 
         var body: some View {
@@ -946,11 +958,18 @@ final class KozmosTourStepTests: XCTestCase {
                 KozmosTourStep(title: "Draw a room", body: "Tap the plus.", onClose: {})
                     .environment(\.kozmosTourKeyboard, true)
                     .environment(\.kozmosTourKeyFocusProbe) { log.reports.append(($0, $1)) }
-                Color.clear.frame(width: 44, height: 44)
-                    .focusable()
+                // A field: on iOS a clear focusable view did not take the
+                // focus in code (seen on the simulator, 15 Dec 2026); a
+                // field always does.
+                TextField("Elsewhere", text: .constant(""))
                     .focused($elsewhere)
             }
-            .onChange(of: away?.wrappedValue ?? false) { elsewhere = $0 }
+            .onChange(of: elsewhere) { log.field.append($0) }
+            .task {
+                guard let awayAfter else { return }
+                try? await Task.sleep(nanoseconds: UInt64(awayAfter * 1_000_000_000))
+                elsewhere = true
+            }
         }
     }
 
@@ -963,35 +982,30 @@ final class KozmosTourStepTests: XCTestCase {
     #if os(iOS)
     /// With a keyboard and no Next, the card is given a keyboard's focus, as
     /// React's card (`tabindex="-1"`) is, and once focus moves on it no
-    /// longer takes it, so it is never a stop on the way with Tab. Where the
-    /// system gives no keyboard focus here (no Full Keyboard Access), the
-    /// card asks for it, is not given it, and takes none.
+    /// longer takes it, so it is never a stop on the way with Tab. SwiftUI
+    /// gives a focusable view the focus it asks for in code even where
+    /// UIKit's focus system is off for the window (seen on the simulator,
+    /// 15 Dec 2026: `UIFocusSystem.focusSystem(for:)` nil, the card focused),
+    /// so this runs the same everywhere.
     @MainActor func testTheCardTakesAKeyboardsFocusWhenGivenItAndIsNoTabStopAfter() async throws {
         guard #available(iOS 17.0, *) else { throw XCTSkip("a view takes a keyboard's focus from iOS 17") }
         let log = KeyFocusLog()
-        var away = false
-        let awayBinding = Binding(get: { away }, set: { away = $0 })
+        let settle = Double(Self.keyFocusSettle) / 1_000_000_000
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
-        let host = UIHostingController(rootView: KeyFocusHost(log: log, away: awayBinding))
+        let host = UIHostingController(rootView: KeyFocusHost(log: log, awayAfter: settle + 0.3))
         window.rootViewController = host
         window.makeKeyAndVisible()
         defer { window.isHidden = true }
         try await Task.sleep(nanoseconds: Self.keyFocusSettle)
         XCTAssertTrue(log.reports.contains { $0.cardTakesFocus }, "the card was never made to take focus: \(log.reports)")
-        if UIFocusSystem.focusSystem(for: window) != nil {
-            XCTAssertEqual(log.reports.last?.focus, .card, "the card was not given the focus: \(log.reports)")
-            XCTAssertEqual(log.reports.last?.cardTakesFocus, true, "the card holds the focus: \(log.reports)")
-            away = true
-            host.rootView = KeyFocusHost(log: log, away: awayBinding)
-            try await Task.sleep(nanoseconds: 500_000_000)
-            XCTAssertNotEqual(log.reports.last?.focus, .card, "the focus did not move on: \(log.reports)")
-            XCTAssertEqual(log.reports.last?.cardTakesFocus, false,
-                           "the card still takes focus once it moved on: a Tab stop. \(log.reports)")
-        } else {
-            XCTAssertNotEqual(log.reports.last?.focus, .card, "\(log.reports)")
-            XCTAssertEqual(log.reports.last?.cardTakesFocus, false,
-                           "not given the focus, the card still takes it: a Tab stop. \(log.reports)")
-        }
+        XCTAssertEqual(log.reports.last?.focus, .card, "the card was not given the focus: \(log.reports)")
+        XCTAssertEqual(log.reports.last?.cardTakesFocus, true, "the card holds the focus: \(log.reports)")
+        // The field takes the focus 0.3 s on.
+        try await Task.sleep(nanoseconds: 1_000_000_000)
+        XCTAssertEqual(log.field.last, true, "the field never took the focus: \(log.field)")
+        XCTAssertNotEqual(log.reports.last?.focus, .card, "the focus did not move on: \(log.reports), field \(log.field)")
+        XCTAssertEqual(log.reports.last?.cardTakesFocus, false,
+                       "the card still takes focus once it moved on: a Tab stop. \(log.reports)")
     }
     #endif
 
@@ -1001,7 +1015,7 @@ final class KozmosTourStepTests: XCTestCase {
     /// takes none. The same wait as iOS's, where the system gives none.
     @MainActor func testTheCardNotGivenAKeyboardsFocusTakesNone() async throws {
         let log = KeyFocusLog()
-        let hosting = NSHostingView(rootView: KeyFocusHost(log: log, away: nil).frame(width: 390, height: 600))
+        let hosting = NSHostingView(rootView: KeyFocusHost(log: log, awayAfter: nil).frame(width: 390, height: 600))
         hosting.frame = CGRect(x: 0, y: 0, width: 390, height: 600)
         let window = NSWindow(contentRect: hosting.frame, styleMask: [.borderless], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
