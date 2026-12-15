@@ -50,6 +50,22 @@ hide, so in Firefox the field is the browser's, untouched, its own button and ca
 the props above do nothing. When Firefox supports the pseudo-element (Mozilla bug 2051201), it
 takes Kozmos's calendar with no change to your code.
 
+## SwiftUI and Compose
+
+`KozmosDatePicker` is a Kozmos field on both, its label above, the date in the locale's medium
+style, a calendar at its start and a chevron at its end, up while it is open. Pressed, it opens
+Kozmos's own calendar (decision 258, which replaced the system pickers decision 104 kept) in
+Kozmos's Popover, under the field at its start and 6 below it, focus on the chosen day, else today.
+A day chosen is written, reported to `onValueChange` (Compose: `onDateSelected`) and closes it;
+dismissing it changes nothing, and focus goes back to the field. `minimumDate` and `maximumDate`
+(Compose's `min` and `max`), `isDateUnavailable`, `locale`, `today`, the month buttons' labels,
+`open` with `onOpenChange` and `chooseDateLabel` are this one's; SwiftUI's `open` is a binding, with
+`defaultOpen`. SwiftUI's date is a `Date`, which keeps its time of day when a day is chosen;
+Compose's is a `LocalDate`.
+
+Where they differ: the field cannot be typed in, nor opened by Alt+Down Arrow or F4 (decision 105):
+a date is chosen in the calendar. Android's Back closes the calendar, as Escape does.
+
 ## Implementation
 
 <div className="subheading">Code</div>
@@ -91,9 +107,9 @@ const date = ref("")
 import SwiftUI
 import Kozmos
 
-// A Kozmos field around the system picker, which opens the system calendar:
-// the label above it names the picker for VoiceOver, the helper is its hint,
-// and the bounds are React's min and max. There is always a date.
+// A Kozmos field that opens Kozmos's own calendar in its Popover, as
+// React's does: the label above it names it for VoiceOver, the helper is
+// its hint, and the bounds are React's min and max. There is always a date.
 struct VisitDate: View {
 @Binding var date: Date
 
@@ -103,7 +119,8 @@ struct VisitDate: View {
             label: "Visit date",
             helperText: "Within the next 30 days",
             minimumDate: .now,
-            maximumDate: .now.addingTimeInterval(30 * 24 * 60 * 60)
+            maximumDate: .now.addingTimeInterval(30 * 24 * 60 * 60),
+            isDateUnavailable: { Calendar(identifier: .gregorian).component(.day, from: $0) == 1 }
         )
     }
 
@@ -114,12 +131,18 @@ import androidx.compose.runtime.Composable
 import com.kozmos.components.datepicker.KozmosDatePicker
 import java.time.LocalDate
 
-// A Kozmos field, its label above, that opens Material's date picker in a
-// dialog, in the Kozmos theme's colours. date is null until one is chosen,
-// and is written in the locale's style.
+// A Kozmos field, its label above, that opens Kozmos's own calendar in its
+// Popover, as React's does. date is null until one is chosen, and is
+// written in the locale's style; the first of each month is closed.
 @Composable
 fun VisitDate(date: LocalDate?, onDateChange: (LocalDate) -> Unit) {
-KozmosDatePicker(date = date, onDateSelected = onDateChange, label = "Visit date")
+KozmosDatePicker(
+    date = date,
+    onDateSelected = onDateChange,
+    label = "Visit date",
+    min = LocalDate.of(2026, 5, 1),
+    isDateUnavailable = { it.dayOfMonth == 1 }
+)
 }
 `}
 
@@ -138,9 +161,8 @@ multiple values" (`resetMixedLabel`) under the field once it is edited, never wh
 or read-only, and hands focus back to the field. An uncontrolled field is emptied as it turns mixed,
 and on reset. DateRangePicker takes the same props, for the range as a whole.
 
-On SwiftUI the system's compact picker stays, as decision 104 says, under the mixed label, and
-VoiceOver hears the field's name with "Multiple values" as its value. On Compose the field shows the
-label, TalkBack says it as the field's state, and Material 3's dialog opens with no date chosen.
+On SwiftUI and Compose the field shows the mixed label where its date would be, VoiceOver hears it
+as the field's value and TalkBack as its state, and Kozmos's calendar opens with no day chosen.
 
 In Figma, Mixed is a value of the State axis, as on Input and Combobox, so a mixed field that is also
 disabled, read only or in focus cannot be drawn. A Mixed variant has no Reset Mixed layer; Mixed Text
@@ -216,7 +238,7 @@ import com.kozmos.components.datepicker.KozmosDatePicker
 import java.time.LocalDate
 
 // Each selected feature's opening date; where they differ, the field shows
-// "Multiple values" and the dialog opens with no date chosen.
+// "Multiple values" and the calendar opens with no date chosen.
 @Composable
 fun OpeningDateAcrossSelection(dates: List<LocalDate>) {
     val differs = dates.distinct().size > 1

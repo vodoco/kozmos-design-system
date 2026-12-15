@@ -4,13 +4,14 @@
 import SwiftUI
 import Kozmos
 
-// A Kozmos field around the system picker, which opens the system time
-// wheels in the device's 12- or 24-hour clock: the label above it names the
-// picker for VoiceOver. There is always a time.
+// A Kozmos field that opens React's list of times in Kozmos's Popover: every
+// 15 minutes, on a 24-hour clock. The label above it names it for
+// VoiceOver. There is always a time.
 struct ArrivalTime: View {
-    @Binding var time: Date
+@Binding var time: Date
 
     var body: some View {
-        KozmosTimePicker(selection: $time, label: "Arrival time")
+        KozmosTimePicker(selection: $time, label: "Arrival time", step: 15 * 60, hourCycle: .h23)
     }
+
 }

@@ -56,13 +56,37 @@ Native source changes on `main` after the 0.19.0 snapshot below. Nothing here is
   padding, ringed 2 in theme/600, and a tap inside it reaches what it shows. Nil and none, the one scrim it always was.
   A tap in the slivers between its rounded corners and their box passes through, unreported, where React's scrim
   reports it (GAP-383).
-- **`KozmosCalendar`, new (decision 70).** React's `Calendar` with one day on SwiftUI: the system's graphical
-  `DatePicker`, its chosen day and arrows in theme/500, with `selection`, `minimumDate` and `maximumDate` (React's
-  `min` and `max`), `locale`, `disabled` (at half) and `readOnly` (the months can be moved through, a tap chooses
-  nothing). It is the Gregorian calendar in the given or the environment's locale, which picks the first day of the
-  week, as React's. The system calendar has no range, second month, unavailable days, month apart from the chosen day,
-  today or arrow names, so `mode="range"`, `months`, `isDateUnavailable`, `month`, `defaultMonth`, `onMonthChange`,
-  `today`, `autoFocus`, `previousMonthLabel` and `nextMonthLabel` are not taken; a range is `KozmosDateRangePicker`'s.
+- **`KozmosCalendar`, new (decisions 70 and 258).** React's `Calendar` on SwiftUI, Kozmos's own month grid drawn and
+  behaving as React's (decision 258, 15 Dec: "our own calendar everywhere that looks the same"): React's sizes, with
+  its touch spacing (GAP-313) on iOS and its fine one on a Mac; the chosen day and a range's ends theme/500 under the
+  themed button's words, the days between theme/100, today on the muted surface, other months' days and closed days
+  foreground/400, no surface, in light and dark. One day, bound to `selection` (a `Date` or a `Date?`), or a range,
+  bound to `range` (`KozmosDateRangeValue`), reported to `onValueChange` on every choice, the chosen day again too,
+  a range as its start alone and then both ends in order. `months` (one, or two 12 apart, stacked where they do not
+  fit side by side, and a month with no room scrolls sideways), `month` (a binding), `defaultMonth`,
+  `onMonthChange`, `minimumDate` and `maximumDate` (React's `min` and `max`: the months stop at them and their days
+  are reached but not chosen), `isDateUnavailable`, `locale` (the months' and weekdays' names, the digits and the
+  first day of the week, on a Gregorian grid), `today`, `disabled` (at half, nothing reached or chosen), `readOnly`
+  (reached and read, nothing chosen), `autoFocus` and `previousMonthLabel` and `nextMonthLabel`, with React's
+  defaults. VoiceOver reads each month's title as a heading, a week a row, and each day as one element named by its
+  full date, selected, today, closed or read only said as React's; on iOS 17 and macOS 14 the grid takes React's keys
+  (the arrows, mirrored right to left, Home, End, Page Up and Down, with Shift a year, Enter and Space), and iOS 16
+  has none. No animation between months.
+- **The date and time pickers open Kozmos's own calendar and time list (decision 258).** `KozmosDatePicker`,
+  `KozmosDateRangePicker` and `KozmosTimePicker` were Kozmos fields round the system's compact pickers (decision 104);
+  each is now a Kozmos field, the value in the locale's style, a chevron at its end, up while open, that opens
+  Kozmos's Popover under it, as React's do: the date picker `KozmosCalendar` on the chosen day, the range picker one
+  range calendar, two months in a regular horizontal size class (an iPad, a large iPhone in landscape, a Mac) and
+  else one on the month of the field it opened from, and the time picker React's list of times, as wide as the field,
+  every `step` from the earliest time to the latest on the locale's clock or `hourCycle`'s, the chosen time marked and
+  scrolled into view, its keys React's on iOS 17. A choice writes the binding, is reported to the new `onValueChange`,
+  and closes the panel (the range's on its end); dismissing it changes nothing, and focus goes back to the field. The
+  inits keep every parameter they had, so existing code compiles, and add React's: on all three `locale`, `open` (a
+  binding), `defaultOpen` and `onOpenChange`; `isDateUnavailable`, `today`, `previousMonthLabel`, `nextMonthLabel`,
+  `chooseDateLabel` (`chooseDatesLabel` on the range) and, on the range, `months`; `step`, `hourCycle` and
+  `chooseTimeLabel` on the time picker. A date chosen keeps the binding's time of day, a time its day. The fields
+  cannot be typed in (decision 105), and a time is not stepped by the arrow keys (GAP-256). Mixed, the panel opens with
+  nothing chosen.
 - **`KozmosLanguageSwitcher`, new (decision 70).** The map's language control on SwiftUI, for iPad and other
   large-screen apps, as React's `LanguageSwitcher`: `languages` (`KozmosLanguageOption`, each named in its own
   language, with an optional `direction` and `disabled`), `selectedLocale`, `onLocaleRequest`, `disabled`, `pending`,

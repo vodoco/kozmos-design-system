@@ -12,7 +12,7 @@ import com.kozmos.components.datepicker.KozmosDatePicker
 import java.time.LocalDate
 
 // Each selected feature's opening date; where they differ, the field shows
-// "Multiple values" and the dialog opens with no date chosen.
+// "Multiple values" and the calendar opens with no date chosen.
 @Composable
 fun OpeningDateAcrossSelection(dates: List<LocalDate>) {
     val differs = dates.distinct().size > 1

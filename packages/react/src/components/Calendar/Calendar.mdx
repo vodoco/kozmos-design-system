@@ -92,21 +92,31 @@ and turns the buttons off; `readOnly` keeps it reachable and chooses nothing.
 
 ## SwiftUI and Compose
 
-`KozmosCalendar` (decision 70) is each platform's own calendar in Kozmos's theme, the chosen day
-in theme/500, with no surface. SwiftUI's is the system's graphical `DatePicker`: one day, bound
-to `selection`, with `minimumDate` and `maximumDate` (React's `min` and `max`), `locale`,
-`disabled` and `readOnly`. The system calendar always holds a day and has no range, second month,
-unavailable days, month apart from the chosen day, today or arrow names; on iOS a range is
-`KozmosDateRangePicker`'s. Compose's is Material's inline `DatePicker` for a day (`LocalDate?`)
-and `DateRangePicker` for a range (`KozmosDateRangeValue`, reported as React's is), with `min`,
-`max`, `isDateUnavailable`, `locale` (the months' names), `disabled` and `readOnly`. Material
-takes the first day of the week and the weekdays' names from the device, shows one month (a
-range, a list of months that scrolls), and has no `today`, `month`, `onMonthChange`, `autoFocus`
-or arrow names of its own. Given less height than a month needs, Compose's day calendar scrolls.
-On Compose a day the host does not take is not drawn as chosen; disabled, nothing in it can be
-reached, as React's turns its navigation off, and TalkBack hears one disabled stop, the month and
-the chosen day. Material reports no tap on the day already chosen, so where React's calls
-`onValueChange` again, Compose calls nothing.
+`KozmosCalendar` is Kozmos's own month grid on both, drawn and behaving as this one (decision 258,
+which replaced the system calendars decision 104 kept): the same sizes, the colours from the theme's
+tokens in light and dark, one month or two (`months`), a day or a range, `min` and `max` (SwiftUI's
+`minimumDate` and `maximumDate`), `isDateUnavailable`, `locale`, `today`, `month`, `defaultMonth`
+and `onMonthChange` (SwiftUI's `month` is a binding), `disabled`, `readOnly`, `autoFocus` and the
+month buttons' labels. SwiftUI's day is a `Date` bound to `selection` (a `Date` or a `Date?`) and
+its range a `KozmosDateRangeValue` bound to `range`; Compose's are a `LocalDate?` and a
+`KozmosDateRangeValue`, controlled, as Compose's state is. Each calls `onValueChange` on every
+choice, the chosen day too, and a range with its start alone, then both ends in order. Both grids
+are Gregorian, as this one is: a locale whose own calendar is another, Thai's or Saudi Arabic's,
+shows the Gregorian months in its own words and digits.
+
+VoiceOver and TalkBack read each month's title as a heading, its weeks a row at a time, and each day
+as one element named by its full date, today followed by the locale's own word for it; the other
+months' days and the weekday row are not read, and a new month is announced. A keyboard has this
+one's keys, the arrows mirrored right to left; SwiftUI's need iOS 17 or macOS 14, where `onKeyPress`
+is, so iOS 16 has none. The grid grows with the text size, as rems do here: two months with no room
+side by side stack, and a month with no room scrolls sideways.
+
+Where they differ: on a phone and a tablet the grid keeps the spacing this one keeps under a touch
+pointer (GAP-313), one month's days 8 apart and the month buttons 12; SwiftUI on a Mac keeps the
+fine 4. Android grows text past 1.3 times its size less than in step, and the grid with it. Apple's
+short Arabic weekday names are its own CLDR's, which differ from those Intl writes. Compose draws
+the focus ring only once a keyboard is in use, as `:focus-visible` does; SwiftUI draws it whenever
+the grid has the keyboard's focus, which on iOS needs a hardware keyboard.
 
 ## Implementation
 
@@ -157,22 +167,29 @@ const stay = ref({})
 import SwiftUI
 import Kozmos
 
-// The system's calendar, SwiftUI's graphical DatePicker, in Kozmos's
-// theme: one day, chosen from minimumDate on, React's min. The system
-// calendar always holds a day and has no range: on iOS a range is
-// KozmosDateRangePicker's.
+// Kozmos's own calendar, drawn as React's: a day, chosen from
+// minimumDate on, React's min; and a range over two months, reported as
+// its start alone and then both ends, the first of each month closed.
 struct ChooseADay: View {
-    @State private var day = DateComponents(
+    @State private var day: Date? = DateComponents(
         calendar: Calendar(identifier: .gregorian), year: 2026, month: 5, day: 25
-    ).date!
+    ).date
+    @State private var stay = KozmosDateRangeValue()
 
     var body: some View {
-        KozmosCalendar(
-            selection: $day,
-            minimumDate: DateComponents(
-                calendar: Calendar(identifier: .gregorian), year: 2026, month: 5, day: 1
-            ).date
-        )
+        VStack {
+            KozmosCalendar(
+                selection: $day,
+                minimumDate: DateComponents(
+                    calendar: Calendar(identifier: .gregorian), year: 2026, month: 5, day: 1
+                ).date
+            )
+            KozmosCalendar(
+                range: $stay,
+                months: 2,
+                isDateUnavailable: { Calendar(identifier: .gregorian).component(.day, from: $0) == 1 }
+            )
+        }
     }
 }
 `}
@@ -187,9 +204,9 @@ import com.kozmos.components.calendar.KozmosCalendar
 import com.kozmos.components.daterangepicker.KozmosDateRangeValue
 import java.time.LocalDate
 
-// Material's inline date pickers in Kozmos's theme: a day, chosen from min
-// on, and a range, reported as its start alone and then both ends. Material
-// takes the first day of the week from the device's locale.
+// Kozmos's own calendar, drawn as React's: a day, chosen from min on, and
+// a range over two months, reported as its start alone and then both
+// ends, the first of each month closed.
 @Composable
 fun ChooseADay() {
     var day by remember { mutableStateOf<LocalDate?>(LocalDate.of(2026, 5, 25)) }
@@ -199,7 +216,8 @@ fun ChooseADay() {
         KozmosCalendar(
             value = stay,
             onValueChange = { stay = it },
-            isDateUnavailable = { it.dayOfMonth == 1 }
+            isDateUnavailable = { it.dayOfMonth == 1 },
+            months = 2
         )
     }
 }

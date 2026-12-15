@@ -36,8 +36,8 @@ token was declined, so this is not a gap to close.
 | Components scanned                        | 132    |
 | Declaring at least one React variant axis | 74     |
 | Variations that are compositional only    | 58     |
-| Components with variant gaps — iOS        | 13/74  |
-| Components with variant gaps — Android    | 14/74  |
+| Components with variant gaps — iOS        | 12/74  |
+| Components with variant gaps — Android    | 13/74  |
 | Components with variant gaps — Figma      | 25/74  |
 | Components with variant gaps — Vue        | 9/74   |
 | Components absent entirely — iOS          | 6/132  |
@@ -149,8 +149,6 @@ Stepper
 ThemeProvider
   - figma: component/set absent
 TimePicker
-  - ios missing axes -> hourCycle (h12, h23)
-  - android missing axes -> hourCycle (h12, h23)
   - figma missing axes -> hourCycle (h12, h23)
 TourStep
   - figma missing axes -> instructionTone (info, warning); side (top, right, bottom, left); align (start, center, end)

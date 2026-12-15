@@ -4,21 +4,28 @@
 import SwiftUI
 import Kozmos
 
-// The system's calendar, SwiftUI's graphical DatePicker, in Kozmos's
-// theme: one day, chosen from minimumDate on, React's min. The system
-// calendar always holds a day and has no range: on iOS a range is
-// KozmosDateRangePicker's.
+// Kozmos's own calendar, drawn as React's: a day, chosen from
+// minimumDate on, React's min; and a range over two months, reported as
+// its start alone and then both ends, the first of each month closed.
 struct ChooseADay: View {
-    @State private var day = DateComponents(
+    @State private var day: Date? = DateComponents(
         calendar: Calendar(identifier: .gregorian), year: 2026, month: 5, day: 25
-    ).date!
+    ).date
+    @State private var stay = KozmosDateRangeValue()
 
     var body: some View {
-        KozmosCalendar(
-            selection: $day,
-            minimumDate: DateComponents(
-                calendar: Calendar(identifier: .gregorian), year: 2026, month: 5, day: 1
-            ).date
-        )
+        VStack {
+            KozmosCalendar(
+                selection: $day,
+                minimumDate: DateComponents(
+                    calendar: Calendar(identifier: .gregorian), year: 2026, month: 5, day: 1
+                ).date
+            )
+            KozmosCalendar(
+                range: $stay,
+                months: 2,
+                isDateUnavailable: { Calendar(identifier: .gregorian).component(.day, from: $0) == 1 }
+            )
+        }
     }
 }
