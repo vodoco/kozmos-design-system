@@ -15,12 +15,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusDirection
-import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.InputModeManager
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
@@ -114,11 +111,15 @@ class KozmosCalendarTest {
         return node.description ?: "months"
     }
 
-    /** Where the focus goes, [count] times, one way. */
-    private suspend fun LiveSemantics.stops(focus: FocusManager, direction: FocusDirection, count: Int): List<String> {
+    /**
+     * Where the focus goes, [count] times, one way: the Tab key, or Shift
+     * and Tab, pressed as a keyboard presses them, which also puts the window
+     * in keyboard mode. The host view must have the focus first.
+     */
+    private suspend fun LiveSemantics.stops(back: Boolean, count: Int): List<String> {
         val seen = mutableListOf<String>()
         repeat(count) {
-            focus.moveFocus(direction)
+            key(KeyEvent.KEYCODE_TAB, if (back) KeyEvent.META_SHIFT_ON or KeyEvent.META_SHIFT_LEFT_ON else 0)
             frames(2)
             seen += read().focusedStop()
         }
@@ -318,15 +319,20 @@ class KozmosCalendarTest {
     }
 
     @Test fun disabledNothingIsReachedOrChosen() {
-        var focus: FocusManager? = null
         paparazzi.live(content = {
-            focus = LocalFocusManager.current
-            KozmosMaterialTheme { KozmosCalendar(locale = Locale.US, value = may(25), onValueChange = {}, disabled = true, today = may(1)) }
+            KozmosMaterialTheme {
+                Column {
+                    Stop("Before")
+                    KozmosCalendar(locale = Locale.US, value = may(25), onValueChange = {}, disabled = true, today = may(1))
+                    Stop("After")
+                }
+            }
         }) {
             frames(2)
+            view.requestFocus()
             val tree = read()
             assertTrue("every day and month button is disabled", tree.merged.filter { it.role == Role.Button }.none { it.enabled })
-            assertFalse("a keyboard's Tab reaches nothing in it", focus!!.moveFocus(FocusDirection.Next))
+            assertEquals("a keyboard's Tab reaches nothing in it", listOf("Before", "After"), stops(back = false, count = 2))
             assertEquals("the chosen day is still read", true, tree.day(mayDay(25)).selected)
         }
     }
@@ -469,10 +475,8 @@ class KozmosCalendarTest {
      */
     @Test fun tabReachesTheMonthButtonsAndTheDayInReactsOrder() {
         val chosen = mutableListOf<LocalDate>()
-        fun page(months: Int, autoFocus: Boolean = false, durationMillis: Long = 3000, script: suspend LiveSemantics.(FocusManager) -> Unit) {
-            var focus: FocusManager? = null
+        fun page(months: Int, autoFocus: Boolean = false, durationMillis: Long = 3000, script: suspend LiveSemantics.() -> Unit) {
             paparazzi.live(durationMillis = durationMillis, content = {
-                focus = LocalFocusManager.current
                 KozmosMaterialTheme {
                     Column {
                         Stop("Before")
@@ -487,31 +491,34 @@ class KozmosCalendarTest {
                 }
             }) {
                 frames(2)
-                script(focus!!)
+                // The host view takes the window's focus first, as a window
+                // does: until it has it, no key moves the focus in it.
+                view.requestFocus()
+                script()
             }
         }
 
-        page(months = 1) { focus ->
+        page(months = 1) {
             assertEquals(
                 "one month, Tab", listOf("Before", "Previous month", "Next month", "May 2026 grid", "After"),
-                stops(focus, FocusDirection.Next, 5)
+                stops(back = false, 5)
             )
             assertEquals(
                 "one month, Shift-Tab", listOf("May 2026 grid", "Next month", "Previous month", "Before"),
-                stops(focus, FocusDirection.Previous, 4)
+                stops(back = true, 4)
             )
         }
-        page(months = 2) { focus ->
+        page(months = 2) {
             assertEquals(
                 "two months, the day in the first, Tab", listOf("Before", "May 2026 grid", "Previous month", "Next month", "After"),
-                stops(focus, FocusDirection.Next, 5)
+                stops(back = false, 5)
             )
             assertEquals(
                 "two months, the day in the first, Shift-Tab", listOf("Next month", "Previous month", "May 2026 grid", "Before"),
-                stops(focus, FocusDirection.Previous, 4)
+                stops(back = true, 4)
             )
         }
-        page(months = 2, autoFocus = true, durationMillis = 5000) { focus ->
+        page(months = 2, autoFocus = true, durationMillis = 5000) {
             assertEquals("autoFocus, the day's month", "May 2026 grid", read().focusedStop())
             // Monday the 25th, a week on: Monday, June 1, in the second month.
             key(KeyEvent.KEYCODE_DPAD_DOWN)
@@ -520,21 +527,21 @@ class KozmosCalendarTest {
             key(KeyEvent.KEYCODE_DPAD_DOWN)
             key(KeyEvent.KEYCODE_ENTER)
             assertEquals("June's grid takes the keys", listOf(june(8)), chosen)
-            assertEquals("two months, the day in the second, Tab", listOf("After"), stops(focus, FocusDirection.Next, 1))
+            assertEquals("two months, the day in the second, Tab", listOf("After"), stops(back = false, 1))
             assertEquals(
                 "two months, the day in the second, Shift-Tab", listOf("June 2026 grid", "Next month", "Previous month", "Before"),
-                stops(focus, FocusDirection.Previous, 4)
+                stops(back = true, 4)
             )
             assertEquals(
                 "two months, the day in the second, Tab", listOf("Previous month", "Next month", "June 2026 grid"),
-                stops(focus, FocusDirection.Next, 3)
+                stops(back = false, 3)
             )
             // Two weeks back, to May 25th: the focus goes back to May's grid.
             key(KeyEvent.KEYCODE_DPAD_UP)
             key(KeyEvent.KEYCODE_DPAD_UP)
             frames(2)
             assertEquals("a key to May takes the focus back to May's grid", "May 2026 grid", read().focusedStop())
-            assertEquals("and Tab goes on to the month buttons", listOf("Previous month"), stops(focus, FocusDirection.Next, 1))
+            assertEquals("and Tab goes on to the month buttons", listOf("Previous month"), stops(back = false, 1))
         }
     }
 

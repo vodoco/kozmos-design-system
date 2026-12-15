@@ -698,16 +698,6 @@ private fun CalendarDay(
             .hoverable(interaction, enabled = !disabled)
             // The grid takes the keyboard's focus; a day is reached with its keys.
             .focusProperties { canFocus = false }
-            // A closed or read-only day takes no press, and is read so, but a
-            // tap on it takes the keyboard's day, as React's grid does: a
-            // gesture of its own, which TalkBack is not offered.
-            .then(
-                if (!disabled && (readOnly || cell.closed)) {
-                    Modifier.pointerInput(cell.day) { detectTapGestures(onTap = { reach(cell.day) }) }
-                } else {
-                    Modifier
-                }
-            )
             .then(
                 if (readOnly && !disabled) {
                     Modifier
@@ -718,6 +708,19 @@ private fun CalendarDay(
                         enabled = !disabled && !cell.closed,
                         role = Role.Button
                     ) { choose(cell.day) }
+                }
+            )
+            // A closed or read-only day takes no press, and is read so, but a
+            // tap on it takes the keyboard's day, as React's grid does: a
+            // gesture of its own, which TalkBack is not offered. Inside the
+            // clickable, so it has the tap first: a closed day's clickable,
+            // disabled, still takes the finger's down, and a detector outside
+            // it saw no tap.
+            .then(
+                if (!disabled && (readOnly || cell.closed)) {
+                    Modifier.pointerInput(cell.day) { detectTapGestures(onTap = { reach(cell.day) }) }
+                } else {
+                    Modifier
                 }
             )
             .semantics(mergeDescendants = true) {
