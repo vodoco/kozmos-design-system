@@ -13,14 +13,21 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.InputModeManager
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
 import com.kozmos.components.Press
 import com.kozmos.components.UnpaintedIndication
 import com.kozmos.components.button.KozmosButton
@@ -177,6 +184,46 @@ class KozmosTourStepTest {
         )
     }
 
+    @Test fun aCoachmarksBodySits12UnderItsTitleWithCloseBesideIt() {
+        var density = 0f
+        val tree = paparazzi.readSemantics {
+            density = LocalDensity.current.density
+            Region { layers ->
+                KozmosTourStep(title = "New: map layers", target = layers, body = "Turn the heat map on here.", onClose = {})
+            }
+        }
+        val title = tree.merged.single { it.heading }
+        val body = tree.saying("Turn the heat map on here.")
+        // Close is out of the flow: the gap under the title is the sections'
+        // 12, as the step card's and React's, not Close's 44.
+        assertEquals(12f, (body.frame.top - title.frame.bottom) / density, 0.5f)
+    }
+
+    @Test fun eachStepHasALiveRegionOfItsOwnThatSaysItsInstruction() {
+        var step by mutableStateOf(1)
+        var instruction by mutableStateOf<String?>("Tap Layers.")
+        paparazzi.live(content = {
+            Region { layers ->
+                KozmosTourStep(
+                    title = "Map layers", target = layers, step = step, stepCount = 5, instruction = instruction, onNext = {}
+                )
+            }
+        }) {
+            fun region() = read().merged.single { it.liveRegion == LiveRegionMode.Polite }
+            val first = region()
+            assertEquals("the region says the instruction itself, so TalkBack reads it when it changes", listOf("Tap Layers."), first.texts)
+            instruction = "Now pick Heat."
+            frames(3)
+            assertEquals("a change within a step is in the same region, and read out", first.id, region().id)
+            assertEquals(listOf("Now pick Heat."), region().texts)
+            step = 2
+            instruction = "Tap Search."
+            frames(3)
+            assertTrue("a new step's region is a new one, read with the step, as React keys its card", region().id != first.id)
+            assertEquals(listOf("Tap Search."), region().texts)
+        }
+    }
+
     @Test fun aDisabledNextIsReadDisabled() {
         val tree = paparazzi.readSemantics {
             Region { layers ->
@@ -190,7 +237,7 @@ class KozmosTourStepTest {
 
     // region taps and focus
 
-    @Test fun theLitTargetTakesATapAndTheDimOnlyReportsOne() {
+    @Test fun theLitTargetTakesATapThatIsOutsideTheCardAsATapOnTheDimIs() {
         var target = 0
         var outside = 0
         var closed = 0
@@ -212,10 +259,10 @@ class KozmosTourStepTest {
             val button = read().saying("Layers")
             press(button.frame.center, Press.Finger)
             assertEquals("the lit target takes the tap", 1, target)
-            assertEquals(0, outside)
+            assertEquals("and it is outside the card, as React's", 1, outside)
             // Under the target, left of the card: the dim.
             press(Offset(4f, button.frame.bottom + 200f), Press.Finger)
-            assertEquals("a tap on the dim is reported", 1, outside)
+            assertEquals("a tap on the dim is reported", 2, outside)
             assertEquals("and leaves the step open", 0, closed)
             assertEquals(1, target)
         }
@@ -223,9 +270,13 @@ class KozmosTourStepTest {
 
     @Test fun focusGoesToNextAsTheStepOpensAndBackToTheTargetAsItCloses() {
         var open by mutableStateOf(true)
+        var outside = 0
         paparazzi.live(content = {
             Region { layers ->
-                KozmosTourStep(title = "Map layers", open = open, target = layers, step = 2, stepCount = 5, onNext = {}, onClose = {})
+                KozmosTourStep(
+                    title = "Map layers", open = open, target = layers, step = 2, stepCount = 5, onNext = {}, onClose = {},
+                    onInteractOutside = { outside++ }
+                )
             }
         }) {
             frames(4)
@@ -233,6 +284,51 @@ class KozmosTourStepTest {
             open = false
             frames(4)
             assertTrue("the target has it back as the step closes", read().saying("Layers").focused == true)
+            assertEquals("focus going back as the step closes is not a move outside", 0, outside)
+        }
+    }
+
+    @OptIn(ExperimentalComposeUiApi::class)
+    private val touch = object : InputModeManager {
+        override val inputMode = InputMode.Touch
+        override fun requestInputMode(inputMode: InputMode) = false
+    }
+
+    @Test fun inTouchModeFocusGoesIntoTheCardAndBackToTheTargetAsItCloses() {
+        // TalkBack's users are in touch mode, where a button takes no focus.
+        var open by mutableStateOf(true)
+        paparazzi.live(content = {
+            CompositionLocalProvider(LocalInputModeManager provides touch) {
+                Region { layers ->
+                    KozmosTourStep(title = "Map layers", open = open, target = layers, step = 2, stepCount = 5, onNext = {}, onClose = {})
+                }
+            }
+        }) {
+            frames(4)
+            val card = read().unmerged.single { it.paneTitle == "Map layers" }
+            assertTrue("focus is in the card as the step opens", card.focused == true || read().saying("Next").focused == true)
+            open = false
+            frames(4)
+            assertTrue("the target has it back as the step closes", read().saying("Layers").focused == true)
+        }
+    }
+
+    @Test fun focusMovingOutOfTheCardFromAKeyboardIsOutside() {
+        var outside = 0
+        paparazzi.live(content = {
+            Region { layers ->
+                KozmosTourStep(
+                    title = "Map layers", target = layers, step = 2, stepCount = 5, onNext = {}, onClose = {},
+                    onInteractOutside = { outside++ }
+                )
+            }
+        }) {
+            frames(4)
+            assertTrue(read().saying("Next").focused == true)
+            read().saying("Layers").requestFocus!!.invoke()
+            frames(4)
+            assertEquals("focus moving to the target is outside the card, as React's", 1, outside)
+            assertTrue("and the step stays open", read().unmerged.any { it.paneTitle == "Map layers" })
         }
     }
 
@@ -247,6 +343,113 @@ class KozmosTourStepTest {
             assertTrue("the card has focus", card.focused == true)
             assertFalse(read().saying("Next").focused == true)
         }
+    }
+
+    @Test fun nextTurnedOffWithFocusLeavesFocusInTheCardAndIsNotOutside() {
+        var waits by mutableStateOf(false)
+        var outside = 0
+        paparazzi.live(content = {
+            Region { layers ->
+                KozmosTourStep(
+                    title = "Map layers", target = layers, step = 2, stepCount = 5, onNext = {}, nextDisabled = waits,
+                    onInteractOutside = { outside++ }
+                )
+            }
+        }) {
+            frames(4)
+            assertTrue(read().saying("Next").focused == true)
+            waits = true
+            frames(4)
+            assertEquals("focus did not move outside the card: it lost its place", 0, outside)
+            assertTrue("the card keeps it", read().unmerged.single { it.paneTitle == "Map layers" }.focused == true)
+        }
+    }
+
+    @Test fun aTargetInAnotherCompositionIsPointedAt() {
+        var density = 0f
+        var cardTop = 0f
+        paparazzi.live(content = {
+            density = LocalDensity.current.density
+            KozmosMaterialTheme {
+                val layers = rememberKozmosTourTarget()
+                Box(Modifier.fillMaxSize()) {
+                    // A composition of its own, as a popup's, a dialog's or a
+                    // ComposeView's inside a View is.
+                    AndroidView(
+                        factory = { context ->
+                            ComposeView(context).apply {
+                                setContent {
+                                    KozmosMaterialTheme {
+                                        KozmosButton(onClick = {}, modifier = Modifier.kozmosTourTarget(layers)) { Text("Layers") }
+                                    }
+                                }
+                            }
+                        },
+                        modifier = Modifier.padding(24.dp)
+                    )
+                    KozmosTourStep(title = "Map layers", target = layers, onClose = {})
+                }
+            }
+        }) {
+            frames(4)
+            cardTop = read().unmerged.single { it.paneTitle == "Map layers" }.frame.top
+        }
+        // The target's 48 starts 24 down; the card is 24 under it.
+        assertEquals(24f + 48f + 24f, cardTop / density, 1f)
+    }
+
+    @Test fun theCardIsNoTallerThanTheRoomOnItsSide() {
+        var card = Rect.Zero
+        var target = Rect.Zero
+        var density = 0f
+        paparazzi.live(content = {
+            density = LocalDensity.current.density
+            KozmosMaterialTheme {
+                val layers = rememberKozmosTourTarget()
+                Box(Modifier.fillMaxSize()) {
+                    Column(Modifier.padding(start = 24.dp, top = 360.dp)) {
+                        KozmosButton(onClick = {}, modifier = Modifier.kozmosTourTarget(layers)) { Text("Layers") }
+                    }
+                    KozmosTourStep(
+                        title = "Map layers", target = layers, onClose = {},
+                        body = List(40) { "Layers turns the map's labels, routes and heat on and off." }.joinToString(" ")
+                    )
+                }
+            }
+        }) {
+            frames(4)
+            val tree = read()
+            card = tree.unmerged.single { it.paneTitle == "Map layers" }.frame
+            target = tree.saying("Layers").frame
+        }
+        // The card keeps its 24 from the target on the side it went to, and
+        // scrolls inside rather than cover it, as React's max-block-size.
+        val gap = 24f * density - 1f
+        assertTrue(
+            "the card ($card) is 24 under or over the target ($target)",
+            card.top >= target.bottom + gap || card.bottom <= target.top - gap
+        )
+    }
+
+    @Test fun aTargetNotOnScreenCentresTheCard420Wide() {
+        // A tablet's width, so the 420 is not cut to the screen.
+        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_C)
+        var density = 0f
+        var width = 0f
+        paparazzi.live(content = {
+            density = LocalDensity.current.density
+            KozmosMaterialTheme {
+                // Never marked on a control: not on screen.
+                val layers = rememberKozmosTourTarget()
+                Box(Modifier.fillMaxSize()) {
+                    KozmosTourStep(title = "Welcome", target = layers, onClose = {})
+                }
+            }
+        }) {
+            frames(4)
+            width = read().unmerged.single { it.paneTitle == "Welcome" }.frame.width
+        }
+        assertEquals("centred with nothing to point at, as React's and iOS's (decision 139)", 420f, width / density, 1f)
     }
 
     @Test fun rightToLeftTheCardStartsAtTheTargetsRight() {

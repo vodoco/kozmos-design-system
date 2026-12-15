@@ -165,6 +165,14 @@ data class ReadNode(
     val textWidth: Int? = null
 ) {
     /**
+     * The node's id: the same node keeps it while it is composed, and a node
+     * composed anew (a keyed one whose key changed) has another. Not part of
+     * equality, so two reads of a tree still compare by what they say.
+     */
+    var id: Int = 0
+        internal set
+
+    /**
      * The node's own words as TalkBack takes them: its description, or else
      * its first text, which for a merged node is its own. A result row gives
      * TalkBack its words as text, so that a phrase's language survives
@@ -448,4 +456,4 @@ private fun copyOf(node: SemanticsNode): ReadNode = ReadNode(
         read(layouts)
         layouts.firstOrNull()?.layoutInput?.style?.fontWeight
     }
-)
+).also { it.id = node.id }
