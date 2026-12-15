@@ -110,4 +110,9 @@ struct KozmosBackdropCutout: Shape {
         path.addRoundedRect(in: hole, cornerSize: CGSize(width: radius, height: radius), style: .continuous)
         return path
     }
+
+    /// The hole is where the target is on the screen, in a left-to-right
+    /// layer: never mirrored.
+    @available(iOS 17.0, macOS 14.0, *)
+    var layoutDirectionBehavior: LayoutDirectionBehavior { .fixed }
 }

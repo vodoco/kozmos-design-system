@@ -656,6 +656,11 @@ struct KozmosTourStepArrow: Shape {
         path.closeSubpath()
         return path
     }
+
+    /// `toward` is a side on the screen, and the layer it is drawn in is left
+    /// to right whatever the reader's direction: never mirrored again.
+    @available(iOS 17.0, macOS 14.0, *)
+    var layoutDirectionBehavior: LayoutDirectionBehavior { .fixed }
 }
 
 /// Places the card, then the one arrow that points at the anchor: subview 0
