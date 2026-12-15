@@ -1,5 +1,20 @@
 import SwiftUI
 
+/// A range of days in two Kozmos fields, the start's and the end's, under one
+/// label, as React's DateRangePicker. Pressing either opens Kozmos's calendar
+/// (`KozmosCalendar`, as a range) in Kozmos's Popover, anchored to the two
+/// fields (decision 258, which replaced the system pickers decision 104
+/// kept): the first day chosen starts the range and the second ends it, in
+/// order, and the panel closes; closing it any other way keeps what was
+/// chosen. It shows two months side by side where the window is regular
+/// width (an iPad), else one, as React's shows two where the window has
+/// room; `months` sets it. With one month it opens on the month of the field
+/// pressed.
+///
+/// The ends are `Binding<Date>`s, which cannot be empty, so the first day
+/// chosen is written to both (a one-day range) until the second is, where
+/// React's empties the end field (a platform difference); `onValueChange`
+/// hears React's values, `{ start }` and then `{ start, end }`.
 public struct KozmosDateRangePicker: View {
     @Binding public var startDate: Date
     @Binding public var endDate: Date
@@ -22,10 +37,28 @@ public struct KozmosDateRangePicker: View {
     public let mixedLabel: String
     public let onResetMixed: (() -> Void)?
     public let resetMixedLabel: String
+    let months: Int?
+    let calendarLocale: Locale?
+    let isDateUnavailable: ((Date) -> Bool)?
+    let today: Date?
+    let chooseDatesLabel: String
+    let previousMonthLabel: String
+    let nextMonthLabel: String
+    let onValueChange: ((KozmosDateRangeValue) -> Void)?
+    private let open: Binding<Bool>?
+    private let onOpenChange: ((Bool) -> Void)?
+    @State private var ownOpen: Bool
+    /// The range while it has a start and no end yet.
+    @State private var pending: KozmosDateRangeValue?
+    /// The field pressed, whose month one month opens on.
+    @State private var openedFromEnd = false
     @AccessibilityFocusState private var startAccessibilityFocused: Bool
     @Environment(\.locale) private var locale
     @Environment(\.calendar) private var calendar
     @Environment(\.timeZone) private var timeZone
+    #if os(iOS)
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    #endif
 
     public init(
         startDate: Binding<Date> = .constant(Date(timeIntervalSince1970: 1_769_299_200)),
@@ -45,7 +78,18 @@ public struct KozmosDateRangePicker: View {
         onResetMixed: (() -> Void)? = nil,
         resetMixedLabel: String = KozmosMixedValue.resetLabel,
         /// Said on a read-only field (decision 222, GAP-235).
-        readOnlyLabel: String = KozmosFieldState.readOnlyLabel
+        readOnlyLabel: String = KozmosFieldState.readOnlyLabel,
+        months: Int? = nil,
+        locale: Locale? = nil,
+        isDateUnavailable: ((Date) -> Bool)? = nil,
+        today: Date? = nil,
+        open: Binding<Bool>? = nil,
+        defaultOpen: Bool = false,
+        onOpenChange: ((Bool) -> Void)? = nil,
+        chooseDatesLabel: String = "Choose dates",
+        previousMonthLabel: String = "Previous month",
+        nextMonthLabel: String = "Next month",
+        onValueChange: ((KozmosDateRangeValue) -> Void)? = nil
     ) {
         self.readOnlyLabel = readOnlyLabel
         self._startDate = startDate
@@ -64,9 +108,57 @@ public struct KozmosDateRangePicker: View {
         self.mixedLabel = mixedLabel
         self.onResetMixed = onResetMixed
         self.resetMixedLabel = resetMixedLabel
+        self.months = months
+        self.calendarLocale = locale
+        self.isDateUnavailable = isDateUnavailable
+        self.today = today
+        self.open = open
+        self.onOpenChange = onOpenChange
+        self._ownOpen = State(initialValue: defaultOpen)
+        self.chooseDatesLabel = chooseDatesLabel
+        self.previousMonthLabel = previousMonthLabel
+        self.nextMonthLabel = nextMonthLabel
+        self.onValueChange = onValueChange
+    }
+
+    private var isOpen: Binding<Bool> {
+        let state = KozmosOpenState(open: open, own: $ownOpen, onOpenChange: onOpenChange).binding
+        return Binding(
+            get: { state.wrappedValue },
+            set: { next in
+                // Each opening starts from the fields' range.
+                if !next { pending = nil }
+                state.wrappedValue = next
+            }
+        )
+    }
+
+    /// One month or two: `months`, else two where the window is regular width.
+    var shownMonths: Int {
+        if let months { return months >= 2 ? 2 : 1 }
+        #if os(iOS)
+        return horizontalSizeClass == .regular ? 2 : 1
+        #else
+        return 2
+        #endif
+    }
+
+    /// The range the calendar shows: the one being chosen, else the
+    /// fields', else (mixed) none.
+    private var range: Binding<KozmosDateRangeValue> {
+        Binding(
+            get: { pending ?? (mixed ? KozmosDateRangeValue() : KozmosDateRangeValue(start: startDate, end: endDate)) },
+            set: { _ in }
+        )
+    }
+
+    private func shown(_ date: Date) -> String {
+        KozmosTemporalFormat.date(date, locale: calendarLocale ?? locale, timeZone: timeZone)
     }
 
     public var body: some View {
+        let isOpen = self.isOpen
+        let resets = KozmosMixedValue.showsReset(mixed: mixed, onReset: onResetMixed, disabled: disabled, readOnly: readOnly)
         VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing75) {
             if let label = label {
                 Text(label)
@@ -75,28 +167,15 @@ public struct KozmosDateRangePicker: View {
             }
 
             HStack(alignment: .top, spacing: KozmosDimensions.primitivesLayoutSpacing150) {
-                // Each end bounds the other, as React's do: the start no
-                // later than the end, the end no earlier than the start.
-                KozmosTemporalField(
-                    selection: $startDate, label: startLabel, helperText: nil, status: status,
-                    disabled: disabled, readOnly: readOnly,
-                    minimumDate: minimumDate, maximumDate: Self.earlier(endDate, maximumDate),
-                    components: .date, iconName: "calendar",
-                    mixed: mixed, mixedLabel: mixedLabel, focus: $startAccessibilityFocused,
-            readOnlyLabel: readOnlyLabel
-        )
-                KozmosTemporalField(
-                    selection: $endDate, label: endLabel, helperText: nil, status: status,
-                    disabled: disabled, readOnly: readOnly,
-                    minimumDate: Self.later(startDate, minimumDate), maximumDate: maximumDate,
-                    components: .date, iconName: "calendar",
-                    mixed: mixed, mixedLabel: mixedLabel,
-            readOnlyLabel: readOnlyLabel
-        )
+                end(startLabel, shown(startDate), fromEnd: false)
+                    .kozmosResetFocus($startAccessibilityFocused, offered: resets)
+                end(endLabel, shown(endDate), fromEnd: true)
             }
+            // One panel for both, anchored to the two, as React's.
+            .kozmosPopover(isPresented: isOpen, side: .bottom) { panel(isOpen) }
 
             // One reset for the range: the two ends were edited together.
-            if KozmosMixedValue.showsReset(mixed: mixed, onReset: onResetMixed, disabled: disabled, readOnly: readOnly) {
+            if resets {
                 KozmosMixedReset(label: resetMixedLabel) {
                     // VoiceOver goes to the start field, which says the
                     // several values again.
@@ -116,6 +195,58 @@ public struct KozmosDateRangePicker: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// One end: its label above its field.
+    private func end(_ name: String, _ value: String, fromEnd: Bool) -> some View {
+        VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing75) {
+            Text(name)
+                .font(.subheadline.weight(.semibold))
+                .foregroundColor(KozmosTemporalFieldColors.label(status: status, disabled: disabled))
+                .accessibilityHidden(true)
+            KozmosTemporalFieldBox(
+                name: name, value: value, hint: nil, status: status, disabled: disabled, readOnly: readOnly,
+                iconName: "calendar", open: isOpen.wrappedValue, mixed: mixed, mixedLabel: mixedLabel,
+                readOnlyLabel: readOnlyLabel,
+                onOpen: {
+                    openedFromEnd = fromEnd
+                    isOpen.wrappedValue = true
+                }
+            )
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func panel(_ isOpen: Binding<Bool>) -> some View {
+        let months = shownMonths
+        return KozmosTemporalPanel(name: label ?? chooseDatesLabel, onEscape: { isOpen.wrappedValue = false }) {
+            KozmosCalendar(
+                range: range,
+                minimumDate: minimumDate,
+                maximumDate: maximumDate,
+                locale: calendarLocale ?? locale,
+                months: months,
+                // One month opens on the month of the field pressed.
+                defaultMonth: months == 1 && !mixed ? (openedFromEnd ? endDate : startDate) : nil,
+                isDateUnavailable: isDateUnavailable,
+                today: today,
+                autoFocus: true,
+                previousMonthLabel: previousMonthLabel,
+                nextMonthLabel: nextMonthLabel,
+                onValueChange: { next in
+                    guard let start = next.start else { return }
+                    startDate = start
+                    endDate = next.end ?? start
+                    onValueChange?(next)
+                    if next.end == nil {
+                        pending = next
+                    } else {
+                        isOpen.wrappedValue = false
+                    }
+                }
+            )
+            .environment(\.timeZone, timeZone)
+        }
     }
 
     /// The range as the locale writes an interval, its own separator and

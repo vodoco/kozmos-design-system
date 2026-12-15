@@ -1,9 +1,29 @@
 import SwiftUI
 
-/// A time in a Kozmos field: the label above, Kozmos's clock icon and the
-/// system's compact picker in the field, and the helper below, as React's
-/// TimePicker (decision 104). The system picker opens the system time wheels,
-/// in the device's 12- or 24-hour clock.
+/// The clock a TimePicker's times are written in, as React's `hourCycle`:
+/// `h12` ("9:30 PM") or `h23` ("21:30"). Unset, the locale's, and in the
+/// device's own locale the device's 12- or 24-hour setting.
+public enum KozmosTimePickerHourCycle: String, CaseIterable {
+    case h12
+    case h23
+}
+
+/// A time in a Kozmos field: the label above, the time in the locale's
+/// short style beside Kozmos's clock icon, and the helper below, as React's
+/// TimePicker. Pressed, the field opens React's list of times in Kozmos's
+/// Popover, anchored to the field and as wide as it (decision 258, which
+/// replaced the system's time wheels): a time every `step` seconds (30
+/// minutes when none is given, as React's) from `minimumDate`'s time of day
+/// to `maximumDate`'s (React's `min` and `max`), else from midnight to the
+/// day's last minute, in the locale's words and the clock `hourCycle` asks
+/// for. The chosen time is marked and scrolled into view; choosing a time
+/// writes it into the selection's day and closes the list. From iOS 17,
+/// with a hardware keyboard, the arrows move through the times, Home and End
+/// go to the ends, Return or Space chooses, and Escape closes the list.
+///
+/// React's field also takes typing and steps the time with Up and Down
+/// Arrow; this field is not a text field, so neither (a platform
+/// difference), and the arrows move through the open list instead.
 public struct KozmosTimePicker: View {
     @Binding var selection: Date
     let label: String
@@ -20,10 +40,20 @@ public struct KozmosTimePicker: View {
     let mixedLabel: String
     let onResetMixed: (() -> Void)?
     let resetMixedLabel: String
+    let step: TimeInterval?
+    let hourCycle: KozmosTimePickerHourCycle?
+    let locale: Locale?
+    let chooseTimeLabel: String
+    let onValueChange: ((Date) -> Void)?
+    private let open: Binding<Bool>?
+    private let onOpenChange: ((Bool) -> Void)?
+    @State private var ownOpen: Bool
+    @State private var fieldWidth: CGFloat?
+    @Environment(\.locale) private var environmentLocale
+    @Environment(\.timeZone) private var timeZone
 
-    /// `minimumDate` and `maximumDate` bound the picker, as React's `min` and
-    /// `max`. The label is drawn above the field and names the picker for
-    /// VoiceOver; empty, the field draws none. It was hidden until 2026-10-21.
+    /// The label is drawn above the field and names it for VoiceOver; empty,
+    /// the field draws none and is named `chooseTimeLabel`.
     public init(
         selection: Binding<Date>,
         label: String = "",
@@ -38,7 +68,15 @@ public struct KozmosTimePicker: View {
         onResetMixed: (() -> Void)? = nil,
         resetMixedLabel: String = KozmosMixedValue.resetLabel,
         /// Said on a read-only field (decision 222, GAP-235).
-        readOnlyLabel: String = KozmosFieldState.readOnlyLabel
+        readOnlyLabel: String = KozmosFieldState.readOnlyLabel,
+        step: TimeInterval? = nil,
+        hourCycle: KozmosTimePickerHourCycle? = nil,
+        locale: Locale? = nil,
+        open: Binding<Bool>? = nil,
+        defaultOpen: Bool = false,
+        onOpenChange: ((Bool) -> Void)? = nil,
+        chooseTimeLabel: String = "Choose time",
+        onValueChange: ((Date) -> Void)? = nil
     ) {
         self.readOnlyLabel = readOnlyLabel
         self._selection = selection
@@ -53,15 +91,273 @@ public struct KozmosTimePicker: View {
         self.mixedLabel = mixedLabel
         self.onResetMixed = onResetMixed
         self.resetMixedLabel = resetMixedLabel
+        self.step = step
+        self.hourCycle = hourCycle
+        self.locale = locale
+        self.open = open
+        self.onOpenChange = onOpenChange
+        self._ownOpen = State(initialValue: defaultOpen)
+        self.chooseTimeLabel = chooseTimeLabel
+        self.onValueChange = onValueChange
+    }
+
+    private var isOpen: Binding<Bool> {
+        KozmosOpenState(open: open, own: $ownOpen, onOpenChange: onOpenChange).binding
+    }
+
+    private var calendar: Calendar { KozmosCalendarDays.gregorian(timeZone: timeZone) }
+
+    /// The list's times: React's `timeGrid` and `timeOptions`.
+    var options: [KozmosTimeOption] {
+        KozmosTimeOption.list(
+            step: step,
+            first: minimumDate.map { KozmosTimeOption.minutes(of: $0, in: calendar) },
+            last: maximumDate.map { KozmosTimeOption.minutes(of: $0, in: calendar) },
+            locale: locale ?? environmentLocale,
+            hourCycle: hourCycle
+        )
+    }
+
+    /// What the field says: the time, in the locale's short style.
+    var shown: String {
+        KozmosTemporalFormat.time(selection, locale: locale ?? environmentLocale, timeZone: timeZone, hourCycle: hourCycle)
     }
 
     public var body: some View {
+        let isOpen = self.isOpen
+        let name = label.isEmpty ? chooseTimeLabel : label
         KozmosTemporalField(
-            selection: $selection, label: label, helperText: helperText, status: status, disabled: disabled,
-            readOnly: readOnly, minimumDate: minimumDate, maximumDate: maximumDate,
-            components: .hourAndMinute, iconName: "clock",
+            label: label, value: shown, helperText: helperText, status: status, disabled: disabled,
+            readOnly: readOnly, iconName: "clock", isOpen: isOpen,
             mixed: mixed, mixedLabel: mixedLabel, onResetMixed: onResetMixed, resetMixedLabel: resetMixedLabel,
-            readOnlyLabel: readOnlyLabel
+            readOnlyLabel: readOnlyLabel, unlabelledName: chooseTimeLabel,
+            onWidth: { fieldWidth = $0 }
+        ) {
+            KozmosTimeList(
+                options: options,
+                // Mixed, no time is marked, as React's.
+                selected: mixed ? nil : KozmosTimeOption.minutes(of: selection, in: calendar),
+                name: name,
+                choose: { minutes in
+                    let chosen = KozmosTimeOption.chosen(minutes, on: selection, in: calendar)
+                    selection = chosen
+                    onValueChange?(chosen)
+                    isOpen.wrappedValue = false
+                },
+                close: { isOpen.wrappedValue = false }
+            )
+            .frame(width: fieldWidth)
+        }
+    }
+}
+
+/// A time in the list: minutes after midnight, and its words.
+struct KozmosTimeOption: Equatable, Identifiable {
+    let minutes: Int
+    let label: String
+    var id: Int { minutes }
+
+    /// React's `timeGrid` and `timeOptions`: every `step` seconds, rounded to
+    /// whole minutes (30 minutes under a minute or none), from `first` (else
+    /// midnight) to `last` (else 23:59), each written as the locale writes a
+    /// short time, in the clock asked for.
+    static func list(
+        step: TimeInterval?, first: Int?, last: Int?, locale: Locale, hourCycle: KozmosTimePickerHourCycle?
+    ) -> [KozmosTimeOption] {
+        let every = (step ?? 0) >= 60 ? Int(((step ?? 0) / 60).rounded()) : 30
+        let from = first ?? 0
+        let to = last ?? 24 * 60 - 1
+        guard every > 0, from <= to else { return [] }
+        let utc = TimeZone(identifier: "UTC") ?? .current
+        let formatter = KozmosTemporalFormat.timeFormatter(locale: locale, timeZone: utc, hourCycle: hourCycle)
+        return stride(from: from, through: to, by: every).map { at in
+            KozmosTimeOption(minutes: at, label: formatter.string(from: Date(timeIntervalSince1970: TimeInterval(at * 60))))
+        }
+    }
+
+    /// A time chosen from the list, on the selection's own day.
+    static func chosen(_ minutes: Int, on day: Date, in calendar: Calendar) -> Date {
+        calendar.date(byAdding: .minute, value: minutes, to: calendar.startOfDay(for: day)) ?? day
+    }
+
+    /// A date's time of day, in whole minutes, as React's `HH:MM`.
+    static func minutes(of date: Date, in calendar: Calendar) -> Int {
+        let parts = calendar.dateComponents([.hour, .minute], from: date)
+        return (parts.hour ?? 0) * 60 + (parts.minute ?? 0)
+    }
+
+    /// The row the keyboard moves to: React's Listbox, round the ends.
+    static func moved(_ index: Int?, by key: KozmosTimeListKey, count: Int) -> Int? {
+        guard count > 0 else { return nil }
+        switch key {
+        case .up: return index.map { ($0 - 1 + count) % count } ?? count - 1
+        case .down: return index.map { ($0 + 1) % count } ?? 0
+        case .home: return 0
+        case .end: return count - 1
+        }
+    }
+}
+
+enum KozmosTimeListKey { case up, down, home, end }
+
+/// React's TimePicker list: the Listbox's surface and rows, 2 between the
+/// rows, no taller than 16rem, the chosen time marked with the check on
+/// background/100 and scrolled into view as the list opens; the keyboard's
+/// row takes the hover fill. VoiceOver reads it as a list named by the
+/// field, each time a button, the chosen one selected.
+struct KozmosTimeList: View {
+    let options: [KozmosTimeOption]
+    let selected: Int?
+    let name: String
+    let choose: (Int) -> Void
+    let close: () -> Void
+    @State private var active: Int?
+    @State private var contentHeight: CGFloat?
+    @FocusState private var focused: Bool
+    @AccessibilityFocusState private var spoken: Int?
+    @ScaledMetric(relativeTo: .body) private var rem: CGFloat = 16
+
+    private var maxHeight: CGFloat { 16 * rem }
+
+    var body: some View {
+        ScrollViewReader { proxy in
+            ScrollView(.vertical) {
+                KozmosTimeRows(options: options, selected: selected, active: active, spoken: $spoken, choose: choose)
+                    .background(GeometryReader { geometry in
+                        Color.clear.preference(key: KozmosTimeListHeightKey.self, value: geometry.size.height)
+                    })
+            }
+            .frame(maxWidth: .infinity)
+            .frame(height: min(contentHeight ?? maxHeight, maxHeight))
+            .onPreferenceChange(KozmosTimeListHeightKey.self) { contentHeight = $0 }
+            .onAppear {
+                // The chosen row, else the first, as React's Listbox starts.
+                let start = options.firstIndex { $0.minutes == selected } ?? (options.isEmpty ? nil : 0)
+                active = start
+                if let selected, options.contains(where: { $0.minutes == selected }) {
+                    DispatchQueue.main.async {
+                        proxy.scrollTo(selected)
+                        spoken = selected
+                    }
+                }
+            }
+            .onChange(of: active) { index in
+                if let index, options.indices.contains(index) { proxy.scrollTo(options[index].minutes) }
+            }
+        }
+        .background(KozmosColors.primitivesColorsBackground0)
+        .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
+        .overlay(
+            RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
+                .stroke(KozmosColors.semanticsBorderSubtle, lineWidth: 1)
         )
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text(verbatim: name))
+        .modifier(KozmosTimeListKeys(
+            focused: $focused,
+            onMove: { key in active = KozmosTimeOption.moved(active, by: key, count: options.count) },
+            onChoose: { if let active, options.indices.contains(active) { choose(options[active].minutes) } },
+            onEscape: close
+        ))
+    }
+}
+
+/// The list's rows, as Listbox's: each time a button, the chosen one marked
+/// with the check on background/100 and said selected, the keyboard's row
+/// on the hover fill.
+struct KozmosTimeRows: View {
+    let options: [KozmosTimeOption]
+    let selected: Int?
+    let active: Int?
+    var spoken: AccessibilityFocusState<Int?>.Binding? = nil
+    let choose: (Int) -> Void
+
+    var body: some View {
+        LazyVStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing25) {
+            ForEach(Array(options.enumerated()), id: \.element.id) { index, option in
+                row(option, active: index == active)
+                    .id(option.minutes)
+                    .modifier(KozmosTimeRowSpoken(focus: spoken, minutes: option.minutes))
+            }
+        }
+        .padding(KozmosDimensions.primitivesLayoutSpacing50)
+    }
+
+    private func row(_ option: KozmosTimeOption, active: Bool) -> some View {
+        let chosen = option.minutes == selected
+        return Button { choose(option.minutes) } label: {
+            HStack(spacing: KozmosDimensions.primitivesLayoutSpacing100) {
+                Text(option.label)
+                    .font(.subheadline.weight(.medium))
+                    .foregroundColor(KozmosColors.primitivesColorsForeground0)
+                    .lineLimit(1)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                if chosen {
+                    // An icon on the row: theme 600 (decision 59), as Listbox's.
+                    Image(systemName: "checkmark")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundColor(KozmosColors.primitivesColorsTheme600)
+                        .frame(width: 20, height: 20)
+                }
+            }
+            .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing150)
+            .padding(.vertical, KozmosDimensions.primitivesLayoutSpacing100)
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .background(
+                chosen ? KozmosColors.primitivesColorsBackground100
+                    : active ? KozmosColors.semanticsHoverFill : Color.clear
+            )
+            .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
+            .contentShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(verbatim: option.label))
+        .accessibilityAddTraits(chosen ? .isSelected : [])
+    }
+}
+
+/// VoiceOver's focus on the chosen row as the list opens.
+private struct KozmosTimeRowSpoken: ViewModifier {
+    let focus: AccessibilityFocusState<Int?>.Binding?
+    let minutes: Int
+    func body(content: Content) -> some View {
+        if let focus { content.accessibilityFocused(focus, equals: minutes) } else { content }
+    }
+}
+
+private struct KozmosTimeListHeightKey: PreferenceKey {
+    static var defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
+}
+
+/// The list's keys on a hardware keyboard (iOS 17, macOS 14): it takes the
+/// keyboard's focus as it opens, as React's Listbox.
+struct KozmosTimeListKeys: ViewModifier {
+    let focused: FocusState<Bool>.Binding
+    let onMove: (KozmosTimeListKey) -> Void
+    let onChoose: () -> Void
+    let onEscape: () -> Void
+
+    func body(content: Content) -> some View {
+        if #available(iOS 17.0, macOS 14.0, *) {
+            content
+                .focusable()
+                .focused(focused)
+                .focusEffectDisabled()
+                .onKeyPress(keys: [.upArrow, .downArrow, .home, .end, .return, .space, .escape]) { press in
+                    switch press.key {
+                    case .upArrow: onMove(.up)
+                    case .downArrow: onMove(.down)
+                    case .home: onMove(.home)
+                    case .end: onMove(.end)
+                    case .escape: onEscape()
+                    default: onChoose()
+                    }
+                    return .handled
+                }
+                .onAppear { focused.wrappedValue = true }
+        } else {
+            content
+        }
     }
 }

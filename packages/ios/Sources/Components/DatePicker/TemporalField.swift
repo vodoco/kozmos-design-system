@@ -1,46 +1,55 @@
 import SwiftUI
 
-/// A Kozmos field around the system date or time picker (decision 104): the
-/// label above it, the field with Kozmos's icon and the picker, and the
-/// helper below, coloured by the status, as React's pickers sit in its
-/// `FieldWrapper`. iOS keeps its own picker, which opens the system calendar
-/// or the time wheels.
+/// The field a date or time picker opens from, drawn by Kozmos as Compose's
+/// `KozmosPickerField` is (decision 258, which replaced the system's compact
+/// picker decision 104 had kept here): the label above; a 44 field with the
+/// control's corner, on background/0 in the status's edge (theme/600 while
+/// its panel is open), Kozmos's icon at its start, the value in the
+/// locale's words, and a chevron at its end; the helper below, coloured by
+/// the status. Pressed, it opens its panel in Kozmos's Popover, anchored to
+/// it; React's field takes typing too, and this one does not (a platform
+/// difference: the native fields are not text fields).
 ///
-/// The picker carries the field's name and its helper as its hint, as React's
-/// input takes its label and `aria-describedby`; the drawn label and helper
-/// are not said apart from it, so VoiceOver hears each once.
+/// VoiceOver hears one button, named by the label and saying the value, with
+/// the helper as its hint; the drawn label and helper are not said apart
+/// from it. When the panel closes, UIKit gives VoiceOver's focus and the
+/// keyboard's back to the field, as React's Popover hands focus back.
+///
+/// Disabled, the field is background/100 and its words foreground/500, and
+/// it opens nothing. Read only (decision 222), its value is drawn at full
+/// strength, selectable, and said with its name and "Read only"; it opens
+/// nothing either.
 ///
 /// Mixed (GAP-153, GAP-255), the field stands for several values that
-/// differ: the picker's own value is not shown, the mixed label is drawn in
-/// its place in the placeholder's colour, and VoiceOver hears the field's
-/// name and the mixed label, once. The picker stays under the words, so a tap
-/// (or VoiceOver's double tap, at the words) still opens the system picker,
-/// and the visitor's choice writes the binding: the product then clears
-/// `mixed`. `onResetMixed` offers `resetMixedLabel` under the field once it
-/// is no longer mixed.
-struct KozmosTemporalField: View {
-    @Binding var selection: Date
+/// differ: its value is not shown, the mixed label is drawn in its place in
+/// the placeholder's colour, and VoiceOver hears the field's name and the
+/// mixed label, once. It opens with nothing chosen, and the visitor's choice
+/// writes the binding: the product then clears `mixed`. `onResetMixed`
+/// offers `resetMixedLabel` under the field once it is no longer mixed.
+struct KozmosTemporalField<Panel: View>: View {
     let label: String
+    let value: String
     let helperText: String?
     let status: KozmosInputStatus
     let disabled: Bool
     let readOnly: Bool
-    let minimumDate: Date?
-    let maximumDate: Date?
-    let components: DatePickerComponents
     let iconName: String
+    @Binding var isOpen: Bool
     var mixed: Bool = false
     var mixedLabel: String = KozmosMixedValue.label
     var onResetMixed: (() -> Void)? = nil
     var resetMixedLabel: String = KozmosMixedValue.resetLabel
-    /// VoiceOver's focus on the field, when the caller holds it (the range's
-    /// one reset sends it to the start field); else the field's own.
-    var focus: AccessibilityFocusState<Bool>.Binding? = nil
     /// Said on a read-only field (decision 222, GAP-235).
     var readOnlyLabel: String = KozmosFieldState.readOnlyLabel
+    /// The field's name when it has no label: React's `chooseDateLabel`.
+    var unlabelledName: String = ""
+    /// The field's width, for a panel as wide as it (TimePicker's list).
+    var onWidth: ((CGFloat) -> Void)? = nil
+    @ViewBuilder let panel: () -> Panel
     @AccessibilityFocusState private var fieldAccessibilityFocused: Bool
 
     var body: some View {
+        let resets = KozmosMixedValue.showsReset(mixed: mixed, onReset: onResetMixed, disabled: disabled, readOnly: readOnly)
         VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing75) {
             if !label.isEmpty {
                 Text(label)
@@ -49,13 +58,15 @@ struct KozmosTemporalField: View {
                     .accessibilityHidden(true)
             }
             KozmosTemporalFieldBox(
-                selection: $selection, label: label, hint: helperText, status: status, disabled: disabled,
-                readOnly: readOnly, minimumDate: minimumDate, maximumDate: maximumDate,
-                components: components, iconName: iconName,
-                mixed: mixed, mixedLabel: mixedLabel, focus: focus ?? $fieldAccessibilityFocused,
-                readOnlyLabel: readOnlyLabel
+                name: label.isEmpty ? unlabelledName : label, value: value, hint: helperText, status: status,
+                disabled: disabled, readOnly: readOnly, iconName: iconName, open: isOpen,
+                mixed: mixed, mixedLabel: mixedLabel, readOnlyLabel: readOnlyLabel,
+                onOpen: { isOpen = true }
             )
-            if KozmosMixedValue.showsReset(mixed: mixed, onReset: onResetMixed, disabled: disabled, readOnly: readOnly) {
+            .kozmosResetFocus($fieldAccessibilityFocused, offered: resets)
+            .background(KozmosTemporalFieldWidth(onWidth: onWidth))
+            .kozmosPopover(isPresented: $isOpen, side: .bottom) { panel() }
+            if resets {
                 KozmosMixedReset(label: resetMixedLabel) {
                     // The reset goes as the field turns mixed again: VoiceOver
                     // goes to the field, which says its several values.
@@ -75,123 +86,189 @@ struct KozmosTemporalField: View {
     }
 }
 
-/// The field itself: Kozmos's icon and the system's compact picker on the
-/// field's fill, in a border the status colours, 44pt tall and growing with
-/// its text.
+/// Reads the field's width for its caller, where it asks for it.
+private struct KozmosTemporalFieldWidth: View {
+    let onWidth: ((CGFloat) -> Void)?
+
+    var body: some View {
+        if let onWidth {
+            GeometryReader { proxy in
+                Color.clear
+                    .onAppear { onWidth(proxy.size.width) }
+                    .onChange(of: proxy.size.width) { onWidth($0) }
+            }
+        }
+    }
+}
+
+/// The field itself: a button that opens the panel, or, read only, the
+/// value to read.
 struct KozmosTemporalFieldBox: View {
-    @Binding var selection: Date
-    let label: String
+    let name: String
+    let value: String
     let hint: String?
     let status: KozmosInputStatus
     let disabled: Bool
     let readOnly: Bool
-    let minimumDate: Date?
-    let maximumDate: Date?
-    let components: DatePickerComponents
     let iconName: String
+    let open: Bool
     var mixed: Bool = false
     var mixedLabel: String = KozmosMixedValue.label
-    var focus: AccessibilityFocusState<Bool>.Binding? = nil
     var readOnlyLabel: String = KozmosFieldState.readOnlyLabel
-
-    /// A read-only field's value, as the compact picker writes it: the date,
-    /// the time, or both, in the reader's locale.
-    var readOnlyText: String {
-        let date = components.contains(.date)
-        let time = components.contains(.hourAndMinute)
-        return selection.formatted(
-            date: date ? .abbreviated : .omitted,
-            time: time ? .shortened : .omitted
-        )
-    }
+    let onOpen: () -> Void
 
     var body: some View {
-        HStack(spacing: KozmosDimensions.primitivesLayoutSpacing100) {
-            // Kozmos's icon in the field's muted ink, as React's field draws it.
-            KozmosIcon(iconName, size: .sm)
-                .environment(\.kozmosIconHostInk, disabled ? KozmosColors.primitivesColorsForeground500 : KozmosColors.primitivesColorsForeground400)
-            if mixed {
-                mixedPicker
-            } else if readOnly && !disabled {
+        if readOnly && !disabled && !mixed {
+            KozmosTemporalFieldFrame(iconName: iconName, status: status, disabled: false, filled: true, open: false) {
                 // Read only (decision 222): its value drawn at full strength,
-                // selectable, said with its name and "Read only", not the
-                // system picker dimmed.
+                // selectable, said with its name and "Read only".
                 KozmosReadOnlyValue(
-                    text: readOnlyText,
+                    text: value,
                     placeholder: "",
                     textColor: KozmosColors.primitivesColorsForeground0,
                     placeholderColor: KozmosColors.primitivesColorsForeground400,
                     alignment: .leading,
-                    accessibilityName: label,
+                    accessibilityName: name,
                     hint: KozmosFieldState.hint(readOnly: true, readOnlyLabel: readOnlyLabel, inError: false, errorMessage: nil,
                                                 leading: [hint ?? ""].filter { !$0.isEmpty })
                 )
                 .font(KozmosTypography.subheadline)
-                .kozmosAccessibilityFocused(focus)
-            } else {
-                picker
-                    .datePickerStyle(.compact)
-                    .labelsHidden()
-                    .accessibilityHint(hint ?? "")
-                    .disabled(disabled || readOnly)
-                    .kozmosAccessibilityFocused(focus)
-                    .frame(maxWidth: .infinity, alignment: .leading)
             }
+        } else {
+            Button(action: onOpen) {
+                KozmosTemporalFieldFrame(
+                    iconName: iconName, status: status, disabled: disabled, filled: disabled || readOnly, open: open
+                ) {
+                    Text(mixed ? mixedLabel : value)
+                        .font(KozmosTypography.subheadline)
+                        .foregroundColor(KozmosTemporalFieldColors.words(mixed: mixed, disabled: disabled))
+                        .lineLimit(1)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+            .buttonStyle(.plain)
+            // A mixed field that is read only shows its several values and
+            // opens nothing, as a read-only one.
+            .disabled(disabled || readOnly)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(verbatim: name))
+            .accessibilityValue(Text(verbatim: mixed ? mixedLabel : value))
+            .accessibilityHint(Text(verbatim: hint ?? ""))
+            .accessibilityAddTraits(.isButton)
+        }
+    }
+}
+
+/// The field's frame: its fill, its edge and its icon and chevron round the
+/// words, 44 tall and growing with its text.
+private struct KozmosTemporalFieldFrame<Words: View>: View {
+    let iconName: String
+    let status: KozmosInputStatus
+    let disabled: Bool
+    let filled: Bool
+    let open: Bool
+    @ViewBuilder let words: () -> Words
+
+    var body: some View {
+        let mark = disabled ? KozmosColors.primitivesColorsForeground500 : KozmosColors.primitivesColorsForeground400
+        HStack(spacing: KozmosDimensions.primitivesLayoutSpacing100) {
+            // Kozmos's icon in the field's muted ink, as React's field draws it.
+            KozmosIcon(iconName, size: .sm)
+                .environment(\.kozmosIconHostInk, mark)
+                .accessibilityHidden(true)
+            words()
+            // Figma's chevron, as Compose's field draws it; up while the
+            // panel is open, as React's.
+            KozmosIcon(open ? "chevron-up" : "chevron-down", size: .sm)
+                .environment(\.kozmosIconHostInk, mark)
+                .accessibilityHidden(true)
         }
         .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing150)
         .frame(maxWidth: .infinity, minHeight: 44, alignment: .center)
-        .background((disabled || readOnly) ? KozmosColors.primitivesColorsBackground100 : KozmosColors.primitivesColorsBackground0)
+        .background(filled ? KozmosColors.primitivesColorsBackground100 : KozmosColors.primitivesColorsBackground0)
         .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
         .overlay(
             RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
-                .stroke(KozmosTemporalFieldColors.border(status: status), lineWidth: 1)
+                .stroke(KozmosTemporalFieldColors.border(status: status, open: open), lineWidth: 1)
         )
+        .contentShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
     }
+}
 
-    /// Mixed: the system picker, drawn all but clear and kept from
-    /// VoiceOver, under the mixed label in the placeholder's colour. A view
-    /// at 1.1% opacity still takes a tap (UIKit stops at 1%), so a tap on the
-    /// words opens the system picker. The words are the one element VoiceOver
-    /// reads, the field's name and the mixed label, laid over the picker's
-    /// own button: its double tap lands there and opens the picker too.
-    private var mixedPicker: some View {
-        picker
-            .datePickerStyle(.compact)
-            .labelsHidden()
-            .disabled(disabled || readOnly)
-            .opacity(0.011)
-            .accessibilityHidden(true)
-            .overlay(alignment: .leading) {
-                Text(mixedLabel)
-                    .font(KozmosTypography.subheadline)
-                    .foregroundColor(
-                        disabled ? KozmosColors.primitivesColorsForeground500 : KozmosColors.primitivesColorsForeground400
-                    )
-                    .lineLimit(1)
-                    .fixedSize()
-                    .allowsHitTesting(false)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(label)
-                    .accessibilityValue(mixedLabel)
-                    .accessibilityHint(hint ?? "")
-                    .accessibilityAddTraits(.isButton)
-                    .kozmosAccessibilityFocused(focus)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-    }
+/// The panel a picker opens: React's `kozmos-date-picker-panel`, 12 inside
+/// on the surface, named by the field, and scrolling where it is taller than
+/// its room (the largest text sizes), as React's `overflow-y: auto`.
+struct KozmosTemporalPanel<Content: View>: View {
+    let name: String
+    var padding: CGFloat = KozmosDimensions.primitivesLayoutSpacing150
+    let onEscape: () -> Void
+    @ViewBuilder let content: () -> Content
 
-    /// The system picker, bounded as React's `min` and `max` bound its input.
-    @ViewBuilder private var picker: some View {
-        switch (minimumDate, maximumDate) {
-        case let (minimum?, maximum?) where minimum <= maximum:
-            DatePicker(label, selection: $selection, in: minimum...maximum, displayedComponents: components)
-        case let (minimum?, nil):
-            DatePicker(label, selection: $selection, in: minimum..., displayedComponents: components)
-        case let (nil, maximum?):
-            DatePicker(label, selection: $selection, in: ...maximum, displayedComponents: components)
-        default:
-            DatePicker(label, selection: $selection, displayedComponents: components)
+    var body: some View {
+        ViewThatFits(in: .vertical) {
+            inner
+            ScrollView(.vertical) { inner }
         }
+        .background(KozmosColors.semanticsSurface0)
+        .modifier(KozmosEscapeKey(onEscape: onEscape))
+    }
+
+    private var inner: some View {
+        content()
+            .padding(padding)
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel(Text(verbatim: name))
+    }
+}
+
+/// Escape closes the panel, as React's Popover, where SwiftUI has the key
+/// (iOS 17, macOS 14): the panel's focused part hands it up to here.
+struct KozmosEscapeKey: ViewModifier {
+    let onEscape: () -> Void
+
+    func body(content: Content) -> some View {
+        if #available(iOS 17.0, macOS 14.0, *) {
+            content.onKeyPress(.escape) {
+                onEscape()
+                return .handled
+            }
+        } else {
+            content
+        }
+    }
+}
+
+/// How a picker's field writes its value: a date in the locale's medium
+/// style ("May 25, 2026") and a time in its short one ("9:30 PM"), in the
+/// Gregorian calendar the calendar shows, in the environment's time zone.
+enum KozmosTemporalFormat {
+    static func date(_ date: Date, locale: Locale, timeZone: TimeZone) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = locale
+        formatter.calendar = KozmosCalendarDays.gregorian(in: locale, timeZone: timeZone)
+        formatter.timeZone = timeZone
+        formatter.dateStyle = .medium
+        formatter.timeStyle = .none
+        return formatter.string(from: date)
+    }
+
+    /// A time in the clock asked for, else the locale's (or, in the device's
+    /// own locale, the device's 12- or 24-hour setting).
+    static func time(_ date: Date, locale: Locale, timeZone: TimeZone, hourCycle: KozmosTimePickerHourCycle?) -> String {
+        timeFormatter(locale: locale, timeZone: timeZone, hourCycle: hourCycle).string(from: date)
+    }
+
+    static func timeFormatter(locale: Locale, timeZone: TimeZone, hourCycle: KozmosTimePickerHourCycle?) -> DateFormatter {
+        let formatter = DateFormatter()
+        formatter.locale = locale
+        formatter.calendar = KozmosCalendarDays.gregorian(in: locale, timeZone: timeZone)
+        formatter.timeZone = timeZone
+        switch hourCycle {
+        case .h12?: formatter.setLocalizedDateFormatFromTemplate("hmma")
+        case .h23?: formatter.setLocalizedDateFormatFromTemplate("HHmm")
+        case nil: formatter.setLocalizedDateFormatFromTemplate("jmm")
+        }
+        return formatter
     }
 }
 
@@ -209,8 +286,17 @@ enum KozmosTemporalFieldColors {
         return words(status) ?? KozmosColors.primitivesColorsForeground400
     }
 
-    static func border(status: KozmosInputStatus) -> Color {
-        edge(status) ?? KozmosColors.primitivesColorsForeground500
+    /// The value at full strength; mixed, the placeholder's colour; disabled,
+    /// the disabled text's.
+    static func words(mixed: Bool, disabled: Bool) -> Color {
+        if disabled { return KozmosColors.primitivesColorsForeground500 }
+        return mixed ? KozmosColors.primitivesColorsForeground400 : KozmosColors.primitivesColorsForeground0
+    }
+
+    /// The status's edge, else theme/600 while the panel is open, as a
+    /// focused field's, else the field's own.
+    static func border(status: KozmosInputStatus, open: Bool = false) -> Color {
+        edge(status) ?? (open ? KozmosColors.primitivesColorsTheme600 : KozmosColors.primitivesColorsForeground500)
     }
 
     /// A status's words, the label and the message, in its emotion's text
@@ -237,9 +323,22 @@ enum KozmosTemporalFieldColors {
     }
 }
 
-private extension View {
-    /// VoiceOver's focus, when the field is given a binding for it.
-    @ViewBuilder func kozmosAccessibilityFocused(_ focus: AccessibilityFocusState<Bool>.Binding?) -> some View {
-        if let focus { accessibilityFocused(focus) } else { self }
+/// Whether a picker's panel is open: the caller's (`open`), else the
+/// picker's own, starting at `defaultOpen`; `onOpenChange` hears each change,
+/// as React's `open`, `defaultOpen` and `onOpenChange`.
+struct KozmosOpenState {
+    let open: Binding<Bool>?
+    let own: Binding<Bool>
+    let onOpenChange: ((Bool) -> Void)?
+
+    var binding: Binding<Bool> {
+        Binding(
+            get: { open?.wrappedValue ?? own.wrappedValue },
+            set: { next in
+                guard next != (open?.wrappedValue ?? own.wrappedValue) else { return }
+                if let open { open.wrappedValue = next } else { own.wrappedValue = next }
+                onOpenChange?(next)
+            }
+        )
     }
 }
