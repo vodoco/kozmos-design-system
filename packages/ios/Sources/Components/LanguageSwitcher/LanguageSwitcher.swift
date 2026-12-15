@@ -20,6 +20,15 @@ public struct KozmosLanguageOption: Identifiable, Equatable {
         self.direction = direction
         self.disabled = disabled
     }
+
+    /// A language's name marked with its own language (its tag), as React's
+    /// `lang` on each item: SwiftUI gives VoiceOver the mark as the speech
+    /// language, so "Deutsch" can be said in a German voice.
+    static func spoken(_ language: KozmosLanguageOption) -> AttributedString {
+        var name = AttributedString(language.label)
+        name.languageIdentifier = language.id
+        return name
+    }
 }
 
 /// What the switcher shows and allows, from its inputs alone: React's
@@ -93,10 +102,12 @@ struct KozmosLanguageSwitcherState: Equatable {
 ///
 /// Built on `KozmosSelect`, so on the system `Menu`: the system places the
 /// list, above the trigger at the bottom of the screen and below it at the
-/// top, where React's list always opens above. The menu's items are the
-/// system's, which say a name in the interface's language: VoiceOver reads
-/// "Deutsch" in the interface's voice, where React and Compose name each
-/// language in its own.
+/// top, where React's list always opens above. Each name in the list is
+/// marked with its own language, as React's `lang`, and SwiftUI gives that
+/// mark to VoiceOver as the name's speech language. The menu's rows are the
+/// system's: that they keep the mark there is not verified. The trigger is
+/// read in the interface's voice ("Language, Deutsch"), as React's
+/// `aria-label` is.
 ///
 /// The interface direction is the environment's `layoutDirection`, as
 /// React's `dir` inherits from its ThemeProvider.
@@ -239,7 +250,8 @@ struct KozmosLanguageSwitcherItem: View {
     /// aria-selected.
     var body: some View {
         Toggle(isOn: isOn) {
-            Text(language.label)
+            // Marked with its own language, as React's `lang` on the item.
+            Text(KozmosLanguageOption.spoken(language))
         }
         .disabled(language.disabled)
     }

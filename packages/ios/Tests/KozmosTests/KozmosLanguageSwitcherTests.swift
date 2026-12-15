@@ -39,6 +39,17 @@ final class KozmosLanguageSwitcherTests: XCTestCase {
         XCTAssertNil(switcher.error)
     }
 
+    /// Each name in the list is marked with its own tag, as React's `lang`;
+    /// the trigger's words carry no mark (it is read as "Language, Deutsch",
+    /// in the interface's voice, as React's `aria-label`).
+    func testEachNameIsMarkedWithItsOwnLanguage() {
+        XCTAssertEqual(KozmosLanguageOption.spoken(languages[2]).languageIdentifier, "de-DE")
+        XCTAssertEqual(KozmosLanguageOption.spoken(languages[1]).languageIdentifier, "tr-TR")
+        XCTAssertEqual(KozmosLanguageOption.spoken(languages[3]).languageIdentifier, "ar")
+        XCTAssertEqual(String(KozmosLanguageOption.spoken(languages[3]).characters), "العربية")
+        XCTAssertEqual(state(selected: "de-DE").accessibilityLabel, "Language, Deutsch")
+    }
+
     func testTriggerSaysTheCommittedLanguageInItsOwnName() {
         XCTAssertEqual(state().display, "English (UK)")
         XCTAssertEqual(state().accessibilityLabel, "Language, English (UK)")
@@ -200,20 +211,42 @@ final class KozmosLanguageSwitcherTests: XCTestCase {
         }
     }
 
-    /// Why the menu's names are read in the interface's voice on iOS: a
-    /// SwiftUI Text marked with its language (Foundation's
-    /// `languageIdentifier`, a text-layout attribute) gives VoiceOver no
-    /// speech language. If this fails, SwiftUI now carries it, and each
-    /// name can be marked again, as React's `lang`.
-    @MainActor func testSwiftUIGivesVoiceOverNoSpeechLanguageFromAMarkedText() async throws {
-        var name = AttributedString("Deutsch")
-        name.languageIdentifier = "de-DE"
-        try await inspectAccessibility(Text(name).fixedSize()) { window in
-            let text = try accessibilityElement(named: "Deutsch", in: window)
-            let spoken = try XCTUnwrap(text.accessibilityAttributedLabel)
-            XCTAssertEqual(
-                speechLanguages(spoken), [],
-                "SwiftUI carries the name's language to VoiceOver; keys: \(keys(spoken))")
+    /// The speech language VoiceOver is given is the tag made whole
+    /// ("de-DE" comes back "de-Latn-DE"): the same language, and the same
+    /// region where the tag names one.
+    private func isSpoken(_ given: String, as tag: String) -> Bool {
+        let given = Locale.Language(identifier: given), wanted = Locale.Language(identifier: tag)
+        guard given.languageCode == wanted.languageCode else { return false }
+        return wanted.region == nil || given.region == wanted.region
+    }
+
+    /// Each name in the list, as drawn, is given to VoiceOver in its own
+    /// language, as React's `lang` on each item: "Deutsch" in a German
+    /// voice, "Türkçe" in a Turkish one, "العربية" in an Arabic one. The
+    /// rows the system's menu draws are UIKit's: that they keep it there is
+    /// not verified.
+    @MainActor func testEachNameInTheListIsGivenToVoiceOverInItsOwnLanguage() async throws {
+        let marked = [
+            KozmosLanguageOption(id: "tr-TR", label: "Türkçe"),
+            KozmosLanguageOption(id: "de-DE", label: "Deutsch"),
+            KozmosLanguageOption(id: "ar", label: "العربية", direction: .rightToLeft),
+        ]
+        let view = VStack {
+            ForEach(marked) { language in
+                KozmosLanguageSwitcherItem(language: language, chosen: language.id == "tr-TR") {}
+            }
+        }
+        .fixedSize()
+        try await inspectAccessibility(view) { window in
+            for language in marked {
+                let item = try accessibilityElement(named: language.label, in: window)
+                let spoken = try XCTUnwrap(item.accessibilityAttributedLabel)
+                let given = speechLanguages(spoken)
+                XCTAssertEqual(given.count, 1, "\(language.id) is given \(given); keys: \(keys(spoken))")
+                for tag in given {
+                    XCTAssertTrue(isSpoken(tag, as: language.id), "\(language.label) is said in \(tag), not \(language.id)")
+                }
+            }
         }
     }
 

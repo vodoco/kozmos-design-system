@@ -87,11 +87,12 @@ struct KozmosTourStepPlacement: Equatable {
     static let offset: CGFloat = 24
     static let arrowWidth: CGFloat = 24
     static let arrowDepth: CGFloat = 12
-    /// The least a card is drawn at beside or above and below what it points
-    /// at (GAP-382): 240 wide, which the widest two-action footer (Back and
-    /// Next, or a secondary action and Next) fits at the default text size,
-    /// and 120 tall. Where no side gives that, it is drawn in the middle, so
-    /// it can always be seen and closed.
+    /// The least room a side of what the card points at must give for the
+    /// card to go there (GAP-382): 240 across (or the card's own width, where
+    /// less), which the widest two-action footer (Back and Next, or a
+    /// secondary action and Next) fits at the default text size, and 120
+    /// down. Where no side gives that, the card is drawn in the middle, so
+    /// it can always be seen and closed. It is room, not the card's size.
     static let cardFloor = CGSize(width: 240, height: 120)
 
     /// The side the card goes on, as React's (floating-ui's flip, with its
@@ -307,34 +308,21 @@ private struct KozmosTourCardProbeKey: EnvironmentKey {
     static let defaultValue: ((CGRect) -> Void)? = nil
 }
 
-/// Told where Close is, in the card, each time it is laid out: a test's eye.
-private struct KozmosTourCloseProbeKey: EnvironmentKey {
-    static let defaultValue: ((CGRect) -> Void)? = nil
-}
-
-/// The card's own coordinates, which the close probe reads in.
-private let kozmosTourCardSpace = "kozmos-tour-card"
-
-/// Tells `probe` the frame of the view it is on, in the card, as the view is
-/// laid out; nothing when there is no probe.
-private struct KozmosTourCardFrameProbe: ViewModifier {
-    let probe: ((CGRect) -> Void)?
-
-    func body(content: Content) -> some View {
-        if let probe {
-            content.background(GeometryReader { proxy in
-                let _ = probe(proxy.frame(in: .named(kozmosTourCardSpace)))
-                Color.clear
-            })
-        } else {
-            content
-        }
-    }
-}
-
 /// Told the cut-out each time it is drawn: a test's eye.
 private struct KozmosTourCutoutProbeKey: EnvironmentKey {
     static let defaultValue: (@Sendable (CGRect) -> Void)? = nil
+}
+
+/// Told a keyboard's focus in the step, and whether the card takes it, each
+/// time either changes: a test's eye.
+private struct KozmosTourKeyFocusProbeKey: EnvironmentKey {
+    static let defaultValue: ((KozmosTourStepFocus?, Bool) -> Void)? = nil
+}
+
+/// Whether a hardware keyboard is attached, where a test says so; nil asks
+/// the system.
+private struct KozmosTourKeyboardKey: EnvironmentKey {
+    static let defaultValue: Bool? = nil
 }
 
 /// Says an announcement through VoiceOver, after what it is saying when queued.
@@ -384,14 +372,19 @@ extension EnvironmentValues {
         set { self[KozmosTourCardProbeKey.self] = newValue }
     }
 
-    var kozmosTourCloseProbe: ((CGRect) -> Void)? {
-        get { self[KozmosTourCloseProbeKey.self] }
-        set { self[KozmosTourCloseProbeKey.self] = newValue }
-    }
-
     var kozmosTourCutoutProbe: (@Sendable (CGRect) -> Void)? {
         get { self[KozmosTourCutoutProbeKey.self] }
         set { self[KozmosTourCutoutProbeKey.self] = newValue }
+    }
+
+    var kozmosTourKeyFocusProbe: ((KozmosTourStepFocus?, Bool) -> Void)? {
+        get { self[KozmosTourKeyFocusProbeKey.self] }
+        set { self[KozmosTourKeyFocusProbeKey.self] = newValue }
+    }
+
+    var kozmosTourKeyboard: Bool? {
+        get { self[KozmosTourKeyboardKey.self] }
+        set { self[KozmosTourKeyboardKey.self] = newValue }
     }
 }
 
@@ -529,7 +522,8 @@ public struct KozmosTourStep<Content: View>: View {
     @State private var said: KozmosTourStepSaid
     @Environment(\.kozmosTourReturnFocus) private var returnFocus
     @Environment(\.kozmosTourAnnounce) private var announce
-    @Environment(\.kozmosTourCloseProbe) private var closeProbe
+    @Environment(\.kozmosTourKeyFocusProbe) private var keyFocusProbe
+    @Environment(\.kozmosTourKeyboard) private var keyboardSaid
 
     /// - Parameters:
     ///   - title: The step's title, its name.
@@ -624,7 +618,6 @@ public struct KozmosTourStep<Content: View>: View {
             sections
             ScrollView { sections }
         }
-        .coordinateSpace(name: kozmosTourCardSpace)
         .background(KozmosColors.semanticsSurface0)
         .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl, style: .continuous))
         .overlay(
@@ -641,7 +634,8 @@ public struct KozmosTourStep<Content: View>: View {
             focus = firstFocus
             // A keyboard's focus goes to Next, else the card, as React's.
             if #available(iOS 17.0, macOS 14.0, *),
-               let into = Self.keyboardFocus(keyboard: kozmosHardwareKeyboard(), nextTakesFocus: onNext != nil && !nextDisabled) {
+               let into = Self.keyboardFocus(keyboard: keyboardSaid ?? kozmosHardwareKeyboard(),
+                                             nextTakesFocus: onNext != nil && !nextDisabled) {
                 if into == .next {
                     keyboardFocus = .next
                     // A button takes a keyboard's focus only where the system
@@ -653,7 +647,17 @@ public struct KozmosTourStep<Content: View>: View {
                 }
             }
         }
-        .onChange(of: keyboardFocus) { cardTakesFocus = Self.cardKeepsTakingFocus(now: $0) }
+        .onChange(of: keyboardFocus) { now in
+            let takes = Self.cardKeepsTakingFocus(now: now)
+            cardTakesFocus = takes
+            keyFocusProbe?(now, takes)
+        }
+        .onChange(of: cardTakesFocus) { takes in
+            // Asked for once the card can take it: this runs after the update
+            // that made it focusable.
+            if takes, keyboardFocus != .card { keyboardFocus = .card }
+            keyFocusProbe?(keyboardFocus, takes)
+        }
         .onChange(of: focus) { focusInCard = $0 != nil }
         .onChange(of: KozmosTourStepSaid(step: step, instruction: instruction)) { now in
             if let announcement = Self.announcement(from: said, to: now) { announce(announcement) }
@@ -723,7 +727,6 @@ public struct KozmosTourStep<Content: View>: View {
             if let onClose {
                 // Pointr's x-close at 16, as React's XClose (decision 253).
                 KozmosIconButton(closeMarkSize: 16, variant: .ghost, action: onClose)
-                    .modifier(KozmosTourCardFrameProbe(probe: closeProbe))
                     .accessibilityLabel(closeLabel)
                     .keyboardShortcut(.cancelAction)
                     .padding(.top, eyebrowLabel == nil ? Self.closeTopBesideTitle : Self.closeTopBesideEyebrow)
@@ -836,15 +839,22 @@ public struct KozmosTourStep<Content: View>: View {
     /// React's card is no Tab stop.
     static func cardKeepsTakingFocus(now: KozmosTourStepFocus?) -> Bool { now == .card }
 
-    /// Makes the card take a keyboard's focus, then gives it it, a frame on,
-    /// once it can; where it did not take it, it takes none.
+    /// Makes the card take a keyboard's focus; the change asks for it once
+    /// the card can take it (`onChange(of: cardTakesFocus)`). Then waits for
+    /// it to land, a frame at a time, up to `focusWait`: where the system
+    /// gives none (no Full Keyboard Access), the card takes none.
     @MainActor private func giveTheCardFocus() async {
         cardTakesFocus = true
-        await Task.yield()
-        keyboardFocus = .card
-        try? await Task.sleep(nanoseconds: 50_000_000)
+        let frame: UInt64 = 16_000_000
+        for _ in 0..<Int(Self.focusWait * 1_000_000_000 / Double(frame)) where keyboardFocus != .card {
+            try? await Task.sleep(nanoseconds: frame)
+        }
         if keyboardFocus != .card { cardTakesFocus = false }
     }
+
+    /// How long the card waits for a keyboard's focus it asked for, in
+    /// seconds, before it gives up on it.
+    static var focusWait: Double { 0.5 }
 
     /// An instruction that arrives or changes within a step is read out
     /// after what VoiceOver is saying, as React's status region is; a new
@@ -1207,13 +1217,15 @@ extension View {
     /// region is dimmed and the card sits in its middle.
     ///
     /// Where the card goes is React's: on `side`, else the other side where
-    /// it fits better; beside a target with no room either side it is
-    /// narrowed to the room on the roomier one, and above or below one it is
-    /// as tall as the room, where its sections scroll. It is never narrower
-    /// than 240 nor shorter than 120 (GAP-382): below that it goes to the
-    /// roomier side of the other axis, and where neither axis has room, or
-    /// the target is wholly outside the region, to the middle with no arrow,
-    /// so it can always be seen and closed.
+    /// it fits better; beside a target no wider than the room on that side,
+    /// above or below one no taller than the room there, where its sections
+    /// scroll. A side is used only where it has room for the card 240 across
+    /// (or the card's own width, where less) and 120 down (GAP-382); else the
+    /// roomier side of the other axis; and where neither axis has that room,
+    /// or the target is wholly outside the region, the middle with no arrow,
+    /// at most the region less its 16 edges, so it can always be seen and
+    /// closed. The card is as tall as its content, up to the room: a
+    /// coachmark with a title alone is shorter than 120.
     ///
     /// It moves as React's: the cut-out glides when what is lit changes (a
     /// new target, or a view marked with it coming or going) over the

@@ -292,24 +292,26 @@ final class KozmosTourStepTests: XCTestCase {
     }
 
     /// Close draws its mark, Pointr's x-close at 16 in a 44 ghost button in
-    /// the card's top end corner (decision 253): not an empty circle. Its
-    /// frame is read as the card lays it out, on each platform: the ghost
-    /// button's own 44, 2 inside the card's end and 8 from its top, with only
-    /// the mark in it, centred, in the theme's blue on the card's surface. A
-    /// Mac drew it inside AppKit's bordered bezel until 15 Dec 2026, a grey
-    /// box 68 by 52 round the mark.
+    /// the card's top end corner (decision 253): not an empty circle. In the
+    /// 44 square the card lays it in, 2 inside the card's end and 8 from its
+    /// top, only the mark, centred, in the theme's blue on the card's
+    /// surface. A Mac drew it inside AppKit's bordered bezel until 15 Dec
+    /// 2026, a grey box 68 by 52 round the mark.
     @MainActor func testCloseDrawsItsMarkInTheTopEndCorner() throws {
-        var laidOut: CGRect?
         let drawn = try DrawnPixels.draw(
             KozmosTourStep(title: "Draw a room", onClose: {})
                 .frame(width: 372)
-                .environment(\.kozmosTourCloseProbe) { laidOut = $0 }
+                .environment(\.kozmosTourMotion, false)
                 .environment(\.colorScheme, .light))
-        let close = try XCTUnwrap(laidOut, "Close was not laid out")
-        XCTAssertEqual(close.width, 44, accuracy: 0.5, "the ghost button's own 44 across, nothing round it")
-        XCTAssertEqual(close.height, 44, accuracy: 0.5, "the ghost button's own 44 down, nothing round it")
-        XCTAssertEqual(close.maxX, drawn.size.width - 2, accuracy: 0.5, "2 inside the card's end")
-        XCTAssertEqual(close.minY, 8, accuracy: 0.5, "8 from the card's top, centred on the title's first line")
+        // Where the card lays Close: its 44 square 2 inside the card's end
+        // and 8 from its top, centred on the title's first line. Read from
+        // the layout, so the test runs where ImageRenderer runs no geometry
+        // callbacks (iOS): a Close drawn anywhere else moves its mark off
+        // this square's middle.
+        let padding = KozmosDimensions.primitivesLayoutSpacing200
+        XCTAssertEqual(padding + KozmosTourStep<EmptyView>.closeOutset, 2, "2 inside the card's end")
+        XCTAssertEqual(padding + KozmosTourStep<EmptyView>.closeTopBesideTitle, 8, "8 from the card's top")
+        let close = CGRect(x: drawn.size.width - 2 - 44, y: 8, width: 44, height: 44)
         let mark = try XCTUnwrap(
             drawn.boundingBox(in: close) { r, g, b, a in a > 200 && Int(b) - Int(r) > 60 && Int(b) - Int(g) > 30 },
             "nothing in the theme's blue in Close")
@@ -920,6 +922,96 @@ final class KozmosTourStepTests: XCTestCase {
         steps.instruction = "Tap Search to open it."
         try await settle()
         XCTAssertEqual(heard.said, ["Now pick Heat.", "Tap Search to open it."], "one that arrives within a step is announced")
+    }
+    #endif
+
+    // MARK: - A keyboard's focus, hosted in a window
+
+    /// What the card says of a keyboard's focus, as it changes.
+    private final class KeyFocusLog {
+        var reports: [(focus: KozmosTourStepFocus?, cardTakesFocus: Bool)] = []
+    }
+
+    /// A step with no Next, so a keyboard's focus goes to the card, as a
+    /// keyboard is attached, and a view beside it that can take the focus
+    /// away when told to.
+    @available(iOS 17.0, *)
+    private struct KeyFocusHost: View {
+        let log: KeyFocusLog
+        let away: Binding<Bool>?
+        @FocusState private var elsewhere: Bool
+
+        var body: some View {
+            VStack {
+                KozmosTourStep(title: "Draw a room", body: "Tap the plus.", onClose: {})
+                    .environment(\.kozmosTourKeyboard, true)
+                    .environment(\.kozmosTourKeyFocusProbe) { log.reports.append(($0, $1)) }
+                Color.clear.frame(width: 44, height: 44)
+                    .focusable()
+                    .focused($elsewhere)
+            }
+            .onChange(of: away?.wrappedValue ?? false) { elsewhere = $0 }
+        }
+    }
+
+    /// Long enough for a step to open (150 ms) and for the card to wait for
+    /// the focus it asked for, and some.
+    private static var keyFocusSettle: UInt64 {
+        UInt64((0.15 + KozmosTourStep<EmptyView>.focusWait + 0.5) * 1_000_000_000)
+    }
+
+    #if os(iOS)
+    /// With a keyboard and no Next, the card is given a keyboard's focus, as
+    /// React's card (`tabindex="-1"`) is, and once focus moves on it no
+    /// longer takes it, so it is never a stop on the way with Tab. Where the
+    /// system gives no keyboard focus here (no Full Keyboard Access), the
+    /// card asks for it, is not given it, and takes none.
+    @MainActor func testTheCardTakesAKeyboardsFocusWhenGivenItAndIsNoTabStopAfter() async throws {
+        guard #available(iOS 17.0, *) else { throw XCTSkip("a view takes a keyboard's focus from iOS 17") }
+        let log = KeyFocusLog()
+        var away = false
+        let awayBinding = Binding(get: { away }, set: { away = $0 })
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+        let host = UIHostingController(rootView: KeyFocusHost(log: log, away: awayBinding))
+        window.rootViewController = host
+        window.makeKeyAndVisible()
+        defer { window.isHidden = true }
+        try await Task.sleep(nanoseconds: Self.keyFocusSettle)
+        XCTAssertTrue(log.reports.contains { $0.cardTakesFocus }, "the card was never made to take focus: \(log.reports)")
+        if UIFocusSystem.focusSystem(for: window) != nil {
+            XCTAssertEqual(log.reports.last?.focus, .card, "the card was not given the focus: \(log.reports)")
+            XCTAssertEqual(log.reports.last?.cardTakesFocus, true, "the card holds the focus: \(log.reports)")
+            away = true
+            host.rootView = KeyFocusHost(log: log, away: awayBinding)
+            try await Task.sleep(nanoseconds: 500_000_000)
+            XCTAssertNotEqual(log.reports.last?.focus, .card, "the focus did not move on: \(log.reports)")
+            XCTAssertEqual(log.reports.last?.cardTakesFocus, false,
+                           "the card still takes focus once it moved on: a Tab stop. \(log.reports)")
+        } else {
+            XCTAssertNotEqual(log.reports.last?.focus, .card, "\(log.reports)")
+            XCTAssertEqual(log.reports.last?.cardTakesFocus, false,
+                           "not given the focus, the card still takes it: a Tab stop. \(log.reports)")
+        }
+    }
+    #endif
+
+    #if os(macOS)
+    /// A Mac's card is never focusable (the focus modifiers are iOS's): asked
+    /// to take a keyboard's focus, it waits for it, is not given it, and
+    /// takes none. The same wait as iOS's, where the system gives none.
+    @MainActor func testTheCardNotGivenAKeyboardsFocusTakesNone() async throws {
+        let log = KeyFocusLog()
+        let hosting = NSHostingView(rootView: KeyFocusHost(log: log, away: nil).frame(width: 390, height: 600))
+        hosting.frame = CGRect(x: 0, y: 0, width: 390, height: 600)
+        let window = NSWindow(contentRect: hosting.frame, styleMask: [.borderless], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = hosting
+        window.orderFront(nil)
+        defer { window.close() }
+        try await Task.sleep(nanoseconds: Self.keyFocusSettle)
+        XCTAssertEqual(log.reports.first?.cardTakesFocus, true, "the card was never made to take focus: \(log.reports)")
+        XCTAssertNotEqual(log.reports.last?.focus, .card, "\(log.reports)")
+        XCTAssertEqual(log.reports.last?.cardTakesFocus, false, "not given the focus, the card still takes it: \(log.reports)")
     }
     #endif
 }
