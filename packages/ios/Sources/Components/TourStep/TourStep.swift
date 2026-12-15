@@ -56,12 +56,20 @@ struct KozmosTourStepCount: Equatable {
     }
 }
 
+/// Where the card goes, `side`, or the middle (nil), and the most room it
+/// may take there.
+struct KozmosTourStepFit: Equatable {
+    var side: KozmosTourStepSide?
+    var size: CGSize
+}
+
 /// Where the card sits, worked out before anything is drawn, so the rules
 /// can be tested: beside the anchor on `side`, or on the other side where it
 /// runs out of room, lined up by `align`, slid along its side to keep 16
 /// from the region's edges, and narrowed or shortened to the room it has
-/// there (`fit`), as React's (Radix's) placement does. With nothing to point
-/// at it sits in the middle with no arrow (decision 139).
+/// there, never below the floor (`fit`), as React's (Radix's) placement
+/// does. With nothing to point at, or no room to point at it, it sits in the
+/// middle with no arrow (decision 139, GAP-382).
 struct KozmosTourStepPlacement: Equatable {
     /// The card's top left corner, in the region's coordinates.
     var origin: CGPoint
@@ -79,13 +87,20 @@ struct KozmosTourStepPlacement: Equatable {
     static let offset: CGFloat = 24
     static let arrowWidth: CGFloat = 24
     static let arrowDepth: CGFloat = 12
+    /// The least a card is drawn at beside or above and below what it points
+    /// at (GAP-382): 240 wide, which the widest two-action footer (Back and
+    /// Next, or a secondary action and Next) fits at the default text size,
+    /// and 120 tall. Where no side gives that, it is drawn in the middle, so
+    /// it can always be seen and closed.
+    static let cardFloor = CGSize(width: 240, height: 120)
 
     /// The side the card goes on, as React's (floating-ui's flip, with its
     /// best fit): the preferred one where the card fits, else the other where
     /// it fits there, else the one where it runs over less, the preferred on
     /// a tie. It never leaves the axis: beside a target with no room either
     /// side, the card stays beside it and is narrowed to the room (`fit`),
-    /// as React's.
+    /// as React's, down to the floor, below which `fit` moves it to the
+    /// other axis or the middle.
     static func side(
         for card: CGSize, anchor: CGRect, in bounds: CGRect, preferring side: KozmosTourStepSide
     ) -> KozmosTourStepSide {
@@ -110,22 +125,56 @@ struct KozmosTourStepPlacement: Equatable {
         }
     }
 
-    /// The most room the card may take, as React's: the width it wants, no
-    /// wider than the region inside its edges; beside its anchor, no wider
-    /// than the room on the side it goes on, and as tall as the region;
-    /// above or below it, as tall as the roomier side. In the middle, the
-    /// region inside its edges.
-    static func fit(wants: CGFloat, anchor: CGRect?, in bounds: CGRect, preferring side: KozmosTourStepSide) -> CGSize {
+    /// Whether `anchor` is wholly outside `bounds`: scrolled away, or off the
+    /// screen.
+    static func outside(_ anchor: CGRect, of bounds: CGRect) -> Bool {
+        anchor.maxX <= bounds.minX || anchor.minX >= bounds.maxX
+            || anchor.maxY <= bounds.minY || anchor.minY >= bounds.maxY
+    }
+
+    /// Where the card goes and the most room it may take, as React sizes it,
+    /// with a floor (GAP-382). On `side`'s axis first, as React's flip:
+    /// beside its anchor no wider than the room on the side it goes to and
+    /// as tall as the region inside its edges; above or below it the inner
+    /// width wide and as tall as the roomier side. Where that axis cannot
+    /// give `floor`, the roomier side of the other axis; where neither can,
+    /// or the anchor is wholly outside the region, in the middle, `centred`
+    /// wide, as with nothing to point at. `wants` is its width beside an
+    /// anchor.
+    static func fit(
+        wants: CGFloat, centred: CGFloat, anchor: CGRect?, in bounds: CGRect,
+        preferring side: KozmosTourStepSide, floor: CGSize = cardFloor
+    ) -> KozmosTourStepFit {
         let inner = bounds.insetBy(dx: edge, dy: edge)
         let innerWidth = max(0, inner.width)
         let innerHeight = max(0, inner.height)
-        guard let anchor else { return CGSize(width: min(wants, innerWidth), height: innerHeight) }
-        if !side.isVertical {
-            let on = self.side(for: CGSize(width: wants, height: 0), anchor: anchor, in: bounds, preferring: side)
-            return CGSize(width: max(0, min(wants, room(on: on, of: anchor, in: bounds), innerWidth)), height: innerHeight)
+        let middle = KozmosTourStepFit(side: nil, size: CGSize(width: min(centred, innerWidth), height: innerHeight))
+        guard let anchor, !outside(anchor, of: bounds) else { return middle }
+        let narrowest = min(floor.width, wants)
+        func room(_ on: KozmosTourStepSide) -> CGFloat { self.room(on: on, of: anchor, in: bounds) }
+        func beside(_ on: KozmosTourStepSide) -> KozmosTourStepFit? {
+            let width = min(wants, room(on), innerWidth)
+            return width >= narrowest && innerHeight >= floor.height
+                ? KozmosTourStepFit(side: on, size: CGSize(width: width, height: innerHeight)) : nil
         }
-        let tallest = max(room(on: .top, of: anchor, in: bounds), room(on: .bottom, of: anchor, in: bounds))
-        return CGSize(width: min(wants, innerWidth), height: max(0, min(innerHeight, tallest)))
+        func aboveOrBelow(_ on: KozmosTourStepSide, tall: CGFloat) -> KozmosTourStepFit? {
+            let width = min(wants, innerWidth)
+            return width >= narrowest && tall >= floor.height
+                ? KozmosTourStepFit(side: on, size: CGSize(width: width, height: min(innerHeight, tall))) : nil
+        }
+        func roomier(_ one: KozmosTourStepSide, _ other: KozmosTourStepSide) -> KozmosTourStepSide {
+            room(other) > room(one) ? other : one
+        }
+        if side.isVertical {
+            // React's flip picks top or bottom by the card's height as it is
+            // placed: it is no taller than the roomier side.
+            return aboveOrBelow(side, tall: max(room(.top), room(.bottom)))
+                ?? beside(roomier(.right, .left))
+                ?? middle
+        }
+        let on = self.side(for: CGSize(width: wants, height: 0), anchor: anchor, in: bounds, preferring: side)
+        let other = roomier(.bottom, .top)
+        return beside(on) ?? aboveOrBelow(other, tall: room(other)) ?? middle
     }
 
     static func place(
@@ -187,6 +236,29 @@ struct KozmosTourTargetsKey: PreferenceKey {
     }
 }
 
+/// The views marked with a target that are drawn: one laid out with no size
+/// is no box, as React drops an element's empty box (`display: none`), and
+/// as Compose does. A `KozmosBackdrop`'s own rects are not views: one of no
+/// size is a point, as React lights a rect.
+enum KozmosTourTargets {
+    static func drawn(_ marked: [CGRect]) -> [CGRect] {
+        marked.filter { $0.width > 0 || $0.height > 0 }
+    }
+
+    /// The one box round the drawn ones; nil when none is drawn.
+    static func box(_ marked: [CGRect]) -> CGRect? {
+        KozmosBackdrop.union(drawn(marked))
+    }
+}
+
+/// What the cut-out glides on, as React's and Compose's: a new target, or a
+/// view marked with it coming or going. A view that moves, or changes size,
+/// is followed.
+struct KozmosTourGlideKey: Hashable {
+    var target: AnyHashable?
+    var views: Int
+}
+
 /// A request to move VoiceOver's focus back to a target when a step closes
 /// with focus in it, as React's PopoverContent gives focus back.
 struct KozmosTourFocusReturn: Equatable {
@@ -228,6 +300,11 @@ private struct KozmosTourMotionKey: EnvironmentKey {
 /// Told how far the card has arrived each time it is placed: a test's eye.
 private struct KozmosTourArrivalProbeKey: EnvironmentKey {
     static let defaultValue: ((CGFloat) -> Void)? = nil
+}
+
+/// Told where the card is placed, in the region, each time: a test's eye.
+private struct KozmosTourCardProbeKey: EnvironmentKey {
+    static let defaultValue: ((CGRect) -> Void)? = nil
 }
 
 /// Told the cut-out each time it is drawn: a test's eye.
@@ -275,6 +352,11 @@ extension EnvironmentValues {
     var kozmosTourArrivalProbe: ((CGFloat) -> Void)? {
         get { self[KozmosTourArrivalProbeKey.self] }
         set { self[KozmosTourArrivalProbeKey.self] = newValue }
+    }
+
+    var kozmosTourCardProbe: ((CGRect) -> Void)? {
+        get { self[KozmosTourCardProbeKey.self] }
+        set { self[KozmosTourCardProbeKey.self] = newValue }
     }
 
     var kozmosTourCutoutProbe: (@Sendable (CGRect) -> Void)? {
@@ -338,16 +420,19 @@ func kozmosHardwareKeyboard() -> Bool {
 }
 
 /// A keyboard's focus on one of the card's parts, from iOS 17, where a view
-/// can be made to take it; on iOS 16 nothing.
+/// can be made to take it; on iOS 16 nothing. The card takes focus only
+/// while `cardTakesFocus`: given focus, as React's card (`tabindex="-1"`),
+/// never a stop on the way with Tab.
 private struct KozmosTourStepKeyFocus: ViewModifier {
     let focus: FocusState<KozmosTourStepFocus?>.Binding
     let part: KozmosTourStepFocus
+    var cardTakesFocus = false
 
     func body(content: Content) -> some View {
         #if os(iOS)
         if #available(iOS 17.0, *) {
             if part == .card {
-                content.focusable().focused(focus, equals: part)
+                content.focusable(cardTakesFocus).focused(focus, equals: part)
             } else {
                 content.focused(focus, equals: part)
             }
@@ -406,6 +491,9 @@ public struct KozmosTourStep<Content: View>: View {
     @AccessibilityFocusState private var focus: KozmosTourStepFocus?
     /// A keyboard's focus, moved into the step as React's is.
     @FocusState private var keyboardFocus: KozmosTourStepFocus?
+    /// Whether the card itself takes a keyboard's focus: only from when it is
+    /// given it until focus moves on, so Tab never stops on it.
+    @State private var cardTakesFocus = false
     @State private var focusInCard = false
     /// The step and instruction last drawn.
     @State private var said: KozmosTourStepSaid
@@ -513,7 +601,7 @@ public struct KozmosTourStep<Content: View>: View {
         )
         .kozmosElevation(KozmosShadows.semanticsElevationOverlay)
         .accessibilityElement(children: .contain)
-        .modifier(KozmosTourStepKeyFocus(focus: $keyboardFocus, part: .card))
+        .modifier(KozmosTourStepKeyFocus(focus: $keyboardFocus, part: .card, cardTakesFocus: cardTakesFocus))
         .modifier(KozmosTourStepEscape(onClose: onClose))
         .task(id: step) {
             // A new step is read from its top, as React's card is drawn anew.
@@ -522,15 +610,18 @@ public struct KozmosTourStep<Content: View>: View {
             // A keyboard's focus goes to Next, else the card, as React's.
             if #available(iOS 17.0, macOS 14.0, *),
                let into = Self.keyboardFocus(keyboard: kozmosHardwareKeyboard(), nextTakesFocus: onNext != nil && !nextDisabled) {
-                keyboardFocus = into
                 if into == .next {
+                    keyboardFocus = .next
                     // A button takes a keyboard's focus only where the system
                     // lets it (Full Keyboard Access): else the card has it.
                     try? await Task.sleep(nanoseconds: 50_000_000)
-                    if keyboardFocus == nil { keyboardFocus = .card }
+                    if keyboardFocus == nil { await giveTheCardFocus() }
+                } else {
+                    await giveTheCardFocus()
                 }
             }
         }
+        .onChange(of: keyboardFocus) { cardTakesFocus = Self.cardKeepsTakingFocus(now: $0) }
         .onChange(of: focus) { focusInCard = $0 != nil }
         .onChange(of: KozmosTourStepSaid(step: step, instruction: instruction)) { now in
             if let announcement = Self.announcement(from: said, to: now) { announce(announcement) }
@@ -707,6 +798,21 @@ public struct KozmosTourStep<Content: View>: View {
         return nextTakesFocus ? .next : .card
     }
 
+    /// Whether the card still takes a keyboard's focus once focus is `now`:
+    /// while it holds it; once focus moves on, it leaves the Tab order, as
+    /// React's card is no Tab stop.
+    static func cardKeepsTakingFocus(now: KozmosTourStepFocus?) -> Bool { now == .card }
+
+    /// Makes the card take a keyboard's focus, then gives it it, a frame on,
+    /// once it can; where it did not take it, it takes none.
+    @MainActor private func giveTheCardFocus() async {
+        cardTakesFocus = true
+        await Task.yield()
+        keyboardFocus = .card
+        try? await Task.sleep(nanoseconds: 50_000_000)
+        if keyboardFocus != .card { cardTakesFocus = false }
+    }
+
     /// An instruction that arrives or changes within a step is read out
     /// after what VoiceOver is saying, as React's status region is; a new
     /// step's is read with the step, as React draws its card anew.
@@ -826,11 +932,15 @@ struct KozmosTourStepLayout: Layout {
     var side: KozmosTourStepSide
     var align: KozmosTourStepAlign
     var rightToLeft: Bool
+    /// Its width beside what it points at.
     var width: CGFloat
+    /// Its width in the middle: with nothing to point at, or no room to.
+    var centredWidth: CGFloat
     /// How far the card has arrived, 0 to 1: it comes 8 from its anchor's
     /// side, as React's popover slides in from its side.
     var arrival: CGFloat = 1
     var probe: ((CGFloat) -> Void)? = nil
+    var cardProbe: ((CGRect) -> Void)? = nil
 
     /// The card's way in, 8, as React's slide-in-from-{side}-2.
     static let arrivalSlide: CGFloat = 8
@@ -861,17 +971,21 @@ struct KozmosTourStepLayout: Layout {
     }
 
     /// The card's size and where it goes: as wide as it wants up to the room
-    /// it has, as tall as it is up to the room, where the sections scroll.
+    /// it has, as tall as it is up to the room, where the sections scroll;
+    /// in the middle where there is no room by its anchor (GAP-382).
     func placement(for card: LayoutSubview) -> (size: CGSize, placement: KozmosTourStepPlacement) {
-        let room = KozmosTourStepPlacement.fit(wants: width, anchor: anchor, in: bounds, preferring: side)
+        let fits = KozmosTourStepPlacement.fit(
+            wants: width, centred: centredWidth, anchor: anchor, in: bounds, preferring: side)
+        let room = fits.size
+        let by = fits.side == nil ? nil : anchor
         let ideal = card.sizeThatFits(ProposedViewSize(width: room.width, height: nil)).height
         var height = min(ideal, room.height)
-        if anchor != nil {
+        if by != nil {
             height = min(card.sizeThatFits(ProposedViewSize(width: room.width, height: height)).height, height)
         }
         let fitted = CGSize(width: room.width, height: height)
         return (fitted, KozmosTourStepPlacement.place(
-            card: fitted, anchor: anchor, in: bounds, side: side, align: align, rightToLeft: rightToLeft))
+            card: fitted, anchor: by, in: bounds, side: fits.side ?? side, align: align, rightToLeft: rightToLeft))
     }
 
     func placeSubviews(in rect: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
@@ -883,6 +997,7 @@ struct KozmosTourStepLayout: Layout {
             ? CGPoint(x: rect.minX + placed.origin.x, y: rect.minY + placed.origin.y)
             : Self.arriving(CGPoint(x: rect.minX + placed.origin.x, y: rect.minY + placed.origin.y), side: placed.side, arrival: arrival)
         card.place(at: origin, anchor: .topLeading, proposal: ProposedViewSize(size))
+        cardProbe?(CGRect(origin: origin, size: size))
         // The arrow is the card's: scaled with it, round the card's middle.
         let scale = Self.scale(arrival)
         let middle = CGPoint(x: origin.x + size.width / 2, y: origin.y + size.height / 2)
@@ -951,6 +1066,7 @@ private struct KozmosTourStepModifier<Card: View>: ViewModifier {
     @Environment(\.kozmosTourMotion) private var motion
     @Environment(\.kozmosTourArrivalProbe) private var arrivalProbe
     @Environment(\.kozmosTourCutoutProbe) private var cutoutProbe
+    @Environment(\.kozmosTourCardProbe) private var cardProbe
     /// The card's widths follow the reader's text size, as React's rem do:
     /// 372, the design's step card; 420 with nothing to point at (decision
     /// 139); 432 with the dismiss link, wherever it sits.
@@ -989,26 +1105,32 @@ private struct KozmosTourStepModifier<Card: View>: ViewModifier {
     }
 
     private func layer(anchors: [AnyHashable: [Anchor<CGRect>]], proxy: GeometryProxy) -> some View {
-        let lit = target.flatMap { anchors[$0] }.flatMap { KozmosBackdrop.union($0.map { proxy[$0] }) }
+        let marked = target.flatMap { anchors[$0] } ?? []
+        let lit = KozmosTourTargets.box(marked.map { proxy[$0] })
         // The card sits by its anchor, else by what is lit (GAP-220).
-        let placedBy = anchor.flatMap { anchors[$0] }.flatMap { KozmosBackdrop.union($0.map { proxy[$0] }) } ?? lit
+        let placedBy = anchor.flatMap { anchors[$0] }.flatMap { KozmosTourTargets.box($0.map { proxy[$0] }) } ?? lit
         let insets = proxy.safeAreaInsets
         let bounds = CGRect(
             x: insets.leading, y: insets.top,
             width: max(0, proxy.size.width - insets.leading - insets.trailing),
             height: max(0, proxy.size.height - insets.top - insets.bottom))
-        let width = card.isWide ? wideWidth : (placedBy == nil ? centredWidth : stepWidth)
+        // Beside what it points at 372, with the dismiss link 432; with
+        // nothing to point at, or no room to point at it, 420.
+        let width = card.isWide ? wideWidth : stepWidth
+        let centred = card.isWide ? wideWidth : centredWidth
         let returnTo = anchor ?? target
         var backdrop = KozmosBackdrop(target: lit, onTap: { onInteractOutside?() })
-        // A new target glides; a moving one is followed.
+        // A new target, or a view marked with it coming or going, glides; a
+        // moving one is followed.
         backdrop.glide = KozmosTourStepMotionRules.glide(reduceMotion: reduceMotion, motion: motion)
-        backdrop.glideKey = target
+        backdrop.glideKey = KozmosTourGlideKey(target: target, views: marked.count)
         backdrop.drawn = cutoutProbe
         return ZStack(alignment: .topLeading) {
             backdrop
             KozmosTourStepLayout(
                 anchor: placedBy, bounds: bounds, side: side, align: align,
-                rightToLeft: direction == .rightToLeft, width: width, arrival: arrival, probe: arrivalProbe
+                rightToLeft: direction == .rightToLeft, width: width, centredWidth: centred,
+                arrival: arrival, probe: arrivalProbe, cardProbe: cardProbe
             ) {
                 card
                     .environment(\.layoutDirection, direction)
@@ -1052,17 +1174,23 @@ extension View {
     /// region is dimmed and the card sits in its middle.
     ///
     /// Where the card goes is React's: on `side`, else the other side where
-    /// it fits better, never off the axis; beside a target with no room
-    /// either side it is narrowed to the room on the roomier one, and above
-    /// or below one it is as tall as the room, where its sections scroll.
+    /// it fits better; beside a target with no room either side it is
+    /// narrowed to the room on the roomier one, and above or below one it is
+    /// as tall as the room, where its sections scroll. It is never narrower
+    /// than 240 nor shorter than 120 (GAP-382): below that it goes to the
+    /// roomier side of the other axis, and where neither axis has room, or
+    /// the target is wholly outside the region, to the middle with no arrow,
+    /// so it can always be seen and closed.
     ///
-    /// It moves as React's: the cut-out glides to a new target over the
+    /// It moves as React's: the cut-out glides when what is lit changes (a
+    /// new target, or a view marked with it coming or going) over the
     /// standard duration and curve, a moving target is followed, and the
     /// card arrives with each step as the popover does (from 95 % and clear,
     /// 8 from its anchor's side, over the quick duration). Neither moves when
     /// the reader asks for less motion. On iOS 17 with a hardware keyboard
     /// (which Full Keyboard Access uses), the keyboard's focus goes to Next,
-    /// else the card, as React's does; iOS 16 leaves it where it was.
+    /// else the card, as React's does, and the card takes it only while it is
+    /// given it, so Tab never stops on it; iOS 16 leaves it where it was.
     ///
     /// - Parameters:
     ///   - open: Whether the step is drawn.

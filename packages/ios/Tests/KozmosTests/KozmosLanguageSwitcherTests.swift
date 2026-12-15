@@ -28,19 +28,6 @@ final class KozmosLanguageSwitcherTests: XCTestCase {
         ).state
     }
 
-    func testEachNameIsMarkedWithItsOwnLanguage() {
-        // React's lang on each name: VoiceOver can say "Deutsch" in German.
-        XCTAssertEqual(KozmosLanguageOption.spoken(languages[2]).languageIdentifier, "de-DE")
-        XCTAssertEqual(String(KozmosLanguageOption.spoken(languages[3]).characters), "العربية")
-        let said = state(selected: "tr-TR").spokenLabel
-        XCTAssertEqual(String(said.characters), "Language, Türkçe", "the same words as the label")
-        let runs = said.runs.map { (String(said[$0.range].characters), $0.languageIdentifier) }
-        XCTAssertEqual(runs.map(\.0), ["Language, ", "Türkçe"])
-        XCTAssertEqual(runs.map(\.1), [nil, "tr-TR"], "the label in the interface's language, the name in its own")
-        XCTAssertNil(state(selected: "fr-FR").spokenDisplay.runs.first?.languageIdentifier, "a tag not in the list has none")
-        XCTAssertNil(state(selected: "").spokenDisplay.runs.first?.languageIdentifier, "nor the placeholder")
-    }
-
     func testDefaultsAreReacts() {
         let switcher = KozmosLanguageSwitcher(languages: languages, selectedLocale: "en-GB", onLocaleRequest: { _ in })
         XCTAssertEqual(switcher.label, "Language")
@@ -171,6 +158,62 @@ final class KozmosLanguageSwitcherTests: XCTestCase {
             let trigger = try accessibilityElement(named: "Language, English (UK)", in: window)
             XCTAssertEqual(trigger.accessibilityHint, "Changing language…")
             XCTAssertTrue(trigger.accessibilityTraits.contains(.notEnabled))
+        }
+    }
+
+    /// The speech languages VoiceOver is given in `spoken`, by range: UIKit's
+    /// `accessibilitySpeechLanguage`, the one key the iOS SDK has for it.
+    private func speechLanguages(_ spoken: NSAttributedString) -> [String] {
+        var found: [String] = []
+        spoken.enumerateAttribute(
+            .accessibilitySpeechLanguage, in: NSRange(location: 0, length: spoken.length)
+        ) { value, _, _ in
+            if let lang = value as? String { found.append(lang) }
+        }
+        return found
+    }
+
+    /// Every attribute key in `spoken`, for a failure's message.
+    private func keys(_ spoken: NSAttributedString) -> [String] {
+        var found = Set<String>()
+        spoken.enumerateAttributes(in: NSRange(location: 0, length: spoken.length)) { attributes, _, _ in
+            found.formUnion(attributes.keys.map(\.rawValue))
+        }
+        return found.sorted()
+    }
+
+    /// The trigger is read in the interface's voice, as React's aria-label
+    /// and Compose's content description are: "Language, Deutsch" carries no
+    /// speech language, so VoiceOver says the name in the interface's voice.
+    @MainActor func testTheTriggerIsReadInTheInterfacesVoice() async throws {
+        let german = [
+            KozmosLanguageOption(id: "en-GB", label: "English (UK)"),
+            KozmosLanguageOption(id: "de-DE", label: "Deutsch"),
+        ]
+        let view = KozmosLanguageSwitcher(languages: german, selectedLocale: "de-DE", onLocaleRequest: { _ in })
+            .fixedSize()
+        try await inspectAccessibility(view) { window in
+            let trigger = try accessibilityElement(named: "Language, Deutsch", in: window)
+            let spoken = try XCTUnwrap(trigger.accessibilityAttributedLabel)
+            XCTAssertEqual(spoken.string, "Language, Deutsch")
+            XCTAssertEqual(speechLanguages(spoken), [], "keys: \(keys(spoken))")
+        }
+    }
+
+    /// Why the menu's names are read in the interface's voice on iOS: a
+    /// SwiftUI Text marked with its language (Foundation's
+    /// `languageIdentifier`, a text-layout attribute) gives VoiceOver no
+    /// speech language. If this fails, SwiftUI now carries it, and each
+    /// name can be marked again, as React's `lang`.
+    @MainActor func testSwiftUIGivesVoiceOverNoSpeechLanguageFromAMarkedText() async throws {
+        var name = AttributedString("Deutsch")
+        name.languageIdentifier = "de-DE"
+        try await inspectAccessibility(Text(name).fixedSize()) { window in
+            let text = try accessibilityElement(named: "Deutsch", in: window)
+            let spoken = try XCTUnwrap(text.accessibilityAttributedLabel)
+            XCTAssertEqual(
+                speechLanguages(spoken), [],
+                "SwiftUI carries the name's language to VoiceOver; keys: \(keys(spoken))")
         }
     }
 

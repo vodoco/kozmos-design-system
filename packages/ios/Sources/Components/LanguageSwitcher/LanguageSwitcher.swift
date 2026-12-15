@@ -20,14 +20,6 @@ public struct KozmosLanguageOption: Identifiable, Equatable {
         self.direction = direction
         self.disabled = disabled
     }
-
-    /// A language's name marked with its own language (its tag), so
-    /// VoiceOver can read "Deutsch" in a German voice, as React's `lang`.
-    static func spoken(_ language: KozmosLanguageOption) -> AttributedString {
-        var name = AttributedString(language.label)
-        name.languageIdentifier = language.id
-        return name
-    }
 }
 
 /// What the switcher shows and allows, from its inputs alone: React's
@@ -71,21 +63,6 @@ struct KozmosLanguageSwitcherState: Equatable {
     /// What VoiceOver calls the trigger: the label, then the language.
     var accessibilityLabel: String { "\(label), \(display)" }
 
-    /// The same words, the language's name marked with its own language, so
-    /// VoiceOver can say it in that language's voice, as React's `lang`.
-    var spokenLabel: AttributedString {
-        var said = AttributedString("\(label), ")
-        said.append(spokenDisplay)
-        return said
-    }
-
-    /// The trigger's words, the committed language's name marked with its
-    /// own language; a tag or the placeholder in the interface's.
-    var spokenDisplay: AttributedString {
-        guard let selected else { return AttributedString(display) }
-        return KozmosLanguageOption.spoken(selected)
-    }
-
     /// What VoiceOver says after it, as React's `aria-describedby`: the
     /// error, else the pending words while pending.
     var accessibilityHint: String? { error ?? (pending ? pendingLabel : nil) }
@@ -116,11 +93,10 @@ struct KozmosLanguageSwitcherState: Equatable {
 ///
 /// Built on `KozmosSelect`, so on the system `Menu`: the system places the
 /// list, above the trigger at the bottom of the screen and below it at the
-/// top, where React's list always opens above. Each language's name is
-/// marked with its own language (its tag), on the trigger and in the list,
-/// as React's `lang`, so VoiceOver can say "Deutsch" in a German voice. The
-/// system menu's items take a plain title, which carries no language: there
-/// VoiceOver may read the names in the interface's voice.
+/// top, where React's list always opens above. The menu's items are the
+/// system's, which say a name in the interface's language: VoiceOver reads
+/// "Deutsch" in the interface's voice, where React and Compose name each
+/// language in its own.
 ///
 /// The interface direction is the environment's `layoutDirection`, as
 /// React's `dir` inherits from its ThemeProvider.
@@ -263,9 +239,7 @@ struct KozmosLanguageSwitcherItem: View {
     /// aria-selected.
     var body: some View {
         Toggle(isOn: isOn) {
-            // Marked with its own language; the system menu's item takes a
-            // plain title, so VoiceOver may read it in the interface's voice.
-            Text(KozmosLanguageOption.spoken(language))
+            Text(language.label)
         }
         .disabled(language.disabled)
     }
@@ -312,8 +286,7 @@ struct KozmosLanguageSwitcherTrigger: View {
         // One element: "Language, Deutsch", then the error or the pending
         // words, as React's aria-label and aria-describedby.
         .accessibilityElement(children: .ignore)
-        // The language's name marked with its own language.
-        .accessibilityLabel(Text(state.spokenLabel))
+        .accessibilityLabel(state.accessibilityLabel)
         .modifier(KozmosOptionalHint(hint: state.accessibilityHint))
     }
 
@@ -321,9 +294,9 @@ struct KozmosLanguageSwitcherTrigger: View {
     /// React's `<bdi dir>`.
     @ViewBuilder private var name: some View {
         if let direction = state.selected?.direction {
-            Text(state.spokenDisplay).environment(\.layoutDirection, direction)
+            Text(state.display).environment(\.layoutDirection, direction)
         } else {
-            Text(state.spokenDisplay)
+            Text(state.display)
         }
     }
 }

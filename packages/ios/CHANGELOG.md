@@ -14,14 +14,18 @@ Native source changes on `main` after the 0.19.0 snapshot below. Nothing here is
   any content, the progress bar and the footer (dismiss link, Back, secondary action, Next), with React's words and
   defaults; `positionLabel` is a closure, React's function form. With no `stepCount` no position or progress; with no
   Back and no Next a coachmark (GAP-157). The card is placed as React's: on `side`, else the other side where it fits
-  better, never off that axis, so beside a target with no room either side it is narrowed to the room on the roomier
-  side; no taller than the room on its side, where it scrolls; lined up by `align` (start and end follow the reader's
+  better, so beside a target with no room either side it is narrowed to the room on the roomier side; no taller than
+  the room on its side, where it scrolls; never narrower than 240 nor shorter than 120 (GAP-382): below that, on the
+  roomier side of the other axis, and where neither axis has room, or the target is wholly outside the region, in the
+  middle with no arrow, so it is always seen and can be closed; lined up by `align` (start and end follow the reader's
   direction) and slid along its side to keep 16 from the edges, never off its target, its arrow pointing at it; with
   nothing to point at it sits in the middle, 420 wide. Several views marked with one id are lit and pointed at as one
-  box round them. The cut-out glides to a new target over the standard duration and curve, and the card arrives with
-  each step as React's popover (from 95 % and clear, 8 from its side, over the quick duration); neither moves under
-  Reduce Motion. VoiceOver starts at the top of the card as it opens and with each step; on iOS 17 with a hardware
-  keyboard the keyboard's focus goes to Next, else the card (iOS 16 leaves it). A new step's instruction is read with
+  box round them, a view of no size left out. The cut-out glides when what is lit changes (a new target, or a view
+  marked with it coming or going) over the standard duration and curve, and the card arrives with each step as
+  React's popover (from 95 % and clear, 8 from its side, over the quick duration); neither moves under Reduce Motion.
+  VoiceOver starts at the top of the card as it opens and with each step; on iOS 17 with a hardware keyboard the
+  keyboard's focus goes to Next, else the card, which takes it only while given it, so Tab never stops on the card, as
+  React's (iOS 16 leaves it). A new step's instruction is read with
   it and one that arrives or changes within the step is announced, and VoiceOver's focus goes back to the anchor, else
   the target, when the step closes with it in the card; VoiceOver's escape and a keyboard's Escape call `onClose`, a
   tap on the dim or on the lit target calls `onInteractOutside`, and the target still takes its tap. Not TipKit, which
@@ -44,9 +48,9 @@ Native source changes on `main` after the 0.19.0 snapshot below. Nothing here is
   a change can be made. A map control 48 high and at least 128 wide on the system `Menu` (through `KozmosSelect`),
   hugging its name and narrowing to its room, the committed language checked and read as selected; dimmed and closed while pending, when VoiceOver keeps its focus and hears the
   pending words as its hint; the pending words and an error are drawn under it and announced, the error with a ghost
-  Retry that waits while disabled or pending. Each name is marked with its own language
-  (`AttributedString.languageIdentifier`), on the control, in what VoiceOver calls it and in the list; the system
-  places the menu, and its items take a plain title, so VoiceOver may read the list in the interface's voice.
+  Retry that waits while disabled or pending. The system places the menu, and its items take a plain title, so
+  VoiceOver reads the names in the interface's voice, where React and Compose name each language in its own; the
+  control is named in the interface's voice, as React's.
 
 ## 0.19.0 — repository snapshot
 

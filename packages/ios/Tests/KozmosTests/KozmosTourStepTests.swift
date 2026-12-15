@@ -99,41 +99,102 @@ final class KozmosTourStepTests: XCTestCase {
         XCTAssertEqual(beside.origin, CGPoint(x: target.maxX + 24, y: target.minY))
     }
 
-    func testBesideATargetWithNoRoomEitherSideTheCardStaysBesideItNarrowed() {
-        // React's flip and size: no side fits the 372, so the card stays on
-        // the side with more room, the preferred one on a tie, as wide as
-        // the room there.
-        let target = CGRect(x: 150, y: 100, width: 90, height: 44)
-        let fits = KozmosTourStepPlacement.fit(wants: 372, anchor: target, in: screen, preferring: .right)
-        XCTAssertEqual(fits.width, 390 - 16 - 240 - 24, "the room right of it")
-        XCTAssertEqual(fits.height, 844 - 32, "beside it, the region's height inside its edges")
-        let placed = KozmosTourStepPlacement.place(
-            card: CGSize(width: fits.width, height: 200), anchor: target, in: screen, side: .right, align: .center,
-            rightToLeft: false)
-        XCTAssertEqual(placed.side, .right, "beside it, never below")
-        XCTAssertEqual(placed.origin.x, 240 + 24)
-
-        let roomierLeft = CGRect(x: 200, y: 100, width: 90, height: 44)
-        let left = KozmosTourStepPlacement.fit(wants: 372, anchor: roomierLeft, in: screen, preferring: .right)
-        XCTAssertEqual(left.width, 200 - 16 - 24, "more room on the left: there")
-        XCTAssertEqual(KozmosTourStepPlacement.place(
-            card: CGSize(width: left.width, height: 200), anchor: roomierLeft, in: screen, side: .right,
-            align: .center, rightToLeft: false).side, .left)
+    private func fit(_ target: CGRect?, _ side: KozmosTourStepSide, in bounds: CGRect? = nil) -> KozmosTourStepFit {
+        KozmosTourStepPlacement.fit(wants: 372, centred: 420, anchor: target, in: bounds ?? screen, preferring: side)
     }
 
-    func testAboveOrBelowTheCardIsAsTallAsTheRoomierSideWithNoFloor() {
-        // React's max-block-size is the room on its side: no 120 floor.
-        let short = CGRect(x: 0, y: 0, width: 390, height: 200)
-        let target = CGRect(x: 173, y: 70, width: 44, height: 40)
-        let fits = KozmosTourStepPlacement.fit(wants: 372, anchor: target, in: short, preferring: .bottom)
-        XCTAssertEqual(fits.height, 200 - 16 - 110 - 24, "below, the roomier side, 50")
-        XCTAssertEqual(fits.width, 358, "the region's width inside its edges")
+    func testBesideATargetTheCardNarrowsToTheRoomOnItsSideDownToTheFloor() {
+        // React's flip and size: no side fits the 372, so the card goes to
+        // the side with more room, as wide as the room there, while that is
+        // 240 or more.
+        let target = CGRect(x: 30, y: 100, width: 50, height: 44)
+        let fits = fit(target, .right)
+        XCTAssertEqual(fits.side, .right)
+        XCTAssertEqual(fits.size.width, 390 - 16 - 80 - 24, "the room right of it, 270")
+        XCTAssertEqual(fits.size.height, 844 - 32, "beside it, the region's height inside its edges")
         let placed = KozmosTourStepPlacement.place(
-            card: fits, anchor: target, in: short, side: .bottom, align: .center, rightToLeft: false)
+            card: CGSize(width: fits.size.width, height: 200), anchor: target, in: screen, side: .right, align: .center,
+            rightToLeft: false)
+        XCTAssertEqual(placed.side, .right, "beside it")
+        XCTAssertEqual(placed.origin.x, 80 + 24)
+
+        let roomierLeft = CGRect(x: 310, y: 100, width: 50, height: 44)
+        let left = fit(roomierLeft, .right)
+        XCTAssertEqual(left.side, .left, "more room on the left: there")
+        XCTAssertEqual(left.size.width, 310 - 16 - 24)
+    }
+
+    func testASideWithLessThanTheFloorSendsTheCardToTheRoomierSideOfTheOtherAxis() {
+        // GAP-382: 110 either side of it is less than 240, so the card goes
+        // below it, the roomier of above and below, where React narrows it
+        // to 110.
+        XCTAssertEqual(KozmosTourStepPlacement.cardFloor, CGSize(width: 240, height: 120))
+        let target = CGRect(x: 150, y: 100, width: 90, height: 44)
+        XCTAssertEqual(fit(target, .right), KozmosTourStepFit(side: .bottom, size: CGSize(width: 358, height: 844 - 16 - 144 - 24)))
+        // And from above or below: a target in a band 200 tall has 50 below
+        // it and 30 above, so the card goes beside it, to the roomier side.
+        let band = CGRect(x: 0, y: 0, width: 390, height: 200)
+        let beside = fit(CGRect(x: 40, y: 70, width: 50, height: 40), .bottom, in: band)
+        XCTAssertEqual(beside, KozmosTourStepFit(side: .right, size: CGSize(width: 390 - 16 - 90 - 24, height: 168)))
+    }
+
+    func testAFullWidthFieldOnAPhoneWithItsCardOnTheRightPutsTheCardBelowIt() {
+        // The review's first case: on a 390 phone a field 16 from each edge
+        // leaves no room either side. React draws the card 0 wide at 398,
+        // off the screen; here it goes below the field, 358 wide.
+        let field = CGRect(x: 16, y: 300, width: 358, height: 48)
+        let fits = fit(field, .right)
+        XCTAssertEqual(fits, KozmosTourStepFit(side: .bottom, size: CGSize(width: 358, height: 844 - 16 - 348 - 24)))
+        let placed = KozmosTourStepPlacement.place(
+            card: CGSize(width: 358, height: 220), anchor: field, in: screen, side: .bottom, align: .center,
+            rightToLeft: false)
+        XCTAssertEqual(placed.side, .bottom)
+        XCTAssertEqual(placed.origin, CGPoint(x: 16, y: 348 + 24))
+    }
+
+    func testATargetFillingTheScreenCentresTheCard() {
+        // The review's second case: a full-screen map with the card below it
+        // has no room on any side, so the card is in the middle, as with
+        // nothing to point at, where React draws it 0 tall below the screen.
+        XCTAssertEqual(fit(screen, .bottom), KozmosTourStepFit(side: nil, size: CGSize(width: 358, height: 812)))
+        let wide = CGRect(x: 0, y: 0, width: 800, height: 600)
+        XCTAssertEqual(fit(wide, .bottom, in: wide).size.width, 420, "its 420 centred width")
+        XCTAssertEqual(fit(nil, .bottom), KozmosTourStepFit(side: nil, size: CGSize(width: 358, height: 812)),
+                       "with nothing to point at, the region inside its edges")
+    }
+
+    func testATargetOutsideTheRegionCentresTheCard() {
+        // The review's third case: a target below the fold of a scroll that
+        // is not lazy. Wholly outside the region on any side, the card is in
+        // the middle; touching its edge counts as outside too.
+        for away in [
+            CGRect(x: 16, y: 1000, width: 358, height: 48),
+            CGRect(x: 16, y: -100, width: 358, height: 48),
+            CGRect(x: -200, y: 300, width: 190, height: 48),
+            CGRect(x: 400, y: 300, width: 100, height: 48),
+            CGRect(x: 16, y: 844, width: 358, height: 56),
+        ] {
+            XCTAssertEqual(fit(away, .bottom), KozmosTourStepFit(side: nil, size: CGSize(width: 358, height: 812)), "\(away)")
+        }
+        // Partly in it, it is pointed at, from above where there is room.
+        let partly = CGRect(x: 16, y: 800, width: 358, height: 100)
+        let fits = fit(partly, .bottom)
+        XCTAssertEqual(fits.side, .bottom, "its preferred axis")
+        XCTAssertEqual(KozmosTourStepPlacement.place(
+            card: CGSize(width: fits.size.width, height: 200), anchor: partly, in: screen, side: .bottom,
+            align: .center, rightToLeft: false).side, .top)
+    }
+
+    func testAboveOrBelowTheCardIsAsTallAsTheRoomierSideDownToTheFloor() {
+        // React's max-block-size is the room on its side, here 150 below.
+        let short = CGRect(x: 0, y: 0, width: 390, height: 300)
+        let target = CGRect(x: 173, y: 70, width: 44, height: 40)
+        let fits = fit(target, .bottom, in: short)
+        XCTAssertEqual(fits, KozmosTourStepFit(side: .bottom, size: CGSize(width: 358, height: 300 - 16 - 110 - 24)))
+        let placed = KozmosTourStepPlacement.place(
+            card: fits.size, anchor: target, in: short, side: .bottom, align: .center, rightToLeft: false)
         XCTAssertEqual(placed.side, .bottom)
         XCTAssertEqual(placed.origin.y, 110 + 24)
-        XCTAssertEqual(KozmosTourStepPlacement.fit(wants: 420, anchor: nil, in: screen, preferring: .bottom),
-                       CGSize(width: 358, height: 812), "in the middle, the region inside its edges")
     }
 
     func testTheCardSlidesAlongItsSideButNeverOffItsAnchor() {
@@ -210,6 +271,11 @@ final class KozmosTourStepTests: XCTestCase {
         XCTAssertEqual(Step.keyboardFocus(keyboard: true, nextTakesFocus: true), .next, "as React's: Next")
         XCTAssertEqual(Step.keyboardFocus(keyboard: true, nextTakesFocus: false), .card, "a disabled or no Next: the card")
         XCTAssertNil(Step.keyboardFocus(keyboard: false, nextTakesFocus: true), "a finger's focus is VoiceOver's alone")
+        // React's card takes the focus it is given (tabindex -1) and is no
+        // Tab stop: it takes a keyboard's focus only while it holds it.
+        XCTAssertTrue(Step.cardKeepsTakingFocus(now: .card))
+        XCTAssertFalse(Step.cardKeepsTakingFocus(now: .next), "focus moved on: Tab passes over it")
+        XCTAssertFalse(Step.cardKeepsTakingFocus(now: nil))
     }
 
     func testOnlyAnInstructionThatArrivesOrChangesWithinAStepIsAnnounced() {
@@ -232,18 +298,19 @@ final class KozmosTourStepTests: XCTestCase {
             KozmosTourStep(title: "Draw a room", onClose: {})
                 .frame(width: 372)
                 .environment(\.colorScheme, .light))
-        // Close's 44 is past the title's end (318) and 2 inside the card's
-        // end; read it from its button's own fill, clear of the card's
-        // rounded corner. (A Mac draws the ghost button's fill and place a
-        // little apart from a phone, so where the mark sits is not read.)
-        let close = CGRect(x: 320, y: 8, width: 44, height: 40)
-        let fill = drawn.pixel(at: CGPoint(x: close.minX + 12, y: close.minY + 4))
-        let mark = drawn.boundingBox(in: close) { r, g, b, a in
-            a > 200 && abs(Int(r) - Int(fill.r)) + abs(Int(g) - Int(fill.g)) + abs(Int(b) - Int(fill.b)) > 120
+        // The mark is the only thing in the theme's blue in the card's top
+        // end corner: found by its colour across that corner, wherever each
+        // platform lays the button out (a phone and a Mac place it a little
+        // apart). An empty circle has no blue; a ring would be 44 across.
+        let corner = CGRect(x: drawn.size.width - 96, y: 0, width: 96, height: 64)
+        let mark = drawn.boundingBox(in: corner) { r, g, b, a in
+            a > 200 && Int(b) - Int(r) > 60 && Int(b) - Int(g) > 30
         }
-        let box = try XCTUnwrap(mark, "nothing is drawn where Close's mark goes")
+        let box = try XCTUnwrap(mark, "nothing in the theme's blue where Close's mark goes")
         XCTAssertGreaterThanOrEqual(min(box.width, box.height), 6, "a mark, not a speck")
-        XCTAssertLessThanOrEqual(max(box.width, box.height), 17, "a 16 mark")
+        XCTAssertGreaterThan(box.midX, drawn.size.width - 60, "at the card's end")
+        XCTAssertLessThan(box.midY, 44, "on the title's line")
+        XCTAssertLessThanOrEqual(max(box.width, box.height), 17, "a 16 mark, not a 44 circle")
     }
 
     // MARK: - Clicked for real, in a window on a Mac
@@ -481,6 +548,270 @@ final class KozmosTourStepTests: XCTestCase {
         XCTAssertEqual(middles.last ?? 0, to, accuracy: 0.5, "it ends on the new target")
         XCTAssertTrue(seen.arrivals.contains { $0 > 0 && $0 < 1 }, "the new step's card did not arrive: \(seen.arrivals)")
         XCTAssertEqual(seen.arrivals.last, 1)
+    }
+
+    private struct ReducedMotion: View {
+        @ObservedObject var lit: Lit
+        let seen: Seen
+
+        var body: some View {
+            Gliding(lit: lit, seen: seen)
+                // The reader's Reduce Motion, as the system sets it: the
+                // environment key the step reads is get-only, its storage not.
+                .environment(\._accessibilityReduceMotion, true)
+        }
+    }
+
+    @MainActor func testWithReduceMotionTheCutoutMovesAndTheCardIsInPlaceAtOnce() async throws {
+        let seen = Seen()
+        let lit = Lit()
+        let hosting = NSHostingView(rootView: ReducedMotion(lit: lit, seen: seen))
+        let window = NSWindow(contentRect: CGRect(origin: .zero, size: Self.window),
+                              styleMask: [.borderless], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = hosting
+        window.orderFront(nil)
+        defer { window.close() }
+        for _ in 0..<8 {
+            hosting.layoutSubtreeIfNeeded()
+            try await Task.sleep(nanoseconds: 50_000_000)
+        }
+        seen.arrivals = []
+        seen.holes = []
+        lit.target = "search"
+        for _ in 0..<12 {
+            hosting.layoutSubtreeIfNeeded()
+            hosting.display()
+            try await Task.sleep(nanoseconds: 40_000_000)
+        }
+        let from = Self.targetInset.x + 22
+        let to = Self.targetInset.x + 444 + 22
+        XCTAssertFalse(seen.holes.isEmpty, "the cut-out was not drawn")
+        XCTAssertFalse(seen.holes.contains { $0.midX > from + 2 && $0.midX < to - 2 }, "it glided: \(seen.holes.map(\.midX))")
+        XCTAssertEqual(seen.holes.last?.midX ?? 0, to, accuracy: 0.5)
+        XCTAssertEqual(Set(seen.arrivals), [1], "the card moved")
+    }
+
+    private final class Marks: ObservableObject {
+        @Published var both = true
+    }
+
+    /// Two views marked "layers", 400 apart; the second can go.
+    private struct MarkedTwice: View {
+        @ObservedObject var marks: Marks
+        let seen: Seen
+
+        var body: some View {
+            HStack(spacing: 400) {
+                Color.green.frame(width: 44, height: 44).kozmosTourTarget("layers")
+                if marks.both {
+                    Color.green.frame(width: 44, height: 44).kozmosTourTarget("layers")
+                }
+            }
+            .padding(.leading, KozmosTourStepTests.targetInset.x)
+            .padding(.top, KozmosTourStepTests.targetInset.y)
+            .frame(width: KozmosTourStepTests.window.width, height: KozmosTourStepTests.window.height, alignment: .topLeading)
+            .background(Color.white)
+            .kozmosTourStep(target: "layers", side: .bottom, align: .start) {
+                KozmosTourStep(title: "Tools", onClose: {})
+            }
+            .environment(\.kozmosTourCutoutProbe) { seen.holes.append($0) }
+            .environment(\.colorScheme, .light)
+        }
+    }
+
+    @MainActor func testTheCutoutGlidesWhenOneOfTwoMarkedViewsGoes() async throws {
+        // As React's and Compose's: what is lit has changed, so the cut-out
+        // glides from round both to round the one left.
+        let seen = Seen()
+        let marks = Marks()
+        let hosting = NSHostingView(rootView: MarkedTwice(marks: marks, seen: seen))
+        let window = NSWindow(contentRect: CGRect(origin: .zero, size: Self.window),
+                              styleMask: [.borderless], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = hosting
+        window.orderFront(nil)
+        defer { window.close() }
+        for _ in 0..<8 {
+            hosting.layoutSubtreeIfNeeded()
+            try await Task.sleep(nanoseconds: 50_000_000)
+        }
+        let both = try XCTUnwrap(seen.holes.last)
+        XCTAssertEqual(both.width, 488 + 16, accuracy: 0.5, "round both, grown by 8")
+        seen.holes = []
+        marks.both = false
+        for _ in 0..<12 {
+            hosting.layoutSubtreeIfNeeded()
+            hosting.display()
+            try await Task.sleep(nanoseconds: 40_000_000)
+        }
+        let widths = seen.holes.map(\.width)
+        XCTAssertTrue(widths.contains { $0 > 60 + 2 && $0 < 504 - 2 }, "the cut-out jumped: \(widths)")
+        XCTAssertEqual(widths.last ?? 0, 60, accuracy: 0.5, "it ends round the one left")
+    }
+
+    private struct MarkedWithAPoint: View {
+        let seen: Seen
+
+        var body: some View {
+            ZStack(alignment: .topLeading) {
+                Color.green.frame(width: 44, height: 44).kozmosTourTarget("layers")
+                    .padding(.leading, KozmosTourStepTests.targetInset.x)
+                    .padding(.top, KozmosTourStepTests.targetInset.y)
+                // A view marked with it, laid out with no size, far away.
+                Color.clear.frame(width: 0, height: 0).kozmosTourTarget("layers")
+                    .padding(.leading, 900)
+                    .padding(.top, 500)
+            }
+            .frame(width: KozmosTourStepTests.window.width, height: KozmosTourStepTests.window.height, alignment: .topLeading)
+            .background(Color.white)
+            .kozmosTourStep(target: "layers", side: .bottom, align: .start) {
+                KozmosTourStep(title: "Tools", onClose: {})
+            }
+            .environment(\.kozmosTourCutoutProbe) { seen.holes.append($0) }
+            .environment(\.colorScheme, .light)
+        }
+    }
+
+    @MainActor func testAMarkedViewWithNoSizeIsNotLit() async throws {
+        // As React drops an element's empty box and Compose a mark of no
+        // size: the cut-out is round the one drawn view alone.
+        let seen = Seen()
+        let hosting = NSHostingView(rootView: MarkedWithAPoint(seen: seen))
+        let window = NSWindow(contentRect: CGRect(origin: .zero, size: Self.window),
+                              styleMask: [.borderless], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = hosting
+        window.orderFront(nil)
+        defer { window.close() }
+        for _ in 0..<8 {
+            hosting.layoutSubtreeIfNeeded()
+            try await Task.sleep(nanoseconds: 50_000_000)
+        }
+        let hole = try XCTUnwrap(seen.holes.last)
+        XCTAssertEqual(hole.minX, Self.targetInset.x - 8, accuracy: 0.5)
+        XCTAssertEqual(hole.minY, Self.targetInset.y - 8, accuracy: 0.5)
+        XCTAssertEqual(hole.size.width, 60, accuracy: 0.5, "the 44 grown by 8, not reaching the point: \(hole)")
+        XCTAssertEqual(hole.size.height, 60, accuracy: 0.5)
+        XCTAssertEqual(KozmosTourTargets.box([CGRect(x: 10, y: 10, width: 20, height: 20), CGRect(x: 300, y: 300, width: 0, height: 0)]),
+                       CGRect(x: 10, y: 10, width: 20, height: 20))
+        XCTAssertNil(KozmosTourTargets.box([CGRect(x: 300, y: 300, width: 0, height: 0)]), "none drawn: nothing to point at")
+    }
+
+    /// GAP-382's three cases, in a phone's 390 by 780: what the step points
+    /// at, and from which side.
+    private struct Roomless: View {
+        enum Case { case fullWidthField, fillingTheRegion, belowTheFold }
+        let what: Case
+        let placed: (CGRect) -> Void
+        let closed: () -> Void
+
+        var body: some View {
+            ground
+                .frame(width: 390, height: 780, alignment: .topLeading)
+                .background(Color.white)
+                .kozmosTourStep(target: "field", side: what == .fullWidthField ? .right : .bottom) {
+                    KozmosTourStep(title: "Search here", step: 1, stepCount: 3, onNext: {}, onClose: closed)
+                }
+                .environment(\.kozmosTourMotion, false)
+                .environment(\.kozmosTourCardProbe, placed)
+                .environment(\.colorScheme, .light)
+        }
+
+        @ViewBuilder private var ground: some View {
+            switch what {
+            case .fullWidthField:
+                Color.green.frame(width: 358, height: 48).kozmosTourTarget("field")
+                    .padding(.leading, 16).padding(.top, 300)
+            case .fillingTheRegion:
+                Color.green.frame(maxWidth: .infinity, maxHeight: .infinity).kozmosTourTarget("field")
+            case .belowTheFold:
+                // A scroll that is not lazy: the field is laid out 1200 down.
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 0) {
+                        Color.clear.frame(width: 390, height: 1200)
+                        Color.green.frame(width: 358, height: 48).kozmosTourTarget("field").padding(.leading, 16)
+                    }
+                }
+            }
+        }
+    }
+
+    /// Where the card is placed, and whether a click on Close, in its top
+    /// end corner, closes the step.
+    @MainActor private func roomless(_ what: Roomless.Case) async throws -> (card: CGRect, closed: Bool) {
+        var card = CGRect.zero
+        var closed = false
+        let region = CGSize(width: 390, height: 780)
+        let hosting = NSHostingView(rootView: Roomless(what: what, placed: { card = $0 }, closed: { closed = true }))
+        let window = NSWindow(contentRect: CGRect(origin: .zero, size: region),
+                              styleMask: [.borderless], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = hosting
+        window.orderFront(nil)
+        defer { window.close() }
+        for _ in 0..<8 {
+            hosting.layoutSubtreeIfNeeded()
+            try await Task.sleep(nanoseconds: 50_000_000)
+        }
+        let close = CGPoint(x: card.maxX - 24, y: card.minY + 24)
+        for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+            if let event = NSEvent.mouseEvent(
+                with: type, location: CGPoint(x: close.x, y: region.height - close.y), modifierFlags: [],
+                timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+                context: nil, eventNumber: 0, clickCount: 1, pressure: 1) {
+                window.sendEvent(event)
+            }
+        }
+        return (card, closed)
+    }
+
+    private func assertSeenAndClosable(_ drawn: (card: CGRect, closed: Bool), _ what: Roomless.Case,
+                                       file: StaticString = #filePath, line: UInt = #line) {
+        let region = CGRect(x: 0, y: 0, width: 390, height: 780)
+        XCTAssertTrue(region.contains(drawn.card), "\(what): the card \(drawn.card) is in the region", file: file, line: line)
+        XCTAssertGreaterThanOrEqual(drawn.card.width, 240, "\(what): \(drawn.card)", file: file, line: line)
+        XCTAssertGreaterThanOrEqual(drawn.card.height, 120, "\(what): \(drawn.card)", file: file, line: line)
+        XCTAssertTrue(drawn.closed, "\(what): its Close takes a click", file: file, line: line)
+    }
+
+    @MainActor func testAFullWidthFieldWithItsCardOnTheRightHasTheCardBelowIt() async throws {
+        let drawn = try await roomless(.fullWidthField)
+        assertSeenAndClosable(drawn, .fullWidthField)
+        XCTAssertEqual(drawn.card.minY, 348 + 24, accuracy: 0.5, "below the field")
+        XCTAssertEqual(drawn.card.minX, 16, accuracy: 0.5)
+        XCTAssertEqual(drawn.card.width, 358, accuracy: 0.5)
+    }
+
+    @MainActor func testATargetFillingTheRegionHasTheCardInTheMiddle() async throws {
+        let drawn = try await roomless(.fillingTheRegion)
+        assertSeenAndClosable(drawn, .fillingTheRegion)
+        XCTAssertEqual(drawn.card.midX, 195, accuracy: 0.5)
+        XCTAssertEqual(drawn.card.midY, 390, accuracy: 0.5)
+    }
+
+    @MainActor func testATargetBelowTheFoldHasTheCardInTheMiddle() async throws {
+        let drawn = try await roomless(.belowTheFold)
+        assertSeenAndClosable(drawn, .belowTheFold)
+        XCTAssertEqual(drawn.card.midX, 195, accuracy: 0.5)
+        XCTAssertEqual(drawn.card.midY, 390, accuracy: 0.5)
+    }
+
+    /// 240 is the narrowest a card is drawn beside its target: its widest two
+    /// actions, Back and Next, or a secondary action and Next, still sit on
+    /// one line at the default text size.
+    @MainActor func testAtTheFloorsWidthTheWidestFootersFitOnOneLine() {
+        func height(_ step: KozmosTourStep<EmptyView>, width: CGFloat) -> CGFloat {
+            NSHostingController(rootView: step.environment(\.colorScheme, .light))
+                .sizeThatFits(in: CGSize(width: width, height: 2000)).height
+        }
+        let backAndNext = KozmosTourStep(title: "Search here", step: 2, stepCount: 3, onBack: {}, onNext: {})
+        let secondaryAndNext = KozmosTourStep(
+            title: "Search here", step: 2, stepCount: 3, secondaryLabel: "Close tour", onNext: {}, onSecondary: {})
+        for (name, step) in [("Back and Next", backAndNext), ("Close tour and Next", secondaryAndNext)] {
+            XCTAssertEqual(height(step, width: 240), height(step, width: 372), accuracy: 0.5,
+                           "\(name): the footer wraps at 240")
+        }
     }
 
     @MainActor func testWithMotionOffTheCutoutMovesAndTheCardIsInPlaceAtOnce() async throws {
