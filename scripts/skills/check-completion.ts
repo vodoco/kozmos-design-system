@@ -575,8 +575,6 @@ function generateMarkdown(statuses: ComponentStatus[]): string {
 
   md += "## Scope Of This Report\n\n";
   md +=
-    "LanguageSwitcher is React only today. Decision 70 (2026-10-09) builds it on both natives, for iPad and other large-screen apps; on phones the SDK hides it, which is the product's choice. Its absent native implementations are a gap to close, not a policy. See decision 70 in `docs/product-design-gap-register.md`.\n\n";
-  md +=
     "A checkmark confirms repository structure only: the expected implementation, story, test, export, or Code Connect mapping file was found. It does not grade the depth or correctness of that file.\n\n";
   md +=
     "This report does **not** prove visual fidelity, accessibility conformance, behavioral completeness, responsive coverage, API parity between React, Vue, SwiftUI, and Compose, meaningful test assertions, or production readiness. Those require separate contract, interaction, accessibility, visual-regression, and cross-platform review gates. Vue is not included in this table.\n\n";

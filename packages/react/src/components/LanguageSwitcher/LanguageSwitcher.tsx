@@ -43,8 +43,9 @@ export interface LanguageSwitcherProps {
 }
 
 /**
- * The map's language control. React only today; SwiftUI and Compose get it for
- * large-screen apps (decision 70), and on phones the SDK hides it.
+ * The map's language control, on the web and, for large-screen apps, as
+ * SwiftUI's and Compose's KozmosLanguageSwitcher (decision 70); on phones the
+ * SDK hides it.
  */
 export const LanguageSwitcher = React.forwardRef<
   HTMLButtonElement,

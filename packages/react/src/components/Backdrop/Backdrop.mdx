@@ -75,6 +75,11 @@ the viewport's coordinates, or a list of them lit as the one box round them all.
 Nothing in the dim is focusable, and the ring is hidden from assistive technology: saying which
 step this is, and what it lights, is the step card's job.
 
+On SwiftUI and Compose, `target` is one rect in the backdrop's own coordinates, with
+`targetPadding` and `targetRadius`: the dim, its ring and the taps through the cut-out are React's.
+`KozmosTourStep` finds its target's rect and passes it as the target moves; the natives take no
+list, and the cut-out moves at once, with no glide.
+
 <Canvas>
   <Story of={BackdropStories.Target} />
 </Canvas>
