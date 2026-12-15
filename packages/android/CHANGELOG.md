@@ -6,6 +6,23 @@ Kozmos is consumed from this repository's `packages/android` source as an Androi
 
 Native source changes on `main` after the 0.19.0 snapshot below. Nothing here is tagged yet.
 
+- **`KozmosTourStep`, new (decision 70, GAP-188).** React's `TourStep` on Compose, drawn last in the `Box` it dims:
+  `target` and `anchor` are `KozmosTourTarget`s (`rememberKozmosTourTarget()`, put on a control with
+  `Modifier.kozmosTourTarget`), Backdrop's new cut-out lights the target, which still takes taps, and `anchor` places
+  the card beside another control while the target stays lit (GAP-220). The tour's name and position, Close, the
+  title, the body, the instruction (an info Notice with Pointr's cursor-02 pointer, or a warning), any content, the
+  progress bar and the footer (dismiss link, Back, secondary action, Next), with React's words and defaults;
+  `positionLabel` is a function, React's function form. With no `stepCount` no position or progress; with no Back
+  and no Next a coachmark (GAP-157). The card sits on `side`, moves to the other side where there is no room, lines
+  up by `align` (start and end follow the layout direction), keeps 16dp from the edges and points its arrow at the
+  target; with nothing to point at it sits in the middle, 420 wide. Drawn in the window, not a popup, so it is in
+  the same frame as the screen. A pane named by its title for TalkBack; focus goes to Next, else the card, as it
+  opens and with each step, and back to the anchor, else the target, when the step closes with focus in it; the
+  instruction is a polite live region mounted throughout. Escape and Back call `onClose`, a tap on the dim calls
+  `onInteractOutside`.
+- **`KozmosBackdrop`'s cut-out (GAP-189).** `target` (a rect in the backdrop's pixels), `targetPadding` (8dp) and
+  `targetRadius` (16dp), as React's: the dim covers everything but the target grown by the padding, ringed 2dp in
+  theme/600, and a tap inside it reaches what it shows. Null, the one scrim it always was.
 - **`KozmosCalendar`, new (decision 70).** React's `Calendar` on Compose: Material's inline `DatePicker` for a day
   (`value: LocalDate?`) and its inline `DateRangePicker` for a range (`value: KozmosDateRangeValue`), drawn in
   Kozmos's tokens with no surface: the chosen day and a range's ends theme/500 with the themed button's words, the
