@@ -65,7 +65,7 @@ struct KozmosTemporalField<Panel: View>: View {
             )
             .kozmosResetFocus($fieldAccessibilityFocused, offered: resets)
             .background(KozmosTemporalFieldWidth(onWidth: onWidth))
-            .kozmosPopover(isPresented: $isOpen, side: .bottom) { panel() }
+            .kozmosPanelPopover(isPresented: $isOpen) { panel() }
             if resets {
                 KozmosMixedReset(label: resetMixedLabel) {
                     // The reset goes as the field turns mixed again: VoiceOver
@@ -150,7 +150,9 @@ struct KozmosTemporalFieldBox: View {
             // A mixed field that is read only shows its several values and
             // opens nothing, as a read-only one.
             .disabled(disabled || readOnly)
-            .accessibilityElement(children: .ignore)
+            // The button itself is the element, so VoiceOver's double tap is
+            // its action: a new element round it (`children: .ignore`) took
+            // the action away, and the field could not be opened by it.
             .accessibilityLabel(Text(verbatim: name))
             .accessibilityValue(Text(verbatim: mixed ? mixedLabel : value))
             .accessibilityHint(Text(verbatim: hint ?? ""))

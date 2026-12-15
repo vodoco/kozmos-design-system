@@ -10,7 +10,10 @@ import XCTest
 /// another month's days not read; the chosen day selected, today said by
 /// the locale's word, a closed day dimmed, a read-only day text. A choice
 /// made by VoiceOver's double tap writes the binding and is reported, as a
-/// tap's is.
+/// tap's is. The keyboard's focus and its ring are read off the screen in
+/// the interaction host's app (InteractionTests'
+/// testTheCalendarOpensWithTheKeyboardOnTheChosenDay): here, in no app,
+/// UIKit's `drawHierarchy` draws nothing (the render server refuses it).
 ///
 /// Hosted in a window with accessibility automation on (without it SwiftUI
 /// builds no accessibility tree in a unit test), so iOS only: these run on
@@ -105,7 +108,11 @@ final class KozmosCalendarAccessibilityTests: XCTestCase {
             XCTAssertFalse(day.accessibilityTraits.contains(.button), "a read-only day is not a button")
             XCTAssertFalse(day.accessibilityTraits.contains(.notEnabled), "a read-only day is not dimmed")
             _ = day.accessibilityActivate()
-            try await Task.sleep(nanoseconds: 300_000_000)
+            // Then a control that does act, and its outcome waited for: the
+            // day's activation, made before it, has been handled by then,
+            // however slow the machine.
+            XCTAssertTrue(try XCTUnwrap(self.element("Next month", in: window)).accessibilityActivate())
+            try await self.until("June shown", window) { self.element("June 2026", in: window) != nil }
             XCTAssertNil(log.selection)
             XCTAssertEqual(log.values, [])
         }
@@ -213,36 +220,6 @@ final class KozmosCalendarAccessibilityTests: XCTestCase {
             let second = try XCTUnwrap(self.element("Monday, May 4, 2026", in: window)).accessibilityFrame
             XCTAssertGreaterThan(first.minX, second.minX)
         }
-    }
-
-    /// `autoFocus`: the grid takes the keyboard's focus as it appears, and
-    /// its day, the chosen one, draws React's ring (theme/600); without it,
-    /// no ring. This assumes, as KozmosTourStepTests found on the simulator,
-    /// that SwiftUI gives a focusable view the focus asked for in code with
-    /// no hardware keyboard attached.
-    @MainActor func testAutoFocusPutsTheKeyboardOnTheChosenDay() async throws {
-        guard #available(iOS 17.0, *) else { throw XCTSkip("a view takes a keyboard's focus from iOS 17") }
-        func ring(_ autoFocus: Bool) async throws -> Int {
-            let view = KozmosCalendar(selection: .constant(day(25)), locale: english, today: day(22), autoFocus: autoFocus)
-                .frame(width: 390, height: 500, alignment: .topLeading)
-            let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 500))
-            window.rootViewController = UIHostingController(rootView: view)
-            window.makeKeyAndVisible()
-            defer { window.isHidden = true }
-            try await Task.sleep(nanoseconds: 800_000_000)
-            let image = UIGraphicsImageRenderer(bounds: window.bounds).image { _ in
-                window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
-            }
-            let drawn = try RenderedPixels(image, pointWidth: 390)
-            let ink = try DrawnPixels.resolved(KozmosColors.primitivesColorsTheme600, in: .light)
-            return drawn.count(in: CGRect(x: 0, y: 0, width: 390, height: 500)) { r, g, b in
-                abs(Int(r) - Int(ink.r)) <= 6 && abs(Int(g) - Int(ink.g)) <= 6 && abs(Int(b) - Int(ink.b)) <= 6
-            }
-        }
-        let focused = try await ring(true)
-        let unfocused = try await ring(false)
-        XCTAssertGreaterThan(focused, 100, "no ring round the chosen day")
-        XCTAssertEqual(unfocused, 0, "a ring with no keyboard focus")
     }
     #endif
 }

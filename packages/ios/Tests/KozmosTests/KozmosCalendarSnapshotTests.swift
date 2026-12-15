@@ -12,11 +12,12 @@ import XCTest
 /// Kozmos's own calendar (decision 258), the cases Compose's
 /// KozmosCalendarPaparazziTest draws: one month light and dark; bounds, a
 /// closed day and today; a range over two months side by side, and stacked
-/// where they do not fit; disabled; read only; German; Arabic right to left;
-/// the largest text. Then the pickers open: the date's and the range's
-/// panels, and TimePicker's list, light, dark, in a 12-hour clock, right to
-/// left and at the largest text. May 2026 is drawn, and 22 May is today,
-/// whatever the day is, so the references never move with the date.
+/// where they do not fit; disabled; read only; German; Arabic right to left.
+/// Then the pickers open: the date's and the range's panels, the date's at
+/// the largest text in the room its popover has there, and TimePicker's
+/// list, light, dark, in a 12-hour clock, right to left and at the largest
+/// text. May 2026 is drawn, and 22 May is today, whatever the day is, so the
+/// references never move with the date.
 final class KozmosCalendarSnapshotTests: XCTestCase {
     private func day(_ day: Int, month: Int = 5) -> Date {
         DateComponents(calendar: Calendar(identifier: .gregorian), year: 2026, month: month, day: day, hour: 12).date!
@@ -93,14 +94,14 @@ final class KozmosCalendarSnapshotTests: XCTestCase {
             calendar(locale: Locale(identifier: "ar-EG")).environment(\.layoutDirection, .rightToLeft),
             named: "ar-EG-rtl"
         )
-        assertRendered(
-            calendar().environment(\.dynamicTypeSize, .accessibility5),
-            named: "largest-text"
-        )
     }
 
-    /// The pickers' panels as their popovers hold them: under the field, as
-    /// the popover draws them on a phone.
+    /// The pickers' panels as their popovers hold them, the keyboard's focus
+    /// on the day that takes it, as the calendar opens. At the largest text
+    /// the date's is drawn in the room UIKit gave its popover below the field
+    /// on the pinned iPhone, 382 by 629 (InteractionTests'
+    /// testAtTheLargestTextTheOpenCalendarScrollsToEveryDay): the panel
+    /// scrolls down, and the month sideways, from its first day.
     @MainActor func testThePickersOpen() {
         assertRendered(
             KozmosTemporalPanel(name: "Visit date", onEscape: {}) {
@@ -115,6 +116,15 @@ final class KozmosCalendarSnapshotTests: XCTestCase {
                 )
             },
             named: "date-range-picker"
+        )
+        assertRendered(
+            KozmosTemporalPanel(name: "Visit date", onEscape: {}) {
+                KozmosCalendar(selection: .constant(self.day(25)), locale: self.english, today: self.today, autoFocus: true)
+            }
+            .frame(width: 382, height: 629)
+            .environment(\.dynamicTypeSize, .accessibility5),
+            // The 382 panel and the 12 round it, wider than the iPhone 13's 390.
+            named: "date-picker-largest-text", width: 406
         )
     }
 

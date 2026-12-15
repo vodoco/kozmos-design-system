@@ -22,6 +22,8 @@ public struct KozmosPopover<PopoverContent: View>: ViewModifier {
     let title: String?
     let description: String?
     let popoverContent: () -> PopoverContent
+    /// On iOS, on whichever side UIKit has room for it (`kozmosPanelPopover`).
+    var anySide = false
     
     public init(
         isPresented: Binding<Bool>,
@@ -50,7 +52,7 @@ public struct KozmosPopover<PopoverContent: View>: ViewModifier {
     
     public func body(content: Content) -> some View {
         content
-            .popover(isPresented: $isPresented, arrowEdge: side.arrowEdge) {
+            .popover(isPresented: $isPresented, arrowEdge: arrowEdge) {
                 if #available(iOS 16.4, macOS 13.3, *) {
                     popoverBody
                         .presentationCompactAdaptation(.popover)
@@ -58,6 +60,13 @@ public struct KozmosPopover<PopoverContent: View>: ViewModifier {
                     popoverBody
                 }
             }
+    }
+
+    private var arrowEdge: Edge? {
+        #if os(iOS)
+        if anySide { return nil }
+        #endif
+        return side.arrowEdge
     }
 
     @ViewBuilder
@@ -81,6 +90,24 @@ public struct KozmosPopover<PopoverContent: View>: ViewModifier {
         } else {
             popoverContent()
         }
+    }
+}
+
+extension View {
+    /// A picker's panel (decision 258) in Kozmos's Popover: below its field
+    /// on a Mac, and on iOS on whichever side UIKit has room for it, as
+    /// React's Popover flips to the side with room. From iOS 18.1 SwiftUI
+    /// keeps a popover given an arrow edge on that one side, however little
+    /// room it has: with the bottom edge's arrow, above the field, so a field
+    /// near the top of the screen opened a sliver of its calendar. On iOS it
+    /// names no edge.
+    func kozmosPanelPopover<Content: View>(
+        isPresented: Binding<Bool>,
+        @ViewBuilder content: @escaping () -> Content
+    ) -> some View {
+        var popover = KozmosPopover(isPresented: isPresented, side: .bottom, content: content)
+        popover.anySide = true
+        return modifier(popover)
     }
 }
 

@@ -172,7 +172,7 @@ public struct KozmosDateRangePicker: View {
                 end(endLabel, shown(endDate), fromEnd: true)
             }
             // One panel for both, anchored to the two, as React's.
-            .kozmosPopover(isPresented: isOpen, side: .bottom) { panel(isOpen) }
+            .kozmosPanelPopover(isPresented: isOpen) { panel(isOpen) }
 
             // One reset for the range: the two ends were edited together.
             if resets {

@@ -273,7 +273,10 @@ struct KozmosTimeRows: View {
     let choose: (Int) -> Void
 
     var body: some View {
-        LazyVStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing25) {
+        // Every row is laid out, as React's Listbox renders every option: a
+        // lazy stack only guesses where a row it has not made yet is, so the
+        // chosen time scrolled to fell short of the view.
+        VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing25) {
             ForEach(Array(options.enumerated()), id: \.element.id) { index, option in
                 row(option, active: index == active)
                     .id(option.minutes)

@@ -579,6 +579,8 @@ private struct InteractionFixture: View {
             Text(searchQuery.isEmpty ? "empty" : searchQuery).accessibilityIdentifier("search-query")
         case "search-escape", "search-escape-sheet", "search-escape-popover":
             SearchEscapeFixture(mode: scenario) { events.append($0) }
+        case "date-picker", "date-picker-mixed", "date-picker-largest", "date-range-picker", "time-picker":
+            TemporalFixture(mode: scenario) { events.append($0) }
         case "number-unit-empty":
             KozmosNumberInput(value: .constant(nil), label: "Width", unit: "m", unitLabel: "metres")
             Button("Inspect field accessibility") {
@@ -892,6 +894,55 @@ private struct InteractionFixture: View {
         default:
             Text("Unknown fixture: \(scenario)")
         }
+    }
+}
+
+/// Decision 258's pickers, whose panels UIKit presents in a popover: in a
+/// real app, as the package's tests, which run in no app, see no
+/// presentation finish. A date, a range or a time, in UTC and US English,
+/// on 25 May 2026 with 22 May as today; "date-picker-largest" is the date
+/// launched at the largest text size. Each opening, closing and choice is
+/// reported, a date in ISO's words.
+private struct TemporalFixture: View {
+    let mode: String
+    let event: (String) -> Void
+    @State private var date = TemporalFixture.day(25)
+    @State private var end = TemporalFixture.day(29)
+    @State private var time = TemporalFixture.day(25, hour: 21)
+
+    private static let utc = TimeZone(identifier: "UTC")!
+
+    static func day(_ day: Int, hour: Int = 12) -> Date {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = utc
+        return calendar.date(from: DateComponents(year: 2026, month: 5, day: day, hour: hour))!
+    }
+
+    private static func words(_ date: Date?) -> String {
+        date.map { $0.formatted(Date.ISO8601FormatStyle(timeZone: utc)) } ?? "none"
+    }
+
+    private func opened(_ open: Bool) { event(open ? "open" : "close") }
+
+    var body: some View {
+        Group {
+            switch mode {
+            case "date-range-picker":
+                KozmosDateRangePicker(
+                    startDate: $date, endDate: $end, label: "Stay", today: Self.day(22), onOpenChange: opened,
+                    onValueChange: { event("range \(Self.words($0.start)) \(Self.words($0.end))") }
+                )
+            case "time-picker":
+                KozmosTimePicker(selection: $time, label: "Opens at", hourCycle: .h23, onOpenChange: opened,
+                                 onValueChange: { event("time \(Self.words($0))") })
+            default:
+                KozmosDatePicker(selection: $date, label: "Visit date", mixed: mode == "date-picker-mixed",
+                                 today: Self.day(22), onOpenChange: opened,
+                                 onValueChange: { event("value \(Self.words($0))") })
+            }
+        }
+        .environment(\.timeZone, Self.utc)
+        .environment(\.locale, Locale(identifier: "en_US"))
     }
 }
 

@@ -75,7 +75,8 @@ Native source changes on `main` after the 0.19.0 snapshot below. Nothing here is
 - **The date and time pickers open Kozmos's own calendar and time list (decision 258).** `KozmosDatePicker`,
   `KozmosDateRangePicker` and `KozmosTimePicker` were Kozmos fields round the system's compact pickers (decision 104);
   each is now a Kozmos field, the value in the locale's style, a chevron at its end, up while open, that opens
-  Kozmos's Popover under it, as React's do: the date picker `KozmosCalendar` on the chosen day, the range picker one
+  Kozmos's Popover under it, as React's do, else on whichever side of it UIKit has room for: the date picker
+  `KozmosCalendar` on the chosen day, the keyboard's focus and React's ring on that day as it opens, the range picker one
   range calendar, two months in a regular horizontal size class (an iPad, a large iPhone in landscape, a Mac) and
   else one on the month of the field it opened from, and the time picker React's list of times, as wide as the field,
   every `step` from the earliest time to the latest on the locale's clock or `hourCycle`'s, the chosen time marked and
