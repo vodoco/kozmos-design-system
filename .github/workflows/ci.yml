@@ -348,7 +348,7 @@ jobs:
       # ghost, outline, link and glass Button and IconButton, and twelve
       # parts' own buttons, drew a grey bezel round themselves on a Mac until
       # 2026-12-15, and the simulator never shows it.
-      - name: Verify SwiftUI Buttons Have A Style Of Kozmos's Choosing
+      - name: Verify SwiftUI Buttons And Menus Have A Style Of Kozmos's Choosing
         run: node --test scripts/ci/ios-button-styles.test.mjs && pnpm ios:buttons:check
 
       # SwiftUI sets no line tighter than the font's own: a negative line

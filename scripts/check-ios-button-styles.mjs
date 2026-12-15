@@ -1,5 +1,6 @@
 /**
- * Every SwiftUI `Button` Kozmos draws has a style of Kozmos's choosing.
+ * Every SwiftUI `Button` and `Menu` Kozmos draws has a style of Kozmos's
+ * choosing.
  *
  * A `Button` with no style takes SwiftUI's `.automatic`, which is borderless
  * on iOS and a bordered push button on macOS and on Mac-idiom Catalyst, both
@@ -10,6 +11,12 @@
  * close sat in a grey box in the card's corner, and a Mac test had been
  * written round it.
  *
+ * A `Menu` with no style is SwiftUI's automatic menu, which iOS draws as its
+ * label and a Mac as AppKit's pull-down button: a bezel and an indicator
+ * round a label AppKit draws at its own size. Until 2026-12-15 KozmosMenu, a
+ * Select's field, the LanguageSwitcher and SplitButton's menu half sat in
+ * that chrome on a Mac.
+ *
  * So, in packages/ios/Sources, each `Button(` and `Button {`:
  *
  * - sets a style in its own modifier chain (`.buttonStyle`, or one of
@@ -17,7 +24,10 @@
  *   SwiftUI's that a Mac draws as AppKit's: `.automatic`, `.bordered` and
  *   `.borderedProminent` draw a bezel, and `.borderless` draws a label's own
  *   words grey and cannot be drawn by `ImageRenderer` (use
- *   `kozmosBorderlessButtonStyle`, which is `.borderless` on iOS); or
+ *   `kozmosBorderlessButtonStyle`, which is `.borderless` on iOS). A style
+ *   set inside `#if` counts only when every branch sets one, an `#else`
+ *   among them: one set on some platforms leaves the others the system's,
+ *   and one a Mac draws as AppKit's is a problem in any branch; or
  * - is inside a view whose chain sets one, as a style set on a container
  *   reaches every button in it; or
  * - is an item of a system menu, dialog or alert (`Menu`, `.contextMenu`,
@@ -26,6 +36,13 @@
  *   (`.accessibilityActions`, `.accessibilityRepresentation`), which is read
  *   and never drawn; or
  * - is listed below, with the reason.
+ *
+ * And each `Menu(` and `Menu {` sets `kozmosMenuTriggerStyle` in its own
+ * chain or on a view round it, which is the system's menu on iOS and a
+ * button in Kozmos's borderless style, with no indicator, on a Mac. A
+ * `.menuStyle` of its own, nearer the menu, would win over it, and is a
+ * problem. A menu inside a system menu (a submenu) is one of its rows,
+ * which the system draws, as is one in a listed type.
  *
  * Code Connect files (`*.figma.swift`) are left out: they are the product's
  * code shown in Figma's Dev Mode, never drawn by Kozmos.
@@ -47,6 +64,9 @@ export const STYLE_MODIFIERS = new Set([
 /** `ViewModifier`s, used through `.modifier(...)`, that set one on every path. */
 export const STYLE_VIEW_MODIFIERS = new Set(["KozmosMapControlButtonStyle"]);
 
+/** Kozmos's modifiers that set a menu's style on every platform. */
+export const MENU_STYLE_MODIFIERS = new Set(["kozmosMenuTriggerStyle"]);
+
 /** SwiftUI's styles that a Mac draws as AppKit's buttons. */
 const APPKIT_ON_A_MAC =
   /^\s*(\.automatic|\.bordered|\.borderedProminent|\.borderless|DefaultButtonStyle\s*\(|BorderedButtonStyle\s*\(|BorderedProminentButtonStyle\s*\(|BorderlessButtonStyle\s*\()/;
@@ -61,10 +81,10 @@ const SYSTEM_DRAWN = new Set([
   "accessibilityRepresentation",
 ]);
 
-/** Buttons the rule does not fit, by file and the type they are in: the reason. */
+/** Buttons and menus the rule does not fit, by file and the type they are in: the reason. */
 export const LISTED = {
   "Components/Menu/Menu.swift:KozmosMenuRows":
-    "the rows of KozmosMenu and kozmosContextMenu, drawn only inside SwiftUI's Menu and .contextMenu, which draw their items",
+    "the rows of KozmosMenu and kozmosContextMenu, submenus among them, drawn only inside SwiftUI's Menu and .contextMenu, which draw their items",
   "Components/SplitButton/SplitButton.swift:KozmosSplitButtonMenuRows":
     "the split button's menu rows, drawn only inside its SwiftUI Menu, which draws its items",
   "Components/Select/Select.swift:KozmosSelectItem":
@@ -87,16 +107,41 @@ function closeOf(code, open) {
   return code.length;
 }
 
-/** Past spaces, line breaks and `#if`/`#else`/`#endif` lines, as a chain may hold them. */
+/** Past spaces and line breaks. */
 function skipSpace(code, i) {
-  for (;;) {
-    while (i < code.length && /\s/.test(code[i])) i++;
-    const directive = /^#(if|elseif|else|endif)\b[^\n]*/.exec(
-      code.slice(i, i + 400),
-    );
-    if (!directive) return i;
-    i += directive[0].length;
+  while (i < code.length && /\s/.test(code[i])) i++;
+  return i;
+}
+
+/**
+ * The `#if` block that starts at `i`: each branch's text, as offsets,
+ * whether one is an `#else`, and where the block ends. Null where no
+ * `#if` starts there.
+ */
+function conditional(code, i) {
+  const directive = /#(if|elseif|else|endif)\b[^\n]*\n?/g;
+  directive.lastIndex = i;
+  const branches = [];
+  let depth = 0;
+  let start = 0;
+  let hasElse = false;
+  for (let m; (m = directive.exec(code)); ) {
+    if (depth === 0 && (m.index !== i || m[1] !== "if")) return null;
+    const after = m.index + m[0].length;
+    if (m[1] === "if") {
+      if (++depth === 1) start = after;
+    } else if (m[1] === "endif") {
+      if (--depth === 0) {
+        branches.push([start, m.index]);
+        return { branches, hasElse, end: after };
+      }
+    } else if (depth === 1) {
+      branches.push([start, m.index]);
+      start = after;
+      if (m[1] === "else") hasElse = true;
+    }
   }
+  return null;
 }
 
 /** Past a call's arguments and its trailing closures, labelled or not. */
@@ -121,11 +166,27 @@ function pastCall(code, i) {
   }
 }
 
-/** The modifiers chained on the expression that ends at `i`: name and argument text. */
+/**
+ * The modifiers chained on the expression that ends at `i`: name and
+ * argument text. A `#if` block in the chain is one entry, `#if`, with each
+ * branch's chain, and whether an `#else` makes the branches every platform.
+ */
 export function chainAfter(code, i) {
   const found = [];
   for (;;) {
     const j = skipSpace(code, i);
+    const block = code.startsWith("#if", j) ? conditional(code, j) : null;
+    if (block) {
+      found.push({
+        name: "#if",
+        branches: block.branches.map(([from, to]) =>
+          chainAfter(code.slice(0, to), from),
+        ),
+        complete: block.hasElse,
+      });
+      i = block.end;
+      continue;
+    }
     const member = /^\.([A-Za-z_]\w*)/.exec(code.slice(j, j + 200));
     if (!member) return found;
     const afterName = j + member[0].length;
@@ -139,9 +200,22 @@ export function chainAfter(code, i) {
 
 const lineOf = (code, offset) => code.slice(0, offset).split("\n").length;
 
-/** Whether a chain sets a style, and whether that style draws a bezel. */
+/**
+ * Whether a chain sets a button's style, and whether that style draws a
+ * bezel. The nearest style wins, as SwiftUI's does. One set in a `#if`
+ * counts only when every branch sets one and an `#else` is among them; a
+ * branch whose style draws a bezel is a bezel wherever it is.
+ */
 function styleIn(chain) {
-  for (const { name, argument } of chain) {
+  for (const entry of chain) {
+    const { name, argument } = entry;
+    if (name === "#if") {
+      const each = entry.branches.map(styleIn);
+      if (each.some((b) => b.bezel)) return { styled: true, bezel: true };
+      if (entry.complete && each.every((b) => b.styled))
+        return { styled: true, bezel: false };
+      continue;
+    }
     if (STYLE_MODIFIERS.has(name))
       return {
         styled: true,
@@ -152,6 +226,28 @@ function styleIn(chain) {
       if (type && STYLE_VIEW_MODIFIERS.has(type))
         return { styled: true, bezel: false };
     }
+  }
+  return { styled: false, bezel: false };
+}
+
+/**
+ * Whether a chain sets a menu's style: Kozmos's, which is the system's menu
+ * on iOS and Kozmos's borderless button on a Mac. A `.menuStyle` nearer the
+ * menu wins over it, and is AppKit's pull-down on a Mac unless it is
+ * `.button` with a style of Kozmos's: a bezel, as a button's would be.
+ */
+function menuStyleIn(chain) {
+  for (const entry of chain) {
+    if (entry.name === "#if") {
+      const each = entry.branches.map(menuStyleIn);
+      if (each.some((b) => b.bezel)) return { styled: true, bezel: true };
+      if (entry.complete && each.every((b) => b.styled))
+        return { styled: true, bezel: false };
+      continue;
+    }
+    if (MENU_STYLE_MODIFIERS.has(entry.name))
+      return { styled: true, bezel: false };
+    if (entry.name === "menuStyle") return { styled: true, bezel: true };
   }
   return { styled: false, bezel: false };
 }
@@ -201,13 +297,30 @@ function types(code) {
   return found;
 }
 
-/** What one Swift file's buttons are drawn with. */
+/** The calls a rule reads, and how each finds its style. */
+const KINDS = [
+  {
+    what: "Button",
+    call: /(?<![\w.])(?:SwiftUI\.)?Button\s*[({]/g,
+    style: styleIn,
+  },
+  {
+    what: "Menu",
+    call: /(?<![\w.])(?:SwiftUI\.)?Menu\s*[({]/g,
+    style: menuStyleIn,
+  },
+];
+
+/** What one Swift file's buttons and menus are drawn with, in the file's order. */
 export function scan(source, file) {
   const code = stripSwift(source);
   const ranges = containers(code);
   const declared = types(code);
   const buttons = [];
-  for (const match of code.matchAll(/(?<![\w.])(?:SwiftUI\.)?Button\s*[({]/g)) {
+  const calls = KINDS.flatMap((kind) =>
+    [...code.matchAll(kind.call)].map((match) => ({ match, ...kind })),
+  ).sort((a, b) => a.match.index - b.match.index);
+  for (const { match, what, style: styleIn } of calls) {
     const at = match.index;
     const bracket = at + match[0].length - 1;
     const owner =
@@ -215,7 +328,12 @@ export function scan(source, file) {
         .filter((t) => t.start < at && at < t.end)
         .sort((a, b) => b.start - a.start)[0]?.name ?? "(file scope)";
     const own = styleIn(chainAfter(code, pastCall(code, bracket)));
-    const button = { key: `${file}:${owner}`, line: lineOf(code, at), owner };
+    const button = {
+      key: `${file}:${owner}`,
+      line: lineOf(code, at),
+      owner,
+      what,
+    };
     if (own.styled) {
       buttons.push({ ...button, how: own.bezel ? "bezel" : "own" });
       continue;
@@ -227,7 +345,9 @@ export function scan(source, file) {
     const container = around.find(
       (r) => styleIn(chainAfter(code, pastCall(code, r.close + 1))).styled,
     );
-    if (system && (!container || system.open > container.open)) {
+    // The nearer wins; a style set on the system's menu itself is its
+    // trigger's, and does not reach the rows it draws.
+    if (system && (!container || system.open >= container.open)) {
       buttons.push({
         ...button,
         how: "system",
@@ -267,13 +387,17 @@ export function check(root) {
   for (const full of swiftFiles(sources)) {
     const file = path.relative(sources, full);
     for (const b of scan(fs.readFileSync(full, "utf8"), file)) {
-      const where = `${b.key} (line ${b.line})`;
+      const where = `${b.key} (line ${b.line}, ${b.what})`;
       if (b.how === "own") passes.push(`${where} sets its style`);
       else if (b.how === "container")
         passes.push(`${where} takes the style set at line ${b.by}`);
       else if (b.how === "system")
         passes.push(
           `${where} is an item of ${b.by}, which the system draws or reads`,
+        );
+      else if (b.how === "bezel" && b.what === "Menu")
+        problems.push(
+          `${where} sets a .menuStyle of its own, or one on only some platforms, which a Mac draws as AppKit's pull-down: use kozmosMenuTriggerStyle`,
         );
       else if (b.how === "bezel")
         problems.push(
@@ -282,9 +406,13 @@ export function check(root) {
       else if (LISTED[b.key]) {
         listedSeen.add(b.key);
         passes.push(`${where} is listed: ${LISTED[b.key]}`);
+      } else if (b.what === "Menu") {
+        problems.push(
+          `${where} is a Menu with no kozmosMenuTriggerStyle, or one set on only some platforms, so a Mac draws it as AppKit's pull-down button round its label: give it kozmosMenuTriggerStyle, which keeps iOS's menu`,
+        );
       } else {
         problems.push(
-          `${where} is a Button with no style, so a Mac draws it as a bordered push button: give it one (kozmosBorderlessButtonStyle draws what iOS's automatic style does), or one on a view round it`,
+          `${where} is a Button with no style, or one set on only some platforms, so a Mac draws it as a bordered push button: give it one (kozmosBorderlessButtonStyle draws what iOS's automatic style does), or one on a view round it`,
         );
       }
     }
@@ -292,7 +420,7 @@ export function check(root) {
   for (const key of Object.keys(LISTED)) {
     if (!listedSeen.has(key))
       problems.push(
-        `${key} is listed but has no unstyled button there: take it off the list`,
+        `${key} is listed but has no unstyled button or menu there: take it off the list`,
       );
   }
   return { problems, passes };
@@ -306,11 +434,11 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   for (const line of problems) console.log(`  FAIL  ${line}`);
   if (problems.length) {
     console.error(
-      `\n${problems.length} SwiftUI button(s) take the system's style, which draws a bezel on a Mac. See the header of scripts/check-ios-button-styles.mjs.`,
+      `\n${problems.length} SwiftUI button(s) or menu(s) take the system's style, which draws AppKit's chrome on a Mac. See the header of scripts/check-ios-button-styles.mjs.`,
     );
     process.exit(1);
   }
   console.log(
-    `\nEvery SwiftUI button Kozmos draws has a style of its own choosing (${passes.length}).`,
+    `\nEvery SwiftUI button and menu Kozmos draws has a style of its own choosing (${passes.length}).`,
   );
 }
