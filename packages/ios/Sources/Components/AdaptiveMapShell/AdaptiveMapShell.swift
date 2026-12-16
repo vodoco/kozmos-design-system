@@ -244,6 +244,9 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
     @State private var bottomControlsHeight: CGFloat = 0
     @State private var cornerWidths: [Int: CGFloat] = [:]
     @State private var sidePanelHeight: CGFloat = 0
+    /// True while the panel's content fills the panel, as the assistant does
+    /// (GAP-124): the shell then keeps no 16 below it.
+    @State private var panelFills = false
     private let topBar: TopBar
     private let panel: Panel
     private let panelHeader: AnyView?
@@ -527,13 +530,17 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
     /// bottom padding tops it up rather than adding to it.
     static var panelContentBottom: CGFloat { panelContentSpacing }
 
+    /// What the panel leaves below content that fills it: nothing, as
+    /// React's `panelFills`, since the part ends itself (GAP-124).
+    private var contentBottom: CGFloat { panelFills ? 0 : Self.panelContentBottom }
+
     /// The panel's content, told what the panel leaves above and below it.
     private var hostedPanel: some View {
         let top = panelContentTop(isRegularWidth: isRegularWidth)
         return panel
             .environment(\.kozmosPanelInsetTop, top.inset)
             .environment(\.kozmosPanelClearanceTop, top.clearance)
-            .environment(\.kozmosPanelInsetBottom, Self.panelContentBottom)
+            .environment(\.kozmosPanelInsetBottom, contentBottom)
             .padding(.top, !drawsGrabber(isRegularWidth: isRegularWidth) && panelHeader == nil ? Self.panelContentSpacing : 0)
     }
 
@@ -1120,6 +1127,7 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
             .onPreferenceChange(KozmosTopControlsHeightKey.self) { topControlsHeight = $0 }
             .onPreferenceChange(KozmosMapShellStatusSizeKey.self) { statusSize = $0 }
             .onPreferenceChange(KozmosSidePanelHeightKey.self) { sidePanelHeight = $0 }
+            .onPreferenceChange(KozmosPanelFillsKey.self) { panelFills = $0 }
             .onPreferenceChange(KozmosAttributionHeightKey.self) {
                 attributionHeight = $0
                 if !attributionCompact { attributionFullHeight = $0 }
@@ -1238,7 +1246,7 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
                     // `KozmosPanelScrollView` runs to the panel's edge while
                     // it scrolls and its last row stops 16 above it.
                     hostedPanel
-                        .modifier(KozmosPanelBottomInset(height: Self.panelContentBottom))
+                        .modifier(KozmosPanelBottomInset(height: contentBottom))
                 }
             }
             .environment(\.kozmosPanelFitsContent, true)
@@ -1281,7 +1289,7 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
                                 // inset would take the whole proposal and the
                                 // sheet would stop fitting. The content ends
                                 // 16 above the bottom safe area (GAP-085).
-                                .padding(.bottom, safeArea.bottom + Self.panelContentBottom)
+                                .padding(.bottom, safeArea.bottom + contentBottom)
                                 .padding(.leading, safeArea.leading)
                                 .padding(.trailing, safeArea.trailing)
                                 .frame(maxWidth: .infinity, alignment: .top)
@@ -1302,7 +1310,7 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
 
                         hostedPanel
                             .environment(\.kozmosPanelScrollEnabled, panelScrollEnabled(in: geometry.size.height, docked: true, safeArea: safeArea))
-                            .modifier(KozmosSheetSafeArea(safeArea: safeArea, contentBottom: Self.panelContentBottom))
+                            .modifier(KozmosSheetSafeArea(safeArea: safeArea, contentBottom: contentBottom))
                             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                     }
                     // An explicit height rather than a cap: the panel is laid

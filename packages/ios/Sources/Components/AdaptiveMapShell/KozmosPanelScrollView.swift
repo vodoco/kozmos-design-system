@@ -97,6 +97,18 @@ public extension EnvironmentValues {
     }
 }
 
+/// Whether a part fills the shell's panel, as React's
+/// `MapShellPanelFillContext` (GAP-124): the assistant, whose header and
+/// input stay put while only its thread scrolls. The part sets it while it is
+/// shown; the shell then keeps no 16 below the content, since the part ends
+/// itself, and tells the content so (`kozmosPanelInsetBottom` zero). Beside
+/// the map the panel takes its whole cap, as the part asks for all the height
+/// it is offered.
+struct KozmosPanelFillsKey: PreferenceKey {
+    static var defaultValue = false
+    static func reduce(value: inout Bool, nextValue: () -> Bool) { value = value || nextValue() }
+}
+
 struct KozmosPanelSurfaceKey: EnvironmentKey {
     static let defaultValue: KozmosSurfaceStyle? = nil
 }
