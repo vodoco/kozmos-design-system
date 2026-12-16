@@ -52,7 +52,7 @@ public struct KozmosAIInputBar<Trailing: View>: View {
     ///     nil draws no microphone (decision 37).
     ///   - onVoiceEnd: Called when the visitor ends one.
     ///   - voiceState: What the voice conversation is doing.
-    ///   - voiceStartLabel ... voiceErrorLabel: React's seven voice labels,
+    ///   - voiceStartLabel ... voiceErrorLabel: React's eight voice labels,
     ///     with its words. An empty one is not announced.
     ///   - trailing: The product's control inside the field, at its end.
     public init(
@@ -234,7 +234,7 @@ public extension KozmosAIInputBar where Trailing == EmptyView {
     }
 }
 
-/// React's seven voice labels and its start label.
+/// React's eight voice labels: the start, the end, and one for each change.
 struct KozmosAIVoiceLabels: Equatable {
     var start = "Start voice conversation"
     var end = "End voice conversation"
