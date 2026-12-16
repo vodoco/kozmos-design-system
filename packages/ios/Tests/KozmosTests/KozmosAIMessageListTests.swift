@@ -157,30 +157,59 @@ final class KozmosAIMessageListTests: XCTestCase {
     }
 
     /// `live` off, as React's `aria-live="off"` during a voice conversation:
-    /// nothing is announced.
+    /// nothing is announced. Heard first with it on, so the quiet is the
+    /// switch's, not a host that hears nothing.
     @MainActor func testLiveOffAnnouncesNothing() async throws {
         let ear = KozmosAssistantEar()
         let thread = Thread([])
-        thread.live = false
         let close = await kozmosAssistantHost(Host(thread: thread, say: ear.say))
         defer { close() }
+        thread.turns.append(.visitor("Is it open now?"))
+        await kozmosAssistantSettle()
+        XCTAssertEqual(ear.take(), ["You said, Is it open now?"], "with live on, an arrival is heard")
+        thread.live = false
+        await kozmosAssistantSettle()
         thread.turns.append(.visitor("Where is the lift?"))
         thread.turns.append(.reply("Beside gate 12.", .complete))
         await kozmosAssistantSettle()
         XCTAssertEqual(ear.take(), [])
     }
 
+    @MainActor private final class Outside: ObservableObject {
+        @Published var inside: [String] = []
+        @Published var outside: [String] = []
+    }
+
+    /// The turns of a thread, and turns beside it in no thread, all hearing
+    /// the same voice.
+    private struct OutsideHost: View {
+        @ObservedObject var turns: Outside
+        let say: (String) -> Void
+
+        var body: some View {
+            VStack {
+                KozmosAIMessageList {
+                    ForEach(turns.inside, id: \.self) { KozmosUserMessage($0) }
+                }
+                ForEach(turns.outside, id: \.self) { KozmosAIMessage($0) }
+            }
+            .environment(\.kozmosAssistantSay, say)
+        }
+    }
+
     /// Outside a thread a turn says nothing of itself: React's log is the
-    /// list.
+    /// list. A turn that arrives in the thread beside it is heard first, so
+    /// the quiet is the turn's, not a host that hears nothing.
     @MainActor func testATurnOutsideAThreadSaysNothing() async throws {
         let ear = KozmosAssistantEar()
-        let close = await kozmosAssistantHost(
-            VStack {
-                KozmosUserMessage("Where is the lift?")
-                KozmosAIMessage("Beside gate 12.")
-            }
-            .environment(\.kozmosAssistantSay, ear.say))
+        let turns = Outside()
+        let close = await kozmosAssistantHost(OutsideHost(turns: turns, say: ear.say))
         defer { close() }
+        turns.inside.append("Where is the lift?")
+        await kozmosAssistantSettle()
+        XCTAssertEqual(ear.take(), ["You said, Where is the lift?"], "a turn arriving in the thread is heard")
+        turns.outside.append("Beside gate 12.")
+        await kozmosAssistantSettle()
         XCTAssertEqual(ear.take(), [])
     }
 
@@ -234,36 +263,8 @@ final class KozmosAIMessageListTests: XCTestCase {
         }
     }
 
-    /// The thread is a container named by its label; its turns are its own
-    /// elements.
-    @MainActor func testVoiceOverFindsTheThreadByItsLabel() async throws {
-        let view = KozmosAIMessageList {
-            KozmosUserMessage("Where is the lift?")
-            KozmosAIMessage("Beside gate 12.")
-        }
-        try await inspectAccessibility(view) { window in
-            let nodes = accessibilityNodes(window)
-            let labels = accessibilityElements(window).compactMap(\.accessibilityLabel)
-            // Where the walk stops, for a failure: VoiceOver's tree, and what
-            // the scroll views in the view hierarchy hold, which the walk
-            // reaches only through the tree.
-            let scrollers = self.views(in: window).compactMap { $0 as? UIScrollView }
-            let underScrollers: [[String]] = scrollers.map { scroller in
-                self.accessibilityElements(scroller).compactMap { $0.accessibilityLabel }
-            }
-            let dump = "the elements: \(labels)\nthe tree:\n\(describeAccessibility(window))\n"
-                + "scroll views in the view hierarchy: \(scrollers.count); the elements under each: \(underScrollers)"
-            XCTAssertTrue(nodes.contains { $0.accessibilityLabel == "Assistant conversation" }, "no container named by the label; \(dump)")
-            XCTAssertFalse(nodes.first { $0.accessibilityLabel == "Assistant conversation" }?.isAccessibilityElement ?? false,
-                           "the container swallowed its turns; \(dump)")
-            XCTAssertTrue(labels.contains("You said, Where is the lift?"), "the visitor's turn is not found; \(dump)")
-            XCTAssertTrue(labels.contains("Assistant said, Beside gate 12."), "the reply is not found; \(dump)")
-        }
-    }
-
-    /// Every view under `view`, the view hierarchy rather than VoiceOver's.
-    @MainActor private func views(in view: UIView) -> [UIView] {
-        [view] + view.subviews.flatMap { views(in: $0) }
-    }
+    // The thread's name and its turns' names are
+    // InteractionTests.testAssistantThreadIsNamedAndItsTurnsAreFound's: a
+    // unit process's walk stops at a SwiftUI scroll view.
     #endif
 }

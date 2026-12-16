@@ -55,6 +55,8 @@ private struct InteractionFixture: View {
         ProcessInfo.processInfo.arguments.dropFirst().first ?? ""] ?? ""
     @State private var otpLength = ProcessInfo.processInfo.arguments.dropFirst().first == "otp-length" ? 7 : 6
     @State private var otpSubmitted: [String] = []
+    /// The assistant's input bar scenarios' words, the host's to hold and clear.
+    @State private var assistantQuestion = ""
     /// The Select scenario's chosen option.
     @State private var selectCategory = "gates"
     // Decision 132's field ends: Search's clear, NumberInput's unit, Slider's readout.
@@ -579,6 +581,24 @@ private struct InteractionFixture: View {
             Text(searchQuery.isEmpty ? "empty" : searchQuery).accessibilityIdentifier("search-query")
         case "search-escape", "search-escape-sheet", "search-escape-popover":
             SearchEscapeFixture(mode: scenario) { events.append($0) }
+        case "ai-input-bar", "ai-input-bar-unavailable":
+            // The assistant's input bar with a microphone, idle or
+            // unavailable: what VoiceOver finds, which a unit process's walk
+            // cannot read for a text field.
+            KozmosAIInputBar(text: $assistantQuestion, onSubmit: { words in
+                events.append("submit \(words)")
+                assistantQuestion = ""
+            }, onVoiceStart: { events.append("voice start") }, onVoiceEnd: { events.append("voice end") },
+               voiceState: scenario == "ai-input-bar-unavailable" ? .unavailable : .idle)
+        case "ai-thread":
+            // The assistant's thread, labelled, with a turn each way: its
+            // turns sit in a scroll view, which no walk in a test process
+            // reaches.
+            KozmosAIMessageList(label: "Assistant conversation") {
+                KozmosUserMessage("Where is the lift?")
+                KozmosAIMessage("Beside gate 12.")
+            }
+            .frame(height: 300)
         case "date-picker", "date-picker-mixed", "date-picker-largest", "date-range-picker", "time-picker",
              "time-picker-largest", "date-picker-held-open", "date-range-picker-held-open", "time-picker-held-open",
              "date-picker-locks", "date-range-picker-locks", "time-picker-locks", "date-range-picker-controlled",

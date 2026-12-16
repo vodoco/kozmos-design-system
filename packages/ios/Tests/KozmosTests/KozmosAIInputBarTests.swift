@@ -153,17 +153,20 @@ final class KozmosAIInputBarTests: XCTestCase {
 
     @MainActor private final class Voice: ObservableObject {
         @Published var state: KozmosAIVoiceState
-        init(_ state: KozmosAIVoiceState) { self.state = state }
+        @Published var microphone: Bool
+        init(_ state: KozmosAIVoiceState, microphone: Bool = true) {
+            self.state = state
+            self.microphone = microphone
+        }
     }
 
     private struct Host: View {
         @ObservedObject var voice: Voice
-        let microphone: Bool
         let say: (String) -> Void
 
         var body: some View {
             KozmosAIInputBar(text: .constant(""), onSubmit: { _ in },
-                             onVoiceStart: microphone ? {} : nil, onVoiceEnd: {}, voiceState: voice.state)
+                             onVoiceStart: voice.microphone ? {} : nil, onVoiceEnd: {}, voiceState: voice.state)
                 .environment(\.kozmosAssistantSay, say)
         }
     }
@@ -174,7 +177,7 @@ final class KozmosAIInputBarTests: XCTestCase {
     @MainActor func testTheBarAnnouncesChangesNotTheFirstState() async throws {
         let ear = KozmosAssistantEar()
         let voice = Voice(.listening)
-        let close = await kozmosAssistantHost(Host(voice: voice, microphone: true, say: ear.say))
+        let close = await kozmosAssistantHost(Host(voice: voice, say: ear.say))
         defer { close() }
         XCTAssertEqual(ear.take(), [], "the first-drawn state was announced")
         voice.state = .speaking
@@ -187,21 +190,31 @@ final class KozmosAIInputBarTests: XCTestCase {
         XCTAssertEqual(ear.take(), [])
     }
 
+    /// With no microphone a change of state says nothing. Heard first with
+    /// one, so the quiet is the microphone's absence, not a host that hears
+    /// nothing.
     @MainActor func testWithNoMicrophoneNothingIsAnnounced() async throws {
         let ear = KozmosAssistantEar()
         let voice = Voice(.idle)
-        let close = await kozmosAssistantHost(Host(voice: voice, microphone: false, say: ear.say))
+        let close = await kozmosAssistantHost(Host(voice: voice, say: ear.say))
         defer { close() }
         voice.state = .listening
+        await kozmosAssistantSettle()
+        XCTAssertEqual(ear.take(), ["Listening…"], "with a microphone, a change is heard")
+        voice.microphone = false
+        await kozmosAssistantSettle()
+        _ = ear.take()
+        voice.state = .speaking
         await kozmosAssistantSettle()
         XCTAssertEqual(ear.take(), [])
     }
 
     #if os(iOS)
-    /// VoiceOver finds the field by its name, send disabled while empty, and
-    /// the microphone by what a press does; no microphone without
-    /// onVoiceStart (decision 37).
-    @MainActor func testVoiceOverNamesTheFieldSendAndTheMicrophone() async throws {
+    /// VoiceOver finds send, disabled while empty, and the microphone by
+    /// what a press does; no microphone without onVoiceStart (decision 37).
+    /// The field's name is InteractionTests.testAssistantInputBarIsNamedForVoiceOver's:
+    /// a unit process's walk gives a hosted text field no element.
+    @MainActor func testVoiceOverNamesSendAndTheMicrophone() async throws {
         let bar = VStack {
             KozmosAIInputBar(text: .constant(""), onSubmit: { _ in }, onVoiceStart: {}, onVoiceEnd: {},
                              voiceState: .listening)
@@ -212,10 +225,11 @@ final class KozmosAIInputBarTests: XCTestCase {
             XCTAssertTrue(send.accessibilityTraits.contains(.notEnabled), "send takes empty words")
             let microphone = try accessibilityElement(named: "End voice conversation", in: window)
             XCTAssertFalse(microphone.accessibilityTraits.contains(.notEnabled))
-            XCTAssertNoThrow(try accessibilityElement(named: "Ask the assistant", in: window))
         }
         let quiet = VStack { KozmosAIInputBar(text: .constant(""), onSubmit: { _ in }); Spacer() }
         try await inspectAccessibility(quiet) { window in
+            // Send is found, so the walk reaches the bar's buttons.
+            XCTAssertNoThrow(try accessibilityElement(named: "Send", in: window))
             let labels = accessibilityElements(window).compactMap(\.accessibilityLabel)
             XCTAssertFalse(labels.contains { $0.contains("voice conversation") })
         }
