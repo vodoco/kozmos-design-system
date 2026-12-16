@@ -28,6 +28,10 @@ public struct KozmosIconButton: View {
     /// A part's close, remove or clear (decision 253): Pointr's `x-close` at
     /// this size, the size its web twin draws, in place of an SF Symbol.
     var closeMarkSize: CGFloat? = nil
+    /// A part's own mark, a Pointr glyph its web twin draws, in place of an
+    /// SF Symbol: AIInputBar's send (`Send01`, GAP-141), at `partGlyphSize`.
+    var partGlyph: String? = nil
+    var partGlyphSize: CGFloat = 20
     /// False under a `.disabled` set round the button: drawn as `isDisabled` is.
     @Environment(\.isEnabled) private var isEnabled
 
@@ -76,6 +80,22 @@ public struct KozmosIconButton: View {
         self.init(iconName: "x-close", variant: variant, size: size, action: action)
         self.closeMarkSize = closeMarkSize
     }
+
+    /// A part's own mark: the Pointr glyph `component` names in
+    /// `KozmosPointrIconPaths.part`, stroked at `glyphSize`, as its web twin
+    /// draws it. AIInputBar's send is `Send01` at 20.
+    init(
+        partGlyph component: String,
+        glyphSize: CGFloat,
+        variant: KozmosIconButtonVariant = .ghost,
+        size: KozmosIconButtonSize = .default,
+        isDisabled: Bool = false,
+        action: @escaping () -> Void
+    ) {
+        self.init(iconName: component, variant: variant, size: size, isDisabled: isDisabled, action: action)
+        self.partGlyph = component
+        self.partGlyphSize = glyphSize
+    }
     
     public var body: some View {
         Button(action: action) {
@@ -91,6 +111,11 @@ public struct KozmosIconButton: View {
                             .accessibilityHidden(true)
                     } else if let closeMarkSize {
                         KozmosCloseMark(size: closeMarkSize)
+                    } else if let partGlyph, let glyph = KozmosPointrIconPaths.part(partGlyph)
+                        .flatMap({ KozmosPointrGlyph.outline($0.joined(separator: " ")) }) {
+                        glyph
+                            .stroke(style: KozmosPointrGlyph.style(size: partGlyphSize))
+                            .frame(width: partGlyphSize, height: partGlyphSize)
                     } else {
                         Image(systemName: iconName)
                             .font(iconFont)
