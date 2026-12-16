@@ -159,8 +159,10 @@ private class KozmosAICompanionPanelMemory {
  * [covering] is what the open panel is laid over and fills, React's panel
  * placed `absolute inset-0` in its frame (GAP-93): while it is open, what it
  * covers is out of reach — TalkBack does not find it, Tab does not step back
- * into it, and no press reaches it — and it is given back as the panel
- * closes. Without it the panel is in its caller's layout and covers nothing.
+ * into it, no press reaches it, and a request for focus on a control in it,
+ * through the product's own FocusRequester too, is refused, focus staying
+ * where it was — and it is given back as the panel closes. Without it the
+ * panel is in its caller's layout and covers nothing.
  *
  * A hardware keyboard's Escape, and the system's Back, close it when
  * [onClose] is given; an Escape a part inside has used is left alone. Inside
@@ -258,7 +260,15 @@ fun KozmosAICompanionPanel(
                 // Out of TalkBack's reach while it is covered.
                 .then(if (isOpen) Modifier.clearAndSetSemantics { } else Modifier)
                 .focusRequester(coveredFocus)
-                // And of a request's: focus sent into it is refused.
+                // And out of a request's. In Compose 1.6.0 a request on any
+                // control in here, the product's own FocusRequester on it
+                // included, walks up to this group first and, while the
+                // group does not hold focus, asks its `enter`
+                // (performCustomRequestFocus, then performCustomEnter), which
+                // refuses: the request does nothing and focus stays where it
+                // was, as React's inert frame leaves it. It does not refuse a
+                // move inside the group while focus is already in it. Tab is
+                // kept out by the layout below, not by this.
                 .focusProperties { if (isOpen) enter = { FocusRequester.Cancel } }
                 .focusGroup()
                 // Measured, so it keeps its size and state, but not placed

@@ -34,7 +34,10 @@ thread, for a `Notice` or an offline `EmptyState`.
 On SwiftUI `open` is a binding and on Compose a Boolean, each left out to mean
 open, as React's. On SwiftUI `.kozmosAICompanionPanel(open:...)` lays the panel
 over a view and puts that view out of reach while it is open; on Compose
-`covering` is the content the panel lays itself over. On both,
+`covering` is the content the panel lays itself over, out of reach in the same
+way: while the panel is open, a request for focus on a control `covering` holds,
+through the product's own `FocusRequester` too, is refused and focus stays where
+it was, as React's inert frame leaves it. On both,
 `onOpenAutoFocus` and `onCloseAutoFocus` return `true` where React's handler
 calls `preventDefault()`, and in `AdaptiveMapShell`'s panel the assistant fills
 the panel as React's does. Compose's headings have no level, so `titleLevel` is
