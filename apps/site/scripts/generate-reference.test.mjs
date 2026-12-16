@@ -247,8 +247,12 @@ test("the generator reads the repository's components as they are", () => {
     figma: "linked",
   });
   assert.equal(byName.get("Button").storybook, "/docs/components-button--docs");
-  // Not on iOS yet, which is what a SwiftUI tab once failed to say.
-  assert.equal(byName.get("AICompanionPanel").platforms.swiftui, "not-yet");
+  // On both natives since GAP-141 (16 Dec 2026), and "not-yet" there until
+  // then, which is what a SwiftUI tab once failed to say.
+  assert.equal(byName.get("AICompanionPanel").platforms.swiftui, "implemented");
+  assert.equal(byName.get("AICompanionPanel").platforms.compose, "implemented");
+  // A Dashboard module is a web part: no native, by design (decision 88).
+  assert.equal(byName.get("KeyValueList").platforms.swiftui, "not-expected");
   // A provider: no Figma component set, by design.
   assert.equal(byName.get("ThemeProvider").platforms.figma, "not-expected");
   // No docs page: its first story instead.
