@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -56,10 +57,17 @@ class KozmosActionCardPaparazziTest {
                 LocalDensity provides Density(device.density, fontScale)
             ) {
                 KozmosMaterialTheme {
-                    Column(
-                        modifier = Modifier.width(400.dp).background(KozmosThemeTokens.primitivesColorsBackground0).padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(24.dp)
-                    ) { content() }
+                    // The ink a product's surface gives its own text, as
+                    // AICompanionPanel does: the rows are the product's
+                    // Material Text, which would else draw Material's default
+                    // black, unread on the dark theme's fill. The card's own
+                    // title keeps its own ink.
+                    CompositionLocalProvider(LocalContentColor provides KozmosThemeTokens.primitivesColorsForeground0) {
+                        Column(
+                            modifier = Modifier.width(400.dp).background(KozmosThemeTokens.primitivesColorsBackground0).padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(24.dp)
+                        ) { content() }
+                    }
                 }
             }
         }

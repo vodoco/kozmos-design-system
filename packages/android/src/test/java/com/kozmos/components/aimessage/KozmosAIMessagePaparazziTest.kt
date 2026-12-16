@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -87,11 +88,17 @@ class KozmosAIMessagePaparazziTest {
                 LocalDensity provides Density(device.density, fontScale)
             ) {
                 KozmosMaterialTheme {
-                    // The thread's muted fill, so the bubble's card fill and edge show.
-                    Column(
-                        modifier = Modifier.width(400.dp).background(KozmosThemeTokens.primitivesColorsBackground100).padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
-                    ) { content() }
+                    // The ink a product's surface gives its own text, as
+                    // AICompanionPanel does: the card's rows are the product's
+                    // Material Text, which would else draw Material's default
+                    // black, unread on the dark theme's fill.
+                    CompositionLocalProvider(LocalContentColor provides KozmosThemeTokens.primitivesColorsForeground0) {
+                        // The thread's muted fill, so the bubble's card fill and edge show.
+                        Column(
+                            modifier = Modifier.width(400.dp).background(KozmosThemeTokens.primitivesColorsBackground100).padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(16.dp)
+                        ) { content() }
+                    }
                 }
             }
         }
