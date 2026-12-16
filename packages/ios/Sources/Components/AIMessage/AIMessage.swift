@@ -7,9 +7,9 @@ import SwiftUI
 ///
 /// `status` is the reply's state. Streaming, three dots in the primary colour
 /// pulse before the words, as React's do, and rest at full strength while the
-/// reader asks for less motion (React's keep pulsing). Timed out, the words
-/// are `timedOutLabel` unless the product passes its own, in the muted
-/// colour.
+/// reader asks for less motion, where React's still pulse (they are to rest
+/// too, in a later change). Timed out, the words are `timedOutLabel` unless
+/// the product passes its own, in the muted colour.
 ///
 /// VoiceOver reads the bubble as one element: `speakerLabel`, then
 /// `streamingLabel` while it streams, then the words: "Assistant said,
@@ -26,6 +26,9 @@ public struct KozmosAIMessage<Trailing: View, ActionCard: View>: View {
     let speakerLabel: String
     let trailing: Trailing
     let actionCard: ActionCard
+    /// The space after the streaming dots, 8 at the default text size,
+    /// growing with the words as React's `me-2` does.
+    @ScaledMetric(relativeTo: .subheadline) private var dotsEnd: CGFloat = 8
 
     /// - Parameters:
     ///   - text: The reply's words, as they stream in; nil while there are
@@ -97,7 +100,7 @@ public struct KozmosAIMessage<Trailing: View, ActionCard: View>: View {
     }
 
     private var bubble: some View {
-        HStack(alignment: .firstTextBaseline, spacing: KozmosDimensions.primitivesLayoutSpacing100) {
+        HStack(alignment: .firstTextBaseline, spacing: dotsEnd) {
             if status == .streaming {
                 // The dots' bottom on the words' baseline, as React's
                 // inline-flex row sits on it.
@@ -175,7 +178,9 @@ public extension KozmosAIMessage where ActionCard == EmptyView {
 }
 
 /// The three dots of a streaming reply, as React's: 6 by 6 pills in the
-/// primary colour, 4 apart, each pulsing as Tailwind's `animate-pulse` does
+/// primary colour, 4 apart, at the default text size, growing with Dynamic
+/// Type along the words' curve as React's rem and Compose's sp do; each
+/// pulsing as Tailwind's `animate-pulse` does
 /// (2 s, to half strength and back, `cubic-bezier(0.4, 0, 0.6, 1)`), the
 /// second 150 ms and the third 300 ms after the first. At rest at full
 /// strength while the reader asks for less motion. Hidden from VoiceOver: the
@@ -184,10 +189,12 @@ struct KozmosStreamingDots: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.kozmosAssistantMotion) private var motion
     @State private var start = Date()
+    /// A dot's side and the space between dots, scaled with the words.
+    @ScaledMetric(relativeTo: .subheadline) private var side: CGFloat = 6
+    @ScaledMetric(relativeTo: .subheadline) private var gap: CGFloat = 4
 
     static let delays: [Double] = [0, 0.15, 0.3]
     static let period: Double = 2
-    static let side: CGFloat = 6
 
     var moves: Bool { Self.moves(motion: motion, reduceMotion: reduceMotion) }
 
@@ -209,11 +216,11 @@ struct KozmosStreamingDots: View {
     }
 
     private func dots(at elapsed: Double?) -> some View {
-        HStack(spacing: KozmosDimensions.primitivesLayoutSpacing50) {
+        HStack(spacing: gap) {
             ForEach(Self.delays.indices, id: \.self) { index in
                 Capsule()
                     .fill(KozmosColors.primitivesColorsTheme600)
-                    .frame(width: Self.side, height: Self.side)
+                    .frame(width: side, height: side)
                     .opacity(elapsed.map { Self.opacity(elapsed: $0, delay: Self.delays[index]) } ?? 1)
             }
         }

@@ -83,6 +83,36 @@ final class KozmosAIMessageTests: XCTestCase {
 
     /// The dots rest at full strength, still, when the reader asks for less
     /// motion, or a snapshot turns motion off; they pulse otherwise.
+    /// The dots grow with the reader's text size, as React's rem and
+    /// Compose's sp do: 6 by 6, 4 apart, three wide at the default size,
+    /// larger at the largest accessibility size.
+    @MainActor func testTheDotsGrowWithTheText() async {
+        func dots(_ textSize: DynamicTypeSize) async -> CGRect {
+            let box = KozmosAssistantFrame()
+            let close = await kozmosAssistantHost(
+                KozmosStreamingDots()
+                    .kozmosAssistantMeasured(box)
+                    .environment(\.kozmosAssistantMotion, false)
+                    .environment(\.dynamicTypeSize, textSize)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading),
+                size: CGSize(width: 200, height: 100))
+            close()
+            return box.frame
+        }
+        let normal = await dots(.large)
+        XCTAssertEqual(normal.height, 6, accuracy: 0.01, "a dot at the default size")
+        XCTAssertEqual(normal.width, 6 * 3 + 4 * 2, accuracy: 0.01, "three dots 4 apart at the default size")
+        let largest = await dots(.accessibility5)
+        #if os(iOS)
+        XCTAssertGreaterThan(largest.height, 6 * 1.5, "a dot at the largest size: \(largest.size), at the default \(normal.size)")
+        XCTAssertEqual(largest.width / largest.height, normal.width / normal.height, accuracy: 0.05,
+                       "the gaps grow with the dots: \(largest.size)")
+        #else
+        // A Mac has no Dynamic Type: the size it is given changes nothing.
+        XCTAssertEqual(largest.height, normal.height, accuracy: 0.01)
+        #endif
+    }
+
     func testTheDotsRestWithLessMotion() {
         XCTAssertTrue(KozmosStreamingDots.moves(motion: true, reduceMotion: false))
         XCTAssertFalse(KozmosStreamingDots.moves(motion: true, reduceMotion: true))
