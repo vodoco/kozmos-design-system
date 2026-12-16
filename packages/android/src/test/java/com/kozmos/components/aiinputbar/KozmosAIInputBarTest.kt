@@ -12,11 +12,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.FocusManager
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.kozmos.components.LiveSemantics
+import com.kozmos.components.ReadNode
 import com.kozmos.components.ReadSemantics
 import com.kozmos.components.live
 import com.kozmos.components.readSemantics
@@ -127,6 +132,19 @@ class KozmosAIInputBarTest {
 
     private fun ReadSemantics.field() = merged.single { it.setText != null }
 
+    /**
+     * The microphone: the button named [name]. React's `role="status"` span
+     * repeats the same words while the state is news, so a name alone can
+     * find two nodes; the region is read on its own, by [region].
+     */
+    private fun ReadSemantics.microphone(name: String): ReadNode {
+        val found = merged.filter { it.role == Role.Button && it.description == name }
+        check(found.size == 1) { "expected one button named \"$name\", found ${found.size} among ${merged.map { "${it.role}: ${it.description}" }}" }
+        return found.single()
+    }
+
+    private fun ReadSemantics.region() = unmerged.single { it.liveRegion == LiveRegionMode.Polite }.description
+
     @Test fun theFieldIsNamedAndSendIsOffUntilThereAreWords() {
         val empty = read { KozmosAIInputBar(value = "", onValueChange = {}, onSubmit = {}) }
         assertEquals("Ask the assistant", empty.field().description)
@@ -149,7 +167,11 @@ class KozmosAIInputBarTest {
                 KozmosAIInputBar(value = value, onValueChange = { typed += it; value = it }, onSubmit = { sent += it })
             }
         }) {
-            read().named("Send").click?.invoke()
+            val off = read().named("Send")
+            assertFalse("send is off with nothing typed", off.enabled)
+            // A disabled Compose button keeps its click action, as TalkBack
+            // reads it; pressed, it must do nothing.
+            off.click!!.invoke()
             frames(2)
             assertEquals("nothing is sent from an empty field", emptyList<String>(), sent)
             read().field().setText!!.invoke("  Where is the lift?  ")
@@ -167,7 +189,7 @@ class KozmosAIInputBarTest {
         }
         assertFalse("the field is off", tree.field().enabled)
         assertFalse("send is off", tree.named("Send").enabled)
-        assertFalse("the microphone is said to be off", tree.named("Voice conversation unavailable").enabled)
+        assertFalse("the microphone is said to be off", tree.microphone("Voice conversation unavailable").enabled)
     }
 
     @Test fun eachVoiceStateNamesTheMicrophoneAndAPressDoesWhatItSays() {
@@ -182,30 +204,33 @@ class KozmosAIInputBarTest {
                 )
             }
         }) {
-            read().named("Start voice conversation").click!!.invoke()
+            read().microphone("Start voice conversation").click!!.invoke()
             frames(2)
             assertEquals("idle: a press starts one", 1, started)
             for (going in listOf(KozmosAIVoiceState.Connecting, KozmosAIVoiceState.Listening, KozmosAIVoiceState.Speaking)) {
                 state = going
                 frames(3)
                 assertTrue("$going: the empty field says where it is", read().merged.any { it.texts.contains(rules(state = going).shownPlaceholder) })
-                read().named("End voice conversation").click!!.invoke()
+                read().microphone("End voice conversation").click!!.invoke()
                 frames(2)
             }
             assertEquals("live: a press ends it", 3, ended)
 
             state = KozmosAIVoiceState.Unavailable
             frames(3)
-            val off = read().named("Voice conversation unavailable")
+            val unavailable = read()
+            val off = unavailable.microphone("Voice conversation unavailable")
+            assertEquals("and the region says it, as React's status span does", "Voice conversation unavailable", unavailable.region())
             assertFalse("unavailable: said to be off", off.enabled)
             assertNotNull("but still a button TalkBack and the keyboard find", off.requestFocus)
-            off.click?.invoke()
+            // React's aria-disabled: the press is there and does nothing.
+            off.click!!.invoke()
             frames(2)
             assertEquals("and a press does nothing", 1, started)
 
             state = KozmosAIVoiceState.Error
             frames(3)
-            read().named("Start voice conversation").click!!.invoke()
+            read().microphone("Start voice conversation").click!!.invoke()
             frames(2)
             assertEquals("failed: a press tries again", 2, started)
         }
@@ -218,7 +243,7 @@ class KozmosAIInputBarTest {
                 KozmosAIInputBar(value = "", onValueChange = {}, onSubmit = {}, onVoiceStart = {}, onVoiceEnd = {}, voiceState = state)
             }
         }) {
-            fun LiveSemantics.region() = read().unmerged.single { it.liveRegion == LiveRegionMode.Polite }.description
+            fun LiveSemantics.region() = read().region()
             frames(2)
             assertNull("the state it is first drawn in is not news", region())
             val moves = listOf(
@@ -251,12 +276,34 @@ class KozmosAIInputBarTest {
         return node.description ?: node.texts.firstOrNull() ?: "unnamed"
     }
 
+    /** The window's focus manager, as the composition gives it, for [tab]. */
+    private var focus: FocusManager? = null
+
+    @Composable private fun Focus() {
+        focus = LocalFocusManager.current
+    }
+
+    /**
+     * Tab [count] times, the focused stop after each. A real Tab key, except
+     * while the text field has focus: there Compose 1.6.0's TextFieldKeyInput
+     * asks KeyEvent.getUnicodeChar whether the key types, which needs a key
+     * character map Paparazzi's host cannot load
+     * (KeyCharacterMap$UnavailableException, measured 16 Dec). On a device
+     * Tab types nothing (isTypedEvent rejects ISO control characters), and a
+     * single-line field's TAB command is left unconsumed, so the root's key
+     * handler moves focus Next: the move made here with the same focus
+     * manager, which is equivalent for this single-line field.
+     */
     private suspend fun LiveSemantics.tab(count: Int): List<String> {
         val seen = mutableListOf<String>()
         repeat(count) {
-            val now = SystemClock.uptimeMillis()
-            view.dispatchKeyEvent(KeyEvent(now, now, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_TAB, 0))
-            view.dispatchKeyEvent(KeyEvent(now, now, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_TAB, 0))
+            if (read().unmerged.any { it.focused == true && it.setText != null }) {
+                checkNotNull(focus) { "no focus manager" }.moveFocus(FocusDirection.Next)
+            } else {
+                val now = SystemClock.uptimeMillis()
+                view.dispatchKeyEvent(KeyEvent(now, now, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_TAB, 0))
+                view.dispatchKeyEvent(KeyEvent(now, now, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_TAB, 0))
+            }
             frames(3)
             seen += read().focusedStop()
         }
@@ -266,6 +313,7 @@ class KozmosAIInputBarTest {
     @Test fun tabGoesFieldMicrophoneSendAndOnToWhatFollows() {
         paparazzi.live(content = {
             KozmosMaterialTheme {
+                Focus()
                 Column {
                     Stop("Before")
                     KozmosAIInputBar(value = "Where is the lift?", onValueChange = {}, onSubmit = {}, onVoiceStart = {})
@@ -287,6 +335,7 @@ class KozmosAIInputBarTest {
     @Test fun anUnavailableMicrophoneIsStillATabStop() {
         paparazzi.live(content = {
             KozmosMaterialTheme {
+                Focus()
                 Column {
                     Stop("Before")
                     KozmosAIInputBar(

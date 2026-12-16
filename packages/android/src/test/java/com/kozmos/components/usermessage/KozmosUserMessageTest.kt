@@ -1,11 +1,12 @@
 package com.kozmos.components.usermessage
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.kozmos.components.ReadSemantics
@@ -28,13 +29,23 @@ class KozmosUserMessageTest {
 
     private var density = 1f
 
+    /**
+     * [content] in a thread 400 wide. The device is 360 wide and the root is
+     * measured at exactly its size, so `width(400.dp)` would be clamped to
+     * 360 (measured 16 Dec: a long turn 306 wide); `requiredWidth` keeps 400
+     * and centres the box on the device, so the edges are read against the
+     * box's own, as KozmosCalendarTest's host does.
+     */
     private fun read(rtl: Boolean = false, content: @androidx.compose.runtime.Composable () -> Unit): ReadSemantics =
         paparazzi.readSemantics {
             density = LocalDensity.current.density
             CompositionLocalProvider(LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {
-                KozmosMaterialTheme { Box(Modifier.width(400.dp)) { content() } }
+                KozmosMaterialTheme { Box(Modifier.requiredWidth(400.dp).testTag(THREAD)) { content() } }
             }
         }
+
+    // Frames, not bounds: the window clips bounds at its 360 edge.
+    private fun ReadSemantics.thread() = unmerged.single { it.tag == THREAD }.frame
 
     @Test fun theSpeakerIsReadFirstAndTheBubbleIsOneElement() {
         assertEquals("You said, Where is the lift?", KozmosAssistantAnnouncement.visitor("Where is the lift?", "You said"))
@@ -59,17 +70,25 @@ class KozmosUserMessageTest {
         val long = "Is there a step-free way from the north entrance to the pharmacy on Level 1, avoiding the escalators?"
         for (rtl in listOf(false, true)) {
             val tree = read(rtl) { KozmosUserMessage(long) }
-            val bubble = tree.named("You said, $long").bounds
+            val thread = tree.thread()
+            val bubble = tree.named("You said, $long").frame
             val case = if (rtl) "right to left" else "left to right"
-            assertEquals("$case: a long turn is 85 % of 400 wide", 340f, bubble.width / density, 1f)
+            val seen = "bubble ${bubble.left / density}..${bubble.right / density}, thread ${thread.left / density}..${thread.right / density}"
+            assertEquals("$case: the thread is 400 wide ($seen)", 400f, thread.width / density, 0.5f)
+            assertEquals("$case: a long turn is 85 % of 400 wide ($seen)", 340f, bubble.width / density, 1f)
             if (rtl) {
-                assertEquals("$case: it starts at the left edge", 0f, bubble.left / density, 0.5f)
+                assertEquals("$case: it starts at the thread's left edge ($seen)", 0f, (bubble.left - thread.left) / density, 0.5f)
             } else {
-                assertEquals("$case: it ends at the right edge", 400f, bubble.right / density, 0.5f)
+                assertEquals("$case: it ends at the thread's right edge ($seen)", 0f, (thread.right - bubble.right) / density, 0.5f)
             }
         }
-        val short = read { KozmosUserMessage("Thanks") }.named("You said, Thanks").bounds
-        assertTrue("a short turn is as wide as its words", short.width / density < 200f)
-        assertEquals("and still at the end side", 400f, short.right / density, 0.5f)
+        val shortTree = read { KozmosUserMessage("Thanks") }
+        val short = shortTree.named("You said, Thanks").frame
+        assertTrue("a short turn is as wide as its words (${short.width / density})", short.width / density < 200f)
+        assertEquals("and still at the end side", 0f, (shortTree.thread().right - short.right) / density, 0.5f)
+    }
+
+    private companion object {
+        const val THREAD = "Thread"
     }
 }
