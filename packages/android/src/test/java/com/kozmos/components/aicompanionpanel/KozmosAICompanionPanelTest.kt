@@ -27,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.key.Key
@@ -392,6 +393,55 @@ class KozmosAICompanionPanelTest {
             assertEquals("the covered button never had focus: $seen", 0, behind)
             assertTrue("Tab went through the panel: $seen", seen.containsAll(listOf("Close assistant", "Ask the assistant", "Start voice conversation")))
             assertTrue("and focus was never lost: $seen", "nothing" !in seen)
+        }
+    }
+
+    /**
+     * While the panel is open, the product's own FocusRequester on a control
+     * it covers does not focus that control, which nobody can see: the
+     * request is refused and focus stays in the panel, as React's inert frame
+     * takes no focus. Compose 1.6.0 asks the covered group's `enter` before
+     * focusing a control inside it that is requested from outside; without
+     * that line the control takes focus.
+     */
+    @Test fun aRequestIntoWhatItCoversLeavesFocusInThePanel() {
+        var open by mutableStateOf(false)
+        var coveredFocused = false
+        var coveredGained = 0
+        val covered = FocusRequester()
+        paparazzi.live(content = {
+            KozmosMaterialTheme {
+                KozmosAICompanionPanel(open = open, onClose = { open = false }, covering = {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        KozmosButton(
+                            onClick = { open = true },
+                            modifier = Modifier.focusRequester(covered).onFocusChanged {
+                                if (it.isFocused && !coveredFocused) coveredGained++
+                                coveredFocused = it.isFocused
+                            }
+                        ) { Text("Open assistant") }
+                    }
+                }) { Thread() }
+            }
+        }) {
+            view.requestFocus()
+            covered.requestFocus()
+            frames(2)
+            assertTrue("closed, the product's request reaches its control", coveredFocused)
+            open = true
+            frames(4)
+            assertTrue("opened by the visitor, focus moved into the panel", paneFocused())
+            assertFalse(coveredFocused)
+            coveredGained = 0
+            covered.requestFocus()
+            frames(4)
+            assertEquals("the covered control took focus while the panel was open", 0, coveredGained)
+            assertFalse("focus is on a control the panel covers", coveredFocused)
+            assertTrue("focus stayed in the panel", paneFocused())
+            read().named("Close assistant").click!!.invoke()
+            frames(4)
+            assertFalse("closed", open)
+            assertTrue("closing still hands focus back to the opener", coveredFocused)
         }
     }
 
