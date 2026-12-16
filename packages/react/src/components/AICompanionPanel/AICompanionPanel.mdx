@@ -1,5 +1,6 @@
 import { Meta, Canvas } from "@storybook/blocks";
 import { Controls } from "../DocumentationControls";
+import { PlatformSnippets } from "../PlatformSnippets";
 import * as Stories from "./AICompanionPanel.stories";
 
 <Meta of={Stories} />
@@ -27,6 +28,70 @@ thread, for a `Notice` or an offline `EmptyState`.
 <Canvas of={Stories.Conversation} />
 <Canvas of={Stories.Streaming} />
 <Canvas of={Stories.TimedOut} />
+
+## Implementation
+
+On SwiftUI `open` is a binding, left out to mean open, and
+`.kozmosAICompanionPanel(open:...)` lays the panel over a view and puts that
+view out of reach while it is open. On Compose `open` is a Boolean and
+`covering` is the content the panel lays itself over. On both,
+`onOpenAutoFocus` and `onCloseAutoFocus` return `true` where React's handler
+calls `preventDefault()`, and in `AdaptiveMapShell`'s panel the panel fills the
+panel as React's does. Compose's headings have no level, so `titleLevel` is
+SwiftUI's alone.
+
+<div className="subheading">Code</div>
+
+<PlatformSnippets
+    swift={`
+import SwiftUI
+import Kozmos
+
+// Laid over what it covers, and opened by the visitor: focus moves in then,
+// and back to what had it as it closes.
+struct AssistantPanel<Covered: View>: View {
+    @Binding var open: Bool
+    let covered: Covered
+    @State private var question = ""
+
+    var body: some View {
+        covered.kozmosAICompanionPanel(open: $open, onClose: {}) {
+            KozmosAIMessageList {
+                KozmosUserMessage("Where's the nearest pharmacy?")
+                KozmosAIMessage("Boots, on Level 1, about 2 minutes' walk.")
+            }
+            KozmosAIInputBar(text: $question, onSubmit: { _ in question = "" })
+        }
+    }
+}
+    `}
+    kotlin={`
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import com.kozmos.components.aicompanionpanel.KozmosAICompanionPanel
+import com.kozmos.components.aiinputbar.KozmosAIInputBar
+import com.kozmos.components.aimessage.KozmosAIMessage
+import com.kozmos.components.aimessagelist.KozmosAIMessageList
+import com.kozmos.components.usermessage.KozmosUserMessage
+
+// Kept composed, and turned on when the visitor opens it: focus moves in
+// then, and back to what had it in what the panel covers as it closes.
+@Composable
+fun AssistantPanel(open: Boolean, onClose: () -> Unit, covered: @Composable () -> Unit) {
+    var question by remember { mutableStateOf("") }
+    KozmosAICompanionPanel(open = open, onClose = onClose, covering = covered) {
+        KozmosAIMessageList {
+            KozmosUserMessage("Where's the nearest pharmacy?")
+            KozmosAIMessage("Boots, on Level 1, about 2 minutes' walk.")
+        }
+        KozmosAIInputBar(value = question, onValueChange = { question = it }, onSubmit = { question = "" })
+    }
+}
+    `}
+/>
 
 ## Finding it, and focus
 

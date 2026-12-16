@@ -42,4 +42,23 @@ import { KozmosUserMessage } from "@kozmos-ds/vue"
   <KozmosUserMessage speaker-label="Sie sagten">Wo ist der Aufzug?</KozmosUserMessage>
 </template>
     `}
+    swift={`
+import SwiftUI
+import Kozmos
+
+struct VisitorTurn: View {
+    var body: some View {
+        KozmosUserMessage("Wo ist der Aufzug?", speakerLabel: "Sie sagten")
+    }
+}
+    `}
+    kotlin={`
+import androidx.compose.runtime.Composable
+import com.kozmos.components.usermessage.KozmosUserMessage
+
+@Composable
+fun VisitorTurn() {
+    KozmosUserMessage("Wo ist der Aufzug?", speakerLabel = "Sie sagten")
+}
+    `}
 />

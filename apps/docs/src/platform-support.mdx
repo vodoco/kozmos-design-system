@@ -144,17 +144,28 @@ implementation excerpts, not complete applications. Check the actual package API
 and native build/test results before using them. Native package delivery is
 separate from npm publication.
 
+Every component in this catalogue has a SwiftUI and a Compose part except Pointr
+Cloud's Dashboard modules, which are web parts (decision 88). The assistant's six
+(`AICompanionPanel`, `AIMessageList`, `AIMessage`, `UserMessage`, `AIInputBar` and
+`ActionCard`) were the last to go native (decision 70, GAP-141); each page's
+Implementation section says where the natives take a prop differently.
+
 ## What is checked today
 
 `pnpm docs:snippets:check` checks Kozmos-prefixed identifiers against each
 platform's source tree. It does **not** compile examples, validate all imports or
-props, or establish behavioural equivalence. Native builds and adapter tests do
-not automatically compile the strings displayed in these documentation tabs.
+props, or establish behavioural equivalence. A Swift or Kotlin tab is compiled only
+where a file in a native test target claims it
+(`packages/ios/Tests/KozmosTests/DocSnippets`,
+`packages/android/src/test/java/com/kozmos/docsnippets`): the target compiles the
+file, and the same check holds the tab to it word for word. A tab no file claims is
+not compiled.
 `pnpm docs:snippets:vue:check` holds every name a Vue tab imports from
 `@kozmos-ds/vue` or `@kozmos-ds/vue/react-bridge` to what that entry exports, and
 every `Kozmos*` tag it draws to its imports, and fails a tab that imports from any
 other module but `vue`; it does not run the tab.
 
 Missing example text means **not documented**, not automatically unsupported.
-Vue, Swift and Kotlin still have no equivalent compiler gate for their Docs text.
+Vue still has no equivalent compiler gate for its Docs text, and nor does a native
+tab no file claims.
 Their reference examples must not be described as validated recipes.
