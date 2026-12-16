@@ -475,7 +475,9 @@ final class InteractionTests: XCTestCase {
         let field = app.textFields["Ask the assistant"]
         XCTAssertTrue(field.waitForExistence(timeout: 3), "no text field is named by the bar's inputLabel")
         XCTAssertTrue(field.isHittable)
-        let send = app.buttons["Send"]
+        // By its label alone: with submitLabel(.send) the keyboard's return
+        // key is a button too, identified "Send" and labelled "send".
+        let send = app.buttons.matching(NSPredicate(format: "label == %@", "Send")).element
         XCTAssertTrue(send.exists)
         XCTAssertFalse(send.isEnabled, "Send takes empty words")
         let microphone = app.buttons["Start voice conversation"]
@@ -492,7 +494,7 @@ final class InteractionTests: XCTestCase {
 
         launch("ai-input-bar-unavailable")
         XCTAssertTrue(app.textFields["Ask the assistant"].waitForExistence(timeout: 3))
-        XCTAssertTrue(app.buttons["Send"].exists)
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label == %@", "Send")).element.exists)
         let unavailable = app.buttons["Voice conversation unavailable"]
         XCTAssertTrue(unavailable.exists, "VoiceOver no longer finds the unavailable microphone")
         XCTAssertFalse(unavailable.isEnabled)

@@ -154,15 +154,16 @@ public struct KozmosAIInputBar<Trailing: View>: View {
     }
 
     @ViewBuilder private func field(_ rules: KozmosAIInputBarRules) -> some View {
-        // The field's name is its title, which VoiceOver reads; an
-        // accessibilityLabel on a TextField never reaches the text field
-        // itself (measured on iOS 26.5: no element named by it). The prompt
-        // is the placeholder, and labelsHidden keeps the title undrawn.
+        // The field's name is `inputLabel`, as React's aria-label, and its
+        // placeholder the prompt. The name is the accessibility label, as
+        // Combobox's is: XCUI reads it on iOS 26.5 (InteractionTests'
+        // testAssistantInputBarIsNamedForVoiceOver). A title with
+        // labelsHidden() instead leaves the field unnamed there. A unit
+        // test's walk sees no text field's name either way.
         let input = TextField(
-            inputLabel, text: $text,
+            "", text: $text,
             prompt: Text(rules.shownPlaceholder).foregroundColor(KozmosColors.primitivesColorsForeground400)
         )
-        .labelsHidden()
         .textFieldStyle(.plain)
         .font(KozmosTypography.subheadline)
         .foregroundColor(disabled ? KozmosColors.primitivesColorsForeground400 : KozmosColors.primitivesColorsForeground0)
@@ -171,6 +172,7 @@ public struct KozmosAIInputBar<Trailing: View>: View {
         .submitLabel(.send)
         .onSubmit(submit)
         .frame(maxWidth: .infinity)
+        .accessibilityLabel(Text(inputLabel))
         if let focused {
             input.focused(focused)
         } else {
