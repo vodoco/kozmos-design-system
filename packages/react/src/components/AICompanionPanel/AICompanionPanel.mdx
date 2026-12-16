@@ -31,13 +31,13 @@ thread, for a `Notice` or an offline `EmptyState`.
 
 ## Implementation
 
-On SwiftUI `open` is a binding, left out to mean open, and
-`.kozmosAICompanionPanel(open:...)` lays the panel over a view and puts that
-view out of reach while it is open. On Compose `open` is a Boolean and
+On SwiftUI `open` is a binding and on Compose a Boolean, each left out to mean
+open, as React's. On SwiftUI `.kozmosAICompanionPanel(open:...)` lays the panel
+over a view and puts that view out of reach while it is open; on Compose
 `covering` is the content the panel lays itself over. On both,
 `onOpenAutoFocus` and `onCloseAutoFocus` return `true` where React's handler
-calls `preventDefault()`, and in `AdaptiveMapShell`'s panel the panel fills the
-panel as React's does. Compose's headings have no level, so `titleLevel` is
+calls `preventDefault()`, and in `AdaptiveMapShell`'s panel the assistant fills
+the panel as React's does. Compose's headings have no level, so `titleLevel` is
 SwiftUI's alone.
 
 <div className="subheading">Code</div>
