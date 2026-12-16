@@ -6,7 +6,7 @@ The visitor's turn. Filled and right-aligned against the assistant's outlined, l
 
 - **Import:** `import { UserMessage } from "@kozmos-ds/react";`
 - **Group:** Core
-- **Platforms:** React; linked to its Figma component through Code Connect.
+- **Platforms:** React, SwiftUI and Compose; linked to its Figma component through Code Connect.
 - **Storybook:** <https://vodoco.github.io/kozmos-design-system/storybook/?path=/docs/product-sdk-usermessage--docs>
 
 ## Example

@@ -36,12 +36,12 @@ token was declined, so this is not a gap to close.
 | Components scanned                        | 132    |
 | Declaring at least one React variant axis | 74     |
 | Variations that are compositional only    | 58     |
-| Components with variant gaps — iOS        | 12/74  |
-| Components with variant gaps — Android    | 13/74  |
+| Components with variant gaps — iOS        | 10/74  |
+| Components with variant gaps — Android    | 11/74  |
 | Components with variant gaps — Figma      | 25/74  |
 | Components with variant gaps — Vue        | 9/74   |
-| Components absent entirely — iOS          | 6/132  |
-| Components absent entirely — Android      | 6/132  |
+| Components absent entirely — iOS          | 0/132  |
+| Components absent entirely — Android      | 0/132  |
 | Components absent entirely — Figma        | 4/132  |
 | Components absent entirely — Vue          | 17/132 |
 
@@ -63,12 +63,8 @@ component gains an axis on one platform before another.
 
 ```
 AIInputBar
-  - ios: component/set absent
-  - android: component/set absent
   - vue: component absent
 AIMessage
-  - ios: component/set absent
-  - android: component/set absent
   - vue: component absent
 AdaptiveMapShell
   - ios missing axes -> panelSizing (fraction, content)
@@ -224,13 +220,13 @@ The design-system contract here is the **spacing token**, not the container.
 
 <!-- generated:absent -->
 
-### iOS — 6 of 132
+### iOS — 0 of 132
 
-AICompanionPanel, AIInputBar, AIMessage, AIMessageList, ActionCard, UserMessage.
+None.
 
-### Android — 6 of 132
+### Android — 0 of 132
 
-AICompanionPanel, AIInputBar, AIMessage, AIMessageList, ActionCard, UserMessage.
+None.
 
 ### Figma — 4 of 132
 
