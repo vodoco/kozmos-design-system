@@ -88,9 +88,11 @@ final class KozmosAICompanionPanelTests: XCTestCase {
         func take() -> [KozmosAICompanionFocusEventKind] { defer { events = [] }; return events }
     }
 
-    /// Shown open from the start, it takes no focus; opened after, it does;
-    /// closed with focus in it, it hands it back.
-    @MainActor func testFirstOpenTakesFocusAndCloseHandsItBack() async throws {
+    /// Shown open from the start, it asks for no focus; opened after, it
+    /// moves focus in; closed, it hands it back. What the panel decides and
+    /// asks VoiceOver for, heard through its events: with VoiceOver off
+    /// nothing has its focus, so where VoiceOver lands is not measured here.
+    @MainActor func testTheFocusRulesRunAsItIsShownClosedAndOpened() async throws {
         let heard = Heard()
         let state = State(true)
         let close = await kozmosAssistantHost(Host(state: state, heard: { heard.events.append($0) }))
@@ -136,6 +138,35 @@ final class KozmosAICompanionPanelTests: XCTestCase {
         XCTAssertEqual(heard.take(), [.productHandedBack])
     }
 
+    #if os(iOS)
+    /// As the panel closes it hands back to its opener while that is still
+    /// on screen; else to the element with its identifier; else to the one
+    /// with its name nearest where it was. The matching alone: VoiceOver's
+    /// landing on it is unmeasured on a device.
+    @MainActor func testTheOpenerIsFoundAgainAsThePanelCloses() {
+        let container = UIView()
+        func element(_ label: String, _ x: CGFloat, id: String? = nil) -> UIAccessibilityElement {
+            let made = UIAccessibilityElement(accessibilityContainer: container)
+            made.accessibilityLabel = label
+            made.accessibilityFrame = CGRect(x: x, y: 40, width: 48, height: 48)
+            made.accessibilityIdentifier = id
+            return made
+        }
+        let opener = element("AI search", 300, id: "ai-search")
+        let seen = KozmosAICompanionOpener(opener)
+        let other = element("Search", 20)
+        XCTAssertTrue(seen.find(opener, among: [other, opener]) === opener, "the opener still on screen")
+
+        let remade = element("Assistant search", 10, id: "ai-search")
+        XCTAssertTrue(seen.find(opener, among: [other, remade]) === remade, "made again, found by its identifier")
+
+        let unnamed = KozmosAICompanionOpener(element("AI search", 300))
+        let far = element("AI search", 10), near = element("AI search", 296)
+        XCTAssertTrue(unnamed.find(opener, among: [far, near, other]) === near, "with no identifier, by its name where it was")
+        XCTAssertNil(unnamed.find(opener, among: [other]), "gone, nothing")
+    }
+    #endif
+
     // MARK: Filling the shell's panel
 
     /// Beside the map a part that fills the panel ends at its edge: the
@@ -150,8 +181,12 @@ final class KozmosAICompanionPanelTests: XCTestCase {
         func shell<Panel: View>(@ViewBuilder _ panel: () -> Panel) -> some View {
             KozmosAdaptiveMapShell(map: { Color.red }, panel: panel)
         }
-        var close = await kozmosAssistantHost(shell { Color.blue.kozmosAssistantMeasured(plain) }, size: size)
+        let plainInsets = KozmosAssistantInsetBox()
+        var close = await kozmosAssistantHost(shell {
+            Color.blue.kozmosAssistantMeasured(plain).modifier(KozmosAssistantInsetProbe(box: plainInsets))
+        }, size: size)
         close()
+        XCTAssertEqual(plainInsets.bottom, 16, "the shell does not say it keeps 16 below a part that hugs")
         close = await kozmosAssistantHost(shell {
             Color.blue.kozmosAssistantMeasured(filled)
                 .modifier(KozmosAssistantInsetProbe(box: insets))
@@ -171,6 +206,32 @@ final class KozmosAICompanionPanelTests: XCTestCase {
         }, size: size)
         close()
         XCTAssertEqual(input.frame.maxY, filled.frame.maxY, accuracy: 0.5, "the input does not end the panel")
+        #else
+        throw XCTSkip("A Mac lays the shell's panel beside the map whatever its size class")
+        #endif
+    }
+
+    /// Only the shell's panel's own content fills it: an assistant in the
+    /// map slot, or anywhere else in the shell, leaves the panel's 16 below
+    /// its content, and the inset it says, as they were.
+    @MainActor func testAFillingPartOutsideThePanelLeavesThePanelAsItWas() async throws {
+        #if os(macOS)
+        let size = CGSize(width: 1024, height: 700)
+        let plain = KozmosAssistantFrame(), beside = KozmosAssistantFrame()
+        let insets = KozmosAssistantInsetBox()
+        var close = await kozmosAssistantHost(
+            KozmosAdaptiveMapShell(map: { Color.red }, panel: { Color.blue.kozmosAssistantMeasured(plain) }), size: size)
+        close()
+        close = await kozmosAssistantHost(
+            KozmosAdaptiveMapShell(
+                map: { KozmosAICompanionPanel(onClose: {}) { Color.clear } },
+                panel: { Color.blue.kozmosAssistantMeasured(beside).modifier(KozmosAssistantInsetProbe(box: insets)) }),
+            size: size)
+        close()
+        XCTAssertGreaterThan(plain.frame.height, 0, "the panel's content was not drawn")
+        XCTAssertEqual(beside.frame.maxY, plain.frame.maxY, accuracy: 0.5,
+                       "an assistant in the map slot moved the panel's end by \(beside.frame.maxY - plain.frame.maxY)")
+        XCTAssertEqual(insets.bottom, 16, "an assistant in the map slot changed the inset the panel says")
         #else
         throw XCTSkip("A Mac lays the shell's panel beside the map whatever its size class")
         #endif

@@ -85,7 +85,9 @@ public extension EnvironmentValues {
     /// What the shell's panel leaves empty below its content (GAP-085): 16
     /// points, above a side panel's bottom edge or above a sheet's bottom
     /// safe area, the space it leaves above the content. Zero outside a
-    /// shell. A part with its own bottom padding and no surface of its own
+    /// shell, and zero while a part fills the panel (the assistant,
+    /// GAP-124), which ends itself, as React's `--kozmos-panel-inset-bottom`.
+    /// A part with its own bottom padding and no surface of its own
     /// tops it up to what it needs rather than adding to it, as
     /// `KozmosPOIDetailPanel` and `KozmosBrowseCategoriesPanel` do in their
     /// sheet presentations and `KozmosRoutePreviewPanel` does: the

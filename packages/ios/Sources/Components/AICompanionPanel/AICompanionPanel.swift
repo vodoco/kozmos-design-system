@@ -15,7 +15,9 @@ import UIKit
 /// into it, to its title, only when the visitor opens it: when `open` turns
 /// true, or as it appears with `open` left out, never for a panel shown open
 /// from the start (decision 16). When it closes with VoiceOver's focus in
-/// it, focus goes back to whatever had it as it opened. `onOpenAutoFocus` and
+/// it, focus goes back to whatever had it as it opened, or to what took its
+/// place on screen; that VoiceOver lands there is unmeasured on a device.
+/// `onOpenAutoFocus` and
 /// `onCloseAutoFocus` are called first and return true when the product has
 /// put focus somewhere of its own, as React's `preventDefault()`: the panel
 /// then leaves it there.
@@ -23,7 +25,8 @@ import UIKit
 /// It is a container VoiceOver names by its title, the title a heading at
 /// `titleLevel`. The close, VoiceOver's escape gesture and, on iOS 17 and
 /// later, a hardware keyboard's Escape close it when there is an `onClose`:
-/// a bound `open` is set false, then `onClose` is called.
+/// a bound `open` is set false, then `onClose` is called, the SwiftUI way,
+/// where React's only calls `onClose`.
 ///
 /// In `KozmosAdaptiveMapShell`'s panel it fills the panel, as React's does
 /// (GAP-124): beside the map the panel takes its whole height, and the shell
@@ -196,6 +199,8 @@ public struct KozmosAICompanionPanel<Banner: View, Content: View>: View {
     }
 
     private func closing() {
+        // Held until the panel closes, and no longer.
+        defer { memory.forgetOpener() }
         guard KozmosAICompanionPanelFocus.focusLost(memory.focusedFrame(), panel: memory.frame) else { return }
         if onCloseAutoFocus?() == true {
             focusEvent?(.productHandedBack)
@@ -305,7 +310,10 @@ private struct KozmosAICompanionEscape: ViewModifier {
 
 /// What the panel did with focus, for a test to hear: moved it in, or left
 /// it to the product, as it opened; handed it back, or left it to the
-/// product, as it closed.
+/// product, as it closed. What the panel decided and asked VoiceOver for,
+/// not where VoiceOver's focus landed, which a test with VoiceOver off
+/// cannot see: on a Mac nothing has VoiceOver's focus, so a close always
+/// hands back.
 enum KozmosAICompanionFocusEventKind: Equatable {
     case movedIn, productMovedIn, handedBack, productHandedBack
 }
@@ -347,15 +355,25 @@ enum KozmosAICompanionPanelFocus {
 
 /// What the panel remembers between its opening and its closing: what had
 /// VoiceOver's focus as it opened, and where the panel is.
+///
+/// The opener is held, not weakly referenced: SwiftUI may make an element
+/// again while the panel is open, and a weak reference to the old one would
+/// be gone by the close. As it closes, the panel hands back to the opener if
+/// it is still on screen, else to the element that took its place: the one
+/// with its identifier, else the one with its name nearest where it was.
+/// Unmeasured with VoiceOver on a device: a test runs with VoiceOver off,
+/// when nothing has its focus and there is nothing to hand back.
 final class KozmosAICompanionFocusMemory {
     #if canImport(UIKit) && !os(watchOS)
-    private weak var opener: NSObject?
+    private var opener: NSObject?
+    private var openerSeen: KozmosAICompanionOpener?
     #endif
     var frame: CGRect = .zero
 
     func captureOpener() {
         #if canImport(UIKit) && !os(watchOS)
         opener = UIAccessibility.focusedElement(using: .notificationVoiceOver) as? NSObject
+        openerSeen = opener.map(KozmosAICompanionOpener.init)
         #endif
     }
 
@@ -369,14 +387,80 @@ final class KozmosAICompanionFocusMemory {
         #endif
     }
 
-    /// Puts VoiceOver's focus back on what had it as the panel opened.
+    /// Puts VoiceOver's focus back on what had it as the panel opened, or
+    /// on what took its place.
     func handBack() {
         #if canImport(UIKit) && !os(watchOS)
         guard let opener else { return }
-        UIAccessibility.post(notification: .layoutChanged, argument: opener)
+        let target = openerSeen?.find(opener, among: KozmosAICompanionOpener.elementsOnScreen()) ?? opener
+        UIAccessibility.post(notification: .layoutChanged, argument: target)
+        #endif
+    }
+
+    func forgetOpener() {
+        #if canImport(UIKit) && !os(watchOS)
+        opener = nil
+        openerSeen = nil
         #endif
     }
 }
+
+#if canImport(UIKit) && !os(watchOS)
+/// The element that had VoiceOver's focus as the panel opened, as it was
+/// then: what finds it again as the panel closes.
+struct KozmosAICompanionOpener {
+    let identifier: String?
+    let label: String?
+    let frame: CGRect
+
+    init(_ element: NSObject) {
+        identifier = (element as? UIAccessibilityIdentification)?.accessibilityIdentifier
+        label = element.accessibilityLabel
+        frame = element.accessibilityFrame
+    }
+
+    /// What to hand VoiceOver's focus back to among `elements`: `opener`
+    /// while it is still among them; else the element with its identifier;
+    /// else, with none, the element with its name nearest where it was. Nil
+    /// when none is.
+    func find(_ opener: NSObject, among elements: [NSObject]) -> NSObject? {
+        if elements.contains(where: { $0 === opener }) { return opener }
+        if let identifier, !identifier.isEmpty,
+           let same = elements.first(where: { ($0 as? UIAccessibilityIdentification)?.accessibilityIdentifier == identifier }) {
+            return same
+        }
+        guard let label, !label.isEmpty else { return nil }
+        func away(_ element: NSObject) -> CGFloat {
+            hypot(element.accessibilityFrame.midX - frame.midX, element.accessibilityFrame.midY - frame.midY)
+        }
+        return elements.filter { $0.accessibilityLabel == label }.min { away($0) < away($1) }
+    }
+
+    /// Every element VoiceOver can reach in the app's windows on screen.
+    static func elementsOnScreen() -> [NSObject] {
+        UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .flatMap(\.windows)
+            .filter { !$0.isHidden }
+            .flatMap { elements(under: $0) }
+    }
+
+    private static func elements(under node: NSObject) -> [NSObject] {
+        if node.accessibilityElementsHidden { return [] }
+        if let view = node as? UIView, view.isHidden || view.alpha == 0 { return [] }
+        if node.isAccessibilityElement { return [node] }
+        let children: [NSObject]
+        if let values = node.accessibilityElements as? [NSObject], !values.isEmpty {
+            children = values
+        } else if case let count = node.accessibilityElementCount(), count != NSNotFound, count > 0 {
+            children = (0..<count).compactMap { node.accessibilityElement(at: $0) as? NSObject }
+        } else {
+            children = (node as? UIView)?.subviews ?? []
+        }
+        return children.flatMap { elements(under: $0) }
+    }
+}
+#endif
 
 #if DEBUG
 private struct KozmosAICompanionPanelPreview: View {

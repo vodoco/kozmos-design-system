@@ -151,7 +151,10 @@ private class KozmosAICompanionPanelMemory {
  * [onCloseAutoFocus] first, true when the product has moved it itself; else,
  * over [covering], to what had it there as the panel opened. Compose cannot
  * name the node that had focus anywhere else, so a panel that covers nothing
- * hands back only through [onCloseAutoFocus].
+ * hands back only through [onCloseAutoFocus]; without it, focus goes where
+ * the system puts it. In an AdaptiveMapShell's panel, give the
+ * KozmosAISearchButton that opened it a FocusRequester and request it there,
+ * returning true, as the docs' second Compose example does.
  *
  * [covering] is what the open panel is laid over and fills, React's panel
  * placed `absolute inset-0` in its frame (GAP-93): while it is open, what it

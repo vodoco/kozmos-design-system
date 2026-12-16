@@ -24,6 +24,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Rect
@@ -33,6 +35,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -47,6 +50,7 @@ import com.kozmos.components.ReadNode
 import com.kozmos.components.ReadSemantics
 import com.kozmos.components.adaptivemapshell.KozmosAdaptiveMapShell
 import com.kozmos.components.adaptivemapshell.KozmosMapPanelDetent
+import com.kozmos.components.adaptivemapshell.LocalKozmosPanelInsetBottom
 import com.kozmos.components.aiinputbar.KozmosAIInputBar
 import com.kozmos.components.aimessage.KozmosAIMessage
 import com.kozmos.components.aimessagelist.KozmosAIMessageList
@@ -339,9 +343,33 @@ class KozmosAICompanionPanelTest {
         }
     }
 
+    /**
+     * Tab, or Shift+Tab with [backward]. A real key, except while the input
+     * bar's text field has focus: there Compose 1.6.0's TextFieldKeyInput
+     * asks KeyEvent.getUnicodeChar whether the key types, which needs a key
+     * character map Paparazzi's host cannot load
+     * (KeyCharacterMap$UnavailableException, measured 16 Dec). On a device
+     * Tab types nothing (isTypedEvent rejects ISO control characters) and a
+     * single-line field's TAB command is left unconsumed, so the root's key
+     * handler moves focus Next, or Previous with Shift: the move made here
+     * with the same focus manager, equivalent for this single-line field.
+     */
+    private suspend fun LiveSemantics.tab(focus: FocusManager?, backward: Boolean = false) {
+        if (read().unmerged.any { it.focused == true && it.setText != null }) {
+            checkNotNull(focus) { "no focus manager" }.moveFocus(if (backward) FocusDirection.Previous else FocusDirection.Next)
+            frames(3)
+        } else if (backward) {
+            key(KeyEvent.KEYCODE_TAB, KeyEvent.META_SHIFT_ON or KeyEvent.META_SHIFT_LEFT_ON)
+        } else {
+            key(KeyEvent.KEYCODE_TAB)
+        }
+    }
+
     @Test fun tabNeverStepsIntoWhatItCovers() {
         var behind = 0
+        var focus: FocusManager? = null
         paparazzi.live(content = {
+            focus = LocalFocusManager.current
             KozmosMaterialTheme {
                 KozmosAICompanionPanel(onClose = {}, covering = { Covered(focused = { behind++ }) }) {
                     KozmosAIMessageList {}
@@ -354,11 +382,11 @@ class KozmosAICompanionPanelTest {
             assertTrue(paneFocused())
             val seen = mutableListOf<String>()
             repeat(6) {
-                key(KeyEvent.KEYCODE_TAB)
+                tab(focus)
                 seen += read().unmerged.singleOrNull { it.focused == true }?.let { it.description ?: it.texts.firstOrNull() ?: "unnamed" } ?: "nothing"
             }
             repeat(6) {
-                key(KeyEvent.KEYCODE_TAB, KeyEvent.META_SHIFT_ON or KeyEvent.META_SHIFT_LEFT_ON)
+                tab(focus, backward = true)
                 seen += read().unmerged.singleOrNull { it.focused == true }?.let { it.description ?: it.texts.firstOrNull() ?: "unnamed" } ?: "nothing"
             }
             assertEquals("the covered button never had focus: $seen", 0, behind)
@@ -464,6 +492,52 @@ class KozmosAICompanionPanelTest {
         assertEquals("the input ends the panel: the shell keeps no 16 under it", panel.bottom, one.named("Input probe").bounds.bottom, 0.5f * density)
         assertEquals("as tall with one turn as with three: it fills, not hugs", panel.height, three.named("Map details").bounds.height, 0.5f * density)
         assertTrue("taller than the same parts the panel hugs", panel.height > hug.named("Map details").bounds.height + density)
+    }
+
+    /** Says what the shell tells its content it leaves below it. */
+    @Composable private fun InsetProbe() {
+        val bottom = LocalKozmosPanelInsetBottom.current
+        Box(Modifier.size(1.dp).semantics { contentDescription = "Inset below ${bottom.value}" })
+    }
+
+    /** What the panel's content is told is below it, a few frames on: a claim to fill is made as the part is composed. */
+    private fun insetBelow(filling: Boolean, assistantInTheMap: Boolean = false): String {
+        var said = "unread"
+        paparazzi.live(content = {
+            KozmosMaterialTheme {
+                KozmosAdaptiveMapShell(
+                    map = {
+                        Box(Modifier.fillMaxSize()) {
+                            if (assistantInTheMap) KozmosAICompanionPanel(open = true, onClose = {}) { Box(Modifier.size(1.dp)) }
+                        }
+                    },
+                    panel = {
+                        if (filling) KozmosAICompanionPanel(open = true, onClose = {}) { InsetProbe() } else InsetProbe()
+                    },
+                    panelDetent = KozmosMapPanelDetent.Medium
+                )
+            }
+        }) {
+            frames(4)
+            said = read().unmerged.single { it.description?.startsWith("Inset below") == true }.description!!
+        }
+        return said
+    }
+
+    /**
+     * While a part fills the panel the shell says it leaves nothing below
+     * it, as React's `--kozmos-panel-inset-bottom` is 0px; else 16. In a
+     * sheet and beside the map. Only the panel's own content fills it: an
+     * assistant in the map slot changes nothing.
+     */
+    @Test fun whileItFillsThePanelTheShellSaysItLeavesNothingBelow() {
+        for (side in listOf(false, true)) {
+            if (side) paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_C)
+            val where = if (side) "beside the map" else "in a sheet"
+            assertEquals("$where, hugging", "Inset below 16.0", insetBelow(filling = false))
+            assertEquals("$where, filling", "Inset below 0.0", insetBelow(filling = true))
+            assertEquals("$where, an assistant in the map slot", "Inset below 16.0", insetBelow(filling = false, assistantInTheMap = true))
+        }
     }
 
     @Test fun inASheetTheInputEndsAboveTheSafeInset() {

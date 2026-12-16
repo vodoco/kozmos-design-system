@@ -12,6 +12,8 @@ struct AssistantPanel<Covered: View>: View {
     @State private var question = ""
 
     var body: some View {
+        // Closing, the panel sets open to false itself, then calls onClose:
+        // React's only calls onClose.
         covered.kozmosAICompanionPanel(open: $open, onClose: {}) {
             KozmosAIMessageList {
                 KozmosUserMessage("Where's the nearest pharmacy?")

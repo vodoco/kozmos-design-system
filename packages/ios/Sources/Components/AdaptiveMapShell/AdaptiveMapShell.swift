@@ -535,9 +535,14 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
     private var contentBottom: CGFloat { panelFills ? 0 : Self.panelContentBottom }
 
     /// The panel's content, told what the panel leaves above and below it.
+    /// Whether it fills the panel is read here, from the panel's own content
+    /// alone, and goes no further: an assistant in the map slot, or in any
+    /// other slot, is not the panel's.
     private var hostedPanel: some View {
         let top = panelContentTop(isRegularWidth: isRegularWidth)
         return panel
+            .onPreferenceChange(KozmosPanelFillsKey.self) { panelFills = $0 }
+            .transformPreference(KozmosPanelFillsKey.self) { $0 = false }
             .environment(\.kozmosPanelInsetTop, top.inset)
             .environment(\.kozmosPanelClearanceTop, top.clearance)
             .environment(\.kozmosPanelInsetBottom, contentBottom)
@@ -1127,7 +1132,6 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
             .onPreferenceChange(KozmosTopControlsHeightKey.self) { topControlsHeight = $0 }
             .onPreferenceChange(KozmosMapShellStatusSizeKey.self) { statusSize = $0 }
             .onPreferenceChange(KozmosSidePanelHeightKey.self) { sidePanelHeight = $0 }
-            .onPreferenceChange(KozmosPanelFillsKey.self) { panelFills = $0 }
             .onPreferenceChange(KozmosAttributionHeightKey.self) {
                 attributionHeight = $0
                 if !attributionCompact { attributionFullHeight = $0 }

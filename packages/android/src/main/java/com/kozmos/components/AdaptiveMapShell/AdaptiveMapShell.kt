@@ -154,7 +154,9 @@ val LocalKozmosPanelClearanceTop = compositionLocalOf { 0.dp }
  * a part that draws its own bordered surface keeps its padding inside the
  * border. A scroller that ends the panel takes the space as its own end
  * padding instead, through [kozmosPanelScrollEndPadding], and runs to the
- * panel's edge. 0 outside a shell. It describes the panel's bottom: a product
+ * panel's edge. 0 outside a shell, and 0 while a part fills the panel (the
+ * assistant, GAP-124), which ends itself, as React's
+ * `--kozmos-panel-inset-bottom`. It describes the panel's bottom: a product
  * that puts such a part above a row of its own provides 0 for this to it,
  * which also stops the part claiming the end.
  */
@@ -713,7 +715,9 @@ fun KozmosAdaptiveMapShell(
                                 CompositionLocalProvider(
                                     LocalKozmosPanelInsetTop provides gap,
                                     LocalKozmosPanelClearanceTop provides 0.dp,
-                                    LocalKozmosPanelInsetBottom provides PanelContentSpacing,
+                                    // Nothing below a part that fills the panel,
+                                    // which ends itself: React's 0px.
+                                    LocalKozmosPanelInsetBottom provides if (panelFill.fills) 0.dp else PanelContentSpacing,
                                     LocalKozmosPanelScrollEnd provides scrollEnd,
                                     LocalKozmosPanelFill provides panelFill,
                                     content = panel
@@ -1035,7 +1039,9 @@ private fun BottomSheet(
                         CompositionLocalProvider(
                             LocalKozmosPanelInsetTop provides insetTop,
                             LocalKozmosPanelClearanceTop provides clearanceTop,
-                            LocalKozmosPanelInsetBottom provides PanelContentSpacing,
+                            // Nothing below a part that fills the sheet,
+                            // which ends itself: React's 0px.
+                            LocalKozmosPanelInsetBottom provides if (panelFill.fills) 0.dp else PanelContentSpacing,
                             LocalKozmosPanelScrollEnd provides scrollEnd,
                             LocalKozmosPanelFill provides panelFill,
                             content = panel
