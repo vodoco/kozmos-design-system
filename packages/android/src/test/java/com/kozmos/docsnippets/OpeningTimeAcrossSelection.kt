@@ -12,7 +12,7 @@ import com.kozmos.components.timepicker.KozmosTimePicker
 import java.time.LocalTime
 
 // Each selected feature's opening time; where they differ, the field shows
-// "Multiple values" and the dialog opens on no time of theirs.
+// "Multiple values" and the list opens on no time of theirs.
 @Composable
 fun OpeningTimeAcrossSelection(times: List<LocalTime>) {
     val differs = times.distinct().size > 1

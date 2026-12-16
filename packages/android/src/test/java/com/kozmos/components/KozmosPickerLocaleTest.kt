@@ -98,6 +98,33 @@ class KozmosPickerLocaleTest {
         )
     }
 
+    /**
+     * Each field writes the locale's own digits, as the calendar (ICU), iOS's
+     * DateFormatter and React's Intl do: Egyptian Arabic's are ٠ to ٩.
+     * java.time's formatters wrote ASCII digits in every locale until
+     * 15 Dec 2026.
+     */
+    @Test fun eachFieldWritesTheLocalesOwnDigits() {
+        val arabic = Locale.forLanguageTag("ar-EG")
+        fun fields(content: @Composable () -> Unit): List<String> =
+            paparazzi.readSemantics { InLocale(arabic) { content() } }
+                .merged.filter { it.role == Role.Button }.flatMap { it.texts }
+        val shown = mapOf(
+            "the date" to fields { KozmosDatePicker(date = day, onDateSelected = {}, label = "Date") },
+            "the time" to fields {
+                CompositionLocalProvider(LocalKozmosClockIs24Hour provides true) {
+                    KozmosTimePicker(time = LocalTime.of(21, 30), onTimeSelected = {}, label = "Time")
+                }
+            },
+            "the range's two" to fields { KozmosDateRangePicker(value = KozmosDateRangeValue(day, lastDay), onValueChange = {}) }
+        )
+        val wrong = shown.filter { (_, texts) ->
+            texts.isEmpty() || texts.any { text -> text.none { it in '\u0660'..'\u0669' } || text.any { it in '0'..'9' } }
+        }
+        assertTrue("written in ASCII digits, or none of Egyptian Arabic's: $wrong", wrong.isEmpty())
+        assertEquals("the range writes both its dates", 2, shown.getValue("the range's two").size)
+    }
+
     @Test fun anEmptyRangeWritesNoEnglishOfItsOwnAndEachFieldIsNamedByItsLabel() {
         val tree = paparazzi.readSemantics {
             InLocale(Locale.GERMANY) {

@@ -234,6 +234,35 @@ final class KozmosButtonMacBezelTests: XCTestCase {
         XCTAssertTrue(found.isEmpty, found.joined(separator: "\n"))
     }
 
+    /// Kozmos's calendar (decision 258), its pickers' fields and
+    /// TimePicker's rows set their own button styles: alone, the calendar is
+    /// React's size (seven 36 days 4 apart, a pointer's spacing), which a
+    /// bezel round its days or its month buttons would grow; under a
+    /// bordered style set round them, each draws as it does alone.
+    @MainActor func testTheCalendarAndThePickersDrawNoBezelOnAMac() async throws {
+        var found: [String] = []
+        let day = Date(timeIntervalSince1970: 1_779_710_400) // 25 May 2026, 12:00 UTC
+        let english = Locale(identifier: "en-US")
+        let calendar = KozmosCalendar(selection: .constant(day), locale: english, today: day)
+        let (_, frame) = try await host(calendar)
+        if frame.size != CGSize(width: 276, height: 304) {
+            found.append("KozmosCalendar is \(frame.width) by \(frame.height), not React's 276 by 304")
+        }
+        found += try await differences("KozmosCalendar under a bordered style", calendar.buttonStyle(.bordered), drawsAs: calendar)
+        let range = KozmosCalendar(range: .constant(KozmosDateRangeValue(start: day)), locale: english, months: 2, today: day)
+        found += try await differences("a range under a bordered style", range.buttonStyle(.bordered), drawsAs: range)
+        let date = KozmosDatePicker(selection: .constant(day), label: "Visit date", locale: english).frame(width: 240)
+        found += try await differences("DatePicker's field under a bordered style", date.buttonStyle(.bordered), drawsAs: date)
+        let time = KozmosTimePicker(selection: .constant(day), label: "Opens at", locale: english).frame(width: 240)
+        found += try await differences("TimePicker's field under a bordered style", time.buttonStyle(.bordered), drawsAs: time)
+        let rows = KozmosTimeRows(
+            options: KozmosTimeOption.list(step: 3600, first: 9 * 60, last: 11 * 60, locale: english, hourCycle: nil),
+            selected: 10 * 60, active: nil, choose: { _ in }
+        ).frame(width: 240)
+        found += try await differences("TimePicker's rows under a bordered style", rows.buttonStyle(.bordered), drawsAs: rows)
+        XCTAssertTrue(found.isEmpty, found.joined(separator: "\n"))
+    }
+
     /// The same Button's width with and without a style round it: a bezel
     /// adds its own padding, so the part is its own width only when it sets
     /// its style itself.

@@ -579,6 +579,13 @@ private struct InteractionFixture: View {
             Text(searchQuery.isEmpty ? "empty" : searchQuery).accessibilityIdentifier("search-query")
         case "search-escape", "search-escape-sheet", "search-escape-popover":
             SearchEscapeFixture(mode: scenario) { events.append($0) }
+        case "date-picker", "date-picker-mixed", "date-picker-largest", "date-range-picker", "time-picker",
+             "time-picker-largest", "date-picker-held-open", "date-range-picker-held-open", "time-picker-held-open",
+             "date-picker-locks", "date-range-picker-locks", "time-picker-locks", "date-range-picker-controlled",
+             "date-range-picker-mixed", "date-picker-closed", "calendar-read-only":
+            TemporalFixture(mode: scenario) { events.append($0) }
+        case "popover-top", "popover-bottom", "popover-left", "popover-right", "popover-left-rtl", "popover-right-rtl":
+            PopoverSideFixture(mode: scenario)
         case "number-unit-empty":
             KozmosNumberInput(value: .constant(nil), label: "Width", unit: "m", unitLabel: "metres")
             Button("Inspect field accessibility") {
@@ -892,6 +899,163 @@ private struct InteractionFixture: View {
         default:
             Text("Unknown fixture: \(scenario)")
         }
+    }
+}
+
+/// GAP-384: Kozmos's Popover on one of React's sides of an anchor in the
+/// middle of the screen, with room for it on every side. "-rtl" runs the
+/// fixture right to left in SwiftUI's environment; launched with the
+/// system's right-to-left arguments the app itself runs right to left. The
+/// direction the anchor is laid out in is shown, so a test knows which ran.
+private struct PopoverSideFixture: View {
+    let mode: String
+
+    var body: some View {
+        let name = mode.dropFirst("popover-".count).split(separator: "-").first.map(String.init) ?? ""
+        PopoverSideAnchor(side: KozmosPopoverSide(rawValue: name) ?? .top)
+            .transformEnvironment(\.layoutDirection) { if mode.hasSuffix("-rtl") { $0 = .rightToLeft } }
+            .frame(maxWidth: .infinity, minHeight: 560)
+    }
+}
+
+private struct PopoverSideAnchor: View {
+    let side: KozmosPopoverSide
+    @Environment(\.layoutDirection) private var direction
+    @State private var open = false
+
+    var body: some View {
+        VStack {
+            Text(direction == .rightToLeft ? "right to left" : "left to right")
+                .accessibilityIdentifier("popover-direction")
+            Spacer()
+            Button("Anchor") { open = true }
+                .frame(width: 80, height: 44)
+                .kozmosPopover(isPresented: $open, side: side) {
+                    Text("Body").frame(width: 100, height: 60).accessibilityIdentifier("popover-body")
+                }
+            Spacer()
+        }
+    }
+}
+
+/// Decision 258's pickers, whose panels UIKit presents in a popover: in a
+/// real app, as the package's tests, which run in no app, see no
+/// presentation finish. A date, a range or a time, in UTC and US English,
+/// on 25 May 2026 with 22 May as today; "-largest" is launched at the
+/// largest text size, "time-picker-largest" with its field in the middle of
+/// the screen. "-held-open" is disabled (the range read only) and held
+/// open by its caller, "-locks" turns disabled 4 seconds after it opens (a
+/// tap's XCUI call returns only once the app is still, and a second had
+/// gone by then), and
+/// "date-range-picker-controlled" is a range whose caller holds `open` and
+/// closes it on a start alone; "-mixed" is mixed, its dates at 12:00;
+/// "date-picker-closed" closes the weekends; "calendar-read-only" is a
+/// read-only calendar alone on the screen, taking the keyboard's focus, its
+/// month changes reported. Each opening, closing and choice is reported, a
+/// date in ISO's words.
+private struct TemporalFixture: View {
+    let mode: String
+    let event: (String) -> Void
+    @State private var date = TemporalFixture.day(25)
+    @State private var end = TemporalFixture.day(29)
+    @State private var time = TemporalFixture.day(25, hour: 21)
+
+    private static let utc = TimeZone(identifier: "UTC")!
+
+    static func day(_ day: Int, hour: Int = 12) -> Date {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = utc
+        return calendar.date(from: DateComponents(year: 2026, month: 5, day: day, hour: hour))!
+    }
+
+    private static func words(_ date: Date?) -> String {
+        date.map { $0.formatted(Date.ISO8601FormatStyle(timeZone: utc)) } ?? "none"
+    }
+
+    private static var gregorian: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = utc
+        return calendar
+    }
+
+    /// A month as "2026-06".
+    private static func month(_ date: Date) -> String {
+        let parts = gregorian.dateComponents([.year, .month], from: date)
+        return String(format: "%04d-%02d", parts.year ?? 0, parts.month ?? 0)
+    }
+
+    private static func weekend(_ date: Date) -> Bool {
+        [1, 7].contains(gregorian.component(.weekday, from: date))
+    }
+
+    @State private var locked = false
+    @State private var held = false
+
+    private func opened(_ open: Bool) {
+        event(open ? "open" : "close")
+        // "-locks": the caller turns the field disabled while it is open.
+        if open, mode.hasSuffix("-locks") {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 4) {
+                locked = true
+                event("locked")
+            }
+        }
+    }
+
+    private var heldOpen: Bool { mode.hasSuffix("-held-open") }
+
+    private func range(_ value: KozmosDateRangeValue) {
+        event("range \(Self.words(value.start)) \(Self.words(value.end))")
+        // "-controlled": the caller closes the panel on a start alone.
+        if mode == "date-range-picker-controlled", value.end == nil { held = false }
+    }
+
+    var body: some View {
+        Group {
+            switch mode {
+            case "date-range-picker", "date-range-picker-locks", "date-range-picker-mixed":
+                KozmosDateRangePicker(
+                    startDate: $date, endDate: $end, label: "Stay", disabled: locked,
+                    mixed: mode == "date-range-picker-mixed", today: Self.day(22),
+                    onOpenChange: opened, onValueChange: range
+                )
+            case "date-range-picker-held-open":
+                KozmosDateRangePicker(
+                    startDate: $date, endDate: $end, label: "Stay", readOnly: true, today: Self.day(22),
+                    defaultOpen: true, onOpenChange: opened, onValueChange: range
+                )
+            case "date-range-picker-controlled":
+                KozmosDateRangePicker(
+                    startDate: $date, endDate: $end, label: "Stay", today: Self.day(22), open: $held,
+                    onOpenChange: opened, onValueChange: range
+                )
+            case "time-picker", "time-picker-locks", "time-picker-held-open":
+                KozmosTimePicker(selection: $time, label: "Opens at", disabled: locked || heldOpen, hourCycle: .h23,
+                                 defaultOpen: heldOpen, onOpenChange: opened,
+                                 onValueChange: { event("time \(Self.words($0))") })
+            case "calendar-read-only":
+                KozmosCalendar(selection: $date, readOnly: true, onMonthChange: { event("month \(Self.month($0))") },
+                               today: Self.day(22), autoFocus: true)
+            case "time-picker-largest":
+                // In the middle of the screen: the list has less room than
+                // its 16 rem on either side of it.
+                VStack {
+                    Spacer()
+                    KozmosTimePicker(selection: $time, label: "Opens at", hourCycle: .h23, onOpenChange: opened,
+                                     onValueChange: { event("time \(Self.words($0))") })
+                    Spacer()
+                }
+                .frame(minHeight: 640)
+            default:
+                KozmosDatePicker(selection: $date, label: "Visit date", disabled: locked || heldOpen,
+                                 mixed: mode == "date-picker-mixed",
+                                 isDateUnavailable: mode == "date-picker-closed" ? Self.weekend : nil, today: Self.day(22),
+                                 open: heldOpen ? .constant(true) : nil, onOpenChange: opened,
+                                 onValueChange: { event("value \(Self.words($0))") })
+            }
+        }
+        .environment(\.timeZone, Self.utc)
+        .environment(\.locale, Locale(identifier: "en_US"))
     }
 }
 

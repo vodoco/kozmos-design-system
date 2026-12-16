@@ -14,9 +14,9 @@ import com.kozmos.components.calendar.KozmosCalendar
 import com.kozmos.components.daterangepicker.KozmosDateRangeValue
 import java.time.LocalDate
 
-// Material's inline date pickers in Kozmos's theme: a day, chosen from min
-// on, and a range, reported as its start alone and then both ends. Material
-// takes the first day of the week from the device's locale.
+// Kozmos's own calendar, drawn as React's: a day, chosen from min on, and
+// a range over two months, reported as its start alone and then both
+// ends, the first of each month closed.
 @Composable
 fun ChooseADay() {
     var day by remember { mutableStateOf<LocalDate?>(LocalDate.of(2026, 5, 25)) }
@@ -26,7 +26,8 @@ fun ChooseADay() {
         KozmosCalendar(
             value = stay,
             onValueChange = { stay = it },
-            isDateUnavailable = { it.dayOfMonth == 1 }
+            isDateUnavailable = { it.dayOfMonth == 1 },
+            months = 2
         )
     }
 }

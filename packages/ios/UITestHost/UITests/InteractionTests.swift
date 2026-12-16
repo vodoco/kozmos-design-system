@@ -465,9 +465,9 @@ final class InteractionTests: XCTestCase {
         return zip(x, y).allSatisfy { abs($0 - $1) <= 3 }
     }
 
-    private func launch(_ scenario: String) {
+    private func launch(_ scenario: String, arguments: [String] = []) {
         app = XCUIApplication()
-        app.launchArguments = [scenario]
+        app.launchArguments = [scenario] + arguments
         app.launch()
         XCTAssertTrue(app.staticTexts["received-events"].waitForExistence(timeout: 5))
     }
@@ -1500,6 +1500,443 @@ final class InteractionTests: XCTestCase {
     /// of it: the way out of a row of parts, whichever way the row reads.
     private func outward(_ element: XCUIElement) -> CGFloat {
         element.frame.midX > app.frame.midX ? 1 : -1
+    }
+
+    // MARK: Decision 258: the pickers' own calendar and time list
+
+    /// Pressed, the date field opens Kozmos's calendar in its popover, on the
+    /// chosen day; a day chosen writes it, is reported and closes it, with
+    /// nothing to confirm.
+    func testTheDateFieldOpensTheCalendarAndAChoiceClosesIt() {
+        launch("date-picker")
+        app.buttons["Visit date"].tap()
+        let chosen = app.buttons["Monday, May 25, 2026"]
+        XCTAssertTrue(chosen.waitForExistence(timeout: 3), "the calendar never opened:\n\(app.debugDescription)")
+        XCTAssertTrue(chosen.isSelected, "the chosen day")
+        assertTheMonthIsInView(below: app.buttons["Visit date"])
+        app.buttons["Wednesday, May 27, 2026"].tap()
+        XCTAssertTrue(gone(chosen), "a choice left the calendar open")
+        received("open|value 2026-05-27T12:00:00Z|close")
+        XCTAssertEqual(app.buttons["Visit date"].value as? String, "May 27, 2026")
+    }
+
+    /// Closed without a choice, a tap outside it, nothing changes.
+    func testClosingTheCalendarWithoutAChoiceChangesNothing() {
+        launch("date-picker")
+        app.buttons["Visit date"].tap()
+        let chosen = app.buttons["Monday, May 25, 2026"]
+        XCTAssertTrue(chosen.waitForExistence(timeout: 3), "the calendar never opened")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)).tap()
+        XCTAssertTrue(gone(chosen), "a tap outside left the calendar open")
+        received("open|close")
+        XCTAssertEqual(app.buttons["Visit date"].value as? String, "May 25, 2026")
+    }
+
+    /// Mixed, the calendar opens on no day: none is selected.
+    func testAMixedFieldOpensOnNoDay() {
+        launch("date-picker-mixed")
+        app.buttons["Visit date"].tap()
+        XCTAssertTrue(app.buttons["Monday, May 25, 2026"].waitForExistence(timeout: 3), "the calendar never opened")
+        let selected = app.buttons.matching(NSPredicate(format: "selected == true AND label ENDSWITH '2026'"))
+        XCTAssertEqual(selected.count, 0, "a day selected in a mixed field's calendar")
+    }
+
+    /// Mixed, the field shows no day chosen, and a day chosen keeps the
+    /// binding's time of day, 12:00 here, as an unmixed field's does. It fell
+    /// to midnight until 15 Dec 2026: the calendar was given no date.
+    func testAMixedDateFieldKeepsItsTimeOfDay() {
+        launch("date-picker-mixed")
+        app.buttons["Visit date"].tap()
+        let day = app.buttons["Thursday, May 21, 2026"]
+        XCTAssertTrue(day.waitForExistence(timeout: 3), "the calendar never opened")
+        day.tap()
+        XCTAssertTrue(gone(day), "a choice left the calendar open")
+        received("open|value 2026-05-21T12:00:00Z|close")
+    }
+
+    /// A mixed range, too: its start keeps the start's time of day, and its
+    /// end the start's, as an unmixed range's does.
+    func testAMixedRangeKeepsItsTimeOfDay() {
+        launch("date-range-picker-mixed")
+        app.buttons["Start date"].tap()
+        let start = app.buttons["Thursday, May 21, 2026"]
+        XCTAssertTrue(start.waitForExistence(timeout: 3), "the calendar never opened")
+        start.tap()
+        app.buttons["Wednesday, May 27, 2026"].tap()
+        XCTAssertTrue(gone(start), "the range's end left the calendar open")
+        received("open|range 2026-05-21T12:00:00Z none|range 2026-05-21T12:00:00Z 2026-05-27T12:00:00Z|close")
+    }
+
+    /// A tap on a closed day takes the keyboard's day, as React's grid sets
+    /// it before it refuses the choice, and the day is still dimmed: the left
+    /// arrow goes from Saturday the 23rd, closed, to Friday the 22nd, and
+    /// Return chooses it. The keyboard stayed on the chosen 25th, and its
+    /// left arrow reached Sunday the 24th, closed too, which Return refused.
+    func testATapOnAClosedDayTakesTheKeyboardsDay() {
+        launch("date-picker-closed")
+        app.buttons["Visit date"].tap()
+        let closed = app.buttons["Saturday, May 23, 2026"]
+        XCTAssertTrue(closed.waitForExistence(timeout: 3), "the calendar never opened")
+        XCTAssertFalse(closed.isEnabled, "the closed day is not dimmed")
+        closed.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        XCTAssertTrue(closed.exists, "the closed day closed the calendar")
+        app.typeKey(XCUIKeyboardKey.leftArrow, modifierFlags: [])
+        // Space, not Return: XCUITest's Return never reaches the app on the
+        // simulator (measured 15 Dec on 26.5: the arrow's press arrives,
+        // Return's does not), where Space does, and the grid takes both.
+        app.typeKey(XCUIKeyboardKey.space, modifierFlags: [])
+        XCTAssertTrue(gone(closed), "Space chose nothing: the keyboard's day was not the one before the closed day tapped")
+        received("open|value 2026-05-22T12:00:00Z|close")
+    }
+
+    /// A tap on a read-only day takes the keyboard's day, as React's grid
+    /// does: the right arrow goes from Sunday the 31st, tapped, to June's
+    /// first and shows June. The keyboard stayed on the chosen 25th, and the
+    /// arrow went to the 26th.
+    func testATapOnAReadOnlyDayTakesTheKeyboardsDay() {
+        launch("calendar-read-only")
+        let last = app.descendants(matching: .any).matching(identifier: "Sunday, May 31, 2026").firstMatch
+        XCTAssertTrue(last.waitForExistence(timeout: 3), "no calendar")
+        last.tap()
+        app.typeKey(XCUIKeyboardKey.rightArrow, modifierFlags: [])
+        XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "Monday, June 1, 2026").firstMatch.waitForExistence(timeout: 3),
+                      "the arrow did not go from the day tapped to June")
+        received("month 2026-06")
+    }
+
+    /// Either field of a range opens one calendar; the first day starts the
+    /// range, the second ends it, in order, and closes it.
+    func testTheRangeOpensOneCalendarAndClosesOnItsEnd() {
+        launch("date-range-picker")
+        XCTAssertEqual(app.buttons["Start date"].value as? String, "May 25, 2026")
+        app.buttons["End date"].tap()
+        let start = app.buttons["Thursday, May 21, 2026"]
+        XCTAssertTrue(start.waitForExistence(timeout: 3), "the calendar never opened")
+        XCTAssertEqual(app.buttons.matching(identifier: "Next month").count, 1, "one calendar for both fields")
+        start.tap()
+        XCTAssertTrue(start.exists, "the start closed the calendar")
+        app.buttons["Wednesday, May 27, 2026"].tap()
+        XCTAssertTrue(gone(start), "the range's end left the calendar open")
+        received("open|range 2026-05-21T12:00:00Z none|range 2026-05-21T12:00:00Z 2026-05-27T12:00:00Z|close")
+        XCTAssertEqual(app.buttons["Start date"].value as? String, "May 21, 2026")
+        XCTAssertEqual(app.buttons["End date"].value as? String, "May 27, 2026")
+    }
+
+    /// The time field opens its list, the chosen time in view and selected;
+    /// a time chosen writes it, keeping the day, and closes it.
+    func testTheTimeFieldOpensItsListOnTheChosenTime() {
+        launch("time-picker")
+        app.buttons["Opens at"].tap()
+        let chosen = app.buttons["21:00"]
+        XCTAssertTrue(chosen.waitForExistence(timeout: 3), "the list never opened")
+        XCTAssertTrue(chosen.isSelected, "the chosen time")
+        XCTAssertTrue(chosen.isHittable, "the chosen time, the 43rd row, is not scrolled into view")
+        app.buttons["21:30"].tap()
+        XCTAssertTrue(gone(chosen), "a choice left the list open")
+        received("open|time 2026-05-25T21:30:00Z|close")
+    }
+
+    /// The calendar opens with the keyboard's focus on the chosen day: the
+    /// first right arrow rings the day after it, read off the screen, 2 of
+    /// theme/600, 2 outside the day, the page's colour between. Opened by a
+    /// tap, no day is ringed before a key, as `:focus-visible`. A key cannot
+    /// open the field: it is a button (decision 105), and in this host
+    /// neither an iPhone's nor an iPad's Tab, nor focus set from code, gave a
+    /// `.focusable` field the keyboard's focus (15 Dec 2026).
+    func testTheCalendarOpensWithTheKeyboardOnTheChosenDay() {
+        launch("date-picker")
+        app.buttons["Visit date"].tap()
+        let chosen = app.buttons["Monday, May 25, 2026"]
+        XCTAssertTrue(chosen.waitForExistence(timeout: 3), "the calendar never opened")
+        XCTAssertFalse(within(2) { self.ring(around: "Monday, May 25, 2026") > 0 }, "opened by a tap, a ring round the chosen day")
+        app.typeKey(XCUIKeyboardKey.rightArrow, modifierFlags: [])
+        XCTAssertTrue(within(3) { self.ring(around: "Tuesday, May 26, 2026") == 4 },
+                      "the first arrow did not ring the day after the chosen one")
+        XCTAssertEqual(ring(around: "Monday, May 25, 2026"), 0, "the ring stayed on the chosen day")
+    }
+
+    /// The ring is the keyboard's, as React's `:focus-visible`: opened by a
+    /// tap, no day has it, nor does a day tapped; an arrow key draws it on
+    /// the day it moves to. Until 15 Dec 2026 SwiftUI drew it whenever the
+    /// grid had the focus, which it takes as it opens, however it opened.
+    func testTheRingShowsAfterAKeyNotAfterATap() {
+        launch("date-range-picker")
+        app.buttons["Start date"].tap()
+        let start = app.buttons["Thursday, May 21, 2026"]
+        XCTAssertTrue(start.waitForExistence(timeout: 3), "the calendar never opened")
+        XCTAssertFalse(within(2) { self.ring(around: "Monday, May 25, 2026", size: 40) > 0 }, "opened by a tap, a ring round the start")
+        start.tap()
+        XCTAssertTrue(start.exists, "the start closed the calendar")
+        XCTAssertFalse(within(2) { self.ring(around: "Thursday, May 21, 2026", size: 40) > 0 }, "a ring round the day tapped")
+        app.typeKey(XCUIKeyboardKey.rightArrow, modifierFlags: [])
+        XCTAssertTrue(within(3) { self.ring(around: "Friday, May 22, 2026", size: 40) == 4 }, "an arrow drew no ring on the day it moved to")
+    }
+
+    /// Opened from the end's field, the keyboard starts on the end's day, as
+    /// React's range focuses `[data-day=end]`: the right arrow goes from the
+    /// 29th to the 30th. It started on the start's day, the 25th.
+    func testTheRangeOpenedFromItsEndStartsTheKeyboardOnTheEnd() {
+        launch("date-range-picker")
+        app.buttons["End date"].tap()
+        XCTAssertTrue(app.buttons["Friday, May 29, 2026"].waitForExistence(timeout: 3), "the calendar never opened")
+        app.typeKey(XCUIKeyboardKey.rightArrow, modifierFlags: [])
+        XCTAssertTrue(within(3) { self.ring(around: "Saturday, May 30, 2026", size: 40) == 4 },
+                      "the arrow did not go from the end's day to the next: rings on the 26th \(ring(around: "Tuesday, May 26, 2026", size: 40))")
+    }
+
+    /// A range half chosen is forgotten whenever the panel closes, however
+    /// it closes: here the caller, holding `open`, closes it on the start
+    /// alone. Opened again, the next day starts a range; it ended the old
+    /// one, 21 to 27, when only the picker's own closing forgot it.
+    func testAPanelClosedByItsCallerForgetsAHalfChosenRange() {
+        launch("date-range-picker-controlled")
+        app.buttons["Start date"].tap()
+        let start = app.buttons["Thursday, May 21, 2026"]
+        XCTAssertTrue(start.waitForExistence(timeout: 3), "the calendar never opened")
+        start.tap()
+        XCTAssertTrue(gone(start), "the caller's close left the calendar open")
+        app.buttons["Start date"].tap()
+        let next = app.buttons["Wednesday, May 27, 2026"]
+        XCTAssertTrue(next.waitForExistence(timeout: 3), "the calendar never opened again")
+        next.tap()
+        let events = app.staticTexts["received-events"].label
+        XCTAssertTrue(events.hasSuffix("range 2026-05-27T12:00:00Z none"), "the 27th did not start a range: \(events)")
+        XCTAssertFalse(events.contains("2026-05-21T12:00:00Z 2026-05-27T12:00:00Z"), "the half-chosen range was kept: \(events)")
+    }
+
+    /// A disabled or read-only picker opens nothing, even held open by its
+    /// caller (`open`, `defaultOpen`), as React's `open = !locked && …`.
+    func testALockedPickerHeldOpenOpensNothing() {
+        continueAfterFailure = true
+        for (scenario, panel) in [("date-picker-held-open", "Monday, May 25, 2026"),
+                                  ("date-range-picker-held-open", "Monday, May 25, 2026"),
+                                  ("time-picker-held-open", "21:00")] {
+            launch(scenario)
+            XCTAssertFalse(app.buttons[panel].waitForExistence(timeout: 3), "\(scenario): its panel opened")
+            app.terminate()
+        }
+    }
+
+    /// A picker turned disabled while its panel is open closes it: nothing
+    /// is left to choose in a field that takes no choice.
+    func testAPickerLockedWhileOpenClosesItsPanel() {
+        continueAfterFailure = true
+        for (scenario, field, panel) in [("date-picker-locks", "Visit date", "Monday, May 25, 2026"),
+                                         ("date-range-picker-locks", "Start date", "Monday, May 25, 2026"),
+                                         ("time-picker-locks", "Opens at", "21:00")] {
+            launch(scenario)
+            app.buttons[field].tap()
+            let shown = app.buttons[panel]
+            XCTAssertTrue(shown.waitForExistence(timeout: 3), "\(scenario): its panel never opened")
+            let locked = NSPredicate(format: "label CONTAINS 'locked'")
+            let events = app.staticTexts["received-events"]
+            XCTAssertEqual(XCTWaiter().wait(for: [expectation(for: locked, evaluatedWith: events)], timeout: 5), .completed,
+                           "\(scenario): never locked")
+            XCTAssertTrue(gone(shown), "\(scenario): the panel stayed open on a disabled field")
+            app.terminate()
+        }
+    }
+
+    /// At the largest text, a keyboard's arrow to a day out of view scrolls it
+    /// into view, as a browser does a focused day: Saturday the 30th is past
+    /// the month's right edge, Sunday the 31st under its foot.
+    func testAnArrowToADayOutOfViewScrollsItIntoView() {
+        launch("date-picker-largest", arguments: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        app.buttons["Visit date"].tap()
+        let saturday = app.buttons["Saturday, May 30, 2026"]
+        XCTAssertTrue(saturday.waitForExistence(timeout: 3), "the calendar never opened")
+        XCTAssertFalse(saturday.isHittable, "Saturday is in view: not the largest text")
+        for _ in 0..<5 { app.typeKey(XCUIKeyboardKey.rightArrow, modifierFlags: []) }
+        XCTAssertTrue(within(3) { saturday.isHittable }, "the arrows reached Saturday the 30th out of view")
+        app.typeKey(XCUIKeyboardKey.rightArrow, modifierFlags: [])
+        let sunday = app.buttons["Sunday, May 31, 2026"]
+        XCTAssertTrue(within(3) { sunday.isHittable }, "the arrow reached Sunday the 31st out of view")
+    }
+
+    /// The time list at the largest text with its field in the middle of the
+    /// screen: React's `min(16rem, the room)`, so the whole list is in its
+    /// popover, on the screen and off the field, and the chosen time in it.
+    /// It kept its 16 rem, taller than the room, and was cut off.
+    func testAtTheLargestTextTheTimeListKeepsToItsRoom() {
+        launch("time-picker-largest", arguments: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        let field = app.buttons["Opens at"]
+        field.tap()
+        let chosen = app.buttons["21:00"]
+        XCTAssertTrue(chosen.waitForExistence(timeout: 3), "the list never opened")
+        let list = app.scrollViews.containing(.button, identifier: "21:00").firstMatch
+        XCTAssertTrue(list.exists, "no list:\n\(app.debugDescription)")
+        let l = list.frame, f = field.frame, screen = app.frame
+        let at = "the list at \(l), the field at \(f), the screen \(screen)"
+        XCTAssertGreaterThanOrEqual(l.minY, screen.minY, "\(at): above the screen")
+        XCTAssertLessThanOrEqual(l.maxY, screen.maxY, "\(at): below the screen")
+        XCTAssertTrue(l.maxY <= f.minY || l.minY >= f.maxY, "\(at): over its field")
+        XCTAssertTrue(within(3) { chosen.isHittable && l.contains(chosen.frame) }, "\(at): the chosen time at \(chosen.frame), out of view")
+    }
+
+    /// React's Listbox rings the keyboard's row: an inset 2 of theme/600
+    /// once a key moves it, none while the pointer opened it.
+    func testTheTimeListRingsTheKeyboardsRow() {
+        launch("time-picker")
+        app.buttons["Opens at"].tap()
+        let chosen = app.buttons["21:00"]
+        XCTAssertTrue(chosen.waitForExistence(timeout: 3), "the list never opened")
+        XCTAssertFalse(within(2) { self.rowRinged("21:00") }, "opened by a tap, a ring on the chosen row")
+        app.typeKey(XCUIKeyboardKey.downArrow, modifierFlags: [])
+        XCTAssertTrue(within(3) { self.rowRinged("21:30") }, "the down arrow's row has no ring")
+        XCTAssertFalse(rowRinged("21:00"), "the ring stayed on the chosen row")
+    }
+
+    /// Whether a list row's inset ring is drawn: theme/600 one point inside
+    /// its top edge, in the middle.
+    private func rowRinged(_ row: String) -> Bool {
+        let frame = app.buttons[row].frame
+        let colour = Self.colour(app.screenshot().image, at: CGPoint(x: frame.midX, y: frame.minY + 1), pointsWide: app.frame.width)
+        return Self.near(colour, "#1051E8") || Self.near(colour, "#5887F3")
+    }
+
+    /// At the largest text the open month is taller and wider than its room:
+    /// its panel, in its popover below the field, scrolls down to the last
+    /// week, and the month sideways to its Saturdays; a day there is chosen.
+    func testAtTheLargestTextTheOpenCalendarScrollsToEveryDay() {
+        launch("date-picker-largest", arguments: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        let field = app.buttons["Visit date"]
+        field.tap()
+        let title = app.staticTexts["May 2026"]
+        XCTAssertTrue(title.waitForExistence(timeout: 3), "the calendar never opened")
+        XCTAssertTrue(title.isHittable, "the month's title is out of view")
+        XCTAssertGreaterThan(title.frame.minY, field.frame.maxY, "the calendar is not below the field")
+        let last = app.buttons["Sunday, May 31, 2026"]
+        XCTAssertFalse(last.isHittable, "the month fits its room: not the largest text")
+        let up = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8))
+        for _ in 0..<6 where !last.isHittable {
+            up.press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35)))
+        }
+        XCTAssertTrue(last.isHittable, "the panel does not scroll down to the last week")
+        let saturday = app.buttons["Saturday, May 30, 2026"]
+        for _ in 0..<6 where !saturday.isHittable {
+            let row = last.frame.midY / app.frame.height
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: row))
+                .press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: row)))
+        }
+        XCTAssertTrue(saturday.isHittable, "the month does not scroll sideways to Saturday")
+        saturday.tap()
+        XCTAssertTrue(gone(saturday), "a choice left the calendar open")
+        received("open|value 2026-05-30T12:00:00Z|close")
+    }
+
+    /// How many of the four points 3 outside a day's box (36, a range's 40),
+    /// the middle of React's ring, are the ring's theme/600 (light or dark):
+    /// 4 round the day with the keyboard, 0 round the rest.
+    private func ring(around day: String, size: CGFloat = 36) -> Int {
+        let frame = app.buttons[day].frame
+        let screen = app.screenshot().image
+        let x = size / 2 + 3, y = size / 2 + 3
+        let points = [(0.0, -y), (0, y), (-x, 0), (x, 0)].map { CGPoint(x: frame.midX + $0.0, y: frame.midY + $0.1) }
+        return points.filter { point in
+            let colour = Self.colour(screen, at: point, pointsWide: app.frame.width)
+            return Self.near(colour, "#1051E8") || Self.near(colour, "#5887F3")
+        }.count
+    }
+
+    /// True once `condition` holds, read again until `seconds` have passed.
+    private func within(_ seconds: TimeInterval, _ condition: () -> Bool) -> Bool {
+        let deadline = Date().addingTimeInterval(seconds)
+        repeat {
+            if condition() { return true }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.1))
+        } while Date() < deadline
+        return condition()
+    }
+
+    /// The whole month in view as the calendar opens, nothing to scroll to,
+    /// in its popover below the field: from iOS 18.1 a popover kept on one
+    /// side opened above a field at the top of the screen, a sliver showing
+    /// the title alone.
+    private func assertTheMonthIsInView(below field: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
+        let title = app.staticTexts["May 2026"]
+        XCTAssertTrue(title.isHittable, "the month's title", file: file, line: line)
+        XCTAssertGreaterThan(title.frame.minY, field.frame.maxY, "the calendar is not below the field", file: file, line: line)
+        // The month's first and last weeks, at both ends: April's and June's
+        // days are drawn for the eye only, not buttons.
+        for day in ["Friday, May 1, 2026", "Saturday, May 2, 2026", "Sunday, May 3, 2026", "Sunday, May 31, 2026",
+                    "Saturday, May 30, 2026"] {
+            XCTAssertTrue(app.buttons[day].isHittable, "\(day), at an edge of the month, is out of view", file: file, line: line)
+        }
+    }
+
+    /// Gone within 3 seconds: a popover's exit is animated.
+    private func gone(_ element: XCUIElement) -> Bool {
+        let closed = NSPredicate(format: "exists == false")
+        return XCTWaiter().wait(for: [expectation(for: closed, evaluatedWith: element)], timeout: 3) == .completed
+    }
+
+    /// The screen's colour at a point, as #RRGGBB in sRGB.
+    private static func colour(_ image: UIImage, at point: CGPoint, pointsWide: CGFloat) -> String {
+        guard let cg = image.cgImage, let space = CGColorSpace(name: CGColorSpace.sRGB) else { return "none" }
+        let scale = CGFloat(cg.width) / pointsWide
+        let x = Int((point.x * scale).rounded(.down)), y = Int((point.y * scale).rounded(.down))
+        var pixel = [UInt8](repeating: 0, count: 4)
+        let drawn: Bool = pixel.withUnsafeMutableBytes { bytes in
+            guard let context = CGContext(data: bytes.baseAddress, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
+                                          space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return false }
+            context.draw(cg, in: CGRect(x: -x, y: y - cg.height + 1, width: cg.width, height: cg.height))
+            return true
+        }
+        return drawn ? String(format: "#%02X%02X%02X", pixel[0], pixel[1], pixel[2]) : "none"
+    }
+
+    // MARK: GAP-384: Popover opens on React's side
+
+    /// GAP-384: Kozmos's Popover opens on React's side of its anchor: `top`
+    /// above it, `bottom` below, `left` to its left and `right` to its right,
+    /// physical as React's (Radix) are, so the same left and right right to
+    /// left, set by SwiftUI's environment or by the app itself (the system's
+    /// right-to-left arguments, as an app in Arabic runs). Read off the
+    /// screen: the popover's body wholly beyond the anchor's edge on its
+    /// side, and across it on the other axis. Until 15 Dec 2026 `top` opened
+    /// below and `bottom` above: SwiftUI's arrow edge on iOS names the arrow.
+    func testEachPopoverSideOpensOnReactsSide() {
+        let rightToLeftApp = ["-AppleTextDirection", "YES", "-NSForceRightToLeftWritingDirection", "YES"]
+        let cases: [(scenario: String, arguments: [String], side: String, direction: String)] = [
+            ("popover-top", [], "top", "left to right"),
+            ("popover-bottom", [], "bottom", "left to right"),
+            ("popover-left", [], "left", "left to right"),
+            ("popover-right", [], "right", "left to right"),
+            ("popover-left-rtl", [], "left", "right to left"),
+            ("popover-right-rtl", [], "right", "right to left"),
+            ("popover-left", rightToLeftApp, "left", "right to left"),
+            ("popover-right", rightToLeftApp, "right", "right to left"),
+        ]
+        // Each case its own launch, so one that fails does not stop the rest.
+        continueAfterFailure = true
+        for (scenario, arguments, side, direction) in cases {
+            let name = "\(scenario)\(arguments.isEmpty ? "" : ", the app right to left")"
+            launch(scenario, arguments: arguments)
+            XCTAssertEqual(app.staticTexts["popover-direction"].label, direction, "\(name): laid out \(direction)")
+            let anchor = app.buttons["Anchor"]
+            XCTAssertTrue(anchor.waitForExistence(timeout: 5), "\(name): no anchor")
+            let a = anchor.frame
+            anchor.tap()
+            let body = app.staticTexts["popover-body"]
+            XCTAssertTrue(body.waitForExistence(timeout: 5), "\(name): no popover")
+            let b = body.frame
+            let at = "\(name): the body at \(b), the anchor at \(a)"
+            switch side {
+            case "top":
+                XCTAssertLessThanOrEqual(b.maxY, a.minY, "\(at): not above")
+                XCTAssertTrue(b.minX < a.maxX && b.maxX > a.minX, "\(at): not across it")
+            case "bottom":
+                XCTAssertGreaterThanOrEqual(b.minY, a.maxY, "\(at): not below")
+                XCTAssertTrue(b.minX < a.maxX && b.maxX > a.minX, "\(at): not across it")
+            case "left":
+                XCTAssertLessThanOrEqual(b.maxX, a.minX, "\(at): not to its left")
+                XCTAssertTrue(b.minY < a.maxY && b.maxY > a.minY, "\(at): not beside it")
+            default:
+                XCTAssertGreaterThanOrEqual(b.minX, a.maxX, "\(at): not to its right")
+                XCTAssertTrue(b.minY < a.maxY && b.maxY > a.minY, "\(at): not beside it")
+            }
+            app.terminate()
+        }
     }
 
     // MARK: Decision 132: Search's clear, NumberInput's unit, Slider's readout

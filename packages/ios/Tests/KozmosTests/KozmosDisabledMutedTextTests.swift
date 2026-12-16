@@ -12,11 +12,10 @@ import XCTest
 /// disabled option `text-muted-foreground opacity-60`, the colour its
 /// description already has.
 ///
-/// Hosted, since the listbox scrolls and the date picker holds the system's
-/// picker, in light and dark. Each text is drawn again as spaces: the pixels
-/// that differ are its glyphs, and what is left is the disabled text. The date
-/// picker's label and helper are each blanked in turn, so the system picker
-/// between them is in neither read. Each text's colour is its pixel furthest
+/// Hosted, since the listbox scrolls, in light and dark. Each text is drawn
+/// again as spaces: the pixels that differ are its glyphs, and what is left
+/// is the disabled text. The date picker's label and helper are each blanked
+/// in turn, so the field's date between them is in neither read. Each text's colour is its pixel furthest
 /// from the page; the sub-text may be no nearer the ink than the disabled
 /// text, within 3 a channel. The date range's preview, which this held to its
 /// start date with a fixed "to" between them, is now the locale's interval in

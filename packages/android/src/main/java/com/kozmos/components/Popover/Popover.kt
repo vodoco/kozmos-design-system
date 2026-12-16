@@ -7,12 +7,23 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
@@ -182,5 +193,123 @@ internal class KozmosPopoverPosition(
             KozmosPopoverSide.Left -> IntOffset(anchorBounds.left - gap - width, slide(centredY, height, windowSize.height))
             KozmosPopoverSide.Right -> IntOffset(anchorBounds.right + gap, slide(centredY, height, windowSize.height))
         }
+    }
+}
+
+/**
+ * A picker's panel (decision 258): Kozmos's Popover, anchored to the field
+ * it is called beside, as React's DatePicker and TimePicker open theirs:
+ * under the field, at its start (`align="start"`), 6 below it
+ * (`sideOffset={6}`), above it where there is no room below, and slid to
+ * keep 8 inside the window (`collisionPadding={8}`). [surface] draws the
+ * Popover's surface, edge and shadow round the content, 12 inside
+ * ([padding]), as React's `kozmos-date-picker-panel`; without it, the
+ * content draws its own (TimePicker's list is a Listbox). Taller than the
+ * window, it scrolls. Escape, Back and a press outside close it, as React's.
+ * TalkBack hears it as a pane named [paneTitle].
+ */
+@Composable
+internal fun KozmosPickerPopover(
+    expanded: Boolean,
+    onDismissRequest: () -> Unit,
+    paneTitle: String,
+    modifier: Modifier = Modifier,
+    surface: Boolean = true,
+    content: @Composable () -> Unit
+) {
+    if (!expanded) return
+    val density = LocalDensity.current
+    val direction = LocalLayoutDirection.current
+    val gap = with(density) { 6.dp.roundToPx() }
+    val margin = with(density) { KozmosDimensions.primitivesLayoutSpacing100.roundToPx() }
+    Popup(
+        popupPositionProvider = KozmosPickerPopoverPosition(gap, margin),
+        onDismissRequest = onDismissRequest,
+        properties = PopupProperties(focusable = true)
+    ) {
+        // The popup's window provides its own direction and density, from
+        // its configuration: the field's, where a page set its own, are
+        // the panel's too.
+        CompositionLocalProvider(LocalLayoutDirection provides direction, LocalDensity provides density) {
+            KozmosPickerPopoverContent(paneTitle, onDismissRequest, modifier, surface, content)
+        }
+    }
+}
+
+@Composable
+private fun KozmosPickerPopoverContent(
+    paneTitle: String,
+    onDismissRequest: () -> Unit,
+    modifier: Modifier,
+    surface: Boolean,
+    content: @Composable () -> Unit
+) {
+    val panel = modifier
+        .semantics { this.paneTitle = paneTitle }
+        .onPreviewKeyEvent { event ->
+            if (event.type == KeyEventType.KeyDown && event.key == Key.Escape) {
+                onDismissRequest()
+                true
+            } else {
+                false
+            }
+        }
+    KozmosPickerPanel(panel, surface, content)
+}
+
+/**
+ * What a picker's Popover draws: with [surface], the Popover's surface,
+ * edge and shadow, 12 inside, scrolling where it is taller than its room;
+ * without, the content alone, which draws its own.
+ */
+@Composable
+internal fun KozmosPickerPanel(modifier: Modifier = Modifier, surface: Boolean = true, content: @Composable () -> Unit) {
+    if (surface) {
+        Surface(
+            shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl),
+            shadowElevation = 4.dp,
+            color = KozmosThemeTokens.semanticsSurface0,
+            border = BorderStroke(1.dp, KozmosThemeTokens.semanticsBorderSubtle),
+            modifier = modifier
+        ) {
+            Box(
+                Modifier
+                    .verticalScroll(rememberScrollState())
+                    .padding(KozmosDimensions.primitivesLayoutSpacing150)
+            ) { content() }
+        }
+    } else {
+        Box(modifier) { content() }
+    }
+}
+
+/**
+ * Where a picker's panel goes: under its anchor, [gap] below, its start on
+ * the anchor's start (its right edge right to left); above where it fits
+ * better there; then slid to keep [margin] inside the window.
+ */
+internal class KozmosPickerPopoverPosition(
+    private val gap: Int,
+    private val margin: Int
+) : PopupPositionProvider {
+    override fun calculatePosition(
+        anchorBounds: IntRect,
+        windowSize: IntSize,
+        layoutDirection: LayoutDirection,
+        popupContentSize: IntSize
+    ): IntOffset {
+        val width = popupContentSize.width
+        val height = popupContentSize.height
+        val below = anchorBounds.bottom + gap
+        val roomBelow = windowSize.height - margin - below
+        val roomAbove = anchorBounds.top - gap - margin
+        val y = if (height > roomBelow && roomAbove > roomBelow) anchorBounds.top - gap - height else below
+        val start = if (layoutDirection == LayoutDirection.Rtl) anchorBounds.right - width else anchorBounds.left
+        val x = if (width + 2 * margin >= windowSize.width) {
+            (windowSize.width - width) / 2
+        } else {
+            start.coerceIn(margin, windowSize.width - margin - width)
+        }
+        return IntOffset(x, y.coerceAtLeast(0))
     }
 }

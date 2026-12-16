@@ -1,110 +1,890 @@
 import SwiftUI
+#if canImport(UIKit)
+import UIKit
+#endif
 
-/// A month to choose a day in, as React's `Calendar` with `mode="single"`
-/// (decision 104): the system's own calendar, SwiftUI's graphical
-/// `DatePicker`, drawn in Kozmos's theme. The chosen day and the month's
-/// arrows take theme/500, React's chosen fill, and the days are the
-/// system's, each a system-sized target. It draws no surface, as React's
-/// draws none: a sheet or a Card holds it.
+/// A month grid, one month or two side by side, to choose a day or a range
+/// in: Kozmos's own calendar, drawn and behaving as React's `Calendar`
+/// (decision 258, which replaced the system's graphical `DatePicker` that
+/// decision 70 had drawn here). It draws no surface of its own: the
+/// DatePicker's Popover, or a Card, holds it.
 ///
-/// `selection` is the chosen day, as KozmosDatePicker's: the system
-/// calendar always holds one, so there is no empty calendar. A day can be
-/// chosen only from `minimumDate` to `maximumDate`, React's `min` and `max`.
-/// `readOnly`: the months can be moved through and the days read, and a tap
-/// chooses nothing: the system calendar draws the tapped day as chosen, and
-/// is given the chosen day back at once, the same calendar, so VoiceOver's
-/// place in it is kept. Where the tap was in another month, the system
-/// calendar goes back to the chosen day's month as it takes the day back.
-/// `disabled`: nothing can be chosen or reached, drawn at half.
+/// Days are `Date`s in the Gregorian calendar, read in the environment's
+/// time zone. A chosen day keeps the time of day its value had, as SwiftUI's
+/// `DatePicker` keeps it, else it is the day's start.
 ///
-/// It is the Gregorian calendar, as React's is, in `locale` (else the
-/// environment's), which names the months and the weekdays and picks the
-/// first day of the week: Monday in German, Saturday in Egyptian Arabic.
+/// - One day, `selection`: a `Binding<Date>`, or a `Binding<Date?>` for a
+///   calendar that may hold none. `onValueChange` is called each time a day
+///   is chosen, the chosen one included, as React's is, so a picker can
+///   close on it.
+/// - A range, `range`: a `Binding<KozmosDateRangeValue>`, `{ start }` when a
+///   first day is chosen and `{ start, end }`, in order, when the second is
+///   (a day before the start ends the range there); the next choice starts
+///   again. While a range has only its start, the day under the pointer or
+///   the keyboard's day shows where it would end.
 ///
-/// What React's Calendar takes and this cannot, because the system calendar
-/// has no such setting: a range (`mode="range"`; KozmosDateRangePicker
-/// chooses a range on iOS), two months side by side (`months`), single
-/// unavailable days (`isDateUnavailable`), the month shown apart from the
-/// chosen day (`month`, `defaultMonth`, `onMonthChange`), the day drawn as
-/// today (`today`), focus on mount (`autoFocus`), and the arrows' names
-/// (`previousMonthLabel`, `nextMonthLabel`), which are the system's.
+/// `months` shows one month or two, 12 apart, side by side where there is
+/// room and stacked where there is not, as React's wrap; where even one
+/// month is wider than its room (the largest text sizes), the months scroll
+/// sideways rather than clip. The first month shown is `month`'s (a binding:
+/// any day in it), else `defaultMonth`'s, else the value's, else today's;
+/// `onMonthChange` is called with its first day whenever it changes.
+/// `minimumDate` and `maximumDate` (React's `min` and `max`) and
+/// `isDateUnavailable` close days: they can be reached, and read, and not
+/// chosen, and the months stop at the bounds. `today` names the day drawn as
+/// today, by default the device's own. `disabled`: nothing can be chosen or
+/// reached, drawn at half. `readOnly`: the days can be reached and read, and
+/// not chosen.
+///
+/// `locale` (else the environment's) names the months, the weekdays and the
+/// days, and picks the first day of the week, as React's `Intl` formats
+/// them; the grid stays Gregorian, as React's does, so a locale whose own
+/// calendar is another (Thai's Buddhist, Saudi Arabic's Hijri) shows the
+/// Gregorian months and years in its own words and digits.
+///
+/// VoiceOver reads each month's title as a heading, then its weeks a row at
+/// a time, a day at a time: each day by its full date, with today said
+/// after it in the locale's word, chosen days selected, closed days dimmed;
+/// read only, the days are read as text, not buttons. A new month is
+/// announced. From iOS 17, with a hardware keyboard, the grid is one focus
+/// stop and takes React's keys: the arrows a day or a week (as the layout
+/// reads, so mirrored right to left), Home and End the week's ends, Page Up
+/// and Page Down a month, with Shift a year, Return or Space chooses;
+/// `autoFocus` focuses it, and VoiceOver's focus goes to the day that takes
+/// focus. React's ring marks the keyboard's day as `:focus-visible` does:
+/// once a key moves it, not after a tap or a click, and at once as it opens
+/// only on its own with `autoFocus`, not in a picker's panel, which a tap or
+/// a click opened. A day a key moves to out of view (the
+/// largest text sizes) is scrolled into view. iOS 16 has no keyboard
+/// handling.
 public struct KozmosCalendar: View {
-    @Binding var selection: Date
     let minimumDate: Date?
     let maximumDate: Date?
     let locale: Locale?
     let disabled: Bool
     let readOnly: Bool
-    @Environment(\.locale) private var environmentLocale
-    /// The day a refused tap chose, held for a moment: the system calendar
-    /// draws a tapped day as chosen before asking, so it is told that day,
-    /// then the chosen one, a change it draws, without being made anew.
-    @State private var refused: Date?
+    let months: Int
+    let defaultMonth: Date?
+    let isDateUnavailable: ((Date) -> Bool)?
+    let today: Date?
+    let autoFocus: Bool
+    let previousMonthLabel: String
+    let nextMonthLabel: String
+    private let month: Binding<Date>?
+    private let onMonthChange: ((Date) -> Void)?
+    private let value: KozmosCalendarValue
+    /// The day the keyboard starts on, where it is shown (`startingOn`).
+    private var openingDay: Date?
+    /// Whose time of day a day chosen keeps where the value shown has none
+    /// (`keepingTimeOf`).
+    private var keptTime: Date?
 
+    @State private var ownMonth: Int?
+    @State private var focusedDay: Int?
+    @State private var pointerDay: Int?
+    @State private var hoveredDay: Int?
+    @FocusState private var gridFocused: Bool
+    /// Whether a month button has the keyboard's focus (Full Keyboard Access,
+    /// a Mac's keyboard navigation): the grid's keys and ring are then not
+    /// the grid's, whatever SwiftUI says of the focus within it.
+    @State private var monthButtonFocused = false
+    /// Whether a key, not a tap or a click, moved last: the ring is drawn only
+    /// then. Unset, whether it rings as it opens (`kozmosRingOnOpen`).
+    @State private var keyboardMoved: Bool?
+    /// Counts the keys that moved the day, each scrolling it into view.
+    @State private var keyMoves = 0
+    @AccessibilityFocusState private var spokenDay: Int?
+    @Environment(\.kozmosRingOnOpen) private var ringOnOpen
+    @Environment(\.kozmosPanelScroller) private var panelScroller
+    @Environment(\.locale) private var environmentLocale
+    @Environment(\.timeZone) private var timeZone
+    @Environment(\.layoutDirection) private var layoutDirection
+    /// React's rem: 16 at the default text size, scaled with it.
+    @ScaledMetric(relativeTo: .body) private var rem: CGFloat = 16
+
+    /// One day, which the calendar always holds.
     public init(
         selection: Binding<Date>,
         minimumDate: Date? = nil,
         maximumDate: Date? = nil,
         locale: Locale? = nil,
         disabled: Bool = false,
-        readOnly: Bool = false
+        readOnly: Bool = false,
+        months: Int = 1,
+        month: Binding<Date>? = nil,
+        defaultMonth: Date? = nil,
+        onMonthChange: ((Date) -> Void)? = nil,
+        isDateUnavailable: ((Date) -> Bool)? = nil,
+        today: Date? = nil,
+        autoFocus: Bool = false,
+        previousMonthLabel: String = "Previous month",
+        nextMonthLabel: String = "Next month",
+        onValueChange: ((Date) -> Void)? = nil
     ) {
-        self._selection = selection
+        let optional = Binding<Date?>(get: { selection.wrappedValue }, set: { if let day = $0 { selection.wrappedValue = day } })
+        self.init(
+            value: .single(optional, onValueChange), minimumDate: minimumDate, maximumDate: maximumDate, locale: locale,
+            disabled: disabled, readOnly: readOnly, months: months, month: month, defaultMonth: defaultMonth,
+            onMonthChange: onMonthChange, isDateUnavailable: isDateUnavailable, today: today, autoFocus: autoFocus,
+            previousMonthLabel: previousMonthLabel, nextMonthLabel: nextMonthLabel
+        )
+    }
+
+    /// One day, or none yet: React's `value` of `null`.
+    public init(
+        selection: Binding<Date?>,
+        minimumDate: Date? = nil,
+        maximumDate: Date? = nil,
+        locale: Locale? = nil,
+        disabled: Bool = false,
+        readOnly: Bool = false,
+        months: Int = 1,
+        month: Binding<Date>? = nil,
+        defaultMonth: Date? = nil,
+        onMonthChange: ((Date) -> Void)? = nil,
+        isDateUnavailable: ((Date) -> Bool)? = nil,
+        today: Date? = nil,
+        autoFocus: Bool = false,
+        previousMonthLabel: String = "Previous month",
+        nextMonthLabel: String = "Next month",
+        onValueChange: ((Date) -> Void)? = nil
+    ) {
+        self.init(
+            value: .single(selection, onValueChange), minimumDate: minimumDate, maximumDate: maximumDate,
+            locale: locale, disabled: disabled, readOnly: readOnly, months: months, month: month,
+            defaultMonth: defaultMonth, onMonthChange: onMonthChange, isDateUnavailable: isDateUnavailable,
+            today: today, autoFocus: autoFocus, previousMonthLabel: previousMonthLabel, nextMonthLabel: nextMonthLabel
+        )
+    }
+
+    /// A range: React's `mode="range"`.
+    public init(
+        range: Binding<KozmosDateRangeValue>,
+        minimumDate: Date? = nil,
+        maximumDate: Date? = nil,
+        locale: Locale? = nil,
+        disabled: Bool = false,
+        readOnly: Bool = false,
+        months: Int = 1,
+        month: Binding<Date>? = nil,
+        defaultMonth: Date? = nil,
+        onMonthChange: ((Date) -> Void)? = nil,
+        isDateUnavailable: ((Date) -> Bool)? = nil,
+        today: Date? = nil,
+        autoFocus: Bool = false,
+        previousMonthLabel: String = "Previous month",
+        nextMonthLabel: String = "Next month",
+        onValueChange: ((KozmosDateRangeValue) -> Void)? = nil
+    ) {
+        self.init(
+            value: .range(range, onValueChange), minimumDate: minimumDate, maximumDate: maximumDate, locale: locale,
+            disabled: disabled, readOnly: readOnly, months: months, month: month, defaultMonth: defaultMonth,
+            onMonthChange: onMonthChange, isDateUnavailable: isDateUnavailable, today: today, autoFocus: autoFocus,
+            previousMonthLabel: previousMonthLabel, nextMonthLabel: nextMonthLabel
+        )
+    }
+
+    init(
+        value: KozmosCalendarValue,
+        minimumDate: Date?,
+        maximumDate: Date?,
+        locale: Locale?,
+        disabled: Bool,
+        readOnly: Bool,
+        months: Int,
+        month: Binding<Date>?,
+        defaultMonth: Date?,
+        onMonthChange: ((Date) -> Void)?,
+        isDateUnavailable: ((Date) -> Bool)?,
+        today: Date?,
+        autoFocus: Bool,
+        previousMonthLabel: String,
+        nextMonthLabel: String
+    ) {
+        self.value = value
         self.minimumDate = minimumDate
         self.maximumDate = maximumDate
         self.locale = locale
         self.disabled = disabled
         self.readOnly = readOnly
+        // One month or two, as React's `1 | 2`.
+        self.months = months >= 2 ? 2 : 1
+        self.month = month
+        self.defaultMonth = defaultMonth
+        self.onMonthChange = onMonthChange
+        self.isDateUnavailable = isDateUnavailable
+        self.today = today
+        self.autoFocus = autoFocus
+        self.previousMonthLabel = previousMonthLabel
+        self.nextMonthLabel = nextMonthLabel
     }
 
-    /// The Gregorian calendar in `locale`, which picks its first weekday.
-    static func gregorian(in locale: Locale) -> Calendar {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.locale = locale
+    var isRange: Bool {
+        if case .range = value { return true }
+        return false
+    }
+
+    /// The calendar with the keyboard starting on `date`, where it is shown:
+    /// a range picker opened from its end's field starts on the end, as
+    /// React's focuses `[data-day=end]`.
+    func startingOn(_ date: Date?) -> KozmosCalendar {
+        var calendar = self
+        calendar.openingDay = date
         return calendar
     }
 
-    /// Whether a tap chooses a day: not while read-only or disabled.
-    static func takesChoice(readOnly: Bool, disabled: Bool) -> Bool { !readOnly && !disabled }
-
-    /// The selection as the system calendar sets it: passed on, or refused.
-    var choice: Binding<Date> {
-        Binding(
-            get: { refused ?? selection },
-            set: { day in
-                if Self.takesChoice(readOnly: readOnly, disabled: disabled) {
-                    selection = day
-                } else {
-                    refused = day
-                    DispatchQueue.main.async { refused = nil }
-                }
-            }
-        )
+    /// The calendar keeping `date`'s time of day for a day chosen where the
+    /// value it shows has none: a mixed picker shows no day chosen, and its
+    /// binding's time is still the one kept.
+    func keepingTimeOf(_ date: Date?) -> KozmosCalendar {
+        var calendar = self
+        calendar.keptTime = date
+        return calendar
     }
+
+    private var calendar: Calendar { KozmosCalendarDays.gregorian(timeZone: timeZone) }
+
+    private func dayOf(_ date: Date?) -> Int? {
+        date.map { KozmosCalendarDays.day(of: $0, in: calendar) }
+    }
+
+    /// React's Calendar, read from the value, the bounds and what the
+    /// keyboard and the pointer have done.
+    var model: KozmosCalendarModel {
+        let calendar = self.calendar
+        var model = KozmosCalendarModel(
+            range: isRange, months: months, single: nil, start: nil, end: nil,
+            lowest: dayOf(minimumDate), highest: dayOf(maximumDate),
+            today: dayOf(today ?? Date()) ?? 0, first: 0
+        )
+        switch value {
+        case let .single(selection, _):
+            model.single = dayOf(selection.wrappedValue)
+        case let .range(range, _):
+            model.start = dayOf(range.wrappedValue.start)
+            model.end = dayOf(range.wrappedValue.end)
+        }
+        if let isDateUnavailable {
+            model.isUnavailable = { isDateUnavailable(KozmosCalendarDays.date(of: $0, in: calendar)) }
+        }
+        let opening = model.openingMonth(defaultMonth: dayOf(defaultMonth).map(KozmosCalendarDays.monthOf))
+        model.first = dayOf(month?.wrappedValue).map(KozmosCalendarDays.monthOf) ?? ownMonth ?? opening
+        model.focusedDay = focusedDay
+        model.pointerDay = pointerDay
+        model.gridFocused = gridFocused
+        return model
+    }
+
+    /// The grid itself has the keyboard's focus, not a month button in it.
+    private var gridOwnFocus: Bool { gridFocused && !monthButtonFocused }
 
     public var body: some View {
-        let shown = locale ?? environmentLocale
-        picker
-            .datePickerStyle(.graphical)
-            .labelsHidden()
-            .tint(KozmosColors.primitivesColorsTheme500)
-            .environment(\.locale, shown)
-            .environment(\.calendar, Self.gregorian(in: shown))
-            .disabled(disabled)
-            .opacity(disabled ? 0.5 : 1)
+        let model = self.model
+        let names = KozmosCalendarNames.of(locale ?? environmentLocale)
+        let metrics = KozmosCalendarMetrics.make(range: isRange, scale: rem / 16, touch: KozmosCalendarMetrics.touch)
+        let monthViews = (0..<months).map { offset in
+            KozmosCalendarMonth(
+                month: model.first + offset,
+                showsButtons: offset == months - 1,
+                model: model,
+                names: names,
+                metrics: metrics,
+                disabled: disabled,
+                readOnly: readOnly,
+                ringShown: gridOwnFocus && (keyboardMoved ?? ringOnOpen),
+                hoveredDay: hoveredDay,
+                spokenDay: autoFocus ? $spokenDay : nil,
+                previousMonthLabel: previousMonthLabel,
+                nextMonthLabel: nextMonthLabel,
+                choose: tap,
+                step: step,
+                hover: hover
+            )
+        }
+        ScrollViewReader { scroller in
+            KozmosCalendarMonths(months: monthViews, spacing: KozmosCalendarMetrics.monthGap)
+                // The keyboard's day's row, marked outside the months' own
+                // scroller, for the panel's to scroll to: given the day
+                // itself, the panel's reader scrolled the inner one alone.
+                .overlayPreferenceValue(KozmosCalendarDayFrames.self) { frames in
+                    GeometryReader { space in
+                        if let frame = frames[model.activeDay].map({ space[$0] }) {
+                            Color.clear
+                                .frame(width: 1, height: frame.height)
+                                .id(KozmosCalendarKeyboardRow())
+                                .position(x: 0.5, y: frame.midY)
+                        }
+                    }
+                    .accessibilityHidden(true)
+                }
+                .onChange(of: keyMoves) { _ in
+                    // The day a key moved to, into view, as a browser
+                    // scrolls a focused day into view: sideways in the
+                    // months' scroller, down in the panel's.
+                    scroller.scrollTo(KozmosCalendarDayID(day: self.model.activeDay))
+                    panelScroller?.scrollTo(KozmosCalendarKeyboardRow())
+                }
+        }
+        .opacity(disabled ? 0.5 : 1)
+        .onPreferenceChange(KozmosCalendarMonthButtonFocus.self) { monthButtonFocused = $0 }
+        .modifier(KozmosCalendarKeyboard(
+            focused: $gridFocused,
+            buttonFocused: monthButtonFocused,
+            enabled: !disabled,
+            autoFocus: autoFocus,
+            onKey: press,
+            onChoose: {
+                keyboardMoved = true
+                choose(model.activeDay)
+            }
+        ))
+        .onAppear {
+            if ownMonth == nil { ownMonth = model.first }
+            var opening = model
+            if focusedDay == nil, let day = dayOf(openingDay), model.shows(day) {
+                focusedDay = day
+                opening.focusedDay = day
+            }
+            if autoFocus, !disabled {
+                // VoiceOver's focus on the day that takes focus, once
+                // the calendar is on screen, as React focuses it.
+                let day = opening.activeDay
+                DispatchQueue.main.async { spokenDay = day }
+            }
+        }
     }
 
-    @ViewBuilder private var picker: some View {
-        switch (minimumDate, maximumDate) {
-        case let (minimum?, maximum?):
-            DatePicker("", selection: choice, in: minimum...max(minimum, maximum), displayedComponents: .date)
-        case let (minimum?, nil):
-            DatePicker("", selection: choice, in: minimum..., displayedComponents: .date)
-        case let (nil, maximum?):
-            DatePicker("", selection: choice, in: ...maximum, displayedComponents: .date)
-        case (nil, nil):
-            DatePicker("", selection: choice, displayedComponents: .date)
+    // MARK: Actions
+
+    private func setFirstMonth(_ next: Int, from model: KozmosCalendarModel) {
+        guard next != model.first else { return }
+        ownMonth = next
+        let date = KozmosCalendarDays.date(ofMonth: next, in: calendar)
+        month?.wrappedValue = date
+        onMonthChange?(date)
+        announce((0..<months).map { KozmosCalendarNames.of(locale ?? environmentLocale).title(month: next + $0) })
+    }
+
+    private func choose(_ day: Int) {
+        let model = self.model
+        guard let choice = model.choosing(day, disabled: disabled, readOnly: readOnly) else { return }
+        focusedDay = day
+        let calendar = self.calendar
+        switch value {
+        case let .single(selection, onValueChange):
+            let date = KozmosCalendarDays.date(of: choice.start, keeping: selection.wrappedValue ?? keptTime, in: calendar)
+            selection.wrappedValue = date
+            onValueChange?(date)
+        case let .range(range, onValueChange):
+            let held = range.wrappedValue
+            let next = KozmosDateRangeValue(
+                start: KozmosCalendarDays.date(of: choice.start, keeping: held.start ?? keptTime, in: calendar),
+                end: choice.end.map { KozmosCalendarDays.date(of: $0, keeping: held.end ?? held.start ?? keptTime, in: calendar) }
+            )
+            range.wrappedValue = next
+            onValueChange?(next)
         }
+    }
+
+    /// A day tapped or clicked: the keyboard's day, chosen where it can be,
+    /// and the ring hidden. A read-only or a closed day takes the keyboard's
+    /// day too, as React's grid sets it before it chooses; disabled, nothing.
+    private func tap(_ day: Int) {
+        keyboardMoved = false
+        if !disabled { focusedDay = day }
+        choose(day)
+    }
+
+    private func press(_ key: KozmosCalendarKey, shift: Bool) {
+        let model = self.model
+        let names = KozmosCalendarNames.of(locale ?? environmentLocale)
+        let moved = model.pressing(key, shift: shift, firstDay: names.firstDay, rtl: layoutDirection == .rightToLeft)
+        setFirstMonth(moved.first, from: model)
+        focusedDay = moved.focused
+        // The keyboard moved last, so its day shows where a range would end,
+        // ringed, and in view.
+        pointerDay = nil
+        keyboardMoved = true
+        keyMoves += 1
+    }
+
+    /// A month button pressed: the ring hidden, as the button, not the
+    /// grid, has React's focus then.
+    private func step(_ by: Int) {
+        keyboardMoved = false
+        let model = self.model
+        let moved = model.stepping(by)
+        setFirstMonth(moved.first, from: model)
+        focusedDay = moved.focused
+    }
+
+    private func hover(_ day: Int?, _ inside: Bool) {
+        if inside {
+            hoveredDay = day
+            if isRange { pointerDay = day }
+        } else if hoveredDay == day {
+            hoveredDay = nil
+            if isRange { pointerDay = nil }
+        }
+    }
+
+    /// The new month, said as React's title, a polite live region, says it.
+    private func announce(_ titles: [String]) {
+        #if canImport(UIKit) && !os(watchOS)
+        UIAccessibility.post(notification: .announcement, argument: titles.joined(separator: ", "))
+        #endif
+    }
+}
+
+/// A day's place in the months, for the keyboard's day to be scrolled to.
+struct KozmosCalendarDayID: Hashable {
+    let day: Int
+}
+
+/// The keyboard's day's row, for a scroller round the months to scroll to.
+struct KozmosCalendarKeyboardRow: Hashable {}
+
+/// Where each day of the months is, by its day number.
+struct KozmosCalendarDayFrames: PreferenceKey {
+    static var defaultValue: [Int: Anchor<CGRect>] = [:]
+    static func reduce(value: inout [Int: Anchor<CGRect>], nextValue: () -> [Int: Anchor<CGRect>]) {
+        value.merge(nextValue()) { $1 }
+    }
+}
+
+/// What the calendar holds: one day or a range, and who hears of a choice.
+enum KozmosCalendarValue {
+    case single(Binding<Date?>, ((Date) -> Void)?)
+    case range(Binding<KozmosDateRangeValue>, ((KozmosDateRangeValue) -> Void)?)
+}
+
+/// The months, side by side where they fit, 12 apart, else stacked, as
+/// React's flex-wrap lays them; where even one is wider than its room, they
+/// scroll sideways, never clipped.
+struct KozmosCalendarMonths: View {
+    let months: [KozmosCalendarMonth]
+    let spacing: CGFloat
+
+    var body: some View {
+        if months.count > 1 {
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .top, spacing: spacing) { content }
+                VStack(alignment: .leading, spacing: spacing) { content }
+                ScrollView(.horizontal) {
+                    VStack(alignment: .leading, spacing: spacing) { content }
+                }
+            }
+        } else {
+            ViewThatFits(in: .horizontal) {
+                VStack(alignment: .leading, spacing: spacing) { content }
+                ScrollView(.horizontal) {
+                    VStack(alignment: .leading, spacing: spacing) { content }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private var content: some View {
+        ForEach(months, id: \.month) { $0 }
+    }
+}
+
+/// One month: its title and, on the last month, the previous- and
+/// next-month buttons; 8 under them, the weekdays and six weeks.
+struct KozmosCalendarMonth: View {
+    let month: Int
+    let showsButtons: Bool
+    let model: KozmosCalendarModel
+    let names: KozmosCalendarNames
+    let metrics: KozmosCalendarMetrics
+    let disabled: Bool
+    let readOnly: Bool
+    let ringShown: Bool
+    let hoveredDay: Int?
+    let spokenDay: AccessibilityFocusState<Int?>.Binding?
+    let previousMonthLabel: String
+    let nextMonthLabel: String
+    let choose: (Int) -> Void
+    let step: (Int) -> Void
+    let hover: (Int?, Bool) -> Void
+
+    var body: some View {
+        let title = names.title(month: month)
+        VStack(alignment: .leading, spacing: KozmosCalendarMetrics.headerGap) {
+            header(title)
+            grid
+                // Each month is its grid, named by its title.
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel(title)
+        }
+        .frame(width: metrics.monthWidth, alignment: .leading)
+    }
+
+    private func header(_ title: String) -> some View {
+        HStack(spacing: KozmosDimensions.primitivesLayoutSpacing100) {
+            Text(title)
+                .font(KozmosTypography.subheadline.weight(.medium))
+                .foregroundColor(KozmosColors.primitivesColorsForeground0)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityAddTraits(.isHeader)
+            if showsButtons {
+                HStack(spacing: metrics.navGap) {
+                    monthButton(-1, label: previousMonthLabel, icon: "chevron-left", can: model.canGoBack)
+                    monthButton(1, label: nextMonthLabel, icon: "chevron-right", can: model.canGoForward)
+                }
+            }
+        }
+        .frame(minHeight: metrics.header)
+    }
+
+    private func monthButton(_ by: Int, label: String, icon: String, can: Bool) -> some View {
+        Button { step(by) } label: {
+            KozmosIcon(icon, size: .sm)
+                .environment(\.kozmosIconHostSize, metrics.navIcon)
+                // The chevrons turn right to left, as React's `kozmos-rtl-mirror`.
+                .flipsForRightToLeftLayoutDirection(true)
+                .frame(width: metrics.navButton, height: metrics.navButton)
+        }
+        .buttonStyle(KozmosCalendarMonthButtonStyle(size: metrics.navButton, reach: metrics.reach(metrics.navButton)))
+        .disabled(disabled || !can)
+        .accessibilityLabel(label)
+    }
+
+    private var grid: some View {
+        let days = KozmosCalendarDays.monthGrid(month, firstDay: names.firstDay)
+        return VStack(alignment: .leading, spacing: metrics.gap) {
+            // Every day's name says its weekday, so a reader hears the
+            // columns' names there, not here.
+            HStack(spacing: metrics.gap) {
+                ForEach(0..<7, id: \.self) { index in
+                    Text(names.weekdays[index])
+                        .font(KozmosTypography.caption)
+                        .foregroundColor(KozmosColors.primitivesColorsForeground400)
+                        .lineLimit(1)
+                        // No wrap, as React's `nowrap`: a long name runs past its column.
+                        .fixedSize()
+                        .frame(width: metrics.day, height: metrics.weekdayRow)
+                }
+            }
+            .padding(.bottom, KozmosCalendarMetrics.weekdayPadding)
+            .accessibilityHidden(true)
+            ForEach(0..<6, id: \.self) { week in
+                // A row a week, as React's grid rows: VoiceOver reads a
+                // week's days in turn, and a week of another month's days
+                // only is no row at all.
+                HStack(spacing: metrics.gap) {
+                    ForEach(days[(week * 7)..<(week * 7 + 7)], id: \.self) { day in
+                        KozmosCalendarDayView(
+                            cell: model.cell(day, in: month, disabled: disabled),
+                            number: names.number(day),
+                            name: names.full(day),
+                            todayWord: names.today,
+                            metrics: metrics,
+                            disabled: disabled,
+                            readOnly: readOnly,
+                            ringShown: ringShown,
+                            hovered: hoveredDay == day,
+                            spokenDay: spokenDay,
+                            choose: choose,
+                            hover: hover
+                        )
+                    }
+                }
+                .accessibilityElement(children: .contain)
+            }
+        }
+    }
+}
+
+/// A day: another month's, drawn for the eye only, or a button that says its
+/// full date and its state.
+struct KozmosCalendarDayView: View {
+    let cell: KozmosCalendarCell
+    let number: String
+    let name: String
+    let todayWord: String
+    let metrics: KozmosCalendarMetrics
+    let disabled: Bool
+    let readOnly: Bool
+    let ringShown: Bool
+    let hovered: Bool
+    let spokenDay: AccessibilityFocusState<Int?>.Binding?
+    let choose: (Int) -> Void
+    let hover: (Int?, Bool) -> Void
+
+    var body: some View {
+        if cell.outside {
+            Text(number)
+                .font(KozmosTypography.subheadline)
+                .foregroundColor(KozmosColors.primitivesColorsForeground400)
+                .lineLimit(1)
+                .frame(width: metrics.day, height: metrics.day)
+                .accessibilityHidden(true)
+        } else {
+            let ink = KozmosCalendarDayInk.of(selected: cell.ends, closed: cell.closed)
+            let fill = KozmosCalendarDayFill.of(selected: cell.ends, inRange: cell.inRange, today: cell.today,
+                                                hovered: hovered, closed: cell.closed, disabled: disabled)
+            let pressed = KozmosCalendarDayFill.of(selected: cell.ends, inRange: cell.inRange, today: cell.today,
+                                                   hovered: true, closed: cell.closed, disabled: disabled)
+            Button { choose(cell.day) } label: { Text(number) }
+                .buttonStyle(KozmosCalendarDayStyle(
+                    fill: fill, pressedFill: readOnly ? fill : pressed, ink: ink, size: metrics.day,
+                    ring: ringShown && cell.active, reach: metrics.reach(metrics.day)
+                ))
+                // A closed day is said dimmed, and its button takes no tap;
+                // the keyboard still reaches it, through the grid.
+                .disabled(disabled || cell.closed)
+                // Its tap is taken over the dimmed button, as React's grid
+                // takes a click on an aria-disabled day: the keyboard's day
+                // moves there, and nothing is chosen. A disabled button's
+                // own target takes no tap, nor does a gesture round it.
+                .overlay {
+                    if cell.closed && !disabled {
+                        Color.clear
+                            .contentShape(Rectangle().inset(by: -metrics.reach(metrics.day)))
+                            .onTapGesture { choose(cell.day) }
+                            .accessibilityHidden(true)
+                    }
+                }
+                .onHover { hover(cell.day, $0) }
+                .accessibilityLabel(name)
+                .accessibilityValue(cell.today ? todayWord : "")
+                .accessibilityAddTraits(cell.selected ? .isSelected : [])
+                .modifier(KozmosCalendarReadOnlyDay(readOnly: readOnly))
+                .modifier(KozmosCalendarSpokenDay(focus: spokenDay, day: cell.day))
+                .id(KozmosCalendarDayID(day: cell.day))
+                .anchorPreference(key: KozmosCalendarDayFrames.self, value: .bounds) { [cell.day: $0] }
+        }
+    }
+}
+
+/// Read only, a day is read and never chosen: said as text, not a button.
+private struct KozmosCalendarReadOnlyDay: ViewModifier {
+    let readOnly: Bool
+    func body(content: Content) -> some View {
+        if readOnly { content.accessibilityRemoveTraits(.isButton) } else { content }
+    }
+}
+
+/// VoiceOver's focus on a day, where the calendar moves it (`autoFocus`).
+private struct KozmosCalendarSpokenDay: ViewModifier {
+    let focus: AccessibilityFocusState<Int?>.Binding?
+    let day: Int
+    func body(content: Content) -> some View {
+        if let focus { content.accessibilityFocused(focus, equals: day) } else { content }
+    }
+}
+
+/// A day's look: its fill, Control's corner, its number, and, where the
+/// keyboard is, React's focus ring (2 of theme/600, 2 outside the day, the
+/// page's colour between). The hit area is the 44 target round it on touch.
+/// The number is never shrunk to fit (GAP-354): the day grows with the text,
+/// by rems, as React's does.
+struct KozmosCalendarDayStyle: ButtonStyle {
+    let fill: KozmosCalendarDayFill
+    let pressedFill: KozmosCalendarDayFill
+    let ink: KozmosCalendarDayInk
+    let size: CGFloat
+    let ring: Bool
+    let reach: CGFloat
+
+    func makeBody(configuration: Configuration) -> some View {
+        let radius = KozmosDimensions.semanticsRadiusControl
+        return configuration.label
+            .font(KozmosTypography.subheadline)
+            .foregroundColor(ink.color)
+            .lineLimit(1)
+            .frame(width: size, height: size)
+            .background(
+                RoundedRectangle(cornerRadius: radius)
+                    .fill((configuration.isPressed ? pressedFill : fill).color)
+            )
+            .overlay {
+                if ring { KozmosCalendarFocusRing(radius: radius) }
+            }
+            .padding(reach)
+            .contentShape(Rectangle())
+            .padding(-reach)
+    }
+}
+
+/// React's focus ring, `ring-2 ring-offset-2 ring-offset-background`, round
+/// a day or a month button: two bands of box-shadow, each filled, with CSS's
+/// circular corners growing by the band, as a browser draws them.
+struct KozmosCalendarFocusRing: View {
+    let radius: CGFloat
+
+    var body: some View {
+        ZStack {
+            KozmosCalendarRingBand(radius: radius, from: 0, to: 2)
+                .fill(KozmosColors.primitivesColorsBackground0, style: FillStyle(eoFill: true))
+            KozmosCalendarRingBand(radius: radius, from: 2, to: 4)
+                .fill(KozmosColors.primitivesColorsTheme600, style: FillStyle(eoFill: true))
+        }
+        // Drawn only: the control's target takes the taps (macOS 26
+        // hit-tests an even-odd fill without its hole).
+        .allowsHitTesting(false)
+    }
+}
+
+/// A band round a rounded rectangle, `from` to `to` outside its edge, as CSS
+/// draws a box-shadow's spread: each edge's corner is the shape's radius
+/// grown by the spread, a circular arc. Two rounded rectangles filled even
+/// odd: a fill, so no stroke is laid along the edge in pieces.
+struct KozmosCalendarRingBand: Shape {
+    let radius: CGFloat
+    let from: CGFloat
+    let to: CGFloat
+
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        for spread in [to, from] {
+            path.addRoundedRect(
+                in: rect.insetBy(dx: -spread, dy: -spread),
+                cornerSize: CGSize(width: radius + spread, height: radius + spread),
+                style: .circular
+            )
+        }
+        return path
+    }
+
+    /// A band alike on both sides, drawn the same in either direction.
+    @available(iOS 17.0, macOS 14.0, *)
+    var layoutDirectionBehavior: LayoutDirectionBehavior { .fixed }
+}
+
+/// The previous- and next-month buttons: a 32 square, its chevron in ink
+/// 400, ink 0 under the pointer or the finger; disabled at half; the days'
+/// ring while the keyboard has it, as React's
+/// `.kozmos-calendar-nav-button:focus-visible` (the calendar turns the
+/// system's focus effect off).
+struct KozmosCalendarMonthButtonStyle: ButtonStyle {
+    let size: CGFloat
+    let reach: CGFloat
+
+    func makeBody(configuration: Configuration) -> some View {
+        KozmosCalendarMonthButtonLabel(configuration: configuration, size: size, reach: reach)
+    }
+}
+
+private struct KozmosCalendarMonthButtonLabel: View {
+    let configuration: ButtonStyleConfiguration
+    let size: CGFloat
+    let reach: CGFloat
+    @Environment(\.isEnabled) private var enabled
+    /// The button's own focus: only a keyboard focuses it (Full Keyboard
+    /// Access, a Mac's keyboard navigation), so it is React's focus-visible.
+    @Environment(\.isFocused) private var focused
+    @State private var hovered = false
+
+    var body: some View {
+        configuration.label
+            .environment(
+                \.kozmosIconHostInk,
+                enabled && (configuration.isPressed || hovered)
+                    ? KozmosColors.primitivesColorsForeground0 : KozmosColors.primitivesColorsForeground400
+            )
+            .frame(width: size, height: size)
+            .overlay {
+                if focused { KozmosCalendarFocusRing(radius: KozmosDimensions.semanticsRadiusControl) }
+            }
+            .contentShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
+            .opacity(enabled ? 1 : 0.5)
+            .onHover { hovered = $0 }
+            .padding(reach)
+            .contentShape(Rectangle())
+            .padding(-reach)
+            .preference(key: KozmosCalendarMonthButtonFocus.self, value: focused)
+    }
+}
+
+/// Whether a month button has the keyboard's focus, for the calendar round
+/// it: its keys and its ring are the grid's alone.
+struct KozmosCalendarMonthButtonFocus: PreferenceKey {
+    static let defaultValue = false
+    static func reduce(value: inout Bool, nextValue: () -> Bool) { value = value || nextValue() }
+}
+
+/// What a key on the calendar does: nothing unless the grid itself has the
+/// keyboard's focus, as React takes the keys on its table alone. A key on a
+/// focused month button is the button's: Space chose the keyboard's day and
+/// the arrows moved it, as the keys went on from the button to the grid
+/// round it. Where SwiftUI has the keys (iOS 17, macOS 14).
+@available(iOS 17.0, macOS 14.0, *)
+enum KozmosCalendarKeyPress: Equatable {
+    case move(KozmosCalendarKey, shift: Bool)
+    case choose
+
+    static let moves: [KeyEquivalent: KozmosCalendarKey] = [
+        .leftArrow: .left, .rightArrow: .right, .upArrow: .up, .downArrow: .down,
+        .home: .home, .end: .end, .pageUp: .pageUp, .pageDown: .pageDown,
+    ]
+
+    /// Every key the grid takes.
+    static var taken: Set<KeyEquivalent> { Set(moves.keys).union([.return, .space]) }
+
+    static func of(_ key: KeyEquivalent, shift: Bool, gridFocused: Bool, enabled: Bool) -> KozmosCalendarKeyPress? {
+        guard enabled, gridFocused else { return nil }
+        if key == .return || key == .space { return .choose }
+        return moves[key].map { .move($0, shift: shift) }
+    }
+}
+
+/// The grid's keys on a hardware keyboard, where SwiftUI has them (iOS 17,
+/// macOS 14): the calendar is one focus stop, as React's grid is.
+struct KozmosCalendarKeyboard: ViewModifier {
+    let focused: FocusState<Bool>.Binding
+    /// A month button in the grid has the focus, not the grid itself.
+    let buttonFocused: Bool
+    let enabled: Bool
+    let autoFocus: Bool
+    let onKey: (KozmosCalendarKey, Bool) -> Void
+    let onChoose: () -> Void
+
+    func body(content: Content) -> some View {
+        if #available(iOS 17.0, macOS 14.0, *) {
+            content.modifier(KozmosCalendarKeys(
+                focused: focused, buttonFocused: buttonFocused, enabled: enabled, autoFocus: autoFocus, onKey: onKey,
+                onChoose: onChoose
+            ))
+        } else {
+            content
+        }
+    }
+}
+
+@available(iOS 17.0, macOS 14.0, *)
+private struct KozmosCalendarKeys: ViewModifier {
+    let focused: FocusState<Bool>.Binding
+    let buttonFocused: Bool
+    let enabled: Bool
+    let autoFocus: Bool
+    let onKey: (KozmosCalendarKey, Bool) -> Void
+    let onChoose: () -> Void
+
+    func body(content: Content) -> some View {
+        content
+            .focusable(enabled)
+            .focused(focused)
+            // The ring is the day's, drawn by the calendar, not round the grid.
+            .focusEffectDisabled()
+            .onKeyPress(keys: KozmosCalendarKeyPress.taken) { press in
+                let action = KozmosCalendarKeyPress.of(
+                    press.key, shift: press.modifiers.contains(.shift),
+                    gridFocused: focused.wrappedValue && !buttonFocused, enabled: enabled
+                )
+                switch action {
+                case .none:
+                    return .ignored
+                case .choose?:
+                    onChoose()
+                case let .move(key, shift)?:
+                    onKey(key, shift)
+                }
+                return .handled
+            }
+            .onAppear { if autoFocus && enabled { focused.wrappedValue = true } }
     }
 }
 
@@ -114,33 +894,39 @@ private func previewDay(_ day: Int, month: Int = 5) -> Date {
 }
 
 #Preview("Default") {
-    KozmosCalendar(selection: .constant(previewDay(25)))
+    KozmosCalendar(selection: .constant(previewDay(25)), today: previewDay(22))
         .padding(12)
 }
 
-#Preview("Bounds") {
-    KozmosCalendar(selection: .constant(previewDay(25)), minimumDate: previewDay(18), maximumDate: previewDay(12, month: 6))
-        .padding(12)
+#Preview("Range, two months") {
+    KozmosCalendar(
+        range: .constant(KozmosDateRangeValue(start: previewDay(21), end: previewDay(3, month: 6))),
+        months: 2, today: previewDay(22)
+    )
+    .padding(12)
 }
 
-#Preview("Locale") {
-    KozmosCalendar(selection: .constant(previewDay(25)), locale: Locale(identifier: "de-DE"))
-        .padding(12)
+#Preview("Bounds and closed days") {
+    KozmosCalendar(
+        selection: .constant(previewDay(25)), minimumDate: previewDay(10), maximumDate: previewDay(28),
+        isDateUnavailable: { Calendar(identifier: .gregorian).component(.day, from: $0) == 16 }, today: previewDay(22)
+    )
+    .padding(12)
 }
 
 #Preview("Right to left") {
-    KozmosCalendar(selection: .constant(previewDay(25)), locale: Locale(identifier: "ar-EG"))
+    KozmosCalendar(selection: .constant(previewDay(25)), locale: Locale(identifier: "ar-EG"), today: previewDay(22))
         .padding(12)
         .environment(\.layoutDirection, .rightToLeft)
 }
 
 #Preview("Disabled") {
-    KozmosCalendar(selection: .constant(previewDay(25)), disabled: true)
+    KozmosCalendar(selection: .constant(previewDay(25)), disabled: true, today: previewDay(22))
         .padding(12)
 }
 
 #Preview("Dark") {
-    KozmosCalendar(selection: .constant(previewDay(25)), readOnly: true)
+    KozmosCalendar(selection: .constant(previewDay(25)), readOnly: true, today: previewDay(22))
         .padding(12)
         .background(KozmosColors.semanticsSurface0)
         // The subtree's scheme, not the window's (tokens:theme).

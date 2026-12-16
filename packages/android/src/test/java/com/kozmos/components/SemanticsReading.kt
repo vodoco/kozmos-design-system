@@ -132,6 +132,10 @@ data class ReadNode(
     val traversalIndex: Float = 0f,
     /** Set on a list: how many items TalkBack says it holds on the way in. */
     val collectionRows: Int? = null,
+    /** Set on a grid: how many columns TalkBack says it has. */
+    val collectionColumns: Int? = null,
+    /** Set on a grid's or a list's item: its row and its column, as TalkBack places it. */
+    val collectionItem: Pair<Int, Int>? = null,
     /**
      * Set on a selectable group: its direct children that say whether they
      * are selected, in order. They are the items Compose gives TalkBack as
@@ -251,6 +255,20 @@ fun dialogWindows(root: View): List<View> = buildList {
         val dialog = inDialog || view is DialogWindowProvider
         if (dialog && view is ViewRootForTest) add(view)
         if (view is ViewGroup) for (i in 0 until view.childCount) walk(view.getChildAt(i), dialog)
+    }
+    walk(root, false)
+}
+
+/**
+ * The compositions drawn in Popup windows open now, under [root]: Paparazzi
+ * hosts a Popup's window under the page's root view, as a Dialog's, each
+ * window's composition a view of its own, whose tree [readSemanticsOf] reads.
+ */
+fun popupWindows(root: View): List<View> = buildList {
+    fun walk(view: View, inPopup: Boolean) {
+        val popup = inPopup || view.javaClass.name == "androidx.compose.ui.window.PopupLayout"
+        if (popup && view is ViewRootForTest) add(view)
+        if (view is ViewGroup) for (i in 0 until view.childCount) walk(view.getChildAt(i), popup)
     }
     walk(root, false)
 }
@@ -437,6 +455,8 @@ private fun copyOf(node: SemanticsNode): ReadNode = ReadNode(
     traversalGroup = node.config.getOrNull(SemanticsProperties.IsTraversalGroup) == true,
     traversalIndex = node.config.getOrNull(SemanticsProperties.TraversalIndex) ?: 0f,
     collectionRows = node.config.getOrNull(SemanticsProperties.CollectionInfo)?.rowCount,
+    collectionColumns = node.config.getOrNull(SemanticsProperties.CollectionInfo)?.columnCount,
+    collectionItem = node.config.getOrNull(SemanticsProperties.CollectionItemInfo)?.let { it.rowIndex to it.columnIndex },
     selectableGroup = if (node.config.contains(SemanticsProperties.SelectableGroup)) {
         node.children.filter { it.config.contains(SemanticsProperties.Selected) }.map(::copyOf)
     } else {

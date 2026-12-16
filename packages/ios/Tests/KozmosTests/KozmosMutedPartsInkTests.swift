@@ -94,12 +94,12 @@ final class KozmosMutedPartsInkTests: XCTestCase {
         return found
     }
 
-    /// The date and time pickers' helper text, in the Kozmos field around the
-    /// system picker, is the muted colour too, as React's pickers draw their
-    /// helper in `FieldWrapper` and `KozmosFieldWrapper` draws its own. The
-    /// system picker is not SwiftUI's to draw, so ImageRenderer draws a
-    /// placeholder for it; the helper is told from it by drawing the field
-    /// again with the helper as spaces. Light and dark, each on its page.
+    /// The date and time pickers' helper text, under their Kozmos field, is
+    /// the muted colour too, as React's pickers draw their helper in
+    /// `FieldWrapper` and `KozmosFieldWrapper` draws its own. The field's
+    /// value and icons are drawn above it, so the helper is told from them by
+    /// drawing the field again with the helper as spaces. Light and dark,
+    /// each on its page.
     @MainActor func testAPickersHelperTextIsTheMutedColour() throws {
         let day = Date(timeIntervalSince1970: 1_769_299_200)
         let helper = "Weekdays only", spaces = String(repeating: " ", count: 13)

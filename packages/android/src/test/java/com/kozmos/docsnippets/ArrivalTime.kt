@@ -6,13 +6,20 @@ package com.kozmos.docsnippets
 
 import androidx.compose.runtime.Composable
 import com.kozmos.components.timepicker.KozmosTimePicker
+import com.kozmos.components.timepicker.KozmosTimePickerHourCycle
+import java.time.Duration
 import java.time.LocalTime
 
-// A Kozmos field, its label above, that opens Material's time picker in a
-// dialog, in the Kozmos theme's colours. time is null until one is chosen.
-// The field and the dialog keep the device's clock, 12- or 24-hour, and the
-// field writes the time in the locale's style.
+// A Kozmos field, its label above, that opens React's list of times in
+// Kozmos's Popover: every 15 minutes, on a 24-hour clock. time is null
+// until one is chosen.
 @Composable
 fun ArrivalTime(time: LocalTime?, onTimeChange: (LocalTime) -> Unit) {
-    KozmosTimePicker(time = time, onTimeSelected = onTimeChange, label = "Arrival time")
+KozmosTimePicker(
+    time = time,
+    onTimeSelected = onTimeChange,
+    label = "Arrival time",
+    step = Duration.ofMinutes(15),
+    hourCycle = KozmosTimePickerHourCycle.H23
+)
 }
