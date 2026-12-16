@@ -40,7 +40,15 @@ On SwiftUI the words are a `text` binding and `focused`, a `FocusState`
 binding, stands for `inputRef`; on Compose they are `value` and `onValueChange`,
 and `focusRequester` stands for it. Send and the keyboard's Send send the same
 trimmed words. The microphone, its eight labels and its announcements are
-React's; Kozmos records and plays nothing on either.
+React's; Kozmos records and plays nothing on either. Unavailable, the
+microphone stays where VoiceOver and TalkBack find it and reads as dimmed, as
+React's `aria-disabled` does; on SwiftUI it is a disabled button, which a
+hardware keyboard's Tab passes over, where React's and Compose's stay Tab stops.
+
+Two differences on SwiftUI are recorded, and kept: the ring rounds the pill
+only while the field has focus, where React's and Compose's ring it while
+anything in the pill has focus; and the words are Dynamic Type's subheadline,
+15 at the default size, where React's are 14.
 
 <div className="subheading">Code</div>
 

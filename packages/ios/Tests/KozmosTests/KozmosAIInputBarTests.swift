@@ -221,7 +221,8 @@ final class KozmosAIInputBarTests: XCTestCase {
         }
     }
 
-    /// Unavailable, the microphone is still found, and does nothing.
+    /// Unavailable, the microphone is still found, read dimmed, and does
+    /// nothing.
     @MainActor func testAnUnavailableMicrophoneIsFoundAndDoesNothing() async throws {
         var started = 0
         let bar = VStack {
@@ -231,6 +232,8 @@ final class KozmosAIInputBarTests: XCTestCase {
         }
         try await inspectAccessibility(bar) { window in
             let microphone = try accessibilityElement(named: "Voice conversation unavailable", in: window)
+            XCTAssertTrue(microphone.accessibilityTraits.contains(.button), "the microphone is no button")
+            XCTAssertTrue(microphone.accessibilityTraits.contains(.notEnabled), "VoiceOver does not read it dimmed")
             _ = microphone.accessibilityActivate()
             try await Task.sleep(nanoseconds: 100_000_000)
             XCTAssertEqual(started, 0)

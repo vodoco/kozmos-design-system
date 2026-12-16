@@ -15,7 +15,9 @@ import SwiftUI
 /// asks for the microphone. Its name is what a press does: start, or end
 /// while connecting, listening or speaking, so a live conversation can always
 /// be ended, offline too. Unavailable, or disabled while not live, it keeps
-/// its place and its focus, says `voiceUnavailableLabel` and does nothing.
+/// its place, says `voiceUnavailableLabel` and does nothing: a disabled
+/// button, which VoiceOver finds and reads as dimmed, as React's
+/// `aria-disabled` is, but a hardware keyboard's Tab passes over.
 /// Each change of state is announced once, politely: the state's words, and
 /// `voiceEndedLabel` only on going back to idle from a live state; the state
 /// it is first drawn in is not announced. While live, the empty field shows
@@ -140,7 +142,9 @@ public struct KozmosAIInputBar<Trailing: View>: View {
                                    : KozmosColors.primitivesColorsBackground0))
         .overlay(Capsule().strokeBorder(KozmosColors.semanticsBorderSubtle, lineWidth: 1))
         // The ring round the whole pill while the field has focus, 2 wide and
-        // 2 out, in the ring role, as React's focus-within draws it.
+        // 2 out, in the ring role, as React's focus-within draws it; React's
+        // also rings it while a control in the pill has focus, a difference
+        // the owner keeps (16 Dec).
         .overlay(
             Capsule()
                 .stroke(KozmosColors.primitivesColorsTheme600, lineWidth: 2)
@@ -150,10 +154,15 @@ public struct KozmosAIInputBar<Trailing: View>: View {
     }
 
     @ViewBuilder private func field(_ rules: KozmosAIInputBarRules) -> some View {
+        // The field's name is its title, which VoiceOver reads; an
+        // accessibilityLabel on a TextField never reaches the text field
+        // itself (measured on iOS 26.5: no element named by it). The prompt
+        // is the placeholder, and labelsHidden keeps the title undrawn.
         let input = TextField(
-            "", text: $text,
+            inputLabel, text: $text,
             prompt: Text(rules.shownPlaceholder).foregroundColor(KozmosColors.primitivesColorsForeground400)
         )
+        .labelsHidden()
         .textFieldStyle(.plain)
         .font(KozmosTypography.subheadline)
         .foregroundColor(disabled ? KozmosColors.primitivesColorsForeground400 : KozmosColors.primitivesColorsForeground0)
@@ -161,7 +170,6 @@ public struct KozmosAIInputBar<Trailing: View>: View {
         .disabled(disabled)
         .submitLabel(.send)
         .onSubmit(submit)
-        .accessibilityLabel(Text(inputLabel))
         .frame(maxWidth: .infinity)
         if let focused {
             input.focused(focused)
@@ -196,7 +204,13 @@ public struct KozmosAIInputBar<Trailing: View>: View {
             .overlay(Circle().strokeBorder(look.edge, lineWidth: 1))
             .contentShape(Circle())
         }
-        .buttonStyle(.plain)
+        // Unavailable, a disabled button: VoiceOver still finds it, by its
+        // name, and reads it dimmed, as React's aria-disabled is read; a
+        // press does nothing either way. The plain style would also draw it
+        // at half, over its own unavailable look, so this style dims nothing.
+        // Unlike aria-disabled, a hardware keyboard's Tab passes over it.
+        .buttonStyle(KozmosPlainPressButtonStyle(hoverShape: Circle()))
+        .disabled(rules.unavailable)
         .accessibilityLabel(Text(rules.microphoneName))
     }
 }
