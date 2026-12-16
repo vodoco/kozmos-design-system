@@ -246,7 +246,19 @@
       "src/main/java/com/kozmos/components/LanguageSwitcher/LanguageSwitcher.figma.kt",
       "src/main/java/com/kozmos/components/LanguageSwitcher/LanguageSwitcher.kt",
       "src/main/java/com/kozmos/components/Calendar/Calendar.figma.kt",
-      "src/main/java/com/kozmos/components/Calendar/Calendar.kt"
+      "src/main/java/com/kozmos/components/Calendar/Calendar.kt",
+      "src/main/java/com/kozmos/components/UserMessage/UserMessage.figma.kt",
+      "src/main/java/com/kozmos/components/UserMessage/UserMessage.kt",
+      "src/main/java/com/kozmos/components/AIMessage/AIMessage.figma.kt",
+      "src/main/java/com/kozmos/components/AIMessage/AIMessage.kt",
+      "src/main/java/com/kozmos/components/ActionCard/ActionCard.figma.kt",
+      "src/main/java/com/kozmos/components/ActionCard/ActionCard.kt",
+      "src/main/java/com/kozmos/components/AIMessageList/AIMessageList.figma.kt",
+      "src/main/java/com/kozmos/components/AIMessageList/AIMessageList.kt",
+      "src/main/java/com/kozmos/components/AIInputBar/AIInputBar.figma.kt",
+      "src/main/java/com/kozmos/components/AIInputBar/AIInputBar.kt",
+      "src/main/java/com/kozmos/components/AICompanionPanel/AICompanionPanel.figma.kt",
+      "src/main/java/com/kozmos/components/AICompanionPanel/AICompanionPanel.kt"
     ]
   }
 }

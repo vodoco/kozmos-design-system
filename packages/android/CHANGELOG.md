@@ -6,6 +6,30 @@ Kozmos is consumed from this repository's `packages/android` source as an Androi
 
 Native source changes on `main` after the 0.19.0 snapshot below. Nothing here is tagged yet.
 
+- **The assistant on Compose: `KozmosAICompanionPanel`, `KozmosAIMessageList`, `KozmosAIMessage`,
+  `KozmosUserMessage`, `KozmosAIInputBar` and `KozmosActionCard`, new (decision 70, GAP-141).** React's parts, with
+  its words and defaults. The visitor's turn is a theme-fill bubble at the end side and the assistant's a bordered card
+  at the start side, each at most 85 % of the thread wide and read as one element, the speaker first ("You said, …",
+  "Assistant said, …"), never drawn. A streaming reply leads with three theme/600 dots that pulse as React's
+  `animate-pulse` and rest at full with the system's animations off (React's keep pulsing); a timed-out one is muted,
+  with `timedOutLabel` when it has no words. `trailing` sits beside the bubble at its own width and `actionCard` under
+  it. The thread is a traversal group named by `label` with one polite region: a turn that arrives says itself once, a
+  reply again once when its status changes, never for the words it grows by nor for the turns it appeared with, and
+  `live = false` quiets it. With `followLatest` on it scrolls to its end each time it grows, wherever the reader was,
+  as React does; `scrollState` is a Compose addition. The input bar's field, microphone and send follow React's
+  rules: only trimmed words are sent, never from a disabled bar; the microphone is named for what a press does, is
+  said to be off but stays a Tab stop when it cannot start one, and a live conversation can always be ended; the empty
+  field says where a live one is, and a polite region says each state it moves to, and that it ended. The panel fills
+  its box on the background fill under a header (Pointr's stars, the title as a heading, the close); `paneTitle` names
+  it. It moves focus in only when the visitor opens it, never when given `open = true` from the start (decision 16),
+  and `onOpenAutoFocus` and `onCloseAutoFocus` return true where the product moved focus itself. Given `covering`, it
+  is laid over that content, which is measured but not placed while it is open — not drawn, not pressed, passed by Tab
+  and gone from TalkBack's tree — and focus that went down with the panel goes back to what had it there. Escape and
+  the system's Back close it when `onClose` is given.
+- **`KozmosAdaptiveMapShell`'s panel is filled by the assistant (GAP-124).** While a `KozmosAICompanionPanel` in it is
+  open, the side panel takes its full height rather than its content's, the sheet measures its content at the sheet's
+  height, and neither keeps 16 below the content: the input bar ends the panel, the safe inset still under it in a
+  sheet.
 - **`KozmosTourStep`, new (decision 70, GAP-188).** React's `TourStep` on Compose, drawn last in the `Box` it dims:
   `target` and `anchor` are `KozmosTourTarget`s (`rememberKozmosTourTarget()`, put on a control with
   `Modifier.kozmosTourTarget`), Backdrop's new cut-out lights the target, which still takes taps, and `anchor` places
