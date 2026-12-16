@@ -10,10 +10,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.kozmos.components.aimessagelist.LocalKozmosActionCardTitles
 import com.kozmos.components.surface.kozmosMutedForeground
 import com.kozmos.components.themeprovider.KozmosMaterialTheme
 import com.kozmos.tokens.KozmosDimensions
@@ -28,7 +30,8 @@ import com.kozmos.tokens.KozmosThemeTokens
  *
  * A column the turn's width, its parts 8 apart; [title], when given, first,
  * in the extra-small text, semibold, muted ("2 results"): words, not a
- * heading, as React's `<p>`.
+ * heading, as React's `<p>`. In a KozmosAIMessage in a thread, TalkBack hears
+ * the title after the reply's words as the reply arrives and as it completes.
  */
 @Composable
 fun KozmosActionCard(
@@ -36,6 +39,14 @@ fun KozmosActionCard(
     title: String? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
+    // In a KozmosAIMessage, the turn says the title with its reply.
+    val titles = LocalKozmosActionCardTitles.current
+    if (titles != null && !title.isNullOrEmpty()) {
+        DisposableEffect(titles, title) {
+            titles.add(title)
+            onDispose { titles.remove(title) }
+        }
+    }
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing100)

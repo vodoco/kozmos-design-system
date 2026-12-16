@@ -90,7 +90,45 @@ internal object KozmosAssistantAnnouncement {
         to == KozmosAIMessageStatus.Streaming -> spoken(speakerLabel, streamingLabel)
         else -> reply(text, to, streamingLabel, timedOutLabel, speakerLabel)
     }
+
+    /**
+     * [message] with the titles of the reply's action cards after it, each
+     * its own sentence, as React's log reads a card added with its turn:
+     * "Assistant said, I found 2 pharmacies near you. 2 results". Null and
+     * empty titles are left out.
+     */
+    fun withCards(message: String?, titles: List<String>): String? {
+        if (message == null) return null
+        var said: String = message
+        for (title in titles) {
+            if (title.isEmpty()) continue
+            said = when {
+                said.isEmpty() -> title
+                endsASentence(said) -> "$said $title"
+                else -> "$said. $title"
+            }
+        }
+        return said
+    }
+
+    /** Whether [words] end on a sentence's last mark, so the next sentence needs no full stop before it. */
+    fun endsASentence(words: String): Boolean = words.isEmpty() || words.last() in ".!?…。！？؟"
 }
+
+/**
+ * The titles of the action cards in a turn: KozmosAIMessage provides it to
+ * its card, each KozmosActionCard adds its title while it is composed, and
+ * the turn says them with its reply. Not snapshot state: it is read only by
+ * the turn's voice, after the cards' effects have run.
+ */
+internal class KozmosActionCardTitles {
+    private val held = mutableListOf<String>()
+    val titles: List<String> get() = held.toList()
+    fun add(title: String) { held += title }
+    fun remove(title: String) { held.remove(title) }
+}
+
+internal val LocalKozmosActionCardTitles = staticCompositionLocalOf<KozmosActionCardTitles?> { null }
 
 /**
  * The thread's voice: what KozmosAIMessageList says as turns arrive, as
@@ -140,6 +178,12 @@ private class KozmosAssistantTurnMemory(val arrived: Boolean, var status: Kozmos
  * composed, if the thread was already on screen; then, for a reply, what
  * [change] says each time its [status] changes. Nothing outside a
  * KozmosAIMessageList, which is where React's log is.
+ *
+ * The side effect is this composition's, so [arrival] and [change] make
+ * their message from what the turn holds now: words that arrive with the
+ * completion, in one composition, are the words said. A turn's action cards
+ * add their titles in their own effects, which Compose runs before side
+ * effects, so a card composed with the reply is said with it.
  */
 @Composable
 internal fun KozmosAssistantTurnVoice(

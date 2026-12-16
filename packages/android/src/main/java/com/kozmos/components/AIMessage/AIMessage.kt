@@ -23,6 +23,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -39,8 +40,10 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kozmos.components.actioncard.KozmosActionCard
+import com.kozmos.components.aimessagelist.KozmosActionCardTitles
 import com.kozmos.components.aimessagelist.KozmosAssistantAnnouncement
 import com.kozmos.components.aimessagelist.KozmosAssistantTurnVoice
+import com.kozmos.components.aimessagelist.LocalKozmosActionCardTitles
 import com.kozmos.components.motion.rememberKozmosAnimationsOn
 import com.kozmos.components.surface.KozmosSurfaceStyle
 import com.kozmos.components.surface.kozmosMutedForeground
@@ -66,7 +69,8 @@ import com.kozmos.tokens.KozmosThemeTokens
  * line, 6 across and 4 apart, 8 before the words, the start side right to left;
  * they pulse from full to half and back over two seconds, a little after one
  * another, as React's `animate-pulse`. With the system's animations off they
- * rest at full: React's keep pulsing under reduced motion. Timed out, the
+ * rest at full, where React's still pulse under reduced motion (they are to
+ * rest too, in a later change). Timed out, the
  * words are muted, and with no [text] they are [timedOutLabel].
  *
  * TalkBack reads the bubble as one element: [speakerLabel], then
@@ -88,13 +92,8 @@ fun KozmosAIMessage(
     actionCard: (@Composable () -> Unit)? = null
 ) {
     val spoken = KozmosAssistantAnnouncement.reply(text, status, streamingLabel, timedOutLabel, speakerLabel)
-    KozmosAssistantTurnVoice(
-        status = status,
-        arrival = { spoken },
-        change = { from, to ->
-            KozmosAssistantAnnouncement.forStatusChange(from, to, text, streamingLabel, timedOutLabel, speakerLabel)
-        }
-    )
+    // The titles of the action cards under the bubble, said with the reply.
+    val cards = remember { KozmosActionCardTitles() }
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing100)
@@ -103,8 +102,18 @@ fun KozmosAIMessage(
             bubble = { KozmosAIMessageBubble(text, status, timedOutLabel, spoken) },
             trailing = trailing
         )
-        actionCard?.invoke()
+        if (actionCard != null) {
+            CompositionLocalProvider(LocalKozmosActionCardTitles provides cards, content = actionCard)
+        }
     }
+    KozmosAssistantTurnVoice(
+        status = status,
+        arrival = { KozmosAssistantAnnouncement.withCards(spoken, cards.titles) },
+        change = { from, to ->
+            val said = KozmosAssistantAnnouncement.forStatusChange(from, to, text, streamingLabel, timedOutLabel, speakerLabel)
+            if (to == KozmosAIMessageStatus.Streaming) said else KozmosAssistantAnnouncement.withCards(said, cards.titles)
+        }
+    )
 }
 
 /**

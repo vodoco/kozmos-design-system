@@ -13,7 +13,9 @@ public struct KozmosActionCard<Content: View>: View {
     let content: Content
 
     /// - Parameters:
-    ///   - title: A caption over the content, "2 results"; nil draws none.
+    ///   - title: A caption over the content, "2 results"; nil or empty draws
+    ///     none. In a `KozmosAIMessageList`, VoiceOver hears it after the
+    ///     reply's words as the reply arrives and as it completes.
     ///   - content: What the card offers.
     public init(title: String? = nil, @ViewBuilder content: () -> Content) {
         self.title = title
@@ -22,7 +24,9 @@ public struct KozmosActionCard<Content: View>: View {
 
     public var body: some View {
         VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing100) {
-            if let title {
+            // An empty title draws nothing, as React's and Compose's: an empty
+            // Text would still take a line.
+            if let title, !title.isEmpty {
                 Text(title)
                     .font(KozmosTypography.caption.weight(.semibold))
                     .kozmosMutedText()
@@ -31,6 +35,8 @@ public struct KozmosActionCard<Content: View>: View {
             content
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        // For the turn it is in, which says the title with its reply.
+        .preference(key: KozmosActionCardTitlesKey.self, value: title.map { $0.isEmpty ? [] : [$0] } ?? [])
     }
 }
 

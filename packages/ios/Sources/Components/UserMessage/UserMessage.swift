@@ -39,8 +39,9 @@ public struct KozmosUserMessage: View {
         }
         .frame(maxWidth: .infinity)
         .modifier(KozmosAssistantTurnVoice(
-            status: nil,
-            arrival: { KozmosAssistantAnnouncement.visitor(text, speakerLabel: speakerLabel) }
+            said: KozmosAssistantAnnouncement.visitor(text, speakerLabel: speakerLabel),
+            status: { _ in nil },
+            arrival: { $0 }
         ))
     }
 }

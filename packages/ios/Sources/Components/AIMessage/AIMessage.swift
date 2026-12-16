@@ -77,15 +77,23 @@ public struct KozmosAIMessage<Trailing: View, ActionCard: View>: View {
             actionCard
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .modifier(KozmosAssistantTurnVoice(
-            status: status,
-            arrival: { spoken },
-            change: { from, to in
-                KozmosAssistantAnnouncement.forStatusChange(
-                    from: from, to: to, text: text, streamingLabel: streamingLabel,
-                    timedOutLabel: timedOutLabel, speakerLabel: speakerLabel)
-            }
-        ))
+        // The voice where the action card's title is read, in the same
+        // update as the card, so a reply that arrives with its card says it.
+        .overlayPreferenceValue(KozmosActionCardTitlesKey.self) { cards in
+            Color.clear
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+                .modifier(KozmosAssistantTurnVoice(
+                    said: KozmosAssistantReplySaid(
+                        text: text, status: status, streamingLabel: streamingLabel,
+                        timedOutLabel: timedOutLabel, speakerLabel: speakerLabel, cards: cards),
+                    status: { $0.status },
+                    arrival: { $0.arrival },
+                    change: { from, said in said.change(from: from) }
+                ))
+        }
+        // The cards are this turn's to say, not the thread's.
+        .transformPreference(KozmosActionCardTitlesKey.self) { $0 = [] }
     }
 
     private var bubble: some View {

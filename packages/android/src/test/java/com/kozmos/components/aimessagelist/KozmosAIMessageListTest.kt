@@ -1,17 +1,22 @@
 package com.kozmos.components.aimessagelist
 
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.unit.dp
 import com.kozmos.components.LiveSemantics
+import com.kozmos.components.actioncard.KozmosActionCard
 import com.kozmos.components.aimessage.KozmosAIMessage
 import com.kozmos.components.live
 import com.kozmos.components.readSemantics
@@ -97,6 +102,101 @@ class KozmosAIMessageListTest {
         }
     }
 
+    /**
+     * Words that arrive with the completion, in one composition, are the
+     * words said: the message is made from what the turn holds now.
+     */
+    @Test fun wordsThatArriveWithTheCompletionAreSaid() {
+        val heard = mutableListOf<String>()
+        var status by mutableStateOf<KozmosAIMessageStatus?>(null)
+        var words by mutableStateOf<String?>(null)
+        paparazzi.live(content = {
+            KozmosMaterialTheme {
+                CompositionLocalProvider(LocalKozmosAssistantHear provides { heard += it }) {
+                    KozmosAIMessageList(Modifier.height(480.dp)) {
+                        KozmosUserMessage("Is it open now?")
+                        status?.let { KozmosAIMessage(words, status = it) }
+                    }
+                }
+            }
+        }) {
+            frames(3)
+            status = KozmosAIMessageStatus.Streaming
+            frames(4)
+            assertEquals(listOf("Assistant said, Assistant is replying"), heard)
+            // Both in one step: they reach the composition together.
+            words = "Yes."
+            status = KozmosAIMessageStatus.Complete
+            frames(4)
+            assertEquals("no words to streaming, then the whole reply at once", "Assistant said, Yes.", heard.last())
+
+            status = null
+            words = "Boots is"
+            frames(4)
+            status = KozmosAIMessageStatus.Streaming
+            frames(4)
+            heard.clear()
+            words = "Boots is on Level 1."
+            status = KozmosAIMessageStatus.Complete
+            frames(4)
+            assertEquals("the last words came with the completion", listOf("Assistant said, Boots is on Level 1."), heard)
+        }
+    }
+
+    /**
+     * A reply's action card is said with it, its title after the words, as
+     * React's log reads the card added with the turn: as the reply arrives,
+     * and as it completes, never as it starts to stream.
+     */
+    @Test fun anActionCardsTitleIsSaidWithTheReply() {
+        val heard = mutableListOf<String>()
+        var arrived by mutableStateOf(false)
+        var status by mutableStateOf<KozmosAIMessageStatus?>(null)
+        var words by mutableStateOf<String?>(null)
+        var card by mutableStateOf<String?>(null)
+        paparazzi.live(content = {
+            KozmosMaterialTheme {
+                CompositionLocalProvider(LocalKozmosAssistantHear provides { heard += it }) {
+                    KozmosAIMessageList(Modifier.height(480.dp)) {
+                        KozmosUserMessage("Where is the nearest pharmacy?")
+                        if (arrived) {
+                            KozmosAIMessage("I found 2 pharmacies near you.", actionCard = {
+                                KozmosActionCard(title = "2 results") { Text("Boots · Level 1") }
+                            })
+                        }
+                        status?.let {
+                            // One call either way, so the reply that gains a
+                            // card is the same turn, not a new one.
+                            val title = card
+                            val under: (@Composable () -> Unit)? = if (title == null) {
+                                null
+                            } else {
+                                @Composable { KozmosActionCard(title = title) { Text("Boots · Level 1") } }
+                            }
+                            KozmosAIMessage(words, status = it, actionCard = under)
+                        }
+                    }
+                }
+            }
+        }) {
+            frames(3)
+            arrived = true
+            frames(4)
+            assertEquals(listOf("Assistant said, I found 2 pharmacies near you. 2 results"), heard)
+
+            heard.clear()
+            status = KozmosAIMessageStatus.Streaming
+            frames(4)
+            assertEquals(listOf("Assistant said, Assistant is replying"), heard)
+            words = "Boots is on Level 1"
+            card = "1 result"
+            status = KozmosAIMessageStatus.Complete
+            frames(4)
+            assertEquals("the card came with the completion", "Assistant said, Boots is on Level 1. 1 result", heard.last())
+            assertEquals(2, heard.size)
+        }
+    }
+
     @Test fun theSameWordsTwiceAreSaidTwice() {
         val heard = mutableListOf<String>()
         val asked = mutableStateListOf<String>()
@@ -159,68 +259,127 @@ class KozmosAIMessageListTest {
     }
 
     /**
+     * The thread's box and its scroll, for a failure's message: the box as
+     * laid out, the scroll's extent, where it is, and the window it shows.
+     */
+    private class Measured(val scroll: ScrollState) {
+        var box = -1
+        val content get() = if (scroll.maxValue == Int.MAX_VALUE) -1 else scroll.maxValue + scroll.viewportSize
+        override fun toString() =
+            "box $box px, viewport ${scroll.viewportSize} px, content $content px, maxValue ${scroll.maxValue}, value ${scroll.value}"
+    }
+
+    /**
+     * Waits, a frame at a time, until the thread has been measured: the
+     * scroll's extent is the largest Int until then.
+     */
+    private suspend fun LiveSemantics.measured(seen: Measured) {
+        repeat(30) {
+            if (seen.scroll.maxValue != Int.MAX_VALUE && seen.box > 0) return
+            frames(1)
+        }
+        throw AssertionError("the thread was never measured: $seen")
+    }
+
+    // The root of a Paparazzi capture is measured at exactly the device's
+    // size (360 by 640), so a thread given a height there is stretched to 640
+    // (measured 16 Dec: maxValue 0 under a 300 tall box). In a Box, whose
+    // children are measured from zero, the thread gets the height it is given.
+
+    /**
      * React's rule, kept on purpose: while followLatest is on, every growth
      * of the thread scrolls to its end, even after the reader has scrolled
      * up to read an earlier turn. The owner is asked whether to keep it.
      */
     @Test fun itFollowsTheLatestTurnEvenAfterTheReaderScrolledUp() {
         val scroll = ScrollState(0)
+        val seen = Measured(scroll)
         val asked = mutableStateListOf<String>().apply { repeat(8) { add("Question $it") } }
         paparazzi.live(content = {
             KozmosMaterialTheme {
-                KozmosAIMessageList(Modifier.width(360.dp).height(300.dp), scrollState = scroll) {
-                    asked.forEach { KozmosUserMessage(it) }
+                Box {
+                    KozmosAIMessageList(
+                        Modifier.width(360.dp).height(300.dp).onSizeChanged { seen.box = it.height },
+                        scrollState = scroll
+                    ) {
+                        asked.forEach { KozmosUserMessage(it) }
+                    }
                 }
             }
         }) {
-            frames(4)
-            assertTrue("taller than its box", scroll.maxValue in 1 until Int.MAX_VALUE)
-            assertEquals("at the latest turn as it appears", scroll.maxValue, scroll.value)
+            measured(seen)
+            frames(2)
+            assertEquals("the box is the 300 it is given: $seen", 300f * view.resources.displayMetrics.density, seen.box.toFloat(), 1f)
+            assertTrue("taller than its box: $seen", scroll.maxValue in 1 until Int.MAX_VALUE)
+            assertEquals("at the latest turn as it appears: $seen", scroll.maxValue, scroll.value)
             scroll.scrollTo(0)
             frames(2)
-            assertEquals("the reader scrolled to the top", 0, scroll.value)
+            assertEquals("the reader scrolled to the top: $seen", 0, scroll.value)
+            val before = scroll.maxValue
             asked += "Question 8"
             frames(4)
-            assertEquals("back at the latest turn", scroll.maxValue, scroll.value)
+            assertTrue("the thread grew: was $before, $seen", scroll.maxValue > before)
+            assertEquals("back at the latest turn: $seen", scroll.maxValue, scroll.value)
         }
     }
 
     @Test fun aLongReplyIsFollowedAsItGrows() {
         val scroll = ScrollState(0)
+        val seen = Measured(scroll)
         var words by mutableStateOf("Boots")
         paparazzi.live(content = {
             KozmosMaterialTheme {
-                KozmosAIMessageList(Modifier.width(360.dp).height(240.dp), scrollState = scroll) {
-                    KozmosUserMessage("How do I get to the pharmacy?")
-                    KozmosAIMessage(words, status = KozmosAIMessageStatus.Streaming)
+                Box {
+                    KozmosAIMessageList(
+                        Modifier.width(360.dp).height(240.dp).onSizeChanged { seen.box = it.height },
+                        scrollState = scroll
+                    ) {
+                        KozmosUserMessage("How do I get to the pharmacy?")
+                        KozmosAIMessage(words, status = KozmosAIMessageStatus.Streaming)
+                    }
                 }
             }
         }) {
-            frames(4)
+            measured(seen)
+            frames(2)
+            assertEquals("the box is the 240 it is given: $seen", 240f * view.resources.displayMetrics.density, seen.box.toFloat(), 1f)
+            assertEquals("it fits at first: $seen", 0, scroll.maxValue)
             repeat(12) {
                 words += " is on Level 1, past the food court on the left, next to the lifts."
-                frames(3)
+                // Recomposed, measured, the new extent seen, scrolled to.
+                frames(4)
+                assertEquals("after ${it + 1} more words, the last line is in view: $seen", scroll.maxValue, scroll.value)
             }
-            assertTrue("the reply outgrew the box", scroll.maxValue > 0)
-            assertEquals("its last line is in view", scroll.maxValue, scroll.value)
+            assertTrue("the reply outgrew the box: $seen", scroll.maxValue > 0)
+            assertEquals("its last line is in view: $seen", scroll.maxValue, scroll.value)
         }
     }
 
     @Test fun withFollowLatestOffTheReadersPlaceIsKept() {
         val scroll = ScrollState(0)
+        val seen = Measured(scroll)
         val asked = mutableStateListOf<String>().apply { repeat(8) { add("Question $it") } }
         paparazzi.live(content = {
             KozmosMaterialTheme {
-                KozmosAIMessageList(Modifier.width(360.dp).height(300.dp), followLatest = false, scrollState = scroll) {
-                    asked.forEach { KozmosUserMessage(it) }
+                Box {
+                    KozmosAIMessageList(
+                        Modifier.width(360.dp).height(300.dp).onSizeChanged { seen.box = it.height },
+                        followLatest = false,
+                        scrollState = scroll
+                    ) {
+                        asked.forEach { KozmosUserMessage(it) }
+                    }
                 }
             }
         }) {
-            frames(4)
-            assertEquals("it stays at the top", 0, scroll.value)
+            measured(seen)
+            frames(2)
+            // Else staying at the top would prove nothing.
+            assertTrue("taller than its box: $seen", scroll.maxValue in 1 until Int.MAX_VALUE)
+            assertEquals("it stays at the top: $seen", 0, scroll.value)
             asked += "Question 8"
             frames(4)
-            assertEquals("and stays there", 0, scroll.value)
+            assertEquals("and stays there: $seen", 0, scroll.value)
         }
     }
 }

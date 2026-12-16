@@ -49,6 +49,62 @@ enum KozmosAssistantAnnouncement {
         return reply(text, status: to, streamingLabel: streamingLabel,
                      timedOutLabel: timedOutLabel, speakerLabel: speakerLabel)
     }
+
+    /// `message` with the titles of the reply's action cards after it, each
+    /// its own sentence, as React's log reads a card added with its turn:
+    /// "Assistant said, I found 2 pharmacies near you. 2 results". Nil and
+    /// empty titles are left out.
+    static func withCards(_ message: String?, titles: [String]) -> String? {
+        guard var said = message else { return nil }
+        for title in titles where !title.isEmpty {
+            said += said.isEmpty ? title : (endsASentence(said) ? " " : ". ") + title
+        }
+        return said
+    }
+
+    /// Whether `words` end on a sentence's last mark, so the next sentence
+    /// needs no full stop before it.
+    static func endsASentence(_ words: String) -> Bool {
+        guard let last = words.last else { return true }
+        return ".!?…。！？؟".contains(last)
+    }
+}
+
+/// What a reply says, as of one update: its words, status and labels, and
+/// its action cards' titles. A turn's voice observes it whole and makes each
+/// message from the value it changed to, so words that arrive with the
+/// completion, in one update, are the words said.
+struct KozmosAssistantReplySaid: Equatable {
+    var text: String?
+    var status: KozmosAIMessageStatus
+    var streamingLabel: String
+    var timedOutLabel: String
+    var speakerLabel: String
+    var cards: [String] = []
+
+    /// As the reply arrives: the bubble's words, then its cards.
+    var arrival: String? {
+        KozmosAssistantAnnouncement.withCards(
+            KozmosAssistantAnnouncement.reply(text, status: status, streamingLabel: streamingLabel,
+                                              timedOutLabel: timedOutLabel, speakerLabel: speakerLabel),
+            titles: cards)
+    }
+
+    /// As its status changes to this one from `from`: that it is replying,
+    /// or, as it completes or times out, its words, then its cards.
+    func change(from: KozmosAIMessageStatus) -> String? {
+        let said = KozmosAssistantAnnouncement.forStatusChange(
+            from: from, to: status, text: text, streamingLabel: streamingLabel,
+            timedOutLabel: timedOutLabel, speakerLabel: speakerLabel)
+        return status == .streaming ? said : KozmosAssistantAnnouncement.withCards(said, titles: cards)
+    }
+}
+
+/// The titles of the action cards in a turn, which `KozmosActionCard`
+/// publishes and `KozmosAIMessage` reads, to say with the reply.
+struct KozmosActionCardTitlesKey: PreferenceKey {
+    static var defaultValue: [String] = []
+    static func reduce(value: inout [String], nextValue: () -> [String]) { value += nextValue() }
 }
 
 /// The thread's voice: what `KozmosAIMessageList` says as turns arrive, as
@@ -110,14 +166,21 @@ extension EnvironmentValues {
     }
 }
 
-/// A turn's voice in its thread: `arrival` once, as the turn first appears,
-/// if the thread was already on screen; then, for a reply, what `change`
-/// says each time its status changes. Nothing outside a
-/// `KozmosAIMessageList`, which is where React's log is.
-struct KozmosAssistantTurnVoice: ViewModifier {
-    let status: KozmosAIMessageStatus?
-    let arrival: () -> String?
-    var change: (KozmosAIMessageStatus, KozmosAIMessageStatus) -> String? = { _, _ in nil }
+/// A turn's voice in its thread: what `arrival` makes of `said` once, as
+/// the turn first appears, if the thread was already on screen; then, for a
+/// reply, what `change` makes of it each time its status changes. Nothing
+/// outside a `KozmosAIMessageList`, which is where React's log is.
+///
+/// It observes `said` whole, not the status alone, and each message is made
+/// from the value `said` changed to. Built from the turn's own properties
+/// inside `onChange`'s closure, it said the update before's words: "Assistant
+/// said" for a reply whose words came with its completion in one update
+/// (measured on a Mac, 16 Dec 2026).
+struct KozmosAssistantTurnVoice<Said: Equatable>: ViewModifier {
+    let said: Said
+    let status: (Said) -> KozmosAIMessageStatus?
+    let arrival: (Said) -> String?
+    var change: (KozmosAIMessageStatus, Said) -> String? = { _, _ in nil }
 
     @Environment(\.kozmosAssistantThread) private var thread
     @Environment(\.kozmosAssistantSay) private var say
@@ -127,16 +190,17 @@ struct KozmosAssistantTurnVoice: ViewModifier {
         content
             .onAppear {
                 guard heard == nil else { return }
-                heard = .some(status)
+                heard = .some(status(said))
                 guard let thread, thread.announcer.settled else { return }
-                speak(arrival(), in: thread)
+                speak(arrival(said), in: thread)
             }
-            .onChange(of: status) { next in
-                guard case .some(let previous) = heard, let previous, let next, previous != next else {
-                    heard = .some(next)
+            .onChange(of: said) { next in
+                let to = status(next)
+                guard case .some(let previous) = heard, let previous, let to, previous != to else {
+                    heard = .some(to)
                     return
                 }
-                heard = .some(next)
+                heard = .some(to)
                 guard let thread else { return }
                 speak(change(previous, next), in: thread)
             }

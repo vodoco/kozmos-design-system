@@ -28,6 +28,18 @@ final class KozmosAIMessageListTests: XCTestCase {
     private enum Turn: Equatable {
         case visitor(String)
         case reply(String?, KozmosAIMessageStatus)
+        /// A reply with an action card under it, titled.
+        case carded(String?, KozmosAIMessageStatus, String)
+
+        /// A reply's words, status and card, the same view either way, so a
+        /// reply that gains a card is the same turn, not a new one.
+        var reply: (String?, KozmosAIMessageStatus, String?)? {
+            switch self {
+            case .visitor: return nil
+            case .reply(let words, let status): return (words, status, nil)
+            case .carded(let words, let status, let card): return (words, status, card)
+            }
+        }
     }
 
     @MainActor private final class Thread: ObservableObject {
@@ -43,9 +55,12 @@ final class KozmosAIMessageListTests: XCTestCase {
         var body: some View {
             KozmosAIMessageList(live: thread.live) {
                 ForEach(Array(thread.turns.enumerated()), id: \.offset) { _, turn in
-                    switch turn {
-                    case .visitor(let words): KozmosUserMessage(words)
-                    case .reply(let words, let status): KozmosAIMessage(words, status: status)
+                    if let reply = turn.reply {
+                        KozmosAIMessage(reply.0, status: reply.1, actionCard: {
+                            if let card = reply.2 { KozmosActionCard(title: card) { Text("Boots · Level 1") } }
+                        })
+                    } else if case .visitor(let words) = turn {
+                        KozmosUserMessage(words)
                     }
                 }
             }
@@ -80,6 +95,50 @@ final class KozmosAIMessageListTests: XCTestCase {
         thread.turns[3] = .reply("Yes, until 22:00.", .complete)
         await kozmosAssistantSettle()
         XCTAssertEqual(ear.take(), ["Assistant said, Yes, until 22:00."])
+    }
+
+    /// A reply whose words and completion arrive in one update says those
+    /// words: the message is made from the new words, not the last update's.
+    @MainActor func testWordsThatArriveWithTheCompletionAreSaid() async throws {
+        let ear = KozmosAssistantEar()
+        let thread = Thread([.visitor("Is it open now?")])
+        let close = await kozmosAssistantHost(Host(thread: thread, say: ear.say))
+        defer { close() }
+
+        thread.turns.append(.reply(nil, .streaming))
+        await kozmosAssistantSettle()
+        XCTAssertEqual(ear.take(), ["Assistant said, Assistant is replying"])
+        thread.turns[1] = .reply("Yes.", .complete)
+        await kozmosAssistantSettle()
+        XCTAssertEqual(ear.take(), ["Assistant said, Yes."], "no words to streaming, then the whole reply at once")
+
+        thread.turns.append(.reply("Boots is", .streaming))
+        await kozmosAssistantSettle()
+        _ = ear.take()
+        thread.turns[2] = .reply("Boots is on Level 1.", .complete)
+        await kozmosAssistantSettle()
+        XCTAssertEqual(ear.take(), ["Assistant said, Boots is on Level 1."], "the last words came with the completion")
+    }
+
+    /// A reply's action card is said with it, its title after the words, as
+    /// React's log reads the card added with the turn: as the reply arrives,
+    /// and as it completes, never as it starts to stream.
+    @MainActor func testAnActionCardsTitleIsSaidWithTheReply() async throws {
+        let ear = KozmosAssistantEar()
+        let thread = Thread([.visitor("Where is the nearest pharmacy?")])
+        let close = await kozmosAssistantHost(Host(thread: thread, say: ear.say))
+        defer { close() }
+
+        thread.turns.append(.carded("I found 2 pharmacies near you.", .complete, "2 results"))
+        await kozmosAssistantSettle()
+        XCTAssertEqual(ear.take(), ["Assistant said, I found 2 pharmacies near you. 2 results"])
+
+        thread.turns.append(.reply(nil, .streaming))
+        await kozmosAssistantSettle()
+        XCTAssertEqual(ear.take(), ["Assistant said, Assistant is replying"])
+        thread.turns[2] = .carded("Boots is on Level 1", .complete, "1 result")
+        await kozmosAssistantSettle()
+        XCTAssertEqual(ear.take(), ["Assistant said, Boots is on Level 1. 1 result"], "the card came with the completion")
     }
 
     @MainActor func testATimedOutReplyIsAnnouncedOnce() async throws {
@@ -184,11 +243,27 @@ final class KozmosAIMessageListTests: XCTestCase {
         }
         try await inspectAccessibility(view) { window in
             let nodes = accessibilityNodes(window)
-            XCTAssertTrue(nodes.contains { $0.accessibilityLabel == "Assistant conversation" })
             let labels = accessibilityElements(window).compactMap(\.accessibilityLabel)
-            XCTAssertTrue(labels.contains("You said, Where is the lift?"))
-            XCTAssertTrue(labels.contains("Assistant said, Beside gate 12."))
+            // Where the walk stops, for a failure: VoiceOver's tree, and what
+            // the scroll views in the view hierarchy hold, which the walk
+            // reaches only through the tree.
+            let scrollers = self.views(in: window).compactMap { $0 as? UIScrollView }
+            let underScrollers: [[String]] = scrollers.map { scroller in
+                self.accessibilityElements(scroller).compactMap { $0.accessibilityLabel }
+            }
+            let dump = "the elements: \(labels)\nthe tree:\n\(describeAccessibility(window))\n"
+                + "scroll views in the view hierarchy: \(scrollers.count); the elements under each: \(underScrollers)"
+            XCTAssertTrue(nodes.contains { $0.accessibilityLabel == "Assistant conversation" }, "no container named by the label; \(dump)")
+            XCTAssertFalse(nodes.first { $0.accessibilityLabel == "Assistant conversation" }?.isAccessibilityElement ?? false,
+                           "the container swallowed its turns; \(dump)")
+            XCTAssertTrue(labels.contains("You said, Where is the lift?"), "the visitor's turn is not found; \(dump)")
+            XCTAssertTrue(labels.contains("Assistant said, Beside gate 12."), "the reply is not found; \(dump)")
         }
+    }
+
+    /// Every view under `view`, the view hierarchy rather than VoiceOver's.
+    @MainActor private func views(in view: UIView) -> [UIView] {
+        [view] + view.subviews.flatMap { views(in: $0) }
     }
     #endif
 }
