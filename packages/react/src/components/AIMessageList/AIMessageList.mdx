@@ -21,10 +21,11 @@ product scrolls the thread itself.
 
 ## Implementation
 
-On SwiftUI and Compose the thread follows its growth as React's does, and
-announces each turn that arrives once, politely, and a reply once more as it
-completes or times out, never the words it streams; the turns it appears with
-are not announced. `live: false` stands for `aria-live="off"`, for a product
+On SwiftUI and Compose the thread follows its growth as React's does today; a
+later change, on every platform, keeps the reader's place once they have
+scrolled up. It announces each turn that arrives once, politely, and a reply
+once more as it completes or times out, never the words it streams; the turns
+it appears with are not announced. `live: false` stands for `aria-live="off"`, for a product
 that speaks the replies itself. Compose takes a `scrollState` of the product's.
 
 <div className="subheading">Code</div>
