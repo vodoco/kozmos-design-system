@@ -6,11 +6,11 @@ package com.kozmos.docsnippets
 import androidx.compose.runtime.Composable
 import com.kozmos.components.floatingactionbutton.KozmosFloatingActionButton
 
-// A plus by default: icon is an ImageVector. The part takes no name: TalkBack
-// calls it "Action", in English, whatever it does, and a contentDescription
-// you add is read before that word, not instead of it. It sits where you put
-// it: there is no fixed placement.
+// A plus by default: icon is an ImageVector. TalkBack calls it by
+// contentDescription, as aria-label is on the web; without one it has no
+// name. React's sm size is Sm, 48, and its secondary variant, the neutral
+// fill, Secondary. It sits where you put it: there is no fixed placement.
 @Composable
 fun AddPlaceButton(addPlace: () -> Unit) {
-    KozmosFloatingActionButton(onClick = addPlace)
+    KozmosFloatingActionButton(onClick = addPlace, contentDescription = "Add place")
 }

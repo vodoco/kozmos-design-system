@@ -6,6 +6,12 @@ Kozmos is consumed from this repository's `packages/ios` source as the `Kozmos` 
 
 Native source changes on `main` after the 0.19.0 snapshot below. Nothing here is tagged yet.
 
+- **`KozmosFloatingActionButton` takes React's small size, its neutral variant and a name (GAP-391).** `size: .sm` is
+  React's `sm`, 48 across, beside the default 56; `variant: .secondary` is React's `secondary`, the neutral emotion's
+  Primary Buttons tokens in every state; `accessibilityLabel` names it, as React's `aria-label` does. All three are
+  defaulted, so every call compiles and draws as it did, and unset, the name is still the symbol's or a caller's
+  `.accessibilityLabel`. A part can draw a Pointr glyph in it at 24, as React's icon is: decision 261's jump to latest
+  draws `arrow-down`.
 - **The assistant on SwiftUI: `KozmosAICompanionPanel`, `KozmosAIMessageList`, `KozmosAIMessage`,
   `KozmosUserMessage`, `KozmosAIInputBar` and `KozmosActionCard`, new (decision 70, GAP-141).** React's parts, with
   its words and defaults. The visitor's turn is a theme-fill bubble at the end side and the assistant's an outlined card

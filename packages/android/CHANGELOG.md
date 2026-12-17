@@ -6,6 +6,13 @@ Kozmos is consumed from this repository's `packages/android` source as an Androi
 
 Native source changes on `main` after the 0.19.0 snapshot below. Nothing here is tagged yet.
 
+- **`KozmosFloatingActionButton` is named by its `contentDescription`, never "Action" (GAP-389), and takes React's small
+  size and its neutral variant, round (GAP-392).** It called itself "Action", in English, whatever it did; now
+  `contentDescription` names the button, as IconButton's does, and given none it has no name of its own.
+  `size = KozmosFloatingActionButtonSize.Sm` is React's `sm`, 48 across, beside the default 56;
+  `variant = KozmosFloatingActionButtonVariant.Secondary` is React's `secondary`, the neutral fill states. All three
+  come after every parameter it had, so a call by position still compiles. It is round, as React's and SwiftUI's are,
+  where Material's shape drew a square with 16 corners, and its icon is 24, as React's is.
 - **The assistant on Compose: `KozmosAICompanionPanel`, `KozmosAIMessageList`, `KozmosAIMessage`,
   `KozmosUserMessage`, `KozmosAIInputBar` and `KozmosActionCard`, new (decision 70, GAP-141).** React's parts, with
   its words and defaults. The visitor's turn is a theme-fill bubble at the end side and the assistant's a bordered card

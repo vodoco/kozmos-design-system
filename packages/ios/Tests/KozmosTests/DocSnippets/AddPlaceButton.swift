@@ -4,15 +4,15 @@
 import SwiftUI
 import Kozmos
 
-// A plus by default: iconName is an SF Symbol's name. The button takes no
-// label: VoiceOver says the one you give it, as aria-label is on the web, or
-// else the symbol's own name. It sits where you put it: there is no fixed
+// A plus by default: iconName is an SF Symbol's name. VoiceOver calls it by
+// accessibilityLabel, as aria-label is on the web, or else by the symbol's
+// own name. React's sm size is .sm, 48, and its secondary variant, the
+// neutral fill, .secondary. It sits where you put it: there is no fixed
 // placement.
 struct AddPlaceButton: View {
     let addPlace: () -> Void
 
     var body: some View {
-        KozmosFloatingActionButton(action: addPlace)
-            .accessibilityLabel("Add place")
+        KozmosFloatingActionButton(accessibilityLabel: "Add place", action: addPlace)
     }
 }
