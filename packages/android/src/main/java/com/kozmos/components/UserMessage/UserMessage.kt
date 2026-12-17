@@ -10,8 +10,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -20,6 +22,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.kozmos.components.aimessagelist.KozmosAssistantAnnouncement
 import com.kozmos.components.aimessagelist.KozmosAssistantTurnVoice
+import com.kozmos.components.aimessagelist.KozmosSentMessage
 import com.kozmos.components.aimessagelist.LocalKozmosThreadEnd
 import com.kozmos.components.aimessagelist.kozmosTurnBubbleWidth
 import com.kozmos.components.themeprovider.KozmosMaterialTheme
@@ -52,8 +55,10 @@ import com.kozmos.tokens.KozmosThemeTokens
  * the reply after it is followed (decision 259, as React's UserMessage).
  * Once, as it is first composed: the thread is a Column, not a lazy list, so
  * that is when it is added, and scrolling past it or recomposing the same
- * turns does not. Nothing while the thread's followLatest is off, and nothing
- * outside a thread.
+ * turns does not. While it is in view the thread never follows a reply so far
+ * that it goes above the top: a long reply is read from this question, its
+ * start in view and the rest below the fold (decision 262). Nothing while the
+ * thread's followLatest is off, and nothing outside a thread.
  */
 @Composable
 fun KozmosUserMessage(
@@ -64,9 +69,14 @@ fun KozmosUserMessage(
     val spoken = KozmosAssistantAnnouncement.visitor(text, speakerLabel)
     KozmosAssistantTurnVoice(status = null, arrival = { spoken })
     val thread = LocalKozmosThreadEnd.current
-    LaunchedEffect(Unit) { thread?.toEnd() }
+    // Where it is, for the thread to hold in view (decision 262).
+    val sent = remember { KozmosSentMessage() }
+    LaunchedEffect(Unit) { thread?.sent(sent) }
     val shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusContainer)
-    Box(modifier.fillMaxWidth(), contentAlignment = Alignment.TopEnd) {
+    Box(
+        modifier.fillMaxWidth().onGloballyPositioned { sent.coordinates = it },
+        contentAlignment = Alignment.TopEnd
+    ) {
         Box(
             Modifier
                 .kozmosTurnBubbleWidth()

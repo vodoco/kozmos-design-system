@@ -118,13 +118,22 @@ final class KozmosAssistantAnnouncer {
 }
 
 /// The thread a turn is in, and whether it speaks: `live` off quiets it,
-/// as React's `aria-live="off"` (decision 22). `toEnd` brings the thread to
-/// its end, for a visitor's message as it is added (decision 259); it does
-/// nothing while the thread does not follow.
+/// as React's `aria-live="off"` (decision 22). `sent` is a visitor's
+/// message, added: the thread goes to its end (decision 259) and holds that
+/// message in view as it follows (decision 262); nothing while the thread
+/// does not follow. `space` is the coordinate space a message reports its
+/// place in.
 struct KozmosAssistantThread {
     let announcer: KozmosAssistantAnnouncer
     let live: Bool
-    var toEnd: () -> Void = {}
+    var space: String = ""
+    var sent: (KozmosSentMark) -> Void = { _ in }
+}
+
+/// A visitor's message, for the thread to find: its place in the thread's
+/// reports, and the mark at its top that the thread scrolls to.
+struct KozmosSentMark: Hashable {
+    let id: UUID
 }
 
 /// A visitor's message, added to a thread, brings it to its end however far
@@ -132,15 +141,37 @@ struct KozmosAssistantThread {
 /// 2026): once, as it first appears, which in the thread's stack, not a lazy
 /// one, is as it is added. Scrolling past it, or the thread drawn again with
 /// the same turns, does not. Nothing outside a thread.
+///
+/// The thread holds it in view as a reply grows (decision 262): the message
+/// reports where its top is, and carries a mark there for the thread's
+/// `ScrollViewReader` to scroll to.
 struct KozmosVisitorBringsTheThreadToItsEnd: ViewModifier {
     @Environment(\.kozmosAssistantThread) private var thread
     @State private var added = false
+    @State private var mark = KozmosSentMark(id: UUID())
 
     func body(content: Content) -> some View {
-        content.onAppear {
-            guard !added else { return }
-            added = true
-            thread?.toEnd()
+        if let thread {
+            content
+                .background(alignment: .top) {
+                    GeometryReader { geometry in
+                        Color.clear.preference(
+                            key: KozmosThreadGeometryKey.self,
+                            value: KozmosThreadReport(sent: [mark: geometry.frame(in: .named(thread.space)).minY]))
+                    }
+                }
+                .overlay(alignment: .top) {
+                    // Where the thread scrolls to put the message 16 below
+                    // the top of its view.
+                    Color.clear.frame(width: 0, height: 0).id(mark).accessibilityHidden(true)
+                }
+                .onAppear {
+                    guard !added else { return }
+                    added = true
+                    thread.sent(mark)
+                }
+        } else {
+            content
         }
     }
 }

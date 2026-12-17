@@ -19,8 +19,9 @@ Native source changes on `main` after the 0.19.0 snapshot below. Nothing here is
   React's does (decision 259): it follows its growth only while the reader is within 16 points of the end, judged from
   where they were before the growth, leaves a reader who scrolled up where they are until they scroll back down, stays
   at the end when its own height shrinks there, and goes to its end when a `KozmosUserMessage` is added (answered by the
-  owner, 17 Dec). The input bar follows React's rules: only trimmed words are sent, from send or the
-  keyboard's Send, never from a disabled bar; `focused` is React's `inputRef`; the microphone, only with
+  owner, 17 Dec). While the visitor's latest message is in view, following stops with it 16 points below the top, so a
+  long reply is read from its question (decision 262, GAP-064). The input bar follows React's rules: only trimmed
+  words are sent, from send or the keyboard's Send, never from a disabled bar; `focused` is React's `inputRef`; the microphone, only with
   `onVoiceStart`, is named for what a press does, stays found and does nothing when it cannot start a conversation, and
   a live one can always be ended; the empty field shows where a live one is, and each state it moves to is announced,
   and that it ended. Kozmos never records or plays. The panel fills its box on the background colour under a header

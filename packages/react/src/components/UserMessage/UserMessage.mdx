@@ -25,6 +25,11 @@ scrolling past it later, or the thread rendering the same turns again, does
 not — and not at all while the thread's `followLatest` is off. Outside a
 thread it does nothing.
 
+While it is the visitor's latest message and in view, the thread never
+follows a reply so far that it goes above the top (decision 262): a long
+reply is read from this question, the start of the answer in view and the
+rest below the fold.
+
 <Canvas of={Stories.Default} />
 <Controls />
 

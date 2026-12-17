@@ -50,7 +50,9 @@ It keeps the reader's place (decision 259): it follows its growth only
 while they are at the end, so scrolling up to read an earlier turn is not
 undone by the next word of a reply. The visitor's own message is the
 exception: UserMessage tells the thread it was added, and the thread goes
-to its end.
+to its end. While that message is in view, following never moves it above
+the top (decision 262): a long reply scrolls up as it grows until its
+question reaches the top, then grows below the fold.
 
 It forwards its ref to `HTMLDivElement`. Its props are `AIMessageListProps`, which extends `React.HTMLAttributes<HTMLDivElement>`.
 
@@ -65,7 +67,9 @@ It forwards its ref to `HTMLDivElement`. Its props are `AIMessageListProps`, whi
   it follows to the end if the reader was within 16px of it, and leaves a
   reader who has scrolled up exactly where they are, until they scroll
   back down. A message the visitor sends (UserMessage) brings the thread
-  to its end wherever they were. Off, the thread never scrolls itself:
+  to its end wherever they were, and while that message is in view the
+  thread follows a reply only until the message reaches the top: a long
+  reply is read from its question. Off, the thread never scrolls itself:
   the product does.
 
 - `children`: `ReactNode`, optional.

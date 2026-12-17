@@ -31,9 +31,19 @@ does, and nothing is read from the turns' types: `UserMessage` tells the
 thread it was added, once. Scrolling past a message already in the thread, or
 rendering the same turns again, never pulls the reader down.
 
+A sent question is read from the top (decision 262). While the visitor's
+latest message is in view, following never moves it above the top of the
+thread, less the thread's top padding, 16px. A short reply is followed as
+before, the question and the whole reply in view. A long one scrolls up as it
+grows until its question reaches the top; then the thread stops following,
+the question and the start of the answer in view, and the rest grows below
+the fold. There is no blank space under the last turn: the question gets to
+the top by the reply's growth. Once the reader has scrolled the question
+above the top themselves, the thread follows as before. A clarifying question
+the assistant asks is its own turn, not the visitor's, and is not held.
+
 Set `followLatest={false}` when the product scrolls the thread itself: then
-it never scrolls, not even for the visitor's message. Where it scrolls to is
-GAP-064, still open.
+it never scrolls, not even for the visitor's message.
 
 Screen readers are told every turn wherever the reader has scrolled: the log
 is polite, and nothing it announces depends on the scroll.
@@ -46,10 +56,13 @@ is polite, and nothing it announces depends on the scroll.
 On SwiftUI and Compose the thread keeps the reader's place by React's rule:
 it follows its growth only while the reader is within 16 (points, dp) of the
 end, judged from before the growth; it stays at the end when its own height
-shrinks there; it opens at its end; and a `KozmosUserMessage` added to it
-brings it to its end. SwiftUI reads where the reader is from the layout,
-which works back to iOS 16; Compose reads its `ScrollState`, and leaves a
-scroll the reader is in the middle of alone. It announces each turn that
+shrinks there; it opens at its end; a `KozmosUserMessage` added to it
+brings it to its end; and following stops with the visitor's latest message
+16 below the top. SwiftUI reads where the reader and the message are from
+the layout, which works back to iOS 16, and scrolls to a mark at the
+message's top with `ScrollViewReader`; Compose reads its `ScrollState` and
+the message's place in the turns, and leaves a scroll the reader is in the
+middle of alone. It announces each turn that
 arrives once, politely, and a reply once more as it completes or times out,
 never the words it streams, wherever the reader has scrolled; the turns it
 appears with are not announced. `live: false` stands for `aria-live="off"`,

@@ -15,7 +15,9 @@ export interface AIMessageListProps extends React.HTMLAttributes<HTMLDivElement>
    * it follows to the end if the reader was within 16px of it, and leaves a
    * reader who has scrolled up exactly where they are, until they scroll
    * back down. A message the visitor sends (UserMessage) brings the thread
-   * to its end wherever they were. Off, the thread never scrolls itself:
+   * to its end wherever they were, and while that message is in view the
+   * thread follows a reply only until the message reaches the top: a long
+   * reply is read from its question. Off, the thread never scrolls itself:
    * the product does.
    */
   followLatest?: boolean;
@@ -27,6 +29,14 @@ export interface AIMessageListProps extends React.HTMLAttributes<HTMLDivElement>
  * (decision 259). SwiftUI's and Compose's threads use the same 16.
  */
 const AT_END = 16;
+
+/**
+ * How far below the top of the view the visitor's latest message stops as a
+ * long reply is followed, in px: the thread's own top padding (`py-4`), so
+ * the question sits where the first turn does (decision 262). SwiftUI's and
+ * Compose's threads use the same 16.
+ */
+const SENT_TOP = 16;
 
 /**
  * The thread.
@@ -42,7 +52,9 @@ const AT_END = 16;
  * while they are at the end, so scrolling up to read an earlier turn is not
  * undone by the next word of a reply. The visitor's own message is the
  * exception: UserMessage tells the thread it was added, and the thread goes
- * to its end.
+ * to its end. While that message is in view, following never moves it above
+ * the top (decision 262): a long reply scrolls up as it grows until its
+ * question reaches the top, then grows below the fold.
  */
 const AIMessageList = React.forwardRef<HTMLDivElement, AIMessageListProps>(
   (
@@ -58,8 +70,18 @@ const AIMessageList = React.forwardRef<HTMLDivElement, AIMessageListProps>(
     const inner = React.useRef<HTMLDivElement | null>(null);
     // Whatever the follow effect below set up; nothing while it is off.
     const toEnd = React.useRef<() => void>(() => {});
+    // The visitor's latest message, as it told the thread (decision 262).
+    const latest = React.useRef<HTMLElement | null>(null);
     const thread = React.useMemo<AIMessageListThread>(
-      () => ({ toEnd: () => toEnd.current() }),
+      () => ({
+        sent: (message) => {
+          latest.current = message;
+          toEnd.current();
+          return () => {
+            if (latest.current === message) latest.current = null;
+          };
+        },
+      }),
       [],
     );
 
@@ -84,17 +106,41 @@ const AIMessageList = React.forwardRef<HTMLDivElement, AIMessageListProps>(
       const record = () => {
         seen = { extent: node.scrollHeight, window: node.clientHeight };
       };
-      const follow = () => {
+      const end = () => {
         node.scrollTop = node.scrollHeight;
+        record();
+      };
+      // Decision 262: following stops where it would move the visitor's
+      // latest message from in view to above the top, less SENT_TOP. Where
+      // the message is, is read now, from its element: growth below it never
+      // moves it within the thread. Out of view (above the top, where the
+      // reader put it; or no message), decision 259 alone applies.
+      const follow = () => {
+        const bottom = node.scrollHeight - node.clientHeight;
+        const sent = latest.current;
+        let to = bottom;
+        if (sent && node.contains(sent)) {
+          const top =
+            sent.getBoundingClientRect().top -
+            node.getBoundingClientRect().top +
+            node.scrollTop;
+          const inView =
+            top >= node.scrollTop && top < node.scrollTop + node.clientHeight;
+          // Never up: a message already nearer the top than SENT_TOP stays.
+          if (inView)
+            to = Math.min(bottom, Math.max(node.scrollTop, top - SENT_TOP));
+        }
+        node.scrollTop = to;
         record();
       };
       const changed = () => {
         if (seen.extent - node.scrollTop - seen.window <= AT_END) follow();
         else record();
       };
-      // It opens at its end.
-      follow();
-      toEnd.current = follow;
+      // It opens at its end, whatever it opens with: no message was sent.
+      end();
+      // A message the visitor sends brings it to its end.
+      toEnd.current = end;
       // The reader moved: where they are is measured against the thread
       // as it is now.
       node.addEventListener("scroll", record, { passive: true });

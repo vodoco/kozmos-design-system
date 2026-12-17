@@ -8,7 +8,9 @@ import UIKit
 /// Decision 70, GAP-141: React's AIMessageList on SwiftUI. The thread
 /// announces each turn that arrives once, politely, never the words a reply
 /// streams (P07), and keeps the reader's place as React's does (decision
-/// 259): it follows its newest turn only while the reader is at the end.
+/// 259): it follows its newest turn only while the reader is at the end, and
+/// never so far that the visitor's latest message goes above the top
+/// (decision 262).
 final class KozmosAIMessageListTests: XCTestCase {
     private typealias List = KozmosAIMessageList<EmptyView>
 
@@ -62,6 +64,32 @@ final class KozmosAIMessageListTests: XCTestCase {
             KozmosThreadReport(top: -120, bottom: 880, window: 400).geometry,
             KozmosThreadGeometry(scrolled: 120, content: 1000, window: 400))
         XCTAssertEqual(kozmosThreadEndSlack, 16, "the thread's own bottom padding")
+    }
+
+    /// Decision 262 (GAP-064): following stops where it would move the
+    /// visitor's latest message from in view to above the top, less the
+    /// thread's top padding, 16. A thread 1000 tall in a 400 window.
+    func testFollowingHoldsTheVisitorsLatestMessageInView() {
+        XCTAssertEqual(kozmosThreadSentTop, 16, "the thread's own top padding")
+        XCTAssertEqual(List.stop(at: at(600), sent: nil), .end, "no message")
+        // At 600 the end is 600 away: the message 350 down stops at 334.
+        XCTAssertEqual(List.stop(at: at(0), sent: 350), .sent, "a long reply")
+        // The end puts it 50 down: a short reply is followed.
+        XCTAssertEqual(List.stop(at: at(550), sent: 100), .end, "a short reply")
+        // 16 down, 16 from the end: the end would put it at the very top.
+        XCTAssertEqual(List.stop(at: at(584), sent: 16), .stay, "16 down, near the end")
+        XCTAssertEqual(List.stop(at: at(584), sent: 32), .end, "32 down, 16 from the end")
+        // Nearer the top than 16, in view: never up, never further.
+        XCTAssertEqual(List.stop(at: at(500), sent: 16), .stay, "16 down")
+        XCTAssertEqual(List.stop(at: at(500), sent: 6), .stay, "6 down")
+        // Out of view, decision 259 alone.
+        XCTAssertEqual(List.stop(at: at(500), sent: -10), .end, "above the top")
+        XCTAssertEqual(List.stop(at: at(100), sent: 400), .end, "below the window")
+        // A message is reported by its place in the thread's reports.
+        var report = KozmosThreadReport(top: -100, bottom: 900, window: 400)
+        let mark = KozmosSentMark(id: UUID())
+        report.sent[mark] = 250
+        XCTAssertEqual(report.sent[mark], 250)
     }
 
     // MARK: Announced once
@@ -303,12 +331,32 @@ final class KozmosAIMessageListTests: XCTestCase {
         @Published var height: CGFloat = 400
     }
 
+    /// Where the probed question's top is, below the top of the thread's
+    /// view (decision 262), as the layout reports it.
+    private final class Probe {
+        var question: CGFloat?
+        var thread: CGFloat?
+        var top: CGFloat? {
+            guard let question, let thread else { return nil }
+            return question - thread
+        }
+    }
+
+    private struct ProbedTop: PreferenceKey {
+        static var defaultValue: CGFloat?
+        static func reduce(value: inout CGFloat?, nextValue: () -> CGFloat?) { value = nextValue() ?? value }
+    }
+
+    /// The question the probe measures.
+    private static let question = "Is it step free from the east entrance?"
+
     /// A thread of the host's turns, `window.height` tall, in a 390 by 640
     /// window.
     private struct FollowHost: View {
         @ObservedObject var thread: Thread
         @ObservedObject var window: Window
         let follow: Bool
+        let probe: Probe
 
         var body: some View {
             VStack(spacing: 0) {
@@ -317,18 +365,31 @@ final class KozmosAIMessageListTests: XCTestCase {
                         if let reply = turn.reply {
                             KozmosAIMessage(reply.0, status: reply.1)
                         } else if case .visitor(let words) = turn {
-                            KozmosUserMessage(words)
+                            if words == KozmosAIMessageListTests.question {
+                                KozmosUserMessage(words).background(GeometryReader { geometry in
+                                    Color.clear.preference(key: ProbedTop.self, value: geometry.frame(in: .global).minY)
+                                })
+                            } else {
+                                KozmosUserMessage(words)
+                            }
                         }
                     }
                 }
+                .onPreferenceChange(ProbedTop.self) { probe.question = $0 }
+                .background(GeometryReader { geometry in
+                    Color.clear.onAppear { probe.thread = geometry.frame(in: .global).minY }
+                })
                 .frame(height: window.height)
                 Spacer(minLength: 0)
             }
         }
     }
 
+    /// The visitor's turns are the first few only: decision 259's tests
+    /// follow with no visitor's message in view, which decision 262 would
+    /// hold at the top.
     private static let earlier: [Turn] = (0..<12).map {
-        $0.isMultiple(of: 3)
+        $0 == 0 || $0 == 3
             ? .visitor("Question \($0): where is the pharmacy?")
             : .reply("Turn \($0): Boots is on Level 1, about 2 minutes' walk.", .complete)
     }
@@ -338,7 +399,7 @@ final class KozmosAIMessageListTests: XCTestCase {
     /// Hosts a thread of `turns`, `follow`ing or not, and hands its scroll to
     /// `body`.
     @MainActor private func withThread(
-        _ turns: [Turn] = earlier, follow: Bool = true,
+        _ turns: [Turn] = earlier, follow: Bool = true, probe: Probe = Probe(),
         _ body: (Thread, Window, Scroll) async throws -> Void
     ) async throws {
         let thread = Thread(turns)
@@ -346,14 +407,14 @@ final class KozmosAIMessageListTests: XCTestCase {
         #if os(iOS)
         let root = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 640))
         root.rootViewController = UIHostingController(
-            rootView: FollowHost(thread: thread, window: window, follow: follow).frame(width: 390, height: 640))
+            rootView: FollowHost(thread: thread, window: window, follow: follow, probe: probe).frame(width: 390, height: 640))
         root.makeKeyAndVisible()
         defer { root.isHidden = true }
         await kozmosAssistantSettle()
         let found = try XCTUnwrap(scrollView(in: root), "no scroll view")
         #else
         let hosting = NSHostingView(
-            rootView: FollowHost(thread: thread, window: window, follow: follow).frame(width: 390, height: 640))
+            rootView: FollowHost(thread: thread, window: window, follow: follow, probe: probe).frame(width: 390, height: 640))
         hosting.frame = CGRect(x: 0, y: 0, width: 390, height: 640)
         let root = NSWindow(contentRect: hosting.frame, styleMask: [.borderless], backing: .buffered, defer: false)
         root.appearance = NSAppearance(named: .aqua)
@@ -491,6 +552,59 @@ final class KozmosAIMessageListTests: XCTestCase {
             thread.turns = same
             await kozmosAssistantSettle()
             XCTAssertEqual(scroll.offset, 90, accuracy: 1, "the same turns again: \(scroll.described)")
+        }
+    }
+
+    // MARK: A sent question is read from the top (decision 262)
+
+    private static func reply(_ sentences: Int) -> String {
+        String(repeating: "Yes, by the north entrance, past the lifts. ", count: sentences)
+    }
+
+    /// A long reply is followed until the visitor's question reaches the top,
+    /// 16 below it, then grows below the fold; a short one is followed as
+    /// before. No spacer: the question gets there by the reply's growth.
+    @MainActor func testALongReplyIsFollowedUntilItsQuestionReachesTheTop() async throws {
+        let probe = Probe()
+        try await withThread(probe: probe) { thread, _, scroll in
+            await self.scroll(scroll, to: 100)
+            thread.turns.append(.visitor(Self.question))
+            await kozmosAssistantSettle()
+            XCTAssertEqual(scroll.fromEnd, 0, accuracy: 1, "the send: \(scroll.described)")
+
+            thread.turns.append(.reply("Yes", .streaming))
+            await kozmosAssistantSettle()
+            XCTAssertEqual(scroll.fromEnd, 0, accuracy: 1, "a short reply: \(scroll.described)")
+            let shortTop = try XCTUnwrap(probe.top, "the question was measured")
+            XCTAssertGreaterThan(shortTop, 16, "the question is well in view")
+
+            // About 28 a sentence: the question is 270 down with one.
+            for sentences in [4, 16, 32, 64] {
+                thread.turns[thread.turns.count - 1] = .reply(Self.reply(sentences), .streaming)
+                await kozmosAssistantSettle()
+                XCTAssertGreaterThanOrEqual(try XCTUnwrap(probe.top), 15, "\(sentences) sentences: \(scroll.described)")
+            }
+            XCTAssertEqual(try XCTUnwrap(probe.top), 16, accuracy: 1, "the question at the top: \(scroll.described)")
+            XCTAssertGreaterThan(scroll.fromEnd, 100, "the rest is below the fold: \(scroll.described)")
+        }
+    }
+
+    /// Once the reader has scrolled the question above the top, ordinary
+    /// following (decision 259) applies.
+    @MainActor func testOnceTheQuestionIsAboveTheTopTheThreadFollowsAsBefore() async throws {
+        let probe = Probe()
+        try await withThread(probe: probe) { thread, _, scroll in
+            thread.turns.append(.visitor(Self.question))
+            await kozmosAssistantSettle()
+            thread.turns.append(.reply(Self.reply(64), .streaming))
+            await kozmosAssistantSettle()
+            XCTAssertEqual(try XCTUnwrap(probe.top), 16, accuracy: 1, "held: \(scroll.described)")
+
+            await self.scroll(scroll, to: scroll.end)
+            XCTAssertLessThan(try XCTUnwrap(probe.top), 0, "the reader read on: the question is above the top")
+            thread.turns[thread.turns.count - 1] = .reply(Self.reply(72), .streaming)
+            await kozmosAssistantSettle()
+            XCTAssertEqual(scroll.fromEnd, 0, accuracy: 1, "followed: \(scroll.described)")
         }
     }
 

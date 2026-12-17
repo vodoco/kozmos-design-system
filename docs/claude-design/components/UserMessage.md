@@ -36,8 +36,11 @@ Added to an AIMessageList, it brings the thread to its end, however far up
 the visitor had scrolled: the message they just sent is in view, and the
 reply that follows it is followed (decision 259, answered by the owner 17
 Dec 2026). Once, as it is added: a render of the same turns, or scrolling
-past it, does not. Nothing while the thread's `followLatest` is off, and
-nothing outside a thread.
+past it, does not. While it is in view the thread never follows a reply
+so far that it goes above the top: a long reply is read from this
+question, its start in view and the rest below the fold (decision 262).
+Nothing while the thread's `followLatest` is off, and nothing outside a
+thread.
 
 It forwards its ref to `HTMLDivElement`. Its props are `UserMessageProps`, which extends `React.HTMLAttributes<HTMLDivElement>`.
 

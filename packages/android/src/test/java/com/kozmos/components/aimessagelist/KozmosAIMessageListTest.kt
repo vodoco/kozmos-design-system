@@ -12,7 +12,9 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.unit.dp
 import com.kozmos.components.LiveSemantics
@@ -297,6 +299,19 @@ class KozmosAIMessageListTest {
     private fun LiveSemantics.px(dp: Int) = (dp * view.resources.displayMetrics.density).toInt()
 
     /**
+     * Where the probed question's top is, below the top of the thread's view,
+     * in px (decision 262), as the layout places it.
+     */
+    private class Probe {
+        var question = Float.NaN
+        var thread = Float.NaN
+        val top get() = question - thread
+    }
+
+    /** The question the probe measures. */
+    private val question = "Is it step free from the east entrance?"
+
+    /**
      * A thread [Room.height] dp tall of [turns], measured into [seen]: a turn
      * that starts "?" is the visitor's, the rest the assistant's, and a reply
      * grows as its words do.
@@ -307,22 +322,37 @@ class KozmosAIMessageListTest {
         seen: Measured,
         turns: List<String>,
         room: Room = Room(300),
-        followLatest: Boolean = true
+        followLatest: Boolean = true,
+        probe: Probe = Probe()
     ) = KozmosMaterialTheme {
         Box {
             KozmosAIMessageList(
-                Modifier.width(360.dp).height(room.height.dp).onSizeChanged { seen.box = it.height },
+                Modifier
+                    .width(360.dp)
+                    .height(room.height.dp)
+                    .onSizeChanged { seen.box = it.height }
+                    .onGloballyPositioned { probe.thread = it.positionInRoot().y },
                 followLatest = followLatest,
                 scrollState = scroll
             ) {
                 turns.forEach { turn ->
-                    if (turn.startsWith("?")) KozmosUserMessage(turn.drop(1)) else KozmosAIMessage(turn)
+                    when {
+                        turn == "?$question" -> KozmosUserMessage(
+                            question,
+                            Modifier.onGloballyPositioned { probe.question = it.positionInRoot().y }
+                        )
+                        turn.startsWith("?") -> KozmosUserMessage(turn.drop(1))
+                        else -> KozmosAIMessage(turn)
+                    }
                 }
             }
         }
     }
 
-    private val earlier = List(8) { if (it % 3 == 0) "?Question $it" else "Answer $it: Boots, on Level 1." }
+    // The visitor's turns are the first few only: decision 259's tests follow
+    // with no visitor's message in view, which decision 262 would hold at the
+    // top.
+    private val earlier = List(10) { if (it == 0 || it == 3) "?Question $it" else "Answer $it: Boots, on Level 1." }
 
     private val longReply = "Boots is on Level 1, past the food court on the left, next to the lifts. ".repeat(6)
 
@@ -542,6 +572,63 @@ class KozmosAIMessageListTest {
             turns += "?Thanks"
             frames(4)
             assertEquals("as the visitor sends: $seen", 0, scroll.value)
+        }
+    }
+    private fun reply(sentences: Int) = "Yes, by the north entrance, past the lifts. ".repeat(sentences)
+
+    /**
+     * Decision 262 (GAP-064): a long reply is followed until the visitor's
+     * question reaches the top, 16 dp below it, then grows below the fold; a
+     * short one is followed as before. No spacer: the question gets there by
+     * the reply's growth.
+     */
+    @Test fun aLongReplyIsFollowedUntilItsQuestionReachesTheTop() {
+        val scroll = ScrollState(0)
+        val seen = Measured(scroll)
+        val probe = Probe()
+        val turns = mutableStateListOf<String>().apply { addAll(earlier) }
+        paparazzi.live(content = { FollowedThread(scroll, seen, turns, probe = probe) }) {
+            measured(seen)
+            frames(2)
+            scroll.scrollTo(scroll.maxValue / 3)
+            frames(2)
+            turns += "?$question"
+            frames(4)
+            assertEquals("the send: $seen", scroll.maxValue, scroll.value)
+            turns += "Yes"
+            frames(4)
+            assertEquals("a short reply: $seen", scroll.maxValue, scroll.value)
+            assertTrue("the question is well in view: ${probe.top}", probe.top > px(16))
+            for (sentences in listOf(4, 16, 32, 64)) {
+                turns[turns.lastIndex] = reply(sentences)
+                frames(4)
+                assertTrue("$sentences sentences: ${probe.top}, $seen", probe.top >= px(16) - 1)
+            }
+            assertEquals("the question at the top: $seen", px(16).toFloat(), probe.top, 1f)
+            assertTrue("the rest is below the fold: $seen", scroll.maxValue - scroll.value > px(100))
+        }
+    }
+
+    /** Once the reader has scrolled the question above the top, decision 259 alone applies. */
+    @Test fun onceTheQuestionIsAboveTheTopTheThreadFollowsAsBefore() {
+        val scroll = ScrollState(0)
+        val seen = Measured(scroll)
+        val probe = Probe()
+        val turns = mutableStateListOf<String>().apply { addAll(earlier) }
+        paparazzi.live(content = { FollowedThread(scroll, seen, turns, probe = probe) }) {
+            measured(seen)
+            frames(2)
+            turns += "?$question"
+            frames(4)
+            turns += reply(64)
+            frames(4)
+            assertEquals("held: $seen", px(16).toFloat(), probe.top, 1f)
+            scroll.scrollTo(scroll.maxValue)
+            frames(2)
+            assertTrue("the reader read on: the question is above the top, ${probe.top}", probe.top < 0)
+            turns[turns.lastIndex] = reply(72)
+            frames(4)
+            assertEquals("followed: $seen", scroll.maxValue, scroll.value)
         }
     }
 }

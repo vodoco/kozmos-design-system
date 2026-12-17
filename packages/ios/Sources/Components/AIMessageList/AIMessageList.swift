@@ -21,9 +21,13 @@ import SwiftUI
 /// and stays there when its own height shrinks while the reader is there
 /// (the keyboard opening under the input, a panel resizing). Answered by the
 /// owner 17 Dec: a message the visitor sends brings the thread to its end. A
-/// `KozmosUserMessage` added to it brings it there wherever the reader was: the message the visitor just sent is in view, and the reply after it
-/// is followed from there. Off, it never scrolls by itself. Where it scrolls
-/// to is GAP-064, still open. Nothing it announces depends on the scroll.
+/// `KozmosUserMessage` added to it brings it there wherever the reader was:
+/// the message the visitor just sent is in view, and the reply after it is
+/// followed from there. While the visitor's latest message is in view,
+/// following never moves it above the top, less the thread's top padding, 16
+/// (decision 262): a long reply scrolls up as it grows until its question
+/// reaches the top, then grows below the fold. Off, it never scrolls by
+/// itself. Nothing it announces depends on the scroll.
 public struct KozmosAIMessageList<Content: View>: View {
     let label: String
     let followLatest: Bool
@@ -31,6 +35,7 @@ public struct KozmosAIMessageList<Content: View>: View {
     let content: Content
 
     @State private var announcer = KozmosAssistantAnnouncer()
+    @State private var seen = KozmosThreadSeen()
 
     /// - Parameters:
     ///   - label: What VoiceOver calls the thread.
@@ -68,6 +73,20 @@ public struct KozmosAIMessageList<Content: View>: View {
         return old.content - new.scrolled - old.window <= kozmosThreadEndSlack
     }
 
+    /// Where following takes the thread (decision 262), given where the top
+    /// of the visitor's latest message is in the window (`sent`, nil for
+    /// none): to its end; or, where that would move the message from in view
+    /// to above the top less 16, to the message 16 below the top; or nowhere,
+    /// a message already nearer the top than 16 never moving. A message out
+    /// of view leaves decision 259 alone.
+    static func stop(at geometry: KozmosThreadGeometry, sent: CGFloat?) -> KozmosThreadStop {
+        guard let sent, sent >= 0, sent < geometry.window else { return .end }
+        let end = geometry.content - geometry.window
+        let held = geometry.scrolled + sent - kozmosThreadSentTop
+        if held >= end { return .end }
+        return held > geometry.scrolled ? .sent : .stay
+    }
+
     public var body: some View {
         ScrollViewReader { proxy in
             ScrollView(.vertical) {
@@ -92,11 +111,20 @@ public struct KozmosAIMessageList<Content: View>: View {
             .background(GeometryReader { geometry in
                 Color.clear.preference(key: KozmosThreadGeometryKey.self, value: KozmosThreadReport(window: geometry.size.height))
             })
-            .modifier(KozmosThreadFollower(followLatest: followLatest) {
-                proxy.scrollTo(Self.end, anchor: .bottom)
-            })
-            .environment(\.kozmosAssistantThread, KozmosAssistantThread(announcer: announcer, live: live) {
-                // A visitor's message, added: decision 259's one exception.
+            .modifier(KozmosThreadFollower(
+                followLatest: followLatest, seen: seen,
+                toEnd: { proxy.scrollTo(Self.end, anchor: .bottom) },
+                toSent: { mark, window in
+                    // The mark is at the message's top: this puts it 16
+                    // below the top of a window `window` tall.
+                    proxy.scrollTo(mark, anchor: UnitPoint(x: 0.5, y: kozmosThreadSentTop / window))
+                }))
+            .environment(\.kozmosAssistantThread, KozmosAssistantThread(
+                announcer: announcer, live: live, space: Self.space
+            ) { mark in
+                // A visitor's message, added: decision 259's one exception,
+                // and the message decision 262 holds in view.
+                seen.latest = mark
                 if followLatest { proxy.scrollTo(Self.end, anchor: .bottom) }
             })
         }
@@ -116,6 +144,17 @@ public struct KozmosAIMessageList<Content: View>: View {
 /// view there (decision 259). React's and Compose's threads use the same 16.
 let kozmosThreadEndSlack: CGFloat = 16
 
+/// How far below the top of the view the visitor's latest message stops as a
+/// long reply is followed, in points: the thread's own top padding, so the
+/// question sits where the first turn does (decision 262). React's and
+/// Compose's threads use the same 16.
+let kozmosThreadSentTop: CGFloat = 16
+
+/// Where following takes the thread: see `KozmosAIMessageList.stop`.
+enum KozmosThreadStop: Equatable {
+    case end, sent, stay
+}
+
 /// Where the reader is in the thread, as its layout reports it: how far they
 /// have scrolled, how tall the turns are, and how tall the window onto them
 /// is. What the reader can scroll to is `content - window`.
@@ -126,13 +165,15 @@ struct KozmosThreadGeometry: Equatable {
 }
 
 /// What the thread's layout reports, a part at a time: the turns' top and
-/// the end mark's place in the window, and the window's height. Each is read
-/// by a GeometryReader, which SwiftUI updates as the reader scrolls, back to
+/// the end mark's place in the window, the window's height, and the top of
+/// each visitor's message in the window (decision 262). Each is read by a
+/// GeometryReader, which SwiftUI updates as the reader scrolls, back to
 /// iOS 16.
 struct KozmosThreadReport: Equatable {
     var top: CGFloat?
     var bottom: CGFloat?
     var window: CGFloat?
+    var sent: [KozmosSentMark: CGFloat] = [:]
 
     /// The whole of it, once every part has been reported.
     var geometry: KozmosThreadGeometry? {
@@ -141,38 +182,53 @@ struct KozmosThreadReport: Equatable {
     }
 }
 
-private struct KozmosThreadGeometryKey: PreferenceKey {
+struct KozmosThreadGeometryKey: PreferenceKey {
     static var defaultValue = KozmosThreadReport()
     static func reduce(value: inout KozmosThreadReport, nextValue: () -> KozmosThreadReport) {
         let next = nextValue()
         value.top = next.top ?? value.top
         value.bottom = next.bottom ?? value.bottom
         value.window = next.window ?? value.window
+        value.sent.merge(next.sent) { _, new in new }
     }
 }
 
-/// The geometry the thread last saw. A reference, so keeping it as the
-/// reader scrolls draws nothing again.
-private final class KozmosThreadSeen {
+/// The geometry the thread last saw, and the visitor's latest message. A
+/// reference, so keeping them as the reader scrolls draws nothing again.
+final class KozmosThreadSeen {
     var geometry: KozmosThreadGeometry?
+    var latest: KozmosSentMark?
 }
 
-/// Scrolls the thread to its end when `KozmosAIMessageList.follows` says so.
+/// Follows the thread when `KozmosAIMessageList.follows` says so, as far as
+/// `KozmosAIMessageList.stop` says.
 private struct KozmosThreadFollower: ViewModifier {
     let followLatest: Bool
-    let scroll: () -> Void
-    @State private var seen = KozmosThreadSeen()
+    let seen: KozmosThreadSeen
+    let toEnd: () -> Void
+    let toSent: (KozmosSentMark, CGFloat) -> Void
 
     func body(content: Content) -> some View {
         content
             .onPreferenceChange(KozmosThreadGeometryKey.self) { report in
                 guard let next = report.geometry else { return }
+                let opening = seen.geometry == nil
                 let follows = KozmosAIMessageList<EmptyView>.follows(followLatest, from: seen.geometry, to: next)
                 seen.geometry = next
-                if follows { scroll() }
+                guard follows else { return }
+                // It opens at its end, whatever it opens with: no message
+                // was sent.
+                if opening { return toEnd() }
+                // A message no longer in the thread reports nothing.
+                let latest = seen.latest
+                switch KozmosAIMessageList<EmptyView>.stop(at: next, sent: latest.flatMap { report.sent[$0] }) {
+                case .end: toEnd()
+                case .sent: if let latest { toSent(latest, next.window) }
+                case .stay: break
+                }
             }
             .onChange(of: followLatest) { on in
-                if on { scroll() }
+                if on { toEnd() }
             }
     }
 }

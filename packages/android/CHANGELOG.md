@@ -19,7 +19,9 @@ Native source changes on `main` after the 0.19.0 snapshot below. Nothing here is
   React's does (decision 259): it follows its growth only while the reader is within 16 dp of the end, judged from
   where they were before the growth, leaves a reader who scrolled up where they are until they scroll back down, stays
   at the end when its own height shrinks there, goes to its end when a `KozmosUserMessage` is added (answered by the
-  owner, 17 Dec), and never moves against a scroll in progress; `scrollState` is a Compose addition. The input bar's field, microphone and send follow React's
+  owner, 17 Dec), stops with the visitor's latest message 16 dp below the top while it is in view, so a long reply is
+  read from its question (decision 262, GAP-064), and never moves against a scroll in progress; `scrollState` is a
+  Compose addition. The input bar's field, microphone and send follow React's
   rules: only trimmed words are sent, never from a disabled bar; the microphone is named for what a press does, is
   said to be off but stays a Tab stop when it cannot start one, and a live conversation can always be ended; the empty
   field says where a live one is, and a polite region says each state it moves to, and that it ended. The panel fills

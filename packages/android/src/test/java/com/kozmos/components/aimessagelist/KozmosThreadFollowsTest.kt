@@ -29,4 +29,19 @@ class KozmosThreadFollowsTest {
         assertFalse("just over 16 dp short", kozmosThreadFollows(1600, 1555, slack))
         assertFalse("scrolled up", kozmosThreadFollows(1600, 300, slack))
     }
+    /**
+     * Decision 262: following stops where it would move the visitor's latest
+     * message from in view to above the top, less 16 dp. A thread whose end
+     * is at 1600 px, in a 1100 px window; [slack] px is 16 dp.
+     */
+    @Test fun itStopsWhereTheVisitorsLatestMessageWouldGoAboveTheTop() {
+        assertEquals(16.dp, KozmosThreadSentTop)
+        assertEquals("no message", 1600, kozmosThreadStop(1600, 0, 1100, null, slack))
+        assertEquals("a long reply: the message 44 below the top", 856, kozmosThreadStop(1600, 0, 1100, 900, slack))
+        assertEquals("a short reply: the end leaves it 56 down", 1600, kozmosThreadStop(1600, 1500, 1100, 1656, slack))
+        assertEquals("16 dp down already: never further", null, kozmosThreadStop(1600, 500, 1100, 544, slack))
+        assertEquals("nearer the top: never up", null, kozmosThreadStop(1600, 500, 1100, 510, slack))
+        assertEquals("above the top: decision 259 alone", 1600, kozmosThreadStop(1600, 500, 1100, 400, slack))
+        assertEquals("below the window: decision 259 alone", 1600, kozmosThreadStop(1600, 100, 1100, 1200, slack))
+    }
 }

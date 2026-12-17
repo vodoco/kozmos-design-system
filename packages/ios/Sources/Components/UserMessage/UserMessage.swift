@@ -15,7 +15,10 @@ import SwiftUI
 /// there however far up the visitor had scrolled, so the message they just
 /// sent is in view and the reply after it is followed (decision 259, as
 /// React's UserMessage). Once, as it is added; nothing while the thread's
-/// `followLatest` is off, and nothing outside a thread.
+/// `followLatest` is off, and nothing outside a thread. While it is the
+/// visitor's latest message and in view, the thread never follows a reply so
+/// far that it goes above the top: a long reply is read from this question
+/// (decision 262).
 public struct KozmosUserMessage: View {
     let text: String
     let speakerLabel: String

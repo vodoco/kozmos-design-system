@@ -1,4 +1,5 @@
 import React from "react";
+import { useComposedRefs } from "@radix-ui/react-compose-refs";
 import { cn } from "../../utils";
 import {
   USER_MESSAGE_BUBBLE_CLASS,
@@ -28,21 +29,29 @@ export interface UserMessageProps extends React.HTMLAttributes<HTMLDivElement> {
  * the visitor had scrolled: the message they just sent is in view, and the
  * reply that follows it is followed (decision 259, answered by the owner 17
  * Dec 2026). Once, as it is added: a render of the same turns, or scrolling
- * past it, does not. Nothing while the thread's `followLatest` is off, and
- * nothing outside a thread.
+ * past it, does not. While it is in view the thread never follows a reply
+ * so far that it goes above the top: a long reply is read from this
+ * question, its start in view and the rest below the fold (decision 262).
+ * Nothing while the thread's `followLatest` is off, and nothing outside a
+ * thread.
  */
 const UserMessage = React.forwardRef<HTMLDivElement, UserMessageProps>(
   ({ className, children, speakerLabel = "You said", ...props }, ref) => {
     const thread = React.useContext(AIMessageListThreadContext);
+    const own = React.useRef<HTMLDivElement | null>(null);
+    const composed = useComposedRefs(ref, own);
     // The thread's value never changes, so this runs as the turn is added
-    // and not again.
+    // and not again. The thread reads where the message is from its element
+    // (decision 262), and forgets it as it leaves.
     React.useEffect(() => {
-      thread?.toEnd();
+      const message = own.current;
+      if (!thread || !message) return;
+      return thread.sent(message);
     }, [thread]);
     return (
       <div
         className={cn(USER_MESSAGE_ROW_CLASS, className)}
-        ref={ref}
+        ref={composed}
         {...props}
       >
         {/* The visitor's bubble is a prominent fill (recipes/user-message.ts). */}
