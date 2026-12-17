@@ -7,20 +7,61 @@ import UIKit
 
 /// Decision 70, GAP-141: React's AIMessageList on SwiftUI. The thread
 /// announces each turn that arrives once, politely, never the words a reply
-/// streams (P07), and follows its newest turn as React's does today
-/// (GAP-064).
+/// streams (P07), and keeps the reader's place as React's does (decision
+/// 259): it follows its newest turn only while the reader is at the end.
 final class KozmosAIMessageListTests: XCTestCase {
     private typealias List = KozmosAIMessageList<EmptyView>
 
-    /// React's rule: scroll to the end as the thread appears and each time
-    /// it grows, while following; never when not.
-    func testItFollowsAsReactsDoes() {
-        XCTAssertTrue(List.follows(true, from: nil, to: 300))
-        XCTAssertTrue(List.follows(true, from: 300, to: 340))
-        XCTAssertTrue(List.follows(true, from: 340, to: 300))
-        XCTAssertFalse(List.follows(true, from: 300, to: 300))
-        XCTAssertFalse(List.follows(false, from: nil, to: 300))
-        XCTAssertFalse(List.follows(false, from: 300, to: 900))
+    /// A thread 1000 tall in a 400 window, `scrolled` from its top: at its
+    /// end at 600.
+    private func at(_ scrolled: CGFloat, content: CGFloat = 1000, window: CGFloat = 400) -> KozmosThreadGeometry {
+        KozmosThreadGeometry(scrolled: scrolled, content: content, window: window)
+    }
+
+    /// N2's testItFollowsAsReactsDoes, turned round by decision 259: the
+    /// thread opens at its end and follows growth only from there, judged
+    /// from before the growth; within 16 of the end is the end.
+    func testItFollowsOnlyFromTheEnd() {
+        XCTAssertTrue(List.follows(true, from: nil, to: at(0)), "as it opens")
+        XCTAssertTrue(List.follows(true, from: at(600), to: at(600, content: 1040)), "at the end, a turn")
+        // 400 more at once: after it the reader is 400 from the end; before
+        // it they were at the end, and that is what counts.
+        XCTAssertTrue(List.follows(true, from: at(600), to: at(600, content: 1400)), "at the end, 400 at once")
+        XCTAssertTrue(List.follows(true, from: at(584), to: at(584, content: 1100)), "16 from the end")
+        XCTAssertFalse(List.follows(true, from: at(583), to: at(583, content: 1100)), "17 from the end")
+        XCTAssertFalse(List.follows(true, from: at(120), to: at(120, content: 1100)), "scrolled up")
+        // A scroll alone never scrolls, to the end or away from it.
+        XCTAssertFalse(List.follows(true, from: at(120), to: at(600)))
+        XCTAssertFalse(List.follows(true, from: at(600), to: at(120)))
+        // Back at the end, the next growth is followed.
+        XCTAssertTrue(List.follows(true, from: at(600), to: at(600, content: 1100)), "scrolled back")
+        // Where the reader is now counts, against the thread as it was: a
+        // reader who scrolled up as it grew is not pulled down.
+        XCTAssertFalse(List.follows(true, from: at(600), to: at(300, content: 1100)), "scrolled up as it grew")
+    }
+
+    /// Its window shrinking at the end (the keyboard, a panel resizing)
+    /// keeps the reader at the end; scrolled up, it leaves them.
+    func testItStaysAtTheEndWhenItsWindowShrinks() {
+        XCTAssertTrue(List.follows(true, from: at(600), to: at(600, window: 250)), "at the end")
+        XCTAssertFalse(List.follows(true, from: at(100), to: at(100, window: 250)), "scrolled up")
+    }
+
+    /// Followed off, it never scrolls.
+    func testWithFollowLatestOffItNeverScrolls() {
+        XCTAssertFalse(List.follows(false, from: nil, to: at(0)))
+        XCTAssertFalse(List.follows(false, from: at(600), to: at(600, content: 1400)))
+        XCTAssertFalse(List.follows(false, from: at(600), to: at(600, window: 250)))
+    }
+
+    /// The layout reports the turns' top and the end's place in the window
+    /// a part at a time; the geometry is whole once all three are in.
+    func testTheLayoutsReportMakesTheGeometry() {
+        XCTAssertNil(KozmosThreadReport(top: 0, bottom: 1000).geometry)
+        XCTAssertEqual(
+            KozmosThreadReport(top: -120, bottom: 880, window: 400).geometry,
+            KozmosThreadGeometry(scrolled: 120, content: 1000, window: 400))
+        XCTAssertEqual(kozmosThreadEndSlack, 16, "the thread's own bottom padding")
     }
 
     // MARK: Announced once
@@ -213,58 +254,247 @@ final class KozmosAIMessageListTests: XCTestCase {
         XCTAssertEqual(ear.take(), [])
     }
 
-    #if os(iOS)
-    // MARK: Following
+    // MARK: Keeping the reader's place (decision 259)
 
+    /// The thread's scroll view as the platform draws it: UIKit's on iOS,
+    /// AppKit's on the Mac, where `swift test` runs these too.
+    @MainActor private struct Scroll {
+        #if os(iOS)
+        let view: UIScrollView
+        /// How far the reader has scrolled from the top.
+        var offset: CGFloat { view.contentOffset.y + view.adjustedContentInset.top }
+        /// The furthest they can scroll.
+        var end: CGFloat {
+            max(0, view.contentSize.height + view.adjustedContentInset.top + view.adjustedContentInset.bottom
+                - view.bounds.height)
+        }
+        func scroll(to offset: CGFloat) {
+            view.setContentOffset(CGPoint(x: 0, y: offset - view.adjustedContentInset.top), animated: false)
+        }
+        #else
+        let view: NSScrollView
+        var offset: CGFloat { view.contentView.bounds.origin.y }
+        var end: CGFloat { max(0, (view.documentView?.frame.height ?? 0) - view.contentView.bounds.height) }
+        func scroll(to offset: CGFloat) {
+            view.contentView.scroll(to: NSPoint(x: 0, y: offset))
+            view.reflectScrolledClipView(view.contentView)
+        }
+        #endif
+
+        var fromEnd: CGFloat { end - offset }
+        var described: String { "offset \(offset), end \(end)" }
+    }
+
+    #if os(iOS)
     private func scrollView(in view: UIView) -> UIScrollView? {
         if let scroll = view as? UIScrollView { return scroll }
         for child in view.subviews { if let found = scrollView(in: child) { return found } }
         return nil
     }
+    #else
+    private func scrollView(in view: NSView) -> NSScrollView? {
+        if let scroll = view as? NSScrollView { return scroll }
+        for child in view.subviews { if let found = scrollView(in: child) { return found } }
+        return nil
+    }
+    #endif
 
-    private func atEnd(_ scroll: UIScrollView) -> Bool {
-        scroll.contentOffset.y + scroll.bounds.height - scroll.adjustedContentInset.bottom
-            >= scroll.contentSize.height - 1
+    @MainActor private final class Window: ObservableObject {
+        @Published var height: CGFloat = 400
     }
 
-    /// React's present rule (GAP-064 is open): the thread follows its growth
-    /// even after the reader has scrolled up; with followLatest off it never
-    /// scrolls. A fix to GAP-064 changes this test, knowingly.
-    @MainActor func testItFollowsGrowthEvenAfterTheReaderScrolledUp() async throws {
-        for follow in [true, false] {
-            let thread = Thread((0..<12).map { .reply("Turn \($0): Boots is on Level 1, about 2 minutes' walk.", .complete) })
-            let host = ThreadHost(thread: thread, follow: follow)
-            let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 400))
-            window.rootViewController = UIHostingController(rootView: host.frame(width: 390, height: 400))
-            window.makeKeyAndVisible()
-            defer { window.isHidden = true }
-            await kozmosAssistantSettle()
-            let scroll = try XCTUnwrap(scrollView(in: window), "no scroll view")
-            XCTAssertEqual(atEnd(scroll), follow, "as it appeared, following \(follow)")
-            scroll.setContentOffset(.zero, animated: false)
-            await kozmosAssistantSettle()
-            thread.turns.append(.reply("A new turn.", .complete))
-            await kozmosAssistantSettle()
-            XCTAssertEqual(atEnd(scroll), follow, "after growing, following \(follow)")
-            if !follow { XCTAssertEqual(scroll.contentOffset.y, 0, accuracy: 1) }
-        }
-    }
-
-    private struct ThreadHost: View {
+    /// A thread of the host's turns, `window.height` tall, in a 390 by 640
+    /// window.
+    private struct FollowHost: View {
         @ObservedObject var thread: Thread
+        @ObservedObject var window: Window
         let follow: Bool
 
         var body: some View {
-            KozmosAIMessageList(followLatest: follow) {
-                ForEach(Array(thread.turns.enumerated()), id: \.offset) { _, turn in
-                    if case .reply(let words, let status) = turn { KozmosAIMessage(words, status: status) }
+            VStack(spacing: 0) {
+                KozmosAIMessageList(followLatest: follow) {
+                    ForEach(Array(thread.turns.enumerated()), id: \.offset) { _, turn in
+                        if let reply = turn.reply {
+                            KozmosAIMessage(reply.0, status: reply.1)
+                        } else if case .visitor(let words) = turn {
+                            KozmosUserMessage(words)
+                        }
+                    }
                 }
+                .frame(height: window.height)
+                Spacer(minLength: 0)
             }
+        }
+    }
+
+    private static let earlier: [Turn] = (0..<12).map {
+        $0.isMultiple(of: 3)
+            ? .visitor("Question \($0): where is the pharmacy?")
+            : .reply("Turn \($0): Boots is on Level 1, about 2 minutes' walk.", .complete)
+    }
+
+    private static let longReply = String(repeating: "Boots is on Level 1, past the food court, next to the lifts. ", count: 8)
+
+    /// Hosts a thread of `turns`, `follow`ing or not, and hands its scroll to
+    /// `body`.
+    @MainActor private func withThread(
+        _ turns: [Turn] = earlier, follow: Bool = true,
+        _ body: (Thread, Window, Scroll) async throws -> Void
+    ) async throws {
+        let thread = Thread(turns)
+        let window = Window()
+        #if os(iOS)
+        let root = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 640))
+        root.rootViewController = UIHostingController(
+            rootView: FollowHost(thread: thread, window: window, follow: follow).frame(width: 390, height: 640))
+        root.makeKeyAndVisible()
+        defer { root.isHidden = true }
+        await kozmosAssistantSettle()
+        let found = try XCTUnwrap(scrollView(in: root), "no scroll view")
+        #else
+        let hosting = NSHostingView(
+            rootView: FollowHost(thread: thread, window: window, follow: follow).frame(width: 390, height: 640))
+        hosting.frame = CGRect(x: 0, y: 0, width: 390, height: 640)
+        let root = NSWindow(contentRect: hosting.frame, styleMask: [.borderless], backing: .buffered, defer: false)
+        root.appearance = NSAppearance(named: .aqua)
+        root.isReleasedWhenClosed = false
+        root.contentView = hosting
+        root.orderFront(nil)
+        defer { root.close() }
+        await kozmosAssistantSettle()
+        let found = try XCTUnwrap(scrollView(in: hosting), "no scroll view")
+        #endif
+        let scroll = Scroll(view: found)
+        XCTAssertGreaterThan(scroll.end, 200, "the thread is taller than its window: \(scroll.described)")
+        try await body(thread, window, scroll)
+    }
+
+    /// The reader scrolls, and the thread settles.
+    @MainActor private func scroll(_ scroll: Scroll, to offset: CGFloat) async {
+        scroll.scroll(to: offset)
+        await kozmosAssistantSettle()
+    }
+
+    /// It opens at its end, and while the reader is there it follows a new
+    /// turn and a reply that grows, even by far more than 16 at once: at the
+    /// end is judged from before the growth.
+    @MainActor func testAtTheEndItFollowsANewTurnAndAReplyThatGrows() async throws {
+        try await withThread { thread, _, scroll in
+            XCTAssertEqual(scroll.fromEnd, 0, accuracy: 1, "as it opens: \(scroll.described)")
+            thread.turns.append(.reply("Boots", .streaming))
+            await kozmosAssistantSettle()
+            XCTAssertEqual(scroll.fromEnd, 0, accuracy: 1, "a new turn: \(scroll.described)")
+            let before = scroll.end
+            thread.turns[thread.turns.count - 1] = .reply(Self.longReply, .streaming)
+            await kozmosAssistantSettle()
+            XCTAssertGreaterThan(scroll.end - before, 100, "the reply grew by far more than 16: \(scroll.described)")
+            XCTAssertEqual(scroll.fromEnd, 0, accuracy: 1, "a reply that grew: \(scroll.described)")
+        }
+    }
+
+    /// N2's testItFollowsGrowthEvenAfterTheReaderScrolledUp, turned round by
+    /// decision 259: a reader who scrolled up keeps their place, offset and
+    /// all, as a turn arrives and a reply grows.
+    @MainActor func testAReaderWhoScrolledUpKeepsTheirPlaceAsTheThreadGrows() async throws {
+        try await withThread { thread, _, scroll in
+            await self.scroll(scroll, to: 120)
+            XCTAssertEqual(scroll.offset, 120, accuracy: 1, "scrolled up: \(scroll.described)")
+            thread.turns.append(.reply("Boots", .streaming))
+            await kozmosAssistantSettle()
+            XCTAssertEqual(scroll.offset, 120, accuracy: 1, "a new turn: \(scroll.described)")
+            thread.turns[thread.turns.count - 1] = .reply(Self.longReply, .streaming)
+            await kozmosAssistantSettle()
+            XCTAssertEqual(scroll.offset, 120, accuracy: 1, "a reply that grew: \(scroll.described)")
+        }
+    }
+
+    /// Within 16 of the end is the end, so scrolling back down resumes
+    /// following; 40 short of it is not.
+    @MainActor func testScrollingBackToTheEndResumesFollowing() async throws {
+        try await withThread { thread, _, scroll in
+            await self.scroll(scroll, to: scroll.end - 40)
+            let place = scroll.offset
+            thread.turns.append(.reply("Beside gate 12.", .complete))
+            await kozmosAssistantSettle()
+            XCTAssertEqual(scroll.offset, place, accuracy: 1, "40 from the end: \(scroll.described)")
+
+            await self.scroll(scroll, to: scroll.end - 10)
+            thread.turns.append(.reply("Open until 22:00.", .complete))
+            await kozmosAssistantSettle()
+            XCTAssertEqual(scroll.fromEnd, 0, accuracy: 1, "10 from the end: \(scroll.described)")
+        }
+    }
+
+    /// Its window shrinking (the keyboard opening under the input, a panel
+    /// resizing) keeps a reader at the end there, and leaves a scrolled-up
+    /// reader where they are.
+    @MainActor func testTheWindowShrinkingAtTheEndStaysAtTheEnd() async throws {
+        try await withThread { _, window, scroll in
+            window.height = 250
+            await kozmosAssistantSettle()
+            XCTAssertEqual(scroll.fromEnd, 0, accuracy: 1, "at the end: \(scroll.described)")
+
+            await self.scroll(scroll, to: 80)
+            window.height = 200
+            await kozmosAssistantSettle()
+            XCTAssertEqual(scroll.offset, 80, accuracy: 1, "scrolled up: \(scroll.described)")
+        }
+    }
+
+    /// Followed off, it never scrolls: not as it opens, grows, shrinks, or
+    /// the visitor sends. The product scrolls it.
+    @MainActor func testWithFollowLatestOffAHostedThreadNeverScrolls() async throws {
+        try await withThread(follow: false) { thread, window, scroll in
+            XCTAssertEqual(scroll.offset, 0, accuracy: 1, "as it opens: \(scroll.described)")
+            thread.turns.append(.reply(Self.longReply, .streaming))
+            await kozmosAssistantSettle()
+            window.height = 250
+            await kozmosAssistantSettle()
+            thread.turns.append(.visitor("Thanks"))
+            await kozmosAssistantSettle()
+            XCTAssertEqual(scroll.offset, 0, accuracy: 1, "after all of it: \(scroll.described)")
+        }
+    }
+
+    /// Answered by the owner, 17 Dec: a message the visitor sends brings the
+    /// thread to its end, and the reply after it is followed from there. A
+    /// turn that is not the visitor's leaves a scrolled-up reader in place.
+    @MainActor func testTheVisitorsMessageBringsTheThreadToItsEnd() async throws {
+        try await withThread { thread, _, scroll in
+            await self.scroll(scroll, to: 100)
+            thread.turns.append(.reply("Also on Level 2.", .complete))
+            await kozmosAssistantSettle()
+            XCTAssertEqual(scroll.offset, 100, accuracy: 1, "an assistant turn: \(scroll.described)")
+
+            thread.turns.append(.visitor("Is it step free?"))
+            await kozmosAssistantSettle()
+            XCTAssertEqual(scroll.fromEnd, 0, accuracy: 1, "the visitor's message: \(scroll.described)")
+
+            thread.turns.append(.reply("Yes", .streaming))
+            await kozmosAssistantSettle()
+            thread.turns[thread.turns.count - 1] = .reply(Self.longReply, .streaming)
+            await kozmosAssistantSettle()
+            XCTAssertEqual(scroll.fromEnd, 0, accuracy: 1, "the reply after it: \(scroll.described)")
+        }
+    }
+
+    /// A visitor's message the thread already holds never pulls the reader
+    /// down: not as they scroll past it, nor as the thread is drawn again
+    /// with the same turns.
+    @MainActor func testAVisitorsMessageAlreadyThereNeverPullsTheReaderDown() async throws {
+        try await withThread { thread, _, scroll in
+            for offset: CGFloat in [300, 160, 40, 0, 90] {
+                await self.scroll(scroll, to: offset)
+                XCTAssertEqual(scroll.offset, offset, accuracy: 1, "scrolled to \(offset): \(scroll.described)")
+            }
+            let same = thread.turns
+            thread.turns = same
+            await kozmosAssistantSettle()
+            XCTAssertEqual(scroll.offset, 90, accuracy: 1, "the same turns again: \(scroll.described)")
         }
     }
 
     // The thread's name and its turns' names are
     // InteractionTests.testAssistantThreadIsNamedAndItsTurnsAreFound's: a
     // unit process's walk stops at a SwiftUI scroll view.
-    #endif
 }

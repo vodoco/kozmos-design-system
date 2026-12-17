@@ -8,6 +8,11 @@ import type { AIMessageStatus } from "@kozmos-ds/product-contracts";
 export type { AIMessageStatus };
 
 export interface AIMessageProps extends React.HTMLAttributes<HTMLDivElement> {
+  /**
+   * The reply's state. Streaming, three dots pulse before the words, one
+   * after another; they rest, drawn and still, while either the system or
+   * DesignConfigProvider's `motion: "reduced"` asks for less motion.
+   */
   status?: AIMessageStatus;
   children?: React.ReactNode;
   /**
@@ -30,6 +35,9 @@ export interface AIMessageProps extends React.HTMLAttributes<HTMLDivElement> {
    */
   speakerLabel?: string;
 }
+
+/** A streaming dot: 6 by 6 in the primary colour, pulsing unless motion is reduced. */
+const DOT_CLASS = "kozmos-ai-message-dot h-1.5 w-1.5 rounded-pill bg-primary";
 
 const AIMessage = React.forwardRef<HTMLDivElement, AIMessageProps>(
   (
@@ -80,18 +88,13 @@ const AIMessage = React.forwardRef<HTMLDivElement, AIMessageProps>(
               // and a physical margin put the gap on their far side.
               <span className="me-2 inline-flex items-center gap-1 align-middle">
                 <span className="sr-only">{streamingLabel}</span>
-                <span
-                  aria-hidden="true"
-                  className="h-1.5 w-1.5 animate-pulse rounded-pill bg-primary"
-                />
-                <span
-                  aria-hidden="true"
-                  className="h-1.5 w-1.5 animate-pulse rounded-pill bg-primary [animation-delay:150ms]"
-                />
-                <span
-                  aria-hidden="true"
-                  className="h-1.5 w-1.5 animate-pulse rounded-pill bg-primary [animation-delay:300ms]"
-                />
+                {/* The pulse and its stagger are the owned
+                  `kozmos-ai-message-dot`, which rests under either
+                  reduced-motion signal, the system's and the config's
+                  (decision 260): a utility here would outweigh that rule. */}
+                <span aria-hidden="true" className={DOT_CLASS} />
+                <span aria-hidden="true" className={DOT_CLASS} />
+                <span aria-hidden="true" className={DOT_CLASS} />
               </span>
             )}
             {children ?? (status === "timedOut" ? timedOutLabel : null)}

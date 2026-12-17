@@ -34,8 +34,10 @@ import org.junit.Test
  * The thread, React's AIMessageList (decision 70): a group named by its
  * label, a polite region its turns are said through once each, never for
  * the turns it appeared with nor for the words a reply grows by, silent with
- * [live] off; and React's following rule — every growth of the thread
- * scrolls to its end, wherever the reader was.
+ * [live] off; and React's following rule (decision 259) — it follows its
+ * growth only while the reader is at the end, judged from before the growth,
+ * keeps a scrolled-up reader's place, and goes to its end when the visitor
+ * sends.
  */
 class KozmosAIMessageListTest {
     @get:Rule val paparazzi = semanticsPaparazzi()
@@ -286,40 +288,204 @@ class KozmosAIMessageListTest {
     // (measured 16 Dec: maxValue 0 under a 300 tall box). In a Box, whose
     // children are measured from zero, the thread gets the height it is given.
 
+    /** The thread's height in dp, which a test shrinks as the keyboard would. */
+    private class Room(height: Int) {
+        var height by mutableStateOf(height)
+    }
+
+    /** [dp] dp in px, on the capture's screen. */
+    private fun LiveSemantics.px(dp: Int) = (dp * view.resources.displayMetrics.density).toInt()
+
     /**
-     * React's rule, kept on purpose: while followLatest is on, every growth
-     * of the thread scrolls to its end, even after the reader has scrolled
-     * up to read an earlier turn. The owner is asked whether to keep it.
+     * A thread [Room.height] dp tall of [turns], measured into [seen]: a turn
+     * that starts "?" is the visitor's, the rest the assistant's, and a reply
+     * grows as its words do.
      */
-    @Test fun itFollowsTheLatestTurnEvenAfterTheReaderScrolledUp() {
-        val scroll = ScrollState(0)
-        val seen = Measured(scroll)
-        val asked = mutableStateListOf<String>().apply { repeat(8) { add("Question $it") } }
-        paparazzi.live(content = {
-            KozmosMaterialTheme {
-                Box {
-                    KozmosAIMessageList(
-                        Modifier.width(360.dp).height(300.dp).onSizeChanged { seen.box = it.height },
-                        scrollState = scroll
-                    ) {
-                        asked.forEach { KozmosUserMessage(it) }
-                    }
+    @Composable
+    private fun FollowedThread(
+        scroll: ScrollState,
+        seen: Measured,
+        turns: List<String>,
+        room: Room = Room(300),
+        followLatest: Boolean = true
+    ) = KozmosMaterialTheme {
+        Box {
+            KozmosAIMessageList(
+                Modifier.width(360.dp).height(room.height.dp).onSizeChanged { seen.box = it.height },
+                followLatest = followLatest,
+                scrollState = scroll
+            ) {
+                turns.forEach { turn ->
+                    if (turn.startsWith("?")) KozmosUserMessage(turn.drop(1)) else KozmosAIMessage(turn)
                 }
             }
-        }) {
+        }
+    }
+
+    private val earlier = List(8) { if (it % 3 == 0) "?Question $it" else "Answer $it: Boots, on Level 1." }
+
+    private val longReply = "Boots is on Level 1, past the food court on the left, next to the lifts. ".repeat(6)
+
+    /**
+     * N2's itFollowsTheLatestTurnEvenAfterTheReaderScrolledUp, turned round by
+     * decision 259: a reader who scrolled up keeps their place, offset and
+     * all, as a turn arrives and as a reply grows.
+     */
+    @Test fun aReaderWhoScrolledUpKeepsTheirPlaceAsTheThreadGrows() {
+        val scroll = ScrollState(0)
+        val seen = Measured(scroll)
+        val turns = mutableStateListOf<String>().apply { addAll(earlier) }
+        paparazzi.live(content = { FollowedThread(scroll, seen, turns) }) {
             measured(seen)
             frames(2)
             assertEquals("the box is the 300 it is given: $seen", 300f * view.resources.displayMetrics.density, seen.box.toFloat(), 1f)
             assertTrue("taller than its box: $seen", scroll.maxValue in 1 until Int.MAX_VALUE)
             assertEquals("at the latest turn as it appears: $seen", scroll.maxValue, scroll.value)
-            scroll.scrollTo(0)
+            val place = scroll.maxValue / 3
+            scroll.scrollTo(place)
             frames(2)
-            assertEquals("the reader scrolled to the top: $seen", 0, scroll.value)
+            assertEquals("the reader scrolled up: $seen", place, scroll.value)
             val before = scroll.maxValue
-            asked += "Question 8"
+            turns += "Boots"
             frames(4)
             assertTrue("the thread grew: was $before, $seen", scroll.maxValue > before)
-            assertEquals("back at the latest turn: $seen", scroll.maxValue, scroll.value)
+            assertEquals("a new turn leaves them: $seen", place, scroll.value)
+            turns[turns.lastIndex] = longReply
+            frames(4)
+            assertEquals("a reply that grew leaves them: $seen", place, scroll.value)
+        }
+    }
+
+    /**
+     * At the end it follows a new turn, and a reply that grows by far more
+     * than 16 dp at once: at the end is judged from before the growth.
+     */
+    @Test fun atTheEndItFollowsANewTurnAndGrowthOfMoreThanSixteenAtOnce() {
+        val scroll = ScrollState(0)
+        val seen = Measured(scroll)
+        val turns = mutableStateListOf<String>().apply { addAll(earlier) }
+        paparazzi.live(content = { FollowedThread(scroll, seen, turns) }) {
+            measured(seen)
+            frames(2)
+            assertEquals("at the end as it appears: $seen", scroll.maxValue, scroll.value)
+            turns += "Boots"
+            frames(4)
+            assertEquals("a new turn: $seen", scroll.maxValue, scroll.value)
+            val before = scroll.maxValue
+            turns[turns.lastIndex] = longReply
+            frames(4)
+            assertTrue("the reply grew by more than 16 dp at once: was $before, $seen", scroll.maxValue - before > px(16))
+            assertEquals("a reply that grew: $seen", scroll.maxValue, scroll.value)
+        }
+    }
+
+    /** Within 16 dp of the end is the end: scrolling back down resumes following; 40 short is not the end. */
+    @Test fun scrollingBackToTheEndResumesFollowing() {
+        val scroll = ScrollState(0)
+        val seen = Measured(scroll)
+        val turns = mutableStateListOf<String>().apply { addAll(earlier) }
+        paparazzi.live(content = { FollowedThread(scroll, seen, turns) }) {
+            measured(seen)
+            frames(2)
+            val short = scroll.maxValue - px(40)
+            scroll.scrollTo(short)
+            frames(2)
+            turns += "Beside gate 12."
+            frames(4)
+            assertEquals("40 dp from the end: $seen", short, scroll.value)
+
+            scroll.scrollTo(scroll.maxValue - px(10))
+            frames(2)
+            turns += "Open until 22:00."
+            frames(4)
+            assertEquals("10 dp from the end: $seen", scroll.maxValue, scroll.value)
+        }
+    }
+
+    /**
+     * Its window shrinking (the keyboard opening under the input, a panel
+     * resizing) keeps a reader at the end there, and leaves a scrolled-up
+     * reader where they are.
+     */
+    @Test fun theWindowShrinkingAtTheEndStaysAtTheEnd() {
+        val scroll = ScrollState(0)
+        val seen = Measured(scroll)
+        val room = Room(300)
+        paparazzi.live(content = { FollowedThread(scroll, seen, earlier, room) }) {
+            measured(seen)
+            frames(2)
+            val before = scroll.maxValue
+            room.height = 200
+            frames(4)
+            assertTrue("the window shrank: was $before, $seen", scroll.maxValue > before)
+            assertEquals("at the end: $seen", scroll.maxValue, scroll.value)
+
+            val place = scroll.maxValue / 4
+            scroll.scrollTo(place)
+            frames(2)
+            room.height = 160
+            frames(4)
+            assertEquals("scrolled up: $seen", place, scroll.value)
+        }
+    }
+
+    /**
+     * Answered by the owner, 17 Dec: a message the visitor sends brings the
+     * thread to its end, and the reply after it is followed. A turn that is
+     * not the visitor's leaves a scrolled-up reader in place.
+     */
+    @Test fun aMessageTheVisitorSendsBringsTheThreadToItsEnd() {
+        val scroll = ScrollState(0)
+        val seen = Measured(scroll)
+        val turns = mutableStateListOf<String>().apply { addAll(earlier) }
+        paparazzi.live(content = { FollowedThread(scroll, seen, turns) }) {
+            measured(seen)
+            frames(2)
+            val place = scroll.maxValue / 3
+            scroll.scrollTo(place)
+            frames(2)
+            turns += "Also on Level 2."
+            frames(4)
+            assertEquals("an assistant turn leaves them: $seen", place, scroll.value)
+
+            turns += "?Is it step free?"
+            frames(4)
+            assertEquals("the visitor's message: $seen", scroll.maxValue, scroll.value)
+
+            turns += "Yes"
+            frames(4)
+            turns[turns.lastIndex] = longReply
+            frames(4)
+            assertEquals("the reply after it: $seen", scroll.maxValue, scroll.value)
+        }
+    }
+
+    /**
+     * A visitor's message the thread already holds never pulls the reader
+     * down: not as they scroll past it, nor as the same turns are composed
+     * again.
+     */
+    @Test fun aVisitorsMessageAlreadyThereNeverPullsTheReaderDown() {
+        val scroll = ScrollState(0)
+        val seen = Measured(scroll)
+        var pass by mutableStateOf(0)
+        paparazzi.live(content = {
+            // Read here, so each pass composes the same turns again.
+            if (pass >= 0) FollowedThread(scroll, seen, earlier.toList())
+        }) {
+            measured(seen)
+            frames(2)
+            for (place in listOf(scroll.maxValue - px(60), scroll.maxValue / 2, px(20), 0, scroll.maxValue / 3)) {
+                scroll.scrollTo(place)
+                frames(3)
+                assertEquals("scrolled to $place: $seen", place, scroll.value)
+            }
+            val place = scroll.value
+            val before = recompositions
+            pass++
+            frames(4)
+            assertTrue("the same turns were composed again", recompositions > before)
+            assertEquals("after the same turns again: $seen", place, scroll.value)
         }
     }
 
@@ -355,31 +521,27 @@ class KozmosAIMessageListTest {
         }
     }
 
+    /** Followed off, it never scrolls: not as it opens, grows, shrinks, or the visitor sends. */
     @Test fun withFollowLatestOffTheReadersPlaceIsKept() {
         val scroll = ScrollState(0)
         val seen = Measured(scroll)
-        val asked = mutableStateListOf<String>().apply { repeat(8) { add("Question $it") } }
-        paparazzi.live(content = {
-            KozmosMaterialTheme {
-                Box {
-                    KozmosAIMessageList(
-                        Modifier.width(360.dp).height(300.dp).onSizeChanged { seen.box = it.height },
-                        followLatest = false,
-                        scrollState = scroll
-                    ) {
-                        asked.forEach { KozmosUserMessage(it) }
-                    }
-                }
-            }
-        }) {
+        val room = Room(300)
+        val turns = mutableStateListOf<String>().apply { addAll(earlier) }
+        paparazzi.live(content = { FollowedThread(scroll, seen, turns, room, followLatest = false) }) {
             measured(seen)
             frames(2)
             // Else staying at the top would prove nothing.
             assertTrue("taller than its box: $seen", scroll.maxValue in 1 until Int.MAX_VALUE)
             assertEquals("it stays at the top: $seen", 0, scroll.value)
-            asked += "Question 8"
+            turns += longReply
             frames(4)
-            assertEquals("and stays there: $seen", 0, scroll.value)
+            assertEquals("as it grows: $seen", 0, scroll.value)
+            room.height = 200
+            frames(4)
+            assertEquals("as its window shrinks: $seen", 0, scroll.value)
+            turns += "?Thanks"
+            frames(4)
+            assertEquals("as the visitor sends: $seen", 0, scroll.value)
         }
     }
 }

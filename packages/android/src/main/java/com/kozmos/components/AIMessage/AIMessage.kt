@@ -69,9 +69,8 @@ import com.kozmos.tokens.KozmosThemeTokens
  * line, 6 across and 4 apart, 8 before the words, the start side right to left;
  * they pulse from full to half and back over two seconds, a little after one
  * another, as React's `animate-pulse`. With the system's animations off they
- * rest at full, where React's still pulse under reduced motion (they are to
- * rest too, in a later change). Timed out, the
- * words are muted, and with no [text] they are [timedOutLabel].
+ * rest at full, as React's rest under reduced motion (decision 260). Timed
+ * out, the words are muted, and with no [text] they are [timedOutLabel].
  *
  * TalkBack reads the bubble as one element: [speakerLabel], then
  * [streamingLabel] while it streams, then the words — "Assistant said,

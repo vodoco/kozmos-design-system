@@ -749,7 +749,8 @@
      row's own title only, by child steps, so a List of sub-steps drawn in
      its body keeps each sub-step's own weight. */
   .kozmos-list-item-slotted:has(
-      > .kozmos-list-item-leading .kozmos-list-item-status[data-status="running"]
+      > .kozmos-list-item-leading
+        .kozmos-list-item-status[data-status="running"]
     )
     > .kozmos-list-item-body
     > .kozmos-list-item-heading
@@ -848,7 +849,9 @@
      nested root of the other theme takes its own: success 1000 in light,
      the success text role, success 600, in dark (decision 250). */
   [data-kozmos-root] {
-    --kozmos-glass-success-text: var(--primitives-colors-emotional-success-1000);
+    --kozmos-glass-success-text: var(
+      --primitives-colors-emotional-success-1000
+    );
   }
   [data-kozmos-root][data-theme="dark"] {
     --kozmos-glass-success-text: var(--semantics-emotion-success-text);
@@ -2017,6 +2020,22 @@
   .kozmos-skeleton {
     @apply animate-pulse bg-[var(--primitives-colors-background-200)];
   }
+  /* AIMessage's three streaming dots pulse one after another (decision
+     260). Owned, with the stagger, so the rule that rests every loop below
+     rests them too: an `animate-pulse` utility on the element is scoped, and
+     a scoped rule outweighs an owned one of the same specificity, so the
+     dots kept pulsing under both signals. At rest they are drawn and still
+     at full strength, as SwiftUI's and Compose's rest: `animation: none`
+     takes the delay with it, so no dot is left at another strength. */
+  .kozmos-ai-message-dot {
+    @apply animate-pulse;
+  }
+  .kozmos-ai-message-dot + .kozmos-ai-message-dot {
+    animation-delay: 150ms;
+  }
+  .kozmos-ai-message-dot + .kozmos-ai-message-dot + .kozmos-ai-message-dot {
+    animation-delay: 300ms;
+  }
   .kozmos-button {
     @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-control bg-transparent text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none active:scale-[0.98];
     cursor: pointer;
@@ -2718,13 +2737,15 @@
   @media (prefers-reduced-motion: reduce) {
     .kozmos-ai-search-ring,
     .kozmos-spinner-arc,
-    .kozmos-skeleton {
+    .kozmos-skeleton,
+    .kozmos-ai-message-dot {
       animation: none;
     }
   }
   [data-kozmos-motion="reduced"] .kozmos-ai-search-ring,
   [data-kozmos-motion="reduced"] .kozmos-spinner-arc,
   [data-kozmos-motion="reduced"] .kozmos-skeleton,
+  [data-kozmos-motion="reduced"] .kozmos-ai-message-dot,
   [data-kozmos-motion="reduced"] .kozmos-poi-result-actions {
     animation: none;
   }

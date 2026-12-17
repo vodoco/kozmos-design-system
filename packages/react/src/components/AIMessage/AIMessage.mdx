@@ -11,7 +11,10 @@ An assistant turn.
 
 `status="streaming"` draws its dots **beside** the text rather than instead of
 it: a streamed acknowledgement is what arrives within the 2.5s a first visible
-response is allowed, so the words show while the dots run.
+response is allowed, so the words show while the dots run. The dots pulse one
+after another, and rest — drawn and still, at full strength — while the
+visitor asks for less motion: the system's reduced-motion setting, or
+`DesignConfigProvider`'s `motion: "reduced"`. Either is enough.
 
 `status="timedOut"` is drawn rather than left silent. A thread that simply
 stops reads exactly like one still thinking.
@@ -37,11 +40,11 @@ completed, it would be announced on its own.
 
 On SwiftUI and Compose the words are `text`, which React takes as children,
 and `trailing` and `actionCard` are the same slots. The streaming dots pulse as
-React's, grow with the reader's text size as React's do, and rest at full
-strength while the reader asks for less motion (Reduce Motion, or the system's
-animations off), where React's still pulse; they are to rest too, in a later
-change. The bubble is one element, read as React's turn is read; the thread,
-not the turn, announces it, with an action card's title after the words.
+React's, grow with the reader's text size as React's do, and rest as React's
+rest: 6 by 6, 4 apart, in theme 600, at full strength, while the reader asks
+for less motion (Reduce Motion, or the system's animations off). The bubble is
+one element, read as React's turn is read; the thread, not the turn,
+announces it, with an action card's title after the words.
 
 Two differences on SwiftUI are recorded, and kept: a streaming reply's words
 wrap in a column beside the dots, where React's and Compose's run on under

@@ -9,6 +9,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -19,6 +20,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.kozmos.components.aimessagelist.KozmosAssistantAnnouncement
 import com.kozmos.components.aimessagelist.KozmosAssistantTurnVoice
+import com.kozmos.components.aimessagelist.LocalKozmosThreadEnd
 import com.kozmos.components.aimessagelist.kozmosTurnBubbleWidth
 import com.kozmos.components.themeprovider.KozmosMaterialTheme
 import com.kozmos.tokens.KozmosDimensions
@@ -43,6 +45,15 @@ import com.kozmos.tokens.KozmosThemeTokens
  *
  * Inside a KozmosAIMessageList that is already on screen, the turn is said
  * once as it arrives, politely, as React's log reads it.
+ *
+ * Answered by the owner 17 Dec: a message the visitor sends brings the thread
+ * to its end. Added to a KozmosAIMessageList, it brings the thread there
+ * however far up the visitor had scrolled, so the message they just sent is in view and
+ * the reply after it is followed (decision 259, as React's UserMessage).
+ * Once, as it is first composed: the thread is a Column, not a lazy list, so
+ * that is when it is added, and scrolling past it or recomposing the same
+ * turns does not. Nothing while the thread's followLatest is off, and nothing
+ * outside a thread.
  */
 @Composable
 fun KozmosUserMessage(
@@ -52,6 +63,8 @@ fun KozmosUserMessage(
 ) {
     val spoken = KozmosAssistantAnnouncement.visitor(text, speakerLabel)
     KozmosAssistantTurnVoice(status = null, arrival = { spoken })
+    val thread = LocalKozmosThreadEnd.current
+    LaunchedEffect(Unit) { thread?.toEnd() }
     val shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusContainer)
     Box(modifier.fillMaxWidth(), contentAlignment = Alignment.TopEnd) {
         Box(

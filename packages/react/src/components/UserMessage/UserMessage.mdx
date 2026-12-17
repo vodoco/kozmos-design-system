@@ -17,10 +17,23 @@ assistant's say "Assistant said". Pass it in the product's language; an empty
 string leaves it out, for a product that names the speaker where everyone can
 see it.
 
+Answered by the owner 17 Dec: a message the visitor sends brings the thread
+to its end. Added to an `AIMessageList`, it brings the thread there, however
+far up the visitor had scrolled: the message they just sent is in view, and the
+reply after it is followed from there. It does so once, as it is added —
+scrolling past it later, or the thread rendering the same turns again, does
+not — and not at all while the thread's `followLatest` is off. Outside a
+thread it does nothing.
+
 <Canvas of={Stories.Default} />
 <Controls />
 
 ## Implementation
+
+`KozmosUserMessage` on SwiftUI and Compose brings its `KozmosAIMessageList` to
+its end in the same way, once, as it appears in the thread. Vue's
+`KozmosUserMessage` has no thread to tell yet: Vue's AIMessageList is still to
+be ported, and brings this with it.
 
 <div className="subheading">Code</div>
 

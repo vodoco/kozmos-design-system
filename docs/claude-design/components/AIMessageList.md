@@ -42,7 +42,15 @@ The thread.
 `role="log"` with `aria-live="polite"` because turns arrive over time and
 the visitor must hear them without losing their place — Story 5 AC2, and
 Story 10 where a streamed acknowledgement is itself an arrival. Polite, not
-assertive: an assistant reply never interrupts.
+assertive: an assistant reply never interrupts. The log says every turn
+wherever the reader has scrolled: nothing it announces depends on the
+scroll.
+
+It keeps the reader's place (decision 259): it follows its growth only
+while they are at the end, so scrolling up to read an earlier turn is not
+undone by the next word of a reply. The visitor's own message is the
+exception: UserMessage tells the thread it was added, and the thread goes
+to its end.
 
 It forwards its ref to `HTMLDivElement`. Its props are `AIMessageListProps`, which extends `React.HTMLAttributes<HTMLDivElement>`.
 
@@ -52,8 +60,13 @@ It forwards its ref to `HTMLDivElement`. Its props are `AIMessageListProps`, whi
 
 - `followLatest`: `boolean`, optional, default `true`.
 
-  Scroll the newest turn into view when the thread grows. On by default:
-  a reply that arrives below the fold has not been delivered.
+  Keep the newest turn in view while the reader is at the end. On by
+  default: as the thread grows, a turn added or a reply's words growing,
+  it follows to the end if the reader was within 16px of it, and leaves a
+  reader who has scrolled up exactly where they are, until they scroll
+  back down. A message the visitor sends (UserMessage) brings the thread
+  to its end wherever they were. Off, the thread never scrolls itself:
+  the product does.
 
 - `children`: `ReactNode`, optional.
 

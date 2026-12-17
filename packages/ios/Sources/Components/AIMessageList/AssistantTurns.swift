@@ -118,10 +118,31 @@ final class KozmosAssistantAnnouncer {
 }
 
 /// The thread a turn is in, and whether it speaks: `live` off quiets it,
-/// as React's `aria-live="off"` (decision 22).
+/// as React's `aria-live="off"` (decision 22). `toEnd` brings the thread to
+/// its end, for a visitor's message as it is added (decision 259); it does
+/// nothing while the thread does not follow.
 struct KozmosAssistantThread {
     let announcer: KozmosAssistantAnnouncer
     let live: Bool
+    var toEnd: () -> Void = {}
+}
+
+/// A visitor's message, added to a thread, brings it to its end however far
+/// up the reader had scrolled (decision 259, answered by the owner 17 Dec
+/// 2026): once, as it first appears, which in the thread's stack, not a lazy
+/// one, is as it is added. Scrolling past it, or the thread drawn again with
+/// the same turns, does not. Nothing outside a thread.
+struct KozmosVisitorBringsTheThreadToItsEnd: ViewModifier {
+    @Environment(\.kozmosAssistantThread) private var thread
+    @State private var added = false
+
+    func body(content: Content) -> some View {
+        content.onAppear {
+            guard !added else { return }
+            added = true
+            thread?.toEnd()
+        }
+    }
 }
 
 private struct KozmosAssistantThreadKey: EnvironmentKey {

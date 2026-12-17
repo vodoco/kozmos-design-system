@@ -13,20 +13,48 @@ assertive — an assistant reply does not interrupt.
 
 It follows the newest turn as it **grows**, not only as turns arrive: a
 streaming reply writes into its own bubble without adding one, and a reply
-below the fold has not been delivered. Set `followLatest={false}` when the
-product scrolls the thread itself.
+below the fold has not been delivered. It follows only while the reader is at
+the end, within 16px of the bottom (the thread's own bottom padding, so the
+last turn is wholly in view). A reader who has scrolled up to read an earlier
+turn keeps their place: the next turn, and every word a reply grows by, leave
+what they are reading where it is, until they scroll back down to the end,
+and following resumes. Whether they were at the end is judged from before the
+thread grew, so a long reply arriving at once is still followed. The thread
+opens at its end, and stays there when its own window shrinks — the on-screen
+keyboard opening under AIInputBar, a panel resizing — if the reader was there.
+
+The visitor's own message is the exception, answered by the owner 17 Dec: a
+message the visitor sends brings the thread to its end. A `UserMessage` added
+to the thread brings it there wherever the reader was, so the message they just
+sent is in view, and the reply after it is followed from there. Nothing else
+does, and nothing is read from the turns' types: `UserMessage` tells the
+thread it was added, once. Scrolling past a message already in the thread, or
+rendering the same turns again, never pulls the reader down.
+
+Set `followLatest={false}` when the product scrolls the thread itself: then
+it never scrolls, not even for the visitor's message. Where it scrolls to is
+GAP-064, still open.
+
+Screen readers are told every turn wherever the reader has scrolled: the log
+is polite, and nothing it announces depends on the scroll.
 
 <Canvas of={Stories.Default} />
 <Controls />
 
 ## Implementation
 
-On SwiftUI and Compose the thread follows its growth as React's does today; a
-later change, on every platform, keeps the reader's place once they have
-scrolled up. It announces each turn that arrives once, politely, and a reply
-once more as it completes or times out, never the words it streams; the turns
-it appears with are not announced. `live: false` stands for `aria-live="off"`, for a product
-that speaks the replies itself. Compose takes a `scrollState` of the product's.
+On SwiftUI and Compose the thread keeps the reader's place by React's rule:
+it follows its growth only while the reader is within 16 (points, dp) of the
+end, judged from before the growth; it stays at the end when its own height
+shrinks there; it opens at its end; and a `KozmosUserMessage` added to it
+brings it to its end. SwiftUI reads where the reader is from the layout,
+which works back to iOS 16; Compose reads its `ScrollState`, and leaves a
+scroll the reader is in the middle of alone. It announces each turn that
+arrives once, politely, and a reply once more as it completes or times out,
+never the words it streams, wherever the reader has scrolled; the turns it
+appears with are not announced. `live: false` stands for `aria-live="off"`,
+for a product that speaks the replies itself. Compose takes a `scrollState`
+of the product's.
 
 <div className="subheading">Code</div>
 
@@ -35,8 +63,9 @@ that speaks the replies itself. Compose takes a `scrollState` of the product's.
 import SwiftUI
 import Kozmos
 
-// Oldest turn first. The thread follows the latest turn and says each one
-// that arrives, once; the ones it appears with are not news.
+// Oldest turn first. The thread follows the latest turn while the reader is
+// at its end and goes there when the visitor sends; it says each turn that
+// arrives, once, and the ones it appears with are not news.
 struct AssistantThread: View {
     var body: some View {
         KozmosAIMessageList {
@@ -55,8 +84,9 @@ import com.kozmos.components.aimessagelist.KozmosAIMessageList
 import com.kozmos.components.usermessage.KozmosUserMessage
 import com.kozmos.contracts.KozmosAIMessageStatus
 
-// Oldest turn first. The thread follows the latest turn and says each one
-// that arrives, once; the ones it appears with are not news.
+// Oldest turn first. The thread follows the latest turn while the reader is
+// at its end and goes there when the visitor sends; it says each turn that
+// arrives, once, and the ones it appears with are not news.
 @Composable
 fun AssistantThread() {
     KozmosAIMessageList {

@@ -32,6 +32,13 @@ outlined, left-aligned bubble — Story 5 AC2 asks only that the two be
 visually distinct, and side plus fill distinguishes them without relying on
 colour alone.
 
+Added to an AIMessageList, it brings the thread to its end, however far up
+the visitor had scrolled: the message they just sent is in view, and the
+reply that follows it is followed (decision 259, answered by the owner 17
+Dec 2026). Once, as it is added: a render of the same turns, or scrolling
+past it, does not. Nothing while the thread's `followLatest` is off, and
+nothing outside a thread.
+
 It forwards its ref to `HTMLDivElement`. Its props are `UserMessageProps`, which extends `React.HTMLAttributes<HTMLDivElement>`.
 
 - `speakerLabel`: `string`, optional, default `"You said"`.

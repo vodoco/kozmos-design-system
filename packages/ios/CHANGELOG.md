@@ -11,12 +11,15 @@ Native source changes on `main` after the 0.19.0 snapshot below. Nothing here is
   its words and defaults. The visitor's turn is a theme-fill bubble at the end side and the assistant's an outlined card
   at the start side, each at most 85% of the thread wide and read as one element, the speaker first ("You said, …",
   "Assistant said, …"), never drawn. A streaming reply leads with three theme/600 dots on the words' baseline that pulse
-  as React's `animate-pulse` and rest at full under Reduce Motion (React's keep pulsing); a timed-out one is muted, with
+  as React's `animate-pulse` and rest at full under Reduce Motion, as React's do (decision 260); a timed-out one is muted, with
   `timedOutLabel` when it has no words. `trailing` sits beside the bubble and `actionCard` under it. The thread is a
   container VoiceOver names by `label`: a turn that arrives is announced once, queued after what VoiceOver is saying, a
   reply again once when its status changes, never for the words it grows by nor for the turns it appeared with, and
-  `live: false` quiets it. With `followLatest` on it scrolls to its end each time it grows, wherever the reader was, as
-  React does (GAP-064 is open). The input bar follows React's rules: only trimmed words are sent, from send or the
+  `live: false` quiets it, wherever the reader has scrolled. With `followLatest` on it keeps the reader's place, as
+  React's does (decision 259): it follows its growth only while the reader is within 16 points of the end, judged from
+  where they were before the growth, leaves a reader who scrolled up where they are until they scroll back down, stays
+  at the end when its own height shrinks there, and goes to its end when a `KozmosUserMessage` is added (answered by the
+  owner, 17 Dec). The input bar follows React's rules: only trimmed words are sent, from send or the
   keyboard's Send, never from a disabled bar; `focused` is React's `inputRef`; the microphone, only with
   `onVoiceStart`, is named for what a press does, stays found and does nothing when it cannot start a conversation, and
   a live one can always be ended; the empty field shows where a live one is, and each state it moves to is announced,

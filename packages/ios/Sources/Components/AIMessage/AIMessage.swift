@@ -7,9 +7,9 @@ import SwiftUI
 ///
 /// `status` is the reply's state. Streaming, three dots in the primary colour
 /// pulse before the words, as React's do, and rest at full strength while the
-/// reader asks for less motion, where React's still pulse (they are to rest
-/// too, in a later change). Timed out, the words are `timedOutLabel` unless
-/// the product passes its own, in the muted colour.
+/// reader asks for less motion, as React's rest (decision 260). Timed out, the
+/// words are `timedOutLabel` unless the product passes its own, in the muted
+/// colour.
 ///
 /// VoiceOver reads the bubble as one element: `speakerLabel`, then
 /// `streamingLabel` while it streams, then the words: "Assistant said,
