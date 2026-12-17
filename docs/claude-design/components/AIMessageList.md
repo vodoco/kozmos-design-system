@@ -79,9 +79,11 @@ It forwards its ref to `HTMLDivElement`. Its props are `AIMessageListProps`, whi
   Float a "jump to latest" control over the thread's bottom whenever the
   reader is more than 16px from its end (decision 261): the small
   FloatingActionButton, neutral, with an arrow down. Activated, it scrolls
-  to the end (at once under reduced motion), and following resumes; if it
-  had focus, focus goes to the thread. Once something new has arrived
-  below, it carries a dot and says so. On by default, whatever
+  to the end (at once under reduced motion), aiming again at the end as
+  the thread grows on its way, and following resumes, no longer held at
+  the visitor's question until they send again; if it had focus, focus
+  goes to the thread. Once the last turn has grown or a turn has been
+  added below it, it carries a dot and says so. On by default, whatever
   `followLatest` is; off for a product that draws its own.
 
 - `jumpToLatestLabel`: `string`, optional, default `"Jump to latest"`.

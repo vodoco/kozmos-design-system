@@ -122,7 +122,7 @@ keep the table's four columns and its statuses as they are.
 | GAP-80 | No row actions: nothing shows on hover outside `Tree`            | Core                   | open         |
 | GAP-81 | Components carried placeholder documentation                     | Core                   | fixed        |
 | GAP-82 | A category pill's fill is 2.52:1 on its own field                | Product / SDK          | left visible |
-| GAP-83 | `AIMessageList`'s scrolling thread cannot take focus             | Core                   | composed     |
+| GAP-83 | `AIMessageList`'s scrolling thread cannot take focus             | Core                   | fixed        |
 | GAP-84 | A `POIResultGroup` inside a list loses its words and its control | Product / SDK          | fixed        |
 | GAP-85 | `POIResultGroup`'s label makes every group a landmark            | Product / SDK          | open         |
 | GAP-86 | No microphone or speaker glyph for the assistant's controls      | Core                   | fixed        |
@@ -1903,10 +1903,17 @@ Text"])`) and the Get started page shows — touches it.
   `scrollable-region-focusable`, serious.
 - **Evidence:** the AIMessageList page failed axe until the demo passed
   `tabIndex={0}` itself.
-- **Now:** composed in the phone search example, whose assistant passes
-  `tabIndex={0}` to its thread, with a comment that says why; axe passes with
-  the assistant open. The AIMessageList demos did the same until they moved
-  to Storybook on 2026-09-28.
+- **Fixed** in the design system (2026-12-17, with decision 261's review):
+  the thread's log is a Tab stop of its own, `tabIndex={0}`, and a product's
+  own `tabIndex` still wins; it is also where decision 261's "Jump to latest"
+  hands focus as it goes. The phone search no longer passes `tabIndex={0}`,
+  and "the assistant answers with places, and hands one to the sheet" still
+  reads the thread's `tabindex="0"`, which the example no longer sets, and
+  runs axe with the assistant open.
+- **Was:** composed. The phone search's assistant passed `tabIndex={0}` to
+  its thread, with a comment that said why. The AIMessageList demos did the
+  same until they moved to Storybook on 2026-09-28, and its decision 261
+  stories until this fix.
 - **Lane:** Core.
 - **Fix in Kozmos:** give the scroller a tabindex, as `ScrollArea` does.
 

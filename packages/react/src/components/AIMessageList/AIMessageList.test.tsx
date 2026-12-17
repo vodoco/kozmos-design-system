@@ -1,6 +1,7 @@
 import type React from "react";
 import type { ReactElement } from "react";
 import { act, fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AIMessage } from "../AIMessage";
 import { UserMessage } from "../UserMessage";
@@ -275,6 +276,8 @@ describe("AIMessageList keeps the reader's place (decision 259)", () => {
     const { rerender } = render(<Thread turns={first} />);
     expect(box.top).toBe(600);
     scrollTo(595);
+    // The browser says the scroll has ended, where it ended: no move.
+    fireEvent(screen.getByRole("log"), new Event("scrollend"));
     await grow(rerender, <Thread turns={[...first, reply("B")]} />, 1020);
     expect(box.top, "moved up 5, then 20 more").toBe(595);
     // Back down within 16 of the end: they rejoin it.
@@ -582,6 +585,8 @@ describe("AIMessageList keeps the reader's place (decision 259)", () => {
   describe("jump to latest (decision 261)", () => {
     const control = () =>
       screen.queryByRole("button", { name: "Jump to latest" });
+    // FloorSelector's dot: the control's one hidden-from-AT drawing.
+    const dot = () => control()?.querySelector("span[aria-hidden]") ?? null;
 
     it("shows when the reader scrolls up, and hides at the end", () => {
       render(<Thread turns={first} />);
@@ -611,8 +616,6 @@ describe("AIMessageList keeps the reader's place (decision 259)", () => {
     it("carries its dot, and says so, only once something new arrives below", async () => {
       const { rerender } = render(<Thread turns={first} />);
       scrollTo(100);
-      // FloorSelector's dot: the control's one hidden-from-AT drawing.
-      const dot = () => control()?.querySelector("span[aria-hidden]") ?? null;
       expect(dot(), "scrolled up, nothing new").toBeNull();
       expect(control()).not.toHaveAccessibleDescription();
       // A move up the scroll event has not reported yet, as a reply's word
@@ -625,20 +628,17 @@ describe("AIMessageList keeps the reader's place (decision 259)", () => {
       );
       expect(dot(), "a move up, unreported").toBeNull();
       scrollTo(100);
-      // Older history above, the reader's place kept over it as a browser
+      // Older history above, the reader's place kept over it as Chromium
       // keeps it: nothing new below.
       box.top = 400;
-      await grow(
-        rerender,
-        <Thread turns={[reply("Before"), ...first]} />,
-        1300,
-      );
+      const kept = [
+        reply("Before"),
+        ...first.slice(0, 2),
+        reply("Here", "Here."),
+      ];
+      await grow(rerender, <Thread turns={kept} />, 1300);
       expect(dot(), "older history above").toBeNull();
-      await grow(
-        rerender,
-        <Thread turns={[reply("Before"), ...first, reply("Boots")]} />,
-        1400,
-      );
+      await grow(rerender, <Thread turns={[...kept, reply("Boots")]} />, 1400);
       expect(dot(), "a turn below").not.toBeNull();
       expect(dot()).toHaveAttribute("aria-hidden", "true");
       expect(control()).toHaveAccessibleDescription("New messages below");
@@ -708,6 +708,7 @@ describe("AIMessageList keeps the reader's place (decision 259)", () => {
       scrollTo(400);
       expect(control()!.querySelector("span[aria-hidden]")).toBeNull();
       scrollTo(700);
+      fireEvent(screen.getByRole("log"), new Event("scrollend"));
       expect(box.top).toBe(700);
       expect(control(), "at the end").toBeNull();
       turns = [...turns, reply("Open until 22:00")];
@@ -760,7 +761,6 @@ describe("AIMessageList keeps the reader's place (decision 259)", () => {
       const log = screen.getByRole("log");
       expect(calls).toHaveLength(1);
       expect(log, "at once").toHaveFocus();
-      expect(log).toHaveAttribute("tabindex", "-1");
       scrollTo(600);
       expect(control(), "landed").toBeNull();
       // Reaching the end by other means while it has focus.
@@ -771,9 +771,26 @@ describe("AIMessageList keeps the reader's place (decision 259)", () => {
       expect(log).toHaveFocus();
     });
 
-    it("keeps a product's tabIndex on the log", () => {
-      render(<Thread tabIndex={0} turns={first} />);
-      expect(screen.getByRole("log")).toHaveAttribute("tabindex", "0");
+    // Review round 2, fix 2: a keyboard reaches the thread, to scroll it
+    // (the site's GAP-83), and it is still where the control hands focus.
+    it("is a Tab stop of its own, and a product's tabIndex still wins", async () => {
+      const user = userEvent.setup();
+      const { rerender } = render(
+        <>
+          <button type="button">Before</button>
+          <Thread turns={first} />
+        </>,
+      );
+      act(() => screen.getByRole("button", { name: "Before" }).focus());
+      await user.tab();
+      expect(screen.getByRole("log")).toHaveFocus();
+      rerender(
+        <>
+          <button type="button">Before</button>
+          <Thread tabIndex={-1} turns={first} />
+        </>,
+      );
+      expect(screen.getByRole("log")).toHaveAttribute("tabindex", "-1");
     });
 
     it("draws nothing with jumpToLatest off", () => {
@@ -798,6 +815,218 @@ describe("AIMessageList keeps the reader's place (decision 259)", () => {
       fireEvent.click(control()!);
       expect(box.top).toBe(700);
       expect(control()).toBeNull();
+    });
+
+    /**
+     * The browser's animated scroll, frame by frame: it moves only when a
+     * test moves it, and a write to the position stops it, as a browser's
+     * does.
+     */
+    function animatedScroll() {
+      const calls: ScrollToOptions[] = [];
+      let to: number | null = null;
+      Object.defineProperty(HTMLElement.prototype, "scrollTo", {
+        configurable: true,
+        value(options: ScrollToOptions) {
+          calls.push(options);
+          to = options.top ?? 0;
+        },
+      });
+      vi.spyOn(Element.prototype, "scrollTop", "set").mockImplementation(
+        function (this: Element, value: number) {
+          if (!isThread(this)) return;
+          box.top = Math.min(Math.max(0, value), end());
+          to = null;
+        },
+      );
+      const log = () => screen.getByRole("log");
+      return {
+        calls,
+        /** One frame of it, to `top`, if it is still running. */
+        step(top: number) {
+          if (to === null) return;
+          box.top = top;
+          fireEvent.scroll(log());
+        },
+        /** It arrives where it was last aimed, if it is still running. */
+        arrive() {
+          if (to === null) return;
+          box.top = Math.min(to, end());
+          to = null;
+          fireEvent.scroll(log());
+          fireEvent(log(), new Event("scrollend"));
+        },
+      };
+    }
+
+    // Review round 2, fix 1: activating it is the reader choosing the end.
+    // Following never writes the position while the jump animates, which
+    // would stop it, at the question; growth aims it at the new end.
+    it("lands at the end when activated as a reply streams under the question it holds", async () => {
+      const scroll = animatedScroll();
+      const { rerender } = render(<Thread turns={first} />);
+      let turns = [...first, visitor("Is it step free?", 1100)];
+      await grow(rerender, <Thread turns={turns} />, 1160);
+      const growTo = async (content: number) => {
+        turns = [...turns.slice(0, 4), reply("Yes", `Yes ${content}`)];
+        await grow(rerender, <Thread turns={turns} />, content);
+      };
+      await growTo(1600);
+      expect(box.top, "held at the question").toBe(1084);
+      fireEvent.click(control()!);
+      expect(scroll.calls).toEqual([{ top: 1200, behavior: "smooth" }]);
+      // On its way, the question still in view: the reply grows.
+      scroll.step(1090);
+      await growTo(1700);
+      expect(box.top, "not stopped").toBe(1090);
+      expect(scroll.calls.at(-1)).toEqual({ top: 1300, behavior: "smooth" });
+      // WebKit's scrollend as a scroll is aimed again, on its way: no arrival.
+      fireEvent(screen.getByRole("log"), new Event("scrollend"));
+      scroll.step(1150);
+      await growTo(1800);
+      expect(scroll.calls.at(-1)).toEqual({ top: 1400, behavior: "smooth" });
+      // Within 16 of the end, still on its way, where the browser says when
+      // a scroll ends: growth aims it again.
+      scroll.step(1390);
+      await growTo(1850);
+      expect(box.top, "not cut short").toBe(1390);
+      expect(scroll.calls.at(-1)).toEqual({ top: 1450, behavior: "smooth" });
+      scroll.arrive();
+      expect(box.top).toBe(1450);
+      expect(control(), "landed").toBeNull();
+      await growTo(1950);
+      expect(box.top, "following").toBe(1550);
+    });
+
+    it("stops a jump on its way when the reader moves up: back at the end, following is ordinary again", async () => {
+      const scroll = animatedScroll();
+      const { rerender } = render(<Thread turns={first} />);
+      scrollTo(100);
+      fireEvent.click(control()!);
+      expect(scroll.calls).toEqual([{ top: 600, behavior: "smooth" }]);
+      scroll.step(300);
+      // The reader takes over, up, then back down to the end: the browser
+      // has not yet said their scroll ended when the thread grows.
+      scrollTo(250);
+      scrollTo(595);
+      await grow(rerender, <Thread turns={[...first, reply("More")]} />, 1100);
+      expect(box.top, "followed at once, not aimed").toBe(700);
+      expect(scroll.calls).toHaveLength(1);
+    });
+
+    describe("in a browser with no scrollend", () => {
+      let restore = () => {};
+      beforeEach(() => {
+        let owner: object = HTMLElement.prototype;
+        while (!Object.prototype.hasOwnProperty.call(owner, "onscrollend"))
+          owner = Object.getPrototypeOf(owner);
+        const descriptor = Object.getOwnPropertyDescriptor(
+          owner,
+          "onscrollend",
+        )!;
+        delete (owner as { onscrollend?: unknown }).onscrollend;
+        restore = () => Object.defineProperty(owner, "onscrollend", descriptor);
+      });
+      afterEach(() => restore());
+
+      // Review round 2, fix 1: the jump releases decision 262's hold until
+      // the next send, so a jump that arrives within 16 of the end, the
+      // question still in view, follows on to the end.
+      it("arrives within 16 of the end, and follows past the question it held until the next send", async () => {
+        const scroll = animatedScroll();
+        const { rerender } = render(<Thread turns={first} />);
+        let turns = [...first, visitor("Is it step free?", 1100)];
+        await grow(rerender, <Thread turns={turns} />, 1160);
+        turns = [...turns, reply("Yes", "Yes, by")];
+        await grow(rerender, <Thread turns={turns} />, 1510);
+        expect(box.top, "held at the question").toBe(1084);
+        fireEvent.click(control()!);
+        expect(scroll.calls).toEqual([{ top: 1110, behavior: "smooth" }]);
+        scroll.step(1095);
+        expect(control(), "arrived").toBeNull();
+        turns = [...turns.slice(0, 4), reply("Yes", "Yes, by the north")];
+        await grow(rerender, <Thread turns={turns} />, 1600);
+        expect(box.top, "past the question").toBe(1200);
+        // The next send holds its own question again.
+        turns = [...turns, visitor("Thanks", 1610)];
+        await grow(rerender, <Thread turns={turns} />, 1660);
+        expect(box.top, "the send").toBe(1260);
+        turns = [...turns, reply("Welcome", "You're welcome. ".repeat(40))];
+        await grow(rerender, <Thread turns={turns} />, 2200);
+        expect(box.top, "held at the new question").toBe(1594);
+      });
+    });
+
+    // Review round 2, fix 4: only the last turn, added below or growing, is
+    // news. A browser keeps a mid-scroll reader's place over older history
+    // in Chromium only, and never at the top.
+    describe("what is new below", () => {
+      it("is not older history inserted above a reader at the top", async () => {
+        const { rerender } = render(<Thread turns={first} />);
+        scrollTo(0);
+        await grow(
+          rerender,
+          <Thread turns={[reply("Before"), ...first]} />,
+          1300,
+        );
+        expect(box.top).toBe(0);
+        expect(control()).not.toBeNull();
+        expect(dot()).toBeNull();
+      });
+
+      it("is not older history inserted above a reader mid-thread, its place not kept (WebKit)", async () => {
+        const { rerender } = render(<Thread turns={first} />);
+        scrollTo(200);
+        await grow(
+          rerender,
+          <Thread turns={[reply("Before"), ...first]} />,
+          1300,
+        );
+        expect(dot()).toBeNull();
+      });
+
+      it("is not the thread rewrapping taller as its box narrows", () => {
+        render(<Thread turns={first} />);
+        scrollTo(100);
+        box.content = 1200;
+        resize(300);
+        expect(control()).not.toBeNull();
+        expect(dot()).toBeNull();
+      });
+
+      it("is not an earlier turn growing", async () => {
+        const { rerender } = render(<Thread turns={first} />);
+        scrollTo(100);
+        await grow(
+          rerender,
+          <Thread
+            turns={[
+              first[0],
+              reply("The lift is", "The lift is past"),
+              first[2],
+            ]}
+          />,
+          1100,
+        );
+        expect(dot()).toBeNull();
+      });
+
+      it("is the last turn growing, or a turn added below it", async () => {
+        const { rerender } = render(<Thread turns={first} />);
+        scrollTo(100);
+        const grown = [...first.slice(0, 2), reply("Here", "Here, past the")];
+        await grow(rerender, <Thread turns={grown} />, 1100);
+        expect(dot(), "the last turn growing").not.toBeNull();
+        scrollTo(700);
+        scrollTo(100);
+        expect(dot(), "cleared at the end").toBeNull();
+        await grow(
+          rerender,
+          <Thread turns={[...grown, reply("More")]} />,
+          1200,
+        );
+        expect(dot(), "a turn added below").not.toBeNull();
+      });
     });
   });
 });

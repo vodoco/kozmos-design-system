@@ -10,10 +10,19 @@ export type FollowTurn = {
   words: string;
 };
 
+/** The sentence a streamed reply repeats as it grows. */
+export const SENTENCE = "Yes, by the north entrance, past the lifts. ";
+
 /**
  * A thread `height` tall, 360 wide, of `turns`: the visitor's turns are
  * UserMessages, the rest AIMessages. Decisions 259, 261 and 262, in a
  * browser, in either theme and direction.
+ *
+ * `frame` replaces the container's style, for a list a product places with
+ * its own classes (`listClassName`). `stream` adds a last reply that grows
+ * by a sentence every 50ms, from `from` sentences to `to`, as an assistant
+ * streams one; the container carries `data-streamed` once it has finished.
+ * `lead` puts a button before the thread, to Tab from.
  */
 export function AIThreadFollowFixture({
   turns,
@@ -24,6 +33,9 @@ export function AIThreadFollowFixture({
   dir = "ltr",
   listClassName,
   width = 360,
+  frame,
+  stream,
+  lead,
 }: {
   turns: FollowTurn[];
   height?: number;
@@ -31,18 +43,50 @@ export function AIThreadFollowFixture({
   jumpToLatest?: boolean;
   theme?: "light" | "dark";
   dir?: "ltr" | "rtl";
-  /** Sized by the product's classes on the list, in a plain block. */
+  /** The product's classes on the list. */
   listClassName?: string;
   width?: number;
+  frame?: React.CSSProperties;
+  stream?: { from: number; to: number };
+  lead?: boolean;
 }) {
+  const [sentences, setSentences] = React.useState(stream?.from ?? 0);
+  React.useEffect(() => {
+    if (!stream) return;
+    const timer = window.setInterval(
+      () =>
+        setSentences((count) => {
+          if (count + 1 >= stream.to) window.clearInterval(timer);
+          return Math.min(count + 1, stream.to);
+        }),
+      50,
+    );
+    return () => window.clearInterval(timer);
+    // Once, as it mounts: the stream runs on its own clock.
+  }, []);
+  const all = stream
+    ? [
+        ...turns,
+        {
+          key: "streamed",
+          who: "assistant",
+          words: SENTENCE.repeat(sentences),
+        } as FollowTurn,
+      ]
+    : turns;
   return (
     <ThemeProvider theme={theme}>
+      {lead ? <button type="button">Before</button> : null}
       <div
+        data-streamed={stream && sentences >= stream.to ? "" : undefined}
         dir={dir}
         style={
-          listClassName
-            ? { width }
-            : { width, height, display: "flex", flexDirection: "column" }
+          frame ?? {
+            width,
+            height,
+            display: "flex",
+            flexDirection: "column",
+          }
         }
       >
         <AIMessageList
@@ -50,7 +94,7 @@ export function AIThreadFollowFixture({
           followLatest={followLatest}
           jumpToLatest={jumpToLatest}
         >
-          {turns.map((turn) =>
+          {all.map((turn) =>
             turn.who === "visitor" ? (
               <UserMessage data-key={turn.key} key={turn.key}>
                 {turn.words}

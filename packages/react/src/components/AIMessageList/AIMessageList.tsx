@@ -1,14 +1,25 @@
 import React from "react";
+import { useComposedRefs } from "@radix-ui/react-compose-refs";
 import { ArrowDown } from "@kozmos-ds/icons";
 import { cn } from "../../utils";
+import { motionReduced } from "../../recipes/reduced-motion";
 import { DensityScope } from "../../theme/DensityScope";
 import { FloatingActionButton } from "../FloatingActionButton/FloatingActionButton";
 import { FLOATING_ACTION_BUTTON_PLUS_CLASS } from "../../recipes/floating-action-button";
+import { USER_LEVEL_DOT_CLASS } from "../FloorSelector/user-level-dot";
 import {
   AIMessageListThreadContext,
   type AIMessageListThread,
 } from "./thread-end";
 
+/**
+ * `className` and `style` place the thread's box in the product's layout, as
+ * they placed the list before decision 261: a height, a width, a position, a
+ * grid cell, `hidden`. The scrolling log fills that box with its own fixed
+ * classes, its 16px padding among them, so a padding class pads the box, not
+ * the turns. `ref` and every other prop (`aria-*`, `tabIndex`, handlers) are
+ * the log's.
+ */
 export interface AIMessageListProps extends React.HTMLAttributes<HTMLDivElement> {
   /** Names the thread for assistive technology. */
   label?: string;
@@ -29,9 +40,11 @@ export interface AIMessageListProps extends React.HTMLAttributes<HTMLDivElement>
    * Float a "jump to latest" control over the thread's bottom whenever the
    * reader is more than 16px from its end (decision 261): the small
    * FloatingActionButton, neutral, with an arrow down. Activated, it scrolls
-   * to the end (at once under reduced motion), and following resumes; if it
-   * had focus, focus goes to the thread. Once something new has arrived
-   * below, it carries a dot and says so. On by default, whatever
+   * to the end (at once under reduced motion), aiming again at the end as
+   * the thread grows on its way, and following resumes, no longer held at
+   * the visitor's question until they send again; if it had focus, focus
+   * goes to the thread. Once the last turn has grown or a turn has been
+   * added below it, it carries a dot and says so. On by default, whatever
    * `followLatest` is; off for a product that draws its own.
    */
   jumpToLatest?: boolean;
@@ -89,6 +102,7 @@ const AIMessageList = React.forwardRef<HTMLDivElement, AIMessageListProps>(
   (
     {
       className,
+      style,
       children,
       label = "Assistant conversation",
       followLatest = true,
@@ -100,6 +114,7 @@ const AIMessageList = React.forwardRef<HTMLDivElement, AIMessageListProps>(
     ref,
   ) => {
     const inner = React.useRef<HTMLDivElement | null>(null);
+    const composed = useComposedRefs(ref, inner);
     // Decision 261: whether the jump control shows, and with its dot; what
     // activating it does, from the follow effect below; and the control.
     // 0 hidden, 1 shown, 2 shown with new activity below.
@@ -168,7 +183,22 @@ const AIMessageList = React.forwardRef<HTMLDivElement, AIMessageListProps>(
       // were last measured: the thread's growth never moves the scroll
       // position, so a smaller one is theirs. They rejoin it when a scroll
       // that does not move up brings them within AT_END of the bottom.
-      const seen = { top: 0, content: 0, window: 0, atEnd: true, news: false };
+      //
+      // `jumped` is decision 261's control at work: 0 until it is activated;
+      // 1 once it has been, until the next send: the reader chose the end,
+      // so decision 262 no longer holds the question; 2 while its animated
+      // scroll is on its way, when following never writes the position (a
+      // write stops the scroll) and growth aims it at the new end instead.
+      const seen = {
+        top: 0,
+        content: 0,
+        window: 0,
+        atEnd: true,
+        news: false,
+        jumped: 0,
+      };
+      // Whether the browser says when an animated scroll has ended.
+      const ends = "onscrollend" in node;
       // Keyboard focus on the jump control goes to the thread.
       const handOff = () => {
         if (control.current?.matches(":focus"))
@@ -192,9 +222,17 @@ const AIMessageList = React.forwardRef<HTMLDivElement, AIMessageListProps>(
         seen.window = node.clientHeight;
         show();
       };
-      // A move up that ends at the very bottom is the thread clamping the
+      // The reader moving up leaves the end, and stops a jump on its way. A
+      // move up that ends at the very bottom is the thread clamping the
       // scroll as it shrank, not the reader.
-      const movedUp = () => node.scrollTop < seen.top - 0.5 && toEnd() > 0.5;
+      const leave = () => {
+        const up = node.scrollTop < seen.top - 0.5 && toEnd() > 0.5;
+        if (up) {
+          seen.atEnd = false;
+          seen.jumped &&= 1;
+        }
+        return up;
+      };
       const settle = (to: number) => {
         node.scrollTop = to;
         seen.atEnd = toEnd() <= AT_END;
@@ -205,6 +243,7 @@ const AIMessageList = React.forwardRef<HTMLDivElement, AIMessageListProps>(
       // message taller than the window lands with its top there. It may
       // move up: "never up" is following's rule.
       const land = () => {
+        seen.jumped = 0;
         const sent = latest();
         settle(sent === null ? bottom() : Math.min(bottom(), sent - SENT_TOP));
       };
@@ -213,12 +252,13 @@ const AIMessageList = React.forwardRef<HTMLDivElement, AIMessageListProps>(
       // is judged in the larger of the window before and after a resize, so
       // a window shrinking under a question in view holds it at the top too.
       // Out of view (above the top, where the reader put it; or no message),
-      // decision 259 alone applies.
+      // or once the reader has jumped to the end, decision 259 alone applies.
       const follow = () => {
         const sent = latest();
         const window = Math.max(seen.window, node.clientHeight);
         let to = bottom();
         if (
+          !seen.jumped &&
           sent !== null &&
           sent >= node.scrollTop &&
           sent < node.scrollTop + window
@@ -227,26 +267,49 @@ const AIMessageList = React.forwardRef<HTMLDivElement, AIMessageListProps>(
           to = Math.min(to, Math.max(node.scrollTop, sent - SENT_TOP));
         settle(to);
       };
-      const scrolled = () => {
-        if (movedUp()) seen.atEnd = false;
-        else if (toEnd() <= AT_END) seen.atEnd = true;
+      // A jump, animated, aimed at the end as it is now.
+      const aim = () => {
+        node.scrollTo({ top: bottom(), behavior: "smooth" });
         record();
       };
-      const changed = () => {
+      const scrolled = () => {
+        if (!leave() && toEnd() <= AT_END) {
+          seen.atEnd = true;
+          // Where the browser does not say when a scroll ends, a jump has
+          // arrived within AT_END of the end.
+          if (!ends) seen.jumped &&= 1;
+        }
+        record();
+      };
+      // A jump has arrived where its scroll ends at the end. WebKit also
+      // ends one on its way each time it is aimed again.
+      const ended = () => {
+        if (toEnd() <= AT_END) seen.jumped &&= 1;
+      };
+      const changed = (records: MutationRecord[]) => {
         // A move up the scroll event has not reported yet.
-        if (movedUp()) seen.atEnd = false;
+        leave();
         // Something new below a reader the thread does not follow (decision
-        // 261): it grew by more than any scroll down since. Older history
-        // inserted above, which the browser keeps the reader's place over by
-        // scrolling down as far, is not; nor is a move up not yet reported.
+        // 261): the thread grew, and the growth was its last turn's, or a
+        // turn added after it. Older history inserted above (which Chromium
+        // keeps a mid-scroll reader's place over, and WebKit never does), an
+        // earlier turn growing, and turns rewrapping as the box resizes are
+        // not.
+        const last = node.lastElementChild;
         if (
           (!seen.atEnd || !followLatest) &&
-          node.scrollHeight - seen.content >
-            Math.max(0, node.scrollTop - seen.top) + 0.5
+          node.scrollHeight > seen.content + 0.5 &&
+          records.some(
+            (record) =>
+              last?.contains(record.target) ||
+              [...record.addedNodes].includes(last!),
+          )
         )
           seen.news = true;
-        if (seen.atEnd && followLatest) follow();
-        else record();
+        if (seen.atEnd && followLatest) {
+          if (seen.jumped > 1) aim();
+          else follow();
+        } else record();
       };
       // Decision 261's control: to the end, at once under either reduced
       // motion signal, else as the browser animates a scroll. The dot
@@ -257,13 +320,13 @@ const AIMessageList = React.forwardRef<HTMLDivElement, AIMessageListProps>(
         handOff();
         seen.atEnd = true;
         seen.news = false;
-        const reduced =
-          node.closest('[data-kozmos-motion="reduced"]') ||
-          window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-        if (!reduced && node.scrollTo)
-          node.scrollTo({ top: bottom(), behavior: "smooth" });
-        else node.scrollTop = bottom();
-        record();
+        if (motionReduced(node) || !node.scrollTo) {
+          seen.jumped = 1;
+          settle(bottom());
+        } else {
+          seen.jumped = 2;
+          aim();
+        }
       };
       // It opens where a send would take it: a panel reopened mid-reply is
       // read from its question too. Not following, it stays where it is.
@@ -277,6 +340,7 @@ const AIMessageList = React.forwardRef<HTMLDivElement, AIMessageListProps>(
           land();
       };
       node.addEventListener("scroll", scrolled, { passive: true });
+      node.addEventListener("scrollend", ended);
 
       const mutations =
         typeof MutationObserver === "undefined"
@@ -289,15 +353,17 @@ const AIMessageList = React.forwardRef<HTMLDivElement, AIMessageListProps>(
       });
       // Its own box shrinking (a product resizing its panel) moves the end
       // away too: a reader at it stays there, as far as decision 262 allows.
+      // Never news: nothing was added.
       const resizes =
         typeof ResizeObserver === "undefined"
           ? undefined
-          : new ResizeObserver(changed);
+          : new ResizeObserver(() => changed([]));
       resizes?.observe(node);
       return () => {
         judge.current = () => {};
         toLatest.current = () => {};
         node.removeEventListener("scroll", scrolled);
+        node.removeEventListener("scrollend", ended);
         mutations?.disconnect();
         resizes?.disconnect();
       };
@@ -310,30 +376,28 @@ const AIMessageList = React.forwardRef<HTMLDivElement, AIMessageListProps>(
     return (
       // The SDK's touch geometry under any density (decision 89).
       <AIMessageListThreadContext.Provider value={thread}>
-        {/* The thread's place in its container, which the jump control
-          floats in (decision 261): the log takes its whole height. */}
-        <div className="relative flex min-h-0 flex-1 flex-col">
-          {/* The log is relative: what a turn positions (its hidden "You
-            said") stays in the log's scroll, not in this box. It grows from
-            its own height (flex-auto), so a height the product gives it
-            still sizes it, and fills the box a panel gives; a width never
-            takes it past the box. */}
+        {/* The thread's box: its place in the product's layout, which
+          the product's className and style give it, and the jump control
+          floats in (decision 261). */}
+        <div
+          className={cn("relative flex min-h-0 flex-1 flex-col", className)}
+          style={style}
+        >
+          {/* The log fills the box, and takes its corners, so its focus
+            ring follows a radius the product gives the box. It is relative:
+            what a turn positions (its hidden "You said") stays in the log's
+            scroll, not in the box. */}
           <DensityScope density="touch" asChild>
             <div
               aria-live="polite"
               aria-label={label}
-              className={cn(
-                "relative flex min-h-0 max-w-full flex-auto flex-col gap-4 overflow-y-auto overscroll-contain px-4 py-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
-                className,
-              )}
-              ref={(node) => {
-                inner.current = node;
-                if (typeof ref === "function") ref(node);
-                else if (ref) ref.current = node;
-              }}
+              className="relative flex min-h-0 flex-1 flex-col gap-4 rounded-[inherit] overflow-y-auto overscroll-contain px-4 py-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+              ref={composed}
               role="log"
-              // Where the jump control hands focus as it goes (decision 261).
-              tabIndex={-1}
+              // A Tab stop: a keyboard scrolls the thread from it, which may
+              // hold no control. Where the jump control hands focus as it
+              // goes (decision 261). A product's own tabIndex wins.
+              tabIndex={0}
               {...props}
             >
               {children}
@@ -357,10 +421,7 @@ const AIMessageList = React.forwardRef<HTMLDivElement, AIMessageListProps>(
               {jump > 1 ? (
                 // FloorSelector's dot (decision 38): the theme's primary with
                 // a halo of the surface, at the top end corner.
-                <span
-                  aria-hidden="true"
-                  className="absolute end-1 top-1 h-2.5 w-2.5 rounded-pill border-2 border-background bg-primary"
-                />
+                <span aria-hidden="true" className={USER_LEVEL_DOT_CLASS} />
               ) : null}
               <span hidden id={newsId}>
                 {jump > 1 ? newActivityLabel : null}

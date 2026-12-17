@@ -58,14 +58,12 @@ function ScrolledUp({ news = false }: { news?: boolean }) {
       ]);
   }, [news]);
   // Sized by its container, as a panel sizes it: the control centres in the
-  // space the list takes. A thread that scrolls takes the keyboard's focus,
-  // as the site's assistant does: its turns hold nothing focusable.
+  // space the list takes. The product's classes draw the thread's box.
   return (
     <div className="flex h-64 w-80 max-w-full flex-col">
       <AIMessageList
         className="border border-border rounded-container"
         ref={log}
-        tabIndex={0}
       >
         {turns}
       </AIMessageList>

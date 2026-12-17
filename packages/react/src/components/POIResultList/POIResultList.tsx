@@ -5,6 +5,7 @@ import type {
   POIResultPresentation,
 } from "@kozmos-ds/product-contracts";
 import { cn } from "../../utils";
+import { motionReduced } from "../../recipes/reduced-motion";
 import { EmptyStateDensity } from "../EmptyState/EmptyState";
 import { POIResultCard, type POIResultCardProps } from "../POIResultCard";
 import { POIResultGroup } from "../POIResultGroup";
@@ -124,10 +125,9 @@ function revealWithin(target: HTMLElement) {
       box.top - top - REVEAL_MARGIN,
     );
   if (Math.abs(distance) < 1) return;
-  const reduced =
-    target.closest('[data-kozmos-motion="reduced"]') !== null ||
-    view.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
-  const behavior: ScrollBehavior = reduced ? "auto" : "smooth";
+  const behavior: ScrollBehavior = motionReduced(target, view)
+    ? "auto"
+    : "smooth";
   if (scroller.page) view.scrollBy({ top: distance, behavior });
   else if (typeof scroller.node.scrollBy === "function")
     scroller.node.scrollBy({ top: distance, behavior });

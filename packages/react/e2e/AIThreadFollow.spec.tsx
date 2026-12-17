@@ -219,56 +219,141 @@ for (const dir of ["ltr", "rtl"] as const)
       expect(fill.own).not.toBe(fill.primary);
     });
 
-test("a height the product gives the list still sizes the thread, with the jump control over its bottom", async ({
-  mount,
-}) => {
-  const component = await mount(
-    <AIThreadFollowFixture listClassName="h-64" turns={longThread} />,
-  );
-  const log = component.getByRole("log");
-  const sized = await log.evaluate((node) => ({
-    height: node.clientHeight,
-    scrolls: node.scrollHeight > node.clientHeight,
-  }));
-  expect(sized).toEqual({ height: 256, scrolls: true });
-  await log.evaluate((node) => {
-    node.scrollTop = 0;
-  });
-  const jump = component.getByRole("button", { name: "Jump to latest" });
-  await expect(jump).toBeVisible();
-  const [box, button] = await Promise.all([
-    log.boundingBox(),
-    jump.boundingBox(),
-  ]);
-  if (!box || !button) throw new Error("not laid out");
-  expect(box.y + box.height - (button.y + button.height)).toBeCloseTo(16, 0);
-});
+// Review round 2, fix 3: the product's classes and style place the thread's
+// box, as they placed the list itself before decision 261, and the log fills
+// that box with its own. In each frame: the log's size, whether it scrolls,
+// and the jump control centred over its bottom.
+const placements: Array<{
+  name: string;
+  frame: React.CSSProperties;
+  listClassName: string;
+  expected: { x?: number; width: number; height: number };
+}> = [
+  {
+    name: "h-full in a block 300 tall",
+    frame: { width: 360, height: 300 },
+    listClassName: "h-full",
+    expected: { width: 360, height: 300 },
+  },
+  {
+    name: "absolute inset-0 in a positioned box 300 tall",
+    frame: { width: 360, height: 300, position: "relative" },
+    listClassName: "absolute inset-0",
+    expected: { width: 360, height: 300 },
+  },
+  {
+    name: "h-64 in a block",
+    frame: { width: 360 },
+    listClassName: "h-64",
+    expected: { width: 360, height: 256 },
+  },
+  {
+    // The box grows into a flex column's room (flex-1), as the list did:
+    // flex-none holds the height the product gives it.
+    name: "h-64 flex-none in a column 600 tall",
+    frame: {
+      width: 360,
+      height: 600,
+      display: "flex",
+      flexDirection: "column",
+    },
+    listClassName: "h-64 flex-none",
+    expected: { width: 360, height: 256 },
+  },
+  {
+    name: "w-64 in a column 300 wide",
+    frame: {
+      width: 300,
+      height: 300,
+      display: "flex",
+      flexDirection: "column",
+    },
+    listClassName: "w-64",
+    expected: { width: 256, height: 300 },
+  },
+  {
+    name: "w-80 max-w-full in a column 300 wide",
+    frame: {
+      width: 300,
+      height: 300,
+      display: "flex",
+      flexDirection: "column",
+    },
+    listClassName: "w-80 max-w-full",
+    expected: { width: 300, height: 300 },
+  },
+  {
+    name: "col-start-2 in a grid",
+    frame: {
+      width: 360,
+      height: 300,
+      display: "grid",
+      gridTemplateColumns: "100px 1fr",
+      gridTemplateRows: "300px",
+    },
+    listClassName: "col-start-2",
+    expected: { x: 100, width: 260, height: 300 },
+  },
+];
 
-test("a width the product gives the list never takes it past its container", async ({
-  mount,
-}) => {
-  const component = await mount(
-    <AIThreadFollowFixture
-      listClassName="h-64 w-80"
-      turns={longThread}
-      width={300}
-    />,
-  );
-  const log = component.getByRole("log");
-  expect(await log.evaluate((node) => node.offsetWidth)).toBe(300);
-  await log.evaluate((node) => {
-    node.scrollTop = 0;
+for (const { name, frame, listClassName, expected } of placements)
+  test(`the product's classes place the thread: ${name}`, async ({ mount }) => {
+    const component = await mount(
+      <AIThreadFollowFixture
+        frame={frame}
+        listClassName={listClassName}
+        turns={longThread}
+      />,
+    );
+    const log = component.getByRole("log");
+    const sized = await log.evaluate((node) => {
+      const own = node.getBoundingClientRect();
+      const frame = node.closest("[dir]")!.getBoundingClientRect();
+      return {
+        x: Math.round(own.x - frame.x),
+        width: Math.round(own.width),
+        height: Math.round(own.height),
+        scrolls: node.scrollHeight > node.clientHeight,
+      };
+    });
+    expect(sized).toEqual({ x: 0, ...expected, scrolls: true });
+    await log.evaluate((node) => {
+      node.scrollTop = 0;
+    });
+    const jump = component.getByRole("button", { name: "Jump to latest" });
+    await expect(jump).toBeVisible();
+    const [box, button] = await Promise.all([
+      log.boundingBox(),
+      jump.boundingBox(),
+    ]);
+    if (!box || !button) throw new Error("not laid out");
+    expect(
+      Math.abs(button.x + button.width / 2 - (box.x + box.width / 2)),
+    ).toBeLessThanOrEqual(1);
+    expect(box.y + box.height - (button.y + button.height)).toBeCloseTo(16, 0);
   });
-  const jump = component.getByRole("button", { name: "Jump to latest" });
-  await expect(jump).toBeVisible();
-  const [box, button] = await Promise.all([
-    log.boundingBox(),
-    jump.boundingBox(),
-  ]);
-  if (!box || !button) throw new Error("not laid out");
+
+test("the product's hidden class hides the thread's box, which takes no room", async ({
+  mount,
+  page,
+}) => {
+  // The product's own utility: Kozmos's stylesheet emits no `hidden`.
+  await page.addStyleTag({ content: ".hidden { display: none; }" });
+  const component = await mount(
+    <AIThreadFollowFixture listClassName="hidden" turns={longThread} />,
+  );
+  // Hidden, it has no role to find it by.
+  const log = component.locator('[role="log"]');
+  await expect(log).toBeHidden();
   expect(
-    Math.abs(button.x + button.width / 2 - (box.x + box.width / 2)),
-  ).toBeLessThanOrEqual(1);
+    await log.evaluate((node) => {
+      const frame = node.closest("[dir]")!;
+      return [...frame.children].map(
+        (child) => child.getBoundingClientRect().height,
+      );
+    }),
+  ).toEqual([0]);
+  await expect(component.getByRole("button")).toHaveCount(0);
 });
 
 test("the jump control keeps its place and a 44 target at the largest text", async ({
@@ -360,4 +445,128 @@ test("jumpToLatest off draws no control", async ({ mount }) => {
     () => new Promise((done) => requestAnimationFrame(() => done(null))),
   );
   await expect(component.getByRole("button")).toHaveCount(0);
+});
+
+// Review round 2, fix 1: activating the control is the reader choosing the
+// end. It releases decision 262's hold, and following never writes the
+// position while the jump animates, so a reply streaming on is not cut
+// short at its question.
+test("activated as a reply streams under the question it holds, the jump control lands at the end, and the thread follows on", async ({
+  mount,
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  const component = await mount(
+    <AIThreadFollowFixture
+      stream={{ from: 2, to: 44 }}
+      turns={[...earlier, question]}
+    />,
+  );
+  const log = component.getByRole("log");
+  const jump = component.getByRole("button", { name: "Jump to latest" });
+  const fromEnd = () =>
+    log.evaluate(
+      (node) => node.scrollHeight - node.clientHeight - node.scrollTop,
+    );
+  // Held: the question 16 below the top, the reply growing below the fold.
+  await expect(jump).toBeVisible();
+  expect(
+    await log.evaluate(
+      (node) =>
+        node.querySelector('[data-key="sent"]')!.getBoundingClientRect().top -
+        node.getBoundingClientRect().top,
+    ),
+  ).toBeCloseTo(16, 0);
+  await jump.click();
+  await expect(page.locator("[data-streamed]")).toHaveCount(1);
+  await expect.poll(fromEnd).toBeLessThanOrEqual(1);
+  await expect(jump).toHaveCount(0);
+});
+
+// Review round 2, fix 2: a keyboard reaches the thread, to scroll it (the
+// site's GAP-83).
+test("the thread is a Tab stop of its own, its ring following the corners the product gives its box", async ({
+  mount,
+  page,
+}) => {
+  const component = await mount(
+    <AIThreadFollowFixture
+      lead
+      listClassName="border border-border rounded-container"
+      turns={longThread}
+    />,
+  );
+  await component.getByRole("button", { name: "Before" }).focus();
+  await page.keyboard.press("Tab");
+  const log = component.getByRole("log");
+  await expect(log).toBeFocused();
+  const corners = await log.evaluate((node) => [
+    getComputedStyle(node.parentElement!).borderTopLeftRadius,
+    getComputedStyle(node).borderTopLeftRadius,
+    getComputedStyle(node).borderBottomRightRadius,
+  ]);
+  expect(corners[0]).not.toBe("0px");
+  expect(corners.slice(1)).toEqual([corners[0], corners[0]]);
+});
+
+// Review round 2, fix 4: only the last turn, added below or growing, is
+// news. Older history inserted above, an earlier turn growing, and the
+// thread rewrapping as its box narrows are not.
+test("older history above, an earlier turn growing, and the thread rewrapping bring no news; a turn below does", async ({
+  mount,
+}) => {
+  const component = await mount(<AIThreadFollowFixture turns={longThread} />);
+  const log = component.getByRole("log");
+  const jump = component.getByRole("button", { name: "Jump to latest" });
+  const dot = jump.locator('span[aria-hidden="true"]');
+  const older = (count: number): FollowTurn[] =>
+    Array.from({ length: count }, (_, i) => ({
+      key: `older${i}`,
+      who: "assistant",
+      words: `Older ${i}: the lifts are past the food court.`,
+    }));
+  /** Updates the thread, and waits for it and its observers to have run. */
+  const update = async (turns: FollowTurn[], width?: number): Promise<void> => {
+    const before = await height(log);
+    await component.update(
+      <AIThreadFollowFixture turns={turns} width={width} />,
+    );
+    await expect.poll(() => height(log)).toBeGreaterThan(before);
+    await log.evaluate(
+      () =>
+        new Promise((done) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => done(null))),
+        ),
+    );
+  };
+  await log.evaluate((node) => {
+    node.scrollTop = 0;
+  });
+  await expect(jump).toBeVisible();
+
+  await update([...older(2), ...longThread]);
+  expect(await log.evaluate((node) => node.scrollTop)).toBe(0);
+  await expect(dot, "older history above a reader at the top").toHaveCount(0);
+
+  await log.evaluate((node) => {
+    node.scrollTop = 120;
+  });
+  await expect.poll(() => log.evaluate((node) => node.scrollTop)).toBe(120);
+  await update([...older(4), ...longThread]);
+  await expect(dot, "older history above a reader mid-thread").toHaveCount(0);
+
+  const grown = [
+    ...older(4),
+    { ...longThread[0], words: `${longThread[0].words} `.repeat(4) },
+    ...longThread.slice(1),
+  ];
+  await update(grown);
+  await expect(dot, "an earlier turn growing").toHaveCount(0);
+
+  await update(grown, 240);
+  await expect(dot, "the thread rewrapping as its box narrows").toHaveCount(0);
+
+  await update([...grown, { ...reply(2), key: "news" }], 240);
+  await expect(dot, "a turn added below").toHaveCount(1);
+  await expect(jump).toHaveAccessibleDescription("New messages below");
 });

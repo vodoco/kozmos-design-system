@@ -82,6 +82,7 @@ export * from "./popover";
 export * from "./progress";
 export * from "./radio";
 export * from "./rating";
+export * from "./reduced-motion";
 export * from "./safe-href";
 export * from "./scroll-area";
 export * from "./scrollbar";

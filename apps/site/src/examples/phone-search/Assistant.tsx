@@ -130,9 +130,7 @@ export function Assistant({
         event.preventDefault();
       }}
     >
-      {/* GAP-83: the thread scrolls and takes no focus of its own, so a
-          keyboard could not scroll it; it is given a tab stop here. */}
-      <AIMessageList tabIndex={0} aria-live={live ? "off" : "polite"}>
+      <AIMessageList aria-live={live ? "off" : "polite"}>
         {turns.map((turn) =>
           turn.from === "visitor" ? (
             <UserMessage key={turn.id}>{turn.text}</UserMessage>

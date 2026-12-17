@@ -62,22 +62,39 @@ neutral `secondary` fill, with an arrow down, centred 16px above the thread's
 bottom and inside its box. It is a neutral raised control over the thread, not
 the theme-filled call to action, which stays the product's own. It shows
 whenever there is thread below the reader, including where decision 262 has
-stopped following at the visitor's question. Once something new has arrived
-below since the reader left the end (a turn, or a reply's growth), it carries
+stopped following at the visitor's question. Once the last turn has grown, or
+a turn has been added below it, since the reader left the end, it carries
 FloorSelector's dot (decision 38) and is described as "New messages below".
+Nothing else is news: older history inserted above, an earlier turn growing,
+and the turns rewrapping as the thread's box is resized bring no dot.
 Activated, it scrolls to the end, at once under reduced motion (the system's
 setting or `DesignConfigProvider`'s), otherwise as the browser animates a
-scroll; the dot clears and following resumes. If it had keyboard focus, focus
-goes to the thread: the log takes `tabIndex={-1}` for that, and a product's
-own `tabIndex` wins. It sits beside the log, never in it, so it is not
+scroll, aimed again at the new end each time the thread grows on its way:
+nothing writes the position while it moves, since a write would stop it. The
+dot clears and following resumes. Activating it is the reader choosing the
+end, so decision 262 no longer holds the question they had sent: the thread
+follows to its end until they send again. If it had keyboard focus, focus
+goes to the thread. It sits beside the log, never in it, so it is not
 announced as a turn and announces nothing itself: its name and description
 are read when it is reached. `jumpToLatestLabel` and `newActivityLabel`
 translate it, and `jumpToLatest={false}` turns it off for a product that draws
-its own. It works whatever `followLatest` is. The log is wrapped in a box that
-takes the thread's place in its container, so the control can float in it;
-`className` and the other props still reach the log. A height given to the
-list still sizes it; give it its width through its container, as a panel
-does, since the control centres in the space the list takes.
+its own. It works whatever `followLatest` is.
+
+The log is a Tab stop of its own, `tabIndex={0}`: a keyboard scrolls the
+thread from there, and a thread of answers may hold no control to tab to
+(axe's `scrollable-region-focusable`). A product's own `tabIndex` wins.
+
+The log sits in a box that takes the thread's place in its container, so the
+control can float in it. `className` and `style` go on that box, as they went
+on the list before decision 261: a height, a width, `absolute inset-0` or a
+grid cell places it as it placed the list, `hidden` hides it, and the log
+fills the box with its own fixed classes. So a padding class pads the box,
+not the turns: the log keeps its own 16px, which following measures from.
+The log takes the box's corners, so its focus ring follows a radius given
+to the box. In a flex column the box grows into the room it is given
+(`flex-1`), as the list did: a height holds it with `flex-none`.
+`ref` and every other prop, `aria-*`, `tabIndex` and handlers among them,
+reach the log.
 
 Screen readers are told every turn wherever the reader has scrolled: the log
 is polite, and nothing it announces depends on the scroll.
@@ -121,9 +138,13 @@ Motion, or with the system's animations off on Android. A hardware keyboard's
 focus on it goes to the thread as it goes: Compose makes the thread focusable
 only for that moment, and SwiftUI does so from iOS 17. VoiceOver's and
 TalkBack's focus is left to the system: a container takes none of its own,
-and focusing SwiftUI's would land on its first turn, far from the end. Neither
-platform keeps the reader's place over turns inserted above, as a browser
-does, so there such turns bring the dot too.
+and focusing SwiftUI's would land on its first turn, far from the end.
+
+No platform keeps the reader's place when older turns are inserted above
+(GAP-393): Chromium does only for a reader scrolled part way down, never at
+the top; WebKit never does; SwiftUI and Compose keep the scroll offset, so
+the reader's turn moves down by what was inserted. On SwiftUI and Compose such
+turns bring the dot too.
 
 <div className="subheading">Code</div>
 

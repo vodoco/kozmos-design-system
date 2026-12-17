@@ -7,6 +7,8 @@
  * alone.
  */
 
+import { motionReduced } from "./reduced-motion";
+
 /**
  * The list. A tab with an icon stacks it over its words (GAP-152). Then
  * every tab in the list takes the stacked height, so the raised segment
@@ -71,10 +73,7 @@ export function revealTab(list: HTMLElement, tab: Element, animate: boolean) {
   // fraction left behind would leave the tab's edge just out of view.
   if (Math.abs(distance) < 0.05) return;
   distance = distance > 0 ? Math.ceil(distance) : Math.floor(distance);
-  const reduced =
-    !animate ||
-    list.closest('[data-kozmos-motion="reduced"]') !== null ||
-    window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
+  const reduced = !animate || motionReduced(list);
   const to = list.scrollLeft + distance;
   if (typeof list.scrollTo === "function")
     list.scrollTo({ left: to, behavior: reduced ? "auto" : "smooth" });

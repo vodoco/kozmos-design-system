@@ -206,22 +206,27 @@ const measureSheet = (page) =>
           own +=
             (parseFloat(childStyle.marginTop) || 0) +
             (parseFloat(childStyle.marginBottom) || 0);
-          if (child.getAttribute("role") !== "log") {
+          // The thread: the log, in the box decision 261 floats its jump
+          // control in.
+          const log = child.matches('[role="log"]')
+            ? child
+            : child.querySelector(':scope > [role="log"]');
+          if (!log) {
             own += box(child).height;
             continue;
           }
           // The conversation's end, wherever the thread's box ends.
-          const threadStyle = getComputedStyle(child);
-          const items = [...child.children];
+          const threadStyle = getComputedStyle(log);
+          const items = [...log.children];
           const end = items.length
             ? box(items[items.length - 1]).bottom -
-              (box(child).top + child.clientTop) +
-              child.scrollTop +
+              (box(log).top + log.clientTop) +
+              log.scrollTop +
               (parseFloat(threadStyle.paddingBottom) || 0)
             : (parseFloat(threadStyle.paddingTop) || 0) +
               (parseFloat(threadStyle.paddingBottom) || 0);
-          own += end + child.offsetHeight - child.clientHeight;
-          threadShown = child.scrollHeight <= child.clientHeight + 1;
+          own += end + child.offsetHeight - log.clientHeight;
+          threadShown = log.scrollHeight <= log.clientHeight + 1;
         }
         // The part fills the box the sheet gives it.
         const content = box(scroller);
