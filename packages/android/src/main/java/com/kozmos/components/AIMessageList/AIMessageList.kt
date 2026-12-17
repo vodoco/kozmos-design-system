@@ -16,8 +16,11 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
@@ -37,8 +40,9 @@ import com.kozmos.components.usermessage.KozmosUserMessage
 import com.kozmos.contracts.KozmosAIMessageStatus
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 
 /**
  * The assistant's thread, React's `AIMessageList` (decision 70, GAP-141): the
@@ -61,21 +65,25 @@ import kotlinx.coroutines.launch
  *
  * [followLatest], on by default, keeps the newest turn in view while the
  * reader is at the end, by React's rule (decision 259): as the thread grows,
- * by a turn or by the words of one, it scrolls to the very bottom, at once, if
- * the reader was within 16 dp of it before the growth, and leaves a reader who
- * has scrolled up exactly where they are until they scroll back down. It opens
- * at its end, and stays there when its own height shrinks while the reader is
- * there (the keyboard opening under the input, a panel resizing). Answered by
+ * by a turn or by the words of one, it scrolls to the very bottom, at once,
+ * while the reader is within 16 dp of it, and leaves a reader who has scrolled
+ * up exactly where they are until a scroll down brings them back within 16 dp.
+ * The reader leaves the end with any move up, however small. When its own
+ * height shrinks (the keyboard opening under the input, a panel resizing), a
+ * reader at the end stays there, as far as decision 262 allows. Answered by
  * the owner 17 Dec: a message the visitor sends brings the thread to its end.
- * A [KozmosUserMessage] added to it brings it there wherever the reader was:
- * the message the visitor just sent is in view, and the reply after it is
- * followed from there. While the visitor's latest message is in view,
- * following never moves it above the top, less the thread's top padding, 16 dp
- * (decision 262): a long reply scrolls up as it grows until its question
- * reaches the top, then grows below the fold. It never moves against a scroll
- * in progress, the reader's or the product's. Off, it never scrolls by itself.
- * Nothing it announces depends on the scroll. [scrollState] is the scroll, for
- * a product that reads or moves it.
+ * A [KozmosUserMessage] added below the turns brings it there wherever the
+ * reader was, or, where the end would put the message above the top, to the
+ * message 16 dp below the top: the message the visitor just sent is in view,
+ * and the reply after it is followed from there. It opens the same way. While
+ * the visitor's lowest message is in view, following never moves it above the
+ * top, less the thread's top padding, 16 dp (decision 262): a long reply
+ * scrolls up as it grows until its question reaches the top, then grows below
+ * the fold. It never moves against a scroll in progress, the reader's drag or
+ * fling or the product's own: it judges the thread again when the scroll ends,
+ * and a send waits for it. Off, it never scrolls by itself. Nothing it
+ * announces depends on the scroll. [scrollState] is the scroll, for a product
+ * that reads or moves it.
  */
 @Composable
 fun KozmosAIMessageList(
@@ -95,38 +103,42 @@ fun KozmosAIMessageList(
         announcer.hear = hear
         announcer.settled = true
     }
-    val slack = with(LocalDensity.current) { KozmosThreadEndSlack.roundToPx() }
-    val sentTop = with(LocalDensity.current) { KozmosThreadSentTop.roundToPx() }
-    val scope = rememberCoroutineScope()
-    val end = remember(scrollState, scope) { KozmosThreadEnd(scrollState, scope) }
+    val density = LocalDensity.current
+    val slack = with(density) { KozmosThreadEndSlack.roundToPx() }
+    val sentTop = with(density) { KozmosThreadSentTop.roundToPx() }
+    val padding = with(density) { KozmosDimensions.primitivesLayoutSpacing200.roundToPx() }
+    val end = remember { KozmosThreadEnd() }
+    // Kept outside the effect, which a density change restarts: the thread
+    // does not open again for it.
+    val following = remember(scrollState) { KozmosThreadFollowing() }
+    val follows by rememberUpdatedState(followLatest)
     SideEffect { end.follows = followLatest }
-    if (followLatest) {
-        LaunchedEffect(scrollState, slack, sentTop) {
-            // The extent the reader was last measured against. maxValue is
-            // the content less the window, so the thread growing and its
-            // window shrinking both move it away from a reader at the end.
-            var seen: Int? = null
-            snapshotFlow { scrollState.maxValue }.collect { extent ->
-                // Unknown (the largest Int) until the thread is first measured.
-                if (extent == Int.MAX_VALUE) return@collect
-                val opening = seen == null
-                val follows = kozmosThreadFollows(seen, scrollState.value, slack)
-                seen = extent
-                // Never against a scroll in progress, the reader's drag or the
-                // product's own: a lower-priority scroll would be refused, and
-                // the refusal would end this collection for good.
-                if (!follows || scrollState.isScrollInProgress) return@collect
-                // It opens at its end, whatever it opens with: no message was
-                // sent. After, decision 262: as far as the visitor's latest
-                // message allows.
-                val target = if (opening) extent else kozmosThreadStop(
-                    extent = extent,
-                    scrolled = scrollState.value,
-                    window = scrollState.viewportSize,
-                    sent = end.sentTop(),
-                    top = sentTop
-                )
-                if (target != null) scrollState.scrollTo(target)
+    LaunchedEffect(scrollState, slack, sentTop, padding) {
+        snapshotFlow {
+            KozmosThreadFrame(
+                extent = scrollState.maxValue,
+                scrolled = scrollState.value,
+                window = scrollState.viewportSize,
+                scrolling = scrollState.isScrollInProgress,
+                sends = end.sends,
+                content = end.height,
+                following = follows
+            )
+        }.collect { frame ->
+            val target = following.next(frame, end.lowestTop(), slack, sentTop)
+            // Where the turns end now, less the bottom padding: a visitor's
+            // message placed at or below it after this was sent (review
+            // round 1, fix 5). Unknown until the thread is measured.
+            end.line = if (frame.extent == Int.MAX_VALUE || !frame.following) null else frame.content - padding - 1
+            if (target == null || target == scrollState.value) return@collect
+            try {
+                scrollState.scrollTo(target)
+            } catch (refused: CancellationException) {
+                // A scroll the reader began first refuses this one: the
+                // thread judges again as it ends. Its own cancellation ends
+                // the collection.
+                currentCoroutineContext().ensureActive()
+                following.refused()
             }
         }
     }
@@ -147,7 +159,10 @@ fun KozmosAIMessageList(
                 .verticalScroll(scrollState)
                 // The turns' own coordinates, which scroll: where a visitor's
                 // message is in them never changes as the reader scrolls.
-                .onGloballyPositioned { end.content = it }
+                .onGloballyPositioned {
+                    end.content = it
+                    end.height = it.size.height
+                }
                 .padding(KozmosDimensions.primitivesLayoutSpacing200),
             verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing200)
         ) {
@@ -172,18 +187,7 @@ fun KozmosAIMessageList(
 internal val KozmosThreadEndSlack: Dp = 16.dp
 
 /**
- * Whether the thread scrolls to its end as its extent changes (decision 259):
- * as it is first measured ([before] null), and after, if the reader was at
- * the end before the change — where they are now ([scrolled]), against the
- * extent as it was ([before]), within [slack] px. Growth at the bottom, and
- * the window shrinking, move the end away from a reader who was at it and
- * never move the reader, so this is where they were.
- */
-internal fun kozmosThreadFollows(before: Int?, scrolled: Int, slack: Int): Boolean =
-    before == null || before - scrolled <= slack
-
-/**
- * How far below the top of the view the visitor's latest message stops as a
+ * How far below the top of the view the visitor's lowest message stops as a
  * long reply is followed: the thread's own top padding, so the question sits
  * where the first turn does (decision 262). React's and SwiftUI's threads use
  * the same 16.
@@ -192,11 +196,13 @@ internal val KozmosThreadSentTop: Dp = 16.dp
 
 /**
  * Where following takes the thread (decision 262), in px: its end, [extent];
- * or, where that would move the visitor's latest message from in view to
+ * or, where that would move the visitor's lowest message from in view to
  * above the top less [top], the message [top] below the top; or nowhere
  * (null), a message already nearer the top than [top] never moving. [sent] is
- * the top of that message in the turns, null for none; out of view, decision
- * 259 alone applies.
+ * the top of that message in the turns, null for none; in view is judged in a
+ * window [window] tall, the larger of the window before and after it changed
+ * size, so a window shrinking under a question in view holds it at the top
+ * too (review round 1, fix 4). Out of view, decision 259 alone applies.
  */
 internal fun kozmosThreadStop(extent: Int, scrolled: Int, window: Int, sent: Int?, top: Int): Int? {
     if (sent == null || sent < scrolled || sent >= scrolled + window) return extent
@@ -208,48 +214,191 @@ internal fun kozmosThreadStop(extent: Int, scrolled: Int, window: Int, sent: Int
     }
 }
 
+/**
+ * Where a send, and opening, take the thread (decision 262, review round 1,
+ * fix 3), in px: its end, [extent], or the visitor's lowest message [top]
+ * below the top, whichever is higher up. A message taller than the window
+ * lands with its top there. It may move up: never up is following's rule,
+ * not a send's.
+ */
+internal fun kozmosThreadLand(extent: Int, sent: Int?, top: Int): Int =
+    if (sent == null) extent else minOf(extent, maxOf(0, sent - top))
+
+/** What the thread reads of itself each time something changes, in px. */
+internal data class KozmosThreadFrame(
+    /** How far it can scroll: the largest Int until it is measured. */
+    val extent: Int,
+    /** How far it has scrolled. */
+    val scrolled: Int,
+    val window: Int,
+    /** Whether a scroll is in progress: the reader's drag or fling, or the product's. */
+    val scrolling: Boolean,
+    /** How many messages the visitor has sent. */
+    val sends: Int,
+    /** How tall its turns are, padding and all. */
+    val content: Int,
+    /** Whether it follows: followLatest. */
+    val following: Boolean
+)
+
+/**
+ * What the thread knows of its reader between frames, and where each frame
+ * takes it (decisions 259 and 262). Pure: the tests drive it with frames.
+ *
+ * - As it opens, and as following is turned back on, it goes where a send
+ *   would.
+ * - The reader leaves the end the moment they scroll up, by any amount: the
+ *   thread's growth never moves the scroll position, so a smaller one is
+ *   theirs. They rejoin it when a scroll that does not move up brings them
+ *   within the slack of the bottom.
+ * - A send goes to the end, or to the visitor's lowest message 16 dp below
+ *   the top, whichever is higher up.
+ * - Otherwise, if the extent or the window changed and the reader is at the
+ *   end, it follows, as far as [kozmosThreadStop] says.
+ * - Never against a scroll in progress (review round 1, fix 1): a change of
+ *   extent or window during one is not taken in, and is judged when the
+ *   scroll ends; a send waits for it.
+ */
+internal class KozmosThreadFollowing {
+    /** The extent last taken in: null until the thread opens. */
+    var extent: Int? = null
+    /** The window last taken in. */
+    var window = 0
+    /** Where the reader was last measured. */
+    var scrolled = 0
+    /** Whether the reader is at the end. */
+    var atEnd = true
+    /** A send waiting for a scroll in progress to end. */
+    var pending = false
+    private var sends = 0
+    /** Whether the move last asked for was a send's, or opening's. */
+    private var landing = false
+
+    /** Where [frame] takes the thread, given the top of the visitor's lowest message ([sent]); null for nowhere. */
+    fun next(frame: KozmosThreadFrame, sent: Int?, slack: Int, top: Int): Int? {
+        if (frame.sends != sends) {
+            sends = frame.sends
+            pending = true
+        }
+        landing = false
+        if (frame.extent == Int.MAX_VALUE) return null
+        if (!frame.following) {
+            // Turned on again, it opens again.
+            extent = null
+            pending = false
+            scrolled = frame.scrolled
+            return null
+        }
+        val opening = extent == null
+        if (!opening) {
+            val fromEnd = frame.extent - frame.scrolled
+            // A move up that ends at the very bottom is the extent clamping
+            // the scroll as the thread shrank, not the reader.
+            if (frame.scrolled < scrolled && fromEnd > 0) {
+                atEnd = false
+            } else if (fromEnd <= slack) {
+                atEnd = true
+            }
+        }
+        scrolled = frame.scrolled
+        if (frame.scrolling) return null
+        if (opening || pending) {
+            pending = false
+            landing = true
+            extent = frame.extent
+            window = frame.window
+            return settle(kozmosThreadLand(frame.extent, sent, top), frame, slack)
+        }
+        val before = window
+        val changed = frame.extent != extent || frame.window != window
+        extent = frame.extent
+        window = frame.window
+        if (!changed || !atEnd) return null
+        return settle(kozmosThreadStop(frame.extent, frame.scrolled, maxOf(before, frame.window), sent, top), frame, slack)
+    }
+
+    /**
+     * The move last asked for was refused by a scroll the reader began first:
+     * a send waits for it to end, and a follow is judged again then.
+     */
+    fun refused() {
+        if (landing) pending = true else window = -1
+    }
+
+    /** The move, and whether it leaves the reader at the end: one that stops more than [slack] short does not. */
+    private fun settle(to: Int?, frame: KozmosThreadFrame, slack: Int): Int? {
+        atEnd = frame.extent - (to ?: frame.scrolled) <= slack
+        return to
+    }
+}
+
 /** A visitor's message, where the thread can find it (decision 262). */
 internal class KozmosSentMessage {
     var coordinates: LayoutCoordinates? = null
+
+    /** Whether the thread has judged it, as it was first placed. */
+    var placed = false
 }
 
 /**
- * What a thread tells its turns: how to bring it to its end, which a
- * [KozmosUserMessage] does once as it is added (decision 259, answered by the
- * owner 17 Dec 2026), and where that message is, which following holds in
- * view (decision 262). Nothing while the thread does not follow.
+ * What a thread tells its turns, and what they tell it: a [KozmosUserMessage]
+ * says it is there as it is composed and as it leaves, and says where it is
+ * as it is first placed, when the thread judges whether it was sent (decision
+ * 259, answered by the owner 17 Dec 2026; review round 1, fix 5): placed at
+ * or below where the turns ended before, it was; inserted above them (older
+ * history), or composed anew where one was (its key changed), it was not.
+ * Following holds the visitor's lowest message in view (decision 262).
+ * Nothing while the thread does not follow.
  */
 @Stable
-internal class KozmosThreadEnd(private val scroll: ScrollState, private val scope: CoroutineScope) {
+internal class KozmosThreadEnd {
     var follows = true
 
     /** The turns' coordinates, which scroll. */
     var content: LayoutCoordinates? = null
 
-    /** The visitor's latest message. */
-    private var latest: KozmosSentMessage? = null
+    /** The turns' height, in px: the thread hears it change. */
+    var height by mutableIntStateOf(0)
 
-    /** A visitor's message, added: the thread goes to its end. */
-    fun sent(message: KozmosSentMessage) {
-        latest = message
+    /** How many messages the visitor has sent: the thread hears each. */
+    var sends by mutableIntStateOf(0)
+        private set
+
+    /**
+     * Where the turns ended when the thread last read them, less the bottom
+     * padding, in px: a message placed at or below it was sent. Null until
+     * the thread is measured, and while it does not follow.
+     */
+    var line: Int? = null
+
+    private val messages = mutableListOf<KozmosSentMessage>()
+
+    fun add(message: KozmosSentMessage) {
+        messages += message
+    }
+
+    fun remove(message: KozmosSentMessage) {
+        messages -= message
+    }
+
+    /** A visitor's message, placed for the first time. */
+    fun placed(message: KozmosSentMessage) {
         if (!follows) return
-        scope.launch {
-            val end = scroll.maxValue
-            // Before the thread is measured it opens at its end anyway. A
-            // scroll the reader is in the middle of refuses this one, which
-            // only ends this launch.
-            if (end != Int.MAX_VALUE) scroll.scrollTo(end)
-        }
+        val line = line ?: return
+        val top = topOf(message) ?: return
+        if (top >= line) sends++
     }
 
     /**
-     * The top of the visitor's latest message in the turns, in px: null when
-     * there is none, or it has left the thread.
+     * The top of the visitor's lowest message in the turns, in px: the last
+     * in the thread's order, not the last composed; null for none.
      */
-    fun sentTop(): Int? {
+    fun lowestTop(): Int? = messages.mapNotNull { topOf(it) }.maxOrNull()
+
+    private fun topOf(message: KozmosSentMessage): Int? {
         val turns = content?.takeIf { it.isAttached } ?: return null
-        val message = latest?.coordinates?.takeIf { it.isAttached } ?: return null
-        return turns.localPositionOf(message, Offset.Zero).y.toInt()
+        val placed = message.coordinates?.takeIf { it.isAttached } ?: return null
+        return turns.localPositionOf(placed, Offset.Zero).y.toInt()
     }
 }
 

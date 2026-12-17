@@ -9,7 +9,7 @@ import UIKit
 /// announces each turn that arrives once, politely, never the words a reply
 /// streams (P07), and keeps the reader's place as React's does (decision
 /// 259): it follows its newest turn only while the reader is at the end, and
-/// never so far that the visitor's latest message goes above the top
+/// never so far that the visitor's lowest message goes above the top
 /// (decision 262).
 final class KozmosAIMessageListTests: XCTestCase {
     private typealias List = KozmosAIMessageList<EmptyView>
@@ -20,40 +20,86 @@ final class KozmosAIMessageListTests: XCTestCase {
         KozmosThreadGeometry(scrolled: scrolled, content: content, window: window)
     }
 
+    /// What the layout reports of a thread `content` tall in a `window`,
+    /// `scrolled` from its top, with the visitor's messages at `sent`, their
+    /// tops' places in the turns.
+    private func report(
+        _ scrolled: CGFloat, content: CGFloat = 1000, window: CGFloat = 400, sent: [KozmosSentMark: CGFloat] = [:]
+    ) -> KozmosThreadReport {
+        var report = KozmosThreadReport(top: -scrolled, bottom: content - scrolled, window: window)
+        report.sent = sent.mapValues { $0 - scrolled }
+        return report
+    }
+
+    private func mark() -> KozmosSentMark { KozmosSentMark(id: UUID()) }
+
+    /// A thread of the assistant's turns, 1000 tall in a 400 window, opened
+    /// and gone to its end at 600.
+    private func opened() -> KozmosThreadFollowing {
+        var thread = KozmosThreadFollowing()
+        XCTAssertEqual(thread.next(report(0), following: true), .end, "as it opens")
+        XCTAssertEqual(thread.next(report(600), following: true), .stay, "it went there")
+        return thread
+    }
+
     /// N2's testItFollowsAsReactsDoes, turned round by decision 259: the
-    /// thread opens at its end and follows growth only from there, judged
-    /// from before the growth; within 16 of the end is the end.
+    /// thread opens at its end and follows growth only while the reader is
+    /// there; within 16 of the end is the end.
     func testItFollowsOnlyFromTheEnd() {
-        XCTAssertTrue(List.follows(true, from: nil, to: at(0)), "as it opens")
-        XCTAssertTrue(List.follows(true, from: at(600), to: at(600, content: 1040)), "at the end, a turn")
-        // 400 more at once: after it the reader is 400 from the end; before
-        // it they were at the end, and that is what counts.
-        XCTAssertTrue(List.follows(true, from: at(600), to: at(600, content: 1400)), "at the end, 400 at once")
-        XCTAssertTrue(List.follows(true, from: at(584), to: at(584, content: 1100)), "16 from the end")
-        XCTAssertFalse(List.follows(true, from: at(583), to: at(583, content: 1100)), "17 from the end")
-        XCTAssertFalse(List.follows(true, from: at(120), to: at(120, content: 1100)), "scrolled up")
+        var thread = opened()
+        XCTAssertEqual(thread.next(report(600, content: 1040), following: true), .end, "at the end, a turn")
+        XCTAssertEqual(thread.next(report(640, content: 1040), following: true), .stay, "it went there")
+        // 400 more at once: after it the reader is 400 from the end; they
+        // were at it, and that is what counts.
+        XCTAssertEqual(thread.next(report(640, content: 1440), following: true), .end, "at the end, 400 at once")
+        XCTAssertEqual(thread.next(report(1040, content: 1440), following: true), .stay)
         // A scroll alone never scrolls, to the end or away from it.
-        XCTAssertFalse(List.follows(true, from: at(120), to: at(600)))
-        XCTAssertFalse(List.follows(true, from: at(600), to: at(120)))
-        // Back at the end, the next growth is followed.
-        XCTAssertTrue(List.follows(true, from: at(600), to: at(600, content: 1100)), "scrolled back")
-        // Where the reader is now counts, against the thread as it was: a
-        // reader who scrolled up as it grew is not pulled down.
-        XCTAssertFalse(List.follows(true, from: at(600), to: at(300, content: 1100)), "scrolled up as it grew")
+        XCTAssertEqual(thread.next(report(120, content: 1440), following: true), .stay, "scrolled up")
+        XCTAssertEqual(thread.next(report(120, content: 1500), following: true), .stay, "scrolled up, it grew")
+        // Down to 17 from the end is not the end; to 16 is.
+        XCTAssertEqual(thread.next(report(1083, content: 1500), following: true), .stay)
+        XCTAssertEqual(thread.next(report(1083, content: 1540), following: true), .stay, "17 from the end")
+        XCTAssertEqual(thread.next(report(1124, content: 1540), following: true), .stay)
+        XCTAssertEqual(thread.next(report(1124, content: 1580), following: true), .end, "16 from the end")
+        // The end clamping the scroll as the thread shrinks is not a move up.
+        XCTAssertEqual(thread.next(report(1180, content: 1580), following: true), .stay)
+        XCTAssertEqual(thread.next(report(1100, content: 1500), following: true), .end, "it shrank at the end")
+    }
+
+    /// Review round 1, fix 2: the reader leaves the end with any move up, so
+    /// a slow drag's first few points are not pulled back by the next word.
+    /// A scroll down to within 16 rejoins it.
+    func testAnyMoveUpLeavesTheEnd() {
+        var thread = opened()
+        XCTAssertEqual(thread.next(report(595), following: true), .stay, "moved up 5")
+        XCTAssertFalse(thread.atEnd)
+        XCTAssertEqual(thread.next(report(595, content: 1020), following: true), .stay, "then 20 more")
+        XCTAssertEqual(thread.next(report(610, content: 1020), following: true), .stay, "back down, 10 from the end")
+        XCTAssertTrue(thread.atEnd)
+        XCTAssertEqual(thread.next(report(610, content: 1060), following: true), .end, "followed again")
+        // A move up the layout reports with the growth, in one report.
+        XCTAssertEqual(thread.next(report(660, content: 1060), following: true), .stay)
+        XCTAssertEqual(thread.next(report(655, content: 1100), following: true), .stay, "moved up 5 as it grew")
     }
 
     /// Its window shrinking at the end (the keyboard, a panel resizing)
     /// keeps the reader at the end; scrolled up, it leaves them.
     func testItStaysAtTheEndWhenItsWindowShrinks() {
-        XCTAssertTrue(List.follows(true, from: at(600), to: at(600, window: 250)), "at the end")
-        XCTAssertFalse(List.follows(true, from: at(100), to: at(100, window: 250)), "scrolled up")
+        var thread = opened()
+        XCTAssertEqual(thread.next(report(600, window: 250), following: true), .end, "at the end")
+        XCTAssertEqual(thread.next(report(750, window: 250), following: true), .stay)
+        XCTAssertEqual(thread.next(report(100, window: 250), following: true), .stay, "scrolled up")
+        XCTAssertEqual(thread.next(report(100, window: 200), following: true), .stay, "scrolled up, it shrank")
     }
 
-    /// Followed off, it never scrolls.
+    /// Followed off, it never scrolls: not as it opens, grows, shrinks, or
+    /// the visitor sends.
     func testWithFollowLatestOffItNeverScrolls() {
-        XCTAssertFalse(List.follows(false, from: nil, to: at(0)))
-        XCTAssertFalse(List.follows(false, from: at(600), to: at(600, content: 1400)))
-        XCTAssertFalse(List.follows(false, from: at(600), to: at(600, window: 250)))
+        var thread = KozmosThreadFollowing()
+        XCTAssertEqual(thread.next(report(0), following: false), .stay)
+        XCTAssertEqual(thread.next(report(0, content: 1400), following: false), .stay)
+        XCTAssertEqual(thread.next(report(0, window: 250), following: false), .stay)
+        XCTAssertEqual(thread.next(report(0, content: 1500, sent: [mark(): 1400]), following: false), .stay)
     }
 
     /// The layout reports the turns' top and the end's place in the window
@@ -64,32 +110,114 @@ final class KozmosAIMessageListTests: XCTestCase {
             KozmosThreadReport(top: -120, bottom: 880, window: 400).geometry,
             KozmosThreadGeometry(scrolled: 120, content: 1000, window: 400))
         XCTAssertEqual(kozmosThreadEndSlack, 16, "the thread's own bottom padding")
+        var thread = KozmosThreadFollowing()
+        XCTAssertEqual(thread.next(KozmosThreadReport(top: 0, bottom: 1000), following: true), .stay, "not whole yet")
     }
 
     /// Decision 262 (GAP-064): following stops where it would move the
-    /// visitor's latest message from in view to above the top, less the
+    /// visitor's lowest message from in view to above the top, less the
     /// thread's top padding, 16. A thread 1000 tall in a 400 window.
     func testFollowingHoldsTheVisitorsLatestMessageInView() {
+        typealias Following = KozmosThreadFollowing
         XCTAssertEqual(kozmosThreadSentTop, 16, "the thread's own top padding")
-        XCTAssertEqual(List.stop(at: at(600), sent: nil), .end, "no message")
+        XCTAssertEqual(Following.stop(at: at(600), sent: nil), .end, "no message")
         // At 600 the end is 600 away: the message 350 down stops at 334.
-        XCTAssertEqual(List.stop(at: at(0), sent: 350), .sent, "a long reply")
+        XCTAssertEqual(Following.stop(at: at(0), sent: 350), .sent, "a long reply")
         // The end puts it 50 down: a short reply is followed.
-        XCTAssertEqual(List.stop(at: at(550), sent: 100), .end, "a short reply")
+        XCTAssertEqual(Following.stop(at: at(550), sent: 100), .end, "a short reply")
         // 16 down, 16 from the end: the end would put it at the very top.
-        XCTAssertEqual(List.stop(at: at(584), sent: 16), .stay, "16 down, near the end")
-        XCTAssertEqual(List.stop(at: at(584), sent: 32), .end, "32 down, 16 from the end")
+        XCTAssertEqual(Following.stop(at: at(584), sent: 16), .stay, "16 down, near the end")
+        XCTAssertEqual(Following.stop(at: at(584), sent: 32), .end, "32 down, 16 from the end")
         // Nearer the top than 16, in view: never up, never further.
-        XCTAssertEqual(List.stop(at: at(500), sent: 16), .stay, "16 down")
-        XCTAssertEqual(List.stop(at: at(500), sent: 6), .stay, "6 down")
+        XCTAssertEqual(Following.stop(at: at(500), sent: 16), .stay, "16 down")
+        XCTAssertEqual(Following.stop(at: at(500), sent: 6), .stay, "6 down")
         // Out of view, decision 259 alone.
-        XCTAssertEqual(List.stop(at: at(500), sent: -10), .end, "above the top")
-        XCTAssertEqual(List.stop(at: at(100), sent: 400), .end, "below the window")
-        // A message is reported by its place in the thread's reports.
-        var report = KozmosThreadReport(top: -100, bottom: 900, window: 400)
-        let mark = KozmosSentMark(id: UUID())
-        report.sent[mark] = 250
-        XCTAssertEqual(report.sent[mark], 250)
+        XCTAssertEqual(Following.stop(at: at(500), sent: -10), .end, "above the top")
+        XCTAssertEqual(Following.stop(at: at(100), sent: 400), .end, "below the window")
+        // Review round 1, fix 4: a window that shrank from 400 to 100 under a
+        // message 300 down holds it, in view as it was.
+        XCTAssertEqual(Following.stop(at: at(600, window: 100), sent: 300, seen: 400), .sent, "the window shrank under it")
+        XCTAssertEqual(Following.stop(at: at(600, window: 100), sent: 300), .end, "judged in the new window alone")
+    }
+
+    /// Review round 1, fix 4: a reader at the end stays there as the window
+    /// shrinks, as far as decision 262 allows.
+    func testAWindowShrinkingUnderAQuestionHoldsIt() {
+        var thread = opened()
+        let question = mark()
+        // The question 200 down, at 800 in the turns.
+        XCTAssertEqual(thread.next(report(600, sent: [question: 800]), following: true), .stay, "already there")
+        XCTAssertEqual(thread.next(report(600, window: 100, sent: [question: 800]), following: true), .sent(question))
+        XCTAssertFalse(thread.atEnd, "held short of the end")
+    }
+
+    /// Review round 1, fix 3: a send goes to the end, or to the visitor's
+    /// message 16 below the top, whichever is higher up; it may move up.
+    func testASendGoesToTheEndOrToItsMessageSixteenBelowTheTop() {
+        // A short message, sent from scrolled up: the end.
+        var thread = opened()
+        XCTAssertEqual(thread.next(report(100), following: true), .stay)
+        let short = mark()
+        XCTAssertEqual(thread.next(report(100, content: 1080, sent: [short: 1000]), following: true), .end, "a short one")
+        // The question and a 600 reply at once: the question 16 below the top.
+        thread = opened()
+        let question = mark()
+        XCTAssertEqual(thread.next(report(600, content: 1700, sent: [question: 1000]), following: true), .sent(question))
+        XCTAssertFalse(thread.atEnd)
+        XCTAssertEqual(thread.next(report(984, content: 1700, sent: [question: 1000]), following: true), .stay, "it went there")
+        XCTAssertEqual(thread.next(report(984, content: 1800, sent: [question: 1000]), following: true), .stay, "the reply grows below")
+        // A message taller than the window, sent from scrolled up.
+        thread = opened()
+        XCTAssertEqual(thread.next(report(100), following: true), .stay)
+        let tall = mark()
+        XCTAssertEqual(thread.next(report(100, content: 1600, sent: [tall: 1000]), following: true), .sent(tall), "taller than the window")
+    }
+
+    /// Review round 1, fix 3: it opens where a send would take it.
+    func testOpeningLandsWhereASendDoes() {
+        var thread = KozmosThreadFollowing()
+        let question = mark()
+        XCTAssertEqual(thread.next(report(0, sent: [question: 300]), following: true), .sent(question), "a long reply after it")
+        thread = KozmosThreadFollowing()
+        XCTAssertEqual(thread.next(report(0, sent: [question: 700]), following: true), .end, "a short one")
+    }
+
+    /// Review round 1, fix 5: a visitor's message is sent only if its top is
+    /// at or below where the turns ended before (the last content height,
+    /// less the bottom padding), and is judged once.
+    func testOnlyAMessageAddedBelowTheTurnsIsSent() {
+        var thread = opened()
+        let latest = mark()
+        XCTAssertEqual(thread.next(report(600, content: 1080, sent: [latest: 1000]), following: true), .end, "appended")
+        XCTAssertEqual(thread.next(report(680, content: 1080, sent: [latest: 1000]), following: true), .stay)
+        XCTAssertEqual(thread.next(report(0, content: 1080, sent: [latest: 1000]), following: true), .stay, "to the top")
+        // 300 of older history above, a visitor's message in it: the latest
+        // question moves down with it.
+        let older = mark()
+        XCTAssertEqual(
+            thread.next(report(0, content: 1380, sent: [older: 16, latest: 1300]), following: true), .stay, "older history")
+        // The latest question mounted again where it was, a new mark.
+        let again = mark()
+        XCTAssertEqual(thread.next(report(0, content: 1380, sent: [older: 16, again: 1300]), following: true), .stay, "mounted again")
+        // Its line is the end of the turns before, less 16: 1364.
+        let below = mark()
+        XCTAssertEqual(
+            thread.next(report(0, content: 1460, sent: [older: 16, again: 1300, below: 1364]), following: true),
+            .end, "at the line")
+    }
+
+    /// Review round 1, fix 5: the message held is the visitor's lowest, not
+    /// the last reported.
+    func testTheMessageHeldIsTheLowest() {
+        var thread = opened()
+        let first = mark(), second = mark()
+        XCTAssertEqual(
+            thread.next(report(600, content: 1700, sent: [first: 300, second: 1000]), following: true), .sent(second))
+        let again = mark()
+        XCTAssertEqual(
+            thread.next(report(984, content: 1700, sent: [again: 300, second: 1000]), following: true), .stay,
+            "the first mounted again")
+        XCTAssertEqual(KozmosThreadFollowing.lowest(report(0, sent: [again: 300, second: 1000]))?.mark, second)
     }
 
     // MARK: Announced once
@@ -114,6 +242,9 @@ final class KozmosAIMessageListTests: XCTestCase {
     @MainActor private final class Thread: ObservableObject {
         @Published var turns: [Turn]
         @Published var live = true
+        /// How many times each visitor's message, by its words, has been
+        /// mounted again: a new identity, as a product changing its key.
+        @Published var remount: [String: Int] = [:]
         init(_ turns: [Turn]) { self.turns = turns }
     }
 
@@ -365,12 +496,13 @@ final class KozmosAIMessageListTests: XCTestCase {
                         if let reply = turn.reply {
                             KozmosAIMessage(reply.0, status: reply.1)
                         } else if case .visitor(let words) = turn {
-                            if words == KozmosAIMessageListTests.question {
+                            if words.hasPrefix(KozmosAIMessageListTests.question) {
                                 KozmosUserMessage(words).background(GeometryReader { geometry in
                                     Color.clear.preference(key: ProbedTop.self, value: geometry.frame(in: .global).minY)
                                 })
+                                .id(thread.remount[words, default: 0])
                             } else {
-                                KozmosUserMessage(words)
+                                KozmosUserMessage(words).id(thread.remount[words, default: 0])
                             }
                         }
                     }
@@ -385,13 +517,18 @@ final class KozmosAIMessageListTests: XCTestCase {
         }
     }
 
-    /// The visitor's turns are the first few only: decision 259's tests
-    /// follow with no visitor's message in view, which decision 262 would
-    /// hold at the top.
+    /// The assistant's turns only: decision 259's tests follow with no
+    /// visitor's message in view, which decision 262 would hold at the top,
+    /// and open at the end, where a visitor's message far up would open the
+    /// thread at it (review round 1, fix 3).
     private static let earlier: [Turn] = (0..<12).map {
-        $0 == 0 || $0 == 3
-            ? .visitor("Question \($0): where is the pharmacy?")
-            : .reply("Turn \($0): Boots is on Level 1, about 2 minutes' walk.", .complete)
+        .reply("Turn \($0): Boots is on Level 1, about 2 minutes' walk.", .complete)
+    }
+
+    /// A visitor's message far up, with the assistant's turns after it.
+    private static let pharmacy = "Where is the pharmacy?"
+    private static let withAQuestionUp: [Turn] = (0..<12).map {
+        $0 == 3 ? .visitor(pharmacy) : .reply("Turn \($0): Boots is on Level 1, about 2 minutes' walk.", .complete)
     }
 
     private static let longReply = String(repeating: "Boots is on Level 1, past the food court, next to the lifts. ", count: 8)
@@ -487,8 +624,8 @@ final class KozmosAIMessageListTests: XCTestCase {
     }
 
     /// Its window shrinking (the keyboard opening under the input, a panel
-    /// resizing) keeps a reader at the end there, and leaves a scrolled-up
-    /// reader where they are.
+    /// resizing) keeps a reader at the end there, with no visitor's message
+    /// in view, and leaves a scrolled-up reader where they are.
     @MainActor func testTheWindowShrinkingAtTheEndStaysAtTheEnd() async throws {
         try await withThread { _, window, scroll in
             window.height = 250
@@ -541,9 +678,10 @@ final class KozmosAIMessageListTests: XCTestCase {
 
     /// A visitor's message the thread already holds never pulls the reader
     /// down: not as they scroll past it, nor as the thread is drawn again
-    /// with the same turns.
+    /// with the same turns, nor as it appears again, mounted anew where it
+    /// was (review round 1, fixes 5 and 6: its `onAppear` runs twice).
     @MainActor func testAVisitorsMessageAlreadyThereNeverPullsTheReaderDown() async throws {
-        try await withThread { thread, _, scroll in
+        try await withThread(Self.withAQuestionUp) { thread, _, scroll in
             for offset: CGFloat in [300, 160, 40, 0, 90] {
                 await self.scroll(scroll, to: offset)
                 XCTAssertEqual(scroll.offset, offset, accuracy: 1, "scrolled to \(offset): \(scroll.described)")
@@ -552,6 +690,123 @@ final class KozmosAIMessageListTests: XCTestCase {
             thread.turns = same
             await kozmosAssistantSettle()
             XCTAssertEqual(scroll.offset, 90, accuracy: 1, "the same turns again: \(scroll.described)")
+            thread.remount[Self.pharmacy, default: 0] += 1
+            await kozmosAssistantSettle()
+            XCTAssertEqual(scroll.offset, 90, accuracy: 1, "it appeared again: \(scroll.described)")
+        }
+    }
+
+    // MARK: Review round 1
+
+    /// Fix 2: the reader leaves the end with any move up: 5 up from the end,
+    /// the thread grows, and they stay where they are.
+    @MainActor func testAReaderWhoMovesUpFiveFromTheEndKeepsTheirPlace() async throws {
+        try await withThread { thread, _, scroll in
+            XCTAssertEqual(scroll.fromEnd, 0, accuracy: 1, "as it opens: \(scroll.described)")
+            await self.scroll(scroll, to: scroll.end - 5)
+            let place = scroll.offset
+            thread.turns.append(.reply("Beside gate 12.", .complete))
+            await kozmosAssistantSettle()
+            XCTAssertEqual(scroll.offset, place, accuracy: 1, "moved up 5: \(scroll.described)")
+        }
+    }
+
+    /// Fix 3: a question and its whole answer arriving together are read
+    /// from the question, 16 below the top.
+    @MainActor func testAQuestionAndItsWholeAnswerArrivingTogetherAreReadFromTheQuestion() async throws {
+        let probe = Probe()
+        try await withThread(probe: probe) { thread, _, scroll in
+            thread.turns += [.visitor(Self.question), .reply(Self.reply(64), .complete)]
+            await kozmosAssistantSettle()
+            XCTAssertEqual(try XCTUnwrap(probe.top), 16, accuracy: 1, "the question at the top: \(scroll.described)")
+            XCTAssertGreaterThan(scroll.fromEnd, 100, "the rest is below the fold: \(scroll.described)")
+        }
+    }
+
+    /// Fix 3: a message taller than the window lands with its top 16 below
+    /// the top.
+    @MainActor func testASentMessageTallerThanTheWindowLandsWithItsTopAtTheTop() async throws {
+        let probe = Probe()
+        let tall = Self.question + " " + String(
+            repeating: "I need step-free access from the east entrance with a pushchair. ", count: 20)
+        try await withThread(probe: probe) { thread, _, scroll in
+            await self.scroll(scroll, to: 100)
+            thread.turns.append(.visitor(tall))
+            await kozmosAssistantSettle()
+            XCTAssertEqual(try XCTUnwrap(probe.top), 16, accuracy: 1, "its top at the top: \(scroll.described)")
+            XCTAssertGreaterThan(scroll.fromEnd, 50, "its end below the fold: \(scroll.described)")
+        }
+    }
+
+    /// Fix 3: it opens where a send would take it, so a thread reopened in
+    /// the middle of a long reply is read from its question.
+    @MainActor func testItOpensWhereASendWouldTakeIt() async throws {
+        let probe = Probe()
+        let turns = Array(Self.earlier.prefix(4)) + [.visitor(Self.question), .reply(Self.reply(64), .streaming)]
+        try await withThread(turns, probe: probe) { _, _, scroll in
+            XCTAssertEqual(try XCTUnwrap(probe.top), 16, accuracy: 1, "opened at the question: \(scroll.described)")
+            XCTAssertGreaterThan(scroll.fromEnd, 100, "the rest is below the fold: \(scroll.described)")
+        }
+    }
+
+    /// Fix 4: a reader at the end stays there as the window shrinks, as far
+    /// as decision 262 allows: a shrink that makes the reply too long to
+    /// show with its question holds the question 16 below the top.
+    @MainActor func testAWindowShrinkingUnderAQuestionInViewHoldsItAtTheTop() async throws {
+        let probe = Probe()
+        try await withThread(probe: probe) { thread, window, scroll in
+            thread.turns += [.visitor(Self.question), .reply("Yes, by the north entrance.", .complete)]
+            await kozmosAssistantSettle()
+            XCTAssertEqual(scroll.fromEnd, 0, accuracy: 1, "the send: \(scroll.described)")
+            XCTAssertGreaterThan(try XCTUnwrap(probe.top), 100, "the question well in view")
+            window.height = 100
+            await kozmosAssistantSettle()
+            XCTAssertEqual(try XCTUnwrap(probe.top), 16, accuracy: 1, "held at the top: \(scroll.described)")
+        }
+    }
+
+    /// Fix 5: older history inserted above sends nothing: a reader at the top
+    /// stays there.
+    @MainActor func testOlderHistoryInsertedAboveSendsNothing() async throws {
+        try await withThread(Self.withAQuestionUp) { thread, _, scroll in
+            await self.scroll(scroll, to: 0)
+            thread.turns.insert(contentsOf: [.visitor("Where are the toilets?"), .reply("By gate 3.", .complete)], at: 0)
+            await kozmosAssistantSettle()
+            XCTAssertEqual(scroll.offset, 0, accuracy: 1, "older history: \(scroll.described)")
+        }
+    }
+
+    /// Fix 5: a visitor's message mounted again where it was, its key
+    /// changed, sends nothing; one appended does.
+    @MainActor func testAMessageMountedAgainWhereItWasSendsNothing() async throws {
+        try await withThread { thread, _, scroll in
+            thread.turns += [.visitor(Self.pharmacy), .reply("Boots, on Level 1.", .complete)]
+            await kozmosAssistantSettle()
+            XCTAssertEqual(scroll.fromEnd, 0, accuracy: 1, "appended: \(scroll.described)")
+            await self.scroll(scroll, to: 100)
+            thread.remount[Self.pharmacy, default: 0] += 1
+            await kozmosAssistantSettle()
+            XCTAssertEqual(scroll.offset, 100, accuracy: 1, "mounted again: \(scroll.described)")
+        }
+    }
+
+    /// Fix 5: the message following holds is the visitor's lowest, not the
+    /// last mounted.
+    @MainActor func testFollowingHoldsTheLowestMessageNotTheLastMounted() async throws {
+        let probe = Probe()
+        try await withThread(probe: probe) { thread, _, scroll in
+            thread.turns += [.visitor(Self.pharmacy), .reply("Boots, on Level 1.", .complete)]
+            await kozmosAssistantSettle()
+            thread.turns += [.visitor(Self.question)]
+            await kozmosAssistantSettle()
+            XCTAssertEqual(scroll.fromEnd, 0, accuracy: 1, "the send: \(scroll.described)")
+            // The earlier message is mounted again: the last mounted.
+            thread.remount[Self.pharmacy, default: 0] += 1
+            await kozmosAssistantSettle()
+            XCTAssertEqual(scroll.fromEnd, 0, accuracy: 1, "not a send: \(scroll.described)")
+            thread.turns.append(.reply(Self.reply(64), .streaming))
+            await kozmosAssistantSettle()
+            XCTAssertEqual(try XCTUnwrap(probe.top), 16, accuracy: 1, "held at the lowest: \(scroll.described)")
         }
     }
 

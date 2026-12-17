@@ -18,14 +18,17 @@ string leaves it out, for a product that names the speaker where everyone can
 see it.
 
 Answered by the owner 17 Dec: a message the visitor sends brings the thread
-to its end. Added to an `AIMessageList`, it brings the thread there, however
-far up the visitor had scrolled: the message they just sent is in view, and the
-reply after it is followed from there. It does so once, as it is added —
-scrolling past it later, or the thread rendering the same turns again, does
-not — and not at all while the thread's `followLatest` is off. Outside a
-thread it does nothing.
+to its end. Added to an `AIMessageList` below the turns that were there, it
+brings the thread there, however far up the visitor had scrolled, or, where
+the end would put it above the top, to the message 16px below the top
+(decision 262): the message they just sent is in view, and the reply after it
+is followed from there. It does so once, as it is added. Scrolling past it
+later, the thread rendering the same turns again, older history inserted
+above it, or the message mounted again where it was with a new key, does not;
+nor does anything while the thread's `followLatest` is off. Outside a thread
+it does nothing.
 
-While it is the visitor's latest message and in view, the thread never
+While it is the visitor's lowest message and in view, the thread never
 follows a reply so far that it goes above the top (decision 262): a long
 reply is read from this question, the start of the answer in view and the
 rest below the fold.
@@ -36,7 +39,8 @@ rest below the fold.
 ## Implementation
 
 `KozmosUserMessage` on SwiftUI and Compose brings its `KozmosAIMessageList` to
-its end in the same way, once, as it appears in the thread. Vue's
+its end in the same way, once, as it appears below the turns: the thread
+judges it from where its turns ended before. Vue's
 `KozmosUserMessage` has no thread to tell yet: Vue's AIMessageList is still to
 be ported, and brings this with it.
 

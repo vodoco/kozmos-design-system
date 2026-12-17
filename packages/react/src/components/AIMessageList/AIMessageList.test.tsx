@@ -33,8 +33,8 @@ describe("AIMessageList", () => {
 });
 
 // Decision 259: the thread follows its growth only while the reader is at
-// its end, within 16px of the bottom, judged from where they were before the
-// growth; a reader who scrolled up keeps their place. jsdom lays nothing out,
+// its end, within 16px of the bottom; a reader who scrolled up, by any
+// amount, keeps their place until they scroll back down. jsdom lays nothing out,
 // so the thread's box is this one: how tall its turns are, the window onto
 // them, and how far it is scrolled, clamped as a browser clamps it.
 describe("AIMessageList keeps the reader's place (decision 259)", () => {
@@ -150,11 +150,9 @@ describe("AIMessageList keeps the reader's place (decision 259)", () => {
     );
   }
 
-  const first = [
-    reply("Hello"),
-    visitor("Where is the lift?", 300),
-    reply("Here"),
-  ];
+  // The assistant's turns only: decision 259's tests follow with no
+  // visitor's message in view, which decision 262 would hold at the top.
+  const first = [reply("Hello"), reply("The lift is"), reply("Here")];
 
   /** The thread changes, as React commits it, and its observers run. */
   async function grow(
@@ -175,7 +173,7 @@ describe("AIMessageList keeps the reader's place (decision 259)", () => {
     fireEvent.scroll(screen.getByRole("log"));
   }
 
-  /** The thread's window changes size: the keyboard, a panel resizing. */
+  /** The thread's box changes size: a product resizing its panel. */
   function resize(window: number) {
     box.window = window;
     box.top = Math.min(box.top, end());
@@ -242,10 +240,10 @@ describe("AIMessageList keeps the reader's place (decision 259)", () => {
     expect(box.top, "and on from there").toBe(1000);
   });
 
-  it("stays at the end when its window shrinks there, and keeps a scrolled-up reader's place", () => {
+  it("stays at the end when its box shrinks there, and keeps a scrolled-up reader's place", () => {
     render(<Thread turns={first} />);
     expect(box.top).toBe(600);
-    // The on-screen keyboard opens under the input: 150 less window.
+    // A product's panel loses 150.
     resize(250);
     expect(box.top, "at the end").toBe(750);
 
@@ -254,12 +252,46 @@ describe("AIMessageList keeps the reader's place (decision 259)", () => {
     expect(box.top, "scrolled up").toBe(100);
   });
 
-  it("follows without a ResizeObserver, as without a MutationObserver it still opens at its end", async () => {
+  it("follows without a ResizeObserver", async () => {
     vi.stubGlobal("ResizeObserver", undefined);
     const { rerender } = render(<Thread turns={first} />);
     expect(box.top).toBe(600);
     await grow(rerender, <Thread turns={[...first, reply("B")]} />, 1100);
     expect(box.top).toBe(700);
+  });
+
+  it("opens at its end without a MutationObserver", () => {
+    vi.stubGlobal("MutationObserver", undefined);
+    render(<Thread turns={first} />);
+    expect(box.top).toBe(600);
+  });
+
+  // Review round 1, fix 2: leaving the end is any move up. A slow drag or a
+  // trackpad's first few pixels up from the end is the reader leaving it,
+  // not 16px of slack to be pulled back from.
+  it("leaves a reader who moved up from the end by 5 where they are as the thread grows by 20", async () => {
+    const { rerender } = render(<Thread turns={first} />);
+    expect(box.top).toBe(600);
+    scrollTo(595);
+    await grow(rerender, <Thread turns={[...first, reply("B")]} />, 1020);
+    expect(box.top, "moved up 5, then 20 more").toBe(595);
+    // Back down within 16 of the end: they rejoin it.
+    scrollTo(610);
+    await grow(
+      rerender,
+      <Thread turns={[...first, reply("B", "Bee")]} />,
+      1040,
+    );
+    expect(box.top, "back at the end").toBe(640);
+  });
+
+  it("leaves a reader who moved up before the scroll was reported, as growth lands first", async () => {
+    const { rerender } = render(<Thread turns={first} />);
+    // The reader's move and the growth reach the thread in one task: the
+    // observer runs before the scroll event.
+    box.top = 597;
+    await grow(rerender, <Thread turns={[...first, reply("B")]} />, 1020);
+    expect(box.top).toBe(597);
   });
 
   it("never scrolls with followLatest off: not as it opens, grows, shrinks, or the visitor sends", async () => {
@@ -416,6 +448,116 @@ describe("AIMessageList keeps the reader's place (decision 259)", () => {
       turns = [...turns, reply("Welcome", "You're welcome. ".repeat(40))];
       await grow(rerender, <Thread turns={turns} />, 2200);
       expect(box.top, "stopped at the newer question").toBe(1594);
+    });
+
+    // Review round 1, fix 3: a send is held by decision 262 too.
+    it("reads a question and its whole answer that arrive together from the question", async () => {
+      const { rerender } = render(<Thread turns={first} />);
+      expect(box.top).toBe(600);
+      const turns = [
+        ...first,
+        visitor("Is it step free?", 1100),
+        reply("Yes", "A long reply. ".repeat(40)),
+      ];
+      await grow(rerender, <Thread turns={turns} />, 2000);
+      expect(box.top, "the question 16 below the top").toBe(1084);
+    });
+
+    it("lands a sent message taller than the window with its top 16 below the top", async () => {
+      const { rerender } = render(<Thread turns={first} />);
+      scrollTo(100);
+      const turns = [...first, visitor("A long question. ".repeat(30), 1100)];
+      await grow(rerender, <Thread turns={turns} />, 1700);
+      expect(box.top).toBe(1084);
+    });
+
+    it("opens where a send would take it: a reopened long reply is read from its question", () => {
+      const long = [
+        reply("Hello"),
+        visitor("Is it step free?", 300),
+        reply("Yes", "A long reply. ".repeat(40)),
+      ];
+      const { unmount } = render(<Thread turns={long} />);
+      expect(box.top, "opened mid-reply").toBe(284);
+      unmount();
+      box.top = 0;
+      render(<Thread turns={long} />);
+      expect(box.top, "reopened").toBe(284);
+    });
+
+    it("opens at its end when the reply after the visitor's message is short", () => {
+      render(
+        <Thread
+          turns={[
+            reply("Hello"),
+            visitor("Is it step free?", 700),
+            reply("Yes"),
+          ]}
+        />,
+      );
+      expect(box.top).toBe(600);
+    });
+
+    // Review round 1, fix 4: a box shrinking yields to decision 262.
+    it("holds a question in view 16 below the top as the box shrinks under it", async () => {
+      const { rerender } = render(<Thread turns={first} />);
+      await sendAt(rerender, 1200);
+      expect(box.top, "the send: the end, the question 300 down").toBe(800);
+      resize(100);
+      expect(box.top, "the question 16 below the top").toBe(1084);
+    });
+
+    // Review round 1, fix 5: only a message added below the turns is sent.
+    it("is not sent by older history inserted above: a reader at the top stays there", async () => {
+      const { rerender } = render(<Thread turns={first} />);
+      const latest = visitor("Is it step free?", 1000);
+      let turns = [...first, latest, reply("Yes")];
+      await grow(rerender, <Thread turns={turns} />, 1100);
+      expect(box.top, "the send").toBe(700);
+      scrollTo(0);
+      // 300 of older history above: the latest question moves down with it.
+      turns = [
+        visitor("Where is the pharmacy?", 16),
+        reply("Before"),
+        ...first,
+        { ...latest, at: 1300 },
+        reply("Yes"),
+      ];
+      await grow(rerender, <Thread turns={turns} />, 1400);
+      expect(box.top).toBe(0);
+    });
+
+    it("is not sent by a message mounted again where it was, its key changed", async () => {
+      const { rerender } = render(<Thread turns={first} />);
+      const local = visitor("Is it step free?", 1000);
+      const turns = [...first, local, reply("Yes")];
+      await grow(rerender, <Thread turns={turns} />, 1100);
+      expect(box.top, "the send").toBe(700);
+      scrollTo(100);
+      const rekeyed = [...first, { ...local, key: "server-1" }, reply("Yes")];
+      await grow(rerender, <Thread turns={rekeyed} />, 1100);
+      expect(box.top, "the same message, a new key").toBe(100);
+    });
+
+    it("holds the visitor's lowest message, not the one mounted last", async () => {
+      const { rerender } = render(<Thread turns={first} />);
+      const earlier = visitor("Where is the lift?", 1000);
+      let turns = [...first, earlier, reply("Here")];
+      await grow(rerender, <Thread turns={turns} />, 1100);
+      turns = [...turns, visitor("Is it step free?", 1100)];
+      await grow(rerender, <Thread turns={turns} />, 1160);
+      expect(box.top, "the send").toBe(760);
+      // The earlier message is mounted again, its key changed.
+      turns = [
+        ...first,
+        { ...earlier, key: "server-1" },
+        ...turns.slice(first.length + 1),
+      ];
+      await grow(rerender, <Thread turns={turns} />, 1160);
+      expect(box.top, "not a send").toBe(760);
+      turns = [...turns, reply("Yes", "A long reply. ".repeat(40))];
+      await grow(rerender, <Thread turns={turns} />, 1600);
+      expect(box.top, "held at the lowest question").toBe(1084);
     });
 
     it("moves nothing with followLatest off", async () => {

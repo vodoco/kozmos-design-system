@@ -11,14 +11,16 @@ import SwiftUI
 /// reads a turn added to it.
 ///
 /// Answered by the owner 17 Dec: a message the visitor sends brings the
-/// thread to its end. Added to a `KozmosAIMessageList`, it brings the thread
-/// there however far up the visitor had scrolled, so the message they just
-/// sent is in view and the reply after it is followed (decision 259, as
-/// React's UserMessage). Once, as it is added; nothing while the thread's
-/// `followLatest` is off, and nothing outside a thread. While it is the
-/// visitor's latest message and in view, the thread never follows a reply so
-/// far that it goes above the top: a long reply is read from this question
-/// (decision 262).
+/// thread to its end. Added to a `KozmosAIMessageList` below its turns, it
+/// brings the thread there however far up the visitor had scrolled, or,
+/// where the end would put it above the top, to the message 16 below the top,
+/// so the message they just sent is in view and the reply after it is
+/// followed (decisions 259 and 262, as React's UserMessage). Once, as it is
+/// added: older history inserted above it, or the message mounted again
+/// where it was, does not; nothing while the thread's `followLatest` is off,
+/// and nothing outside a thread. While it is the visitor's lowest message
+/// and in view, the thread never follows a reply so far that it goes above
+/// the top: a long reply is read from this question (decision 262).
 public struct KozmosUserMessage: View {
     let text: String
     let speakerLabel: String

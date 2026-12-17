@@ -9,7 +9,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,15 +50,19 @@ import com.kozmos.tokens.KozmosThemeTokens
  * once as it arrives, politely, as React's log reads it.
  *
  * Answered by the owner 17 Dec: a message the visitor sends brings the thread
- * to its end. Added to a KozmosAIMessageList, it brings the thread there
- * however far up the visitor had scrolled, so the message they just sent is in view and
- * the reply after it is followed (decision 259, as React's UserMessage).
- * Once, as it is first composed: the thread is a Column, not a lazy list, so
- * that is when it is added, and scrolling past it or recomposing the same
- * turns does not. While it is in view the thread never follows a reply so far
- * that it goes above the top: a long reply is read from this question, its
- * start in view and the rest below the fold (decision 262). Nothing while the
- * thread's followLatest is off, and nothing outside a thread.
+ * to its end. Added to a KozmosAIMessageList below its turns, it brings the
+ * thread there however far up the visitor had scrolled, or, where the end
+ * would put it above the top, to the message 16 dp below the top, so the
+ * message they just sent is in view and the reply after it is followed
+ * (decisions 259 and 262, as React's UserMessage). The thread judges it once,
+ * as it is first placed: the thread is a Column, not a lazy list, so that is
+ * when it is added. Scrolling past it, recomposing it, older history inserted
+ * above it, or the message composed anew where it was (its key changed), does
+ * not. While it is the visitor's lowest message and in view, the thread never
+ * follows a reply so far that it goes above the top: a long reply is read
+ * from this question, its start in view and the rest below the fold
+ * (decision 262). Nothing while the thread's followLatest is off, and nothing
+ * outside a thread.
  */
 @Composable
 fun KozmosUserMessage(
@@ -69,12 +73,22 @@ fun KozmosUserMessage(
     val spoken = KozmosAssistantAnnouncement.visitor(text, speakerLabel)
     KozmosAssistantTurnVoice(status = null, arrival = { spoken })
     val thread = LocalKozmosThreadEnd.current
-    // Where it is, for the thread to hold in view (decision 262).
+    // Where it is, for the thread to judge it a send and hold it in view
+    // (decision 262), while it is in the thread.
     val sent = remember { KozmosSentMessage() }
-    LaunchedEffect(Unit) { thread?.sent(sent) }
+    DisposableEffect(thread, sent) {
+        thread?.add(sent)
+        onDispose { thread?.remove(sent) }
+    }
     val shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusContainer)
     Box(
-        modifier.fillMaxWidth().onGloballyPositioned { sent.coordinates = it },
+        modifier.fillMaxWidth().onGloballyPositioned {
+            sent.coordinates = it
+            if (!sent.placed) {
+                sent.placed = true
+                thread?.placed(sent)
+            }
+        },
         contentAlignment = Alignment.TopEnd
     ) {
         Box(

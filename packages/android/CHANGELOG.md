@@ -22,13 +22,16 @@ Native source changes on `main` after the 0.19.0 snapshot below. Nothing here is
   with `timedOutLabel` when it has no words. `trailing` sits beside the bubble at its own width and `actionCard` under
   it. The thread is a traversal group named by `label` with one polite region: a turn that arrives says itself once, a
   reply again once when its status changes, never for the words it grows by nor for the turns it appeared with, and
-  `live = false` quiets it, wherever the reader has scrolled. With `followLatest` on it keeps the reader's place, as
-  React's does (decision 259): it follows its growth only while the reader is within 16 dp of the end, judged from
-  where they were before the growth, leaves a reader who scrolled up where they are until they scroll back down, stays
-  at the end when its own height shrinks there, goes to its end when a `KozmosUserMessage` is added (answered by the
-  owner, 17 Dec), stops with the visitor's latest message 16 dp below the top while it is in view, so a long reply is
-  read from its question (decision 262, GAP-064), and never moves against a scroll in progress; `scrollState` is a
-  Compose addition. The input bar's field, microphone and send follow React's
+  `live = false` quiets it, wherever the reader has scrolled. With `followLatest` on it keeps the reader's place by
+  React's rule (decision 259): it follows its growth only while the reader is within 16 dp of the end, which they leave
+  with any move up, leaves a reader who scrolled up where they are until a scroll down brings them back within 16 dp,
+  keeps a reader at the end there as its own height shrinks, as far as decision 262 allows, goes to its end when a
+  `KozmosUserMessage` is added below its turns (answered by the owner, 17 Dec), or to the message 16 dp below the top
+  where the end would put it above, and opens the same way; older history inserted above, or a message composed anew
+  where it was, is not a send. It stops with the visitor's lowest message 16 dp below the top while it is in view, so
+  a long reply is read from its question (decision 262, GAP-064). Unlike React, it never moves against a scroll in
+  progress, the reader's drag or fling or the product's own: it judges the thread again as the scroll ends, and a
+  message sent during one lands then. `scrollState` is a Compose addition. The input bar's field, microphone and send follow React's
   rules: only trimmed words are sent, never from a disabled bar; the microphone is named for what a press does, is
   said to be off but stays a Tab stop when it cannot start one, and a live conversation can always be ended; the empty
   field says where a live one is, and a polite region says each state it moves to, and that it ended. The panel fills

@@ -1,5 +1,6 @@
 package com.kozmos.components.aimessagelist
 
+import androidx.compose.foundation.MutatePriority
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
@@ -8,14 +9,19 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.kozmos.components.LiveSemantics
 import com.kozmos.components.actioncard.KozmosActionCard
@@ -26,6 +32,8 @@ import com.kozmos.components.semanticsPaparazzi
 import com.kozmos.components.themeprovider.KozmosMaterialTheme
 import com.kozmos.components.usermessage.KozmosUserMessage
 import com.kozmos.contracts.KozmosAIMessageStatus
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -37,9 +45,12 @@ import org.junit.Test
  * label, a polite region its turns are said through once each, never for
  * the turns it appeared with nor for the words a reply grows by, silent with
  * [live] off; and React's following rule (decision 259) — it follows its
- * growth only while the reader is at the end, judged from before the growth,
- * keeps a scrolled-up reader's place, and goes to its end when the visitor
- * sends.
+ * growth only while the reader is at the end, which they leave with any move
+ * up, keeps a scrolled-up reader's place, and goes to its end when the
+ * visitor sends, or to the message 16 dp below the top (decision 262).
+ *
+ * Not run by the author of review round 1 (no Gradle there): the values are
+ * derived by hand and the lead runs them in the Linux container.
  */
 class KozmosAIMessageListTest {
     @get:Rule val paparazzi = semanticsPaparazzi()
@@ -308,8 +319,20 @@ class KozmosAIMessageListTest {
         val top get() = question - thread
     }
 
-    /** The question the probe measures. */
+    /** The question the probe measures: a visitor's turn that starts with it. */
     private val question = "Is it step free from the east entrance?"
+
+    /**
+     * How many times each visitor's turn, by its words, has been composed
+     * anew: a new identity, as a product changing its key.
+     */
+    private class Remount {
+        val counts = mutableStateMapOf<String, Int>()
+        operator fun get(turn: String) = counts[turn] ?: 0
+        fun again(turn: String) {
+            counts[turn] = this[turn] + 1
+        }
+    }
 
     /**
      * A thread [Room.height] dp tall of [turns], measured into [seen]: a turn
@@ -323,7 +346,8 @@ class KozmosAIMessageListTest {
         turns: List<String>,
         room: Room = Room(300),
         followLatest: Boolean = true,
-        probe: Probe = Probe()
+        probe: Probe = Probe(),
+        remount: Remount = Remount()
     ) = KozmosMaterialTheme {
         Box {
             KozmosAIMessageList(
@@ -337,11 +361,13 @@ class KozmosAIMessageListTest {
             ) {
                 turns.forEach { turn ->
                     when {
-                        turn == "?$question" -> KozmosUserMessage(
-                            question,
-                            Modifier.onGloballyPositioned { probe.question = it.positionInRoot().y }
-                        )
-                        turn.startsWith("?") -> KozmosUserMessage(turn.drop(1))
+                        turn.startsWith("?$question") -> key(remount[turn]) {
+                            KozmosUserMessage(
+                                turn.drop(1),
+                                Modifier.onGloballyPositioned { probe.question = it.positionInRoot().y }
+                            )
+                        }
+                        turn.startsWith("?") -> key(remount[turn]) { KozmosUserMessage(turn.drop(1)) }
                         else -> KozmosAIMessage(turn)
                     }
                 }
@@ -349,10 +375,15 @@ class KozmosAIMessageListTest {
         }
     }
 
-    // The visitor's turns are the first few only: decision 259's tests follow
-    // with no visitor's message in view, which decision 262 would hold at the
-    // top.
-    private val earlier = List(10) { if (it == 0 || it == 3) "?Question $it" else "Answer $it: Boots, on Level 1." }
+    // The assistant's turns only: decision 259's tests follow with no
+    // visitor's message in view, which decision 262 would hold at the top,
+    // and open at the end, where a visitor's message far up would open the
+    // thread at it (review round 1, fixes 3 and 7).
+    private val earlier = List(10) { "Answer $it: Boots, on Level 1." }
+
+    /** A visitor's message far up, the assistant's turns after it. */
+    private val pharmacy = "?Where is the pharmacy?"
+    private val withAQuestionUp = List(10) { if (it == 3) pharmacy else "Answer $it: Boots, on Level 1." }
 
     private val longReply = "Boots is on Level 1, past the food court on the left, next to the lifts. ".repeat(6)
 
@@ -467,8 +498,9 @@ class KozmosAIMessageListTest {
     @Test fun aMessageTheVisitorSendsBringsTheThreadToItsEnd() {
         val scroll = ScrollState(0)
         val seen = Measured(scroll)
+        val probe = Probe()
         val turns = mutableStateListOf<String>().apply { addAll(earlier) }
-        paparazzi.live(content = { FollowedThread(scroll, seen, turns) }) {
+        paparazzi.live(content = { FollowedThread(scroll, seen, turns, probe = probe) }) {
             measured(seen)
             frames(2)
             val place = scroll.maxValue / 3
@@ -478,30 +510,41 @@ class KozmosAIMessageListTest {
             frames(4)
             assertEquals("an assistant turn leaves them: $seen", place, scroll.value)
 
-            turns += "?Is it step free?"
+            turns += "?$question"
             frames(4)
             assertEquals("the visitor's message: $seen", scroll.maxValue, scroll.value)
 
+            // A short reply, the question and all of it in view: followed to
+            // the end. (A long one is held at its question: decision 262,
+            // aLongReplyIsFollowedUntilItsQuestionReachesTheTop.)
             turns += "Yes"
             frames(4)
-            turns[turns.lastIndex] = longReply
+            turns[turns.lastIndex] = reply(1)
             frames(4)
             assertEquals("the reply after it: $seen", scroll.maxValue, scroll.value)
+            assertTrue("the question still well in view: ${probe.top}", probe.top > px(16))
         }
     }
 
     /**
      * A visitor's message the thread already holds never pulls the reader
      * down: not as they scroll past it, nor as the same turns are composed
-     * again.
+     * again, nor as the message itself recomposes with new words, nor as it
+     * is composed anew where it was (review round 1, fixes 5 and 6). Its
+     * recomposition fails a thread that hears the message on every
+     * composition (React's old `LaunchedEffect(Unit)` swapped for a
+     * `SideEffect`, or a judgement at every placement with no line); its
+     * new composition fails one that takes every new message for a send.
      */
     @Test fun aVisitorsMessageAlreadyThereNeverPullsTheReaderDown() {
         val scroll = ScrollState(0)
         val seen = Measured(scroll)
+        val remount = Remount()
+        val turns = mutableStateListOf<String>().apply { addAll(withAQuestionUp) }
         var pass by mutableStateOf(0)
         paparazzi.live(content = {
             // Read here, so each pass composes the same turns again.
-            if (pass >= 0) FollowedThread(scroll, seen, earlier.toList())
+            if (pass >= 0) FollowedThread(scroll, seen, turns, remount = remount)
         }) {
             measured(seen)
             frames(2)
@@ -511,11 +554,22 @@ class KozmosAIMessageListTest {
                 assertEquals("scrolled to $place: $seen", place, scroll.value)
             }
             val place = scroll.value
-            val before = recompositions
+            var before = recompositions
             pass++
             frames(4)
             assertTrue("the same turns were composed again", recompositions > before)
             assertEquals("after the same turns again: $seen", place, scroll.value)
+
+            // The same message, new words: recomposed, not composed anew.
+            before = recompositions
+            turns[3] = "$pharmacy Is it open now? It closes at 22:00 on weekdays, I think."
+            frames(4)
+            assertTrue("the message recomposed", recompositions > before)
+            assertEquals("it recomposed: $seen", place, scroll.value)
+
+            remount.again(turns[3])
+            frames(4)
+            assertEquals("it was composed anew: $seen", place, scroll.value)
         }
     }
 
@@ -530,7 +584,10 @@ class KozmosAIMessageListTest {
                         Modifier.width(360.dp).height(240.dp).onSizeChanged { seen.box = it.height },
                         scrollState = scroll
                     ) {
-                        KozmosUserMessage("How do I get to the pharmacy?")
+                        // The assistant's turns only: under a visitor's
+                        // message decision 262 holds the message at the top
+                        // (aLongReplyUnderItsQuestionIsReadFromTheQuestion).
+                        KozmosAIMessage("Hello, how can I help?")
                         KozmosAIMessage(words, status = KozmosAIMessageStatus.Streaming)
                     }
                 }
@@ -548,6 +605,50 @@ class KozmosAIMessageListTest {
             }
             assertTrue("the reply outgrew the box: $seen", scroll.maxValue > 0)
             assertEquals("its last line is in view: $seen", scroll.maxValue, scroll.value)
+        }
+    }
+
+    /**
+     * Review round 1, fix 7: aLongReplyIsFollowedAsItGrows with the visitor's
+     * question first, as it was before decision 262. The question starts 16 dp
+     * below the top, so following never moves: the reply grows below the
+     * fold, read from its question.
+     */
+    @Test fun aLongReplyUnderItsQuestionIsReadFromTheQuestion() {
+        val scroll = ScrollState(0)
+        val seen = Measured(scroll)
+        val probe = Probe()
+        var words by mutableStateOf("Boots")
+        paparazzi.live(content = {
+            KozmosMaterialTheme {
+                Box {
+                    KozmosAIMessageList(
+                        Modifier
+                            .width(360.dp)
+                            .height(240.dp)
+                            .onSizeChanged { seen.box = it.height }
+                            .onGloballyPositioned { probe.thread = it.positionInRoot().y },
+                        scrollState = scroll
+                    ) {
+                        KozmosUserMessage(
+                            "How do I get to the pharmacy?",
+                            Modifier.onGloballyPositioned { probe.question = it.positionInRoot().y }
+                        )
+                        KozmosAIMessage(words, status = KozmosAIMessageStatus.Streaming)
+                    }
+                }
+            }
+        }) {
+            measured(seen)
+            frames(2)
+            assertEquals("it fits at first: $seen", 0, scroll.maxValue)
+            repeat(12) {
+                words += " is on Level 1, past the food court on the left, next to the lifts."
+                frames(4)
+                assertEquals("after ${it + 1} more words, it stays at the top: $seen", 0, scroll.value)
+            }
+            assertTrue("the reply outgrew the box: $seen", scroll.maxValue > px(16))
+            assertEquals("the question 16 dp below the top: $seen", px(16).toFloat(), probe.top, 1f)
         }
     }
 
@@ -629,6 +730,248 @@ class KozmosAIMessageListTest {
             turns[turns.lastIndex] = reply(72)
             frames(4)
             assertEquals("followed: $seen", scroll.maxValue, scroll.value)
+        }
+    }
+
+    // Review round 1
+
+    /** Fix 2: the reader leaves the end with any move up: 5 dp up, the thread grows, and they stay. */
+    @Test fun aReaderWhoMovesUpFiveFromTheEndKeepsTheirPlace() {
+        val scroll = ScrollState(0)
+        val seen = Measured(scroll)
+        val turns = mutableStateListOf<String>().apply { addAll(earlier) }
+        paparazzi.live(content = { FollowedThread(scroll, seen, turns) }) {
+            measured(seen)
+            frames(2)
+            assertEquals("at the end as it appears: $seen", scroll.maxValue, scroll.value)
+            val place = scroll.maxValue - px(5)
+            scroll.scrollTo(place)
+            frames(2)
+            turns += "Beside gate 12."
+            frames(4)
+            assertEquals("moved up 5 dp: $seen", place, scroll.value)
+        }
+    }
+
+    /** A scroll in progress at the reader's priority that moves nothing: a finger resting on the thread. */
+    private suspend fun ScrollState.held(frames: Int) = scroll(MutatePriority.UserInput) {
+        repeat(frames) {
+            scrollBy(0f)
+            withFrameNanos { }
+        }
+    }
+
+    /**
+     * Fix 1: growth during a scroll in progress is taken in as it ends. The
+     * reader rests a finger on the thread at its end while a turn arrives;
+     * nothing moves against them, and as they let go the thread follows.
+     */
+    @Test fun growthDuringAScrollInProgressIsFollowedAsItEnds() {
+        val scroll = ScrollState(0)
+        val seen = Measured(scroll)
+        val turns = mutableStateListOf<String>().apply { addAll(earlier) }
+        paparazzi.live(content = { FollowedThread(scroll, seen, turns) }) {
+            measured(seen)
+            frames(2)
+            val end = scroll.value
+            assertEquals("at the end as it appears: $seen", scroll.maxValue, end)
+            coroutineScope {
+                val drag = launch { scroll.held(12) }
+                frames(2)
+                assertTrue("a scroll is in progress", scroll.isScrollInProgress)
+                turns += "Beside gate 12."
+                frames(4)
+                assertTrue("the thread grew: $seen", scroll.maxValue > end)
+                assertEquals("nothing moves against the drag: $seen", end, scroll.value)
+                drag.join()
+            }
+            frames(4)
+            assertEquals("followed as the drag ended: $seen", scroll.maxValue, scroll.value)
+        }
+    }
+
+    /** Fix 1: a message the visitor sends during a drag lands as the drag ends. */
+    @Test fun aSendDuringADragLandsAsItEnds() {
+        val scroll = ScrollState(0)
+        val seen = Measured(scroll)
+        val turns = mutableStateListOf<String>().apply { addAll(earlier) }
+        paparazzi.live(content = { FollowedThread(scroll, seen, turns) }) {
+            measured(seen)
+            frames(2)
+            val place = scroll.maxValue / 3
+            scroll.scrollTo(place)
+            frames(2)
+            coroutineScope {
+                val drag = launch { scroll.held(12) }
+                frames(2)
+                turns += "?Is it step free?"
+                frames(4)
+                assertEquals("nothing moves against the drag: $seen", place, scroll.value)
+                drag.join()
+            }
+            frames(4)
+            assertEquals("the send, as the drag ended: $seen", scroll.maxValue, scroll.value)
+        }
+    }
+
+    /** Fix 3: a question and its whole answer arriving together are read from the question, 16 dp below the top. */
+    @Test fun aQuestionAndItsWholeAnswerArrivingTogetherAreReadFromTheQuestion() {
+        val scroll = ScrollState(0)
+        val seen = Measured(scroll)
+        val probe = Probe()
+        val turns = mutableStateListOf<String>().apply { addAll(earlier) }
+        paparazzi.live(content = { FollowedThread(scroll, seen, turns, probe = probe) }) {
+            measured(seen)
+            frames(2)
+            turns += listOf("?$question", reply(64))
+            frames(4)
+            assertEquals("the question 16 dp below the top: $seen", px(16).toFloat(), probe.top, 1f)
+            assertTrue("the rest is below the fold: $seen", scroll.maxValue - scroll.value > px(100))
+        }
+    }
+
+    /** Fix 3: a message taller than the window lands with its top 16 dp below the top. */
+    @Test fun aSentMessageTallerThanTheWindowLandsWithItsTopAtTheTop() {
+        val scroll = ScrollState(0)
+        val seen = Measured(scroll)
+        val probe = Probe()
+        val turns = mutableStateListOf<String>().apply { addAll(earlier) }
+        val tall = "?$question " + "I need step-free access from the east entrance with a pushchair. ".repeat(12)
+        paparazzi.live(content = { FollowedThread(scroll, seen, turns, probe = probe) }) {
+            measured(seen)
+            frames(2)
+            scroll.scrollTo(scroll.maxValue / 3)
+            frames(2)
+            turns += tall
+            frames(4)
+            assertEquals("its top 16 dp below the top: $seen", px(16).toFloat(), probe.top, 1f)
+            assertTrue("its end is below the fold: $seen", scroll.maxValue - scroll.value > px(50))
+        }
+    }
+
+    /** Fix 3: it opens where a send would take it: a thread reopened mid-reply is read from its question. */
+    @Test fun itOpensWhereASendWouldTakeIt() {
+        val scroll = ScrollState(0)
+        val seen = Measured(scroll)
+        val probe = Probe()
+        val turns = earlier.take(4) + listOf("?$question", reply(64))
+        paparazzi.live(content = { FollowedThread(scroll, seen, turns, probe = probe) }) {
+            measured(seen)
+            frames(2)
+            assertEquals("opened at the question: $seen", px(16).toFloat(), probe.top, 1f)
+            assertTrue("the rest is below the fold: $seen", scroll.maxValue - scroll.value > px(100))
+        }
+    }
+
+    /**
+     * Fix 4: a reader at the end stays there as the window shrinks, as far as
+     * decision 262 allows: a shrink that makes the reply too long to show
+     * with its question holds the question 16 dp below the top.
+     */
+    @Test fun aWindowShrinkingUnderAQuestionInViewHoldsItAtTheTop() {
+        val scroll = ScrollState(0)
+        val seen = Measured(scroll)
+        val probe = Probe()
+        val room = Room(300)
+        val turns = mutableStateListOf<String>().apply { addAll(earlier) }
+        paparazzi.live(content = { FollowedThread(scroll, seen, turns, room, probe = probe) }) {
+            measured(seen)
+            frames(2)
+            turns += listOf("?$question", reply(1))
+            frames(4)
+            assertEquals("the send: $seen", scroll.maxValue, scroll.value)
+            assertTrue("the question well in view: ${probe.top}", probe.top > px(40))
+            room.height = 100
+            frames(4)
+            assertEquals("held at the top: $seen", px(16).toFloat(), probe.top, 1f)
+        }
+    }
+
+    /** Fix 5: older history inserted above sends nothing: a reader at the top stays there. */
+    @Test fun olderHistoryInsertedAboveSendsNothing() {
+        val scroll = ScrollState(0)
+        val seen = Measured(scroll)
+        val turns = mutableStateListOf<String>().apply { addAll(withAQuestionUp) }
+        paparazzi.live(content = { FollowedThread(scroll, seen, turns) }) {
+            measured(seen)
+            frames(2)
+            scroll.scrollTo(0)
+            frames(2)
+            turns.addAll(0, listOf("?Where are the toilets?", "By gate 3."))
+            frames(4)
+            assertEquals("older history: $seen", 0, scroll.value)
+        }
+    }
+
+    /** Fix 5: a visitor's message composed anew where it was, its key changed, sends nothing; one appended does. */
+    @Test fun aMessageComposedAnewWhereItWasSendsNothing() {
+        val scroll = ScrollState(0)
+        val seen = Measured(scroll)
+        val remount = Remount()
+        val turns = mutableStateListOf<String>().apply { addAll(earlier) }
+        paparazzi.live(content = { FollowedThread(scroll, seen, turns, remount = remount) }) {
+            measured(seen)
+            frames(2)
+            scroll.scrollTo(scroll.maxValue / 3)
+            frames(2)
+            turns += listOf(pharmacy, "Boots, on Level 1.")
+            frames(4)
+            assertEquals("appended: $seen", scroll.maxValue, scroll.value)
+            val place = scroll.maxValue / 3
+            scroll.scrollTo(place)
+            frames(2)
+            remount.again(pharmacy)
+            frames(4)
+            assertEquals("composed anew: $seen", place, scroll.value)
+        }
+    }
+
+    /** Fix 5: the message following holds is the visitor's lowest, not the last composed. */
+    @Test fun followingHoldsTheLowestMessageNotTheLastComposed() {
+        val scroll = ScrollState(0)
+        val seen = Measured(scroll)
+        val probe = Probe()
+        val remount = Remount()
+        val turns = mutableStateListOf<String>().apply { addAll(earlier) }
+        paparazzi.live(content = { FollowedThread(scroll, seen, turns, probe = probe, remount = remount) }) {
+            measured(seen)
+            frames(2)
+            turns += listOf(pharmacy, "Boots, on Level 1.")
+            frames(4)
+            turns += "?$question"
+            frames(4)
+            assertEquals("the send: $seen", scroll.maxValue, scroll.value)
+            // The earlier message, composed anew: the last composed.
+            remount.again(pharmacy)
+            frames(4)
+            turns += reply(64)
+            frames(4)
+            assertEquals("held at the lowest: $seen", px(16).toFloat(), probe.top, 1f)
+        }
+    }
+
+    /**
+     * Nit 8: a density change restarts the thread's effect, which must not
+     * open it again: a reader at the top stays there.
+     */
+    @Test fun aDensityChangeDoesNotOpenTheThreadAgain() {
+        val scroll = ScrollState(0)
+        val seen = Measured(scroll)
+        var scale by mutableStateOf(1f)
+        paparazzi.live(content = {
+            val base = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(base.density * scale, base.fontScale)) {
+                FollowedThread(scroll, seen, earlier)
+            }
+        }) {
+            measured(seen)
+            frames(2)
+            scroll.scrollTo(0)
+            frames(2)
+            scale = 1.25f
+            frames(4)
+            assertTrue("still taller than its box: $seen", scroll.maxValue > 0)
+            assertEquals("still at the top: $seen", 0, scroll.value)
         }
     }
 }

@@ -15,32 +15,42 @@ It follows the newest turn as it **grows**, not only as turns arrive: a
 streaming reply writes into its own bubble without adding one, and a reply
 below the fold has not been delivered. It follows only while the reader is at
 the end, within 16px of the bottom (the thread's own bottom padding, so the
-last turn is wholly in view). A reader who has scrolled up to read an earlier
-turn keeps their place: the next turn, and every word a reply grows by, leave
-what they are reading where it is, until they scroll back down to the end,
-and following resumes. Whether they were at the end is judged from before the
-thread grew, so a long reply arriving at once is still followed. The thread
-opens at its end, and stays there when its own window shrinks — the on-screen
-keyboard opening under AIInputBar, a panel resizing — if the reader was there.
+last turn is wholly in view). The reader leaves the end the moment they
+scroll up, by any amount: a slow drag or a trackpad's first few pixels up is
+not pulled back by the next word of a reply. A reader who has scrolled up to
+read an earlier turn keeps their place: the next turn, and every word a reply
+grows by, leave what they are reading where it is, until a scroll down brings
+them back within 16px of the end, and following resumes. A long reply
+arriving at once is still followed: the thread's growth never moves the
+reader, so a reader at the end before it is still there. When the thread's
+own box shrinks (a product resizing its panel), a reader at the end stays
+there, as far as decision 262 allows.
 
 The visitor's own message is the exception, answered by the owner 17 Dec: a
-message the visitor sends brings the thread to its end. A `UserMessage` added
-to the thread brings it there wherever the reader was, so the message they just
-sent is in view, and the reply after it is followed from there. Nothing else
-does, and nothing is read from the turns' types: `UserMessage` tells the
-thread it was added, once. Scrolling past a message already in the thread, or
-rendering the same turns again, never pulls the reader down.
+message the visitor sends brings the thread to its end, wherever the reader
+was, or, where the end would put the message above the top, to the message
+16px below the top: whichever is higher up. So a question and its whole
+answer arriving together are read from the question, and a message taller
+than the thread lands with its top there. The thread opens the same way, so a
+panel reopened in the middle of a long reply is read from its question.
+Nothing else brings it down, and nothing is read from the turns' types:
+`UserMessage` tells the thread it was added, once. Only a message added below
+the turns that were there is sent: older history inserted above, a message
+mounted again where it was (its key changed from a local id to the server's),
+scrolling past a message, or rendering the same turns again, never pulls the
+reader down.
 
 A sent question is read from the top (decision 262). While the visitor's
-latest message is in view, following never moves it above the top of the
+lowest message is in view, following never moves it above the top of the
 thread, less the thread's top padding, 16px. A short reply is followed as
 before, the question and the whole reply in view. A long one scrolls up as it
 grows until its question reaches the top; then the thread stops following,
 the question and the start of the answer in view, and the rest grows below
-the fold. There is no blank space under the last turn: the question gets to
-the top by the reply's growth. Once the reader has scrolled the question
-above the top themselves, the thread follows as before. A clarifying question
-the assistant asks is its own turn, not the visitor's, and is not held.
+the fold. A box that shrinks under the question holds it there too. There is
+no blank space under the last turn: the question gets to the top by the
+reply's growth. Once the reader has scrolled the question above the top
+themselves, the thread follows as before. A clarifying question the
+assistant asks is its own turn, not the visitor's, and is not held.
 
 Set `followLatest={false}` when the product scrolls the thread itself: then
 it never scrolls, not even for the visitor's message.
@@ -55,14 +65,17 @@ is polite, and nothing it announces depends on the scroll.
 
 On SwiftUI and Compose the thread keeps the reader's place by React's rule:
 it follows its growth only while the reader is within 16 (points, dp) of the
-end, judged from before the growth; it stays at the end when its own height
-shrinks there; it opens at its end; a `KozmosUserMessage` added to it
-brings it to its end; and following stops with the visitor's latest message
-16 below the top. SwiftUI reads where the reader and the message are from
-the layout, which works back to iOS 16, and scrolls to a mark at the
-message's top with `ScrollViewReader`; Compose reads its `ScrollState` and
-the message's place in the turns, and leaves a scroll the reader is in the
-middle of alone. It announces each turn that
+end, and they leave the end with any move up; a window that shrinks keeps a
+reader at the end there, as far as decision 262 allows; a `KozmosUserMessage`
+added below the turns brings it to its end, or to the message 16 below the
+top, and it opens the same way; and following stops with the visitor's
+lowest message 16 below the top. SwiftUI reads where the reader and the
+messages are from the layout, which works back to iOS 16, and scrolls to a
+mark at the message's top with `ScrollViewReader`; Compose reads its
+`ScrollState` and the messages' places in the turns. Compose never moves
+against a scroll in progress, the reader's drag or fling or the product's
+own: it judges the thread again when the scroll ends, and a send waits for
+it. It announces each turn that
 arrives once, politely, and a reply once more as it completes or times out,
 never the words it streams, wherever the reader has scrolled; the turns it
 appears with are not announced. `live: false` stands for `aria-live="off"`,

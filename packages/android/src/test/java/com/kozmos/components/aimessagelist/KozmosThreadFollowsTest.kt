@@ -3,45 +3,172 @@ package com.kozmos.components.aimessagelist
 import androidx.compose.ui.unit.dp
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Decision 259's rule as Compose reads it, from the scroll's extent: the
- * thread follows a change of extent only if the reader, where they are now,
- * was within the slack of the extent as it was. Growth and the window
- * shrinking both raise the extent and never move the reader.
+ * Decisions 259 and 262 as Compose reads them, frame by frame, in px: a
+ * thread whose end is at 1600 in an 1100 window, at a density of 2.75
+ * (Paparazzi's Pixel 5), where 16 dp is 44 px. The visitor's messages' tops
+ * are given in the turns, as the thread reads them.
+ *
+ * Not run by the author of review round 1 (no Gradle there): the values are
+ * derived by hand and the lead runs them in the Linux container.
  */
 class KozmosThreadFollowsTest {
-    /** 16 dp at a density of 2.75, Paparazzi's Pixel 5. */
     private val slack = 44
+    private val top = 44
+
+    private fun frame(
+        scrolled: Int,
+        extent: Int = 1600,
+        window: Int = 1100,
+        scrolling: Boolean = false,
+        sends: Int = 0,
+        following: Boolean = true
+    ) = KozmosThreadFrame(extent, scrolled, window, scrolling, sends, content = extent + window, following = following)
+
+    private fun KozmosThreadFollowing.next(frame: KozmosThreadFrame, sent: Int? = null) = next(frame, sent, slack, top)
+
+    /** A thread of the assistant's turns, opened and gone to its end. */
+    private fun opened() = KozmosThreadFollowing().apply {
+        assertEquals("as it opens", 1600, next(frame(0)))
+        assertNull("it went there", next(frame(1600)))
+    }
 
     @Test fun theSlackIsTheThreadsOwnBottomPadding() {
         assertEquals(16.dp, KozmosThreadEndSlack)
     }
 
-    @Test fun itFollowsOnlyFromTheEndJudgedBeforeTheChange() {
-        assertTrue("as it is first measured", kozmosThreadFollows(null, 0, slack))
-        // Whatever the extent grew to: a reader at 1600 was at the end of
-        // 1600, however far the new end is from them.
-        assertTrue("at the end", kozmosThreadFollows(1600, 1600, slack))
-        assertTrue("16 dp short", kozmosThreadFollows(1600, 1556, slack))
-        assertFalse("just over 16 dp short", kozmosThreadFollows(1600, 1555, slack))
-        assertFalse("scrolled up", kozmosThreadFollows(1600, 300, slack))
+    /** It follows only while the reader is at the end, within 44 px; a reader who scrolled up keeps their place. */
+    @Test fun itFollowsOnlyFromTheEnd() {
+        val thread = opened()
+        assertEquals("at the end, a turn", 1700, thread.next(frame(1600, extent = 1700)))
+        assertNull(thread.next(frame(1700, extent = 1700)))
+        // 1100 more at once: after it the reader is 1100 from the end; they
+        // were at it, and that is what counts.
+        assertEquals("at the end, 1100 at once", 2800, thread.next(frame(1700, extent = 2800)))
+        assertNull(thread.next(frame(2800, extent = 2800)))
+        assertNull("scrolled up", thread.next(frame(300, extent = 2800)))
+        assertNull("scrolled up, it grew", thread.next(frame(300, extent = 2900)))
+        assertNull("down to 45 short", thread.next(frame(2855, extent = 2900)))
+        assertNull("45 short is not the end", thread.next(frame(2855, extent = 3000)))
+        assertNull("down to 44 short", thread.next(frame(2956, extent = 3000)))
+        assertEquals("44 short is the end", 3100, thread.next(frame(2956, extent = 3100)))
+        // The end clamping the scroll as the thread shrinks is not a move up.
+        assertNull(thread.next(frame(3100, extent = 3100)))
+        assertEquals("it shrank at the end", 3000, thread.next(frame(3000, extent = 3000)))
     }
+
+    /** Review round 1, fix 2: any move up leaves the end; a scroll down to within 44 px rejoins it. */
+    @Test fun anyMoveUpLeavesTheEnd() {
+        val thread = opened()
+        assertNull("5 up", thread.next(frame(1595)))
+        assertFalse(thread.atEnd)
+        assertNull("then 50 more", thread.next(frame(1595, extent = 1650)))
+        assertNull("back down, 30 from the end", thread.next(frame(1620, extent = 1650)))
+        assertTrue(thread.atEnd)
+        assertEquals("followed again", 1700, thread.next(frame(1620, extent = 1700)))
+        assertNull(thread.next(frame(1700, extent = 1700)))
+        // A move up seen in the same frame as the growth.
+        assertNull("5 up as it grew", thread.next(frame(1695, extent = 1750)))
+    }
+
     /**
-     * Decision 262: following stops where it would move the visitor's latest
-     * message from in view to above the top, less 16 dp. A thread whose end
-     * is at 1600 px, in a 1100 px window; [slack] px is 16 dp.
+     * Review round 1, fix 1: a change of extent during a scroll in progress
+     * is taken in as the scroll ends, not swallowed; a send waits for it.
+     */
+    @Test fun aScrollInProgressDefersFollowingUntilItEnds() {
+        var thread = opened()
+        assertNull("grown during a scroll", thread.next(frame(1600, extent = 1700, scrolling = true)))
+        assertEquals("followed as it ends", 1700, thread.next(frame(1600, extent = 1700)))
+
+        thread = opened()
+        assertNull(thread.next(frame(300)))
+        // The visitor's message at 2700, the end of the turns before, during a drag.
+        assertNull("a send during a drag", thread.next(frame(300, extent = 1800, scrolling = true, sends = 1), sent = 2700))
+        assertEquals("it lands as the drag ends", 1800, thread.next(frame(300, extent = 1800, sends = 1), sent = 2700))
+
+        // A move refused by a scroll the reader began first is judged again as it ends.
+        thread = opened()
+        assertEquals(1700, thread.next(frame(1600, extent = 1700)))
+        thread.refused()
+        assertNull(thread.next(frame(1600, extent = 1700, scrolling = true)))
+        assertEquals("judged again", 1700, thread.next(frame(1600, extent = 1700)))
+        thread = opened()
+        assertNull(thread.next(frame(300)))
+        assertEquals(1800, thread.next(frame(300, extent = 1800, sends = 1), sent = 2700))
+        thread.refused()
+        assertNull(thread.next(frame(300, extent = 1800, scrolling = true, sends = 1), sent = 2700))
+        assertEquals("the send, again", 1800, thread.next(frame(300, extent = 1800, sends = 1), sent = 2700))
+    }
+
+    /** Its window shrinking at the end keeps the reader at the end; scrolled up, it leaves them. */
+    @Test fun theWindowShrinkingAtTheEndStaysAtTheEnd() {
+        val thread = opened()
+        assertEquals("at the end", 1900, thread.next(frame(1600, extent = 1900, window = 800)))
+        assertNull(thread.next(frame(1900, extent = 1900, window = 800)))
+        assertNull("scrolled up", thread.next(frame(100, extent = 1900, window = 800)))
+        assertNull("scrolled up, it shrank", thread.next(frame(100, extent = 2000, window = 700)))
+    }
+
+    /** Review round 1, fix 4: a window shrinking under a question in view holds it 44 px below the top. */
+    @Test fun aWindowShrinkingUnderAQuestionInViewHoldsItAtTheTop() {
+        val thread = opened()
+        // The question at 2200, 600 below the top of the view.
+        assertNull("already there", thread.next(frame(1600), sent = 2200))
+        assertEquals("held", 2156, thread.next(frame(1600, extent = 2400, window = 300), sent = 2200))
+        assertFalse("held short of the end", thread.atEnd)
+        assertEquals("in view as it was", 2156, kozmosThreadStop(2400, 1600, 1100, 2200, top))
+        assertEquals("judged in the new window alone", 2400, kozmosThreadStop(2400, 1600, 300, 2200, top))
+    }
+
+    /** Followed off, it never scrolls; turned back on, it opens again. */
+    @Test fun withFollowLatestOffItNeverScrolls() {
+        val thread = KozmosThreadFollowing()
+        assertNull(thread.next(frame(0, following = false)))
+        assertNull(thread.next(frame(0, extent = 2000, following = false)))
+        assertNull(thread.next(frame(0, extent = 2000, sends = 1, following = false), sent = 2700))
+        assertEquals("turned on, it opens", 2000, thread.next(frame(0, extent = 2000, sends = 1)))
+    }
+
+    /**
+     * Decision 262: following stops where it would move the visitor's lowest
+     * message from in view to above the top, less 16 dp.
      */
     @Test fun itStopsWhereTheVisitorsLatestMessageWouldGoAboveTheTop() {
         assertEquals(16.dp, KozmosThreadSentTop)
-        assertEquals("no message", 1600, kozmosThreadStop(1600, 0, 1100, null, slack))
-        assertEquals("a long reply: the message 44 below the top", 856, kozmosThreadStop(1600, 0, 1100, 900, slack))
-        assertEquals("a short reply: the end leaves it 56 down", 1600, kozmosThreadStop(1600, 1500, 1100, 1656, slack))
-        assertEquals("16 dp down already: never further", null, kozmosThreadStop(1600, 500, 1100, 544, slack))
-        assertEquals("nearer the top: never up", null, kozmosThreadStop(1600, 500, 1100, 510, slack))
-        assertEquals("above the top: decision 259 alone", 1600, kozmosThreadStop(1600, 500, 1100, 400, slack))
-        assertEquals("below the window: decision 259 alone", 1600, kozmosThreadStop(1600, 100, 1100, 1200, slack))
+        assertEquals("no message", 1600, kozmosThreadStop(1600, 0, 1100, null, top))
+        assertEquals("a long reply: the message 44 below the top", 856, kozmosThreadStop(1600, 0, 1100, 900, top))
+        assertEquals("a short reply: the end leaves it 56 down", 1600, kozmosThreadStop(1600, 1500, 1100, 1656, top))
+        assertEquals("16 dp down already: never further", null, kozmosThreadStop(1600, 500, 1100, 544, top))
+        assertEquals("nearer the top: never up", null, kozmosThreadStop(1600, 500, 1100, 510, top))
+        assertEquals("above the top: decision 259 alone", 1600, kozmosThreadStop(1600, 500, 1100, 400, top))
+        assertEquals("below the window: decision 259 alone", 1600, kozmosThreadStop(1600, 100, 1100, 1200, top))
+    }
+
+    /** Review round 1, fix 3: a send goes to the end, or to its message 44 px below the top, whichever is higher up. */
+    @Test fun aSendGoesToTheEndOrToItsMessageSixteenBelowTheTop() {
+        var thread = opened()
+        // The message at 2700, where the turns ended.
+        assertEquals("a short one", 1800, thread.next(frame(1600, extent = 1800, sends = 1), sent = 2700))
+        thread = opened()
+        assertEquals("with its whole answer", 2656, thread.next(frame(1600, extent = 3600, sends = 1), sent = 2700))
+        assertFalse(thread.atEnd)
+        assertNull("it went there", thread.next(frame(2656, extent = 3600, sends = 1), sent = 2700))
+        assertNull("the reply grows below", thread.next(frame(2656, extent = 3800, sends = 1), sent = 2700))
+        thread = opened()
+        assertNull(thread.next(frame(300)))
+        assertEquals("taller than the window", 2656, thread.next(frame(300, extent = 3000, sends = 1), sent = 2700))
+        assertEquals("a message at the very top lands at 0", 0, kozmosThreadLand(1600, 30, top))
+        assertEquals("no message: the end", 1600, kozmosThreadLand(1600, null, top))
+    }
+
+    /** Review round 1, fix 3: it opens where a send would take it. */
+    @Test fun itOpensWhereASendWouldTakeIt() {
+        assertEquals("a long reply after it", 756, KozmosThreadFollowing().next(frame(0), sent = 800))
+        assertEquals("a short one", 1600, KozmosThreadFollowing().next(frame(0), sent = 2000))
+        assertNull("not during a scroll", KozmosThreadFollowing().next(frame(0, scrolling = true), sent = 800))
     }
 }
