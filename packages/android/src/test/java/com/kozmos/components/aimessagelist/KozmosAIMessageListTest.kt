@@ -1,9 +1,15 @@
 package com.kozmos.components.aimessagelist
 
+import android.os.SystemClock
+import android.view.KeyEvent
+import android.view.View
 import androidx.compose.foundation.MutatePriority
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -21,12 +27,15 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.kozmos.components.LiveSemantics
 import com.kozmos.components.actioncard.KozmosActionCard
 import com.kozmos.components.aimessage.KozmosAIMessage
 import com.kozmos.components.live
+import com.kozmos.components.motion.LocalKozmosAnimatorScale
 import com.kozmos.components.readSemantics
 import com.kozmos.components.semanticsPaparazzi
 import com.kozmos.components.themeprovider.KozmosMaterialTheme
@@ -347,7 +356,8 @@ class KozmosAIMessageListTest {
         room: Room = Room(300),
         followLatest: Boolean = true,
         probe: Probe = Probe(),
-        remount: Remount = Remount()
+        remount: Remount = Remount(),
+        jumpToLatest: Boolean = true
     ) = KozmosMaterialTheme {
         Box {
             KozmosAIMessageList(
@@ -357,7 +367,8 @@ class KozmosAIMessageListTest {
                     .onSizeChanged { seen.box = it.height }
                     .onGloballyPositioned { probe.thread = it.positionInRoot().y },
                 followLatest = followLatest,
-                scrollState = scroll
+                scrollState = scroll,
+                jumpToLatest = jumpToLatest
             ) {
                 turns.forEach { turn ->
                     when {
@@ -973,5 +984,109 @@ class KozmosAIMessageListTest {
             assertTrue("still taller than its box: $seen", scroll.maxValue > 0)
             assertEquals("still at the top: $seen", 0, scroll.value)
         }
+    }
+
+    // Decision 261: the jump control, hosted. The system's animations are
+    // off (LocalKozmosAnimatorScale 0), so its scroll lands at once.
+
+    private fun LiveSemantics.jumps() = read().merged.filter { it.description == "Jump to latest" }
+
+    /**
+     * None at the end; scrolled up, "Jump to latest", 48 dp, centred, 16 dp
+     * above the thread's bottom, with no state until a turn arrives below,
+     * then "New messages below". Activated, the thread lands at its end, the
+     * control goes, and following resumes.
+     */
+    @Test fun theJumpControlShowsScrolledUpWithItsNewsAndLandsAtTheEnd() {
+        val scroll = ScrollState(0)
+        val seen = Measured(scroll)
+        val probe = Probe()
+        val turns = mutableStateListOf<String>().apply { addAll(earlier) }
+        paparazzi.live(content = {
+            CompositionLocalProvider(LocalKozmosAnimatorScale provides 0f) { FollowedThread(scroll, seen, turns, probe = probe) }
+        }) {
+            measured(seen)
+            frames(2)
+            assertTrue("at the end: $seen", jumps().isEmpty())
+            val place = scroll.maxValue / 3
+            scroll.scrollTo(place)
+            frames(3)
+            val shown = jumps().single()
+            assertNull("nothing new yet", shown.stateDescription)
+            assertEquals("48 dp across", px(48).toFloat(), shown.bounds.width, 2f)
+            assertEquals("centred in the thread", px(180).toFloat(), shown.bounds.center.x, 2f)
+            assertEquals("16 dp above its bottom", probe.thread + seen.box - px(16), shown.bounds.bottom, 2f)
+            turns += "Boots"
+            frames(4)
+            assertEquals("the reader kept their place: $seen", place, scroll.value)
+            assertEquals("New messages below", jumps().single().stateDescription)
+            assertTrue("the control took no click", jumps().single().click!!.invoke())
+            frames(4)
+            assertEquals("landed: $seen", scroll.maxValue, scroll.value)
+            assertTrue("gone at the end", jumps().isEmpty())
+            turns += longReply
+            frames(4)
+            assertEquals("following again: $seen", scroll.maxValue, scroll.value)
+        }
+    }
+
+    /**
+     * A keyboard's focus on the control goes to the thread as it goes, as
+     * React's log takes it: Tab then goes on from the thread, to what follows
+     * it, not from the top of the screen.
+     */
+    @Test fun aKeyboardsFocusOnTheJumpControlGoesToTheThread() {
+        val scroll = ScrollState(0)
+        val seen = Measured(scroll)
+        paparazzi.live(content = {
+            CompositionLocalProvider(LocalKozmosAnimatorScale provides 0f) {
+                Column {
+                    Box(Modifier.size(48.dp).semantics { contentDescription = "Before" }.focusable())
+                    FollowedThread(scroll, seen, earlier)
+                    Box(Modifier.size(48.dp).semantics { contentDescription = "After" }.focusable())
+                }
+            }
+        }) {
+            software()
+            measured(seen)
+            frames(2)
+            scroll.scrollTo(0)
+            frames(3)
+            jumps().single().requestFocus!!.invoke()
+            frames(2)
+            assertEquals("the control has the keyboard's focus", true, jumps().single().focused)
+            press(KeyEvent.KEYCODE_ENTER)
+            frames(2)
+            assertEquals("landed: $seen", scroll.maxValue, scroll.value)
+            assertTrue("the control went", jumps().isEmpty())
+            press(KeyEvent.KEYCODE_TAB)
+            assertEquals("Tab goes on from the thread", true, read().named("After").focused)
+            assertEquals("not from the top", false, read().named("Before").focused)
+        }
+    }
+
+    /** `jumpToLatest = false` draws no control, wherever the reader is. */
+    @Test fun withJumpToLatestOffThereIsNoControl() {
+        val scroll = ScrollState(0)
+        val seen = Measured(scroll)
+        paparazzi.live(content = { FollowedThread(scroll, seen, earlier, jumpToLatest = false) }) {
+            measured(seen)
+            frames(2)
+            scroll.scrollTo(0)
+            frames(3)
+            assertTrue(jumps().isEmpty())
+        }
+    }
+
+    private fun LiveSemantics.software() {
+        view.setLayerType(View.LAYER_TYPE_SOFTWARE, null)
+        (view.parent as? View)?.setLayerType(View.LAYER_TYPE_SOFTWARE, null)
+    }
+
+    private suspend fun LiveSemantics.press(code: Int) {
+        val now = SystemClock.uptimeMillis()
+        view.dispatchKeyEvent(KeyEvent(now, now, KeyEvent.ACTION_DOWN, code, 0, 0))
+        view.dispatchKeyEvent(KeyEvent(now, now, KeyEvent.ACTION_UP, code, 0, 0))
+        frames(3)
     }
 }

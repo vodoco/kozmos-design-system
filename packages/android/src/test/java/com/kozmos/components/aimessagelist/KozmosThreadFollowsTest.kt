@@ -8,7 +8,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Decisions 259 and 262 as Compose reads them, frame by frame, in px: a
+ * Decisions 259, 261 and 262 as Compose reads them, frame by frame, in px: a
  * thread whose end is at 1600 in an 1100 window, at a density of 2.75
  * (Paparazzi's Pixel 5), where 16 dp is 44 px. The visitor's messages' tops
  * are given in the turns, as the thread reads them.
@@ -170,5 +170,80 @@ class KozmosThreadFollowsTest {
         assertEquals("a long reply after it", 756, KozmosThreadFollowing().next(frame(0), sent = 800))
         assertEquals("a short one", 1600, KozmosThreadFollowing().next(frame(0), sent = 2000))
         assertNull("not during a scroll", KozmosThreadFollowing().next(frame(0, scrolling = true), sent = 800))
+    }
+
+    // Decision 261: the jump control, as the frames leave it.
+
+    /** It shows while the reader is more than 44 px from the end, and hides within it. */
+    @Test fun theJumpShowsAwayFromTheEndAndHidesAtIt() {
+        val thread = opened()
+        assertEquals("at the end", KozmosThreadJump(), thread.jump)
+        assertNull(thread.next(frame(1556)))
+        assertFalse("44 from the end", thread.jump.shown)
+        assertNull(thread.next(frame(1555)))
+        assertTrue("45 from the end", thread.jump.shown)
+        assertNull(thread.next(frame(300)))
+        assertEquals("scrolled up", KozmosThreadJump(shown = true, news = false), thread.jump)
+        assertNull(thread.next(frame(1600)))
+        assertEquals("back at the end", KozmosThreadJump(), thread.jump)
+    }
+
+    /** Its dot comes only once the thread grows below the reader; its window changing is not news, and the end clears it. */
+    @Test fun theJumpCarriesNewsOnlyOnceTheThreadGrowsBelow() {
+        val thread = opened()
+        assertNull(thread.next(frame(300)))
+        assertFalse("scrolled up, nothing new", thread.jump.news)
+        assertNull(thread.next(frame(300, extent = 1700, window = 1000)))
+        assertFalse("its window shrank", thread.jump.news)
+        assertNull(thread.next(frame(300, extent = 1800, window = 1000)))
+        assertEquals("a turn below", KozmosThreadJump(shown = true, news = true), thread.jump)
+        assertNull(thread.next(frame(1800, extent = 1800, window = 1000)))
+        assertEquals("the end", KozmosThreadJump(), thread.jump)
+        assertNull(thread.next(frame(300, extent = 1800, window = 1000)))
+        assertEquals("the end cleared it", KozmosThreadJump(shown = true, news = false), thread.jump)
+    }
+
+    /** Following, the frame before the follow lands leaves the reader 400 from the end: the control never shows for it. */
+    @Test fun theJumpNeverShowsWhileTheThreadFollows() {
+        val thread = opened()
+        assertEquals(2000, thread.next(frame(1600, extent = 2000)))
+        assertEquals("the frame before the follow lands", KozmosThreadJump(), thread.jump)
+    }
+
+    /** Where decision 262 stops following at the visitor's question, it shows; the reply growing below brings its dot. */
+    @Test fun theJumpShowsWhereFollowingStopsAtAQuestion() {
+        val thread = opened()
+        assertEquals("the send", 1956, thread.next(frame(1600, extent = 2600, sends = 1), sent = 2000))
+        assertEquals("the question held at the top", KozmosThreadJump(shown = true, news = false), thread.jump)
+        assertNull(thread.next(frame(1956, extent = 2600, sends = 1), sent = 2000))
+        assertNull(thread.next(frame(1956, extent = 2700, sends = 1), sent = 2000))
+        assertEquals("the reply grew below", KozmosThreadJump(shown = true, news = true), thread.jump)
+    }
+
+    /** Activated, the reader is at the end from then: the dot clears, and the thread follows again as the scroll there ends. */
+    @Test fun jumpingResumesFollowing() {
+        val thread = opened()
+        assertNull(thread.next(frame(300)))
+        assertNull(thread.next(frame(300, extent = 1700)))
+        assertTrue(thread.jump.news)
+        thread.jumped()
+        assertFalse("the dot clears", thread.jump.news)
+        assertNull("on its way, as the thread grows", thread.next(frame(900, extent = 1800, scrolling = true)))
+        assertEquals("following again as it ends", 1800, thread.next(frame(1700, extent = 1800)))
+        assertEquals(KozmosThreadJump(), thread.jump)
+    }
+
+    /** With followLatest off it shows all the same: at the top as it opens, and as the thread's growth leaves a reader at the end. */
+    @Test fun theJumpWorksWithFollowLatestOff() {
+        val thread = KozmosThreadFollowing()
+        assertNull(thread.next(frame(0, following = false)))
+        assertEquals("it opens at the top", KozmosThreadJump(shown = true, news = false), thread.jump)
+        assertNull(thread.next(frame(0, extent = 1700, following = false)))
+        assertEquals(KozmosThreadJump(shown = true, news = true), thread.jump)
+        thread.jumped()
+        assertNull(thread.next(frame(1700, extent = 1700, following = false)))
+        assertEquals("at the end", KozmosThreadJump(), thread.jump)
+        assertNull("never follows", thread.next(frame(1700, extent = 1800, following = false)))
+        assertEquals("left by the thread's growth", KozmosThreadJump(shown = true, news = true), thread.jump)
     }
 }

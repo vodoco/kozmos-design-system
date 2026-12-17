@@ -53,13 +53,43 @@ themselves, the thread follows as before. A clarifying question the
 assistant asks is its own turn, not the visitor's, and is not held.
 
 Set `followLatest={false}` when the product scrolls the thread itself: then
-it never scrolls, not even for the visitor's message.
+it never scrolls, not even for the visitor's message, unless the reader
+activates its jump control.
+
+Scrolled up more than 16px from the end, the thread floats **Jump to latest**
+over its bottom (decision 261): the small `FloatingActionButton` in Button's
+neutral `secondary` fill, with an arrow down, centred 16px above the thread's
+bottom and inside its box. It is a neutral raised control over the thread, not
+the theme-filled call to action, which stays the product's own. It shows
+whenever there is thread below the reader, including where decision 262 has
+stopped following at the visitor's question. Once something new has arrived
+below since the reader left the end (a turn, or a reply's growth), it carries
+FloorSelector's dot (decision 38) and is described as "New messages below".
+Activated, it scrolls to the end, at once under reduced motion (the system's
+setting or `DesignConfigProvider`'s), otherwise as the browser animates a
+scroll; the dot clears and following resumes. If it had keyboard focus, focus
+goes to the thread: the log takes `tabIndex={-1}` for that, and a product's
+own `tabIndex` wins. It sits beside the log, never in it, so it is not
+announced as a turn and announces nothing itself: its name and description
+are read when it is reached. `jumpToLatestLabel` and `newActivityLabel`
+translate it, and `jumpToLatest={false}` turns it off for a product that draws
+its own. It works whatever `followLatest` is. The log is wrapped in a box that
+takes the thread's place in its container, so the control can float in it;
+`className` and the other props still reach the log. A height given to the
+list still sizes it; give it its width through its container, as a panel
+does, since the control centres in the space the list takes.
 
 Screen readers are told every turn wherever the reader has scrolled: the log
 is polite, and nothing it announces depends on the scroll.
 
 <Canvas of={Stories.Default} />
 <Controls />
+
+<Canvas of={Stories.JumpToLatest} />
+
+<Canvas of={Stories.JumpToLatestNewActivity} />
+
+<Canvas of={Stories.JumpToLatestRightToLeft} />
 
 ## Implementation
 
@@ -81,6 +111,19 @@ never the words it streams, wherever the reader has scrolled; the turns it
 appears with are not announced. `live: false` stands for `aria-live="off"`,
 for a product that speaks the replies itself. Compose takes a `scrollState`
 of the product's.
+
+Both draw decision 261's control by React's rule, on their own small
+`FloatingActionButton` in its neutral `secondary` fill with the Pointr arrow
+down: `jumpToLatest`, `jumpToLatestLabel` and `newActivityLabel` on SwiftUI's
+initialiser and Compose's function. VoiceOver reads the new-activity words as
+the control's value, TalkBack as its state. Its scroll is instant under Reduce
+Motion, or with the system's animations off on Android. A hardware keyboard's
+focus on it goes to the thread as it goes: Compose makes the thread focusable
+only for that moment, and SwiftUI does so from iOS 17. VoiceOver's and
+TalkBack's focus is left to the system: a container takes none of its own,
+and focusing SwiftUI's would land on its first turn, far from the end. Neither
+platform keeps the reader's place over turns inserted above, as a browser
+does, so there such turns bring the dot too.
 
 <div className="subheading">Code</div>
 

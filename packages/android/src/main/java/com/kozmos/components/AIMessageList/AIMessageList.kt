@@ -9,7 +9,9 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -18,23 +20,38 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusTarget
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.kozmos.components.aimessage.KozmosAIMessage
+import com.kozmos.components.floatingactionbutton.KozmosFloatingActionButton
+import com.kozmos.components.floatingactionbutton.KozmosFloatingActionButtonSize
+import com.kozmos.components.floatingactionbutton.KozmosFloatingActionButtonVariant
+import com.kozmos.components.icon.KozmosPointrIcons
+import com.kozmos.components.motion.rememberKozmosAnimationsOn
 import com.kozmos.components.themeprovider.KozmosMaterialTheme
 import com.kozmos.components.usermessage.KozmosUserMessage
 import com.kozmos.contracts.KozmosAIMessageStatus
@@ -43,6 +60,7 @@ import com.kozmos.tokens.KozmosThemeTokens
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
 
 /**
  * The assistant's thread, React's `AIMessageList` (decision 70, GAP-141): the
@@ -84,6 +102,16 @@ import kotlinx.coroutines.ensureActive
  * and a send waits for it. Off, it never scrolls by itself. Nothing it
  * announces depends on the scroll. [scrollState] is the scroll, for a product
  * that reads or moves it.
+ *
+ * [jumpToLatest], on by default whatever [followLatest] is, floats a "Jump
+ * to latest" control over the thread's bottom while the reader is more than
+ * 16 dp from its end (decision 261): the small [KozmosFloatingActionButton],
+ * its neutral Secondary fill, with the Pointr arrow down, centred 16 dp above
+ * the bottom. TalkBack calls it [jumpToLatestLabel]. Once something new has
+ * arrived below, it carries FloorSelector's dot (decision 38) and its state
+ * is [newActivityLabel]. Activated, it scrolls to the end, at once when the
+ * system's animations are off, and following resumes; a keyboard's focus on
+ * it goes to the thread, which is no focus stop of its own otherwise.
  */
 @Composable
 fun KozmosAIMessageList(
@@ -92,6 +120,9 @@ fun KozmosAIMessageList(
     followLatest: Boolean = true,
     live: Boolean = true,
     scrollState: ScrollState = rememberScrollState(),
+    jumpToLatest: Boolean = true,
+    jumpToLatestLabel: String = "Jump to latest",
+    newActivityLabel: String = "New messages below",
     content: @Composable ColumnScope.() -> Unit
 ) {
     val announcer = remember { KozmosAssistantAnnouncer() }
@@ -113,6 +144,20 @@ fun KozmosAIMessageList(
     val following = remember(scrollState) { KozmosThreadFollowing() }
     val follows by rememberUpdatedState(followLatest)
     SideEffect { end.follows = followLatest }
+    // Decision 261: the control as the frames leave it, and what activating
+    // it needs.
+    var jump by remember { mutableStateOf(KozmosThreadJump()) }
+    val scope = rememberCoroutineScope()
+    val animate = rememberKozmosAnimationsOn()
+    val threadFocus = remember { FocusRequester() }
+    var handing by remember { mutableStateOf(false) }
+    var controlFocused by remember { mutableStateOf(false) }
+    // The keyboard's focus to the thread, focusable first.
+    val handOff = {
+        controlFocused = false
+        handing = true
+        runCatching { threadFocus.requestFocus() }
+    }
     LaunchedEffect(scrollState, slack, sentTop, padding) {
         snapshotFlow {
             KozmosThreadFrame(
@@ -126,6 +171,10 @@ fun KozmosAIMessageList(
             )
         }.collect { frame ->
             val target = following.next(frame, end.lowestTop(), slack, sentTop)
+            // The control going while it has a keyboard's focus, at the end
+            // by any means, hands it to the thread first, as React's does.
+            if (jump.shown && !following.jump.shown && controlFocused) handOff()
+            jump = following.jump
             // Where the turns end now, less the bottom padding: a visitor's
             // message placed at or below it after this was sent (review
             // round 1, fix 5). Unknown until the thread is measured.
@@ -156,6 +205,13 @@ fun KozmosAIMessageList(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                // Focusable only while the jump control hands a keyboard's
+                // focus over: React's log at tabIndex -1. No semantics: a
+                // focusable node TalkBack would read as one.
+                .focusProperties { canFocus = handing }
+                .focusRequester(threadFocus)
+                .onFocusChanged { if (!it.isFocused) handing = false }
+                .focusTarget()
                 .verticalScroll(scrollState)
                 // The turns' own coordinates, which scroll: where a visitor's
                 // message is in them never changes as the reader scrolls.
@@ -175,9 +231,71 @@ fun KozmosAIMessageList(
                 content()
             }
         }
+        if (jumpToLatest && jump.shown) {
+            KozmosThreadJumpControl(
+                label = jumpToLatestLabel,
+                news = if (jump.news) newActivityLabel else null,
+                onClick = {
+                    following.jumped()
+                    jump = following.jump
+                    scope.launch {
+                        if (animate) scrollState.animateScrollTo(scrollState.maxValue)
+                        else scrollState.scrollTo(scrollState.maxValue)
+                    }
+                    if (controlFocused) handOff()
+                },
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = KozmosDimensions.primitivesLayoutSpacing200)
+                    .onFocusChanged { controlFocused = it.hasFocus }
+            )
+        }
         KozmosAssistantAnnouncerRegion(announcer)
     }
 }
+
+/**
+ * "Jump to latest" (decision 261): the small FloatingActionButton in its
+ * neutral fill, the Pointr arrow down, and, with [news], FloorSelector's dot
+ * (decision 38) at its top end corner and [news] as its state.
+ */
+@Composable
+internal fun KozmosThreadJumpControl(
+    label: String,
+    news: String?,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Box(modifier) {
+        KozmosFloatingActionButton(
+            onClick = onClick,
+            modifier = Modifier.semantics { if (news != null) stateDescription = news },
+            icon = KozmosPointrIcons.ArrowDown,
+            contentDescription = label,
+            variant = KozmosFloatingActionButtonVariant.Secondary,
+            size = KozmosFloatingActionButtonSize.Sm
+        )
+        if (news != null) {
+            Box(
+                Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(KozmosDimensions.primitivesLayoutSpacing50)
+                    .clearAndSetSemantics {}
+                    .size(10.dp)
+                    .background(KozmosThemeTokens.primitivesColorsBackground0, CircleShape)
+                    .padding(2.dp)
+                    .background(KozmosThemeTokens.primitivesColorsTheme600, CircleShape)
+            )
+        }
+    }
+}
+
+/**
+ * Decision 261's control, as the frames leave it: shown while the reader is,
+ * or is being moved to, more than the slack from the end; with its dot once
+ * something new has arrived below them.
+ */
+internal data class KozmosThreadJump(val shown: Boolean = false, val news: Boolean = false)
 
 /**
  * How near its bottom the reader must be for the thread to be at its end: the
@@ -274,8 +392,64 @@ internal class KozmosThreadFollowing {
     /** Whether the move last asked for was a send's, or opening's. */
     private var landing = false
 
-    /** Where [frame] takes the thread, given the top of the visitor's lowest message ([sent]); null for nowhere. */
+    /**
+     * Whether the reader is, or is being moved to, more than the slack from
+     * the end: decision 261's control shows.
+     */
+    var away = false
+        private set
+
+    /** Whether something new has arrived below the reader since they left the end: the control's dot. */
+    var news = false
+        private set
+
+    /** The content's height and the scroll last read, for the news: null until it is measured. */
+    private var seenContent: Int? = null
+    private var seenScrolled = 0
+
+    /** Decision 261's control as this leaves it. */
+    val jump: KozmosThreadJump get() = KozmosThreadJump(away, away && news)
+
+    /**
+     * Where [frame] takes the thread, given the top of the visitor's lowest
+     * message ([sent]); null for nowhere. Decision 261's control is judged
+     * where the move leaves the reader, not where they were, so it never
+     * shows for the frame before a follow.
+     */
     fun next(frame: KozmosThreadFrame, sent: Int?, slack: Int, top: Int): Int? {
+        val target = decide(frame, sent, slack, top)
+        if (frame.extent != Int.MAX_VALUE) {
+            away = frame.extent - (target ?: frame.scrolled) > slack
+            if (!away) news = false
+            seenContent = frame.extent + frame.window
+            seenScrolled = frame.scrolled
+        }
+        return target
+    }
+
+    /**
+     * Decision 261's control activated: the reader is at the end from now,
+     * so following resumes as the scroll there ends, and the dot clears.
+     */
+    fun jumped() {
+        atEnd = true
+        news = false
+    }
+
+    /**
+     * Decision 261: the thread grew, by more than any scroll down since,
+     * under a reader it does not follow. A scrolling column keeps no place
+     * over turns inserted above, so they count too: what the reader was
+     * reading has moved down.
+     */
+    private fun noteGrowth(frame: KozmosThreadFrame) {
+        val before = seenContent ?: return
+        if ((!atEnd || !frame.following) &&
+            frame.extent + frame.window - before > maxOf(0, frame.scrolled - seenScrolled)
+        ) news = true
+    }
+
+    private fun decide(frame: KozmosThreadFrame, sent: Int?, slack: Int, top: Int): Int? {
         if (frame.sends != sends) {
             sends = frame.sends
             pending = true
@@ -283,6 +457,7 @@ internal class KozmosThreadFollowing {
         landing = false
         if (frame.extent == Int.MAX_VALUE) return null
         if (!frame.following) {
+            noteGrowth(frame)
             // Turned on again, it opens again.
             extent = null
             pending = false
@@ -300,6 +475,7 @@ internal class KozmosThreadFollowing {
                 atEnd = true
             }
         }
+        noteGrowth(frame)
         scrolled = frame.scrolled
         if (frame.scrolling) return null
         if (opening || pending) {
@@ -404,6 +580,14 @@ internal class KozmosThreadEnd {
 
 /** The thread a turn is in, for a visitor's message to bring to its end. */
 internal val LocalKozmosThreadEnd = staticCompositionLocalOf<KozmosThreadEnd?> { null }
+
+@Preview(name = "Jump to latest")
+@Composable
+private fun KozmosThreadJumpControlPreview() = KozmosMaterialTheme {
+    Box(Modifier.background(KozmosThemeTokens.primitivesColorsBackground0).padding(24.dp)) {
+        KozmosThreadJumpControl(label = "Jump to latest", news = "New messages below", onClick = {})
+    }
+}
 
 @Preview(name = "A conversation")
 @Composable

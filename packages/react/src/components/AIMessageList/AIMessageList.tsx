@@ -1,6 +1,9 @@
 import React from "react";
+import { ArrowDown } from "@kozmos-ds/icons";
 import { cn } from "../../utils";
 import { DensityScope } from "../../theme/DensityScope";
+import { FloatingActionButton } from "../FloatingActionButton/FloatingActionButton";
+import { FLOATING_ACTION_BUTTON_PLUS_CLASS } from "../../recipes/floating-action-button";
 import {
   AIMessageListThreadContext,
   type AIMessageListThread,
@@ -22,6 +25,23 @@ export interface AIMessageListProps extends React.HTMLAttributes<HTMLDivElement>
    * the thread never scrolls itself: the product does.
    */
   followLatest?: boolean;
+  /**
+   * Float a "jump to latest" control over the thread's bottom whenever the
+   * reader is more than 16px from its end (decision 261): the small
+   * FloatingActionButton, neutral, with an arrow down. Activated, it scrolls
+   * to the end (at once under reduced motion), and following resumes; if it
+   * had focus, focus goes to the thread. Once something new has arrived
+   * below, it carries a dot and says so. On by default, whatever
+   * `followLatest` is; off for a product that draws its own.
+   */
+  jumpToLatest?: boolean;
+  /** The jump control's name. "Jump to latest" by default. */
+  jumpToLatestLabel?: string;
+  /**
+   * What the jump control says once something new has arrived below, read
+   * as its description. "New messages below" by default.
+   */
+  newActivityLabel?: string;
 }
 
 /**
@@ -72,11 +92,21 @@ const AIMessageList = React.forwardRef<HTMLDivElement, AIMessageListProps>(
       children,
       label = "Assistant conversation",
       followLatest = true,
+      jumpToLatest = true,
+      jumpToLatestLabel = "Jump to latest",
+      newActivityLabel = "New messages below",
       ...props
     },
     ref,
   ) => {
     const inner = React.useRef<HTMLDivElement | null>(null);
+    // Decision 261: whether the jump control shows, and with its dot; what
+    // activating it does, from the follow effect below; and the control.
+    // 0 hidden, 1 shown, 2 shown with new activity below.
+    const [jump, setJump] = React.useState(0);
+    const toLatest = React.useRef<() => void>(() => {});
+    const control = React.useRef<HTMLButtonElement | null>(null);
+    const newsId = React.useId();
     // The visitor's messages in the thread, as each told it, and every one
     // that ever did: a message is judged a send once (decision 262).
     const messages = React.useRef(new Set<HTMLElement>());
@@ -101,7 +131,6 @@ const AIMessageList = React.forwardRef<HTMLDivElement, AIMessageListProps>(
     );
 
     React.useEffect(() => {
-      if (!followLatest) return;
       const node = inner.current;
       if (!node) return;
 
@@ -124,6 +153,8 @@ const AIMessageList = React.forwardRef<HTMLDivElement, AIMessageListProps>(
         return top;
       };
       const bottom = () => node.scrollHeight - node.clientHeight;
+      // How far the reader is from the end.
+      const toEnd = () => bottom() - node.scrollTop;
 
       // Decision 259: follow the thread's growth only while the reader is
       // at its end. Watch the subtree, not the child count: a streaming
@@ -137,19 +168,36 @@ const AIMessageList = React.forwardRef<HTMLDivElement, AIMessageListProps>(
       // were last measured: the thread's growth never moves the scroll
       // position, so a smaller one is theirs. They rejoin it when a scroll
       // that does not move up brings them within AT_END of the bottom.
-      const seen = { top: 0, content: 0, window: 0, atEnd: true };
+      const seen = { top: 0, content: 0, window: 0, atEnd: true, news: false };
+      // Keyboard focus on the jump control goes to the thread.
+      const handOff = () => {
+        if (control.current?.matches(":focus"))
+          node.focus({ preventScroll: true });
+      };
+      // Decision 261: the jump control shows while the reader is more than
+      // AT_END from the end, and carries its dot once something new has
+      // arrived below since they left it. It hides at the end, handing its
+      // focus to the thread first. React keeps an unchanged state as it was.
+      const show = () => {
+        const away = toEnd() > AT_END;
+        if (!away) {
+          seen.news = false;
+          handOff();
+        }
+        setJump(away ? (seen.news ? 2 : 1) : 0);
+      };
       const record = () => {
         seen.top = node.scrollTop;
         seen.content = node.scrollHeight;
         seen.window = node.clientHeight;
+        show();
       };
       // A move up that ends at the very bottom is the thread clamping the
       // scroll as it shrank, not the reader.
-      const movedUp = () =>
-        node.scrollTop < seen.top - 0.5 && bottom() - node.scrollTop > 0.5;
+      const movedUp = () => node.scrollTop < seen.top - 0.5 && toEnd() > 0.5;
       const settle = (to: number) => {
         node.scrollTop = to;
-        seen.atEnd = bottom() - node.scrollTop <= AT_END;
+        seen.atEnd = toEnd() <= AT_END;
         record();
       };
       // A send, and opening (decision 262): the end, or the visitor's
@@ -181,23 +229,52 @@ const AIMessageList = React.forwardRef<HTMLDivElement, AIMessageListProps>(
       };
       const scrolled = () => {
         if (movedUp()) seen.atEnd = false;
-        else if (bottom() - node.scrollTop <= AT_END) seen.atEnd = true;
+        else if (toEnd() <= AT_END) seen.atEnd = true;
         record();
       };
       const changed = () => {
         // A move up the scroll event has not reported yet.
         if (movedUp()) seen.atEnd = false;
-        if (seen.atEnd) follow();
+        // Something new below a reader the thread does not follow (decision
+        // 261): it grew by more than any scroll down since. Older history
+        // inserted above, which the browser keeps the reader's place over by
+        // scrolling down as far, is not; nor is a move up not yet reported.
+        if (
+          (!seen.atEnd || !followLatest) &&
+          node.scrollHeight - seen.content >
+            Math.max(0, node.scrollTop - seen.top) + 0.5
+        )
+          seen.news = true;
+        if (seen.atEnd && followLatest) follow();
         else record();
       };
+      // Decision 261's control: to the end, at once under either reduced
+      // motion signal, else as the browser animates a scroll. The dot
+      // clears and following resumes: the reader is at the end from now,
+      // and the scroll down never reads as a move up. Keyboard focus on it
+      // goes to the thread at once, before an animated scroll ends.
+      toLatest.current = () => {
+        handOff();
+        seen.atEnd = true;
+        seen.news = false;
+        const reduced =
+          node.closest('[data-kozmos-motion="reduced"]') ||
+          window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+        if (!reduced && node.scrollTo)
+          node.scrollTo({ top: bottom(), behavior: "smooth" });
+        else node.scrollTop = bottom();
+        record();
+      };
       // It opens where a send would take it: a panel reopened mid-reply is
-      // read from its question too.
-      land();
+      // read from its question too. Not following, it stays where it is.
+      if (followLatest) land();
+      else record();
       // A visitor's message, added below where the turns ended before this
       // update, less the bottom padding, is sent; one inserted above them, or
       // mounted again where one was, is not.
       judge.current = (message) => {
-        if (offset(message) >= seen.content - END_PADDING - 0.5) land();
+        if (followLatest && offset(message) >= seen.content - END_PADDING - 0.5)
+          land();
       };
       node.addEventListener("scroll", scrolled, { passive: true });
 
@@ -219,6 +296,7 @@ const AIMessageList = React.forwardRef<HTMLDivElement, AIMessageListProps>(
       resizes?.observe(node);
       return () => {
         judge.current = () => {};
+        toLatest.current = () => {};
         node.removeEventListener("scroll", scrolled);
         mutations?.disconnect();
         resizes?.disconnect();
@@ -232,25 +310,64 @@ const AIMessageList = React.forwardRef<HTMLDivElement, AIMessageListProps>(
     return (
       // The SDK's touch geometry under any density (decision 89).
       <AIMessageListThreadContext.Provider value={thread}>
-        <DensityScope density="touch" asChild>
-          <div
-            aria-live="polite"
-            aria-label={label}
-            className={cn(
-              "flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-4 py-4",
-              className,
-            )}
-            ref={(node) => {
-              inner.current = node;
-              if (typeof ref === "function") ref(node);
-              else if (ref) ref.current = node;
-            }}
-            role="log"
-            {...props}
-          >
-            {children}
-          </div>
-        </DensityScope>
+        {/* The thread's place in its container, which the jump control
+          floats in (decision 261): the log takes its whole height. */}
+        <div className="relative flex min-h-0 flex-1 flex-col">
+          {/* The log is relative: what a turn positions (its hidden "You
+            said") stays in the log's scroll, not in this box. It grows from
+            its own height (flex-auto), so a height the product gives it
+            still sizes it, and fills the box a panel gives; a width never
+            takes it past the box. */}
+          <DensityScope density="touch" asChild>
+            <div
+              aria-live="polite"
+              aria-label={label}
+              className={cn(
+                "relative flex min-h-0 max-w-full flex-auto flex-col gap-4 overflow-y-auto overscroll-contain px-4 py-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+                className,
+              )}
+              ref={(node) => {
+                inner.current = node;
+                if (typeof ref === "function") ref(node);
+                else if (ref) ref.current = node;
+              }}
+              role="log"
+              // Where the jump control hands focus as it goes (decision 261).
+              tabIndex={-1}
+              {...props}
+            >
+              {children}
+            </div>
+          </DensityScope>
+          {jumpToLatest && jump ? (
+            // Outside the log, so it is never announced as a turn: its name,
+            // and the news as its description, are read when it is reached.
+            // Centred 16 above the thread's bottom.
+            <FloatingActionButton
+              aria-describedby={newsId}
+              aria-label={jumpToLatestLabel}
+              className="absolute inset-x-0 bottom-4 mx-auto"
+              onClick={() => toLatest.current()}
+              ref={control}
+              size="sm"
+              type="button"
+              variant="secondary"
+            >
+              <ArrowDown className={FLOATING_ACTION_BUTTON_PLUS_CLASS} />
+              {jump > 1 ? (
+                // FloorSelector's dot (decision 38): the theme's primary with
+                // a halo of the surface, at the top end corner.
+                <span
+                  aria-hidden="true"
+                  className="absolute end-1 top-1 h-2.5 w-2.5 rounded-pill border-2 border-background bg-primary"
+                />
+              ) : null}
+              <span hidden id={newsId}>
+                {jump > 1 ? newActivityLabel : null}
+              </span>
+            </FloatingActionButton>
+          ) : null}
+        </div>
       </AIMessageListThreadContext.Provider>
     );
   },

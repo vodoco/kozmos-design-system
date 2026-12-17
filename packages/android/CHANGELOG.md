@@ -13,6 +13,15 @@ Native source changes on `main` after the 0.19.0 snapshot below. Nothing here is
   `variant = KozmosFloatingActionButtonVariant.Secondary` is React's `secondary`, the neutral fill states. All three
   come after every parameter it had, so a call by position still compiles. It is round, as React's and SwiftUI's are,
   where Material's shape drew a square with 16 corners, and its icon is 24, as React's is.
+- **`KozmosAIMessageList` floats "Jump to latest" while the reader is away from its end (decision 261, GAP-390).**
+  `jumpToLatest`, on by default whatever `followLatest` is, shows the small `KozmosFloatingActionButton` in its
+  Secondary fill with the Pointr arrow down, centred 16 dp above the thread's bottom, whenever the reader is more than
+  16 dp from the end, including where decision 262 has stopped following at the visitor's question. Once something new
+  has arrived below, it carries FloorSelector's dot (decision 38) and TalkBack hears `newActivityLabel` ("New messages
+  below") as its state; `jumpToLatestLabel` ("Jump to latest") names it. Activated, it scrolls to the end, at once with
+  the system's animations off; the dot clears and following resumes as the scroll ends; a keyboard's focus on it goes
+  to the thread, which is focusable only for that. The three parameters come after `scrollState`, defaulted, so a
+  call with its turns as the trailing lambda compiles.
 - **The assistant on Compose: `KozmosAICompanionPanel`, `KozmosAIMessageList`, `KozmosAIMessage`,
   `KozmosUserMessage`, `KozmosAIInputBar` and `KozmosActionCard`, new (decision 70, GAP-141).** React's parts, with
   its words and defaults. The visitor's turn is a theme-fill bubble at the end side and the assistant's a bordered card

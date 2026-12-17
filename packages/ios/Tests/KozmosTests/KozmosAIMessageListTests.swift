@@ -413,6 +413,94 @@ final class KozmosAIMessageListTests: XCTestCase {
         XCTAssertEqual(ear.take(), [])
     }
 
+    // MARK: Jump to latest (decision 261)
+
+    /// The control shows while the reader is more than 16 from the end, and
+    /// hides within it.
+    func testTheJumpShowsAwayFromTheEndAndHidesAtIt() {
+        var thread = opened()
+        XCTAssertEqual(thread.jump, KozmosThreadJump(), "at the end")
+        _ = thread.next(report(584), following: true)
+        XCTAssertFalse(thread.jump.shown, "16 from the end")
+        _ = thread.next(report(583), following: true)
+        XCTAssertTrue(thread.jump.shown, "17 from the end")
+        _ = thread.next(report(100), following: true)
+        XCTAssertEqual(thread.jump, KozmosThreadJump(shown: true, news: false), "scrolled up")
+        _ = thread.next(report(600), following: true)
+        XCTAssertEqual(thread.jump, KozmosThreadJump(), "back at the end")
+    }
+
+    /// Its dot comes only once the thread grows below the reader; its window
+    /// changing size is not news, and the end clears it.
+    func testTheJumpCarriesNewsOnlyOnceTheThreadGrowsBelow() {
+        var thread = opened()
+        _ = thread.next(report(100), following: true)
+        XCTAssertFalse(thread.jump.news, "scrolled up, nothing new")
+        _ = thread.next(report(100, window: 300), following: true)
+        XCTAssertFalse(thread.jump.news, "its window shrank")
+        XCTAssertEqual(thread.next(report(100, content: 1100, window: 300), following: true), .stay)
+        XCTAssertEqual(thread.jump, KozmosThreadJump(shown: true, news: true), "a turn below")
+        _ = thread.next(report(800, content: 1100, window: 300), following: true)
+        XCTAssertEqual(thread.jump, KozmosThreadJump(), "the end")
+        _ = thread.next(report(100, content: 1100, window: 300), following: true)
+        XCTAssertEqual(thread.jump, KozmosThreadJump(shown: true, news: false), "the end cleared it")
+    }
+
+    /// Following, the thread's growth moves the reader 400 from the end for
+    /// the frame before the follow lands: the control never shows for it.
+    func testTheJumpNeverShowsWhileTheThreadFollows() {
+        var thread = opened()
+        XCTAssertEqual(thread.next(report(600, content: 1400), following: true), .end)
+        XCTAssertEqual(thread.jump, KozmosThreadJump(), "the frame before the follow lands")
+    }
+
+    /// Where decision 262 stops following at the visitor's question, the
+    /// control shows, and the reply growing below brings its dot.
+    func testTheJumpShowsWhereFollowingStopsAtAQuestion() {
+        let question = mark()
+        var thread = opened()
+        XCTAssertEqual(thread.next(report(600, content: 1800, sent: [question: 1000]), following: true), .sent(question))
+        XCTAssertEqual(thread.jump, KozmosThreadJump(shown: true, news: false), "the question held at the top")
+        XCTAssertEqual(thread.next(report(984, content: 1800, sent: [question: 1000]), following: true), .stay)
+        XCTAssertEqual(thread.next(report(984, content: 1900, sent: [question: 1000]), following: true), .stay)
+        XCTAssertEqual(thread.jump, KozmosThreadJump(shown: true, news: true), "the reply grew below")
+    }
+
+    /// Activated, the reader is at the end from then: the dot clears, and the
+    /// thread follows again, even before the scroll there has landed.
+    func testJumpingResumesFollowing() {
+        var thread = opened()
+        _ = thread.next(report(100), following: true)
+        _ = thread.next(report(100, content: 1100), following: true)
+        XCTAssertTrue(thread.jump.news)
+        thread.jumped()
+        XCTAssertFalse(thread.jump.news, "the dot clears")
+        XCTAssertEqual(thread.next(report(400, content: 1100), following: true), .stay, "on its way")
+        XCTAssertEqual(thread.next(report(400, content: 1200), following: true), .end, "following again")
+        XCTAssertEqual(thread.jump, KozmosThreadJump())
+    }
+
+    /// With followLatest off it shows all the same: the thread opens where it
+    /// is, at the top, and its growth leaves even a reader at the end.
+    func testTheJumpWorksWithFollowLatestOff() {
+        var thread = KozmosThreadFollowing()
+        XCTAssertEqual(thread.next(report(0), following: false), .stay)
+        XCTAssertEqual(thread.jump, KozmosThreadJump(shown: true, news: false), "it opens at the top")
+        XCTAssertEqual(thread.next(report(0, content: 1100), following: false), .stay)
+        XCTAssertEqual(thread.jump, KozmosThreadJump(shown: true, news: true))
+        thread.jumped()
+        XCTAssertEqual(thread.next(report(700, content: 1100), following: false), .stay)
+        XCTAssertEqual(thread.jump, KozmosThreadJump(), "at the end")
+        XCTAssertEqual(thread.next(report(700, content: 1200), following: false), .stay, "never follows")
+        XCTAssertEqual(thread.jump, KozmosThreadJump(shown: true, news: true), "left by the thread's growth")
+    }
+
+    /// Under Reduce Motion the scroll to the end is not animated.
+    func testTheJumpScrollsAtOnceUnderReduceMotion() {
+        XCTAssertNil(KozmosThreadJump.animation(reduceMotion: true))
+        XCTAssertNotNil(KozmosThreadJump.animation(reduceMotion: false))
+    }
+
     // MARK: Keeping the reader's place (decision 259)
 
     /// The thread's scroll view as the platform draws it: UIKit's on iOS,
@@ -488,10 +576,12 @@ final class KozmosAIMessageListTests: XCTestCase {
         @ObservedObject var window: Window
         let follow: Bool
         let probe: Probe
+        var jump = true
+        var reduceMotion = true
 
         var body: some View {
             VStack(spacing: 0) {
-                KozmosAIMessageList(followLatest: follow) {
+                KozmosAIMessageList(followLatest: follow, jumpToLatest: jump) {
                     ForEach(Array(thread.turns.enumerated()), id: \.offset) { _, turn in
                         if let reply = turn.reply {
                             KozmosAIMessage(reply.0, status: reply.1)
@@ -508,6 +598,9 @@ final class KozmosAIMessageListTests: XCTestCase {
                     }
                 }
                 .onPreferenceChange(ProbedTop.self) { probe.question = $0 }
+                // Decision 261's scroll lands at once: a runner may have
+                // Reduce Motion either way.
+                .environment(\._accessibilityReduceMotion, reduceMotion)
                 .background(GeometryReader { geometry in
                     Color.clear.onAppear { probe.thread = geometry.frame(in: .global).minY }
                 })
@@ -866,4 +959,49 @@ final class KozmosAIMessageListTests: XCTestCase {
     // The thread's name and its turns' names are
     // InteractionTests.testAssistantThreadIsNamedAndItsTurnsAreFound's: a
     // unit process's walk stops at a SwiftUI scroll view.
+
+    // MARK: Jump to latest, hosted (decision 261)
+
+    #if os(iOS)
+    /// The control, as VoiceOver finds it: none at the end; scrolled up, it
+    /// is "Jump to latest", a button, with no value until a turn arrives
+    /// below, then "New messages below". Activated, the thread lands at its
+    /// end, the control goes, and following resumes.
+    @MainActor func testTheJumpControlShowsWithItsNewsAndLandsAtTheEnd() async throws {
+        let thread = Thread(Self.earlier)
+        let host = FollowHost(thread: thread, window: Window(), follow: true, probe: Probe())
+        try await inspectAccessibility(host, size: CGSize(width: 390, height: 640)) { root in
+            let scroll = Scroll(view: try XCTUnwrap(self.scrollView(in: root), "no scroll view"))
+            let named = { self.accessibilityElements(root).filter { $0.accessibilityLabel == "Jump to latest" } }
+            XCTAssertTrue(named().isEmpty, "at the end: \(scroll.described)")
+            await self.scroll(scroll, to: 100)
+            let control = try XCTUnwrap(named().first, "scrolled up:\n\(self.describeAccessibility(root))")
+            XCTAssertTrue(control.accessibilityTraits.contains(.button))
+            XCTAssertEqual(control.accessibilityValue ?? "", "", "nothing new yet")
+            thread.turns.append(.reply("Boots is open until 22:00.", .complete))
+            await kozmosAssistantSettle()
+            XCTAssertEqual(scroll.offset, 100, accuracy: 1, "the reader kept their place: \(scroll.described)")
+            XCTAssertEqual(named().first?.accessibilityValue, "New messages below")
+            XCTAssertTrue(named().first?.accessibilityActivate() ?? false, "the control took no press")
+            await kozmosAssistantSettle()
+            XCTAssertEqual(scroll.fromEnd, 0, accuracy: 1, "landed: \(scroll.described)")
+            XCTAssertTrue(named().isEmpty, "gone at the end")
+            thread.turns.append(.reply(Self.longReply, .streaming))
+            await kozmosAssistantSettle()
+            XCTAssertEqual(scroll.fromEnd, 0, accuracy: 1, "following again: \(scroll.described)")
+        }
+    }
+
+    /// `jumpToLatest: false` draws no control, wherever the reader is.
+    @MainActor func testWithJumpToLatestOffThereIsNoControl() async throws {
+        let host = FollowHost(thread: Thread(Self.earlier), window: Window(), follow: true, probe: Probe(), jump: false)
+        try await inspectAccessibility(host, size: CGSize(width: 390, height: 640)) { root in
+            let scroll = Scroll(view: try XCTUnwrap(self.scrollView(in: root), "no scroll view"))
+            await self.scroll(scroll, to: 100)
+            XCTAssertTrue(
+                self.accessibilityElements(root).filter { $0.accessibilityLabel == "Jump to latest" }.isEmpty,
+                self.describeAccessibility(root))
+        }
+    }
+    #endif
 }

@@ -12,6 +12,14 @@ Native source changes on `main` after the 0.19.0 snapshot below. Nothing here is
   defaulted, so every call compiles and draws as it did, and unset, the name is still the symbol's or a caller's
   `.accessibilityLabel`. A part can draw a Pointr glyph in it at 24, as React's icon is: decision 261's jump to latest
   draws `arrow-down`.
+- **`KozmosAIMessageList` floats "Jump to latest" while the reader is away from its end (decision 261, GAP-390).**
+  `jumpToLatest`, on by default whatever `followLatest` is, shows the small `KozmosFloatingActionButton` in its neutral
+  fill with the Pointr arrow down, centred 16 points above the thread's bottom, whenever the reader is more than 16 from
+  the end, including where decision 262 has stopped following at the visitor's question. Once something new has
+  arrived below, it carries FloorSelector's dot (decision 38) and VoiceOver reads `newActivityLabel` ("New messages
+  below") as its value; `jumpToLatestLabel` ("Jump to latest") names it. Activated, it scrolls to the end, at once under
+  Reduce Motion; the dot clears and following resumes; a hardware keyboard's focus on it goes to the thread, from
+  iOS 17. The three parameters come after `followLatest`, defaulted, so every call compiles.
 - **The assistant on SwiftUI: `KozmosAICompanionPanel`, `KozmosAIMessageList`, `KozmosAIMessage`,
   `KozmosUserMessage`, `KozmosAIInputBar` and `KozmosActionCard`, new (decision 70, GAP-141).** React's parts, with
   its words and defaults. The visitor's turn is a theme-fill bubble at the end side and the assistant's an outlined card

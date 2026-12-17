@@ -47,12 +47,13 @@ wherever the reader has scrolled: nothing it announces depends on the
 scroll.
 
 It keeps the reader's place (decision 259): it follows its growth only
-while they are at the end, so scrolling up to read an earlier turn is not
-undone by the next word of a reply. The visitor's own message is the
-exception: UserMessage tells the thread it was added, and the thread goes
-to its end. While that message is in view, following never moves it above
-the top (decision 262): a long reply scrolls up as it grows until its
-question reaches the top, then grows below the fold.
+while they are at the end, so scrolling up to read an earlier turn, by any
+amount, is not undone by the next word of a reply. The visitor's own
+message is the exception: UserMessage tells the thread it was added, and
+the thread goes to its end, or to the message 16 below the top, whichever
+is higher up. While the visitor's lowest message is in view, following
+never moves it above the top (decision 262): a long reply scrolls up as it
+grows until its question reaches the top, then grows below the fold.
 
 It forwards its ref to `HTMLDivElement`. Its props are `AIMessageListProps`, which extends `React.HTMLAttributes<HTMLDivElement>`.
 
@@ -64,13 +65,33 @@ It forwards its ref to `HTMLDivElement`. Its props are `AIMessageListProps`, whi
 
   Keep the newest turn in view while the reader is at the end. On by
   default: as the thread grows, a turn added or a reply's words growing,
-  it follows to the end if the reader was within 16px of it, and leaves a
-  reader who has scrolled up exactly where they are, until they scroll
-  back down. A message the visitor sends (UserMessage) brings the thread
-  to its end wherever they were, and while that message is in view the
-  thread follows a reply only until the message reaches the top: a long
-  reply is read from its question. Off, the thread never scrolls itself:
-  the product does.
+  it follows to the end while the reader is there, within 16px of it, and
+  leaves a reader who has scrolled up, by any amount, exactly where they
+  are, until they scroll back down to it. A message the visitor sends
+  (UserMessage) brings the thread to its end wherever they were, or to the
+  message 16px below the top where the end would put it above, and while
+  that message is in view the thread follows a reply only until the
+  message reaches the top: a long reply is read from its question. Off,
+  the thread never scrolls itself: the product does.
+
+- `jumpToLatest`: `boolean`, optional, default `true`.
+
+  Float a "jump to latest" control over the thread's bottom whenever the
+  reader is more than 16px from its end (decision 261): the small
+  FloatingActionButton, neutral, with an arrow down. Activated, it scrolls
+  to the end (at once under reduced motion), and following resumes; if it
+  had focus, focus goes to the thread. Once something new has arrived
+  below, it carries a dot and says so. On by default, whatever
+  `followLatest` is; off for a product that draws its own.
+
+- `jumpToLatestLabel`: `string`, optional, default `"Jump to latest"`.
+
+  The jump control's name. "Jump to latest" by default.
+
+- `newActivityLabel`: `string`, optional, default `"New messages below"`.
+
+  What the jump control says once something new has arrived below, read
+  as its description. "New messages below" by default.
 
 - `children`: `ReactNode`, optional.
 

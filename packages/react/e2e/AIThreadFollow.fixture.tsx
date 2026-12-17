@@ -12,23 +12,44 @@ export type FollowTurn = {
 
 /**
  * A thread `height` tall, 360 wide, of `turns`: the visitor's turns are
- * UserMessages, the rest AIMessages. Decisions 259 and 262, in a browser.
+ * UserMessages, the rest AIMessages. Decisions 259, 261 and 262, in a
+ * browser, in either theme and direction.
  */
 export function AIThreadFollowFixture({
   turns,
   height = 300,
   followLatest,
+  jumpToLatest,
+  theme = "light",
+  dir = "ltr",
+  listClassName,
+  width = 360,
 }: {
   turns: FollowTurn[];
   height?: number;
   followLatest?: boolean;
+  jumpToLatest?: boolean;
+  theme?: "light" | "dark";
+  dir?: "ltr" | "rtl";
+  /** Sized by the product's classes on the list, in a plain block. */
+  listClassName?: string;
+  width?: number;
 }) {
   return (
-    <ThemeProvider theme="light">
+    <ThemeProvider theme={theme}>
       <div
-        style={{ width: 360, height, display: "flex", flexDirection: "column" }}
+        dir={dir}
+        style={
+          listClassName
+            ? { width }
+            : { width, height, display: "flex", flexDirection: "column" }
+        }
       >
-        <AIMessageList followLatest={followLatest}>
+        <AIMessageList
+          className={listClassName}
+          followLatest={followLatest}
+          jumpToLatest={jumpToLatest}
+        >
           {turns.map((turn) =>
             turn.who === "visitor" ? (
               <UserMessage data-key={turn.key} key={turn.key}>

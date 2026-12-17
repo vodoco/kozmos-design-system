@@ -1,3 +1,4 @@
+import type React from "react";
 import type { ReactElement } from "react";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -129,12 +130,13 @@ describe("AIMessageList keeps the reader's place (decision 259)", () => {
   function Thread({
     turns,
     followLatest,
+    ...props
   }: {
     turns: Turn[];
     followLatest?: boolean;
-  }) {
+  } & Omit<React.ComponentProps<typeof AIMessageList>, "children">) {
     return (
-      <AIMessageList followLatest={followLatest}>
+      <AIMessageList followLatest={followLatest} {...props}>
         {turns.map((turn) =>
           turn.who === "visitor" ? (
             <UserMessage data-at={turn.at} key={turn.key}>
@@ -572,6 +574,230 @@ describe("AIMessageList keeps the reader's place (decision 259)", () => {
       ];
       await grow(rerender, <Thread turns={turns} followLatest={false} />, 1600);
       expect(box.top).toBe(100);
+    });
+  });
+
+  // Decision 261: a "jump to latest" control floats over the thread's bottom
+  // while the reader is more than 16 from its end.
+  describe("jump to latest (decision 261)", () => {
+    const control = () =>
+      screen.queryByRole("button", { name: "Jump to latest" });
+
+    it("shows when the reader scrolls up, and hides at the end", () => {
+      render(<Thread turns={first} />);
+      expect(control(), "at the end").toBeNull();
+      scrollTo(100);
+      expect(control(), "scrolled up").not.toBeNull();
+      // Its place is the thread's, never the log's: the log would announce it.
+      expect(screen.getByRole("log")).not.toContainElement(control());
+      scrollTo(590);
+      expect(control(), "within 16 of the end").toBeNull();
+      scrollTo(583);
+      expect(control(), "17 from the end").not.toBeNull();
+    });
+
+    it("shows when following stops at a question held at the top (decision 262)", async () => {
+      const { rerender } = render(<Thread turns={first} />);
+      const turns = [
+        ...first,
+        visitor("Is it step free?", 1000),
+        reply("Yes", "A long reply. ".repeat(40)),
+      ];
+      await grow(rerender, <Thread turns={turns} />, 1800);
+      expect(box.top, "held").toBe(984);
+      expect(control()).not.toBeNull();
+    });
+
+    it("carries its dot, and says so, only once something new arrives below", async () => {
+      const { rerender } = render(<Thread turns={first} />);
+      scrollTo(100);
+      // FloorSelector's dot: the control's one hidden-from-AT drawing.
+      const dot = () => control()?.querySelector("span[aria-hidden]") ?? null;
+      expect(dot(), "scrolled up, nothing new").toBeNull();
+      expect(control()).not.toHaveAccessibleDescription();
+      // A move up the scroll event has not reported yet, as a reply's word
+      // changes nothing's height: nothing new.
+      box.top = 50;
+      await grow(
+        rerender,
+        <Thread turns={[...first.slice(0, 2), reply("Here", "Here.")]} />,
+        1000,
+      );
+      expect(dot(), "a move up, unreported").toBeNull();
+      scrollTo(100);
+      // Older history above, the reader's place kept over it as a browser
+      // keeps it: nothing new below.
+      box.top = 400;
+      await grow(
+        rerender,
+        <Thread turns={[reply("Before"), ...first]} />,
+        1300,
+      );
+      expect(dot(), "older history above").toBeNull();
+      await grow(
+        rerender,
+        <Thread turns={[reply("Before"), ...first, reply("Boots")]} />,
+        1400,
+      );
+      expect(dot(), "a turn below").not.toBeNull();
+      expect(dot()).toHaveAttribute("aria-hidden", "true");
+      expect(control()).toHaveAccessibleDescription("New messages below");
+      scrollTo(1000);
+      scrollTo(300);
+      expect(dot(), "the end cleared it").toBeNull();
+    });
+
+    it("takes its words from the product", async () => {
+      const { rerender } = render(
+        <Thread
+          jumpToLatestLabel="Zu den neuesten"
+          newActivityLabel="Neue Nachrichten unten"
+          turns={first}
+        />,
+      );
+      scrollTo(100);
+      await grow(
+        rerender,
+        <Thread
+          jumpToLatestLabel="Zu den neuesten"
+          newActivityLabel="Neue Nachrichten unten"
+          turns={[...first, reply("Boots")]}
+        />,
+        1100,
+      );
+      expect(
+        screen.getByRole("button", { name: "Zu den neuesten" }),
+      ).toHaveAccessibleDescription("Neue Nachrichten unten");
+    });
+
+    /**
+     * The browser's own animated scroll, as jsdom has none: landed at once,
+     * or (`moving`) not yet moved.
+     */
+    function smoothScroll(moving = false) {
+      const calls: ScrollToOptions[] = [];
+      Object.defineProperty(HTMLElement.prototype, "scrollTo", {
+        configurable: true,
+        value(this: HTMLElement, options: ScrollToOptions) {
+          calls.push(options);
+          if (moving) return;
+          this.scrollTop = options.top ?? 0;
+          fireEvent.scroll(this);
+        },
+      });
+      return calls;
+    }
+
+    afterEach(() => {
+      delete (HTMLElement.prototype as { scrollTo?: unknown }).scrollTo;
+    });
+
+    it("lands at the end as the browser animates a scroll, the dot cleared, and following resumes", async () => {
+      const calls = smoothScroll(true);
+      const { rerender } = render(<Thread turns={first} />);
+      scrollTo(100);
+      let turns = [...first, reply("Boots")];
+      await grow(rerender, <Thread turns={turns} />, 1100);
+      expect(control()).toHaveAccessibleDescription("New messages below");
+      fireEvent.click(control()!);
+      expect(calls).toEqual([{ top: 700, behavior: "smooth" }]);
+      // On its way down, the dot is gone at once.
+      expect(control(), "on its way").not.toBeNull();
+      expect(control()!.querySelector("span[aria-hidden]")).toBeNull();
+      expect(control()).not.toHaveAccessibleDescription();
+      scrollTo(400);
+      expect(control()!.querySelector("span[aria-hidden]")).toBeNull();
+      scrollTo(700);
+      expect(box.top).toBe(700);
+      expect(control(), "at the end").toBeNull();
+      turns = [...turns, reply("Open until 22:00")];
+      await grow(rerender, <Thread turns={turns} />, 1200);
+      expect(box.top, "following again").toBe(800);
+    });
+
+    it.each([
+      ["the system's setting", "system"],
+      ["DesignConfigProvider's motion", "config"],
+    ])("lands at once under reduced motion: %s", async (_, signal) => {
+      const calls = smoothScroll();
+      vi.stubGlobal(
+        "matchMedia",
+        (query: string) =>
+          ({
+            matches: signal === "system" && query.includes("reduce"),
+            media: query,
+            addEventListener() {},
+            removeEventListener() {},
+          }) as unknown as MediaQueryList,
+      );
+      const ui = (turns: Turn[]) =>
+        signal === "config" ? (
+          <div data-kozmos-motion="reduced">
+            <Thread turns={turns} />
+          </div>
+        ) : (
+          <Thread turns={turns} />
+        );
+      const { rerender } = render(ui(first));
+      scrollTo(100);
+      let turns = [...first, reply("Boots")];
+      await grow(rerender, ui(turns), 1100);
+      fireEvent.click(control()!);
+      expect(calls, "no animated scroll").toEqual([]);
+      expect(box.top).toBe(700);
+      turns = [...turns, reply("Open until 22:00")];
+      await grow(rerender, ui(turns), 1200);
+      expect(box.top, "following again").toBe(800);
+    });
+
+    it("hands its focus to the thread as it goes", async () => {
+      // Activated, before the animated scroll has moved the thread.
+      const calls = smoothScroll(true);
+      render(<Thread turns={first} />);
+      scrollTo(100);
+      act(() => control()!.focus());
+      fireEvent.click(control()!);
+      const log = screen.getByRole("log");
+      expect(calls).toHaveLength(1);
+      expect(log, "at once").toHaveFocus();
+      expect(log).toHaveAttribute("tabindex", "-1");
+      scrollTo(600);
+      expect(control(), "landed").toBeNull();
+      // Reaching the end by other means while it has focus.
+      scrollTo(100);
+      act(() => control()!.focus());
+      scrollTo(600);
+      expect(control()).toBeNull();
+      expect(log).toHaveFocus();
+    });
+
+    it("keeps a product's tabIndex on the log", () => {
+      render(<Thread tabIndex={0} turns={first} />);
+      expect(screen.getByRole("log")).toHaveAttribute("tabindex", "0");
+    });
+
+    it("draws nothing with jumpToLatest off", () => {
+      render(<Thread jumpToLatest={false} turns={first} />);
+      scrollTo(100);
+      expect(control()).toBeNull();
+    });
+
+    it("works whatever followLatest is: off, it shows at the top, and jumps", async () => {
+      const { rerender } = render(
+        <Thread followLatest={false} turns={first} />,
+      );
+      expect(box.top, "it opens where it is").toBe(0);
+      expect(control()).not.toBeNull();
+      // Something new below a reader the thread does not follow.
+      await grow(
+        rerender,
+        <Thread followLatest={false} turns={[...first, reply("Boots")]} />,
+        1100,
+      );
+      expect(control()).toHaveAccessibleDescription("New messages below");
+      fireEvent.click(control()!);
+      expect(box.top).toBe(700);
+      expect(control()).toBeNull();
     });
   });
 });

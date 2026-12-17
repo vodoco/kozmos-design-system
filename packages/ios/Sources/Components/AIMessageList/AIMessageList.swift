@@ -31,30 +31,59 @@ import SwiftUI
 /// long reply scrolls up as it grows until its question reaches the top,
 /// then grows below the fold. Off, it never scrolls by itself. Nothing it
 /// announces depends on the scroll.
+///
+/// `jumpToLatest`, on by default whatever `followLatest` is, floats a "Jump
+/// to latest" control over the thread's bottom while the reader is more than
+/// 16 from its end (decision 261): the small `KozmosFloatingActionButton`,
+/// its neutral `.secondary` fill, with the Pointr arrow down, centred 16
+/// above the bottom. Once something new has arrived below, it carries
+/// FloorSelector's dot (decision 38) and VoiceOver reads `newActivityLabel`
+/// as its value. Activated, it scrolls to the end, at once under Reduce
+/// Motion, and following resumes; a hardware keyboard's focus on it goes to
+/// the thread (iOS 17).
 public struct KozmosAIMessageList<Content: View>: View {
     let label: String
     let followLatest: Bool
+    let jumpToLatest: Bool
+    let jumpToLatestLabel: String
+    let newActivityLabel: String
     let live: Bool
     let content: Content
 
     @State private var announcer = KozmosAssistantAnnouncer()
     @State private var seen = KozmosThreadSeen()
+    @State private var jump = KozmosThreadJump()
+    @FocusState private var keyboard: KozmosThreadFocus?
+    @State private var handing = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// - Parameters:
     ///   - label: What VoiceOver calls the thread.
     ///   - followLatest: Keep the newest turn in view while the reader is
     ///     at the end; a visitor's message brings the thread to its end.
+    ///   - jumpToLatest: Float the "Jump to latest" control while the reader
+    ///     is away from the end (decision 261). Off for a product that draws
+    ///     its own.
+    ///   - jumpToLatestLabel: What VoiceOver calls that control.
+    ///   - newActivityLabel: What VoiceOver reads as its value once something
+    ///     new has arrived below.
     ///   - live: Announce the turns that arrive. Off while a voice
     ///     conversation speaks the replies itself.
     ///   - content: The turns, oldest first.
     public init(
         label: String = "Assistant conversation",
         followLatest: Bool = true,
+        jumpToLatest: Bool = true,
+        jumpToLatestLabel: String = "Jump to latest",
+        newActivityLabel: String = "New messages below",
         live: Bool = true,
         @ViewBuilder content: () -> Content
     ) {
         self.label = label
         self.followLatest = followLatest
+        self.jumpToLatest = jumpToLatest
+        self.jumpToLatestLabel = jumpToLatestLabel
+        self.newActivityLabel = newActivityLabel
         self.live = live
         self.content = content()
     }
@@ -86,7 +115,7 @@ public struct KozmosAIMessageList<Content: View>: View {
             .background(GeometryReader { geometry in
                 Color.clear.preference(key: KozmosThreadGeometryKey.self, value: KozmosThreadReport(window: geometry.size.height))
             })
-            .modifier(KozmosThreadFollower(followLatest: followLatest, seen: seen) { move, window in
+            .modifier(KozmosThreadFollower(followLatest: followLatest, seen: seen, jump: $jump) { move, window in
                 switch move {
                 case .end: proxy.scrollTo(Self.end, anchor: .bottom)
                 case .sent(let mark):
@@ -98,6 +127,32 @@ public struct KozmosAIMessageList<Content: View>: View {
             })
             .environment(\.kozmosAssistantThread, KozmosAssistantThread(
                 announcer: announcer, live: live, space: Self.space))
+            .modifier(KozmosThreadKeyboardFocus(handing: handing, focus: $keyboard))
+            .onChange(of: keyboard) { now in
+                // Focus gone on from the thread: it is no stop of its own.
+                if now != .thread { handing = false }
+            }
+            .overlay(alignment: .bottom) {
+                if jumpToLatest && jump.shown {
+                    KozmosThreadJumpControl(
+                        label: jumpToLatestLabel, news: jump.news ? newActivityLabel : nil
+                    ) {
+                        let focused = keyboard == .jump
+                        seen.following.jumped()
+                        jump = seen.following.jump
+                        withAnimation(KozmosThreadJump.animation(reduceMotion: reduceMotion)) {
+                            proxy.scrollTo(Self.end, anchor: .bottom)
+                        }
+                        if focused {
+                            // Focusable first, then focused.
+                            handing = true
+                            DispatchQueue.main.async { keyboard = .thread }
+                        }
+                    }
+                    .focused($keyboard, equals: .jump)
+                    .padding(.bottom, KozmosDimensions.primitivesLayoutSpacing200)
+                }
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .accessibilityElement(children: .contain)
@@ -183,6 +238,15 @@ struct KozmosThreadFollowing {
     /// is theirs. They rejoin it when a scroll that does not move up brings
     /// them within 16 of the bottom.
     var atEnd = true
+    /// Whether the reader is, or is being moved to, more than 16 from the
+    /// end: decision 261's control shows.
+    var away = false
+    /// Whether something new has arrived below the reader since they left
+    /// the end: the control's dot.
+    var news = false
+
+    /// Decision 261's control as this leaves it.
+    var jump: KozmosThreadJump { KozmosThreadJump(shown: away, news: away && news) }
 
     /// What the thread does with `report`: nothing while it does not follow
     /// (`following` false), though it keeps count of where the reader is.
@@ -201,8 +265,30 @@ struct KozmosThreadFollowing {
         geometry = now
         let fresh = report.sent.filter { !known.contains($0.key) }
         known.formUnion(report.sent.keys)
-        guard following else { return .stay }
-        guard let before else { return land(report) }
+        let move = decide(report, now, before, top, fresh, following)
+        // Decision 261: where the move leaves the reader, not where they
+        // were, so the control never shows for the frame before a follow.
+        switch move {
+        case .end: away = false
+        case .sent: away = !atEnd
+        case .stay: away = now.content - now.window - now.scrolled > kozmosThreadEndSlack
+        }
+        if !away { news = false }
+        return move
+    }
+
+    /// Decision 261's control activated: the reader is at the end from now,
+    /// so following resumes, and the dot clears. The thread scrolls there.
+    mutating func jumped() {
+        atEnd = true
+        news = false
+    }
+
+    private mutating func decide(
+        _ report: KozmosThreadReport, _ now: KozmosThreadGeometry, _ before: KozmosThreadGeometry?,
+        _ top: CGFloat, _ fresh: [KozmosSentMark: CGFloat], _ following: Bool
+    ) -> KozmosThreadMove {
+        guard let before else { return following ? land(report) : .stay }
         let fromEnd = now.content - now.window - now.scrolled
         // A move up that ends at the very bottom is the thread clamping the
         // scroll as it shrank, not the reader.
@@ -211,6 +297,14 @@ struct KozmosThreadFollowing {
         } else if fromEnd <= kozmosThreadEndSlack {
             atEnd = true
         }
+        // Decision 261: the thread grew, by more than any scroll down since,
+        // under a reader it does not follow. A scroll view keeps no place
+        // over turns inserted above, so they count too: what the reader was
+        // reading has moved down.
+        if !atEnd || !following, now.content - before.content > max(0, now.scrolled - before.scrolled) + 0.5 {
+            news = true
+        }
+        guard following else { return .stay }
         let line = before.content - kozmosThreadEndSlack - 0.5
         if fresh.contains(where: { $0.value - top >= line }) { return land(report) }
         guard atEnd, now.content != before.content || now.window != before.window else { return .stay }
@@ -274,6 +368,70 @@ struct KozmosThreadFollowing {
     }
 }
 
+/// Decision 261's control, as the thread's reports leave it: shown while the
+/// reader is, or is being moved to, more than 16 from the end; with its dot
+/// once something new has arrived below them.
+struct KozmosThreadJump: Equatable {
+    var shown = false
+    var news = false
+
+    /// The scroll to the end: none under Reduce Motion, else the standard.
+    static func animation(reduceMotion: Bool) -> Animation? {
+        reduceMotion ? nil : KozmosMotion.standard
+    }
+}
+
+/// Where a hardware keyboard's focus is: on the jump control, or handed to
+/// the thread as the control goes.
+enum KozmosThreadFocus: Hashable {
+    case jump, thread
+}
+
+/// The thread takes a hardware keyboard's focus only while the jump control
+/// hands it over (`handing`), and is no stop of its own otherwise: React's
+/// log at `tabIndex=-1`. `focusable` is iOS 17's.
+private struct KozmosThreadKeyboardFocus: ViewModifier {
+    let handing: Bool
+    let focus: FocusState<KozmosThreadFocus?>.Binding
+
+    func body(content: Content) -> some View {
+        if #available(iOS 17, macCatalyst 17, *) {
+            content
+                .focusable(handing)
+                .focused(focus, equals: .thread)
+        } else {
+            content
+        }
+    }
+}
+
+/// "Jump to latest" (decision 261): the small FloatingActionButton in its
+/// neutral fill, the Pointr arrow down, and, with `news`, FloorSelector's
+/// dot (decision 38) at its top trailing corner and `news` as its value.
+struct KozmosThreadJumpControl: View {
+    let label: String
+    let news: String?
+    let action: () -> Void
+
+    var body: some View {
+        KozmosFloatingActionButton(
+            glyph: "arrow-down", accessibilityLabel: label, variant: .secondary, size: .sm, action: action)
+            .overlay(alignment: .topTrailing) {
+                if news != nil {
+                    Circle()
+                        .fill(KozmosColors.primitivesColorsTheme600)
+                        .padding(2)
+                        .background(KozmosColors.primitivesColorsBackground0, in: Circle())
+                        .frame(width: 10, height: 10)
+                        .padding(KozmosDimensions.primitivesLayoutSpacing50)
+                        .accessibilityHidden(true)
+                        .allowsHitTesting(false)
+                }
+            }
+            .accessibilityValue(Text(news ?? ""))
+    }
+}
+
 /// Where following takes the thread: see `KozmosThreadFollowing.stop`.
 enum KozmosThreadStop: Equatable {
     case end, sent, stay
@@ -287,10 +445,12 @@ final class KozmosThreadSeen {
 }
 
 /// Follows the thread as `KozmosThreadFollowing` says, handing each move
-/// and the window's height to `move`.
+/// and the window's height to `move`, and keeps decision 261's control in
+/// `jump`, drawing again only when it changes.
 private struct KozmosThreadFollower: ViewModifier {
     let followLatest: Bool
     let seen: KozmosThreadSeen
+    @Binding var jump: KozmosThreadJump
     let move: (KozmosThreadMove, CGFloat) -> Void
 
     func body(content: Content) -> some View {
@@ -308,6 +468,7 @@ private struct KozmosThreadFollower: ViewModifier {
     }
 
     private func act(_ next: KozmosThreadMove, _ report: KozmosThreadReport) {
+        if jump != seen.following.jump { jump = seen.following.jump }
         guard next != .stay, let window = report.window else { return }
         move(next, window)
     }
@@ -331,6 +492,16 @@ private struct KozmosThreadFollower: ViewModifier {
     }
     .frame(height: 320)
     .environment(\.layoutDirection, .rightToLeft)
+}
+
+#Preview("Jump to latest, new activity") {
+    KozmosAIMessageList(followLatest: false) {
+        KozmosUserMessage("Where is the nearest pharmacy?")
+        ForEach(0..<6) { turn in
+            KozmosAIMessage("Turn \(turn): Boots is on Level 1, about 2 minutes' walk.")
+        }
+    }
+    .frame(height: 320)
 }
 
 #Preview("Dark, largest text") {
