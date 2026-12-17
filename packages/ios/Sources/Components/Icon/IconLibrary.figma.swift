@@ -601,7 +601,7 @@ struct KozmosIconLibraryMicrophone01Connect: FigmaConnect {
     let figmaNodeUrl = "https://figma.com/design/Yj4O8p6Y9h2Sa9zJVoAiVY?node-id=2606-17297"
 
     var body: some View {
-        EmptyView().help("microphone-01: AIInputBar's microphone (GAP-206): no SwiftUI or Compose part draws it until the assistant goes native (GAP-141).")
+        EmptyView().help("microphone-01: AIInputBar's microphone (GAP-206): KozmosAIInputBar draws it on SwiftUI and Compose (GAP-141); no part takes it by name.")
     }
 }
 
@@ -610,7 +610,7 @@ struct KozmosIconLibraryMicrophoneOff01Connect: FigmaConnect {
     let figmaNodeUrl = "https://figma.com/design/Yj4O8p6Y9h2Sa9zJVoAiVY?node-id=2606-17302"
 
     var body: some View {
-        EmptyView().help("microphone-off-01: AIInputBar's microphone, unavailable (GAP-206): no SwiftUI or Compose part draws it until the assistant goes native (GAP-141).")
+        EmptyView().help("microphone-off-01: AIInputBar's microphone, unavailable or failed (GAP-206): KozmosAIInputBar draws it on SwiftUI and Compose (GAP-141); no part takes it by name.")
     }
 }
 
@@ -835,7 +835,7 @@ struct KozmosIconLibrarySend01Connect: FigmaConnect {
     let figmaNodeUrl = "https://figma.com/design/Yj4O8p6Y9h2Sa9zJVoAiVY?node-id=2606-17292"
 
     var body: some View {
-        EmptyView().help("send-01: AIInputBar's send (GAP-206): no SwiftUI or Compose part draws it until the assistant goes native (GAP-141).")
+        EmptyView().help("send-01: AIInputBar's send (GAP-206): KozmosAIInputBar draws it on SwiftUI and Compose (GAP-141); no part takes it by name.")
     }
 }
 
@@ -1006,7 +1006,7 @@ struct KozmosIconLibraryVolumeMaxConnect: FigmaConnect {
     let figmaNodeUrl = "https://figma.com/design/Yj4O8p6Y9h2Sa9zJVoAiVY?node-id=2606-17307"
 
     var body: some View {
-        EmptyView().help("volume-max: AIInputBar's microphone, speaking (GAP-206): no SwiftUI or Compose part draws it until the assistant goes native (GAP-141).")
+        EmptyView().help("volume-max: AIInputBar's microphone, speaking (GAP-206): KozmosAIInputBar draws it on SwiftUI and Compose (GAP-141); no part takes it by name.")
     }
 }
 

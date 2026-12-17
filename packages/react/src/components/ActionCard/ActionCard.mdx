@@ -19,6 +19,13 @@ true while this does not reimplement a row.
 
 ## Implementation
 
+On SwiftUI and Compose `title` is the caption's words, a string, and the
+content is the product's views: a `KozmosPOIResultList` or
+`KozmosPOIResultCard`s. An empty `title` draws nothing, as React's. In a
+`KozmosAIMessage` in a thread the title is announced after the reply's words,
+as the reply arrives and as it completes: React's log reads the whole card,
+the natives its title alone.
+
 <div className="subheading">Code</div>
 
 <PlatformSnippets
@@ -41,5 +48,29 @@ import { KozmosActionCard } from "@kozmos-ds/vue"
     <slot />
   </KozmosActionCard>
 </template>
+    `}
+    swift={`
+import SwiftUI
+import Kozmos
+
+// The results are the product's: a KozmosPOIResultList, as Agentic Search draws it.
+struct AssistantResults<Results: View>: View {
+    @ViewBuilder let results: () -> Results
+
+    var body: some View {
+        KozmosActionCard(title: "2 results", content: results)
+    }
+}
+    `}
+    kotlin={`
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.runtime.Composable
+import com.kozmos.components.actioncard.KozmosActionCard
+
+// The results are the product's: a KozmosPOIResultList, as Agentic Search draws it.
+@Composable
+fun AssistantResults(results: @Composable ColumnScope.() -> Unit) {
+    KozmosActionCard(title = "2 results", content = results)
+}
     `}
 />

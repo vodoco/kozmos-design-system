@@ -465,6 +465,57 @@ final class InteractionTests: XCTestCase {
         return zip(x, y).allSatisfy { abs($0 - $1) <= 3 }
     }
 
+    /// The assistant's input bar as VoiceOver finds it (GAP-141): the field
+    /// by its name, Send, and the microphone, a button named for what a press
+    /// does; unavailable, still found, not enabled, and a press does nothing.
+    /// A unit process's walk gives a hosted text field no element, so the
+    /// field's name is checked here.
+    func testAssistantInputBarIsNamedForVoiceOver() {
+        launch("ai-input-bar")
+        let field = app.textFields["Ask the assistant"]
+        XCTAssertTrue(field.waitForExistence(timeout: 3), "no text field is named by the bar's inputLabel")
+        XCTAssertTrue(field.isHittable)
+        // By its label alone: with submitLabel(.send) the keyboard's return
+        // key is a button too, identified "Send" and labelled "send".
+        let send = app.buttons.matching(NSPredicate(format: "label == %@", "Send")).element
+        XCTAssertTrue(send.exists)
+        XCTAssertFalse(send.isEnabled, "Send takes empty words")
+        let microphone = app.buttons["Start voice conversation"]
+        XCTAssertTrue(microphone.exists, "the idle microphone is not a button named for what a press does")
+        XCTAssertTrue(microphone.isEnabled)
+        field.tap()
+        field.typeText("  Where is the lift? ")
+        XCTAssertTrue(send.isEnabled)
+        send.tap()
+        received("submit Where is the lift?")
+        microphone.tap()
+        received("submit Where is the lift?|voice start")
+        app.terminate()
+
+        launch("ai-input-bar-unavailable")
+        XCTAssertTrue(app.textFields["Ask the assistant"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label == %@", "Send")).element.exists)
+        let unavailable = app.buttons["Voice conversation unavailable"]
+        XCTAssertTrue(unavailable.exists, "VoiceOver no longer finds the unavailable microphone")
+        XCTAssertFalse(unavailable.isEnabled)
+        XCTAssertFalse(app.buttons["Start voice conversation"].exists)
+        unavailable.tap()
+        received("none")
+    }
+
+    /// The assistant's thread as VoiceOver finds it (GAP-141): a container
+    /// named by its label, holding each turn by its spoken name. A unit
+    /// process's walk stops at a SwiftUI scroll view, so this is checked here.
+    func testAssistantThreadIsNamedAndItsTurnsAreFound() {
+        launch("ai-thread")
+        let thread = app.descendants(matching: .any).matching(identifier: "Assistant conversation").firstMatch
+        XCTAssertTrue(thread.waitForExistence(timeout: 3), "no element is named by the thread's label")
+        for name in ["You said, Where is the lift?", "Assistant said, Beside gate 12."] {
+            XCTAssertTrue(app.descendants(matching: .any)[name].exists, "the turn \"\(name)\" is not found")
+            XCTAssertTrue(thread.descendants(matching: .any)[name].exists, "the turn \"\(name)\" is not inside the thread")
+        }
+    }
+
     private func launch(_ scenario: String, arguments: [String] = []) {
         app = XCUIApplication()
         app.launchArguments = [scenario] + arguments

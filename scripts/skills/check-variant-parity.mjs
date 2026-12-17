@@ -796,12 +796,24 @@ function androidAxes(component) {
     /enum class ([A-Za-z0-9]+)[^{]*\{/g,
     "kotlin",
   );
-  const packageEnums = collectPackageEnums(
-    ANDROID_DIR,
-    ".kt",
-    /enum class (Kozmos[A-Za-z0-9]+)[^{]*\{/g,
-    "kotlin",
-  );
+  // Public shared enums also live in the product contracts, beside the
+  // components, as iOS's do in ProductContracts: AIMessage's status and
+  // AIInputBar's voice state are typed by KozmosAIMessageStatus and
+  // KozmosAIVoiceState there.
+  const packageEnums = {
+    ...collectPackageEnums(
+      path.join(path.dirname(ANDROID_DIR), "contracts"),
+      ".kt",
+      /enum class (Kozmos[A-Za-z0-9]+)[^{]*\{/g,
+      "kotlin",
+    ),
+    ...collectPackageEnums(
+      ANDROID_DIR,
+      ".kt",
+      /enum class (Kozmos[A-Za-z0-9]+)[^{]*\{/g,
+      "kotlin",
+    ),
+  };
   return { ...axesFromParameters(files, packageEnums), ...declared };
 }
 

@@ -85,7 +85,9 @@ public extension EnvironmentValues {
     /// What the shell's panel leaves empty below its content (GAP-085): 16
     /// points, above a side panel's bottom edge or above a sheet's bottom
     /// safe area, the space it leaves above the content. Zero outside a
-    /// shell. A part with its own bottom padding and no surface of its own
+    /// shell, and zero while a part fills the panel (the assistant,
+    /// GAP-124), which ends itself, as React's `--kozmos-panel-inset-bottom`.
+    /// A part with its own bottom padding and no surface of its own
     /// tops it up to what it needs rather than adding to it, as
     /// `KozmosPOIDetailPanel` and `KozmosBrowseCategoriesPanel` do in their
     /// sheet presentations and `KozmosRoutePreviewPanel` does: the
@@ -95,6 +97,18 @@ public extension EnvironmentValues {
         get { self[KozmosPanelInsetBottomKey.self] }
         set { self[KozmosPanelInsetBottomKey.self] = newValue }
     }
+}
+
+/// Whether a part fills the shell's panel, as React's
+/// `MapShellPanelFillContext` (GAP-124): the assistant, whose header and
+/// input stay put while only its thread scrolls. The part sets it while it is
+/// shown; the shell then keeps no 16 below the content, since the part ends
+/// itself, and tells the content so (`kozmosPanelInsetBottom` zero). Beside
+/// the map the panel takes its whole cap, as the part asks for all the height
+/// it is offered.
+struct KozmosPanelFillsKey: PreferenceKey {
+    static var defaultValue = false
+    static func reduce(value: inout Bool, nextValue: () -> Bool) { value = value || nextValue() }
 }
 
 struct KozmosPanelSurfaceKey: EnvironmentKey {

@@ -921,3 +921,38 @@ data class KozmosSearchResponsePresentation(
      */
     val appliedScope: KozmosSearchScopePresentation? = null
 )
+
+/**
+ * How far along an assistant turn is, `@kozmos-ds/product-contracts`'
+ * `AIMessageStatus`.
+ *
+ * `streaming` exists because MAP-474 Story 10 asks for a first visible
+ * response within 2.5s and counts a streamed acknowledgement as one: the turn
+ * must be able to say "Looking through this building…" before it has an
+ * answer. `timedOut` is the ten-second hard stop from the same story — a
+ * thread that simply stops is indistinguishable from one still thinking.
+ */
+enum class KozmosAIMessageStatus(val value: String) {
+    Complete("complete"),
+    Streaming("streaming"),
+    TimedOut("timedOut")
+}
+
+/**
+ * Where a spoken conversation with the assistant is (decision 22),
+ * `@kozmos-ds/product-contracts`' `AIVoiceState`.
+ *
+ * The product moves it along from its voice model: `connecting` while it
+ * reaches the model, `listening` and `speaking` as the turns pass, `idle`
+ * when it is over. `unavailable` is voice this product has but cannot start
+ * now — the microphone refused, the model out of reach. `error` is a
+ * conversation that failed to start or dropped; a press tries again.
+ */
+enum class KozmosAIVoiceState(val value: String) {
+    Idle("idle"),
+    Connecting("connecting"),
+    Listening("listening"),
+    Speaking("speaking"),
+    Unavailable("unavailable"),
+    Error("error")
+}

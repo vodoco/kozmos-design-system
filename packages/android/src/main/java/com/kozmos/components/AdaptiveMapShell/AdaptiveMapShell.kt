@@ -154,7 +154,9 @@ val LocalKozmosPanelClearanceTop = compositionLocalOf { 0.dp }
  * a part that draws its own bordered surface keeps its padding inside the
  * border. A scroller that ends the panel takes the space as its own end
  * padding instead, through [kozmosPanelScrollEndPadding], and runs to the
- * panel's edge. 0 outside a shell. It describes the panel's bottom: a product
+ * panel's edge. 0 outside a shell, and 0 while a part fills the panel (the
+ * assistant, GAP-124), which ends itself, as React's
+ * `--kozmos-panel-inset-bottom`. It describes the panel's bottom: a product
  * that puts such a part above a row of its own provides 0 for this to it,
  * which also stops the part claiming the end.
  */
@@ -665,12 +667,16 @@ fun KozmosAdaptiveMapShell(
                     maxOf(if (cornersVisible) bottomControlsHeight + gap else 0.dp,
                         if (footerHeight > 0.dp) footerHeight + attributionLift + gap + panelStatusCost else panelStatusCost)).coerceAtLeast(0.dp)
 
+                // A part that fills the panel (the assistant) takes the whole
+                // cap, not its content's height (GAP-124).
+                val panelFill = remember { KozmosPanelFill() }
                 Surface(
                     modifier = Modifier
                         .windowInsetsPadding(WindowInsets.safeDrawing)
                         .padding(KozmosDimensions.primitivesLayoutSpacing200)
                         .width(panelWidth)
                         .heightIn(max = sidePanelCap)
+                        .kozmosPanelFillHeight(panelFill)
                         .onSizeChanged { sidePanelHeight = with(density) { it.height.toDp() } }
                         .align(
                             if (panelPlacement == KozmosMapPanelPlacement.End) {
@@ -702,15 +708,18 @@ fun KozmosAdaptiveMapShell(
                             val scrollEnd = remember { KozmosPanelScrollEnd(PanelContentSpacing) }
                             Box(modifier = Modifier.fillMaxWidth().weight(1f, fill = false)
                                 .padding(top = if (panelHeader == null) gap else 0.dp)
-                                .kozmosPanelEndPadding(scrollEnd, PanelContentSpacing)) {
+                                .kozmosPanelEndPadding(scrollEnd, PanelContentSpacing, panelFill)) {
                                 // The shell supplied top padding or the header's
                                 // bottom gap, and the 16 below the content
                                 // (GAP-085). Hosted parts must not add them again.
                                 CompositionLocalProvider(
                                     LocalKozmosPanelInsetTop provides gap,
                                     LocalKozmosPanelClearanceTop provides 0.dp,
-                                    LocalKozmosPanelInsetBottom provides PanelContentSpacing,
+                                    // Nothing below a part that fills the panel,
+                                    // which ends itself: React's 0px.
+                                    LocalKozmosPanelInsetBottom provides if (panelFill.fills) 0.dp else PanelContentSpacing,
                                     LocalKozmosPanelScrollEnd provides scrollEnd,
+                                    LocalKozmosPanelFill provides panelFill,
                                     content = panel
                                 )
                             }
@@ -878,6 +887,9 @@ private fun BottomSheet(
     val density = LocalDensity.current
     // The space below the content and who scrolls under it (GAP-085).
     val scrollEnd = remember { KozmosPanelScrollEnd(PanelContentSpacing) }
+    // A part that fills the sheet (the assistant): the content is the sheet's
+    // height at every detent, its input above the navigation bar (GAP-124).
+    val panelFill = remember { KozmosPanelFill() }
     // What the last measure pass learned about the content: the peek anchor's
     // edge and the content's height. Written in layout, read for the gesture
     // maths; the height itself is decided in the same pass, so the first
@@ -1027,8 +1039,11 @@ private fun BottomSheet(
                         CompositionLocalProvider(
                             LocalKozmosPanelInsetTop provides insetTop,
                             LocalKozmosPanelClearanceTop provides clearanceTop,
-                            LocalKozmosPanelInsetBottom provides PanelContentSpacing,
+                            // Nothing below a part that fills the sheet,
+                            // which ends itself: React's 0px.
+                            LocalKozmosPanelInsetBottom provides if (panelFill.fills) 0.dp else PanelContentSpacing,
                             LocalKozmosPanelScrollEnd provides scrollEnd,
+                            LocalKozmosPanelFill provides panelFill,
                             content = panel
                         )
                     }
@@ -1055,14 +1070,40 @@ private fun BottomSheet(
             // Below the content: the safe area and 16 (GAP-085). Padding,
             // unless a scroller has claimed it, which then takes it as its
             // own end and runs to the sheet's edge, as on iOS.
-            val endInset = (part(SheetPart.SafeBottom)?.measure(loose)?.height ?: 0) + PanelContentSpacing.roundToPx()
+            val safeBottom = part(SheetPart.SafeBottom)?.measure(loose)?.height ?: 0
+            val endInset = safeBottom + PanelContentSpacing.roundToPx()
             if (scrollEnd.inset != endInset.toDp()) scrollEnd.inset = endInset.toDp()
-            val endPad = if (scrollEnd.claims > 0) 0 else endInset
+            // A part that fills the sheet ends itself: the safe area, and no
+            // 16 (React's `panelFills`).
+            val fills = panelFill.fills
+            val endPad = when {
+                scrollEnd.claims > 0 -> 0
+                fills -> safeBottom
+                else -> endInset
+            }
+            val above = (handle?.height ?: 0) + (header?.height ?: 0) + headerClearance
+            // Filled, the sheet's height now, from the detents and the last
+            // measures, decides the content's: a sheet fitted to its content
+            // has none to fit to, and rests where it is (medium until then).
+            val filledHeight = if (fills) {
+                val (lastSmallest, lastLargest, lastSettled) = heights(measures)
+                with(density) {
+                    ((if (animatedSettled == settled) lastSettled else animatedSettled) - dragOffset.toDp())
+                        .coerceIn(lastSmallest, lastLargest)
+                }.roundToPx()
+            } else {
+                null
+            }
             // What the largest detent leaves under the handle and the header:
             // the handle's row was not counted, so content that filled it ran
             // 16 past the sheet's edge, where the old end padding hid it.
             val content = part(SheetPart.Content)!!.measure(
-                loose.copy(maxHeight = (largestNow - (handle?.height ?: 0) - (header?.height ?: 0) - headerClearance - endPad).coerceAtLeast(0))
+                if (filledHeight != null) {
+                    val room = (filledHeight - above - endPad).coerceAtLeast(0)
+                    loose.copy(minHeight = room, maxHeight = room)
+                } else {
+                    loose.copy(maxHeight = (largestNow - above - endPad).coerceAtLeast(0))
+                }
             )
             val headerTop = (handle?.height ?: 0) + headerClearance
             val contentTop = headerTop + (header?.height ?: 0)
@@ -1091,10 +1132,10 @@ private fun BottomSheet(
             // Between detents the animated height leads; otherwise the fresh
             // measurement decides at once, so the first frame is right.
             val resting = animatedSettled == settled
-            val height = with(density) {
+            val height = filledHeight ?: with(density) {
                 ((if (resting) freshSettled else animatedSettled) - dragOffset.toDp()).coerceIn(freshSmallest, freshLargest)
-            }
-            layout(constraints.maxWidth, height.roundToPx().coerceIn(constraints.minHeight, constraints.maxHeight)) {
+            }.roundToPx()
+            layout(constraints.maxWidth, height.coerceIn(constraints.minHeight, constraints.maxHeight)) {
                 handle?.place(0, 0)
                 header?.place(0, headerTop)
                 content.place(0, contentTop)

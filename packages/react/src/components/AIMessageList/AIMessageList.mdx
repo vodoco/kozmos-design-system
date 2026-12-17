@@ -1,5 +1,6 @@
 import { Meta, Canvas } from "@storybook/blocks";
 import { Controls } from "../DocumentationControls";
+import { PlatformSnippets } from "../PlatformSnippets";
 import * as Stories from "./AIMessageList.stories";
 
 <Meta of={Stories} />
@@ -17,3 +18,53 @@ product scrolls the thread itself.
 
 <Canvas of={Stories.Default} />
 <Controls />
+
+## Implementation
+
+On SwiftUI and Compose the thread follows its growth as React's does today; a
+later change, on every platform, keeps the reader's place once they have
+scrolled up. It announces each turn that arrives once, politely, and a reply
+once more as it completes or times out, never the words it streams; the turns
+it appears with are not announced. `live: false` stands for `aria-live="off"`, for a product
+that speaks the replies itself. Compose takes a `scrollState` of the product's.
+
+<div className="subheading">Code</div>
+
+<PlatformSnippets
+    swift={`
+import SwiftUI
+import Kozmos
+
+// Oldest turn first. The thread follows the latest turn and says each one
+// that arrives, once; the ones it appears with are not news.
+struct AssistantThread: View {
+    var body: some View {
+        KozmosAIMessageList {
+            KozmosUserMessage("Where's the nearest pharmacy?")
+            KozmosAIMessage("Boots, on Level 1, about 2 minutes' walk.")
+            KozmosUserMessage("Is it open now?")
+            KozmosAIMessage(status: .streaming)
+        }
+    }
+}
+    `}
+    kotlin={`
+import androidx.compose.runtime.Composable
+import com.kozmos.components.aimessage.KozmosAIMessage
+import com.kozmos.components.aimessagelist.KozmosAIMessageList
+import com.kozmos.components.usermessage.KozmosUserMessage
+import com.kozmos.contracts.KozmosAIMessageStatus
+
+// Oldest turn first. The thread follows the latest turn and says each one
+// that arrives, once; the ones it appears with are not news.
+@Composable
+fun AssistantThread() {
+    KozmosAIMessageList {
+        KozmosUserMessage("Where's the nearest pharmacy?")
+        KozmosAIMessage("Boots, on Level 1, about 2 minutes' walk.")
+        KozmosUserMessage("Is it open now?")
+        KozmosAIMessage(status = KozmosAIMessageStatus.Streaming)
+    }
+}
+    `}
+/>

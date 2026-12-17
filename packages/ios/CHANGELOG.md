@@ -6,6 +6,30 @@ Kozmos is consumed from this repository's `packages/ios` source as the `Kozmos` 
 
 Native source changes on `main` after the 0.19.0 snapshot below. Nothing here is tagged yet.
 
+- **The assistant on SwiftUI: `KozmosAICompanionPanel`, `KozmosAIMessageList`, `KozmosAIMessage`,
+  `KozmosUserMessage`, `KozmosAIInputBar` and `KozmosActionCard`, new (decision 70, GAP-141).** React's parts, with
+  its words and defaults. The visitor's turn is a theme-fill bubble at the end side and the assistant's an outlined card
+  at the start side, each at most 85% of the thread wide and read as one element, the speaker first ("You said, …",
+  "Assistant said, …"), never drawn. A streaming reply leads with three theme/600 dots on the words' baseline that pulse
+  as React's `animate-pulse` and rest at full under Reduce Motion (React's keep pulsing); a timed-out one is muted, with
+  `timedOutLabel` when it has no words. `trailing` sits beside the bubble and `actionCard` under it. The thread is a
+  container VoiceOver names by `label`: a turn that arrives is announced once, queued after what VoiceOver is saying, a
+  reply again once when its status changes, never for the words it grows by nor for the turns it appeared with, and
+  `live: false` quiets it. With `followLatest` on it scrolls to its end each time it grows, wherever the reader was, as
+  React does (GAP-064 is open). The input bar follows React's rules: only trimmed words are sent, from send or the
+  keyboard's Send, never from a disabled bar; `focused` is React's `inputRef`; the microphone, only with
+  `onVoiceStart`, is named for what a press does, stays found and does nothing when it cannot start a conversation, and
+  a live one can always be ended; the empty field shows where a live one is, and each state it moves to is announced,
+  and that it ended. Kozmos never records or plays. The panel fills its box on the background colour under a header
+  (Pointr's stars, the title as a heading at `titleLevel`, the details card's close) and is a container named by its
+  title. It moves VoiceOver's focus to its title only when the visitor opens it, never when given `open` true from the
+  start (decision 16), and hands it back to what had it as it closes; `onOpenAutoFocus` and `onCloseAutoFocus` return
+  true where the product moved focus itself. `.kozmosAICompanionPanel(open:...)` lays it over a view, which is hidden
+  from VoiceOver, takes no touch and is disabled while it is open. The close, VoiceOver's escape gesture and, from iOS
+  17, a keyboard's Escape close it when `onClose` is given. `KozmosIconButton` draws a part's Pointr glyph, for send.
+- **`KozmosAdaptiveMapShell`'s panel is filled by the assistant (GAP-124).** While a `KozmosAICompanionPanel` in it is
+  open, the shell keeps no 16 below the content and tells it so (`kozmosPanelInsetBottom` 0): the input bar ends the
+  panel beside the map, and sits on the safe area in a sheet.
 - **Kozmos buttons draw no system bezel on a Mac.** A SwiftUI `Button` with no style takes the automatic one, borderless
   on iOS and AppKit's bordered push button on macOS and Mac-idiom Catalyst: every ghost, outline, link and glass
   `KozmosButton` and `KozmosIconButton`, and the buttons of Breadcrumb, the modal close (Drawer, Dialog), FileUpload,

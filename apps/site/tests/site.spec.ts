@@ -5132,14 +5132,15 @@ test.describe("components", () => {
       });
     }
     // The cases the site was wrong about, and the one nobody expects. The
-    // assistant is an SDK part, as Storybook files it.
+    // assistant is an SDK part, as Storybook files it, on SwiftUI and
+    // Compose too since GAP-141.
     const sdk = page.getByRole("table", {
       name: `${componentIndex.lanes["product-sdk"].title} components by platform`,
     });
     await expect(rowOf(sdk, "AICompanionPanel").getByRole("cell")).toHaveText([
       "Implemented",
-      "Not yet",
-      "Not yet",
+      "Implemented",
+      "Implemented",
       "Linked",
     ]);
     const utilities = page.getByRole("table", {
@@ -5255,14 +5256,24 @@ test.describe("components", () => {
       ),
     ).toBeUndefined();
 
-    // Not on iOS or Android yet, and it says so; its Figma set is linked (GAP-206).
+    // On iOS and Android since GAP-141; its Figma set is linked (GAP-206).
     await page.goto("/components/ai-companion-panel");
     await hydrated(page);
     await expect(
       page
         .getByRole("table", { name: "Where AICompanionPanel exists" })
         .getByRole("cell"),
-    ).toHaveText(["Implemented", "Not yet", "Not yet", "Linked"]);
+    ).toHaveText(["Implemented", "Implemented", "Implemented", "Linked"]);
+
+    // Not in Figma yet, and it says so: TourStep's set comes with the Figma
+    // phase, after the code (decision 257).
+    await page.goto("/components/tour-step");
+    await hydrated(page);
+    await expect(
+      page
+        .getByRole("table", { name: "Where TourStep exists" })
+        .getByRole("cell"),
+    ).toHaveText(["Implemented", "Implemented", "Implemented", "Not yet"]);
 
     // No docs page in Storybook: its first story, and a line that says so.
     await page.goto("/components/category-field");

@@ -1,5 +1,6 @@
 import { Meta, Canvas } from "@storybook/blocks";
 import { Controls } from "../DocumentationControls";
+import { PlatformSnippets } from "../PlatformSnippets";
 import * as Stories from "./AIMessage.stories";
 
 <Meta of={Stories} />
@@ -31,3 +32,58 @@ completed, it would be announced on its own.
 <Canvas of={Stories.Streaming} />
 <Canvas of={Stories.TimedOut} />
 <Controls />
+
+## Implementation
+
+On SwiftUI and Compose the words are `text`, which React takes as children,
+and `trailing` and `actionCard` are the same slots. The streaming dots pulse as
+React's, grow with the reader's text size as React's do, and rest at full
+strength while the reader asks for less motion (Reduce Motion, or the system's
+animations off), where React's still pulse; they are to rest too, in a later
+change. The bubble is one element, read as React's turn is read; the thread,
+not the turn, announces it, with an action card's title after the words.
+
+Two differences on SwiftUI are recorded, and kept: a streaming reply's words
+wrap in a column beside the dots, where React's and Compose's run on under
+them; and the words are Dynamic Type's subheadline, 15 at the default size,
+where React's are 14.
+
+<div className="subheading">Code</div>
+
+<PlatformSnippets
+    swift={`
+import SwiftUI
+import Kozmos
+
+// The product moves status along as the model answers: streaming while the
+// words arrive, complete when they stop, timed out when none come in time.
+struct AssistantReply<Results: View>: View {
+    let words: String?
+    let status: KozmosAIMessageStatus
+    @ViewBuilder let results: () -> Results
+
+    var body: some View {
+        KozmosAIMessage(words, status: status, actionCard: {
+            KozmosActionCard(title: "2 results", content: results)
+        })
+    }
+}
+    `}
+    kotlin={`
+import androidx.compose.runtime.Composable
+import com.kozmos.components.actioncard.KozmosActionCard
+import com.kozmos.components.aimessage.KozmosAIMessage
+import com.kozmos.contracts.KozmosAIMessageStatus
+
+// The product moves status along as the model answers: streaming while the
+// words arrive, complete when they stop, timed out when none come in time.
+@Composable
+fun AssistantReply(words: String?, status: KozmosAIMessageStatus, results: (@Composable () -> Unit)?) {
+    KozmosAIMessage(
+        text = words,
+        status = status,
+        actionCard = if (results == null) null else ({ KozmosActionCard(title = "2 results") { results() } })
+    )
+}
+    `}
+/>

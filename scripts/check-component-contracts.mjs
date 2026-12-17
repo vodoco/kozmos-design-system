@@ -2056,20 +2056,13 @@ assertContains(
   // and Figma; decision 183: @kozmos-ds/react/dashboard), so their sets have
   // no SwiftUI or Compose snippet to map. Dev Mode shows a native label
   // React's snippet for them, whose import names the dashboard entry.
-  // GAP-206 linked these parts' new sets on React; none has a SwiftUI or
-  // Compose part to map yet (the assistant's six wait for decision 70's
-  // natives, GAP-141), so Dev Mode shows React's snippet on every label
-  // until one lands. The day a native part is added here, this list stops
-  // excusing it: Calendar and LanguageSwitcher left it on 15 Dec, mapped on
-  // both natives.
-  const REACT_ONLY_UNTIL_NATIVE = [
-    "AICompanionPanel",
-    "AIInputBar",
-    "AIMessage",
-    "AIMessageList",
-    "UserMessage",
-    "ActionCard",
-  ];
+  // A part GAP-206 linked on React with no SwiftUI or Compose part to map
+  // yet goes here, and Dev Mode shows React's snippet on every label until
+  // one lands. The day a native part is added, this list stops excusing it:
+  // Calendar and LanguageSwitcher left it on 15 Dec, and the assistant's six
+  // (decision 70, GAP-141) on 16 Dec, each mapped on both natives. None
+  // waits now.
+  const REACT_ONLY_UNTIL_NATIVE = [];
   const nativeSources = {
     SwiftUI: (name) => `packages/ios/Sources/Components/${name}/${name}.swift`,
     Compose: (name) =>

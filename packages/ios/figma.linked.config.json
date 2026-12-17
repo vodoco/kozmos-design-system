@@ -250,7 +250,19 @@
       "Sources/Components/LanguageSwitcher/LanguageSwitcher.figma.swift",
       "Sources/Components/LanguageSwitcher/LanguageSwitcher.swift",
       "Sources/Components/Calendar/Calendar.figma.swift",
-      "Sources/Components/Calendar/Calendar.swift"
+      "Sources/Components/Calendar/Calendar.swift",
+      "Sources/Components/UserMessage/UserMessage.figma.swift",
+      "Sources/Components/UserMessage/UserMessage.swift",
+      "Sources/Components/AIMessage/AIMessage.figma.swift",
+      "Sources/Components/AIMessage/AIMessage.swift",
+      "Sources/Components/ActionCard/ActionCard.figma.swift",
+      "Sources/Components/ActionCard/ActionCard.swift",
+      "Sources/Components/AIMessageList/AIMessageList.figma.swift",
+      "Sources/Components/AIMessageList/AIMessageList.swift",
+      "Sources/Components/AIInputBar/AIInputBar.figma.swift",
+      "Sources/Components/AIInputBar/AIInputBar.swift",
+      "Sources/Components/AICompanionPanel/AICompanionPanel.figma.swift",
+      "Sources/Components/AICompanionPanel/AICompanionPanel.swift"
     ]
   }
 }

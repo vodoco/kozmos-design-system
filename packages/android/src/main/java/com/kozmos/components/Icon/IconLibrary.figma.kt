@@ -548,7 +548,7 @@ class KozmosIconLibraryMenu01Connect {
 class KozmosIconLibraryMicrophone01Connect {
     @Composable
     fun ComponentExample() {
-        // microphone-01: AIInputBar's microphone (GAP-206): no SwiftUI or Compose part draws it until the assistant goes native (GAP-141).
+        // microphone-01: AIInputBar's microphone (GAP-206): KozmosAIInputBar draws it on SwiftUI and Compose (GAP-141); no part takes it by name.
         Spacer(Modifier)
     }
 }
@@ -557,7 +557,7 @@ class KozmosIconLibraryMicrophone01Connect {
 class KozmosIconLibraryMicrophoneOff01Connect {
     @Composable
     fun ComponentExample() {
-        // microphone-off-01: AIInputBar's microphone, unavailable (GAP-206): no SwiftUI or Compose part draws it until the assistant goes native (GAP-141).
+        // microphone-off-01: AIInputBar's microphone, unavailable or failed (GAP-206): KozmosAIInputBar draws it on SwiftUI and Compose (GAP-141); no part takes it by name.
         Spacer(Modifier)
     }
 }
@@ -763,7 +763,7 @@ class KozmosIconLibrarySecurityControlConnect {
 class KozmosIconLibrarySend01Connect {
     @Composable
     fun ComponentExample() {
-        // send-01: AIInputBar's send (GAP-206): no SwiftUI or Compose part draws it until the assistant goes native (GAP-141).
+        // send-01: AIInputBar's send (GAP-206): KozmosAIInputBar draws it on SwiftUI and Compose (GAP-141); no part takes it by name.
         Spacer(Modifier)
     }
 }
@@ -917,7 +917,7 @@ class KozmosIconLibraryUtensilsConnect {
 class KozmosIconLibraryVolumeMaxConnect {
     @Composable
     fun ComponentExample() {
-        // volume-max: AIInputBar's microphone, speaking (GAP-206): no SwiftUI or Compose part draws it until the assistant goes native (GAP-141).
+        // volume-max: AIInputBar's microphone, speaking (GAP-206): KozmosAIInputBar draws it on SwiftUI and Compose (GAP-141); no part takes it by name.
         Spacer(Modifier)
     }
 }

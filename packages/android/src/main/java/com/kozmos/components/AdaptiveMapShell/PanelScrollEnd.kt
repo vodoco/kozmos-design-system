@@ -86,11 +86,16 @@ fun kozmosPanelScrollEndPadding(): Dp {
 
 /**
  * Pads the content [end] below it unless a scroller has claimed the panel's
- * end; read while measuring, so a claim changes the layout on its first frame.
+ * end, or a part fills the panel ([fill]) and ends itself; read while
+ * measuring, so a claim changes the layout on its first frame.
  */
-internal fun Modifier.kozmosPanelEndPadding(scrollEnd: KozmosPanelScrollEnd, end: Dp): Modifier =
+internal fun Modifier.kozmosPanelEndPadding(
+    scrollEnd: KozmosPanelScrollEnd,
+    end: Dp,
+    fill: KozmosPanelFill? = null
+): Modifier =
     layout { measurable, constraints ->
-        val pad = if (scrollEnd.claims > 0) 0 else end.roundToPx()
+        val pad = if (scrollEnd.claims > 0 || fill?.fills == true) 0 else end.roundToPx()
         val placeable = measurable.measure(constraints.offset(vertical = -pad))
         layout(placeable.width, placeable.height + pad) { placeable.place(0, 0) }
     }
