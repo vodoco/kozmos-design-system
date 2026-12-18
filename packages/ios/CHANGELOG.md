@@ -38,7 +38,8 @@ Native source changes on `main` after the 0.19.0 snapshot below. Nothing here is
   reply again once when its status changes, never for the words it grows by nor for the turns it appeared with, and
   `live: false` quiets it, wherever the reader has scrolled. With `followLatest` on it keeps the reader's place, as
   React's does (decision 259): it follows its growth only while the reader is within 16 points of the end, which they
-  leave with any move up, leaves a reader who scrolled up where they are until a scroll down brings them back within
+  leave with any move up, however slow (a move up is measured from the furthest down they have been at the end, so
+  a drag of under half a point a report leaves it too), leaves a reader who scrolled up where they are until a scroll down brings them back within
   16, keeps a reader at the end there as its own height shrinks, as far as decision 262 allows, and goes to its end
   when a `KozmosUserMessage` is added below its turns (answered by the owner, 17 Dec), or to the message 16 points below
   the top where the end would put it above; it opens the same way. Older history inserted above, or a message mounted

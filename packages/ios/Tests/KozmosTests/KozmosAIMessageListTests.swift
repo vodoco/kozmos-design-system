@@ -83,6 +83,26 @@ final class KozmosAIMessageListTests: XCTestCase {
         XCTAssertEqual(thread.next(report(655, content: 1100), following: true), .stay, "moved up 5 as it grew")
     }
 
+    /// Round 6: a slow drag moves the thread less than half a point a
+    /// report (0.4 at 120 Hz is 48 points a second), never more than 0.5
+    /// above the report before. Judged from where the reader was held at the
+    /// end, it leaves the end all the same: the thread's growth keeps their
+    /// place, and the control shows away from the end.
+    func testASlowDragLeavesTheEnd() {
+        var thread = KozmosThreadFollowing()
+        XCTAssertEqual(thread.next(report(0, content: 960), following: true), .end, "as it opens")
+        XCTAssertEqual(thread.next(report(560, content: 960), following: true), .stay, "at the end")
+        let dragged = { (step: Int) in 560 - CGFloat(step) * 0.4 }
+        for step in 1...201 {
+            XCTAssertEqual(thread.next(report(dragged(step), content: 960), following: true), .stay, "0.4 up")
+            if step == 5 { XCTAssertFalse(thread.atEnd, "2 up, a slow drag has left the end") }
+        }
+        XCTAssertEqual(thread.jump, KozmosThreadJump(shown: true, news: false), "80 from the end")
+        XCTAssertEqual(
+            thread.next(report(dragged(201), content: 1000), following: true), .stay, "the reader keeps their place")
+        XCTAssertEqual(thread.jump, KozmosThreadJump(shown: true, news: true), "something new below")
+    }
+
     /// Its window shrinking at the end (the keyboard, a panel resizing)
     /// keeps the reader at the end; scrolled up, it leaves them.
     func testItStaysAtTheEndWhenItsWindowShrinks() {
@@ -812,6 +832,19 @@ final class KozmosAIMessageListTests: XCTestCase {
         return took
     }
 
+    /// How long `holds` held before it first did not, read every 20 ms over
+    /// `seconds`, or nil if it held throughout (round 6): a state that must
+    /// not come is told from one that comes late, on a slow runner, only by
+    /// watching for it.
+    @MainActor private func held(_ seconds: Double = 1.5, while holds: () -> Bool) async -> Double? {
+        let start = Date()
+        while Date().timeIntervalSince(start) < seconds {
+            if !holds() { return Date().timeIntervalSince(start) }
+            try? await Task.sleep(nanoseconds: 20_000_000)
+        }
+        return holds() ? nil : seconds
+    }
+
     /// It opens at its end, and while the reader is there it follows a new
     /// turn and a reply that grows, even by far more than 16 at once: at the
     /// end is judged from before the growth.
@@ -1222,10 +1255,21 @@ final class KozmosAIMessageListTests: XCTestCase {
             window.width = 240
             let rewrapped = await self.waited("rewrapped") { scroll.end > before }
             XCTAssertNotNil(rewrapped, "the turns rewrapped taller, within 3 s: \(scroll.described)")
-            // Nothing is to come: what a slow report would bring is given a settle.
-            await kozmosAssistantSettle()
-            XCTAssertEqual(scroll.offset, 100, accuracy: 1, "the reader kept their place: \(scroll.described)")
-            XCTAssertEqual(try XCTUnwrap(named().first, "still away").accessibilityValue ?? "", "", "a rewrap is no news")
+            // Nothing is to come, and a slow runner's late report would bring
+            // it after any one read: the reader's place and the control's
+            // words are watched for 1.5 s.
+            var broke = ""
+            let lasted = await self.held {
+                if abs(scroll.offset - 100) > 1 {
+                    broke = "the reader kept their place: \(scroll.described)"
+                } else if named().isEmpty {
+                    broke = "still away: the control went"
+                } else if let value = named().first?.accessibilityValue, !value.isEmpty {
+                    broke = "a rewrap is no news: \(value)"
+                }
+                return broke.isEmpty
+            }
+            XCTAssertNil(lasted, "\(broke), after \(Int((lasted ?? 0) * 1000)) ms")
             thread.turns.append(.reply("Boots is open until 22:00.", .complete))
             let news = await self.waited("the news") { named().first?.accessibilityValue == "New messages below" }
             XCTAssertNotNil(news, "New messages below, within 3 s: \(String(describing: named().first?.accessibilityValue))")

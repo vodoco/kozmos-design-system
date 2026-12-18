@@ -539,6 +539,57 @@ test("activated as a reply streams under the question it holds, the jump control
   await expect(jump).toHaveCount(0);
 });
 
+// Round 6: a move up is judged from the furthest down the reader has been
+// at the end, which the jump's way down raises: a reader moving up on its
+// way, from where it has brought them, stops it, and the thread's growth
+// then keeps their place.
+test("a reader who moves up while the jump control's scroll is on its way stops it, and keeps their place as the last turn grows", async ({
+  mount,
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  const component = await mount(<AIThreadFollowFixture turns={longThread} />);
+  const log = component.getByRole("log");
+  const jump = component.getByRole("button", { name: "Jump to latest" });
+  await expect.poll(() => distanceToEnd(log)).toBeLessThanOrEqual(1);
+  await log.evaluate((node) => {
+    node.scrollTop = 0;
+  });
+  await expect(jump).toBeVisible();
+  await frames(log);
+  // Activated, and caught on its way once it has come 120 down: the reader
+  // moves 30 up, which ends the browser's scroll there.
+  const caught = await log.evaluate(async (node) => {
+    const frame = () =>
+      new Promise((done) => requestAnimationFrame(() => done(null)));
+    const [control] = node.ownerDocument.querySelectorAll("button");
+    control.click();
+    while (node.scrollTop < 120) await frame();
+    node.scrollTop -= 30;
+    await frame();
+    await frame();
+    return {
+      place: node.scrollTop,
+      fromEnd: node.scrollHeight - node.clientHeight - node.scrollTop,
+    };
+  });
+  expect(caught.fromEnd, "on its way").toBeGreaterThan(100);
+  await frames(log);
+  expect(await log.evaluate((node) => node.scrollTop), "stopped").toBe(
+    caught.place,
+  );
+
+  const before = await height(log);
+  await growTurn(log, -1);
+  await expect.poll(() => height(log)).toBeGreaterThan(before + 200);
+  await frames(log);
+  expect(
+    await log.evaluate((node) => node.scrollTop),
+    "the reader kept their place",
+  ).toBe(caught.place);
+  await expect(jump).toHaveAccessibleDescription("New messages below");
+});
+
 // Review round 2, fix 2: a keyboard reaches the thread, to scroll it (the
 // site's GAP-83).
 test("the thread is a Tab stop of its own, its ring following the corners the product gives its box", async ({
@@ -786,4 +837,68 @@ test("with a question in view, the last turn growing by a style change still sto
   expect(await distanceToEnd(log), "the rest below the fold").toBeGreaterThan(
     100,
   );
+});
+
+// Round 6: a slow drag moves the thread less than a pixel a scroll event
+// where the browser reads its place in fractions: a page zoomed to 200% (the
+// zoom here) at a device pixel ratio of 2 reads half pixels in Chromium and
+// Firefox. At a ratio of 2 alone, every engine here reads whole pixels.
+// WebKit reads whole pixels even zoomed, and moves a whole pixel a scroll,
+// which the thread counted before round 6 too: it passes in WebKit without
+// the fix, so only Chromium's run shows a half-pixel drag leaving the end.
+test.describe("at a device pixel ratio of 2", () => {
+  test.use({ deviceScaleFactor: 2 });
+
+  test("a slow drag up from the end, half a pixel a scroll, leaves it: the reader keeps their place as the last turn grows, and the control shows", async ({
+    mount,
+    browserName,
+  }) => {
+    const component = await mount(
+      <AIThreadFollowFixture
+        frame={{
+          width: 360,
+          height: 300,
+          display: "flex",
+          flexDirection: "column",
+          zoom: 2,
+        }}
+        turns={longThread}
+      />,
+    );
+    const log = component.getByRole("log");
+    const jump = component.getByRole("button", { name: "Jump to latest" });
+    await expect.poll(() => distanceToEnd(log)).toBeLessThanOrEqual(1);
+    await frames(log);
+    // Half a pixel up a scroll, one a frame, each reported to the thread
+    // before the next, until the reader is 20 from the end.
+    const moves = await log.evaluate(async (node) => {
+      const moved: number[] = [];
+      while (node.scrollHeight - node.clientHeight - node.scrollTop < 20) {
+        const from = node.scrollTop;
+        node.scrollTop = from - 0.5;
+        await new Promise((done) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => done(null))),
+        );
+        moved.push(from - node.scrollTop);
+        if (moved.length > 80) break;
+      }
+      return moved;
+    });
+    expect(
+      [...new Set(moves)],
+      "each scroll moved the reader as far as the browser reads",
+    ).toEqual([browserName === "webkit" ? 1 : 0.5]);
+    await expect(jump, "20 from the end").toBeVisible();
+    const place = await log.evaluate((node) => node.scrollTop);
+
+    const before = await height(log);
+    await growTurn(log, -1);
+    await expect.poll(() => height(log)).toBeGreaterThan(before + 200);
+    await frames(log);
+    expect(
+      await log.evaluate((node) => node.scrollTop),
+      "the reader kept their place",
+    ).toBe(place);
+    await expect(jump).toHaveAccessibleDescription("New messages below");
+  });
 });

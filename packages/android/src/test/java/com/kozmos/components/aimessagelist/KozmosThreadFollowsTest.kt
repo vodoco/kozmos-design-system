@@ -79,6 +79,24 @@ class KozmosThreadFollowsTest {
     }
 
     /**
+     * Round 6: Compose reads its scroll in whole px, so the least a slow
+     * drag moves the thread is 1 px a frame, which is a move up from the
+     * frame before: it leaves the end at once, the thread's growth keeps the
+     * reader's place, and the control shows away from the end. SwiftUI and
+     * React, which read fractions, judge a move up from a mark instead.
+     */
+    @Test fun aSlowDragLeavesTheEnd() {
+        val thread = opened()
+        assertNull("1 up", thread.next(frame(1599, scrolling = true)))
+        assertFalse("a drag of 1 px has left the end", thread.atEnd)
+        for (scrolled in 1598 downTo 1500) assertNull(thread.next(frame(scrolled, scrolling = true)))
+        assertNull("the drag ended", thread.next(frame(1500)))
+        assertEquals("100 from the end", KozmosThreadJump(shown = true), thread.jump)
+        assertNull("the reader keeps their place", thread.next(frame(1500, extent = 1700)))
+        assertEquals("something new below", KozmosThreadJump(shown = true, news = true), thread.jump)
+    }
+
+    /**
      * Review round 1, fix 1: a change of extent during a scroll in progress
      * is taken in as the scroll ends, not swallowed; a send waits for it.
      */

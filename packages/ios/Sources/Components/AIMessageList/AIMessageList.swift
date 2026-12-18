@@ -276,6 +276,12 @@ struct KozmosThreadFollowing {
     /// is theirs. They rejoin it when a scroll that does not move up brings
     /// them within 16 of the bottom.
     var atEnd = true
+    /// Where a move up is judged from (round 6): at the end, the furthest
+    /// down the reader has been since the thread last moved them, or the
+    /// content clamped them at its very end; away from it, the last report.
+    /// A slow drag moves less than half a point a report (under 60 points a
+    /// second at 120 Hz), so judged from the report before, it never left.
+    var held: CGFloat?
     /// Whether the reader is, or is being moved to, more than 16 from the
     /// end: decision 261's control shows.
     var away = false
@@ -335,17 +341,22 @@ struct KozmosThreadFollowing {
         atEnd = true
         news = false
         choseEnd = animated ? .onItsWay : .released
+        // The thread moves the reader from here: its way down raises it.
+        held = geometry?.scrolled
     }
 
     private mutating func decide(
         _ report: KozmosThreadReport, _ now: KozmosThreadGeometry, _ before: KozmosThreadGeometry?,
         _ top: CGFloat, _ fresh: [KozmosSentMark: CGFloat], _ following: Bool
     ) -> KozmosThreadMove {
-        guard let before else { return following ? land(report) : .stay }
+        guard let before else {
+            held = now.scrolled
+            return following ? land(report) : .stay
+        }
         let fromEnd = now.content - now.window - now.scrolled
         // A move up that ends at the very bottom is the thread clamping the
         // scroll as it shrank, not the reader.
-        if now.scrolled < before.scrolled - 0.5 && fromEnd > 0.5 {
+        if now.scrolled < (held ?? before.scrolled) - 0.5 && fromEnd > 0.5 {
             atEnd = false
             // The reader took over from the jump's scroll.
             if choseEnd == .onItsWay { choseEnd = .released }
@@ -354,6 +365,10 @@ struct KozmosThreadFollowing {
             // The jump's scroll arrived.
             if choseEnd == .onItsWay { choseEnd = .released }
         }
+        // Raised as the reader, or an animated jump, goes down at the end;
+        // where the content clamps them at its very end, and away from it,
+        // where they are.
+        held = atEnd && fromEnd > 0.5 ? max(held ?? now.scrolled, now.scrolled) : now.scrolled
         // Decision 261: the turns grew, by more than any scroll down since,
         // under a reader it does not follow, at the width they had (review
         // round 2, fix 4): rewrapping taller as the thread narrows is not
@@ -419,14 +434,19 @@ struct KozmosThreadFollowing {
     private mutating func settle(_ stop: KozmosThreadStop, _ report: KozmosThreadReport) -> KozmosThreadMove {
         guard let geometry = report.geometry else { return .stay }
         let end = geometry.content - geometry.window
+        // The thread moves the reader from where they are to `to`: whichever
+        // is higher up is where a move up is judged from, as SwiftUI reports
+        // the scroll there over two reports or more.
         switch stop {
         case .end:
             atEnd = true
+            held = min(geometry.scrolled, end)
             return .end
         case .sent:
             guard let lowest = Self.lowest(report) else { return .stay }
             let to = min(end, max(0, geometry.scrolled + lowest.top - kozmosThreadSentTop))
             atEnd = end - to <= kozmosThreadEndSlack
+            held = min(geometry.scrolled, to)
             return .sent(lowest.mark)
         case .stay:
             atEnd = end - geometry.scrolled <= kozmosThreadEndSlack

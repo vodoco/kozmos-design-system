@@ -180,10 +180,18 @@ const AIMessageList = React.forwardRef<HTMLDivElement, AIMessageListProps>(
       // Whether the reader is at the end is kept, not measured as the thread
       // grows: by then the growth has moved the end away from a reader who
       // was at it — 400px of reply at once leaves them 400 from it. They
-      // leave it the moment they scroll up, by any amount, from where they
-      // were last measured: the thread's growth never moves the scroll
-      // position, so a smaller one is theirs. They rejoin it when a scroll
-      // that does not move up brings them within AT_END of the bottom.
+      // leave it the moment they scroll up, by any amount: the thread's
+      // growth never moves the scroll position, so a smaller one is theirs.
+      // They rejoin it when a scroll that does not move up brings them
+      // within AT_END of the bottom.
+      //
+      // `held` is where a move up is judged from (round 6): at the end, the
+      // furthest down the reader has been since the thread last moved them,
+      // or the content clamped them at its very end; away from it, where
+      // they were last measured. A slow drag moves less than a pixel a
+      // scroll where the browser reads its place in fractions (half a pixel
+      // in a page zoomed to 200%), so judged from the scroll before, it
+      // would never leave.
       //
       // `jumped` is decision 261's control at work: 0 until it is activated;
       // 1 once it has been, until the next send: the reader chose the end,
@@ -194,7 +202,7 @@ const AIMessageList = React.forwardRef<HTMLDivElement, AIMessageListProps>(
       // `width`, `last` and `tall` are the thread's width, its last turn and
       // that turn's height as last measured, for what is new below.
       const seen = {
-        top: 0,
+        held: 0,
         content: 0,
         window: 0,
         atEnd: true,
@@ -224,7 +232,11 @@ const AIMessageList = React.forwardRef<HTMLDivElement, AIMessageListProps>(
         setJump(away ? (seen.news ? 2 : 1) : 0);
       };
       const record = () => {
-        seen.top = node.scrollTop;
+        // Raised as the reader, or an animated jump, goes down at the end.
+        seen.held =
+          seen.atEnd && toEnd() > 0.5
+            ? Math.max(seen.held, node.scrollTop)
+            : node.scrollTop;
         seen.content = node.scrollHeight;
         seen.window = node.clientHeight;
         seen.width = node.clientWidth;
@@ -236,7 +248,7 @@ const AIMessageList = React.forwardRef<HTMLDivElement, AIMessageListProps>(
       // move up that ends at the very bottom is the thread clamping the
       // scroll as it shrank, not the reader.
       const leave = () => {
-        const up = node.scrollTop < seen.top - 0.5 && toEnd() > 0.5;
+        const up = node.scrollTop < seen.held - 0.5 && toEnd() > 0.5;
         if (up) {
           seen.atEnd = false;
           seen.jumped &&= 1;
@@ -244,7 +256,11 @@ const AIMessageList = React.forwardRef<HTMLDivElement, AIMessageListProps>(
         return up;
       };
       const settle = (to: number) => {
+        const from = node.scrollTop;
         node.scrollTop = to;
+        // The thread moved the reader: from here, they are judged where it
+        // left them, as on SwiftUI.
+        if (node.scrollTop !== from) seen.held = node.scrollTop;
         seen.atEnd = toEnd() <= AT_END;
         record();
       };
@@ -344,6 +360,8 @@ const AIMessageList = React.forwardRef<HTMLDivElement, AIMessageListProps>(
           settle(bottom());
         } else {
           seen.jumped = 2;
+          // Its way down, from here, raises where a move up is judged from.
+          seen.held = node.scrollTop;
           aim();
         }
       };
