@@ -447,11 +447,18 @@ const AIMessageList = React.forwardRef<HTMLDivElement, AIMessageListProps>(
               in flow, so it fills the box from any basis; from its
               content's (flex-auto), the box's own content height is the
               conversation's in every engine, where WebKit resolved a basis
-              of 0% against a height the product gave the box. */}
+              of 0% against a height the product gave the box. Its
+              scrollbar's room is kept, so its turns wrap the same whether
+              or not it scrolls, and a sheet fitted to them is read at the
+              width it shows them at. */}
             <div
               aria-live="polite"
               aria-label={label}
-              className="relative flex min-h-0 flex-auto flex-col gap-4 rounded-[inherit] overflow-y-auto overscroll-contain px-4 py-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+              className="relative flex min-h-0 flex-auto flex-col gap-4 rounded-[inherit] overflow-y-auto overscroll-contain [scrollbar-gutter:stable] px-4 py-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+              // Its height is the room its box gives it: a shell reading its
+              // panel at its content's height holds it there and reads what
+              // it hides, so its scroll never moves (AdaptiveMapShell).
+              data-kozmos-fill-scroller=""
               ref={composed}
               role="log"
               // A Tab stop: a keyboard scrolls the thread from it, which may

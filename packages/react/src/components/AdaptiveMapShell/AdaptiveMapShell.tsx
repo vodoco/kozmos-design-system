@@ -262,24 +262,68 @@ function measureHeaderBottom(header: HTMLElement | null): number {
 }
 
 /**
- * Sets `styles` on `nodes`, as their own `!important` style, for a reading
- * no frame sees; returns what puts each node's style attribute back as it
- * was, word for word: a shorthand with a custom property in it (`flex:
- * var(--x)`) reads as no longhand at all, so it could not be put back a
- * property at a time.
+ * No transition starts from a value the reading writes: a product's
+ * `transition: all` would have run its styles, and put back, run them back.
+ * One already running on a node goes on.
  */
-function override(nodes: HTMLElement[], styles: Record<string, string>) {
+const STILL = { "transition-duration": "0s", "transition-delay": "0s" };
+
+/**
+ * Sets `styles` on `nodes`, as their own `!important` style, with no
+ * transition, for a reading no frame sees; returns what puts each node's
+ * style attribute back as it was, word for word: a shorthand with a custom
+ * property in it (`flex: var(--x)`) reads as no longhand at all, so it could
+ * not be put back a property at a time. Undo in the reverse order of
+ * setting, for a node set twice.
+ */
+function override(nodes: Element[], styles: Record<string, string>) {
   const saved = nodes.map(
     (node) => [node, node.getAttribute("style")] as const,
   );
-  for (const [node] of saved)
-    for (const [property, value] of Object.entries(styles))
-      node.style.setProperty(property, value, "important");
+  for (const node of nodes)
+    for (const [property, value] of Object.entries({ ...STILL, ...styles }))
+      (node as HTMLElement).style.setProperty(property, value, "important");
   return () => {
     for (const [node, style] of saved)
       if (style === null) node.removeAttribute("style");
       else node.setAttribute("style", style);
   };
+}
+
+/** Whether `node` lays its children out in a flex column. */
+function isColumn(node: Element) {
+  const style = getComputedStyle(node);
+  return (
+    style.display.endsWith("flex") && style.flexDirection.startsWith("column")
+  );
+}
+
+/**
+ * The scrollers in `fills` that a part marks as taking its room
+ * (`data-kozmos-fill-scroller`) and that hold more than they show, open
+ * shadow roots included; and every element on the way that is scrolled,
+ * with where, a product's own scroller and what it holds included. What a
+ * held scroller holds keeps its place, as the scroller keeps its size.
+ */
+function scrollersIn(fills: HTMLElement[]) {
+  const held: HTMLElement[] = [];
+  const scrolled: Array<readonly [Element, number, number]> = [];
+  const visit = (node: Element) => {
+    if (node.scrollTop || node.scrollLeft)
+      scrolled.push([node, node.scrollTop, node.scrollLeft]);
+    if (
+      node.hasAttribute("data-kozmos-fill-scroller") &&
+      node.scrollHeight > node.clientHeight
+    ) {
+      held.push(node as HTMLElement);
+      return;
+    }
+    for (const child of node.children) visit(child);
+    if (node.shadowRoot)
+      for (const child of node.shadowRoot.children) visit(child);
+  };
+  for (const fill of fills) visit(fill);
+  return { held, scrolled };
 }
 
 /**
@@ -301,59 +345,107 @@ function override(nodes: HTMLElement[], styles: Record<string, string>) {
  * `flex-1`) are read at their content's height too: `flex-basis` and
  * `height` auto, their min and max kept. In the panel such a child's own
  * height does nothing, its basis decides; and a percentage of a height that
- * is indefinite means its content (CSS Flexbox, `flex-basis`). Read as they
- * were, WebKit in quirks mode took the height the child was last laid out
- * at, which the panel gave it, so a sheet fitted to a growing conversation
- * never grew (#708); and `flex-basis: content` alone still resolves, in
- * WebKit, a child's own percentages against a height the product gave it.
+ * is indefinite means its content (CSS Flexbox, `flex-basis`), as a sheet
+ * fitted to its content lays it out. Read as they were, WebKit in quirks
+ * mode took the height the child was last laid out at, which the panel gave
+ * it, so a sheet fitted to a growing conversation never grew (#708). A basis
+ * of a length is that length in the sheet too, and is read so.
  *
- * Laid out whole, the part's scrollers (the thread's log) hold everything,
- * and the browser takes their scroll to 0. Each is put back where it was in
- * the same task, before any observer of theirs runs: otherwise the thread
- * read the clamp as its reader moving to the top (decision 259).
+ * The scroller a part marks as taking its room (AIMessageList's log,
+ * `data-kozmos-fill-scroller`) is never laid out whole: that took its scroll
+ * to 0, and putting it back stopped any scroll on its way, the jump
+ * control's or the reader's own (#708). It is held at its height, and what
+ * it hides is a margin below it, as far as its own max-height lets it grow,
+ * so the part around it is laid out as if it held everything and its scroll
+ * never moves. Where something around it holds it to a height, the margin
+ * overflows that, as it would have. Only the part knows that its scroller's
+ * height is the room it is given: from outside, a list made 256 tall reads
+ * the same. Any other scroller is laid out whole, as it always was.
+ *
+ * It is all read in layout's pixels, which the sheet is given: a zoom or a
+ * scale on an ancestor draws the panel at another size. How many it draws
+ * for each is read off the panel, which hides its overflow and so never
+ * draws a scrollbar: Chromium leaves a scrollbar's room out of the computed
+ * height of a box whose box-sizing is content-box, as Kozmos's are outside
+ * its provider, and the content scrolls sideways when it overflows so.
  */
 function measurePanelContent(
   content: HTMLElement | null,
   fillRoots: ReadonlySet<HTMLElement>,
+  panel: HTMLElement | null,
 ): number {
   if (!content) return 0;
   const fills = [...fillRoots].filter((node) => content.contains(node));
   if (fills.length === 0) return content.scrollHeight;
   const scrollTop = content.scrollTop;
   const flexible = fills
-    .filter((node) => {
-      const style = getComputedStyle(node);
-      return (
-        style.display.endsWith("flex") &&
-        style.flexDirection.startsWith("column")
-      );
-    })
+    .filter(isColumn)
     .flatMap((node) => [...node.children])
     .filter(
       (child): child is HTMLElement =>
         child instanceof HTMLElement &&
         getComputedStyle(child).flexBasis.endsWith("%"),
     );
-  const scrolled = fills
-    .flatMap((node) => [node, ...node.querySelectorAll("*")])
-    .filter((node) => node.scrollTop || node.scrollLeft)
-    .map((node) => [node, node.scrollTop, node.scrollLeft] as const);
+  const { held, scrolled } = scrollersIn(fills);
+  const holds = held.map((node) => {
+    const style = getComputedStyle(node);
+    // Its layout height, as its box-sizing counts it, as its min and max do.
+    const height = style.height;
+    // As far as its own max-height lets it grow: a percentage of a part read
+    // at its content's height is none.
+    const hidden = Math.min(
+      node.scrollHeight - node.clientHeight,
+      style.maxHeight.endsWith("px")
+        ? Math.max(0, px(style.maxHeight) - px(height))
+        : Infinity,
+    );
+    return {
+      "min-height": height,
+      "max-height": height,
+      "margin-bottom": `${px(style.marginBottom) + hidden}px`,
+    };
+  });
   const unstretch = override(fills, { height: "auto" });
   const unflex = override(flexible, { "flex-basis": "auto", height: "auto" });
+  const unhold = held.map((node, index) => override([node], holds[index]));
+  // Drawn pixels for each of layout's.
+  const frame = panel ?? content;
+  const framed = getComputedStyle(frame);
+  const drawn =
+    frame.getBoundingClientRect().height /
+      (px(framed.height) +
+        (framed.boxSizing === "border-box"
+          ? 0
+          : px(framed.paddingTop) +
+            px(framed.paddingBottom) +
+            px(framed.borderTopWidth) +
+            px(framed.borderBottomWidth))) || 1;
   const top =
-    content.getBoundingClientRect().top + content.clientTop - content.scrollTop;
+    content.getBoundingClientRect().top +
+    (content.clientTop - content.scrollTop) * drawn;
   const end = Math.max(
     ...fills.map((node) => node.getBoundingClientRect().bottom),
   );
+  unhold.reverse().forEach((undo) => undo());
   unflex();
   unstretch();
+  // Every node's own values back with no transition, then its own
+  // transitions back. Once all is back: min-height reads the style alone,
+  // where a margin is read from a layout.
+  const touched = [...new Set([...fills, ...flexible, ...held])];
+  const calm = override(touched, {});
+  touched.forEach((node) => getComputedStyle(node).minHeight);
+  calm();
+  // Nothing above moves the scroll of a held scroller, or of what it holds.
+  // Any other that moved, laid out whole, is put back.
   for (const [node, y, x] of scrolled) {
     if (node.scrollTop !== y) node.scrollTop = y;
     if (node.scrollLeft !== x) node.scrollLeft = x;
   }
   // A shorter part may have pulled a scrolled box back while it was read.
   if (content.scrollTop !== scrollTop) content.scrollTop = scrollTop;
-  const height = end - top + px(getComputedStyle(content).paddingBottom);
+  const height =
+    (end - top) / drawn + px(getComputedStyle(content).paddingBottom);
   return positive(height);
 }
 
@@ -634,6 +726,7 @@ const AdaptiveMapShell = React.forwardRef<
           panelContentHeight: measurePanelContent(
             panelContent.current,
             panelFillRoots.current,
+            panelElement.current,
           ),
           panelHeaderHeight: panelHeaderElement.current?.offsetHeight ?? 0,
           panelBorderHeight: panelStyle

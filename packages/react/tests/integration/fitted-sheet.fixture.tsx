@@ -22,6 +22,22 @@ type Config = {
   bare?: boolean;
   /** The product's classes on the thread. */
   threadClassName?: string;
+  /** A reply after the last turn, which grows the thread with no send. */
+  more?: boolean;
+  /**
+   * The product's own list in the assistant, in place of its thread: a
+   * column item that grows, with a height of its own (256), holding `rows`.
+   */
+  list?: boolean;
+  /**
+   * The product's own list in place of the thread, with a percentage basis
+   * (`flex: 1 1 0%`), and a row of chips first that scrolls sideways.
+   */
+  chips?: boolean;
+  /** Each answer a sentence longer. */
+  long?: boolean;
+  /** The shell's width; 390 unless a check moves it. */
+  width?: number;
   /** The list's rows, 40px each. */
   rows?: number;
   /** The detent the sheet is asked for; `content` unless a check moves it. */
@@ -42,6 +58,11 @@ window.renderFittedSheet = ({
   turns = 1,
   bare = false,
   threadClassName,
+  more = false,
+  list = false,
+  chips = false,
+  long = false,
+  width = 390,
   rows = 3,
   detent = "content",
   instance,
@@ -50,7 +71,7 @@ window.renderFittedSheet = ({
     <ThemeProvider dir={rtl ? "rtl" : "ltr"} defaultTheme="light">
       <AdaptiveMapShell
         key={instance}
-        style={{ width: 390, height: 800 }}
+        style={{ width, height: 800 }}
         map={<div>Map</div>}
         panelLabel="Fitted sheet"
         panelPresentation="bottom"
@@ -61,17 +82,76 @@ window.renderFittedSheet = ({
             <AICompanionPanel open title="Assistant" onClose={() => {}}>
               {bare ? null : (
                 <>
-                  <AIMessageList className={threadClassName}>
-                    {Array.from({ length: turns }, (_, i) => [
-                      <UserMessage key={`u${i}`}>
-                        Where is gate {i + 1}?
-                      </UserMessage>,
-                      <AIMessage key={`a${i}`}>
-                        Gate {i + 1} is past security, on the left, about four
-                        minutes from here.
-                      </AIMessage>,
-                    ])}
-                  </AIMessageList>
+                  {chips ? (
+                    <div
+                      data-product-list
+                      style={{
+                        flex: "1 1 0%",
+                        minHeight: 0,
+                        overflowY: "auto",
+                      }}
+                    >
+                      <div
+                        data-chips
+                        style={{ overflowX: "auto", whiteSpace: "nowrap" }}
+                      >
+                        {Array.from({ length: 30 }, (_, i) => (
+                          <span
+                            key={i}
+                            style={{ display: "inline-block", width: 64 }}
+                          >
+                            Chip {i + 1}
+                          </span>
+                        ))}
+                      </div>
+                      {Array.from({ length: rows }, (_, i) => (
+                        <div key={i} style={{ height: 40 }}>
+                          Result {i + 1}
+                        </div>
+                      ))}
+                    </div>
+                  ) : list ? (
+                    <ul
+                      data-product-list
+                      style={{
+                        margin: 0,
+                        padding: 0,
+                        flexGrow: 1,
+                        minHeight: 0,
+                        height: 256,
+                        overflowY: "auto",
+                      }}
+                    >
+                      {Array.from({ length: rows }, (_, i) => (
+                        <li key={i} style={{ height: 40, listStyle: "none" }}>
+                          Result {i + 1}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <AIMessageList className={threadClassName}>
+                      {Array.from({ length: turns }, (_, i) => [
+                        <UserMessage key={`u${i}`}>
+                          Where is gate {i + 1}?
+                        </UserMessage>,
+                        <AIMessage key={`a${i}`}>
+                          Gate {i + 1} is past security, on the left, about four
+                          minutes from here.
+                          {long
+                            ? " Then turn right at the cafe and keep walking."
+                            : null}
+                        </AIMessage>,
+                      ])}
+                      {more ? (
+                        <AIMessage key="more">
+                          And the fast lane starts just after the bookshop, if
+                          you have a boarding pass with priority on it. The
+                          queue there is usually under five minutes, even at
+                          this hour, and the gate is a short walk beyond it.
+                        </AIMessage>
+                      ) : null}
+                    </AIMessageList>
+                  )}
                   <AIInputBar
                     value=""
                     onValueChange={() => {}}
