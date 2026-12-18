@@ -746,15 +746,17 @@ try {
         failures.push(
           "classic scrollbars: the browser drew none that take room, so the case proves nothing",
         );
-      // Answers a sentence longer: as a turn comes, the log scrolls for a
-      // moment and is held. The case proves something only in a sheet whose
-      // conversation is taller when a scrollbar takes its room, so it looks
-      // for the widest such sheet, whatever the fonts break lines at.
-      // The conversation's own height, from its first turn's top to its last
-      // turn's bottom, with the log's scrollbar and without, once the sheet
-      // rests: the log's scroll height is never less than its box, so a
-      // sheet still taller than its conversation would read the same both
-      // ways (a slow runner read no width that rewraps).
+      // Each answer ends in a row of boxes that wraps: as a turn comes, the
+      // log scrolls for a moment and is held. The case proves something only
+      // in a sheet whose conversation is taller when a scrollbar takes its
+      // room, so it looks for the widest such sheet. Words would not do: in
+      // CI's DejaVu Sans each answer took 4 lines at every width from 390 to
+      // 330, with a scrollbar and without, so no width proved anything. A
+      // row of 40 boxes 48 wide takes lines by the answer's width alone, and
+      // over 60 px of shell some width loses a box a line to the scrollbar.
+      // It reads the conversation's own height, from its first turn's top to
+      // its last turn's bottom, once the sheet rests: the log's scroll height
+      // is never less than its box.
       const tallerWithScrollbar = async (width) => {
         await sheetSettled(page, () =>
           page.evaluate((config) => window.renderFittedSheet(config), {
@@ -762,7 +764,7 @@ try {
             grip: true,
             rtl: false,
             turns: 3,
-            long: true,
+            boxes: true,
             width,
             instance: `probe-${width}`,
           }),
@@ -835,7 +837,7 @@ try {
           grip: true,
           rtl: false,
           turns,
-          long: true,
+          boxes: true,
           width,
           instance: "classic",
         });

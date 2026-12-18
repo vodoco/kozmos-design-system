@@ -34,8 +34,12 @@ type Config = {
    * (`flex: 1 1 0%`), and a row of chips first that scrolls sideways.
    */
   chips?: boolean;
-  /** Each answer a sentence longer. */
-  long?: boolean;
+  /**
+   * Each answer ends in a row of 40 boxes, 48 wide and 6 tall, that wraps:
+   * how many lines it takes follows the answer's width alone, whatever the
+   * font draws its words at.
+   */
+  boxes?: boolean;
   /** The shell's width; 390 unless a check moves it. */
   width?: number;
   /** The list's rows, 40px each. */
@@ -61,7 +65,7 @@ window.renderFittedSheet = ({
   more = false,
   list = false,
   chips = false,
-  long = false,
+  boxes = false,
   width = 390,
   rows = 3,
   detent = "content",
@@ -137,9 +141,19 @@ window.renderFittedSheet = ({
                         <AIMessage key={`a${i}`}>
                           Gate {i + 1} is past security, on the left, about four
                           minutes from here.
-                          {long
-                            ? " Then turn right at the cafe and keep walking."
-                            : null}
+                          {boxes ? (
+                            <span
+                              aria-hidden="true"
+                              style={{ display: "flex", flexWrap: "wrap" }}
+                            >
+                              {Array.from({ length: 40 }, (_, box) => (
+                                <span
+                                  key={box}
+                                  style={{ width: 48, height: 6 }}
+                                />
+                              ))}
+                            </span>
+                          ) : null}
                         </AIMessage>,
                       ])}
                       {more ? (
