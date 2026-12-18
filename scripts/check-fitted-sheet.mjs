@@ -750,9 +750,14 @@ try {
       // moment and is held. The case proves something only in a sheet whose
       // conversation is taller when a scrollbar takes its room, so it looks
       // for the widest such sheet, whatever the fonts break lines at.
-      const tallerWithScrollbar = (width) =>
-        page.evaluate(async (width) => {
-          window.renderFittedSheet({
+      // The conversation's own height, from its first turn's top to its last
+      // turn's bottom, with the log's scrollbar and without, once the sheet
+      // rests: the log's scroll height is never less than its box, so a
+      // sheet still taller than its conversation would read the same both
+      // ways (a slow runner read no width that rewraps).
+      const tallerWithScrollbar = async (width) => {
+        await sheetSettled(page, () =>
+          page.evaluate((config) => window.renderFittedSheet(config), {
             content: "assistant",
             grip: true,
             rtl: false,
@@ -760,24 +765,34 @@ try {
             long: true,
             width,
             instance: `probe-${width}`,
-          });
-          for (let frame = 0; frame < 4; frame++)
-            await new Promise((done) => requestAnimationFrame(done));
+          }),
+        );
+        return page.evaluate(() => {
           const log = document.querySelector('aside [role="log"]');
+          const own = log.getAttribute("style");
           const tall = (overflow) => {
             log.style.cssText = `scrollbar-gutter: auto; overflow-y: ${overflow}`;
-            const height = log.scrollHeight;
-            log.style.cssText = "";
+            const turns = [...log.children];
+            const height =
+              turns[turns.length - 1].getBoundingClientRect().bottom -
+              turns[0].getBoundingClientRect().top;
+            if (own === null) log.removeAttribute("style");
+            else log.setAttribute("style", own);
             return height;
           };
-          return tall("scroll") > tall("hidden");
-        }, width);
+          return { scroll: tall("scroll"), hidden: tall("hidden") };
+        });
+      };
       let width = 0;
-      for (let probe = 390; probe >= 330 && !width; probe -= 2)
-        if (await tallerWithScrollbar(probe)) width = probe;
+      const read = [];
+      for (let probe = 390; probe >= 330 && !width; probe -= 2) {
+        const { scroll, hidden } = await tallerWithScrollbar(probe);
+        read.push(`${probe}: ${scroll} / ${hidden}`);
+        if (scroll > hidden + 1.5) width = probe;
+      }
       if (!width)
         failures.push(
-          "classic scrollbars: no sheet from 390 to 330 wide holds a conversation taller with a scrollbar, so the case proves nothing",
+          `classic scrollbars: no sheet from 390 to 330 wide holds a conversation taller with a scrollbar, so the case proves nothing (width: with / without, ${read.join(", ")})`,
         );
       // A row of the product's own, scrolled to its end inside a list of
       // the product's own: the shell lays the list out whole, its scrollbar
