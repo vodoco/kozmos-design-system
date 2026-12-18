@@ -411,17 +411,15 @@ const AIMessageList = React.forwardRef<HTMLDivElement, AIMessageListProps>(
         {/* The thread's box: its place in the product's layout, which
           the product's className and style give it, and the jump control
           floats in (decision 261). The root, so the log and the control
-          both keep the SDK's touch geometry. In a flex column it grows
-          from its content's height (flex-auto): from a basis of 0%, WebKit
-          in quirks mode kept the height a conversation first had where
-          its container's height was auto, so a sheet fitted to the
-          assistant never grew with it. */}
+          both keep the SDK's touch geometry. In a flex column it takes
+          the room its neighbours leave it, as the list did (flex-1, a
+          basis of 0): a long conversation never takes a header's own
+          height, or a flex-1 neighbour's share. A sheet fitted to the
+          assistant reads it at its content's height (AdaptiveMapShell's
+          measurePanelContent). */}
         <DensityScope density="touch" asChild>
           <div
-            className={cn(
-              "relative flex min-h-0 flex-auto flex-col",
-              className,
-            )}
+            className={cn("relative flex min-h-0 flex-1 flex-col", className)}
             style={style}
           >
             {/* The log fills the box, and takes its corners, so its focus

@@ -197,7 +197,14 @@ const measureSheet = (page) =>
       let own;
       let fills = null;
       let threadShown = null;
+      let leftover = [];
       if (part) {
+        // The shell reads the part, and its column's children with a
+        // percentage basis, with `!important` styles of its own, and puts
+        // their own back: React writes none, so any left is the shell's.
+        leftover = [part, ...part.children]
+          .map((node) => node.getAttribute("style") ?? "")
+          .filter((style) => style.includes("important"));
         own = 0;
         for (const child of part.children) {
           // With its margins: in quirks mode the input's form keeps the
@@ -253,6 +260,7 @@ const measureSheet = (page) =>
         wanted: Math.round(wanted * 100) / 100,
         fills,
         threadShown,
+        leftover,
       };
     },
     { collapsed: COLLAPSED, large: LARGE },
@@ -317,6 +325,10 @@ try {
       if (Math.abs(sheet.height - sheet.wanted) > 1.5)
         problems.push(
           `it rests at ${sheet.height}, where what it holds needs ${sheet.wanted}`,
+        );
+      if (sheet.leftover.length)
+        problems.push(
+          `the shell's reading left its style behind: ${JSON.stringify(sheet.leftover)}`,
         );
       if (sheet.threadShown === false && sheet.wanted < LARGE - 0.5)
         problems.push("its thread scrolls, so the sheet does not fit it");
@@ -420,7 +432,7 @@ try {
     `${failures.length} of ${checked} fitted sheets:\n- ${failures.join("\n- ")}`,
   );
   console.log(
-    `PASS fitted sheet: ${checked} sheets in standards and quirks mode come to rest where what they hold needs, with their grip; the assistant at its unstretched height, filling its box, from any detent and as its conversation grows`,
+    `PASS fitted sheet: ${checked} sheets in standards and quirks mode come to rest where what they hold needs, with their grip; the assistant at its unstretched height, filling its box, from any detent and as its conversation grows; the shell's reading puts back every style it wrote`,
   );
 } finally {
   await browser.close();

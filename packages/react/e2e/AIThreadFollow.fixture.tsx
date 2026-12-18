@@ -24,6 +24,8 @@ export const SENTENCE = "Yes, by the north entrance, past the lifts. ";
  * streams one; the container carries `data-streamed` once it has finished.
  * `lead` puts a button before the thread, to Tab from. `image` puts an
  * image at the end of the last turn, which grows the turn as it loads.
+ * `before` and `after` put a product's own boxes beside the thread in its
+ * container, with their style: one 60 tall before it, one 80 after.
  */
 export function AIThreadFollowFixture({
   turns,
@@ -38,6 +40,8 @@ export function AIThreadFollowFixture({
   stream,
   lead,
   image,
+  before,
+  after,
 }: {
   turns: FollowTurn[];
   height?: number;
@@ -52,6 +56,8 @@ export function AIThreadFollowFixture({
   stream?: { from: number; to: number };
   lead?: boolean;
   image?: string;
+  before?: React.CSSProperties;
+  after?: React.CSSProperties;
 }) {
   const [sentences, setSentences] = React.useState(stream?.from ?? 0);
   React.useEffect(() => {
@@ -92,6 +98,11 @@ export function AIThreadFollowFixture({
           }
         }
       >
+        {before ? (
+          <div data-sibling="before" style={before}>
+            <div style={{ height: 60 }} />
+          </div>
+        ) : null}
         <AIMessageList
           className={listClassName}
           followLatest={followLatest}
@@ -112,6 +123,11 @@ export function AIThreadFollowFixture({
             ),
           )}
         </AIMessageList>
+        {after ? (
+          <div data-sibling="after" style={after}>
+            <div style={{ height: 80 }} />
+          </div>
+        ) : null}
       </div>
     </ThemeProvider>
   );

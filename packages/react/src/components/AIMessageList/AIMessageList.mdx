@@ -96,8 +96,8 @@ grid cell places it as it placed the list, `hidden` hides it, and the log
 fills the box with its own fixed classes. So a padding class pads the box,
 not the turns: the log keeps its own 16px, which following measures from.
 The log takes the box's corners, so its focus ring follows a radius given
-to the box. In a flex column the box grows into the room it is given, from
-its content's height (`flex-auto`): a height holds it with `flex-none`.
+to the box. In a flex column the box grows into the room it is given
+(`flex-1`), as the list did: a height holds it with `flex-none`.
 `ref` and every other prop, `aria-*`, `tabIndex` and handlers among them,
 reach the log.
 

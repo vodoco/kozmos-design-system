@@ -248,8 +248,8 @@ const placements: Array<{
     expected: { width: 360, height: 256 },
   },
   {
-    // The box grows into a flex column's room (flex-auto): flex-none
-    // holds the height the product gives it.
+    // The box grows into a flex column's room (flex-1), as the list did:
+    // flex-none holds the height the product gives it.
     name: "h-64 flex-none in a column 600 tall",
     frame: {
       width: 360,
@@ -333,6 +333,58 @@ for (const { name, frame, listClassName, expected } of placements)
     expect(box.y + box.height - (button.y + button.height)).toBeCloseTo(16, 0);
   });
 
+// The box takes the room a flex column leaves it, as the list did (a basis
+// of 0): a long thread never takes a sibling's own height, even from one
+// that clips what it holds, nor a flex-1 sibling's share of the room.
+const neighbours: Array<{
+  name: string;
+  before?: React.CSSProperties;
+  after?: React.CSSProperties;
+  expected: { before?: number; thread: number; after: number };
+}> = [
+  {
+    name: "a header that clips keeps its height",
+    before: { overflow: "hidden" },
+    after: {},
+    expected: { before: 60, thread: 460, after: 80 },
+  },
+  {
+    name: "a flex-1 sibling keeps its share",
+    after: { flex: "1 1 0%" },
+    expected: { thread: 300, after: 300 },
+  },
+];
+
+for (const { name, before, after, expected } of neighbours)
+  test(`in a column 600 tall, a long thread leaves its neighbours their room: ${name}`, async ({
+    mount,
+  }) => {
+    const component = await mount(
+      <AIThreadFollowFixture
+        after={after}
+        before={before}
+        height={600}
+        turns={[...longThread, ...longThread].map((turn, i) => ({
+          ...turn,
+          key: `${turn.key}-${i}`,
+        }))}
+      />,
+    );
+    const log = component.getByRole("log");
+    const sizes = await log.evaluate((node) => {
+      const frame = node.closest("[dir]")!;
+      const height = (child: Element | null) =>
+        child ? Math.round(child.getBoundingClientRect().height) : undefined;
+      return {
+        before: height(frame.querySelector('[data-sibling="before"]')),
+        thread: height(node),
+        after: height(frame.querySelector('[data-sibling="after"]'))!,
+        scrolls: node.scrollHeight > node.clientHeight,
+      };
+    });
+    expect(sizes).toEqual({ ...expected, scrolls: true });
+  });
+
 test("the product's hidden class hides the thread's box, which takes no room", async ({
   mount,
   page,
@@ -367,6 +419,8 @@ test("the jump control keeps its place and a 44 target at the largest text", asy
     <AIThreadFollowFixture height={500} turns={longThread} />,
   );
   const log = component.getByRole("log");
+  // The thread has opened at its end before the reader moves.
+  await expect.poll(() => distanceToEnd(log)).toBeLessThanOrEqual(1);
   const jump = component.getByRole("button", { name: "Jump to latest" });
   await log.evaluate((node) => {
     node.scrollTop = 0;
@@ -438,6 +492,8 @@ test("jumpToLatest off draws no control", async ({ mount }) => {
     <AIThreadFollowFixture jumpToLatest={false} turns={longThread} />,
   );
   const log = component.getByRole("log");
+  // The thread has opened at its end before the reader moves.
+  await expect.poll(() => distanceToEnd(log)).toBeLessThanOrEqual(1);
   await log.evaluate((node) => {
     node.scrollTop = 0;
   });
@@ -539,6 +595,8 @@ test("older history above, an earlier turn growing, and the thread rewrapping br
         ),
     );
   };
+  // The thread has opened at its end before the reader moves.
+  await expect.poll(() => distanceToEnd(log)).toBeLessThanOrEqual(1);
   await log.evaluate((node) => {
     node.scrollTop = 0;
   });
@@ -652,6 +710,8 @@ test("away from the end, the last turn growing by a style change brings the dot;
   const log = component.getByRole("log");
   const jump = component.getByRole("button", { name: "Jump to latest" });
   const dot = jump.locator('span[aria-hidden="true"]');
+  // The thread has opened at its end before the reader moves.
+  await expect.poll(() => distanceToEnd(log)).toBeLessThanOrEqual(1);
   await log.evaluate((node) => {
     node.scrollTop = 40;
   });
