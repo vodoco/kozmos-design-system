@@ -425,11 +425,15 @@ const AIMessageList = React.forwardRef<HTMLDivElement, AIMessageListProps>(
             {/* The log fills the box, and takes its corners, so its focus
               ring follows a radius the product gives the box. It is
               relative: what a turn positions (its hidden "You said") stays
-              in the log's scroll, not in the box. */}
+              in the log's scroll, not in the box. It is the box's one child
+              in flow, so it fills the box from any basis; from its
+              content's (flex-auto), the box's own content height is the
+              conversation's in every engine, where WebKit resolved a basis
+              of 0% against a height the product gave the box. */}
             <div
               aria-live="polite"
               aria-label={label}
-              className="relative flex min-h-0 flex-1 flex-col gap-4 rounded-[inherit] overflow-y-auto overscroll-contain px-4 py-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+              className="relative flex min-h-0 flex-auto flex-col gap-4 rounded-[inherit] overflow-y-auto overscroll-contain px-4 py-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
               ref={composed}
               role="log"
               // A Tab stop: a keyboard scrolls the thread from it, which may

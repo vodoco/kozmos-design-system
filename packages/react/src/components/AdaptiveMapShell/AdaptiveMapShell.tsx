@@ -262,25 +262,23 @@ function measureHeaderBottom(header: HTMLElement | null): number {
 }
 
 /**
- * Sets `property` on `nodes`, as their own `!important` style, for a reading
- * no frame sees; returns what puts each node's own style back.
+ * Sets `styles` on `nodes`, as their own `!important` style, for a reading
+ * no frame sees; returns what puts each node's style attribute back as it
+ * was, word for word: a shorthand with a custom property in it (`flex:
+ * var(--x)`) reads as no longhand at all, so it could not be put back a
+ * property at a time.
  */
-function override(nodes: HTMLElement[], property: string, value: string) {
-  const saved = nodes.map((node) => ({
-    node,
-    hadStyle: node.hasAttribute("style"),
-    value: node.style.getPropertyValue(property),
-    priority: node.style.getPropertyPriority(property),
-  }));
-  for (const { node } of saved)
-    node.style.setProperty(property, value, "important");
+function override(nodes: HTMLElement[], styles: Record<string, string>) {
+  const saved = nodes.map(
+    (node) => [node, node.getAttribute("style")] as const,
+  );
+  for (const [node] of saved)
+    for (const [property, value] of Object.entries(styles))
+      node.style.setProperty(property, value, "important");
   return () => {
-    for (const { node, hadStyle, value, priority } of saved) {
-      if (value) node.style.setProperty(property, value, priority);
-      else node.style.removeProperty(property);
-      if (!hadStyle && !node.getAttribute("style"))
-        node.removeAttribute("style");
-    }
+    for (const [node, style] of saved)
+      if (style === null) node.removeAttribute("style");
+      else node.setAttribute("style", style);
   };
 }
 
@@ -300,11 +298,19 @@ function override(nodes: HTMLElement[], property: string, value: string) {
  * sees, to its end and the content's bottom padding.
  *
  * A column part's children with a percentage basis (AIMessageList's box,
- * `flex-1`) are read at their content's height too, `flex-basis: auto`:
- * what a percentage of a height that is auto means (CSS Flexbox 9.2), and
- * what every engine lays out in standards mode. WebKit in quirks mode takes
- * instead the height the child was last laid out at, which the panel gave
- * it, so a sheet fitted to a growing conversation never grew (#708).
+ * `flex-1`) are read at their content's height too: `flex-basis` and
+ * `height` auto, their min and max kept. In the panel such a child's own
+ * height does nothing, its basis decides; and a percentage of a height that
+ * is indefinite means its content (CSS Flexbox, `flex-basis`). Read as they
+ * were, WebKit in quirks mode took the height the child was last laid out
+ * at, which the panel gave it, so a sheet fitted to a growing conversation
+ * never grew (#708); and `flex-basis: content` alone still resolves, in
+ * WebKit, a child's own percentages against a height the product gave it.
+ *
+ * Laid out whole, the part's scrollers (the thread's log) hold everything,
+ * and the browser takes their scroll to 0. Each is put back where it was in
+ * the same task, before any observer of theirs runs: otherwise the thread
+ * read the clamp as its reader moving to the top (decision 259).
  */
 function measurePanelContent(
   content: HTMLElement | null,
@@ -328,8 +334,12 @@ function measurePanelContent(
         child instanceof HTMLElement &&
         getComputedStyle(child).flexBasis.endsWith("%"),
     );
-  const unstretch = override(fills, "height", "auto");
-  const unflex = override(flexible, "flex-basis", "auto");
+  const scrolled = fills
+    .flatMap((node) => [node, ...node.querySelectorAll("*")])
+    .filter((node) => node.scrollTop || node.scrollLeft)
+    .map((node) => [node, node.scrollTop, node.scrollLeft] as const);
+  const unstretch = override(fills, { height: "auto" });
+  const unflex = override(flexible, { "flex-basis": "auto", height: "auto" });
   const top =
     content.getBoundingClientRect().top + content.clientTop - content.scrollTop;
   const end = Math.max(
@@ -337,6 +347,10 @@ function measurePanelContent(
   );
   unflex();
   unstretch();
+  for (const [node, y, x] of scrolled) {
+    if (node.scrollTop !== y) node.scrollTop = y;
+    if (node.scrollLeft !== x) node.scrollLeft = x;
+  }
   // A shorter part may have pulled a scrolled box back while it was read.
   if (content.scrollTop !== scrollTop) content.scrollTop = scrollTop;
   const height = end - top + px(getComputedStyle(content).paddingBottom);

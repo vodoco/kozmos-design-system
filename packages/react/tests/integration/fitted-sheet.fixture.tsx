@@ -20,6 +20,8 @@ type Config = {
   turns?: number;
   /** The assistant's header alone: no thread and no input. */
   bare?: boolean;
+  /** The product's classes on the thread. */
+  threadClassName?: string;
   /** The list's rows, 40px each. */
   rows?: number;
   /** The detent the sheet is asked for; `content` unless a check moves it. */
@@ -39,6 +41,7 @@ window.renderFittedSheet = ({
   rtl,
   turns = 1,
   bare = false,
+  threadClassName,
   rows = 3,
   detent = "content",
   instance,
@@ -58,7 +61,7 @@ window.renderFittedSheet = ({
             <AICompanionPanel open title="Assistant" onClose={() => {}}>
               {bare ? null : (
                 <>
-                  <AIMessageList>
+                  <AIMessageList className={threadClassName}>
                     {Array.from({ length: turns }, (_, i) => [
                       <UserMessage key={`u${i}`}>
                         Where is gate {i + 1}?

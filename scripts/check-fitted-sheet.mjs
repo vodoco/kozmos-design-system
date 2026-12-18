@@ -410,6 +410,23 @@ try {
       ],
       { wantsGrip: false },
     );
+    // A height the product gives the thread does nothing in the panel,
+    // where it takes the room it is left (flex-1), so the sheet is fitted
+    // to its whole conversation all the same.
+    await check(
+      "assistant, grip, LTR, three turns, the thread given h-64",
+      [
+        {
+          content: "assistant",
+          grip: true,
+          rtl: false,
+          turns: 3,
+          threadClassName: "h-64",
+          instance: `height-${++instances}`,
+        },
+      ],
+      { wantsGrip: true },
+    );
     // The sheet follows the conversation as it grows.
     {
       const instance = `grows-${++instances}`;
@@ -421,6 +438,87 @@ try {
         ],
         { wantsGrip: true },
       );
+    }
+    // Decision 259 in the shell: the shell reads the part at its content's
+    // height on every change in the panel, the jump control mounting
+    // included, and lays the thread out whole for that read. The reader
+    // keeps their place through it, and a send still lands its question in
+    // view (decision 262).
+    {
+      checked++;
+      const where = `${mode}, assistant, its reader's place`;
+      const instance = `place-${++instances}`;
+      const settle = () =>
+        page.evaluate(
+          () =>
+            new Promise((done) => {
+              let frames = 0;
+              const next = () =>
+                ++frames >= 12
+                  ? setTimeout(done, 150)
+                  : requestAnimationFrame(next);
+              requestAnimationFrame(next);
+            }),
+        );
+      const thread = () =>
+        page.evaluate(() => {
+          const log = document.querySelector('aside [role="log"]');
+          const turns = [...log.children];
+          const question = turns[turns.length - 2].getBoundingClientRect();
+          const own = log.getBoundingClientRect();
+          return {
+            top: log.scrollTop,
+            toEnd: log.scrollHeight - log.clientHeight - log.scrollTop,
+            question: question.top - own.top,
+            window: log.clientHeight,
+          };
+        });
+      const opened = await sheetSettled(page, () =>
+        render({
+          content: "assistant",
+          grip: true,
+          rtl: false,
+          turns: 12,
+          instance,
+        }),
+      );
+      await settle();
+      const start = await thread();
+      await page.evaluate(() => {
+        document.querySelector('aside [role="log"]').scrollTop -= 100;
+      });
+      await settle();
+      const moved = await thread();
+      const sent = await sheetSettled(page, () =>
+        render({
+          content: "assistant",
+          grip: true,
+          rtl: false,
+          turns: 13,
+          instance,
+        }),
+      );
+      await settle();
+      const landed = await thread();
+      const problems = [];
+      if (!opened.settled || !sent.settled)
+        problems.push(`the sheet ${(opened.settled ? sent : opened).why}`);
+      if (
+        start.toEnd > 1 ||
+        start.window >= start.top + start.toEnd + start.window
+      )
+        problems.push(
+          `it did not open at the end of a thread that scrolls: ${JSON.stringify(start)}`,
+        );
+      if (Math.abs(moved.top - (start.top - 100)) > 1)
+        problems.push(
+          `the reader moved up 100 from ${Math.round(start.top)}, and the shell's reading took them to ${Math.round(moved.top)}`,
+        );
+      if (landed.question < -1 || landed.question > landed.window - 1)
+        problems.push(
+          `a send left its question out of view, ${Math.round(landed.question)} from the thread's top in ${landed.window} (scrolled ${Math.round(landed.top)})`,
+        );
+      if (problems.length) failures.push(`${where}: ${problems.join("; ")}`);
     }
     if (errors.length)
       failures.push(`${mode}: page errors: ${errors.join("; ")}`);
