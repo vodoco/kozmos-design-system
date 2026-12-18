@@ -1105,42 +1105,52 @@ final class KozmosAIMessageListTests: XCTestCase {
         }
     }
 
-    /// Review round 2, fix 1: activated as a reply streams under the
-    /// visitor's question, which decision 262 holds in view, the jump's
-    /// animated scroll lands at the end, aimed again as the reply grows on
-    /// its way; the control goes, and following goes on to the end. It
-    /// fails where the reply's growth moves the reader to the question on
-    /// the way, which needs SwiftUI to report the scroll mid-way: the
-    /// offsets sampled on the way are in the message.
+    /// Review round 2, fix 1, hosted: pressed under Reduce Motion, an
+    /// instant scroll, as a reply streams under the visitor's question, the
+    /// jump releases decision 262's hold. The reply, growing on past the
+    /// window, is followed to the end, and the question goes above the top,
+    /// where without the jump it stops 16 below it
+    /// (testALongReplyIsFollowedUntilItsQuestionReachesTheTop). The reply is
+    /// short as the jump lands, so the question is still in view and the
+    /// hold would apply: jumped to the end of a reply already far below the
+    /// fold, the question is above the top and there is nothing to hold.
+    ///
+    /// The animated jump, and the reply's growth aiming it again on its way,
+    /// cannot be proven here: this window has no scene, SwiftUI runs no
+    /// animation in it, and an animated scroll never moves
+    /// (`inspectAccessibility`). InteractionTests'
+    /// testTheAnimatedJumpLandsAtTheEndAsAReplyStreamsUnderTheQuestion
+    /// proves them in the interaction host, a real app.
     @MainActor func testTheJumpLandsAtTheEndAsAReplyStreamsUnderTheQuestion() async throws {
         let thread = Thread(Self.earlier)
         let probe = Probe()
-        let host = FollowHost(thread: thread, window: Window(), follow: true, probe: probe, reduceMotion: false)
+        let host = FollowHost(thread: thread, window: Window(), follow: true, probe: probe, reduceMotion: true)
         try await inspectAccessibility(host, size: CGSize(width: 390, height: 640)) { root in
             let scroll = Scroll(view: try XCTUnwrap(self.scrollView(in: root), "no scroll view"))
             let named = { self.accessibilityElements(root).filter { $0.accessibilityLabel == "Jump to latest" } }
             thread.turns.append(.visitor(Self.question))
             await kozmosAssistantSettle()
-            thread.turns.append(.reply(Self.reply(64), .streaming))
+            thread.turns.append(.reply(Self.reply(2), .streaming))
             await kozmosAssistantSettle()
-            XCTAssertEqual(try XCTUnwrap(probe.top), 16, accuracy: 1, "held at the question: \(scroll.described)")
-            // The reader moves up a little: the question 116 down.
+            // The reader moves up a little as the reply starts.
             await self.scroll(scroll, to: scroll.offset - 100)
             let control = try XCTUnwrap(named().first, "the control shows:\n\(self.describeAccessibility(root))")
             XCTAssertTrue(control.accessibilityActivate(), "the control took no press")
-            var offsets: [Int] = []
-            for sentences in stride(from: 66, through: 80, by: 2) {
-                thread.turns[thread.turns.count - 1] = .reply(Self.reply(sentences), .streaming)
-                try await Task.sleep(nanoseconds: 40_000_000)
-                offsets.append(Int(scroll.offset))
-            }
             await kozmosAssistantSettle()
-            await kozmosAssistantSettle()
-            XCTAssertEqual(scroll.fromEnd, 0, accuracy: 1, "landed at the end: \(scroll.described); on its way: \(offsets)")
+            XCTAssertEqual(scroll.fromEnd, 0, accuracy: 1, "landed at the end: \(scroll.described)")
             XCTAssertTrue(named().isEmpty, "the control went")
-            thread.turns[thread.turns.count - 1] = .reply(Self.reply(88), .streaming)
-            await kozmosAssistantSettle()
-            XCTAssertEqual(scroll.fromEnd, 0, accuracy: 1, "following on: \(scroll.described)")
+            let question = try XCTUnwrap(probe.top)
+            XCTAssertTrue((0..<400).contains(question), "the question is in view at the end, for the hold to apply: \(question)")
+            var held: [String] = []
+            for sentences in stride(from: 6, through: 42, by: 4) {
+                thread.turns[thread.turns.count - 1] = .reply(Self.reply(sentences), .streaming)
+                await kozmosAssistantSettle()
+                if abs(scroll.fromEnd) > 1 {
+                    held.append("\(sentences) sentences: \(scroll.described), the question at \(probe.top ?? .nan)")
+                }
+            }
+            XCTAssertEqual(held, [], "following on, to the end")
+            XCTAssertLessThan(try XCTUnwrap(probe.top), 0, "the question went above the top: the hold is released")
         }
     }
 

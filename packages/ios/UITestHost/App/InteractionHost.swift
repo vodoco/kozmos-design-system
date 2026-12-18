@@ -599,6 +599,10 @@ private struct InteractionFixture: View {
                 KozmosAIMessage("Beside gate 12.")
             }
             .frame(height: 300)
+        case "ai-thread-streaming":
+            // Decision 261's jump as a real app draws it, animated, as a
+            // reply streams under the visitor's question.
+            StreamingThreadFixture()
         case "date-picker", "date-picker-mixed", "date-picker-largest", "date-range-picker", "time-picker",
              "time-picker-largest", "date-picker-held-open", "date-range-picker-held-open", "time-picker-held-open",
              "date-picker-locks", "date-range-picker-locks", "time-picker-locks", "date-range-picker-controlled",
@@ -1568,5 +1572,167 @@ private struct NavigationJourneyFixture: View {
                 }
             }
         }
+    }
+}
+
+/// "ai-thread-streaming": decision 261's jump in a real app, with a scene, where
+/// SwiftUI animates its scroll, which no unit test's window does (review round
+/// 2, fix 1). Twelve turns, the visitor's question and, under it, a reply that
+/// streams a step every 150 ms for a minute, past a slow runner's whole test:
+/// decision 262 holds the question at the top as the reply runs below the
+/// fold, and the control shows. Motion is on whatever the device's Reduce
+/// Motion, which CI's runner has on: the part reads it from SwiftUI's
+/// environment, and this sets it there. "jump-trace" says how the thread's
+/// scroll moved after the reader's own scroll, which XCUI's reads are too slow
+/// to see; "stream-state" whether the reply is still streaming.
+private struct StreamingThreadFixture: View {
+    private static let steps = 400
+    @State private var streamed = 1
+    @StateObject private var trace = JumpTrace()
+    private let tick = Timer.publish(every: 0.15, on: .main, in: .common).autoconnect()
+
+    private var reply: String {
+        (1...streamed).map { "Step \($0): the ramp is past the lifts." }.joined(separator: " ")
+    }
+
+    var body: some View {
+        VStack(spacing: 8) {
+            KozmosAIMessageList(label: "Assistant conversation") {
+                ForEach(0..<12, id: \.self) { turn in
+                    KozmosAIMessage("Turn \(turn): Boots is on Level 1, about 2 minutes' walk.")
+                }
+                KozmosUserMessage("Is it step free from the east entrance?")
+                KozmosAIMessage(reply, status: streamed < Self.steps ? .streaming : .complete)
+                    .accessibilityIdentifier("streaming-reply")
+            }
+            .environment(\._accessibilityReduceMotion, false)
+            .frame(height: 520)
+            Text(trace.report).accessibilityIdentifier("jump-trace")
+            Text(streamed < Self.steps ? "streaming \(streamed)" : "complete").accessibilityIdentifier("stream-state")
+        }
+        .onReceive(tick) { _ in
+            guard streamed < Self.steps else { return }
+            streamed += 1
+            trace.publish()
+        }
+        .onAppear { trace.start() }
+        .onDisappear { trace.stop() }
+    }
+}
+
+/// How the thread's scroll moved once the reader had scrolled it, read every
+/// frame by a display link from its scroll view: where it is drawn (its layer's
+/// presentation) and where it is set (its model). Nothing is rendered or
+/// published per frame, so XCUI's queries keep the main thread (PressSampler's
+/// lesson). Its report, once the scroll is within 16 of the end:
+/// `from` how far from the end it set off; `shown` and `set` the frames on its
+/// way drawn and set more than 16 from the end; `grew` the frames on its way in
+/// which the turns grew, and `aimed` the frames drawn more than 16 from the end
+/// after the first of them, as the scroll went on; `after` the frames since; `away` those of them drawn
+/// more than 16 from the end, and `run` the most of them in a row; `furthest`
+/// the most it was drawn from the end since.
+@MainActor
+private final class JumpTrace: NSObject, ObservableObject {
+    @Published private(set) var report = "waiting"
+    private enum Phase { case waiting, read, onItsWay, arrived }
+    private var phase = Phase.waiting
+    private var link: CADisplayLink?
+    private weak var scroll: UIScrollView?
+    private var last: (shown: CGFloat, set: CGFloat, content: CGFloat)?
+    private var from: CGFloat = 0
+    private var shownAway = 0
+    private var setAway = 0
+    private var grew = 0
+    private var aimed = 0
+    private var after = 0
+    private var away = 0
+    private var awayInARow = 0
+    private var run = 0
+    private var furthest: CGFloat = 0
+
+    func start() {
+        guard link == nil else { return }
+        let link = CADisplayLink(target: self, selector: #selector(frame))
+        link.add(to: .main, forMode: .common)
+        self.link = link
+    }
+
+    func stop() {
+        link?.invalidate()
+        link = nil
+    }
+
+    /// The report as it stands, published as the reply streams.
+    func publish() {
+        let now: String
+        switch phase {
+        case .waiting: now = "waiting"
+        case .read: now = "read"
+        case .onItsWay: now = "on its way"
+        case .arrived:
+            now = "from=\(Int(from)) shown=\(shownAway) set=\(setAway) grew=\(grew) aimed=\(aimed) after=\(after) away=\(away) run=\(run) furthest=\(Int(furthest))"
+        }
+        if report != now { report = now }
+    }
+
+    @objc private func frame() {
+        guard let scroll = scroll ?? Self.thread() else { return }
+        self.scroll = scroll
+        let inset = scroll.adjustedContentInset
+        let end = max(0, scroll.contentSize.height + inset.top + inset.bottom - scroll.bounds.height)
+        let drawn = (scroll.layer.presentation()?.bounds.origin.y ?? scroll.bounds.origin.y) + inset.top
+        let model = scroll.contentOffset.y + inset.top
+        let content = scroll.contentSize.height
+        defer { last = (drawn, model, content) }
+        if scroll.isTracking || scroll.isDragging || scroll.isDecelerating {
+            if phase != .read { phase = .read; publish() }
+            return
+        }
+        switch phase {
+        case .waiting:
+            break
+        case .read:
+            // The first move down since the reader's scroll: the jump.
+            guard let last, model > last.set + 0.5 || drawn > last.shown + 0.5 else { return }
+            from = end - last.shown
+            phase = .onItsWay
+            onItsWay(end: end, drawn: drawn, model: model, content: content)
+        case .onItsWay:
+            onItsWay(end: end, drawn: drawn, model: model, content: content)
+        case .arrived:
+            after += 1
+            if end - drawn > 16 {
+                away += 1
+                awayInARow += 1
+                run = max(run, awayInARow)
+            } else {
+                awayInARow = 0
+            }
+            furthest = max(furthest, end - drawn)
+        }
+    }
+
+    private func onItsWay(end: CGFloat, drawn: CGFloat, model: CGFloat, content: CGFloat) {
+        let grown = grew > 0
+        if let last, content > last.content + 0.5 { grew += 1 }
+        if end - model > 16 { setAway += 1 }
+        guard end - drawn > 16 else {
+            phase = .arrived
+            publish()
+            return
+        }
+        shownAway += 1
+        if grown { aimed += 1 }
+    }
+
+    /// The thread's scroll view, the fixture's only one.
+    private static func thread() -> UIScrollView? {
+        let windows = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows)
+        func find(_ view: UIView) -> UIScrollView? {
+            if let scroll = view as? UIScrollView { return scroll }
+            for child in view.subviews { if let found = find(child) { return found } }
+            return nil
+        }
+        return windows.lazy.compactMap { find($0) }.first
     }
 }
