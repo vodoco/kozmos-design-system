@@ -132,7 +132,11 @@ const MAX_BUTTON_GZIP_KB = 2;
 // in two phases) with 249 (Go always 56), #691, measured 126.88 KB there
 // (0.10 KB over main), so 127.38 by the same rule (the owner's ruling of
 // 12 Dec: the PR that crosses on CI sets it).
-const MAX_TOTAL_GZIP_KB = 127.38;
+// Decisions 259-262 (the thread keeps the reader's place, reads a sent
+// question from its top, and jumps to the latest), #708, measured 127.96 KB
+// in CI's bundle job, 0.93 over main's 127.03 (0.84 on a Mac), so 128.5 by
+// the same rule (the owner's ruling of 18 Dec).
+const MAX_TOTAL_GZIP_KB = 128.5;
 // Olcay approved 30.5 KB on 2026-10-02 for the SDK result presentation.
 // The candidate measured 30.12 KB CSS gzip; a lossless selector simplification
 // saved only 14 bytes. JavaScript total/per-export/Button limits stay unchanged.
