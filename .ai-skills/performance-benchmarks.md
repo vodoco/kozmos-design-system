@@ -61,7 +61,7 @@ gzipped:
 | -------------------------------------------- | -------- |
 | Any one public export, with its dependencies | 51 KB    |
 | `Button` alone                               | 2 KB     |
-| Every export at once                         | 128.5 KB |
+| Every export at once                         | 129.0 KB |
 | The stylesheet                               | 40 KB    |
 
 The whole library's budget went from 64 to 68 KB on 2026-09-28 (decision 53), to 80 KB on 2026-09-30
@@ -362,6 +362,7 @@ The published versions are what `npm view @kozmos-ds/react versions` lists: 0.1.
 | 2026-12-11 | Everything's budget went from 126.32 to 126.83 KB, by decision 229's rule (CI's measurement plus 0.5 KB; the owner's ruling of 11 Dec); Radix's 30 June 2026 train with GAP-302 (#682) measured 126.33 KB on CI                                             |
 | 2026-12-07 | `@kozmos-ds/vue`'s main entry budget went from 109.45 to 117.20 KB (decision 229's rule: SDK S1, MapView, LocationPin, UserLocationMarker, NavigationAnnouncer and MapAttribution ported natively, the Pointr logo included); #666 measured 116.70 KB on CI |
 | 2026-12-12 | Everything's budget went from 126.83 to 127.38 KB, by decision 229's rule (CI's measurement plus 0.5 KB; the owner's ruling of 12 Dec); decisions 248 and 249 (#691) measured 126.88 KB on CI, 0.10 KB over main's 126.78                                   |
+| 2026-12-18 | Everything's budget went from 128.5 to 129.0 KB by the same rule (the owner's second ruling of 18 Dec): #708's fourth to sixth reviews, the shell's held reading of the assistant, measured 128.54 KB on CI                                                 |
 | 2026-12-18 | Everything's budget went from 127.38 to 128.5 KB, by decision 229's rule (CI's measurement plus 0.5 KB; the owner's ruling of 18 Dec); decisions 259 to 262 (#708) measured 127.96 KB on CI, 0.93 over main's 127.03                                        |
 
 No render or Core Web Vitals history is recorded.

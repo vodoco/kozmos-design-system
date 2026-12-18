@@ -19,4 +19,4 @@ The log now sits in a box that takes the thread's place in its container, so the
 
 AIMessage's streaming dots rest under reduced motion (decision 260, GAP-388): drawn and still at full strength under the system's setting or DesignConfigProvider's `motion: "reduced"`, where they kept pulsing. The pulse and its stagger move to an owned class, `.kozmos-ai-message-dot`, in `@kozmos-ds/styles`.
 
-The thread's following, its jump control and the observers it now keeps add about 0.9 KB gzipped to the whole library: CI measured every export at once at 127.96 KB, from 127.03 KB.
+The thread's following, its jump control and the observers it now keeps, and the shell's held reading, add about 1.5 KB gzipped to the whole library: CI measured every export at once at 128.54 KB, from 127.03 KB.
