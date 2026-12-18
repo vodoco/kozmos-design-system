@@ -570,3 +570,132 @@ test("older history above, an earlier turn growing, and the thread rewrapping br
   await expect(dot, "a turn added below").toHaveCount(1);
   await expect(jump).toHaveAccessibleDescription("New messages below");
 });
+
+// Round 3: a turn can grow with nothing the thread's MutationObserver hears:
+// a class or style changing, an image loading, a font swapping. Each turn's
+// box is watched.
+/** Waits two frames: a ResizeObserver has reported what changed before them. */
+const frames = (log: import("@playwright/test").Locator) =>
+  log.evaluate(
+    () =>
+      new Promise((done) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => done(null))),
+      ),
+  );
+/** Grows the thread's turn `index` (the last, -1) by `by`, by its style alone. */
+const growTurn = (
+  log: import("@playwright/test").Locator,
+  index: number,
+  by = 240,
+) =>
+  log.evaluate(
+    (node, [index, by]) => {
+      const turns = [...node.children] as HTMLElement[];
+      turns.at(index)!.style.paddingBottom = `${by}px`;
+    },
+    [index, by],
+  );
+const distanceToEnd = (log: import("@playwright/test").Locator) =>
+  log.evaluate(
+    (node) => node.scrollHeight - node.clientHeight - node.scrollTop,
+  );
+
+test("a reader at the end follows the last turn growing by a style change alone", async ({
+  mount,
+}) => {
+  const component = await mount(<AIThreadFollowFixture turns={longThread} />);
+  const log = component.getByRole("log");
+  await expect.poll(() => distanceToEnd(log)).toBeLessThanOrEqual(1);
+  const before = await height(log);
+  await growTurn(log, -1);
+  await expect.poll(() => height(log)).toBeGreaterThan(before + 200);
+  await expect.poll(() => distanceToEnd(log)).toBeLessThanOrEqual(1);
+  await expect(component.getByRole("button")).toHaveCount(0);
+});
+
+test("a reader at the end follows the last turn growing as an image in it loads", async ({
+  mount,
+  page,
+}) => {
+  // The image's response is held until the turn has mounted and settled.
+  let release: () => void = () => {};
+  const held = new Promise<void>((done) => (release = done));
+  await page.route("**/late-turn.svg", async (route) => {
+    await held;
+    await route.fulfill({
+      contentType: "image/svg+xml",
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="240"/>',
+    });
+  });
+  const component = await mount(
+    <AIThreadFollowFixture image="/late-turn.svg" turns={longThread} />,
+  );
+  const log = component.getByRole("log");
+  await expect.poll(() => distanceToEnd(log)).toBeLessThanOrEqual(1);
+  await frames(log);
+  const before = await height(log);
+  release();
+  await expect
+    .poll(() =>
+      log.evaluate((node) => node.querySelector("img")!.naturalHeight),
+    )
+    .toBe(240);
+  await expect.poll(() => height(log)).toBeGreaterThan(before + 200);
+  await expect.poll(() => distanceToEnd(log)).toBeLessThanOrEqual(1);
+  await expect(component.getByRole("button")).toHaveCount(0);
+});
+
+test("away from the end, the last turn growing by a style change brings the dot; an earlier turn growing or the thread narrowing does not", async ({
+  mount,
+}) => {
+  const component = await mount(<AIThreadFollowFixture turns={longThread} />);
+  const log = component.getByRole("log");
+  const jump = component.getByRole("button", { name: "Jump to latest" });
+  const dot = jump.locator('span[aria-hidden="true"]');
+  await log.evaluate((node) => {
+    node.scrollTop = 40;
+  });
+  await expect(jump).toBeVisible();
+
+  let before = await height(log);
+  await growTurn(log, 0);
+  await expect.poll(() => height(log)).toBeGreaterThan(before + 200);
+  await frames(log);
+  await expect(dot, "an earlier turn growing").toHaveCount(0);
+
+  before = await height(log);
+  await component.update(
+    <AIThreadFollowFixture turns={longThread} width={240} />,
+  );
+  await expect.poll(() => height(log)).toBeGreaterThan(before);
+  await frames(log);
+  await expect(dot, "the thread narrowing").toHaveCount(0);
+
+  const place = await log.evaluate((node) => node.scrollTop);
+  await growTurn(log, -1);
+  await expect(dot, "the last turn growing").toHaveCount(1);
+  await expect(jump).toHaveAccessibleDescription("New messages below");
+  expect(await log.evaluate((node) => node.scrollTop)).toBe(place);
+});
+
+test("with a question in view, the last turn growing by a style change still stops with the question 16 below the top", async ({
+  mount,
+}) => {
+  const component = await mount(
+    <AIThreadFollowFixture turns={[...earlier, question, reply(1)]} />,
+  );
+  const log = component.getByRole("log");
+  const top = () =>
+    log.evaluate(
+      (node) =>
+        node.querySelector('[data-key="sent"]')!.getBoundingClientRect().top -
+        node.getBoundingClientRect().top,
+    );
+  await expect.poll(() => distanceToEnd(log)).toBeLessThanOrEqual(1);
+  expect(await top()).toBeGreaterThan(16);
+  await growTurn(log, -1, 400);
+  await expect.poll(top).toBeCloseTo(16, 0);
+  expect(await distanceToEnd(log), "the rest below the fold").toBeGreaterThan(
+    100,
+  );
+});

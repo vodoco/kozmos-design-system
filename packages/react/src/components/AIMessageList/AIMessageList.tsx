@@ -25,10 +25,11 @@ export interface AIMessageListProps extends React.HTMLAttributes<HTMLDivElement>
   label?: string;
   /**
    * Keep the newest turn in view while the reader is at the end. On by
-   * default: as the thread grows, a turn added or a reply's words growing,
-   * it follows to the end while the reader is there, within 16px of it, and
-   * leaves a reader who has scrolled up, by any amount, exactly where they
-   * are, until they scroll back down to it. A message the visitor sends
+   * default: as the thread grows, a turn added or a turn growing however it
+   * grows (a reply's words, an image loading in it, a font swapping, a class
+   * changing), it follows to the end while the reader is there, within 16px
+   * of it, and leaves a reader who has scrolled up, by any amount, exactly
+   * where they are, until they scroll back down to it. A message the visitor sends
    * (UserMessage) brings the thread to its end wherever they were, or to the
    * message 16px below the top where the end would put it above, and while
    * that message is in view the thread follows a reply only until the
@@ -189,6 +190,9 @@ const AIMessageList = React.forwardRef<HTMLDivElement, AIMessageListProps>(
       // so decision 262 no longer holds the question; 2 while its animated
       // scroll is on its way, when following never writes the position (a
       // write stops the scroll) and growth aims it at the new end instead.
+      //
+      // `width`, `last` and `tall` are the thread's width, its last turn and
+      // that turn's height as last measured, for what is new below.
       const seen = {
         top: 0,
         content: 0,
@@ -196,6 +200,9 @@ const AIMessageList = React.forwardRef<HTMLDivElement, AIMessageListProps>(
         atEnd: true,
         news: false,
         jumped: 0,
+        width: 0,
+        last: null as HTMLElement | null,
+        tall: 0,
       };
       // Whether the browser says when an animated scroll has ended.
       const ends = "onscrollend" in node;
@@ -220,6 +227,9 @@ const AIMessageList = React.forwardRef<HTMLDivElement, AIMessageListProps>(
         seen.top = node.scrollTop;
         seen.content = node.scrollHeight;
         seen.window = node.clientHeight;
+        seen.width = node.clientWidth;
+        seen.last = node.lastElementChild as HTMLElement | null;
+        seen.tall = seen.last?.offsetHeight ?? 0;
         show();
       };
       // The reader moving up leaves the end, and stops a jump on its way. A
@@ -286,24 +296,23 @@ const AIMessageList = React.forwardRef<HTMLDivElement, AIMessageListProps>(
       const ended = () => {
         if (toEnd() <= AT_END) seen.jumped &&= 1;
       };
-      const changed = (records: MutationRecord[]) => {
+      // The thread changed: in its DOM, or in a box, its own or a turn's.
+      const changed = () => {
         // A move up the scroll event has not reported yet.
         leave();
         // Something new below a reader the thread does not follow (decision
-        // 261): the thread grew, and the growth was its last turn's, or a
-        // turn added after it. Older history inserted above (which Chromium
-        // keeps a mid-scroll reader's place over, and WebKit never does), an
-        // earlier turn growing, and turns rewrapping as the box resizes are
-        // not.
-        const last = node.lastElementChild;
+        // 261): the thread grew, and its last turn is new, or grew at the
+        // width the thread had, as on SwiftUI and Compose. Older history
+        // inserted above (which Chromium keeps a mid-scroll reader's place
+        // over, and WebKit never does), an earlier turn growing, and turns
+        // rewrapping as the box resizes are not.
+        const last = node.lastElementChild as HTMLElement | null;
         if (
           (!seen.atEnd || !followLatest) &&
           node.scrollHeight > seen.content + 0.5 &&
-          records.some(
-            (record) =>
-              last?.contains(record.target) ||
-              [...record.addedNodes].includes(last!),
-          )
+          (last != seen.last ||
+            (node.clientWidth == seen.width &&
+              (last?.offsetHeight ?? 0) > seen.tall))
         )
           seen.news = true;
         if (seen.atEnd && followLatest) {
@@ -342,23 +351,36 @@ const AIMessageList = React.forwardRef<HTMLDivElement, AIMessageListProps>(
       node.addEventListener("scroll", scrolled, { passive: true });
       node.addEventListener("scrollend", ended);
 
+      // Its own box shrinking (a product resizing its panel) moves the end
+      // away too, and a turn can grow with nothing changing in its DOM: an
+      // image loading in it, a font swapping, a class or style changing. A
+      // reader at the end stays there, as far as decision 262 allows.
+      const resizes =
+        typeof ResizeObserver === "undefined"
+          ? undefined
+          : new ResizeObserver(changed);
+      // Its box and each turn's are watched whole, border and padding too (a
+      // class can grow a turn by its padding alone), again as turns are
+      // added and removed.
+      const watch = () => {
+        resizes?.disconnect();
+        [node, ...node.children].forEach((box) =>
+          resizes?.observe(box, { box: "border-box" }),
+        );
+      };
+      watch();
       const mutations =
         typeof MutationObserver === "undefined"
           ? undefined
-          : new MutationObserver(changed);
+          : new MutationObserver((records) => {
+              if (records.some((record) => record.target == node)) watch();
+              changed();
+            });
       mutations?.observe(node, {
         characterData: true,
         childList: true,
         subtree: true,
       });
-      // Its own box shrinking (a product resizing its panel) moves the end
-      // away too: a reader at it stays there, as far as decision 262 allows.
-      // Never news: nothing was added.
-      const resizes =
-        typeof ResizeObserver === "undefined"
-          ? undefined
-          : new ResizeObserver(() => changed([]));
-      resizes?.observe(node);
       return () => {
         judge.current = () => {};
         toLatest.current = () => {};

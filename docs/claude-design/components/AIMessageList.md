@@ -64,10 +64,11 @@ It forwards its ref to `HTMLDivElement`. Its props are `AIMessageListProps`, whi
 - `followLatest`: `boolean`, optional, default `true`.
 
   Keep the newest turn in view while the reader is at the end. On by
-  default: as the thread grows, a turn added or a reply's words growing,
-  it follows to the end while the reader is there, within 16px of it, and
-  leaves a reader who has scrolled up, by any amount, exactly where they
-  are, until they scroll back down to it. A message the visitor sends
+  default: as the thread grows, a turn added or a turn growing however it
+  grows (a reply's words, an image loading in it, a font swapping, a class
+  changing), it follows to the end while the reader is there, within 16px
+  of it, and leaves a reader who has scrolled up, by any amount, exactly
+  where they are, until they scroll back down to it. A message the visitor sends
   (UserMessage) brings the thread to its end wherever they were, or to the
   message 16px below the top where the end would put it above, and while
   that message is in view the thread follows a reply only until the

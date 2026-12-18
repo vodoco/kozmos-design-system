@@ -22,7 +22,8 @@ export const SENTENCE = "Yes, by the north entrance, past the lifts. ";
  * its own classes (`listClassName`). `stream` adds a last reply that grows
  * by a sentence every 50ms, from `from` sentences to `to`, as an assistant
  * streams one; the container carries `data-streamed` once it has finished.
- * `lead` puts a button before the thread, to Tab from.
+ * `lead` puts a button before the thread, to Tab from. `image` puts an
+ * image at the end of the last turn, which grows the turn as it loads.
  */
 export function AIThreadFollowFixture({
   turns,
@@ -36,6 +37,7 @@ export function AIThreadFollowFixture({
   frame,
   stream,
   lead,
+  image,
 }: {
   turns: FollowTurn[];
   height?: number;
@@ -49,6 +51,7 @@ export function AIThreadFollowFixture({
   frame?: React.CSSProperties;
   stream?: { from: number; to: number };
   lead?: boolean;
+  image?: string;
 }) {
   const [sentences, setSentences] = React.useState(stream?.from ?? 0);
   React.useEffect(() => {
@@ -94,7 +97,7 @@ export function AIThreadFollowFixture({
           followLatest={followLatest}
           jumpToLatest={jumpToLatest}
         >
-          {all.map((turn) =>
+          {all.map((turn, i) =>
             turn.who === "visitor" ? (
               <UserMessage data-key={turn.key} key={turn.key}>
                 {turn.words}
@@ -102,6 +105,9 @@ export function AIThreadFollowFixture({
             ) : (
               <AIMessage data-key={turn.key} key={turn.key}>
                 {turn.words}
+                {image && i === all.length - 1 ? (
+                  <img alt="" src={image} style={{ display: "block" }} />
+                ) : null}
               </AIMessage>
             ),
           )}

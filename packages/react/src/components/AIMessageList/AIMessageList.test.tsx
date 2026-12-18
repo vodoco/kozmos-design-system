@@ -40,14 +40,19 @@ describe("AIMessageList", () => {
 // so the thread's box is this one: how tall its turns are, the window onto
 // them, and how far it is scrolled, clamped as a browser clamps it.
 describe("AIMessageList keeps the reader's place (decision 259)", () => {
-  const box = { content: 0, window: 0, top: 0 };
-  let resized: Array<() => void> = [];
+  const box = { content: 0, window: 0, top: 0, width: 0 };
+  // The boxes ResizeObservers watch: the thread's own, and its turns'.
+  type Report = (entries: Array<{ target: Element }>) => void;
+  let watched: Array<{ report: Report; target: Element }> = [];
+  // What a turn has grown by with nothing changing in its DOM.
+  let grown = new Map<Element, number>();
   const isThread = (element: Element) => element.getAttribute("role") === "log";
   const end = () => Math.max(0, box.content - box.window);
 
   beforeEach(() => {
-    Object.assign(box, { content: 1000, window: 400, top: 0 });
-    resized = [];
+    Object.assign(box, { content: 1000, window: 400, top: 0, width: 360 });
+    watched = [];
+    grown = new Map();
     vi.spyOn(Element.prototype, "scrollHeight", "get").mockImplementation(
       function (this: Element) {
         return isThread(this) ? box.content : 0;
@@ -56,6 +61,17 @@ describe("AIMessageList keeps the reader's place (decision 259)", () => {
     vi.spyOn(Element.prototype, "clientHeight", "get").mockImplementation(
       function (this: Element) {
         return isThread(this) ? box.window : 0;
+      },
+    );
+    // A turn is as tall as its words are long, and what it has grown by.
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(
+      function (this: HTMLElement) {
+        return (this.textContent?.length ?? 0) + (grown.get(this) ?? 0);
+      },
+    );
+    vi.spyOn(Element.prototype, "clientWidth", "get").mockImplementation(
+      function (this: Element) {
+        return isThread(this) ? box.width : 0;
       },
     );
     vi.spyOn(Element.prototype, "scrollTop", "get").mockImplementation(
@@ -88,17 +104,21 @@ describe("AIMessageList keeps the reader's place (decision 259)", () => {
         } as DOMRect;
       },
     );
-    // The thread's own box, as a ResizeObserver reports it.
+    // The boxes watched, as a ResizeObserver reports them.
     vi.stubGlobal(
       "ResizeObserver",
       class {
-        constructor(private readonly callback: () => void) {}
-        observe() {
-          resized.push(this.callback);
+        constructor(private readonly report: Report) {}
+        observe(target: Element) {
+          watched.push({ report: this.report, target });
         }
-        unobserve() {}
+        unobserve(target: Element) {
+          watched = watched.filter(
+            (box) => box.report !== this.report || box.target !== target,
+          );
+        }
         disconnect() {
-          resized = resized.filter((callback) => callback !== this.callback);
+          watched = watched.filter((box) => box.report !== this.report);
         }
       },
     );
@@ -176,11 +196,43 @@ describe("AIMessageList keeps the reader's place (decision 259)", () => {
     fireEvent.scroll(screen.getByRole("log"));
   }
 
-  /** The thread's box changes size: a product resizing its panel. */
-  function resize(window: number) {
+  /** The boxes `targets` change size, as their observers are told. */
+  function resized(...targets: Element[]) {
+    act(() => {
+      for (const report of new Set(watched.map((box) => box.report))) {
+        const entries = watched.filter(
+          (box) => box.report === report && targets.includes(box.target),
+        );
+        if (entries.length) report(entries);
+      }
+    });
+  }
+
+  /**
+   * The thread's box changes size: a product resizing its panel. A new
+   * `width` rewraps every turn, each 10 taller, which resize with it.
+   */
+  function resize(window: number, width?: number) {
+    const log = screen.getByRole("log");
     box.window = window;
     box.top = Math.min(box.top, end());
-    act(() => resized.forEach((callback) => callback()));
+    if (width === undefined) return resized(log);
+    box.width = width;
+    for (const turn of log.children)
+      grown.set(turn, (grown.get(turn) ?? 0) + 10);
+    resized(log, ...log.children);
+  }
+
+  /**
+   * The thread's turn `index` (the last, -1) changes size with nothing
+   * changing in the DOM: an image loading in it, say. The thread is
+   * `content` tall after it.
+   */
+  function turnResized(index: number, content: number) {
+    const turn = [...screen.getByRole("log").children].at(index)!;
+    grown.set(turn, (grown.get(turn) ?? 0) + content - box.content);
+    box.content = content;
+    resized(turn);
   }
 
   it("opens at its end", () => {
@@ -957,6 +1009,19 @@ describe("AIMessageList keeps the reader's place (decision 259)", () => {
       });
     });
 
+    // Round 3: a turn growing with no change in the DOM aims the jump's
+    // scroll again too.
+    it("aims its scroll again on its way as a turn's box grows", () => {
+      const calls = smoothScroll(true);
+      render(<Thread turns={first} />);
+      scrollTo(100);
+      fireEvent.click(control()!);
+      expect(calls).toEqual([{ top: 600, behavior: "smooth" }]);
+      turnResized(-1, 1200);
+      expect(box.top, "not stopped").toBe(100);
+      expect(calls.at(-1)).toEqual({ top: 800, behavior: "smooth" });
+    });
+
     // Review round 2, fix 4: only the last turn, added below or growing, is
     // news. A browser keeps a mid-scroll reader's place over older history
     // in Chromium only, and never at the top.
@@ -989,7 +1054,7 @@ describe("AIMessageList keeps the reader's place (decision 259)", () => {
         render(<Thread turns={first} />);
         scrollTo(100);
         box.content = 1200;
-        resize(300);
+        resize(300, 240);
         expect(control()).not.toBeNull();
         expect(dot()).toBeNull();
       });
@@ -1027,6 +1092,58 @@ describe("AIMessageList keeps the reader's place (decision 259)", () => {
         );
         expect(dot(), "a turn added below").not.toBeNull();
       });
+
+      // Round 3: a turn can grow with nothing changing in the DOM.
+      it("is the last turn's box growing at the width the thread had, never an earlier turn's", () => {
+        render(<Thread turns={first} />);
+        scrollTo(100);
+        turnResized(0, 1100);
+        expect(box.top).toBe(100);
+        expect(dot(), "an earlier turn growing").toBeNull();
+        box.content = 1150;
+        resize(400, 300);
+        expect(dot(), "a rewrap as the thread narrows").toBeNull();
+        turnResized(-1, 1250);
+        expect(box.top).toBe(100);
+        expect(dot(), "the last turn growing").not.toBeNull();
+      });
+    });
+  });
+
+  // Round 3: a turn grows with nothing changing in the DOM (an image loading
+  // in it, a font swapping, a class or style changing), which only its own
+  // box's observer hears.
+  describe("a turn growing with no change in the DOM", () => {
+    it("is followed by a reader at the end, from the turns there as it opens to one added after", async () => {
+      const { rerender } = render(<Thread turns={first} />);
+      expect(box.top).toBe(600);
+      turnResized(-1, 1200);
+      expect(box.top, "the last turn").toBe(800);
+      turnResized(0, 1300);
+      expect(box.top, "an earlier turn").toBe(900);
+      await grow(rerender, <Thread turns={[...first, reply("B")]} />, 1400);
+      expect(box.top).toBe(1000);
+      turnResized(-1, 1600);
+      expect(box.top, "a turn added after it opened").toBe(1200);
+    });
+
+    it("stops watching a turn once it is removed", async () => {
+      const { rerender } = render(<Thread turns={first} />);
+      const log = screen.getByRole("log");
+      const gone = log.lastElementChild!;
+      expect(watched.map((box) => box.target)).toContain(gone);
+      await grow(rerender, <Thread turns={first.slice(0, 2)} />, 900);
+      expect(watched.map((box) => box.target)).not.toContain(gone);
+      expect(watched.map((box) => box.target)).toEqual([log, ...log.children]);
+    });
+
+    it("stops with the visitor's question 16 below the top while it is in view (decision 262)", async () => {
+      const { rerender } = render(<Thread turns={first} />);
+      const turns = [...first, visitor("Is it step free?", 1000), reply("Yes")];
+      await grow(rerender, <Thread turns={turns} />, 1100);
+      expect(box.top, "the send").toBe(700);
+      turnResized(-1, 1600);
+      expect(box.top, "the question 16 below the top").toBe(984);
     });
   });
 });

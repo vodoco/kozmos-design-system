@@ -14,6 +14,7 @@ import { Button } from "../Button";
 import { IconButton } from "../IconButton";
 import { RouteOptionCard } from "../RouteOptionCard";
 import { DensityScope } from "../../theme/DensityScope";
+import { PANEL_STATUS_BOX_CLASS } from "../BrowseCategoriesPanel/panel-status-box";
 
 export interface RoutePreviewPanelProps extends React.HTMLAttributes<HTMLElement> {
   destinationName: string;
@@ -74,9 +75,7 @@ const RoutePreviewPanel = React.forwardRef<HTMLElement, RoutePreviewPanelProps>(
     const showsStatus = status !== "ready" && Boolean(statusContent);
     const statusIsAlert = status === "error" || status === "no-route";
     const statusBox = (
-      <div className="kozmos-muted-text rounded-container border border-dashed border-border bg-muted/40 p-6 text-center text-sm">
-        {statusContent}
-      </div>
+      <div className={PANEL_STATUS_BOX_CLASS}>{statusContent}</div>
     );
 
     return (

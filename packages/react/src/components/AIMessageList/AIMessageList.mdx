@@ -13,7 +13,10 @@ assertive — an assistant reply does not interrupt.
 
 It follows the newest turn as it **grows**, not only as turns arrive: a
 streaming reply writes into its own bubble without adding one, and a reply
-below the fold has not been delivered. It follows only while the reader is at
+below the fold has not been delivered. Growth is followed however a turn
+grows: its words, an image in it loading, a font swapping, or a class or style
+changing its size, each turn's box watched from when it is added until it is
+removed. It follows only while the reader is at
 the end, within 16px of the bottom (the thread's own bottom padding, so the
 last turn is wholly in view). The reader leaves the end the moment they
 scroll up, by any amount: a slow drag or a trackpad's first few pixels up is
@@ -65,8 +68,10 @@ whenever there is thread below the reader, including where decision 262 has
 stopped following at the visitor's question. Once the last turn has grown, or
 a turn has been added below it, since the reader left the end, it carries
 FloorSelector's dot (decision 38) and is described as "New messages below".
-Nothing else is news: older history inserted above, an earlier turn growing,
-and the turns rewrapping as the thread's box is resized bring no dot.
+The last turn's box growing with nothing changing in the DOM (an image
+loading, say) is news only at the width the thread had, as on SwiftUI and
+Compose. Nothing else is news: older history inserted above, an earlier turn
+growing, and the turns rewrapping as the thread's box is resized bring no dot.
 Activated, it scrolls to the end, at once under reduced motion (the system's
 setting or `DesignConfigProvider`'s), otherwise as the browser animates a
 scroll, aimed again at the new end each time the thread grows on its way:

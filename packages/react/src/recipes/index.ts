@@ -79,6 +79,7 @@ export * from "./panel-detents";
 export * from "./password-input";
 export * from "./persona-mark";
 export * from "./popover";
+export * from "./popped-list";
 export * from "./progress";
 export * from "./radio";
 export * from "./rating";
