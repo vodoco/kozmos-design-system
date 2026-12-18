@@ -15,11 +15,17 @@ Native source changes on `main` after the 0.19.0 snapshot below. Nothing here is
 - **`KozmosAIMessageList` floats "Jump to latest" while the reader is away from its end (decision 261, GAP-390).**
   `jumpToLatest`, on by default whatever `followLatest` is, shows the small `KozmosFloatingActionButton` in its neutral
   fill with the Pointr arrow down, centred 16 points above the thread's bottom, whenever the reader is more than 16 from
-  the end, including where decision 262 has stopped following at the visitor's question. Once something new has
-  arrived below, it carries FloorSelector's dot (decision 38) and VoiceOver reads `newActivityLabel` ("New messages
-  below") as its value; `jumpToLatestLabel` ("Jump to latest") names it. Activated, it scrolls to the end, at once under
-  Reduce Motion; the dot clears and following resumes; a hardware keyboard's focus on it goes to the thread, from
-  iOS 17. The three parameters come after `followLatest`, defaulted, so every call compiles.
+  the end, including where decision 262 has stopped following at the visitor's question. Once the turns have grown
+  below the reader at the width they had, it carries FloorSelector's dot (decision 38) and VoiceOver reads
+  `newActivityLabel` ("New messages below") as its value; `jumpToLatestLabel` ("Jump to latest") names it. Rewrapping
+  taller as the thread narrows is not news; older turns inserted above and an earlier turn growing still are, as a
+  scroll view cannot tell them from a turn added below (GAP-393). Activated, it scrolls to the end, at once under Reduce
+  Motion; the dot clears and following resumes, to the end itself until the next send: the reader chose the end, so
+  decision 262's hold at the question is released. While its animated scroll is on its way, the thread's growth aims
+  it again at the new end, and nothing else moves the reader until it arrives within 16 of the end or the reader moves
+  up. A hardware keyboard's focus on it goes to the thread as it goes, pressed or not, from iOS 17; the control losing
+  its focus first, as it goes, no longer refuses the hand-off. The three parameters come after `followLatest`,
+  defaulted, so every call compiles.
 - **The assistant on SwiftUI: `KozmosAICompanionPanel`, `KozmosAIMessageList`, `KozmosAIMessage`,
   `KozmosUserMessage`, `KozmosAIInputBar` and `KozmosActionCard`, new (decision 70, GAP-141).** React's parts, with
   its words and defaults. The visitor's turn is a theme-fill bubble at the end side and the assistant's an outlined card

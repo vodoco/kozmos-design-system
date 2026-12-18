@@ -134,9 +134,15 @@ Both draw decision 261's control by React's rule, on their own small
 down: `jumpToLatest`, `jumpToLatestLabel` and `newActivityLabel` on SwiftUI's
 initialiser and Compose's function. VoiceOver reads the new-activity words as
 the control's value, TalkBack as its state. Its scroll is instant under Reduce
-Motion, or with the system's animations off on Android. A hardware keyboard's
-focus on it goes to the thread as it goes: Compose makes the thread focusable
-only for that moment, and SwiftUI does so from iOS 17. VoiceOver's and
+Motion, or with the system's animations off on Android. Activating it releases
+decision 262's hold at the question until the next send, as on the web.
+SwiftUI aims its animated scroll again as the thread grows on its way, as
+React does; Compose never moves against a scroll in progress, so its jump
+lands where it was aimed, then goes on to the new end at once. The dot comes
+for growth at the width the turns had: rewrapping as the thread narrows is not
+news. A hardware keyboard's focus on it goes to the thread as it goes,
+pressed or not: Compose makes the thread focusable only for that moment, and
+SwiftUI does so from iOS 17. VoiceOver's and
 TalkBack's focus is left to the system: a container takes none of its own,
 and focusing SwiftUI's would land on its first turn, far from the end.
 
@@ -144,7 +150,8 @@ No platform keeps the reader's place when older turns are inserted above
 (GAP-393): Chromium does only for a reader scrolled part way down, never at
 the top; WebKit never does; SwiftUI and Compose keep the scroll offset, so
 the reader's turn moves down by what was inserted. On SwiftUI and Compose such
-turns bring the dot too.
+turns bring the dot too, as does an earlier turn growing: by its geometry, a
+scroll view cannot tell them from a turn added below.
 
 <div className="subheading">Code</div>
 

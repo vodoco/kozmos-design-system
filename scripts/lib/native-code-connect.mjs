@@ -26,6 +26,11 @@ export function swiftDeclarations(text) {
  * no call it imports the enclosing function's name from any included file
  * that declares one.
  *
+ * Compose: an icon-only control, `KozmosFloatingActionButton` or
+ * `KozmosIconButton`, must be called with its `contentDescription`: without
+ * one TalkBack reads it only as "Button", and Dev Mode hands that on
+ * (review round 2 of decision 261, fix 7).
+ *
  * SwiftUI: every snippet's component must be declared; the parser writes a
  * generic type with its arguments (`KozmosDialog<EmptyView>`).
  */
@@ -39,6 +44,14 @@ export function nativeCodeConnectProblems(platform, docs, declared) {
           problems.push({
             doc,
             message: `imports ${name}, which nothing declares`,
+          });
+        }
+      }
+      for (const { name, args } of iconOnlyCalls(doc.template ?? "")) {
+        if (!/\bcontentDescription\s*=/.test(args)) {
+          problems.push({
+            doc,
+            message: `${name} has no contentDescription, so TalkBack reads it only as "Button"`,
           });
         }
       }
@@ -66,4 +79,26 @@ export function nativeCodeConnectProblems(platform, docs, declared) {
     }
   }
   return problems;
+}
+
+/**
+ * Each call of a Compose icon-only control in a snippet's template, its name
+ * and its arguments, read to the parenthesis that closes them.
+ */
+function iconOnlyCalls(template) {
+  const calls = [];
+  for (const match of template.matchAll(
+    /\b(KozmosFloatingActionButton|KozmosIconButton)\(/g,
+  )) {
+    const start = match.index + match[0].length;
+    let depth = 1;
+    let end = start;
+    while (end < template.length && depth > 0) {
+      if (template[end] === "(") depth++;
+      else if (template[end] === ")") depth--;
+      end++;
+    }
+    calls.push({ name: match[1], args: template.slice(start, end - 1) });
+  }
+  return calls;
 }

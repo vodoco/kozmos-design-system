@@ -24,9 +24,10 @@ final class KozmosAIMessageListTests: XCTestCase {
     /// `scrolled` from its top, with the visitor's messages at `sent`, their
     /// tops' places in the turns.
     private func report(
-        _ scrolled: CGFloat, content: CGFloat = 1000, window: CGFloat = 400, sent: [KozmosSentMark: CGFloat] = [:]
+        _ scrolled: CGFloat, content: CGFloat = 1000, window: CGFloat = 400, sent: [KozmosSentMark: CGFloat] = [:],
+        width: CGFloat = 390
     ) -> KozmosThreadReport {
-        var report = KozmosThreadReport(top: -scrolled, bottom: content - scrolled, window: window)
+        var report = KozmosThreadReport(top: -scrolled, bottom: content - scrolled, window: window, width: width)
         report.sent = sent.mapValues { $0 - scrolled }
         return report
     }
@@ -501,6 +502,116 @@ final class KozmosAIMessageListTests: XCTestCase {
         XCTAssertNotNil(KozmosThreadJump.animation(reduceMotion: false))
     }
 
+    /// Review round 2, fix 1: activating the control is the reader choosing
+    /// the end. Decision 262's hold at the visitor's question in view is
+    /// released: the reply growing on the jump's way aims it again, never
+    /// moving the reader to the question, and following goes to the end
+    /// until the next send, which holds again.
+    func testJumpingReleasesTheHoldAtTheQuestionUntilTheNextSend() {
+        let question = mark(), next = mark()
+        var thread = opened()
+        // The question at 1000, where the turns ended; a short reply under it.
+        XCTAssertEqual(thread.next(report(600, content: 1300, sent: [question: 1000]), following: true), .end, "the send")
+        XCTAssertEqual(thread.next(report(900, content: 1300, sent: [question: 1000]), following: true), .stay)
+        XCTAssertEqual(thread.next(report(800, content: 1300, sent: [question: 1000]), following: true), .stay, "scrolled up")
+        XCTAssertTrue(thread.jump.shown)
+        thread.jumped(animated: true)
+        // On its way, the question 150 down: decision 262 would hold it at 16.
+        XCTAssertEqual(
+            thread.next(report(850, content: 1400, sent: [question: 1000]), following: true), .aim, "the reply grew on its way")
+        XCTAssertEqual(thread.choseEnd, .onItsWay)
+        XCTAssertEqual(thread.next(report(1000, content: 1400, sent: [question: 1000]), following: true), .stay, "arrived")
+        XCTAssertEqual(thread.jump, KozmosThreadJump(), "the control went")
+        XCTAssertEqual(thread.choseEnd, .released)
+        // The question at the very top, nearer it than 16: decision 262 would leave the reader there.
+        XCTAssertEqual(
+            thread.next(report(1000, content: 1500, sent: [question: 1000]), following: true), .end, "following on")
+        // The next send: the hold is back.
+        XCTAssertEqual(
+            thread.next(report(1100, content: 1700, sent: [question: 1000, next: 1500]), following: true), .end,
+            "the next send")
+        XCTAssertEqual(thread.choseEnd, .no)
+        XCTAssertEqual(thread.next(report(1300, content: 1700, sent: [question: 1000, next: 1500]), following: true), .stay)
+        XCTAssertEqual(
+            thread.next(report(1300, content: 2000, sent: [question: 1000, next: 1500]), following: true), .sent(next),
+            "held again")
+    }
+
+    /// Review round 2, fix 1: while the jump's animated scroll is on its
+    /// way, the thread's growth aims it again; a reader who moves up takes
+    /// over, and arriving within 16 of the end ends it.
+    func testWhileTheJumpIsOnItsWayGrowthAimsItAgain() {
+        var thread = opened()
+        _ = thread.next(report(100), following: true)
+        thread.jumped(animated: true)
+        XCTAssertEqual(thread.next(report(300, content: 1100), following: true), .aim, "it grew on the way")
+        XCTAssertTrue(thread.jump.shown, "the control stays until it arrives")
+        XCTAssertEqual(thread.next(report(500, content: 1100), following: true), .stay, "on its way")
+        XCTAssertEqual(thread.next(report(450, content: 1100), following: true), .stay, "the reader moved up")
+        XCTAssertEqual(thread.choseEnd, .released)
+        XCTAssertEqual(thread.next(report(450, content: 1200), following: true), .stay, "not followed")
+        XCTAssertTrue(thread.jump.news)
+        XCTAssertEqual(thread.next(report(800, content: 1200), following: true), .stay, "back at the end")
+        XCTAssertEqual(thread.next(report(800, content: 1300), following: true), .end, "followed, at once")
+
+        thread = opened()
+        _ = thread.next(report(100), following: true)
+        thread.jumped(animated: true)
+        XCTAssertEqual(thread.next(report(590), following: true), .stay, "within 16 of the end: arrived")
+        XCTAssertEqual(thread.choseEnd, .released)
+        XCTAssertEqual(thread.next(report(590, content: 1100), following: true), .end, "followed, at once")
+
+        thread = opened()
+        _ = thread.next(report(100), following: true)
+        thread.jumped()
+        XCTAssertEqual(thread.choseEnd, .released, "at once, under Reduce Motion")
+        XCTAssertEqual(thread.next(report(600, content: 1100), following: true), .end)
+    }
+
+    /// Review round 2, fix 4: the turns rewrapping taller as the thread
+    /// narrows, or shorter as it widens, are not news; a turn below at the
+    /// width they had is.
+    func testARewrapAsTheThreadNarrowsIsNoNews() {
+        var thread = opened()
+        _ = thread.next(report(100), following: true)
+        _ = thread.next(report(100, content: 1300, width: 300), following: true)
+        XCTAssertEqual(thread.jump, KozmosThreadJump(shown: true, news: false), "narrower, rewrapped taller")
+        _ = thread.next(report(100), following: true)
+        XCTAssertFalse(thread.jump.news, "wider again")
+        _ = thread.next(report(100, content: 1100), following: true)
+        XCTAssertEqual(thread.jump, KozmosThreadJump(shown: true, news: true), "a turn below")
+    }
+
+    /// Review round 2, fix 6: the control going with a hardware keyboard's
+    /// focus on it, pressed or not, sends the focus to the thread, which is
+    /// focusable until the focus has been there and gone on. The control's
+    /// own focus going first, as it goes, never refuses the hand-off.
+    /// Rule-level: without Full Keyboard Access a simulator's buttons take
+    /// no keyboard focus.
+    func testTheControlGoingHandsAKeyboardsFocusToTheThread() {
+        XCTAssertTrue(
+            KozmosThreadHandOff.controlGoes(from: KozmosThreadJump(shown: true), to: KozmosThreadJump()),
+            "the reader at the end by any means")
+        XCTAssertFalse(KozmosThreadHandOff.controlGoes(from: KozmosThreadJump(), to: KozmosThreadJump()))
+        XCTAssertFalse(
+            KozmosThreadHandOff.controlGoes(from: KozmosThreadJump(shown: true), to: KozmosThreadJump(shown: true, news: true)))
+
+        var handOff = KozmosThreadHandOff()
+        XCTAssertFalse(handOff.controlGoes(focused: false), "no keyboard focus on it: nothing to hand on")
+        XCTAssertFalse(handOff.handing)
+        XCTAssertTrue(handOff.controlGoes(focused: true))
+        XCTAssertTrue(handOff.handing, "focusable first")
+        handOff.focusMoved(to: nil)
+        XCTAssertTrue(handOff.handing, "the control went first, taking its focus: still focusable as the focus arrives")
+        handOff.focusMoved(to: .thread)
+        XCTAssertTrue(handOff.handing, "focused")
+        handOff.focusMoved(to: nil)
+        XCTAssertFalse(handOff.handing, "gone on from the thread: no stop of its own")
+        XCTAssertTrue(handOff.controlGoes(focused: true))
+        handOff.focusMoved(to: .jump)
+        XCTAssertFalse(handOff.handing, "back on a control before it arrived")
+    }
+
     // MARK: Keeping the reader's place (decision 259)
 
     /// The thread's scroll view as the platform draws it: UIKit's on iOS,
@@ -548,6 +659,8 @@ final class KozmosAIMessageListTests: XCTestCase {
 
     @MainActor private final class Window: ObservableObject {
         @Published var height: CGFloat = 400
+        /// The thread's width, which a test narrows as a panel resizing would.
+        @Published var width: CGFloat = 390
     }
 
     /// Where the probed question's top is, below the top of the thread's
@@ -604,7 +717,7 @@ final class KozmosAIMessageListTests: XCTestCase {
                 .background(GeometryReader { geometry in
                     Color.clear.onAppear { probe.thread = geometry.frame(in: .global).minY }
                 })
-                .frame(height: window.height)
+                .frame(width: window.width, height: window.height)
                 Spacer(minLength: 0)
             }
         }
@@ -989,6 +1102,68 @@ final class KozmosAIMessageListTests: XCTestCase {
             thread.turns.append(.reply(Self.longReply, .streaming))
             await kozmosAssistantSettle()
             XCTAssertEqual(scroll.fromEnd, 0, accuracy: 1, "following again: \(scroll.described)")
+        }
+    }
+
+    /// Review round 2, fix 1: activated as a reply streams under the
+    /// visitor's question, which decision 262 holds in view, the jump's
+    /// animated scroll lands at the end, aimed again as the reply grows on
+    /// its way; the control goes, and following goes on to the end. It
+    /// fails where the reply's growth moves the reader to the question on
+    /// the way, which needs SwiftUI to report the scroll mid-way: the
+    /// offsets sampled on the way are in the message.
+    @MainActor func testTheJumpLandsAtTheEndAsAReplyStreamsUnderTheQuestion() async throws {
+        let thread = Thread(Self.earlier)
+        let probe = Probe()
+        let host = FollowHost(thread: thread, window: Window(), follow: true, probe: probe, reduceMotion: false)
+        try await inspectAccessibility(host, size: CGSize(width: 390, height: 640)) { root in
+            let scroll = Scroll(view: try XCTUnwrap(self.scrollView(in: root), "no scroll view"))
+            let named = { self.accessibilityElements(root).filter { $0.accessibilityLabel == "Jump to latest" } }
+            thread.turns.append(.visitor(Self.question))
+            await kozmosAssistantSettle()
+            thread.turns.append(.reply(Self.reply(64), .streaming))
+            await kozmosAssistantSettle()
+            XCTAssertEqual(try XCTUnwrap(probe.top), 16, accuracy: 1, "held at the question: \(scroll.described)")
+            // The reader moves up a little: the question 116 down.
+            await self.scroll(scroll, to: scroll.offset - 100)
+            let control = try XCTUnwrap(named().first, "the control shows:\n\(self.describeAccessibility(root))")
+            XCTAssertTrue(control.accessibilityActivate(), "the control took no press")
+            var offsets: [Int] = []
+            for sentences in stride(from: 66, through: 80, by: 2) {
+                thread.turns[thread.turns.count - 1] = .reply(Self.reply(sentences), .streaming)
+                try await Task.sleep(nanoseconds: 40_000_000)
+                offsets.append(Int(scroll.offset))
+            }
+            await kozmosAssistantSettle()
+            await kozmosAssistantSettle()
+            XCTAssertEqual(scroll.fromEnd, 0, accuracy: 1, "landed at the end: \(scroll.described); on its way: \(offsets)")
+            XCTAssertTrue(named().isEmpty, "the control went")
+            thread.turns[thread.turns.count - 1] = .reply(Self.reply(88), .streaming)
+            await kozmosAssistantSettle()
+            XCTAssertEqual(scroll.fromEnd, 0, accuracy: 1, "following on: \(scroll.described)")
+        }
+    }
+
+    /// Review round 2, fix 4: the thread narrowing under a reader scrolled
+    /// up rewraps its turns taller, which is not news; a turn added below is.
+    @MainActor func testTheThreadNarrowingBringsNoNewsATurnBelowDoes() async throws {
+        let thread = Thread(Self.earlier)
+        let window = Window()
+        let host = FollowHost(thread: thread, window: window, follow: true, probe: Probe())
+        try await inspectAccessibility(host, size: CGSize(width: 390, height: 640)) { root in
+            let scroll = Scroll(view: try XCTUnwrap(self.scrollView(in: root), "no scroll view"))
+            let named = { self.accessibilityElements(root).filter { $0.accessibilityLabel == "Jump to latest" } }
+            await self.scroll(scroll, to: 100)
+            XCTAssertEqual(named().first?.accessibilityValue ?? "", "", "nothing new yet")
+            let before = scroll.end
+            window.width = 240
+            await kozmosAssistantSettle()
+            XCTAssertGreaterThan(scroll.end, before, "the turns rewrapped taller: \(scroll.described)")
+            XCTAssertEqual(scroll.offset, 100, accuracy: 1, "the reader kept their place: \(scroll.described)")
+            XCTAssertEqual(named().first?.accessibilityValue ?? "", "", "a rewrap is no news")
+            thread.turns.append(.reply("Boots is open until 22:00.", .complete))
+            await kozmosAssistantSettle()
+            XCTAssertEqual(named().first?.accessibilityValue, "New messages below")
         }
     }
 

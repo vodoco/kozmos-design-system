@@ -9,12 +9,12 @@ import org.junit.Test
 
 /**
  * Decisions 259, 261 and 262 as Compose reads them, frame by frame, in px: a
- * thread whose end is at 1600 in an 1100 window, at a density of 2.75
- * (Paparazzi's Pixel 5), where 16 dp is 44 px. The visitor's messages' tops
- * are given in the turns, as the thread reads them.
+ * thread whose end is at 1600 in an 1100 window, 990 wide, at a density of
+ * 2.75 (Paparazzi's Pixel 5), where 16 dp is 44 px. The visitor's messages'
+ * tops are given in the turns, as the thread reads them.
  *
- * Not run by the author of review round 1 (no Gradle there): the values are
- * derived by hand and the lead runs them in the Linux container.
+ * Not run by the authors of review rounds 1 and 2 (no Gradle there): the
+ * values are derived by hand and the lead runs them in the Linux container.
  */
 class KozmosThreadFollowsTest {
     private val slack = 44
@@ -26,8 +26,11 @@ class KozmosThreadFollowsTest {
         window: Int = 1100,
         scrolling: Boolean = false,
         sends: Int = 0,
-        following: Boolean = true
-    ) = KozmosThreadFrame(extent, scrolled, window, scrolling, sends, content = extent + window, following = following)
+        following: Boolean = true,
+        width: Int = 990
+    ) = KozmosThreadFrame(
+        extent, scrolled, window, scrolling, sends, content = extent + window, following = following, width = width
+    )
 
     private fun KozmosThreadFollowing.next(frame: KozmosThreadFrame, sent: Int? = null) = next(frame, sent, slack, top)
 
@@ -231,6 +234,49 @@ class KozmosThreadFollowsTest {
         assertNull("on its way, as the thread grows", thread.next(frame(900, extent = 1800, scrolling = true)))
         assertEquals("following again as it ends", 1800, thread.next(frame(1700, extent = 1800)))
         assertEquals(KozmosThreadJump(), thread.jump)
+    }
+
+    /**
+     * Review round 2, fix 1: activating the control is the reader choosing
+     * the end. Decision 262's hold at the visitor's question in view is
+     * released, so the jump lands at the end as the reply grows on its way,
+     * and following goes to the end until the next send, which holds again.
+     */
+    @Test fun jumpingReleasesTheHoldAtTheQuestionUntilTheNextSend() {
+        val thread = opened()
+        // The question at 2000 in the turns, a short reply after it: the end, 1950, leaves it 50 below the top.
+        assertEquals("the send", 1950, thread.next(frame(1600, extent = 1950, sends = 1), sent = 2000))
+        assertNull(thread.next(frame(1950, extent = 1950, sends = 1), sent = 2000))
+        assertNull("scrolled up", thread.next(frame(1700, extent = 1950, sends = 1), sent = 2000))
+        assertTrue(thread.jump.shown)
+        thread.jumped()
+        assertTrue(thread.released)
+        assertNull("on its way as the reply grows", thread.next(frame(1800, extent = 2050, scrolling = true, sends = 1), sent = 2000))
+        // Arrived where it was aimed, the question 50 below the top: decision 262 would hold it at 44 (1956).
+        assertEquals("on to the end", 2050, thread.next(frame(1950, extent = 2050, sends = 1), sent = 2000))
+        assertNull(thread.next(frame(2050, extent = 2050, sends = 1), sent = 2000))
+        assertEquals("landed", KozmosThreadJump(), thread.jump)
+        // The next send: the hold is back.
+        assertEquals("the next send", 2600, thread.next(frame(2050, extent = 2600, sends = 2), sent = 2700))
+        assertFalse(thread.released)
+        assertNull(thread.next(frame(2600, extent = 2600, sends = 2), sent = 2700))
+        assertEquals("held again", 2656, thread.next(frame(2600, extent = 3000, sends = 2), sent = 2700))
+    }
+
+    /**
+     * Review round 2, fix 4: the turns rewrapping taller as the thread
+     * narrows, or shorter as it widens, are not news; a turn below at the
+     * width they had is.
+     */
+    @Test fun aRewrapAsTheThreadNarrowsIsNoNews() {
+        val thread = opened()
+        assertNull(thread.next(frame(300)))
+        assertNull("narrower, its turns rewrapped taller", thread.next(frame(300, extent = 1900, width = 800)))
+        assertEquals("no news", KozmosThreadJump(shown = true, news = false), thread.jump)
+        assertNull("wider again", thread.next(frame(300, extent = 1600)))
+        assertFalse(thread.jump.news)
+        assertNull("a turn below, at the same width", thread.next(frame(300, extent = 1700)))
+        assertEquals(KozmosThreadJump(shown = true, news = true), thread.jump)
     }
 
     /** With followLatest off it shows all the same: at the top as it opens, and as the thread's growth leaves a reader at the end. */

@@ -36,11 +36,18 @@ import SwiftUI
 /// to latest" control over the thread's bottom while the reader is more than
 /// 16 from its end (decision 261): the small `KozmosFloatingActionButton`,
 /// its neutral `.secondary` fill, with the Pointr arrow down, centred 16
-/// above the bottom. Once something new has arrived below, it carries
-/// FloorSelector's dot (decision 38) and VoiceOver reads `newActivityLabel`
-/// as its value. Activated, it scrolls to the end, at once under Reduce
-/// Motion, and following resumes; a hardware keyboard's focus on it goes to
-/// the thread (iOS 17).
+/// above the bottom. Once the turns have grown below the reader at the
+/// width they had, it carries FloorSelector's dot (decision 38) and
+/// VoiceOver reads `newActivityLabel` as its value: rewrapping taller as the
+/// thread narrows is not news, though older turns inserted above and an
+/// earlier turn growing are, as a scroll view cannot tell them from a turn
+/// added below (GAP-393). Activated, it scrolls to the end, at once under
+/// Reduce Motion, and following resumes, to the end itself until the next
+/// send: the reader chose the end, so decision 262's hold at the question is
+/// released. While its animated scroll is on its way, the thread's growth
+/// aims it again at the new end, and nothing else moves the reader (review
+/// round 2, fix 1). A hardware keyboard's focus on it goes to the thread as
+/// it goes, pressed or not (iOS 17).
 public struct KozmosAIMessageList<Content: View>: View {
     let label: String
     let followLatest: Bool
@@ -54,7 +61,7 @@ public struct KozmosAIMessageList<Content: View>: View {
     @State private var seen = KozmosThreadSeen()
     @State private var jump = KozmosThreadJump()
     @FocusState private var keyboard: KozmosThreadFocus?
-    @State private var handing = false
+    @State private var handOff = KozmosThreadHandOff()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// - Parameters:
@@ -113,11 +120,21 @@ public struct KozmosAIMessageList<Content: View>: View {
             }
             .coordinateSpace(name: Self.space)
             .background(GeometryReader { geometry in
-                Color.clear.preference(key: KozmosThreadGeometryKey.self, value: KozmosThreadReport(window: geometry.size.height))
+                Color.clear.preference(
+                    key: KozmosThreadGeometryKey.self,
+                    value: KozmosThreadReport(window: geometry.size.height, width: geometry.size.width))
             })
-            .modifier(KozmosThreadFollower(followLatest: followLatest, seen: seen, jump: $jump) { move, window in
+            .modifier(KozmosThreadFollower(
+                followLatest: followLatest, seen: seen, jump: $jump, leaving: handToThread
+            ) { move, window in
                 switch move {
                 case .end: proxy.scrollTo(Self.end, anchor: .bottom)
+                case .aim:
+                    // Decision 261's scroll, aimed again at the new end as
+                    // the thread grew on its way (review round 2, fix 1).
+                    withAnimation(KozmosThreadJump.animation(reduceMotion: reduceMotion)) {
+                        proxy.scrollTo(Self.end, anchor: .bottom)
+                    }
                 case .sent(let mark):
                     // The mark is at the message's top: this puts it 16
                     // below the top of a window `window` tall.
@@ -127,27 +144,20 @@ public struct KozmosAIMessageList<Content: View>: View {
             })
             .environment(\.kozmosAssistantThread, KozmosAssistantThread(
                 announcer: announcer, live: live, space: Self.space))
-            .modifier(KozmosThreadKeyboardFocus(handing: handing, focus: $keyboard))
-            .onChange(of: keyboard) { now in
-                // Focus gone on from the thread: it is no stop of its own.
-                if now != .thread { handing = false }
-            }
+            .modifier(KozmosThreadKeyboardFocus(handing: handOff.handing, focus: $keyboard))
+            .onChange(of: keyboard) { now in handOff.focusMoved(to: now) }
             .overlay(alignment: .bottom) {
                 if jumpToLatest && jump.shown {
                     KozmosThreadJumpControl(
                         label: jumpToLatestLabel, news: jump.news ? newActivityLabel : nil
                     ) {
-                        let focused = keyboard == .jump
-                        seen.following.jumped()
+                        let animation = KozmosThreadJump.animation(reduceMotion: reduceMotion)
+                        seen.following.jumped(animated: animation != nil)
                         jump = seen.following.jump
-                        withAnimation(KozmosThreadJump.animation(reduceMotion: reduceMotion)) {
+                        withAnimation(animation) {
                             proxy.scrollTo(Self.end, anchor: .bottom)
                         }
-                        if focused {
-                            // Focusable first, then focused.
-                            handing = true
-                            DispatchQueue.main.async { keyboard = .thread }
-                        }
+                        handToThread()
                     }
                     .focused($keyboard, equals: .jump)
                     .padding(.bottom, KozmosDimensions.primitivesLayoutSpacing200)
@@ -163,6 +173,14 @@ public struct KozmosAIMessageList<Content: View>: View {
             DispatchQueue.main.async { announcer.settled = true }
         }
     }
+
+    /// Decision 261's control going, pressed or not, with a hardware
+    /// keyboard's focus on it: the focus goes to the thread, focusable first,
+    /// then focused (review round 2, fix 6).
+    private func handToThread() {
+        guard handOff.controlGoes(focused: keyboard == .jump) else { return }
+        DispatchQueue.main.async { keyboard = .thread }
+    }
 }
 
 /// How near its bottom the reader must be for the thread to be at its end,
@@ -176,12 +194,28 @@ let kozmosThreadEndSlack: CGFloat = 16
 /// Compose's threads use the same 16.
 let kozmosThreadSentTop: CGFloat = 16
 
-/// Where the thread scrolls: to its end, to the visitor's message 16 below
-/// the top, or nowhere.
+/// Where the thread scrolls: to its end; to its end as decision 261's
+/// animated scroll, aimed again as the thread grew on its way (`aim`); to
+/// the visitor's message 16 below the top; or nowhere.
 enum KozmosThreadMove: Equatable {
     case end
+    case aim
     case sent(KozmosSentMark)
     case stay
+}
+
+/// Where decision 261's control has left the thread (review round 2, fix 1):
+/// the reader chose the end, which releases decision 262's hold at the
+/// visitor's question until the next send.
+enum KozmosThreadChoseEnd: Equatable {
+    /// Not since the last send: decision 262 holds.
+    case no
+    /// The hold is released.
+    case released
+    /// Released, and the animated scroll to the end is on its way: the
+    /// thread's growth aims it again, and nothing else moves the reader,
+    /// until it arrives within 16 of the end or the reader moves up.
+    case onItsWay
 }
 
 /// Where the reader is in the thread, as its layout reports it: how far they
@@ -191,23 +225,26 @@ struct KozmosThreadGeometry: Equatable {
     var scrolled: CGFloat
     var content: CGFloat
     var window: CGFloat
+    /// How wide the window is: the turns rewrap as it changes.
+    var width: CGFloat = 0
 }
 
 /// What the thread's layout reports, a part at a time: the turns' top and
-/// the end mark's place in the window, the window's height, and the top of
-/// each visitor's message in the window (decision 262). Each is read by a
-/// GeometryReader, which SwiftUI updates as the reader scrolls, back to
-/// iOS 16.
+/// the end mark's place in the window, the window's height and width, and
+/// the top of each visitor's message in the window (decision 262). Each is
+/// read by a GeometryReader, which SwiftUI updates as the reader scrolls,
+/// back to iOS 16.
 struct KozmosThreadReport: Equatable {
     var top: CGFloat?
     var bottom: CGFloat?
     var window: CGFloat?
+    var width: CGFloat?
     var sent: [KozmosSentMark: CGFloat] = [:]
 
     /// The whole of it, once every part has been reported.
     var geometry: KozmosThreadGeometry? {
         guard let top, let bottom, let window else { return nil }
-        return KozmosThreadGeometry(scrolled: -top, content: bottom - top, window: window)
+        return KozmosThreadGeometry(scrolled: -top, content: bottom - top, window: window, width: width ?? 0)
     }
 }
 
@@ -218,6 +255,7 @@ struct KozmosThreadGeometryKey: PreferenceKey {
         value.top = next.top ?? value.top
         value.bottom = next.bottom ?? value.bottom
         value.window = next.window ?? value.window
+        value.width = next.width ?? value.width
         value.sent.merge(next.sent) { _, new in new }
     }
 }
@@ -244,6 +282,9 @@ struct KozmosThreadFollowing {
     /// Whether something new has arrived below the reader since they left
     /// the end: the control's dot.
     var news = false
+    /// Whether the reader chose the end with decision 261's control since
+    /// the last send, and whether the scroll there is on its way.
+    var choseEnd = KozmosThreadChoseEnd.no
 
     /// Decision 261's control as this leaves it.
     var jump: KozmosThreadJump { KozmosThreadJump(shown: away, news: away && news) }
@@ -258,7 +299,9 @@ struct KozmosThreadFollowing {
     ///   top, whichever is higher up. A message inserted above that line
     ///   (older history), or mounted again where one was, was not.
     /// - Otherwise, if it grew or its window changed size and the reader is
-    ///   at the end, it follows, as far as `stop` says.
+    ///   at the end, it follows, as far as `stop` says, or to the end once
+    ///   the reader has jumped there, until the next send; while the jump's
+    ///   animated scroll is on its way, it aims it again.
     mutating func next(_ report: KozmosThreadReport, following: Bool) -> KozmosThreadMove {
         guard let now = report.geometry, let top = report.top else { return .stay }
         let before = geometry
@@ -271,17 +314,20 @@ struct KozmosThreadFollowing {
         switch move {
         case .end: away = false
         case .sent: away = !atEnd
-        case .stay: away = now.content - now.window - now.scrolled > kozmosThreadEndSlack
+        case .aim, .stay: away = now.content - now.window - now.scrolled > kozmosThreadEndSlack
         }
         if !away { news = false }
         return move
     }
 
     /// Decision 261's control activated: the reader is at the end from now,
-    /// so following resumes, and the dot clears. The thread scrolls there.
-    mutating func jumped() {
+    /// so following resumes, to the end itself until the next send (review
+    /// round 2, fix 1), and the dot clears. The thread scrolls there,
+    /// `animated` or at once.
+    mutating func jumped(animated: Bool = false) {
         atEnd = true
         news = false
+        choseEnd = animated ? .onItsWay : .released
     }
 
     private mutating func decide(
@@ -294,21 +340,33 @@ struct KozmosThreadFollowing {
         // scroll as it shrank, not the reader.
         if now.scrolled < before.scrolled - 0.5 && fromEnd > 0.5 {
             atEnd = false
+            // The reader took over from the jump's scroll.
+            if choseEnd == .onItsWay { choseEnd = .released }
         } else if fromEnd <= kozmosThreadEndSlack {
             atEnd = true
+            // The jump's scroll arrived.
+            if choseEnd == .onItsWay { choseEnd = .released }
         }
-        // Decision 261: the thread grew, by more than any scroll down since,
-        // under a reader it does not follow. A scroll view keeps no place
-        // over turns inserted above, so they count too: what the reader was
-        // reading has moved down.
-        if !atEnd || !following, now.content - before.content > max(0, now.scrolled - before.scrolled) + 0.5 {
+        // Decision 261: the turns grew, by more than any scroll down since,
+        // under a reader it does not follow, at the width they had (review
+        // round 2, fix 4): rewrapping taller as the thread narrows is not
+        // news. A scroll view keeps no place over turns inserted above, and
+        // cannot tell them, or an earlier turn growing, from a turn added
+        // below, so they count too (GAP-393).
+        if !atEnd || !following, now.width == before.width,
+            now.content - before.content > max(0, now.scrolled - before.scrolled) + 0.5 {
             news = true
         }
         guard following else { return .stay }
         let line = before.content - kozmosThreadEndSlack - 0.5
         if fresh.contains(where: { $0.value - top >= line }) { return land(report) }
         guard atEnd, now.content != before.content || now.window != before.window else { return .stay }
-        return settle(Self.stop(at: now, sent: Self.lowest(report)?.top, seen: max(before.window, now.window)), report)
+        switch choseEnd {
+        case .onItsWay: return .aim
+        case .released: return settle(.end, report)
+        case .no:
+            return settle(Self.stop(at: now, sent: Self.lowest(report)?.top, seen: max(before.window, now.window)), report)
+        }
     }
 
     /// Where following takes the thread (decision 262), given where the top
@@ -342,8 +400,10 @@ struct KozmosThreadFollowing {
         report.sent.max { $0.value < $1.value }.map { ($0.key, $0.value) }
     }
 
+    /// A send, or opening: decision 262 holds again.
     private mutating func land(_ report: KozmosThreadReport) -> KozmosThreadMove {
         guard let geometry = report.geometry else { return .stay }
+        choseEnd = .no
         return settle(Self.land(at: geometry, sent: Self.lowest(report)?.top), report)
     }
 
@@ -387,9 +447,48 @@ enum KozmosThreadFocus: Hashable {
     case jump, thread
 }
 
+/// Where a hardware keyboard's focus goes as decision 261's control goes,
+/// pressed or not: to the thread, which is focusable from then until the
+/// focus has been there and gone on (review round 2, fix 6). The control's
+/// own focus going as it goes leaves the hand-off on its way, so the focus
+/// it sends after can never be refused. Pure: the tests drive it.
+struct KozmosThreadHandOff: Equatable {
+    /// Whether the thread is focusable: a hand-off is on its way, or holds.
+    private(set) var handing = false
+    /// Whether the focus has arrived at the thread.
+    private var arrived = false
+
+    /// The control goes, with a keyboard's focus on it or not (`focused`):
+    /// whether to send the focus to the thread.
+    mutating func controlGoes(focused: Bool) -> Bool {
+        guard focused else { return false }
+        handing = true
+        arrived = false
+        return true
+    }
+
+    /// The keyboard's focus is now on `now`.
+    mutating func focusMoved(to now: KozmosThreadFocus?) {
+        if now == .thread {
+            arrived = true
+        } else if arrived || now == .jump {
+            handing = false
+            arrived = false
+        }
+    }
+
+    /// Whether decision 261's control goes as the thread's reports change
+    /// it from `before` to `now`: by a press, or by the reader at the end by
+    /// any other means.
+    static func controlGoes(from before: KozmosThreadJump, to now: KozmosThreadJump) -> Bool {
+        before.shown && !now.shown
+    }
+}
+
 /// The thread takes a hardware keyboard's focus only while the jump control
-/// hands it over (`handing`), and is no stop of its own otherwise: React's
-/// log at `tabIndex=-1`. `focusable` is iOS 17's.
+/// hands it over (`handing`), and is no stop of its own otherwise, where
+/// React's log is one (review round 2, fix 2, React's). `focusable` is
+/// iOS 17's.
 private struct KozmosThreadKeyboardFocus: ViewModifier {
     let handing: Bool
     let focus: FocusState<KozmosThreadFocus?>.Binding
@@ -446,11 +545,13 @@ final class KozmosThreadSeen {
 
 /// Follows the thread as `KozmosThreadFollowing` says, handing each move
 /// and the window's height to `move`, and keeps decision 261's control in
-/// `jump`, drawing again only when it changes.
+/// `jump`, drawing again only when it changes. As the control goes, by any
+/// means, `leaving` is told first, to hand a keyboard's focus on.
 private struct KozmosThreadFollower: ViewModifier {
     let followLatest: Bool
     let seen: KozmosThreadSeen
     @Binding var jump: KozmosThreadJump
+    let leaving: () -> Void
     let move: (KozmosThreadMove, CGFloat) -> Void
 
     func body(content: Content) -> some View {
@@ -468,7 +569,9 @@ private struct KozmosThreadFollower: ViewModifier {
     }
 
     private func act(_ next: KozmosThreadMove, _ report: KozmosThreadReport) {
-        if jump != seen.following.jump { jump = seen.following.jump }
+        let now = seen.following.jump
+        if KozmosThreadHandOff.controlGoes(from: jump, to: now) { leaving() }
+        if jump != now { jump = now }
         guard next != .stay, let window = report.window else { return }
         move(next, window)
     }

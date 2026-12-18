@@ -22,6 +22,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInRoot
@@ -310,9 +311,13 @@ class KozmosAIMessageListTest {
     // (measured 16 Dec: maxValue 0 under a 300 tall box). In a Box, whose
     // children are measured from zero, the thread gets the height it is given.
 
-    /** The thread's height in dp, which a test shrinks as the keyboard would. */
+    /**
+     * The thread's height in dp, which a test shrinks as the keyboard would,
+     * and its width, which a test narrows as a panel resizing would.
+     */
     private class Room(height: Int) {
         var height by mutableStateOf(height)
+        var width by mutableStateOf(360)
     }
 
     /** [dp] dp in px, on the capture's screen. */
@@ -346,7 +351,9 @@ class KozmosAIMessageListTest {
     /**
      * A thread [Room.height] dp tall of [turns], measured into [seen]: a turn
      * that starts "?" is the visitor's, the rest the assistant's, and a reply
-     * grows as its words do.
+     * grows as its words do. Each [pass] hands the visitor's messages a new
+     * modifier, which changes nothing they draw, so they recompose with
+     * their words and identity unchanged.
      */
     @Composable
     private fun FollowedThread(
@@ -357,12 +364,14 @@ class KozmosAIMessageListTest {
         followLatest: Boolean = true,
         probe: Probe = Probe(),
         remount: Remount = Remount(),
-        jumpToLatest: Boolean = true
+        jumpToLatest: Boolean = true,
+        pass: Int = 0
     ) = KozmosMaterialTheme {
+        val passed = Modifier.layoutId("pass $pass")
         Box {
             KozmosAIMessageList(
                 Modifier
-                    .width(360.dp)
+                    .width(room.width.dp)
                     .height(room.height.dp)
                     .onSizeChanged { seen.box = it.height }
                     .onGloballyPositioned { probe.thread = it.positionInRoot().y },
@@ -375,10 +384,10 @@ class KozmosAIMessageListTest {
                         turn.startsWith("?$question") -> key(remount[turn]) {
                             KozmosUserMessage(
                                 turn.drop(1),
-                                Modifier.onGloballyPositioned { probe.question = it.positionInRoot().y }
+                                passed.onGloballyPositioned { probe.question = it.positionInRoot().y }
                             )
                         }
-                        turn.startsWith("?") -> key(remount[turn]) { KozmosUserMessage(turn.drop(1)) }
+                        turn.startsWith("?") -> key(remount[turn]) { KozmosUserMessage(turn.drop(1), passed) }
                         else -> KozmosAIMessage(turn)
                     }
                 }
@@ -543,9 +552,12 @@ class KozmosAIMessageListTest {
      * again, nor as the message itself recomposes with new words, nor as it
      * is composed anew where it was (review round 1, fixes 5 and 6). Its
      * recomposition fails a thread that hears the message on every
-     * composition (React's old `LaunchedEffect(Unit)` swapped for a
-     * `SideEffect`, or a judgement at every placement with no line); its
-     * new composition fails one that takes every new message for a send.
+     * composition (a `SideEffect` that judges it with no line, as
+     * 4fc0743b4's `LaunchedEffect(Unit)` judged it once, or a judgement at
+     * every placement with no line); its new composition fails one that
+     * takes every new message for a send. Each pass recomposes the message
+     * itself, its words and key unchanged (review round 2: the same
+     * arguments let Compose skip it, so the first step proved nothing).
      */
     @Test fun aVisitorsMessageAlreadyThereNeverPullsTheReaderDown() {
         val scroll = ScrollState(0)
@@ -554,8 +566,7 @@ class KozmosAIMessageListTest {
         val turns = mutableStateListOf<String>().apply { addAll(withAQuestionUp) }
         var pass by mutableStateOf(0)
         paparazzi.live(content = {
-            // Read here, so each pass composes the same turns again.
-            if (pass >= 0) FollowedThread(scroll, seen, turns, remount = remount)
+            FollowedThread(scroll, seen, turns, remount = remount, pass = pass)
         }) {
             measured(seen)
             frames(2)
@@ -1062,6 +1073,34 @@ class KozmosAIMessageListTest {
             press(KeyEvent.KEYCODE_TAB)
             assertEquals("Tab goes on from the thread", true, read().named("After").focused)
             assertEquals("not from the top", false, read().named("Before").focused)
+        }
+    }
+
+    /**
+     * Review round 2, fix 4: the thread narrowing under a reader scrolled up
+     * rewraps its turns taller, which is not news; a turn added below is.
+     */
+    @Test fun theThreadNarrowingBringsNoNewsATurnBelowDoes() {
+        val scroll = ScrollState(0)
+        val seen = Measured(scroll)
+        val room = Room(300)
+        val turns = mutableStateListOf<String>().apply { addAll(List(10) { "Answer $it: $longReply" }) }
+        paparazzi.live(content = { FollowedThread(scroll, seen, turns, room = room) }) {
+            measured(seen)
+            frames(2)
+            val place = scroll.maxValue / 3
+            scroll.scrollTo(place)
+            frames(3)
+            assertNull("nothing new yet", jumps().single().stateDescription)
+            val before = seen.content
+            room.width = 240
+            frames(4)
+            assertTrue("the turns rewrapped taller: $before, then $seen", seen.content > before)
+            assertEquals("the reader kept their place: $seen", place, scroll.value)
+            assertNull("a rewrap is no news", jumps().single().stateDescription)
+            turns += "Boots"
+            frames(4)
+            assertEquals("a turn below is", "New messages below", jumps().single().stateDescription)
         }
     }
 

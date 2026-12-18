@@ -107,11 +107,17 @@ import kotlinx.coroutines.launch
  * to latest" control over the thread's bottom while the reader is more than
  * 16 dp from its end (decision 261): the small [KozmosFloatingActionButton],
  * its neutral Secondary fill, with the Pointr arrow down, centred 16 dp above
- * the bottom. TalkBack calls it [jumpToLatestLabel]. Once something new has
- * arrived below, it carries FloorSelector's dot (decision 38) and its state
- * is [newActivityLabel]. Activated, it scrolls to the end, at once when the
- * system's animations are off, and following resumes; a keyboard's focus on
- * it goes to the thread, which is no focus stop of its own otherwise.
+ * the bottom. TalkBack calls it [jumpToLatestLabel]. Once the turns have
+ * grown below the reader at the width they had, it carries FloorSelector's
+ * dot (decision 38) and its state is [newActivityLabel]: rewrapping taller
+ * as the thread narrows is not news, though older turns inserted above and
+ * an earlier turn growing are, as a scrolling column cannot tell them from a
+ * turn added below (GAP-393). Activated, it scrolls to the end, at once when
+ * the system's animations are off, and following resumes, to the end
+ * itself until the next send: the reader chose the end, so decision 262's
+ * hold at the question is released (review round 2, fix 1). A keyboard's
+ * focus on it goes to the thread as it goes, pressed or not, and the thread
+ * is no focus stop of its own otherwise.
  */
 @Composable
 fun KozmosAIMessageList(
@@ -167,7 +173,8 @@ fun KozmosAIMessageList(
                 scrolling = scrollState.isScrollInProgress,
                 sends = end.sends,
                 content = end.height,
-                following = follows
+                following = follows,
+                width = end.width
             )
         }.collect { frame ->
             val target = following.next(frame, end.lowestTop(), slack, sentTop)
@@ -206,8 +213,9 @@ fun KozmosAIMessageList(
             modifier = Modifier
                 .fillMaxWidth()
                 // Focusable only while the jump control hands a keyboard's
-                // focus over: React's log at tabIndex -1. No semantics: a
-                // focusable node TalkBack would read as one.
+                // focus over: no focus stop of its own otherwise, where
+                // React's log is one (review round 2, fix 2, React's). No
+                // semantics: a focusable node TalkBack would read as one.
                 .focusProperties { canFocus = handing }
                 .focusRequester(threadFocus)
                 .onFocusChanged { if (!it.isFocused) handing = false }
@@ -218,6 +226,7 @@ fun KozmosAIMessageList(
                 .onGloballyPositioned {
                     end.content = it
                     end.height = it.size.height
+                    end.width = it.size.width
                 }
                 .padding(KozmosDimensions.primitivesLayoutSpacing200),
             verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing200)
@@ -356,7 +365,9 @@ internal data class KozmosThreadFrame(
     /** How tall its turns are, padding and all. */
     val content: Int,
     /** Whether it follows: followLatest. */
-    val following: Boolean
+    val following: Boolean,
+    /** How wide its turns are: read with [content], as they are laid out. */
+    val width: Int = 0
 )
 
 /**
@@ -372,7 +383,8 @@ internal data class KozmosThreadFrame(
  * - A send goes to the end, or to the visitor's lowest message 16 dp below
  *   the top, whichever is higher up.
  * - Otherwise, if the extent or the window changed and the reader is at the
- *   end, it follows, as far as [kozmosThreadStop] says.
+ *   end, it follows, as far as [kozmosThreadStop] says, or to the end once
+ *   the reader has jumped there, until the next send.
  * - Never against a scroll in progress (review round 1, fix 1): a change of
  *   extent or window during one is not taken in, and is judged when the
  *   scroll ends; a send waits for it.
@@ -403,9 +415,21 @@ internal class KozmosThreadFollowing {
     var news = false
         private set
 
-    /** The content's height and the scroll last read, for the news: null until it is measured. */
+    /**
+     * The turns' height and width and the scroll last read, for the news:
+     * null until it is measured.
+     */
     private var seenContent: Int? = null
+    private var seenWidth = 0
     private var seenScrolled = 0
+
+    /**
+     * Whether the reader chose the end with decision 261's control (review
+     * round 2, fix 1): decision 262's hold at the visitor's message is
+     * released, and following goes to the end, until the next send.
+     */
+    var released = false
+        private set
 
     /** Decision 261's control as this leaves it. */
     val jump: KozmosThreadJump get() = KozmosThreadJump(away, away && news)
@@ -421,7 +445,8 @@ internal class KozmosThreadFollowing {
         if (frame.extent != Int.MAX_VALUE) {
             away = frame.extent - (target ?: frame.scrolled) > slack
             if (!away) news = false
-            seenContent = frame.extent + frame.window
+            seenContent = frame.content
+            seenWidth = frame.width
             seenScrolled = frame.scrolled
         }
         return target
@@ -429,23 +454,27 @@ internal class KozmosThreadFollowing {
 
     /**
      * Decision 261's control activated: the reader is at the end from now,
-     * so following resumes as the scroll there ends, and the dot clears.
+     * so following resumes as the scroll there ends, to the end itself until
+     * the next send (review round 2, fix 1), and the dot clears.
      */
     fun jumped() {
         atEnd = true
         news = false
+        released = true
     }
 
     /**
-     * Decision 261: the thread grew, by more than any scroll down since,
-     * under a reader it does not follow. A scrolling column keeps no place
-     * over turns inserted above, so they count too: what the reader was
-     * reading has moved down.
+     * Decision 261: the turns grew, by more than any scroll down since,
+     * under a reader it does not follow, at the width they had (review
+     * round 2, fix 4): rewrapping taller as the thread narrows is not news.
+     * A scrolling column keeps no place over turns inserted above, and
+     * cannot tell them, or an earlier turn growing, from a turn added below,
+     * so they count too (GAP-393).
      */
     private fun noteGrowth(frame: KozmosThreadFrame) {
         val before = seenContent ?: return
-        if ((!atEnd || !frame.following) &&
-            frame.extent + frame.window - before > maxOf(0, frame.scrolled - seenScrolled)
+        if ((!atEnd || !frame.following) && frame.width == seenWidth &&
+            frame.content - before > maxOf(0, frame.scrolled - seenScrolled)
         ) news = true
     }
 
@@ -481,6 +510,7 @@ internal class KozmosThreadFollowing {
         if (opening || pending) {
             pending = false
             landing = true
+            released = false
             extent = frame.extent
             window = frame.window
             return settle(kozmosThreadLand(frame.extent, sent, top), frame, slack)
@@ -490,6 +520,7 @@ internal class KozmosThreadFollowing {
         extent = frame.extent
         window = frame.window
         if (!changed || !atEnd) return null
+        if (released) return settle(frame.extent, frame, slack)
         return settle(kozmosThreadStop(frame.extent, frame.scrolled, maxOf(before, frame.window), sent, top), frame, slack)
     }
 
@@ -535,6 +566,9 @@ internal class KozmosThreadEnd {
 
     /** The turns' height, in px: the thread hears it change. */
     var height by mutableIntStateOf(0)
+
+    /** The turns' width, in px, set with [height]: a rewrap is no news. */
+    var width by mutableIntStateOf(0)
 
     /** How many messages the visitor has sent: the thread hears each. */
     var sends by mutableIntStateOf(0)
