@@ -24,8 +24,9 @@ Native source changes on `main` after the 0.19.0 snapshot below. Nothing here is
   decision 262's hold at the question is released. While its animated scroll is on its way, the thread's growth aims
   it again at the new end, and nothing else moves the reader until it arrives within 16 of the end or the reader moves
   up. A hardware keyboard's focus on it goes to the thread as it goes, pressed or not, from iOS 17; the control losing
-  its focus first, as it goes, no longer refuses the hand-off. The three parameters come after `followLatest`,
-  defaulted, so every call compiles.
+  its focus first, as it goes, no longer refuses the hand-off. The thread's own scroll to its end, which SwiftUI reports
+  short of the end first (529 of 560 as a thread opens), never shows the control on its way. The three parameters come
+  after `followLatest`, defaulted, so every call compiles.
 - **The assistant on SwiftUI: `KozmosAICompanionPanel`, `KozmosAIMessageList`, `KozmosAIMessage`,
   `KozmosUserMessage`, `KozmosAIInputBar` and `KozmosActionCard`, new (decision 70, GAP-141).** React's parts, with
   its words and defaults. The visitor's turn is a theme-fill bubble at the end side and the assistant's an outlined card

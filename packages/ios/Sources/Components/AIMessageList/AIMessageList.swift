@@ -311,10 +311,17 @@ struct KozmosThreadFollowing {
         let move = decide(report, now, before, top, fresh, following)
         // Decision 261: where the move leaves the reader, not where they
         // were, so the control never shows for the frame before a follow.
+        // Nor on the thread's own way there: SwiftUI reports its scroll to
+        // the end over two reports or more, the first short of it (529 of
+        // 560 as a thread opens, round 5), and a reader it keeps at the end
+        // who has not moved up, with nothing else changed, is on that way.
+        // An animated jump's way shows the control until it arrives.
+        let measured = now.content - now.window - now.scrolled > kozmosThreadEndSlack
         switch move {
         case .end: away = false
         case .sent: away = !atEnd
-        case .aim, .stay: away = now.content - now.window - now.scrolled > kozmosThreadEndSlack
+        case .aim: away = measured
+        case .stay: away = measured && !(following && atEnd && choseEnd != .onItsWay)
         }
         if !away { news = false }
         return move

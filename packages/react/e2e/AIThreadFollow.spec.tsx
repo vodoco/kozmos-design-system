@@ -248,8 +248,8 @@ const placements: Array<{
     expected: { width: 360, height: 256 },
   },
   {
-    // The box grows into a flex column's room (flex-1), as the list did:
-    // flex-none holds the height the product gives it.
+    // The box grows into a flex column's room (flex-auto): flex-none
+    // holds the height the product gives it.
     name: "h-64 flex-none in a column 600 tall",
     frame: {
       width: 360,
@@ -673,9 +673,37 @@ test("away from the end, the last turn growing by a style change brings the dot;
 
   const place = await log.evaluate((node) => node.scrollTop);
   await growTurn(log, -1);
+  // The turn is below the fold: its growth paints nothing, and Linux WebKit
+  // runs no rendering update for that, so its ResizeObserver reports it
+  // only once a frame is asked for (round 5).
+  await frames(log);
   await expect(dot, "the last turn growing").toHaveCount(1);
   await expect(jump).toHaveAccessibleDescription("New messages below");
   expect(await log.evaluate((node) => node.scrollTop)).toBe(place);
+});
+
+test("away from the end, the last turn growing in the frame the reader scrolls still brings the dot", async ({
+  mount,
+}) => {
+  const component = await mount(<AIThreadFollowFixture turns={longThread} />);
+  const log = component.getByRole("log");
+  const jump = component.getByRole("button", { name: "Jump to latest" });
+  const dot = jump.locator('span[aria-hidden="true"]');
+  await expect.poll(() => distanceToEnd(log)).toBeLessThanOrEqual(1);
+  await log.evaluate((node) => {
+    node.scrollTop = 40;
+  });
+  await expect(jump).toBeVisible();
+  await frames(log);
+  // The scroll event comes before the ResizeObserver in the frame: what the
+  // scroll records must not hide the growth from it.
+  await log.evaluate((node) => {
+    ([...node.children] as HTMLElement[]).at(-1)!.style.paddingBottom = "240px";
+    node.scrollTop += 10;
+  });
+  await frames(log);
+  await expect(dot).toHaveCount(1);
+  expect(await log.evaluate((node) => node.scrollTop)).toBe(50);
 });
 
 test("with a question in view, the last turn growing by a style change still stops with the question 16 below the top", async ({

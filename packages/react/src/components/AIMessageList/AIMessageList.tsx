@@ -282,8 +282,32 @@ const AIMessageList = React.forwardRef<HTMLDivElement, AIMessageListProps>(
         node.scrollTo({ top: bottom(), behavior: "smooth" });
         record();
       };
+      // Something new below a reader the thread does not follow (decision
+      // 261): the thread grew since it was last measured, and its last turn
+      // is new, or grew at the width the thread had, as on SwiftUI and
+      // Compose. Older history inserted above (which Chromium keeps a
+      // mid-scroll reader's place over, and WebKit never does), an earlier
+      // turn growing, and turns rewrapping as the box resizes are not.
+      const grew = () => {
+        const last = node.lastElementChild as HTMLElement | null;
+        if (
+          (!seen.atEnd || !followLatest) &&
+          node.scrollHeight > seen.content + 0.5 &&
+          (last != seen.last ||
+            (node.clientWidth == seen.width &&
+              (last?.offsetHeight ?? 0) > seen.tall))
+        )
+          seen.news = true;
+      };
       const scrolled = () => {
-        if (!leave() && toEnd() <= AT_END) {
+        // Growth the observers have not reported yet is judged first: this
+        // scroll's record would hide it from them. A turn below the fold
+        // growing by its style paints nothing, and Linux WebKit runs no
+        // rendering update for that, so its ResizeObserver reports the
+        // growth only in the next one, which may be this scroll's.
+        const up = leave();
+        grew();
+        if (!up && toEnd() <= AT_END) {
           seen.atEnd = true;
           // Where the browser does not say when a scroll ends, a jump has
           // arrived within AT_END of the end.
@@ -300,21 +324,7 @@ const AIMessageList = React.forwardRef<HTMLDivElement, AIMessageListProps>(
       const changed = () => {
         // A move up the scroll event has not reported yet.
         leave();
-        // Something new below a reader the thread does not follow (decision
-        // 261): the thread grew, and its last turn is new, or grew at the
-        // width the thread had, as on SwiftUI and Compose. Older history
-        // inserted above (which Chromium keeps a mid-scroll reader's place
-        // over, and WebKit never does), an earlier turn growing, and turns
-        // rewrapping as the box resizes are not.
-        const last = node.lastElementChild as HTMLElement | null;
-        if (
-          (!seen.atEnd || !followLatest) &&
-          node.scrollHeight > seen.content + 0.5 &&
-          (last != seen.last ||
-            (node.clientWidth == seen.width &&
-              (last?.offsetHeight ?? 0) > seen.tall))
-        )
-          seen.news = true;
+        grew();
         if (seen.atEnd && followLatest) {
           if (seen.jumped > 1) aim();
           else follow();
@@ -400,16 +410,24 @@ const AIMessageList = React.forwardRef<HTMLDivElement, AIMessageListProps>(
       <AIMessageListThreadContext.Provider value={thread}>
         {/* The thread's box: its place in the product's layout, which
           the product's className and style give it, and the jump control
-          floats in (decision 261). */}
-        <div
-          className={cn("relative flex min-h-0 flex-1 flex-col", className)}
-          style={style}
-        >
-          {/* The log fills the box, and takes its corners, so its focus
-            ring follows a radius the product gives the box. It is relative:
-            what a turn positions (its hidden "You said") stays in the log's
-            scroll, not in the box. */}
-          <DensityScope density="touch" asChild>
+          floats in (decision 261). The root, so the log and the control
+          both keep the SDK's touch geometry. In a flex column it grows
+          from its content's height (flex-auto): from a basis of 0%, WebKit
+          in quirks mode kept the height a conversation first had where
+          its container's height was auto, so a sheet fitted to the
+          assistant never grew with it. */}
+        <DensityScope density="touch" asChild>
+          <div
+            className={cn(
+              "relative flex min-h-0 flex-auto flex-col",
+              className,
+            )}
+            style={style}
+          >
+            {/* The log fills the box, and takes its corners, so its focus
+              ring follows a radius the product gives the box. It is
+              relative: what a turn positions (its hidden "You said") stays
+              in the log's scroll, not in the box. */}
             <div
               aria-live="polite"
               aria-label={label}
@@ -424,33 +442,33 @@ const AIMessageList = React.forwardRef<HTMLDivElement, AIMessageListProps>(
             >
               {children}
             </div>
-          </DensityScope>
-          {jumpToLatest && jump ? (
-            // Outside the log, so it is never announced as a turn: its name,
-            // and the news as its description, are read when it is reached.
-            // Centred 16 above the thread's bottom.
-            <FloatingActionButton
-              aria-describedby={newsId}
-              aria-label={jumpToLatestLabel}
-              className="absolute inset-x-0 bottom-4 mx-auto"
-              onClick={() => toLatest.current()}
-              ref={control}
-              size="sm"
-              type="button"
-              variant="secondary"
-            >
-              <ArrowDown className={FLOATING_ACTION_BUTTON_PLUS_CLASS} />
-              {jump > 1 ? (
-                // FloorSelector's dot (decision 38): the theme's primary with
-                // a halo of the surface, at the top end corner.
-                <span aria-hidden="true" className={USER_LEVEL_DOT_CLASS} />
-              ) : null}
-              <span hidden id={newsId}>
-                {jump > 1 ? newActivityLabel : null}
-              </span>
-            </FloatingActionButton>
-          ) : null}
-        </div>
+            {jumpToLatest && jump ? (
+              // Outside the log, so it is never announced as a turn: its name,
+              // and the news as its description, are read when it is reached.
+              // Centred 16 above the thread's bottom.
+              <FloatingActionButton
+                aria-describedby={newsId}
+                aria-label={jumpToLatestLabel}
+                className="absolute inset-x-0 bottom-4 mx-auto"
+                onClick={() => toLatest.current()}
+                ref={control}
+                size="sm"
+                type="button"
+                variant="secondary"
+              >
+                <ArrowDown className={FLOATING_ACTION_BUTTON_PLUS_CLASS} />
+                {jump > 1 ? (
+                  // FloorSelector's dot (decision 38): the theme's primary with
+                  // a halo of the surface, at the top end corner.
+                  <span aria-hidden="true" className={USER_LEVEL_DOT_CLASS} />
+                ) : null}
+                <span hidden id={newsId}>
+                  {jump > 1 ? newActivityLabel : null}
+                </span>
+              </FloatingActionButton>
+            ) : null}
+          </div>
+        </DensityScope>
       </AIMessageListThreadContext.Provider>
     );
   },

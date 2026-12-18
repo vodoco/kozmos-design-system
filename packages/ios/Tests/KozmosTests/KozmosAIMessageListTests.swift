@@ -455,6 +455,21 @@ final class KozmosAIMessageListTests: XCTestCase {
         XCTAssertEqual(thread.jump, KozmosThreadJump(), "the frame before the follow lands")
     }
 
+    /// The thread's own scroll to the end reaches it over two reports on
+    /// iOS, the first short of it (round 5: 529 of 560 as a thread opened,
+    /// which CI's slow runner held long enough to read): the control never
+    /// shows on the way. A reader's scroll up from the end still shows it.
+    func testTheJumpNeverShowsWhileTheThreadsOwnScrollLands() {
+        var thread = KozmosThreadFollowing()
+        XCTAssertEqual(thread.next(report(0, content: 960), following: true), .end, "as it opens")
+        XCTAssertEqual(thread.next(report(529, content: 960), following: true), .stay)
+        XCTAssertEqual(thread.jump, KozmosThreadJump(), "31 short of the end, on the thread's way there")
+        XCTAssertEqual(thread.next(report(560, content: 960), following: true), .stay)
+        XCTAssertEqual(thread.jump, KozmosThreadJump(), "at the end")
+        _ = thread.next(report(500, content: 960), following: true)
+        XCTAssertEqual(thread.jump, KozmosThreadJump(shown: true, news: false), "the reader scrolled up")
+    }
+
     /// Where decision 262 stops following at the visitor's question, the
     /// control shows, and the reply growing below brings its dot.
     func testTheJumpShowsWhereFollowingStopsAtAQuestion() {
@@ -779,6 +794,24 @@ final class KozmosAIMessageListTests: XCTestCase {
         await kozmosAssistantSettle()
     }
 
+    /// How long `holds` took to hold, read every 20 ms for up to `seconds`,
+    /// or nil if it never did. The hosted thread hears its geometry a layout
+    /// pass or more after a change, which a slow runner takes longer than
+    /// `kozmosAssistantSettle`'s 300 ms to make: a state that comes late is
+    /// told from one that never comes. A wait past 300 ms is printed.
+    @MainActor private func waited(
+        _ what: String, _ seconds: Double = 3, until holds: () -> Bool
+    ) async -> Double? {
+        let start = Date()
+        while !holds() {
+            guard Date().timeIntervalSince(start) < seconds else { return nil }
+            try? await Task.sleep(nanoseconds: 20_000_000)
+        }
+        let took = Date().timeIntervalSince(start)
+        if took > 0.3 { print("KozmosAIMessageListTests: \(what) after \(Int(took * 1000)) ms") }
+        return took
+    }
+
     /// It opens at its end, and while the reader is there it follows a new
     /// turn and a reply that grows, even by far more than 16 at once: at the
     /// end is judged from before the growth.
@@ -1079,29 +1112,37 @@ final class KozmosAIMessageListTests: XCTestCase {
     /// The control, as VoiceOver finds it: none at the end; scrolled up, it
     /// is "Jump to latest", a button, with no value until a turn arrives
     /// below, then "New messages below". Activated, the thread lands at its
-    /// end, the control goes, and following resumes.
+    /// end, the control goes, and following resumes. Each state the thread's
+    /// reports bring is waited for, up to 3 s (`waited`): on CI's slow runner
+    /// one read 300 ms after hosting found the control still shown at the
+    /// end (round 5).
     @MainActor func testTheJumpControlShowsWithItsNewsAndLandsAtTheEnd() async throws {
         let thread = Thread(Self.earlier)
         let host = FollowHost(thread: thread, window: Window(), follow: true, probe: Probe())
         try await inspectAccessibility(host, size: CGSize(width: 390, height: 640)) { root in
             let scroll = Scroll(view: try XCTUnwrap(self.scrollView(in: root), "no scroll view"))
             let named = { self.accessibilityElements(root).filter { $0.accessibilityLabel == "Jump to latest" } }
-            XCTAssertTrue(named().isEmpty, "at the end: \(scroll.described)")
+            let shown = { named().isEmpty ? "no control" : "the control shown" }
+            let opened = await self.waited("opened at the end with no control") {
+                scroll.end > 200 && scroll.fromEnd <= 16 && named().isEmpty
+            }
+            XCTAssertNotNil(opened, "at the end with no control, within 3 s: \(scroll.described), \(shown())")
             await self.scroll(scroll, to: 100)
+            _ = await self.waited("the control shown") { !named().isEmpty }
             let control = try XCTUnwrap(named().first, "scrolled up:\n\(self.describeAccessibility(root))")
             XCTAssertTrue(control.accessibilityTraits.contains(.button))
             XCTAssertEqual(control.accessibilityValue ?? "", "", "nothing new yet")
             thread.turns.append(.reply("Boots is open until 22:00.", .complete))
-            await kozmosAssistantSettle()
+            let news = await self.waited("the news") { named().first?.accessibilityValue == "New messages below" }
+            XCTAssertNotNil(news, "New messages below, within 3 s: \(String(describing: named().first?.accessibilityValue))")
             XCTAssertEqual(scroll.offset, 100, accuracy: 1, "the reader kept their place: \(scroll.described)")
-            XCTAssertEqual(named().first?.accessibilityValue, "New messages below")
             XCTAssertTrue(named().first?.accessibilityActivate() ?? false, "the control took no press")
-            await kozmosAssistantSettle()
-            XCTAssertEqual(scroll.fromEnd, 0, accuracy: 1, "landed: \(scroll.described)")
-            XCTAssertTrue(named().isEmpty, "gone at the end")
+            let landed = await self.waited("landed") { abs(scroll.fromEnd) <= 1 && named().isEmpty }
+            XCTAssertNotNil(landed, "landed with the control gone, within 3 s: \(scroll.described), \(shown())")
+            let end = scroll.end
             thread.turns.append(.reply(Self.longReply, .streaming))
-            await kozmosAssistantSettle()
-            XCTAssertEqual(scroll.fromEnd, 0, accuracy: 1, "following again: \(scroll.described)")
+            let following = await self.waited("following again") { scroll.end > end + 50 && abs(scroll.fromEnd) <= 1 }
+            XCTAssertNotNil(following, "following again, within 3 s: \(scroll.described)")
         }
     }
 
@@ -1128,28 +1169,39 @@ final class KozmosAIMessageListTests: XCTestCase {
         try await inspectAccessibility(host, size: CGSize(width: 390, height: 640)) { root in
             let scroll = Scroll(view: try XCTUnwrap(self.scrollView(in: root), "no scroll view"))
             let named = { self.accessibilityElements(root).filter { $0.accessibilityLabel == "Jump to latest" } }
+            let shown = { named().isEmpty ? "no control" : "the control shown" }
+            var end = scroll.end
             thread.turns.append(.visitor(Self.question))
-            await kozmosAssistantSettle()
+            let asked = await self.waited("the question sent") { scroll.end > end && abs(scroll.fromEnd) <= 1 }
+            XCTAssertNotNil(asked, "the question in, at the end, within 3 s: \(scroll.described)")
+            end = scroll.end
             thread.turns.append(.reply(Self.reply(2), .streaming))
-            await kozmosAssistantSettle()
+            let started = await self.waited("the reply started") {
+                scroll.end > end && probe.top != nil && abs(scroll.fromEnd) <= 1
+            }
+            XCTAssertNotNil(started, "the reply under the question, at the end, within 3 s: \(scroll.described)")
             // The reader moves up a little as the reply starts.
             await self.scroll(scroll, to: scroll.offset - 100)
+            _ = await self.waited("the control shown") { !named().isEmpty }
             let control = try XCTUnwrap(named().first, "the control shows:\n\(self.describeAccessibility(root))")
             XCTAssertTrue(control.accessibilityActivate(), "the control took no press")
-            await kozmosAssistantSettle()
-            XCTAssertEqual(scroll.fromEnd, 0, accuracy: 1, "landed at the end: \(scroll.described)")
-            XCTAssertTrue(named().isEmpty, "the control went")
+            let landed = await self.waited("landed") { abs(scroll.fromEnd) <= 1 && named().isEmpty }
+            XCTAssertNotNil(landed, "landed with the control gone, within 3 s: \(scroll.described), \(shown())")
             let question = try XCTUnwrap(probe.top)
             XCTAssertTrue((0..<400).contains(question), "the question is in view at the end, for the hold to apply: \(question)")
             var held: [String] = []
             for sentences in stride(from: 6, through: 42, by: 4) {
+                end = scroll.end
                 thread.turns[thread.turns.count - 1] = .reply(Self.reply(sentences), .streaming)
-                await kozmosAssistantSettle()
-                if abs(scroll.fromEnd) > 1 {
+                let followed = await self.waited("followed at \(sentences) sentences") {
+                    scroll.end > end + 0.5 && abs(scroll.fromEnd) <= 1
+                }
+                if followed == nil {
                     held.append("\(sentences) sentences: \(scroll.described), the question at \(probe.top ?? .nan)")
+                    break
                 }
             }
-            XCTAssertEqual(held, [], "following on, to the end")
+            XCTAssertEqual(held, [], "following on, to the end, each step within 3 s")
             XCTAssertLessThan(try XCTUnwrap(probe.top), 0, "the question went above the top: the hold is released")
         }
     }
@@ -1164,16 +1216,19 @@ final class KozmosAIMessageListTests: XCTestCase {
             let scroll = Scroll(view: try XCTUnwrap(self.scrollView(in: root), "no scroll view"))
             let named = { self.accessibilityElements(root).filter { $0.accessibilityLabel == "Jump to latest" } }
             await self.scroll(scroll, to: 100)
-            XCTAssertEqual(named().first?.accessibilityValue ?? "", "", "nothing new yet")
+            _ = await self.waited("the control shown") { !named().isEmpty }
+            XCTAssertEqual(try XCTUnwrap(named().first, "scrolled up").accessibilityValue ?? "", "", "nothing new yet")
             let before = scroll.end
             window.width = 240
+            let rewrapped = await self.waited("rewrapped") { scroll.end > before }
+            XCTAssertNotNil(rewrapped, "the turns rewrapped taller, within 3 s: \(scroll.described)")
+            // Nothing is to come: what a slow report would bring is given a settle.
             await kozmosAssistantSettle()
-            XCTAssertGreaterThan(scroll.end, before, "the turns rewrapped taller: \(scroll.described)")
             XCTAssertEqual(scroll.offset, 100, accuracy: 1, "the reader kept their place: \(scroll.described)")
-            XCTAssertEqual(named().first?.accessibilityValue ?? "", "", "a rewrap is no news")
+            XCTAssertEqual(try XCTUnwrap(named().first, "still away").accessibilityValue ?? "", "", "a rewrap is no news")
             thread.turns.append(.reply("Boots is open until 22:00.", .complete))
-            await kozmosAssistantSettle()
-            XCTAssertEqual(named().first?.accessibilityValue, "New messages below")
+            let news = await self.waited("the news") { named().first?.accessibilityValue == "New messages below" }
+            XCTAssertNotNil(news, "New messages below, within 3 s: \(String(describing: named().first?.accessibilityValue))")
         }
     }
 
