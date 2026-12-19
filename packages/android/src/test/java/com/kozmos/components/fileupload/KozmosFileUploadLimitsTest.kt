@@ -41,8 +41,10 @@ class KozmosFileUploadLimitsTest {
 
     private fun doc(id: Int) = Uri.parse("content://com.example.documents/document/$id")
 
-    /** A document provider that names and sizes each document. */
+    /** A document provider that names and sizes each document, counting what it is asked. */
     private class Documents(private val files: Map<Uri, Pair<String, Long>>) : ContentProvider() {
+        /** How many times each document was asked for. */
+        val asked = java.util.concurrent.ConcurrentHashMap<Uri, Int>()
         override fun onCreate() = true
         override fun query(
             uri: Uri,
@@ -51,6 +53,7 @@ class KozmosFileUploadLimitsTest {
             selectionArgs: Array<out String>?,
             sortOrder: String?
         ): Cursor {
+            asked.merge(uri, 1, Int::plus)
             val columns = projection ?: arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE)
             return MatrixCursor(columns).apply {
                 files[uri]?.let { (name, size) ->
@@ -142,6 +145,28 @@ class KozmosFileUploadLimitsTest {
             // its name, as React's.
             assertEquals("the refusal goes once a file is held", listOf("Tap to upload file", "Lageplan.pdf", "100 B"), shown())
             assertEquals(listOf(small), selected)
+        }
+    }
+
+    /**
+     * A provider may answer over the network: each file picked is asked for
+     * once, its name and its size, with maxSize or without. With maxSize the
+     * sizes read to check the limit were read again to hold the files.
+     */
+    @Test fun eachFilePickedIsAskedOfItsProviderOnce() {
+        val files = (1..2).map { doc(it) }
+        for (maxSize in listOf(2048L, null)) {
+            val documents = Documents(files.mapIndexed { i, uri -> uri to ("plan-${i + 1}.pdf" to 100L) }.toMap())
+            upload(documents, Picker(listOf(files)), { KozmosFileUpload(maxSize = maxSize, maxFiles = 2) {} }) {
+                frames(2)
+                pick()
+                framesUntil { shown() == listOf("Tap to upload file", "plan-1.pdf", "100 B", "plan-2.pdf", "100 B") }
+                assertEquals(listOf("Tap to upload file", "plan-1.pdf", "100 B", "plan-2.pdf", "100 B"), shown())
+                // Time for a second ask to come, had one been sent.
+                Thread.sleep(100)
+                frames(2)
+                assertEquals("maxSize $maxSize: how many times each file was asked for", files.associateWith { 1 }, documents.asked.toMap())
+            }
         }
     }
 

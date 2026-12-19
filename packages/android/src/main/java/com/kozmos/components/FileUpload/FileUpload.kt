@@ -334,7 +334,9 @@ fun KozmosFileUpload(
     val latest = remember { AtomicInteger() }
     val countLimit = fileUploadMaxFiles(preview, maxFiles, multiple)
 
-    val hold: (List<Uri>) -> Unit = { uris ->
+    // [read]: each file's name and size, where the provider has been asked
+    // for them already, to check a limit: it is not asked again.
+    val hold: (List<Uri>, List<Pair<String?, Long?>>?) -> Unit = hold@{ uris, read ->
         // The file's own name, as React shows a File's name. The URI's last
         // segment shows until it arrives, and stays where the provider
         // gives none: for a document provider's URI it is the document's
@@ -343,9 +345,13 @@ fun KozmosFileUpload(
         // English "Selected File" it fell back to is gone.
         val pick = latest.incrementAndGet()
         refusal = null
-        held = uris.map { KozmosFileUploadHeldFile(it, it.lastPathSegment.orEmpty()) }
+        held = uris.mapIndexed { index, uri ->
+            val (name, size) = read?.getOrNull(index) ?: (null to null)
+            KozmosFileUploadHeldFile(uri, name ?: uri.lastPathSegment.orEmpty(), size)
+        }
         onFilesChange?.invoke(uris)
         onFileSelected(uris.first())
+        if (read != null) return@hold
         val resolver = context.contentResolver
         // Asked off the main thread: a provider may answer over the network.
         // The size, as React's row says a File's, comes with the name.
@@ -366,7 +372,7 @@ fun KozmosFileUpload(
             return@receive
         }
         if (maxSize == null) {
-            hold(uris)
+            hold(uris, null)
             return@receive
         }
         // The sizes, and the names a refusal says, from the provider, off
@@ -374,15 +380,12 @@ fun KozmosFileUpload(
         val resolver = context.contentResolver
         val pick = latest.incrementAndGet()
         scope.launch {
-            val picked = withContext(Dispatchers.IO) {
-                uris.map { uri ->
-                    val (name, size) = metadataOf(resolver, uri)
-                    FileUploadPicked(name ?: uri.lastPathSegment.orEmpty(), size)
-                }
-            }
+            val read = withContext(Dispatchers.IO) { uris.map { uri -> metadataOf(resolver, uri) } }
             if (latest.get() != pick) return@launch
+            val picked = uris.zip(read) { uri, (name, size) -> FileUploadPicked(name ?: uri.lastPathSegment.orEmpty(), size) }
             val reason = fileUploadRefusal(picked, countLimit, maxSize, tooManyFilesLabel, tooLargeLabel)
-            if (reason != null) refusal = reason else hold(uris)
+            // Held with what was read: the provider is asked once a file.
+            if (reason != null) refusal = reason else hold(uris, read)
         }
     }
 
