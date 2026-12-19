@@ -1,5 +1,7 @@
 package com.kozmos.components.otpinput
 
+import com.kozmos.components.fieldwrapper.kozmosFieldLabelColor
+import com.kozmos.components.fieldwrapper.kozmosFieldMessageColor
 import com.kozmos.components.fieldwrapper.KozmosFieldState
 import com.kozmos.components.fieldwrapper.kozmosFieldState
 import androidx.compose.foundation.background
@@ -128,11 +130,9 @@ fun KozmosOTPInput(
         !enabled -> KozmosThemeTokens.primitivesColorsForeground500
         else -> MaterialTheme.colorScheme.onSurface
     }
-    val helperColor = when {
-        !enabled -> KozmosThemeTokens.primitivesColorsForeground500
-        statusColor != null -> statusColor
-        else -> KozmosThemeTokens.primitivesColorsForeground400
-    }
+    // The message keeps the status, or foreground/400 at rest, disabled or
+    // not, as React's FieldWrapper draws it: only the field dims.
+    val helperColor = kozmosFieldMessageColor(effectiveStatus)
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -142,7 +142,9 @@ fun KozmosOTPInput(
             Text(
                 text = label,
                 style = MaterialTheme.typography.bodyMedium,
-                color = statusColor ?: textColor,
+                // The status's text role, or the words' colour at rest,
+                // disabled or not, as React's label (decision 255).
+                color = kozmosFieldLabelColor(effectiveStatus),
                 // The field's name, said with the field: not heard before it.
                 modifier = Modifier.clearAndSetSemantics {}
             )

@@ -15,6 +15,12 @@ import XCTest
 ///   the Button's own, as React's disabled outline wins over
 ///   `border-destructive`.
 ///
+/// Input and the fields drawn with its colours (PasswordInput, NumberInput,
+/// OTPInput, Combobox, MultiSelect, ChipInput, ColorPicker and the date,
+/// time and date range pickers) are held to the same: none of React's reads
+/// `disabled` for its label or its message (`peer-disabled` dims only a
+/// checkbox's, a radio's and a switch's words, `.kozmos-label`).
+///
 /// SwiftUI drew a disabled part's label and message in foreground 500, so a
 /// disabled field in a status said it in grey; Search stayed background 0;
 /// FileUpload drew its drop area as enabled, and the status's edge over its
@@ -67,6 +73,43 @@ final class KozmosFieldDisabledStatusTests: XCTestCase {
             ("FileUpload", all, { s, l, m in
                 AnyView(KozmosFileUpload(label: l, helperText: m, status: s).disabled(true))
             }),
+        ] + inputFamily.map { ($0.name, all, $0.draw) }
+    }
+
+    /// Input's family, disabled, `m` its helper text, in the status's role.
+    @MainActor private var inputFamily: [(name: String, draw: Draw)] {
+        [
+            ("Input", { s, l, m in AnyView(KozmosInput(text: .constant(""), label: l, disabled: true, status: s, helperText: m)) }),
+            ("PasswordInput", { s, l, m in
+                AnyView(KozmosPasswordInput(text: .constant(""), label: l, disabled: true, status: s, helperText: m))
+            }),
+            ("NumberInput", { s, l, m in
+                AnyView(KozmosNumberInput(value: .constant(nil), label: l, disabled: true, status: s, helperText: m))
+            }),
+            ("OTPInput", { s, l, m in
+                AnyView(KozmosOTPInput(length: 4, value: .constant(""), label: l, disabled: true, status: s, helperText: m))
+            }),
+            ("Combobox", { s, l, m in
+                AnyView(KozmosCombobox(options: [], label: l, placeholder: "", disabled: true, status: s, helperText: m))
+            }),
+            ("MultiSelect", { s, l, m in
+                AnyView(KozmosMultiSelect(options: [], label: l, placeholder: "", disabled: true, status: s, helperText: m))
+            }),
+            ("ChipInput", { s, l, m in
+                AnyView(KozmosChipInput(values: .constant([]), label: l, disabled: true, status: s, helperText: m))
+            }),
+            ("ColorPicker", { s, l, m in AnyView(KozmosColorPicker(label: l, helperText: m, disabled: true, status: s)) }),
+            ("DatePicker", { s, l, m in
+                AnyView(KozmosDatePicker(selection: .constant(Date(timeIntervalSince1970: 1_769_299_200)), label: l ?? "",
+                                         helperText: m, status: s, disabled: true))
+            }),
+            ("TimePicker", { s, l, m in
+                AnyView(KozmosTimePicker(selection: .constant(Date(timeIntervalSince1970: 1_769_299_200)), label: l ?? "",
+                                         helperText: m, status: s, disabled: true))
+            }),
+            ("DateRangePicker", { s, l, m in
+                AnyView(KozmosDateRangePicker(label: l, helperText: m, disabled: true, status: s))
+            }),
         ]
     }
 
@@ -118,6 +161,24 @@ final class KozmosFieldDisabledStatusTests: XCTestCase {
             }
         }
         XCTAssertEqual(wrong, [], "disabled parts whose label or message is not their status's")
+    }
+
+    /// Disabled at rest, Input's family draws its helper text in foreground
+    /// 400, as enabled and as React's: what the helper adds of it, the field
+    /// drawing its own (a placeholder, a mark) with it or without.
+    @MainActor func testADisabledFieldsHelperTextIsForeground400AsAtRest() throws {
+        var wrong: [String] = []
+        for scheme in [ColorScheme.light, .dark] {
+            let theme = scheme == .dark ? "dark" : "light"
+            for part in inputFamily {
+                let with = try count(draw(part.draw(.default, nil, "Use the floor's code."), in: scheme),
+                                     KozmosColors.primitivesColorsForeground400, in: scheme, tolerance: 12)
+                let without = try count(draw(part.draw(.default, nil, nil), in: scheme),
+                                        KozmosColors.primitivesColorsForeground400, in: scheme, tolerance: 12)
+                if with - without <= 10 { wrong.append("\(part.name), \(theme): \(with - without) pixels of foreground 400 in its helper text") }
+            }
+        }
+        XCTAssertEqual(wrong, [], "disabled fields whose helper text is not foreground 400")
     }
 
     /// Disabled, Search is filled background 100 with its edge as enabled.

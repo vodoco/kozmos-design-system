@@ -16,7 +16,20 @@ import com.kozmos.components.DrawnPixels
 import com.kozmos.components.KeptFrames
 import com.kozmos.components.drawn
 import com.kozmos.components.pixelsPaparazzi
+import com.kozmos.components.chipinput.KozmosChipInput
+import com.kozmos.components.colorpicker.KozmosColorPicker
+import com.kozmos.components.combobox.KozmosCombobox
+import com.kozmos.components.datepicker.KozmosDatePicker
+import com.kozmos.components.daterangepicker.KozmosDateRangePicker
+import com.kozmos.components.daterangepicker.KozmosDateRangeValue
+import com.kozmos.components.input.KozmosInput
+import com.kozmos.components.input.KozmosInputStatus
+import com.kozmos.components.multiselect.KozmosMultiSelect
+import com.kozmos.components.numberinput.KozmosNumberInput
+import com.kozmos.components.otpinput.KozmosOTPInput
+import com.kozmos.components.passwordinput.KozmosPasswordInput
 import com.kozmos.components.search.KozmosSearch
+import com.kozmos.components.timepicker.KozmosTimePicker
 import com.kozmos.components.segmentedcontrol.KozmosSegmentedControl
 import com.kozmos.components.select.KozmosSelect
 import com.kozmos.components.select.KozmosSelectTrigger
@@ -38,6 +51,14 @@ import org.junit.Test
  * label and the message in foreground/500 once disabled, so a disabled field
  * in error said its error in grey, and Search kept Material's disabled field,
  * clear, with its grey outline.
+ *
+ * Input and the fields drawn with its colours, PasswordInput, NumberInput,
+ * OTPInput, Combobox, MultiSelect, ChipInput, ColorPicker and the date and
+ * time pickers, did the same (review of N3): their label in foreground/500
+ * at rest, and their message, the helper text or the error's words, in
+ * foreground/500 in every status. React's are FieldWrapper's, and none of
+ * their labels reads `disabled` (`peer-disabled` dims only a checkbox's,
+ * a radio's and a switch's words, `.kozmos-label`).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 class KozmosFieldDisabledStatusTest {
@@ -85,6 +106,54 @@ class KozmosFieldDisabledStatusTest {
             KozmosSegmentedControl(options = listOf("Walk", "Lift"), selectedIndex = 0, onOptionSelected = {}, enabled = false,
                 label = label, error = inError, errorMessage = message)
         },
+        // Input's family: [message] is the error's words in error, else the
+        // helper text.
+        "Input" to { label, inError, message ->
+            KozmosInput(value = "", onValueChange = {}, enabled = false, label = label, error = inError,
+                helperText = message.takeUnless { inError }, errorMessage = message.takeIf { inError })
+        },
+        "PasswordInput" to { label, inError, message ->
+            KozmosPasswordInput(value = "", onValueChange = {}, enabled = false, label = label, error = inError,
+                helperText = message.takeUnless { inError }, errorMessage = message.takeIf { inError })
+        },
+        "NumberInput" to { label, inError, message ->
+            KozmosNumberInput(value = null, onValueChange = {}, enabled = false, label = label, error = inError,
+                helperText = message.takeUnless { inError }, errorMessage = message.takeIf { inError })
+        },
+        "OTPInput" to { label, inError, message ->
+            KozmosOTPInput(value = "", onValueChange = {}, length = 4, enabled = false, label = label, error = inError,
+                helperText = message.takeUnless { inError }, errorMessage = message.takeIf { inError })
+        },
+        "Combobox" to { label, inError, message ->
+            KozmosCombobox(value = "", onValueChange = { _, _ -> }, inputValue = "", onInputValueChange = {}, options = emptyList(),
+                placeholder = "", enabled = false, label = label, error = inError,
+                helperText = message.takeUnless { inError }, errorMessage = message.takeIf { inError })
+        },
+        "MultiSelect" to { label, inError, message ->
+            KozmosMultiSelect(selectedValues = emptyList(), onValueChange = {}, searchValue = "", onSearchValueChange = {},
+                options = emptyList(), placeholder = "", enabled = false, label = label, error = inError,
+                helperText = message.takeUnless { inError }, errorMessage = message.takeIf { inError })
+        },
+        "ChipInput" to { label, inError, message ->
+            KozmosChipInput(values = emptyList(), onValuesChange = {}, enabled = false, label = label, error = inError,
+                helperText = message.takeUnless { inError }, errorMessage = message.takeIf { inError })
+        },
+        "ColorPicker" to { label, inError, message ->
+            KozmosColorPicker(value = "", onValueChange = {}, enabled = false, label = label, helperText = message,
+                status = if (inError) KozmosInputStatus.Error else KozmosInputStatus.Default)
+        },
+        "DatePicker" to { label, inError, message ->
+            KozmosDatePicker(date = null, onDateSelected = {}, enabled = false, label = label ?: "", helperText = message,
+                status = if (inError) KozmosInputStatus.Error else KozmosInputStatus.Default)
+        },
+        "TimePicker" to { label, inError, message ->
+            KozmosTimePicker(time = null, onTimeSelected = {}, enabled = false, label = label ?: "", helperText = message,
+                status = if (inError) KozmosInputStatus.Error else KozmosInputStatus.Default)
+        },
+        "DateRangePicker" to { label, inError, message ->
+            KozmosDateRangePicker(value = KozmosDateRangeValue(), onValueChange = {}, enabled = false, label = label,
+                helperText = message, status = if (inError) KozmosInputStatus.Error else KozmosInputStatus.Default)
+        },
         "Select" to { _, inError, message ->
             KozmosSelect(expanded = false, onExpandedChange = {}, trigger = {
                 KozmosSelectTrigger(value = "Level 2", placeholder = "Choose a floor", enabled = false,
@@ -109,6 +178,27 @@ class KozmosFieldDisabledStatusTest {
             }
         }
         assertEquals("disabled parts whose label or message is not their status's", emptyList<String>(), wrong)
+    }
+
+    /** Input's family takes helper text: disabled at rest, it is foreground/400, as React's. */
+    private val helped = setOf(
+        "Input", "PasswordInput", "NumberInput", "OTPInput", "Combobox", "MultiSelect", "ChipInput",
+        "ColorPicker", "DatePicker", "TimePicker", "DateRangePicker"
+    )
+
+    @Test fun aDisabledFieldsHelperTextIsForeground400AsAtRest() {
+        val wrong = mutableListOf<String>()
+        for (dark in listOf(false, true)) {
+            val theme = if (dark) "dark" else "light"
+            for ((name, part) in parts.filter { it.first in helped }) {
+                val muted: (Inks) -> (Int) -> Boolean = { i -> { DrawnPixels.matches(it, i.muted, 12) } }
+                // What the helper text adds: the field draws its own
+                // foreground/400 (a placeholder, a mark) with it or without.
+                val helper = draw(dark, muted) { part(null, false, "Use the floor's code.") } - draw(dark, muted) { part(null, false, null) }
+                if (helper < 20) wrong += "$name, $theme: $helper pixels of foreground/400 in its helper text, disabled"
+            }
+        }
+        assertEquals("disabled fields whose helper text is not foreground/400", emptyList<String>(), wrong)
     }
 
     @Test fun aDisabledSearchIsFilledMutedAndKeepsItsEdge() {

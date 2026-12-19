@@ -1,5 +1,7 @@
 package com.kozmos.components.daterangepicker
 
+import com.kozmos.components.fieldwrapper.kozmosFieldLabelColor
+import com.kozmos.components.fieldwrapper.kozmosFieldMessageColor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -139,11 +141,9 @@ fun KozmosDateRangePicker(
     val dates = DateTimeFormatter.ofLocalizedDate(FormatStyle.SHORT)
         .withLocale(appLocale)
         .withDecimalStyle(DecimalStyle.of(appLocale))
-    val helperColor = when {
-        !enabled -> KozmosThemeTokens.primitivesColorsForeground500
-        statusColor != null -> statusColor
-        else -> KozmosThemeTokens.primitivesColorsForeground400
-    }
+    // The message keeps the status, or foreground/400 at rest, disabled or
+    // not, as React's FieldWrapper draws it: only the field dims.
+    val helperColor = kozmosFieldMessageColor(status)
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -153,11 +153,9 @@ fun KozmosDateRangePicker(
             Text(
                 text = label,
                 style = MaterialTheme.typography.bodyMedium,
-                color = statusColor ?: if (enabled) {
-                    KozmosThemeTokens.primitivesColorsForeground100
-                } else {
-                    KozmosThemeTokens.primitivesColorsForeground500
-                }
+                // The status's text role, or foreground/100 at rest, disabled
+                // or not, as React's label (decision 255).
+                color = kozmosFieldLabelColor(status)
             )
         }
 

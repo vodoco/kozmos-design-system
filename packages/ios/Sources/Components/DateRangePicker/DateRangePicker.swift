@@ -279,7 +279,8 @@ public struct KozmosDateRangePicker: View {
     }
 
     private var labelColor: Color {
-        if disabled { return KozmosColors.primitivesColorsForeground500 }
+        // The status's, or at rest the words' or the muted colour,
+        // disabled or not, as React's FieldWrapper: only the field dims.
         switch status {
         case .error:
             return KozmosColors.semanticsEmotionDangerText
@@ -293,7 +294,8 @@ public struct KozmosDateRangePicker: View {
     }
 
     private var helperTextColor: Color {
-        if disabled { return KozmosColors.primitivesColorsForeground500 }
+        // The status's, or at rest the words' or the muted colour,
+        // disabled or not, as React's FieldWrapper: only the field dims.
         switch status {
         case .error:
             return KozmosColors.semanticsEmotionDangerText

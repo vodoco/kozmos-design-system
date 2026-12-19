@@ -1,5 +1,7 @@
 package com.kozmos.components
 
+import com.kozmos.components.fieldwrapper.kozmosFieldLabelColor
+import com.kozmos.components.fieldwrapper.kozmosFieldMessageColor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -115,7 +117,9 @@ internal fun KozmosPickerField(
             Text(
                 text = label,
                 style = MaterialTheme.typography.bodyMedium,
-                color = statusColor ?: if (enabled) KozmosThemeTokens.primitivesColorsForeground100 else KozmosThemeTokens.primitivesColorsForeground500,
+                // The status's text role, or foreground/100 at rest, disabled
+                // or not, as React's label (decision 255).
+                color = kozmosFieldLabelColor(status),
                 // The field carries this name; heard here too, it is said twice.
                 modifier = Modifier.clearAndSetSemantics { }
             )
@@ -196,14 +200,9 @@ internal fun KozmosPickerField(
             Text(
                 text = helperText,
                 style = MaterialTheme.typography.bodyMedium,
-                color = when {
-                    // Disabled, the disabled text's colour, never darker than
-                    // the words beside it; else the muted colour, as
-                    // KozmosFieldWrapper's helper.
-                    !enabled -> KozmosThemeTokens.primitivesColorsForeground500
-                    statusColor != null -> statusColor
-                    else -> KozmosThemeTokens.primitivesColorsForeground400
-                }
+                // The status's text role, or the muted colour at rest,
+                // disabled or not, as React's FieldWrapper draws it.
+                color = kozmosFieldMessageColor(status)
             )
         }
     }

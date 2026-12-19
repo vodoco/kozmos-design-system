@@ -1,5 +1,7 @@
 package com.kozmos.components.combobox
 
+import com.kozmos.components.fieldwrapper.kozmosFieldLabelColor
+import com.kozmos.components.fieldwrapper.kozmosFieldMessageColor
 import com.kozmos.components.fieldwrapper.KozmosFieldState
 import com.kozmos.components.fieldwrapper.kozmosFieldState
 import androidx.compose.foundation.background
@@ -421,11 +423,10 @@ internal fun selectionFieldColors(
         border = status.fieldEdge ?: KozmosThemeTokens.semanticsBorderInput,
         text = textColor,
         placeholder = if (!enabled) KozmosThemeTokens.primitivesColorsForeground500 else KozmosThemeTokens.primitivesColorsForeground400,
-        label = statusColor ?: textColor,
-        helper = when {
-            !enabled -> KozmosThemeTokens.primitivesColorsForeground500
-            statusColor != null -> statusColor
-            else -> KozmosThemeTokens.primitivesColorsForeground400
-        }
+        // The label and the message keep the status, or the words' colour
+        // and foreground/400 at rest, disabled or not, as React's
+        // FieldWrapper draws them: only the field dims.
+        label = kozmosFieldLabelColor(status),
+        helper = kozmosFieldMessageColor(status)
     )
 }
