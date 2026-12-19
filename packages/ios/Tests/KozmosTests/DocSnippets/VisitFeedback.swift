@@ -4,13 +4,21 @@
 import SwiftUI
 import Kozmos
 
-// A multiline editor with its placeholder drawn behind it. It takes no
-// label, name, error or character count: React's aria-label has no
-// counterpart here.
+// A multiline editor with its placeholder drawn behind it and its label
+// over it, as React's label. Given words, as React's error="...", it is in
+// error: the edge is danger 600, the label and the words under it are the
+// danger text role, and VoiceOver says the words after the editor. It takes
+// no character count.
 struct VisitFeedback: View {
     @Binding var feedback: String
+    let problem: String?
 
     var body: some View {
-        KozmosTextarea(text: $feedback, placeholder: "Tell us about your visit")
+        KozmosTextarea(
+            text: $feedback,
+            placeholder: "Tell us about your visit",
+            label: "Visit feedback",
+            errorMessage: problem
+        )
     }
 }

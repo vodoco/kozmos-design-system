@@ -5,8 +5,30 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
+import com.kozmos.components.fieldwrapper.KozmosFieldFrame
+import com.kozmos.components.fieldwrapper.kozmosFieldState
+import com.kozmos.components.fieldwrapper.kozmosInError
+import com.kozmos.components.input.KozmosInputStatus
 import com.kozmos.tokens.KozmosThemeTokens
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import com.kozmos.components.themeprovider.KozmosMaterialTheme
 
+/**
+ * A text area: several lines of the visitor's words.
+ *
+ * [label] is drawn over it, as React's and KozmosInput's are. [error] puts it
+ * in error, as React's `error`, a flag or words (GAP-375): the flag, or an
+ * [errorMessage] that says something. In error it is edged in danger/600,
+ * focused or not, its label and its message, drawn under it, are the danger
+ * text role, and the typed words and the placeholder stay as at rest
+ * (decision 255); TalkBack hears the message on the text area itself, as its
+ * error. The caller's [modifier] is the column's, as Input's is.
+ */
 @Composable
 fun KozmosTextarea(
     value: String,
@@ -14,20 +36,45 @@ fun KozmosTextarea(
     placeholder: String = "",
     minLines: Int = 3,
     maxLines: Int = 5,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    label: String? = null,
+    error: Boolean = false,
+    errorMessage: String? = null
 ) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = onValueChange,
-        placeholder = { Text(placeholder) },
-        minLines = minLines,
-        maxLines = maxLines,
-        modifier = modifier.fillMaxWidth(),
-        colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
-            focusedBorderColor = KozmosThemeTokens.primitivesColorsTheme600,
-            unfocusedBorderColor = KozmosThemeTokens.semanticsBorderInput,
-            cursorColor = KozmosThemeTokens.primitivesColorsTheme600,
-            focusedLabelColor = KozmosThemeTokens.primitivesColorsTheme600
+    val inError = kozmosInError(error, errorMessage)
+    val edge = if (inError) KozmosThemeTokens.primitivesColorsEmotionalDanger600 else null
+    KozmosFieldFrame(
+        label = label,
+        message = errorMessage.takeIf { inError },
+        status = if (inError) KozmosInputStatus.Error else KozmosInputStatus.Default,
+        modifier = modifier.fillMaxWidth()
+    ) {
+        OutlinedTextField(
+            value = value,
+            onValueChange = onValueChange,
+            placeholder = { Text(placeholder) },
+            minLines = minLines,
+            maxLines = maxLines,
+            // In error, said on the text area (GAP-236, GAP-375).
+            modifier = Modifier.fillMaxWidth().semantics {
+                kozmosFieldState(readOnly = false, readOnlyLabel = "", inError = inError, errorMessage = errorMessage)
+            },
+            colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = edge ?: KozmosThemeTokens.primitivesColorsTheme600,
+                unfocusedBorderColor = edge ?: KozmosThemeTokens.semanticsBorderInput,
+                cursorColor = KozmosThemeTokens.primitivesColorsTheme600,
+                focusedLabelColor = KozmosThemeTokens.primitivesColorsTheme600
+            )
         )
-    )
+    }
+}
+
+@Preview(name = "In error, with words", widthDp = 360)
+@Composable
+private fun KozmosTextareaErrorPreview() = KozmosMaterialTheme {
+    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
+        KozmosTextarea(value = "The lift on level 2 was out of order.", onValueChange = {}, label = "Feedback")
+        KozmosTextarea(value = "", onValueChange = {}, placeholder = "What happened?", label = "Feedback",
+            errorMessage = "Tell us what happened.")
+    }
 }

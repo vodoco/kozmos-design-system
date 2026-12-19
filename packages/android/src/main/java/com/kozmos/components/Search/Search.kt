@@ -22,11 +22,21 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.kozmos.components.fieldwrapper.KozmosFieldFrame
+import com.kozmos.components.fieldwrapper.kozmosFieldState
+import com.kozmos.components.fieldwrapper.kozmosInError
+import com.kozmos.components.input.KozmosInputStatus
 import com.kozmos.providers.KozmosAnalyticsEvent
 import com.kozmos.providers.LocalKozmosAnalytics
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.components.icon.KozmosPointrIcons
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.tooling.preview.Preview
+import com.kozmos.components.themeprovider.KozmosMaterialTheme
 
 /**
  * A search field. With [clearable], a clear button at its end while it holds
@@ -35,6 +45,14 @@ import com.kozmos.components.icon.KozmosPointrIcons
  * and hands focus back to the field. Escape in a field holding text does the
  * same; in an empty one it is left to the screen, so a sheet can close.
  * [clearLabel] is the button's name, in the product's language.
+ *
+ * [label] is drawn over the field, as React's and KozmosInput's are. [error]
+ * puts it in error, as React's `error`, a flag or words (GAP-375): the flag,
+ * or an [errorMessage] that says something. In error the field is edged in
+ * danger/600, focused or not, its label and its message, drawn under it, are
+ * the danger text role, and the query, the magnifying glass and the clear
+ * stay as at rest (decision 255); TalkBack hears the message on the field,
+ * as its error. The caller's [modifier] is the column's, as Input's is.
  */
 @Composable
 fun KozmosSearch(
@@ -44,10 +62,16 @@ fun KozmosSearch(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     readOnly: Boolean = false,
+    label: String? = null,
+    error: Boolean = false,
+    errorMessage: String? = null,
     clearable: Boolean = false,
     clearLabel: String = "Clear search",
+    // Last, so a trailing lambda is still the clear's.
     onClear: (() -> Unit)? = null
 ) {
+    val inError = kozmosInError(error, errorMessage)
+    val edge = if (inError) KozmosThemeTokens.primitivesColorsEmotionalDanger600 else null
     val trackEvent = LocalKozmosAnalytics.current
     val focus = remember { FocusRequester() }
     // Whether the Escape now held down cleared the field: its release is ours too.
@@ -60,6 +84,13 @@ fun KozmosSearch(
         // The button leaves with the text: focus goes back to the field, not to nothing.
         focus.requestFocus()
     }
+    KozmosFieldFrame(
+        label = label,
+        message = errorMessage.takeIf { inError },
+        status = if (inError) KozmosInputStatus.Error else KozmosInputStatus.Default,
+        modifier = modifier.fillMaxWidth(),
+        enabled = enabled
+    ) {
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
@@ -81,9 +112,13 @@ fun KozmosSearch(
         },
         enabled = enabled,
         readOnly = readOnly,
-        modifier = modifier
+        modifier = Modifier
             .fillMaxWidth()
             .focusRequester(focus)
+            // In error, said on the field (GAP-236, GAP-375).
+            .semantics {
+                kozmosFieldState(readOnly = false, readOnlyLabel = "", inError = inError, errorMessage = errorMessage)
+            }
             .onPreviewKeyEvent { event ->
                 when {
                     event.key != Key.Escape -> false
@@ -108,11 +143,21 @@ fun KozmosSearch(
         shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl),
         singleLine = true,
         colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
-            focusedBorderColor = KozmosThemeTokens.primitivesColorsTheme600,
-            unfocusedBorderColor = KozmosThemeTokens.semanticsBorderInput,
+            focusedBorderColor = edge ?: KozmosThemeTokens.primitivesColorsTheme600,
+            unfocusedBorderColor = edge ?: KozmosThemeTokens.semanticsBorderInput,
             cursorColor = KozmosThemeTokens.primitivesColorsTheme600,
             focusedLeadingIconColor = KozmosThemeTokens.primitivesColorsForeground400,
             unfocusedLeadingIconColor = KozmosThemeTokens.primitivesColorsForeground400
         )
     )
+    }
+}
+
+@Preview(name = "In error, with words", widthDp = 360)
+@Composable
+private fun KozmosSearchErrorPreview() = KozmosMaterialTheme {
+    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
+        KozmosSearch(value = "Gate 12", onValueChange = {}, label = "Destination")
+        KozmosSearch(value = "Gate 99", onValueChange = {}, label = "Destination", errorMessage = "No place matches.")
+    }
 }

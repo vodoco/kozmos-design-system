@@ -10,9 +10,20 @@ import SwiftUI
 /// focus back in the field. Escape from a hardware keyboard clears the same
 /// way while the field holds text (iOS 17 and later); with an empty field it
 /// is left to the container. It is hidden while the field is disabled.
+///
+/// `label` is drawn over the field, as React's and KozmosInput's are.
+/// `error` puts it in error, as React's `error`, a flag or words (GAP-375):
+/// the flag, or an `errorMessage` that says something. In error the field is
+/// edged in danger 600, its label and its message, drawn under it, are the
+/// danger text role, and the query, the magnifying glass and the clear stay
+/// as at rest (decision 255); VoiceOver hears the message on the field, as
+/// its hint.
 public struct KozmosSearch: View {
     @Binding var text: String
     let placeholder: String
+    let label: String?
+    let error: Bool
+    let errorMessage: String?
     let clearable: Bool
     let clearLabel: String
     let onClear: (() -> Void)?
@@ -27,12 +38,18 @@ public struct KozmosSearch: View {
     public init(
         text: Binding<String>,
         placeholder: String = "Search",
+        label: String? = nil,
+        error: Bool = false,
+        errorMessage: String? = nil,
         clearable: Bool = false,
         clearLabel: String = "Clear search",
         onClear: (() -> Void)? = nil
     ) {
         self._text = text
         self.placeholder = placeholder
+        self.label = label
+        self.error = error
+        self.errorMessage = errorMessage
         self.clearable = clearable
         self.clearLabel = clearLabel
         self.onClear = onClear
@@ -40,7 +57,27 @@ public struct KozmosSearch: View {
 
     var showsClear: Bool { clearable && isEnabled && !text.isEmpty }
 
+    /// In error: the flag, or words (GAP-375).
+    var inError: Bool { KozmosFieldState.inError(error, message: errorMessage) }
+
+    /// The field's edge: danger 600 in error, else the input border.
+    var edgeColor: Color {
+        inError ? KozmosColors.primitivesColorsEmotionalDanger600 : KozmosColors.semanticsBorderInput
+    }
+
+    /// What VoiceOver hears after the field: its error message, in error.
+    var fieldHint: String {
+        KozmosFieldState.hint(readOnly: false, readOnlyLabel: "", inError: inError, errorMessage: errorMessage)
+    }
+
     public var body: some View {
+        KozmosFieldFrame(label: label, message: inError ? errorMessage : nil, status: inError ? .error : .default,
+                         disabled: !isEnabled) {
+            field
+        }
+    }
+
+    private var field: some View {
         HStack(spacing: KozmosDimensions.primitivesLayoutSpacing100) {
             Image(systemName: "magnifyingglass")
                 .foregroundColor(KozmosColors.primitivesColorsForeground400)
@@ -49,6 +86,8 @@ public struct KozmosSearch: View {
             TextField(placeholder, text: $text)
                 .focused($focused)
                 .modifier(KozmosEscapeClears(enabled: showsClear, clear: clear))
+                // In error, said on the field (GAP-236, GAP-375).
+                .accessibilityHint(fieldHint)
 
             if showsClear {
                 Button(action: clear) {
@@ -74,7 +113,7 @@ public struct KozmosSearch: View {
         .cornerRadius(KozmosDimensions.semanticsRadiusControl)
         .overlay(
             RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
-                .stroke(KozmosColors.semanticsBorderInput, lineWidth: 1)
+                .stroke(edgeColor, lineWidth: 1)
         )
     }
 
@@ -105,4 +144,12 @@ private struct KozmosEscapeClears: ViewModifier {
             content
         }
     }
+}
+
+#Preview("In error, with words") {
+    VStack(spacing: 24) {
+        KozmosSearch(text: .constant("Gate 12"), label: "Destination")
+        KozmosSearch(text: .constant("Gate 99"), label: "Destination", errorMessage: "No place matches.")
+    }
+    .padding()
 }

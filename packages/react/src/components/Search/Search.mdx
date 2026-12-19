@@ -44,14 +44,17 @@ import { KozmosSearch } from "@kozmos-ds/vue"
 import SwiftUI
 import Kozmos
 
-// A field with a magnifying glass and no label, helper text or error. The
-// placeholder is the field's title, so it is the name VoiceOver says: React's
-// aria-label has no counterpart.
+// A field with a magnifying glass. With no label, the placeholder is the
+// field's title, so it is the name VoiceOver says: React's aria-label has no
+// counterpart. Given words, as React's error="...", it is in error: the edge
+// is danger 600, the words are drawn under it in the danger text role, and
+// VoiceOver says them after the field.
 struct SearchPlaces: View {
     @Binding var query: String
+    let noMatch: String?
 
     var body: some View {
-        KozmosSearch(text: $query, placeholder: "Search places")
+        KozmosSearch(text: $query, placeholder: "Search places", errorMessage: noMatch)
     }
 }
 `}
@@ -59,15 +62,18 @@ struct SearchPlaces: View {
 import androidx.compose.runtime.Composable
 import com.kozmos.components.search.KozmosSearch
 
-// A field with a search icon and no label, helper text or error. The
-// placeholder, shown while the field is empty, is its only words: React's
-// aria-label has no counterpart.
+// A field with a search icon. With no label, the placeholder, shown while
+// the field is empty, is its only words: React's aria-label has no
+// counterpart. Given words, as React's error="...", it is in error: the edge
+// is danger 600, the words are drawn under it in the danger text role, and
+// TalkBack says them with the field.
 @Composable
-fun SearchPlaces(query: String, onQueryChange: (String) -> Unit) {
+fun SearchPlaces(query: String, onQueryChange: (String) -> Unit, noMatch: String?) {
     KozmosSearch(
         value = query,
         onValueChange = onQueryChange,
-        placeholder = "Search places"
+        placeholder = "Search places",
+        errorMessage = noMatch
     )
 }
 `}

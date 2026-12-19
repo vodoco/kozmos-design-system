@@ -4,22 +4,19 @@
 package com.kozmos.docsnippets
 
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import com.kozmos.components.fieldwrapper.KozmosFieldWrapper
 import com.kozmos.components.slider.KozmosSlider
 
-// The slider draws no label: KozmosFieldWrapper puts one above it, and
-// TalkBack says the one the slider is given.
+// The label is drawn over the slider and is its name, as React's label.
+// Given words, as React's error="...", it is in error: the range, the thumb
+// and a ring round the track are danger 600, the label and the words under
+// it are the danger text role, and TalkBack says the words with the slider.
 @Composable
-fun VolumeSlider(volume: Float, onVolumeChange: (Float) -> Unit) {
-    KozmosFieldWrapper(label = "Volume") {
-        KozmosSlider(
-            value = volume,
-            onValueChange = onVolumeChange,
-            valueRange = 0f..100f,
-            modifier = Modifier.semantics { contentDescription = "Volume" }
-        )
-    }
+fun VolumeSlider(volume: Float, onVolumeChange: (Float) -> Unit, problem: String?) {
+    KozmosSlider(
+        value = volume,
+        onValueChange = onVolumeChange,
+        valueRange = 0f..100f,
+        label = "Volume",
+        errorMessage = problem
+    )
 }

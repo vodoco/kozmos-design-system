@@ -23,6 +23,13 @@ public enum KozmosFieldState {
             .filter { !$0.isEmpty }
             .joined(separator: ". ")
     }
+
+    /// Whether a part is in error, as React's `error` is, a flag or words
+    /// (GAP-375, GAP-376, GAP-377): the flag, or a message that says
+    /// something. Input and the fields with helper text keep the flag alone.
+    static func inError(_ error: Bool, message: String?) -> Bool {
+        error || !(message ?? "").isEmpty
+    }
 }
 
 /// A read-only field's value (decision 222, GAP-235), drawn in place of the
