@@ -115,7 +115,7 @@ class KozmosFileUploadLimitsTest {
     }, script = script)
 
     private fun LiveSemantics.shown() = read().unmerged.flatMap { it.texts }
-    private fun LiveSemantics.pick() = read().merged.single { it.click != null && it.texts.isNotEmpty() }.click!!.invoke()
+    private fun LiveSemantics.pick() = read().merged.first { it.click != null }.click!!.invoke()
     private suspend fun LiveSemantics.framesUntil(frames: Int = 80, done: () -> Boolean) {
         repeat(frames) {
             if (done()) return

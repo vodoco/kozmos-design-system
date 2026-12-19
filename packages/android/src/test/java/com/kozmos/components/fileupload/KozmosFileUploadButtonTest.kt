@@ -42,7 +42,7 @@ class KozmosFileUploadButtonTest {
         }
     }
 
-    private fun LiveSemantics.words() = read().unmerged.flatMap { listOfNotNull(it.description) + it.texts }
+    private fun LiveSemantics.words() = read().merged.flatMap { listOfNotNull(it.description) + it.texts }
 
     @Test fun theButtonFormIsAButtonNamedWithItsWordsThatPicksAnImageAndComesBackWhenItIsRemoved() {
         val picker = Picker(listOf(logo))
@@ -60,7 +60,7 @@ class KozmosFileUploadButtonTest {
         }) {
             frames(2)
             val trigger = read().merged.single { it.click != null }
-            assertEquals(listOf("Add logo"), trigger.texts)
+            assertEquals("Add logo", trigger.description)
             assertEquals("the trigger is a Button", Role.Button, trigger.role)
             trigger.click!!.invoke()
             frames(3)
@@ -70,7 +70,7 @@ class KozmosFileUploadButtonTest {
             read().merged.single { it.description == "Remove" }.click!!.invoke()
             frames(3)
             val back = read().merged.single { it.click != null }
-            assertEquals(listOf("Add logo"), back.texts)
+            assertEquals("Add logo", back.description)
             assertEquals(Role.Button, back.role)
         }
     }
@@ -84,7 +84,7 @@ class KozmosFileUploadButtonTest {
         }) {
             frames(2)
             val trigger = read().merged.single { it.click != null }
-            assertEquals(listOf("Choose file"), trigger.texts)
+            assertEquals("Choose file", trigger.description)
             assertEquals(Role.Button, trigger.role)
             trigger.click!!.invoke()
             frames(3)

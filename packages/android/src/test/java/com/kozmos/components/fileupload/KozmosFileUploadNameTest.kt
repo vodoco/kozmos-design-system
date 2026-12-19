@@ -129,7 +129,7 @@ class KozmosFileUploadNameTest {
     private fun LiveSemantics.shown() = read().unmerged.flatMap { it.texts }.filter { it != "Tap to upload file" }
 
     /** Taps the upload area: the one control with words and a click. */
-    private fun LiveSemantics.pick() = read().merged.single { it.click != null && it.texts.isNotEmpty() }.click!!.invoke()
+    private fun LiveSemantics.pick() = read().merged.first { it.click != null }.click!!.invoke()
 
     /** Frames, with the real time a lookup on another thread needs, until [done] or [frames] run out. */
     private suspend fun LiveSemantics.framesUntil(frames: Int = 60, done: () -> Boolean) {

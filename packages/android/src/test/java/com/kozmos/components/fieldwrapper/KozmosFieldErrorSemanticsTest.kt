@@ -158,15 +158,11 @@ class KozmosFieldErrorSemanticsTest {
     }
 
     /**
-     * FileUpload's drop area and button are named its browse words and its
-     * label, as React's `aria-label`; its status is in error while it says
-     * words in error, a refused pick first (GAP-376, GAP-280).
+     * FileUpload's status is in error while it says words in error, a
+     * refused pick first (GAP-376, GAP-280). Its name, as TalkBack is given
+     * it, is read from node info in KozmosFileUploadHeardTest.
      */
-    @Test fun fileUploadIsNamedAsReactsAndResolvesItsStatus() {
-        val drop = said(clickable) { KozmosFileUpload(browseLabel = "Add logo", label = "Client logo") {} }
-        assertEquals(listOf("Add logo: Client logo"), drop.names)
-        val button = said(clickable) { KozmosFileUpload(browseLabel = "Add logo", variant = KozmosFileUploadVariant.Button, label = "Client logo") {} }
-        assertEquals(listOf("Add logo: Client logo"), button.names)
+    @Test fun fileUploadResolvesItsStatusAndItsWordsAsReacts() {
         assertEquals(KozmosInputStatus.Warning, com.kozmos.components.fileupload.fileUploadStatus(null, false, null, KozmosInputStatus.Warning))
         assertEquals(KozmosInputStatus.Error, com.kozmos.components.fileupload.fileUploadStatus(null, false, "Upload a logo.", KozmosInputStatus.Success))
         assertEquals(KozmosInputStatus.Error, com.kozmos.components.fileupload.fileUploadStatus(null, true, null, KozmosInputStatus.Default))

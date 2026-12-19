@@ -47,7 +47,10 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -210,9 +213,11 @@ internal fun fileUploadBrowseLabel(browseLabel: String?, variant: KozmosFileUplo
  * (GAP-376, decision 255). [error], a flag, or an [errorMessage] that says
  * something put it in error, as React's `error` does, and the words take the
  * helper text's place; a refused pick (GAP-280) is said there first, in
- * error. TalkBack hears the error on the drop area, the button or Change,
- * and the drop area and the button are named the browse words and the
- * label, as React's are.
+ * error. TalkBack is given the drop area and the button each as one button,
+ * as React's: named the browse words and the label, "Tap to upload file:
+ * Signed plan", as React's `aria-label`, or with no label the browse words,
+ * with its click and, in error, its error. In an image preview the error is
+ * said on Change.
  *
  * The drop area or the button stays once files are held, edged in the
  * status and saying its error, with the files listed 12 under it, 8 apart,
@@ -469,16 +474,23 @@ private fun FileUploadBody(
     val shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl)
     val statusEdge = status.fieldEdge
     val inError = status == KozmosInputStatus.Error
-    // In error, said on what opens the picker (GAP-236, GAP-376).
+    // In error, said on Change (GAP-236, GAP-376).
     val said = Modifier.semantics {
         kozmosFieldState(readOnly = false, readOnlyLabel = "", inError = inError, errorMessage = errorWords)
     }
-    // The browse words and the label, as React's `aria-label`; the drawn
-    // words are not said again.
-    val named = if (label.isNullOrBlank()) Modifier else Modifier.semantics {
+    // The drop area and the button are each one node to TalkBack, as React's
+    // <button>: named the browse words and the label, as its `aria-label`,
+    // or the browse words alone, a button, its click, and in error its error
+    // (GAP-236, GAP-376). What is drawn in it is not said again. Not a
+    // description over the drawn words: Compose 1.6 leaves a merging node's
+    // description and role out of its own info once it has children and
+    // gives each to TalkBack as a node of its own.
+    val trigger = Modifier.clearAndSetSemantics {
         contentDescription = fileUploadTriggerName(words, label)
+        role = Role.Button
+        onClick { openPicker(); true }
+        kozmosFieldState(readOnly = false, readOnlyLabel = "", inError = inError, errorMessage = errorWords)
     }
-    val wordsUnsaid = if (label.isNullOrBlank()) Modifier else Modifier.clearAndSetSemantics { }
     if (preview == KozmosFileUploadPreview.Image && first != null) {
         val shown = first.uri
         val fileName = first.name
@@ -537,7 +549,7 @@ private fun FileUploadBody(
         // one edge, the 44dp button's, never a second round its 48dp target.
         KozmosButton(
             onClick = openPicker,
-            modifier = named.then(said),
+            modifier = trigger,
             variant = KozmosButtonVariant.Outline,
             outlineEdge = statusEdge
         ) {
@@ -547,7 +559,7 @@ private fun FileUploadBody(
                 modifier = Modifier.size(KozmosDimensions.primitivesLayoutSizing200)
             )
             // The Button's own row spaces the icon 8 from the words.
-            Text(words, modifier = wordsUnsaid)
+            Text(words)
         }
     } else {
         Column(
@@ -564,8 +576,7 @@ private fun FileUploadBody(
                     // We'll stick to solid for now or implement custom modifier later if needed
                 )
                 .clickable(onClick = openPicker)
-                .then(named)
-                .then(said),
+                .then(trigger),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
@@ -579,8 +590,7 @@ private fun FileUploadBody(
             Text(
                 text = words,
                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-                color = KozmosThemeTokens.primitivesColorsForeground400,
-                modifier = wordsUnsaid
+                color = KozmosThemeTokens.primitivesColorsForeground400
             )
         }
     }
