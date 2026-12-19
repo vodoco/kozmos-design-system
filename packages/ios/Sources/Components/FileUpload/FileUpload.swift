@@ -25,6 +25,9 @@ public struct KozmosFileUpload: View {
     @Environment(\.isEnabled) private var isEnabled
     @State private var isImporting = false
     @State private var files: [URL] = []
+    /// Each held file's size in bytes, read as it is picked; none where it
+    /// cannot be read.
+    @State private var sizes: [URL: Int64] = [:]
     /// Why the last pick was turned away, as React's field error says it.
     @State private var refusal: String?
     @State private var image: CGImage?
@@ -84,9 +87,10 @@ public struct KozmosFileUpload: View {
     /// MB") or `tooManyFilesLabel` (given the count), React's English by
     /// default. `multiple` lets the importer take several files; unset, it
     /// does when `maxFiles` is over 1. Each file chosen is listed with its
-    /// own remove button, `onFilesChange` is told the files held after each
-    /// pick or removal, and `onFileSelected` the first file of a pick, as
-    /// React's `onFileSelect`. An image preview holds one image.
+    /// size and its own remove button, as React's row is; `onFilesChange` is
+    /// told the files held after each pick or removal, and `onFileSelected`
+    /// the first file of a pick, as React's `onFileSelect`. An image preview
+    /// holds one image.
     ///
     /// `label` is drawn over the part and `helperText` under it, as React's
     /// are. `status` (`default`, `error`, `warning`, `success`) edges the
@@ -182,9 +186,11 @@ public struct KozmosFileUpload: View {
                   changeLabel: changeLabel, previewAlt: previewAlt, variant: variant)
     }
 
-    /// A part already holding `files`, and saying `refusal`, for the tests.
+    /// A part already holding `files`, and saying `refusal`, for the tests:
+    /// their `sizes`, or with none given, the sizes read from the files.
     init(
         holding files: [URL],
+        sizes: [URL: Int64]? = nil,
         refusal: String? = nil,
         onFileRemoved: ((URL) -> Void)? = nil,
         removeLabel: String = "Remove",
@@ -214,6 +220,7 @@ public struct KozmosFileUpload: View {
             errorMessage: errorMessage
         )
         self._files = State(initialValue: files)
+        self._sizes = State(initialValue: sizes ?? Self.sizes(of: files))
         self._refusal = State(initialValue: refusal)
     }
 
@@ -261,21 +268,29 @@ public struct KozmosFileUpload: View {
         return (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize).flatMap { $0 }.map(Int64.init)
     }
 
+    /// The sizes of `files` that can be read, each read once.
+    static func sizes(of files: [URL]) -> [URL: Int64] {
+        Dictionary(files.compactMap { url in fileSize(of: url).map { (url, $0) } }, uniquingKeysWith: { first, _ in first })
+    }
+
     /// A pick: refused, keeping the files held, or held in their place.
     private func receive(_ picked: [URL]) {
         guard !picked.isEmpty else { return }
-        if let reason = refusal(for: picked, sizeOf: Self.fileSize(of:)) {
+        let read = Self.sizes(of: picked)
+        if let reason = refusal(for: picked, sizeOf: { read[$0] }) {
             refusal = reason
             return
         }
         refusal = nil
         files = picked
+        sizes = read
         onFilesChange?(picked)
         onFileSelected?(picked[0])
     }
 
     private func remove(_ removed: URL) {
         files.removeAll { $0 == removed }
+        sizes[removed] = nil
         refusal = nil
         onFilesChange?(files)
         onFileRemoved?(removed)
@@ -368,8 +383,9 @@ public struct KozmosFileUpload: View {
     ///
     /// The drop area or the button stays once files are held, edged in the
     /// status and carrying its words to VoiceOver, with the files listed 12
-    /// under it, as React's are (GAP-376): an error said after a pick has a
-    /// control to be said on. Only an image preview takes its place.
+    /// under it and 8 apart, as React's are (GAP-376,
+    /// `FILE_UPLOAD_LIST_CLASS`): an error said after a pick has a control
+    /// to be said on. Only an image preview takes its place.
     private var part: some View {
         VStack(spacing: KozmosDimensions.primitivesLayoutSpacing150) {
             if let file, preview == .image {
@@ -390,19 +406,38 @@ public struct KozmosFileUpload: View {
         }
     }
 
-    /// One file held: its icon, its name and its remove button.
+    /// One file held, as React's row (`FILE_UPLOAD_ITEM_CLASS`): at least 44
+    /// tall, edged 1 in the container border on the card, at the container
+    /// radius, 12 in from its sides and 8 from its top and bottom inside the
+    /// edge, its children 12 apart: the 20 icon, the name over its size, and
+    /// the remove button.
     private func row(of file: URL) -> some View {
-        HStack {
-            // A theme-coloured icon: theme 600 (decision 59).
+        HStack(spacing: KozmosDimensions.primitivesLayoutSpacing150) {
+            // A theme-coloured icon: theme 600 (decision 59), 20 as React's.
             // Decoration, as React's file icon: the name beside it
             // says what it is. VoiceOver read it as "Document".
             Image(systemName: "doc.fill")
+                .resizable()
+                .scaledToFit()
+                .frame(width: 20, height: 20)
                 .foregroundColor(KozmosColors.primitivesColorsTheme600)
                 .accessibilityHidden(true)
-            Text(file.lastPathComponent)
-                .lineLimit(1)
-                .truncationMode(.middle)
-            Spacer()
+            // The name on one line, cut short at its end as React's
+            // `truncate`, and its size under it, muted, as React's
+            // (`FILE_UPLOAD_FILE_NAME_CLASS`, `FILE_UPLOAD_FILE_SIZE_CLASS`).
+            VStack(alignment: .leading, spacing: 0) {
+                Text(file.lastPathComponent)
+                    .font(KozmosTypography.subheadline.weight(.medium))
+                    .foregroundColor(KozmosColors.primitivesColorsForeground100)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                if let size = sizes[file] {
+                    Text(Self.formatBytes(size))
+                        .font(KozmosTypography.caption)
+                        .foregroundColor(KozmosColors.primitivesColorsForeground400)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
             // Pointr's x-close at 16 in the ghost icon button, as
             // the web's remove, where a grey filled disc was
             // (decision 253).
@@ -410,9 +445,18 @@ public struct KozmosFileUpload: View {
                 // The symbol's own name, "Close", was all VoiceOver had.
                 .accessibilityLabel(Text(verbatim: removeLabel))
         }
-        .padding()
-        .background(KozmosColors.primitivesColorsBackground100)
-        .cornerRadius(KozmosDimensions.semanticsRadiusControl)
+        // Inside the edge, as CSS pads inside its border.
+        .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing150 + 1)
+        .padding(.vertical, KozmosDimensions.primitivesLayoutSpacing100 + 1)
+        .frame(minHeight: 44)
+        .background(
+            RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusContainer)
+                .fill(KozmosColors.primitivesColorsBackground0)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusContainer)
+                .strokeBorder(KozmosColors.semanticsBorderSubtle, lineWidth: 1)
+        )
     }
 
     /// The drop area, or with `variant` `.button` the button in its place.

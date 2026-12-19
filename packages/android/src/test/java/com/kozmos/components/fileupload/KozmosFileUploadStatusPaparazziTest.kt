@@ -1,5 +1,6 @@
 package com.kozmos.components.fileupload
 
+import android.net.Uri
 import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.activity.result.ActivityResultRegistry
 import androidx.activity.result.ActivityResultRegistryOwner
@@ -29,7 +30,8 @@ import org.junit.Test
  * form, labelled and with a message, in each status, light and dark. The
  * drop area and the button are edged in the status's colour, danger/600,
  * alert/800 or success/800, and the label and the message are its text role
- * (decision 255). On the page's surface: Paparazzi's own window is dark.
+ * (decision 255); and the files held under each, in error. On the page's
+ * surface: Paparazzi's own window is dark.
  */
 class KozmosFileUploadStatusPaparazziTest {
     @get:Rule
@@ -78,5 +80,41 @@ class KozmosFileUploadStatusPaparazziTest {
     @Test fun theButtonInEachStatus() {
         snapshot(KozmosFileUploadVariant.Button, dark = false)
         snapshot(KozmosFileUploadVariant.Button, dark = true)
+    }
+
+    /**
+     * Files held under the drop area and the button, in error, as SwiftUI's
+     * `testTheFilesHeldUnderTheDropAreaAndTheButton` draws them: the drop
+     * area and the button stay, edged in danger/600, with the files listed
+     * 12 under them, 8 apart, each React's row (`FILE_UPLOAD_ITEM_CLASS`):
+     * edged in the container border on the card, its icon, its name, its
+     * size and its remove button; the words under the list.
+     */
+    @Test fun theFilesHeldUnderTheDropAreaAndTheButton() {
+        val plan = KozmosFileUploadHeldFile(Uri.parse("content://com.example.documents/document/2"), "Grundriss Ebene 2.pdf", 1_536_000L)
+        val site = KozmosFileUploadHeldFile(Uri.parse("content://com.example.documents/document/1"), "Lageplan.pdf", 2048L)
+        for (dark in listOf(false, true)) {
+            paparazzi.snapshot(name = "held-${if (dark) "dark" else "light"}") {
+                CompositionLocalProvider(LocalKozmosUseDarkTokens provides dark, LocalActivityResultRegistryOwner provides noPicker) {
+                    KozmosMaterialTheme {
+                        Column(
+                            modifier = Modifier.fillMaxWidth().background(KozmosThemeTokens.semanticsSurface0).padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(20.dp)
+                        ) {
+                            CompositionLocalProvider(LocalKozmosFileUploadHeldAtStart provides listOf(plan, site)) {
+                                KozmosFileUpload(multiple = true, label = "Floor plans", errorMessage = "Upload the signed plans.") {}
+                            }
+                            CompositionLocalProvider(LocalKozmosFileUploadHeldAtStart provides listOf(plan)) {
+                                KozmosFileUpload(
+                                    variant = KozmosFileUploadVariant.Button,
+                                    label = "Signed plan",
+                                    errorMessage = "Upload the signed plan."
+                                ) {}
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }

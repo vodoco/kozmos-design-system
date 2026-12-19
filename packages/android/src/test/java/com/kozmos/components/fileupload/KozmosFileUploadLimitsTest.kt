@@ -137,9 +137,10 @@ class KozmosFileUploadLimitsTest {
             assertEquals(listOf("Tap to upload file", "Grundriss.pdf exceeds 2.0 KB."), shown())
             assertEquals("a refused file is not selected", emptyList<Uri>(), selected)
             pick()
-            framesUntil { shown() == listOf("Tap to upload file", "Lageplan.pdf") }
-            // The drop area stays, with the file under it, as React's.
-            assertEquals("the refusal goes once a file is held", listOf("Tap to upload file", "Lageplan.pdf"), shown())
+            framesUntil { shown() == listOf("Tap to upload file", "Lageplan.pdf", "100 B") }
+            // The drop area stays, with the file under it, its size under
+            // its name, as React's.
+            assertEquals("the refusal goes once a file is held", listOf("Tap to upload file", "Lageplan.pdf", "100 B"), shown())
             assertEquals(listOf(small), selected)
         }
     }
@@ -158,14 +159,14 @@ class KozmosFileUploadLimitsTest {
             assertEquals(listOf("Tap to upload file", "Select up to 2 files."), shown())
             assertEquals("a refused pick changes nothing", emptyList<List<Uri>>(), changes)
             pick()
-            framesUntil { shown() == listOf("Tap to upload file", "plan-1.pdf", "plan-2.pdf") }
-            assertEquals(listOf("Tap to upload file", "plan-1.pdf", "plan-2.pdf"), shown())
+            framesUntil { shown() == listOf("Tap to upload file", "plan-1.pdf", "10 B", "plan-2.pdf", "10 B") }
+            assertEquals(listOf("Tap to upload file", "plan-1.pdf", "10 B", "plan-2.pdf", "10 B"), shown())
             assertEquals(listOf(files.take(2)), changes)
             val removes = read().merged.filter { it.description == "Remove" }
             assertEquals("each file has its own remove button", 2, removes.size)
             removes[0].click!!.invoke()
-            framesUntil { shown() == listOf("Tap to upload file", "plan-2.pdf") }
-            assertEquals(listOf("Tap to upload file", "plan-2.pdf"), shown())
+            framesUntil { shown() == listOf("Tap to upload file", "plan-2.pdf", "10 B") }
+            assertEquals(listOf("Tap to upload file", "plan-2.pdf", "10 B"), shown())
             assertEquals("told the files left", listOf(files[1]), changes.last())
         }
         assertTrue(

@@ -75,13 +75,18 @@ final class KozmosFileUploadStatusSnapshotTests: XCTestCase {
 
     /// Files held under the drop area and the button, in error: the drop
     /// area and the button stay, edged in danger 600, with the files listed
-    /// 12 under them and the words under the list, as React's (GAP-376).
+    /// 12 under them, 8 apart, and the words under the list, as React's
+    /// (GAP-376). Each is React's row (`FILE_UPLOAD_ITEM_CLASS`): edged in
+    /// the container border on the card, its icon, its name, its size and
+    /// its remove button.
     @MainActor func testTheFilesHeldUnderTheDropAreaAndTheButton() {
         let plan = URL(fileURLWithPath: "/private/tmp/Grundriss Ebene 2.pdf")
         let site = URL(fileURLWithPath: "/private/tmp/Lageplan.pdf")
+        let sizes: [URL: Int64] = [plan: 1_536_000, site: 2048]
         let held = VStack(alignment: .leading, spacing: 20) {
-            KozmosFileUpload(holding: [plan, site], label: "Floor plans", errorMessage: "Upload the signed plans.")
-            KozmosFileUpload(holding: [plan], variant: .button, label: "Signed plan",
+            KozmosFileUpload(holding: [plan, site], sizes: sizes, label: "Floor plans",
+                             errorMessage: "Upload the signed plans.")
+            KozmosFileUpload(holding: [plan], sizes: sizes, variant: .button, label: "Signed plan",
                              errorMessage: "Upload the signed plan.")
         }
         .padding(16)
