@@ -24,6 +24,15 @@ class KozmosSearchConnect {
     @FigmaProperty(FigmaType.Boolean, "Show Clear")
     val clearable: Boolean = false
 
+    // State=Disabled: the field disabled, as React's `disabled`.
+    @FigmaProperty(FigmaType.Enum, "State")
+    val enabled: Boolean = Figma.mapping(
+        "Default" to true,
+        "Focus" to true,
+        "Disabled" to false,
+        "Readonly" to true
+    )
+
     @Composable
     fun ComponentExample() {
         KozmosSearch(
@@ -32,6 +41,7 @@ class KozmosSearchConnect {
             placeholder = placeholder,
             label = label,
             error = error,
+            enabled = enabled,
             clearable = clearable
         )
     }

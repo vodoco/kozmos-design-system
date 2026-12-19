@@ -18,6 +18,11 @@ struct KozmosSearchConnect: FigmaConnect {
     @FigmaBoolean("Show Clear")
     var clearable: Bool = false
 
+    // State=Disabled: the field disabled, as React's `disabled`. Focus and
+    // Readonly have no SwiftUI prop: KozmosSearch takes neither.
+    @FigmaEnum("State", mapping: ["Default": false, "Focus": false, "Disabled": true, "Readonly": false])
+    var disabled: Bool = false
+
     var body: some View {
         KozmosSearch(
             text: .constant(""),
@@ -26,5 +31,6 @@ struct KozmosSearchConnect: FigmaConnect {
             error: self.error,
             clearable: self.clearable
         )
+        .disabled(self.disabled)
     }
 }

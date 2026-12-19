@@ -7730,6 +7730,9 @@ for (const [platform, key, part, pins] of [
     '@FigmaString("Label Text")',
     "label: self.label,",
     "error: self.error,",
+    // State=Disabled, as React's Search maps it to `disabled` (review of N3).
+    '@FigmaEnum("State", mapping: ["Default": false, "Focus": false, "Disabled": true, "Readonly": false])',
+    ".disabled(self.disabled)",
   ]],
   ["iOS", "iosSliderFigma", "Slider", [
     '@FigmaEnum("Status", mapping: ["Default": false, "Error": true])',
@@ -7750,6 +7753,8 @@ for (const [platform, key, part, pins] of [
     '@FigmaProperty(FigmaType.Text, "Label Text")',
     "label = label,",
     "error = error,",
+    '@FigmaProperty(FigmaType.Enum, "State")\n    val enabled: Boolean = Figma.mapping(\n        "Default" to true,\n        "Focus" to true,\n        "Disabled" to false,\n        "Readonly" to true\n    )',
+    "enabled = enabled,",
   ]],
   ["Android", "androidSliderFigma", "Slider", [
     '@FigmaProperty(FigmaType.Enum, "Status")\n    val error: Boolean = Figma.mapping(',
