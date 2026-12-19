@@ -5,6 +5,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.kozmos.components.fieldwrapper.KozmosFieldFrame
 import com.kozmos.components.fieldwrapper.kozmosFieldState
@@ -21,11 +22,12 @@ import com.kozmos.components.themeprovider.KozmosMaterialTheme
 /**
  * A text area: several lines of the visitor's words.
  *
- * [label] is drawn over it, as React's and KozmosInput's are, and TalkBack
- * reads it as its own line right before the text area, as KozmosInput's: the
- * text area carries no description, which TalkBack could read in place of
- * the words typed, and Compose has no labelled-by. Empty, it is heard by its
- * placeholder. [error] puts it
+ * [label] is drawn over it, as React's and KozmosInput's are, and names the
+ * text area to TalkBack, as React's `<label htmlFor>` does, with words typed
+ * or not: it is the text area's description, which Compose hands TalkBack as
+ * a node inside the field, heard with it, as Material's own label is, while
+ * the words typed stay the field's text. Without one it is named as it was,
+ * by its placeholder while it is empty. [error] puts it
  * in error, as React's `error`, a flag or words (GAP-375): the flag, or an
  * [errorMessage] that says something. In error it is edged in danger/600,
  * focused or not, its label and its message, drawn under it, are the danger
@@ -51,6 +53,7 @@ fun KozmosTextarea(
 ) {
     val inError = kozmosInError(error, errorMessage)
     val edge = if (inError) KozmosThemeTokens.primitivesColorsEmotionalDanger600 else null
+    val named = label?.takeIf { it.isNotBlank() }
     KozmosFieldFrame(
         label = label,
         message = errorMessage.takeIf { inError },
@@ -63,10 +66,10 @@ fun KozmosTextarea(
             placeholder = { Text(placeholder) },
             minLines = minLines,
             maxLines = maxLines,
-            // In error, said on the text area (GAP-236, GAP-375). Not
-            // described by its label: TalkBack could read that in place of
-            // the words typed.
+            // Named by its label, and in error said on the text area
+            // (GAP-236, GAP-375).
             modifier = Modifier.fillMaxWidth().semantics {
+                if (named != null) contentDescription = named
                 kozmosFieldState(readOnly = false, readOnlyLabel = "", inError = inError, errorMessage = errorMessage)
             },
             colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
