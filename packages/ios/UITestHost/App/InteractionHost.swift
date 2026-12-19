@@ -646,10 +646,12 @@ private struct InteractionFixture: View {
             Text(fieldAccessibilityReport).accessibilityIdentifier("field-accessibility-report")
         case "field-names":
             // GAP-375: a labelled Textarea and Search, each holding words,
-            // and a Search with no label, as a product draws them.
+            // a Search with no label, and an empty labelled Search, as a
+            // product draws them.
             KozmosTextarea(text: $feedbackWords, placeholder: "What happened?", label: "Feedback")
             KozmosSearch(text: $searchQuery, placeholder: "Search places", label: "Destination")
             KozmosSearch(text: .constant(""), placeholder: "Search venue")
+            KozmosSearch(text: .constant(""), placeholder: "Search gates", label: "Gate")
         case "field-hints-text", "field-hints-controls":
             // GAP-375, GAP-376, GAP-377: each part in error, with words, in
             // two screens: the text fields and Select, then the slider, the

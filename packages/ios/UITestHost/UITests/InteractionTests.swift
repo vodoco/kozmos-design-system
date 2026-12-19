@@ -2219,7 +2219,8 @@ final class InteractionTests: XCTestCase {
     /// placeholder, its label a caption beside it. A search with no label is
     /// named as it was. The label is the element's name and the typed words
     /// its value, each its own: VoiceOver says the name, then the words, and
-    /// the name never stands in for them.
+    /// the name never stands in for them. An empty labelled search still
+    /// gives VoiceOver its placeholder, after its name (review of N3).
     func testALabelledTextareaAndSearchAreNamedByTheirLabels() {
         launch("field-names")
         let area = app.textViews["Feedback"]
@@ -2231,8 +2232,11 @@ final class InteractionTests: XCTestCase {
         XCTAssertTrue(search.exists, "the search is not named Destination: \(app.textFields.allElementsBoundByIndex.map(\.label))")
         XCTAssertEqual(search.label, "Destination", "the search's name")
         XCTAssertEqual(search.value as? String, "Gate 12", "the search's value is not its words")
-        XCTAssertEqual(app.textFields.count, 2, "the two searches are not two fields")
+        XCTAssertEqual(app.textFields.count, 3, "the three searches are not three fields")
         XCTAssertNotEqual(app.textFields.element(boundBy: 1).label, "Destination", "the unlabelled search took the label")
+        let empty = app.textFields["Gate"]
+        XCTAssertTrue(empty.exists, "the empty search is not named Gate: \(app.textFields.allElementsBoundByIndex.map(\.label))")
+        XCTAssertEqual(empty.placeholderValue, "Search gates", "the empty labelled search's placeholder, as VoiceOver is given it")
     }
 
     /// GAP-375, GAP-376, GAP-377: each part in error says its words on what
