@@ -350,10 +350,10 @@ public struct KozmosFileUpload: View {
     /// default, when each keeps its own.
     var statusEdge: Color? { resolvedStatus.fieldEdge }
 
-    /// The drop area's dashed edge: the status's, else foreground 400 at
-    /// half, as it always was.
+    /// The drop area's dashed edge: the status's, else the input border, as
+    /// React's `border-input`.
     var dropzoneEdge: Color {
-        statusEdge ?? KozmosColors.primitivesColorsForeground400.opacity(0.5)
+        statusEdge ?? KozmosColors.semanticsBorderInput
     }
 
     /// The drop area's and the button's spoken name: the browse words, then
@@ -513,35 +513,51 @@ public struct KozmosFileUpload: View {
             }
         } else {
             Button(action: { isImporting = true }) {
-                VStack(spacing: KozmosDimensions.primitivesLayoutSpacing100) {
+                // The mark 12 above the words, as React's `mb-3`.
+                VStack(spacing: KozmosDimensions.primitivesLayoutSpacing150) {
+                    // Muted, as React's `text-muted-foreground` mark; it was
+                    // the button's default tint.
                     Self.uploadGlyph
                         .stroke(style: KozmosPointrGlyph.style(size: 28))
                         .frame(width: 28, height: 28)
+                        .foregroundColor(KozmosColors.primitivesColorsForeground400)
+                    // The browse action, as React's
+                    // `FILE_UPLOAD_DROPZONE_BROWSE_CLASS` in its `text-sm`
+                    // words: semibold, foreground 0, at subheadline, as a
+                    // field's label draws React's `text-sm font-semibold`.
                     Text(browseLabel)
-                        .font(KozmosTypography.body)
+                        .font(KozmosTypography.subheadline.weight(.semibold))
+                        .foregroundColor(KozmosColors.primitivesColorsForeground0)
+                        .multilineTextAlignment(.center)
                 }
-                // Muted, as React's `text-muted-foreground` mark and words
-                // and Compose's are; it was the button's default tint.
-                .foregroundColor(KozmosColors.primitivesColorsForeground400)
-                .frame(maxWidth: .infinity)
-                .frame(height: 120)
+                // React's drop area (`fileUploadDropzoneClass`): padded 16
+                // across and 24 down (`px-4 py-6`) inside its 1 wide edge, as
+                // React's border-box sizing places its words, and at least
+                // 144 tall (`min-h-36`).
+                .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing200 + 1)
+                .padding(.vertical, KozmosDimensions.primitivesLayoutSpacing300 + 1)
+                .frame(maxWidth: .infinity, minHeight: 144)
                 .background(
-                    RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
-                        // Disabled, background 100, as React's `bg-muted`.
-                        .fill(isEnabled ? Color.clear : KozmosColors.primitivesColorsBackground100)
+                    // Rounded the container radius, as React's
+                    // `rounded-container`.
+                    RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusContainer)
+                        // Background 0, as React's `bg-background`; disabled,
+                        // background 100, as React's `bg-muted`.
+                        .fill(isEnabled ? KozmosColors.primitivesColorsBackground0 : KozmosColors.primitivesColorsBackground100)
                         .overlay(
-                            RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
-                                .stroke(style: StrokeStyle(lineWidth: 2, dash: [5]))
-                                // In a status, the status's colour (GAP-376),
-                                // disabled or not.
-                                .foregroundColor(dropzoneEdge)
+                            // Dashed, as React's `border border-dashed`: 1
+                            // wide inside its box, in dashes of 5, as
+                            // Compose's. In a status, the status's colour
+                            // (GAP-376), disabled or not.
+                            RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusContainer)
+                                .strokeBorder(dropzoneEdge, style: StrokeStyle(lineWidth: 1, dash: [5]))
                         )
                 )
                 // Disabled, the drop area at four fifths, edge and all, as
                 // React's `opacity-80`.
                 .opacity(isEnabled ? 1 : 0.8)
             }
-            .kozmosBorderlessButtonStyle(hoverShape: RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
+            .kozmosBorderlessButtonStyle(hoverShape: RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusContainer))
             .accessibilityLabel(Text(verbatim: triggerName))
             .accessibilityHint(Text(verbatim: triggerHint))
         }

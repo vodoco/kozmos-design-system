@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -240,9 +241,9 @@ internal fun fileUploadBrowseLabel(browseLabel: String?, variant: KozmosFileUplo
  * column of the label, the drop area or the button, the files held and the
  * message. The drop area or the button is laid out in the column's
  * constraints less the lines', so with no label, no message and no file
- * held the modifier sizes it as it always did: the drop area fills the
- * width and is 120 tall, and the button is as wide as its words unless the
- * modifier gives it a width. Its semantics, a name or a test tag, are the
+ * held the modifier sizes it: the drop area fills the width and is at
+ * least 144 tall, as React's `min-h-36`, taller when its words wrap, and the
+ * button is as wide as its words unless the modifier gives it a width. Its semantics, a name or a test tag, are the
  * drop area's or the button's, the node TalkBack focuses, or the image
  * preview's row once it shows an image, as they always were; a caller's
  * name is said in place of the browse words and the label.
@@ -588,33 +589,48 @@ private fun FileUploadBody(
             Text(words)
         }
     } else {
+        // React's drop area (`fileUploadDropzoneClass`): at least 144 tall
+        // (`min-h-36`), rounded the container radius (`rounded-container`),
+        // filled background/0 (`bg-background`), and padded 16 across and
+        // 24 down (`px-4 py-6`) inside its 1 wide edge, as React's
+        // border-box sizing places its words.
+        val area = RoundedCornerShape(KozmosDimensions.semanticsRadiusContainer)
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(120.dp)
-                .clip(shape)
-                // Dashed, as React's `border border-dashed`: 1 wide, React's
-                // `border`, in dashes of 5 with gaps of 5, SwiftUI's. In a
+                .heightIn(min = 144.dp)
+                .clip(area)
+                .background(KozmosThemeTokens.primitivesColorsBackground0)
+                // Dashed, as React's `border border-dashed border-input`: 1
+                // wide, in dashes of 5 with gaps of 5, as SwiftUI's. In a
                 // status, the status's colour (GAP-376).
-                .dashedEdge(statusEdge ?: KozmosThemeTokens.primitivesColorsBackground300, KozmosDimensions.semanticsRadiusControl)
+                .dashedEdge(statusEdge ?: KozmosThemeTokens.semanticsBorderInput, KozmosDimensions.semanticsRadiusContainer)
                 .clickable(onClick = openPicker)
-                .then(trigger),
+                .then(trigger)
+                .padding(
+                    horizontal = KozmosDimensions.primitivesLayoutSpacing200 + 1.dp,
+                    vertical = KozmosDimensions.primitivesLayoutSpacing300 + 1.dp
+                ),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
             // Pointr's upload-01 at 28, as React's `Upload01`
-            // (`FILE_UPLOAD_DROPZONE_ICON_CLASS`, h-7 w-7), muted.
+            // (`FILE_UPLOAD_DROPZONE_ICON_CLASS`, h-7 w-7), muted, and 12
+            // above the words (`mb-3`).
             Icon(
                 KozmosPointrIcons.Upload01,
                 contentDescription = null,
                 modifier = Modifier.size(28.dp),
                 tint = KozmosThemeTokens.primitivesColorsForeground400
             )
-            Spacer(modifier = Modifier.height(KozmosDimensions.primitivesLayoutSpacing100))
+            Spacer(modifier = Modifier.height(KozmosDimensions.primitivesLayoutSpacing150))
+            // The browse action, as React's `FILE_UPLOAD_DROPZONE_BROWSE_CLASS`
+            // in its `text-sm` words: 14 on a 20 line, semibold, foreground/0.
             Text(
                 text = words,
-                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-                color = KozmosThemeTokens.primitivesColorsForeground400
+                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = KozmosThemeTokens.primitivesColorsForeground0,
+                textAlign = TextAlign.Center
             )
         }
     }

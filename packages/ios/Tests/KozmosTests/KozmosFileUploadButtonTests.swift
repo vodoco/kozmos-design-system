@@ -50,7 +50,7 @@ final class KozmosFileUploadButtonTests: XCTestCase {
     }
 
     /// One button, Button-sized and as wide as its words, named by them: not
-    /// the 120-high drop area across the row.
+    /// the 144-high drop area across the row.
     @MainActor func testTheButtonFormIsAButtonSizedTriggerNamedByItsWords() async throws {
         let old = try XCTUnwrap(setAutomation(1))
         defer { _ = setAutomation(old) }

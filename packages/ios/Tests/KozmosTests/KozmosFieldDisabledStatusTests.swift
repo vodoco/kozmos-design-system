@@ -212,7 +212,7 @@ final class KozmosFieldDisabledStatusTests: XCTestCase {
             for status in statuses {
                 let area = try draw(KozmosFileUpload(status: status.status).disabled(true), in: scheme)
                 let fill = count(area, muted, tolerance: 3)
-                // A 320 by 120 drop area is some 38000 points, 150000 pixels at 2x.
+                // A 320 by 144 drop area is some 46000 points, 184000 pixels at 2x.
                 if fill < 60000 { wrong.append("drop area, \(status.name), \(theme): \(fill) pixels of background 100 at four fifths") }
                 let edgeInk = try DrawnPixels.resolved(status.edge, in: scheme)
                 let edge = count(area, blend(edgeInk, 0.8, over: ground), tolerance: 10)

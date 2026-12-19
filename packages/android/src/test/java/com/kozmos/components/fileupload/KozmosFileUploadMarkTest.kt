@@ -82,7 +82,7 @@ class KozmosFileUploadMarkTest {
         return pixels to page
     }
 
-    /** The box of what is not the page, inset by [inset]: 6 is clear of an 8 corner's edge. */
+    /** The box of what is not the page, inset by [inset]: 12 is clear of the drop area's 20 corner, 6 of the button's. */
     private fun box(pixels: DrawnPixels, page: Int, inset: Int): IntArray? {
         var left = Int.MAX_VALUE; var top = Int.MAX_VALUE; var right = -1; var bottom = -1
         for (y in 0 until pixels.height) for (x in 0 until pixels.width) {
@@ -136,7 +136,7 @@ class KozmosFileUploadMarkTest {
             val theme = if (dark) "dark" else "light"
             // The drop area: its mark is the first ink under its edge, above its words.
             val (area, areaPage) = draw(dark) { KozmosFileUpload {} }
-            val areaBox = checkNotNull(box(area, areaPage, 6))
+            val areaBox = checkNotNull(box(area, areaPage, 12))
             val (areaInk, areaMark) = firstMark(area, areaPage, areaBox, byRows = true)
             val areaShared = shared(areaMark, upload01(dark, 28.dp, areaInk))
             if (areaShared < 0.85f) wrong += "the drop area, $theme: its mark is not Pointr's upload-01 at 28: ${(areaShared * 100).toInt()}% of their pixels shared"

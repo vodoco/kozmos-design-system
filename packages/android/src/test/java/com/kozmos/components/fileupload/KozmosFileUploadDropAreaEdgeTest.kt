@@ -29,11 +29,11 @@ import org.junit.Rule
 import org.junit.Test
 
 /**
- * The drop area's edge is dashed, as React's `border border-dashed` and
- * SwiftUI's `StrokeStyle(lineWidth: 2, dash: [5])` are: 1 wide, React's
- * `border`, in dashes 5 long with gaps of 5, SwiftUI's, at rest and in each
- * status. Along its straight runs the gaps show the fill under it, not the
- * edge's colour. Compose drew it solid and 2 wide.
+ * The drop area's edge is dashed, as React's `border border-dashed
+ * border-input`: 1 wide, React's `border`, in dashes 5 long with gaps of 5,
+ * SwiftUI's, in `border-input` at rest and the status's edge in a status.
+ * Along its straight runs the gaps show the fill under it, not the edge's
+ * colour. Compose drew it solid and 2 wide, and background/300 at rest.
  *
  * Drawn at 1x, where a dp is a pixel.
  */
@@ -68,7 +68,7 @@ class KozmosFileUploadDropAreaEdgeTest {
             CompositionLocalProvider(LocalKozmosUseDarkTokens provides dark, LocalActivityResultRegistryOwner provides noPicker) {
                 KozmosMaterialTheme {
                     page = KozmosThemeTokens.primitivesColorsBackground0.toArgb()
-                    edge = (status.fieldEdge ?: KozmosThemeTokens.primitivesColorsBackground300).toArgb()
+                    edge = (status.fieldEdge ?: KozmosThemeTokens.semanticsBorderInput).toArgb()
                     Box(Modifier.fillMaxSize().background(KozmosThemeTokens.primitivesColorsBackground0)) {
                         Box(Modifier.padding(24.dp)) { KozmosFileUpload(status = status) {} }
                     }
