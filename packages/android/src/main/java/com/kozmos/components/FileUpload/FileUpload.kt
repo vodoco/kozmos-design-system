@@ -41,6 +41,11 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
@@ -588,14 +593,10 @@ private fun FileUploadBody(
                 .fillMaxWidth()
                 .height(120.dp)
                 .clip(shape)
-                .border(
-                    width = 2.dp,
-                    // In a status, the status's colour (GAP-376).
-                    color = statusEdge ?: KozmosThemeTokens.primitivesColorsBackground300,
-                    shape = shape
-                    // Note: Dashed border support in Compose often requires custom Canvas drawing
-                    // We'll stick to solid for now or implement custom modifier later if needed
-                )
+                // Dashed, as React's `border border-dashed`: 1 wide, React's
+                // `border`, in dashes of 5 with gaps of 5, SwiftUI's. In a
+                // status, the status's colour (GAP-376).
+                .dashedEdge(statusEdge ?: KozmosThemeTokens.primitivesColorsBackground300, KozmosDimensions.semanticsRadiusControl)
                 .clickable(onClick = openPicker)
                 .then(trigger),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -615,6 +616,22 @@ private fun FileUploadBody(
             )
         }
     }
+}
+
+/**
+ * The drop area's edge: a rounded rectangle [radius] round, stroked 1 wide
+ * inside the box, as a CSS border is, in dashes of 5 with gaps of 5.
+ */
+private fun Modifier.dashedEdge(color: Color, radius: Dp): Modifier = drawBehind {
+    val width = 1.dp.toPx()
+    val dash = 5.dp.toPx()
+    drawRoundRect(
+        color = color,
+        topLeft = Offset(width / 2, width / 2),
+        size = Size(size.width - width, size.height - width),
+        cornerRadius = CornerRadius(radius.toPx() - width / 2),
+        style = Stroke(width = width, pathEffect = PathEffect.dashPathEffect(floatArrayOf(dash, dash)))
+    )
 }
 
 /**

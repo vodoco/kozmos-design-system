@@ -233,9 +233,13 @@ class KozmosFileUploadRowsTest {
                 val pixels = DrawnPixels(checkNotNull(frames.last) { "nothing was drawn" })
                 val above = checkNotNull(label)
                 val below = checkNotNull(message)
-                // The edge's straight top and bottom, 20 in from the side.
-                val x = checkNotNull(trigger).left.toInt() + 20
-                val edged = (above.bottom.toInt() until below.top.toInt()).filter { DrawnPixels.matches(pixels.argb(x, it), edge, 12) }
+                // The edge's straight top and bottom, 16 to 28 in from the
+                // side: the drop area's is dashed, 5 on and 5 off, so a row
+                // is edged where any of the 12 is.
+                val from = checkNotNull(trigger).left.toInt() + 16
+                val edged = (above.bottom.toInt() until below.top.toInt()).filter { y ->
+                    (from until from + 12).any { x -> DrawnPixels.matches(pixels.argb(x, y), edge, 12) }
+                }
                 if (edged.isEmpty()) {
                     wrong += "$at: no edge drawn in danger/600 between the label and the message"
                     continue
