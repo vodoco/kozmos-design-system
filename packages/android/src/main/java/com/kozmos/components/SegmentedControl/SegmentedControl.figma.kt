@@ -40,6 +40,16 @@ class KozmosSegmentedControlConnect {
         "Mixed" to "mixed"
     )
 
+    // State=Error: the control in error, as React's `error` (GAP-375).
+    @FigmaProperty(FigmaType.Enum, "State")
+    val error: Boolean = Figma.mapping(
+        "Default" to false,
+        "Focus" to false,
+        "Disabled" to false,
+        "Error" to true,
+        "Mixed" to false
+    )
+
     // Decision 191: no option chosen, and the "Multiple values" line.
     @FigmaProperty(FigmaType.Text, "Mixed Text")
     val mixedLabel: String = "Multiple values"
@@ -52,6 +62,7 @@ class KozmosSegmentedControlConnect {
             onOptionSelected = {},
             size = size,
             enabled = state != "disabled",
+            error = error,
             mixed = state == "mixed",
             mixedLabel = mixedLabel
         )

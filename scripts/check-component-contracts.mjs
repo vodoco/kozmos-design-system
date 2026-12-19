@@ -416,6 +416,12 @@ const files = {
     "packages/ios/Sources/Components/TimePicker/TimePicker.figma.swift",
   iosFileUploadFigma:
     "packages/ios/Sources/Components/FileUpload/FileUpload.figma.swift",
+  iosTextareaFigma:
+    "packages/ios/Sources/Components/Textarea/Textarea.figma.swift",
+  iosSearchFigma: "packages/ios/Sources/Components/Search/Search.figma.swift",
+  iosSliderFigma: "packages/ios/Sources/Components/Slider/Slider.figma.swift",
+  iosSegmentedControlFigma:
+    "packages/ios/Sources/Components/SegmentedControl/SegmentedControl.figma.swift",
   iosColorPicker:
     "packages/ios/Sources/Components/ColorPicker/ColorPicker.swift",
   iosColorPickerFigma:
@@ -550,6 +556,14 @@ const files = {
     "packages/android/src/main/java/com/kozmos/components/TimePicker/TimePicker.figma.kt",
   androidFileUploadFigma:
     "packages/android/src/main/java/com/kozmos/components/FileUpload/FileUpload.figma.kt",
+  androidTextareaFigma:
+    "packages/android/src/main/java/com/kozmos/components/Textarea/Textarea.figma.kt",
+  androidSearchFigma:
+    "packages/android/src/main/java/com/kozmos/components/Search/Search.figma.kt",
+  androidSliderFigma:
+    "packages/android/src/main/java/com/kozmos/components/Slider/Slider.figma.kt",
+  androidSegmentedControlFigma:
+    "packages/android/src/main/java/com/kozmos/components/SegmentedControl/SegmentedControl.figma.kt",
   androidColorPicker:
     "packages/android/src/main/java/com/kozmos/components/ColorPicker/ColorPicker.kt",
   androidColorPickerFigma:
@@ -7698,6 +7712,89 @@ assertNotContains(
   "node-id=TBD",
   "placeholder React PasswordInput Code Connect node id",
 );
+// GAP-375 and GAP-376: the natives' Code Connect maps the props React's
+// does, each mapped and passed: Status to `error` (Textarea, Search, Slider)
+// or `status` (FileUpload), State=Error to SegmentedControl's `error`,
+// Label Text to `label`, and FileUpload's Helper Text, shown by Show Helper
+// Text, to `helperText` in each of its three connects. A mapped property the
+// example never passes is not mapped.
+for (const [platform, key, part, pins] of [
+  ["iOS", "iosTextareaFigma", "Textarea", [
+    '@FigmaEnum("Status", mapping: ["Default": false, "Error": true])',
+    '@FigmaString("Label Text")',
+    "label: self.label,",
+    "error: self.error",
+  ]],
+  ["iOS", "iosSearchFigma", "Search", [
+    '@FigmaEnum("Status", mapping: ["Default": false, "Error": true])',
+    '@FigmaString("Label Text")',
+    "label: self.label,",
+    "error: self.error,",
+  ]],
+  ["iOS", "iosSliderFigma", "Slider", [
+    '@FigmaEnum("Status", mapping: ["Default": false, "Error": true])',
+    "KozmosSlider(value: .constant(0.5), showValue: self.showValue, label: self.label, error: self.error)",
+  ]],
+  ["iOS", "iosSegmentedControlFigma", "SegmentedControl", [
+    '"Error": true,',
+    "error: self.error,",
+  ]],
+  ["Android", "androidTextareaFigma", "Textarea", [
+    '@FigmaProperty(FigmaType.Enum, "Status")\n    val error: Boolean = Figma.mapping(',
+    '@FigmaProperty(FigmaType.Text, "Label Text")',
+    "label = label,",
+    "error = error",
+  ]],
+  ["Android", "androidSearchFigma", "Search", [
+    '@FigmaProperty(FigmaType.Enum, "Status")\n    val error: Boolean = Figma.mapping(',
+    '@FigmaProperty(FigmaType.Text, "Label Text")',
+    "label = label,",
+    "error = error,",
+  ]],
+  ["Android", "androidSliderFigma", "Slider", [
+    '@FigmaProperty(FigmaType.Enum, "Status")\n    val error: Boolean = Figma.mapping(',
+    "label = label,",
+    "error = error",
+  ]],
+  ["Android", "androidSegmentedControlFigma", "SegmentedControl", [
+    '"Error" to true,',
+    "error = error,",
+  ]],
+]) {
+  for (const pin of pins) {
+    assertContains(files[key], source[key], pin, `${platform} ${part} Code Connect maps and passes ${JSON.stringify(pin)}`);
+  }
+}
+assertNotContains(
+  files.iosSliderFigma,
+  source.iosSliderFigma,
+  "Text(self.label)",
+  "iOS Slider Code Connect's stand-in label: the slider takes label",
+);
+for (const [platform, key, pins] of [
+  ["iOS", "iosFileUploadFigma", [
+    '@FigmaEnum(\n        "Status"',
+    '@FigmaString("Label Text")',
+    '@FigmaString("Helper Text")',
+    '@FigmaBoolean("Show Helper Text")',
+    "label: self.label, helperText: self.showHelperText ? self.helperText : nil, status: self.status)",
+  ]],
+  ["Android", "androidFileUploadFigma", [
+    '@FigmaProperty(FigmaType.Enum, "Status")',
+    '@FigmaProperty(FigmaType.Text, "Label Text")',
+    '@FigmaProperty(FigmaType.Text, "Helper Text")',
+    '@FigmaProperty(FigmaType.Boolean, "Show Helper Text")',
+    "label = label,\n            helperText = if (showHelperText) helperText else null,\n            status = status,",
+  ]],
+]) {
+  // Each of the three connects: the drop area, Preview and Button.
+  for (const pin of pins) {
+    const count = source[key].split(pin).length - 1;
+    if (count !== 3) {
+      fail(`${files[key]}: ${platform} FileUpload Code Connect has ${JSON.stringify(pin)} in ${count} of its 3 connects`);
+    }
+  }
+}
 assertContains(
   files.iosPasswordInputFigma,
   source.iosPasswordInputFigma,
@@ -13409,6 +13506,50 @@ for (const filePath of [
   ]) {
     assertContains(swiftCard, swiftSource, line, `SwiftUI ManoeuvreCard ${label}`);
   }
+  // What the view draws with, not only the constants: each size scales from
+  // its typography constant, relative to the text style it stands beside,
+  // and the compact instruction and detail are drawn in those sizes, each in
+  // its compact branch. A size written in the view, or the detail drawn in a
+  // text style, passed the constants' pins (GAP-339).
+  for (const [line, label] of [
+    [
+      "@ScaledMetric(relativeTo: .title3) private var largeInstructionSize = KozmosTypography.manoeuvreLargeInstructionSize",
+      "large instruction's scaled size",
+    ],
+    [
+      "@ScaledMetric(relativeTo: .title3) private var compactInstructionSize = KozmosTypography.manoeuvreCompactInstructionSize",
+      "compact instruction's scaled size",
+    ],
+    [
+      "@ScaledMetric(relativeTo: .subheadline) private var compactDetailSize = KozmosTypography.manoeuvreCompactDetailSize",
+      "compact detail's scaled size",
+    ],
+  ]) {
+    assertContains(swiftCard, swiftSource, line, `SwiftUI ManoeuvreCard ${label}`);
+  }
+  // A view's body, from its declaration to the next declaration.
+  const swiftMember = (declaration) => {
+    const start = swiftSource.indexOf(declaration);
+    if (start < 0) fail(`${swiftCard}: missing ${declaration}`);
+    const end = swiftSource.indexOf("\n    }\n", start);
+    return swiftSource.slice(start, end < 0 ? undefined : end);
+  };
+  const instructionText = swiftMember("@ViewBuilder private var instructionText: some View {");
+  const detailText = swiftMember("@ViewBuilder private func detailText(_ detail: String) -> some View {");
+  assertContains(
+    swiftCard,
+    instructionText,
+    new RegExp(
+      `\\} else \\{\\s*KozmosInstructionText\\(parts: instructionParts\\)\\s*\\.font\\(\\.system\\(size: compactInstructionSize, weight: \\${swiftWeight[card.compact.instructionWeight]}\\)\\)\\s*\\.lineSpacing\\(KozmosTypography\\.manoeuvreCompactInstructionLineSpacing\\)`,
+    ),
+    "SwiftUI ManoeuvreCard compact instruction drawn in its scaled size",
+  );
+  assertContains(
+    swiftCard,
+    detailText,
+    /\} else \{\s*Text\(detail\)\s*\.font\(\.system\(size: compactDetailSize\)\)\s*\.lineSpacing\(KozmosTypography\.manoeuvreCompactDetailLineSpacing\)/,
+    "SwiftUI ManoeuvreCard compact detail drawn in its scaled size",
+  );
   const kotlinCard =
     "packages/android/src/main/java/com/kozmos/components/ManoeuvreCard/ManoeuvreCard.kt";
   const kotlinSource = read(kotlinCard);

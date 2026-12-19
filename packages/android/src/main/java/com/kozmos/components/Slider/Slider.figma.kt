@@ -21,13 +21,22 @@ class KozmosSliderConnect {
         "Disabled" to "disabled"
     )
 
+    // Status=Error: the slider in error, as React's `error` (GAP-375).
+    @FigmaProperty(FigmaType.Enum, "Status")
+    val error: Boolean = Figma.mapping(
+        "Default" to false,
+        "Error" to true
+    )
+
     @Composable
     fun ComponentExample() {
         KozmosSlider(
             value = 0.5f,
             onValueChange = {},
             enabled = state != "disabled",
-            showValue = showValue
+            showValue = showValue,
+            label = label,
+            error = error
         )
     }
 }
