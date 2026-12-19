@@ -35,6 +35,7 @@ import com.kozmos.components.select.KozmosSelect
 import com.kozmos.components.select.KozmosSelectTrigger
 import com.kozmos.components.slider.KozmosSlider
 import com.kozmos.components.themeprovider.KozmosMaterialTheme
+import com.kozmos.tokens.KozmosColors
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.tokens.LocalKozmosUseDarkTokens
 import org.junit.Assert.assertEquals
@@ -68,12 +69,18 @@ class KozmosFieldDisabledStatusTest {
 
     private class Inks(val dangerText: Int, val words: Int, val fill: Int, val border: Int, val muted: Int)
 
-    /** Draws [content] 320dp wide on background/0, and counts what [count] counts in it. */
-    private fun draw(dark: Boolean, count: (Inks) -> (Int) -> Boolean, content: @Composable () -> Unit): Int {
+    /**
+     * Draws [content] 320dp wide on background/0, and counts what [count]
+     * counts in it: in the Kozmos theme, or in [plain] Material's own.
+     */
+    private fun draw(dark: Boolean, count: (Inks) -> (Int) -> Boolean, content: @Composable () -> Unit): Int = draw(false, dark, count, content)
+
+    private fun draw(plain: Boolean, dark: Boolean, count: (Inks) -> (Int) -> Boolean, content: @Composable () -> Unit): Int {
         var inks: Inks? = null
         val drawn = paparazzi.drawn(frames) {
             CompositionLocalProvider(LocalKozmosUseDarkTokens provides dark) {
-                KozmosMaterialTheme {
+                val theme: @Composable (@Composable () -> Unit) -> Unit = if (plain) { c -> MaterialTheme { c() } } else { c -> KozmosMaterialTheme { c() } }
+                theme {
                     inks = Inks(
                         dangerText = KozmosThemeTokens.semanticsEmotionDangerText.toArgb(),
                         words = MaterialTheme.colorScheme.onSurface.toArgb(),
@@ -199,6 +206,25 @@ class KozmosFieldDisabledStatusTest {
             }
         }
         assertEquals("disabled fields whose helper text is not foreground/400", emptyList<String>(), wrong)
+    }
+
+    /**
+     * ColorPicker's, the date and time pickers' and DateRangePicker's label
+     * at rest is foreground/100, the token, as it was before it stopped
+     * reading `disabled`, in the Kozmos theme or in Material's own: Input's
+     * family takes its words' colour, Material's onSurface, and these never
+     * did.
+     */
+    @Test fun aPickersLabelAtRestIsForeground100InAnyTheme() {
+        val wrong = mutableListOf<String>()
+        val words: (Inks) -> (Int) -> Boolean = { _ -> { DrawnPixels.matches(it, KozmosColors.primitivesColorsForeground100.toArgb(), 1) } }
+        for ((name, part) in parts.filter { it.first in listOf("ColorPicker", "DatePicker", "TimePicker", "DateRangePicker") }) {
+            for (plain in listOf(false, true)) {
+                val label = draw(plain, false, words) { part("Floor plan", false, null) } - draw(plain, false, words) { part(null, false, null) }
+                if (label < 20) wrong += "$name, in ${if (plain) "Material's theme" else "the Kozmos theme"}: $label pixels of foreground/100 in its label"
+            }
+        }
+        assertEquals("pickers whose label at rest is not foreground/100", emptyList<String>(), wrong)
     }
 
     @Test fun aDisabledSearchIsFilledMutedAndKeepsItsEdge() {

@@ -1,6 +1,5 @@
 package com.kozmos.components.daterangepicker
 
-import com.kozmos.components.fieldwrapper.kozmosFieldLabelColor
 import com.kozmos.components.fieldwrapper.kozmosFieldMessageColor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -155,7 +154,7 @@ fun KozmosDateRangePicker(
                 style = MaterialTheme.typography.bodyMedium,
                 // The status's text role, or foreground/100 at rest, disabled
                 // or not, as React's label (decision 255).
-                color = kozmosFieldLabelColor(status)
+                color = statusColor ?: KozmosThemeTokens.primitivesColorsForeground100
             )
         }
 

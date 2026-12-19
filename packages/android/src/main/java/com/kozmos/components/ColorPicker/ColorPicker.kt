@@ -1,6 +1,5 @@
 package com.kozmos.components.colorpicker
 
-import com.kozmos.components.fieldwrapper.kozmosFieldLabelColor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -107,8 +106,9 @@ fun KozmosColorPicker(
                 text = label,
                 style = MaterialTheme.typography.bodyMedium,
                 // In a status, its text role, as every field's label is
-                // (decision 255), disabled or not, as React's.
-                color = kozmosFieldLabelColor(status)
+                // (decision 255), disabled or not, as React's; foreground/100
+                // at rest.
+                color = status.fieldWords ?: KozmosThemeTokens.primitivesColorsForeground100
             )
         }
 
