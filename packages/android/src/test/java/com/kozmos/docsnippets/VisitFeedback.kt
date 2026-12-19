@@ -7,10 +7,10 @@ import androidx.compose.runtime.Composable
 import com.kozmos.components.textarea.KozmosTextarea
 
 // An outlined field three to five lines tall (minLines, maxLines), its label
-// over it, as React's label. Given words, as React's error="...", it is in
-// error: the edge is danger 600, the label and the words under it are the
-// danger text role, and TalkBack says the words with the field. It takes no
-// character count.
+// over it, which names it to TalkBack, as React's label names the field.
+// Given words, as React's error="...", it is in error: the edge is danger
+// 600, the label and the words under it are the danger text role, and
+// TalkBack says the words with the field. It takes no character count.
 @Composable
 fun VisitFeedback(feedback: String, onFeedbackChange: (String) -> Unit, problem: String?) {
     KozmosTextarea(

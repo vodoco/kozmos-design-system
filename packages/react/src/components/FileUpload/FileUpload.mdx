@@ -130,7 +130,8 @@ the list of chosen files ("Selected files" by default).
 
 SwiftUI's and Compose's `KozmosFileUpload` take the same `maxSize`, `maxFiles`, `multiple`, `tooManyFilesLabel` and
 `tooLargeLabel`, with React's English by default: a refusal is said under the part in the error colour, each file held
-is listed with its own remove button, and `onFilesChange` is told the files held after each pick or removal. Compose
+is listed with its own remove button under the drop area or the button, which stays, as React's, and `onFilesChange`
+is told the files held after each pick or removal. Compose
 reads each file's size from its provider, off the main thread, before it holds the pick.
 
 <PlatformSnippets
@@ -226,7 +227,9 @@ in warning, success 800 in success (decision 255). An error, `error`, its words 
 puts the part in error whatever `status` says; a refusal is said in place of the message. The drop
 area and the button are named "Tap to upload file: Documents", the label after the words, as React's
 are; VoiceOver hears the message as the hint, and TalkBack hears an error's words as the part's
-error.
+error. The drop area and the button stay once files are held, with the files listed under them, as
+React's, so an error said after a pick is edged and heard on them; only an image preview takes their
+place.
 
 <div className="subheading">Code</div>
 
