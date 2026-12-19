@@ -602,8 +602,9 @@ final class KozmosManoeuvreCardTests: XCTestCase {
                        "288: the instruction starts \(drawn.instructionInset) in: not after a 32 box")
         // The arrow is the 24 glyph, bounded on both sides: the hard right's
         // artwork is inset on its grid, so at 24 its ink is some 22 wide, and
-        // at 22, the glyph's size before, some 20. Two pixels either side of
-        // the 24 glyph's own ink take the edges the colour match leaves out.
+        // at 22, the glyph's size before, some 20. Three quarters of a point
+        // either side of the 24 glyph's own ink, some two pixels on the
+        // simulator's 3x screen, take the edges the colour match leaves out.
         let ink = try XCTUnwrap(KozmosPointrGlyph.wayfinding("wf-hard-right"), "no hard right")
             .path(in: CGRect(x: 0, y: 0, width: 24, height: 24)).cgPath.boundingBoxOfPath.width
         XCTAssertEqual(drawn.glyphWidth, ink, accuracy: 0.75,
