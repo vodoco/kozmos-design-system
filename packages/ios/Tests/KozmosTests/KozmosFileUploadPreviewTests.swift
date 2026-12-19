@@ -68,14 +68,18 @@ final class KozmosFileUploadPreviewTests: XCTestCase {
             [logo.lastPathComponent, logo.lastPathComponent, "Ändern", "Entfernen"])
     }
 
-    /// Without a preview the part is as it was: the name and Remove.
+    /// Without a preview the file is a row under the drop area: its name,
+    /// its size and Remove, as React's.
     @MainActor func testWithoutAPreviewTheFileIsItsName() async throws {
         let old = try XCTUnwrap(setAutomation(1))
         defer { _ = setAutomation(old) }
+        // The size as written on disk, in React's words: "161 B".
+        let bytes = try XCTUnwrap(FileManager.default.attributesOfItem(atPath: logo.path)[.size] as? NSNumber).int64Value
+        let size = KozmosFileUpload.formatBytes(bytes)
         let window = try await show { KozmosFileUpload(holding: logo) }
         defer { window.isHidden = true }
         // The drop area stays, with the file under it, as React's (GAP-376).
-        XCTAssertEqual(elements(in: window).compactMap(\.accessibilityLabel), ["Tap to upload file", logo.lastPathComponent, "Remove"])
+        XCTAssertEqual(elements(in: window).compactMap(\.accessibilityLabel), ["Tap to upload file", logo.lastPathComponent, size, "Remove"])
     }
 
     /// The importer offers images for a preview whose caller named no
