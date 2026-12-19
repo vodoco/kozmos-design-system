@@ -15,7 +15,11 @@ import androidx.activity.result.ActivityResultRegistryOwner
 import androidx.activity.result.contract.ActivityResultContract
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.CompositionLocalProvider
@@ -34,6 +38,8 @@ import com.android.resources.Density
 import com.kozmos.components.DrawnPixels
 import com.kozmos.components.KeptFrames
 import com.kozmos.components.ReadNode
+import com.kozmos.components.drawn
+import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.live
 import com.kozmos.components.themeprovider.KozmosMaterialTheme
 import com.kozmos.tokens.KozmosColors
@@ -243,6 +249,26 @@ class KozmosFileUploadRowsTest {
         assertEquals("triggers not spaced from their label and message as React's", emptyList<String>(), wrong)
     }
 
+    /**
+     * Pointr's file-01, as React's row draws `File01`, at 20 in theme/600:
+     * the theme/600 pixels it draws, from its glyph's top left.
+     */
+    private fun fileGlyph(dark: Boolean, theme: Int): Set<Pair<Int, Int>> {
+        val pixels = paparazzi.drawn(frames) {
+            CompositionLocalProvider(LocalKozmosUseDarkTokens provides dark) {
+                KozmosMaterialTheme {
+                    Box(Modifier.fillMaxSize().background(if (dark) KozmosColorsDark.semanticsSurface0 else KozmosColors.semanticsSurface0)) {
+                        Icon(KozmosPointrIcons.File01, contentDescription = null, tint = if (dark) KozmosColorsDark.primitivesColorsTheme600 else KozmosColors.primitivesColorsTheme600,
+                            modifier = Modifier.padding(16.dp).size(20.dp))
+                    }
+                }
+            }
+        }
+        val drawn = (0 until 60).flatMap { x -> (0 until 60).filter { y -> DrawnPixels.matches(pixels.argb(x, y), theme, 12) }.map { y -> x to y } }
+        val left = drawn.minOf { it.first }; val top = drawn.minOf { it.second }
+        return drawn.map { (x, y) -> (x - left) to (y - top) }.toSet()
+    }
+
     @Test fun theFilesHeldAreReactsRows() {
         val wrong = mutableListOf<String>()
         for (dark in listOf(false, true)) {
@@ -297,6 +323,12 @@ class KozmosFileUploadRowsTest {
                         if (iconBottom - iconTop > 20 || iconBottom - iconTop < 14) {
                             wrong += "$at: $r's icon's glyph is ${iconBottom - iconTop} tall, a 20 icon's some 17"
                         }
+                        // Pointr's file-01, React's File01: the pixels it
+                        // shares with the glyph drawn alone, of all either draws.
+                        val shape = icon.map { (x, y) -> (x - iconLeft) to (y - iconTop) }.toSet()
+                        val file = fileGlyph(dark, theme)
+                        val shared = (shape intersect file).size.toFloat() / (shape union file).size
+                        if (shared < 0.85f) wrong += "$at: $r's icon is not Pointr's file-01: ${(shared * 100).toInt()}% of their pixels shared"
                     }
                     // The remove button: 44, 13 in from the side and 9 from the top.
                     val remove = read.removes.getOrNull(index)

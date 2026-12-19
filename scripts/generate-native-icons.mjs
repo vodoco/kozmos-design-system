@@ -126,6 +126,7 @@ const PART_EXPORTS = [
     part: "AIInputBar, as its microphone, unavailable or failed",
   },
   { component: "VolumeMax", part: "AIInputBar, as its microphone, speaking" },
+  { component: "File01", part: "FileUpload, as each file held's icon" },
 ];
 
 const read = (relative) => {

@@ -70,6 +70,37 @@ final class KozmosFileUploadRowsTests: XCTestCase {
         return found
     }
 
+    /// The pixels `matches` picks in `region` of `drawn`, from their own top left, in pixels.
+    private func shape(_ drawn: DrawnPixels, in region: CGRect, where matches: (UInt8, UInt8, UInt8, UInt8) -> Bool) -> Set<[Int]> {
+        let part = drawn.cropped(to: region)
+        guard let box = part.boundingBox(where: matches) else { return [] }
+        let s = part.scale
+        let x0 = Int((box.minX * s).rounded()), y0 = Int((box.minY * s).rounded())
+        var found = Set<[Int]>()
+        for y in y0..<Int((box.maxY * s).rounded()) {
+            for x in x0..<Int((box.maxX * s).rounded()) {
+                let p = part.pixel(at: CGPoint(x: (CGFloat(x) + 0.5) / s, y: (CGFloat(y) + 0.5) / s))
+                if matches(p.r, p.g, p.b, p.a) { found.insert([x - x0, y - y0]) }
+            }
+        }
+        return found
+    }
+
+    /// Pointr's file-01 drawn alone, as React's row draws `File01`: 20, in theme 600.
+    @MainActor private func fileGlyph(in scheme: ColorScheme, theme: Ink, page: Ink) throws -> Set<[Int]> {
+        let glyph = try XCTUnwrap(KozmosPointrIconPaths.part("File01").flatMap { KozmosPointrGlyph.outline($0.joined(separator: " ")) },
+                                  "File01 is not among the part glyphs")
+        let drawn = try DrawnPixels.draw(
+            glyph.stroke(style: KozmosPointrGlyph.style(size: 20))
+                .frame(width: 20, height: 20)
+                .foregroundColor(KozmosColors.primitivesColorsTheme600)
+                .padding(8)
+                .background(KozmosColors.primitivesColorsBackground0)
+                .environment(\.colorScheme, scheme)
+        )
+        return shape(drawn, in: CGRect(origin: .zero, size: drawn.size), where: toward(theme, from: page))
+    }
+
     @MainActor func testTheFilesHeldAreReactsRows() throws {
         let site = try file("Lageplan.pdf", bytes: 2048)
         let plan = try file("Grundriss Ebene 2.pdf", bytes: 1_536_000)
@@ -134,12 +165,18 @@ final class KozmosFileUploadRowsTests: XCTestCase {
                     } else {
                         wrong.append("\(at): \(r) draws no top edge")
                     }
-                    // The icon: 20, its box 13 in from the side, in theme 600.
-                    if let icon = drawn.boundingBox(in: CGRect(x: row.minX, y: row.minY, width: 45, height: row.height),
-                                                    where: toward(theme, from: page)) {
+                    // The icon: 20, its box 13 in from the side, in theme 600:
+                    // Pointr's file-01, as React's `File01`, its glyph some 18
+                    // tall in its 20 box. SwiftUI drew SF Symbols' doc.fill.
+                    let iconRegion = CGRect(x: row.minX, y: row.minY, width: 45, height: row.height)
+                    if let icon = drawn.boundingBox(in: iconRegion, where: toward(theme, from: page)) {
                         near("\(r)'s icon's middle, from its side", icon.midX - row.minX, 23, 1)
                         near("\(r)'s icon's middle, from its top", icon.midY - row.minY, 31, 1)
-                        near("\(r)'s icon's height", icon.height, 20, 1)
+                        near("\(r)'s icon's height", icon.height, 18, 1)
+                        let drawnShape = shape(drawn, in: iconRegion, where: toward(theme, from: page))
+                        let file = try fileGlyph(in: scheme, theme: theme, page: page)
+                        let shared = Double(drawnShape.intersection(file).count) / Double(max(drawnShape.union(file).count, 1))
+                        if shared < 0.85 { wrong.append("\(at): \(r)'s icon is not Pointr's file-01: \(Int(shared * 100))% of their pixels shared") }
                     } else {
                         wrong.append("\(at): \(r) draws no icon in theme 600")
                     }

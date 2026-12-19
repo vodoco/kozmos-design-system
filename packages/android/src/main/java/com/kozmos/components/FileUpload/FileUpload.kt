@@ -639,9 +639,10 @@ private fun FileUploadRow(modifier: Modifier, file: KozmosFileUploadHeldFile, re
         horizontalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing150),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // An icon on a surface: theme/600 (decision 59), 20 as React's.
+        // Pointr's file-01, as React's row draws `File01`; an icon on a
+        // surface: theme/600 (decision 59), 20 as React's.
         Icon(
-            Icons.Default.UploadFile,
+            KozmosPointrIcons.File01,
             contentDescription = null,
             tint = KozmosThemeTokens.primitivesColorsTheme600,
             modifier = Modifier.size(20.dp)

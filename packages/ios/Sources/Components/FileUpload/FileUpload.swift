@@ -252,6 +252,15 @@ public struct KozmosFileUpload: View {
 
     /// A size as React's FileUpload writes it: "0 B", "512 B", "2.0 KB",
     /// "10 MB", one decimal under 10 of a unit past bytes.
+    /// Pointr's `file-01`, as `@kozmos-ds/icons` exports it, `File01`.
+    static let fileGlyph: KozmosPointrGlyph = {
+        guard let data = KozmosPointrIconPaths.part("File01"),
+              let glyph = KozmosPointrGlyph.outline(data.joined(separator: " ")) else {
+            preconditionFailure("File01 is generated into PointrIcons.generated.swift")
+        }
+        return glyph
+    }()
+
     /// A remove button's spoken name, as React's `${removeLabel}:
     /// ${file.name}`: the word alone for a file with no name.
     static func removeName(_ removeLabel: String, of file: URL) -> String {
@@ -421,12 +430,12 @@ public struct KozmosFileUpload: View {
     /// the remove button.
     private func row(of file: URL) -> some View {
         HStack(spacing: KozmosDimensions.primitivesLayoutSpacing150) {
-            // A theme-coloured icon: theme 600 (decision 59), 20 as React's.
+            // Pointr's file-01, as React's row draws `File01`, where SF
+            // Symbols' doc.fill was: theme 600 (decision 59), 20 as React's.
             // Decoration, as React's file icon: the name beside it
             // says what it is. VoiceOver read it as "Document".
-            Image(systemName: "doc.fill")
-                .resizable()
-                .scaledToFit()
+            Self.fileGlyph
+                .stroke(style: KozmosPointrGlyph.style(size: 20))
                 .frame(width: 20, height: 20)
                 .foregroundColor(KozmosColors.primitivesColorsTheme600)
                 .accessibilityHidden(true)
