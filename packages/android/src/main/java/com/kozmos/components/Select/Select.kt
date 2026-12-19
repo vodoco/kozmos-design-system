@@ -40,6 +40,9 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.semantics.semantics
 import com.kozmos.components.fieldwrapper.KozmosMixedReset
 import com.kozmos.components.fieldwrapper.KozmosMixedValue
+import com.kozmos.components.fieldwrapper.kozmosFieldMessageColor
+import com.kozmos.components.fieldwrapper.kozmosFieldState
+import com.kozmos.components.fieldwrapper.kozmosInError
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.kozmos.components.combobox.selectionFieldColors
@@ -49,6 +52,8 @@ import com.kozmos.components.input.KozmosInputStatus
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
 import java.text.NumberFormat
+import androidx.compose.ui.tooling.preview.Preview
+import com.kozmos.components.themeprovider.KozmosMaterialTheme
 
 /**
  * How a trigger inside [KozmosSelect] opens and closes the menu from a
@@ -139,10 +144,13 @@ fun KozmosSelect(
  * foreground/400 until there is one; and a 16dp chevron at the end in the
  * placeholder's colour. Focused, it is edged in theme/600; in error, edged
  * in danger/600, with its choice, its placeholder and its chevron as at rest
- * (decision 255): it has no label or message of its own, and a
- * [com.kozmos.components.fieldwrapper.KozmosFieldWrapper] around it draws
- * those in the danger text role. Disabled, it is background/100 with
- * foreground/500 words and opens nothing.
+ * (decision 255). In error as React's `error` is, a flag or words (GAP-377):
+ * [error], the danger edge alone, or an [errorMessage] that says something,
+ * the danger edge and the words under the trigger in the danger text role,
+ * which TalkBack hears on the trigger, as its error. It has no label of its
+ * own: a [com.kozmos.components.fieldwrapper.KozmosFieldWrapper] around it
+ * draws that, and its message when the trigger is given none. Disabled, it
+ * is background/100 with foreground/500 words and opens nothing.
  *
  * It is one control for TalkBack, a drop-down list that says its choice or
  * its placeholder, with the menu anchor's own description and open or closed
@@ -168,10 +176,14 @@ fun ExposedDropdownMenuBoxScope.KozmosSelectTrigger(
     onResetMixed: (() -> Unit)? = null,
     resetMixedLabel: String = KozmosMixedValue.RESET_LABEL,
     /** [KozmosSelectTriggerVariant.Ghost] is the borderless level control; see there. */
-    variant: KozmosSelectTriggerVariant = KozmosSelectTriggerVariant.Default
+    variant: KozmosSelectTriggerVariant = KozmosSelectTriggerVariant.Default,
+    /** Why the field is in error, said under the trigger and on it (GAP-377). */
+    errorMessage: String? = null
 ) {
+    val inError = kozmosInError(error, errorMessage)
+    val message = errorMessage?.takeIf { it.isNotBlank() }
     val colors = selectionFieldColors(
-        status = if (error) KozmosInputStatus.Error else KozmosInputStatus.Default,
+        status = if (inError) KozmosInputStatus.Error else KozmosInputStatus.Default,
         enabled = enabled,
         readOnly = false
     )
@@ -180,14 +192,14 @@ fun ExposedDropdownMenuBoxScope.KozmosSelectTrigger(
     val focused by interaction.collectIsFocusedAsState()
     val hovered by interaction.collectIsHoveredAsState()
     val shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl)
-    val look = selectTriggerLook(variant, colors.background, colors.border, focused, hovered, enabled, error)
+    val look = selectTriggerLook(variant, colors.background, colors.border, focused, hovered, enabled, inError)
 
     val shown = if (mixed) null else value
     val showsReset = KozmosMixedValue.showsReset(mixed, onResetMixed, enabled)
     val fieldFocus = remember { FocusRequester() }
     // The caller's modifier is the field's, as it always was: its
     // description, tag and size land on the one TalkBack stop. The column
-    // only stacks the reset under it.
+    // only stacks the reset and the message under it.
     Column(verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing75)) {
     Row(
         modifier = modifier
@@ -201,6 +213,9 @@ fun ExposedDropdownMenuBoxScope.KozmosSelectTrigger(
             .semantics(mergeDescendants = true) {
                 role = Role.DropdownList
                 if (!enabled) disabled()
+                // In error, said on the trigger with its words (GAP-377), as
+                // KozmosInput says its own.
+                kozmosFieldState(readOnly = false, readOnlyLabel = "", inError = inError, errorMessage = message)
             }
             .onKeyEvent { event ->
                 val opens = enabled && event.type == KeyEventType.KeyUp &&
@@ -236,6 +251,15 @@ fun ExposedDropdownMenuBoxScope.KozmosSelectTrigger(
             fieldFocus.requestFocus()
             onResetMixed?.invoke()
         })
+    }
+    if (message != null) {
+        // Under the trigger, as React's FieldWrapper says it, and as
+        // KozmosInput's message is.
+        Text(
+            text = message,
+            style = MaterialTheme.typography.bodyMedium,
+            color = kozmosFieldMessageColor(KozmosInputStatus.Error, enabled)
+        )
     }
     }
 }
@@ -283,4 +307,18 @@ fun KozmosSelectItem(
         // in place of the two texts.
         modifier = if (countText == null) modifier else modifier.semantics { contentDescription = "$label, $countText" }
     )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Preview(name = "In error, with words", widthDp = 360)
+@Composable
+private fun KozmosSelectErrorPreview() = KozmosMaterialTheme {
+    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
+        KozmosSelect(expanded = false, onExpandedChange = {}, trigger = {
+            KozmosSelectTrigger(value = null, placeholder = "Choose a floor", error = true)
+        }) {}
+        KozmosSelect(expanded = false, onExpandedChange = {}, trigger = {
+            KozmosSelectTrigger(value = null, placeholder = "Choose a floor", errorMessage = "Choose the floor the room is on.")
+        }) {}
+    }
 }

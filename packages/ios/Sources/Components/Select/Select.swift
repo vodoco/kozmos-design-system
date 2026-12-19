@@ -34,15 +34,23 @@ public struct KozmosSelect<Trigger: View, Content: View>: View {
     let disabled: Bool
     let onResetMixed: (() -> Void)?
     let resetMixedLabel: String
+    /// Why the field is in error, said under the trigger in the danger text
+    /// role and on the trigger to VoiceOver, as its hint (GAP-377).
+    let errorMessage: String?
     /// A ghost trigger's Menu draws the hover fill while pressed.
     var ghost = false
     @AccessibilityFocusState private var fieldAccessibilityFocused: Bool
 
+    /// `errorMessage` is said under the trigger, in the danger text role
+    /// (decision 255), and VoiceOver hears it on the trigger, as its hint, as
+    /// React's `error` words are tied to its trigger (GAP-377). A custom
+    /// trigger draws its own edge.
     public init(
         mixed: Bool = false,
         disabled: Bool = false,
         onResetMixed: (() -> Void)? = nil,
         resetMixedLabel: String = KozmosMixedValue.resetLabel,
+        errorMessage: String? = nil,
         @ViewBuilder trigger: () -> Trigger,
         @ViewBuilder content: () -> Content
     ) {
@@ -52,12 +60,22 @@ public struct KozmosSelect<Trigger: View, Content: View>: View {
         self.disabled = disabled
         self.onResetMixed = onResetMixed
         self.resetMixedLabel = resetMixedLabel
+        self.errorMessage = errorMessage
+    }
+
+    /// The message drawn under the trigger: none when it says nothing.
+    var shownMessage: String? { errorMessage.flatMap { $0.isEmpty ? nil : $0 } }
+
+    /// What VoiceOver hears after the trigger: its error message.
+    var triggerHint: String {
+        KozmosFieldState.hint(readOnly: false, readOnlyLabel: "", inError: shownMessage != nil, errorMessage: errorMessage)
     }
 
     public var body: some View {
         VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing75) {
             menu
                 .disabled(disabled)
+                .accessibilityHint(triggerHint)
                 .accessibilityFocused($fieldAccessibilityFocused)
 
             if KozmosMixedValue.showsReset(mixed: mixed, onReset: onResetMixed, disabled: disabled) {
@@ -67,6 +85,15 @@ public struct KozmosSelect<Trigger: View, Content: View>: View {
                     fieldAccessibilityFocused = true
                     onResetMixed?()
                 }
+            }
+
+            if let shownMessage {
+                // Under the trigger, as React's FieldWrapper says it.
+                Text(shownMessage)
+                    .font(KozmosTypography.subheadline)
+                    .foregroundColor(KozmosFieldFrame<EmptyView>.messageColor(status: .error, disabled: disabled))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
     }
@@ -90,12 +117,18 @@ public extension KozmosSelect where Trigger == KozmosSelectField {
     /// A Select whose trigger is the closed field, as React's `SelectTrigger`
     /// and Compose's `KozmosSelectTrigger` draw it: the choice's words, or
     /// the placeholder until there is one, or, mixed, the mixed label.
+    ///
+    /// In error as React's `error` is, a flag or words (GAP-377): `error`,
+    /// the danger edge alone, or an `errorMessage` that says something, the
+    /// danger edge and the words under the trigger, in the danger text role,
+    /// which VoiceOver hears on the trigger.
     init(
         value: String?,
         placeholder: String,
         label: String? = nil,
         disabled: Bool = false,
         error: Bool = false,
+        errorMessage: String? = nil,
         mixed: Bool = false,
         mixedLabel: String = KozmosMixedValue.label,
         onResetMixed: (() -> Void)? = nil,
@@ -108,10 +141,12 @@ public extension KozmosSelect where Trigger == KozmosSelectField {
             disabled: disabled,
             onResetMixed: onResetMixed,
             resetMixedLabel: resetMixedLabel,
+            errorMessage: errorMessage,
             trigger: {
                 KozmosSelectField(
                     value: value, placeholder: placeholder, label: label,
-                    disabled: disabled, error: error, mixed: mixed, mixedLabel: mixedLabel,
+                    disabled: disabled, error: KozmosFieldState.inError(error, message: errorMessage),
+                    mixed: mixed, mixedLabel: mixedLabel,
                     variant: variant
                 )
             },
@@ -324,4 +359,17 @@ private struct KozmosSelectItemCountLabel: ViewModifier {
             content
         }
     }
+}
+
+#Preview("In error, with words") {
+    VStack(spacing: 24) {
+        KozmosSelect(value: nil, placeholder: "Choose a floor", label: "Floor", error: true) {
+            KozmosSelectItem(value: "l2", label: "Level 2", selection: .constant(""))
+        }
+        KozmosSelect(value: nil, placeholder: "Choose a floor", label: "Floor",
+                     errorMessage: "Choose the floor the room is on.") {
+            KozmosSelectItem(value: "l2", label: "Level 2", selection: .constant(""))
+        }
+    }
+    .padding()
 }
