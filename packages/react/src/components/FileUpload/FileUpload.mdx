@@ -219,6 +219,15 @@ named `removeLabel`, "Remove", where React's is "Remove file"; a product that tr
 With `preview` set to image (`.image` in SwiftUI, `KozmosFileUploadPreview.Image` in Compose) they
 pick only images and show the chosen one as React does, with `changeLabel` and `previewAlt`.
 
+They take React's `label`, `helperText`, `status` and `error` too (GAP-376), React's error words as
+`errorMessage`. The label is drawn over the part and the message under it, both in the status's text
+role, and the drop area's edge, or the button's, is the status's step: danger 600 in error, alert 800
+in warning, success 800 in success (decision 255). An error, `error`, its words or a refused pick,
+puts the part in error whatever `status` says; a refusal is said in place of the message. The drop
+area and the button are named "Tap to upload file: Documents", the label after the words, as React's
+are; VoiceOver hears the message as the hint, and TalkBack hears an error's words as the part's
+error.
+
 <div className="subheading">Code</div>
 
 <PlatformSnippets
@@ -246,39 +255,45 @@ import SwiftUI
 import Kozmos
 
 // One file, from the system's importer, of the types allowedContentTypes
-// names (any, unless it says otherwise): no drag and drop, no second file, no
-// size limit and no message. The part draws no label, so KozmosFieldWrapper
-// puts one above it. Picking a file hands you its URL and uploads nothing;
-// removing it hands you the same URL. browseLabel and removeLabel are its
-// words, "Tap to upload file" and "Remove" unless you pass your own.
+// names (any, unless it says otherwise): no drag and drop, no second file and
+// no size limit. Its label is drawn over it and its helper text under it, as
+// React's label and helperText; status, error and errorMessage take React's
+// too. Picking a file hands you its URL and uploads nothing; removing it
+// hands you the same URL. browseLabel and removeLabel are its words, "Tap to
+// upload file" and "Remove" unless you pass your own.
 struct DocumentUpload: View {
     let receive: (URL) -> Void
     let drop: (URL) -> Void
 
     var body: some View {
-        KozmosFieldWrapper(label: "Documents") {
-            KozmosFileUpload(onFileSelected: receive, onFileRemoved: drop)
-        }
+        KozmosFileUpload(
+            onFileSelected: receive,
+            onFileRemoved: drop,
+            label: "Documents",
+            helperText: "One PDF or image."
+        )
     }
 }
 `}
     kotlin={`
 import android.net.Uri
 import androidx.compose.runtime.Composable
-import com.kozmos.components.fieldwrapper.KozmosFieldWrapper
 import com.kozmos.components.fileupload.KozmosFileUpload
 
 // One file of any type, picked with the system's picker: no drag and drop, no
-// second file, no type or size limit and no message. The part draws no label,
-// so KozmosFieldWrapper puts one above it. Picking a file hands you its Uri
-// and uploads nothing; removing it hands you the same Uri. browseLabel and
-// removeLabel are its words, "Tap to upload file" and "Remove" unless you
-// pass your own.
+// second file and no type or size limit. Its label is drawn over it and its
+// helper text under it, as React's label and helperText; status, error and
+// errorMessage take React's too. Picking a file hands you its Uri and uploads
+// nothing; removing it hands you the same Uri. browseLabel and removeLabel
+// are its words, "Tap to upload file" and "Remove" unless you pass your own.
 @Composable
 fun DocumentUpload(receive: (Uri) -> Unit, drop: (Uri) -> Unit) {
-    KozmosFieldWrapper(label = "Documents") {
-        KozmosFileUpload(onFileRemoved = drop, onFileSelected = receive)
-    }
+    KozmosFileUpload(
+        onFileRemoved = drop,
+        label = "Documents",
+        helperText = "One PDF or image.",
+        onFileSelected = receive
+    )
 }
 `}
 

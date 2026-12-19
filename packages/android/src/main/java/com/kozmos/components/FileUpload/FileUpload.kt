@@ -41,9 +41,16 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import com.kozmos.components.fieldwrapper.KozmosFieldFrame
+import com.kozmos.components.fieldwrapper.kozmosFieldState
+import com.kozmos.components.input.KozmosInputStatus
+import com.kozmos.components.input.fieldEdge
 import com.kozmos.components.button.KozmosButton
 import com.kozmos.components.button.KozmosButtonSize
 import com.kozmos.components.button.KozmosButtonVariant
@@ -54,6 +61,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.iconbutton.KozmosIconButton
+import androidx.compose.ui.tooling.preview.Preview
+import com.kozmos.components.themeprovider.KozmosMaterialTheme
 
 /** What FileUpload shows of the file it holds, as React's `preview` prop. */
 enum class KozmosFileUploadPreview {
@@ -143,10 +152,49 @@ internal fun fileUploadRefusal(
     return null
 }
 
+/**
+ * The part's status (GAP-376): error while a pick is refused, or with the
+ * [error] flag or [errorMessage] words, as React's; else [status].
+ */
+internal fun fileUploadStatus(
+    refusal: String?,
+    error: Boolean,
+    errorMessage: String?,
+    status: KozmosInputStatus
+): KozmosInputStatus =
+    if (!refusal.isNullOrBlank() || error || !errorMessage.isNullOrBlank()) KozmosInputStatus.Error else status
+
+/**
+ * What is said under the part: a refused pick first, as React's internal
+ * error wins over its `error`, then the product's [errorMessage], then its
+ * [helperText]. Null when none says anything.
+ */
+internal fun fileUploadMessage(refusal: String?, errorMessage: String?, helperText: String?): String? =
+    listOf(refusal, errorMessage, helperText).firstOrNull { !it.isNullOrBlank() }
+
+/** The drop area's and the button's spoken name, as React's `aria-label`. */
+internal fun fileUploadTriggerName(words: String, label: String?): String =
+    if (label.isNullOrBlank()) words else "$words: $label"
+
 /** The words that open the picker: the product's own, or each form's own default. */
 internal fun fileUploadBrowseLabel(browseLabel: String?, variant: KozmosFileUploadVariant): String =
     browseLabel ?: if (variant == KozmosFileUploadVariant.Button) "Choose file" else "Tap to upload file"
 
+/**
+ * A file picker: a drop area, or the outline Button with
+ * [KozmosFileUploadVariant.Button], and the files held.
+ *
+ * [label] is drawn over the part and [helperText] under it, as React's are.
+ * [status] edges the drop area, the button and the image preview in the
+ * status's colour, danger/600, alert/800 or success/800, as React's recipe
+ * does, and draws the label and the message in the status's text role
+ * (GAP-376, decision 255). [error], a flag, or an [errorMessage] that says
+ * something put it in error, as React's `error` does, and the words take the
+ * helper text's place; a refused pick (GAP-280) is said there first, in
+ * error. TalkBack hears the error on the drop area, the button or Change,
+ * and the drop area and the button are named the browse words and the
+ * label, as React's are. The caller's [modifier] stays the part's.
+ */
 @Composable
 fun KozmosFileUpload(
     modifier: Modifier = Modifier,
@@ -207,6 +255,16 @@ fun KozmosFileUpload(
      * written ("2.0 MB"); React's English by default.
      */
     tooLargeLabel: (String, String) -> String = ::kozmosFileUploadTooLarge,
+    /** Drawn over the part, as React's `label`. */
+    label: String? = null,
+    /** Said under the part in its status, as React's `helperText`. */
+    helperText: String? = null,
+    /** The part's status, as React's `status` (GAP-376). */
+    status: KozmosInputStatus = KozmosInputStatus.Default,
+    /** In error with no words, as React's `error` flag. */
+    error: Boolean = false,
+    /** Why the part is in error, as React's `error` words. */
+    errorMessage: String? = null,
     /** Told the files held after each pick or removal, as React's `onFilesChange`. */
     onFilesChange: ((List<Uri>) -> Unit)? = null,
     onFileSelected: (Uri) -> Unit
@@ -295,29 +353,27 @@ fun KozmosFileUpload(
         if (picksSeveral) severalLauncher.launch(pickerInput) else launcher.launch(pickerInput)
     }
 
-    // The refusal goes under the part: the column adds no box of its own,
-    // and the part keeps the caller's modifier, as it always had.
-    Column {
+    val resolvedStatus = fileUploadStatus(refusal, error, errorMessage, status)
+    val message = fileUploadMessage(refusal, errorMessage, helperText)
+    // The label over the part and the message under it: the column adds no
+    // box of its own, and the part keeps the caller's modifier, as it always
+    // had. A refused pick is said there, in error (GAP-280).
+    KozmosFieldFrame(label = label, message = message, status = resolvedStatus) {
         FileUploadBody(
             modifier = modifier,
             held = held,
             preview = preview,
             variant = variant,
             words = words,
+            label = label,
+            status = resolvedStatus,
+            errorWords = message.takeIf { resolvedStatus == KozmosInputStatus.Error },
             removeLabel = removeLabel,
             changeLabel = changeLabel,
             previewAlt = previewAlt,
             openPicker = openPicker,
             removeFile = removeFile
         )
-        refusal?.let {
-            Text(
-                text = it,
-                modifier = Modifier.padding(top = KozmosDimensions.primitivesLayoutSpacing75),
-                style = MaterialTheme.typography.bodySmall,
-                color = KozmosThemeTokens.semanticsEmotionDangerText
-            )
-        }
     }
 }
 
@@ -328,6 +384,9 @@ private fun FileUploadBody(
     preview: KozmosFileUploadPreview,
     variant: KozmosFileUploadVariant,
     words: String,
+    label: String?,
+    status: KozmosInputStatus,
+    errorWords: String?,
     removeLabel: String,
     changeLabel: String,
     previewAlt: String?,
@@ -335,6 +394,19 @@ private fun FileUploadBody(
     removeFile: (Uri) -> Unit
 ) {
     val first = held.firstOrNull()
+    val shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl)
+    val statusEdge = status.fieldEdge
+    val inError = status == KozmosInputStatus.Error
+    // In error, said on what opens the picker (GAP-236, GAP-376).
+    val said = Modifier.semantics {
+        kozmosFieldState(readOnly = false, readOnlyLabel = "", inError = inError, errorMessage = errorWords)
+    }
+    // The browse words and the label, as React's `aria-label`; the drawn
+    // words are not said again.
+    val named = if (label.isNullOrBlank()) Modifier else Modifier.semantics {
+        contentDescription = fileUploadTriggerName(words, label)
+    }
+    val wordsUnsaid = if (label.isNullOrBlank()) Modifier else Modifier.clearAndSetSemantics { }
     if (preview == KozmosFileUploadPreview.Image && first != null) {
         val (shown, fileName) = first
         val remove = { removeFile(shown) }
@@ -342,7 +414,9 @@ private fun FileUploadBody(
             modifier = modifier
                 .fillMaxWidth()
                 .padding(KozmosDimensions.primitivesLayoutSpacing100)
-                .border(1.dp, KozmosThemeTokens.primitivesColorsBackground300, RoundedCornerShape(KozmosDimensions.semanticsRadiusControl))
+                // In a status, edged in the status's colour, as React's
+                // preview row.
+                .border(1.dp, statusEdge ?: KozmosThemeTokens.primitivesColorsBackground300, shape)
                 .padding(KozmosDimensions.primitivesLayoutSpacing150),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -373,6 +447,7 @@ private fun FileUploadBody(
             Spacer(modifier = Modifier.width(KozmosDimensions.primitivesLayoutSpacing100))
             KozmosButton(
                 onClick = openPicker,
+                modifier = said,
                 variant = KozmosButtonVariant.Outline,
                 size = KozmosButtonSize.Sm
             ) {
@@ -396,7 +471,12 @@ private fun FileUploadBody(
         // picker for the same files (GAP-274).
         KozmosButton(
             onClick = openPicker,
-            modifier = modifier,
+            // In a status, the outline is the status's colour, drawn over
+            // the Button's own, as React's `border-destructive`.
+            modifier = modifier
+                .then(if (statusEdge != null) Modifier.border(1.dp, statusEdge, shape) else Modifier)
+                .then(named)
+                .then(said),
             variant = KozmosButtonVariant.Outline
         ) {
             Icon(
@@ -405,22 +485,25 @@ private fun FileUploadBody(
                 modifier = Modifier.size(KozmosDimensions.primitivesLayoutSizing200)
             )
             // The Button's own row spaces the icon 8 from the words.
-            Text(words)
+            Text(words, modifier = wordsUnsaid)
         }
     } else {
         Column(
             modifier = modifier
                 .fillMaxWidth()
                 .height(120.dp)
-                .clip(RoundedCornerShape(KozmosDimensions.semanticsRadiusControl))
+                .clip(shape)
                 .border(
                     width = 2.dp,
-                    color = KozmosThemeTokens.primitivesColorsBackground300,
-                    shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl)
+                    // In a status, the status's colour (GAP-376).
+                    color = statusEdge ?: KozmosThemeTokens.primitivesColorsBackground300,
+                    shape = shape
                     // Note: Dashed border support in Compose often requires custom Canvas drawing
                     // We'll stick to solid for now or implement custom modifier later if needed
                 )
-                .clickable(onClick = openPicker),
+                .clickable(onClick = openPicker)
+                .then(named)
+                .then(said),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
@@ -434,7 +517,8 @@ private fun FileUploadBody(
             Text(
                 text = words,
                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-                color = KozmosThemeTokens.primitivesColorsForeground400
+                color = KozmosThemeTokens.primitivesColorsForeground400,
+                modifier = wordsUnsaid
             )
         }
     }
@@ -498,4 +582,14 @@ private fun displayNameOf(resolver: ContentResolver, uri: Uri): String? {
             if (column >= 0 && cursor.moveToFirst()) cursor.getString(column) else null
         }
     }.getOrNull()?.takeIf { it.isNotBlank() }
+}
+
+@Preview(name = "Each status", widthDp = 360, heightDp = 900)
+@Composable
+private fun KozmosFileUploadStatusPreview() = KozmosMaterialTheme {
+    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+        for (status in KozmosInputStatus.entries) {
+            KozmosFileUpload(label = "Client logo", helperText = "PNG or SVG, up to 2 MB.", status = status) {}
+        }
+    }
 }

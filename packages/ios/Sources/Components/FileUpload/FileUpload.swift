@@ -47,6 +47,16 @@ public struct KozmosFileUpload: View {
     let tooManyFilesLabel: (Int) -> String
     let tooLargeLabel: (String, String) -> String
     var onFilesChange: (([URL]) -> Void)?
+    /// Drawn over the part, as React's `label`.
+    let label: String?
+    /// Said under the part in its status, as React's `helperText`.
+    let helperText: String?
+    /// The part's status, as React's `status` (GAP-376).
+    let status: KozmosInputStatus
+    /// In error with no words, as React's `error` flag.
+    let error: Bool
+    /// Why the part is in error, as React's `error` words.
+    let errorMessage: String?
     
     /// `onFileRemoved` is told the file the visitor removed, as React's
     /// `onFilesChange` is told the files left. `browseLabel` is the drop
@@ -76,6 +86,17 @@ public struct KozmosFileUpload: View {
     /// own remove button, `onFilesChange` is told the files held after each
     /// pick or removal, and `onFileSelected` the first file of a pick, as
     /// React's `onFileSelect`. An image preview holds one image.
+    ///
+    /// `label` is drawn over the part and `helperText` under it, as React's
+    /// are. `status` (`default`, `error`, `warning`, `success`) edges the
+    /// drop area, the button and the image preview in the status's colour,
+    /// danger 600, alert 800 or success 800, as React's recipe does, and
+    /// draws the label and the message in the status's text role (GAP-376,
+    /// decision 255). `error`, a flag, or an `errorMessage` that says
+    /// something put it in error, as React's `error` does, and the words
+    /// take the helper text's place; a refused pick (GAP-280) is said there
+    /// first, in error. VoiceOver hears the message on the drop area, the
+    /// button or Change, as its hint.
     public init(
         allowedContentTypes: [UTType] = [.content],
         onFileSelected: ((URL) -> Void)? = nil,
@@ -93,8 +114,18 @@ public struct KozmosFileUpload: View {
         // `onFileSelected` in Swift 5's backward matching.
         maxSize: Int64? = nil,
         maxFiles: Int? = nil,
-        multiple: Bool? = nil
+        multiple: Bool? = nil,
+        label: String? = nil,
+        helperText: String? = nil,
+        status: KozmosInputStatus = .default,
+        error: Bool = false,
+        errorMessage: String? = nil
     ) {
+        self.label = label
+        self.helperText = helperText
+        self.status = status
+        self.error = error
+        self.errorMessage = errorMessage
         self.allowedContentTypes = allowedContentTypes
         self.maxSize = maxSize
         self.maxFiles = maxFiles
@@ -154,7 +185,12 @@ public struct KozmosFileUpload: View {
         changeLabel: String = "Change",
         previewAlt: String? = nil,
         variant: KozmosFileUploadVariant = .dropzone,
-        onFilesChange: (([URL]) -> Void)? = nil
+        onFilesChange: (([URL]) -> Void)? = nil,
+        label: String? = nil,
+        helperText: String? = nil,
+        status: KozmosInputStatus = .default,
+        error: Bool = false,
+        errorMessage: String? = nil
     ) {
         self.init(
             onFileRemoved: onFileRemoved,
@@ -163,7 +199,12 @@ public struct KozmosFileUpload: View {
             changeLabel: changeLabel,
             previewAlt: previewAlt,
             variant: variant,
-            onFilesChange: onFilesChange
+            onFilesChange: onFilesChange,
+            label: label,
+            helperText: helperText,
+            status: status,
+            error: error,
+            errorMessage: errorMessage
         )
         self._files = State(initialValue: files)
         self._refusal = State(initialValue: refusal)
@@ -233,6 +274,49 @@ public struct KozmosFileUpload: View {
         onFileRemoved?(removed)
     }
 
+    /// The words that put the part in error: a refused pick first, then the
+    /// product's `errorMessage`, as React's internal error wins over its
+    /// `error`. Nil when neither says anything.
+    var errorWords: String? {
+        if let refusal, !refusal.isEmpty { return refusal }
+        if let errorMessage, !errorMessage.isEmpty { return errorMessage }
+        return nil
+    }
+
+    /// The part's status: error while a pick is refused, or with the flag or
+    /// words, as React's; else the product's `status` (GAP-376).
+    var resolvedStatus: KozmosInputStatus {
+        error || errorWords != nil ? .error : status
+    }
+
+    /// What is said under the part: the error's words, else the helper text.
+    var message: String? {
+        errorWords ?? helperText.flatMap { $0.isEmpty ? nil : $0 }
+    }
+
+    /// The drop area's, the button's and the image preview's edge in a
+    /// status: danger 600, alert 800 or success 800, as React's
+    /// `border-destructive`, `border-warning` and `border-success`. Nil by
+    /// default, when each keeps its own.
+    var statusEdge: Color? { resolvedStatus.fieldEdge }
+
+    /// The drop area's dashed edge: the status's, else foreground 400 at
+    /// half, as it always was.
+    var dropzoneEdge: Color {
+        statusEdge ?? KozmosColors.primitivesColorsForeground400.opacity(0.5)
+    }
+
+    /// The drop area's and the button's spoken name: the browse words, then
+    /// the part's label, as React's `aria-label`.
+    var triggerName: String {
+        guard let label, !label.isEmpty else { return browseLabel }
+        return "\(browseLabel): \(label)"
+    }
+
+    /// What VoiceOver hears after the drop area, the button or Change: what
+    /// is said under the part, as React's `aria-describedby`.
+    var triggerHint: String { message ?? "" }
+
     /// The types the importer offers: images for an image preview whose
     /// caller named none, as React's `accept` falls back to `image/*`.
     var importedTypes: [UTType] {
@@ -249,6 +333,31 @@ public struct KozmosFileUpload: View {
     }
     
     public var body: some View {
+        KozmosFieldFrame(label: label, message: message, status: resolvedStatus) {
+            part
+        }
+        .task(id: preview == .image ? file : nil) {
+            guard preview == .image, let file else {
+                image = nil
+                return
+            }
+            image = Self.loadImage(at: file)
+        }
+        .fileImporter(
+            isPresented: $isImporting,
+            allowedContentTypes: importedTypes,
+            allowsMultipleSelection: allowsMultipleSelection
+        ) { result in
+            do {
+                receive(try result.get())
+            } catch {
+                print("Error selecting file: \(error.localizedDescription)")
+            }
+        }
+    }
+
+    /// The drop area, the button, the file rows or the image preview.
+    @ViewBuilder private var part: some View {
         VStack {
             if let file, preview == .image {
                 imagePreview(of: file)
@@ -285,6 +394,14 @@ public struct KozmosFileUpload: View {
                     KozmosButton(browseLabel, variant: .outline, leadingIconName: "upload-01") {
                         isImporting = true
                     }
+                    // In a status, the outline is the status's colour, drawn
+                    // over the Button's own, as React's `border-destructive`.
+                    .overlay(
+                        RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
+                            .stroke(statusEdge ?? .clear, lineWidth: 1)
+                    )
+                    .accessibilityLabel(Text(verbatim: triggerName))
+                    .accessibilityHint(Text(verbatim: triggerHint))
                     Spacer(minLength: 0)
                 }
             } else {
@@ -303,38 +420,17 @@ public struct KozmosFileUpload: View {
                     .background(
                         RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
                             .stroke(style: StrokeStyle(lineWidth: 2, dash: [5]))
-                            .foregroundColor(KozmosColors.primitivesColorsForeground400.opacity(0.5))
+                            // In a status, the status's colour (GAP-376).
+                            .foregroundColor(dropzoneEdge)
                     )
                 }
                 .kozmosBorderlessButtonStyle(hoverShape: RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
+                .accessibilityLabel(Text(verbatim: triggerName))
+                .accessibilityHint(Text(verbatim: triggerHint))
             }
-            // A refused pick, said under the part as React's field error is,
-            // in the error colour; the files held stay (GAP-280).
-            if let refusal {
-                Text(refusal)
-                    .font(KozmosTypography.subheadline)
-                    .foregroundColor(KozmosColors.semanticsEmotionDangerText)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        .task(id: preview == .image ? file : nil) {
-            guard preview == .image, let file else {
-                image = nil
-                return
-            }
-            image = Self.loadImage(at: file)
-        }
-        .fileImporter(
-            isPresented: $isImporting,
-            allowedContentTypes: importedTypes,
-            allowsMultipleSelection: allowsMultipleSelection
-        ) { result in
-            do {
-                receive(try result.get())
-            } catch {
-                print("Error selecting file: \(error.localizedDescription)")
-            }
+            // A refused pick is said under the part, in error, as React's
+            // field error is; the files held stay (GAP-280). The frame says
+            // it, with the product's words and helper text.
         }
     }
 
@@ -358,6 +454,7 @@ public struct KozmosFileUpload: View {
                 .truncationMode(.middle)
             Spacer(minLength: 0)
             KozmosButton(changeLabel, variant: .outline, size: .sm) { isImporting = true }
+                .accessibilityHint(Text(verbatim: triggerHint))
             // Pointr's x-close at 16 in the ghost icon button, as the web's
             // remove, where a grey filled disc was (decision 253).
             KozmosIconButton(closeMarkSize: 16, action: { remove(file) })
@@ -366,5 +463,19 @@ public struct KozmosFileUpload: View {
         .padding()
         .background(KozmosColors.primitivesColorsBackground100)
         .cornerRadius(KozmosDimensions.semanticsRadiusControl)
+        // In a status, edged in the status's colour, as React's preview row.
+        .overlay(
+            RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
+                .stroke(statusEdge ?? .clear, lineWidth: 1)
+        )
     }
+}
+
+#Preview("Each status") {
+    VStack(spacing: 20) {
+        ForEach([KozmosInputStatus.default, .warning, .success, .error], id: \.self) { status in
+            KozmosFileUpload(label: "Client logo", helperText: "PNG or SVG, up to 2 MB.", status: status)
+        }
+    }
+    .padding()
 }
