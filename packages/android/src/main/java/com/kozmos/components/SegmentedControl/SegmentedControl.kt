@@ -92,7 +92,8 @@ enum class SegmentedControlSize {
  * React's border and ring are, and the chosen option's words are the danger
  * text role, as React's are; its label and its message, drawn under the
  * track, are the danger text role (decision 255). TalkBack hears the message
- * on each option, as its error.
+ * on each option, as its error. Disabled, the track is drawn at half, edge
+ * and all, as React's group is; its label and its message keep the status.
  *
  * The caller's [modifier] is the outermost layout's, as Input's is: with no
  * label, no line under the track and no message it sizes the track as it
@@ -133,7 +134,6 @@ fun KozmosSegmentedControl(
         message = message,
         status = status,
         modifier = modifier,
-        enabled = enabled,
         below = when {
             // Drawn and read after the options, as the field's helper text.
             mixed -> {

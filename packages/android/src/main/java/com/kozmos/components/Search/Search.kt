@@ -52,12 +52,16 @@ import com.kozmos.components.themeprovider.KozmosMaterialTheme
  * query or not; without one it is named as it was, by its placeholder while
  * it is empty. [error] puts it in error, as React's `error`, a flag or words
  * (GAP-375): the flag, or an [errorMessage] that says something. In error
- * the field is edged in danger/600, focused or not and disabled too, as
- * SwiftUI's Search and Compose's Input keep their edge, its label and its
- * message, drawn under it, are the danger text role (foreground/500
- * disabled, as SwiftUI's Search's are), and the query, the magnifying glass
- * and the clear stay as at rest (decision 255); TalkBack hears the message
- * on the field, as its error.
+ * the field is edged in danger/600, focused or not, its label and its
+ * message, drawn under it, are the danger text role, and the query, the
+ * magnifying glass and the clear stay as at rest (decision 255); TalkBack
+ * hears the message on the field, as its error.
+ *
+ * Disabled, it keeps its status, as React's does: its label, its message and
+ * its edge are as they are enabled, the input border at rest and danger/600
+ * in error. The field itself is filled background/100 and its query, its
+ * placeholder and its glass are foreground/400, as React's
+ * `disabled:bg-muted disabled:text-muted-foreground`.
  *
  * The caller's [modifier] is the outermost layout's, as Input's is: the
  * column of the label, the field and the message, as wide as it allows; the
@@ -98,8 +102,7 @@ fun KozmosSearch(
         label = label,
         message = errorMessage.takeIf { inError },
         status = if (inError) KozmosInputStatus.Error else KozmosInputStatus.Default,
-        modifier = modifier.fillMaxWidth(),
-        enabled = enabled
+        modifier = modifier.fillMaxWidth()
     ) {
     OutlinedTextField(
         value = value,
@@ -154,26 +157,21 @@ fun KozmosSearch(
             },
         shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl),
         singleLine = true,
-        colors = if (edge == null) {
-            androidx.compose.material3.OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = KozmosThemeTokens.primitivesColorsTheme600,
-                unfocusedBorderColor = KozmosThemeTokens.semanticsBorderInput,
-                cursorColor = KozmosThemeTokens.primitivesColorsTheme600,
-                focusedLeadingIconColor = KozmosThemeTokens.primitivesColorsForeground400,
-                unfocusedLeadingIconColor = KozmosThemeTokens.primitivesColorsForeground400
-            )
-        } else {
-            androidx.compose.material3.OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = edge,
-                unfocusedBorderColor = edge,
-                // Disabled in error, still edged: Material's grey said nothing
-                // of the error, and the words under it are greyed.
-                disabledBorderColor = edge,
-                cursorColor = KozmosThemeTokens.primitivesColorsTheme600,
-                focusedLeadingIconColor = KozmosThemeTokens.primitivesColorsForeground400,
-                unfocusedLeadingIconColor = KozmosThemeTokens.primitivesColorsForeground400
-            )
-        }
+        colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
+            focusedBorderColor = edge ?: KozmosThemeTokens.primitivesColorsTheme600,
+            unfocusedBorderColor = edge ?: KozmosThemeTokens.semanticsBorderInput,
+            cursorColor = KozmosThemeTokens.primitivesColorsTheme600,
+            focusedLeadingIconColor = KozmosThemeTokens.primitivesColorsForeground400,
+            unfocusedLeadingIconColor = KozmosThemeTokens.primitivesColorsForeground400,
+            // Disabled, React's: the edge as enabled, the field filled
+            // background/100, its words foreground/400. Material's disabled
+            // field was clear, with a grey outline and greyed words.
+            disabledBorderColor = edge ?: KozmosThemeTokens.semanticsBorderInput,
+            disabledContainerColor = KozmosThemeTokens.primitivesColorsBackground100,
+            disabledTextColor = KozmosThemeTokens.primitivesColorsForeground400,
+            disabledPlaceholderColor = KozmosThemeTokens.primitivesColorsForeground400,
+            disabledLeadingIconColor = KozmosThemeTokens.primitivesColorsForeground400
+        )
     )
     }
 }

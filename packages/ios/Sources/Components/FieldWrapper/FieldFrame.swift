@@ -3,8 +3,10 @@ import SwiftUI
 /// A part's own label over it and its message under it, drawn as
 /// `KozmosInput` draws its own (GAP-375, GAP-376, GAP-377, decision 255): the
 /// label subheadline semibold in foreground 100, the message subheadline in
-/// foreground 400, each the status's text role in a status and foreground
-/// 500 disabled, six above and below the part. Textarea, Slider, Search
+/// foreground 400, each the status's text role in a status, disabled or
+/// not, six above and below the part: React's FieldWrapper draws them from
+/// the status alone and never reads `disabled`, which dims the field
+/// itself (`fieldLabelClass`, `fieldMessageClass`). Textarea, Slider, Search
 /// and FileUpload draw theirs with it; SegmentedControl draws its own
 /// stack in the same colours, its label and message round a mixed line or
 /// a reset.
@@ -17,20 +19,17 @@ struct KozmosFieldFrame<Content: View>: View {
     let label: String?
     let message: String?
     let status: KozmosInputStatus
-    let disabled: Bool
     let content: Content
 
     init(
         label: String?,
         message: String?,
         status: KozmosInputStatus,
-        disabled: Bool = false,
         @ViewBuilder content: () -> Content
     ) {
         self.label = label
         self.message = message
         self.status = status
-        self.disabled = disabled
         self.content = content()
     }
 
@@ -45,13 +44,13 @@ struct KozmosFieldFrame<Content: View>: View {
             if let shownLabel {
                 Text(shownLabel)
                     .font(.subheadline.weight(.semibold))
-                    .foregroundColor(Self.labelColor(status: status, disabled: disabled))
+                    .foregroundColor(Self.labelColor(status: status))
             }
             content
             if let shownMessage {
                 Text(shownMessage)
                     .font(KozmosTypography.subheadline)
-                    .foregroundColor(Self.messageColor(status: status, disabled: disabled))
+                    .foregroundColor(Self.messageColor(status: status))
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -59,17 +58,16 @@ struct KozmosFieldFrame<Content: View>: View {
     }
 
     /// The label's colour: the status's text role, as every field's label in
-    /// a status is (decision 255); foreground 100 at rest, 500 disabled.
-    static func labelColor(status: KozmosInputStatus, disabled: Bool) -> Color {
-        if disabled { return KozmosColors.primitivesColorsForeground500 }
-        return status.fieldWords ?? KozmosColors.primitivesColorsForeground100
+    /// a status is (decision 255); foreground 100 at rest. Disabled or not,
+    /// as React's label is.
+    static func labelColor(status: KozmosInputStatus) -> Color {
+        status.fieldWords ?? KozmosColors.primitivesColorsForeground100
     }
 
-    /// The message's colour: the status's text role; foreground 400 at rest,
-    /// 500 disabled.
-    static func messageColor(status: KozmosInputStatus, disabled: Bool) -> Color {
-        if disabled { return KozmosColors.primitivesColorsForeground500 }
-        return status.fieldWords ?? KozmosColors.primitivesColorsForeground400
+    /// The message's colour: the status's text role; foreground 400 at rest.
+    /// Disabled or not, as React's message is.
+    static func messageColor(status: KozmosInputStatus) -> Color {
+        status.fieldWords ?? KozmosColors.primitivesColorsForeground400
     }
 }
 

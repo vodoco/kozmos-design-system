@@ -8,7 +8,9 @@ import SwiftUI
 /// numbers with no decimal point, as React shows a number. The readout is
 /// hidden from VoiceOver, which hears the slider's own value: with a
 /// `formatValue`, that formatted text in place of the number, so the two say
-/// the same once. Disabled, the readout is dimmed with the slider.
+/// the same once. Disabled, the readout is dimmed with the slider, and its
+/// label, its message and its ring keep the status, as React's do; the
+/// track and the thumb are the system's disabled slider.
 ///
 /// `label` is drawn over it and names it to VoiceOver, as React's names its
 /// thumb. `error` puts it in error, as React's `error`, a flag or words
@@ -74,8 +76,7 @@ public struct KozmosSlider: View {
     }
 
     public var body: some View {
-        KozmosFieldFrame(label: label, message: inError ? errorMessage : nil, status: inError ? .error : .default,
-                         disabled: !isEnabled) {
+        KozmosFieldFrame(label: label, message: inError ? errorMessage : nil, status: inError ? .error : .default) {
             row
         }
     }

@@ -150,7 +150,8 @@ fun KozmosSelect(
  * which TalkBack hears on the trigger, as its error. It has no label of its
  * own: a [com.kozmos.components.fieldwrapper.KozmosFieldWrapper] around it
  * draws that, and its message when the trigger is given none. Disabled, it
- * is background/100 with foreground/500 words and opens nothing.
+ * is background/100 with foreground/500 words and opens nothing; its edge and
+ * its message keep the status, as React's message does.
  *
  * It is one control for TalkBack, a drop-down list that says its choice or
  * its placeholder, with the menu anchor's own description and open or closed
@@ -266,7 +267,7 @@ fun ExposedDropdownMenuBoxScope.KozmosSelectTrigger(
         Text(
             text = message,
             style = MaterialTheme.typography.bodyMedium,
-            color = kozmosFieldMessageColor(KozmosInputStatus.Error, enabled)
+            color = kozmosFieldMessageColor(KozmosInputStatus.Error)
         )
     }
     }

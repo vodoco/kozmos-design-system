@@ -35,8 +35,10 @@ internal fun kozmosInError(error: Boolean, errorMessage: String?): Boolean =
  * A part's own label over it and its message under it, drawn as
  * `KozmosInput` draws its own (GAP-375, GAP-376, GAP-377, decision 255): the
  * label and the message in body medium, the label in the field's words and
- * the message in foreground/400, each the status's text role in a status and
- * foreground/500 disabled, 6 above and below the part. Textarea, Search,
+ * the message in foreground/400, each the status's text role in a status,
+ * disabled or not, 6 above and below the part: React's FieldWrapper draws
+ * them from the status alone and never reads `disabled`, which dims the
+ * field itself (`fieldLabelClass`, `fieldMessageClass`). Textarea, Search,
  * Slider, SegmentedControl and FileUpload draw theirs with it; [below], when
  * given, is drawn between the part and the message: SegmentedControl's mixed
  * line or its reset, FileUpload's files held.
@@ -57,7 +59,6 @@ internal fun KozmosFieldFrame(
     message: String?,
     status: KozmosInputStatus,
     modifier: Modifier = Modifier,
-    enabled: Boolean = true,
     below: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit
 ) {
@@ -66,14 +67,14 @@ internal fun KozmosFieldFrame(
         measurePolicy = KozmosFieldFrameMeasurePolicy,
         content = {
             if (!label.isNullOrBlank()) {
-                Text(text = label, style = MaterialTheme.typography.bodyMedium, color = kozmosFieldLabelColor(status, enabled))
+                Text(text = label, style = MaterialTheme.typography.bodyMedium, color = kozmosFieldLabelColor(status))
             }
             // The part, in the frame's own constraints: a Box that hands them
             // on, minimum and all, as the caller's modifier gave them.
             Box(Modifier.layoutId(KozmosFieldFramePart), propagateMinConstraints = true) { content() }
             if (below != null) Column { below() }
             if (!message.isNullOrBlank()) {
-                Text(text = message, style = MaterialTheme.typography.bodyMedium, color = kozmosFieldMessageColor(status, enabled))
+                Text(text = message, style = MaterialTheme.typography.bodyMedium, color = kozmosFieldMessageColor(status))
             }
         }
     )
@@ -128,20 +129,16 @@ private object KozmosFieldFrameMeasurePolicy : MeasurePolicy {
 
 /**
  * A label's colour: the status's text role, as every field's label in a
- * status is (decision 255); the field's words at rest, foreground/500
- * disabled.
+ * status is (decision 255); the field's words at rest. Disabled or not, as
+ * React's label is.
  */
 @Composable
 @ReadOnlyComposable
-internal fun kozmosFieldLabelColor(status: KozmosInputStatus, enabled: Boolean): Color = when {
-    !enabled -> KozmosThemeTokens.primitivesColorsForeground500
-    else -> status.fieldWords ?: MaterialTheme.colorScheme.onSurface
-}
+internal fun kozmosFieldLabelColor(status: KozmosInputStatus): Color =
+    status.fieldWords ?: MaterialTheme.colorScheme.onSurface
 
-/** A message's colour: the status's text role; foreground/400 at rest, 500 disabled. */
+/** A message's colour: the status's text role; foreground/400 at rest. Disabled or not, as React's message is. */
 @Composable
 @ReadOnlyComposable
-internal fun kozmosFieldMessageColor(status: KozmosInputStatus, enabled: Boolean): Color = when {
-    !enabled -> KozmosThemeTokens.primitivesColorsForeground500
-    else -> status.fieldWords ?: KozmosThemeTokens.primitivesColorsForeground400
-}
+internal fun kozmosFieldMessageColor(status: KozmosInputStatus): Color =
+    status.fieldWords ?: KozmosThemeTokens.primitivesColorsForeground400

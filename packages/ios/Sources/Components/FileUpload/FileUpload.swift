@@ -22,6 +22,7 @@ public enum KozmosFileUploadVariant: Equatable, Sendable, CaseIterable {
 }
 
 public struct KozmosFileUpload: View {
+    @Environment(\.isEnabled) private var isEnabled
     @State private var isImporting = false
     @State private var files: [URL] = []
     /// Why the last pick was turned away, as React's field error says it.
@@ -97,6 +98,12 @@ public struct KozmosFileUpload: View {
     /// take the helper text's place; a refused pick (GAP-280) is said there
     /// first, in error. VoiceOver hears the message on the drop area, the
     /// button or Change, as its hint.
+    ///
+    /// Disabled (`.disabled`), it keeps its status, as React's does: the label
+    /// and the message as enabled, the drop area filled background 100 and
+    /// drawn at four fifths, its edge the status's, as React's
+    /// `bg-muted opacity-80`; the button is the disabled outline Button, whose
+    /// own edge wins over the status's, as React's does.
     public init(
         allowedContentTypes: [UTType] = [.content],
         onFileSelected: ((URL) -> Void)? = nil,
@@ -421,9 +428,11 @@ public struct KozmosFileUpload: View {
                 }
                 // In a status, the outline is the status's colour, drawn
                 // over the Button's own, as React's `border-destructive`.
+                // Disabled, the Button's own disabled edge, as React's
+                // disabled outline wins over the status's.
                 .overlay(
                     RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
-                        .stroke(statusEdge ?? .clear, lineWidth: 1)
+                        .stroke(isEnabled ? statusEdge ?? .clear : .clear, lineWidth: 1)
                 )
                 .accessibilityLabel(Text(verbatim: triggerName))
                 .accessibilityHint(Text(verbatim: triggerHint))
@@ -444,10 +453,19 @@ public struct KozmosFileUpload: View {
                 .frame(height: 120)
                 .background(
                     RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
-                        .stroke(style: StrokeStyle(lineWidth: 2, dash: [5]))
-                        // In a status, the status's colour (GAP-376).
-                        .foregroundColor(dropzoneEdge)
+                        // Disabled, background 100, as React's `bg-muted`.
+                        .fill(isEnabled ? Color.clear : KozmosColors.primitivesColorsBackground100)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
+                                .stroke(style: StrokeStyle(lineWidth: 2, dash: [5]))
+                                // In a status, the status's colour (GAP-376),
+                                // disabled or not.
+                                .foregroundColor(dropzoneEdge)
+                        )
                 )
+                // Disabled, the drop area at four fifths, edge and all, as
+                // React's `opacity-80`.
+                .opacity(isEnabled ? 1 : 0.8)
             }
             .kozmosBorderlessButtonStyle(hoverShape: RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
             .accessibilityLabel(Text(verbatim: triggerName))

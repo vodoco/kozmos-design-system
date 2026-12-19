@@ -30,7 +30,8 @@ public enum KozmosSegmentedControlSize {
 /// ring are, and the chosen option's words are the danger text role, as
 /// React's are; its label and its message, drawn under the track, are the
 /// danger text role (decision 255). VoiceOver hears the message on each
-/// option, as its hint.
+/// option, as its hint. Disabled, the track is drawn at half, edge and all,
+/// as React's group is; its label and its message keep the status.
 public struct KozmosSegmentedControl: View {
     @Binding private var selection: Int
     private let disabled: Bool
@@ -113,8 +114,7 @@ public struct KozmosSegmentedControl: View {
             if let shownLabel {
                 Text(shownLabel)
                     .font(.subheadline.weight(.semibold))
-                    .foregroundColor(KozmosFieldFrame<EmptyView>.labelColor(status: inError ? .error : .default,
-                                                                            disabled: disabled))
+                    .foregroundColor(KozmosFieldFrame<EmptyView>.labelColor(status: inError ? .error : .default))
             }
             track(resetFocus: mixed || showsReset)
             if mixed {
@@ -130,7 +130,7 @@ public struct KozmosSegmentedControl: View {
             if let shownMessage {
                 Text(shownMessage)
                     .font(KozmosTypography.subheadline)
-                    .foregroundColor(KozmosFieldFrame<EmptyView>.messageColor(status: .error, disabled: disabled))
+                    .foregroundColor(KozmosFieldFrame<EmptyView>.messageColor(status: .error))
                     .fixedSize(horizontal: false, vertical: true)
             }
         }

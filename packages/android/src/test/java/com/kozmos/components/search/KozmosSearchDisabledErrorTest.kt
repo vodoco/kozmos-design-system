@@ -21,11 +21,9 @@ import org.junit.Rule
 import org.junit.Test
 
 /**
- * A disabled Search in error keeps its danger/600 edge, as SwiftUI's Search
- * does, and as Compose's Input keeps its edge: its label and its message are
- * foreground/500 disabled, so the edge is what says it is in error. Compose's
- * Search set no disabled edge, and Material drew its grey outline: nothing
- * said the field was in error.
+ * A disabled Search in error keeps its danger/600 edge, as React's Search
+ * does, and as Compose's Input keeps its edge. Compose's Search set no
+ * disabled edge, and Material drew its grey outline over the error.
  */
 class KozmosSearchDisabledErrorTest {
     private val frames = KeptFrames()

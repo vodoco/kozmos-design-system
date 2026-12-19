@@ -19,6 +19,11 @@ import SwiftUI
 /// danger text role, and the query, the magnifying glass and the clear stay
 /// as at rest (decision 255); VoiceOver hears the message on the field, as
 /// its hint.
+///
+/// Disabled (`.disabled`), it keeps its status, as React's does: its label,
+/// its message and its edge are as they are enabled. The field itself is
+/// background 100 with its query in foreground 400, as React's
+/// `disabled:bg-muted disabled:text-muted-foreground`.
 public struct KozmosSearch: View {
     @Binding var text: String
     let placeholder: String
@@ -72,8 +77,7 @@ public struct KozmosSearch: View {
     }
 
     public var body: some View {
-        KozmosFieldFrame(label: label, message: inError ? errorMessage : nil, status: inError ? .error : .default,
-                         disabled: !isEnabled) {
+        KozmosFieldFrame(label: label, message: inError ? errorMessage : nil, status: inError ? .error : .default) {
             field
         }
     }
@@ -85,6 +89,9 @@ public struct KozmosSearch: View {
                 .accessibilityHidden(true)
 
             TextField(placeholder, text: $text)
+                // Disabled, the query is foreground 400, as React's
+                // `disabled:text-muted-foreground`.
+                .foregroundColor(isEnabled ? nil : KozmosColors.primitivesColorsForeground400)
                 .focused($focused)
                 .modifier(KozmosEscapeClears(enabled: showsClear, clear: clear))
                 .modifier(KozmosFieldName(label: label))
@@ -111,7 +118,9 @@ public struct KozmosSearch: View {
         // without, so it does not grow when the first letter is typed.
         .frame(minHeight: Self.clearHitArea - 2 * KozmosDimensions.primitivesLayoutSpacing100)
         .padding(EdgeInsets(top: KozmosDimensions.primitivesLayoutSpacing100, leading: KozmosDimensions.primitivesLayoutSpacing150, bottom: KozmosDimensions.primitivesLayoutSpacing100, trailing: KozmosDimensions.primitivesLayoutSpacing150))
-        .background(KozmosColors.primitivesColorsBackground0)
+        // Disabled, background 100, as React's `disabled:bg-muted`; the edge
+        // stays as enabled, the input border or danger 600.
+        .background(isEnabled ? KozmosColors.primitivesColorsBackground0 : KozmosColors.primitivesColorsBackground100)
         .cornerRadius(KozmosDimensions.semanticsRadiusControl)
         .overlay(
             RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)

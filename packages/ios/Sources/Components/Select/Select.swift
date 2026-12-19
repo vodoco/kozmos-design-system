@@ -91,7 +91,7 @@ public struct KozmosSelect<Trigger: View, Content: View>: View {
                 // Under the trigger, as React's FieldWrapper says it.
                 Text(shownMessage)
                     .font(KozmosTypography.subheadline)
-                    .foregroundColor(KozmosFieldFrame<EmptyView>.messageColor(status: .error, disabled: disabled))
+                    .foregroundColor(KozmosFieldFrame<EmptyView>.messageColor(status: .error))
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -163,7 +163,8 @@ public extension KozmosSelect where Trigger == KozmosSelectField {
 /// (GAP-153), the mixed label in the placeholder's colour; a chevron at the
 /// end. In error it is edged in danger/600 and its label is the danger text
 /// role, its value as at rest (decision 255); disabled, it is background/100
-/// with foreground/500 words. `label`, as KozmosInput's, is drawn over the
+/// with foreground/500 words, its label and its edge as enabled, as React's
+/// label is. `label`, as KozmosInput's, is drawn over the
 /// field and names it: VoiceOver reads one element, the property's name, then
 /// its value, the choice, the placeholder or the mixed label.
 public struct KozmosSelectField: View {
@@ -272,10 +273,9 @@ public struct KozmosSelectField: View {
     }
 
     /// The label: the danger text role in error, as every field's label in a
-    /// status is (decision 255).
+    /// status is (decision 255); disabled or not, as React's label is.
     private var labelColor: Color {
-        if disabled { return KozmosColors.primitivesColorsForeground500 }
-        return error ? KozmosColors.semanticsEmotionDangerText : KozmosColors.primitivesColorsForeground100
+        error ? KozmosColors.semanticsEmotionDangerText : KozmosColors.primitivesColorsForeground100
     }
 
     /// The value, or the placeholder: as at rest in error (decision 255).

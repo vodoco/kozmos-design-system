@@ -43,7 +43,9 @@ import com.kozmos.components.themeprovider.KozmosMaterialTheme
  * outside a 20dp band, as React's range, thumb edge and ring are; its label
  * and its message, drawn under it, are the danger text role, and the readout
  * stays as at rest (decision 255). TalkBack hears the message on the slider,
- * as its error.
+ * as its error. Disabled, its label, its message and its ring keep the
+ * status, as React's do; the track and the thumb are Material's disabled
+ * slider.
  *
  * The caller's [modifier] is the outermost layout's, as Input's is: with
  * neither a label nor a message it sizes the slider, and its readout's row,
@@ -119,8 +121,7 @@ fun KozmosSlider(
         label = named,
         message = errorMessage.takeIf { inError },
         status = if (inError) KozmosInputStatus.Error else KozmosInputStatus.Default,
-        modifier = modifier,
-        enabled = enabled
+        modifier = modifier
     ) {
         SliderRow(Modifier, showValue, enabled, worded, value, slider)
     }
