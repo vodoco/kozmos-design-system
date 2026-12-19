@@ -2234,6 +2234,8 @@ final class InteractionTests: XCTestCase {
         XCTAssertEqual(search.value as? String, "Gate 12", "the search's value is not its words")
         XCTAssertEqual(app.textFields.count, 3, "the three searches are not three fields")
         XCTAssertNotEqual(app.textFields.element(boundBy: 1).label, "Destination", "the unlabelled search took the label")
+        XCTAssertEqual(app.textFields.element(boundBy: 1).placeholderValue, "Search venue",
+                       "the unlabelled search's placeholder, which names it as before")
         let empty = app.textFields["Gate"]
         XCTAssertTrue(empty.exists, "the empty search is not named Gate: \(app.textFields.allElementsBoundByIndex.map(\.label))")
         XCTAssertEqual(empty.placeholderValue, "Search gates", "the empty labelled search's placeholder, as VoiceOver is given it")
