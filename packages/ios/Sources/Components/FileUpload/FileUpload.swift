@@ -65,9 +65,10 @@ public struct KozmosFileUpload: View {
     /// `onFileRemoved` is told the file the visitor removed, as React's
     /// `onFilesChange` is told the files left. `browseLabel` is the drop
     /// area's words, "Tap to upload file" by default, as React's
-    /// `browseLabel`, and `removeLabel` the remove button's spoken name,
-    /// "Remove" by default, as Compose's; a product that translates passes
-    /// its own.
+    /// `browseLabel`, and `removeLabel` the remove buttons' word, said with
+    /// the file's name, "Remove file: plan.pdf", as React's
+    /// `${removeLabel}: ${file.name}`: "Remove file" by default, as React's;
+    /// a product that translates passes its own ("Entfernen: plan.pdf").
     ///
     /// The labels are last so that a lone trailing closure is still
     /// `onFileSelected` in every language mode: with the two callbacks last,
@@ -113,7 +114,7 @@ public struct KozmosFileUpload: View {
         onFileSelected: ((URL) -> Void)? = nil,
         onFileRemoved: ((URL) -> Void)? = nil,
         browseLabel: String? = nil,
-        removeLabel: String = "Remove",
+        removeLabel: String = "Remove file",
         preview: KozmosFileUploadPreview = .none,
         changeLabel: String = "Change",
         previewAlt: String? = nil,
@@ -176,7 +177,7 @@ public struct KozmosFileUpload: View {
     init(
         holding file: URL,
         onFileRemoved: ((URL) -> Void)? = nil,
-        removeLabel: String = "Remove",
+        removeLabel: String = "Remove file",
         preview: KozmosFileUploadPreview = .none,
         changeLabel: String = "Change",
         previewAlt: String? = nil,
@@ -193,7 +194,7 @@ public struct KozmosFileUpload: View {
         sizes: [URL: Int64]? = nil,
         refusal: String? = nil,
         onFileRemoved: ((URL) -> Void)? = nil,
-        removeLabel: String = "Remove",
+        removeLabel: String = "Remove file",
         preview: KozmosFileUploadPreview = .none,
         changeLabel: String = "Change",
         previewAlt: String? = nil,
@@ -251,6 +252,13 @@ public struct KozmosFileUpload: View {
 
     /// A size as React's FileUpload writes it: "0 B", "512 B", "2.0 KB",
     /// "10 MB", one decimal under 10 of a unit past bytes.
+    /// A remove button's spoken name, as React's `${removeLabel}:
+    /// ${file.name}`: the word alone for a file with no name.
+    static func removeName(_ removeLabel: String, of file: URL) -> String {
+        let name = file.lastPathComponent
+        return name.isEmpty || name == "/" ? removeLabel : "\(removeLabel): \(name)"
+    }
+
     static func formatBytes(_ bytes: Int64) -> String {
         if bytes <= 0 { return "0 B" }
         let units = ["B", "KB", "MB", "GB"]
@@ -443,7 +451,7 @@ public struct KozmosFileUpload: View {
             // (decision 253).
             KozmosIconButton(closeMarkSize: 16, action: { remove(file) })
                 // The symbol's own name, "Close", was all VoiceOver had.
-                .accessibilityLabel(Text(verbatim: removeLabel))
+                .accessibilityLabel(Text(verbatim: Self.removeName(removeLabel, of: file)))
         }
         // Inside the edge, as CSS pads inside its border.
         .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing150 + 1)
@@ -541,7 +549,7 @@ public struct KozmosFileUpload: View {
             // Pointr's x-close at 16 in the ghost icon button, as the web's
             // remove, where a grey filled disc was (decision 253).
             KozmosIconButton(closeMarkSize: 16, action: { remove(file) })
-                .accessibilityLabel(Text(verbatim: removeLabel))
+                .accessibilityLabel(Text(verbatim: Self.removeName(removeLabel, of: file)))
         }
         .padding()
         .background(KozmosColors.primitivesColorsBackground100)

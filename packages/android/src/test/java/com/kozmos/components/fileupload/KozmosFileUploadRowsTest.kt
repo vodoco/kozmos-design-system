@@ -165,7 +165,7 @@ class KozmosFileUploadRowsTest {
             read = Read(
                 trigger = nodes.merged.single { it.click != null && "Add plans" in (it.texts + listOfNotNull(it.description)).joinToString() }.bounds,
                 message = nodes.unmerged.single { it.texts == listOf("Upload the signed plans.") }.bounds,
-                removes = nodes.merged.filter { it.description == "Remove" }.map { it.bounds }.sortedBy { it.top },
+                removes = nodes.merged.filter { it.description?.startsWith("Remove file: ") == true }.map { it.bounds }.sortedBy { it.top },
                 names = listOf("Lageplan.pdf", "Grundriss-Ebene-2.pdf").mapNotNull { name -> nodes.unmerged.firstOrNull { it.texts == listOf(name) } },
                 sizes = listOf("2.0 KB", "1.5 MB").mapNotNull { size -> nodes.unmerged.firstOrNull { it.texts == listOf(size) } }
             )

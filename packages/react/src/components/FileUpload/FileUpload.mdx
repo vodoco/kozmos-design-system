@@ -215,8 +215,9 @@ fun FloorPlans(onPlansChosen: (List<Uri>) -> Unit) {
 
 SwiftUI's and Compose's FileUpload hold one file. Picking one calls `onFileSelected`, and removing
 it calls `onFileRemoved` with the same file, where React calls `onFilesChange` with the files left.
-Their drop area says `browseLabel`, "Tap to upload file" by default, and their remove button is
-named `removeLabel`, "Remove", where React's is "Remove file"; a product that translates passes its own.
+Their drop area says `browseLabel`, "Tap to upload file" by default, and each remove button is
+named `removeLabel` and the file's name, "Remove file: plan.pdf", as React's; a product that translates
+passes its own word ("Entfernen: plan.pdf").
 With `preview` set to image (`.image` in SwiftUI, `KozmosFileUploadPreview.Image` in Compose) they
 pick only images and show the chosen one as React does, with `changeLabel` and `previewAlt`.
 
@@ -263,7 +264,8 @@ import Kozmos
 // React's label and helperText; status, error and errorMessage take React's
 // too. Picking a file hands you its URL and uploads nothing; removing it
 // hands you the same URL. browseLabel and removeLabel are its words, "Tap to
-// upload file" and "Remove" unless you pass your own.
+// upload file" and "Remove file", said with the file's name, unless you pass
+// your own.
 struct DocumentUpload: View {
     let receive: (URL) -> Void
     let drop: (URL) -> Void
@@ -288,7 +290,8 @@ import com.kozmos.components.fileupload.KozmosFileUpload
 // helper text under it, as React's label and helperText; status, error and
 // errorMessage take React's too. Picking a file hands you its Uri and uploads
 // nothing; removing it hands you the same Uri. browseLabel and removeLabel
-// are its words, "Tap to upload file" and "Remove" unless you pass your own.
+// are its words, "Tap to upload file" and "Remove file", said with the
+// file's name, unless you pass your own.
 @Composable
 fun DocumentUpload(receive: (Uri) -> Unit, drop: (Uri) -> Unit) {
     KozmosFileUpload(

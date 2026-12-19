@@ -10,7 +10,8 @@ import Kozmos
 // React's label and helperText; status, error and errorMessage take React's
 // too. Picking a file hands you its URL and uploads nothing; removing it
 // hands you the same URL. browseLabel and removeLabel are its words, "Tap to
-// upload file" and "Remove" unless you pass your own.
+// upload file" and "Remove file", said with the file's name, unless you pass
+// your own.
 struct DocumentUpload: View {
     let receive: (URL) -> Void
     let drop: (URL) -> Void

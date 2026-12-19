@@ -162,8 +162,12 @@ class KozmosFileUploadLimitsTest {
             framesUntil { shown() == listOf("Tap to upload file", "plan-1.pdf", "10 B", "plan-2.pdf", "10 B") }
             assertEquals(listOf("Tap to upload file", "plan-1.pdf", "10 B", "plan-2.pdf", "10 B"), shown())
             assertEquals(listOf(files.take(2)), changes)
-            val removes = read().merged.filter { it.description == "Remove" }
-            assertEquals("each file has its own remove button", 2, removes.size)
+            val removes = read().merged.filter { it.description?.startsWith("Remove file") == true }
+            assertEquals(
+                "each file has its own remove button, named with it",
+                listOf("Remove file: plan-1.pdf", "Remove file: plan-2.pdf"),
+                removes.map { it.description }
+            )
             removes[0].click!!.invoke()
             framesUntil { shown() == listOf("Tap to upload file", "plan-2.pdf", "10 B") }
             assertEquals(listOf("Tap to upload file", "plan-2.pdf", "10 B"), shown())

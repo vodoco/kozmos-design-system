@@ -82,7 +82,7 @@ class KozmosFileUploadHeldTest {
                 val row = nodes.filter { "plan.pdf" in it.words() }
                 assertEquals("$variant: the file's row", 1, row.size)
                 assertTrue("$variant: the row is under the trigger", row.single().boundsInRoot.top >= trigger.single().boundsInRoot.bottom)
-                assertEquals("$variant: its remove button", 1, nodes.count { "Remove" in it.words() })
+                assertEquals("$variant: its remove button", 1, nodes.count { "Remove file: plan.pdf" in it.words() })
                 // The trigger still opens the picker: a second pick.
                 trigger.single().config[androidx.compose.ui.semantics.SemanticsActions.OnClick].action!!.invoke()
                 frames(3)

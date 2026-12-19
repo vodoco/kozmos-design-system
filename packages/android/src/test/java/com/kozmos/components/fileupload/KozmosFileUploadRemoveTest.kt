@@ -21,7 +21,10 @@ import org.junit.Test
  * a file; Compose's took only `onFileSelected`, so a product never heard of
  * the removal. It takes `onFileRemoved`, told the file removed. GAP-182: the
  * drop area's "Tap to upload file" and the remove button's "Remove" were
- * fixed English; they are `browseLabel`, as React's, and `removeLabel`.
+ * fixed English; they are `browseLabel`, as React's, and `removeLabel`. The
+ * remove button is named `removeLabel` and the file's name, as React's
+ * `${removeLabel}: ${file.name}`, "Remove file" by default as React's: it
+ * was "Remove" alone, which file it removed unsaid (review of N3).
  */
 class KozmosFileUploadRemoveTest {
     @get:Rule val paparazzi = semanticsPaparazzi()
@@ -59,8 +62,8 @@ class KozmosFileUploadRemoveTest {
             pick()
             frames(3)
             // The drop area stays, with the file under it, as React's.
-            assertEquals(listOf("Tap to upload file", "Grundriss.pdf", "Remove"), words())
-            read().merged.single { it.description == "Remove" }.click!!.invoke()
+            assertEquals(listOf("Tap to upload file", "Grundriss.pdf", "Remove file: Grundriss.pdf"), words())
+            read().merged.single { it.description == "Remove file: Grundriss.pdf" }.click!!.invoke()
             frames(3)
             assertEquals(listOf(plan), removed)
             assertEquals("the drop area is back", listOf("Tap to upload file"), words())
@@ -79,8 +82,15 @@ class KozmosFileUploadRemoveTest {
             assertEquals(listOf("Zum Hochladen tippen"), words())
             pick()
             frames(3)
-            assertEquals(listOf("Zum Hochladen tippen", "Grundriss.pdf", "Entfernen"), words())
+            assertEquals(listOf("Zum Hochladen tippen", "Grundriss.pdf", "Entfernen: Grundriss.pdf"), words())
         }
+    }
+
+    /** As React's `${removeLabel}: ${file.name}`; a file with no name is removed by the word alone. */
+    @Test fun aRemoveIsNamedByItsWordAndItsFile() {
+        assertEquals("Remove file: Plan.pdf", fileUploadRemoveName("Remove file", "Plan.pdf"))
+        assertEquals("Entfernen: Plan.pdf", fileUploadRemoveName("Entfernen", "Plan.pdf"))
+        assertEquals("Remove file", fileUploadRemoveName("Remove file", ""))
     }
 
     @Test fun theDropAreaKeepsTheEnglishWhenLeftOut() {

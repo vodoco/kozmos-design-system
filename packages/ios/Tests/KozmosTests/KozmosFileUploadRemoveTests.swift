@@ -1,15 +1,32 @@
-#if os(iOS)
 import SwiftUI
 import XCTest
 @testable import Kozmos
+
+/// Each remove button is named its word and the file's name, as React's
+/// `${removeLabel}: ${file.name}`, "Remove file" by default as React's: it
+/// was "Remove" alone, which file it removed unsaid (review of N3). A
+/// product's own word is said so too.
+final class KozmosFileUploadRemoveNameTests: XCTestCase {
+    func testARemoveIsNamedByItsWordAndItsFile() {
+        let plan = URL(fileURLWithPath: "/private/tmp/Plan.pdf")
+        XCTAssertEqual(KozmosFileUpload().removeLabel, "Remove file")
+        XCTAssertEqual(KozmosFileUpload.removeName("Remove file", of: plan), "Remove file: Plan.pdf")
+        XCTAssertEqual(KozmosFileUpload.removeName("Entfernen", of: plan), "Entfernen: Plan.pdf")
+        XCTAssertEqual(KozmosFileUpload.removeName("Remove file", of: URL(fileURLWithPath: "/")), "Remove file",
+                       "a file with no name is removed by the word alone")
+    }
+}
+
+#if os(iOS)
 
 /// GAP-185: React's FileUpload calls `onFilesChange` when the visitor removes
 /// a file; SwiftUI's took only `onFileSelected`, so a product never heard of
 /// the removal. It takes `onFileRemoved`, told the file removed. GAP-182: the
 /// drop area's "Tap to upload file" was fixed English; it is `browseLabel`,
 /// as React's. The remove button had only its symbol's name, "Close", and
-/// the file icon read as "Document": the button is `removeLabel`, "Remove"
-/// as Compose's, and the icon is decoration. Read and pressed through the accessibility tree VoiceOver
+/// the file icon read as "Document": the button is `removeLabel` and the
+/// file's name, "Remove file: plan.pdf" as React's, and the icon is
+/// decoration. Read and pressed through the accessibility tree VoiceOver
 /// walks, in a window on the simulator.
 final class KozmosFileUploadRemoveTests: XCTestCase {
     private final class TestWindow: UIWindow {
@@ -27,8 +44,8 @@ final class KozmosFileUploadRemoveTests: XCTestCase {
         let shown = elements(in: window)
         // The file's name, then the remove button: the icon is decoration.
         // The drop area stays, with the file under it, as React's (GAP-376).
-        XCTAssertEqual(shown.compactMap(\.accessibilityLabel), ["Tap to upload file", "Grundriss Ebene 2.pdf", "Remove"])
-        let remove = try XCTUnwrap(shown.first { $0.accessibilityTraits.contains(.button) && $0.accessibilityLabel == "Remove" }, "no remove button among \(shown.compactMap(\.accessibilityLabel))")
+        XCTAssertEqual(shown.compactMap(\.accessibilityLabel), ["Tap to upload file", "Grundriss Ebene 2.pdf", "Remove file: Grundriss Ebene 2.pdf"])
+        let remove = try XCTUnwrap(shown.first { $0.accessibilityTraits.contains(.button) && $0.accessibilityLabel == "Remove file: Grundriss Ebene 2.pdf" }, "no remove button among \(shown.compactMap(\.accessibilityLabel))")
         XCTAssertTrue(remove.accessibilityActivate(), "the remove button took no press")
         try await Task.sleep(nanoseconds: 350_000_000)
         XCTAssertEqual(removed, [plan])
@@ -56,7 +73,7 @@ final class KozmosFileUploadRemoveTests: XCTestCase {
         defer { _ = setAutomation(old) }
         let window = try await show { KozmosFileUpload(holding: plan, removeLabel: "Entfernen") }
         defer { window.isHidden = true }
-        XCTAssertEqual(elements(in: window).compactMap(\.accessibilityLabel), ["Tap to upload file", "Grundriss Ebene 2.pdf", "Entfernen"])
+        XCTAssertEqual(elements(in: window).compactMap(\.accessibilityLabel), ["Tap to upload file", "Grundriss Ebene 2.pdf", "Entfernen: Grundriss Ebene 2.pdf"])
     }
 
     @MainActor func testTheDropAreaSaysAProductsOwnWords() async throws {

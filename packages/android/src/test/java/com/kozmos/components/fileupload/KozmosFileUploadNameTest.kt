@@ -193,7 +193,7 @@ class KozmosFileUploadNameTest {
             // The earlier name is still on its way: the last segment shows.
             assertEquals("while the earlier name is on its way", listOf("1742"), shown())
             // Removed, and picked again; the later name arrives first.
-            read().merged.single { it.description == "Remove" }.click!!.invoke()
+            read().merged.single { it.description == "Remove file: 1742" }.click!!.invoke()
             frames(2)
             pick()
             framesUntil { shown() == listOf("Lageplan.pdf") }

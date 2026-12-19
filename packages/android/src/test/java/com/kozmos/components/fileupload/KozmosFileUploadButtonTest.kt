@@ -66,8 +66,8 @@ class KozmosFileUploadButtonTest {
             frames(3)
             assertEquals("it opens the drop area's picker, for images", listOf<Any?>("image/*"), picker.asked)
             assertEquals(listOf(logo), picked)
-            assertEquals(listOf("acme.png", "acme.png", "Change", "Remove"), words())
-            read().merged.single { it.description == "Remove" }.click!!.invoke()
+            assertEquals(listOf("acme.png", "acme.png", "Change", "Remove file: acme.png"), words())
+            read().merged.single { it.description == "Remove file: acme.png" }.click!!.invoke()
             frames(3)
             val back = read().merged.single { it.click != null }
             assertEquals("Add logo", back.description)
@@ -90,7 +90,7 @@ class KozmosFileUploadButtonTest {
             frames(3)
             assertEquals(listOf<Any?>("*/*"), picker.asked)
             // The button stays, with the file under it, as React's.
-            assertEquals(listOf("Choose file", "acme.png", "Remove"), words())
+            assertEquals(listOf("Choose file", "acme.png", "Remove file: acme.png"), words())
         }
     }
 

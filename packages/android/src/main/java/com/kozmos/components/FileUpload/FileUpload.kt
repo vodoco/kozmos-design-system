@@ -195,6 +195,13 @@ internal fun fileUploadStatus(
 internal fun fileUploadMessage(refusal: String?, errorMessage: String?, helperText: String?): String? =
     listOf(refusal, errorMessage, helperText).firstOrNull { !it.isNullOrBlank() }
 
+/**
+ * A remove button's spoken name, as React's `${removeLabel}: ${file.name}`:
+ * the word alone for a file the provider gave no name and no segment.
+ */
+internal fun fileUploadRemoveName(removeLabel: String, fileName: String): String =
+    if (fileName.isBlank()) removeLabel else "$removeLabel: $fileName"
+
 /** The drop area's and the button's spoken name, as React's `aria-label`. */
 internal fun fileUploadTriggerName(words: String, label: String?): String =
     if (label.isNullOrBlank()) words else "$words: $label"
@@ -248,10 +255,12 @@ fun KozmosFileUpload(
      */
     browseLabel: String? = null,
     /**
-     * The remove button's spoken name. "Remove" by default; a product that
-     * translates passes its own.
+     * The remove buttons' word, said with the file's name, "Remove file:
+     * plan.pdf", as React's `${removeLabel}: ${file.name}`: "Remove file" by
+     * default, as React's; a product that translates passes its own
+     * ("Entfernen: plan.pdf").
      */
-    removeLabel: String = "Remove",
+    removeLabel: String = "Remove file",
     /** [KozmosFileUploadPreview.Image] shows the chosen image; see there. */
     preview: KozmosFileUploadPreview = KozmosFileUploadPreview.None,
     /**
@@ -549,7 +558,7 @@ private fun FileUploadBody(
             }
             // Pointr's x-close at 16 in the ghost icon button, as the web's
             // remove (decision 253).
-            KozmosIconButton(KozmosPointrIcons.XClose, onClick = remove, contentDescription = removeLabel)
+            KozmosIconButton(KozmosPointrIcons.XClose, onClick = remove, contentDescription = fileUploadRemoveName(removeLabel, fileName))
         }
     } else if (variant == KozmosFileUploadVariant.Button) {
         // In place of the drop area: the outline Button, opening the same
@@ -656,7 +665,7 @@ private fun FileUploadRow(modifier: Modifier, file: KozmosFileUploadHeldFile, re
         }
         // Pointr's x-close at 16 in the ghost icon button, as the web's
         // remove (decision 253).
-        KozmosIconButton(KozmosPointrIcons.XClose, onClick = remove, contentDescription = removeLabel)
+        KozmosIconButton(KozmosPointrIcons.XClose, onClick = remove, contentDescription = fileUploadRemoveName(removeLabel, file.name))
     }
 }
 

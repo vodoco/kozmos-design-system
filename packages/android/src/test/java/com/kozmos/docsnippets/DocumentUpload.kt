@@ -12,7 +12,8 @@ import com.kozmos.components.fileupload.KozmosFileUpload
 // helper text under it, as React's label and helperText; status, error and
 // errorMessage take React's too. Picking a file hands you its Uri and uploads
 // nothing; removing it hands you the same Uri. browseLabel and removeLabel
-// are its words, "Tap to upload file" and "Remove" unless you pass your own.
+// are its words, "Tap to upload file" and "Remove file", said with the
+// file's name, unless you pass your own.
 @Composable
 fun DocumentUpload(receive: (Uri) -> Unit, drop: (Uri) -> Unit) {
     KozmosFileUpload(
