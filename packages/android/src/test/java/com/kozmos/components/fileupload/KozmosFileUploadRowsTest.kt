@@ -193,6 +193,56 @@ class KozmosFileUploadRowsTest {
         return runs
     }
 
+    /**
+     * The drop area and the button are 6 under their label and 6 over their
+     * message, as drawn, as React's FieldWrapper spaces them (`gap-1.5`) and
+     * SwiftUI's frame does. Compose's button form was 8 from each: the frame
+     * spaced the Button's 48dp touch box, which reaches 2 past its 44 edge.
+     */
+    @Test fun theTriggerIsSixFromItsLabelAndItsMessageAsDrawn() {
+        val wrong = mutableListOf<String>()
+        for (dark in listOf(false, true)) {
+            val tokens = if (dark) "dark" else "light"
+            val edge = (if (dark) KozmosColorsDark.primitivesColorsEmotionalDanger600 else KozmosColors.primitivesColorsEmotionalDanger600).toArgb()
+            for (variant in KozmosFileUploadVariant.values()) {
+                val at = "$variant, $tokens"
+                var label: Rect? = null
+                var message: Rect? = null
+                var trigger: Rect? = null
+                paparazzi.live(content = {
+                    CompositionLocalProvider(LocalActivityResultRegistryOwner provides picker, LocalKozmosUseDarkTokens provides dark) {
+                        KozmosMaterialTheme {
+                            Column(Modifier.fillMaxWidth().background(if (dark) KozmosColorsDark.semanticsSurface0 else KozmosColors.semanticsSurface0).padding(16.dp)) {
+                                KozmosFileUpload(browseLabel = "Add plans", variant = variant, label = "Floor plans", errorMessage = "Upload the signed plans.") {}
+                            }
+                        }
+                    }
+                }) {
+                    frames(3)
+                    val nodes = read()
+                    label = nodes.unmerged.single { it.texts == listOf("Floor plans") }.bounds
+                    message = nodes.unmerged.single { it.texts == listOf("Upload the signed plans.") }.bounds
+                    trigger = nodes.merged.single { it.click != null }.bounds
+                }
+                val pixels = DrawnPixels(checkNotNull(frames.last) { "nothing was drawn" })
+                val above = checkNotNull(label)
+                val below = checkNotNull(message)
+                // The edge's straight top and bottom, 20 in from the side.
+                val x = checkNotNull(trigger).left.toInt() + 20
+                val edged = (above.bottom.toInt() until below.top.toInt()).filter { DrawnPixels.matches(pixels.argb(x, it), edge, 12) }
+                if (edged.isEmpty()) {
+                    wrong += "$at: no edge drawn in danger/600 between the label and the message"
+                    continue
+                }
+                val top = edged.first().toFloat()
+                val bottom = edged.last() + 1f
+                if (abs(top - above.bottom - 6f) > 0.5f) wrong += "$at: the edge is ${top - above.bottom} under the label, React's 6"
+                if (abs(below.top - bottom - 6f) > 0.5f) wrong += "$at: the message is ${below.top - bottom} under the edge, React's 6"
+            }
+        }
+        assertEquals("triggers not spaced from their label and message as React's", emptyList<String>(), wrong)
+    }
+
     @Test fun theFilesHeldAreReactsRows() {
         val wrong = mutableListOf<String>()
         for (dark in listOf(false, true)) {

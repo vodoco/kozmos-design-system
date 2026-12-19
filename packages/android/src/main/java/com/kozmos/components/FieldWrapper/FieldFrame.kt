@@ -8,15 +8,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.runtime.remember
 import androidx.compose.ui.layout.IntrinsicMeasurable
 import androidx.compose.ui.layout.IntrinsicMeasureScope
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.LayoutIdParentData
 import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.MeasurePolicy
 import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
 import com.kozmos.components.input.KozmosInputStatus
 import com.kozmos.components.input.fieldWords
@@ -52,6 +57,11 @@ internal fun kozmosInError(error: Boolean, errorMessage: String?): Boolean =
  * no message and nothing below the caller's size reaches the part as it did
  * when the part was the outermost: a width, a fill, a height. The lines are
  * laid out at their own width, at most the part's room.
+ *
+ * [partInset] is how far the part's drawn edge lies inside its box, above and
+ * below: a Button's 48dp touch target reaches 2 past its 44 edge. The lines
+ * next to the part are drawn that much nearer, so they are 6 from the edge
+ * as drawn, as React's are.
  */
 @Composable
 internal fun KozmosFieldFrame(
@@ -59,12 +69,13 @@ internal fun KozmosFieldFrame(
     message: String?,
     status: KozmosInputStatus,
     modifier: Modifier = Modifier,
+    partInset: Dp = 0.dp,
     below: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit
 ) {
     Layout(
         modifier = modifier,
-        measurePolicy = KozmosFieldFrameMeasurePolicy,
+        measurePolicy = remember(partInset) { KozmosFieldFrameMeasurePolicy(partInset) },
         content = {
             if (!label.isNullOrBlank()) {
                 Text(text = label, style = MaterialTheme.typography.bodyMedium, color = kozmosFieldLabelColor(status))
@@ -84,30 +95,40 @@ internal fun KozmosFieldFrame(
 private object KozmosFieldFramePart
 
 /**
- * [KozmosFieldFrame]'s layout: its children stacked 6 apart, at the start.
- * The lines (the label, what is below, the message) are measured first, at
- * their own width up to the frame's and their own height; the part then in
- * the frame's constraints less the lines' height and the gaps. The frame is
- * as wide as its widest child, within its constraints, and as tall as all of
- * them with their gaps. Its intrinsic sizes are a column's.
+ * [KozmosFieldFrame]'s layout: its children stacked 6 apart, at the start,
+ * less [partInset] next to the part. The lines (the label, what is below,
+ * the message) are measured first, at their own width up to the frame's and
+ * their own height; the part then in the frame's constraints less the lines'
+ * height and the gaps. The frame is as wide as its widest child, within its
+ * constraints, and as tall as all of them with their gaps. Its intrinsic
+ * sizes are a column's.
  */
-private object KozmosFieldFrameMeasurePolicy : MeasurePolicy {
-    override fun MeasureScope.measure(measurables: List<Measurable>, constraints: Constraints): MeasureResult {
+private class KozmosFieldFrameMeasurePolicy(private val partInset: Dp) : MeasurePolicy {
+    /** The gap after each child but the last: 6, less [partInset] where it meets the part. */
+    private fun Density.gaps(measurables: List<IntrinsicMeasurable>): List<Int> {
         val gap = KozmosDimensions.primitivesLayoutSpacing75.roundToPx()
-        val gaps = gap * (measurables.size - 1).coerceAtLeast(0)
+        val inset = partInset.roundToPx()
+        fun isPart(index: Int) = (measurables[index].parentData as? LayoutIdParentData)?.layoutId == KozmosFieldFramePart
+        return (0 until measurables.size - 1).map { if (isPart(it) || isPart(it + 1)) (gap - inset).coerceAtLeast(0) else gap }
+    }
+
+    override fun MeasureScope.measure(measurables: List<Measurable>, constraints: Constraints): MeasureResult {
+        val gaps = gaps(measurables)
         val lineConstraints = Constraints(maxWidth = constraints.maxWidth)
-        val lines = measurables.map { if (it.layoutId == KozmosFieldFramePart) null else it.measure(lineConstraints) }
-        val linesHeight = lines.sumOf { it?.height ?: 0 } + gaps
+        val lines = measurables.map {
+            if ((it.parentData as? LayoutIdParentData)?.layoutId == KozmosFieldFramePart) null else it.measure(lineConstraints)
+        }
+        val linesHeight = lines.sumOf { it?.height ?: 0 } + gaps.sum()
         val placeables = measurables.mapIndexed { index, measurable ->
             lines[index] ?: measurable.measure(constraints.offset(vertical = -linesHeight))
         }
         val width = (placeables.maxOfOrNull { it.width } ?: 0).coerceIn(constraints.minWidth, constraints.maxWidth)
-        val height = (placeables.sumOf { it.height } + gaps).coerceIn(constraints.minHeight, constraints.maxHeight)
+        val height = (placeables.sumOf { it.height } + gaps.sum()).coerceIn(constraints.minHeight, constraints.maxHeight)
         return layout(width, height) {
             var y = 0
-            placeables.forEach { placeable ->
+            placeables.forEachIndexed { index, placeable ->
                 placeable.placeRelative(0, y)
-                y += placeable.height + gap
+                y += placeable.height + (gaps.getOrNull(index) ?: 0)
             }
         }
     }
@@ -119,12 +140,10 @@ private object KozmosFieldFrameMeasurePolicy : MeasurePolicy {
         measurables.maxOfOrNull { it.maxIntrinsicWidth(height) } ?: 0
 
     override fun IntrinsicMeasureScope.minIntrinsicHeight(measurables: List<IntrinsicMeasurable>, width: Int): Int =
-        measurables.sumOf { it.minIntrinsicHeight(width) } +
-            KozmosDimensions.primitivesLayoutSpacing75.roundToPx() * (measurables.size - 1).coerceAtLeast(0)
+        measurables.sumOf { it.minIntrinsicHeight(width) } + gaps(measurables).sum()
 
     override fun IntrinsicMeasureScope.maxIntrinsicHeight(measurables: List<IntrinsicMeasurable>, width: Int): Int =
-        measurables.sumOf { it.maxIntrinsicHeight(width) } +
-            KozmosDimensions.primitivesLayoutSpacing75.roundToPx() * (measurables.size - 1).coerceAtLeast(0)
+        measurables.sumOf { it.maxIntrinsicHeight(width) } + gaps(measurables).sum()
 }
 
 /**

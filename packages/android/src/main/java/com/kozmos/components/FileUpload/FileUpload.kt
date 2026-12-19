@@ -396,10 +396,10 @@ fun KozmosFileUpload(
     val resolvedStatus = fileUploadStatus(refusal, error, errorMessage, status)
     val message = fileUploadMessage(refusal, errorMessage, helperText)
     val listed = preview != KozmosFileUploadPreview.Image && held.isNotEmpty()
-    // The list is 12 under the drop area or the button as drawn, as React's;
-    // the Button's touch target reaches past its edge.
-    val listGap = KozmosDimensions.primitivesLayoutSpacing150 -
-        if (variant == KozmosFileUploadVariant.Button) fileUploadButtonTouchSlack() else 0.dp
+    // The label, the files held and the message are spaced from the button
+    // as drawn, as React's: its touch target reaches past its edge.
+    val showsButton = variant == KozmosFileUploadVariant.Button && !(preview == KozmosFileUploadPreview.Image && held.isNotEmpty())
+    val partInset = if (showsButton) fileUploadButtonTouchSlack() else 0.dp
     // The label over the part, the files held and the message under it, a
     // refused pick said there, in error (GAP-280). The frame is the caller's
     // modifier's, and the same layout as files come and go, so the drop area
@@ -409,13 +409,14 @@ fun KozmosFileUpload(
         message = message,
         status = resolvedStatus,
         modifier = modifier,
+        partInset = partInset,
         below = if (listed) {
             {
                 // Each file held, with its own remove button (GAP-280), as
-                // React's list: 12 under the part, the frame's 6 and the
-                // rest, and 8 apart (`FILE_UPLOAD_LIST_CLASS`).
+                // React's list: 12 under the part as drawn, the frame's 6 and
+                // the rest, and 8 apart (`FILE_UPLOAD_LIST_CLASS`).
                 Column(
-                    modifier = Modifier.padding(top = listGap - KozmosDimensions.primitivesLayoutSpacing75),
+                    modifier = Modifier.padding(top = KozmosDimensions.primitivesLayoutSpacing150 - KozmosDimensions.primitivesLayoutSpacing75),
                     verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing100)
                 ) {
                     held.forEach { file ->
