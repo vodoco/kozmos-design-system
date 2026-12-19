@@ -1,6 +1,7 @@
 package com.kozmos.components.textarea
 
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -12,6 +13,7 @@ import com.kozmos.components.fieldwrapper.kozmosFieldModifier
 import com.kozmos.components.fieldwrapper.kozmosFieldState
 import com.kozmos.components.fieldwrapper.kozmosInError
 import com.kozmos.components.input.KozmosInputStatus
+import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -76,6 +78,9 @@ fun KozmosTextarea(
                 if (named != null) contentDescription = named
                 kozmosFieldState(readOnly = false, readOnlyLabel = "", inError = inError, errorMessage = errorMessage)
             },
+            // The control radius, as React's `rounded-control`, SwiftUI's
+            // and Search's: Material's own corner is 4.
+            shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl),
             colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = edge ?: KozmosThemeTokens.primitivesColorsTheme600,
                 unfocusedBorderColor = edge ?: KozmosThemeTokens.semanticsBorderInput,
