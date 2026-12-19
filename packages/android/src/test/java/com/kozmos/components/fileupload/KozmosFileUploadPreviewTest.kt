@@ -117,7 +117,8 @@ class KozmosFileUploadPreviewTest {
             pick()
             frames(3)
             assertEquals(listOf<Any?>("*/*"), picker.asked)
-            assertEquals(listOf("acme.png", "Remove"), words())
+            // The drop area stays, with the file under it, as React's.
+            assertEquals(listOf("Tap to upload file", "acme.png", "Remove"), words())
         }
     }
 }

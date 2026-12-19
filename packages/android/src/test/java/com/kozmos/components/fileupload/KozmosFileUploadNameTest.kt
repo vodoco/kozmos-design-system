@@ -125,7 +125,8 @@ class KozmosFileUploadNameTest {
         }, script = script)
 
     /** The words the part shows. */
-    private fun LiveSemantics.shown() = read().unmerged.flatMap { it.texts }
+    /** The words shown for the file: the drop area, which stays once a file is held, says its own. */
+    private fun LiveSemantics.shown() = read().unmerged.flatMap { it.texts }.filter { it != "Tap to upload file" }
 
     /** Taps the upload area: the one control with words and a click. */
     private fun LiveSemantics.pick() = read().merged.single { it.click != null && it.texts.isNotEmpty() }.click!!.invoke()

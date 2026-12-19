@@ -193,7 +193,20 @@ internal fun fileUploadBrowseLabel(browseLabel: String?, variant: KozmosFileUplo
  * helper text's place; a refused pick (GAP-280) is said there first, in
  * error. TalkBack hears the error on the drop area, the button or Change,
  * and the drop area and the button are named the browse words and the
- * label, as React's are. The caller's [modifier] stays the part's.
+ * label, as React's are.
+ *
+ * The drop area or the button stays once files are held, edged in the
+ * status and saying its error, with the files listed under it, each with
+ * its remove button, as React's list is; only an image preview takes the
+ * drop area's place, as React's does, with Change in it.
+ *
+ * The caller's [modifier] is the outermost layout's, as Input's is: the
+ * column of the label, the drop area or the button, the files held and the
+ * message. The drop area or the button is laid out in the column's
+ * constraints less the lines', so with no label, no message and no file
+ * held the modifier sizes it as it always did: the drop area fills the
+ * width and is 120 tall, and the button is as wide as its words unless the
+ * modifier gives it a width.
  */
 @Composable
 fun KozmosFileUpload(
@@ -355,12 +368,28 @@ fun KozmosFileUpload(
 
     val resolvedStatus = fileUploadStatus(refusal, error, errorMessage, status)
     val message = fileUploadMessage(refusal, errorMessage, helperText)
-    // The label over the part and the message under it: the column adds no
-    // box of its own, and the part keeps the caller's modifier, as it always
-    // had. A refused pick is said there, in error (GAP-280).
-    KozmosFieldFrame(label = label, message = message, status = resolvedStatus) {
+    val listed = preview != KozmosFileUploadPreview.Image && held.isNotEmpty()
+    // The label over the part, the files held and the message under it, a
+    // refused pick said there, in error (GAP-280). The frame is the caller's
+    // modifier's, and the same layout as files come and go, so the drop area
+    // or the button keeps its focus after a pick.
+    KozmosFieldFrame(
+        label = label,
+        message = message,
+        status = resolvedStatus,
+        modifier = modifier,
+        below = if (listed) {
+            {
+                // Each file held, with its own remove button (GAP-280).
+                held.forEach { (uri, name) ->
+                    FileUploadRow(Modifier, name, removeLabel) { removeFile(uri) }
+                }
+            }
+        } else {
+            null
+        }
+    ) {
         FileUploadBody(
-            modifier = modifier,
             held = held,
             preview = preview,
             variant = variant,
@@ -377,9 +406,9 @@ fun KozmosFileUpload(
     }
 }
 
+/** The image preview, once it holds an image; else the drop area or the button. */
 @Composable
 private fun FileUploadBody(
-    modifier: Modifier,
     held: List<Pair<Uri, String>>,
     preview: KozmosFileUploadPreview,
     variant: KozmosFileUploadVariant,
@@ -411,7 +440,7 @@ private fun FileUploadBody(
         val (shown, fileName) = first
         val remove = { removeFile(shown) }
         Row(
-            modifier = modifier
+            modifier = Modifier
                 .fillMaxWidth()
                 .padding(KozmosDimensions.primitivesLayoutSpacing100)
                 // In a status, edged in the status's colour, as React's
@@ -457,27 +486,16 @@ private fun FileUploadBody(
             // remove (decision 253).
             KozmosIconButton(KozmosPointrIcons.XClose, onClick = remove, contentDescription = removeLabel)
         }
-    } else if (held.size == 1) {
-        FileUploadRow(modifier, first!!.second, removeLabel) { removeFile(first.first) }
-    } else if (held.isNotEmpty()) {
-        // Each file held, with its own remove button (GAP-280).
-        Column(modifier = modifier) {
-            held.forEach { (uri, name) ->
-                FileUploadRow(Modifier, name, removeLabel) { removeFile(uri) }
-            }
-        }
     } else if (variant == KozmosFileUploadVariant.Button) {
         // In place of the drop area: the outline Button, opening the same
-        // picker for the same files (GAP-274).
+        // picker for the same files (GAP-274). In a status its own outline
+        // is the status's colour, as React's `border-destructive` swaps it:
+        // one edge, the 44dp button's, never a second round its 48dp target.
         KozmosButton(
             onClick = openPicker,
-            // In a status, the outline is the status's colour, drawn over
-            // the Button's own, as React's `border-destructive`.
-            modifier = modifier
-                .then(if (statusEdge != null) Modifier.border(1.dp, statusEdge, shape) else Modifier)
-                .then(named)
-                .then(said),
-            variant = KozmosButtonVariant.Outline
+            modifier = named.then(said),
+            variant = KozmosButtonVariant.Outline,
+            outlineEdge = statusEdge
         ) {
             Icon(
                 Icons.Default.UploadFile,
@@ -489,7 +507,7 @@ private fun FileUploadBody(
         }
     } else {
         Column(
-            modifier = modifier
+            modifier = Modifier
                 .fillMaxWidth()
                 .height(120.dp)
                 .clip(shape)

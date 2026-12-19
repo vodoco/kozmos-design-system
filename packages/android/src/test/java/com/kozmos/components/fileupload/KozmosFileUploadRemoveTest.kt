@@ -58,7 +58,8 @@ class KozmosFileUploadRemoveTest {
             frames(2)
             pick()
             frames(3)
-            assertEquals(listOf("Grundriss.pdf", "Remove"), words())
+            // The drop area stays, with the file under it, as React's.
+            assertEquals(listOf("Tap to upload file", "Grundriss.pdf", "Remove"), words())
             read().merged.single { it.description == "Remove" }.click!!.invoke()
             frames(3)
             assertEquals(listOf(plan), removed)
@@ -78,7 +79,7 @@ class KozmosFileUploadRemoveTest {
             assertEquals(listOf("Zum Hochladen tippen"), words())
             pick()
             frames(3)
-            assertEquals(listOf("Grundriss.pdf", "Entfernen"), words())
+            assertEquals(listOf("Zum Hochladen tippen", "Grundriss.pdf", "Entfernen"), words())
         }
     }
 

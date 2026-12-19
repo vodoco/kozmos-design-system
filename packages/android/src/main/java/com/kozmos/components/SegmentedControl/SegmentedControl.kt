@@ -50,8 +50,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kozmos.components.fieldwrapper.KozmosMixedReset
 import com.kozmos.components.fieldwrapper.KozmosMixedValue
-import com.kozmos.components.fieldwrapper.kozmosFieldLabelColor
-import com.kozmos.components.fieldwrapper.kozmosFieldMessageColor
+import com.kozmos.components.fieldwrapper.KozmosFieldFrame
 import com.kozmos.components.fieldwrapper.kozmosFieldState
 import com.kozmos.components.fieldwrapper.kozmosInError
 import com.kozmos.components.input.KozmosInputStatus
@@ -94,6 +93,12 @@ enum class SegmentedControlSize {
  * text role, as React's are; its label and its message, drawn under the
  * track, are the danger text role (decision 255). TalkBack hears the message
  * on each option, as its error.
+ *
+ * The caller's [modifier] is the outermost layout's, as Input's is: with no
+ * label, no line under the track and no message it sizes the track as it
+ * always did; with them, the column of all of them, the track laid out in
+ * its room. The layout is the same whatever the words, so the option that
+ * put the control in error keeps its focus.
  */
 @Composable
 fun KozmosSegmentedControl(
@@ -118,44 +123,45 @@ fun KozmosSegmentedControl(
     val shownLabel = label?.takeIf { it.isNotBlank() }
     val message = errorMessage?.takeIf { inError && it.isNotBlank() }
     val status = if (inError) KozmosInputStatus.Error else KozmosInputStatus.Default
-    val track: @Composable (Modifier) -> Unit = { trackModifier ->
+    // One layout whatever its words: the label over the track, the mixed
+    // line or the reset and the message under it come and go round the
+    // same track, so an option that puts the control in error keeps its
+    // focus, TalkBack's too. With none of them the frame lays the track out
+    // as the box the caller's modifier sizes, as it always was.
+    KozmosFieldFrame(
+        label = shownLabel,
+        message = message,
+        status = status,
+        modifier = modifier,
+        enabled = enabled,
+        below = when {
+            // Drawn and read after the options, as the field's helper text.
+            mixed -> {
+                {
+                    Text(
+                        text = mixedLabel,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = KozmosThemeTokens.primitivesColorsForeground400
+                    )
+                }
+            }
+            showsReset -> {
+                {
+                    KozmosMixedReset(label = resetMixedLabel, onClick = {
+                        // The reset goes as the control turns mixed again:
+                        // focus goes back to the options, as on the web.
+                        optionFocus.requestFocus()
+                        onResetMixed?.invoke()
+                    })
+                }
+            }
+            else -> null
+        }
+    ) {
         KozmosSegmentedTrack(
-            options, selectedIndex, onOptionSelected, trackModifier, size, enabled, fullWidth, mixed, optionFocus,
+            options, selectedIndex, onOptionSelected, Modifier, size, enabled, fullWidth, mixed, optionFocus,
             inError, errorMessage
         )
-    }
-    // Only a control with a line over or under it is a column: the track
-    // alone is the box the caller's modifier sizes, as it always was.
-    if (!mixed && !showsReset && shownLabel == null && message == null) {
-        track(modifier)
-        return
-    }
-    Column(
-        modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing75)
-    ) {
-        if (shownLabel != null) {
-            Text(text = shownLabel, style = MaterialTheme.typography.bodyMedium, color = kozmosFieldLabelColor(status, enabled))
-        }
-        track(Modifier)
-        if (mixed) {
-            // Drawn and read after the options, as the field's helper text.
-            Text(
-                text = mixedLabel,
-                style = MaterialTheme.typography.bodyMedium,
-                color = KozmosThemeTokens.primitivesColorsForeground400
-            )
-        } else if (showsReset) {
-            KozmosMixedReset(label = resetMixedLabel, onClick = {
-                // The reset goes as the control turns mixed again: focus
-                // goes back to the options, as on the web.
-                optionFocus.requestFocus()
-                onResetMixed?.invoke()
-            })
-        }
-        if (message != null) {
-            Text(text = message, style = MaterialTheme.typography.bodyMedium, color = kozmosFieldMessageColor(status, enabled))
-        }
     }
 }
 

@@ -128,6 +128,29 @@ class KozmosFieldErrorSemanticsTest {
         }
     }
 
+    /**
+     * A labelled Textarea and Search are named by their label, as React's
+     * `<label htmlFor>` names the field, with words typed in them or none;
+     * TalkBack heard no name at all once there was a value. Without a label
+     * they are named as they were: by nothing but the placeholder's text.
+     */
+    @Test fun aTextareasAndASearchsLabelNamesTheField() {
+        for (value in listOf("", "The lift on level 2")) {
+            val textarea = said(textField) { KozmosTextarea(value = value, onValueChange = {}, label = "Feedback") }
+            assertEquals("Textarea holding \"$value\"", listOf("Feedback"), textarea.names)
+            val search = said(textField) { KozmosSearch(value = value, onValueChange = {}, label = "Destination") }
+            assertEquals("Search holding \"$value\"", listOf("Destination"), search.names)
+        }
+        // In error too: the words are its error, the label its name.
+        val inError = said(textField) { KozmosSearch(value = "Gate 99", onValueChange = {}, label = "Destination", errorMessage = "No place matches.") }
+        assertEquals(listOf("Destination"), inError.names)
+        assertEquals(listOf<String?>("No place matches."), inError.errors)
+        val unlabelled = said(textField) { KozmosSearch(value = "Gate 12", onValueChange = {}, placeholder = "Search places") }
+        assertEquals("an unlabelled Search keeps its naming", listOf<String?>(null), unlabelled.names)
+        val unlabelledArea = said(textField) { KozmosTextarea(value = "", onValueChange = {}, placeholder = "What happened?") }
+        assertEquals("an unlabelled Textarea keeps its naming", listOf<String?>(null), unlabelledArea.names)
+    }
+
     /** A labelled slider is named its label, as React's thumb is. */
     @Test fun aSlidersLabelNamesIt() {
         val named = said(slider) { KozmosSlider(value = 0.5f, onValueChange = {}, label = "Opacity") }

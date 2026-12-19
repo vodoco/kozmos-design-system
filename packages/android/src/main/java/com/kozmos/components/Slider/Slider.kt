@@ -2,7 +2,6 @@ package com.kozmos.components.slider
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
@@ -44,8 +43,13 @@ import com.kozmos.components.themeprovider.KozmosMaterialTheme
  * outside a 20dp band, as React's range, thumb edge and ring are; its label
  * and its message, drawn under it, are the danger text role, and the readout
  * stays as at rest (decision 255). TalkBack hears the message on the slider,
- * as its error. With neither a label nor a message the slider is the box the
- * caller's modifier sizes, as it always was; with one, the column is.
+ * as its error.
+ *
+ * The caller's [modifier] is the outermost layout's, as Input's is: with
+ * neither a label nor a message it sizes the slider, and its readout's row,
+ * as it always did; with them, the column of the label, the slider and the
+ * message, the slider laid out in the column's room. The layout is the same
+ * whatever the words, so a drag goes on as a message comes or goes.
  */
 @Composable
 fun KozmosSlider(
@@ -106,19 +110,19 @@ fun KozmosSlider(
             )
         )
     }
-    val message = errorMessage.takeIf { inError }
-    if (named == null && message.isNullOrBlank()) {
-        SliderRow(modifier, showValue, enabled, worded, value, slider)
-        return
-    }
+    // One layout whatever its words: a label or a message that comes or
+    // goes, as a drag crosses a value the product refuses, leaves the
+    // slider being dragged, and its drag ends as it began. With neither, the
+    // frame lays the slider out as the box the caller's modifier sizes, as
+    // it always was.
     KozmosFieldFrame(
         label = named,
-        message = message,
+        message = errorMessage.takeIf { inError },
         status = if (inError) KozmosInputStatus.Error else KozmosInputStatus.Default,
         modifier = modifier,
         enabled = enabled
     ) {
-        SliderRow(Modifier.fillMaxWidth(), showValue, enabled, worded, value, slider)
+        SliderRow(Modifier, showValue, enabled, worded, value, slider)
     }
 }
 

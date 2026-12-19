@@ -137,8 +137,9 @@ class KozmosFileUploadLimitsTest {
             assertEquals(listOf("Tap to upload file", "Grundriss.pdf exceeds 2.0 KB."), shown())
             assertEquals("a refused file is not selected", emptyList<Uri>(), selected)
             pick()
-            framesUntil { shown() == listOf("Lageplan.pdf") }
-            assertEquals("the refusal goes once a file is held", listOf("Lageplan.pdf"), shown())
+            framesUntil { shown() == listOf("Tap to upload file", "Lageplan.pdf") }
+            // The drop area stays, with the file under it, as React's.
+            assertEquals("the refusal goes once a file is held", listOf("Tap to upload file", "Lageplan.pdf"), shown())
             assertEquals(listOf(small), selected)
         }
     }
@@ -157,14 +158,14 @@ class KozmosFileUploadLimitsTest {
             assertEquals(listOf("Tap to upload file", "Select up to 2 files."), shown())
             assertEquals("a refused pick changes nothing", emptyList<List<Uri>>(), changes)
             pick()
-            framesUntil { shown() == listOf("plan-1.pdf", "plan-2.pdf") }
-            assertEquals(listOf("plan-1.pdf", "plan-2.pdf"), shown())
+            framesUntil { shown() == listOf("Tap to upload file", "plan-1.pdf", "plan-2.pdf") }
+            assertEquals(listOf("Tap to upload file", "plan-1.pdf", "plan-2.pdf"), shown())
             assertEquals(listOf(files.take(2)), changes)
             val removes = read().merged.filter { it.description == "Remove" }
             assertEquals("each file has its own remove button", 2, removes.size)
             removes[0].click!!.invoke()
-            framesUntil { shown() == listOf("plan-2.pdf") }
-            assertEquals(listOf("plan-2.pdf"), shown())
+            framesUntil { shown() == listOf("Tap to upload file", "plan-2.pdf") }
+            assertEquals(listOf("Tap to upload file", "plan-2.pdf"), shown())
             assertEquals("told the files left", listOf(files[1]), changes.last())
         }
         assertTrue(
@@ -201,7 +202,7 @@ class KozmosFileUploadLimitsTest {
         upload(Documents(mapOf(doc(1) to ("a.pdf" to 1L))), picker, { KozmosFileUpload {} }) {
             frames(2)
             pick()
-            framesUntil { shown() == listOf("a.pdf") }
+            framesUntil { shown() == listOf("Tap to upload file", "a.pdf") }
         }
         assertTrue(picker.contracts.single() is ActivityResultContracts.GetContent)
     }

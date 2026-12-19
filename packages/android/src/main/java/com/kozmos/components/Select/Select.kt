@@ -158,6 +158,14 @@ fun KozmosSelect(
  * open the menu. It anchors the menu itself: call it in [KozmosSelect]'s
  * trigger, without `menuAnchor()`.
  *
+ * The caller's [modifier] is the trigger's own, the 44dp field, not the
+ * column that stacks the reset and the message under it, where the other
+ * fields' modifiers go (Input's precedent): the field is the menu's anchor,
+ * so the `menuAnchor()` of [ExposedDropdownMenuBoxScope] is set on it and
+ * the menu takes its width, and it is the one TalkBack stop, so a caller's
+ * description or test tag lands on what TalkBack focuses. Its width, a
+ * fill or a size, is the field's, and the column is laid out round it.
+ *
  * [mixed] (GAP-153): the field stands for several values that differ, and
  * shows [mixedLabel] in the placeholder's colour in place of a choice, which
  * TalkBack reads as the field's words; [KozmosMixedValue] has the whole of it. [onResetMixed]

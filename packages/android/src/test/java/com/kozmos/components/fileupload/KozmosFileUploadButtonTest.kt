@@ -89,7 +89,8 @@ class KozmosFileUploadButtonTest {
             trigger.click!!.invoke()
             frames(3)
             assertEquals(listOf<Any?>("*/*"), picker.asked)
-            assertEquals(listOf("acme.png", "Remove"), words())
+            // The button stays, with the file under it, as React's.
+            assertEquals(listOf("Choose file", "acme.png", "Remove"), words())
         }
     }
 
