@@ -115,6 +115,10 @@ final class KozmosFieldStateTests: XCTestCase {
             ("Search", String(reflecting: KozmosSearch.Body.self), "Kozmos.KozmosFieldFrame<"),
             ("Slider", String(reflecting: KozmosSlider.Body.self), "Kozmos.KozmosFieldFrame<"),
             ("FieldFrame", String(reflecting: KozmosFieldFrame<EmptyView>.Body.self), "SwiftUI.VStack<"),
+            // The name Textarea and Search take from their label: one
+            // modifier, labelled or not, so the field is the same view as a
+            // label comes or goes (review of N3).
+            ("FieldName", String(reflecting: KozmosFieldName.Body.self), "SwiftUI.ModifiedContent<"),
         ]
         for (part, body, one) in bodies {
             XCTAssertFalse(body.hasPrefix("SwiftUI._ConditionalContent<"), "\(part) is two views by its words: \(body.prefix(160))")

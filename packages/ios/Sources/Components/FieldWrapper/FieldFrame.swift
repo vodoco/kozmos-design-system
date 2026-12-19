@@ -74,16 +74,21 @@ struct KozmosFieldFrame<Content: View>: View {
 /// A field named by its label, as React's `<label htmlFor>` names it, when
 /// the label says something (GAP-375): VoiceOver says the label, not the
 /// placeholder, and a text area, which had no name at all, has one. With no
-/// label the field is named as it was.
+/// label the field is named as it was: Search by its placeholder, Textarea
+/// by nothing.
+///
+/// One modifier labelled or not: both are an accessibility attachment on
+/// the field, the label, or no traits added, which changes nothing, so the
+/// field is the same view as a label comes or goes, never a view of each
+/// (`testEachPartIsOneViewWhateverItsWords`).
 struct KozmosFieldName: ViewModifier {
     let label: String?
 
-    func body(content: Content) -> some View {
+    func body(content: Content) -> ModifiedContent<Content, AccessibilityAttachmentModifier> {
         if let label, !label.isEmpty {
-            content.accessibilityLabel(Text(label))
-        } else {
-            content
+            return content.accessibilityLabel(Text(label))
         }
+        return content.accessibilityAddTraits([])
     }
 }
 
