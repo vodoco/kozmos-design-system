@@ -66,8 +66,12 @@ import com.kozmos.tokens.KozmosThemeTokens
  * the turning map back, which is the product's to do.
  *
  * [locationRevealOnChange] lets the location control widen to say its new mode
- * whenever it changes, then collapse — [KozmosMapControlButton]'s
- * `revealOnChange`. With [locationLabelPlacement] stacked this is how the SDK's
+ * for a moment, then collapse — [KozmosMapControlButton]'s `revealOnChange`,
+ * which widens when the control's pressed state or its state words change. It
+ * widens from off to following and from heading to off, but not from following
+ * to heading: the words stay "On" and the control stays pressed, so only its
+ * mark changes (decision 135, GAP-117); a product that wants that change said
+ * shows a toast. With [locationLabelPlacement] stacked this is how the SDK's
  * control reads: icon-only over the map, "Focus / On" for a moment. Both are
  * off by default, so a product that relies on a fixed presentation sees
  * nothing move.

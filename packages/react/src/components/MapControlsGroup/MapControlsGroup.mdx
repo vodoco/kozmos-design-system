@@ -75,11 +75,12 @@ The control reads as the SDK's Tracking Indicator (Figma
   "Focus / Last known", the struck pointer for a state the product names.
 
 It is icon-only over the map and widens to say its new mode for a moment when
-the mode changes. Ask for that with `locationRevealOnChange` and
+its words or its pressed state change. Ask for that with `locationRevealOnChange` and
 `locationLabelPlacement="stacked"`. Both are off by default, so a product that
 relies on a fixed presentation sees nothing move. From following to heading the
-words stay "On", so nothing widens; the SDK says "Map Rotation: On" in a status
-message of its own, and a product that wants the same can show a `Toast`.
+words stay "On" and the control stays pressed, so nothing widens (decision 135);
+the SDK says "Map Rotation: On" in a status message of its own, and a product
+that wants the same can show a `Toast`.
 
 ### Heading is remembered
 
