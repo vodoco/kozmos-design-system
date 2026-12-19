@@ -2213,6 +2213,45 @@ final class InteractionTests: XCTestCase {
         XCTAssertEqual(said.filter { $0 == "Floor-plan opacity" }.count, 1, "the slider's name is heard \(said)")
     }
 
+    /// GAP-375: a labelled Textarea and Search are named by their label, as
+    /// React's `<label htmlFor>` names the field, with words typed in them.
+    /// The text area had no name at all, and the search was named by its
+    /// placeholder, its label a caption beside it. A search with no label is
+    /// named as it was.
+    func testALabelledTextareaAndSearchAreNamedByTheirLabels() {
+        launch("field-names")
+        let area = app.textViews["Feedback"]
+        XCTAssertTrue(area.waitForExistence(timeout: 3),
+                      "the text area is not named Feedback: \(app.textViews.allElementsBoundByIndex.map(\.label))")
+        XCTAssertEqual(area.value as? String, "The lift was out")
+        let search = app.textFields["Destination"]
+        XCTAssertTrue(search.exists, "the search is not named Destination: \(app.textFields.allElementsBoundByIndex.map(\.label))")
+        XCTAssertEqual(search.value as? String, "Gate 12")
+        XCTAssertEqual(app.textFields.count, 2, "the two searches are not two fields")
+        XCTAssertNotEqual(app.textFields.element(boundBy: 1).label, "Destination", "the unlabelled search took the label")
+    }
+
+    /// GAP-375, GAP-376, GAP-377: each part in error says its words on what
+    /// VoiceOver lands on, as its hint: the text area, the search, the
+    /// slider, each option of a SegmentedControl, Select's trigger and
+    /// FileUpload's button. XCUI reads no hints: the app reports what
+    /// VoiceOver is given, each `name=hint`.
+    func testEachPartInErrorSaysItsWordsAsItsHint() {
+        for (scenario, heard) in [
+            ("field-hints-text", ["Feedback=Tell us what happened.", "Destination=No place matches.",
+                                  "Level=Choose a level."]),
+            ("field-hints-controls", ["Opacity=Keep it at a half or less.", "Walk=This route is step-free.",
+                                      "Stairs=This route is step-free.", "Add plan=Upload the signed plan."]),
+        ] {
+            launch(scenario)
+            app.buttons["Inspect field accessibility"].tap()
+            let said = Set(app.staticTexts["field-accessibility-report"].label.components(separatedBy: "|"))
+            for line in heard {
+                XCTAssertTrue(said.contains(line), "\(scenario): not heard \(line), in \(said.sorted())")
+            }
+        }
+    }
+
     // MARK: OTPInput, one field (React's `otp_code_completed` and the field itself)
     //
     // SwiftUI's OTPInput is one text field that holds the code, with the cells

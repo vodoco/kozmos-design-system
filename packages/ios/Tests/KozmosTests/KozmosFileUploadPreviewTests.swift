@@ -74,7 +74,8 @@ final class KozmosFileUploadPreviewTests: XCTestCase {
         defer { _ = setAutomation(old) }
         let window = try await show { KozmosFileUpload(holding: logo) }
         defer { window.isHidden = true }
-        XCTAssertEqual(elements(in: window).compactMap(\.accessibilityLabel), [logo.lastPathComponent, "Remove"])
+        // The drop area stays, with the file under it, as React's (GAP-376).
+        XCTAssertEqual(elements(in: window).compactMap(\.accessibilityLabel), ["Tap to upload file", logo.lastPathComponent, "Remove"])
     }
 
     /// The importer offers images for a preview whose caller named no

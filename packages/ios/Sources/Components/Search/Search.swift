@@ -11,7 +11,8 @@ import SwiftUI
 /// way while the field holds text (iOS 17 and later); with an empty field it
 /// is left to the container. It is hidden while the field is disabled.
 ///
-/// `label` is drawn over the field, as React's and KozmosInput's are.
+/// `label` is drawn over the field and names it to VoiceOver, as React's
+/// and KozmosInput's are; without one the placeholder names it.
 /// `error` puts it in error, as React's `error`, a flag or words (GAP-375):
 /// the flag, or an `errorMessage` that says something. In error the field is
 /// edged in danger 600, its label and its message, drawn under it, are the
@@ -86,6 +87,7 @@ public struct KozmosSearch: View {
             TextField(placeholder, text: $text)
                 .focused($focused)
                 .modifier(KozmosEscapeClears(enabled: showsClear, clear: clear))
+                .modifier(KozmosFieldName(label: label))
                 // In error, said on the field (GAP-236, GAP-375).
                 .accessibilityHint(fieldHint)
 

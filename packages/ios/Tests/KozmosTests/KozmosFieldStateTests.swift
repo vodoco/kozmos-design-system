@@ -102,6 +102,25 @@ final class KozmosFieldStateTests: XCTestCase {
         XCTAssertEqual(KozmosFileUpload(browseLabel: "Add logo", label: "Client logo").triggerName, "Add logo: Client logo")
         XCTAssertEqual(KozmosFileUpload(browseLabel: "Add logo").triggerName, "Add logo")
     }
+
+    /// GAP-375: each part is one view whatever its words. SegmentedControl's
+    /// body chose between the track alone and a stack with a label or a
+    /// message, so an error's words drew every option anew and VoiceOver
+    /// lost the option it was on. A body that is `_ConditionalContent` at
+    /// its top is two views; the field frame and a stack are one.
+    func testEachPartIsOneViewWhateverItsWords() {
+        let bodies: [(String, String, String)] = [
+            ("SegmentedControl", String(reflecting: KozmosSegmentedControl.Body.self), "SwiftUI.VStack<"),
+            ("Textarea", String(reflecting: KozmosTextarea.Body.self), "Kozmos.KozmosFieldFrame<"),
+            ("Search", String(reflecting: KozmosSearch.Body.self), "Kozmos.KozmosFieldFrame<"),
+            ("Slider", String(reflecting: KozmosSlider.Body.self), "Kozmos.KozmosFieldFrame<"),
+            ("FieldFrame", String(reflecting: KozmosFieldFrame<EmptyView>.Body.self), "SwiftUI.VStack<"),
+        ]
+        for (part, body, one) in bodies {
+            XCTAssertFalse(body.hasPrefix("SwiftUI._ConditionalContent<"), "\(part) is two views by its words: \(body.prefix(160))")
+            XCTAssertTrue(body.hasPrefix(one), "\(part)'s body is \(body.prefix(160))")
+        }
+    }
 }
 
 // No hosted test reads the hint off a SwiftUI text field: the accessibility

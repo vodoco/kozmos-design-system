@@ -2,7 +2,8 @@ import SwiftUI
 
 /// A text area: several lines of the visitor's words.
 ///
-/// `label` is drawn over it, as React's and KozmosInput's are. `error` puts
+/// `label` is drawn over it and names it to VoiceOver, as React's and
+/// KozmosInput's are; without one it has no name. `error` puts
 /// it in error, as React's `error`, a flag or words (GAP-375): the flag, or
 /// an `errorMessage` that says something. In error it is edged in danger
 /// 600, its label and its message, drawn under it, are the danger text role,
@@ -55,6 +56,7 @@ public struct KozmosTextarea: View {
                 TextEditor(text: $text)
                     .frame(minHeight: 100)
                     .padding(KozmosDimensions.primitivesLayoutSpacing50)
+                    .modifier(KozmosFieldName(label: label))
                     .accessibilityHint(fieldHint)
                     .overlay(
                         RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)

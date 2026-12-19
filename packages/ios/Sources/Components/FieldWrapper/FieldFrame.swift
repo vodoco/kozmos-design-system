@@ -4,8 +4,10 @@ import SwiftUI
 /// `KozmosInput` draws its own (GAP-375, GAP-376, GAP-377, decision 255): the
 /// label subheadline semibold in foreground 100, the message subheadline in
 /// foreground 400, each the status's text role in a status and foreground
-/// 500 disabled, six above and below the part. Textarea, Slider,
-/// SegmentedControl, Search and FileUpload draw theirs with it.
+/// 500 disabled, six above and below the part. Textarea, Slider, Search
+/// and FileUpload draw theirs with it; SegmentedControl draws its own
+/// stack in the same colours, its label and message round a mixed line or
+/// a reset.
 ///
 /// It is always the same stack, whether it draws a label and a message or
 /// neither, so a field that goes into error while it is being typed in
@@ -68,6 +70,22 @@ struct KozmosFieldFrame<Content: View>: View {
     static func messageColor(status: KozmosInputStatus, disabled: Bool) -> Color {
         if disabled { return KozmosColors.primitivesColorsForeground500 }
         return status.fieldWords ?? KozmosColors.primitivesColorsForeground400
+    }
+}
+
+/// A field named by its label, as React's `<label htmlFor>` names it, when
+/// the label says something (GAP-375): VoiceOver says the label, not the
+/// placeholder, and a text area, which had no name at all, has one. With no
+/// label the field is named as it was.
+struct KozmosFieldName: ViewModifier {
+    let label: String?
+
+    func body(content: Content) -> some View {
+        if let label, !label.isEmpty {
+            content.accessibilityLabel(Text(label))
+        } else {
+            content
+        }
     }
 }
 

@@ -86,14 +86,15 @@ final class KozmosFileUploadLimitsHostedTests: XCTestCase {
         }
         defer { window.isHidden = true }
         let shown = elements(in: window)
-        XCTAssertEqual(shown.compactMap(\.accessibilityLabel), ["plan.pdf", "Remove", "site.pdf", "Remove"])
-        let removes = shown.filter { $0.accessibilityTraits.contains(.button) }
+        // The drop area stays, with the files under it, as React's (GAP-376).
+        XCTAssertEqual(shown.compactMap(\.accessibilityLabel), ["Tap to upload file", "plan.pdf", "Remove", "site.pdf", "Remove"])
+        let removes = shown.filter { $0.accessibilityTraits.contains(.button) && $0.accessibilityLabel == "Remove" }
         XCTAssertEqual(removes.count, 2)
         XCTAssertTrue(removes[1].accessibilityActivate(), "the second remove button took no press")
         try await Task.sleep(nanoseconds: 350_000_000)
         XCTAssertEqual(removed, [site])
         XCTAssertEqual(held, [[plan]], "onFilesChange is told the files left")
-        XCTAssertEqual(elements(in: window).compactMap(\.accessibilityLabel), ["plan.pdf", "Remove"])
+        XCTAssertEqual(elements(in: window).compactMap(\.accessibilityLabel), ["Tap to upload file", "plan.pdf", "Remove"])
     }
 
     @MainActor func testARefusalIsSaidUnderThePart() async throws {
@@ -101,7 +102,7 @@ final class KozmosFileUploadLimitsHostedTests: XCTestCase {
         defer { _ = setAutomation(old) }
         let window = try await show { KozmosFileUpload(holding: [plan], refusal: "Select up to 1 file.") }
         defer { window.isHidden = true }
-        XCTAssertEqual(elements(in: window).compactMap(\.accessibilityLabel), ["plan.pdf", "Remove", "Select up to 1 file."])
+        XCTAssertEqual(elements(in: window).compactMap(\.accessibilityLabel), ["Tap to upload file", "plan.pdf", "Remove", "Select up to 1 file."])
     }
 
     @MainActor private func show<Content: View>(@ViewBuilder _ content: () -> Content) async throws -> UIWindow {

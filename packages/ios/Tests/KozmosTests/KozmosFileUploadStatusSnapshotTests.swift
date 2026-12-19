@@ -15,7 +15,8 @@ import XCTest
 /// form, labelled and with a message, in each status, light and dark; and a
 /// refused pick in error (GAP-280). The drop area and the button are edged in
 /// the status's colour, danger 600, alert 800 or success 800, and the label
-/// and the message are its text role (decision 255).
+/// and the message are its text role (decision 255). Files held stay under
+/// the drop area or the button, as React's.
 final class KozmosFileUploadStatusSnapshotTests: XCTestCase {
     private struct Statuses: View {
         let variant: KozmosFileUploadVariant
@@ -70,6 +71,24 @@ final class KozmosFileUploadStatusSnapshotTests: XCTestCase {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .background(KozmosColors.semanticsSurface0)
         assertRendered(refused, named: "refused", dark: false)
+    }
+
+    /// Files held under the drop area and the button, in error: the drop
+    /// area and the button stay, edged in danger 600, with the files listed
+    /// 12 under them and the words under the list, as React's (GAP-376).
+    @MainActor func testTheFilesHeldUnderTheDropAreaAndTheButton() {
+        let plan = URL(fileURLWithPath: "/private/tmp/Grundriss Ebene 2.pdf")
+        let site = URL(fileURLWithPath: "/private/tmp/Lageplan.pdf")
+        let held = VStack(alignment: .leading, spacing: 20) {
+            KozmosFileUpload(holding: [plan, site], label: "Floor plans", errorMessage: "Upload the signed plans.")
+            KozmosFileUpload(holding: [plan], variant: .button, label: "Signed plan",
+                             errorMessage: "Upload the signed plan.")
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .background(KozmosColors.semanticsSurface0)
+        assertRendered(held, named: "held", dark: false)
+        assertRendered(held, named: "held", dark: true)
     }
 }
 #endif

@@ -63,6 +63,8 @@ private struct InteractionFixture: View {
     @State private var searchQuery = "Gate 12"
     @State private var widthMetres: Double? = 15
     @State private var floorPlanOpacity = 0.6
+    @State private var feedbackWords = "The lift was out"
+    @State private var hintedOpacity = 0.8
 
     private let cafe = KozmosPOIPresentation(id: "cafe", name: "Harbour Coffee", floorLabel: "Level 2")
     private let gate = KozmosPOIPresentation(id: "gate/12", name: "Gate 12", floorLabel: "Level 1")
@@ -97,6 +99,15 @@ private struct InteractionFixture: View {
     // the test checks the same labels before hiding, while hidden, and restored.
     private func accessibleLabels() -> [String] {
         accessibleNodes().compactMap(\.accessibilityLabel)
+    }
+
+    /// What VoiceOver is given for each element it can land on named one of
+    /// `names`: `name=hint`, sorted, `|` between. XCUI reads no hints. A
+    /// part's drawn label is an element of its own, with no hint.
+    private func fieldHints(named names: [String]) -> String {
+        accessibleNodes().filter { $0.isAccessibilityElement && names.contains($0.accessibilityLabel ?? "") }
+            .map { "\($0.accessibilityLabel ?? "")=\($0.accessibilityHint ?? "no hint")" }
+            .sorted().joined(separator: "|")
     }
 
     /// What VoiceOver can land on that is named `name`, each by its value:
@@ -633,6 +644,36 @@ private struct InteractionFixture: View {
                     .joined(separator: "|")
             }
             Text(fieldAccessibilityReport).accessibilityIdentifier("field-accessibility-report")
+        case "field-names":
+            // GAP-375: a labelled Textarea and Search, each holding words,
+            // and a Search with no label, as a product draws them.
+            KozmosTextarea(text: $feedbackWords, placeholder: "What happened?", label: "Feedback")
+            KozmosSearch(text: $searchQuery, placeholder: "Search places", label: "Destination")
+            KozmosSearch(text: .constant(""), placeholder: "Search venue")
+        case "field-hints-text", "field-hints-controls":
+            // GAP-375, GAP-376, GAP-377: each part in error, with words, in
+            // two screens: the text fields and Select, then the slider, the
+            // options and the upload button.
+            Button("Inspect field accessibility") {
+                fieldAccessibilityReport = fieldHints(named: ["Feedback", "Destination", "Level", "Opacity", "Walk",
+                                                              "Stairs", "Add plan"])
+            }
+            Text(fieldAccessibilityReport).accessibilityIdentifier("field-accessibility-report")
+                .lineLimit(1)
+            if scenario == "field-hints-text" {
+                KozmosTextarea(text: $feedbackWords, label: "Feedback", errorMessage: "Tell us what happened.")
+                KozmosSearch(text: $searchQuery, label: "Destination", errorMessage: "No place matches.")
+                KozmosSelect(errorMessage: "Choose a level.") {
+                    Text("Level")
+                } content: {
+                    KozmosSelectItem(value: "gates", label: "Gates", selection: $selectCategory)
+                }
+            } else {
+                KozmosSlider(value: $hintedOpacity, label: "Opacity", errorMessage: "Keep it at a half or less.")
+                KozmosSegmentedControl(selection: $segment, items: ["Walk", "Stairs"],
+                                       errorMessage: "This route is step-free.")
+                KozmosFileUpload(browseLabel: "Add plan", variant: .button, errorMessage: "Upload the signed plan.")
+            }
         case "traits":
             KozmosChip(text: "Vegan", selected: true, action: {})
             KozmosChip(text: "Halal", action: {})

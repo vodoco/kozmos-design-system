@@ -104,37 +104,35 @@ public struct KozmosSegmentedControl: View {
     }
 
     public var body: some View {
-        if mixed || showsReset || shownLabel != nil || shownMessage != nil {
-            // A label over the track, and a line under it, as a field draws
-            // them. Only a control with one is a stack: the track alone is
-            // the view it always was.
-            VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing75) {
-                if let shownLabel {
-                    Text(shownLabel)
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundColor(KozmosFieldFrame<EmptyView>.labelColor(status: inError ? .error : .default,
-                                                                                disabled: disabled))
-                }
-                track(resetFocus: mixed || showsReset)
-                if mixed {
-                    KozmosMixedGroupLabel(mixedLabel)
-                } else if showsReset {
-                    KozmosMixedReset(label: resetMixedLabel) {
-                        // The reset goes as the control turns mixed again:
-                        // VoiceOver goes to the option chosen.
-                        chosenFocused = true
-                        onResetMixed?()
-                    }
-                }
-                if let shownMessage {
-                    Text(shownMessage)
-                        .font(KozmosTypography.subheadline)
-                        .foregroundColor(KozmosFieldFrame<EmptyView>.messageColor(status: .error, disabled: disabled))
-                        .fixedSize(horizontal: false, vertical: true)
+        // A label over the track, and a line under it, as a field draws them.
+        // It is always the same stack, whatever its words: an option that
+        // brings an error's words is not drawn anew, so VoiceOver stays on
+        // it (GAP-375). With none, a stack of the track alone, laid out as
+        // the track is.
+        VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing75) {
+            if let shownLabel {
+                Text(shownLabel)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundColor(KozmosFieldFrame<EmptyView>.labelColor(status: inError ? .error : .default,
+                                                                            disabled: disabled))
+            }
+            track(resetFocus: mixed || showsReset)
+            if mixed {
+                KozmosMixedGroupLabel(mixedLabel)
+            } else if showsReset {
+                KozmosMixedReset(label: resetMixedLabel) {
+                    // The reset goes as the control turns mixed again:
+                    // VoiceOver goes to the option chosen.
+                    chosenFocused = true
+                    onResetMixed?()
                 }
             }
-        } else {
-            track(resetFocus: false)
+            if let shownMessage {
+                Text(shownMessage)
+                    .font(KozmosTypography.subheadline)
+                    .foregroundColor(KozmosFieldFrame<EmptyView>.messageColor(status: .error, disabled: disabled))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
     }
 

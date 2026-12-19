@@ -356,81 +356,102 @@ public struct KozmosFileUpload: View {
         }
     }
 
-    /// The drop area, the button, the file rows or the image preview.
-    @ViewBuilder private var part: some View {
-        VStack {
+    /// The image preview, once it holds an image; else the drop area or the
+    /// button, with the files held under it.
+    ///
+    /// The drop area or the button stays once files are held, edged in the
+    /// status and carrying its words to VoiceOver, with the files listed 12
+    /// under it, as React's are (GAP-376): an error said after a pick has a
+    /// control to be said on. Only an image preview takes its place.
+    private var part: some View {
+        VStack(spacing: KozmosDimensions.primitivesLayoutSpacing150) {
             if let file, preview == .image {
                 imagePreview(of: file)
-            } else if !files.isEmpty {
-                ForEach(files, id: \.self) { file in
-                    HStack {
-                        // A theme-coloured icon: theme 600 (decision 59).
-                        // Decoration, as React's file icon: the name beside it
-                        // says what it is. VoiceOver read it as "Document".
-                        Image(systemName: "doc.fill")
-                            .foregroundColor(KozmosColors.primitivesColorsTheme600)
-                            .accessibilityHidden(true)
-                        Text(file.lastPathComponent)
-                            .lineLimit(1)
-                            .truncationMode(.middle)
-                        Spacer()
-                        // Pointr's x-close at 16 in the ghost icon button, as
-                        // the web's remove, where a grey filled disc was
-                        // (decision 253).
-                        KozmosIconButton(closeMarkSize: 16, action: { remove(file) })
-                            // The symbol's own name, "Close", was all VoiceOver had.
-                            .accessibilityLabel(Text(verbatim: removeLabel))
-                    }
-                    .padding()
-                    .background(KozmosColors.primitivesColorsBackground100)
-                    .cornerRadius(KozmosDimensions.semanticsRadiusControl)
-                }
-            } else if variant == .button {
-                // In place of the drop area, the outline Button at its default
-                // size, the upload icon and the browse label (GAP-274). It
-                // opens the same importer, of the same types, and what is
-                // chosen shows as the drop area's does.
-                HStack {
-                    KozmosButton(browseLabel, variant: .outline, leadingIconName: "upload-01") {
-                        isImporting = true
-                    }
-                    // In a status, the outline is the status's colour, drawn
-                    // over the Button's own, as React's `border-destructive`.
-                    .overlay(
-                        RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
-                            .stroke(statusEdge ?? .clear, lineWidth: 1)
-                    )
-                    .accessibilityLabel(Text(verbatim: triggerName))
-                    .accessibilityHint(Text(verbatim: triggerHint))
-                    Spacer(minLength: 0)
-                }
             } else {
-                Button(action: { isImporting = true }) {
-                    VStack(spacing: KozmosDimensions.primitivesLayoutSpacing100) {
-                        Image(systemName: "arrow.up.doc")
-                            .font(KozmosTypography.title2)
-                        Text(browseLabel)
-                            .font(KozmosTypography.body)
+                trigger
+            }
+            if preview != .image, !files.isEmpty {
+                VStack(spacing: KozmosDimensions.primitivesLayoutSpacing100) {
+                    ForEach(files, id: \.self) { file in
+                        row(of: file)
                     }
-                    // Muted, as React's `text-muted-foreground` mark and words
-                    // and Compose's are; it was the button's default tint.
-                    .foregroundColor(KozmosColors.primitivesColorsForeground400)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 120)
-                    .background(
-                        RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
-                            .stroke(style: StrokeStyle(lineWidth: 2, dash: [5]))
-                            // In a status, the status's colour (GAP-376).
-                            .foregroundColor(dropzoneEdge)
-                    )
                 }
-                .kozmosBorderlessButtonStyle(hoverShape: RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
-                .accessibilityLabel(Text(verbatim: triggerName))
-                .accessibilityHint(Text(verbatim: triggerHint))
             }
             // A refused pick is said under the part, in error, as React's
             // field error is; the files held stay (GAP-280). The frame says
             // it, with the product's words and helper text.
+        }
+    }
+
+    /// One file held: its icon, its name and its remove button.
+    private func row(of file: URL) -> some View {
+        HStack {
+            // A theme-coloured icon: theme 600 (decision 59).
+            // Decoration, as React's file icon: the name beside it
+            // says what it is. VoiceOver read it as "Document".
+            Image(systemName: "doc.fill")
+                .foregroundColor(KozmosColors.primitivesColorsTheme600)
+                .accessibilityHidden(true)
+            Text(file.lastPathComponent)
+                .lineLimit(1)
+                .truncationMode(.middle)
+            Spacer()
+            // Pointr's x-close at 16 in the ghost icon button, as
+            // the web's remove, where a grey filled disc was
+            // (decision 253).
+            KozmosIconButton(closeMarkSize: 16, action: { remove(file) })
+                // The symbol's own name, "Close", was all VoiceOver had.
+                .accessibilityLabel(Text(verbatim: removeLabel))
+        }
+        .padding()
+        .background(KozmosColors.primitivesColorsBackground100)
+        .cornerRadius(KozmosDimensions.semanticsRadiusControl)
+    }
+
+    /// The drop area, or with `variant` `.button` the button in its place.
+    @ViewBuilder private var trigger: some View {
+        if variant == .button {
+            // In place of the drop area, the outline Button at its default
+            // size, the upload icon and the browse label (GAP-274). It
+            // opens the same importer, of the same types, and what is
+            // chosen shows as the drop area's does.
+            HStack {
+                KozmosButton(browseLabel, variant: .outline, leadingIconName: "upload-01") {
+                    isImporting = true
+                }
+                // In a status, the outline is the status's colour, drawn
+                // over the Button's own, as React's `border-destructive`.
+                .overlay(
+                    RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
+                        .stroke(statusEdge ?? .clear, lineWidth: 1)
+                )
+                .accessibilityLabel(Text(verbatim: triggerName))
+                .accessibilityHint(Text(verbatim: triggerHint))
+                Spacer(minLength: 0)
+            }
+        } else {
+            Button(action: { isImporting = true }) {
+                VStack(spacing: KozmosDimensions.primitivesLayoutSpacing100) {
+                    Image(systemName: "arrow.up.doc")
+                        .font(KozmosTypography.title2)
+                    Text(browseLabel)
+                        .font(KozmosTypography.body)
+                }
+                // Muted, as React's `text-muted-foreground` mark and words
+                // and Compose's are; it was the button's default tint.
+                .foregroundColor(KozmosColors.primitivesColorsForeground400)
+                .frame(maxWidth: .infinity)
+                .frame(height: 120)
+                .background(
+                    RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
+                        .stroke(style: StrokeStyle(lineWidth: 2, dash: [5]))
+                        // In a status, the status's colour (GAP-376).
+                        .foregroundColor(dropzoneEdge)
+                )
+            }
+            .kozmosBorderlessButtonStyle(hoverShape: RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
+            .accessibilityLabel(Text(verbatim: triggerName))
+            .accessibilityHint(Text(verbatim: triggerHint))
         }
     }
 

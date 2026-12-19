@@ -26,8 +26,9 @@ final class KozmosFileUploadRemoveTests: XCTestCase {
         defer { window.isHidden = true }
         let shown = elements(in: window)
         // The file's name, then the remove button: the icon is decoration.
-        XCTAssertEqual(shown.compactMap(\.accessibilityLabel), ["Grundriss Ebene 2.pdf", "Remove"])
-        let remove = try XCTUnwrap(shown.first { $0.accessibilityTraits.contains(.button) }, "no remove button among \(shown.compactMap(\.accessibilityLabel))")
+        // The drop area stays, with the file under it, as React's (GAP-376).
+        XCTAssertEqual(shown.compactMap(\.accessibilityLabel), ["Tap to upload file", "Grundriss Ebene 2.pdf", "Remove"])
+        let remove = try XCTUnwrap(shown.first { $0.accessibilityTraits.contains(.button) && $0.accessibilityLabel == "Remove" }, "no remove button among \(shown.compactMap(\.accessibilityLabel))")
         XCTAssertTrue(remove.accessibilityActivate(), "the remove button took no press")
         try await Task.sleep(nanoseconds: 350_000_000)
         XCTAssertEqual(removed, [plan])
@@ -55,7 +56,7 @@ final class KozmosFileUploadRemoveTests: XCTestCase {
         defer { _ = setAutomation(old) }
         let window = try await show { KozmosFileUpload(holding: plan, removeLabel: "Entfernen") }
         defer { window.isHidden = true }
-        XCTAssertEqual(elements(in: window).compactMap(\.accessibilityLabel), ["Grundriss Ebene 2.pdf", "Entfernen"])
+        XCTAssertEqual(elements(in: window).compactMap(\.accessibilityLabel), ["Tap to upload file", "Grundriss Ebene 2.pdf", "Entfernen"])
     }
 
     @MainActor func testTheDropAreaSaysAProductsOwnWords() async throws {
