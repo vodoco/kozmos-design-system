@@ -56,6 +56,46 @@ test("Compose: a comment-only body's fallback import of the function's own name 
   );
 });
 
+test("Compose: an icon-only control with no contentDescription fails, one with it passes (review round 2 of decision 261)", () => {
+  const declared = new Set();
+  const snippet = (component, call) => ({
+    ...composeDoc(component, []),
+    template: `const figma = require('figma')\nexport default figma.kotlin\`${call}\``,
+  });
+  const docs = [
+    snippet(
+      "KozmosFloatingActionButton",
+      "KozmosFloatingActionButton(onClick = {})",
+    ),
+    snippet(
+      "KozmosIconButton",
+      "KozmosIconButton(icon = Icons.Outlined.Info, onClick = { open() })",
+    ),
+    snippet(
+      "KozmosFloatingActionButton",
+      'KozmosFloatingActionButton(onClick = {}, contentDescription = "Add place")',
+    ),
+    snippet(
+      "KozmosPageHeader",
+      'KozmosPageHeader(title = "Gates", action = { KozmosIconButton(icon = Icons.Outlined.Info, onClick = {}, contentDescription = "About") })',
+    ),
+  ];
+  const problems = nativeCodeConnectProblems("android", docs, declared);
+  assert.deepEqual(
+    problems.map(({ doc, message }) => [doc.component, message]),
+    [
+      [
+        "KozmosFloatingActionButton",
+        'KozmosFloatingActionButton has no contentDescription, so TalkBack reads it only as "Button"',
+      ],
+      [
+        "KozmosIconButton",
+        'KozmosIconButton has no contentDescription, so TalkBack reads it only as "Button"',
+      ],
+    ],
+  );
+});
+
 test("Swift declarations: types and functions by name, with modifiers and attributes", () => {
   const text = `public struct KozmosDialog<Content: View>: View {}
 @MainActor public final class KozmosToaster {}

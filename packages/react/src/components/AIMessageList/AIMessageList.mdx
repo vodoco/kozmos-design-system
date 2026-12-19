@@ -13,20 +13,150 @@ assertive — an assistant reply does not interrupt.
 
 It follows the newest turn as it **grows**, not only as turns arrive: a
 streaming reply writes into its own bubble without adding one, and a reply
-below the fold has not been delivered. Set `followLatest={false}` when the
-product scrolls the thread itself.
+below the fold has not been delivered. Growth is followed however a turn
+grows: its words, an image in it loading, a font swapping, or a class or style
+changing its size, each turn's box watched from when it is added until it is
+removed. It follows only while the reader is at
+the end, within 16px of the bottom (the thread's own bottom padding, so the
+last turn is wholly in view). The reader leaves the end the moment they
+scroll up, by any amount: a slow drag or a trackpad's first few pixels up is
+not pulled back by the next word of a reply. A reader who has scrolled up to
+read an earlier turn keeps their place: the next turn, and every word a reply
+grows by, leave what they are reading where it is, until a scroll down brings
+them back within 16px of the end, and following resumes. A long reply
+arriving at once is still followed: the thread's growth never moves the
+reader, so a reader at the end before it is still there. When the thread's
+own box shrinks (a product resizing its panel), a reader at the end stays
+there, as far as decision 262 allows.
+
+The visitor's own message is the exception, answered by the owner 17 Dec: a
+message the visitor sends brings the thread to its end, wherever the reader
+was, or, where the end would put the message above the top, to the message
+16px below the top: whichever is higher up. So a question and its whole
+answer arriving together are read from the question, and a message taller
+than the thread lands with its top there. The thread opens the same way, so a
+panel reopened in the middle of a long reply is read from its question.
+Nothing else brings it down, and nothing is read from the turns' types:
+`UserMessage` tells the thread it was added, once. Only a message added below
+the turns that were there is sent: older history inserted above, a message
+mounted again where it was (its key changed from a local id to the server's),
+scrolling past a message, or rendering the same turns again, never pulls the
+reader down.
+
+A sent question is read from the top (decision 262). While the visitor's
+lowest message is in view, following never moves it above the top of the
+thread, less the thread's top padding, 16px. A short reply is followed as
+before, the question and the whole reply in view. A long one scrolls up as it
+grows until its question reaches the top; then the thread stops following,
+the question and the start of the answer in view, and the rest grows below
+the fold. A box that shrinks under the question holds it there too. There is
+no blank space under the last turn: the question gets to the top by the
+reply's growth. Once the reader has scrolled the question above the top
+themselves, the thread follows as before. A clarifying question the
+assistant asks is its own turn, not the visitor's, and is not held.
+
+Set `followLatest={false}` when the product scrolls the thread itself: then
+it never scrolls, not even for the visitor's message, unless the reader
+activates its jump control.
+
+Scrolled up more than 16px from the end, the thread floats **Jump to latest**
+over its bottom (decision 261): the small `FloatingActionButton` in Button's
+neutral `secondary` fill, with an arrow down, centred 16px above the thread's
+bottom and inside its box. It is a neutral raised control over the thread, not
+the theme-filled call to action, which stays the product's own. It shows
+whenever there is thread below the reader, including where decision 262 has
+stopped following at the visitor's question. Once the last turn has grown, or
+a turn has been added below it, since the reader left the end, it carries
+FloorSelector's dot (decision 38) and is described as "New messages below".
+The last turn's box growing with nothing changing in the DOM (an image
+loading, say) is news only at the width the thread had, as on SwiftUI and
+Compose. Nothing else is news: older history inserted above, an earlier turn
+growing, and the turns rewrapping as the thread's box is resized bring no dot.
+Activated, it scrolls to the end, at once under reduced motion (the system's
+setting or `DesignConfigProvider`'s), otherwise as the browser animates a
+scroll, aimed again at the new end each time the thread grows on its way:
+nothing writes the position while it moves, since a write would stop it. The
+dot clears and following resumes. Activating it is the reader choosing the
+end, so decision 262 no longer holds the question they had sent: the thread
+follows to its end until they send again. If it had keyboard focus, focus
+goes to the thread. It sits beside the log, never in it, so it is not
+announced as a turn and announces nothing itself: its name and description
+are read when it is reached. `jumpToLatestLabel` and `newActivityLabel`
+translate it, and `jumpToLatest={false}` turns it off for a product that draws
+its own. It works whatever `followLatest` is.
+
+The log is a Tab stop of its own, `tabIndex={0}`: a keyboard scrolls the
+thread from there, and a thread of answers may hold no control to tab to
+(axe's `scrollable-region-focusable`). A product's own `tabIndex` wins.
+
+The log sits in a box that takes the thread's place in its container, so the
+control can float in it. `className` and `style` go on that box, as they went
+on the list before decision 261: a height, a width, `absolute inset-0` or a
+grid cell places it as it placed the list, `hidden` hides it, and the log
+fills the box with its own fixed classes. So a padding class pads the box,
+not the turns: the log keeps its own 16px, which following measures from.
+The log takes the box's corners, so its focus ring follows a radius given
+to the box. In a flex column the box grows into the room it is given
+(`flex-1`), as the list did: a height holds it with `flex-none`.
+`ref` and every other prop, `aria-*`, `tabIndex` and handlers among them,
+reach the log.
+
+Screen readers are told every turn wherever the reader has scrolled: the log
+is polite, and nothing it announces depends on the scroll.
 
 <Canvas of={Stories.Default} />
 <Controls />
 
+<Canvas of={Stories.JumpToLatest} />
+
+<Canvas of={Stories.JumpToLatestNewActivity} />
+
+<Canvas of={Stories.JumpToLatestRightToLeft} />
+
 ## Implementation
 
-On SwiftUI and Compose the thread follows its growth as React's does today; a
-later change, on every platform, keeps the reader's place once they have
-scrolled up. It announces each turn that arrives once, politely, and a reply
-once more as it completes or times out, never the words it streams; the turns
-it appears with are not announced. `live: false` stands for `aria-live="off"`, for a product
-that speaks the replies itself. Compose takes a `scrollState` of the product's.
+On SwiftUI and Compose the thread keeps the reader's place by React's rule:
+it follows its growth only while the reader is within 16 (points, dp) of the
+end, and they leave the end with any move up; a window that shrinks keeps a
+reader at the end there, as far as decision 262 allows; a `KozmosUserMessage`
+added below the turns brings it to its end, or to the message 16 below the
+top, and it opens the same way; and following stops with the visitor's
+lowest message 16 below the top. SwiftUI reads where the reader and the
+messages are from the layout, which works back to iOS 16, and scrolls to a
+mark at the message's top with `ScrollViewReader`; Compose reads its
+`ScrollState` and the messages' places in the turns. Compose never moves
+against a scroll in progress, the reader's drag or fling or the product's
+own: it judges the thread again when the scroll ends, and a send waits for
+it. It announces each turn that
+arrives once, politely, and a reply once more as it completes or times out,
+never the words it streams, wherever the reader has scrolled; the turns it
+appears with are not announced. `live: false` stands for `aria-live="off"`,
+for a product that speaks the replies itself. Compose takes a `scrollState`
+of the product's.
+
+Both draw decision 261's control by React's rule, on their own small
+`FloatingActionButton` in its neutral `secondary` fill with the Pointr arrow
+down: `jumpToLatest`, `jumpToLatestLabel` and `newActivityLabel` on SwiftUI's
+initialiser and Compose's function. VoiceOver reads the new-activity words as
+the control's value, TalkBack as its state. Its scroll is instant under Reduce
+Motion, or with the system's animations off on Android. Activating it releases
+decision 262's hold at the question until the next send, as on the web.
+SwiftUI aims its animated scroll again as the thread grows on its way, as
+React does; Compose never moves against a scroll in progress, so its jump
+lands where it was aimed, then goes on to the new end at once. The dot comes
+for growth at the width the turns had: rewrapping as the thread narrows is not
+news. A hardware keyboard's focus on it goes to the thread as it goes,
+pressed or not: Compose makes the thread focusable only for that moment, and
+SwiftUI does so from iOS 17. VoiceOver's and
+TalkBack's focus is left to the system: a container takes none of its own,
+and focusing SwiftUI's would land on its first turn, far from the end.
+
+No platform keeps the reader's place when older turns are inserted above
+(GAP-393): Chromium does only for a reader scrolled part way down, never at
+the top; WebKit never does; SwiftUI and Compose keep the scroll offset, so
+the reader's turn moves down by what was inserted. On SwiftUI and Compose such
+turns bring the dot too, as does an earlier turn growing: by its geometry, a
+scroll view cannot tell them from a turn added below.
 
 <div className="subheading">Code</div>
 
@@ -35,8 +165,9 @@ that speaks the replies itself. Compose takes a `scrollState` of the product's.
 import SwiftUI
 import Kozmos
 
-// Oldest turn first. The thread follows the latest turn and says each one
-// that arrives, once; the ones it appears with are not news.
+// Oldest turn first. The thread follows the latest turn while the reader is
+// at its end and goes there when the visitor sends; it says each turn that
+// arrives, once, and the ones it appears with are not news.
 struct AssistantThread: View {
     var body: some View {
         KozmosAIMessageList {
@@ -55,8 +186,9 @@ import com.kozmos.components.aimessagelist.KozmosAIMessageList
 import com.kozmos.components.usermessage.KozmosUserMessage
 import com.kozmos.contracts.KozmosAIMessageStatus
 
-// Oldest turn first. The thread follows the latest turn and says each one
-// that arrives, once; the ones it appears with are not news.
+// Oldest turn first. The thread follows the latest turn while the reader is
+// at its end and goes there when the visitor sends; it says each turn that
+// arrives, once, and the ones it appears with are not news.
 @Composable
 fun AssistantThread() {
     KozmosAIMessageList {

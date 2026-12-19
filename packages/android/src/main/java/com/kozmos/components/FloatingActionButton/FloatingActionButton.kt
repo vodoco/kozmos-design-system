@@ -3,9 +3,10 @@ package com.kozmos.components.floatingactionbutton
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
@@ -14,10 +15,55 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.kozmos.components.KozmosFillStates
 import com.kozmos.components.KozmosFillSurface
+import com.kozmos.tokens.KozmosDimensions
 
+/**
+ * React's FloatingActionButton variants that Compose draws: [Default], the
+ * theme fill with the theme foreground on it (decision 59), and [Secondary],
+ * the neutral fill, the neutral emotion's Primary Buttons tokens with their
+ * ink, as React's `secondary` is (decision 61).
+ */
+enum class KozmosFloatingActionButtonVariant {
+    Default,
+    Secondary
+}
+
+/**
+ * React's FloatingActionButton sizes that Compose draws: [Default], 56
+ * across, as React's `default` and `icon` are, and [Sm], 48, as React's `sm`
+ * is. Both are larger than the 44 touch target.
+ */
+enum class KozmosFloatingActionButtonSize {
+    Default,
+    Sm
+}
+
+/** The button's side: React's `h-14 w-14` and `h-12 w-12`. */
+internal val KozmosFloatingActionButtonSize.side: Dp
+    get() = when (this) {
+        KozmosFloatingActionButtonSize.Sm -> KozmosDimensions.primitivesLayoutSizing600
+        KozmosFloatingActionButtonSize.Default -> KozmosDimensions.primitivesLayoutSizing700
+    }
+
+/**
+ * The prominent action over a screen: round, as React's and SwiftUI's are.
+ *
+ * @param icon What it draws, 24 across, as React's `h-6 w-6`: Material's plus
+ * by default, or a Kozmos glyph, as [KozmosIconButton][com.kozmos.components.iconbutton.KozmosIconButton]
+ * takes one.
+ * @param contentDescription What TalkBack calls the button, as React's
+ * `aria-label`: "Add place". Null, the default, gives it no name, as
+ * IconButton's does; it said "Action", in English, whatever it did (GAP-389).
+ * @param variant The theme fill by default; [KozmosFloatingActionButtonVariant.Secondary]
+ * is the neutral fill.
+ * @param size 56 by default; [KozmosFloatingActionButtonSize.Sm] is 48.
+ */
 @Composable
 fun KozmosFloatingActionButton(
     onClick: () -> Unit,
@@ -26,31 +72,41 @@ fun KozmosFloatingActionButton(
     // The presses, focus and hover it answers, as Material's own parameter.
     interactionSource: MutableInteractionSource? = null,
     // Last, so a call by position still compiles.
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    // After every parameter it had, so a call by position still compiles.
+    contentDescription: String? = null,
+    variant: KozmosFloatingActionButtonVariant = KozmosFloatingActionButtonVariant.Default,
+    size: KozmosFloatingActionButtonSize = KozmosFloatingActionButtonSize.Default
 ) {
     val source = interactionSource ?: remember { MutableInteractionSource() }
     // The theme fill with the theme foreground on it, the same in both
-    // themes (decision 59): background/0 turned black on it in the dark.
+    // themes (decision 59): background/0 turned black on it in the dark. The
+    // secondary is the neutral emotion's, as React's is.
     // Material's FloatingActionButton, drawn on Kozmos's own surface: pressed,
     // focused or hovered it is the tokens' own step with no ripple over it,
     // on any Material version, React's ring shows focus, and a quick tap is
-    // still drawn pressed. Material's resting elevation, 6dp.
+    // still drawn pressed. Material's resting elevation, 6dp. Round, as
+    // React's `rounded-pill` is: Material's 16 corner drew a rounded square.
     KozmosFillSurface(
         onClick = onClick,
-        modifier = modifier,
+        // The name is the button's, not its icon's, as IconButton's is.
+        modifier = modifier.semantics {
+            // `this.`: the parameter of the same name would be taken instead.
+            if (contentDescription != null) this.contentDescription = contentDescription
+        },
         enabled = enabled,
-        shape = FloatingActionButtonDefaults.shape,
-        fill = KozmosFillStates.themed,
+        shape = CircleShape,
+        fill = if (variant == KozmosFloatingActionButtonVariant.Secondary) KozmosFillStates.neutral else KozmosFillStates.themed,
         interactionSource = source,
         shadowElevation = 6.dp,
         tonalElevation = 6.dp
     ) {
         ProvideTextStyle(MaterialTheme.typography.labelLarge) {
             Box(
-                modifier = Modifier.defaultMinSize(minWidth = 56.dp, minHeight = 56.dp),
+                modifier = Modifier.defaultMinSize(minWidth = size.side, minHeight = size.side),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(icon, contentDescription = "Action")
+                Icon(icon, contentDescription = null, modifier = Modifier.size(24.dp))
             }
         }
     }

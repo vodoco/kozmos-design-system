@@ -90,7 +90,12 @@
       "id": "product-sdk-aimessagelist",
       "title": "SDK/Assistant/AIMessageList",
       "component": "AIMessageList",
-      "exports": ["Default"]
+      "exports": [
+        "Default",
+        "JumpToLatest",
+        "JumpToLatestNewActivity",
+        "JumpToLatestRightToLeft"
+      ]
     },
     {
       "file": "packages/react/src/components/AISearchButton/AISearchButton.stories.tsx",

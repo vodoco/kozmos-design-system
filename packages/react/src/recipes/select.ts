@@ -6,6 +6,8 @@
  * (`recipes.framework-free.test.ts`).
  */
 
+import { POPPED_LIST_CLASS } from "./popped-list";
+
 /**
  * The closed field: the trigger, bordered by default. `kozmos-select-trigger`
  * draws its placeholder in foreground/400 (owned CSS, keyed off Radix's and
@@ -33,8 +35,7 @@ export const SELECT_SCROLL_BUTTON_CLASS =
 export const SELECT_SCROLL_ICON_CLASS = "h-4 w-4";
 
 /** The open list's panel. */
-export const SELECT_CONTENT_CLASS =
-  "relative z-50 max-h-96 min-w-32 overflow-hidden rounded-control border bg-popover text-popover-foreground shadow-overlay data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2";
+export const SELECT_CONTENT_CLASS = `relative z-50 max-h-96 min-w-32 overflow-hidden rounded-control border bg-popover ${POPPED_LIST_CLASS}`;
 /**
  * The panel placed beside the trigger (`position="popper"`, the default):
  * no taller than the room the popper gives it on the side it opens to

@@ -21,6 +21,7 @@ import {
 import { ThemeProviderContext } from "../../theme/theme-context";
 import { WithoutGenericClick } from "../../utils/generic-click";
 import { DensityScope } from "../../theme/DensityScope";
+import { USER_LEVEL_DOT_CLASS } from "./user-level-dot";
 
 export type FloorSelectorOption = FloorPresentation | string;
 
@@ -191,7 +192,7 @@ function UserLevelDot() {
   return (
     <span
       aria-hidden="true"
-      className="absolute end-1 top-1 h-2.5 w-2.5 rounded-pill border-2 border-background bg-primary"
+      className={USER_LEVEL_DOT_CLASS}
       data-floor-selector-user-level=""
     />
   );

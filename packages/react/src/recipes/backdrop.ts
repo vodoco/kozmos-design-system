@@ -6,6 +6,8 @@
  * filled later is lit; it writes only when the cut-out moves.
  */
 
+import { motionReduced } from "./reduced-motion";
+
 /** A box in the viewport's coordinates, as `getBoundingClientRect()` gives one. */
 export interface BackdropRect {
   top: number;
@@ -358,9 +360,7 @@ export function createCutout() {
       const ms =
         (time ? parseFloat(time) * (time.endsWith("ms") ? 1 : 1000) : 280) *
         token(style, "--semantics-motion-duration-scale", 1);
-      const reduced =
-        !!root.closest('[data-kozmos-motion="reduced"]') ||
-        !!win.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+      const reduced = motionReduced(root, win);
       glide =
         !reduced && ms > 0
           ? {

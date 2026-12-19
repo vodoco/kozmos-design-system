@@ -32,6 +32,11 @@ export function AIMessageExample() {
 It forwards its ref to `HTMLDivElement`. Its props are `AIMessageProps`, which extends `React.HTMLAttributes<HTMLDivElement>`.
 
 - `status`: `AIMessageStatus`, optional, default `"complete"`.
+
+  The reply's state. Streaming, three dots pulse before the words, one
+  after another; they rest, drawn and still, while either the system or
+  DesignConfigProvider's `motion: "reduced"` asks for less motion.
+
 - `children`: `React.ReactNode`, optional.
 - `actionCard`: `React.ReactNode`, optional.
 

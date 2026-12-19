@@ -4,8 +4,9 @@
 import SwiftUI
 import Kozmos
 
-// Oldest turn first. The thread follows the latest turn and says each one
-// that arrives, once; the ones it appears with are not news.
+// Oldest turn first. The thread follows the latest turn while the reader is
+// at its end and goes there when the visitor sends; it says each turn that
+// arrives, once, and the ones it appears with are not news.
 struct AssistantThread: View {
     var body: some View {
         KozmosAIMessageList {

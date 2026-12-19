@@ -11,8 +11,9 @@ import XCTest
 
 /// React's assistant stories, drawn by SwiftUI (decision 70, GAP-141): the
 /// turns in each status, a long answer with a result, the streaming dots at
-/// rest, the input bar in each voice state and disabled, and the panel with
-/// and without its banner and close; each light, dark, right to left and at
+/// rest, the input bar in each voice state and disabled, the panel with and
+/// without its banner and close, and the thread's jump control (decision
+/// 261), plain and with its dot; each light, dark, right to left and at
 /// the largest text. The dots are drawn at rest everywhere, so a recording
 /// never catches them mid-pulse.
 final class KozmosAssistantSnapshotTests: XCTestCase {
@@ -127,13 +128,29 @@ final class KozmosAssistantSnapshotTests: XCTestCase {
     }
 
     @ViewBuilder private var thread: some View {
-        KozmosAIMessageList(followLatest: false) {
+        // No jump control (decision 261): at the largest text the turns may
+        // overflow, and these references were recorded before it.
+        KozmosAIMessageList(followLatest: false, jumpToLatest: false) {
             KozmosUserMessage("Where is the nearest pharmacy?")
             KozmosAIMessage("Boots is on Level 1, about 2 minutes' walk.", actionCard: {
                 KozmosActionCard(title: "1 result") { result }
             })
         }
         KozmosAIInputBar(text: .constant(""), onSubmit: { _ in }, onVoiceStart: {}, onVoiceEnd: {})
+    }
+
+    /// Decision 261's control: the small FloatingActionButton, neutral, the
+    /// arrow down; then with FloorSelector's dot for something new below.
+    @MainActor func testTheJumpToLatestControl() {
+        let controls = HStack(spacing: 24) {
+            KozmosThreadJumpControl(label: "Jump to latest", news: nil) {}
+            KozmosThreadJumpControl(label: "Jump to latest", news: "New messages below") {}
+        }
+        .padding(24)
+        assertRendered(controls, named: "light")
+        assertRendered(controls, named: "dark", dark: true)
+        assertRendered(controls.environment(\.layoutDirection, .rightToLeft), named: "rtl")
+        assertRendered(controls.dynamicTypeSize(.accessibility3), named: "largest-text")
     }
 
     @MainActor func testThePanel() {

@@ -3988,7 +3988,8 @@ test.describe("phone search example", () => {
     const thread = assistant.getByRole("log", {
       name: "Assistant conversation",
     });
-    // GAP-83, composed: the thread scrolls, so it takes a tab stop.
+    // GAP-83, fixed: the thread is a Tab stop of its own, Kozmos's, so a
+    // keyboard scrolls it; the example passes no tabIndex.
     await expect(thread).toHaveAttribute("tabindex", "0");
     await expect(thread).toHaveAttribute("aria-live", "polite");
     expect(await axeViolations(page, "assistant")).toEqual([]);

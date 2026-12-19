@@ -16313,7 +16313,10 @@
           "children",
           "followLatest",
           "id",
+          "jumpToLatest",
+          "jumpToLatestLabel",
           "label",
+          "newActivityLabel",
           "role",
           "tabIndex",
           "title"

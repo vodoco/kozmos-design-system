@@ -8,6 +8,13 @@ import XCTest
 /// accessibility automation on, without which SwiftUI builds no
 /// accessibility tree in a unit test. The parts' own tests each kept a copy
 /// of this; the 0.16.0 native props' tests share this one.
+///
+/// The window has no scene: it is made with `UIWindow(frame:)`, and the test
+/// host connects none. SwiftUI runs no animation in it: an animated
+/// `ScrollViewProxy.scrollTo` never moves, where an instant one lands. Host a
+/// part with Reduce Motion on (`.environment(\._accessibilityReduceMotion,
+/// true)`) to test what it does at once, and prove an animated path in the
+/// interaction host, `packages/ios/UITestHost`, a real app with a scene.
 extension XCTestCase {
     @MainActor func inspectAccessibility<V: View>(
         _ view: V,

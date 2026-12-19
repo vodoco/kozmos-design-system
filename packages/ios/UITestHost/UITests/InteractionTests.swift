@@ -516,6 +516,90 @@ final class InteractionTests: XCTestCase {
         }
     }
 
+    /// Decision 261's jump as a real app draws it (review round 2, fix 1). A
+    /// unit test's window has no scene, so SwiftUI animates nothing there and
+    /// KozmosAIMessageListTests jumps at once; here the scroll is animated. As
+    /// a reply streams under the visitor's question, which decision 262 holds
+    /// at the top, the reader scrolls up a little and presses the control
+    /// mid-stream: it goes, the reply's last words are in view at the
+    /// thread's end, and the thread stays there as the reply grows on. The
+    /// fixture turns motion on whatever the runner's Reduce Motion, and its
+    /// trace says how the scroll got there, which is checked too: drawn more
+    /// than 16 from the end for several frames, so animated, and for several
+    /// more after the reply grew on the way, so the jump was aimed again. An
+    /// instant jump fails here rather than passing as an animated one, and so
+    /// does a jump that growth on its way sends back to the question or cuts
+    /// to the end at once.
+    func testTheAnimatedJumpLandsAtTheEndAsAReplyStreamsUnderTheQuestion() {
+        launch("ai-thread-streaming")
+        let thread = app.descendants(matching: .any).matching(identifier: "Assistant conversation").firstMatch
+        XCTAssertTrue(thread.waitForExistence(timeout: 3), "no element is named by the thread's label")
+        let jump = app.buttons["Jump to latest"]
+        XCTAssertTrue(jump.waitForExistence(timeout: 10), "the reply never ran below the question held at the top")
+        // The reader scrolls up a little, by a slow drag that leaves no fling.
+        let grip = thread.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2))
+        grip.press(forDuration: 0.05, thenDragTo: grip.withOffset(CGVector(dx: 0, dy: 300)),
+                   withVelocity: .slow, thenHoldForDuration: 0.1)
+        let trace = app.staticTexts["jump-trace"]
+        XCTAssertEqual(trace.label, "read", "the fixture saw the reader's scroll")
+        XCTAssertTrue(jump.isHittable, "the control shows over the thread")
+        jump.tap()
+        let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: jump)
+        XCTAssertEqual(XCTWaiter.wait(for: [gone], timeout: 5), .completed, "the control went: \(trace.label)")
+        let state = app.staticTexts["stream-state"].label
+        XCTAssertTrue(state.hasPrefix("streaming"), "pressed mid-stream: \(state)")
+        // Which path ran, in the run's log and its result bundle.
+        XCTContext.runActivity(named: "The jump's trace: \(trace.label)") { _ in }
+        let way = jumpTrace(trace.label)
+        XCTAssertGreaterThanOrEqual(way["shown"] ?? 0, 4,
+                                    "an animated scroll, drawn short of the end over several frames: \(trace.label)")
+        // Aimed again: the reply grew on its way, and the scroll went on,
+        // animated, to the new end, neither sent back to the question nor
+        // cut to the end at once.
+        XCTAssertGreaterThanOrEqual(way["aimed"] ?? 0, 4,
+                                    "drawn short of the end over several frames after the reply grew on its way: \(trace.label)")
+        let reply = app.descendants(matching: .any).matching(identifier: "streaming-reply").firstMatch
+        var words = reply.label
+        for _ in 0..<3 {
+            let end = lastWordsInView(reply, thread)
+            XCTAssertTrue(end.inView, "the reply's last words in view at the thread's end: \(end.below) below them; \(trace.label)")
+            Thread.sleep(forTimeInterval: 0.6)
+            XCTAssertNotEqual(reply.label, words, "the reply grew on")
+            words = reply.label
+        }
+        XCTAssertFalse(jump.exists, "the control stayed away")
+        XCTAssertTrue(app.staticTexts["stream-state"].label.hasPrefix("streaming"), "still streaming")
+        // Since it arrived, a step's new line is drawn for a frame before the
+        // thread follows it; a thread that stopped following would stay away.
+        XCTContext.runActivity(named: "The trace since: \(trace.label)") { _ in }
+        XCTAssertLessThanOrEqual(jumpTrace(trace.label)["run"] ?? .max, 3, "kept to the end since: \(trace.label)")
+    }
+
+    /// Whether a thread's last turn, `reply`, has its last words in view at the
+    /// end: its bottom inside the thread's, by no more than the 24 the thread
+    /// leaves under its last turn at the very end (measured on iOS 26.5: its
+    /// bottom padding, 16, and 8 more, which looks like the scroll view's own
+    /// stack spacing before its end mark) and the 16 that still counts as the
+    /// end. Read up to three times: a streaming reply's new line is drawn for a
+    /// frame before the thread follows it.
+    private func lastWordsInView(_ reply: XCUIElement, _ thread: XCUIElement) -> (inView: Bool, below: CGFloat) {
+        var below = CGFloat.nan
+        for _ in 0..<3 {
+            below = thread.frame.maxY - reply.frame.maxY
+            if (0...40).contains(below) { return (true, below) }
+        }
+        return (false, below)
+    }
+
+    /// "ai-thread-streaming"'s trace, `name=count` by name.
+    private func jumpTrace(_ label: String) -> [String: Int] {
+        Dictionary(label.split(separator: " ").compactMap { pair -> (String, Int)? in
+            let parts = pair.split(separator: "=")
+            guard parts.count == 2, let count = Int(parts[1]) else { return nil }
+            return (String(parts[0]), count)
+        }, uniquingKeysWith: { $1 })
+    }
+
     private func launch(_ scenario: String, arguments: [String] = []) {
         app = XCUIApplication()
         app.launchArguments = [scenario] + arguments

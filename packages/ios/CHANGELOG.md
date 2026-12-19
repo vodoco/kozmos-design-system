@@ -6,18 +6,46 @@ Kozmos is consumed from this repository's `packages/ios` source as the `Kozmos` 
 
 Native source changes on `main` after the 0.19.0 snapshot below. Nothing here is tagged yet.
 
+- **`KozmosFloatingActionButton` takes React's small size, its neutral variant and a name (GAP-391).** `size: .sm` is
+  React's `sm`, 48 across, beside the default 56; `variant: .secondary` is React's `secondary`, the neutral emotion's
+  Primary Buttons tokens in every state; `accessibilityLabel` names it, as React's `aria-label` does. All three are
+  defaulted, so every call compiles and draws as it did, and unset, the name is still the symbol's or a caller's
+  `.accessibilityLabel`. A part can draw a Pointr glyph in it at 24, as React's icon is: decision 261's jump to latest
+  draws `arrow-down`.
+- **`KozmosAIMessageList` floats "Jump to latest" while the reader is away from its end (decision 261, GAP-390).**
+  `jumpToLatest`, on by default whatever `followLatest` is, shows the small `KozmosFloatingActionButton` in its neutral
+  fill with the Pointr arrow down, centred 16 points above the thread's bottom, whenever the reader is more than 16 from
+  the end, including where decision 262 has stopped following at the visitor's question. Once the turns have grown
+  below the reader at the width they had, it carries FloorSelector's dot (decision 38) and VoiceOver reads
+  `newActivityLabel` ("New messages below") as its value; `jumpToLatestLabel` ("Jump to latest") names it. Rewrapping
+  taller as the thread narrows is not news; older turns inserted above and an earlier turn growing still are, as a
+  scroll view cannot tell them from a turn added below (GAP-393). Activated, it scrolls to the end, at once under Reduce
+  Motion; the dot clears and following resumes, to the end itself until the next send: the reader chose the end, so
+  decision 262's hold at the question is released. While its animated scroll is on its way, the thread's growth aims
+  it again at the new end, and nothing else moves the reader until it arrives within 16 of the end or the reader moves
+  up. A hardware keyboard's focus on it goes to the thread as it goes, pressed or not, from iOS 17; the control losing
+  its focus first, as it goes, no longer refuses the hand-off. The thread's own scroll to its end, which SwiftUI reports
+  short of the end first (529 of 560 as a thread opens), never shows the control on its way. The three parameters come
+  after `followLatest`, defaulted, so every call compiles.
 - **The assistant on SwiftUI: `KozmosAICompanionPanel`, `KozmosAIMessageList`, `KozmosAIMessage`,
   `KozmosUserMessage`, `KozmosAIInputBar` and `KozmosActionCard`, new (decision 70, GAP-141).** React's parts, with
   its words and defaults. The visitor's turn is a theme-fill bubble at the end side and the assistant's an outlined card
   at the start side, each at most 85% of the thread wide and read as one element, the speaker first ("You said, …",
   "Assistant said, …"), never drawn. A streaming reply leads with three theme/600 dots on the words' baseline that pulse
-  as React's `animate-pulse` and rest at full under Reduce Motion (React's keep pulsing); a timed-out one is muted, with
+  as React's `animate-pulse` and rest at full under Reduce Motion, as React's do (decision 260); a timed-out one is muted, with
   `timedOutLabel` when it has no words. `trailing` sits beside the bubble and `actionCard` under it. The thread is a
   container VoiceOver names by `label`: a turn that arrives is announced once, queued after what VoiceOver is saying, a
   reply again once when its status changes, never for the words it grows by nor for the turns it appeared with, and
-  `live: false` quiets it. With `followLatest` on it scrolls to its end each time it grows, wherever the reader was, as
-  React does (GAP-064 is open). The input bar follows React's rules: only trimmed words are sent, from send or the
-  keyboard's Send, never from a disabled bar; `focused` is React's `inputRef`; the microphone, only with
+  `live: false` quiets it, wherever the reader has scrolled. With `followLatest` on it keeps the reader's place, as
+  React's does (decision 259): it follows its growth only while the reader is within 16 points of the end, which they
+  leave with any move up, however slow (a move up is measured from the furthest down they have been at the end, so
+  a drag of under half a point a report leaves it too), leaves a reader who scrolled up where they are until a scroll down brings them back within
+  16, keeps a reader at the end there as its own height shrinks, as far as decision 262 allows, and goes to its end
+  when a `KozmosUserMessage` is added below its turns (answered by the owner, 17 Dec), or to the message 16 points below
+  the top where the end would put it above; it opens the same way. Older history inserted above, or a message mounted
+  again where it was, is not a send. While the visitor's lowest message is in view, following stops with it 16 points
+  below the top, so a long reply is read from its question (decision 262, GAP-064). The input bar follows React's rules: only trimmed
+  words are sent, from send or the keyboard's Send, never from a disabled bar; `focused` is React's `inputRef`; the microphone, only with
   `onVoiceStart`, is named for what a press does, stays found and does nothing when it cannot start a conversation, and
   a live one can always be ended; the empty field shows where a live one is, and each state it moves to is announced,
   and that it ended. Kozmos never records or plays. The panel fills its box on the background colour under a header

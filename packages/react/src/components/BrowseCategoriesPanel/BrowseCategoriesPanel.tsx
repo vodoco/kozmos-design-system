@@ -4,6 +4,7 @@ import { cn } from "../../utils";
 import { CategoryTile } from "../CategoryTile";
 import type { CategoryTint } from "../CategoryTile/CategoryTint";
 import { DensityScope } from "../../theme/DensityScope";
+import { PANEL_STATUS_BOX_CLASS } from "./panel-status-box";
 
 export interface BrowseCategoriesPanelProps extends Omit<
   React.HTMLAttributes<HTMLElement>,
@@ -74,9 +75,7 @@ const BrowseCategoriesPanel = React.forwardRef<
             )}
           >
             {categories.length === 0 ? (
-              <div className="kozmos-muted-text rounded-container border border-dashed border-border bg-muted/40 p-6 text-center text-sm">
-                {emptyState}
-              </div>
+              <div className={PANEL_STATUS_BOX_CLASS}>{emptyState}</div>
             ) : (
               // Four across, 8 apart, and rows 12 apart: the prototype's grid
               // (row-gap 12px, column-gap 8px, measured on 2026-09-22). The rows

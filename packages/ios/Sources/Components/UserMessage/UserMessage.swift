@@ -9,6 +9,18 @@ import SwiftUI
 /// an empty one leaves it out. In a `KozmosAIMessageList` a turn the visitor
 /// adds after the thread first appeared is announced once, as React's log
 /// reads a turn added to it.
+///
+/// Answered by the owner 17 Dec: a message the visitor sends brings the
+/// thread to its end. Added to a `KozmosAIMessageList` below its turns, it
+/// brings the thread there however far up the visitor had scrolled, or,
+/// where the end would put it above the top, to the message 16 below the top,
+/// so the message they just sent is in view and the reply after it is
+/// followed (decisions 259 and 262, as React's UserMessage). Once, as it is
+/// added: older history inserted above it, or the message mounted again
+/// where it was, does not; nothing while the thread's `followLatest` is off,
+/// and nothing outside a thread. While it is the visitor's lowest message
+/// and in view, the thread never follows a reply so far that it goes above
+/// the top: a long reply is read from this question (decision 262).
 public struct KozmosUserMessage: View {
     let text: String
     let speakerLabel: String
@@ -43,6 +55,7 @@ public struct KozmosUserMessage: View {
             status: { _ in nil },
             arrival: { $0 }
         ))
+        .modifier(KozmosVisitorBringsTheThreadToItsEnd())
     }
 }
 

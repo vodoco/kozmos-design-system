@@ -44,7 +44,10 @@ export async function buildReactFixture(entry) {
   };
 }
 
-export async function launchFixtureBrowser({ pointer } = {}) {
+export async function launchFixtureBrowser({
+  pointer,
+  scrollbars = false,
+} = {}) {
   if (pointer !== undefined && pointer !== "mouse" && pointer !== "touch")
     throw new Error(`Unsupported fixture pointer: ${pointer}`);
   const requested = process.env.ADAPTIVE_BROWSER ?? "chromium";
@@ -53,6 +56,12 @@ export async function launchFixtureBrowser({ pointer } = {}) {
     throw new Error(`Unsupported ADAPTIVE_BROWSER: ${requested}`);
   const browser = await engines[requested].launch({
     channel: requested === "chrome" ? "chrome" : undefined,
+    // Headless Chromium hides its scrollbars; `scrollbars` draws its classic
+    // ones, which take room, as Windows and Linux do.
+    ignoreDefaultArgs:
+      scrollbars && engines[requested] === chromium
+        ? ["--hide-scrollbars"]
+        : undefined,
     // Headless Linux Firefox can report no physical pointer even when
     // Playwright sends mouse events. Pin input capabilities only for tests
     // explicitly exercising them; other fixtures retain their environment.

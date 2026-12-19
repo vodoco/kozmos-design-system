@@ -6,17 +6,45 @@ Kozmos is consumed from this repository's `packages/android` source as an Androi
 
 Native source changes on `main` after the 0.19.0 snapshot below. Nothing here is tagged yet.
 
+- **`KozmosFloatingActionButton` is named by its `contentDescription`, never "Action" (GAP-389), and takes React's small
+  size and its neutral variant, round (GAP-392).** It called itself "Action", in English, whatever it did; now
+  `contentDescription` names the button, as IconButton's does, and given none it has no name of its own.
+  `size = KozmosFloatingActionButtonSize.Sm` is React's `sm`, 48 across, beside the default 56;
+  `variant = KozmosFloatingActionButtonVariant.Secondary` is React's `secondary`, the neutral fill states. All three
+  come after every parameter it had, so a call by position still compiles. It is round, as React's and SwiftUI's are,
+  where Material's shape drew a square with 16 corners, and its icon is 24, as React's is.
+- **`KozmosAIMessageList` floats "Jump to latest" while the reader is away from its end (decision 261, GAP-390).**
+  `jumpToLatest`, on by default whatever `followLatest` is, shows the small `KozmosFloatingActionButton` in its
+  Secondary fill with the Pointr arrow down, centred 16 dp above the thread's bottom, whenever the reader is more than
+  16 dp from the end, including where decision 262 has stopped following at the visitor's question. Once the turns have
+  grown below the reader at the width they had, it carries FloorSelector's dot (decision 38) and TalkBack hears
+  `newActivityLabel` ("New messages below") as its state; `jumpToLatestLabel` ("Jump to latest") names it. Rewrapping
+  taller as the thread narrows is not news; older turns inserted above and an earlier turn growing still are, as a
+  scrolling column cannot tell them from a turn added below (GAP-393). Activated, it scrolls to the end, at once with
+  the system's animations off; the dot clears and following resumes as the scroll ends, to the end itself until the
+  next send: the reader chose the end, so decision 262's hold at the question is released. A keyboard's focus on it
+  goes to the thread as it goes, pressed or not, and the thread is focusable only for that. The three parameters come
+  after `scrollState`, defaulted, so a call with its turns as the trailing lambda compiles. FloatingActionButton's Code
+  Connect names its control (`contentDescription`), which TalkBack read only as "Button".
 - **The assistant on Compose: `KozmosAICompanionPanel`, `KozmosAIMessageList`, `KozmosAIMessage`,
   `KozmosUserMessage`, `KozmosAIInputBar` and `KozmosActionCard`, new (decision 70, GAP-141).** React's parts, with
   its words and defaults. The visitor's turn is a theme-fill bubble at the end side and the assistant's a bordered card
   at the start side, each at most 85 % of the thread wide and read as one element, the speaker first ("You said, …",
   "Assistant said, …"), never drawn. A streaming reply leads with three theme/600 dots that pulse as React's
-  `animate-pulse` and rest at full with the system's animations off (React's keep pulsing); a timed-out one is muted,
+  `animate-pulse` and rest at full with the system's animations off, as React's do (decision 260); a timed-out one is muted,
   with `timedOutLabel` when it has no words. `trailing` sits beside the bubble at its own width and `actionCard` under
   it. The thread is a traversal group named by `label` with one polite region: a turn that arrives says itself once, a
   reply again once when its status changes, never for the words it grows by nor for the turns it appeared with, and
-  `live = false` quiets it. With `followLatest` on it scrolls to its end each time it grows, wherever the reader was,
-  as React does; `scrollState` is a Compose addition. The input bar's field, microphone and send follow React's
+  `live = false` quiets it, wherever the reader has scrolled. With `followLatest` on it keeps the reader's place by
+  React's rule (decision 259): it follows its growth only while the reader is within 16 dp of the end, which they leave
+  with any move up, leaves a reader who scrolled up where they are until a scroll down brings them back within 16 dp,
+  keeps a reader at the end there as its own height shrinks, as far as decision 262 allows, goes to its end when a
+  `KozmosUserMessage` is added below its turns (answered by the owner, 17 Dec), or to the message 16 dp below the top
+  where the end would put it above, and opens the same way; older history inserted above, or a message composed anew
+  where it was, is not a send. It stops with the visitor's lowest message 16 dp below the top while it is in view, so
+  a long reply is read from its question (decision 262, GAP-064). Unlike React, it never moves against a scroll in
+  progress, the reader's drag or fling or the product's own: it judges the thread again as the scroll ends, and a
+  message sent during one lands then. `scrollState` is a Compose addition. The input bar's field, microphone and send follow React's
   rules: only trimmed words are sent, never from a disabled bar; the microphone is named for what a press does, is
   said to be off but stays a Tab stop when it cannot start one, and a live conversation can always be ended; the empty
   field says where a live one is, and a polite region says each state it moves to, and that it ended. The panel fills

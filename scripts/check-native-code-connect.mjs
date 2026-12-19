@@ -5,7 +5,8 @@
 // a file is well formed; it does not say the snippet names real code.
 //
 // Compose: every `com.kozmos…` import a snippet shows must name a top-level
-// declaration in the Android sources. On 17 Nov 2026 the twelve note-only
+// declaration in the Android sources, and an icon-only control must be given
+// its contentDescription, which TalkBack calls it by. On 17 Nov 2026 the twelve note-only
 // icon connections (#561) showed
 // `import com.kozmos.components.feedbackcard.ComponentExample` in Figma, a
 // class that does not exist, and every check passed.
@@ -105,6 +106,6 @@ if (problems.length) {
 }
 console.log(
   platform === "android"
-    ? `${docs.length} Compose Code Connect snippets: every Kozmos import names a declaration`
+    ? `${docs.length} Compose Code Connect snippets: every Kozmos import names a declaration, and every icon-only control its contentDescription`
     : `${docs.length} SwiftUI Code Connect snippets: every component is declared in packages/ios/Sources`,
 );

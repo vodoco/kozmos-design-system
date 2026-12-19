@@ -197,7 +197,14 @@ const measureSheet = (page) =>
       let own;
       let fills = null;
       let threadShown = null;
+      let leftover = [];
       if (part) {
+        // The shell reads the part, and its column's children with a
+        // percentage basis, with `!important` styles of its own, and puts
+        // their own back: React writes none, so any left is the shell's.
+        leftover = [part, ...part.children]
+          .map((node) => node.getAttribute("style") ?? "")
+          .filter((style) => style.includes("important"));
         own = 0;
         for (const child of part.children) {
           // With its margins: in quirks mode the input's form keeps the
@@ -206,22 +213,32 @@ const measureSheet = (page) =>
           own +=
             (parseFloat(childStyle.marginTop) || 0) +
             (parseFloat(childStyle.marginBottom) || 0);
-          if (child.getAttribute("role") !== "log") {
-            own += box(child).height;
+          // The thread: the log, in the box decision 261 floats its jump
+          // control in.
+          const log = child.matches('[role="log"]')
+            ? child
+            : child.querySelector(':scope > [role="log"]');
+          if (!log) {
+            // A list of the product's own is as tall as the product made it:
+            // in quirks mode WebKit draws the part past its box (below), and
+            // the list grows into that room.
+            own += child.matches("[data-product-list]")
+              ? parseFloat(child.style.height)
+              : box(child).height;
             continue;
           }
           // The conversation's end, wherever the thread's box ends.
-          const threadStyle = getComputedStyle(child);
-          const items = [...child.children];
+          const threadStyle = getComputedStyle(log);
+          const items = [...log.children];
           const end = items.length
             ? box(items[items.length - 1]).bottom -
-              (box(child).top + child.clientTop) +
-              child.scrollTop +
+              (box(log).top + log.clientTop) +
+              log.scrollTop +
               (parseFloat(threadStyle.paddingBottom) || 0)
             : (parseFloat(threadStyle.paddingTop) || 0) +
               (parseFloat(threadStyle.paddingBottom) || 0);
-          own += end + child.offsetHeight - child.clientHeight;
-          threadShown = child.scrollHeight <= child.clientHeight + 1;
+          own += end + child.offsetHeight - log.clientHeight;
+          threadShown = log.scrollHeight <= log.clientHeight + 1;
         }
         // The part fills the box the sheet gives it.
         const content = box(scroller);
@@ -248,6 +265,7 @@ const measureSheet = (page) =>
         wanted: Math.round(wanted * 100) / 100,
         fills,
         threadShown,
+        leftover,
       };
     },
     { collapsed: COLLAPSED, large: LARGE },
@@ -312,6 +330,10 @@ try {
       if (Math.abs(sheet.height - sheet.wanted) > 1.5)
         problems.push(
           `it rests at ${sheet.height}, where what it holds needs ${sheet.wanted}`,
+        );
+      if (sheet.leftover.length)
+        problems.push(
+          `the shell's reading left its style behind: ${JSON.stringify(sheet.leftover)}`,
         );
       if (sheet.threadShown === false && sheet.wanted < LARGE - 0.5)
         problems.push("its thread scrolls, so the sheet does not fit it");
@@ -393,6 +415,132 @@ try {
       ],
       { wantsGrip: false },
     );
+    // A height the product gives the thread does nothing in the panel,
+    // where it takes the room it is left (flex-1), so the sheet is fitted
+    // to its whole conversation all the same.
+    await check(
+      "assistant, grip, LTR, three turns, the thread given h-64",
+      [
+        {
+          content: "assistant",
+          grip: true,
+          rtl: false,
+          turns: 3,
+          threadClassName: "h-64",
+          instance: `height-${++instances}`,
+        },
+      ],
+      { wantsGrip: true },
+    );
+    // A list of the product's own in the assistant, a column item that
+    // grows with a height of its own: the shell reads it at that height, as
+    // the sheet lays it out. It holds only the log its part marks.
+    await check(
+      "assistant, grip, LTR, a list of the product's own, 256 tall, holding 480",
+      [
+        {
+          content: "assistant",
+          grip: true,
+          rtl: false,
+          list: true,
+          rows: 12,
+          instance: `list-${++instances}`,
+        },
+      ],
+      { wantsGrip: true },
+    );
+    // A transition the product gives the log and its box (`transition: all`
+    // on every box, and `interpolate-size` letting `auto` move, in Chromium)
+    // never runs in the shell's reading, or as it puts their styles back: a
+    // turn that overflows the log before the sheet grows has it held.
+    {
+      const style = await page.addStyleTag({
+        content:
+          ':root { interpolate-size: allow-keywords } [role="log"], :has(> [role="log"]) { transition: all 300ms }',
+      });
+      await check(
+        "assistant, grip, LTR, from one turn to three, the log given a transition",
+        [
+          {
+            content: "assistant",
+            grip: true,
+            rtl: false,
+            turns: 1,
+            instance: `transition-${++instances}`,
+          },
+          {
+            content: "assistant",
+            grip: true,
+            rtl: false,
+            turns: 3,
+            instance: `transition-${instances}`,
+          },
+        ],
+        { wantsGrip: true },
+      );
+      await style.evaluate((node) => node.remove());
+    }
+    // A fade the product runs on the log goes on through the shell's
+    // reading, which a class on the thread's box sets off, the log held.
+    {
+      checked++;
+      const style = await page.addStyleTag({
+        content:
+          '[role="log"] { transition: opacity 600ms linear } .kz-dim > [role="log"] { opacity: 0.2 }',
+      });
+      const instance = `fade-${++instances}`;
+      const config = {
+        content: "assistant",
+        grip: true,
+        rtl: false,
+        turns: 14,
+        instance,
+      };
+      await sheetSettled(page, () => render(config));
+      const opacity = await page.evaluate(async (config) => {
+        window.renderFittedSheet({ ...config, threadClassName: "kz-dim" });
+        await new Promise((done) => setTimeout(done, 150));
+        return Number(
+          getComputedStyle(document.querySelector('aside [role="log"]'))
+            .opacity,
+        );
+      }, config);
+      if (!(opacity > 0.25 && opacity < 0.99))
+        failures.push(
+          `${mode}, assistant, a fade of the product's own on the log: ${opacity} at 150 ms of 600, where the shell's reading cut it short`,
+        );
+      await style.evaluate((node) => node.remove());
+    }
+    // Drawn at a scale: the sheet is fitted in layout's pixels, which the
+    // page draws at 0.9, and comes to rest.
+    {
+      checked++;
+      const config = { content: "assistant", grip: true, rtl: false, turns: 3 };
+      await sheetSettled(page, () =>
+        render({ ...config, instance: `plain-${++instances}` }),
+      );
+      const plain = (await measureSheet(page)).height;
+      await page.evaluate(() => {
+        const root = document.getElementById("root");
+        root.style.transform = "scale(0.9)";
+        root.style.transformOrigin = "0 0";
+      });
+      const rested = await sheetSettled(page, () =>
+        render({ ...config, instance: `scaled-${++instances}` }),
+      );
+      const drawn = (await measureSheet(page)).height;
+      await page.evaluate(() =>
+        document.getElementById("root").removeAttribute("style"),
+      );
+      if (!rested.settled)
+        failures.push(
+          `${mode}, assistant, drawn at 0.9: the sheet ${rested.why}: ${rested.timeline}`,
+        );
+      else if (Math.abs(drawn - plain * 0.9) > 1.5)
+        failures.push(
+          `${mode}, assistant, drawn at 0.9: it rests at ${drawn}, where 0.9 of its ${plain} is ${Math.round(plain * 90) / 100}`,
+        );
+    }
     // The sheet follows the conversation as it grows.
     {
       const instance = `grows-${++instances}`;
@@ -405,9 +553,322 @@ try {
         { wantsGrip: true },
       );
     }
+    // Decision 259 in the shell: the shell reads the part at its content's
+    // height on every change in the panel, the jump control mounting
+    // included, and holds the thread's log for that read, never moving its
+    // scroll. The reader
+    // keeps their place through it, and a send still lands its question in
+    // view (decision 262).
+    {
+      checked++;
+      const where = `${mode}, assistant, its reader's place`;
+      const instance = `place-${++instances}`;
+      const settle = () =>
+        page.evaluate(
+          () =>
+            new Promise((done) => {
+              let frames = 0;
+              const next = () =>
+                ++frames >= 12
+                  ? setTimeout(done, 150)
+                  : requestAnimationFrame(next);
+              requestAnimationFrame(next);
+            }),
+        );
+      const thread = () =>
+        page.evaluate(() => {
+          const log = document.querySelector('aside [role="log"]');
+          const turns = [...log.children];
+          const question = turns[turns.length - 2].getBoundingClientRect();
+          const own = log.getBoundingClientRect();
+          return {
+            top: log.scrollTop,
+            toEnd: log.scrollHeight - log.clientHeight - log.scrollTop,
+            question: question.top - own.top,
+            window: log.clientHeight,
+          };
+        });
+      const opened = await sheetSettled(page, () =>
+        render({
+          content: "assistant",
+          grip: true,
+          rtl: false,
+          turns: 12,
+          instance,
+        }),
+      );
+      await settle();
+      const start = await thread();
+      await page.evaluate(() => {
+        document.querySelector('aside [role="log"]').scrollTop -= 100;
+      });
+      await settle();
+      const moved = await thread();
+      const sent = await sheetSettled(page, () =>
+        render({
+          content: "assistant",
+          grip: true,
+          rtl: false,
+          turns: 13,
+          instance,
+        }),
+      );
+      await settle();
+      const landed = await thread();
+      const problems = [];
+      if (!opened.settled || !sent.settled)
+        problems.push(`the sheet ${(opened.settled ? sent : opened).why}`);
+      if (
+        start.toEnd > 1 ||
+        start.window >= start.top + start.toEnd + start.window
+      )
+        problems.push(
+          `it did not open at the end of a thread that scrolls: ${JSON.stringify(start)}`,
+        );
+      if (Math.abs(moved.top - (start.top - 100)) > 1)
+        problems.push(
+          `the reader moved up 100 from ${Math.round(start.top)}, and the shell's reading took them to ${Math.round(moved.top)}`,
+        );
+      if (landed.question < -1 || landed.question > landed.window - 1)
+        problems.push(
+          `a send left its question out of view, ${Math.round(landed.question)} from the thread's top in ${landed.window} (scrolled ${Math.round(landed.top)})`,
+        );
+      if (problems.length) failures.push(`${where}: ${problems.join("; ")}`);
+    }
+    // With motion: the shell's reading never stops a scroll on its way. The
+    // jump control going, or its dot, is a change the shell reads; reading
+    // the thread laid out whole, then putting its scroll back, stopped the
+    // jump where it started, and a reader's Page Up a few pixels on.
+    {
+      checked++;
+      const where = `${mode}, assistant, with motion, a scroll on its way`;
+      const instance = `motion-${++instances}`;
+      await page.emulateMedia({ reducedMotion: "no-preference" });
+      const wait = (ms) =>
+        page.evaluate((ms) => new Promise((done) => setTimeout(done, ms)), ms);
+      const thread = () =>
+        page.evaluate(() => {
+          const log = document.querySelector('aside [role="log"]');
+          const jump = document.querySelector(
+            'aside button[aria-label="Jump to latest"]',
+          );
+          return {
+            top: Math.round(log.scrollTop),
+            toEnd: Math.round(
+              log.scrollHeight - log.clientHeight - log.scrollTop,
+            ),
+            window: log.clientHeight,
+            jump: jump
+              ? document.getElementById(jump.getAttribute("aria-describedby"))
+                  ?.textContent
+                ? "with news"
+                : "shown"
+              : "none",
+          };
+        });
+      const config = {
+        content: "assistant",
+        grip: true,
+        rtl: false,
+        turns: 12,
+        instance,
+      };
+      const opened = await sheetSettled(page, () => render(config));
+      await wait(600);
+      await page.evaluate(() => {
+        document.querySelector('aside [role="log"]').scrollTop = 300;
+      });
+      await wait(400);
+      await render({ ...config, more: true });
+      await wait(400);
+      const away = await thread();
+      await page.click('aside button[aria-label="Jump to latest"]');
+      await wait(1500);
+      const jumped = await thread();
+      await page.evaluate(() => {
+        const log = document.querySelector('aside [role="log"]');
+        log.scrollTop = log.scrollHeight;
+      });
+      await wait(400);
+      const end = await thread();
+      await page.focus('aside [role="log"]');
+      await page.keyboard.press("PageUp");
+      await wait(1500);
+      const paged = await thread();
+      const problems = [];
+      if (!opened.settled) problems.push(`the sheet ${opened.why}`);
+      if (away.top !== 300 || away.jump !== "with news")
+        problems.push(
+          `300 down, a reply below did not show the control with its news: ${JSON.stringify(away)}`,
+        );
+      if (jumped.toEnd > 1 || jumped.jump !== "none")
+        problems.push(
+          `the jump control, once, did not take the reader to the end: ${JSON.stringify(jumped)}`,
+        );
+      if (end.toEnd > 1 || end.top - paged.top < end.window / 2)
+        problems.push(
+          `Page Up from the end (${end.toEnd} from it) moved ${end.top - paged.top} in a window of ${paged.window}`,
+        );
+      if (problems.length) failures.push(`${where}: ${problems.join("; ")}`);
+      await page.emulateMedia({ reducedMotion: "reduce" });
+    }
     if (errors.length)
       failures.push(`${mode}: page errors: ${errors.join("; ")}`);
     await page.close();
+  }
+  // Classic scrollbars, which take room (Windows, Linux; headless Chromium
+  // draws them when asked, WebKit and Firefox draw overlay ones here): a
+  // sheet fitted to the assistant grows with its conversation straight to
+  // where it rests. The log keeps its scrollbar's room, so the shell's
+  // reading, which holds it, wraps its turns as the fitted sheet shows them.
+  const classic =
+    browser.browserType().name() === "chromium"
+      ? await launchFixtureBrowser({ scrollbars: true })
+      : null;
+  if (classic) {
+    try {
+      const page = await classic.newPage({
+        viewport: { width: 1000, height: 900 },
+        reducedMotion: "no-preference",
+      });
+      await page.setContent('<!doctype html><div id="root"></div>');
+      await page.addStyleTag({ content: fixture.css });
+      await page.addScriptTag({ content: fixture.code });
+      const room = await page.evaluate(() => {
+        const probe = document.createElement("div");
+        probe.style.cssText = "width:100px;height:100px;overflow:scroll";
+        document.body.append(probe);
+        const taken = probe.offsetWidth - probe.clientWidth;
+        probe.remove();
+        return taken;
+      });
+      if (room <= 0)
+        failures.push(
+          "classic scrollbars: the browser drew none that take room, so the case proves nothing",
+        );
+      // Each answer ends in a row of boxes that wraps: as a turn comes, the
+      // log scrolls for a moment and is held. The case proves something only
+      // in a sheet whose conversation is taller when a scrollbar takes its
+      // room, so it looks for the widest such sheet. Words would not do: in
+      // CI's DejaVu Sans each answer took 4 lines at every width from 390 to
+      // 330, with a scrollbar and without, so no width proved anything. A
+      // row of 40 boxes 48 wide takes lines by the answer's width alone, and
+      // over 60 px of shell some width loses a box a line to the scrollbar.
+      // It reads the conversation's own height, from its first turn's top to
+      // its last turn's bottom, once the sheet rests: the log's scroll height
+      // is never less than its box.
+      const tallerWithScrollbar = async (width) => {
+        await sheetSettled(page, () =>
+          page.evaluate((config) => window.renderFittedSheet(config), {
+            content: "assistant",
+            grip: true,
+            rtl: false,
+            turns: 3,
+            boxes: true,
+            width,
+            instance: `probe-${width}`,
+          }),
+        );
+        return page.evaluate(() => {
+          const log = document.querySelector('aside [role="log"]');
+          const own = log.getAttribute("style");
+          const tall = (overflow) => {
+            log.style.cssText = `scrollbar-gutter: auto; overflow-y: ${overflow}`;
+            const turns = [...log.children];
+            const height =
+              turns[turns.length - 1].getBoundingClientRect().bottom -
+              turns[0].getBoundingClientRect().top;
+            if (own === null) log.removeAttribute("style");
+            else log.setAttribute("style", own);
+            return height;
+          };
+          return { scroll: tall("scroll"), hidden: tall("hidden") };
+        });
+      };
+      let width = 0;
+      const read = [];
+      for (let probe = 390; probe >= 330 && !width; probe -= 2) {
+        const { scroll, hidden } = await tallerWithScrollbar(probe);
+        read.push(`${probe}: ${scroll} / ${hidden}`);
+        if (scroll > hidden + 1.5) width = probe;
+      }
+      if (!width)
+        failures.push(
+          `classic scrollbars: no sheet from 390 to 330 wide holds a conversation taller with a scrollbar, so the case proves nothing (width: with / without, ${read.join(", ")})`,
+        );
+      // A row of the product's own, scrolled to its end inside a list of
+      // the product's own: the shell lays the list out whole, its scrollbar
+      // gone, and puts the row's scroll back.
+      {
+        checked++;
+        await sheetSettled(page, () =>
+          page.evaluate((config) => window.renderFittedSheet(config), {
+            content: "assistant",
+            grip: true,
+            rtl: false,
+            chips: true,
+            rows: 30,
+            instance: "chips",
+          }),
+        );
+        const kept = await page.evaluate(async () => {
+          const row = document.querySelector("[data-chips]");
+          row.scrollLeft = row.scrollWidth;
+          const before = row.scrollLeft;
+          document
+            .querySelector('aside [role="region"]')
+            .classList.add("kz-read");
+          for (let frame = 0; frame < 4; frame++)
+            await new Promise((done) => requestAnimationFrame(done));
+          return { before, after: row.scrollLeft };
+        });
+        if (kept.before <= 0)
+          failures.push(
+            "classic scrollbars, a row of the product's own: it does not scroll, so the case proves nothing",
+          );
+        else if (Math.abs(kept.after - kept.before) > 0.5)
+          failures.push(
+            `classic scrollbars, a row of the product's own in its list: the shell's reading moved it from ${kept.before} to ${kept.after}`,
+          );
+      }
+      const step = (turns) =>
+        page.evaluate((config) => window.renderFittedSheet(config), {
+          content: "assistant",
+          grip: true,
+          rtl: false,
+          turns,
+          boxes: true,
+          width,
+          instance: "classic",
+        });
+      if (width) await sheetSettled(page, () => step(1));
+      for (let turns = 2; width && turns <= 4; turns++) {
+        checked++;
+        const where = `classic scrollbars, assistant ${width} wide, from ${turns - 1} turns to ${turns}`;
+        const rested = await sheetSettled(page, () => step(turns));
+        if (!rested.settled) {
+          failures.push(
+            `${where}: the sheet ${rested.why}: ${rested.timeline}`,
+          );
+          continue;
+        }
+        const sheet = await measureSheet(page);
+        const over = rested.heights.filter(
+          (height) => height > sheet.height + 1.5,
+        );
+        if (over.length)
+          failures.push(
+            `${where}: it showed ${over.map(Math.round).join(", ")} before it rested at ${Math.round(sheet.height)}`,
+          );
+        if (Math.abs(sheet.height - sheet.wanted) > 1.5)
+          failures.push(
+            `${where}: it rests at ${sheet.height}, where what it holds needs ${sheet.wanted}`,
+          );
+      }
+      await page.close();
+    } finally {
+      await classic.close();
+    }
   }
   assert.equal(
     failures.length,
@@ -415,7 +876,7 @@ try {
     `${failures.length} of ${checked} fitted sheets:\n- ${failures.join("\n- ")}`,
   );
   console.log(
-    `PASS fitted sheet: ${checked} sheets in standards and quirks mode come to rest where what they hold needs, with their grip; the assistant at its unstretched height, filling its box, from any detent and as its conversation grows`,
+    `PASS fitted sheet: ${checked} sheets in standards and quirks mode come to rest where what they hold needs, with their grip; the assistant at its unstretched height, filling its box, from any detent and as its conversation grows; the shell's reading puts back every style it wrote, and stops no scroll on its way${classic ? "; with classic scrollbars, the assistant's sheet grows to where it rests, never a frame taller" : ""}`,
   );
 } finally {
   await browser.close();
