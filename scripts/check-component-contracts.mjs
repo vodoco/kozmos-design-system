@@ -7719,55 +7719,94 @@ assertNotContains(
 // Text, to `helperText` in each of its three connects. A mapped property the
 // example never passes is not mapped.
 for (const [platform, key, part, pins] of [
-  ["iOS", "iosTextareaFigma", "Textarea", [
-    '@FigmaEnum("Status", mapping: ["Default": false, "Error": true])',
-    '@FigmaString("Label Text")',
-    "label: self.label,",
-    "error: self.error",
-  ]],
-  ["iOS", "iosSearchFigma", "Search", [
-    '@FigmaEnum("Status", mapping: ["Default": false, "Error": true])',
-    '@FigmaString("Label Text")',
-    "label: self.label,",
-    "error: self.error,",
-    // State=Disabled, as React's Search maps it to `disabled` (review of N3).
-    '@FigmaEnum("State", mapping: ["Default": false, "Focus": false, "Disabled": true, "Readonly": false])',
-    ".disabled(self.disabled)",
-  ]],
-  ["iOS", "iosSliderFigma", "Slider", [
-    '@FigmaEnum("Status", mapping: ["Default": false, "Error": true])',
-    "KozmosSlider(value: .constant(0.5), showValue: self.showValue, label: self.label, error: self.error)",
-  ]],
-  ["iOS", "iosSegmentedControlFigma", "SegmentedControl", [
-    '"Error": true,',
-    "error: self.error,",
-  ]],
-  ["Android", "androidTextareaFigma", "Textarea", [
-    '@FigmaProperty(FigmaType.Enum, "Status")\n    val error: Boolean = Figma.mapping(',
-    '@FigmaProperty(FigmaType.Text, "Label Text")',
-    "label = label,",
-    "error = error",
-  ]],
-  ["Android", "androidSearchFigma", "Search", [
-    '@FigmaProperty(FigmaType.Enum, "Status")\n    val error: Boolean = Figma.mapping(',
-    '@FigmaProperty(FigmaType.Text, "Label Text")',
-    "label = label,",
-    "error = error,",
-    '@FigmaProperty(FigmaType.Enum, "State")\n    val enabled: Boolean = Figma.mapping(\n        "Default" to true,\n        "Focus" to true,\n        "Disabled" to false,\n        "Readonly" to true\n    )',
-    "enabled = enabled,",
-  ]],
-  ["Android", "androidSliderFigma", "Slider", [
-    '@FigmaProperty(FigmaType.Enum, "Status")\n    val error: Boolean = Figma.mapping(',
-    "label = label,",
-    "error = error",
-  ]],
-  ["Android", "androidSegmentedControlFigma", "SegmentedControl", [
-    '"Error" to true,',
-    "error = error,",
-  ]],
+  [
+    "iOS",
+    "iosTextareaFigma",
+    "Textarea",
+    [
+      '@FigmaEnum("Status", mapping: ["Default": false, "Error": true])',
+      '@FigmaString("Label Text")',
+      "label: self.label,",
+      "error: self.error",
+    ],
+  ],
+  [
+    "iOS",
+    "iosSearchFigma",
+    "Search",
+    [
+      '@FigmaEnum("Status", mapping: ["Default": false, "Error": true])',
+      '@FigmaString("Label Text")',
+      "label: self.label,",
+      "error: self.error,",
+      // State=Disabled, as React's Search maps it to `disabled` (review of N3).
+      '@FigmaEnum("State", mapping: ["Default": false, "Focus": false, "Disabled": true, "Readonly": false])',
+      ".disabled(self.disabled)",
+    ],
+  ],
+  [
+    "iOS",
+    "iosSliderFigma",
+    "Slider",
+    [
+      '@FigmaEnum("Status", mapping: ["Default": false, "Error": true])',
+      "KozmosSlider(value: .constant(0.5), showValue: self.showValue, label: self.label, error: self.error)",
+    ],
+  ],
+  [
+    "iOS",
+    "iosSegmentedControlFigma",
+    "SegmentedControl",
+    ['"Error": true,', "error: self.error,"],
+  ],
+  [
+    "Android",
+    "androidTextareaFigma",
+    "Textarea",
+    [
+      '@FigmaProperty(FigmaType.Enum, "Status")\n    val error: Boolean = Figma.mapping(',
+      '@FigmaProperty(FigmaType.Text, "Label Text")',
+      "label = label,",
+      "error = error",
+    ],
+  ],
+  [
+    "Android",
+    "androidSearchFigma",
+    "Search",
+    [
+      '@FigmaProperty(FigmaType.Enum, "Status")\n    val error: Boolean = Figma.mapping(',
+      '@FigmaProperty(FigmaType.Text, "Label Text")',
+      "label = label,",
+      "error = error,",
+      '@FigmaProperty(FigmaType.Enum, "State")\n    val enabled: Boolean = Figma.mapping(\n        "Default" to true,\n        "Focus" to true,\n        "Disabled" to false,\n        "Readonly" to true\n    )',
+      "enabled = enabled,",
+    ],
+  ],
+  [
+    "Android",
+    "androidSliderFigma",
+    "Slider",
+    [
+      '@FigmaProperty(FigmaType.Enum, "Status")\n    val error: Boolean = Figma.mapping(',
+      "label = label,",
+      "error = error",
+    ],
+  ],
+  [
+    "Android",
+    "androidSegmentedControlFigma",
+    "SegmentedControl",
+    ['"Error" to true,', "error = error,"],
+  ],
 ]) {
   for (const pin of pins) {
-    assertContains(files[key], source[key], pin, `${platform} ${part} Code Connect maps and passes ${JSON.stringify(pin)}`);
+    assertContains(
+      files[key],
+      source[key],
+      pin,
+      `${platform} ${part} Code Connect maps and passes ${JSON.stringify(pin)}`,
+    );
   }
 }
 assertNotContains(
@@ -7777,26 +7816,36 @@ assertNotContains(
   "iOS Slider Code Connect's stand-in label: the slider takes label",
 );
 for (const [platform, key, pins] of [
-  ["iOS", "iosFileUploadFigma", [
-    '@FigmaEnum(\n        "Status"',
-    '@FigmaString("Label Text")',
-    '@FigmaString("Helper Text")',
-    '@FigmaBoolean("Show Helper Text")',
-    "label: self.label, helperText: self.showHelperText ? self.helperText : nil, status: self.status)",
-  ]],
-  ["Android", "androidFileUploadFigma", [
-    '@FigmaProperty(FigmaType.Enum, "Status")',
-    '@FigmaProperty(FigmaType.Text, "Label Text")',
-    '@FigmaProperty(FigmaType.Text, "Helper Text")',
-    '@FigmaProperty(FigmaType.Boolean, "Show Helper Text")',
-    "label = label,\n            helperText = if (showHelperText) helperText else null,\n            status = status,",
-  ]],
+  [
+    "iOS",
+    "iosFileUploadFigma",
+    [
+      '@FigmaEnum(\n        "Status"',
+      '@FigmaString("Label Text")',
+      '@FigmaString("Helper Text")',
+      '@FigmaBoolean("Show Helper Text")',
+      "label: self.label, helperText: self.showHelperText ? self.helperText : nil, status: self.status)",
+    ],
+  ],
+  [
+    "Android",
+    "androidFileUploadFigma",
+    [
+      '@FigmaProperty(FigmaType.Enum, "Status")',
+      '@FigmaProperty(FigmaType.Text, "Label Text")',
+      '@FigmaProperty(FigmaType.Text, "Helper Text")',
+      '@FigmaProperty(FigmaType.Boolean, "Show Helper Text")',
+      "label = label,\n            helperText = if (showHelperText) helperText else null,\n            status = status,",
+    ],
+  ],
 ]) {
   // Each of the three connects: the drop area, Preview and Button.
   for (const pin of pins) {
     const count = source[key].split(pin).length - 1;
     if (count !== 3) {
-      fail(`${files[key]}: ${platform} FileUpload Code Connect has ${JSON.stringify(pin)} in ${count} of its 3 connects`);
+      fail(
+        `${files[key]}: ${platform} FileUpload Code Connect has ${JSON.stringify(pin)} in ${count} of its 3 connects`,
+      );
     }
   }
 }
@@ -13414,11 +13463,15 @@ for (const filePath of [
   for (const size of ["compact", "large"]) {
     for (const key of ["instructionWeight"]) {
       if (!swiftWeight[card[size][key]])
-        fail(`manoeuvreCard.${size}.${key}: no SwiftUI or Compose weight for ${card[size][key]}`);
+        fail(
+          `manoeuvreCard.${size}.${key}: no SwiftUI or Compose weight for ${card[size][key]}`,
+        );
     }
     for (const key of ["glyph", "glyphBox"]) {
       if (card[size][key] % 8 !== 0)
-        fail(`manoeuvreCard.${size}.${key}: ${card[size][key]} is no layout sizing step`);
+        fail(
+          `manoeuvreCard.${size}.${key}: ${card[size][key]} is no layout sizing step`,
+        );
     }
   }
   const sizing = (px) => `KozmosDimensions.primitivesLayoutSizing${px / 8}00`;
@@ -13451,7 +13504,9 @@ for (const filePath of [
   ]) {
     const compact = card.compact;
     const weight =
-      part === "Instruction" ? swiftWeight[compact.instructionWeight] : ".regular";
+      part === "Instruction"
+        ? swiftWeight[compact.instructionWeight]
+        : ".regular";
     assertContains(
       typography,
       typographySource,
@@ -13509,7 +13564,12 @@ for (const filePath of [
       "compact detail line",
     ],
   ]) {
-    assertContains(swiftCard, swiftSource, line, `SwiftUI ManoeuvreCard ${label}`);
+    assertContains(
+      swiftCard,
+      swiftSource,
+      line,
+      `SwiftUI ManoeuvreCard ${label}`,
+    );
   }
   // What the view draws with, not only the constants: each size scales from
   // its typography constant, relative to the text style it stands beside,
@@ -13530,7 +13590,12 @@ for (const filePath of [
       "compact detail's scaled size",
     ],
   ]) {
-    assertContains(swiftCard, swiftSource, line, `SwiftUI ManoeuvreCard ${label}`);
+    assertContains(
+      swiftCard,
+      swiftSource,
+      line,
+      `SwiftUI ManoeuvreCard ${label}`,
+    );
   }
   // A view's body, from its declaration to the next declaration.
   const swiftMember = (declaration) => {
@@ -13539,8 +13604,12 @@ for (const filePath of [
     const end = swiftSource.indexOf("\n    }\n", start);
     return swiftSource.slice(start, end < 0 ? undefined : end);
   };
-  const instructionText = swiftMember("@ViewBuilder private var instructionText: some View {");
-  const detailText = swiftMember("@ViewBuilder private func detailText(_ detail: String) -> some View {");
+  const instructionText = swiftMember(
+    "@ViewBuilder private var instructionText: some View {",
+  );
+  const detailText = swiftMember(
+    "@ViewBuilder private func detailText(_ detail: String) -> some View {",
+  );
   assertContains(
     swiftCard,
     instructionText,
@@ -13584,7 +13653,12 @@ for (const filePath of [
       "glyphs",
     ],
   ]) {
-    assertContains(kotlinCard, kotlinSource, pattern, `Compose ManoeuvreCard ${label}`);
+    assertContains(
+      kotlinCard,
+      kotlinSource,
+      pattern,
+      `Compose ManoeuvreCard ${label}`,
+    );
   }
   for (const [line, label] of [
     [`ManoeuvreLargeFromWidth = ${card.largeFromWidth}.dp`, "large-from width"],
