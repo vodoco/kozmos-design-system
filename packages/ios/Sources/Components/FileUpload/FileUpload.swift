@@ -261,6 +261,17 @@ public struct KozmosFileUpload: View {
         return glyph
     }()
 
+    /// Pointr's `upload-01`, as `@kozmos-ds/icons` exports it, `Upload01`:
+    /// the drop area's mark at 28 and the button's at 16, as React's
+    /// `FILE_UPLOAD_DROPZONE_ICON_CLASS` and `FILE_UPLOAD_BUTTON_ICON_CLASS`.
+    static let uploadGlyph: KozmosPointrGlyph = {
+        guard let data = KozmosPointrIconPaths.part("Upload01"),
+              let glyph = KozmosPointrGlyph.outline(data.joined(separator: " ")) else {
+            preconditionFailure("Upload01 is generated into PointrIcons.generated.swift")
+        }
+        return glyph
+    }()
+
     /// A remove button's spoken name, as React's `${removeLabel}:
     /// ${file.name}`: the word alone for a file with no name.
     static func removeName(_ removeLabel: String, of file: URL) -> String {
@@ -484,9 +495,10 @@ public struct KozmosFileUpload: View {
             // opens the same importer, of the same types, and what is
             // chosen shows as the drop area's does.
             HStack {
-                KozmosButton(browseLabel, variant: .outline, leadingIconName: "upload-01") {
+                KozmosButton(browseLabel, variant: .outline) {
                     isImporting = true
                 }
+                .leadingMark(Self.uploadGlyph, size: 16)
                 // In a status, the outline is the status's colour, drawn
                 // over the Button's own, as React's `border-destructive`.
                 // Disabled, the Button's own disabled edge, as React's
@@ -502,8 +514,9 @@ public struct KozmosFileUpload: View {
         } else {
             Button(action: { isImporting = true }) {
                 VStack(spacing: KozmosDimensions.primitivesLayoutSpacing100) {
-                    Image(systemName: "arrow.up.doc")
-                        .font(KozmosTypography.title2)
+                    Self.uploadGlyph
+                        .stroke(style: KozmosPointrGlyph.style(size: 28))
+                        .frame(width: 28, height: 28)
                     Text(browseLabel)
                         .font(KozmosTypography.body)
                 }

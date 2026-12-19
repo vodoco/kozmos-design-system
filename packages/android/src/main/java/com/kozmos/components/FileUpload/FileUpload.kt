@@ -23,8 +23,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.UploadFile
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalMinimumInteractiveComponentEnforcement
@@ -579,8 +577,10 @@ private fun FileUploadBody(
             variant = KozmosButtonVariant.Outline,
             outlineEdge = statusEdge
         ) {
+            // Pointr's upload-01 at 16, as React's `Upload01`
+            // (`FILE_UPLOAD_BUTTON_ICON_CLASS`).
             Icon(
-                Icons.Default.UploadFile,
+                KozmosPointrIcons.Upload01,
                 contentDescription = null,
                 modifier = Modifier.size(KozmosDimensions.primitivesLayoutSizing200)
             )
@@ -602,10 +602,12 @@ private fun FileUploadBody(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
+            // Pointr's upload-01 at 28, as React's `Upload01`
+            // (`FILE_UPLOAD_DROPZONE_ICON_CLASS`, h-7 w-7), muted.
             Icon(
-                Icons.Default.UploadFile, 
-                contentDescription = null, 
-                modifier = Modifier.size(KozmosDimensions.primitivesLayoutSizing400),
+                KozmosPointrIcons.Upload01,
+                contentDescription = null,
+                modifier = Modifier.size(28.dp),
                 tint = KozmosThemeTokens.primitivesColorsForeground400
             )
             Spacer(modifier = Modifier.height(KozmosDimensions.primitivesLayoutSpacing100))

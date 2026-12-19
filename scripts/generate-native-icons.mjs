@@ -111,8 +111,8 @@ const SUMMARY_EXPORTS = ["Star01"];
  * Exports a part draws by component, under no name, as React imports them
  * (decision 121: a UI glyph stays a named import and never joins the by-name
  * registry): Link's new-tab icon (GAP-202), TourStep's pointer, the info
- * instruction's mark, and AIInputBar's send and microphone marks (GAP-141).
- * Both natives draw them. Drawer's and
+ * instruction's mark, AIInputBar's send and microphone marks (GAP-141), and
+ * FileUpload's file and upload marks. Both natives draw them. Drawer's and
  * Dialog's close drew `X` here, Pointr's `x`, and then `XClose`, until every
  * native close drew `x-close` by name (decision 253).
  */
@@ -127,6 +127,10 @@ const PART_EXPORTS = [
   },
   { component: "VolumeMax", part: "AIInputBar, as its microphone, speaking" },
   { component: "File01", part: "FileUpload, as each file held's icon" },
+  {
+    component: "Upload01",
+    part: "FileUpload, as its drop area's and its button's mark",
+  },
 ];
 
 const read = (relative) => {
