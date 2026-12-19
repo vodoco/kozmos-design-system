@@ -30,8 +30,9 @@ enum KozmosManoeuvreCardPart: Hashable {
 /// 2 Dec 2026): from 343 points wide — a 375-point phone's card, with 16 at
 /// each side — it is large, the instruction 24 points medium on a 30-point
 /// line, the detail 17 on 22 and the arrow 40 in a 40 box; below that it is
-/// compact, the sizes it had before, title 3 semibold, the subheadline and
-/// the arrow in a 32 box. The width read is the card's own outer width, so a
+/// compact, the web's compact card on every platform (GAP-339): the
+/// instruction 20 semibold on a 25 line, the detail 14 on 20, and the arrow
+/// 24 in a 32 box. The width read is the card's own outer width, so a
 /// split screen or a narrow column gets the size its card has room for. Both
 /// sizes grow with Dynamic Type.
 ///
@@ -77,6 +78,12 @@ public struct KozmosManoeuvreCard<Itinerary: View>: View {
     /// The large instruction's 24 points at the reader's text size, along
     /// title 3's curve as the compact instruction grows.
     @ScaledMetric(relativeTo: .title3) private var largeInstructionSize = KozmosTypography.manoeuvreLargeInstructionSize
+    /// The compact instruction's 20 points at the reader's text size, along
+    /// title 3's curve, as when it was title 3 (GAP-339).
+    @ScaledMetric(relativeTo: .title3) private var compactInstructionSize = KozmosTypography.manoeuvreCompactInstructionSize
+    /// The compact detail's 14 points at the reader's text size, along the
+    /// subheadline's curve, as when it was the subheadline (GAP-339).
+    @ScaledMetric(relativeTo: .subheadline) private var compactDetailSize = KozmosTypography.manoeuvreCompactDetailSize
 
     /// - Parameter instructionLines: The most lines the instruction is drawn
     ///   in before it ends in an ellipsis. Nil, the default, shows the whole
@@ -198,10 +205,10 @@ public struct KozmosManoeuvreCard<Itinerary: View>: View {
         large ? KozmosDimensions.primitivesLayoutSizing500 : KozmosDimensions.primitivesLayoutSizing400
     }
 
-    /// The arrow in its box: 40, the whole box, for the large card; 22 in the
-    /// compact card's 32, as it was.
+    /// The arrow in its box: 40, the whole box, for the large card; 24 in the
+    /// compact card's 32, as the web's and Compose's (GAP-339). It was 22.
     static func glyphSize(large: Bool) -> CGFloat {
-        large ? KozmosDimensions.primitivesLayoutSizing500 : 22
+        large ? KozmosDimensions.primitivesLayoutSizing500 : KozmosDimensions.primitivesLayoutSizing300
     }
 
     /// The grab bar's grip, and all of its row: the card is laid out with
@@ -293,9 +300,7 @@ public struct KozmosManoeuvreCard<Itinerary: View>: View {
                             if let detail, !detail.isEmpty {
                                 // Muted, and on glass the foreground colour
                                 // (decision 48): the card's surface says which.
-                                // Large, the body's 17 on 22.
-                                Text(detail)
-                                    .font(isLarge ? KozmosTypography.body : KozmosTypography.subheadline)
+                                detailText(detail)
                                     .kozmosMutedText()
                             }
                         }
@@ -342,8 +347,8 @@ public struct KozmosManoeuvreCard<Itinerary: View>: View {
     }
 
     /// The instruction in the card's size. Large, 24 medium on a 30 line
-    /// (decision 235), off the type scale as the web's is; compact, title 3
-    /// semibold on its own line.
+    /// (decision 235), off the type scale as the web's is; compact, 20
+    /// semibold on a 25 line, the web's and Compose's (GAP-339).
     @ViewBuilder private var instructionText: some View {
         if isLarge {
             KozmosInstructionText(parts: instructionParts)
@@ -351,7 +356,22 @@ public struct KozmosManoeuvreCard<Itinerary: View>: View {
                 .lineSpacing(KozmosTypography.manoeuvreLargeInstructionLineSpacing)
         } else {
             KozmosInstructionText(parts: instructionParts)
-                .font(KozmosTypography.title3.weight(.semibold))
+                .font(.system(size: compactInstructionSize, weight: .semibold))
+                .lineSpacing(KozmosTypography.manoeuvreCompactInstructionLineSpacing)
+        }
+    }
+
+    /// The detail in the card's size. Large, the body's 17 on 22; compact,
+    /// 14 on a 20 line, the web's and Compose's (GAP-339), where it was the
+    /// subheadline's 15.
+    @ViewBuilder private func detailText(_ detail: String) -> some View {
+        if isLarge {
+            Text(detail)
+                .font(KozmosTypography.body)
+        } else {
+            Text(detail)
+                .font(.system(size: compactDetailSize))
+                .lineSpacing(KozmosTypography.manoeuvreCompactDetailLineSpacing)
         }
     }
 
@@ -396,4 +416,18 @@ private extension View {
         self
         #endif
     }
+}
+
+#Preview("Compact and large") {
+    VStack(alignment: .leading, spacing: 24) {
+        // Narrower than 343: the compact size, 20pt semibold on 25.
+        KozmosManoeuvreCard(type: .right, instruction: "Turn right at the lifts towards Gate 12",
+                            detail: "40 m · Level 1", isExpanded: false, onToggle: {}) { EmptyView() }
+            .frame(width: 288)
+        // 343 and wider: the large size.
+        KozmosManoeuvreCard(type: .right, instruction: "Turn right at the lifts towards Gate 12",
+                            detail: "40 m · Level 1", isExpanded: false, onToggle: {}) { EmptyView() }
+            .frame(width: 408)
+    }
+    .padding()
 }

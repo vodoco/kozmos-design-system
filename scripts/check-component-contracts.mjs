@@ -13206,7 +13206,8 @@ for (const filePath of [
 
 // ManoeuvreCard's two sizes by its own width (decision 235, 2 Dec 2026): the
 // large one's 24/29 and 17/22 are off the type scale, so the contract holds
-// them and the owned CSS is held to it.
+// them and the owned CSS is held to it. The compact one is the web's on every
+// platform (GAP-339), and the natives are held to both blocks.
 {
   const card = contract.components.manoeuvreCard;
   const css = "packages/styles/src/styles/owned-components.css";
@@ -13276,8 +13277,7 @@ for (const filePath of [
     `font-weight: ${card.large.instructionWeight};`,
     "large instruction weight",
   );
-  // The web's compact glyph (the contract's compact block is the web's;
-  // SwiftUI and Compose keep their own, GAP-339) and the large one.
+  // The compact glyph, one on every platform (GAP-339), and the large one.
   assertContains(
     css,
     ruleIn(compact, ".kozmos-manoeuvre-glyph > svg"),
@@ -13303,8 +13303,23 @@ for (const filePath of [
     `line-height: ${rem(card.large.detailLineHeight)};`,
     "large detail line",
   );
-  // The natives switch on the card's own outer width, 343, and hold the
-  // large sizes as literals.
+  // The natives switch on the card's own outer width, 343, and hold both
+  // sizes as literals: the large off the type scale, the compact the web's
+  // (GAP-339), where SwiftUI drew title 3, the subheadline and a 22 glyph and
+  // Compose Material's title large, 22 on 28.
+  const swiftWeight = { 500: ".medium", 600: ".semibold" };
+  const kotlinWeight = { 500: "FontWeight.Medium", 600: "FontWeight.SemiBold" };
+  for (const size of ["compact", "large"]) {
+    for (const key of ["instructionWeight"]) {
+      if (!swiftWeight[card[size][key]])
+        fail(`manoeuvreCard.${size}.${key}: no SwiftUI or Compose weight for ${card[size][key]}`);
+    }
+    for (const key of ["glyph", "glyphBox"]) {
+      if (card[size][key] % 8 !== 0)
+        fail(`manoeuvreCard.${size}.${key}: ${card[size][key]} is no layout sizing step`);
+    }
+  }
+  const sizing = (px) => `KozmosDimensions.primitivesLayoutSizing${px / 8}00`;
   const typography = "packages/ios/Sources/KozmosTypography.swift";
   const typographySource = read(typography);
   assertContains(
@@ -13319,17 +13334,112 @@ for (const filePath of [
     `return ${card.large.instructionLineHeight} - (font.lineHeight + font.leading)`,
     "SwiftUI large instruction line",
   );
+  // A line spacing's closure, from its declaration to its call.
+  const swiftBlock = (name) => {
+    const start = typographySource.indexOf(`static let ${name}: CGFloat = {`);
+    if (start < 0) fail(`${typography}: missing ${name}`);
+    return typographySource.slice(
+      start,
+      typographySource.indexOf("}()", start) + 3,
+    );
+  };
+  for (const [part, words] of [
+    ["Instruction", "instruction"],
+    ["Detail", "detail"],
+  ]) {
+    const compact = card.compact;
+    const weight =
+      part === "Instruction" ? swiftWeight[compact.instructionWeight] : ".regular";
+    assertContains(
+      typography,
+      typographySource,
+      `static let manoeuvreCompact${part}Size: CGFloat = ${compact[`${words}Size`]}`,
+      `SwiftUI compact ${words} size`,
+    );
+    const block = swiftBlock(`manoeuvreCompact${part}LineSpacing`);
+    for (const font of ["UIFont", "NSFont"]) {
+      assertContains(
+        typography,
+        block,
+        `${font}.systemFont(ofSize: manoeuvreCompact${part}Size, weight: ${weight})`,
+        `SwiftUI compact ${words} font (${font})`,
+      );
+    }
+    assertContains(
+      typography,
+      block,
+      `return ${compact[`${words}LineHeight`]} - (font.lineHeight + font.leading)`,
+      `SwiftUI compact ${words} line`,
+    );
+  }
   const swiftCard =
     "packages/ios/Sources/Components/ManoeuvreCard/ManoeuvreCard.swift";
+  const swiftSource = read(swiftCard);
   assertContains(
     swiftCard,
-    read(swiftCard),
+    swiftSource,
     `static var largeFromWidth: CGFloat { ${card.largeFromWidth} }`,
     "SwiftUI large-from width",
   );
+  for (const [line, label] of [
+    [
+      `large ? ${sizing(card.large.glyphBox)} : ${sizing(card.compact.glyphBox)}`,
+      "glyph boxes",
+    ],
+    [
+      `large ? ${sizing(card.large.glyph)} : ${sizing(card.compact.glyph)}`,
+      "glyphs",
+    ],
+    [
+      `.font(.system(size: compactInstructionSize, weight: ${swiftWeight[card.compact.instructionWeight]}))`,
+      "compact instruction weight",
+    ],
+    [
+      `.lineSpacing(KozmosTypography.manoeuvreCompactInstructionLineSpacing)`,
+      "compact instruction line",
+    ],
+    [
+      `.font(.system(size: largeInstructionSize, weight: ${swiftWeight[card.large.instructionWeight]}))`,
+      "large instruction weight",
+    ],
+    [
+      `.lineSpacing(KozmosTypography.manoeuvreCompactDetailLineSpacing)`,
+      "compact detail line",
+    ],
+  ]) {
+    assertContains(swiftCard, swiftSource, line, `SwiftUI ManoeuvreCard ${label}`);
+  }
   const kotlinCard =
     "packages/android/src/main/java/com/kozmos/components/ManoeuvreCard/ManoeuvreCard.kt";
   const kotlinSource = read(kotlinCard);
+  for (const [pattern, label] of [
+    [
+      new RegExp(
+        `fontSize = ManoeuvreCompactInstructionSize,\\s*lineHeight = ManoeuvreCompactInstructionLineHeight,\\s*fontWeight = ${kotlinWeight[card.compact.instructionWeight]}`,
+      ),
+      "compact instruction style",
+    ],
+    [
+      new RegExp(
+        `fontSize = ManoeuvreLargeInstructionSize,\\s*lineHeight = ManoeuvreLargeInstructionLineHeight,\\s*fontWeight = ${kotlinWeight[card.large.instructionWeight]}`,
+      ),
+      "large instruction style",
+    ],
+    [
+      /fontSize = ManoeuvreCompactDetailSize,\s*lineHeight = ManoeuvreCompactDetailLineHeight/,
+      "compact detail style",
+    ],
+    [
+      `val glyphBox = if (large) ${sizing(card.large.glyphBox)} else ${sizing(card.compact.glyphBox)}`,
+      "glyph boxes",
+    ],
+    [
+      `val glyphSize = if (large) ${sizing(card.large.glyph)} else ${sizing(card.compact.glyph)}`,
+      "glyphs",
+    ],
+  ]) {
+    assertContains(kotlinCard, kotlinSource, pattern, `Compose ManoeuvreCard ${label}`);
+  }
   for (const [line, label] of [
     [`ManoeuvreLargeFromWidth = ${card.largeFromWidth}.dp`, "large-from width"],
     [
@@ -13347,6 +13457,22 @@ for (const filePath of [
     [
       `ManoeuvreLargeDetailLineHeight = ${card.large.detailLineHeight}.sp`,
       "large detail line",
+    ],
+    [
+      `ManoeuvreCompactInstructionSize = ${card.compact.instructionSize}.sp`,
+      "compact instruction size",
+    ],
+    [
+      `ManoeuvreCompactInstructionLineHeight = ${card.compact.instructionLineHeight}.sp`,
+      "compact instruction line",
+    ],
+    [
+      `ManoeuvreCompactDetailSize = ${card.compact.detailSize}.sp`,
+      "compact detail size",
+    ],
+    [
+      `ManoeuvreCompactDetailLineHeight = ${card.compact.detailLineHeight}.sp`,
+      "compact detail line",
     ],
   ]) {
     assertContains(

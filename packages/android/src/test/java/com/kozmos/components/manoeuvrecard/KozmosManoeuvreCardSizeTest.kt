@@ -43,8 +43,9 @@ import org.junit.Test
  * The card's size by its own width (decision 235, 2 Dec 2026): from 343dp
  * wide — a 375dp phone's card — the instruction is 24sp medium on a 30sp
  * line, the detail 17sp on 22sp and the arrow 40dp in a 40dp box; below it,
- * the compact sizes the card had: Material's title large semibold, its body
- * medium, and the 24dp arrow in a 32dp box. What is measured is what the
+ * the compact card, the web's and SwiftUI's (GAP-339): the instruction 20sp
+ * semibold on 25sp, the detail 14sp on 20sp, and the 24dp arrow in a 32dp
+ * box. What is measured is what the
  * card lays out and draws: its text's own layout, where its words start, and
  * the arrow's drawn extent.
  */
@@ -163,16 +164,17 @@ class KozmosManoeuvreCardSizeTest {
     }
 
     /**
-     * Under 343dp — 288, a 320dp phone's card — the card keeps the sizes it
-     * had: title large semibold, 22sp on 28sp lines, body medium, 14sp on
-     * 20sp, and the 24dp arrow in a 32dp box, so its words start 60 in.
+     * Under 343dp — 288, a 320dp phone's card — the card is the compact one,
+     * the web's and SwiftUI's (GAP-339): 20sp semibold on 25sp lines, the
+     * detail 14sp on 20sp, and the 24dp arrow in a 32dp box, so its words
+     * start 60 in. The instruction was Material's title large, 22sp on 28sp.
      */
     @Test
     fun aNarrowCardKeepsTheCompactSizes() {
         val card = drawn(288)
-        assertEquals(22f, card.instruction.layoutInput.style.fontSize.value, 0.01f)
+        assertEquals(20f, card.instruction.layoutInput.style.fontSize.value, 0.01f)
         assertEquals(FontWeight.SemiBold, card.instruction.layoutInput.style.fontWeight)
-        assertEquals("288: the instruction's lines", 28f, card.pitch(card.instruction), 0.5f)
+        assertEquals("288: the instruction's lines", 25f, card.pitch(card.instruction), 0.5f)
         assertEquals(14f, card.detail.layoutInput.style.fontSize.value, 0.01f)
         assertEquals("288: the detail's lines", 20f, card.pitch(card.detail), 0.5f)
         assertEquals("288: the words do not start after a 32dp box", 60f, card.wordsInset, 0.5f)
@@ -206,8 +208,8 @@ class KozmosManoeuvreCardSizeTest {
         val under = drawn(342)
         assertEquals("343: not the large instruction", 24f, at.instruction.layoutInput.style.fontSize.value, 0.01f)
         assertEquals("343: the instruction's lines", 30f, at.pitch(at.instruction), 0.5f)
-        assertEquals("342: not the compact instruction", 22f, under.instruction.layoutInput.style.fontSize.value, 0.01f)
-        assertEquals("342: the instruction's lines", 28f, under.pitch(under.instruction), 0.5f)
+        assertEquals("342: not the compact instruction", 20f, under.instruction.layoutInput.style.fontSize.value, 0.01f)
+        assertEquals("342: the instruction's lines", 25f, under.pitch(under.instruction), 0.5f)
     }
 
     /**
