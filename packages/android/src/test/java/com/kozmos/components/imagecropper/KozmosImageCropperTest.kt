@@ -10,6 +10,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.unit.dp
+import com.kozmos.components.heardNodes
 import com.kozmos.components.live
 import com.kozmos.components.readSemantics
 import com.kozmos.components.semanticsPaparazzi
@@ -149,6 +150,37 @@ class KozmosImageCropperTest {
             assertEquals("Frame 14% from the left, 10% from the top, zoom 125%.", node().stateDescription)
             assertTrue("Zoom out is available once zoomed in", read().named("Zoom out").enabled)
         }
+    }
+
+    /**
+     * The zoom slider is named "Zoom" on the node TalkBack stops on, read from
+     * the node info the view's node provider builds: the cropper names it
+     * through the slider's modifier, which went to the slider's frame, a box
+     * TalkBack never stops on, once the slider drew its own words.
+     */
+    @Test fun theZoomSliderIsNamedOnTheNodeTalkBackStopsOn() {
+        val all = paparazzi.heardNodes(content = {
+            KozmosMaterialTheme {
+                KozmosImageCropper(
+                    painter = photo,
+                    contentDescription = null,
+                    crop = null,
+                    onCropChange = {},
+                    modifier = Modifier.width(300.dp),
+                    label = "Logo"
+                )
+            }
+        })
+        // The crop area is a SeekBar too, named by its label and its keys.
+        val slider = all.filter { it.info.className == "android.widget.SeekBar" }
+            .single { it.description?.startsWith("Logo") != true }
+        assertEquals("the zoom slider, as TalkBack is given it: $slider", "Zoom", slider.description)
+        assertTrue("TalkBack does not stop on the zoom slider: $slider", slider.isStop)
+        assertEquals(
+            "nodes other than the slider named Zoom",
+            emptyList<String>(),
+            all.filter { it !== slider && it.description == "Zoom" }.map { it.toString() }
+        )
     }
 
     @Test fun disabledItOffersNoActions() {

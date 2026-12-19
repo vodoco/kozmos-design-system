@@ -8,6 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.kozmos.components.fieldwrapper.KozmosFieldFrame
+import com.kozmos.components.fieldwrapper.kozmosFieldModifier
 import com.kozmos.components.fieldwrapper.kozmosFieldState
 import com.kozmos.components.fieldwrapper.kozmosInError
 import com.kozmos.components.input.KozmosInputStatus
@@ -35,9 +36,11 @@ import com.kozmos.components.themeprovider.KozmosMaterialTheme
  * (decision 255); TalkBack hears the message on the text area itself, as its
  * error.
  *
- * The caller's [modifier] is the outermost layout's, as Input's is: the
+ * The caller's [modifier] sizes the outermost layout, as Input's does: the
  * column of the label, the text area and the message, as wide as it allows;
- * the text area fills its width.
+ * the text area fills its width. Its semantics, a name or a test tag, are
+ * the text area's, the node TalkBack focuses, as they were before it drew
+ * its label; a caller's name is said in place of [label]'s.
  */
 @Composable
 fun KozmosTextarea(
@@ -54,11 +57,12 @@ fun KozmosTextarea(
     val inError = kozmosInError(error, errorMessage)
     val edge = if (inError) KozmosThemeTokens.primitivesColorsEmotionalDanger600 else null
     val named = label?.takeIf { it.isNotBlank() }
+    val parts = modifier.kozmosFieldModifier()
     KozmosFieldFrame(
         label = label,
         message = errorMessage.takeIf { inError },
         status = if (inError) KozmosInputStatus.Error else KozmosInputStatus.Default,
-        modifier = modifier.fillMaxWidth()
+        modifier = parts.frame.fillMaxWidth()
     ) {
         OutlinedTextField(
             value = value,
@@ -68,7 +72,7 @@ fun KozmosTextarea(
             maxLines = maxLines,
             // Named by its label, and in error said on the text area
             // (GAP-236, GAP-375).
-            modifier = Modifier.fillMaxWidth().semantics {
+            modifier = parts.semantics.fillMaxWidth().semantics {
                 if (named != null) contentDescription = named
                 kozmosFieldState(readOnly = false, readOnlyLabel = "", inError = inError, errorMessage = errorMessage)
             },

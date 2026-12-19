@@ -20,6 +20,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.kozmos.components.fieldwrapper.KozmosFieldFrame
+import com.kozmos.components.fieldwrapper.kozmosFieldModifier
 import com.kozmos.components.fieldwrapper.kozmosFieldState
 import com.kozmos.components.fieldwrapper.kozmosInError
 import com.kozmos.components.input.KozmosInputStatus
@@ -47,11 +48,14 @@ import com.kozmos.components.themeprovider.KozmosMaterialTheme
  * status, as React's do; the track and the thumb are Material's disabled
  * slider.
  *
- * The caller's [modifier] is the outermost layout's, as Input's is: with
+ * The caller's [modifier] sizes the outermost layout, as Input's does: with
  * neither a label nor a message it sizes the slider, and its readout's row,
  * as it always did; with them, the column of the label, the slider and the
- * message, the slider laid out in the column's room. The layout is the same
- * whatever the words, so a drag goes on as a message comes or goes.
+ * message, the slider laid out in the column's room. Its semantics, a name
+ * or a test tag, are the slider's, the node TalkBack focuses, as they always
+ * were: ImageCropper's zoom slider is named "Zoom" so. A caller's name is
+ * said in place of [label]'s. The layout is the same whatever the words, so
+ * a drag goes on as a message comes or goes.
  */
 @Composable
 fun KozmosSlider(
@@ -72,6 +76,7 @@ fun KozmosSlider(
     val range = if (inError) KozmosThemeTokens.primitivesColorsEmotionalDanger600 else KozmosThemeTokens.primitivesColorsTheme600
     val ring = KozmosThemeTokens.primitivesColorsEmotionalDanger600
     val named = label?.takeIf { it.isNotBlank() }
+    val parts = modifier.kozmosFieldModifier()
     val slider: @Composable (Modifier) -> Unit = { sliderModifier ->
         Slider(
             value = value,
@@ -79,7 +84,8 @@ fun KozmosSlider(
             onValueChangeFinished = {
                 trackEvent(com.kozmos.providers.KozmosAnalyticsEvent(component = "Slider", eventName = "slider_value_changed", properties = mapOf("value" to value.toString())))
             },
-            modifier = sliderModifier
+            modifier = parts.semantics
+                .then(sliderModifier)
                 .then(if (inError) Modifier.drawBehind {
                     // React's ring: 1dp outside the 20dp root, a pill, the
                     // slider's whole width.
@@ -121,7 +127,7 @@ fun KozmosSlider(
         label = named,
         message = errorMessage.takeIf { inError },
         status = if (inError) KozmosInputStatus.Error else KozmosInputStatus.Default,
-        modifier = modifier
+        modifier = parts.frame
     ) {
         SliderRow(Modifier, showValue, enabled, worded, value, slider)
     }

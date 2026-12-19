@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.sp
 import com.kozmos.components.fieldwrapper.KozmosMixedReset
 import com.kozmos.components.fieldwrapper.KozmosMixedValue
 import com.kozmos.components.fieldwrapper.KozmosFieldFrame
+import com.kozmos.components.fieldwrapper.kozmosFieldModifier
 import com.kozmos.components.fieldwrapper.kozmosFieldState
 import com.kozmos.components.fieldwrapper.kozmosInError
 import com.kozmos.components.input.KozmosInputStatus
@@ -95,11 +96,12 @@ enum class SegmentedControlSize {
  * on each option, as its error. Disabled, the track is drawn at half, edge
  * and all, as React's group is; its label and its message keep the status.
  *
- * The caller's [modifier] is the outermost layout's, as Input's is: with no
- * label, no line under the track and no message it sizes the track as it
+ * The caller's [modifier] sizes the outermost layout, as Input's does: with
+ * no label, no line under the track and no message it sizes the track as it
  * always did; with them, the column of all of them, the track laid out in
- * its room. The layout is the same whatever the words, so the option that
- * put the control in error keeps its focus.
+ * its room. Its semantics, a name or a test tag, are the track's, as they
+ * always were. The layout is the same whatever the words, so the option
+ * that put the control in error keeps its focus.
  */
 @Composable
 fun KozmosSegmentedControl(
@@ -124,6 +126,7 @@ fun KozmosSegmentedControl(
     val shownLabel = label?.takeIf { it.isNotBlank() }
     val message = errorMessage?.takeIf { inError && it.isNotBlank() }
     val status = if (inError) KozmosInputStatus.Error else KozmosInputStatus.Default
+    val parts = modifier.kozmosFieldModifier()
     // One layout whatever its words: the label over the track, the mixed
     // line or the reset and the message under it come and go round the
     // same track, so an option that puts the control in error keeps its
@@ -133,7 +136,7 @@ fun KozmosSegmentedControl(
         label = shownLabel,
         message = message,
         status = status,
-        modifier = modifier,
+        modifier = parts.frame,
         below = when {
             // Drawn and read after the options, as the field's helper text.
             mixed -> {
@@ -159,7 +162,7 @@ fun KozmosSegmentedControl(
         }
     ) {
         KozmosSegmentedTrack(
-            options, selectedIndex, onOptionSelected, Modifier, size, enabled, fullWidth, mixed, optionFocus,
+            options, selectedIndex, onOptionSelected, parts.semantics, size, enabled, fullWidth, mixed, optionFocus,
             inError, errorMessage
         )
     }

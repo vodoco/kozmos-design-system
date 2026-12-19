@@ -7,6 +7,8 @@ import androidx.activity.result.ActivityResultRegistryOwner
 import androidx.activity.result.contract.ActivityResultContract
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.width
 import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsNode
@@ -107,21 +109,29 @@ class KozmosFileUploadHeldTest {
     }
 
     /**
-     * The caller's modifier is the outermost layout's, as Input's is: a tag
-     * on it holds the label and the message, not the drop area alone.
+     * The caller's modifier sizes the outermost layout, as Input's does, and
+     * its semantics are the drop area's, the node TalkBack focuses: a width
+     * on it holds the label and the message, a message too long for it
+     * wrapping inside it, and a tag on it is the drop area's alone.
      */
-    @Test fun theCallersModifierIsTheOutermostLayouts() {
+    @Test fun theCallersSizeIsTheFramesAndItsTagTheDropAreas() {
+        val long = "A PDF of the signed floor plan, up to 2 MB, every page in one file."
         val read = paparazzi.readSemantics {
             CompositionLocalProvider(LocalActivityResultRegistryOwner provides Picker(listOf(plan))) {
                 KozmosMaterialTheme {
-                    KozmosFileUpload(modifier = Modifier.testTag("upload"), label = "Signed plan", helperText = "A PDF, up to 2 MB.") {}
+                    KozmosFileUpload(modifier = Modifier.width(200.dp).testTag("upload"), label = "Signed plan", helperText = long) {}
                 }
             }
         }
-        val tagged = read.unmerged.single { it.tag == "upload" }.bounds
+        val tagged = read.unmerged.single { it.tag == "upload" }
         val label = read.unmerged.single { "Signed plan" in it.texts }.bounds
-        val message = read.unmerged.single { "A PDF, up to 2 MB." in it.texts }.bounds
-        assertTrue("the label $label is inside the tagged $tagged", tagged.contains(label.topLeft) && tagged.contains(label.center))
-        assertTrue("the message $message is inside the tagged $tagged", tagged.contains(message.center))
+        val message = read.unmerged.single { long in it.texts }.bounds
+        assertTrue("the tag is on the drop area: $tagged", tagged.click != null && tagged.description == "Tap to upload file: Signed plan")
+        assertTrue("the label $label is over the tagged drop area ${tagged.bounds}", label.bottom <= tagged.bounds.top)
+        assertTrue("the message $message is under the tagged drop area ${tagged.bounds}", message.top >= tagged.bounds.bottom)
+        assertTrue(
+            "the message $message wraps inside the caller's width, the drop area's ${tagged.bounds}",
+            message.right <= tagged.bounds.right + 0.5f && message.height > label.height * 1.5f
+        )
     }
 }

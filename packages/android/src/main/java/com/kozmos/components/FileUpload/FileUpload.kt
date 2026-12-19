@@ -57,6 +57,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.kozmos.components.fieldwrapper.KozmosFieldFrame
+import com.kozmos.components.fieldwrapper.kozmosFieldModifier
 import com.kozmos.components.fieldwrapper.kozmosFieldState
 import com.kozmos.components.input.KozmosInputStatus
 import com.kozmos.components.input.fieldEdge
@@ -225,13 +226,16 @@ internal fun fileUploadBrowseLabel(browseLabel: String?, variant: KozmosFileUplo
  * and its remove button, as React's list is; only an image preview takes the
  * drop area's place, as React's does, with Change in it.
  *
- * The caller's [modifier] is the outermost layout's, as Input's is: the
+ * The caller's [modifier] sizes the outermost layout, as Input's does: the
  * column of the label, the drop area or the button, the files held and the
  * message. The drop area or the button is laid out in the column's
  * constraints less the lines', so with no label, no message and no file
  * held the modifier sizes it as it always did: the drop area fills the
  * width and is 120 tall, and the button is as wide as its words unless the
- * modifier gives it a width.
+ * modifier gives it a width. Its semantics, a name or a test tag, are the
+ * drop area's or the button's, the node TalkBack focuses, or the image
+ * preview's row once it shows an image, as they always were; a caller's
+ * name is said in place of the browse words and the label.
  */
 @Composable
 fun KozmosFileUpload(
@@ -404,11 +408,12 @@ fun KozmosFileUpload(
     // refused pick said there, in error (GAP-280). The frame is the caller's
     // modifier's, and the same layout as files come and go, so the drop area
     // or the button keeps its focus after a pick.
+    val parts = modifier.kozmosFieldModifier()
     KozmosFieldFrame(
         label = label,
         message = message,
         status = resolvedStatus,
-        modifier = modifier,
+        modifier = parts.frame,
         partInset = partInset,
         below = if (listed) {
             {
@@ -440,7 +445,8 @@ fun KozmosFileUpload(
             changeLabel = changeLabel,
             previewAlt = previewAlt,
             openPicker = openPicker,
-            removeFile = removeFile
+            removeFile = removeFile,
+            callerSemantics = parts.semantics
         )
     }
 }
@@ -469,7 +475,8 @@ private fun FileUploadBody(
     changeLabel: String,
     previewAlt: String?,
     openPicker: () -> Unit,
-    removeFile: (Uri) -> Unit
+    removeFile: (Uri) -> Unit,
+    callerSemantics: Modifier
 ) {
     val first = held.firstOrNull()
     val shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl)
@@ -486,7 +493,8 @@ private fun FileUploadBody(
     // description over the drawn words: Compose 1.6 leaves a merging node's
     // description and role out of its own info once it has children and
     // gives each to TalkBack as a node of its own.
-    val trigger = Modifier.clearAndSetSemantics {
+    // A caller's name or test tag is the trigger's, outermost, as it was.
+    val trigger = callerSemantics.clearAndSetSemantics {
         contentDescription = fileUploadTriggerName(words, label)
         role = Role.Button
         onClick { openPicker(); true }
@@ -497,7 +505,7 @@ private fun FileUploadBody(
         val fileName = first.name
         val remove = { removeFile(shown) }
         Row(
-            modifier = Modifier
+            modifier = callerSemantics
                 .fillMaxWidth()
                 .padding(KozmosDimensions.primitivesLayoutSpacing100)
                 // In a status, edged in the status's colour, as React's

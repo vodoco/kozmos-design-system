@@ -18,6 +18,7 @@ import androidx.compose.ui.layout.MeasurePolicy
 import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.layout.layoutId
+import androidx.compose.ui.semantics.SemanticsModifier
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
@@ -51,12 +52,14 @@ internal fun kozmosInError(error: Boolean, errorMessage: String?): Boolean =
  * It is always the same layout, whether it draws a label, a message and
  * what is below or none of them, so a part keeps its state, its gesture and
  * its accessibility focus as its words come and go: a slider dragged past a
- * value that sets a message is still being dragged. The caller's [modifier]
- * is the layout's, the outermost, as Input's is; the part is laid out in the
- * layout's own constraints, less the room the lines take, so with no label,
- * no message and nothing below the caller's size reaches the part as it did
- * when the part was the outermost: a width, a fill, a height. The lines are
- * laid out at their own width, at most the part's room.
+ * value that sets a message is still being dragged. [modifier] is the
+ * layout's, the outermost: a part passes it the sizing and drawing of the
+ * caller's modifier and keeps the caller's semantics for the node TalkBack
+ * focuses ([kozmosFieldModifier]). The part is laid out in the layout's own
+ * constraints, less the room the lines take, so with no label, no message
+ * and nothing below the caller's size reaches the part as it did when the
+ * part was the outermost: a width, a fill, a height. The lines are laid out
+ * at their own width, at most the part's room.
  *
  * [partInset] is how far the part's drawn edge lies inside its box, above and
  * below: a Button's 48dp touch target reaches 2 past its 44 edge. The lines
@@ -89,6 +92,27 @@ internal fun KozmosFieldFrame(
             }
         }
     )
+}
+
+/**
+ * A caller's modifier on a framed part, in two: [frame], what sizes, places
+ * and draws, for [KozmosFieldFrame], and [semantics], what it tells TalkBack,
+ * a name or a test tag, for the node TalkBack focuses, as it reached the
+ * part before the part drew its own words: the slider, the text field, the
+ * drop area or the button, SegmentedControl's track. Each keeps its place in
+ * the caller's order; [semantics] goes outermost on the part, so a caller's
+ * name is the one said, as on any Compose part.
+ */
+internal class KozmosFieldModifier(val frame: Modifier, val semantics: Modifier)
+
+/** This modifier parted for a framed part: see [KozmosFieldModifier]. */
+internal fun Modifier.kozmosFieldModifier(): KozmosFieldModifier {
+    var frame: Modifier = Modifier
+    var semantics: Modifier = Modifier
+    foldIn(Unit) { _, element ->
+        if (element is SemanticsModifier) semantics = semantics.then(element) else frame = frame.then(element)
+    }
+    return KozmosFieldModifier(frame, semantics)
 }
 
 /** The part's place in [KozmosFieldFrame]: the one child laid out in the frame's constraints. */

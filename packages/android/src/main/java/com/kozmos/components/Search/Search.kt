@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.kozmos.components.fieldwrapper.KozmosFieldFrame
+import com.kozmos.components.fieldwrapper.kozmosFieldModifier
 import com.kozmos.components.fieldwrapper.kozmosFieldState
 import com.kozmos.components.fieldwrapper.kozmosInError
 import com.kozmos.components.input.KozmosInputStatus
@@ -66,9 +67,11 @@ import com.kozmos.components.themeprovider.KozmosMaterialTheme
  * placeholder and its glass are foreground/400, as React's
  * `disabled:bg-muted disabled:text-muted-foreground`.
  *
- * The caller's [modifier] is the outermost layout's, as Input's is: the
+ * The caller's [modifier] sizes the outermost layout, as Input's does: the
  * column of the label, the field and the message, as wide as it allows; the
- * field fills its width.
+ * field fills its width. Its semantics, a name or a test tag, are the
+ * field's, the node TalkBack focuses, as they were before the field drew
+ * its label; a caller's name is said in place of [label]'s.
  */
 @Composable
 fun KozmosSearch(
@@ -101,11 +104,12 @@ fun KozmosSearch(
         // The button leaves with the text: focus goes back to the field, not to nothing.
         focus.requestFocus()
     }
+    val parts = modifier.kozmosFieldModifier()
     KozmosFieldFrame(
         label = label,
         message = errorMessage.takeIf { inError },
         status = if (inError) KozmosInputStatus.Error else KozmosInputStatus.Default,
-        modifier = modifier.fillMaxWidth()
+        modifier = parts.frame.fillMaxWidth()
     ) {
     OutlinedTextField(
         value = value,
@@ -128,7 +132,7 @@ fun KozmosSearch(
         },
         enabled = enabled,
         readOnly = readOnly,
-        modifier = Modifier
+        modifier = parts.semantics
             .fillMaxWidth()
             .focusRequester(focus)
             // Named by its label, and in error said on the field (GAP-236,
