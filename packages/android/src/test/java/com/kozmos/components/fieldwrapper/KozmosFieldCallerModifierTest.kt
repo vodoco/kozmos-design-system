@@ -6,6 +6,7 @@ import androidx.activity.result.ActivityResultRegistryOwner
 import androidx.activity.result.contract.ActivityResultContract
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -24,6 +25,8 @@ import com.kozmos.components.heardNodes
 import com.kozmos.components.heardOn
 import com.kozmos.components.search.KozmosSearch
 import com.kozmos.components.segmentedcontrol.KozmosSegmentedControl
+import com.kozmos.components.select.KozmosSelect
+import com.kozmos.components.select.KozmosSelectTrigger
 import com.kozmos.components.semanticsPaparazzi
 import com.kozmos.components.slider.KozmosSlider
 import com.kozmos.components.textarea.KozmosTextarea
@@ -44,8 +47,12 @@ import org.junit.Test
  * was the frame's, sizing and semantics alike, and a caller's name was given
  * to the frame, a box TalkBack never stops on: ImageCropper's zoom slider,
  * named "Zoom" so, reached TalkBack unnamed.
+ *
+ * Select's trigger never moved its modifier: the caller's name is its one
+ * stop's, given TalkBack as a node inside it before its choice or its
+ * placeholder, in place of the menu anchor's own "Dropdown menu".
  */
-@OptIn(ExperimentalComposeUiApi::class)
+@OptIn(ExperimentalComposeUiApi::class, ExperimentalMaterial3Api::class)
 class KozmosFieldCallerModifierTest {
     @get:Rule val paparazzi = semanticsPaparazzi()
 
@@ -96,6 +103,12 @@ class KozmosFieldCallerModifierTest {
         }),
         Triple("FileUpload's button", { node, _ -> node.clicks }, { worded ->
             KozmosFileUpload(modifier = caller, variant = KozmosFileUploadVariant.Button, label = "Signed plan".takeIf { worded }) {}
+        }),
+        Triple("Select's trigger", { node, _ -> node.clicks }, { worded ->
+            KozmosSelect(expanded = false, onExpandedChange = {}, trigger = {
+                KozmosSelectTrigger(value = "Level 2".takeIf { worded }, placeholder = "Choose a level", modifier = caller,
+                    errorMessage = "Choose a level.".takeIf { worded })
+            }) {}
         })
     )
 

@@ -150,12 +150,15 @@ fun KozmosSelect(
  * which TalkBack hears on the trigger, as its error. It has no label of its
  * own: a [com.kozmos.components.fieldwrapper.KozmosFieldWrapper] around it
  * draws that, and its message when the trigger is given none. Disabled, it
- * is background/100 with foreground/500 words and opens nothing; its edge and
- * its message keep the status, as React's message does.
+ * opens nothing and draws its fill background/100, its words and its
+ * chevron foreground/500, and its edge whole, the input border at rest and
+ * danger/600 in error, its message keeping the status, as React's does.
+ * React's disabled trigger is `disabled:opacity-50` over the whole field,
+ * edge and all; SwiftUI's draws as this one does.
  *
  * It is one control for TalkBack, a drop-down list that says its choice or
- * its placeholder, with the menu anchor's own description and open or closed
- * state. A tap, TalkBack's double tap, and Enter or Space from a keyboard
+ * its placeholder, with the menu anchor's own description, "Dropdown menu",
+ * and open or closed state. A tap, TalkBack's double tap, and Enter or Space from a keyboard
  * open the menu. It anchors the menu itself: call it in [KozmosSelect]'s
  * trigger, without `menuAnchor()`.
  *
@@ -164,8 +167,12 @@ fun KozmosSelect(
  * fields' modifiers go (Input's precedent): the field is the menu's anchor,
  * so the `menuAnchor()` of [ExposedDropdownMenuBoxScope] is set on it and
  * the menu takes its width, and it is the one TalkBack stop, so a caller's
- * description or test tag lands on what TalkBack focuses. Its width, a
- * fill or a size, is the field's, and the column is laid out round it.
+ * test tag is on what TalkBack focuses, and a caller's description is said
+ * there: Compose 1.6 hands a merging node's description to TalkBack as a
+ * node of its own inside the stop, read before the choice or the
+ * placeholder, in place of the anchor's "Dropdown menu"
+ * (`KozmosFieldCallerModifierTest`). Its width, a fill or a size, is the
+ * field's, and the column is laid out round it.
  *
  * [mixed] (GAP-153): the field stands for several values that differ, and
  * shows [mixedLabel] in the placeholder's colour in place of a choice, which
@@ -206,9 +213,9 @@ fun ExposedDropdownMenuBoxScope.KozmosSelectTrigger(
     val shown = if (mixed) null else value
     val showsReset = KozmosMixedValue.showsReset(mixed, onResetMixed, enabled)
     val fieldFocus = remember { FocusRequester() }
-    // The caller's modifier is the field's, as it always was: its
-    // description, tag and size land on the one TalkBack stop. The column
-    // only stacks the reset and the message under it.
+    // The caller's modifier is the field's, as it always was: its tag and
+    // size are the one TalkBack stop's, and its description is said there.
+    // The column only stacks the reset and the message under it.
     Column(verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing75)) {
     Row(
         modifier = modifier

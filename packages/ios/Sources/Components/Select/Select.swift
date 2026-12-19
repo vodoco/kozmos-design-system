@@ -163,8 +163,10 @@ public extension KozmosSelect where Trigger == KozmosSelectField {
 /// (GAP-153), the mixed label in the placeholder's colour; a chevron at the
 /// end. In error it is edged in danger/600 and its label is the danger text
 /// role, its value as at rest (decision 255); disabled, it is background/100
-/// with foreground/500 words, its label and its edge as enabled, as React's
-/// label is. `label`, as KozmosInput's, is drawn over the
+/// with foreground/500 words and chevron, its label and its edge as enabled,
+/// the input border at rest and danger/600 in error, as React's label is.
+/// React's disabled trigger is `disabled:opacity-50` over the whole field,
+/// edge and all; Compose's draws as this one does. `label`, as KozmosInput's, is drawn over the
 /// field and names it: VoiceOver reads one element, the property's name, then
 /// its value, the choice, the placeholder or the mixed label.
 public struct KozmosSelectField: View {

@@ -309,6 +309,12 @@ and keep `error` for the look alone: the same edge and the words under the field
 hears as the field's hint and TalkBack as its error. Compose's label comes from `KozmosFieldWrapper`;
 give the words to the trigger or to the wrapper, not both, or they are drawn twice.
 
+Disabled, the platforms draw the trigger differently. React's is `disabled:opacity-50` over the whole
+field: its fill, its words, its chevron and its edge, the input border or danger 600, at half. SwiftUI's
+and Compose's fill it background 100, draw its words and chevron in foreground 500, and keep its edge
+whole, the input border at rest and danger 600 in error. On every platform the words under it keep
+the status.
+
 <PlatformSnippets
     react={`
 import {
