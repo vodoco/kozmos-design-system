@@ -2217,16 +2217,20 @@ final class InteractionTests: XCTestCase {
     /// React's `<label htmlFor>` names the field, with words typed in them.
     /// The text area had no name at all, and the search was named by its
     /// placeholder, its label a caption beside it. A search with no label is
-    /// named as it was.
+    /// named as it was. The label is the element's name and the typed words
+    /// its value, each its own: VoiceOver says the name, then the words, and
+    /// the name never stands in for them.
     func testALabelledTextareaAndSearchAreNamedByTheirLabels() {
         launch("field-names")
         let area = app.textViews["Feedback"]
         XCTAssertTrue(area.waitForExistence(timeout: 3),
                       "the text area is not named Feedback: \(app.textViews.allElementsBoundByIndex.map(\.label))")
-        XCTAssertEqual(area.value as? String, "The lift was out")
+        XCTAssertEqual(area.label, "Feedback", "the text area's name")
+        XCTAssertEqual(area.value as? String, "The lift was out", "the text area's value is not its words")
         let search = app.textFields["Destination"]
         XCTAssertTrue(search.exists, "the search is not named Destination: \(app.textFields.allElementsBoundByIndex.map(\.label))")
-        XCTAssertEqual(search.value as? String, "Gate 12")
+        XCTAssertEqual(search.label, "Destination", "the search's name")
+        XCTAssertEqual(search.value as? String, "Gate 12", "the search's value is not its words")
         XCTAssertEqual(app.textFields.count, 2, "the two searches are not two fields")
         XCTAssertNotEqual(app.textFields.element(boundBy: 1).label, "Destination", "the unlabelled search took the label")
     }
