@@ -49,31 +49,45 @@ final class KozmosFieldDisabledStatusTests: XCTestCase {
     /// the flag in error and the message as their words. Select's label is
     /// its field's, and its message is under the menu ImageRenderer leaves
     /// out, so each is drawn on its own.
+    ///
+    /// Each closure is typed `Draw` on its own, and Input's family is appended
+    /// after: as one literal of untyped closures joined to a `map` by `+`,
+    /// Xcode 26.6's type checker (CI's) gave up on it ("unable to type-check
+    /// this expression in reasonable time"), which Xcode 27 does not.
     @MainActor private var parts: [(name: String, statuses: [KozmosInputStatus], draw: Draw)] {
         let all: [KozmosInputStatus] = [.warning, .success, .error]
-        return [
-            ("Search", [.error], { s, l, m in
-                AnyView(KozmosSearch(text: .constant(""), label: l, error: s == .error, errorMessage: m).disabled(true))
-            }),
-            ("Slider", [.error], { s, l, m in
-                AnyView(KozmosSlider(value: .constant(0.4), label: l, error: s == .error, errorMessage: m).disabled(true))
-            }),
-            ("SegmentedControl", [.error], { s, l, m in
-                AnyView(KozmosSegmentedControl(selection: .constant(0), items: ["Walk", "Lift"], disabled: true, label: l,
-                                               error: s == .error, errorMessage: m))
-            }),
-            ("Select", [.error], { s, l, m in
-                if let m {
-                    return AnyView(KozmosSelect(value: "Level 2", placeholder: "Choose a floor", disabled: true,
-                                                error: s == .error, errorMessage: m) { EmptyView() })
-                }
-                return AnyView(KozmosSelectField(value: nil, placeholder: "Choose a floor", label: l, disabled: true,
-                                                 error: s == .error))
-            }),
-            ("FileUpload", all, { s, l, m in
-                AnyView(KozmosFileUpload(label: l, helperText: m, status: s).disabled(true))
-            }),
-        ] + inputFamily.map { ($0.name, all, $0.draw) }
+        let search: Draw = { s, l, m in
+            AnyView(KozmosSearch(text: .constant(""), label: l, error: s == .error, errorMessage: m).disabled(true))
+        }
+        let slider: Draw = { s, l, m in
+            AnyView(KozmosSlider(value: .constant(0.4), label: l, error: s == .error, errorMessage: m).disabled(true))
+        }
+        let segmented: Draw = { s, l, m in
+            AnyView(KozmosSegmentedControl(selection: .constant(0), items: ["Walk", "Lift"], disabled: true, label: l,
+                                           error: s == .error, errorMessage: m))
+        }
+        let select: Draw = { s, l, m in
+            if let m {
+                return AnyView(KozmosSelect(value: "Level 2", placeholder: "Choose a floor", disabled: true,
+                                            error: s == .error, errorMessage: m) { EmptyView() })
+            }
+            return AnyView(KozmosSelectField(value: nil, placeholder: "Choose a floor", label: l, disabled: true,
+                                             error: s == .error))
+        }
+        let fileUpload: Draw = { s, l, m in
+            AnyView(KozmosFileUpload(label: l, helperText: m, status: s).disabled(true))
+        }
+        var parts: [(name: String, statuses: [KozmosInputStatus], draw: Draw)] = [
+            ("Search", [.error], search),
+            ("Slider", [.error], slider),
+            ("SegmentedControl", [.error], segmented),
+            ("Select", [.error], select),
+            ("FileUpload", all, fileUpload),
+        ]
+        for member in inputFamily {
+            parts.append((name: member.name, statuses: all, draw: member.draw))
+        }
+        return parts
     }
 
     /// Input's family, disabled, `m` its helper text, in the status's role.
