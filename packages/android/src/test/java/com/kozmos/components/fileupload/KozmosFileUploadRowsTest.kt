@@ -271,6 +271,12 @@ class KozmosFileUploadRowsTest {
 
     @Test fun theFilesHeldAreReactsRows() {
         val wrong = mutableListOf<String>()
+        // Drawn first, before any live run: drawn between them, the
+        // snapshots left every later class's settled-semantics read in the
+        // same JVM without frames (FloorPopupHostTest, KozmosTreeRowsTest).
+        val files = listOf(false, true).associateWith { dark ->
+            fileGlyph(dark, (if (dark) KozmosColorsDark.primitivesColorsTheme600 else KozmosColors.primitivesColorsTheme600).toArgb())
+        }
         for (dark in listOf(false, true)) {
             val tokens = if (dark) "dark" else "light"
             val page = (if (dark) KozmosColorsDark.semanticsSurface0 else KozmosColors.semanticsSurface0).toArgb()
@@ -326,7 +332,7 @@ class KozmosFileUploadRowsTest {
                         // Pointr's file-01, React's File01: the pixels it
                         // shares with the glyph drawn alone, of all either draws.
                         val shape = icon.map { (x, y) -> (x - iconLeft) to (y - iconTop) }.toSet()
-                        val file = fileGlyph(dark, theme)
+                        val file = files.getValue(dark)
                         val shared = (shape intersect file).size.toFloat() / (shape union file).size
                         if (shared < 0.85f) wrong += "$at: $r's icon is not Pointr's file-01: ${(shared * 100).toInt()}% of their pixels shared"
                     }
