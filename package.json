@@ -168,7 +168,8 @@
     "product:consumer:check": "node scripts/check-product-consumer.mjs",
     "native:check": "node scripts/check-native-builds.mjs",
     "native:check:ios": "node scripts/check-native-builds.mjs ios",
-    "native:check:android": "node scripts/check-native-builds.mjs android"
+    "native:check:android": "node scripts/check-native-builds.mjs android",
+    "native:props:check": "node scripts/check-native-prop-parity.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.11.1",

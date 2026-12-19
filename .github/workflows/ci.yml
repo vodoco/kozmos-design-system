@@ -207,6 +207,11 @@ jobs:
       - name: Verify Component Variant Parity
         run: node --test scripts/skills/variant-parity.test.mjs && pnpm components:variant:check
 
+      # The props a React part takes and a native lacks by name, each recorded
+      # as an idiom, a decided difference or a gap with its register row.
+      - name: Verify Native Prop Parity
+        run: node --test scripts/lib/native-prop-parity.test.mjs && pnpm native:props:check
+
       - name: Verify Native POI Fixtures Match Storybook
         run: node --import tsx scripts/sync-ios-poi-examples.mjs
 
