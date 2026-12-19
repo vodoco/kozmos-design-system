@@ -19,6 +19,89 @@ final class KozmosFieldStateTests: XCTestCase {
         XCTAssertEqual(otp.accessibilityHint, "6 digits. Read only. Wrong code.")
         XCTAssertEqual(KozmosOTPInput(value: .constant("")).accessibilityHint, "6 digits")
     }
+
+    /// GAP-375: Textarea, Search, Slider and SegmentedControl are in error as
+    /// React's `error` is, a flag or words; with words, VoiceOver hears them
+    /// on the part, as its hint (on each option of a SegmentedControl).
+    func testTheFourPartsInErrorSayTheirWordsOnThePart() {
+        let words = "Choose a level."
+        let hints: [(String, (Bool, String?) -> (inError: Bool, hint: String))] = [
+            ("Textarea", { let p = KozmosTextarea(text: .constant(""), error: $0, errorMessage: $1); return (p.inError, p.fieldHint) }),
+            ("Search", { let p = KozmosSearch(text: .constant(""), error: $0, errorMessage: $1); return (p.inError, p.fieldHint) }),
+            ("Slider", { let p = KozmosSlider(value: .constant(0.5), error: $0, errorMessage: $1); return (p.inError, p.fieldHint) }),
+            ("SegmentedControl", {
+                let p = KozmosSegmentedControl(selection: .constant(0), items: ["Walk", "Lift"], error: $0, errorMessage: $1)
+                return (p.inError, p.optionHint)
+            }),
+        ]
+        for (name, part) in hints {
+            XCTAssertEqual(part(false, nil).inError, false, "\(name) is in error at rest")
+            XCTAssertEqual(part(false, nil).hint, "", "\(name) says something at rest")
+            XCTAssertEqual(part(true, nil).inError, true, "\(name): the flag does not put it in error")
+            XCTAssertEqual(part(true, nil).hint, "", "\(name): the flag alone says something")
+            XCTAssertEqual(part(false, words).inError, true, "\(name): words do not put it in error")
+            XCTAssertEqual(part(false, words).hint, words, "\(name) does not say its words")
+            XCTAssertEqual(part(false, "").inError, false, "\(name): empty words put it in error")
+        }
+    }
+
+    /// GAP-375: in error, each part is edged in danger 600 and its range, its
+    /// ring and its chosen option's words take the error, as React's do.
+    @MainActor func testTheFourPartsInErrorTakeTheDangerEdge() throws {
+        let danger = KozmosColors.primitivesColorsEmotionalDanger600
+        try assertSameColour(KozmosTextarea(text: .constant(""), error: true).edgeColor, danger, "Textarea's edge in error")
+        try assertSameColour(KozmosTextarea(text: .constant("")).edgeColor, KozmosColors.semanticsBorderInput, "Textarea's edge at rest")
+        try assertSameColour(KozmosSearch(text: .constant(""), errorMessage: "No match.").edgeColor, danger, "Search's edge in error")
+        try assertSameColour(KozmosSearch(text: .constant("")).edgeColor, KozmosColors.semanticsBorderInput, "Search's edge at rest")
+        try assertSameColour(KozmosSlider(value: .constant(0.5), error: true).rangeColor, danger, "Slider's range in error")
+        try assertSameColour(KozmosSlider(value: .constant(0.5), error: true).ringColor, danger, "Slider's ring in error")
+        try assertSameColour(KozmosSlider(value: .constant(0.5)).rangeColor, KozmosColors.primitivesColorsTheme600, "Slider's range at rest")
+        try assertSameColour(KozmosSlider(value: .constant(0.5)).ringColor, .clear, "Slider's ring at rest")
+        let segmented = KozmosSegmentedControl(selection: .constant(0), items: ["Walk", "Lift"], error: true)
+        try assertSameColour(segmented.edgeColor, danger, "SegmentedControl's edge in error")
+        XCTAssertEqual(segmented.edgeWidth, 2)
+        try assertSameColour(segmented.selectedForeground, KozmosColors.semanticsEmotionDangerText, "SegmentedControl's chosen words in error")
+        let resting = KozmosSegmentedControl(selection: .constant(0), items: ["Walk", "Lift"])
+        try assertSameColour(resting.edgeColor, KozmosColors.primitivesColorsBackground200, "SegmentedControl's edge at rest")
+        XCTAssertEqual(resting.edgeWidth, 1)
+        try assertSameColour(resting.selectedForeground, KozmosColors.primitivesColorsForeground0, "SegmentedControl's chosen words at rest")
+    }
+
+    /// GAP-377: Select's words are said on its trigger, as its hint; the
+    /// flag alone keeps the edge and says nothing.
+    func testSelectSaysItsWordsOnItsTrigger() {
+        let worded = KozmosSelect(value: nil, placeholder: "Choose a floor", errorMessage: "Choose a floor.") { EmptyView() }
+        XCTAssertEqual(worded.shownMessage, "Choose a floor.")
+        XCTAssertEqual(worded.triggerHint, "Choose a floor.")
+        let flagged = KozmosSelect(value: nil, placeholder: "Choose a floor", error: true) { EmptyView() }
+        XCTAssertNil(flagged.shownMessage)
+        XCTAssertEqual(flagged.triggerHint, "")
+    }
+
+    /// GAP-376: FileUpload's status, its message and its names, as React's:
+    /// a refused pick, then the product's words, then its helper text; the
+    /// drop area named its browse words and its label.
+    @MainActor func testFileUploadsStatusMessageAndNames() throws {
+        let helped = KozmosFileUpload(helperText: "PNG or SVG.", status: .warning)
+        XCTAssertEqual(helped.resolvedStatus, .warning)
+        XCTAssertEqual(helped.message, "PNG or SVG.")
+        try assertSameColour(helped.statusEdge, KozmosColors.primitivesColorsEmotionalAlert800, "warning's edge")
+        XCTAssertEqual(helped.triggerHint, "PNG or SVG.")
+        let success = KozmosFileUpload(status: .success)
+        try assertSameColour(success.statusEdge, KozmosColors.primitivesColorsEmotionalSuccess800, "success's edge")
+        let worded = KozmosFileUpload(helperText: "PNG or SVG.", status: .success, errorMessage: "Upload a logo.")
+        XCTAssertEqual(worded.resolvedStatus, .error)
+        XCTAssertEqual(worded.message, "Upload a logo.")
+        try assertSameColour(worded.statusEdge, KozmosColors.primitivesColorsEmotionalDanger600, "error's edge")
+        XCTAssertEqual(KozmosFileUpload(error: true).resolvedStatus, .error)
+        XCTAssertNil(KozmosFileUpload().statusEdge)
+        XCTAssertEqual(KozmosFileUpload().resolvedStatus, .default)
+        let refused = KozmosFileUpload(holding: [], refusal: "Select up to 3 files.", errorMessage: "Upload a logo.")
+        XCTAssertEqual(refused.resolvedStatus, .error)
+        XCTAssertEqual(refused.message, "Select up to 3 files.", "a refused pick is not said first")
+        XCTAssertEqual(KozmosFileUpload(browseLabel: "Add logo", label: "Client logo").triggerName, "Add logo: Client logo")
+        XCTAssertEqual(KozmosFileUpload(browseLabel: "Add logo").triggerName, "Add logo")
+    }
 }
 
 // No hosted test reads the hint off a SwiftUI text field: the accessibility

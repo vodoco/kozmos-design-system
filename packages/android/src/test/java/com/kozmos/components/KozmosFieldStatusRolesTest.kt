@@ -14,8 +14,18 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.activity.compose.LocalActivityResultRegistryOwner
+import androidx.activity.result.ActivityResultRegistry
+import androidx.activity.result.ActivityResultRegistryOwner
+import androidx.activity.result.contract.ActivityResultContract
+import androidx.core.app.ActivityOptionsCompat
 import androidx.compose.ui.unit.dp
 import com.kozmos.components.checkbox.KozmosCheckbox
+import com.kozmos.components.fileupload.KozmosFileUpload
+import com.kozmos.components.search.KozmosSearch
+import com.kozmos.components.segmentedcontrol.KozmosSegmentedControl
+import com.kozmos.components.slider.KozmosSlider
+import com.kozmos.components.textarea.KozmosTextarea
 import com.kozmos.components.chipinput.KozmosChipInput
 import com.kozmos.components.colorpicker.KozmosColorPicker
 import com.kozmos.components.combobox.KozmosCombobox
@@ -58,7 +68,10 @@ import org.junit.Test
  *
  * Each field is drawn in each status, light and dark: with a label alone, and
  * with a message alone, each in the role; and with neither, when it draws
- * nothing in the role at all.
+ * nothing in the role at all. Textarea, Search, Slider, SegmentedControl
+ * (GAP-375) and Select (GAP-377) take error alone, a flag or words, and are
+ * given the flag and their message as their words; FileUpload takes every
+ * status (GAP-376).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 class KozmosFieldStatusRolesTest {
@@ -86,8 +99,17 @@ class KozmosFieldStatusRolesTest {
         val edged: Boolean,
         /** Whether it draws a label and a message of its own. */
         val worded: Boolean = true,
+        /** Whether it takes error alone: no warning, no success. */
+        val errorOnly: Boolean = false,
         val draw: @Composable (KozmosInputStatus, String?, String?) -> Unit
     )
+
+    /** No picker: FileUpload only needs one to be drawn. */
+    private val noPicker = object : ActivityResultRegistryOwner {
+        override val activityResultRegistry = object : ActivityResultRegistry() {
+            override fun <I, O> onLaunch(requestCode: Int, contract: ActivityResultContract<I, O>, input: I, options: ActivityOptionsCompat?) {}
+        }
+    }
 
     /** Each field, given a status, a label and a message. */
     private val fields: List<Field> = listOf(
@@ -112,12 +134,34 @@ class KozmosFieldStatusRolesTest {
                 helperText = m, status = s)
         },
         Field("FieldWrapper", false) { s, l, m -> KozmosFieldWrapper(label = l, status = s, helperText = m) { Text("Level 2") } },
-        // Compose's Select has no label and no message: its value and its
-        // edge, in error.
-        Field("Select", true, worded = false) { s, _, _ ->
-            KozmosSelect(expanded = false, onExpandedChange = {}, trigger = {
-                KozmosSelectTrigger(value = "Level 2", placeholder = "Choose a floor", error = s == KozmosInputStatus.Error)
-            }) {}
+        // Compose's Select has no label of its own, a FieldWrapper's: its
+        // message, under the trigger (GAP-377), and its edge, in error.
+        Field("Select", true, errorOnly = true) { s, l, m ->
+            KozmosFieldWrapper(label = l, error = s == KozmosInputStatus.Error) {
+                KozmosSelect(expanded = false, onExpandedChange = {}, trigger = {
+                    KozmosSelectTrigger(value = "Level 2", placeholder = "Choose a floor", error = s == KozmosInputStatus.Error, errorMessage = m)
+                }) {}
+            }
+        },
+        Field("Textarea", true, errorOnly = true) { s, l, m ->
+            KozmosTextarea(value = "Lift", onValueChange = {}, label = l, error = s == KozmosInputStatus.Error, errorMessage = m)
+        },
+        Field("Search", true, errorOnly = true) { s, l, m ->
+            KozmosSearch(value = "Lift", onValueChange = {}, label = l, error = s == KozmosInputStatus.Error, errorMessage = m)
+        },
+        Field("Slider", true, errorOnly = true) { s, l, m ->
+            KozmosSlider(value = 0.4f, onValueChange = {}, label = l, error = s == KozmosInputStatus.Error, errorMessage = m)
+        },
+        // Its chosen option's words are the danger text role in error, as
+        // React's: left out of the test with no label and no message.
+        Field("SegmentedControl", true, errorOnly = true) { s, l, m ->
+            KozmosSegmentedControl(options = listOf("Walk", "Lift"), selectedIndex = 0, onOptionSelected = {}, label = l,
+                error = s == KozmosInputStatus.Error, errorMessage = m)
+        },
+        Field("FileUpload", true) { s, l, m ->
+            CompositionLocalProvider(LocalActivityResultRegistryOwner provides noPicker) {
+                KozmosFileUpload(label = l, helperText = m, status = s) {}
+            }
         }
     )
 
@@ -152,6 +196,7 @@ class KozmosFieldStatusRolesTest {
             val theme = if (dark) "dark" else "light"
             for (field in fields) {
                 for (status in statuses) {
+                    if (field.errorOnly && status.status != KozmosInputStatus.Error) continue
                     if (field.worded) {
                         val (labelled, inks) = draw(dark, listOf(status.words, status.edge)) { field.draw(status.status, "Floor", null) }
                         val label = inks(labelled, inks[0], 12)
@@ -160,7 +205,7 @@ class KozmosFieldStatusRolesTest {
                         val message = inks(messaged, inks[0], 12)
                         if (message <= 10) wrong += "${field.name}, ${status.status}, $theme: $message pixels of the text role ${DrawnPixels.hex(inks[0])} in its message"
                     }
-                    if (field.edged && (field.worded || status.status == KozmosInputStatus.Error)) {
+                    if (field.edged) {
                         val (drawn, inks) = draw(dark, listOf(status.edge)) { field.draw(status.status, "Floor", null) }
                         val edge = inks(drawn, inks[0], 6)
                         if (edge <= 10) wrong += "${field.name}, ${status.status}, $theme: $edge pixels of its edge's step ${DrawnPixels.hex(inks[0])}"
@@ -176,16 +221,17 @@ class KozmosFieldStatusRolesTest {
      * status's text role: its typed value, its digits, its password toggle,
      * its steppers' glyphs, its chevron and its placeholder are as at rest.
      * DateRangePicker is left out: its two ends carry labels of their own,
-     * "Start" and "End", which are the role. ChipInput's typed text is
+     * "Start" and "End", which are the role; so is SegmentedControl, whose
+     * chosen option's words are, as React's. ChipInput's typed text is
      * Combobox's and MultiSelect's colour, `selectionFieldColors`.
      */
     @Test fun withNoLabelAndNoMessageAFieldDrawsNothingInTheTextRole() {
         val wrong = mutableListOf<String>()
         for (dark in listOf(false, true)) {
             val theme = if (dark) "dark" else "light"
-            for (field in fields.filter { it.name != "DateRangePicker" }) {
+            for (field in fields.filter { it.name != "DateRangePicker" && it.name != "SegmentedControl" }) {
                 for (status in statuses) {
-                    if (!field.worded && status.status != KozmosInputStatus.Error) continue
+                    if (field.errorOnly && status.status != KozmosInputStatus.Error) continue
                     val (drawn, inks) = draw(dark, listOf(status.words)) { field.draw(status.status, null, null) }
                     val words = inks(drawn, inks[0], 12)
                     if (words > 3) wrong += "${field.name}, ${status.status}, $theme: $words pixels of the text role ${DrawnPixels.hex(inks[0])} with no label and no message"
@@ -193,6 +239,36 @@ class KozmosFieldStatusRolesTest {
             }
         }
         assertEquals("fields that draw something other than the label and the message in the status's text role", emptyList<String>(), wrong)
+    }
+
+    /**
+     * A SegmentedControl in error words its chosen option in the danger text
+     * role, as React's `data-[state=on]:text-destructive-text`, with no label
+     * and no message, by the flag or by words (GAP-375); at rest it draws
+     * none; and its label is the role too, past the option's words.
+     */
+    @Test fun aSegmentedControlInErrorWordsItsChosenOptionInTheDangerTextRole() {
+        val danger: @Composable () -> Color = { KozmosThemeTokens.semanticsEmotionDangerText }
+        val wrong = mutableListOf<String>()
+        fun segmented(label: String? = null, error: Boolean = false, errorMessage: String? = null): @Composable () -> Unit = {
+            KozmosSegmentedControl(options = listOf("Walk", "Lift"), selectedIndex = 0, onOptionSelected = {}, label = label,
+                error = error, errorMessage = errorMessage)
+        }
+        for (dark in listOf(false, true)) {
+            val theme = if (dark) "dark" else "light"
+            val (flagged, ink) = draw(dark, listOf(danger), segmented(error = true))
+            val flag = inks(flagged, ink[0], 12)
+            if (flag <= 10) wrong += "the flag, $theme: $flag pixels of the danger text role in the chosen option"
+            // The message is the role as well: the option's words alone are
+            // what the flag draws, so the words must draw more.
+            val worded = inks(draw(dark, emptyList(), segmented(errorMessage = "Choose one.")).first, ink[0], 12)
+            if (worded <= flag + 10) wrong += "words, $theme: $worded pixels of the danger text role, $flag with the flag alone"
+            val rest = inks(draw(dark, emptyList(), segmented()).first, ink[0], 12)
+            if (rest > 3) wrong += "at rest, $theme: $rest pixels of the danger text role"
+            val labelled = inks(draw(dark, emptyList(), segmented(label = "Route", error = true)).first, ink[0], 12)
+            if (labelled <= flag + 10) wrong += "labelled, $theme: $labelled pixels of the danger text role, $flag without the label"
+        }
+        assertEquals("a SegmentedControl in error whose chosen option or label is not the danger text role", emptyList<String>(), wrong)
     }
 
     /**

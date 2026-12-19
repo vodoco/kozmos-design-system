@@ -13,6 +13,12 @@ import XCTest
 /// A text field's own value is an AppKit view here, which `ImageRenderer`
 /// leaves out: the label, the message, the edge and every other word or
 /// glyph are SwiftUI's, and the value's colour is read from the field.
+/// Textarea's text view, Search's field, Slider's track and thumb and the
+/// menu Select opens from are AppKit's too: their edges, rings, labels and
+/// messages are SwiftUI's.
+///
+/// Textarea, Search, Slider, SegmentedControl and Select take error alone, a
+/// flag or words (GAP-375, GAP-377); FileUpload every status (GAP-376).
 final class KozmosFieldStatusRolesTests: XCTestCase {
     private struct Status {
         let status: KozmosInputStatus
@@ -38,7 +44,8 @@ final class KozmosFieldStatusRolesTests: XCTestCase {
     private typealias Draw = (KozmosInputStatus, String?, String?) -> AnyView
 
     /// Each field, given a status, a label and a message, and whether it
-    /// draws its edge in the status. Select takes error alone.
+    /// draws its edge in the status. The error-only parts are given the flag
+    /// in error and the message as their words.
     @MainActor private var fields: [(name: String, edged: Bool, statuses: [KozmosInputStatus], draw: Draw)] {
         let day = Date(timeIntervalSince1970: 1_769_299_200)
         let all: [KozmosInputStatus] = [.warning, .success, .error]
@@ -55,12 +62,34 @@ final class KozmosFieldStatusRolesTests: XCTestCase {
             ("TimePicker", false, all, { AnyView(KozmosTimePicker(selection: .constant(day), label: $1 ?? "", helperText: $2, status: $0)) }),
             ("DateRangePicker", false, all, { AnyView(KozmosDateRangePicker(label: $1, helperText: $2, status: $0)) }),
             ("FieldWrapper", false, all, { AnyView(KozmosFieldWrapper(label: $1, status: $0, helperText: $2) { Text("Level 2") }) }),
-            // SwiftUI's Select has no message: its label and its edge. Named,
-            // it shows its placeholder, so its value cannot stand in for its
-            // label; unnamed, its value.
-            ("Select", true, [.error], { s, label, _ in
-                AnyView(KozmosSelectField(value: label == nil ? "Level 2" : nil, placeholder: "Choose a floor", label: label, error: s == .error))
+            // Select's label and edge are its field's; its message is under
+            // the menu it opens from (GAP-377), drawn here without the menu,
+            // which ImageRenderer leaves out. Named, it shows its
+            // placeholder, so its value cannot stand in for its label;
+            // unnamed, its value.
+            ("Select", true, [.error], { s, label, message in
+                if let message {
+                    return AnyView(KozmosSelect(value: "Level 2", placeholder: "Choose a floor", error: s == .error,
+                                                errorMessage: message) { EmptyView() })
+                }
+                return AnyView(KozmosSelectField(value: label == nil ? "Level 2" : nil, placeholder: "Choose a floor", label: label, error: s == .error))
             }),
+            ("Textarea", true, [.error], { s, l, m in
+                AnyView(KozmosTextarea(text: .constant("Lift"), label: l, error: s == .error, errorMessage: m))
+            }),
+            ("Search", true, [.error], { s, l, m in
+                AnyView(KozmosSearch(text: .constant("Lift"), label: l, error: s == .error, errorMessage: m))
+            }),
+            ("Slider", true, [.error], { s, l, m in
+                AnyView(KozmosSlider(value: .constant(0.4), label: l, error: s == .error, errorMessage: m))
+            }),
+            // Its chosen option's words are the danger text role in error, as
+            // React's: left out of the test with no label and no message.
+            ("SegmentedControl", true, [.error], { s, l, m in
+                AnyView(KozmosSegmentedControl(selection: .constant(0), items: ["Walk", "Lift"], label: l,
+                                               error: s == .error, errorMessage: m))
+            }),
+            ("FileUpload", true, all, { s, l, m in AnyView(KozmosFileUpload(label: l, helperText: m, status: s)) }),
         ]
     }
 
@@ -92,7 +121,7 @@ final class KozmosFieldStatusRolesTests: XCTestCase {
                     if label <= 10 {
                         wrong.append("\(field.name), \(status.name), \(theme): \(label) pixels of the text role in its label")
                     }
-                    if field.name != "Select" {
+                    do {
                         let messaged = try draw(field.draw(status.status, nil, "Check this value."), in: scheme)
                         let message = try count(messaged, status.words, in: scheme, tolerance: 12)
                         if message <= 10 {
@@ -115,12 +144,13 @@ final class KozmosFieldStatusRolesTests: XCTestCase {
     /// status's text role: its value, its password toggle, its steppers'
     /// glyphs, its chevron and its placeholder are as at rest. DateRangePicker
     /// is left out: its two ends carry labels of their own, "Start" and
-    /// "End", which are the role.
+    /// "End", which are the role; so is SegmentedControl, whose chosen
+    /// option's words are, as React's.
     @MainActor func testWithNoLabelAndNoMessageAFieldDrawsNothingInTheTextRole() throws {
         var wrong: [String] = []
         for scheme in [ColorScheme.light, .dark] {
             let theme = scheme == .dark ? "dark" : "light"
-            for field in fields where field.name != "DateRangePicker" {
+            for field in fields where !["DateRangePicker", "SegmentedControl"].contains(field.name) {
                 for status in statuses where field.statuses.contains(status.status) {
                     let drawn = try draw(field.draw(status.status, nil, nil), in: scheme)
                     let words = try count(drawn, status.words, in: scheme, tolerance: 12)
@@ -131,6 +161,41 @@ final class KozmosFieldStatusRolesTests: XCTestCase {
             }
         }
         XCTAssertEqual(wrong, [], "fields that draw something other than the label and the message in the status's text role")
+    }
+
+    /// A SegmentedControl in error words its chosen option in the danger text
+    /// role, as React's `data-[state=on]:text-destructive-text` does, with
+    /// no label and no message (GAP-375); at rest, foreground 0.
+    @MainActor func testASegmentedControlInErrorWordsItsChosenOptionInTheDangerTextRole() throws {
+        var wrong: [String] = []
+        for scheme in [ColorScheme.light, .dark] {
+            let theme = scheme == .dark ? "dark" : "light"
+            for (name, view) in [
+                ("the flag", KozmosSegmentedControl(selection: .constant(0), items: ["Walk", "Lift"], error: true)),
+                ("words", KozmosSegmentedControl(selection: .constant(0), items: ["Walk", "Lift"], errorMessage: "Choose one.")),
+            ] {
+                XCTAssertTrue(view.inError, "\(name) does not put it in error")
+                // The words drawn with the message are the message's: count
+                // the option's alone, under a frame that ends at the track.
+                let drawn = try draw(view.frame(height: 40, alignment: .top).clipped(), in: scheme)
+                let words = try count(drawn, KozmosColors.semanticsEmotionDangerText, in: scheme, tolerance: 12)
+                if words <= 10 { wrong.append("\(name), \(theme): \(words) pixels of the danger text role in the chosen option") }
+            }
+            let rest = try draw(KozmosSegmentedControl(selection: .constant(0), items: ["Walk", "Lift"]), in: scheme)
+            let words = try count(rest, KozmosColors.semanticsEmotionDangerText, in: scheme, tolerance: 12)
+            if words > 3 { wrong.append("at rest, \(theme): \(words) pixels of the danger text role") }
+            // Its label is the role too, past the chosen option's words.
+            let flagged = try count(
+                try draw(KozmosSegmentedControl(selection: .constant(0), items: ["Walk", "Lift"], error: true), in: scheme),
+                KozmosColors.semanticsEmotionDangerText, in: scheme, tolerance: 12)
+            let labelled = try count(
+                try draw(KozmosSegmentedControl(selection: .constant(0), items: ["Walk", "Lift"], label: "Floor", error: true), in: scheme),
+                KozmosColors.semanticsEmotionDangerText, in: scheme, tolerance: 12)
+            if labelled <= flagged + 10 {
+                wrong.append("labelled, \(theme): \(labelled) pixels of the danger text role, \(flagged) without the label")
+            }
+        }
+        XCTAssertEqual(wrong, [], "a SegmentedControl in error whose chosen option is not the danger text role")
     }
 
     /// A text field's typed value, which `ImageRenderer` leaves out, read from
