@@ -600,7 +600,14 @@ final class KozmosManoeuvreCardTests: XCTestCase {
                        "288: the instruction's capital is \(drawn.capHeight) tall, not 20 points' \(compact.capHeight)")
         XCTAssertEqual(drawn.instructionInset, 16 + 32 + 12, accuracy: 2,
                        "288: the instruction starts \(drawn.instructionInset) in: not after a 32 box")
-        XCTAssertLessThanOrEqual(drawn.glyphWidth, 24.5, "288: the arrow is drawn \(drawn.glyphWidth) wide, past its 24")
+        // The arrow is the 24 glyph, bounded on both sides: the hard right's
+        // artwork is inset on its grid, so at 24 its ink is some 22 wide, and
+        // at 22, the glyph's size before, some 20. Two pixels either side of
+        // the 24 glyph's own ink take the edges the colour match leaves out.
+        let ink = try XCTUnwrap(KozmosPointrGlyph.wayfinding("wf-hard-right"), "no hard right")
+            .path(in: CGRect(x: 0, y: 0, width: 24, height: 24)).cgPath.boundingBoxOfPath.width
+        XCTAssertEqual(drawn.glyphWidth, ink, accuracy: 0.75,
+                       "288: the arrow is drawn \(drawn.glyphWidth) wide, not the 24 glyph's \(ink)")
         // Ten Ds are some 7 points wider at 15 than at 14: the drawn detail
         // is nearer 14's width.
         let at14 = Self.detailWidth(at: 14), at15 = Self.detailWidth(at: 15)
