@@ -30,6 +30,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.kozmos.tokens.KozmosThemeTokens
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import com.kozmos.components.heading.KozmosHeadingLevel
 
 enum class AlertStatus {
     Default, Info, Success, Warning, Error
@@ -127,19 +130,26 @@ fun KozmosAlertContent(
  * [color] unspecified, the default, is the colour of the alert the title is
  * in, as Figma draws it: foreground/0 in a default alert. It was
  * foreground/100 in every alert until 2026-10-20.
+ *
+ * [level], React's AlertTitle `level`: null, the default, is React's `none`,
+ * a paragraph, as an alert in a list or a toast is not a region of the
+ * page; any level makes the title a heading to TalkBack (decision 270).
+ * Compose's heading has no rank, so every level reads alike (decision 263).
  */
 @Composable
 fun KozmosAlertTitle(
     title: String,
     modifier: Modifier = Modifier,
-    color: Color = Color.Unspecified
+    color: Color = Color.Unspecified,
+    // Last, so a call by position still compiles.
+    level: KozmosHeadingLevel? = null
 ) {
     Text(
         text = title,
         style = MaterialTheme.typography.titleMedium,
         fontWeight = FontWeight.Bold,
         color = color.takeOrElse { alertForegroundColor(LocalKozmosAlertStatus.current) },
-        modifier = modifier
+        modifier = if (level != null) modifier.semantics { heading() } else modifier
     )
 }
 
