@@ -171,6 +171,34 @@ export function imageCropperReframe(
 }
 
 /**
+ * A controlled frame held to this ratio's largest frame (`base`). A value
+ * in the ratio's shape (within 1%, as an owner may round it) is held as it
+ * is, its corner and zoom kept. One in another shape, as a value set for
+ * the ratio before, is re-framed as an uncontrolled frame is, the same zoom
+ * about the same middle, so a controlled cropper and an uncontrolled one
+ * frame alike (GAP-320).
+ */
+export function imageCropperControlled(
+  natural: ImageCropperSize,
+  base: ImageCropperSize,
+  ratio: number,
+  crop: ImageCropperFrame | undefined,
+  maxZoom: number,
+): ImageCropperFrame {
+  if (!crop || !(crop.width > 0) || !(crop.height > 0))
+    return imageCropperNormalise(base, crop, maxZoom);
+  const shape = (crop.width * natural.width) / (crop.height * natural.height);
+  if (Math.abs(shape / ratio - 1) <= 0.01)
+    return imageCropperNormalise(base, crop, maxZoom);
+  return imageCropperReframe(
+    imageCropperBaseFrame(natural, shape),
+    base,
+    crop,
+    maxZoom,
+  );
+}
+
+/**
  * The arrow keys' moves, physical in right to left too: an image does not
  * mirror.
  */

@@ -23,12 +23,12 @@ import {
   IMAGE_CROPPER_ZOOM_CLASS,
   IMAGE_CROPPER_ZOOM_STEP,
   imageCropperBaseFrame,
+  imageCropperControlled,
   imageCropperDragged,
   imageCropperFramedStyle,
   imageCropperGesture,
   imageCropperKey,
   imageCropperMoved,
-  imageCropperNormalise,
   imageCropperPlaceOf,
   imageCropperReframe,
   imageCropperSameFrame,
@@ -157,17 +157,22 @@ export const KozmosImageCropper = defineComponent({
             maxZoom(),
           );
     };
-    const crop = computed<Crop | null>(() =>
-      base.value
-        ? props.value !== undefined
-          ? imageCropperNormalise(
-              base.value,
-              props.value ?? undefined,
-              maxZoom(),
-            )
-          : uncontrolled(inner.value)
-        : null,
-    );
+    // A controlled value, or an uncontrolled frame, made for another ratio
+    // is re-framed alike, as React's: the same zoom about the same middle
+    // (GAP-320).
+    const crop = computed<Crop | null>(() => {
+      const size = loaded();
+      if (!size || !base.value) return null;
+      return props.value !== undefined
+        ? imageCropperControlled(
+            size,
+            base.value,
+            props.aspectRatio,
+            props.value ?? undefined,
+            maxZoom(),
+          )
+        : uncontrolled(inner.value);
+    });
     const zoom = () =>
       base.value && crop.value ? imageCropperZoomOf(base.value, crop.value) : 1;
 
@@ -200,8 +205,10 @@ export const KozmosImageCropper = defineComponent({
       )
         return;
       natural.value = { ...size, src: props.src };
-      const start = imageCropperNormalise(
+      const start = imageCropperControlled(
+        size,
         imageCropperBaseFrame(size, props.aspectRatio),
+        props.aspectRatio,
         props.value === undefined
           ? props.defaultValue
           : (props.value ?? undefined),

@@ -688,6 +688,78 @@ describe(
       heardAlike(drawn);
     });
 
+    it("re-frames a controlled value on a new ratio as an uncontrolled frame is: the same zoom about the same middle (GAP-320)", async () => {
+      // 1600 × 1200 at 1:1, the frame 0.75 × 1 a quarter of its way in: off
+      // centre, at zoom 1.
+      const drawn = await drawBoth(
+        { src: "logo.png", alt: "", aspectRatio: 1 },
+        { controlled: true, start: { x: 0.125, y: 0, width: 0.75, height: 1 } },
+      );
+      await inBoth(drawn, load);
+      await drawn.set({ aspectRatio: 16 / 9 });
+      // Its middle (0.5, 0.5) at zoom 1, at 16:9: the middle 1 × 0.75, as an
+      // uncontrolled cropper draws it, not 0.75 × 0.5625 at its old corner.
+      const middle = { x: 0, y: 0.125, width: 1, height: 0.75 };
+      expect([drawn.heard.react.crop, drawn.heard.vue.crop]).toEqual([
+        [[middle]],
+        [[middle]],
+      ]);
+      expect(
+        frame(drawn.vueHost).querySelector("img")!.getAttribute("style"),
+      ).toContain("width: 100%; height: 133.3333%; left: 0%; top: -16.6667%");
+      alike(drawn);
+      // A value already in the new ratio's shape is held as it is.
+      await drawn.set({ value: { x: 0, y: 0.2, width: 0.75, height: 0.5625 } });
+      expect(
+        frame(drawn.vueHost).querySelector("img")!.getAttribute("style"),
+      ).toContain(
+        "width: 133.3333%; height: 177.7778%; left: 0%; top: -35.5556%",
+      );
+      alike(drawn);
+    });
+
+    it("frames a controlled cropper as an uncontrolled one, there and back again (GAP-320)", async () => {
+      // Each zoomed in and moved off centre at 1:1, then taken to 16:9 and
+      // back, the controlled one's owner committing each frame it reports.
+      const start = { x: 0.3, y: 0.1, width: 0.6, height: 0.8 };
+      const trip = async (drawn: Hosts) => {
+        await inBoth(drawn, load);
+        await drawn.set({ aspectRatio: 16 / 9 });
+        await drawn.set({ aspectRatio: 1 });
+        return drawn.heard;
+      };
+      const free = await trip(
+        await drawBoth({
+          src: "logo.png",
+          alt: "",
+          aspectRatio: 1,
+          defaultValue: start,
+        }),
+      );
+      act(() => reactRoot?.unmount());
+      vueApp?.unmount();
+      document.body.replaceChildren();
+      const held = await trip(
+        await drawBoth(
+          { src: "logo.png", alt: "", aspectRatio: 1 },
+          { controlled: true, start },
+        ),
+      );
+      for (const side of ["react", "vue"] as const) {
+        expect(held[side].crop).toHaveLength(2);
+        expect(free[side].crop).toHaveLength(2);
+        for (const [index, [crop]] of held[side].crop.entries())
+          for (const key of ["x", "y", "width", "height"] as const) {
+            const freeCrop = free[side].crop[index]![0] as typeof start;
+            expect((crop as typeof start)[key]).toBeCloseTo(freeCrop[key], 9);
+          }
+        // Back at 1:1, both frame what they began with.
+        const back = held[side].crop[1]![0] as typeof start;
+        for (const key of ["x", "y", "width", "height"] as const)
+          expect(back[key]).toBeCloseTo(start[key], 9);
+      }
+    });
+
     it("reports a new image and a new ratio, changed together, by imageLoad alone (decision 287)", async () => {
       const drawn = await drawBoth({
         src: "logo.png",

@@ -12,12 +12,12 @@ import {
   IMAGE_CROPPER_ZOOM_CLASS,
   IMAGE_CROPPER_ZOOM_STEP,
   imageCropperBaseFrame,
+  imageCropperControlled,
   imageCropperDragged,
   imageCropperFramedStyle,
   imageCropperGesture,
   imageCropperKey,
   imageCropperMoved,
-  imageCropperNormalise,
   imageCropperPlaceOf,
   imageCropperReframe,
   imageCropperSameFrame,
@@ -104,7 +104,6 @@ export interface ImageCropperProps extends Omit<
 const ZOOM_STEP = IMAGE_CROPPER_ZOOM_STEP;
 const defaultStatus = defaultImageCropperStatus;
 const baseFrame = imageCropperBaseFrame;
-const normalise = imageCropperNormalise;
 const zoomOf = imageCropperZoomOf;
 const sameCrop = imageCropperSameFrame;
 
@@ -168,20 +167,29 @@ const ImageCropper = React.forwardRef<HTMLDivElement, ImageCropperProps>(
 
     const loaded = natural && natural.src === src ? natural : null;
     const base = loaded ? baseFrame(loaded, aspectRatio) : null;
-    const crop = base
-      ? value !== undefined
-        ? normalise(base, value ?? undefined, maxZoom)
-        : inner && loaded
-          ? inner.ratio === aspectRatio
-            ? inner.crop
-            : imageCropperReframe(
-                baseFrame(loaded, inner.ratio),
-                base,
-                inner.crop,
-                maxZoom,
-              )
-          : null
-      : null;
+    // A controlled value, or an uncontrolled frame, made for another ratio
+    // is re-framed alike: the same zoom about the same middle (GAP-320).
+    const crop =
+      base && loaded
+        ? value !== undefined
+          ? imageCropperControlled(
+              loaded,
+              base,
+              aspectRatio,
+              value ?? undefined,
+              maxZoom,
+            )
+          : inner
+            ? inner.ratio === aspectRatio
+              ? inner.crop
+              : imageCropperReframe(
+                  baseFrame(loaded, inner.ratio),
+                  base,
+                  inner.crop,
+                  maxZoom,
+                )
+            : null
+        : null;
     const zoom = base && crop ? zoomOf(base, crop) : 1;
 
     const latest = React.useRef({ onImageLoad, value, defaultValue });
@@ -216,8 +224,10 @@ const ImageCropper = React.forwardRef<HTMLDivElement, ImageCropperProps>(
         )
           return;
         setNatural({ ...size, src });
-        const start = normalise(
+        const start = imageCropperControlled(
+          size,
           baseFrame(size, aspectRatio),
+          aspectRatio,
           latest.current.value === undefined
             ? latest.current.defaultValue
             : (latest.current.value ?? undefined),
