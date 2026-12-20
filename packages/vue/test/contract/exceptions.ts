@@ -281,4 +281,25 @@ export const EXCEPTIONS: Record<string, string> = {
     "v-model:expanded-ids is React's expandedIds with onExpandedChange, a controlled pair whose callback the contract cannot read as one: update:expandedIds carries onExpandedChange's ids at the same moment as expandedChange, which stays; tree.parity.spec.ts holds v-model:expanded-ids to what onExpandedChange hears",
   "KozmosTree.update:selectedId:extra-event":
     "v-model:selected-id is React's selectedId with onSelectionChange, a controlled pair whose callback passes the row: update:selectedId carries that row's id at the same moment as selectionChange, which stays with the row; tree.parity.spec.ts holds v-model:selected-id to what onSelectionChange hears",
+  // ColorPicker's presets default to React's own list
+  // (recipes/color-picker.ts, COLOR_PICKER_DEFAULT_PRESETS), which Vue's
+  // prop defaults to as well: a named constant is no literal the contract
+  // reads. color-picker.parity.spec.ts draws the open panel's presets in both.
+  "KozmosColorPicker.presets:default":
+    "React's and Vue's default are the same list, the recipe's COLOR_PICKER_DEFAULT_PRESETS; color-picker.parity.spec.ts draws the open panel's 24 presets in both",
+  // React's onChange is given React's synthetic ChangeEvent; Vue's change
+  // the browser's own input or change event, from the same hex field.
+  "KozmosColorPicker.onChange:payload":
+    "Vue's change is given the native input event of the hex field where React's onChange is given React's synthetic ChangeEvent of it; color-picker.parity.spec.ts types in both and hears the same field, once a keystroke, and never the panel's controls",
+  // ImageCropper's statusLabel defaults to React's own function
+  // (recipes/image-cropper.ts, defaultImageCropperStatus).
+  "KozmosImageCropper.statusLabel:default":
+    "React's and Vue's default are the same function, the recipe's defaultImageCropperStatus; image-cropper.parity.spec.ts moves the frame in both and compares what the live region says",
+  // React's value with onCrop is a controlled pair (PORTING.md §4), though
+  // its callback is not named onValueChange, so the contract reads a value
+  // and an event. Vue's v-model:value is that pair, as FileUpload's is:
+  // update:value is emitted with onCrop's frame just before crop, which
+  // stays for React's callback (the bridge's v-model becomes v-model:value).
+  "KozmosImageCropper.update:value:extra-event":
+    "v-model:value is React's value with onCrop, a controlled pair whose callback the contract cannot read as one: update:value carries onCrop's frame at the same moment as crop, which stays; image-cropper.parity.spec.ts holds v-model:value to what onCrop hears",
 };

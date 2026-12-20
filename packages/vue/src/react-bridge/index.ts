@@ -26,7 +26,6 @@ import {
   DirectionStep,
   FloorSelector,
   POICard,
-  ImageCropper,
   MapOverlay,
   MapControlsGroup,
   RouteSummary,
@@ -38,7 +37,6 @@ import {
   type PanelDetent,
   BrowseCategoriesPanel,
   CategoryTile,
-  ColorPicker,
   MapControlButton,
   POIDetailPanel,
   POIMediaGallery,
@@ -100,11 +98,6 @@ export const KozmosFloorSelector = createVueWrapper(FloorSelector, {
   },
 });
 export const KozmosPOICard = createVueWrapper(POICard);
-// v-model is the frame, as fractions of the image (React's value and
-// onCrop); null frames the middle at 100%.
-export const KozmosImageCropper = createVueWrapper(ImageCropper, {
-  modelValue: { prop: "value", callback: "onCrop", empty: null },
-});
 export const KozmosMapOverlay = createVueWrapper(MapOverlay);
 export const KozmosMapControlsGroup = createVueWrapper(MapControlsGroup, {
   stepFree: { prop: "stepFree", callback: "onStepFreeChange", empty: false },
@@ -180,20 +173,3 @@ export const KozmosPOIResultCard = createVueWrapper(POIResultCard);
 export const KozmosPOIResultList = createVueWrapper(POIResultList);
 export const KozmosRouteOptionCard = createVueWrapper(RouteOptionCard);
 export const KozmosRoutePreviewPanel = createVueWrapper(RoutePreviewPanel);
-// The value-level callbacks, never the DOM's onChange: Combobox's and
-// MultiSelect's inputs hold the query, not the value, and NumberInput's
-// onChange reports a string.
-// Its opacity and format, with nothing chosen, are its defaults.
-export const KozmosColorPicker = createVueWrapper(ColorPicker, {
-  modelValue: { prop: "value", callback: "onValueChange", empty: "" },
-  alpha: {
-    prop: "alpha",
-    callback: "onAlphaChange",
-    empty: ({ defaultAlpha = 100 }) => defaultAlpha,
-  },
-  format: {
-    prop: "format",
-    callback: "onFormatChange",
-    empty: ({ defaultFormat = "hsl" }) => defaultFormat,
-  },
-});

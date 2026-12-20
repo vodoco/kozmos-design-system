@@ -505,6 +505,13 @@ export { KozmosLocationPin } from "./components/LocationPin/LocationPin";
 export { KozmosUserLocationMarker } from "./components/UserLocationMarker/UserLocationMarker";
 export { KozmosNavigationAnnouncer } from "./components/NavigationAnnouncer/NavigationAnnouncer";
 export { KozmosMapAttribution } from "./components/MapAttribution/MapAttribution";
+export { KozmosColorPicker } from "./components/ColorPicker/ColorPicker";
+export { KozmosImageCropper } from "./components/ImageCropper/ImageCropper";
+export type { KozmosColorPickerFormat } from "./components/ColorPicker/types";
+export type {
+  KozmosImageCropperCrop,
+  KozmosImageCropperStatus,
+} from "./components/ImageCropper/types";
 export type { KozmosDynamicIslandState } from "./components/DynamicIsland/types";
 export type { KozmosMapViewVariant } from "./components/MapView/types";
 export type { KozmosLocationPinLabelPlacement } from "./components/LocationPin/types";

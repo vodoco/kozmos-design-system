@@ -65,19 +65,21 @@ export function Example() {
   `}
   vue={`
 <script setup>
-import { KozmosColorPicker } from "@kozmos-ds/vue/react-bridge"
+import { KozmosColorPicker } from "@kozmos-ds/vue"
 import { ref } from "vue"
 
+// The colour, always #RRGGBB; v-model:alpha and v-model:format bind the rest.
 const brand = ref("#135BEC")
+const alpha = ref(100)
 </script>
 
 <template>
   <KozmosColorPicker
+    v-model="brand"
+    v-model:alpha="alpha"
     label="Brand colour"
-    :value="brand"
     :presets="['#135BEC', '#0B357F', '#1E7F4F']"
-    paletteLabel="Brand palette"
-    @valueChange="(value) => (brand = value)"
+    palette-label="Brand palette"
   />
 </template>
   `}

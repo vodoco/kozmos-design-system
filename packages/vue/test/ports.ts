@@ -2621,6 +2621,47 @@ export const PORTS: Port[] = [
       WhiteLabel: "parity/map-attribution.parity.spec.ts",
     },
   },
+  {
+    vue: "KozmosColorPicker",
+    react: "ColorPicker",
+    stories: "components/ColorPicker/ColorPicker.stories.tsx",
+    elsewhere: {
+      Default: "parity/color-picker.parity.spec.ts",
+      Compact: "parity/color-picker.parity.spec.ts",
+      Open: "parity/color-picker.parity.spec.ts",
+      NarrowOpen: "parity/color-picker.parity.spec.ts",
+      Error: "parity/color-picker.parity.spec.ts",
+    },
+    drawnIn: "parity/color-picker.parity.spec.ts",
+    sample: { label: "Brand color", helperText: "A hex value." },
+    events: {
+      "update:alpha": "parity/color-picker.parity.spec.ts",
+      "update:format": "parity/color-picker.parity.spec.ts",
+      "update:open": "parity/color-picker.parity.spec.ts",
+      "update:modelValue": "parity/color-picker.parity.spec.ts",
+      change: "parity/color-picker.parity.spec.ts",
+    },
+  },
+  {
+    vue: "KozmosImageCropper",
+    react: "ImageCropper",
+    stories: "components/ImageCropper/ImageCropper.stories.tsx",
+    elsewhere: {
+      CropResult: "parity/image-cropper.parity.spec.ts",
+      InADialog: "parity/image-cropper.parity.spec.ts",
+      Default: "parity/image-cropper.parity.spec.ts",
+      Landscape: "parity/image-cropper.parity.spec.ts",
+      WithoutZoomControls: "parity/image-cropper.parity.spec.ts",
+      Disabled: "parity/image-cropper.parity.spec.ts",
+    },
+    drawnIn: "parity/image-cropper.parity.spec.ts",
+    sample: { src: "logo.png", alt: "Acme logo" },
+    events: {
+      "update:value": "parity/image-cropper.parity.spec.ts",
+      crop: "parity/image-cropper.parity.spec.ts",
+      imageLoad: "parity/image-cropper.parity.spec.ts",
+    },
+  },
 ];
 
 /**

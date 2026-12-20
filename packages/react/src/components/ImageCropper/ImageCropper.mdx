@@ -76,14 +76,15 @@ export function LogoCropStep({ src, onCrop }: { src: string; onCrop: (crop: Imag
     vue={`
 <script setup>
 import { ref } from "vue"
-import { KozmosImageCropper } from "@kozmos-ds/vue/react-bridge"
+import { KozmosImageCropper } from "@kozmos-ds/vue"
 defineProps({ src: String })
-// The frame, as fractions of the image; null is the middle at 100%.
+// The frame, as fractions of the image (React's value with onCrop); null is
+// the middle at 100%. @image-load hands the frame drawn once it loads.
 const crop = ref(null)
 </script>
 
 <template>
-  <KozmosImageCropper v-model="crop" :src="src" alt="Client logo" :aspect-ratio="1" />
+  <KozmosImageCropper v-model:value="crop" :src="src" alt="Client logo" :aspect-ratio="1" />
 </template>
     `}
     swift={`

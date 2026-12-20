@@ -94,6 +94,24 @@ describe("normalizeHtml settles spelling, never what is drawn", () => {
   });
 });
 
+describe("React's hoisted image preload", () => {
+  it("is taken off at the fragment's top only for an image the fragment draws", () => {
+    const img = '<div><img src="logo.png" alt=""></div>';
+    expect(
+      normalizeHtml(`<link as="image" href="logo.png" rel="preload">${img}`),
+    ).toBe(normalizeHtml(img));
+    // Another image's, or one inside the part, is drawn and compared.
+    expect(
+      normalizeHtml(`<link as="image" href="other.png" rel="preload">${img}`),
+    ).toContain('href="other.png"');
+    expect(
+      normalizeHtml(
+        '<div><link as="image" href="logo.png" rel="preload"><img src="logo.png" alt=""></div>',
+      ),
+    ).toContain("<link");
+  });
+});
+
 describe("readStoryArgs reads a stories file's own args", () => {
   it("merges the meta's literal args, skips functions, and lists render stories apart", () => {
     const { stories, rendered } = readStoryArgs(

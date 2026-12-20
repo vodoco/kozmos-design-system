@@ -87,6 +87,33 @@ const TAP_TARGET_EXCEPTIONS = [
     reason:
       "MultiSelect's and ChipInput's input is the field less its padding (32 of touch's 44, the theme suite's allowance), and the field is its target: a press anywhere on the 44-tall field focuses the input (MultiSelect.ts and ChipInput.ts, the field's onClick)",
   },
+  {
+    selector: ".kozmos-image-cropper-zoom > .kozmos-button",
+    reason:
+      "ImageCropper's Zoom out and Zoom in shrink to 34 wide beside the zoom Slider on a phone (GAP-316: `.kozmos-image-cropper-zoom` lets them shrink), as React's do; the fix gives them their 44 and takes this exception away",
+  },
+  ...[
+    [".kozmos-color-picker-swatch", "its swatch is 32 × 32"],
+    [
+      ".kozmos-color-picker-swatch ~ button[aria-expanded]",
+      "its panel toggle is 36 × 36",
+    ],
+    [
+      ".kozmos-color-picker-control",
+      "its panel's format, value and palette controls are 36 tall",
+    ],
+    [
+      ".kozmos-color-picker-range",
+      "its hue and opacity sliders take a press 40 tall in WebKit",
+    ],
+    [
+      '[role="group"][aria-label$="presets"] > button',
+      "its presets are 32 tall and as wide as their column (34 to 36)",
+    ],
+  ].map(([selector, what]) => ({
+    selector,
+    reason: `ColorPicker's controls are drawn under 44 on touch, as React's are (recipes/color-picker.ts): ${what}. A defect wave V5's port found, not yet numbered (React's TapTargets fixture draws no ColorPicker, so GAP-313's sweep never reached it); the owner numbers it, and its fix takes these exceptions away`,
+  })),
 ];
 
 /** The story's drawn controls of a role, in document order. */
@@ -1764,6 +1791,352 @@ const INTERACTIONS = {
       if (reset > 8) break;
     }
     return `${rows.length} row(s) named by their names and described by their states (${named.join(", ")}); Tab reached ${stops.length} stop(s) in order; each reset handed focus to its control`;
+  },
+
+  /**
+   * ColorPicker: the invalid flag says the field's error; Tab reaches the
+   * swatch, the hex field and the toggle in turn, the toggle drawing a
+   * focus; a hex typed whole reaches the swatch; Enter on the toggle opens
+   * the panel (aria-expanded), whose colour area moves its thumb by the
+   * arrow keys (Shift by ten) and by a press, whose hue and opacity sliders
+   * step by the arrow keys, whose format menu shows RGB's and HEX's fields,
+   * and whose presets choose and press their colour; Enter closes it. A
+   * story that starts open is worked the same way.
+   */
+  async "color-picker"(page) {
+    const field = controls(page, "input[type=text]:not([aria-label])").first();
+    const swatch = controls(page, "input[type=color]").first();
+    const toggle = controls(page, "button[aria-expanded]").first();
+    const named = (label) => controls(page, `[aria-label="${label}"]`).first();
+    const errorShown = (await controls(page, "[role=alert]").count()) > 0;
+    assert.equal(
+      (await field.getAttribute("aria-invalid")) === "true",
+      errorShown,
+      "the field is invalid exactly when it says an error",
+    );
+    await focusStart(page);
+    // WebKit's Tab passes a native colour input, as it passes a link
+    // (Link's, Breadcrumb's): there, and only there, Tab may go from the
+    // page straight to the hex field. React's swatch is the same input.
+    let swatchSkipped = false;
+    if (ENGINE === "webkit") {
+      await page.keyboard.press("Tab");
+      await settle(page);
+      swatchSkipped = await field.evaluate(
+        (el) => el === document.activeElement,
+      );
+      if (!swatchSkipped) await focusStart(page);
+    }
+    for (const [stop, name] of [
+      ...(swatchSkipped ? [] : [[swatch, "the swatch"]]),
+      [field, "the hex field"],
+      [toggle, "the toggle"],
+    ]) {
+      if (swatchSkipped && stop === field) continue;
+      await page.keyboard.press("Tab");
+      await settle(page);
+      assert.equal(
+        await stop.evaluate((el) => el === document.activeElement),
+        true,
+        `Tab reaches ${name} (focus is on ${await focused(page)})`,
+      );
+    }
+    const focusLook = await lookOf(toggle);
+    await toggle.evaluate((el) => el.blur());
+    await settle(page);
+    assert(
+      !same(focusLook, await lookOf(toggle)),
+      "the toggle draws no focus: its look is the same focused and at rest",
+    );
+    await field.fill("#0F766E");
+    await settle(page);
+    assert.equal(
+      (await swatch.inputValue()).toUpperCase(),
+      "#0F766E",
+      "a hex typed whole reaches the swatch",
+    );
+    const startedOpen = (await toggle.getAttribute("aria-expanded")) === "true";
+    if (!startedOpen) {
+      await toggle.focus();
+      await page.keyboard.press("Enter");
+      await settle(page);
+    }
+    assert.equal(
+      await toggle.getAttribute("aria-expanded"),
+      "true",
+      "the panel is open",
+    );
+    const area = named("Choose saturation and lightness");
+    const thumb = area.locator("span");
+    const place = () =>
+      thumb.evaluate((el) => `${el.style.left} ${el.style.top}`);
+    let before = await place();
+    await area.focus();
+    await page.keyboard.press("ArrowLeft");
+    await settle(page);
+    assert.notEqual(await place(), before, "ArrowLeft moves the area's thumb");
+    before = await place();
+    await page.keyboard.press("Shift+ArrowUp");
+    await settle(page);
+    assert.notEqual(
+      await place(),
+      before,
+      "Shift+ArrowUp moves the area's thumb",
+    );
+    await area.scrollIntoViewIfNeeded();
+    const box = await area.boundingBox();
+    before = await field.inputValue();
+    await pressAt(page, box.x + box.width * 0.9, box.y + box.height * 0.2);
+    await settle(page);
+    assert.notEqual(
+      await field.inputValue(),
+      before,
+      "a press on the area picks its colour",
+    );
+    for (const [label, key] of [
+      ["Hue", "ArrowRight"],
+      ["Opacity", "ArrowLeft"],
+    ]) {
+      const slider = named(label);
+      const value = await slider.inputValue();
+      await slider.focus();
+      await page.keyboard.press(key);
+      await settle(page);
+      assert.notEqual(
+        await slider.inputValue(),
+        value,
+        `${key} steps the ${label} slider`,
+      );
+    }
+    const format = named("Color format");
+    await format.selectOption("rgb");
+    await settle(page);
+    assert.equal(await named("Red value").isVisible(), true, "RGB shows Red");
+    await format.selectOption("hex");
+    await settle(page);
+    assert.equal(
+      (await named("Hex value").inputValue()).toUpperCase(),
+      (await field.inputValue()).toUpperCase(),
+      "HEX shows the field's value",
+    );
+    let pressed = "no presets";
+    const presets = controls(page, "[role=group] button");
+    if ((await presets.count()) > 0) {
+      const preset = presets.nth(2);
+      const color = (await preset.getAttribute("aria-label")).replace(
+        "Use ",
+        "",
+      );
+      await press(preset);
+      await settle(page);
+      assert.equal(await field.inputValue(), color, `${color} is chosen`);
+      assert.equal(
+        await preset.getAttribute("aria-pressed"),
+        "true",
+        `${color} is pressed`,
+      );
+      pressed = `${color} chosen and pressed`;
+    }
+    await toggle.focus();
+    await page.keyboard.press("Enter");
+    await settle(page);
+    assert.equal(
+      await toggle.getAttribute("aria-expanded"),
+      "false",
+      "Enter on the toggle closes the panel",
+    );
+    if (startedOpen) {
+      await page.keyboard.press("Enter");
+      await settle(page);
+    }
+    return `Tab to ${swatchSkipped ? "the field (WebKit passing the swatch)" : "the swatch, the field"} and the toggle, a focus; a hex typed reached the swatch; the panel ${startedOpen ? "open from the start" : "opened by Enter"}: the area moved by keys and a ${PHONE ? "tap" : "click"}, hue and opacity stepped, RGB and HEX shown, ${pressed}; Enter closed it`;
+  },
+
+  /**
+   * ImageCropper: once its image has loaded, Tab reaches the frame, its one
+   * stop, which draws a focus; the arrow keys move the image under it and
+   * plus and minus zoom, each said in its live region; a drag moves it and
+   * is said once let go; Zoom in grows it and moves the zoom Slider, whose
+   * own keys zoom quietly; and the story's crop readout follows. Disabled,
+   * the frame is no stop and its keys do nothing.
+   */
+  async "image-cropper"(page, scope = page.locator(".kozmos-story-surface")) {
+    const frame = scope.locator("[role=application]").first();
+    const image = frame.locator("img");
+    await page.waitForFunction(
+      (el) => el.complete && el.naturalWidth > 0 && el.style.width !== "",
+      await image.elementHandle(),
+    );
+    await settle(page);
+    const status = scope.locator("[role=status]").first();
+    const drawnAt = () =>
+      image.evaluate(
+        (el) => `${el.style.left} ${el.style.top} ${el.style.width}`,
+      );
+    const readout = scope.locator("text=/of the image/");
+    if ((await frame.getAttribute("aria-disabled")) === "true") {
+      assert.equal(await frame.getAttribute("tabindex"), "-1", "no tab stop");
+      const at = await drawnAt();
+      await frame.focus();
+      await page.keyboard.press("ArrowRight");
+      await page.keyboard.press("+");
+      await settle(page);
+      assert.equal(await drawnAt(), at, "its keys do nothing while disabled");
+      assert.equal(
+        await scope.locator("button[aria-label='Zoom in']").isDisabled(),
+        true,
+        "Zoom in is disabled",
+      );
+      return "disabled: no tab stop, its keys move nothing, Zoom in disabled";
+    }
+    await focusStart(page);
+    await frame.evaluate((el) => {
+      // Tab from just before the frame: its own stop, whatever the page holds.
+      const before = document.createElement("button");
+      before.dataset.kozmosStandIn = "";
+      before.textContent = "Before the cropper";
+      el.parentElement.insertBefore(before, el);
+      before.focus();
+    });
+    await page.keyboard.press("Tab");
+    await settle(page);
+    await page.evaluate(() =>
+      document.querySelector("[data-kozmos-stand-in]")?.remove(),
+    );
+    assert.equal(
+      await frame.evaluate((el) => el === document.activeElement),
+      true,
+      `Tab reaches the frame (focus is on ${await focused(page)})`,
+    );
+    const focusLook = await lookOf(frame);
+    await frame.evaluate((el) => el.blur());
+    await settle(page);
+    assert(
+      !same(focusLook, await lookOf(frame)),
+      "the frame draws no focus: its look is the same focused and at rest",
+    );
+    await frame.focus();
+    const readBefore = (await readout.count())
+      ? await readout.textContent()
+      : null;
+    let at = await drawnAt();
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("ArrowRight");
+    await settle(page);
+    assert.notEqual(await drawnAt(), at, "the arrow keys move the image");
+    assert.match(await status.textContent(), /Frame/, "the move is said");
+    at = await drawnAt();
+    const moveSaid = await status.textContent();
+    await page.keyboard.press("+");
+    await settle(page);
+    assert.notEqual(await drawnAt(), at, "plus zooms in");
+    const zoomSaid = await status.textContent();
+    assert(
+      /zoom \d+%/.test(zoomSaid) && zoomSaid !== moveSaid,
+      `the zoom is said (${zoomSaid})`,
+    );
+    await page.keyboard.press("-");
+    await settle(page);
+    at = await drawnAt();
+    await frame.scrollIntoViewIfNeeded();
+    const box = await frame.boundingBox();
+    const middle = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    let dragged = "not dragged";
+    if (!PHONE) {
+      await page.mouse.move(middle.x, middle.y);
+      await page.mouse.down();
+      await page.mouse.move(middle.x - 20, middle.y - 20, { steps: 4 });
+      await page.mouse.up();
+      await settle(page);
+      dragged = (await drawnAt()) !== at ? "moved it" : "held it at its edge";
+    } else if (CHROMIUM) {
+      // A finger drawn across the frame, through Chromium's own touch input
+      // (Playwright's touchscreen only taps): the frame takes no touch
+      // scroll (touch-action: none), so its pointer events move it.
+      const cdp = await page.context().newCDPSession(page);
+      try {
+        await cdp.send("Input.dispatchTouchEvent", {
+          type: "touchStart",
+          touchPoints: [middle],
+        });
+        for (let step = 1; step <= 4; step++)
+          await cdp.send("Input.dispatchTouchEvent", {
+            type: "touchMove",
+            touchPoints: [
+              { x: middle.x - 5 * step, y: middle.y - 5 * step },
+            ],
+          });
+        await cdp.send("Input.dispatchTouchEvent", {
+          type: "touchEnd",
+          touchPoints: [],
+        });
+      } finally {
+        await cdp.detach();
+      }
+      await settle(page);
+      dragged =
+        (await drawnAt()) !== at
+          ? "moved it by a finger"
+          : "held it at its edge";
+    } else
+      skip(
+        "a drag of the image",
+        `Playwright has no touch drag in ${ENGINE} (its touchscreen only taps); Chromium's phone run drags it`,
+      );
+    let zoomed = "no zoom row";
+    const zoomIn = scope.locator("button[aria-label='Zoom in']");
+    if ((await zoomIn.count()) > 0) {
+      const thumb = scope.locator("[role=slider]").first();
+      const now = await thumb.getAttribute("aria-valuenow");
+      await press(zoomIn);
+      await settle(page);
+      assert.notEqual(
+        await thumb.getAttribute("aria-valuenow"),
+        now,
+        "Zoom in moves the zoom Slider",
+      );
+      const said = await status.textContent();
+      await thumb.focus();
+      await page.keyboard.press("ArrowRight");
+      await settle(page);
+      assert.equal(
+        await status.textContent(),
+        said,
+        "the Slider's zoom is quiet in the live region",
+      );
+      zoomed = `Zoom in and the Slider zoomed (${await thumb.getAttribute("aria-valuetext")})`;
+    }
+    if (readBefore !== null)
+      assert.notEqual(
+        await readout.textContent(),
+        readBefore,
+        "the crop readout follows",
+      );
+    return `the image loaded; Tab to the frame, a focus; the arrow keys and plus and minus moved and zoomed it, said; a drag ${dragged}; ${zoomed}${readBefore !== null ? "; the readout followed" : ""}`;
+  },
+
+  /**
+   * ImageCropper in a Dialog: Enter on the trigger opens it with the
+   * cropper inside, worked as `image-cropper` works one; Escape closes it
+   * and hands focus back to the trigger.
+   */
+  async "image-cropper-dialog"(page) {
+    const trigger = controls(page, "button").first();
+    await trigger.focus();
+    await page.keyboard.press("Enter");
+    await settle(page);
+    const dialog = page.locator("[role=dialog]");
+    assert.equal(await dialog.count(), 1, "Enter opens the dialog");
+    const did = await INTERACTIONS["image-cropper"](page, dialog);
+    await page.keyboard.press("Escape");
+    await settle(page);
+    assert.equal(await dialog.count(), 0, "Escape closes it");
+    assert.equal(
+      await trigger.evaluate((el) => el === document.activeElement),
+      true,
+      `focus is back on the trigger (focus is on ${await focused(page)})`,
+    );
+    return `Enter opened the dialog; ${did}; Escape closed it, focus back on the trigger`;
   },
 
   /**

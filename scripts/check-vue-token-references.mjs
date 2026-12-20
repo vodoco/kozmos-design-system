@@ -42,11 +42,27 @@ const SUITE = "token-references";
 
 /**
  * Properties a drawn element may read unset, each with why it draws right
- * without them. Any other name read unset fails.
+ * without them, and only where the rule named in `from` reads it. Any other
+ * name read unset fails, and so does this one read by any other rule.
+ * Every story is drawn inside a KozmosDesignConfigProvider, which sets the
+ * glass spotlight's position (GAP-291), as React's preview is.
  */
 const UNSET_BY_DESIGN = {
-  // None: every story is drawn inside a KozmosDesignConfigProvider, which
-  // sets the glass spotlight's position (GAP-291), as React's preview is.
+  "--tw-shadow-color": {
+    from: ":scope .shadow-\\[0_0_0_1px_rgba\\(0\\,0\\,0\\,0\\.45\\)\\]",
+    reason:
+      "ColorPicker's colour-area thumb outline, shadow-[0_0_0_1px_rgba(0,0,0,0.45)] (recipes/color-picker.ts, GAP-317), is the one arbitrary shadow Kozmos draws: Tailwind writes --tw-shadow-colored beside it from --tw-shadow-color, which only a shadow-<colour> class sets, and box-shadow reads --tw-shadow, not the coloured one, so the outline draws as React's",
+  },
+};
+const unsetSeen = new Map(
+  Object.keys(UNSET_BY_DESIGN).map((name) => [name, 0]),
+);
+const unsetByDesign = ({ name, message }) => {
+  const allowed =
+    Object.hasOwn(UNSET_BY_DESIGN, name) &&
+    message.endsWith(`(${UNSET_BY_DESIGN[name].from})`);
+  if (allowed) unsetSeen.set(name, unsetSeen.get(name) + 1);
+  return allowed;
 };
 const { base, covered } = await storiesFor(SUITE);
 const browser = await launch();
@@ -71,7 +87,7 @@ try {
             rawAllowed[index] += count;
           });
           const unset = references.problems.filter(
-            ({ name }) => !Object.hasOwn(UNSET_BY_DESIGN, name),
+            (problem) => !unsetByDesign(problem),
           );
           for (const { message } of unset) failures.push(`${at}: ${message}`);
           for (const problem of colours.problems)
@@ -106,4 +122,13 @@ RAW_COLOURS.forEach((allowance, index) => {
       `no story drew ${describeRawColour(allowance)}: remove its allowance from scripts/vue/raw-colours.mjs`,
     );
 });
+for (const [name, count] of unsetSeen)
+  if (count)
+    console.log(
+      `${count} reading(s) of ${name} unset by ${UNSET_BY_DESIGN[name].from}, allowed: ${UNSET_BY_DESIGN[name].reason}`,
+    );
+  else
+    failures.push(
+      `no story read ${name} unset by ${UNSET_BY_DESIGN[name].from}: remove it from UNSET_BY_DESIGN`,
+    );
 finish(SUITE, covered, failures);

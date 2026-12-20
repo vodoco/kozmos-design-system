@@ -89,6 +89,13 @@ const SIZED_OVER_DENSITY = [
     reason:
       "MultiSelect's and ChipInput's input is the field less its padding and border, 12 under --density-field-height-md, so the field keeps its density's height with the input in it: its owned rule (packages/styles/src/styles/owned-selection.css, `.kozmos-multiselect-input`) sets calc(var(--density-field-height-md) - 0.75rem), and React's check-density.mjs reads the same (multi-select input)",
   },
+  {
+    selector: ".kozmos-image-cropper-zoom > .kozmos-button-size-icon",
+    property: "width",
+    px: { touch: 33.2, compact: 26 },
+    reason:
+      "ImageCropper's Zoom out and Zoom in shrink in their flex row beside the zoom Slider, a field at inline-size 100% (packages/styles/src/styles/owned-components.css, `.kozmos-image-cropper-zoom`): in the stories' 320 px column each is 33.2 wide touch and 26 compact, as React's Storybook draws them (GAP-316)",
+  },
 ];
 
 for (const property of ["height", "width"])
