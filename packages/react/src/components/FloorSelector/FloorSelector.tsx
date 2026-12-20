@@ -22,6 +22,7 @@ import { ThemeProviderContext } from "../../theme/theme-context";
 import { WithoutGenericClick } from "../../utils/generic-click";
 import { DensityScope } from "../../theme/DensityScope";
 import { USER_LEVEL_DOT_CLASS } from "./user-level-dot";
+import { useScrollsMark } from "../../hooks/useScrollsMark";
 
 export type FloorSelectorOption = FloorPresentation | string;
 
@@ -826,8 +827,10 @@ FloorSelector.displayName = "FloorSelector";
  * level's raised shadow 2px short below (GAP-334). So it scrolls in a box of
  * its own whose padding is the surface's 4px, or the shadow's reach where
  * that is more (.kozmos-floor-list-scroller), taken back with a margin: the
- * levels sit where they did and the surface keeps its size. The vertical
- * list never scrolls, and draws its levels straight in the surface.
+ * levels sit where they did and the surface keeps its size. While the
+ * levels overflow it, the box is marked (data-scrolls) and has no room, so
+ * what scrolls, and a classic scrollbar, stay inside the surface. The
+ * vertical list never scrolls, and draws its levels straight in the surface.
  */
 function ListScroller({
   scrolls,
@@ -836,8 +839,11 @@ function ListScroller({
   scrolls: boolean;
   children: React.ReactNode;
 }) {
+  const mark = useScrollsMark<HTMLDivElement>();
   return scrolls ? (
-    <div className="kozmos-reset kozmos-floor-list-scroller">{children}</div>
+    <div ref={mark} className="kozmos-reset kozmos-floor-list-scroller">
+      {children}
+    </div>
   ) : (
     <>{children}</>
   );

@@ -85,26 +85,6 @@ function measure() {
     const r = node.getBoundingClientRect();
     return { x: r.x, y: r.y, width: r.width, height: r.height };
   };
-  // The controls column as drawn: its region, within the box the shell
-  // placed and scrolls it in. That box has room round it for the shadows of
-  // what it holds (GAP-334), so its content box is the place, and a region
-  // taller than its place scrolls inside it.
-  const drawn = (node) => {
-    const place = node?.parentElement;
-    if (!place?.classList.contains("kozmos-map-shell-room") || !visible(node))
-      return box(node);
-    const r = node.getBoundingClientRect();
-    const own = place.getBoundingClientRect();
-    const style = getComputedStyle(place);
-    const top = Math.max(r.top, own.top + parseFloat(style.paddingTop));
-    const bottom = Math.min(
-      r.bottom,
-      own.bottom - parseFloat(style.paddingBottom),
-    );
-    const left = Math.max(r.left, own.left + parseFloat(style.paddingLeft));
-    const right = Math.min(r.right, own.right - parseFloat(style.paddingRight));
-    return { x: left, y: top, width: right - left, height: bottom - top };
-  };
   const button = (name) =>
     [...document.querySelectorAll("button")].find((b) =>
       (b.getAttribute("aria-label") ?? b.textContent ?? "").startsWith(name),
@@ -126,7 +106,7 @@ function measure() {
     exit: box(button("Exit Main Mall")),
     info: box(button("Info")),
     legacy: box(button("Legacy control")),
-    column: drawn(region("Map controls")),
+    column: box(region("Map controls")),
     stepFree: box(button("Step-free")),
     floors: box(
       document.querySelector('[role="group"][aria-label="Floor selector"]'),

@@ -1,4 +1,5 @@
 import React from "react";
+import { useComposedRefs } from "@radix-ui/react-compose-refs";
 import { MapPopupRegionContext } from "./map-popup-region";
 import {
   MapShellPanelContext,
@@ -564,8 +565,12 @@ const AdaptiveMapShell = React.forwardRef<
     const safeArea = React.useRef<HTMLDivElement>(null);
     const bar = React.useRef<HTMLDivElement>(null);
     const buttons = React.useRef<HTMLDivElement>(null);
-    const buttonsRoom = useScrollsMark<HTMLDivElement>();
-    const barRoom = useScrollsMark<HTMLDivElement>();
+    // The top bar's box and the column's scroll only while what they hold
+    // overflows them (GAP-334, .kozmos-map-shell-room).
+    const barScrolls = useScrollsMark<HTMLDivElement>();
+    const buttonsScroll = useScrollsMark<HTMLDivElement>();
+    const barBox = useComposedRefs(bar, barScrolls);
+    const buttonsBox = useComposedRefs(buttons, buttonsScroll);
     const bottomControls = React.useRef<HTMLDivElement>(null);
     const bottomStart = React.useRef<HTMLDivElement>(null);
     const bottomEnd = React.useRef<HTMLDivElement>(null);
@@ -1540,16 +1545,15 @@ const AdaptiveMapShell = React.forwardRef<
             <div role="alert" aria-live="assertive">
               {showsMapStatus && mapStatus === "error" && mapStatusBox}
             </div>
-            {/* The top bar and the controls column scroll past their room,
-                each in a box with room round it for the shadows of what it
-                holds (GAP-334, .kozmos-map-shell-room): its content box is
-                where the shell places it, and the shell measures what it
-                holds, not the room. */}
+            {/* The top bar and the controls column are each a box exactly
+                where the shell places it, and a scroll box only while what
+                it holds overflows it: until then the shadows in it are whole
+                (GAP-334, .kozmos-map-shell-room). */}
             {topBar && (
               <div
-                ref={barRoom}
+                ref={barBox}
                 hidden={unavailable}
-                className="kozmos-reset kozmos-map-shell-room absolute z-30"
+                className="kozmos-map-shell-room absolute z-30"
                 style={{
                   left: barBounds.x,
                   top: barBounds.y,
@@ -1557,7 +1561,7 @@ const AdaptiveMapShell = React.forwardRef<
                   maxHeight: chromeHeight,
                 }}
               >
-                <div ref={bar}>{topBar}</div>
+                {topBar}
               </div>
             )}
             {(hasTopStart || hasTopEnd) && (
@@ -1586,9 +1590,11 @@ const AdaptiveMapShell = React.forwardRef<
             )}
             {controls && (
               <div
-                ref={buttonsRoom}
+                ref={buttonsBox}
+                role="region"
+                aria-label={controlsLabel}
                 hidden={unavailable || controlsOutOfRoom}
-                className="kozmos-reset kozmos-map-shell-room absolute z-30"
+                className="kozmos-map-shell-room absolute z-30"
                 style={{
                   left: controlsOnLeft ? available.x + gap : undefined,
                   right: controlsOnLeft
@@ -1599,9 +1605,7 @@ const AdaptiveMapShell = React.forwardRef<
                   maxHeight: controlsBand,
                 }}
               >
-                <div ref={buttons} role="region" aria-label={controlsLabel}>
-                  {controls}
-                </div>
+                {controls}
               </div>
             )}
             {hasBottomControls && (
