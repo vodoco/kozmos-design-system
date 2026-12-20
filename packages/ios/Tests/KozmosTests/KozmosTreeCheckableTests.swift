@@ -9,16 +9,16 @@ import XCTest
 /// well; the drawing's tests below run on the simulator.
 final class KozmosTreeCheckableTests: XCTestCase {
     private static let clients = [
-        Node(id: "acme", value: "Acme", children: [
-            Node(id: "acme-hq", value: "Acme HQ"),
-            Node(id: "acme-lab", value: "Acme Lab"),
+        KozmosTreeNode(id: "acme", value: "Acme", children: [
+            KozmosTreeNode(id: "acme-hq", value: "Acme HQ"),
+            KozmosTreeNode(id: "acme-lab", value: "Acme Lab"),
         ]),
-        Node(id: "globex", value: "Globex", children: [
+        KozmosTreeNode(id: "globex", value: "Globex", children: [
             .section("Places", id: "globex-places", children: [
-                Node(id: "globex-east", value: "Globex East"),
+                KozmosTreeNode(id: "globex-east", value: "Globex East"),
             ]),
         ]),
-        Node(id: "initech", value: "Initech"),
+        KozmosTreeNode(id: "initech", value: "Initech"),
     ]
 
     /// Checking a client clears its sites, open or not; checking a site
@@ -55,7 +55,7 @@ final class KozmosTreeCheckableTests: XCTestCase {
         var checked: Set<String> = ["acme-hq"]
         var writes: [Set<String>] = []
         let binding = Binding(get: { checked }, set: { checked = $0; writes.append($0) })
-        let nodes = Self.clients + [Node(id: "old", value: "Old", isDisabled: true)]
+        let nodes = Self.clients + [KozmosTreeNode(id: "old", value: "Old", isDisabled: true)]
         let tree = KozmosTree(nodes: nodes, divided: false, selection: binding, checkable: true, expanded: [[0]])
         let rows = KozmosTree.visibleRows(nodes, expanded: [[0]])
         tree.activate(try XCTUnwrap(rows.first { $0.node.id == "acme" }), rows: rows, modifiers: [])
@@ -110,7 +110,7 @@ extension KozmosTreeCheckableTests {
     /// A checked row draws Checkbox's 20 box in the theme fill, after the
     /// disclosure's 16 and before the icon; an unchecked one no fill.
     @MainActor func testACheckedRowDrawsTheBoxInTheThemeFill() async throws {
-        let leaf = Node(value: "Acme HQ")
+        let leaf = KozmosTreeNode(value: "Acme HQ")
         let checked = try await render(
             KozmosTreeDividedRow(node: leaf, depth: 0, isParent: false, open: false, density: .default, bleed: 0,
                                  divided: false, checked: .checked) {}, "gap-277-checked")
@@ -128,7 +128,7 @@ extension KozmosTreeCheckableTests {
     /// The disclosure at the end draws the chevron in the row's last 32;
     /// at the start nothing is drawn there.
     @MainActor func testTheDisclosureAtTheEndIsDrawnAtTheRowsEnd() async throws {
-        let parent = Node(value: "Acme", children: [Node(value: "Acme HQ")])
+        let parent = KozmosTreeNode(value: "Acme", children: [KozmosTreeNode(value: "Acme HQ")])
         let end = CGRect(x: Self.size.width - 32, y: 0, width: 32, height: Self.size.height)
         let atEnd = try await render(
             KozmosTreeDividedRow(node: parent, depth: 0, isParent: true, open: false, density: .default, bleed: 0,
@@ -144,10 +144,10 @@ extension KozmosTreeCheckableTests {
     /// open; it is never selected; a parent opens by an Expand action.
     @MainActor func testACheckableRowIsAToggleThatSaysItsCheck() async throws {
         let rows = VStack(spacing: 0) {
-            KozmosTreeDividedRow(node: Node(value: "Acme", children: [Node(value: "Acme HQ")]), depth: 0,
+            KozmosTreeDividedRow(node: KozmosTreeNode(value: "Acme", children: [KozmosTreeNode(value: "Acme HQ")]), depth: 0,
                                  isParent: true, open: false, density: .default, bleed: 0, divided: false,
                                  checked: .checked, onDisclosure: {}) {}
-            KozmosTreeDividedRow(node: Node(value: "Initech"), depth: 0, isParent: false, open: false,
+            KozmosTreeDividedRow(node: KozmosTreeNode(value: "Initech"), depth: 0, isParent: false, open: false,
                                  density: .default, bleed: 0, divided: false, checked: .unchecked) {}
         }
         try await inspectAccessibility(rows, size: CGSize(width: 400, height: 200)) { window in

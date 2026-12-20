@@ -13,9 +13,9 @@ struct MixedSites: View {
     var body: some View {
         KozmosTree(
             nodes: [
-                Node(id: "acme", value: "Acme", children: [
-                    Node(id: "acme-hq", value: "Acme HQ"),
-                    Node(id: "acme-lab", value: "Acme Lab"),
+                KozmosTreeNode(id: "acme", value: "Acme", children: [
+                    KozmosTreeNode(id: "acme-hq", value: "Acme HQ"),
+                    KozmosTreeNode(id: "acme-lab", value: "Acme Lab"),
                 ]),
             ],
             selection: $checked,

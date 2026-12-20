@@ -9,7 +9,7 @@ import Kozmos
 // leading edge. There is no wrap or justify.
 struct ReceptionStack: View {
     var body: some View {
-        Stack(alignment: .start) {
+        KozmosStack(alignment: .start) {
             KozmosText("Reception")
             KozmosText("Ground floor")
         }

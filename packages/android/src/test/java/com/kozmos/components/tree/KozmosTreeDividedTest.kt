@@ -44,8 +44,8 @@ class KozmosTreeDividedTest {
     private var canvas = 0
 
     private val data = listOf(
-        TreeNode("main", "B1", listOf(TreeNode("ground", "L0"), TreeNode("first", "L1"))),
-        TreeNode("park", "P")
+        KozmosTreeNode("main", "B1", listOf(KozmosTreeNode("ground", "L0"), KozmosTreeNode("first", "L1"))),
+        KozmosTreeNode("park", "P")
     )
 
     private fun draw(

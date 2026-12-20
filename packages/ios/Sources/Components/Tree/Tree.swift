@@ -111,13 +111,16 @@ public enum KozmosTreeDisclosurePosition {
     case end
 }
 
-public struct Node: Identifiable, Hashable {
+/// One item of a tree: its name, its children, and what is drawn beside it.
+/// Named KozmosTreeNode since decision 274; `Node` was too wide a name for a
+/// module's top level.
+public struct KozmosTreeNode: Identifiable, Hashable {
     /// The node's id, which a tree's selection holds. A product that keeps a
     /// selection across rebuilding its nodes gives each one its own, stable
     /// id; with none, the node gets a new one each time it is made.
     public let id: String
     public let value: String
-    public let children: [Node]?
+    public let children: [KozmosTreeNode]?
     /// Words about the item after its name, or under it with
     /// `metaPlacement: .below`: "Changes awaiting publish".
     public let meta: String?
@@ -138,7 +141,7 @@ public struct Node: Identifiable, Hashable {
     public init(
         id: String? = nil,
         value: String,
-        children: [Node]? = nil,
+        children: [KozmosTreeNode]? = nil,
         meta: String? = nil,
         count: String? = nil,
         isSection: Bool = false,
@@ -159,7 +162,7 @@ public struct Node: Identifiable, Hashable {
     public init(
         id: String? = nil,
         value: String,
-        children: [Node]? = nil,
+        children: [KozmosTreeNode]? = nil,
         meta: String? = nil,
         count: Int,
         isSection: Bool = false,
@@ -188,19 +191,19 @@ public struct Node: Identifiable, Hashable {
     /// A section heading (GAP-151) over `children`, which are drawn at the
     /// section's own depth: Map Content's POI, Interior asset, Structural and
     /// Virtual under a level, each with its count.
-    public static func section(_ value: String, id: String? = nil, count: String? = nil, children: [Node]) -> Node {
-        Node(id: id, value: value, children: children, count: count, isSection: true)
+    public static func section(_ value: String, id: String? = nil, count: String? = nil, children: [KozmosTreeNode]) -> KozmosTreeNode {
+        KozmosTreeNode(id: id, value: value, children: children, count: count, isSection: true)
     }
 
     /// A section heading whose count is a number, drawn grouped as the app's
     /// language writes it.
-    public static func section(_ value: String, id: String? = nil, count: Int, children: [Node]) -> Node {
-        Node(id: id, value: value, children: children, count: count, isSection: true)
+    public static func section(_ value: String, id: String? = nil, count: Int, children: [KozmosTreeNode]) -> KozmosTreeNode {
+        KozmosTreeNode(id: id, value: value, children: children, count: count, isSection: true)
     }
 }
 
 public struct KozmosTree: View {
-    let nodes: [Node]
+    let nodes: [KozmosTreeNode]
     let density: KozmosTreeDensity
     let divided: Bool
     let bleed: CGFloat
@@ -211,8 +214,8 @@ public struct KozmosTree: View {
     let checkRule: KozmosTreeCheckRule
     let disclosurePosition: KozmosTreeDisclosurePosition
     let rowFill: KozmosTreeRowFill
-    let contextMenu: ((Node) -> KozmosMenuContent?)?
-    let onContextMenuSelect: (Node, KozmosMenuItem) -> Void
+    let contextMenu: ((KozmosTreeNode) -> KozmosMenuContent?)?
+    let onContextMenuSelect: (KozmosTreeNode, KozmosMenuItem) -> Void
 
     /// The open parents, by their place in the tree: a node's id is new each
     /// time a product builds its nodes without ids, its place is not.
@@ -268,7 +271,7 @@ public struct KozmosTree: View {
     /// The tree is its own scroller, and draws only the rows in view: a tree
     /// of thousands of items scrolls as one of ten does.
     public init(
-        nodes: [Node],
+        nodes: [KozmosTreeNode],
         density: KozmosTreeDensity = .default,
         divided: Bool = false,
         bleed: CGFloat = 0,
@@ -279,8 +282,8 @@ public struct KozmosTree: View {
         checkRule: KozmosTreeCheckRule = .exclusive,
         disclosurePosition: KozmosTreeDisclosurePosition = .start,
         rowFill: KozmosTreeRowFill = .inset,
-        contextMenu: ((Node) -> KozmosMenuContent?)? = nil,
-        onContextMenuSelect: @escaping (Node, KozmosMenuItem) -> Void = { _, _ in }
+        contextMenu: ((KozmosTreeNode) -> KozmosMenuContent?)? = nil,
+        onContextMenuSelect: @escaping (KozmosTreeNode, KozmosMenuItem) -> Void = { _, _ in }
     ) {
         self.nodes = nodes
         self.density = density
@@ -299,7 +302,7 @@ public struct KozmosTree: View {
 
     /// A tree with these parents open, by their place: for tests.
     init(
-        nodes: [Node],
+        nodes: [KozmosTreeNode],
         density: KozmosTreeDensity = .default,
         divided: Bool,
         bleed: CGFloat = 0,
@@ -350,7 +353,7 @@ public struct KozmosTree: View {
     /// A row of the tree, flattened in reading order.
     struct Row: Identifiable {
         let path: [Int]
-        let node: Node
+        let node: KozmosTreeNode
         /// Its indent: a section adds none to its items.
         let depth: Int
         var id: [Int] { path }
@@ -361,13 +364,13 @@ public struct KozmosTree: View {
 
     /// The rows the tree draws: every root, the children of each open parent
     /// under it, and every section's items, at the section's depth.
-    static func visibleRows(_ nodes: [Node], expanded: Set<[Int]>, prefix: [Int] = [], depth: Int = 0) -> [Row] {
+    static func visibleRows(_ nodes: [KozmosTreeNode], expanded: Set<[Int]>, prefix: [Int] = [], depth: Int = 0) -> [Row] {
         var rows: [Row] = []
         appendRows(nodes, expanded: expanded, prefix: prefix, depth: depth, to: &rows)
         return rows
     }
 
-    private static func appendRows(_ nodes: [Node], expanded: Set<[Int]>, prefix: [Int], depth: Int, to rows: inout [Row]) {
+    private static func appendRows(_ nodes: [KozmosTreeNode], expanded: Set<[Int]>, prefix: [Int], depth: Int, to rows: inout [Row]) {
         for (index, node) in nodes.enumerated() {
             let path = prefix + [index]
             let row = Row(path: path, node: node, depth: depth)
@@ -395,13 +398,13 @@ public struct KozmosTree: View {
     /// The paths of every parent beside `row`: its siblings under the same
     /// parent, a section's items counted with the sections beside them (`*`,
     /// as the APG tree pattern has it).
-    static func siblingParents(of row: Row, in nodes: [Node]) -> [[Int]] {
+    static func siblingParents(of row: Row, in nodes: [KozmosTreeNode]) -> [[Int]] {
         // The path of the parent the siblings hang from, past any sections.
         var parentPath = row.path
         parentPath.removeLast()
-        func node(at path: [Int]) -> Node? {
+        func node(at path: [Int]) -> KozmosTreeNode? {
             var level = nodes
-            var found: Node?
+            var found: KozmosTreeNode?
             for index in path {
                 guard level.indices.contains(index) else { return nil }
                 found = level[index]
@@ -412,7 +415,7 @@ public struct KozmosTree: View {
         while let section = node(at: parentPath), section.isSection { parentPath.removeLast() }
         let siblings = parentPath.isEmpty ? nodes : (node(at: parentPath)?.children ?? [])
         var paths: [[Int]] = []
-        func collect(_ level: [Node], prefix: [Int]) {
+        func collect(_ level: [KozmosTreeNode], prefix: [Int]) {
             for (index, sibling) in level.enumerated() {
                 let path = prefix + [index]
                 if sibling.isSection {
@@ -427,7 +430,7 @@ public struct KozmosTree: View {
     }
 
     /// The rows a divided tree draws (GAP-201): the same rows as any tree's.
-    static func dividedRows(_ nodes: [Node], expanded: Set<[Int]>) -> [Row] {
+    static func dividedRows(_ nodes: [KozmosTreeNode], expanded: Set<[Int]>) -> [Row] {
         visibleRows(nodes, expanded: expanded)
     }
 
@@ -626,9 +629,9 @@ enum KozmosTreeSelection {
     }
 
     /// `selection` without `node`'s descendants: what closing it hides.
-    static func hiding(_ node: Node, from selection: Set<String>) -> Set<String> {
+    static func hiding(_ node: KozmosTreeNode, from selection: Set<String>) -> Set<String> {
         var next = selection
-        func remove(_ nodes: [Node]) {
+        func remove(_ nodes: [KozmosTreeNode]) {
             for child in nodes {
                 next.remove(child.id)
                 remove(child.children ?? [])
@@ -809,11 +812,11 @@ private struct KozmosTreeRowMenu: ViewModifier {
 /// Told of each row as it is made: tests count them, to show only the rows
 /// in view are.
 struct KozmosTreeRowRealisedKey: EnvironmentKey {
-    static let defaultValue: ((Node) -> Void)? = nil
+    static let defaultValue: ((KozmosTreeNode) -> Void)? = nil
 }
 
 extension EnvironmentValues {
-    var kozmosTreeRowRealised: ((Node) -> Void)? {
+    var kozmosTreeRowRealised: ((KozmosTreeNode) -> Void)? {
         get { self[KozmosTreeRowRealisedKey.self] }
         set { self[KozmosTreeRowRealisedKey.self] = newValue }
     }
@@ -825,7 +828,7 @@ private let kozmosTreeIndent: CGFloat = 20
 /// A count, in a pill after the name: a number grouped as the app's
 /// language writes it, text as given.
 struct KozmosTreeCount: View {
-    let node: Node
+    let node: KozmosTreeNode
     @Environment(\.locale) private var locale
 
     var body: some View {
@@ -848,7 +851,7 @@ struct KozmosTreeCount: View {
 /// A parent says to VoiceOver whether it is open, and a selected row that it
 /// is selected.
 struct KozmosTreeDividedRow: View {
-    let node: Node
+    let node: KozmosTreeNode
     let depth: Int
     let isParent: Bool
     let open: Bool
@@ -870,7 +873,7 @@ struct KozmosTreeDividedRow: View {
     let onDisclosure: (() -> Void)?
     let action: () -> Void
 
-    init(node: Node, depth: Int, isParent: Bool, open: Bool, density: KozmosTreeDensity, bleed: CGFloat,
+    init(node: KozmosTreeNode, depth: Int, isParent: Bool, open: Bool, density: KozmosTreeDensity, bleed: CGFloat,
          divided: Bool = true, selected: Bool = false, focused: Bool = false,
          metaPlacement: KozmosTreeMetaPlacement = .inline, checked: KozmosCheckboxState? = nil,
          disclosurePosition: KozmosTreeDisclosurePosition = .start, rowFill: KozmosTreeRowFill = .inset,
@@ -1019,7 +1022,7 @@ enum KozmosTreeChecks {
     /// Under `.independent` (decision 211), a mixed parent checks itself
     /// and every enabled row below it, and a checked parent clears itself
     /// and them; an unchecked parent checks itself alone.
-    static func toggle(_ id: String, in nodes: [Node], checked: Set<String>, rule: KozmosTreeCheckRule) -> Set<String> {
+    static func toggle(_ id: String, in nodes: [KozmosTreeNode], checked: Set<String>, rule: KozmosTreeCheckRule) -> Set<String> {
         var next = checked
         if rule == .independent, let node = path(to: id, in: nodes)?.last {
             let below = enabledRows(below: node)
@@ -1044,7 +1047,7 @@ enum KozmosTreeChecks {
         next.insert(id)
         guard rule == .exclusive, let path = path(to: id, in: nodes) else { return next }
         for ancestor in path.dropLast() where !ancestor.isSection { next.remove(ancestor.id) }
-        func clear(_ level: [Node]) {
+        func clear(_ level: [KozmosTreeNode]) {
             for child in level {
                 next.remove(child.id)
                 clear(child.children ?? [])
@@ -1055,7 +1058,7 @@ enum KozmosTreeChecks {
     }
 
     /// The nodes from a root to `id`'s, or nil when it is not in `nodes`.
-    static func path(to id: String, in nodes: [Node]) -> [Node]? {
+    static func path(to id: String, in nodes: [KozmosTreeNode]) -> [KozmosTreeNode]? {
         for node in nodes {
             if node.id == id { return [node] }
             if let below = path(to: id, in: node.children ?? []) { return [node] + below }
@@ -1067,7 +1070,7 @@ enum KozmosTreeChecks {
     /// enabled rows below it, open or not and past any section, are some but
     /// not all checked is mixed, whatever its own check; otherwise, and
     /// always under `.exclusive`, its own check.
-    static func state(of id: String, in nodes: [Node], checked: Set<String>,
+    static func state(of id: String, in nodes: [KozmosTreeNode], checked: Set<String>,
                       rule: KozmosTreeCheckRule) -> KozmosCheckboxState {
         let own = KozmosCheckboxState(checked.contains(id))
         guard rule == .independent, let node = path(to: id, in: nodes)?.last else { return own }
@@ -1078,9 +1081,9 @@ enum KozmosTreeChecks {
 
     /// The ids of the enabled rows below `node`, open or not, past any
     /// section: what a mixed parent counts, checks and clears.
-    static func enabledRows(below node: Node) -> [String] {
+    static func enabledRows(below node: KozmosTreeNode) -> [String] {
         var ids: [String] = []
-        func walk(_ level: [Node]) {
+        func walk(_ level: [KozmosTreeNode]) {
             for child in level {
                 if !child.isSection, !child.isDisabled { ids.append(child.id) }
                 walk(child.children ?? [])
@@ -1188,7 +1191,7 @@ struct KozmosTreeCheckBox: View {
 /// A section heading (GAP-151): its name in the theme's colour, 11 and
 /// medium, and its count; no stroke and no surface. A heading to VoiceOver.
 struct KozmosTreeSectionRow: View {
-    let node: Node
+    let node: KozmosTreeNode
     let depth: Int
     let density: KozmosTreeDensity
     let bleed: CGFloat
@@ -1197,7 +1200,7 @@ struct KozmosTreeSectionRow: View {
     /// What VoiceOver reads: the name and the count as the heading draws
     /// it, "POI, 3,257" for the number 3257 in en_US; a count given as text,
     /// as given, as React's is.
-    static func spokenName(_ node: Node, locale: Locale) -> String {
+    static func spokenName(_ node: KozmosTreeNode, locale: Locale) -> String {
         guard let shown = node.displayedCount(locale) else { return node.value }
         return "\(node.value), \(shown)"
     }
@@ -1219,3 +1222,8 @@ struct KozmosTreeSectionRow: View {
         .accessibilityAddTraits(.isHeader)
     }
 }
+
+/// The tree node's name before decision 274 (the owner's ruling of 20 Dec
+/// 2026), kept for one minor release.
+@available(*, deprecated, renamed: "KozmosTreeNode")
+public typealias Node = KozmosTreeNode

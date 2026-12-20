@@ -29,7 +29,7 @@ struct KozmosTreeSectionConnect: FigmaConnect {
 
     var body: some View {
         KozmosTree(
-            nodes: [Node.section(self.name, count: self.showCount ? self.countText : nil, children: [])],
+            nodes: [KozmosTreeNode.section(self.name, count: self.showCount ? self.countText : nil, children: [])],
             density: self.density
         )
     }

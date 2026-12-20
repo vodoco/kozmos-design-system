@@ -127,10 +127,10 @@ import java.util.Locale
  *   ranges, Ctrl+A and type-ahead pass over it; TalkBack reads it as
  *   disabled.
  */
-data class TreeNode(
+data class KozmosTreeNode(
     val id: String,
     val name: String,
-    val children: List<TreeNode> = emptyList(),
+    val children: List<KozmosTreeNode> = emptyList(),
     val meta: String? = null,
     val count: Int? = null,
     val section: Boolean = false,
@@ -233,7 +233,7 @@ enum class KozmosTreeDisclosurePosition {
  */
 @Composable
 fun KozmosTree(
-    data: List<TreeNode>,
+    data: List<KozmosTreeNode>,
     modifier: Modifier = Modifier,
     density: KozmosTreeDensity = KozmosTreeDensity.Default,
     divided: Boolean = false,
@@ -242,8 +242,8 @@ fun KozmosTree(
     selectedIds: Set<String> = emptySet(),
     onSelectedIdsChange: ((Set<String>) -> Unit)? = null,
     metaPlacement: KozmosTreeMetaPlacement = KozmosTreeMetaPlacement.Inline,
-    contextMenu: ((TreeNode) -> KozmosMenuContent)? = null,
-    onContextMenuSelect: (TreeNode, KozmosMenuItem) -> Unit = { _, _ -> },
+    contextMenu: ((KozmosTreeNode) -> KozmosMenuContent)? = null,
+    onContextMenuSelect: (KozmosTreeNode, KozmosMenuItem) -> Unit = { _, _ -> },
     state: LazyListState = rememberLazyListState(),
     checkable: Boolean = false,
     checkRule: KozmosTreeCheckRule = KozmosTreeCheckRule.Exclusive,
@@ -259,7 +259,7 @@ fun KozmosTree(
 /** A tree with the nodes of [expandedIds] open from the start: for tests. */
 @Composable
 internal fun KozmosTree(
-    data: List<TreeNode>,
+    data: List<KozmosTreeNode>,
     modifier: Modifier = Modifier,
     density: KozmosTreeDensity = KozmosTreeDensity.Default,
     divided: Boolean = false,
@@ -268,8 +268,8 @@ internal fun KozmosTree(
     selectedIds: Set<String> = emptySet(),
     onSelectedIdsChange: ((Set<String>) -> Unit)? = null,
     metaPlacement: KozmosTreeMetaPlacement = KozmosTreeMetaPlacement.Inline,
-    contextMenu: ((TreeNode) -> KozmosMenuContent)? = null,
-    onContextMenuSelect: (TreeNode, KozmosMenuItem) -> Unit = { _, _ -> },
+    contextMenu: ((KozmosTreeNode) -> KozmosMenuContent)? = null,
+    onContextMenuSelect: (KozmosTreeNode, KozmosMenuItem) -> Unit = { _, _ -> },
     state: LazyListState = rememberLazyListState(),
     expandedIds: Set<String>,
     menuState: KozmosContextMenuState = remember { KozmosContextMenuState() },
@@ -339,7 +339,7 @@ internal fun KozmosTree(
         ) {
             items(rows, key = { it.node.id }, contentType = { if (it.section) 1 else 0 }) { row ->
                 if (row.section) {
-                    TreeSectionRow(
+                    KozmosTreeSectionRow(
                         name = row.node.name,
                         count = row.node.count,
                         depth = row.depth,
@@ -413,10 +413,10 @@ private fun checkedWords(state: ToggleableState): String = when (state) {
  * whose enabled rows below, open or not and past any section, are some but
  * not all checked. One walk over the tree.
  */
-internal fun mixedTreeIds(data: List<TreeNode>, checked: Set<String>): Set<String> {
+internal fun mixedTreeIds(data: List<KozmosTreeNode>, checked: Set<String>): Set<String> {
     val mixed = HashSet<String>()
     // Returns the enabled rows at and under each node, and how many are checked.
-    fun walk(node: TreeNode): Pair<Int, Int> {
+    fun walk(node: KozmosTreeNode): Pair<Int, Int> {
         var total = 0
         var on = 0
         for (child in node.children) {
@@ -440,7 +440,7 @@ internal val KozmosTreeExpandedSaver: Saver<Set<String>, ArrayList<String>> = Sa
 
 /** One visible row of a flattened tree. */
 internal data class KozmosTreeRow(
-    val node: TreeNode,
+    val node: KozmosTreeNode,
     val depth: Int,
     val section: Boolean,
     /** Its place among the visible rows that are not headings; -1 for a heading. */
@@ -452,10 +452,10 @@ internal data class KozmosTreeRow(
  * The rows a tree draws, in order: each node, then, open, its children a
  * level deeper; a section's heading, then its items at the section's depth.
  */
-internal fun flattenTree(data: List<TreeNode>, expanded: Set<String>): List<KozmosTreeRow> {
+internal fun flattenTree(data: List<KozmosTreeNode>, expanded: Set<String>): List<KozmosTreeRow> {
     val rows = ArrayList<KozmosTreeRow>()
     var items = 0
-    fun add(nodes: List<TreeNode>, depth: Int, parentId: String?) {
+    fun add(nodes: List<KozmosTreeNode>, depth: Int, parentId: String?) {
         for (node in nodes) {
             if (node.section) {
                 rows += KozmosTreeRow(node, depth, true, -1, parentId)
@@ -490,7 +490,7 @@ internal fun treeRange(order: List<String>, from: String, to: String): Set<Strin
  */
 internal fun toggleTreeCheck(
     id: String,
-    data: List<TreeNode>,
+    data: List<KozmosTreeNode>,
     checked: Set<String>,
     rule: KozmosTreeCheckRule
 ): Set<String> {
@@ -507,7 +507,7 @@ internal fun toggleTreeCheck(
     if (id in checked) return checked - id
     val next = LinkedHashSet(checked)
     next += id
-    fun path(nodes: List<TreeNode>): List<TreeNode>? {
+    fun path(nodes: List<KozmosTreeNode>): List<KozmosTreeNode>? {
         for (node in nodes) {
             if (node.id == id) return listOf(node)
             path(node.children)?.let { return listOf(node) + it }
@@ -516,7 +516,7 @@ internal fun toggleTreeCheck(
     }
     val found = path(data) ?: return next
     found.dropLast(1).filter { !it.section }.forEach { next -= it.id }
-    fun clear(nodes: List<TreeNode>) = nodes.forEach { next -= it.id; clearBelow(it, next) }
+    fun clear(nodes: List<KozmosTreeNode>) = nodes.forEach { next -= it.id; clearBelow(it, next) }
     clear(found.last().children)
     return next
 }
@@ -530,7 +530,7 @@ internal fun toggleTreeCheck(
  */
 internal fun treeCheckState(
     id: String,
-    data: List<TreeNode>,
+    data: List<KozmosTreeNode>,
     checked: Set<String>,
     rule: KozmosTreeCheckRule
 ): ToggleableState {
@@ -542,7 +542,7 @@ internal fun treeCheckState(
     return ToggleableState(id in checked)
 }
 
-private fun findTreeNode(nodes: List<TreeNode>, id: String): TreeNode? {
+private fun findTreeNode(nodes: List<KozmosTreeNode>, id: String): KozmosTreeNode? {
     for (node in nodes) {
         if (node.id == id) return node
         findTreeNode(node.children, id)?.let { return it }
@@ -551,9 +551,9 @@ private fun findTreeNode(nodes: List<TreeNode>, id: String): TreeNode? {
 }
 
 /** The enabled rows under [node], open or not, walking through sections. */
-private fun enabledTreeDescendantIds(node: TreeNode): Set<String> {
+private fun enabledTreeDescendantIds(node: KozmosTreeNode): Set<String> {
     val ids = LinkedHashSet<String>()
-    fun walk(children: List<TreeNode>) {
+    fun walk(children: List<KozmosTreeNode>) {
         for (child in children) {
             if (!child.section && !child.disabled) ids += child.id
             walk(child.children)
@@ -563,7 +563,7 @@ private fun enabledTreeDescendantIds(node: TreeNode): Set<String> {
     return ids
 }
 
-private fun clearBelow(node: TreeNode, from: MutableSet<String>) {
+private fun clearBelow(node: KozmosTreeNode, from: MutableSet<String>) {
     node.children.forEach { from -= it.id; clearBelow(it, from) }
 }
 
@@ -582,7 +582,7 @@ internal class KozmosTreeController(private val open: MutableState<Set<String>>)
     /** A checkable tree (GAP-277): its rule, and the whole tree the rule reads. */
     var checkable = false
     var checkRule = KozmosTreeCheckRule.Exclusive
-    var data: List<TreeNode> = emptyList()
+    var data: List<KozmosTreeNode> = emptyList()
     var anchorId: String? = null
     var rtl = false
     var scope: kotlinx.coroutines.CoroutineScope? = null
@@ -613,7 +613,7 @@ internal class KozmosTreeController(private val open: MutableState<Set<String>>)
     fun setExpanded(id: String, open: Boolean, selection: Set<String>? = null) {
         if (!open) {
             val hidden = HashSet<String>()
-            fun collect(node: TreeNode) = node.children.forEach { hidden += it.id; collectAll(it, hidden) }
+            fun collect(node: KozmosTreeNode) = node.children.forEach { hidden += it.id; collectAll(it, hidden) }
             rows.firstOrNull { it.node.id == id }?.node?.let(::collect)
             expanded = expanded - id
             val base = selection ?: selectedIds
@@ -628,7 +628,7 @@ internal class KozmosTreeController(private val open: MutableState<Set<String>>)
         }
     }
 
-    private fun collectAll(node: TreeNode, into: MutableSet<String>) {
+    private fun collectAll(node: KozmosTreeNode, into: MutableSet<String>) {
         node.children.forEach { into += it.id; collectAll(it, into) }
     }
 
@@ -640,14 +640,14 @@ internal class KozmosTreeController(private val open: MutableState<Set<String>>)
     }
 
     /** Checks or clears [row] by the tree's rule (GAP-277). */
-    fun toggleCheck(row: TreeNode) {
+    fun toggleCheck(row: KozmosTreeNode) {
         if (!checkable || row.disabled || row.section) return
         anchorId = row.id
         select(toggleTreeCheck(row.id, data, selectedIds, checkRule))
     }
 
     /** A press, with the keyboard modifiers held. */
-    fun click(row: TreeNode, shift: Boolean, toggle: Boolean) {
+    fun click(row: KozmosTreeNode, shift: Boolean, toggle: Boolean) {
         if (row.disabled) return
         // A checkable row's press checks or clears it; its chevron opens it.
         if (checkable) return toggleCheck(row)
@@ -687,7 +687,7 @@ internal class KozmosTreeController(private val open: MutableState<Set<String>>)
         pendingFocusId = id
     }
 
-    fun onKey(row: TreeNode, event: KeyEvent): Boolean {
+    fun onKey(row: KozmosTreeNode, event: KeyEvent): Boolean {
         if (event.type != KeyEventType.KeyDown) return false
         val ids = order
         val at = ids.indexOf(row.id)
@@ -782,7 +782,7 @@ internal class KozmosTreeController(private val open: MutableState<Set<String>>)
      * it still matches. Never with Ctrl, Meta or Alt, and never `+`, `-` or
      * `*`.
      */
-    private fun typeAhead(row: TreeNode, event: KeyEvent): Boolean {
+    private fun typeAhead(row: KozmosTreeNode, event: KeyEvent): Boolean {
         if (event.isCtrlPressed || event.isMetaPressed || event.isAltPressed) return false
         val char = event.typedChar() ?: return false
         if (char < ' ' || char in "+-*") return false
@@ -862,8 +862,8 @@ private fun Modifier.kozmosTreeBleed(bleed: Dp): Modifier =
  * children's.
  */
 @Composable
-fun TreeItem(
-    item: TreeNode,
+fun KozmosTreeItem(
+    item: KozmosTreeNode,
     depth: Int,
     density: KozmosTreeDensity = KozmosTreeDensity.Default,
     divided: Boolean = false,
@@ -874,15 +874,15 @@ fun TreeItem(
     disclosurePosition: KozmosTreeDisclosurePosition = KozmosTreeDisclosurePosition.Start,
     mixed: Boolean = false,
     rowFill: KozmosTreeRowFill = KozmosTreeRowFill.Inset
-) = TreeItem(
+) = KozmosTreeItem(
     item, depth, density, divided, bleed, expandedIds = emptySet(), metaPlacement = metaPlacement,
     checked = checked, onCheckedChange = onCheckedChange, disclosurePosition = disclosurePosition,
     mixed = mixed, rowFill = rowFill
 )
 
 @Composable
-internal fun TreeItem(
-    item: TreeNode,
+internal fun KozmosTreeItem(
+    item: KozmosTreeNode,
     depth: Int,
     density: KozmosTreeDensity,
     divided: Boolean,
@@ -897,9 +897,9 @@ internal fun TreeItem(
 ) {
     if (item.section) {
         Column {
-            TreeSectionRow(item.name, Modifier.padding(horizontal = bleed), item.count, depth, density)
+            KozmosTreeSectionRow(item.name, Modifier.padding(horizontal = bleed), item.count, depth, density)
             item.children.forEach { child ->
-                TreeItem(child, depth, density, divided, bleed, expandedIds, metaPlacement,
+                KozmosTreeItem(child, depth, density, divided, bleed, expandedIds, metaPlacement,
                     disclosurePosition = disclosurePosition, rowFill = rowFill)
             }
         }
@@ -929,7 +929,7 @@ internal fun TreeItem(
         AnimatedVisibility(visible = isExpanded) {
             Column {
                 item.children.forEach { child ->
-                    TreeItem(child, depth + 1, density, divided, bleed, expandedIds, metaPlacement,
+                    KozmosTreeItem(child, depth + 1, density, divided, bleed, expandedIds, metaPlacement,
                         disclosurePosition = disclosurePosition, rowFill = rowFill)
                 }
             }
@@ -944,7 +944,7 @@ internal fun TreeItem(
  * heading.
  */
 @Composable
-fun TreeSectionRow(
+fun KozmosTreeSectionRow(
     name: String,
     modifier: Modifier = Modifier,
     count: Int? = null,
@@ -1023,7 +1023,7 @@ private class TreePress {
 
 @Composable
 private fun TreeRow(
-    node: TreeNode,
+    node: KozmosTreeNode,
     depth: Int,
     density: KozmosTreeDensity,
     divided: Boolean,
@@ -1254,7 +1254,7 @@ private fun TreeMeta(meta: String, modifier: Modifier) {
  */
 @Composable
 private fun treeRowInput(
-    node: TreeNode,
+    node: KozmosTreeNode,
     tree: KozmosTreeController,
     press: TreePress,
     focus: FocusRequester,
@@ -1309,3 +1309,48 @@ private fun Modifier.kozmosTreeRowStroke(color: Color): Modifier =
         val stroke = 1.dp.toPx()
         drawRect(color, topLeft = Offset(0f, size.height - stroke), size = Size(size.width, stroke))
     }
+
+// The names before decision 274 (the owner's ruling of 20 Dec 2026): every
+// public type takes the Kozmos prefix. Kept for one minor release.
+
+@Deprecated("Renamed KozmosTreeNode (decision 274)", ReplaceWith("KozmosTreeNode"))
+typealias TreeNode = KozmosTreeNode
+
+@Deprecated(
+    "Renamed KozmosTreeItem (decision 274)",
+    ReplaceWith(
+        "KozmosTreeItem(item, depth, density, divided, bleed, metaPlacement, checked, onCheckedChange, " +
+            "disclosurePosition, mixed, rowFill)"
+    )
+)
+@Composable
+fun TreeItem(
+    item: KozmosTreeNode,
+    depth: Int,
+    density: KozmosTreeDensity = KozmosTreeDensity.Default,
+    divided: Boolean = false,
+    bleed: Dp = 0.dp,
+    metaPlacement: KozmosTreeMetaPlacement = KozmosTreeMetaPlacement.Inline,
+    checked: Boolean? = null,
+    onCheckedChange: ((Boolean) -> Unit)? = null,
+    disclosurePosition: KozmosTreeDisclosurePosition = KozmosTreeDisclosurePosition.Start,
+    mixed: Boolean = false,
+    rowFill: KozmosTreeRowFill = KozmosTreeRowFill.Inset
+) = KozmosTreeItem(
+    item = item, depth = depth, density = density, divided = divided, bleed = bleed,
+    metaPlacement = metaPlacement, checked = checked, onCheckedChange = onCheckedChange,
+    disclosurePosition = disclosurePosition, mixed = mixed, rowFill = rowFill
+)
+
+@Deprecated(
+    "Renamed KozmosTreeSectionRow (decision 274)",
+    ReplaceWith("KozmosTreeSectionRow(name, modifier, count, depth, density)")
+)
+@Composable
+fun TreeSectionRow(
+    name: String,
+    modifier: Modifier = Modifier,
+    count: Int? = null,
+    depth: Int = 0,
+    density: KozmosTreeDensity = KozmosTreeDensity.Default
+) = KozmosTreeSectionRow(name, modifier, count, depth, density)

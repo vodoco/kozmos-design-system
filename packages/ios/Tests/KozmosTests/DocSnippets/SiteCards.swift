@@ -4,14 +4,14 @@
 import SwiftUI
 import Kozmos
 
-// Kozmos's Grid is a LazyVGrid: in a ScrollView it draws only the cards in
+// KozmosGrid is a LazyVGrid: in a ScrollView it draws only the cards in
 // view, in reading order, for hundreds of sites.
 struct SiteCards: View {
     let sites: [String]
 
     var body: some View {
         ScrollView {
-            Grid(cols: 3) {
+            KozmosGrid(cols: 3) {
                 ForEach(sites, id: \.self) { site in
                     KozmosText(site)
                 }

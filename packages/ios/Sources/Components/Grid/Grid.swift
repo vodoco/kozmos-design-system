@@ -1,6 +1,8 @@
 import SwiftUI
 
-public struct Grid<Content: View>: View {
+/// Kozmos's grid: equal columns, two unless `cols` says otherwise. Named
+/// KozmosGrid since decision 274, so it never shares SwiftUI's own `Grid`.
+public struct KozmosGrid<Content: View>: View {
     let cols: Int
     let spacing: CGFloat
     let content: Content
@@ -23,3 +25,8 @@ public struct Grid<Content: View>: View {
         }
     }
 }
+
+/// The grid's name before decision 274 (the owner's ruling of 20 Dec 2026),
+/// kept for one minor release: SwiftUI has a `Grid` of its own.
+@available(*, deprecated, renamed: "KozmosGrid")
+public typealias Grid<Content: View> = KozmosGrid<Content>

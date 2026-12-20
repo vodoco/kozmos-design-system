@@ -37,7 +37,7 @@ public enum StackAlignment: String, CaseIterable, Sendable {
 /// It had no alignment, so every layout that needed its children on the
 /// leading edge — which is most of them — had to drop to a raw `VStack` and
 /// lose the token spacing with it.
-public struct Stack<Content: View>: View {
+public struct KozmosStack<Content: View>: View {
     let direction: StackDirection
     let alignment: StackAlignment
     let spacing: CGFloat
@@ -68,3 +68,8 @@ public struct Stack<Content: View>: View {
         }
     }
 }
+
+/// The stack's name before decision 274 (the owner's ruling of 20 Dec 2026),
+/// kept for one minor release.
+@available(*, deprecated, renamed: "KozmosStack")
+public typealias Stack<Content: View> = KozmosStack<Content>

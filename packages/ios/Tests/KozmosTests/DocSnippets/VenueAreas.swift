@@ -6,11 +6,10 @@ import Kozmos
 
 // Equal columns, two unless cols says otherwise, 16pt apart both ways; what
 // it holds fills them in order. There are no row, flow or alignment options.
-// Kozmos's Grid shares SwiftUI's name, and with Kozmos imported, Grid is
-// Kozmos's.
+// KozmosGrid, not SwiftUI's own Grid: the Kozmos name since decision 274.
 struct VenueAreas: View {
     var body: some View {
-        Grid(cols: 2) {
+        KozmosGrid(cols: 2) {
             KozmosText("Reception")
             KozmosText("Meeting rooms")
         }

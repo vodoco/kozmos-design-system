@@ -15,13 +15,13 @@ struct MapContentTree: View {
     var body: some View {
         KozmosTree(
             nodes: [
-                Node(id: "level-1", value: "Level 1", children: [
+                KozmosTreeNode(id: "level-1", value: "Level 1", children: [
                     .section("POI", count: "2", children: [
-                        Node(id: "cafe", value: "Bean & Leaf Café", meta: "Changes awaiting publish"),
-                        Node(id: "gate", value: "Gate A12"),
+                        KozmosTreeNode(id: "cafe", value: "Bean & Leaf Café", meta: "Changes awaiting publish"),
+                        KozmosTreeNode(id: "gate", value: "Gate A12"),
                     ]),
                     .section("Structural", count: "1", children: [
-                        Node(id: "wall", value: "Wall"),
+                        KozmosTreeNode(id: "wall", value: "Wall"),
                     ]),
                 ]),
             ],

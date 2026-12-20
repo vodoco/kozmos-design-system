@@ -19,8 +19,8 @@ import com.kozmos.components.input.KozmosInputStatus
 import com.kozmos.components.surface.KozmosSurfaceStyle
 import com.kozmos.components.tree.KozmosTree
 import com.kozmos.components.tree.KozmosTreeDensity
-import com.kozmos.components.tree.TreeItem
-import com.kozmos.components.tree.TreeNode
+import com.kozmos.components.tree.KozmosTreeItem
+import com.kozmos.components.tree.KozmosTreeNode
 import com.kozmos.contracts.KozmosMapCollisionInsets
 import com.kozmos.contracts.KozmosMapReadiness
 import org.junit.Test
@@ -69,14 +69,14 @@ class KozmosNativePropsCallFormsTest {
 
     @Composable
     private fun TreeForms() {
-        val data = listOf(TreeNode("a", "A"))
+        val data = listOf(KozmosTreeNode("a", "A"))
         KozmosTree(data, Modifier, KozmosTreeDensity.Compact)
         KozmosTree(data)
-        TreeItem(data[0], 0, KozmosTreeDensity.Default)
-        TreeItem(data[0], 0)
+        KozmosTreeItem(data[0], 0, KozmosTreeDensity.Default)
+        KozmosTreeItem(data[0], 0)
         // The new ones.
         KozmosTree(data, Modifier, KozmosTreeDensity.Default, true, androidx.compose.ui.unit.Dp(16f))
-        TreeItem(data[0], 0, divided = true)
+        KozmosTreeItem(data[0], 0, divided = true)
     }
 
     @Composable
