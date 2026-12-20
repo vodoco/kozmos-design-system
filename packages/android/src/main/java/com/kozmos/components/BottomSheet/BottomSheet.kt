@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.R as MaterialR
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -16,6 +17,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.collapse
 import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.semantics
@@ -85,14 +87,22 @@ fun KozmosBottomSheet(
 @Composable
 private fun ColumnScope.RefusedSheetGrabBar(state: SheetState) {
     val scope = rememberCoroutineScope()
+    // Material's own words for its grab bar's expand and collapse, so a refused
+    // sheet is heard in the phone's language as a dismissible one is
+    // (KozmosRefusedSheetGrabBarWordsTest reads both on a Turkish phone).
+    // They are Material 3 1.1.2's private resources, in its R.txt and not its
+    // public.txt: a Material upgrade that renames them (1.2 gives its strings
+    // an `m3c_` prefix) stops this file compiling, loudly, never silently.
+    val expandLabel = stringResource(MaterialR.string.bottom_sheet_expand_description)
+    val collapseLabel = stringResource(MaterialR.string.bottom_sheet_collapse_description)
     Box(
         Modifier
             .align(Alignment.CenterHorizontally)
             .semantics(mergeDescendants = true) {
                 if (state.currentValue == SheetValue.PartiallyExpanded) {
-                    expand("Expand bottom sheet") { scope.launch { state.expand() }; true }
+                    expand(expandLabel) { scope.launch { state.expand() }; true }
                 } else if (state.hasPartiallyExpandedState) {
-                    collapse("Collapse bottom sheet") { scope.launch { state.partialExpand() }; true }
+                    collapse(collapseLabel) { scope.launch { state.partialExpand() }; true }
                 }
             }
     ) {

@@ -33,7 +33,7 @@ Native source changes on `main` after the 0.19.0 snapshot below. Nothing here is
   the dialog stays open on back and a press outside, the fixed drawer on back, its scrim drawn with no close action,
   the popover on back and a press outside, and the sheet on back, a tap on its scrim, a drag down and TalkBack's
   Dismiss, while each one's own close still closes it. A sheet that refuses offers TalkBack no Dismiss on its grab
-  bar, only its expand and collapse. The signatures before it are kept for calls by position. Focus and the other
+  bar, only its expand and collapse, in Material's words and the phone's language. The signatures before it are kept for calls by position. Focus and the other
   dismissal events stay the platform's.
 - **The Kozmos prefix on the tree's types (decision 274, GAP-484).** `TreeNode`, `TreeItem` and `TreeSectionRow` are
   `KozmosTreeNode`, `KozmosTreeItem` and `KozmosTreeSectionRow`; the old names stay one minor, deprecated with
