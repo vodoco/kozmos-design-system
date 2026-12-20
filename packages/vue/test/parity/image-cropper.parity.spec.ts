@@ -622,7 +622,7 @@ describe(
       ]);
     });
 
-    it("re-frames an uncontrolled cropper when its ratio changes, at the same zoom about the same middle (GAP-320)", async () => {
+    it("re-frames an uncontrolled cropper when its ratio changes, at the same zoom about the same middle, and reports the new frame once (GAP-320, decision 287)", async () => {
       const drawn = await drawBoth({
         src: "logo.png",
         alt: "",
@@ -647,14 +647,64 @@ describe(
         "100% × 133.3333% at 0%, -16.6667%",
       ]);
       alike(drawn);
-      // The owner changed the ratio: no crop of the user's to report.
-      expect(drawn.heard.react.crop).toEqual([]);
+      // The new frame is reported once (decision 287): the middle 1 × 0.75.
+      const middle = { x: 0, y: 0.125, width: 1, height: 0.75 };
+      expect([drawn.heard.react.crop, drawn.heard.vue.crop]).toEqual([
+        [[middle]],
+        [[middle]],
+      ]);
+      expect(drawn.heard.vue.model).toEqual([[middle]]);
+      await drawn.set({ aspectRatio: 16 / 9 });
+      expect(drawn.heard.vue.crop).toHaveLength(1);
       // Zoomed and moved, a new ratio keeps that zoom about that middle.
       await keys(drawn, "+", "ArrowRight");
+      const before = drawn.heard.react.crop.length;
       await drawn.set({ aspectRatio: 1 });
       alike(drawn);
       expect(drawnAt()[1]).toMatch(/^166\.6667% × 125% at /);
+      expect(drawn.heard.react.crop).toHaveLength(before + 1);
       heardAlike(drawn);
+      expect(drawn.heard.vue.model).toEqual(drawn.heard.vue.crop);
+    });
+
+    it("tells a controlled cropper, once, the frame its value is held to on a new ratio (decision 287)", async () => {
+      const drawn = await drawBoth(
+        { src: "logo.png", alt: "", aspectRatio: 1 },
+        { controlled: true, start: null },
+      );
+      await inBoth(drawn, load);
+      expect(drawn.heard.react.crop).toEqual([]);
+      expect(drawn.heard.vue.crop).toEqual([]);
+      await drawn.set({ aspectRatio: 16 / 9 });
+      const middle = { x: 0, y: 0.125, width: 1, height: 0.75 };
+      expect([drawn.heard.react.crop, drawn.heard.vue.crop]).toEqual([
+        [[middle]],
+        [[middle]],
+      ]);
+      expect(drawn.heard.vue.order).toEqual(["update:value", "crop"]);
+      await drawn.set({ aspectRatio: 16 / 9 });
+      alike(drawn);
+      expect(drawn.heard.react.crop).toHaveLength(1);
+      heardAlike(drawn);
+    });
+
+    it("reports a new image and a new ratio, changed together, by imageLoad alone (decision 287)", async () => {
+      const drawn = await drawBoth({
+        src: "logo.png",
+        alt: "",
+        aspectRatio: 1,
+      });
+      await inBoth(drawn, load);
+      await drawn.set({ src: "other.png", aspectRatio: 16 / 9 });
+      await inBoth(drawn, load);
+      alike(drawn);
+      expect(drawn.heard.react.loaded).toHaveLength(2);
+      expect(drawn.heard.react.loaded.at(-1)).toEqual([
+        { x: 0, y: 0.125, width: 1, height: 0.75 },
+      ]);
+      expect(drawn.heard.react.crop).toEqual([]);
+      heardAlike(drawn);
+      expect(drawn.heard.vue.model).toEqual([]);
     });
 
     it("frames a new image anew", async () => {

@@ -73,7 +73,10 @@ export interface ImageCropperProps extends Omit<
   value?: ImageCropperCrop | null;
   /** The frame an uncontrolled cropper starts with; unset, the middle at zoom 100%. */
   defaultValue?: ImageCropperCrop;
-  /** The frame, as fractions of the image, after every move or zoom. */
+  /**
+   * The frame, as fractions of the image, after every move or zoom, and
+   * once after a new `aspectRatio` re-frames it (decision 287).
+   */
   onCrop?: (crop: ImageCropperCrop) => void;
   /**
    * The image has loaded: the frame it is drawn in, the one given held to
@@ -183,6 +186,20 @@ const ImageCropper = React.forwardRef<HTMLDivElement, ImageCropperProps>(
 
     const latest = React.useRef({ onImageLoad, value, defaultValue });
     latest.current = { onImageLoad, value, defaultValue };
+    // The image and ratio the frame was last reported for: a new ratio on
+    // the same image reports its re-frame once (decision 287); a new image
+    // reports by onImageLoad alone.
+    const reported = React.useRef<{ src: string; ratio: number } | null>(null);
+    const reframed = React.useRef({ crop, onCrop });
+    reframed.current = { crop, onCrop };
+    React.useEffect(() => {
+      const was = reported.current;
+      const { crop: now, onCrop: report } = reframed.current;
+      if (!loaded || !now || !was || was.src !== src) return;
+      if (was.ratio === aspectRatio) return;
+      reported.current = { src, ratio: aspectRatio };
+      report?.(now);
+    }, [loaded, src, aspectRatio]);
 
     const read = React.useCallback(
       (element: HTMLImageElement) => {
@@ -207,6 +224,7 @@ const ImageCropper = React.forwardRef<HTMLDivElement, ImageCropperProps>(
           maxZoom,
         );
         setInner({ crop: start, ratio: aspectRatio });
+        reported.current = { src, ratio: aspectRatio };
         // Not a change, so not onCrop (a v-model reports no change on
         // mount): the frame drawn, for a product applying it untouched.
         latest.current.onImageLoad?.(start);

@@ -113,7 +113,10 @@ export const KozmosImageCropper = defineComponent({
      * Emitted with the same frame, just before `crop`.
      */
     "update:value": (_crop: KozmosImageCropperCrop) => true,
-    /** React's onCrop: the frame, as fractions of the image, after every move or zoom. */
+    /**
+     * React's onCrop: the frame, as fractions of the image, after every move
+     * or zoom, and once after a new `aspectRatio` re-frames it (decision 287).
+     */
     crop: (_crop: KozmosImageCropperCrop) => true,
     /** React's onImageLoad: the frame the loaded image is drawn in. */
     imageLoad: (_crop: KozmosImageCropperCrop) => true,
@@ -168,6 +171,20 @@ export const KozmosImageCropper = defineComponent({
     const zoom = () =>
       base.value && crop.value ? imageCropperZoomOf(base.value, crop.value) : 1;
 
+    // The image and ratio the frame was last reported for, as React's: a new
+    // ratio on the same image reports its re-frame once (decision 287); a new
+    // image reports by imageLoad alone.
+    let reported: { src: string; ratio: number } | null = null;
+    watch([loaded, () => props.src, () => props.aspectRatio], () => {
+      const was = reported;
+      const now = crop.value;
+      if (!loaded() || !now || !was || was.src !== props.src) return;
+      if (was.ratio === props.aspectRatio) return;
+      reported = { src: props.src, ratio: props.aspectRatio };
+      emit("update:value", now);
+      emit("crop", now);
+    });
+
     const read = (element: HTMLImageElement) => {
       const size = {
         width: element.naturalWidth,
@@ -191,6 +208,7 @@ export const KozmosImageCropper = defineComponent({
         maxZoom(),
       );
       inner.value = { crop: start, ratio: props.aspectRatio };
+      reported = { src: props.src, ratio: props.aspectRatio };
       // Not a change, so not crop (a v-model reports no change on mount):
       // the frame drawn, for a product applying it untouched.
       emit("imageLoad", start);
