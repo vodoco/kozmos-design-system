@@ -9,7 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.kozmos.components.segmentedcontrol.KozmosSegmentedControl
-import com.kozmos.components.segmentedcontrol.SegmentedControlSize
+import com.kozmos.components.segmentedcontrol.KozmosSegmentedControlSize
 
 // The features' Mondays differ, so the control is mixed until an option is
 // chosen: none is selected, and "Multiple values" is under the track.
@@ -21,7 +21,7 @@ fun MondayAcrossSelection(days: List<Int>) {
         options = listOf("Hours", "Closed", "Always open"),
         selectedIndex = edit ?: days.first(),
         onOptionSelected = { edit = it },
-        size = SegmentedControlSize.Sm,
+        size = KozmosSegmentedControlSize.Sm,
         mixed = differs && edit == null,
         onResetMixed = if (differs) ({ edit = null }) else null
     )

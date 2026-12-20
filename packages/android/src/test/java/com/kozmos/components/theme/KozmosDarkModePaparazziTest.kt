@@ -19,13 +19,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.cash.paparazzi.Paparazzi
 import com.kozmos.components.KozmosEmotion
-import com.kozmos.components.alert.AlertStatus
+import com.kozmos.components.alert.KozmosAlertStatus
 import com.kozmos.components.alert.KozmosAlert
 import com.kozmos.components.alert.KozmosAlertTitle
 import com.kozmos.components.backdrop.KozmosBackdrop
 import com.kozmos.components.breadcrumb.KozmosBreadcrumb
 import com.kozmos.components.chip.KozmosChip
-import com.kozmos.components.directionstep.DirectionType
+import com.kozmos.contracts.KozmosDirectionKind
 import com.kozmos.components.directionstep.KozmosDirectionStep
 import com.kozmos.components.dynamicisland.KozmosDynamicIsland
 import com.kozmos.components.emptystate.KozmosEmptyState
@@ -98,7 +98,7 @@ private fun Controls() {
         KozmosTag(text = "Open", emotion = KozmosEmotion.Success)
         KozmosTag(text = "Closed", emotion = KozmosEmotion.Danger)
     }
-    KozmosAlert(status = AlertStatus.Info, modifier = Modifier.fillMaxWidth()) {
+    KozmosAlert(status = KozmosAlertStatus.Info, modifier = Modifier.fillMaxWidth()) {
         KozmosAlertTitle(title = "Level 2 is closed until 14:00")
     }
     KozmosSearchBar(value = "Gate B12", onValueChange = {}, modifier = Modifier.fillMaxWidth())
@@ -120,7 +120,7 @@ private fun Controls() {
 @Composable
 private fun Surfaces() {
     KozmosSaveLocationCard(modifier = Modifier.fillMaxWidth())
-    KozmosDirectionStep(type = DirectionType.Left, instruction = "Turn left at the lifts")
+    KozmosDirectionStep(type = KozmosDirectionKind.Left, instruction = "Turn left at the lifts")
     KozmosEmptyState(title = "No places match")
     Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
         KozmosMapControlButton(label = "Locate me", onClick = {})

@@ -55,7 +55,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
-import com.kozmos.components.directionstep.DirectionType
+import com.kozmos.contracts.KozmosDirectionKind
 import com.kozmos.components.directionstep.icon
 import com.kozmos.components.surface.KozmosSurfaceDefaults
 import com.kozmos.components.surface.KozmosSurfaceStyle
@@ -217,7 +217,7 @@ internal fun manoeuvreCardFocusAfter(expanded: Boolean, from: ManoeuvreCardPart?
  */
 @Composable
 fun KozmosManoeuvreCard(
-    type: DirectionType,
+    type: KozmosDirectionKind,
     instruction: List<KozmosInstructionPart>,
     expanded: Boolean,
     onToggle: () -> Unit,
@@ -241,7 +241,7 @@ fun KozmosManoeuvreCard(
 /** Explicit appearance without changing the released positional argument order. */
 @Composable
 fun KozmosManoeuvreCard(
-    type: DirectionType,
+    type: KozmosDirectionKind,
     instruction: List<KozmosInstructionPart>,
     expanded: Boolean,
     onToggle: () -> Unit,
@@ -513,7 +513,7 @@ fun KozmosManoeuvreCard(
 /** Legacy strings and the full positional/trailing-lambda API remain supported. */
 @Composable
 fun KozmosManoeuvreCard(
-    type: DirectionType,
+    type: KozmosDirectionKind,
     instruction: String,
     expanded: Boolean,
     onToggle: () -> Unit,
@@ -534,7 +534,7 @@ fun KozmosManoeuvreCard(
 
 @Composable
 fun KozmosManoeuvreCard(
-    type: DirectionType,
+    type: KozmosDirectionKind,
     instruction: String,
     expanded: Boolean,
     onToggle: () -> Unit,
@@ -560,7 +560,7 @@ fun KozmosManoeuvreCard(
  */
 @Composable
 fun KozmosManoeuvreCard(
-    type: DirectionType,
+    type: KozmosDirectionKind,
     instruction: List<KozmosInstructionPart>,
     expanded: Boolean,
     onToggle: () -> Unit,
@@ -579,7 +579,7 @@ fun KozmosManoeuvreCard(
 /** The appearance signature before `itineraryLabel` (decision 271), kept for positional calls. */
 @Composable
 fun KozmosManoeuvreCard(
-    type: DirectionType,
+    type: KozmosDirectionKind,
     instruction: List<KozmosInstructionPart>,
     expanded: Boolean,
     onToggle: () -> Unit,
@@ -600,7 +600,7 @@ fun KozmosManoeuvreCard(
 /** The words-and-appearance signature before `itineraryLabel` (decision 271), kept for positional calls. */
 @Composable
 fun KozmosManoeuvreCard(
-    type: DirectionType,
+    type: KozmosDirectionKind,
     instruction: String,
     expanded: Boolean,
     onToggle: () -> Unit,
@@ -621,7 +621,7 @@ fun KozmosManoeuvreCard(
 /** The words signature before `itineraryLabel` (decision 271), kept for positional calls. */
 @Composable
 fun KozmosManoeuvreCard(
-    type: DirectionType,
+    type: KozmosDirectionKind,
     instruction: String,
     expanded: Boolean,
     onToggle: () -> Unit,
@@ -648,7 +648,7 @@ fun KozmosManoeuvreCard(
  */
 @Composable
 fun KozmosManoeuvreCard(
-    type: DirectionType,
+    type: KozmosDirectionKind,
     instruction: String,
     expanded: Boolean,
     onToggle: () -> Unit,
@@ -684,12 +684,12 @@ private fun KozmosManoeuvreCardSizesPreview() = KozmosMaterialTheme {
     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
         // Narrower than 343dp: the compact size, 20sp semibold on 25.
         KozmosManoeuvreCard(
-            type = DirectionType.Right, instruction = "Turn right at the lifts towards Gate 12",
+            type = KozmosDirectionKind.Right, instruction = "Turn right at the lifts towards Gate 12",
             expanded = false, onToggle = {}, modifier = Modifier.width(288.dp), detail = "40 m · Level 1"
         ) {}
         // 343dp and wider: the large size.
         KozmosManoeuvreCard(
-            type = DirectionType.Right, instruction = "Turn right at the lifts towards Gate 12",
+            type = KozmosDirectionKind.Right, instruction = "Turn right at the lifts towards Gate 12",
             expanded = false, onToggle = {}, modifier = Modifier.width(408.dp), detail = "40 m · Level 1"
         ) {}
     }

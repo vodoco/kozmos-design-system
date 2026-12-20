@@ -14,7 +14,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.text.AnnotatedString
 import com.kozmos.components.semanticsPaparazzi
-import com.kozmos.components.directionstep.DirectionType
+import com.kozmos.contracts.KozmosDirectionKind
 import com.kozmos.components.directionstep.KozmosDirectionStep
 import com.kozmos.components.themeprovider.KozmosMaterialTheme
 import com.kozmos.contracts.KozmosInstructionPart
@@ -47,7 +47,7 @@ class KozmosInstructionPartsTest {
                     .flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }
                     .firstOrNull { it.text == sentence }
             }) {
-                KozmosMaterialTheme { KozmosDirectionStep(DirectionType.Right, parts) }
+                KozmosMaterialTheme { KozmosDirectionStep(KozmosDirectionKind.Right, parts) }
             }
         }
         assertNotNull(actual)
@@ -102,9 +102,9 @@ class KozmosInstructionPartsTest {
                 }) {
                     KozmosMaterialTheme {
                         when (kind) {
-                            0 -> KozmosDirectionStep(DirectionType.Right, parts)
-                            1 -> KozmosItinerary("Start", listOf(KozmosItineraryStep("one", parts, DirectionType.Right, true)), "End")
-                            else -> KozmosManoeuvreCard(DirectionType.Right, parts, false, { calls += 1 }) {}
+                            0 -> KozmosDirectionStep(KozmosDirectionKind.Right, parts)
+                            1 -> KozmosItinerary("Start", listOf(KozmosItineraryStep("one", parts, KozmosDirectionKind.Right, true)), "End")
+                            else -> KozmosManoeuvreCard(KozmosDirectionKind.Right, parts, false, { calls += 1 }) {}
                         }
                     }
                 }
@@ -138,7 +138,7 @@ class KozmosInstructionPartsTest {
                     // The card's explicit surface wins over its ancestor's contrary value.
                     CompositionLocalProvider(LocalKozmosSurfaceStyle provides
                         if (surface == KozmosSurfaceStyle.Glass) KozmosSurfaceStyle.Solid else KozmosSurfaceStyle.Glass) {
-                        KozmosMaterialTheme { KozmosManoeuvreCard(DirectionType.Right, parts, false, {}, appearance = com.kozmos.components.manoeuvrecard.KozmosManoeuvreAppearance.Background, surface = surface) {} }
+                        KozmosMaterialTheme { KozmosManoeuvreCard(KozmosDirectionKind.Right, parts, false, {}, appearance = com.kozmos.components.manoeuvrecard.KozmosManoeuvreAppearance.Background, surface = surface) {} }
                     }
                 }
             }
@@ -150,17 +150,17 @@ class KozmosInstructionPartsTest {
 
     @Test fun itineraryCopyKeepsOneCanonicalInstructionAndLegacyCalls() {
         val parts = mutableListOf(KozmosInstructionPart("Lumen Books", lang = "en"))
-        val original = KozmosItineraryStep("one", parts, DirectionType.Right)
+        val original = KozmosItineraryStep("one", parts, KozmosDirectionKind.Right)
         parts.clear()
         assertEquals("Lumen Books", original.instruction)
         assertEquals("en", original.copy(isCurrent = true).instructionParts.single().lang)
         val replaced = original.copy(instruction = "Turn left")
         assertEquals("Turn left", replaced.instruction)
         assertEquals(null, replaced.instructionParts.single().lang)
-        val (id, instruction, type, current) = original.copy("new", "Go", DirectionType.Straight, true)
+        val (id, instruction, type, current) = original.copy("new", "Go", KozmosDirectionKind.Straight, true)
         assertEquals("new", id)
         assertEquals("Go", instruction)
-        assertEquals(DirectionType.Straight, type)
+        assertEquals(KozmosDirectionKind.Straight, type)
         assertTrue(current)
         assertEquals(original, original.copy())
         assertEquals(original.hashCode(), original.copy().hashCode())

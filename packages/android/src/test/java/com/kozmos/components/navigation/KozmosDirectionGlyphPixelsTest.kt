@@ -24,7 +24,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.kozmos.components.DrawnPixels
 import com.kozmos.components.KeptFrames
-import com.kozmos.components.directionstep.DirectionType
+import com.kozmos.contracts.KozmosDirectionKind
 import com.kozmos.components.directionstep.icon
 import com.kozmos.components.drawn
 import com.kozmos.components.pixelsPaparazzi
@@ -92,34 +92,34 @@ class KozmosDirectionGlyphPixelsTest {
     }.build()
 
     /** A point on an Express glyph's 24 grid. */
-    private data class GridPoint(val type: DirectionType, val artwork: ImageVector, val x: Float, val y: Float)
+    private data class GridPoint(val type: KozmosDirectionKind, val artwork: ImageVector, val x: Float, val y: Float)
 
     /**
      * A point deep in a solid part of each Express mark, more than two units
      * from every edge, which a fill inks and an outline never reaches.
      */
     private val solidPoints = listOf(
-        GridPoint(DirectionType.LiftUp, KozmosNavigationGlyphs.ElevatorUp, 3.25f, 10.25f),
-        GridPoint(DirectionType.LiftDown, KozmosNavigationGlyphs.ElevatorDown, 3.25f, 3.25f),
-        GridPoint(DirectionType.EscalatorUp, KozmosNavigationGlyphs.EscalatorUp, 6.45f, 19.05f),
-        GridPoint(DirectionType.EscalatorDown, KozmosNavigationGlyphs.EscalatorDown, 6.25f, 8.25f),
-        GridPoint(DirectionType.StairsUp, KozmosNavigationGlyphs.StairsUp, 10.85f, 3.45f),
-        GridPoint(DirectionType.StairsDown, KozmosNavigationGlyphs.StairsDown, 20.45f, 10.85f),
-        GridPoint(DirectionType.RampUp, KozmosNavigationGlyphs.RampUp, 19.05f, 17.45f),
-        GridPoint(DirectionType.RampDown, KozmosNavigationGlyphs.RampDown, 4.85f, 17.45f),
-        GridPoint(DirectionType.Enter, KozmosNavigationGlyphs.RouteEnter, 11.25f, 12.05f),
-        GridPoint(DirectionType.Exit, KozmosNavigationGlyphs.RouteExit, 5.25f, 11.85f),
-        GridPoint(DirectionType.Left, KozmosNavigationGlyphs.HardLeft, 3.65f, 11.25f),
-        GridPoint(DirectionType.Right, KozmosNavigationGlyphs.HardRight, 20.25f, 11.25f),
-        GridPoint(DirectionType.TurnBack, KozmosNavigationGlyphs.TurnBack, 16.05f, 17.25f),
-        GridPoint(DirectionType.Walking, KozmosNavigationGlyphs.FollowTheLine, 8.56f, 3.06f),
-        GridPoint(DirectionType.Destination, KozmosNavigationGlyphs.Arriving, 4.65f, 17.45f),
+        GridPoint(KozmosDirectionKind.LiftUp, KozmosNavigationGlyphs.ElevatorUp, 3.25f, 10.25f),
+        GridPoint(KozmosDirectionKind.LiftDown, KozmosNavigationGlyphs.ElevatorDown, 3.25f, 3.25f),
+        GridPoint(KozmosDirectionKind.EscalatorUp, KozmosNavigationGlyphs.EscalatorUp, 6.45f, 19.05f),
+        GridPoint(KozmosDirectionKind.EscalatorDown, KozmosNavigationGlyphs.EscalatorDown, 6.25f, 8.25f),
+        GridPoint(KozmosDirectionKind.StairsUp, KozmosNavigationGlyphs.StairsUp, 10.85f, 3.45f),
+        GridPoint(KozmosDirectionKind.StairsDown, KozmosNavigationGlyphs.StairsDown, 20.45f, 10.85f),
+        GridPoint(KozmosDirectionKind.RampUp, KozmosNavigationGlyphs.RampUp, 19.05f, 17.45f),
+        GridPoint(KozmosDirectionKind.RampDown, KozmosNavigationGlyphs.RampDown, 4.85f, 17.45f),
+        GridPoint(KozmosDirectionKind.Enter, KozmosNavigationGlyphs.RouteEnter, 11.25f, 12.05f),
+        GridPoint(KozmosDirectionKind.Exit, KozmosNavigationGlyphs.RouteExit, 5.25f, 11.85f),
+        GridPoint(KozmosDirectionKind.Left, KozmosNavigationGlyphs.HardLeft, 3.65f, 11.25f),
+        GridPoint(KozmosDirectionKind.Right, KozmosNavigationGlyphs.HardRight, 20.25f, 11.25f),
+        GridPoint(KozmosDirectionKind.TurnBack, KozmosNavigationGlyphs.TurnBack, 16.05f, 17.25f),
+        GridPoint(KozmosDirectionKind.Walking, KozmosNavigationGlyphs.FollowTheLine, 8.56f, 3.06f),
+        GridPoint(KozmosDirectionKind.Destination, KozmosNavigationGlyphs.Arriving, 4.65f, 17.45f),
     )
 
     @Test fun theExpressMarksAreFilledNotOutlined() {
         // Every direction but straight on, a level change and transition is Express artwork: fifteen.
-        val material = setOf(DirectionType.Straight, DirectionType.LevelUp, DirectionType.LevelDown, DirectionType.Transition)
-        assertEquals("an Express mark has no point", DirectionType.entries.toSet() - material, solidPoints.map { it.type }.toSet())
+        val material = setOf(KozmosDirectionKind.Straight, KozmosDirectionKind.LevelUp, KozmosDirectionKind.LevelDown, KozmosDirectionKind.Transition)
+        assertEquals("an Express mark has no point", KozmosDirectionKind.entries.toSet() - material, solidPoints.map { it.type }.toSet())
         for ((type, artwork, x, y) in solidPoints) {
             // The control: an outline of the Express artwork leaves the point clear.
             val outline = draw(outlineOf(artwork))
@@ -132,8 +132,8 @@ class KozmosDirectionGlyphPixelsTest {
         }
         // A figure in the lift's car, and the destination pin's eye, are
         // cut-outs: the fill rule keeps them clear.
-        for ((type, x, y) in listOf(Triple(DirectionType.LiftUp, 6.45f, 15.85f), Triple(DirectionType.LiftDown, 6.45f, 8.85f),
-            Triple(DirectionType.Destination, 12.05f, 7.85f))) {
+        for ((type, x, y) in listOf(Triple(KozmosDirectionKind.LiftUp, 6.45f, 15.85f), Triple(KozmosDirectionKind.LiftDown, 6.45f, 8.85f),
+            Triple(KozmosDirectionKind.Destination, 12.05f, 7.85f))) {
             for (size in listOf(24.dp, 96.dp)) {
                 assertTrue("$type at $size: the cut-out at ($x, $y) is filled in", draw(type.icon(), size).clear(x, y))
             }
@@ -145,8 +145,8 @@ class KozmosDirectionGlyphPixelsTest {
      * on the right, and its arrow leaves it, pointing left.
      */
     @Test fun exitKeepsEntrysDoorOnTheRight() {
-        val enter = draw(DirectionType.Enter.icon())
-        val exit = draw(DirectionType.Exit.icon())
+        val enter = draw(KozmosDirectionKind.Enter.icon())
+        val exit = draw(KozmosDirectionKind.Exit.icon())
         for ((name, mark) in listOf("enter" to enter, "exit" to exit)) {
             for ((x, y) in listOf(21.1f to 12f, 16f to 2.9f, 16f to 21.1f)) {
                 assertTrue("$name: the door at ($x, $y) is not inked", mark.inked(x, y))
@@ -173,8 +173,8 @@ class KozmosDirectionGlyphPixelsTest {
      * mark that is not its own mirror image would be caught if it flipped.
      */
     @Test fun noDirectionMirrorsRightToLeftInPixels() {
-        val ownMirrorImages = setOf(DirectionType.Straight, DirectionType.Destination, DirectionType.LiftUp,
-            DirectionType.LiftDown, DirectionType.LevelUp, DirectionType.LevelDown)
+        val ownMirrorImages = setOf(KozmosDirectionKind.Straight, KozmosDirectionKind.Destination, KozmosDirectionKind.LiftUp,
+            KozmosDirectionKind.LiftDown, KozmosDirectionKind.LevelUp, KozmosDirectionKind.LevelDown)
         fun differing(a: Mark, b: Mark): Int {
             var count = 0
             for (py in a.top.toInt() until (a.top + 24 * a.unit).toInt()) {
@@ -182,7 +182,7 @@ class KozmosDirectionGlyphPixelsTest {
             }
             return count
         }
-        for (type in DirectionType.entries) {
+        for (type in KozmosDirectionKind.entries) {
             val ltr = draw(type.icon())
             val rtl = draw(type.icon(), direction = LayoutDirection.Rtl)
             assertEquals("$type mirrors right to left", 0, differing(ltr, rtl))

@@ -14,7 +14,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import app.cash.paparazzi.Paparazzi
 import app.cash.paparazzi.DeviceConfig
-import com.kozmos.components.directionstep.DirectionType
+import com.kozmos.contracts.KozmosDirectionKind
 import com.kozmos.components.directionstep.KozmosDirectionStep
 import com.kozmos.components.itinerary.KozmosItinerary
 import com.kozmos.components.itinerary.KozmosItineraryStep
@@ -54,10 +54,10 @@ class KozmosInstructionPartsPaparazziTest {
                     KozmosMaterialTheme {
                         Column(Modifier.width(320.dp).background(KozmosThemeTokens.primitivesColorsBackground0).padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                            KozmosDirectionStep(DirectionType.Right, parts)
-                            KozmosManoeuvreCard(DirectionType.Right, parts, false, {}, surface = KozmosSurfaceStyle.Glass) {}
-                            KozmosManoeuvreCard(DirectionType.Right, parts, true, {}) {
-                                KozmosItinerary("Start", listOf(KozmosItineraryStep("one", parts, DirectionType.Right, true)), "End")
+                            KozmosDirectionStep(KozmosDirectionKind.Right, parts)
+                            KozmosManoeuvreCard(KozmosDirectionKind.Right, parts, false, {}, surface = KozmosSurfaceStyle.Glass) {}
+                            KozmosManoeuvreCard(KozmosDirectionKind.Right, parts, true, {}) {
+                                KozmosItinerary("Start", listOf(KozmosItineraryStep("one", parts, KozmosDirectionKind.Right, true)), "End")
                             }
                         }
                     }

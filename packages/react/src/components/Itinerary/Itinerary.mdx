@@ -164,9 +164,9 @@ KozmosItinerary(
 KozmosItinerary(
     origin = "Dunkin'",
     steps = listOf(
-        KozmosItineraryStep("1", "Take Elevator down to First Floor", DirectionType.LiftDown),
-        KozmosItineraryStep("2", "Take Corridor to Garage B", DirectionType.Transition, isCurrent = true),
-        KozmosItineraryStep("3", "Destination", DirectionType.Destination)
+        KozmosItineraryStep("1", "Take Elevator down to First Floor", KozmosDirectionKind.LiftDown),
+        KozmosItineraryStep("2", "Take Corridor to Garage B", KozmosDirectionKind.Transition, isCurrent = true),
+        KozmosItineraryStep("3", "Destination", KozmosDirectionKind.Destination)
     ),
     destination = "Airport Shuttles"
 )

@@ -4,7 +4,7 @@
 import SwiftUI
 import Kozmos
 
-// The provider follows the system until ThemeManager's selectedTheme, kept in
+// The provider follows the system until KozmosThemeManager's selectedTheme, kept in
 // the app's user defaults, says "light" or "dark". The scheme it sets is its
 // presentation's, the window or sheet it is in, not this subtree's alone.
 struct ThemedScreen: View {

@@ -17,7 +17,7 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.unit.dp
-import com.kozmos.components.directionstep.DirectionType
+import com.kozmos.contracts.KozmosDirectionKind
 import com.kozmos.components.manoeuvrecard.KozmosManoeuvreCard
 import com.kozmos.components.semanticsPaparazzi
 import com.kozmos.components.surface.KozmosSurfaceStyle
@@ -107,7 +107,7 @@ class ManoeuvreCardReleasedOrderTest {
         val surfaces = mutableListOf<KozmosSurfaceStyle?>()
         val closed = read {
             KozmosManoeuvreCard(
-                DirectionType.Right,
+                KozmosDirectionKind.Right,
                 "Biegen Sie rechts ab",
                 false,
                 { toggled += "closed" },
@@ -129,7 +129,7 @@ class ManoeuvreCardReleasedOrderTest {
 
         val open = read {
             KozmosManoeuvreCard(
-                DirectionType.Right,
+                KozmosDirectionKind.Right,
                 "Biegen Sie rechts ab",
                 true,
                 { toggled += "open" },
@@ -166,9 +166,9 @@ class ManoeuvreCardReleasedOrderTest {
     fun theReleasedTrailingLambdaFormsStillCompile() {
         val tree = read {
             Column {
-                KozmosManoeuvreCard(DirectionType.Left, "Links abbiegen", false, {}) { Text("A") }
+                KozmosManoeuvreCard(KozmosDirectionKind.Left, "Links abbiegen", false, {}) { Text("A") }
                 KozmosManoeuvreCard(
-                    DirectionType.Straight,
+                    KozmosDirectionKind.Straight,
                     "Geradeaus",
                     false,
                     {},
@@ -195,14 +195,14 @@ class ManoeuvreCardReleasedOrderTest {
         val tree = read {
             Column {
                 KozmosManoeuvreCard(
-                    type = DirectionType.Right,
+                    type = KozmosDirectionKind.Right,
                     instruction = "Rechts abbiegen",
                     expanded = false,
                     onToggle = {},
                     manoeuvreLabel = "Erstes Manöver"
                 ) { Text("A") }
                 KozmosManoeuvreCard(
-                    type = DirectionType.Right,
+                    type = KozmosDirectionKind.Right,
                     instruction = "Rechts abbiegen, dann geradeaus",
                     expanded = false,
                     onToggle = {},
@@ -210,7 +210,7 @@ class ManoeuvreCardReleasedOrderTest {
                     manoeuvreLabel = "Zweites Manöver"
                 ) { Text("B") }
                 KozmosManoeuvreCard(
-                    type = DirectionType.Left,
+                    type = KozmosDirectionKind.Left,
                     instruction = "Links abbiegen",
                     expanded = false,
                     onToggle = {},
@@ -231,7 +231,7 @@ class ManoeuvreCardReleasedOrderTest {
         val tree = read {
             Column {
                 KozmosManoeuvreCard(
-                    DirectionType.Right,
+                    KozmosDirectionKind.Right,
                     "Rechts abbiegen",
                     false,
                     {},
@@ -245,7 +245,7 @@ class ManoeuvreCardReleasedOrderTest {
                     2
                 ) { Text("D") }
                 KozmosManoeuvreCard(
-                    DirectionType.Right,
+                    KozmosDirectionKind.Right,
                     "Rechts abbiegen",
                     false,
                     {},

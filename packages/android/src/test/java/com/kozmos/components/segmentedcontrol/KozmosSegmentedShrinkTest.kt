@@ -36,7 +36,7 @@ class KozmosSegmentedShrinkTest {
     private var density = 1f
 
     @Composable
-    private fun Column(width: Int, labels: List<String>, size: SegmentedControlSize = SegmentedControlSize.Sm, fullWidth: Boolean = false) {
+    private fun Column(width: Int, labels: List<String>, size: KozmosSegmentedControlSize = KozmosSegmentedControlSize.Sm, fullWidth: Boolean = false) {
         density = LocalDensity.current.density
         KozmosMaterialTheme {
             // Required: wider than the test's screen, a column is not cut
@@ -74,9 +74,9 @@ class KozmosSegmentedShrinkTest {
 
     @Test fun withRoomOptionsKeepTheirMinimumOrTheirWords() {
         for ((size, minimum, padding) in listOf(
-            Triple(SegmentedControlSize.Sm, 97, 12),
-            Triple(SegmentedControlSize.Default, 117, 16),
-            Triple(SegmentedControlSize.Lg, 137, 20)
+            Triple(KozmosSegmentedControlSize.Sm, 97, 12),
+            Triple(KozmosSegmentedControlSize.Default, 117, 16),
+            Triple(KozmosSegmentedControlSize.Lg, 137, 20)
         )) {
             for (labels in listOf(english, german)) {
                 val tree = paparazzi.readSemantics { Column(640, labels, size) }

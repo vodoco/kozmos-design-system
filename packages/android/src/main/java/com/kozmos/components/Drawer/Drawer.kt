@@ -325,7 +325,7 @@ fun KozmosDrawer(
         closeLabel = content.closeLabel,
         dismissible = content.dismissible,
         drawerContent = {
-            DrawerHeader(
+            KozmosDrawerHeader(
                 title = content.title,
                 description = content.description,
                 showCloseButton = content.showCloseButton && content.placement == KozmosDrawerPlacement.Inline,
@@ -512,7 +512,7 @@ fun KozmosDrawer(
 )
 
 @Composable
-fun DrawerHeader(
+fun KozmosDrawerHeader(
     title: String,
     description: String? = null,
     showCloseButton: Boolean = true,
@@ -541,6 +541,20 @@ fun DrawerHeader(
         }
     }
 }
+
+/** The drawer header's name before decision 274, kept for one minor release. */
+@Deprecated(
+    "Renamed KozmosDrawerHeader (decision 274)",
+    ReplaceWith("KozmosDrawerHeader(title, description, showCloseButton, onDismissRequest, closeLabel)")
+)
+@Composable
+fun DrawerHeader(
+    title: String,
+    description: String? = null,
+    showCloseButton: Boolean = true,
+    onDismissRequest: (() -> Unit)? = null,
+    closeLabel: String = KozmosDrawerCloseLabel
+) = KozmosDrawerHeader(title, description, showCloseButton, onDismissRequest, closeLabel)
 
 /**
  * Drawer's and Dialog's close, one on every platform (decision 251,

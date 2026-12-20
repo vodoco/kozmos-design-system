@@ -99,7 +99,7 @@ public struct KozmosSurfaceModifier<S: InsettableShape>: ViewModifier {
     }
 
     private var reduceTransparency: Bool { reduceTransparencyOverride ?? environmentReduceTransparency }
-    private var glass: GlassEffectToken { KozmosEffects.semanticsEffectGlass }
+    private var glass: KozmosGlassEffectToken { KozmosEffects.semanticsEffectGlass }
     private var effectiveStyle: KozmosSurfaceStyle { style == .glass && reduceTransparency ? .solid : style }
 
     public func body(content: Content) -> some View {

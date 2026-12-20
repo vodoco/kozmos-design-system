@@ -9,7 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import com.kozmos.components.directionstep.DirectionType
+import com.kozmos.contracts.KozmosDirectionKind
 import com.kozmos.components.itinerary.KozmosItinerary
 import com.kozmos.components.itinerary.KozmosItineraryStep
 import com.kozmos.components.manoeuvrecard.KozmosManoeuvreCard
@@ -19,7 +19,7 @@ import com.kozmos.components.manoeuvrecard.KozmosManoeuvreCard
 fun ShortManoeuvre(steps: List<KozmosItineraryStep>) {
     var expanded by remember { mutableStateOf(false) }
     KozmosManoeuvreCard(
-        type = DirectionType.EscalatorUp,
+        type = KozmosDirectionKind.EscalatorUp,
         instruction = "Take the escalator near Fountain Court up to Level 1",
         expanded = expanded,
         onToggle = { expanded = !expanded },

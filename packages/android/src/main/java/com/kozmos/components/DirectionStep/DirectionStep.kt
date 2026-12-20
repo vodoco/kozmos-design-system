@@ -29,15 +29,25 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import com.kozmos.contracts.KozmosDirectionKind
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.utils.KozmosNavigationGlyphs
 
-/** Legacy source import retained; the wire values live in the shared contract. */
+/**
+ * The direction's name before decision 274 (the owner's ruling of 20 Dec
+ * 2026), React's `DirectionType`: every public type takes the Kozmos prefix,
+ * and the contract's [KozmosDirectionKind] is the direction's. Kept for one
+ * minor release.
+ */
+@Deprecated(
+    "Renamed KozmosDirectionKind (decision 274)",
+    ReplaceWith("KozmosDirectionKind", "com.kozmos.contracts.KozmosDirectionKind")
+)
 typealias DirectionType = com.kozmos.contracts.KozmosDirectionKind
 
 @Composable
 fun KozmosDirectionStep(
-    type: DirectionType,
+    type: KozmosDirectionKind,
     instruction: String,
     modifier: Modifier = Modifier,
     distance: String? = null,
@@ -55,31 +65,31 @@ fun KozmosDirectionStep(
  * and the Express artwork is built with autoMirror = false. Only reading-order
  * affordances (back, forward, chevrons) belong to Icons.AutoMirrored.
  */
-fun DirectionType.icon(): ImageVector = when (this) {
-    DirectionType.Straight -> Icons.Default.ArrowUpward
-    DirectionType.Left -> KozmosNavigationGlyphs.HardLeft
-    DirectionType.Right -> KozmosNavigationGlyphs.HardRight
-    DirectionType.Destination -> KozmosNavigationGlyphs.Arriving
-    DirectionType.LiftUp -> KozmosNavigationGlyphs.ElevatorUp
-    DirectionType.LiftDown -> KozmosNavigationGlyphs.ElevatorDown
-    DirectionType.EscalatorUp -> KozmosNavigationGlyphs.EscalatorUp
-    DirectionType.EscalatorDown -> KozmosNavigationGlyphs.EscalatorDown
-    DirectionType.StairsUp -> KozmosNavigationGlyphs.StairsUp
-    DirectionType.StairsDown -> KozmosNavigationGlyphs.StairsDown
-    DirectionType.LevelUp -> Icons.Default.ArrowUpward
-    DirectionType.LevelDown -> Icons.Default.ArrowDownward
-    DirectionType.Transition -> Icons.Default.ArrowRightAlt
-    DirectionType.TurnBack -> KozmosNavigationGlyphs.TurnBack
-    DirectionType.Walking -> KozmosNavigationGlyphs.FollowTheLine
-    DirectionType.Enter -> KozmosNavigationGlyphs.RouteEnter
-    DirectionType.Exit -> KozmosNavigationGlyphs.RouteExit
-    DirectionType.RampUp -> KozmosNavigationGlyphs.RampUp
-    DirectionType.RampDown -> KozmosNavigationGlyphs.RampDown
+fun KozmosDirectionKind.icon(): ImageVector = when (this) {
+    KozmosDirectionKind.Straight -> Icons.Default.ArrowUpward
+    KozmosDirectionKind.Left -> KozmosNavigationGlyphs.HardLeft
+    KozmosDirectionKind.Right -> KozmosNavigationGlyphs.HardRight
+    KozmosDirectionKind.Destination -> KozmosNavigationGlyphs.Arriving
+    KozmosDirectionKind.LiftUp -> KozmosNavigationGlyphs.ElevatorUp
+    KozmosDirectionKind.LiftDown -> KozmosNavigationGlyphs.ElevatorDown
+    KozmosDirectionKind.EscalatorUp -> KozmosNavigationGlyphs.EscalatorUp
+    KozmosDirectionKind.EscalatorDown -> KozmosNavigationGlyphs.EscalatorDown
+    KozmosDirectionKind.StairsUp -> KozmosNavigationGlyphs.StairsUp
+    KozmosDirectionKind.StairsDown -> KozmosNavigationGlyphs.StairsDown
+    KozmosDirectionKind.LevelUp -> Icons.Default.ArrowUpward
+    KozmosDirectionKind.LevelDown -> Icons.Default.ArrowDownward
+    KozmosDirectionKind.Transition -> Icons.Default.ArrowRightAlt
+    KozmosDirectionKind.TurnBack -> KozmosNavigationGlyphs.TurnBack
+    KozmosDirectionKind.Walking -> KozmosNavigationGlyphs.FollowTheLine
+    KozmosDirectionKind.Enter -> KozmosNavigationGlyphs.RouteEnter
+    KozmosDirectionKind.Exit -> KozmosNavigationGlyphs.RouteExit
+    KozmosDirectionKind.RampUp -> KozmosNavigationGlyphs.RampUp
+    KozmosDirectionKind.RampDown -> KozmosNavigationGlyphs.RampDown
 }
 
 @Composable
 fun KozmosDirectionStep(
-    type: DirectionType,
+    type: KozmosDirectionKind,
     instruction: List<KozmosInstructionPart>,
     modifier: Modifier = Modifier,
     distance: String? = null,

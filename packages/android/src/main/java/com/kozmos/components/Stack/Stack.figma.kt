@@ -12,9 +12,9 @@ import com.figma.code.connect.FigmaType
 @FigmaConnect("https://figma.com/design/Yj4O8p6Y9h2Sa9zJVoAiVY?node-id=170-1027")
 class KozmosStackConnect {
     @FigmaProperty(FigmaType.Enum, "Direction")
-    val direction: StackDirection = Figma.mapping(
-        "Column" to StackDirection.Vertical,
-        "Row" to StackDirection.Horizontal
+    val direction: KozmosStackDirection = Figma.mapping(
+        "Column" to KozmosStackDirection.Vertical,
+        "Row" to KozmosStackDirection.Horizontal
     )
 
     @FigmaProperty(FigmaType.Enum, "Gap")

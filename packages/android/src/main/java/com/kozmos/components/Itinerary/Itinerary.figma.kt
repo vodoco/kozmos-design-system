@@ -5,8 +5,7 @@ import com.figma.code.connect.Figma
 import com.figma.code.connect.FigmaConnect
 import com.figma.code.connect.FigmaProperty
 import com.figma.code.connect.FigmaType
-import com.kozmos.components.directionstep.DirectionType
-
+import com.kozmos.contracts.KozmosDirectionKind
 /** The route's steps come from the product's routing, not from Figma; the example shows one. */
 @FigmaConnect("https://figma.com/design/Yj4O8p6Y9h2Sa9zJVoAiVY?node-id=2201-9608")
 class KozmosItineraryConnect {
@@ -27,7 +26,7 @@ class KozmosItineraryConnect {
         KozmosItinerary(
             origin = origin,
             steps = listOf(
-                KozmosItineraryStep(id = "1", instruction = "Take Elevator down to First Floor", type = DirectionType.LiftDown, isCurrent = true),
+                KozmosItineraryStep(id = "1", instruction = "Take Elevator down to First Floor", type = KozmosDirectionKind.LiftDown, isCurrent = true),
             ),
             destination = destination,
             originLabel = originLabel,

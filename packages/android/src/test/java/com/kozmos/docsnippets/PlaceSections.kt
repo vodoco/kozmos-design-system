@@ -11,7 +11,7 @@ import com.kozmos.components.text.KozmosText
 import com.kozmos.tokens.KozmosDimensions
 
 // A line between two sections. Between the items of a row it is
-// KozmosSeparator(orientation = SeparatorOrientation.Vertical).
+// KozmosSeparator(orientation = KozmosSeparatorOrientation.Vertical).
 @Composable
 fun PlaceSections() {
     Column(verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing150)) {

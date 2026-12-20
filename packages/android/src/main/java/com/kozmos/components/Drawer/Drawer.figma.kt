@@ -39,7 +39,7 @@ class KozmosDrawerConnect {
             onDismissRequest = {},
             side = side,
             drawerContent = {
-                DrawerHeader(
+                KozmosDrawerHeader(
                     title = title,
                     description = description,
                     showCloseButton = false,
@@ -83,7 +83,7 @@ class KozmosDrawerInlineConnect {
             placement = KozmosDrawerPlacement.Inline,
             label = title,
             drawerContent = {
-                DrawerHeader(
+                KozmosDrawerHeader(
                     title = title,
                     description = description,
                     showCloseButton = false,

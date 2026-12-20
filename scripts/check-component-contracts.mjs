@@ -1442,19 +1442,19 @@ assertContains(
 assertContains(
   files.androidAlert,
   source.androidAlert,
-  "status: AlertStatus = AlertStatus.Default",
+  "status: KozmosAlertStatus = KozmosAlertStatus.Default",
   "Android Alert default status is neutral",
 );
 assertContains(
   files.androidAlertFigma,
   source.androidAlertFigma,
-  '"Default" to AlertStatus.Default',
+  '"Default" to KozmosAlertStatus.Default',
   "Android Alert Code Connect maps Default to the neutral tone",
 );
 assertContains(
   files.androidAlertFigma,
   source.androidAlertFigma,
-  '"Info" to AlertStatus.Info',
+  '"Info" to KozmosAlertStatus.Info',
   "Android Alert Code Connect maps Info to the info tone",
 );
 assertContains(
@@ -10697,7 +10697,7 @@ assertContains(
   assertContains(
     files.androidCategoryTile,
     source.androidCategoryTile,
-    `tone = CounterTone.${tone[0].toUpperCase()}${tone.slice(1)}`,
+    `tone = KozmosCounterTone.${tone[0].toUpperCase()}${tone.slice(1)}`,
     `Android CategoryTile counter, ${tone} tone`,
   );
   assertContains(
@@ -11513,7 +11513,7 @@ assertAllVariants(
 assertContains(
   files.androidCounter,
   source.androidCounter,
-  "enum class CounterSize",
+  "enum class KozmosCounterSize",
   "Android Counter size API",
 );
 assertContains(
@@ -11525,19 +11525,19 @@ assertContains(
 assertContains(
   files.androidCounter,
   source.androidCounter,
-  "if (size == CounterSize.Sm) 18.dp else 20.dp",
+  "if (size == KozmosCounterSize.Sm) 18.dp else 20.dp",
   "Android Counter 18dp/20dp dimensions",
 );
 assertContains(
   files.androidCounter,
   source.androidCounter,
-  "if (size == CounterSize.Sm) 5.dp else KozmosDimensions.primitivesLayoutSpacing75",
+  "if (size == KozmosCounterSize.Sm) 5.dp else KozmosDimensions.primitivesLayoutSpacing75",
   "Android Counter 5dp/6dp horizontal padding",
 );
 assertContains(
   files.androidCounter,
   source.androidCounter,
-  "if (size == CounterSize.Sm) 11.sp else 12.sp",
+  "if (size == KozmosCounterSize.Sm) 11.sp else 12.sp",
   "Android Counter 11sp/12sp font sizes",
 );
 assertContains(
@@ -11605,7 +11605,7 @@ assertContains(
 assertContains(
   files.androidBadge,
   source.androidBadge,
-  "BadgeSize.Sm -> 28.dp",
+  "KozmosBadgeSize.Sm -> 28.dp",
   "Android Badge sm 28dp (decision 93)",
 );
 assertContains(
@@ -11647,7 +11647,7 @@ assertContains(
 assertContains(
   files.androidBadge,
   source.androidBadge,
-  "size != BadgeSize.Icon && showCounter && counter != null",
+  "size != KozmosBadgeSize.Icon && showCounter && counter != null",
   "Android Badge hides Counter for icon-only variants",
 );
 assertContains(

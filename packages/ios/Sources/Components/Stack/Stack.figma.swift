@@ -8,11 +8,11 @@ struct KozmosStackConnect: FigmaConnect {
     @FigmaEnum(
         "Direction",
         mapping: [
-            "Column": StackDirection.vertical,
-            "Row": StackDirection.horizontal
+            "Column": KozmosStackDirection.vertical,
+            "Row": KozmosStackDirection.horizontal
         ]
     )
-    var direction: StackDirection = .vertical
+    var direction: KozmosStackDirection = .vertical
 
     @FigmaEnum(
         "Gap",

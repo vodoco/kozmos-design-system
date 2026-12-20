@@ -18,27 +18,27 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.kozmos.components.counter.CounterTone
+import com.kozmos.components.counter.KozmosCounterTone
 import com.kozmos.components.counter.KozmosCounter
 import com.kozmos.components.counter.KozmosCounterDefaultHeight
 import com.kozmos.components.counter.KozmosInkedFill
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
 
-enum class BadgeVariant {
+enum class KozmosBadgeVariant {
     Default, Secondary, Destructive, Outline, Ghost, Link
 }
 
-enum class BadgeSize {
+enum class KozmosBadgeSize {
     Default, Sm, Lg, Icon
 }
 
 @Composable
 fun KozmosBadge(
     text: String,
-    variant: BadgeVariant = BadgeVariant.Default,
+    variant: KozmosBadgeVariant = KozmosBadgeVariant.Default,
     modifier: Modifier = Modifier,
-    size: BadgeSize = BadgeSize.Default,
+    size: KozmosBadgeSize = KozmosBadgeSize.Default,
     counter: String? = null,
     showCounter: Boolean = false
 ) {
@@ -53,38 +53,38 @@ fun KozmosBadge(
     // foreground/0 on background/0, edged in the input edge (it was theme 700
     // words and edge on no fill).
     val (containerColor, contentColor) = when (variant) {
-        BadgeVariant.Default -> KozmosThemeTokens.componentsPrimaryButtonsThemedButtonBackgroundIdle to KozmosThemeTokens.componentsPrimaryButtonsThemedButtonForegroundContentIdle
-        BadgeVariant.Secondary -> KozmosThemeTokens.primitivesColorsBackground200 to KozmosThemeTokens.primitivesColorsForeground0
-        BadgeVariant.Destructive -> KozmosThemeTokens.primitivesColorsEmotionalDanger600 to KozmosThemeTokens.primitivesColorsForeground1000
-        BadgeVariant.Outline -> KozmosThemeTokens.primitivesColorsBackground0 to KozmosThemeTokens.primitivesColorsForeground0
-        BadgeVariant.Ghost, BadgeVariant.Link -> Color.Transparent to KozmosThemeTokens.componentsSecondaryButtonsThemedButtonForegroundContentIdle
+        KozmosBadgeVariant.Default -> KozmosThemeTokens.componentsPrimaryButtonsThemedButtonBackgroundIdle to KozmosThemeTokens.componentsPrimaryButtonsThemedButtonForegroundContentIdle
+        KozmosBadgeVariant.Secondary -> KozmosThemeTokens.primitivesColorsBackground200 to KozmosThemeTokens.primitivesColorsForeground0
+        KozmosBadgeVariant.Destructive -> KozmosThemeTokens.primitivesColorsEmotionalDanger600 to KozmosThemeTokens.primitivesColorsForeground1000
+        KozmosBadgeVariant.Outline -> KozmosThemeTokens.primitivesColorsBackground0 to KozmosThemeTokens.primitivesColorsForeground0
+        KozmosBadgeVariant.Ghost, KozmosBadgeVariant.Link -> Color.Transparent to KozmosThemeTokens.componentsSecondaryButtonsThemedButtonForegroundContentIdle
     }
 
     val horizontalPadding = when (size) {
-        BadgeSize.Sm -> KozmosDimensions.primitivesLayoutSpacing150
-        BadgeSize.Default -> KozmosDimensions.primitivesLayoutSpacing200
-        BadgeSize.Lg -> KozmosDimensions.primitivesLayoutSpacing400
-        BadgeSize.Icon -> 0.dp
+        KozmosBadgeSize.Sm -> KozmosDimensions.primitivesLayoutSpacing150
+        KozmosBadgeSize.Default -> KozmosDimensions.primitivesLayoutSpacing200
+        KozmosBadgeSize.Lg -> KozmosDimensions.primitivesLayoutSpacing400
+        KozmosBadgeSize.Icon -> 0.dp
     }
 
     // Chip's scale (decision 93, GAP-147): 28, 32 and 36, as Chip's sizes;
     // an icon Badge is the default height, square. A status, not a control.
     val height = when (size) {
-        BadgeSize.Sm -> 28.dp
-        BadgeSize.Default, BadgeSize.Icon -> 32.dp
-        BadgeSize.Lg -> 36.dp
+        KozmosBadgeSize.Sm -> 28.dp
+        KozmosBadgeSize.Default, KozmosBadgeSize.Icon -> 32.dp
+        KozmosBadgeSize.Lg -> 36.dp
     }
 
-    val hasCounter = size != BadgeSize.Icon && showCounter && counter != null
+    val hasCounter = size != KozmosBadgeSize.Icon && showCounter && counter != null
 
     Box(
         modifier = modifier
             .height(height)
-            .then(if (size == BadgeSize.Icon) Modifier.width(height) else Modifier)
+            .then(if (size == KozmosBadgeSize.Icon) Modifier.width(height) else Modifier)
             .background(containerColor, RoundedCornerShape(KozmosDimensions.semanticsRadiusControl))
             .border(
-                width = if (variant == BadgeVariant.Outline) 1.dp else 0.dp,
-                color = if (variant == BadgeVariant.Outline) KozmosThemeTokens.semanticsBorderInput else Color.Transparent,
+                width = if (variant == KozmosBadgeVariant.Outline) 1.dp else 0.dp,
+                color = if (variant == KozmosBadgeVariant.Outline) KozmosThemeTokens.semanticsBorderInput else Color.Transparent,
                 shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl)
             )
             // A counter at the end sits concentric with the Badge's round
@@ -105,7 +105,7 @@ fun KozmosBadge(
                 color = contentColor,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Medium,
-                textDecoration = if (variant == BadgeVariant.Link) TextDecoration.Underline else TextDecoration.None
+                textDecoration = if (variant == KozmosBadgeVariant.Link) TextDecoration.Underline else TextDecoration.None
             )
 
             if (hasCounter) {
@@ -127,19 +127,28 @@ fun KozmosBadge(
  * dark. The destructive badge keeps the inverse tone.
  */
 @Composable
-private fun badgeCounterFill(variant: BadgeVariant): KozmosInkedFill? = when (variant) {
-    BadgeVariant.Default -> KozmosInkedFill(
+private fun badgeCounterFill(variant: KozmosBadgeVariant): KozmosInkedFill? = when (variant) {
+    KozmosBadgeVariant.Default -> KozmosInkedFill(
         fill = KozmosThemeTokens.componentsPrimaryButtonsThemedButtonForegroundContentIdle,
         ink = KozmosThemeTokens.componentsPrimaryButtonsThemedButtonBackgroundIdle
     )
     else -> null
 }
 
-private fun badgeCounterTone(variant: BadgeVariant): CounterTone = when (variant) {
-    BadgeVariant.Default,
-    BadgeVariant.Destructive -> CounterTone.Inverse
-    BadgeVariant.Secondary,
-    BadgeVariant.Outline,
-    BadgeVariant.Ghost,
-    BadgeVariant.Link -> CounterTone.Neutral
+private fun badgeCounterTone(variant: KozmosBadgeVariant): KozmosCounterTone = when (variant) {
+    KozmosBadgeVariant.Default,
+    KozmosBadgeVariant.Destructive -> KozmosCounterTone.Inverse
+    KozmosBadgeVariant.Secondary,
+    KozmosBadgeVariant.Outline,
+    KozmosBadgeVariant.Ghost,
+    KozmosBadgeVariant.Link -> KozmosCounterTone.Neutral
 }
+
+// The names before decision 274 (the owner's ruling of 20 Dec 2026): every
+// public type takes the Kozmos prefix. Kept for one minor release.
+
+@Deprecated("Renamed KozmosBadgeVariant (decision 274)", ReplaceWith("KozmosBadgeVariant"))
+typealias BadgeVariant = KozmosBadgeVariant
+
+@Deprecated("Renamed KozmosBadgeSize (decision 274)", ReplaceWith("KozmosBadgeSize"))
+typealias BadgeSize = KozmosBadgeSize

@@ -50,7 +50,7 @@ import com.kozmos.components.fieldwrapper.kozmosInError
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.kozmos.components.combobox.selectionFieldColors
-import com.kozmos.components.counter.CounterTone
+import com.kozmos.components.counter.KozmosCounterTone
 import com.kozmos.components.counter.KozmosCounter
 import com.kozmos.components.input.KozmosInputStatus
 import com.kozmos.tokens.KozmosDimensions
@@ -326,7 +326,7 @@ fun KozmosSelectItem(
     val countText = remember(count, locale) { count?.let { NumberFormat.getIntegerInstance(locale).format(it.toLong()) } }
     DropdownMenuItem(
         text = { Text(label) },
-        trailingIcon = countText?.let { { KozmosCounter(text = it, tone = CounterTone.Neutral) } },
+        trailingIcon = countText?.let { { KozmosCounter(text = it, tone = KozmosCounterTone.Neutral) } },
         onClick = {
             trackEvent(com.kozmos.providers.KozmosAnalyticsEvent(component = "Select", eventName = "select_value_changed", properties = mapOf("value" to value.toString())))
             onValueChange(value)

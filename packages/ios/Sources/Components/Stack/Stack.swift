@@ -1,6 +1,6 @@
 import SwiftUI
 
-public enum StackDirection: String, CaseIterable, Sendable {
+public enum KozmosStackDirection: String, CaseIterable, Sendable {
     case vertical
     case horizontal
 }
@@ -10,7 +10,7 @@ public enum StackDirection: String, CaseIterable, Sendable {
 /// Direction-agnostic on purpose: `start` is the leading edge of a vertical
 /// stack and the top of a horizontal one, so a caller can flip the direction
 /// without rewriting the alignment.
-public enum StackAlignment: String, CaseIterable, Sendable {
+public enum KozmosStackAlignment: String, CaseIterable, Sendable {
     case start
     case center
     case end
@@ -38,14 +38,14 @@ public enum StackAlignment: String, CaseIterable, Sendable {
 /// leading edge — which is most of them — had to drop to a raw `VStack` and
 /// lose the token spacing with it.
 public struct KozmosStack<Content: View>: View {
-    let direction: StackDirection
-    let alignment: StackAlignment
+    let direction: KozmosStackDirection
+    let alignment: KozmosStackAlignment
     let spacing: CGFloat
     let content: Content
 
     public init(
-        direction: StackDirection = .vertical,
-        alignment: StackAlignment = .center,
+        direction: KozmosStackDirection = .vertical,
+        alignment: KozmosStackAlignment = .center,
         spacing: CGFloat = KozmosDimensions.primitivesLayoutSpacing100,
         @ViewBuilder content: () -> Content
     ) {
@@ -73,3 +73,12 @@ public struct KozmosStack<Content: View>: View {
 /// kept for one minor release.
 @available(*, deprecated, renamed: "KozmosStack")
 public typealias Stack<Content: View> = KozmosStack<Content>
+
+// The names before decision 274 (the owner's ruling of 20 Dec 2026): every
+// public type takes the Kozmos prefix. Kept for one minor release.
+
+@available(*, deprecated, renamed: "KozmosStackDirection")
+public typealias StackDirection = KozmosStackDirection
+
+@available(*, deprecated, renamed: "KozmosStackAlignment")
+public typealias StackAlignment = KozmosStackAlignment

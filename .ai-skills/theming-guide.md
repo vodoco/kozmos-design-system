@@ -274,7 +274,7 @@ the token variables for each theme on it (troubleshooting.md §3.1). Its props:
 ### 5.2 iOS (SwiftUI)
 
 `KozmosThemeProvider { … }` reads the preference from `@AppStorage("selectedTheme")` (`"light"`,
-`"dark"` or `"system"`) in its `ThemeManager`, which it provides as an environment object, and
+`"dark"` or `"system"`) in its `KozmosThemeManager`, which it provides as an environment object, and
 applies it with `.preferredColorScheme`, which sets the scheme of the whole presentation it is in.
 `KozmosColors` holds a light and a dark value for each colour, and SwiftUI picks one for the
 scheme a view draws in; `.environment(\.colorScheme, …)` sets it for one view.

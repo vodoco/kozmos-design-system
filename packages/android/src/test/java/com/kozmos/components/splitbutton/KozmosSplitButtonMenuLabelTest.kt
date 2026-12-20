@@ -22,7 +22,7 @@ class KozmosSplitButtonMenuLabelTest {
                 KozmosSplitButton(
                     label = "Veröffentlichen",
                     onMainClick = {},
-                    menuItems = listOf(SplitContextMenuItem("Entwurf speichern") {}),
+                    menuItems = listOf(KozmosSplitContextMenuItem("Entwurf speichern") {}),
                     menuLabel = "Weitere Optionen"
                 )
             }
@@ -36,7 +36,7 @@ class KozmosSplitButtonMenuLabelTest {
                 KozmosSplitButton(
                     label = "Publish",
                     onMainClick = {},
-                    menuItems = listOf(SplitContextMenuItem("Save draft") {})
+                    menuItems = listOf(KozmosSplitContextMenuItem("Save draft") {})
                 )
             }
         }

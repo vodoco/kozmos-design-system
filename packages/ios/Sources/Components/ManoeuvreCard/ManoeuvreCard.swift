@@ -46,7 +46,7 @@ enum KozmosManoeuvreCardPart: Hashable {
 /// opening, the instruction on closing. Focus anywhere else is left alone,
 /// whether the change came from the card or from the product.
 public struct KozmosManoeuvreCard<Itinerary: View>: View {
-    let type: DirectionType
+    let type: KozmosDirectionKind
     let instructionParts: [KozmosInstructionPart]
     var instruction: String { instructionParts.map(\.text).joined() }
     let detail: String?
@@ -93,7 +93,7 @@ public struct KozmosManoeuvreCard<Itinerary: View>: View {
     ///   instruction; so does a value under one. VoiceOver hears the whole
     ///   instruction either way.
     public init(
-        type: DirectionType,
+        type: KozmosDirectionKind,
         instruction: String,
         detail: String? = nil,
         instructionLines: Int? = nil,
@@ -115,7 +115,7 @@ public struct KozmosManoeuvreCard<Itinerary: View>: View {
     }
 
     public init(
-        type: DirectionType,
+        type: KozmosDirectionKind,
         instruction: [KozmosInstructionPart],
         detail: String? = nil,
         instructionLines: Int? = nil,

@@ -8,7 +8,7 @@ package com.kozmos.tokens
  * themes — the theme decides the tint's colour, not the effect. `pnpm
  * tokens:glass:check` holds every number here to the token files.
  */
-data class GlassEffectToken(
+data class KozmosGlassEffectToken(
     val opacity: Float,
     val blur: Float,
     val saturation: Float,
@@ -17,8 +17,13 @@ data class GlassEffectToken(
     val refractionOpacity: Float
 )
 
+// The name before decision 274 (the owner's ruling of 20 Dec 2026): every
+// public type takes the Kozmos prefix. Kept for one minor release.
+@Deprecated("Renamed KozmosGlassEffectToken (decision 274)", ReplaceWith("KozmosGlassEffectToken"))
+typealias GlassEffectToken = KozmosGlassEffectToken
+
 object KozmosEffects {
-    val semanticsEffectGlass = GlassEffectToken(
+    val semanticsEffectGlass = KozmosGlassEffectToken(
         opacity = 0.699999988079071f,
         blur = 20f,
         saturation = 1.7999999523162842f,
