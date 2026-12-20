@@ -89,9 +89,11 @@ pipeline checks in [Martin Fowler's continuous integration guidance](https://mar
   empty/unknown values and compatibility behavior. Avoid interpreting absence as a fabricated value.
 - React, SwiftUI and Compose ship equivalent intended behavior together. Keep an explicit
   platform exception when an API genuinely cannot be equivalent; compilation alone is not parity.
-  `pnpm native:props:check` fails on a React prop a native part does not take by name unless
-  `scripts/native-prop-parity.json` records it for that platform: an idiom the check finds in the
-  native's source, a decided difference citing its decision, or a gap citing its open register row.
+  `pnpm native:props:check` fails on a React export a native neither compares nor lists as not
+  compared, with its reason, and on a React prop a native part does not take by name unless
+  `scripts/native-prop-parity.json` records it for that platform: an idiom the check finds (in the
+  part's own declaration, on another public API, or in a named test), a decided difference citing
+  a decision whose definition names it, or a gap citing its open register row.
 - Check idle, selected, disabled, loading, error and empty states where applicable, plus long
   labels/lists, narrow containers, RTL, large text, dark theme and reduced motion.
 - Verify keyboard navigation, dismissal, focus return, accessible names/states and actual
