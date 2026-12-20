@@ -26,6 +26,31 @@ export const Default: Story = {
   },
 };
 
+/**
+ * Disabled, the bar draws its query in the muted foreground; read only, the
+ * query is as it is. Either way the clear takes no press and is its 24 mark
+ * at half (decision 267). Stacked, so a phone's width holds both.
+ */
+export const DisabledAndReadOnly: Story = {
+  name: "Disabled and read only",
+  render: () => (
+    <div className="flex w-[400px] max-w-full flex-col gap-3">
+      <SearchBar
+        aria-label="Search, disabled"
+        value="Gate B12"
+        onChange={() => {}}
+        disabled
+      />
+      <SearchBar
+        aria-label="Search, read only"
+        value="Gate B12"
+        onChange={() => {}}
+        readOnly
+      />
+    </div>
+  ),
+};
+
 export const FloatingOverlay: Story = {
   render: () => {
     const [val, setVal] = useState("");

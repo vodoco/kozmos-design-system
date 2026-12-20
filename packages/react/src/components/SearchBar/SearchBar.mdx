@@ -21,6 +21,10 @@ Enabled clearing calls `onChange("")` and `onClear` once; the usual Core Button
 analytics event accompanies SearchBar's `search_cleared` event. The decorated
 input itself still awaits the shared Core field-composition capability.
 
+<Canvas>
+  <Story of={SearchBarStories.DisabledAndReadOnly} />
+</Canvas>
+
 Clearing returns focus to the input before calling the host, so `onClear` may
 deliberately move focus elsewhere. Forwarded refs still expose the input. Host
 `onKeyDown` handlers run first; prevented or IME-composing Enter events do not
