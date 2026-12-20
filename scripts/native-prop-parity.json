@@ -859,14 +859,6 @@
       "why": "SwiftUI's takes `checked` as a Binding, of Bool or of KozmosCheckboxState with its indeterminate state, which the caller both sets and hears."
     },
     {
-      "part": "Checkbox",
-      "prop": "required",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-469",
-      "why": "Neither native takes required: the box is never marked as one the form needs, to the eye or to VoiceOver and TalkBack."
-    },
-    {
       "part": "Chip",
       "prop": "icon",
       "platform": "android",
@@ -937,14 +929,6 @@
       "kind": "idiom",
       "alias": "onValuesChange",
       "why": "Compose's names it `onValuesChange`."
-    },
-    {
-      "part": "ChipInput",
-      "prop": "required",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-469",
-      "why": "Neither native takes required: the field is never marked as one the form needs, to the eye or to VoiceOver and TalkBack."
     },
     {
       "part": "ChipInput",
@@ -1076,14 +1060,6 @@
     },
     {
       "part": "ColorPicker",
-      "prop": "required",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-469",
-      "why": "Neither native takes required: the field is never marked as one the form needs, to the eye or to VoiceOver and TalkBack."
-    },
-    {
-      "part": "ColorPicker",
       "prop": "showPickerPanel",
       "platform": ["ios", "android"],
       "kind": "gap",
@@ -1101,10 +1077,18 @@
     {
       "part": "Combobox",
       "prop": "autoCapitalize",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-473",
-      "why": "Each native's field takes no `autoCapitalize`: the keyboard it opens is the platform's default for the field."
+      "platform": "ios",
+      "kind": "idiom",
+      "test": "packages/ios/Tests/KozmosTests/KozmosFieldKeyboardTests.swift#testTheCallersKeyboardReachesEachField",
+      "why": "SwiftUI's idiom: the caller's `.textInputAutocapitalization` round the part, which reaches the text field it draws, as the hosted test reads off the field (GAP-473)."
+    },
+    {
+      "part": "Combobox",
+      "prop": "autoCapitalize",
+      "platform": "android",
+      "kind": "idiom",
+      "alias": "keyboardOptions",
+      "why": "Compose's idiom: React's `autoCapitalize` is its `capitalization` in `keyboardOptions`, which the part hands its text field and so the keyboard (GAP-473)."
     },
     {
       "part": "Combobox",
@@ -1125,10 +1109,18 @@
     {
       "part": "Combobox",
       "prop": "enterKeyHint",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-473",
-      "why": "Each native's field takes no `enterKeyHint`: the keyboard it opens is the platform's default for the field."
+      "platform": "ios",
+      "kind": "idiom",
+      "test": "packages/ios/Tests/KozmosTests/KozmosFieldKeyboardTests.swift#testTheCallersKeyboardReachesEachField",
+      "why": "SwiftUI's idiom: the caller's `.submitLabel` round the part, which reaches the text field it draws, as the hosted test reads off the field (GAP-473)."
+    },
+    {
+      "part": "Combobox",
+      "prop": "enterKeyHint",
+      "platform": "android",
+      "kind": "idiom",
+      "alias": "keyboardOptions",
+      "why": "Compose's idiom: React's `enterKeyHint` is its `imeAction` in `keyboardOptions`, which the part hands its text field and so the keyboard (GAP-473)."
     },
     {
       "part": "Combobox",
@@ -1150,18 +1142,18 @@
     {
       "part": "Combobox",
       "prop": "inputMode",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-473",
-      "why": "Each native's field takes no `inputMode`: the keyboard it opens is the platform's default for the field."
+      "platform": "ios",
+      "kind": "idiom",
+      "test": "packages/ios/Tests/KozmosTests/KozmosFieldKeyboardTests.swift#testTheCallersKeyboardReachesEachField",
+      "why": "SwiftUI's idiom: the caller's `.keyboardType` round the part, which reaches the text field it draws, as the hosted test reads off the field (GAP-473)."
     },
     {
       "part": "Combobox",
-      "prop": "maxLength",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-471",
-      "why": "Natives take no limit on the typed text; React's spreads maxLength onto its input."
+      "prop": "inputMode",
+      "platform": "android",
+      "kind": "idiom",
+      "alias": "keyboardOptions",
+      "why": "Compose's idiom: React's `inputMode` is its `keyboardType` in `keyboardOptions`, which the part hands its text field and so the keyboard (GAP-473)."
     },
     {
       "part": "Combobox",
@@ -1194,14 +1186,6 @@
       "kind": "gap",
       "row": "GAP-417",
       "why": "Natives' list always opens in the layout, pushing the fields below it down: React's inline form. React's default, the list over the fields, has no native form."
-    },
-    {
-      "part": "Combobox",
-      "prop": "required",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-469",
-      "why": "Neither native takes required: the field is never marked as one the form needs, to the eye or to VoiceOver and TalkBack."
     },
     {
       "part": "Container",
@@ -1983,14 +1967,6 @@
     },
     {
       "part": "DatePicker",
-      "prop": "required",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-469",
-      "why": "Neither native takes required: the field is never marked as one the form needs, to the eye or to VoiceOver and TalkBack."
-    },
-    {
-      "part": "DatePicker",
       "prop": "value",
       "platform": "ios",
       "kind": "idiom",
@@ -2069,14 +2045,6 @@
       "kind": "idiom",
       "alias": "onValueChange",
       "why": "React calls onRangeChange with onValueChange, the same range; both natives take onValueChange."
-    },
-    {
-      "part": "DateRangePicker",
-      "prop": "required",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-469",
-      "why": "Neither native takes required: the fields are never marked as ones the form needs, to the eye or to VoiceOver and TalkBack."
     },
     {
       "part": "DateRangePicker",
@@ -2694,14 +2662,6 @@
     },
     {
       "part": "FormField",
-      "prop": "error",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-489",
-      "why": "Compose's KozmosFormField takes no `error`: KozmosFieldWrapper, which it wraps, takes `error` and `errorMessage`, but KozmosFormField does not pass them on, so only `status` and `helperText` can say a field is wrong."
-    },
-    {
-      "part": "FormField",
       "prop": "group",
       "platform": "ios",
       "kind": "gap",
@@ -2715,14 +2675,6 @@
       "kind": "gap",
       "row": "GAP-424",
       "why": "Compose's KozmosFormField is KozmosFieldWrapper with fewer parameters. Natives always name one control: React's group names a set of separately labelled controls as one group, a fieldset to a screen reader."
-    },
-    {
-      "part": "FormField",
-      "prop": "hideLabel",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-489",
-      "why": "Compose's KozmosFormField does not pass `hideLabel` on to KozmosFieldWrapper, which takes it: its label is always drawn, where React's hides it and keeps it as the control's name."
     },
     {
       "part": "FormField",
@@ -3208,50 +3160,66 @@
     {
       "part": "Input",
       "prop": "autoCapitalize",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-473",
-      "why": "Each native's field takes no `autoCapitalize`: the keyboard it opens is the platform's default for the field."
+      "platform": "ios",
+      "kind": "idiom",
+      "test": "packages/ios/Tests/KozmosTests/KozmosFieldKeyboardTests.swift#testTheCallersKeyboardReachesEachField",
+      "why": "SwiftUI's idiom: the caller's `.textInputAutocapitalization` round the part, which reaches the text field it draws, as the hosted test reads off the field (GAP-473)."
+    },
+    {
+      "part": "Input",
+      "prop": "autoCapitalize",
+      "platform": "android",
+      "kind": "idiom",
+      "alias": "keyboardOptions",
+      "why": "Compose's idiom: React's `autoCapitalize` is its `capitalization` in `keyboardOptions`, which the part hands its text field and so the keyboard (GAP-473)."
     },
     {
       "part": "Input",
       "prop": "autoComplete",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-474",
-      "why": "Each native's field takes no autofill hint: the system cannot offer a saved e-mail, name, address or password for it."
+      "platform": "ios",
+      "kind": "idiom",
+      "test": "packages/ios/Tests/KozmosTests/KozmosFieldKeyboardTests.swift#testTheCallersKeyboardReachesEachField",
+      "why": "SwiftUI's idiom: the caller's `.textContentType` round the part, which reaches the text field it draws, so the system offers a saved name, e-mail or password, as the hosted test reads off the field (GAP-474)."
     },
     {
       "part": "Input",
-      "prop": "count",
-      "platform": ["ios", "android"],
+      "prop": "autoComplete",
+      "platform": "android",
       "kind": "gap",
-      "row": "GAP-432",
-      "why": "Neither native draws a character count, or says when the text is over a limit."
+      "row": "GAP-474",
+      "why": "Compose's field takes no autofill hint: Compose UI 1.8's `ContentType` semantics carry one, and Kozmos is on compose-bom 2024.01.00 (UI 1.6), which has no such semantics."
     },
     {
       "part": "Input",
       "prop": "enterKeyHint",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-473",
-      "why": "Each native's field takes no `enterKeyHint`: the keyboard it opens is the platform's default for the field."
+      "platform": "ios",
+      "kind": "idiom",
+      "test": "packages/ios/Tests/KozmosTests/KozmosFieldKeyboardTests.swift#testTheCallersKeyboardReachesEachField",
+      "why": "SwiftUI's idiom: the caller's `.submitLabel` round the part, which reaches the text field it draws, as the hosted test reads off the field (GAP-473)."
+    },
+    {
+      "part": "Input",
+      "prop": "enterKeyHint",
+      "platform": "android",
+      "kind": "idiom",
+      "alias": "keyboardOptions",
+      "why": "Compose's idiom: React's `enterKeyHint` is its `imeAction` in `keyboardOptions`, which the part hands its text field and so the keyboard (GAP-473)."
     },
     {
       "part": "Input",
       "prop": "inputMode",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-473",
-      "why": "Each native's field takes no `inputMode`: the keyboard it opens is the platform's default for the field."
+      "platform": "ios",
+      "kind": "idiom",
+      "test": "packages/ios/Tests/KozmosTests/KozmosFieldKeyboardTests.swift#testTheCallersKeyboardReachesEachField",
+      "why": "SwiftUI's idiom: the caller's `.keyboardType` round the part, which reaches the text field it draws, as the hosted test reads off the field (GAP-473)."
     },
     {
       "part": "Input",
-      "prop": "maxLength",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-471",
-      "why": "Neither native caps how much is typed."
+      "prop": "inputMode",
+      "platform": "android",
+      "kind": "idiom",
+      "alias": "keyboardOptions",
+      "why": "Compose's idiom: React's `inputMode` is its `keyboardType` in `keyboardOptions`, which the part hands its text field and so the keyboard (GAP-473)."
     },
     {
       "part": "Input",
@@ -3271,19 +3239,19 @@
     },
     {
       "part": "Input",
-      "prop": "required",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-469",
-      "why": "Neither native takes `required`: no field is said to be required to VoiceOver or TalkBack."
+      "prop": "type",
+      "platform": "ios",
+      "kind": "idiom",
+      "test": "packages/ios/Tests/KozmosTests/KozmosFieldKeyboardTests.swift#testTheCallersKeyboardReachesEachField",
+      "why": "SwiftUI's idiom: the caller's `.keyboardType` round the part, which reaches the text field it draws, as the hosted test reads off the field (GAP-473). React's `type` picks the keyboard (email, tel, url, number); a password is PasswordInput's."
     },
     {
       "part": "Input",
       "prop": "type",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-473",
-      "why": "Each native's field takes no `type`: the keyboard it opens is the platform's default for the field."
+      "platform": "android",
+      "kind": "idiom",
+      "alias": "keyboardOptions",
+      "why": "Compose's idiom: React's `type` is its `keyboardType` in `keyboardOptions`, which the part hands its text field and so the keyboard (GAP-473). React's `type` picks the keyboard (email, tel, url, number), as `KeyboardType` does; a password is PasswordInput's."
     },
     {
       "part": "Input",
@@ -4373,14 +4341,6 @@
     },
     {
       "part": "MultiSelect",
-      "prop": "required",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-469",
-      "why": "Neither native takes `required`: no field is said to be required to VoiceOver or TalkBack."
-    },
-    {
-      "part": "MultiSelect",
       "prop": "value",
       "platform": "ios",
       "kind": "idiom",
@@ -4446,18 +4406,26 @@
     {
       "part": "NumberInput",
       "prop": "enterKeyHint",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-473",
-      "why": "Each native's field takes no `enterKeyHint`: the keyboard it opens is the platform's default for the field."
+      "platform": "ios",
+      "kind": "idiom",
+      "test": "packages/ios/Tests/KozmosTests/KozmosFieldKeyboardTests.swift#testANumberIsTypedOnANumbersKeyboardWithTheCallersKey",
+      "why": "SwiftUI's idiom: the caller's `.submitLabel` round the part, which reaches the text field it draws, as the hosted test reads off the field (GAP-473)."
+    },
+    {
+      "part": "NumberInput",
+      "prop": "enterKeyHint",
+      "platform": "android",
+      "kind": "idiom",
+      "alias": "keyboardOptions",
+      "why": "Compose's idiom: React's `enterKeyHint` is its `imeAction` in `keyboardOptions`, which the part hands its text field and so the keyboard (GAP-473). The keyboard stays a number's unless the caller asks for another."
     },
     {
       "part": "NumberInput",
       "prop": "inputMode",
       "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-473",
-      "why": "SwiftUI's KozmosNumberInput sets no keyboard type, so its TextField opens the full keyboard: React's sets `decimal` for its typed text, and Compose opens its number keyboard."
+      "kind": "idiom",
+      "source": ".keyboardType(Self.keyboard)",
+      "why": "SwiftUI's KozmosNumberInput draws a number's keyboard of its own, numbers and punctuation, React's `type=\"number\"` keyboard with a return key and a minus sign, which the hosted test reads off the field (GAP-473). A caller's `.keyboardType` round it does not reach past the part's own."
     },
     {
       "part": "NumberInput",
@@ -4473,7 +4441,8 @@
       "platform": ["ios", "android"],
       "kind": "gap",
       "row": "GAP-471",
-      "why": "Neither native caps how many characters are typed: they bound the value with `min` and `max`."
+      "why": "Neither native caps how many characters are typed: they bound the value with `min` and `max`. React spreads maxLength onto a `type=\"number\"` input, where browsers ignore it, and onto its text field only while the field is mixed.",
+      "uncertain": "React's maxLength does nothing on a number field but a mixed one, so natives may not want it: built for the mixed field's typed text, or ruled web-only."
     },
     {
       "part": "NumberInput",
@@ -4482,14 +4451,6 @@
       "kind": "idiom",
       "binding": "value",
       "why": "`value` is a Binding: the caller reads every change to the number from it."
-    },
-    {
-      "part": "NumberInput",
-      "prop": "required",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-469",
-      "why": "Neither native takes `required`: no field is said to be required to VoiceOver or TalkBack."
     },
     {
       "part": "OTPInput",
@@ -4778,50 +4739,66 @@
     {
       "part": "PasswordInput",
       "prop": "autoCapitalize",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-473",
-      "why": "Each native's field takes no `autoCapitalize`: the keyboard it opens is the platform's default for the field."
+      "platform": "ios",
+      "kind": "idiom",
+      "test": "packages/ios/Tests/KozmosTests/KozmosFieldKeyboardTests.swift#testTheCallersKeyboardReachesEachField",
+      "why": "SwiftUI's idiom: the caller's `.textInputAutocapitalization` round the part, which reaches the text field it draws, as the hosted test reads off the field (GAP-473)."
+    },
+    {
+      "part": "PasswordInput",
+      "prop": "autoCapitalize",
+      "platform": "android",
+      "kind": "idiom",
+      "alias": "keyboardOptions",
+      "why": "Compose's idiom: React's `autoCapitalize` is its `capitalization` in `keyboardOptions`, which the part hands its text field and so the keyboard (GAP-473)."
     },
     {
       "part": "PasswordInput",
       "prop": "autoComplete",
-      "platform": ["ios", "android"],
+      "platform": "ios",
+      "kind": "idiom",
+      "test": "packages/ios/Tests/KozmosTests/KozmosFieldKeyboardTests.swift#testTheCallersKeyboardReachesEachField",
+      "why": "SwiftUI's idiom: the caller's `.textContentType` round the part, which reaches the text field it draws, so the system offers a saved name, e-mail or password, as the hosted test reads off the field (GAP-474)."
+    },
+    {
+      "part": "PasswordInput",
+      "prop": "autoComplete",
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-474",
-      "why": "Each native's field takes no autofill hint: the system cannot offer a saved e-mail, name, address or password for it."
+      "why": "Compose's field takes no autofill hint: Compose UI 1.8's `ContentType` semantics carry one, and Kozmos is on compose-bom 2024.01.00 (UI 1.6), which has no such semantics."
     },
     {
       "part": "PasswordInput",
       "prop": "enterKeyHint",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-473",
-      "why": "Each native's field takes no `enterKeyHint`: the keyboard it opens is the platform's default for the field."
+      "platform": "ios",
+      "kind": "idiom",
+      "test": "packages/ios/Tests/KozmosTests/KozmosFieldKeyboardTests.swift#testTheCallersKeyboardReachesEachField",
+      "why": "SwiftUI's idiom: the caller's `.submitLabel` round the part, which reaches the text field it draws, as the hosted test reads off the field (GAP-473)."
+    },
+    {
+      "part": "PasswordInput",
+      "prop": "enterKeyHint",
+      "platform": "android",
+      "kind": "idiom",
+      "alias": "keyboardOptions",
+      "why": "Compose's idiom: React's `enterKeyHint` is its `imeAction` in `keyboardOptions`, which the part hands its text field and so the keyboard (GAP-473)."
     },
     {
       "part": "PasswordInput",
       "prop": "inputMode",
       "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-473",
-      "why": "Each native's field takes no `inputMode`: the keyboard it opens is the platform's default for the field."
+      "kind": "idiom",
+      "test": "packages/ios/Tests/KozmosTests/KozmosFieldKeyboardTests.swift#testTheCallersKeyboardReachesEachField",
+      "why": "SwiftUI's idiom: the caller's `.keyboardType` round the part, which reaches the text field it draws, as the hosted test reads off the field (GAP-473)."
     },
     {
       "part": "PasswordInput",
       "prop": "inputMode",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-473",
-      "why": "Compose's KozmosPasswordInput fixes `KeyboardType.Password`: a caller cannot ask for the number pad a numeric PIN wants."
-    },
-    {
-      "part": "PasswordInput",
-      "prop": "maxLength",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-471",
-      "why": "Neither native caps how much is typed."
+      "kind": "idiom",
+      "alias": "keyboardOptions",
+      "why": "Compose's idiom: React's `inputMode` is its `keyboardType` in `keyboardOptions`, which the part hands its text field and so the keyboard (GAP-473). It stays a password's keyboard: a number pad is the number password pad, any other the password keyboard."
     },
     {
       "part": "PasswordInput",
@@ -4838,22 +4815,6 @@
       "kind": "idiom",
       "alias": "onValueChange",
       "why": "Compose's `onValueChange` is called with the new text as the visitor types: React's change event."
-    },
-    {
-      "part": "PasswordInput",
-      "prop": "onVisibleChange",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-485",
-      "why": "Both natives take `visible` but report no press of the toggle, and their toggle does nothing while `visible` is set (SwiftUI's returns unless `visible` is nil, Compose's changes only its own state when it is null): React's toggle calls onVisibleChange, so a caller that holds `visible` can follow it."
-    },
-    {
-      "part": "PasswordInput",
-      "prop": "required",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-469",
-      "why": "Neither native takes `required`: no field is said to be required to VoiceOver or TalkBack."
     },
     {
       "part": "PasswordInput",
@@ -5116,14 +5077,6 @@
     },
     {
       "part": "RadioGroup",
-      "prop": "required",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-469",
-      "why": "Neither native takes `required`: no group is said to be required to VoiceOver or TalkBack."
-    },
-    {
-      "part": "RadioGroup",
       "prop": "value",
       "platform": "ios",
       "kind": "idiom",
@@ -5145,14 +5098,6 @@
       "kind": "decided",
       "decision": 254,
       "why": "Decision 254: RadioGroupItem's own `checked` \"stays deprecated and ignored\", the group's value alone choosing an item; the natives' items are chosen by their shared selection."
-    },
-    {
-      "part": "RadioGroupItem",
-      "prop": "required",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-469",
-      "why": "Neither native takes `required`: no option is said to be required to VoiceOver or TalkBack."
     },
     {
       "part": "Rating",
@@ -5239,42 +5184,66 @@
     {
       "part": "Search",
       "prop": "autoCapitalize",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-473",
-      "why": "Each native's field takes no `autoCapitalize`: the keyboard it opens is the platform's default for the field."
+      "platform": "ios",
+      "kind": "idiom",
+      "test": "packages/ios/Tests/KozmosTests/KozmosFieldKeyboardTests.swift#testSearchFieldsTakeTheCallersKeyboardAndASearchKey",
+      "why": "SwiftUI's idiom: the caller's `.textInputAutocapitalization` round the part, which reaches the text field it draws, as the hosted test reads off the field (GAP-473)."
+    },
+    {
+      "part": "Search",
+      "prop": "autoCapitalize",
+      "platform": "android",
+      "kind": "idiom",
+      "alias": "keyboardOptions",
+      "why": "Compose's idiom: React's `autoCapitalize` is its `capitalization` in `keyboardOptions`, which the part hands its text field and so the keyboard (GAP-473)."
     },
     {
       "part": "Search",
       "prop": "autoComplete",
-      "platform": ["ios", "android"],
+      "platform": "ios",
+      "kind": "idiom",
+      "test": "packages/ios/Tests/KozmosTests/KozmosFieldKeyboardTests.swift#testSearchFieldsTakeTheCallersKeyboardAndASearchKey",
+      "why": "SwiftUI's idiom: the caller's `.textContentType` round the part, which reaches the text field it draws, so the system offers a saved name, e-mail or password, as the hosted test reads off the field (GAP-474)."
+    },
+    {
+      "part": "Search",
+      "prop": "autoComplete",
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-474",
-      "why": "Each native's field takes no autofill hint: the system cannot offer a saved e-mail, name, address or password for it."
+      "why": "Compose's field takes no autofill hint: Compose UI 1.8's `ContentType` semantics carry one, and Kozmos is on compose-bom 2024.01.00 (UI 1.6), which has no such semantics."
     },
     {
       "part": "Search",
       "prop": "enterKeyHint",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-473",
-      "why": "Each native's field takes no `enterKeyHint`: the keyboard it opens is the platform's default for the field."
+      "platform": "ios",
+      "kind": "idiom",
+      "alias": "submitLabel",
+      "why": "SwiftUI's name: `submitLabel`, the return key's word, search by default, as a `type=\"search\"` field's key is (GAP-473); the hosted test reads it off the field."
+    },
+    {
+      "part": "Search",
+      "prop": "enterKeyHint",
+      "platform": "android",
+      "kind": "idiom",
+      "alias": "keyboardOptions",
+      "why": "Compose's idiom: React's `enterKeyHint` is its `imeAction` in `keyboardOptions`, which the part hands its text field and so the keyboard (GAP-473). Search by default, as a `type=\"search\"` field's key is."
     },
     {
       "part": "Search",
       "prop": "inputMode",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-473",
-      "why": "Each native's field takes no `inputMode`: the keyboard it opens is the platform's default for the field."
+      "platform": "ios",
+      "kind": "idiom",
+      "test": "packages/ios/Tests/KozmosTests/KozmosFieldKeyboardTests.swift#testSearchFieldsTakeTheCallersKeyboardAndASearchKey",
+      "why": "SwiftUI's idiom: the caller's `.keyboardType` round the part, which reaches the text field it draws, as the hosted test reads off the field (GAP-473)."
     },
     {
       "part": "Search",
-      "prop": "maxLength",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-471",
-      "why": "Neither native caps how much is typed."
+      "prop": "inputMode",
+      "platform": "android",
+      "kind": "idiom",
+      "alias": "keyboardOptions",
+      "why": "Compose's idiom: React's `inputMode` is its `keyboardType` in `keyboardOptions`, which the part hands its text field and so the keyboard (GAP-473)."
     },
     {
       "part": "Search",
@@ -5294,22 +5263,6 @@
     },
     {
       "part": "Search",
-      "prop": "readOnly",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-448",
-      "why": "SwiftUI's Search cannot be made read-only; Compose's takes `readOnly`."
-    },
-    {
-      "part": "Search",
-      "prop": "required",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-469",
-      "why": "Neither native takes `required`: no field is said to be required to VoiceOver or TalkBack."
-    },
-    {
-      "part": "Search",
       "prop": "value",
       "platform": "ios",
       "kind": "idiom",
@@ -5319,75 +5272,66 @@
     {
       "part": "SearchBar",
       "prop": "autoCapitalize",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-473",
-      "why": "Each native's field takes no `autoCapitalize`: the keyboard it opens is the platform's default for the field."
+      "platform": "ios",
+      "kind": "idiom",
+      "test": "packages/ios/Tests/KozmosTests/KozmosFieldKeyboardTests.swift#testSearchFieldsTakeTheCallersKeyboardAndASearchKey",
+      "why": "SwiftUI's idiom: the caller's `.textInputAutocapitalization` round the part, which reaches the text field it draws, as the hosted test reads off the field (GAP-473)."
+    },
+    {
+      "part": "SearchBar",
+      "prop": "autoCapitalize",
+      "platform": "android",
+      "kind": "idiom",
+      "alias": "keyboardOptions",
+      "why": "Compose's idiom: React's `autoCapitalize` is its `capitalization` in `keyboardOptions`, which the part hands its text field and so the keyboard (GAP-473)."
     },
     {
       "part": "SearchBar",
       "prop": "autoComplete",
-      "platform": ["ios", "android"],
+      "platform": "ios",
+      "kind": "idiom",
+      "test": "packages/ios/Tests/KozmosTests/KozmosFieldKeyboardTests.swift#testSearchFieldsTakeTheCallersKeyboardAndASearchKey",
+      "why": "SwiftUI's idiom: the caller's `.textContentType` round the part, which reaches the text field it draws, so the system offers a saved name, e-mail or password, as the hosted test reads off the field (GAP-474)."
+    },
+    {
+      "part": "SearchBar",
+      "prop": "autoComplete",
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-474",
-      "why": "Each native's field takes no autofill hint: the system cannot offer a saved e-mail, name, address or password for it."
-    },
-    {
-      "part": "SearchBar",
-      "prop": "clearLabel",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-449",
-      "why": "Both natives name the clear button in a fixed English \"Clear search\" (SearchBar.swift `.accessibilityLabel`, SearchBar.kt `contentDescription`), with no parameter to translate it."
-    },
-    {
-      "part": "SearchBar",
-      "prop": "disabled",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-449",
-      "why": "SwiftUI's KozmosSearchBar reads no isEnabled: under `.disabled(true)` the system stops the typing, but the field and its clear button are drawn as they were."
-    },
-    {
-      "part": "SearchBar",
-      "prop": "disabled",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-449",
-      "why": "Compose's KozmosSearchBar takes no `enabled`: it cannot be drawn or held disabled."
+      "why": "Compose's field takes no autofill hint: Compose UI 1.8's `ContentType` semantics carry one, and Kozmos is on compose-bom 2024.01.00 (UI 1.6), which has no such semantics."
     },
     {
       "part": "SearchBar",
       "prop": "enterKeyHint",
       "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-473",
-      "why": "Each native's field takes no `enterKeyHint`: the keyboard it opens is the platform's default for the field."
+      "kind": "idiom",
+      "alias": "submitLabel",
+      "why": "SwiftUI's name: `submitLabel`, the return key's word, search by default, as a `type=\"search\"` field's key is (GAP-473); the hosted test reads it off the field."
     },
     {
       "part": "SearchBar",
       "prop": "enterKeyHint",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-473",
-      "why": "Compose's KozmosSearchBar fixes the action key to `ImeAction.Search`: a caller cannot choose another.",
-      "uncertain": "The search key is what a search field wants, so the fixed key may be enough: built, or ruled the platform's."
+      "kind": "idiom",
+      "alias": "keyboardOptions",
+      "why": "Compose's idiom: React's `enterKeyHint` is its `imeAction` in `keyboardOptions`, which the part hands its text field and so the keyboard (GAP-473). Search by default, as a `type=\"search\"` field's key is."
     },
     {
       "part": "SearchBar",
       "prop": "inputMode",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-473",
-      "why": "Each native's field takes no `inputMode`: the keyboard it opens is the platform's default for the field."
+      "platform": "ios",
+      "kind": "idiom",
+      "test": "packages/ios/Tests/KozmosTests/KozmosFieldKeyboardTests.swift#testSearchFieldsTakeTheCallersKeyboardAndASearchKey",
+      "why": "SwiftUI's idiom: the caller's `.keyboardType` round the part, which reaches the text field it draws, as the hosted test reads off the field (GAP-473)."
     },
     {
       "part": "SearchBar",
-      "prop": "maxLength",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-471",
-      "why": "Neither native SearchBar limits the words' length: a caller trims them in its own binding or callback."
+      "prop": "inputMode",
+      "platform": "android",
+      "kind": "idiom",
+      "alias": "keyboardOptions",
+      "why": "Compose's idiom: React's `inputMode` is its `keyboardType` in `keyboardOptions`, which the part hands its text field and so the keyboard (GAP-473)."
     },
     {
       "part": "SearchBar",
@@ -5404,22 +5348,6 @@
       "kind": "idiom",
       "alias": "onValueChange",
       "why": "Compose's KozmosSearchBar calls `onValueChange` with the new words, Compose's name for it."
-    },
-    {
-      "part": "SearchBar",
-      "prop": "readOnly",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-449",
-      "why": "Neither native SearchBar can be read-only: the field always takes typing, and React's read-only also disables the clear button."
-    },
-    {
-      "part": "SearchBar",
-      "prop": "required",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-469",
-      "why": "Neither native SearchBar takes `required`, which React passes to its input for the browser's form validation and the screen reader's \"required\"."
     },
     {
       "part": "SearchBar",
@@ -5579,10 +5507,10 @@
     {
       "part": "Select",
       "prop": "required",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-469",
-      "why": "Neither native Select takes `required`: React's marks the field required for the form and the screen reader."
+      "platform": "android",
+      "kind": "idiom",
+      "via": "KozmosSelectTrigger.required",
+      "why": "Compose's KozmosSelect is the menu box; its trigger, KozmosSelectTrigger, takes `required` and says it after its words, its state being Material's menu anchor's. The FieldWrapper round it, given `required`, draws the mark (decision 265, GAP-469)."
     },
     {
       "part": "Select",
@@ -6146,14 +6074,6 @@
       "why": "SwiftUI's KozmosSwitch writes each flip to its `checked: Binding<Bool>`."
     },
     {
-      "part": "Switch",
-      "prop": "required",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-469",
-      "why": "Neither native Switch takes `required`, which React passes to Radix's hidden input for the form."
-    },
-    {
       "part": "Table",
       "prop": "framed",
       "platform": ["ios", "android"],
@@ -6471,62 +6391,6 @@
     },
     {
       "part": "Textarea",
-      "prop": "count",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-461",
-      "why": "Neither native Textarea draws a character count or says when the words pass a limit."
-    },
-    {
-      "part": "Textarea",
-      "prop": "disabled",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-461",
-      "why": "SwiftUI's KozmosTextarea reads no isEnabled: under `.disabled(true)` the system stops the typing, but the field draws no disabled look."
-    },
-    {
-      "part": "Textarea",
-      "prop": "disabled",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-461",
-      "why": "Compose's KozmosTextarea takes no `enabled`: it cannot be drawn or held disabled."
-    },
-    {
-      "part": "Textarea",
-      "prop": "maxLength",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-471",
-      "why": "Neither native Textarea limits the words' length."
-    },
-    {
-      "part": "Textarea",
-      "prop": "readOnly",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-461",
-      "why": "Neither native Textarea can be read-only: both pass `readOnly = false` to the shared field state (Textarea.swift, Textarea.kt)."
-    },
-    {
-      "part": "Textarea",
-      "prop": "required",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-469",
-      "why": "Neither native Textarea takes `required`."
-    },
-    {
-      "part": "Textarea",
-      "prop": "rows",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-461",
-      "why": "SwiftUI's KozmosTextarea takes no height in lines: its TextEditor fills the height it is given, where React's `rows` sets the box's lines."
-    },
-    {
-      "part": "Textarea",
       "prop": "rows",
       "platform": "android",
       "kind": "idiom",
@@ -6629,14 +6493,6 @@
       "kind": "idiom",
       "alias": "onTimeSelected",
       "why": "Compose's `onTimeSelected` is called with the chosen time: React's change event."
-    },
-    {
-      "part": "TimePicker",
-      "prop": "required",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-469",
-      "why": "Neither native TimePicker takes `required`."
     },
     {
       "part": "TimePicker",
