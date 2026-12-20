@@ -260,19 +260,33 @@
     cursor: default;
   }
   /* On touch (GAP-523) every control of the field and its panel holds a 44
-     target, its look unchanged, as Calendar's days do (GAP-313): each keeps
-     its drawn size, a 44 hit area centred on it. An <input> or a <select>
-     draws no ::after, so the label that holds it draws the target, and a
-     press there is a press on it: the swatch's (32), each format, value and
-     palette control's (36) and each slider's, whose words and range are 44
-     tall in Chromium and 40 in WebKit, which gives a range no margin. The
-     open button (36) and the presets (32 tall, 32 or more wide) draw their
-     own. In the field the swatch's and the button's targets lie in the
-     text's 48 of room at each end; in the panel a value's lies in its row's
-     gap (8 apart), and a slider's and the palette's in the panel's (12);
-     the presets stand 12 apart, so their targets meet and do not cross.
-     Only here: under a fine pointer the presets keep their 8, as Calendar's
-     days keep theirs (the owner's ruling of 30 Nov). */
+     target, its look unchanged, as Calendar's days do (GAP-313): a press
+     anywhere on it presses the control, as a press on its box does. What
+     holds it is the one thing that can press each control:
+     - The open button (36) and the presets (32 tall, 32 or more wide): their
+       own ::after, which hits as its element.
+     - The swatch (32) and the panel's text and number fields (36): the
+       ::after of the label that holds each, since an <input> draws no
+       ::after. A press on a label focuses a field, which is a field's
+       activation, and forwards its click to the swatch, which opens the
+       colour dialog.
+     - The format and palette <select>s (36) and the hue and opacity ranges
+       (20): their own box. A press on a label only focuses a <select> or a
+       range: its list does not open and its value does not move (Firefox
+       and WebKit; Chromium's touch adjustment snaps a press near a control
+       onto it). Each <select> is 44 tall and draws nothing; its label, the
+       36 it fills, draws its edge, its fill and its focus ring in a
+       ::before. Each range takes 24 of padding round its 20, 16 above over
+       its own words and 8 below, draws its fill in its content box alone
+       and, raised 16, gives the room back below; its label draws its focus
+       ring round the 20.
+     In the field the swatch's and the button's targets lie in the text's 48
+     of room at each end; in the panel a field's and a <select>'s lie in
+     their row's gap (8 apart) and reach 4 into the panel's (12), which
+     leaves a range the 8 it takes below; the presets stand 12 apart, so
+     their targets meet and do not cross. Only here: under a fine pointer the presets keep
+     their 8, as Calendar's days keep theirs (the owner's ruling of 30 Nov),
+     and the compact mark's tap target of 0 leaves every control its box. */
   @media (pointer: coarse) {
     .kozmos-color-picker-target,
     .kozmos-color-picker-presets > button {
@@ -291,6 +305,85 @@
     }
     .kozmos-color-picker-presets {
       gap: max(0.5rem, calc(var(--kozmos-tap-target, 2.75rem) - 2rem));
+    }
+    /* A <select>: its own box the target, its label the box it draws. */
+    .kozmos-color-picker-target:has(> select)::after {
+      content: none;
+    }
+    .kozmos-color-picker-target:has(> select)::before {
+      @apply rounded-control border border-input bg-background;
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-style: solid;
+      pointer-events: none;
+    }
+    .kozmos-color-picker-target > select.kozmos-color-picker-control {
+      --kozmos-color-picker-select: max(
+        2.25rem,
+        var(--kozmos-tap-target, 2.75rem)
+      );
+      position: relative;
+      height: var(--kozmos-color-picker-select);
+      margin-block: calc((2.25rem - var(--kozmos-color-picker-select)) / 2);
+      border-color: transparent;
+      background-color: transparent;
+      outline-style: none;
+    }
+    /* Apart, as the range's below. */
+    .kozmos-color-picker-target:has(> select:focus-visible)::before {
+      outline: auto;
+    }
+    .kozmos-color-picker-target:has(> select:-moz-focusring)::before {
+      outline: auto;
+    }
+    /* A range: 24 of padding round its 20 (none under the compact mark), at
+       most 8 below and the rest above, its fill in its content box (the
+       inline background is a shorthand, which resets these), raised by its
+       padding above and giving all of it back below, so the panel lays it
+       out as before; space-y-1 sets its margin-bottom too, as a scoped
+       utility that outranks a class. Its focus ring is its label's, round
+       the 20 at the label's foot. */
+    .kozmos-reset.kozmos-color-picker-range {
+      --kozmos-color-picker-reach: max(
+        0px,
+        calc(var(--kozmos-tap-target, 2.75rem) - 1.25rem)
+      );
+      --kozmos-color-picker-below: min(
+        0.5rem,
+        calc(var(--kozmos-color-picker-reach) / 2)
+      );
+      --kozmos-color-picker-above: calc(
+        var(--kozmos-color-picker-reach) - var(--kozmos-color-picker-below)
+      );
+      position: relative;
+      top: calc(var(--kozmos-color-picker-above) * -1);
+      box-sizing: content-box;
+      padding-top: var(--kozmos-color-picker-above);
+      padding-bottom: var(--kozmos-color-picker-below);
+      margin-bottom: calc(var(--kozmos-color-picker-reach) * -1) !important;
+      background-clip: content-box !important;
+      background-origin: content-box !important;
+      outline-style: none;
+    }
+    label:has(> .kozmos-color-picker-range) {
+      position: relative;
+    }
+    label:has(> .kozmos-color-picker-range)::after {
+      content: "";
+      position: absolute;
+      inset-inline: 0;
+      bottom: 0;
+      height: 1.25rem;
+      pointer-events: none;
+    }
+    /* Apart: an engine drops a rule whose list names a pseudo-class it does
+       not know. */
+    label:has(> .kozmos-color-picker-range:focus-visible)::after {
+      outline: auto;
+    }
+    label:has(> .kozmos-color-picker-range:-moz-focusring)::after {
+      outline: auto;
     }
   }
   /* AIInputBar: the bare field inside its pill, which draws the edge, the

@@ -51,7 +51,10 @@ import {
 
 const DEFAULT_PRESETS = COLOR_PICKER_DEFAULT_PRESETS;
 
-/** A panel control in the label that holds its touch target (GAP-523). */
+/**
+ * A panel control in its label, which draws a text or number field's touch
+ * target and a <select>'s 36 box (GAP-523).
+ */
 const held = (control: React.ReactNode) => (
   <label className={COLOR_PICKER_TARGET_CLASS}>{control}</label>
 );
