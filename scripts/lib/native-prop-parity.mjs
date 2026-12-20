@@ -336,6 +336,7 @@ function swiftTypeBodies(code) {
       kind: m[2],
       name: m[3].split(".").at(-1),
       public: /\b(?:public|open)\b/.test(m[1]),
+      header: m.index,
       start: brace,
       end: close,
     });
@@ -370,6 +371,7 @@ export function swiftIndex(source) {
   const bodies = swiftTypeBodies(code);
   const types = new Map();
   const helpers = new Set();
+  const functions = new Map();
   const entry = (name) => {
     if (!types.has(name))
       types.set(name, {
@@ -377,12 +379,17 @@ export function swiftIndex(source) {
         inits: [],
         methods: [],
         environment: new Set(),
+        spans: [],
       });
     return types.get(name);
   };
-  for (const body of bodies)
+  for (const body of bodies) {
     if (body.kind !== "extension" && body.public)
       entry(body.name).declared = true;
+    // Every body of the type, its declaration's and its extensions', from
+    // its header: what a `source` mechanism may search.
+    entry(body.name).spans.push([body.header, body.end + 1]);
+  }
   for (const m of code.matchAll(SWIFT_INIT)) {
     // The match starts at the `{`, `;` or line before the declaration; the
     // init's own place is its end.
@@ -410,9 +417,23 @@ export function swiftIndex(source) {
     const at = m.index + m[0].length;
     const owner = enclosingType(bodies, at);
     if (!owner || !reachable(m[1], owner)) continue;
+    const signature = functionSignature(code, at);
     entry(owner.name).methods.push({
       name: m[2],
       line: lineOf(source, at),
+      parameters: signature
+        ? signature.parameters.map(swiftParameter).filter(Boolean)
+        : [],
+    });
+    // A modifier on every view (`extension View { func kozmosTourStep(…) }`)
+    // is a part's API of its own: its parameters are what a caller passes.
+    if (owner.kind !== "extension" || owner.name !== "View") continue;
+    if (!signature) continue;
+    if (!functions.has(m[2])) functions.set(m[2], []);
+    functions.get(m[2]).push({
+      line: lineOf(source, at),
+      parameters: signature.parameters.map(swiftParameter).filter(Boolean),
+      span: [m.index + m[0].length - m[2].length, signature.end],
     });
   }
   for (const m of code.matchAll(ENVIRONMENT_READ)) {
@@ -432,7 +453,55 @@ export function swiftIndex(source) {
     else helpers.add(m[1]);
   }
   types.helpers = helpers;
+  types.functions = functions;
+  // `public typealias KozmosFormField<Content: View> = KozmosFieldWrapper<Content>`:
+  // a second public name for a type, which a caller writes as the first.
+  types.aliases = new Map();
+  for (const m of code.matchAll(SWIFT_TYPEALIAS))
+    types.aliases.set(m[1], m[2].split(".").at(-1));
   return types;
+}
+
+const SWIFT_TYPEALIAS =
+  /(?:^|[{};])\s*public\s+typealias\s+([A-Za-z_]\w*)\s*(?:<[^=]*>)?\s*=\s*([A-Za-z_][\w.]*)/gm;
+
+/**
+ * A function's parameters and where its declaration ends, from just after
+ * its name: past generic parameters, the parameter list, then a body in
+ * braces if one follows the return type (else the signature's end).
+ */
+export function functionSignature(code, at) {
+  while (/\s/.test(code[at])) at += 1;
+  if (code[at] === "<") {
+    const close = closingBracket(code, at);
+    if (close === -1) return null;
+    at = close + 1;
+    while (/\s/.test(code[at])) at += 1;
+  }
+  if (code[at] !== "(") return null;
+  const close = closingBracket(code, at);
+  if (close === -1) return null;
+  const parameters = splitParameters(code.slice(at + 1, close));
+  return { parameters, end: bodyEnd(code, close) };
+}
+
+/**
+ * Where a declaration whose parameter list closes at `close` ends: its body
+ * is the next `{`, unless a declaration comes first (a requirement with no
+ * body), and an expression body (`= composed { … }`) ends where its braces
+ * close. With no body, the signature's end.
+ */
+function bodyEnd(code, close) {
+  const brace = code.indexOf("{", close + 1);
+  const between = brace === -1 ? "" : code.slice(close + 1, brace);
+  if (
+    brace !== -1 &&
+    !/\b(?:func|fun|var|val|let|init|struct|class|enum|object)\b/.test(between)
+  ) {
+    const bodyClose = closingBracket(code, brace);
+    if (bodyClose !== -1) return bodyClose + 1;
+  }
+  return close + 1;
 }
 
 // An init or a method, with the modifiers written before it. Anchored at
@@ -511,10 +580,46 @@ export function kotlinIndex(source) {
       parameters: splitParameters(code.slice(open + 1, close))
         .map(kotlinParameter)
         .filter(Boolean),
+      span: [m.index + m[1].length, bodyEnd(code, close)],
+    });
+  }
+  // A public class's primary constructor is an API too: Compose's menu takes
+  // its rows as `KozmosMenuItem(label = …, disabled = …)`, a data class.
+  for (const m of code.matchAll(KOTLIN_CLASS)) {
+    if (/\b(?:private|internal|protected)\b/.test(m[2])) continue;
+    const name = m[3];
+    let at = m.index + m[0].length;
+    if (code[at] === "<") {
+      const close = closingBracket(code, at);
+      if (close === -1) continue;
+      at = close + 1;
+    }
+    const constructor = code
+      .slice(at)
+      .match(
+        /^\s*(?:(?:public|internal|private)\s+)?(?:@\w+\s+)*(?:constructor\s*)?\(/,
+      );
+    if (!constructor) continue;
+    if (/\b(?:private|internal)\b/.test(constructor[0])) continue;
+    const open = at + constructor[0].length - 1;
+    const close = closingBracket(code, open);
+    if (close === -1) continue;
+    if (!functions.has(name)) functions.set(name, []);
+    functions.get(name).push({
+      line: lineOf(source, m.index + m[1].length),
+      receiver: null,
+      constructor: true,
+      parameters: splitParameters(code.slice(open + 1, close))
+        .map(kotlinParameter)
+        .filter(Boolean),
+      span: [m.index + m[1].length, bodyEnd(code, close)],
     });
   }
   return functions;
 }
+
+const KOTLIN_CLASS =
+  /(^|[\s;}])((?:(?:public|private|internal|protected|data|open|sealed|abstract|inline|value|annotation|enum)\s+)*)class\s+([A-Za-z_]\w*)/g;
 
 /** Every public Compose function called `name`: `kotlinIndex` for a single name. */
 export function kotlinFunctions(source, name) {

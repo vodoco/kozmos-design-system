@@ -13,6 +13,7 @@ import { test } from "node:test";
 import {
   closingBracket,
   kotlinFunctions,
+  kotlinIndex,
   maskSource,
   splitParameters,
   swiftIndex,
@@ -20,7 +21,9 @@ import {
   swiftSignatures,
 } from "./native-prop-parity.mjs";
 import {
+  elementOf,
   evaluate,
+  partialKeys,
   readRegister,
   tableCells,
   webOnlyReason,
@@ -267,11 +270,12 @@ test("masking keeps every offset, and brackets close where they should", () => {
 const REGISTER = `
 | GAP     | Feature | Part and problem | Repository reconciliation |
 | ------- | ------- | ---------------- | ------------------------- |
-| GAP-500 | x       | y                | Open (19 Dec): recorded    |
+| GAP-500 | x       | Field's step     | Open (19 Dec): recorded    |
 | GAP-501 | x       | a \\| b          | Fixed, unreleased: built   |
 
 - **Decisions 80–82 (owner):**
   - **81, something (1 Oct):** ruled.
+  - **251, Field's min (1 Oct):** ruled.
 Decision 88 rules it, and decisions 250 to 252 and 255 too.
 `;
 
@@ -290,16 +294,21 @@ function surfaces() {
       },
     ],
   ]);
-  const native = (keys, environment = []) => ({
-    declared: true,
-    keys: new Map(keys.map(([k, type]) => [k, { at: "F.swift:1", type }])),
-    files: new Set(["F.swift"]),
-    environment: new Set(environment),
-    code: ["KozmosFieldFrame(label: label)"],
-  });
+  const native = (keys, environment = []) => {
+    const code = "KozmosFieldFrame(label: label)";
+    return {
+      declared: true,
+      keys: new Map(keys.map(([k, type]) => [k, { at: "F.swift:1", type }])),
+      files: new Set(["F.swift"]),
+      environment: new Set(environment),
+      bodies: [{ file: "F.swift", code, start: 0, end: code.length }],
+      signatures: [{ at: "F.swift:1", keys: keys.map(([k]) => k) }],
+    };
+  };
   return {
     react,
     natives: {
+      tests: new Map(),
       ios: new Map([
         [
           "KozmosField",
@@ -554,7 +563,9 @@ test("an uncontrolled twin is left out only beside its controlled prop", () => {
     /uncontrolled twin of `open`/,
   );
   assert.equal(webOnlyReason("defaultSystemTheme", new Set(["theme"])), null);
-  assert.match(webOnlyReason("aria-label", new Set()), /ARIA attribute/);
+  // An `aria-*` name a part declares is compared; one it inherits from its
+  // element never enters the surface, so no rule leaves it out.
+  assert.equal(webOnlyReason("aria-label", new Set()), null);
   assert.equal(webOnlyReason("headingLevel", new Set()), null);
 });
 
@@ -565,4 +576,361 @@ test("a `Part.prop` web-only name leaves out that part's prop alone", () => {
   );
   assert.equal(webOnlyReason("placeholder", new Set(), "Input"), null);
   assert.equal(webOnlyReason("placeholder", new Set()), null);
+});
+
+// ---- round 2 of 19 Dec: what the review found uncompared --------------------
+
+test("Compose: a public class's primary constructor is an API; a private, internal or protected one is not", () => {
+  const index = kotlinIndex(`
+data class KozmosMenuItem(
+    val text: String,
+    val checked: Boolean = false,
+    val submenuItems: List<KozmosMenuItem> = emptyList(),
+)
+private data class KozmosHidden(val a: Int)
+internal class KozmosInner(val b: Int)
+class KozmosShut private constructor(val c: Int)
+public class KozmosOpen<T>(val value: T, val label: String) { fun go() {} }
+`);
+  assert.deepEqual(
+    index.get("KozmosMenuItem")[0].parameters.map((p) => p.key),
+    ["text", "checked", "submenuItems"],
+  );
+  assert.equal(index.get("KozmosMenuItem")[0].constructor, true);
+  assert.deepEqual(
+    index.get("KozmosOpen")[0].parameters.map((p) => p.key),
+    ["value", "label"],
+  );
+  for (const name of ["KozmosHidden", "KozmosInner", "KozmosShut"])
+    assert.equal(index.has(name), false, name);
+});
+
+test("SwiftUI: a public modifier on View is an API of its own, by its name", () => {
+  const index = swiftIndex(`
+public extension View {
+    func kozmosTourStep(open: Bool, target: String, side: KozmosSide = .bottom) -> some View {
+        modifier(Step(open: open))
+    }
+    private func hidden(a: Int) -> some View { self }
+}
+extension View {
+    public func kozmosAnalytics(batchDelayMs: Int = 200) -> some View { self }
+    func internalOnly() -> some View { self }
+}`);
+  assert.deepEqual(
+    index.functions.get("kozmosTourStep")[0].parameters.map((p) => p.key),
+    ["open", "target", "side"],
+  );
+  assert.deepEqual(
+    index.functions.get("kozmosAnalytics")[0].parameters.map((p) => p.key),
+    ["batchDelayMs"],
+  );
+  assert.equal(index.functions.has("hidden"), false);
+  assert.equal(index.functions.has("internalOnly"), false);
+});
+
+test("SwiftUI: a public typealias is a second name for its type; a modifier's labels are keys", () => {
+  const index = swiftIndex(`
+public struct KozmosFieldWrapper<Content: View>: View {
+    public init(label: String, @ViewBuilder content: () -> Content) {}
+    public func media(label: String? = nil, bleeds: Bool = false) -> Self { self }
+}
+public typealias KozmosFormField<Content: View> = KozmosFieldWrapper<Content>
+typealias Hidden = KozmosFieldWrapper<EmptyView>
+`);
+  assert.equal(index.aliases.get("KozmosFormField"), "KozmosFieldWrapper");
+  assert.equal(index.aliases.has("Hidden"), false);
+  assert.deepEqual(
+    index.get("KozmosFieldWrapper").methods[0].parameters.map((p) => p.key),
+    ["label", "bleeds"],
+  );
+});
+
+test("an <input>'s and a <textarea>'s own attributes count; one a part does not read is left out by Part.prop", () => {
+  assert.equal(
+    elementOf({ heritage: "React.InputHTMLAttributes<HTMLInputElement>" }),
+    "input",
+  );
+  assert.equal(
+    elementOf({
+      heritage: "React.TextareaHTMLAttributes<HTMLTextAreaElement>",
+    }),
+    "textarea",
+  );
+  assert.equal(
+    elementOf({ heritage: "React.HTMLAttributes<HTMLDivElement>" }),
+    null,
+  );
+  assert.equal(webOnlyReason("type", new Set(), "Input"), null);
+  assert.equal(webOnlyReason("inputMode", new Set(), "Input"), null);
+  assert.match(webOnlyReason("type", new Set(), "Search"), /type="search"/);
+  assert.match(webOnlyReason("accept", new Set(), "Input"), /file field/);
+  assert.match(
+    webOnlyReason("minLength", new Set(), "PasswordInput"),
+    /constraint validation/,
+  );
+  assert.match(
+    webOnlyReason("onChange", new Set(), "NumberInput"),
+    /onValueChange/,
+  );
+  assert.equal(webOnlyReason("onChange", new Set(), "Input"), null);
+});
+
+test("`name`, `id`, `form` and `autoComplete` are a form field's plumbing by part, not everywhere", () => {
+  // Icon's `name` is its glyph, PersonaMark's the person, Toaster's `id` the
+  // toaster `toast()` targets: compared. RadioGroup's `name` is the form
+  // field's: left out.
+  for (const [part, prop] of [
+    ["Icon", "name"],
+    ["PersonaMark", "name"],
+    ["SpriteIcon", "name"],
+    ["TreeItemRow", "name"],
+    ["Toaster", "id"],
+    ["Input", "autoComplete"],
+  ])
+    assert.equal(webOnlyReason(prop, new Set(), part), null, `${part}.${prop}`);
+  for (const [part, prop] of [
+    ["RadioGroup", "name"],
+    ["Select", "form"],
+    ["Select", "autoComplete"],
+    ["Combobox", "autoComplete"],
+  ])
+    assert.ok(webOnlyReason(prop, new Set(), part), `${part}.${prop}`);
+});
+
+const withNatives = (extra, data = {}, tests = new Map()) => {
+  const base = surfaces();
+  for (const platform of ["ios", "android"])
+    for (const [name, native] of Object.entries(extra[platform] ?? {}))
+      base.natives[platform].set(name, native);
+  base.natives.tests = tests;
+  return (entries, more = {}) =>
+    evaluate({
+      ...base,
+      react: more.react ?? base.react,
+      data: { ...data, entries },
+      register: readRegister(more.register ?? REGISTER),
+    });
+};
+
+const other = (keys) => ({
+  declared: true,
+  keys: new Map(keys.map((k) => [k, { at: "G.swift:1", type: "Int" }])),
+  files: new Set(["G.swift"]),
+  environment: new Set(),
+  bodies: [],
+  signatures: [],
+});
+
+test("`via` is another public API's parameter: it must exist, and must not be the part's own", () => {
+  const evaluateWith = withNatives({
+    ios: { KozmosFieldItem: other(["selection"]) },
+  });
+  const viaEntry = (via) =>
+    FULL.map((e) =>
+      e.prop === "min" && e.platform === "ios"
+        ? { ...e, alias: undefined, via }
+        : e,
+    ).map(({ alias, ...e }) => (alias === undefined ? e : { ...e, alias }));
+  assert.deepEqual(
+    evaluateWith(viaEntry("KozmosFieldItem.selection")).failures,
+    [],
+  );
+  assert.match(
+    evaluateWith(viaEntry("KozmosFieldItem.bounds")).failures.join("\n"),
+    /Field\.min on SwiftUI: recorded as an idiom, but `KozmosFieldItem` takes no `bounds`/,
+  );
+  assert.match(
+    evaluateWith(viaEntry("KozmosField.range")).failures.join("\n"),
+    /`KozmosField` is the part's own API: name the parameter as `alias`/,
+  );
+  assert.match(
+    evaluateWith(viaEntry("KozmosNowhere.range")).failures.join("\n"),
+    /SwiftUI declares no public `KozmosNowhere`/,
+  );
+});
+
+test("`test` names a test file and a test function that exist, on the entry's platform", () => {
+  const file = "packages/ios/Tests/KozmosTests/KozmosFieldTests.swift";
+  const evaluateWith = withNatives(
+    {},
+    {},
+    new Map([[file, new Set(["testMinIsKept"])]]),
+  );
+  const testEntry = (test) =>
+    FULL.map(({ alias, ...e }) =>
+      e.prop === "min" && e.platform === "ios"
+        ? { ...e, test }
+        : alias === undefined
+          ? e
+          : { ...e, alias },
+    );
+  assert.deepEqual(
+    evaluateWith(testEntry(`${file}#testMinIsKept`)).failures,
+    [],
+  );
+  assert.match(
+    evaluateWith(testEntry(`${file}#testMinIsLost`)).failures.join("\n"),
+    /has no test `testMinIsLost`/,
+  );
+  assert.match(
+    evaluateWith(
+      testEntry("packages/ios/Tests/Nope.swift#testMinIsKept"),
+    ).failures.join("\n"),
+    /there is no test file `packages\/ios\/Tests\/Nope\.swift`/,
+  );
+  assert.match(
+    evaluateWith(
+      testEntry("packages/android/src/test/FieldTest.kt#minIsKept"),
+    ).failures.join("\n"),
+    /`test` is `packages\/ios\/…\/<file>#<test function>`/,
+  );
+});
+
+test("`source` is looked for in the part's own declaration, not elsewhere in its file", () => {
+  const code = "helper(KozmosFieldFrame) struct KozmosField { body }";
+  const result = (source) => {
+    const entries = FULL.map(({ alias, ...e }) =>
+      e.prop === "min" && e.platform === "ios"
+        ? { ...e, source }
+        : alias === undefined
+          ? e
+          : { ...e, alias },
+    );
+    const base = surfaces();
+    base.natives.ios.get("KozmosField").bodies = [
+      {
+        file: "F.swift",
+        code,
+        start: code.indexOf("struct"),
+        end: code.length,
+      },
+    ];
+    return evaluate({
+      ...base,
+      data: { entries },
+      register: readRegister(REGISTER),
+    }).failures;
+  };
+  assert.deepEqual(result("{ body }"), []);
+  assert.match(
+    result("helper(KozmosFieldFrame)").join("\n"),
+    /its own declaration \(F\.swift\) holds no `helper\(KozmosFieldFrame\)`/,
+  );
+});
+
+test("(e) an export compared nowhere fails, until it is named or listed as not compared", () => {
+  const react = new Map([
+    ...surfaces().react,
+    [
+      "FieldTrigger",
+      {
+        props: new Map([["asChild", { origin: "radix" }]]),
+        webOnly: new Map(),
+      },
+    ],
+  ]);
+  const run = (data) =>
+    evaluate({
+      ...surfaces(),
+      react,
+      data: { ...data, entries: FULL },
+      register: readRegister(REGISTER),
+    });
+  const bare = run({}).failures;
+  assert.equal(bare.length, 2);
+  assert.match(
+    bare[0],
+    /^FieldTrigger on SwiftUI: React exports FieldTrigger and SwiftUI declares no public KozmosFieldTrigger, so nothing compares its props\. Fix: /,
+  );
+  const listed = {
+    ios: { FieldTrigger: "Radix's opener" },
+    android: { FieldTrigger: "Radix's opener" },
+  };
+  assert.deepEqual(run({ notCompared: listed }).failures, []);
+  // Named, it is compared against KozmosField, which takes no `asChild`.
+  assert.match(
+    run({
+      names: {
+        ios: { FieldTrigger: "KozmosField" },
+        android: { FieldTrigger: "KozmosField" },
+      },
+    }).failures.join("\n"),
+    /FieldTrigger\.asChild on SwiftUI: React's FieldTrigger takes `asChild` and KozmosField does not/,
+  );
+  const stale = run({
+    notCompared: { ...listed, ios: { ...listed.ios, Gone: "x", Field: "y" } },
+  }).failures.join("\n");
+  assert.match(
+    stale,
+    /notCompared\.ios\.Gone: stale: React has no Gone export/,
+  );
+  assert.match(
+    stale,
+    /notCompared\.ios\.Field: stale: SwiftUI declares KozmosField now/,
+  );
+  assert.match(
+    run({
+      notCompared: {
+        ...listed,
+        ios: { FieldTrigger: { why: "missing", row: "GAP-501" } },
+      },
+    }).failures.join("\n"),
+    /notCompared\.ios\.FieldTrigger: cites GAP-501, which is not an open row/,
+  );
+});
+
+test("(d) a cited row or decision must name the part or the prop where it is defined", () => {
+  const cite = (change) =>
+    run(FULL.map((e) => (e.decision ? { ...e, ...change } : e))).failures.join(
+      "\n",
+    );
+  // Decision 81 is defined, but its words name neither Field nor `min`.
+  assert.match(
+    cite({ decision: 81 }),
+    /Field\.min on Compose: cites decision 81, whose definition names neither Field nor `min`/,
+  );
+  // Decision 88 is mentioned, never defined.
+  assert.match(
+    cite({ decision: 88 }),
+    /cites decision 88, which .* mentions but never defines/,
+  );
+  // A row whose words name neither.
+  const unnamed = REGISTER.replace("Field's step", "y");
+  assert.match(
+    evaluate({
+      ...surfaces(),
+      data: { entries: FULL },
+      register: readRegister(unnamed),
+    }).failures.join("\n"),
+    /Field\.step on SwiftUI: cites GAP-500, whose row names neither Field nor `step`/,
+  );
+  // A name inside a longer one is no mention of it.
+  const longer = REGISTER.replace("Field's step", "Fieldset's steps");
+  assert.match(
+    evaluate({
+      ...surfaces(),
+      data: { entries: FULL },
+      register: readRegister(longer),
+    }).failures.join("\n"),
+    /cites GAP-500, whose row names neither Field nor `step`/,
+  );
+});
+
+test("several inits or overloads: their union is taken, and the props only some take are listed", () => {
+  assert.deepEqual(
+    partialKeys({
+      keys: new Map([
+        ["a", {}],
+        ["b", {}],
+        ["c", {}],
+      ]),
+      signatures: [{ keys: ["a", "b"] }, { keys: ["a", "c"] }],
+    }),
+    ["b", "c"],
+  );
+  assert.deepEqual(
+    partialKeys({ keys: new Map([["a", {}]]), signatures: [{ keys: ["a"] }] }),
+    [],
+  );
 });
