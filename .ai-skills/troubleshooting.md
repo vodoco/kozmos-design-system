@@ -1027,8 +1027,10 @@ npm view @kozmos-ds/react versions
 
 2. **Run the parity checks:** `pnpm tokens:theme:check`, `tokens:radius:check`,
    `tokens:border:check`, `tokens:typography:check`, `tokens:elevation:check`,
-   `tokens:glass:check` and `tokens:motion:check` compare the platforms' tokens, and
-   `pnpm components:variant:check` the variants each platform declares.
+   `tokens:glass:check` and `tokens:motion:check` compare the platforms' tokens,
+   `pnpm components:variant:check` the variants each platform declares, and
+   `pnpm native:props:check` the props: each React prop a native part does not take by name
+   is recorded in `scripts/native-prop-parity.json` as an idiom, a decided difference or a gap.
 
 ---
 
