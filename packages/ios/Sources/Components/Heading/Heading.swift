@@ -67,6 +67,7 @@ public struct KozmosHeading: View {
     private let text: String
     private let level: KozmosHeadingLevel
     private let size: KozmosHeadingSize?
+    private let tone: KozmosTextTone
     /// The level's size at the reader's text size: React's at the default.
     /// It was a fixed `.system(size:)`, which Dynamic Type never touches,
     /// until 2026-10-21.
@@ -74,10 +75,20 @@ public struct KozmosHeading: View {
 
     /// - Parameter size: `.display` draws the heading at the display size,
     ///   keeping `level` as its rank. Left out, the level's own size.
-    public init(_ text: String, level: KozmosHeadingLevel = .h1, size: KozmosHeadingSize? = nil) {
+    /// - Parameter tone: the heading's colour, as KozmosText's `tone` and
+    ///   React's Heading `color` (decision 269): `.muted` is React's muted,
+    ///   `.brand` its primary, `.danger` its destructive and `.onEmphasis`
+    ///   its white. Left out, foreground/100, as before.
+    public init(
+        _ text: String,
+        level: KozmosHeadingLevel = .h1,
+        size: KozmosHeadingSize? = nil,
+        tone: KozmosTextTone = .default
+    ) {
         self.text = text
         self.level = level
         self.size = size
+        self.tone = tone
         // The display size grows along the large title's curve, as h1 does.
         _fontSize = size == .display
             ? ScaledMetric(wrappedValue: KozmosTypography.displaySize, relativeTo: .largeTitle)
@@ -85,11 +96,20 @@ public struct KozmosHeading: View {
     }
 
     public var body: some View {
-        Text(text)
-            .font(.system(size: fontSize, weight: .bold))
-            .foregroundColor(KozmosColors.primitivesColorsForeground100)
+        toned(Text(text).font(.system(size: fontSize, weight: .bold)))
             .accessibilityAddTraits(.isHeader)
             .accessibilityHeading(level.accessibilityHeadingLevel)
+    }
+
+    /// The words in the heading's tone: muted reads the surface it sits on,
+    /// as KozmosText's muted does (decision 48); every other tone its colour.
+    @ViewBuilder
+    private func toned(_ drawn: Text) -> some View {
+        if tone == .muted {
+            drawn.kozmosMutedText()
+        } else {
+            drawn.foregroundColor(tone.color)
+        }
     }
 }
 

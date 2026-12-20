@@ -7,7 +7,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
-import com.kozmos.tokens.KozmosThemeTokens
+import com.kozmos.components.text.KozmosTextTone
 import com.kozmos.tokens.KozmosTypography
 
 /**
@@ -50,14 +50,18 @@ fun KozmosHeading(
     level: KozmosHeadingLevel = KozmosHeadingLevel.H1,
     // Display draws the heading at the display size, keeping its level.
     // Left out, the level's own size, as before.
-    size: KozmosHeadingSize? = null
+    size: KozmosHeadingSize? = null,
+    // React's Heading `color` (decision 269), as SwiftUI's `tone`: Muted,
+    // Brand (primary), Danger (destructive), OnEmphasis (white). Left out,
+    // foreground/100, as before. Last, so a call by position still compiles.
+    tone: KozmosTextTone = KozmosTextTone.Default
 ) {
     if (size == KozmosHeadingSize.Display) {
         Text(
             text = text,
             modifier = modifier.semantics { heading() },
             style = KozmosTypography.display,
-            color = KozmosThemeTokens.primitivesColorsForeground100
+            color = tone.color
         )
     } else {
         Text(
@@ -65,7 +69,7 @@ fun KozmosHeading(
             modifier = modifier.semantics { heading() },
             fontSize = level.fontSize.sp,
             fontWeight = FontWeight.Bold,
-            color = KozmosThemeTokens.primitivesColorsForeground100
+            color = tone.color
         )
     }
 }
