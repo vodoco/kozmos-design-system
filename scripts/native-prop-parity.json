@@ -560,7 +560,7 @@
       "platform": "android",
       "kind": "idiom",
       "alias": "status",
-      "why": "Compose names it `status: AlertStatus`: Default, Info, Success, Warning and Error, React's default, info, success, warning and destructive."
+      "why": "Compose names it `status: KozmosAlertStatus`: Default, Info, Success, Warning and Error, React's default, info, success, warning and destructive."
     },
     {
       "part": "AlertTitle",
@@ -2995,7 +2995,7 @@
       "platform": ["ios", "android"],
       "kind": "idiom",
       "alias": "tone",
-      "why": "Decision 269, the owner's ruling of 20 Dec: both natives' KozmosHeading take React's `color` as `tone`, KozmosText's tones: default, muted, primary, destructive and white are `.default`, `.muted`, `.brand`, `.danger` and `.onEmphasis`, React's colours for all but the default, which is foreground/100 where React's is foreground/0 (GAP-520); muted reads the surface it sits on, as KozmosText's muted does."
+      "why": "Decision 269, the owner's ruling of 20 Dec: both natives' KozmosHeading take React's `color` as `tone`, KozmosText's tones: default, muted, primary, destructive and white are `.default`, `.muted`, `.brand`, `.danger` and `.onEmphasis`, React's colours for all but the default, which is foreground/100 where React's is foreground/0 (GAP-520); muted reads the surface it sits on, as KozmosText's muted does. The natives' tone takes eight values where React's `color` takes five: success, warning and onDanger are three more, KozmosText's."
     },
     {
       "part": "Heading",
@@ -5933,7 +5933,7 @@
       "kind": "decided",
       "decision": 264,
       "row": "GAP-456",
-      "why": "Decision 264, the owner's ruling of 19 Dec: layout and type on the natives are the platform's primitives, and placement and sizing are the parent's job. Compose's KozmosStack lines its children up only at the start of the cross axis; SwiftUI's `Stack` takes `alignment: StackAlignment` (start, center, end) and React's `align` more."
+      "why": "Decision 264, the owner's ruling of 19 Dec: layout and type on the natives are the platform's primitives, and placement and sizing are the parent's job. Compose's KozmosStack lines its children up only at the start of the cross axis; SwiftUI's `KozmosStack` takes `alignment: KozmosStackAlignment` (start, center, end) and React's `align` more."
     },
     {
       "part": "Stack",
@@ -6356,7 +6356,7 @@
       "platform": "ios",
       "kind": "gap",
       "row": "GAP-462",
-      "why": "SwiftUI's ThemeManager always keeps the preference, under the one fixed AppStorage key it names, where React keeps it only under a key the product gives."
+      "why": "SwiftUI's KozmosThemeManager always keeps the preference, under the one fixed AppStorage key it names, where React keeps it only under a key the product gives."
     },
     {
       "part": "ThemeProvider",
@@ -6373,7 +6373,7 @@
       "kind": "gap",
       "row": "GAP-462",
       "why": "Neither native ThemeProvider takes the theme from its caller: each keeps its own manager, which its content can set.",
-      "uncertain": "Both natives can switch light, dark and system, but only from inside the provider: SwiftUI through the `ThemeManager` environment object (`selectedTheme`), Compose through `LocalThemeManager.current.setThemeMode`. Neither takes the preference from its caller. components:variant:check records the theme as the platform's (colorScheme, LocalKozmosUseDarkTokens) with no decision number: a decision candidate."
+      "uncertain": "Both natives can switch light, dark and system, but only from inside the provider: SwiftUI through the `KozmosThemeManager` environment object (`selectedTheme`), Compose through `LocalThemeManager.current.setThemeMode`. Neither takes the preference from its caller. components:variant:check records the theme as the platform's (colorScheme, LocalKozmosUseDarkTokens) with no decision number: a decision candidate."
     },
     {
       "part": "ThemeProvider",

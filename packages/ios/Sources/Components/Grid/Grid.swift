@@ -1,7 +1,9 @@
 import SwiftUI
 
 /// Kozmos's grid: equal columns, two unless `cols` says otherwise. Named
-/// KozmosGrid since decision 274, so it never shares SwiftUI's own `Grid`.
+/// KozmosGrid since decision 274. While the deprecated `Grid` alias below
+/// stays, an app that imports SwiftUI and Kozmos still has two `Grid`s and
+/// writes `SwiftUI.Grid` for SwiftUI's; once the alias is removed, it has one.
 public struct KozmosGrid<Content: View>: View {
     let cols: Int
     let spacing: CGFloat
