@@ -179,7 +179,7 @@ public struct KozmosCheckbox: View {
         .kozmosToggleState(stateWords)
         // Required, said after the state (GAP-469), as React's
         // `aria-required` is.
-        .kozmosHint(required ? requiredLabel : "")
+        .accessibilityHint(required ? requiredLabel : "")
         .disabled(disabled)
     }
 

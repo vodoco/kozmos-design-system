@@ -127,6 +127,10 @@ private struct InteractionFixture: View {
             .map { $0.accessibilityValue ?? "" }
     }
 
+    /// Words longer than a Textarea's box.
+    static let longLog: String = Array(repeating: "The lift on level 2 is out of order.", count: 12)
+        .joined(separator: " ")
+
     private let floorLevels = [(id: "2", label: "Second floor"), (id: "1", label: "First floor"), (id: "G", label: "Ground floor")]
 
     /// What VoiceOver is given for the floor switcher's levels, its tile and
@@ -679,6 +683,16 @@ private struct InteractionFixture: View {
             KozmosTextarea(text: .constant(""), label: "Note", required: true)
             KozmosCombobox(options: [KozmosListboxOption(value: "a", label: "Alpha")], label: "Type", required: true)
             KozmosMultiSelect(options: [KozmosListboxOption(value: "a", label: "Alpha")], label: "Types", required: true)
+        case "field-read-only":
+            // GAP-461: a read-only Textarea whose words are longer than its
+            // box, which scroll inside it.
+            Button("Inspect field accessibility") {
+                fieldAccessibilityReport = (fieldHints(named: ["Log"]).components(separatedBy: "|")
+                    + accessibleValues(named: "Log").map { "value=\($0)" }).joined(separator: "|")
+            }
+            Text(fieldAccessibilityReport).accessibilityIdentifier("field-accessibility-report")
+                .lineLimit(1)
+            KozmosTextarea(text: .constant(Self.longLog), label: "Log", readOnly: true)
         case "field-hints-text", "field-hints-controls":
             // GAP-375, GAP-376, GAP-377: each part in error, with words, in
             // two screens: the text fields and Select, then the slider, the

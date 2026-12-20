@@ -272,15 +272,15 @@ public struct KozmosCombobox: View {
         }
     }
 
-    // UIKit may write the unchanged text while focus moves away. Commands must
-    // not look like a new host search request merely because they close a picker.
-    // Open only for user edits, not host updates after selection or a command.
     /// "Required", "Read only", then the error message (GAP-235, GAP-236, GAP-469).
     var fieldHint: String {
         KozmosFieldState.hint(readOnly: readOnly, readOnlyLabel: readOnlyLabel, inError: effectiveStatus == .error,
                               errorMessage: errorMessage, required: required, requiredLabel: requiredLabel)
     }
 
+    // UIKit may write the unchanged text while focus moves away. Commands must
+    // not look like a new host search request merely because they close a picker.
+    // Open only for user edits, not host updates after selection or a command.
     private var editableInput: Binding<String> {
         Binding(get: { inputValue }, set: { next in
             guard !disabled, !readOnly, next != inputValue else { return }

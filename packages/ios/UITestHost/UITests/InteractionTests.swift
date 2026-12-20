@@ -2262,6 +2262,18 @@ final class InteractionTests: XCTestCase {
         }
     }
 
+    /// GAP-461: a read-only Textarea's long words scroll inside its box, and
+    /// VoiceOver still lands on them whole, said "Read only". The app reports
+    /// what VoiceOver is given: XCUI reads no hints.
+    func testALongReadOnlyTextareaIsHeardWholeAndSaidReadOnly() {
+        launch("field-read-only")
+        app.buttons["Inspect field accessibility"].tap()
+        let said = Set(app.staticTexts["field-accessibility-report"].label.components(separatedBy: "|"))
+        let words = Array(repeating: "The lift on level 2 is out of order.", count: 12).joined(separator: " ")
+        XCTAssertTrue(said.contains("Log=Read only"), "not heard read only, in \(said.sorted())")
+        XCTAssertTrue(said.contains("value=\(words)"), "not heard whole, in \(said.sorted())")
+    }
+
     /// Decision 265 (GAP-469): each required text field says "Required"
     /// first of what VoiceOver hears after its name, on the field itself.
     /// XCUI reads no hints: the app reports what VoiceOver is given, each

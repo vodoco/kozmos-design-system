@@ -13,7 +13,10 @@ import SwiftUI
 /// It is as tall as React's (GAP-398, GAP-461): `rows` lines of 20, with 8
 /// above and below and its edge, and never less than 80, so an empty one is
 /// 80 tall; it keeps that height in a taller container, and its words scroll
-/// inside it, as React's `<textarea>` does.
+/// inside it, as React's `<textarea>` does, read only too. The line, the
+/// insets and the least height grow with Dynamic Type, as the body type the
+/// words are written in does, so a larger text size keeps its lines; a
+/// smaller one never makes it less than 80.
 ///
 /// Disabled (`.disabled`), the whole box is drawn at half, as React's
 /// `disabled:opacity-50`, and takes no typing; its label and message stay as
@@ -40,6 +43,10 @@ public struct KozmosTextarea: View {
     let count: KozmosCharacterCount?
 
     @Environment(\.isEnabled) private var isEnabled
+    /// React's line, insets and least height, scaled as the body type is.
+    @ScaledMetric(relativeTo: .body) private var scaledLine: CGFloat = KozmosTextarea.lineHeight
+    @ScaledMetric(relativeTo: .body) private var scaledInset: CGFloat = KozmosTextarea.verticalInset
+    @ScaledMetric(relativeTo: .body) private var scaledMinimum: CGFloat = KozmosTextarea.minimumHeight
 
     public init(
         text: Binding<String>,
@@ -76,10 +83,26 @@ public struct KozmosTextarea: View {
     /// Above and below the lines, React's `py-2`, and its 1 edge, each side.
     static let verticalInset: CGFloat = 2 * 8 + 2 * 1
 
-    /// How tall the box is: `rows` lines and its insets, at least 80.
-    static func height(rows: Int?) -> CGFloat {
-        max(minimumHeight, CGFloat(rows ?? 0) * lineHeight + verticalInset)
+    /// How tall the box is: `rows` lines and its insets, at least 80, at
+    /// the default text size.
+    static func height(rows: Int?, line: CGFloat = lineHeight, inset: CGFloat = verticalInset,
+                       minimum: CGFloat = minimumHeight) -> CGFloat {
+        max(minimum, CGFloat(rows ?? 0) * line + inset)
     }
+
+    /// How tall the box is at the visitor's text size: never less than 80,
+    /// React's least, at a text size below the default either.
+    var boxHeight: CGFloat {
+        Self.height(rows: rows, line: scaledLine, inset: scaledInset, minimum: max(Self.minimumHeight, scaledMinimum))
+    }
+
+    /// Where TextEditor writes its words: 4 of its own padding, then
+    /// UITextView's 5 of line padding across and 8 of inset down. The
+    /// placeholder and the read-only words are written there too.
+    static let textInset = EdgeInsets(top: KozmosDimensions.primitivesLayoutSpacing50 + 8,
+                                      leading: KozmosDimensions.primitivesLayoutSpacing50 + 5,
+                                      bottom: KozmosDimensions.primitivesLayoutSpacing50 + 8,
+                                      trailing: KozmosDimensions.primitivesLayoutSpacing50 + 5)
 
     /// The count read against the words (GAP-461).
     var counted: KozmosResolvedCharacterCount? { count?.resolve(text) }
@@ -117,24 +140,30 @@ public struct KozmosTextarea: View {
         KozmosFieldFrame(label: label, message: messageLine, status: inError ? .error : .default, required: required) {
             ZStack(alignment: .topLeading) {
                 if drawsReadOnly {
-                    KozmosReadOnlyValue(
-                        text: text,
-                        placeholder: placeholder,
-                        textColor: KozmosColors.primitivesColorsForeground0,
-                        placeholderColor: KozmosColors.primitivesColorsForeground500,
-                        alignment: .topLeading,
-                        accessibilityName: label ?? "",
-                        hint: fieldHint,
-                        lineLimit: nil
-                    )
-                    .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing100)
-                    .padding(.vertical, KozmosDimensions.primitivesLayoutSpacing150)
+                    // Long words scroll in the box, as an editable one's do,
+                    // never cut off.
+                    ScrollView(.vertical) {
+                        KozmosReadOnlyValue(
+                            text: text,
+                            placeholder: placeholder,
+                            textColor: KozmosColors.primitivesColorsForeground0,
+                            placeholderColor: KozmosColors.primitivesColorsForeground500,
+                            alignment: .topLeading,
+                            accessibilityName: label ?? "",
+                            hint: fieldHint,
+                            lineLimit: nil
+                        )
+                        .padding(Self.textInset)
+                    }
                 } else {
                     if text.isEmpty {
+                        // Drawn over the TextEditor, whose own background
+                        // covered it, and never in the way of a tap.
                         Text(placeholder)
                             .foregroundColor(KozmosColors.primitivesColorsForeground500)
-                            .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing100)
-                            .padding(.vertical, KozmosDimensions.primitivesLayoutSpacing150)
+                            .padding(Self.textInset)
+                            .allowsHitTesting(false)
+                            .zIndex(1)
                     }
 
                     // At most `maxLength` characters (GAP-471).
@@ -148,7 +177,7 @@ public struct KozmosTextarea: View {
             }
             // React's height, whatever room it is given (GAP-398).
             .frame(maxWidth: .infinity, alignment: .topLeading)
-            .frame(height: Self.height(rows: rows), alignment: .topLeading)
+            .frame(height: boxHeight, alignment: .topLeading)
             .overlay(
                 RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
                     .stroke(edgeColor, lineWidth: 1)

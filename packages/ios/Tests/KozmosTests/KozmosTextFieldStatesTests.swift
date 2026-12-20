@@ -38,23 +38,6 @@ final class KozmosTextFieldStatesTests: XCTestCase {
         XCTAssertEqual(KozmosTextarea(text: .constant("x"), label: "Note").fieldHint, "")
     }
 
-    /// Read only, its words start at the top of the box, as React's
-    /// textarea's do, however tall `rows` makes it.
-    @MainActor func testAReadOnlyTextareaShowsItsWordsAtTheTop() throws {
-        func drawn(rows: Int?) throws -> DrawnPixels {
-            try DrawnPixels.draw(KozmosTextarea(text: .constant("The lift is out."), label: "Note", readOnly: true,
-                                                rows: rows).frame(width: 300))
-        }
-        let short = try drawn(rows: nil)
-        let tall = try drawn(rows: 5)
-        XCTAssertGreaterThan(tall.size.height, short.size.height + 30, "rows: 5 is not taller")
-        // The label, and the box down past its words, above where the
-        // shorter box rounds.
-        let top = CGRect(x: 0, y: 0, width: 300, height: 70)
-        let difference = try XCTUnwrap(short.cropped(to: top).largestDifference(from: tall.cropped(to: top)))
-        XCTAssertLessThanOrEqual(difference, 8, "the words are not at the top of the box")
-    }
-
     /// The box, its edge and its words, at half under a caller's
     /// `.disabled(true)`; the label as it is.
     @MainActor func testADisabledTextareaIsDrawnAtHalf() throws {
@@ -101,6 +84,95 @@ final class KozmosTextFieldStatesTests: XCTestCase {
     @MainActor func testTheClearIsNamedInTheProductsWords() async throws {
       _ = try await clear(KozmosSearchBar(text: .constant("Gate 12"), onClear: {}, clearLabel: "Suche leeren"),
                           named: "Suche leeren")
+    }
+  }
+
+  /// Textarea hosted on the simulator, where its ScrollView and TextEditor
+  /// are drawn, as ImageRenderer draws neither.
+  final class KozmosTextareaHostedTests: XCTestCase {
+    private static let longWords: String = Array(repeating: "The lift on level 2 is out of order.", count: 12)
+      .joined(separator: " ")
+
+    @MainActor private func scrollers(in view: UIView) -> [UIScrollView] {
+      var found: [UIScrollView] = []
+      if let scroller = view as? UIScrollView, !(view is UITextView) { found.append(scroller) }
+      for child in view.subviews { found.append(contentsOf: scrollers(in: child)) }
+      return found
+    }
+
+    /// Read only, long words scroll inside the box, as an editable one's
+    /// do: laid out whole in a scroller the box's height, never cut to it
+    /// with "…".
+    @MainActor func testALongReadOnlyTextareaScrollsInItsBoxAndIsNeverCut() async throws {
+      let note = KozmosTextarea(text: .constant(Self.longWords), label: "Note", readOnly: true).frame(width: 300)
+      let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+      window.rootViewController = UIHostingController(rootView: note)
+      window.makeKeyAndVisible()
+      defer { window.isHidden = true }
+      try await Task.sleep(nanoseconds: 300_000_000)
+      let scroller = try XCTUnwrap(scrollers(in: window).first, "the read-only words are in no scroller")
+      XCTAssertEqual(scroller.bounds.height, KozmosTextarea.minimumHeight, accuracy: 2, "the scroller is not the box")
+      XCTAssertGreaterThan(scroller.contentSize.height, scroller.bounds.height * 2,
+                           "the words are cut to the box: \(scroller.contentSize)")
+    }
+
+    /// Read only, its words start at the top of the box, as React's
+    /// textarea's do, however tall `rows` makes it. Hosted: they are in a
+    /// ScrollView, which ImageRenderer does not draw.
+    @MainActor func testAReadOnlyTextareaShowsItsWordsAtTheTop() async throws {
+      func words(rows: Int?) async throws -> CGRect {
+        let note = KozmosTextarea(text: .constant("The lift is out."), readOnly: true, rows: rows)
+          .frame(maxHeight: .infinity, alignment: .top)
+        let drawn = try await RenderedPixels.render(note, size: CGSize(width: 300, height: 160))
+        return try XCTUnwrap(drawn.boundingBox(in: CGRect(x: 7, y: 7, width: 280, height: 140)) {
+          (r: UInt8, g: UInt8, b: UInt8) -> Bool in r < 170 && g < 170 && b < 170
+        }, "no words drawn")
+      }
+      let short = try await words(rows: nil)
+      let tall = try await words(rows: 5)
+      XCTAssertEqual(tall.minY, short.minY, accuracy: 0.5, "the words are not at the top of the box")
+      XCTAssertGreaterThan(short.minY, 9, "the words start \(short.minY) down: the box's edge, not its words")
+      XCTAssertLessThan(short.minY, 20, "the words start \(short.minY) down")
+    }
+
+    /// The placeholder and the read-only words are written where the
+    /// TextEditor writes its own, 9 across and 12 down: the same "W" starts
+    /// at the same point in each.
+    @MainActor func testThePlaceholderAndTheReadOnlyWordsSitWhereTheTypedWordsDo() async throws {
+      func ink(_ note: KozmosTextarea) async throws -> CGRect {
+        let drawn = try await RenderedPixels.render(note.environment(\.dynamicTypeSize, .large),
+                                                    size: CGSize(width: 300, height: 80))
+        // Inside the box's edge and its rounded corners; any ink, the
+        // placeholder's grey too.
+        let inside = CGRect(x: 7, y: 7, width: 120, height: 60)
+        return try XCTUnwrap(drawn.boundingBox(in: inside) { (r: UInt8, g: UInt8, b: UInt8) -> Bool in
+          min(r, g, b) < 200
+        }, "no words drawn")
+      }
+      let typed = try await ink(KozmosTextarea(text: .constant("W")))
+      let readOnly = try await ink(KozmosTextarea(text: .constant("W"), readOnly: true))
+      let placeholder = try await ink(KozmosTextarea(text: .constant(""), placeholder: "W"))
+      XCTAssertGreaterThan(typed.minX, 8, "the typed words start \(typed.minX): the box's edge, not its words")
+      for (name, words) in [("read only", readOnly), ("placeholder", placeholder)] {
+        XCTAssertEqual(words.minX, typed.minX, accuracy: 0.5, "the \(name) starts \(words.minX), the typed \(typed.minX)")
+        XCTAssertEqual(words.minY, typed.minY, accuracy: 0.75, "the \(name) tops \(words.minY), the typed \(typed.minY)")
+      }
+    }
+
+    /// The box grows with Dynamic Type, as the body type its words are in
+    /// does, is React's 80 and 118 at the default size, and is never less
+    /// than 80.
+    @MainActor func testTheBoxGrowsWithDynamicTypeAndIsReactsAtTheDefault() {
+      func height(rows: Int?, _ size: DynamicTypeSize) -> CGFloat {
+        let note = KozmosTextarea(text: .constant(""), rows: rows).environment(\.dynamicTypeSize, size)
+        return UIHostingController(rootView: note).sizeThatFits(in: CGSize(width: 300, height: 2000)).height
+      }
+      XCTAssertEqual(height(rows: nil, .large), 80, accuracy: 0.5)
+      XCTAssertEqual(height(rows: 3, .large), 80, accuracy: 0.5)
+      XCTAssertEqual(height(rows: 5, .large), 118, accuracy: 0.5)
+      XCTAssertEqual(height(rows: nil, .xSmall), 80, accuracy: 0.5, "the empty box is less than 80 at a small size")
+      XCTAssertGreaterThan(height(rows: nil, .accessibility3), 80 + 40, "the empty box keeps 80 at accessibility 3")
+      XCTAssertGreaterThan(height(rows: 5, .accessibility3), 118 + 60, "five rows keep 118 at accessibility 3")
     }
   }
 #endif

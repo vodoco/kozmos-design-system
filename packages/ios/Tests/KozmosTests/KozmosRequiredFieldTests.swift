@@ -20,7 +20,10 @@ final class KozmosRequiredFieldTests: XCTestCase {
         XCTAssertEqual(KozmosFieldState.hint(readOnly: false, readOnlyLabel: "", inError: false, errorMessage: nil), "")
     }
 
-    func testEachTextFieldSaysRequiredInItsHint() {
+    /// The words each text field computes for its hint. That VoiceOver is
+    /// given them on the field is checked in the interaction host's
+    /// `testEachRequiredTextFieldSaysRequiredOnTheField`.
+    func testEachTextFieldsComputedHintBeginsRequired() {
         XCTAssertEqual(KozmosInput(text: .constant(""), label: "Name", required: true).fieldHint, "Required")
         XCTAssertEqual(KozmosInput(text: .constant(""), label: "Name", readOnly: true, required: true,
                                    requiredLabel: "Zorunlu").fieldHint, "Zorunlu. Read only")

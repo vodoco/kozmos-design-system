@@ -210,7 +210,7 @@ public struct KozmosChipInput: View {
             .onSubmit { _ = submit() }
             .modifier(KozmosChipInputDeleteKey(enabled: !locked, isEmpty: text.isEmpty, removeLast: removeLast))
             .accessibilityLabel(fieldName)
-            .kozmosHint(fieldHint)
+            .accessibilityHint(fieldHint)
         #endif
     }
 

@@ -185,7 +185,7 @@ public struct KozmosRadioGroupItem<Media: View>: View {
         // .accessibilityLabel(_:).
         .kozmosControlDescription(label: label, description: description, nameFromLabel: variant != .default)
         // Required, its own or its group's, said after the name (GAP-469).
-        .kozmosHint(requiredWords ?? "")
+        .accessibilityHint(requiredWords ?? "")
         .disabled(disabled)
         // An untitled card or tile says so once in a debug build (GAP-158).
         .onAppear { KozmosUntitledOption.log(variant: variant, label: label) }

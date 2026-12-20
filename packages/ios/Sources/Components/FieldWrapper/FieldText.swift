@@ -78,35 +78,49 @@ enum KozmosFieldMessageLine {
 }
 
 /// `maxLength` (GAP-471): a field that takes at most `limit` characters,
-/// as the browser's `maxlength` does. A keystroke past it is refused, and
-/// text pasted past it is cut to the room left; what was there before is
-/// kept, and an edit that makes the text no longer is always taken, so a
-/// value the product set past the limit can still be edited down. Characters are
-/// counted as the browser counts them, in UTF-16 units, and a character is
-/// never cut in two.
+/// as the browser's `maxlength` does. Characters are counted as the browser
+/// counts them, in UTF-16 units.
+///
+/// Text within the limit is always taken, and so is an edit that only takes
+/// text away, so a value the product set past the limit can be edited down.
+/// Otherwise the edit is found by Unicode scalar, what it kept of the old
+/// text at each end and what it put between, so a mark that joins the
+/// character before it (an acute accent, a Thai vowel, a skin tone) is an
+/// insertion of its own, not that character replaced. The insertion gets
+/// the room the kept text leaves, none once that is past the limit, and is
+/// taken whole character by whole character, so a family emoji goes in
+/// whole or not at all: a keystroke past the limit is refused and the old
+/// text kept, and a paste is cut to the room left, where it lands.
 enum KozmosTextLimit {
     /// `new`, as a field holding `old` takes it.
     static func apply(_ new: String, to old: String, limit: Int?) -> String {
-        guard let limit, new.utf16.count > limit, new.utf16.count > old.utf16.count else { return new }
-        let before = Array(old)
-        let after = Array(new)
-        // What the edit kept of the old text at its start and at its end;
-        // what it put between them is the insertion.
+        guard let limit, new.utf16.count > limit else { return new }
+        let before: [Unicode.Scalar] = Array(old.unicodeScalars)
+        let after: [Unicode.Scalar] = Array(new.unicodeScalars)
         var start = 0
         while start < before.count, start < after.count, before[start] == after[start] { start += 1 }
         var end = 0
         while end < before.count - start, end < after.count - start,
               before[before.count - 1 - end] == after[after.count - 1 - end] { end += 1 }
-        let kept = String(before[0..<start]) + String(before[(before.count - end)...])
-        var room = limit - kept.utf16.count
-        var inserted = ""
-        for character in after[start..<(after.count - end)] {
+        let insertion = text(after[start..<(after.count - end)])
+        guard !insertion.isEmpty else { return new }
+        let head = text(after[0..<start])
+        let tail = text(after[(after.count - end)...])
+        var room = max(0, limit - head.utf16.count - tail.utf16.count)
+        var fitted = ""
+        for character in insertion {
             let units = String(character).utf16.count
             guard units <= room else { break }
             room -= units
-            inserted.append(character)
+            fitted.append(character)
         }
-        return String(after[0..<start]) + inserted + String(after[(after.count - end)...])
+        return head + fitted + tail
+    }
+
+    private static func text(_ scalars: ArraySlice<Unicode.Scalar>) -> String {
+        var view = String.UnicodeScalarView()
+        view.append(contentsOf: scalars)
+        return String(view)
     }
 }
 

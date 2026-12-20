@@ -121,20 +121,3 @@ struct KozmosFieldLabel: View {
         Text(text).font(font).foregroundColor(color)
     }
 }
-
-extension View {
-    /// A hint only where it says something. An empty `.accessibilityHint`
-    /// is still a hint, and replaces one set on the same element (20 Dec
-    /// 2026). From iOS 18 `isEnabled: false` keeps the view's identity; before
-    /// it the modifier is left out, so the view is drawn anew when its hint
-    /// first says something.
-    @ViewBuilder func kozmosHint(_ hint: String) -> some View {
-        if #available(iOS 18.0, macOS 15.0, macCatalyst 18.0, *) {
-            accessibilityHint(Text(verbatim: hint), isEnabled: !hint.isEmpty)
-        } else if hint.isEmpty {
-            self
-        } else {
-            accessibilityHint(Text(verbatim: hint))
-        }
-    }
-}

@@ -159,7 +159,7 @@ public struct KozmosSearchBar<Trailing: View>: View {
             // Disabled, the query is foreground 400, as Search's.
             .foregroundColor(isEnabled ? nil : KozmosColors.primitivesColorsForeground400)
             // Required, said on the field (GAP-469).
-            .kozmosHint(fieldHint)
+            .accessibilityHint(fieldHint)
         }
     }
 }
