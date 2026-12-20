@@ -75,7 +75,7 @@ public struct KozmosSelect<Trigger: View, Content: View>: View {
         VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing75) {
             menu
                 .disabled(disabled)
-                .accessibilityHint(triggerHint)
+                .kozmosSelectHint(triggerHint)
                 .accessibilityFocused($fieldAccessibilityFocused)
 
             if KozmosMixedValue.showsReset(mixed: mixed, onReset: onResetMixed, disabled: disabled) {
@@ -345,6 +345,26 @@ public struct KozmosSelectItem: View {
             }
         }
         .modifier(KozmosSelectItemCountLabel(label: label, countText: countText))
+    }
+}
+
+extension View {
+    /// Select's hint, only where it says something: its error message. An
+    /// empty `.accessibilityHint` is still a hint, and set on the menu it
+    /// replaced a hint set on the trigger inside it, as LanguageSwitcher
+    /// sets "Changing language…" (CI, 19 Dec 2026). From iOS 18
+    /// `isEnabled: false` leaves the trigger's hint and the menu's identity
+    /// as they are. Before it SwiftUI has no way to set no hint but to leave
+    /// the modifier out, so there the menu is drawn anew when its message
+    /// first says something; a closed menu loses nothing by it.
+    @ViewBuilder fileprivate func kozmosSelectHint(_ hint: String) -> some View {
+        if #available(iOS 18.0, macOS 15.0, macCatalyst 18.0, *) {
+            accessibilityHint(Text(verbatim: hint), isEnabled: !hint.isEmpty)
+        } else if hint.isEmpty {
+            self
+        } else {
+            accessibilityHint(Text(verbatim: hint))
+        }
     }
 }
 
