@@ -248,7 +248,7 @@ final class KozmosNoticeTests: XCTestCase {
                 ? CGRect(x: width - 26, y: 0, width: 16, height: height)
                 : CGRect(x: 10, y: 0, width: 16, height: height)
             let chevron = try XCTUnwrap(drawn.boundingBox(in: end, where: inked), "no chevron, \(direction)")
-            XCTAssertEqual(chevron.midY, height / 2, accuracy: 0.5, "More is not centred on the first line, \(direction)")
+            XCTAssertEqual(chevron.midY, height / 2, accuracy: 0.25, "More is not centred on the first line, \(direction)")
         }
     }
 }
