@@ -46,7 +46,8 @@ public struct KozmosPopover<PopoverContent: View>: ViewModifier {
     /// False refuses every dismissal but the caller's own (decision 273): a
     /// tap outside leaves the popover open, as the system's
     /// `interactiveDismissDisabled` makes it, and the caller's `isPresented`
-    /// still closes it.
+    /// still closes it. True writes nothing, so a caller's own
+    /// `interactiveDismissDisabled` in the content still holds.
     let dismissible: Bool
     /// On iOS, on whichever side UIKit has room for it (`kozmosPanelPopover`).
     var anySide = false
@@ -87,10 +88,10 @@ public struct KozmosPopover<PopoverContent: View>: ViewModifier {
                 if #available(iOS 16.4, macOS 13.3, *) {
                     popoverBody
                         .presentationCompactAdaptation(.popover)
-                        .interactiveDismissDisabled(!dismissible)
+                        .kozmosRefusesInteractiveDismiss(!dismissible)
                 } else {
                     popoverBody
-                        .interactiveDismissDisabled(!dismissible)
+                        .kozmosRefusesInteractiveDismiss(!dismissible)
                 }
             }
     }

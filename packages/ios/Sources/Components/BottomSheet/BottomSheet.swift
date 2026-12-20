@@ -7,7 +7,8 @@ public struct KozmosBottomSheetModifier<SheetContent: View>: ViewModifier {
     /// False refuses every dismissal but the caller's own (decision 273): a
     /// drag down and a tap outside leave the sheet open, as the system's
     /// `interactiveDismissDisabled` does, and the caller's `isPresented`
-    /// still closes it.
+    /// still closes it. True writes nothing, so a caller's own
+    /// `interactiveDismissDisabled` in the content still holds.
     let dismissible: Bool
     let sheetContent: SheetContent
 
@@ -52,7 +53,7 @@ public struct KozmosBottomSheetModifier<SheetContent: View>: ViewModifier {
                 .background(KozmosColors.primitivesColorsBackground0)
                 .presentationDetents(detents)
                 .presentationDragIndicator(dragIndicator)
-                .interactiveDismissDisabled(!dismissible)
+                .kozmosRefusesInteractiveDismiss(!dismissible)
         }
     }
 }
