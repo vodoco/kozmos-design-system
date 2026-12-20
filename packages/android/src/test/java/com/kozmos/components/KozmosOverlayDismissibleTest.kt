@@ -14,9 +14,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import com.kozmos.components.bottomsheet.KozmosBottomSheet
 import com.kozmos.components.dialog.KozmosDialog
@@ -25,19 +27,22 @@ import com.kozmos.components.popover.KozmosPopover
 import com.kozmos.components.search.hardwareKey
 import com.kozmos.components.themeprovider.KozmosMaterialTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import kotlin.math.abs
 
 /**
  * Decision 273 (the owner's ruling of 20 Dec 2026, GAP-476): each overlay
  * can refuse a dismissal. With `dismissible = false`, back, which TalkBack's
  * back gesture sends, and a press outside leave KozmosDialog, KozmosDrawer,
  * KozmosPopover and KozmosBottomSheet open, and a drag down or the scrim
- * leaves the sheet open; the overlay's own close and the caller's state
- * still close it. Each is pressed in its own window, where it is drawn, and
- * each refusal is read beside the same press on the same overlay left
- * dismissible, which closes it: a press that reached nothing proves nothing.
+ * leaves the sheet open, on screen where it was; the overlay's own close and
+ * the caller's state still close it. Each is pressed in its own window,
+ * where it is drawn, and each refusal is read beside the same press on the
+ * same overlay left dismissible, which closes it: a press that reached
+ * nothing proves nothing.
  */
 class KozmosOverlayDismissibleTest {
     @get:Rule val paparazzi = semanticsPaparazzi()
@@ -181,13 +186,6 @@ class KozmosOverlayDismissibleTest {
     @Test fun aPopoverThatIsNotDismissibleStaysOpenOnAPressOutside() =
         assertRefused("the popover", Way.Outside, popover(Way.Outside, false), popover(Way.Outside, true))
 
-    private fun sheetBack(dismissible: Boolean) = dismissals(Way.Back, sheetWindow, { it }) { open, dismiss ->
-        if (open) KozmosBottomSheet(onDismissRequest = dismiss, dismissible = dismissible) { Text("Levels") }
-    }
-
-    @Test fun aSheetThatIsNotDismissibleStaysOpenOnBack() =
-        assertRefused("the sheet", Way.Back, sheetBack(false), sheetBack(true))
-
     /** A finger's press, or its drag from [from] to [to], in [target]'s pixels, with frames between. */
     private suspend fun LiveSemantics.touch(target: View, from: Offset, to: Offset = from) {
         val down = SystemClock.uptimeMillis()
@@ -203,12 +201,29 @@ class KozmosOverlayDismissibleTest {
         }
     }
 
-    private enum class SheetWay { Scrim, Drag, Dismiss }
+    private enum class SheetWay { Back, Scrim, Drag, Dismiss }
+
+    /** The nodes of the sheet's window, merged as TalkBack walks them or not. */
+    private fun sheetNodes(window: View, merged: Boolean): List<SemanticsNode> = composeViewsIn(window).flatMap {
+        val owner = (it as ViewRootForTest).semanticsOwner
+        (if (merged) owner.rootSemanticsNode else owner.unmergedRootSemanticsNode).allNodes()
+    }
+
+    /** The sheet's grab bar, as TalkBack is given it. */
+    private fun grabBar(window: View): SemanticsNode = sheetNodes(window, merged = true).single {
+        it.config.getOrNull(SemanticsProperties.ContentDescription)?.contains("Drag handle") == true
+    }
+
+    /** Where the sheet's own words, "Levels", are drawn in its window. */
+    private fun levelsIn(window: View): Rect = sheetNodes(window, merged = false).single {
+        it.config.getOrNull(SemanticsProperties.Text)?.any { text -> text.text == "Levels" } == true
+    }.boundsInWindow
 
     /**
-     * Each way out of a sheet that asks the sheet's state first: a press on
-     * the scrim above it, a drag down from its grab bar, and the grab bar's
-     * Dismiss, which TalkBack offers for the drag.
+     * How many times a sheet, open, asked to be dismissed after [way]; and
+     * whether it is still shown: still the caller's, its window still there,
+     * and its words back where they were drawn before, on screen. A sheet that
+     * slid away and left its window, unseen, over the app is not shown.
      */
     private fun sheet(way: SheetWay, dismissible: Boolean): Pair<Int, Boolean> {
         var open by mutableStateOf(true)
@@ -224,18 +239,25 @@ class KozmosOverlayDismissibleTest {
         }) {
             frames(20)
             val window = windowsOf(view.rootView, sheetWindow).single()
-            val nodes = composeViewsIn(window).flatMap { (it as ViewRootForTest).semanticsOwner.rootSemanticsNode.allNodes() }
-            val grip = nodes.first { it.config.getOrNull(SemanticsActions.Dismiss) != null }
+            val resting = levelsIn(window)
+            check(resting.top < window.height) { "the sheet's words were never on screen: $resting in ${window.height}" }
             when (way) {
+                SheetWay.Back -> back(window)
                 SheetWay.Scrim -> touch(window, Offset(window.width / 2f, 40f))
-                SheetWay.Drag -> grip.boundsInWindow.center.let { touch(window, it, Offset(it.x, window.height - 2f)) }
-                SheetWay.Dismiss -> checkNotNull(grip.config.getOrNull(SemanticsActions.Dismiss)?.action).invoke()
+                SheetWay.Drag -> grabBar(window).boundsInWindow.center.let { touch(window, it, Offset(it.x, window.height - 2f)) }
+                SheetWay.Dismiss -> checkNotNull(grabBar(window).config.getOrNull(SemanticsActions.Dismiss)?.action) {
+                    "the grab bar offers no Dismiss"
+                }.invoke()
             }
             frames(40)
-            stillShown = open && windowsOf(view.rootView, sheetWindow).isNotEmpty()
+            val after = windowsOf(view.rootView, sheetWindow).singleOrNull()
+            stillShown = open && after != null && levelsIn(after).let { abs(it.top - resting.top) <= 1f && it.top < after.height }
         }
         return asked to stillShown
     }
+
+    @Test fun aSheetThatIsNotDismissibleStaysOpenOnBack() =
+        assertRefused("the sheet", Way.Back, sheet(SheetWay.Back, false), sheet(SheetWay.Back, true))
 
     @Test fun aSheetThatIsNotDismissibleStaysOpenOnAPressOnItsScrim() =
         assertRefused("the sheet", Way.Outside, sheet(SheetWay.Scrim, false), sheet(SheetWay.Scrim, true))
@@ -248,12 +270,30 @@ class KozmosOverlayDismissibleTest {
         assertTrue("the sheet, not dismissible, is gone after a drag down", refused.second)
     }
 
-    @Test fun aSheetThatIsNotDismissibleStaysOpenOnTalkBacksDismiss() {
-        val refused = sheet(SheetWay.Dismiss, false)
+    /**
+     * TalkBack's Dismiss on the grab bar: a dismissible sheet's closes it,
+     * and a sheet that refuses a dismissal offers none, its grab bar drawn
+     * and named in the same place.
+     */
+    @Test fun aSheetThatIsNotDismissibleOffersTalkBackNoDismiss() {
         val allowed = sheet(SheetWay.Dismiss, true)
         assertEquals("the sheet, dismissible, did not close on Dismiss", 1, allowed.first)
-        assertEquals("the sheet, not dismissible, asked to be dismissed on Dismiss", 0, refused.first)
-        assertTrue("the sheet, not dismissible, is gone after Dismiss", refused.second)
+        val bars = listOf(true, false).associateWith { dismissible ->
+            var bar: Pair<Boolean, Rect>? = null
+            paparazzi.live(content = {
+                KozmosMaterialTheme {
+                    KozmosBottomSheet(onDismissRequest = {}, dismissible = dismissible) { Text("Levels") }
+                }
+            }) {
+                frames(20)
+                val grip = grabBar(windowsOf(view.rootView, sheetWindow).single())
+                bar = (grip.config.getOrNull(SemanticsActions.Dismiss) != null) to grip.boundsInWindow
+            }
+            checkNotNull(bar)
+        }
+        assertTrue("the dismissible sheet's grab bar offers no Dismiss", bars.getValue(true).first)
+        assertFalse("the sheet that is not dismissible offers TalkBack a Dismiss it refuses", bars.getValue(false).first)
+        assertEquals("the refused sheet's grab bar moved", bars.getValue(true).second, bars.getValue(false).second)
     }
 
     private fun composeViewsIn(root: View): List<View> = buildList {
