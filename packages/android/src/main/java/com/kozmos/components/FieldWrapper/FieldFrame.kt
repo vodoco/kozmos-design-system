@@ -64,7 +64,8 @@ internal fun kozmosInError(error: Boolean, errorMessage: String?): Boolean =
  * [partInset] is how far the part's drawn edge lies inside its box, above and
  * below: a Button's 48dp touch target reaches 2 past its 44 edge. The lines
  * next to the part are drawn that much nearer, so they are 6 from the edge
- * as drawn, as React's are.
+ * as drawn, as React's are. [required] draws FieldWrapper's mark after the
+ * label.
  */
 @Composable
 internal fun KozmosFieldFrame(
@@ -74,6 +75,7 @@ internal fun KozmosFieldFrame(
     modifier: Modifier = Modifier,
     partInset: Dp = 0.dp,
     below: (@Composable () -> Unit)? = null,
+    required: Boolean = false,
     content: @Composable () -> Unit
 ) {
     Layout(
@@ -81,7 +83,9 @@ internal fun KozmosFieldFrame(
         measurePolicy = remember(partInset) { KozmosFieldFrameMeasurePolicy(partInset) },
         content = {
             if (!label.isNullOrBlank()) {
-                Text(text = label, style = MaterialTheme.typography.bodyMedium, color = kozmosFieldLabelColor(status))
+                // Required, FieldWrapper's mark after it, unheard: the part
+                // says "Required" in its state (GAP-469).
+                KozmosFieldLabel(text = label, required = required, color = kozmosFieldLabelColor(status))
             }
             // The part, in the frame's own constraints: a Box that hands them
             // on, minimum and all, as the caller's modifier gave them.

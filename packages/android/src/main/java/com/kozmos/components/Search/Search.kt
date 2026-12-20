@@ -1,5 +1,11 @@
 package com.kozmos.components.search
 
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.ImeAction
+import com.kozmos.components.fieldwrapper.KozmosFieldState
+import com.kozmos.components.fieldwrapper.kozmosLimitText
+
 import com.kozmos.tokens.KozmosDimensions
 
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -72,6 +78,14 @@ import com.kozmos.components.themeprovider.KozmosMaterialTheme
  * field fills its width. Its semantics, a name or a test tag, are the
  * field's, the node TalkBack focuses, as they were before the field drew
  * its label; a caller's name is said in place of [label]'s.
+ *
+ * [required] draws FieldWrapper's mark after the label and says
+ * [requiredLabel] first of the field's state (decision 265, GAP-469).
+ * [maxLength] takes at most that many characters, typed or pasted, as the
+ * browser's `maxlength` (GAP-471). [keyboardOptions] is the keyboard
+ * (GAP-473): React's `inputMode` is its `keyboardType`, `autoCapitalize`
+ * its `capitalization`, `enterKeyHint` its `imeAction`, search by default,
+ * as a `type="search"` field's key is.
  */
 @Composable
 fun KozmosSearch(
@@ -86,6 +100,11 @@ fun KozmosSearch(
     errorMessage: String? = null,
     clearable: Boolean = false,
     clearLabel: String = "Clear search",
+    required: Boolean = false,
+    requiredLabel: String = KozmosFieldState.REQUIRED_LABEL,
+    maxLength: Int? = null,
+    keyboardOptions: KeyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+    keyboardActions: KeyboardActions = KeyboardActions.Default,
     // Last, so a trailing lambda is still the clear's.
     onClear: (() -> Unit)? = null
 ) {
@@ -109,11 +128,19 @@ fun KozmosSearch(
         label = label,
         message = errorMessage.takeIf { inError },
         status = if (inError) KozmosInputStatus.Error else KozmosInputStatus.Default,
-        modifier = parts.frame.fillMaxWidth()
+        modifier = parts.frame.fillMaxWidth(),
+        required = required
     ) {
     OutlinedTextField(
         value = value,
-        onValueChange = onValueChange,
+        // At most `maxLength` characters (GAP-471): a refused keystroke
+        // reaches no one.
+        onValueChange = { next ->
+            val taken = kozmosLimitText(next, value, maxLength)
+            if (taken != value) onValueChange(taken)
+        },
+        keyboardOptions = keyboardOptions,
+        keyboardActions = keyboardActions,
         placeholder = { Text(placeholder) },
         leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
         trailingIcon = if (canClear) {
@@ -135,11 +162,18 @@ fun KozmosSearch(
         modifier = parts.semantics
             .fillMaxWidth()
             .focusRequester(focus)
-            // Named by its label, and in error said on the field (GAP-236,
-            // GAP-375).
+            // Named by its label; required and in error said on the field
+            // (GAP-236, GAP-375, GAP-469).
             .semantics {
                 if (named != null) contentDescription = named
-                kozmosFieldState(readOnly = false, readOnlyLabel = "", inError = inError, errorMessage = errorMessage)
+                kozmosFieldState(
+                    readOnly = false,
+                    readOnlyLabel = "",
+                    inError = inError,
+                    errorMessage = errorMessage,
+                    required = required,
+                    requiredLabel = requiredLabel
+                )
             }
             .onPreviewKeyEvent { event ->
                 when {

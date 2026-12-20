@@ -8,7 +8,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import com.kozmos.components.KozmosInertAlpha
+import com.kozmos.components.fieldwrapper.KozmosCharacterCount
 import com.kozmos.components.fieldwrapper.KozmosFieldFrame
+import com.kozmos.components.fieldwrapper.KozmosFieldState
+import com.kozmos.components.fieldwrapper.kozmosCountedMessage
+import com.kozmos.components.fieldwrapper.kozmosFieldMessageLine
+import com.kozmos.components.fieldwrapper.kozmosLimitText
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.draw.alpha
 import com.kozmos.components.fieldwrapper.kozmosFieldModifier
 import com.kozmos.components.fieldwrapper.kozmosFieldState
 import com.kozmos.components.fieldwrapper.kozmosInError
@@ -43,6 +51,17 @@ import com.kozmos.components.themeprovider.KozmosMaterialTheme
  * the text area fills its width. Its semantics, a name or a test tag, are
  * the text area's, the node TalkBack focuses, as they were before it drew
  * its label; a caller's name is said in place of [label]'s.
+ *
+ * Not [enabled], the text area is drawn at half, its edge, words and all, as
+ * React's `disabled:opacity-50`, and takes no typing; its label and message
+ * stay as they are (GAP-461). [readOnly] keeps it as it is drawn, as React's
+ * is, takes no typing, and says [readOnlyLabel] in its state. [required]
+ * draws FieldWrapper's mark after the label and says [requiredLabel] first
+ * of its state (decision 265, GAP-469). [maxLength] takes at most that many
+ * characters, typed or pasted, as the browser's `maxlength` (GAP-471).
+ * [count] draws a character count under it, before its message, and puts
+ * it in error with the count's message while the words are wrong, as
+ * React's (GAP-461): a soft limit, never a keystroke refused.
  */
 @Composable
 fun KozmosTextarea(
@@ -54,29 +73,55 @@ fun KozmosTextarea(
     modifier: Modifier = Modifier,
     label: String? = null,
     error: Boolean = false,
-    errorMessage: String? = null
+    errorMessage: String? = null,
+    enabled: Boolean = true,
+    readOnly: Boolean = false,
+    readOnlyLabel: String = KozmosFieldState.READ_ONLY_LABEL,
+    required: Boolean = false,
+    requiredLabel: String = KozmosFieldState.REQUIRED_LABEL,
+    maxLength: Int? = null,
+    count: KozmosCharacterCount? = null
 ) {
-    val inError = kozmosInError(error, errorMessage)
+    val counted = count?.resolve(value)
+    val shownErrorMessage = kozmosCountedMessage(errorMessage, error, counted)
+    val inError = kozmosInError(error, shownErrorMessage)
     val edge = if (inError) KozmosThemeTokens.primitivesColorsEmotionalDanger600 else null
     val named = label?.takeIf { it.isNotBlank() }
     val parts = modifier.kozmosFieldModifier()
+    val words = MaterialTheme.colorScheme.onSurface
     KozmosFieldFrame(
         label = label,
-        message = errorMessage.takeIf { inError },
+        message = kozmosFieldMessageLine(counted?.text, shownErrorMessage.takeIf { inError }),
         status = if (inError) KozmosInputStatus.Error else KozmosInputStatus.Default,
-        modifier = parts.frame.fillMaxWidth()
+        modifier = parts.frame.fillMaxWidth(),
+        required = required
     ) {
         OutlinedTextField(
             value = value,
-            onValueChange = onValueChange,
+            // At most `maxLength` characters (GAP-471): a refused keystroke
+            // reaches no one, and the field keeps showing what it holds.
+            onValueChange = { next ->
+                val taken = kozmosLimitText(next, value, maxLength)
+                if (taken != value) onValueChange(taken)
+            },
+            enabled = enabled,
+            readOnly = readOnly,
             placeholder = { Text(placeholder) },
             minLines = minLines,
             maxLines = maxLines,
-            // Named by its label, and in error said on the text area
-            // (GAP-236, GAP-375).
-            modifier = parts.semantics.fillMaxWidth().semantics {
+            // Named by its label; required, read only and in error said on
+            // the text area (GAP-236, GAP-375, GAP-461, GAP-469). Disabled,
+            // the whole box at half (React's `disabled:opacity-50`).
+            modifier = parts.semantics.fillMaxWidth().alpha(if (enabled) 1f else KozmosInertAlpha).semantics {
                 if (named != null) contentDescription = named
-                kozmosFieldState(readOnly = false, readOnlyLabel = "", inError = inError, errorMessage = errorMessage)
+                kozmosFieldState(
+                    readOnly = readOnly && enabled,
+                    readOnlyLabel = readOnlyLabel,
+                    inError = inError,
+                    errorMessage = shownErrorMessage,
+                    required = required,
+                    requiredLabel = requiredLabel
+                )
             },
             // The control radius, as React's `rounded-control`, SwiftUI's
             // and Search's: Material's own corner is 4.
@@ -85,7 +130,12 @@ fun KozmosTextarea(
                 focusedBorderColor = edge ?: KozmosThemeTokens.primitivesColorsTheme600,
                 unfocusedBorderColor = edge ?: KozmosThemeTokens.semanticsBorderInput,
                 cursorColor = KozmosThemeTokens.primitivesColorsTheme600,
-                focusedLabelColor = KozmosThemeTokens.primitivesColorsTheme600
+                focusedLabelColor = KozmosThemeTokens.primitivesColorsTheme600,
+                // Disabled, drawn as enabled under the half above, as React's
+                // is: Material's own disabled colours would fade it twice.
+                disabledTextColor = words,
+                disabledBorderColor = edge ?: KozmosThemeTokens.semanticsBorderInput,
+                disabledPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant
             )
         )
     }

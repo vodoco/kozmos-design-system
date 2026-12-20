@@ -1,5 +1,7 @@
 package com.kozmos.components.select
 
+import androidx.compose.foundation.layout.Box
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
@@ -42,6 +44,8 @@ import com.kozmos.components.fieldwrapper.KozmosMixedReset
 import com.kozmos.components.fieldwrapper.KozmosMixedValue
 import com.kozmos.components.fieldwrapper.kozmosFieldMessageColor
 import com.kozmos.components.fieldwrapper.kozmosFieldState
+import com.kozmos.components.fieldwrapper.KozmosFieldState
+import com.kozmos.components.fieldwrapper.KozmosUnseenWords
 import com.kozmos.components.fieldwrapper.kozmosInError
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -178,6 +182,12 @@ fun KozmosSelect(
  * shows [mixedLabel] in the placeholder's colour in place of a choice, which
  * TalkBack reads as the field's words; [KozmosMixedValue] has the whole of it. [onResetMixed]
  * offers [resetMixedLabel] under the field once it is no longer mixed.
+ *
+ * [required] says [requiredLabel] after the trigger's words (decision 265,
+ * GAP-469): its state is the menu anchor's, collapsed or expanded, which
+ * Material sets over a state of the trigger's own. The
+ * [com.kozmos.components.fieldwrapper.KozmosFieldWrapper] around it, given
+ * `required`, draws the mark after its label.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -194,7 +204,9 @@ fun ExposedDropdownMenuBoxScope.KozmosSelectTrigger(
     /** [KozmosSelectTriggerVariant.Ghost] is the borderless level control; see there. */
     variant: KozmosSelectTriggerVariant = KozmosSelectTriggerVariant.Default,
     /** Why the field is in error, said under the trigger and on it (GAP-377). */
-    errorMessage: String? = null
+    errorMessage: String? = null,
+    required: Boolean = false,
+    requiredLabel: String = KozmosFieldState.REQUIRED_LABEL
 ) {
     val inError = kozmosInError(error, errorMessage)
     val message = errorMessage?.takeIf { it.isNotBlank() }
@@ -245,15 +257,18 @@ fun ExposedDropdownMenuBoxScope.KozmosSelectTrigger(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing100)
     ) {
-        Text(
-            text = if (mixed) mixedLabel else shown ?: placeholder,
-            style = MaterialTheme.typography.bodyMedium,
-            color = if (shown != null) colors.text else colors.placeholder,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            // A ghost is as wide as its words; the field gives them its room.
-            modifier = if (look.hugs) Modifier.weight(1f, fill = false) else Modifier.weight(1f)
-        )
+        // A ghost is as wide as its words; the field gives them its room.
+        Box(modifier = if (look.hugs) Modifier.weight(1f, fill = false) else Modifier.weight(1f)) {
+            Text(
+                text = if (mixed) mixedLabel else shown ?: placeholder,
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (shown != null) colors.text else colors.placeholder,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            // Required, said after the words; nothing is drawn (GAP-469).
+            if (required) KozmosUnseenWords(requiredLabel)
+        }
         Icon(
             imageVector = Icons.Default.KeyboardArrowDown,
             contentDescription = null,

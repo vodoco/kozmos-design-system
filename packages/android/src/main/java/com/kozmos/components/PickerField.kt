@@ -36,6 +36,8 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import com.kozmos.components.fieldwrapper.KozmosMixedReset
+import com.kozmos.components.fieldwrapper.KozmosFieldLabel
+import com.kozmos.components.fieldwrapper.KozmosFieldState
 import com.kozmos.components.fieldwrapper.KozmosMixedValue
 import com.kozmos.components.fieldwrapper.kozmosUnsaidWhen
 import androidx.compose.ui.unit.dp
@@ -67,6 +69,9 @@ import com.kozmos.tokens.KozmosThemeTokens
  * drawn words unsaid. [onResetMixed] offers [resetMixedLabel] under the field
  * once it is no longer mixed, never while it is disabled or read-only;
  * pressed, focus goes back to the field. [KozmosMixedValue] has the whole of it.
+ *
+ * [required] draws FieldWrapper's mark after the label and says
+ * [requiredLabel] first of the field's state (decision 265, GAP-469).
  */
 @Composable
 internal fun KozmosPickerField(
@@ -88,6 +93,11 @@ internal fun KozmosPickerField(
     // to its start field.
     fieldFocus: FocusRequester = remember { FocusRequester() },
     open: Boolean = false,
+    required: Boolean = false,
+    requiredLabel: String = KozmosFieldState.REQUIRED_LABEL,
+    // Whether the mark is drawn after this field's own label: a range's two
+    // fields say it, and its one label above them is marked.
+    marked: Boolean = required,
     panel: @Composable () -> Unit = {}
 ) {
     val statusColor = status.fieldWords
@@ -113,9 +123,9 @@ internal fun KozmosPickerField(
         verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing75)
     ) {
         if (label != null) {
-            Text(
+            KozmosFieldLabel(
                 text = label,
-                style = MaterialTheme.typography.bodyMedium,
+                required = required && marked,
                 // The status's text role, or foreground/100 at rest, disabled
                 // or not, as React's label (decision 255).
                 color = statusColor ?: KozmosThemeTokens.primitivesColorsForeground100,
@@ -149,8 +159,13 @@ internal fun KozmosPickerField(
                     )
                     .semantics(mergeDescendants = true) {
                         if (label != null) contentDescription = label
-                        // Mixed, said as its state; the drawn words are not said again.
-                        if (mixed) stateDescription = mixedLabel
+                        // Required, then mixed, said as its state; the drawn
+                        // words are not said again (GAP-469).
+                        val said = listOfNotNull(
+                            requiredLabel.takeIf { required && it.isNotBlank() },
+                            mixedLabel.takeIf { mixed }
+                        )
+                        if (said.isNotEmpty()) stateDescription = said.joinToString(", ")
                     }
                     .padding(horizontal = KozmosDimensions.primitivesLayoutSpacing150),
                 verticalAlignment = Alignment.CenterVertically,

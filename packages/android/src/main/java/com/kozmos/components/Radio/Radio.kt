@@ -52,6 +52,8 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import com.kozmos.components.fieldwrapper.KozmosMixedReset
 import com.kozmos.components.fieldwrapper.KozmosMixedValue
+import com.kozmos.components.fieldwrapper.KozmosFieldState
+import com.kozmos.components.fieldwrapper.KozmosUnseenWords
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
 
@@ -67,6 +69,12 @@ import com.kozmos.tokens.KozmosThemeTokens
  * [resetMixedLabel] under the group once it is no longer mixed, never while
  * [enabled] is false; pressed, focus goes back to the chosen option, and the
  * product sets `mixed` again.
+ *
+ * [required] (decision 265, GAP-469): an answer is needed. The group has no
+ * label of its own to mark, so each option says [requiredLabel] after its
+ * name, as React's group says it on the way in; a
+ * [com.kozmos.components.fieldwrapper.KozmosFieldWrapper] around it, given
+ * `required`, draws the mark after its label.
  */
 @Composable
 fun KozmosRadioGroup(
@@ -76,6 +84,8 @@ fun KozmosRadioGroup(
     onResetMixed: (() -> Unit)? = null,
     resetMixedLabel: String = KozmosMixedValue.RESET_LABEL,
     enabled: Boolean = true,
+    required: Boolean = false,
+    requiredLabel: String = KozmosFieldState.REQUIRED_LABEL,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val showsReset = KozmosMixedValue.showsReset(mixed, onResetMixed, enabled)
@@ -83,7 +93,9 @@ fun KozmosRadioGroup(
     // without one, it is the column it always was.
     if (!mixed && !showsReset) {
         Column(modifier = modifier.selectableGroup()) {
-            content()
+            CompositionLocalProvider(LocalKozmosRadioGroupRequired provides requiredLabel.takeIf { required }) {
+                content()
+            }
         }
         return
     }
@@ -94,7 +106,10 @@ fun KozmosRadioGroup(
         verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing75)
     ) {
         Column(modifier = Modifier.selectableGroup()) {
-            CompositionLocalProvider(LocalKozmosRadioGroupState provides state) {
+            CompositionLocalProvider(
+                LocalKozmosRadioGroupState provides state,
+                LocalKozmosRadioGroupRequired provides requiredLabel.takeIf { required }
+            ) {
                 content()
             }
         }
@@ -121,6 +136,13 @@ internal class KozmosRadioGroupState(val mixed: Boolean, val chosenFocus: FocusR
 
 internal val LocalKozmosRadioGroupState = staticCompositionLocalOf<KozmosRadioGroupState?> { null }
 
+/** A required group's words for its options to say (GAP-469); null when it is not required. */
+internal val LocalKozmosRadioGroupRequired = staticCompositionLocalOf<String?> { null }
+
+/**
+ * One option of a [KozmosRadioGroup]. [required] says [requiredLabel] after
+ * its name (decision 265, GAP-469), as every option of a required group does.
+ */
 @Composable
 fun KozmosRadioGroupItem(
     value: String,
@@ -132,10 +154,13 @@ fun KozmosRadioGroupItem(
     error: Boolean = false,
     description: String? = null,
     variant: KozmosRadioGroupItemVariant = KozmosRadioGroupItemVariant.Default,
-    media: (@Composable () -> Unit)? = null
+    media: (@Composable () -> Unit)? = null,
+    required: Boolean = false,
+    requiredLabel: String = KozmosFieldState.REQUIRED_LABEL
 ) {
     val trackEvent = com.kozmos.providers.LocalKozmosAnalytics.current
     val group = LocalKozmosRadioGroupState.current
+    val requiredWords = requiredLabel.takeIf { required } ?: LocalKozmosRadioGroupRequired.current
     // A mixed group has no option selected (decision 191).
     val selected = value == selectedValue && group?.mixed != true
     // The option holding the group's value takes focus back after a reset.
@@ -199,7 +224,8 @@ fun KozmosRadioGroupItem(
             ring = if (selected) selectedColor else unselectedColor,
             dot = dotColor,
             onClick = onClick,
-            modifier = itemModifier
+            modifier = itemModifier,
+            says = requiredWords
         )
         return
     }
@@ -230,6 +256,8 @@ fun KozmosRadioGroupItem(
                 topInset = 0.dp
             )
         }
+        // Required, said after its name; nothing is drawn (GAP-469).
+        if (requiredWords != null) KozmosUnseenWords(requiredWords)
     }
 }
 
@@ -263,7 +291,8 @@ private fun KozmosRadioBox(
     ring: Color,
     dot: Color,
     onClick: () -> Unit,
-    modifier: Modifier
+    modifier: Modifier,
+    says: String? = null
 ) {
     val shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusContainer)
     val edge = when {
@@ -368,6 +397,9 @@ private fun KozmosRadioBox(
                 }
             }
         }
+        // Required, said after its name and description; nothing is drawn
+        // (GAP-469).
+        if (says != null) KozmosUnseenWords(says)
     }
 }
 

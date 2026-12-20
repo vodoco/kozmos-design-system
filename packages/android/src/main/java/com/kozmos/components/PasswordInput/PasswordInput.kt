@@ -1,5 +1,9 @@
 package com.kozmos.components.passwordinput
 
+import androidx.compose.foundation.text.KeyboardActions
+import com.kozmos.components.fieldwrapper.KozmosFieldLabel
+import com.kozmos.components.fieldwrapper.kozmosLimitText
+
 import com.kozmos.components.fieldwrapper.kozmosFieldLabelColor
 import com.kozmos.components.fieldwrapper.kozmosFieldMessageColor
 import androidx.compose.ui.semantics.semantics
@@ -64,7 +68,25 @@ fun KozmosPasswordInput(
     showPasswordLabel: String = "Show password",
     hidePasswordLabel: String = "Hide password",
     /** Said as a read-only field's state (GAP-235); a product that translates passes its own. */
-    readOnlyLabel: String = KozmosFieldState.READ_ONLY_LABEL
+    readOnlyLabel: String = KozmosFieldState.READ_ONLY_LABEL,
+    /**
+     * Called by the toggle with the state it asks for, [visible] held or not
+     * (GAP-485): a caller holding [visible] sets it from here.
+     */
+    onVisibleChange: ((Boolean) -> Unit)? = null,
+    /** Said "Required" in the field's state, the mark after the label (decision 265, GAP-469). */
+    required: Boolean = false,
+    requiredLabel: String = KozmosFieldState.REQUIRED_LABEL,
+    /** At most this many characters, typed or pasted, as the browser's `maxlength` (GAP-471). */
+    maxLength: Int? = null,
+    /**
+     * The keyboard (GAP-473): React's `inputMode` is its `keyboardType`,
+     * `autoCapitalize` its `capitalization`, `enterKeyHint` its `imeAction`.
+     * It stays a password's keyboard: a number pad becomes the number
+     * password pad, any other the password keyboard.
+     */
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    keyboardActions: KeyboardActions = KeyboardActions.Default
 ) {
     var internalVisible by rememberSaveable { mutableStateOf(defaultVisible) }
     val isVisible = visible ?: internalVisible
@@ -103,9 +125,9 @@ fun KozmosPasswordInput(
         verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing75)
     ) {
         if (label != null) {
-            Text(
+            KozmosFieldLabel(
                 text = label,
-                style = MaterialTheme.typography.bodyMedium,
+                required = required,
                 // The status's text role, or the words' colour at rest,
                 // disabled or not, as React's label (decision 255).
                 color = kozmosFieldLabelColor(effectiveStatus)
@@ -122,13 +144,19 @@ fun KozmosPasswordInput(
         ) {
             BasicTextField(
                 value = value,
-                onValueChange = onValueChange,
+                // At most `maxLength` characters (GAP-471): a refused
+                // keystroke reaches no one.
+                onValueChange = { next ->
+                    val taken = kozmosLimitText(next, value, maxLength)
+                    if (taken != value) onValueChange(taken)
+                },
                 enabled = enabled,
                 readOnly = readOnly,
                 singleLine = true,
                 textStyle = MaterialTheme.typography.bodyMedium.copy(color = textColor),
                 cursorBrush = SolidColor(KozmosThemeTokens.primitivesColorsTheme600),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                keyboardOptions = kozmosPasswordKeyboard(keyboardOptions),
+                keyboardActions = keyboardActions,
                 visualTransformation = if (isVisible) {
                     VisualTransformation.None
                 } else {
@@ -144,7 +172,9 @@ fun KozmosPasswordInput(
                             readOnly = readOnly,
                             readOnlyLabel = readOnlyLabel,
                             inError = effectiveStatus == KozmosInputStatus.Error,
-                            errorMessage = errorMessage
+                            errorMessage = errorMessage,
+                            required = required,
+                            requiredLabel = requiredLabel
                         )
                     },
                 decorationBox = { innerTextField ->
@@ -172,10 +202,12 @@ fun KozmosPasswordInput(
 
             if (showToggle) {
                 IconButton(
+                    // The other state, asked for (GAP-485): held by the
+                    // caller, theirs to set from `onVisibleChange`.
                     onClick = {
-                        if (visible == null) {
-                            internalVisible = !internalVisible
-                        }
+                        val next = !isVisible
+                        if (visible == null) internalVisible = next
+                        onVisibleChange?.invoke(next)
                     },
                     enabled = enabled && !readOnly,
                     modifier = Modifier.size(44.dp),
@@ -202,3 +234,16 @@ fun KozmosPasswordInput(
         }
     }
 }
+
+/**
+ * The caller's keyboard, kept a password's (GAP-473): a number pad becomes
+ * the number password pad, any other the password keyboard, so what is typed
+ * is never suggested or learnt.
+ */
+internal fun kozmosPasswordKeyboard(options: KeyboardOptions): KeyboardOptions =
+    options.copy(
+        keyboardType = when (options.keyboardType) {
+            KeyboardType.Number, KeyboardType.NumberPassword -> KeyboardType.NumberPassword
+            else -> KeyboardType.Password
+        }
+    )
