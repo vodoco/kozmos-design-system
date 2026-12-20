@@ -4,7 +4,7 @@ Generated from the component directories by `scripts/skills/check-completion.ts`
 
 `Code Connect File` means a scaffold or mapping file exists. `Code Connect Linked` means the mapping uses a real Figma node ID and has no placeholder markers such as `node-id=TBD`.
 
-Variant and API parity are **not** covered here. Run `pnpm components:variant:check` and see `docs/component-variant-gap-analysis.md` for which variant axes and values each platform can actually express.
+Variant and API parity are **not** covered here. Run `pnpm components:variant:check` and see `docs/component-variant-gap-analysis.md` for which variant axes and values each platform can actually express, and `pnpm native:props:check` for every React prop SwiftUI and Compose do not take by name, each recorded in `scripts/native-prop-parity.json` as an idiom, a decision or an open register row.
 
 `—` means Code Connect is not expected because the component is a code-only, nonvisual, provider, or typography-token primitive.
 
