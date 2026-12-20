@@ -44,12 +44,12 @@ class KozmosTreeRowsTest {
     @get:Rule val paparazzi = semanticsPaparazzi()
 
     @Test fun ofThirteenThousandRowsOnlyAScreenfulIsComposed() {
-        val items = List(13_031) { TreeNode("item-$it", "Item $it") }
+        val items = List(13_031) { KozmosTreeNode("item-$it", "Item $it") }
         val tree = paparazzi.readSettledSemantics {
             KozmosMaterialTheme {
                 Box(Modifier.size(320.dp, 400.dp)) {
                     KozmosTree(
-                        listOf(TreeNode("level", "Level 0", items)),
+                        listOf(KozmosTreeNode("level", "Level 0", items)),
                         Modifier.height(400.dp),
                         expandedIds = setOf("level")
                     )
@@ -62,8 +62,8 @@ class KozmosTreeRowsTest {
     }
 
     @Test fun aRowScrolledAwayAndBackStaysOpen() {
-        val data = listOf(TreeNode("b1", "B1", listOf(TreeNode("l0", "L0")))) +
-            List(200) { TreeNode("row-$it", "Row $it") }
+        val data = listOf(KozmosTreeNode("b1", "B1", listOf(KozmosTreeNode("l0", "L0")))) +
+            List(200) { KozmosTreeNode("row-$it", "Row $it") }
         paparazzi.live(content = {
             KozmosMaterialTheme { Box(Modifier.size(300.dp, 300.dp)) { KozmosTree(data, Modifier.height(300.dp)) } }
         }) {
@@ -83,8 +83,8 @@ class KozmosTreeRowsTest {
 
     @Test fun aSectionIsAHeadingAndItsItemsSitAtItsDepth() {
         val data = listOf(
-            TreeNode("poi", "POI", listOf(TreeNode("cafe", "Café")), count = 120, section = true),
-            TreeNode("loose", "Loose")
+            KozmosTreeNode("poi", "POI", listOf(KozmosTreeNode("cafe", "Café")), count = 120, section = true),
+            KozmosTreeNode("loose", "Loose")
         )
         val tree = paparazzi.readSettledSemantics {
             KozmosMaterialTheme { Box(Modifier.size(300.dp, 300.dp)) { KozmosTree(data, expandedIds = emptySet()) } }
@@ -103,7 +103,7 @@ class KozmosTreeRowsTest {
 
     /** In a 400dp column, as GAP-107's 'Bean & Leaf Café'. */
     private fun meta(placement: KozmosTreeMetaPlacement) {
-        val node = TreeNode("cafe", "Bean & Leaf Café", meta = "Changes Awaiting Publish")
+        val node = KozmosTreeNode("cafe", "Bean & Leaf Café", meta = "Changes Awaiting Publish")
         val tree = paparazzi.readSettledSemantics {
             KozmosMaterialTheme {
                 Box(Modifier.width(400.dp).height(200.dp)) {
@@ -124,9 +124,9 @@ class KozmosTreeRowsTest {
 
     @Test fun talkBackReadsEachRowsPlaceAndAParentsState() {
         val data = listOf(
-            TreeNode("b1", "B1", listOf(TreeNode("l0", "L0"))),
-            TreeNode("b2", "B2", listOf(TreeNode("l1", "L1"))),
-            TreeNode("structural", "Structural", listOf(TreeNode("wall", "Wall")), section = true)
+            KozmosTreeNode("b1", "B1", listOf(KozmosTreeNode("l0", "L0"))),
+            KozmosTreeNode("b2", "B2", listOf(KozmosTreeNode("l1", "L1"))),
+            KozmosTreeNode("structural", "Structural", listOf(KozmosTreeNode("wall", "Wall")), section = true)
         )
         paparazzi.live(content = {
             KozmosMaterialTheme { Box(Modifier.size(300.dp, 400.dp)) { KozmosTree(data, expandedIds = setOf("b1")) } }
@@ -150,8 +150,8 @@ class KozmosTreeRowsTest {
 
     @Test fun aSectionReadsItsNameAndItsCountAsTheLocaleWritesIt() {
         val data = listOf(
-            TreeNode("poi", "POI", listOf(TreeNode("cafe", "Café")), count = 3257, section = true),
-            TreeNode("virtual", "Virtual", listOf(TreeNode("zone", "Zone")), section = true)
+            KozmosTreeNode("poi", "POI", listOf(KozmosTreeNode("cafe", "Café")), count = 3257, section = true),
+            KozmosTreeNode("virtual", "Virtual", listOf(KozmosTreeNode("zone", "Zone")), section = true)
         )
         val tree = paparazzi.readSettledSemantics {
             val config = Configuration(LocalConfiguration.current).apply { setLocale(Locale.US) }
@@ -165,7 +165,7 @@ class KozmosTreeRowsTest {
 
     /** As a rotation does: the screen's saved state, then a new composition from it. */
     @Test fun openRowsSurviveARotation() {
-        val data = listOf(TreeNode("b1", "B1", listOf(TreeNode("l0", "L0"))), TreeNode("p", "P"))
+        val data = listOf(KozmosTreeNode("b1", "B1", listOf(KozmosTreeNode("l0", "L0"))), KozmosTreeNode("p", "P"))
         var shown by mutableStateOf(true)
         var registry by mutableStateOf(SaveableStateRegistry(null) { true })
         paparazzi.live(content = {
@@ -200,7 +200,7 @@ class KozmosTreeRowsTest {
      */
     private fun counts(locale: Locale, drawn: String) {
         val data = listOf(
-            TreeNode("poi", "POI", listOf(TreeNode("level", "Level 0", count = 13_031)), count = 13_031, section = true)
+            KozmosTreeNode("poi", "POI", listOf(KozmosTreeNode("level", "Level 0", count = 13_031)), count = 13_031, section = true)
         )
         val tree = paparazzi.readSettledSemantics {
             val config = Configuration(LocalConfiguration.current).apply { setLocale(locale) }

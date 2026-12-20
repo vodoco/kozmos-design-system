@@ -18,19 +18,19 @@ class KozmosTreeConnect {
     fun ComponentExample() {
         KozmosTree(
             data = listOf(
-                TreeNode(
+                KozmosTreeNode(
                     id = "map-content",
                     name = "Map content",
                     children = listOf(
-                        TreeNode(id = "places", name = "Places"),
-                        TreeNode(id = "amenities", name = "Amenities")
+                        KozmosTreeNode(id = "places", name = "Places"),
+                        KozmosTreeNode(id = "amenities", name = "Amenities")
                     )
                 ),
-                TreeNode(
+                KozmosTreeNode(
                     id = "reports",
                     name = "Reports",
                     children = listOf(
-                        TreeNode(id = "daily-summary", name = "Daily summary")
+                        KozmosTreeNode(id = "daily-summary", name = "Daily summary")
                     )
                 )
             ),
@@ -39,7 +39,7 @@ class KozmosTreeConnect {
     }
 }
 
-// The rows a designer puts in Tree's Content Slot, as Compose's TreeItem,
+// The rows a designer puts in Tree's Content Slot, as Compose's KozmosTreeItem,
 // Divided as a divided row (GAP-201).
 @FigmaConnect("https://figma.com/design/Yj4O8p6Y9h2Sa9zJVoAiVY?node-id=684-6080")
 class KozmosTreeParentItemConnect {
@@ -95,8 +95,8 @@ class KozmosTreeParentItemConnect {
 
     @Composable
     fun ComponentExample() {
-        TreeItem(
-            item = TreeNode(id = "row", name = name, meta = if (metaBelow) metaText else null),
+        KozmosTreeItem(
+            item = KozmosTreeNode(id = "row", name = name, meta = if (metaBelow) metaText else null),
             depth = depth,
             density = density,
             divided = divided,
@@ -163,8 +163,8 @@ class KozmosTreeChildItemConnect {
 
     @Composable
     fun ComponentExample() {
-        TreeItem(
-            item = TreeNode(id = "row", name = name, meta = if (metaBelow) metaText else null),
+        KozmosTreeItem(
+            item = KozmosTreeNode(id = "row", name = name, meta = if (metaBelow) metaText else null),
             depth = depth,
             density = density,
             divided = divided,
@@ -231,8 +231,8 @@ class KozmosTreeItemConnect {
 
     @Composable
     fun ComponentExample() {
-        TreeItem(
-            item = TreeNode(id = "row", name = name, meta = if (metaBelow) metaText else null),
+        KozmosTreeItem(
+            item = KozmosTreeNode(id = "row", name = name, meta = if (metaBelow) metaText else null),
             depth = depth,
             density = density,
             divided = divided,

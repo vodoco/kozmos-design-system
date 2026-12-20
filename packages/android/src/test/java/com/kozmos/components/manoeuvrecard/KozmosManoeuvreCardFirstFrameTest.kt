@@ -14,7 +14,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
-import com.kozmos.components.directionstep.DirectionType
+import com.kozmos.contracts.KozmosDirectionKind
 import app.cash.paparazzi.DeviceConfig
 import app.cash.paparazzi.Paparazzi
 import com.kozmos.components.KeptFrames
@@ -63,7 +63,7 @@ class KozmosManoeuvreCardFirstFrameTest {
                     }
             ) {
                 KozmosMaterialTheme {
-                    KozmosManoeuvreCard(type = DirectionType.Right, instruction = "Turn right", detail = "40 m",
+                    KozmosManoeuvreCard(type = KozmosDirectionKind.Right, instruction = "Turn right", detail = "40 m",
                         expanded = false, onToggle = {}) {}
                 }
             }

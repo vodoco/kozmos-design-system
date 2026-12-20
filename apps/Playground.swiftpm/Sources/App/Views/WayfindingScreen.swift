@@ -259,7 +259,7 @@ struct WayfindingScreen: View {
                 KozmosIcon(category.iconName ?? "marker-pin-01", size: .lg, color: .primary)
             },
             search: {
-                Stack(alignment: .start, spacing: KozmosDimensions.primitivesLayoutSpacing25) {
+                KozmosStack(alignment: .start, spacing: KozmosDimensions.primitivesLayoutSpacing25) {
                     KozmosHeading(store.venue.name, level: .h4)
                     KozmosText(
                         "\(store.venue.buildingLabel) · \(store.venue.pois.count) places",
@@ -416,7 +416,7 @@ private struct PanelHeader: View {
                     .accessibilityLabel(backLabel)
             }
 
-            Stack(alignment: .start, spacing: KozmosDimensions.primitivesLayoutSpacing25) {
+            KozmosStack(alignment: .start, spacing: KozmosDimensions.primitivesLayoutSpacing25) {
                 KozmosText(title, style: .headline, lineLimit: 1)
                     .accessibilityAddTraits(.isHeader)
 

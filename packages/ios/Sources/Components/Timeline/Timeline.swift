@@ -34,7 +34,7 @@ private extension EnvironmentValues {
     }
 }
 
-public struct TimelineItem: Identifiable {
+public struct KozmosTimelineEntry: Identifiable {
     public let id = UUID()
     public let time: String
     public let title: String
@@ -154,3 +154,10 @@ public struct KozmosTimelineDescription: View {
             .fixedSize(horizontal: false, vertical: true)
     }
 }
+
+/// The timeline entry's name before decision 274 (the owner's ruling of 20
+/// Dec 2026): every public type takes the Kozmos prefix, and
+/// `KozmosTimelineItem` is the item's view, so the entry is
+/// `KozmosTimelineEntry`. Kept for one minor release.
+@available(*, deprecated, renamed: "KozmosTimelineEntry")
+public typealias TimelineItem = KozmosTimelineEntry

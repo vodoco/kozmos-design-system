@@ -6,6 +6,46 @@ Kozmos is consumed from this repository's `packages/android` source as an Androi
 
 Native source changes on `main` after the 0.19.0 snapshot below. Nothing here is tagged yet.
 
+- **`KozmosHeading` takes a colour, `tone`, and `KozmosText` a `weight` (decision 269, the owner's ruling of 20 Dec;
+  GAP-428, GAP-460).** `KozmosTextTone`, new, is SwiftUI's eight tones from the theme's tokens: React's Heading
+  `color` default, muted, primary, destructive and white are `Default`, `Muted`, `Brand`, `Danger` and `OnEmphasis`,
+  and `Success`, `Warning` and `OnDanger` are three React's Heading does not take.
+  `weight: FontWeight?` is laid over the style's, as SwiftUI's KozmosText takes `weight`. Both defaulted, so every
+  call draws as it did.
+- **Accordion's trigger, FeedbackCard's title and an AlertTitle with a `level` are headings (decision 270, GAP-470).**
+  Each is `semantics { heading() }`, with no rank (decision 263), so TalkBack's heading navigation finds it.
+  `KozmosAlertTitle` takes `level: KozmosHeadingLevel? = null`, a heading when set, as React's is with a `level` of 2
+  to 6.
+- **The parts name the regions and groups React names (decision 271, GAP-472).** `KozmosNavbar`'s `navigationLabel`
+  ("Main navigation", on the form with `navigationAlign` and, required, on a form of its own for the centred
+  navigation, which took no name; named only when it draws a navigation, so the title form takes none),
+  `KozmosMapControlsGroup`'s `label` ("Map controls"), `KozmosMapView`'s `mapLabel` ("Map"), `KozmosManoeuvreCard`'s
+  `itineraryLabel` ("Itinerary"), `KozmosPOIDetailPanel`'s `actionsLabel` ("Place actions"), `KozmosPagination`'s
+  `label` ("pagination"), `KozmosTree`'s `label` ("Tree") and `KozmosToaster`'s `label` ("Notifications", while it
+  holds a toast), each React's default words: a traversal group with that content description, its children still
+  their own nodes. Compose UI 1.6 gives a group no container title, but its content description makes it a TalkBack
+  stop that says the name, as TalkBack focuses a node with text and no focusable ancestor (decision 285, GAP-519):
+  Android's nearest thing to a landmark. A map that fills the window, and the tree, a collection whose name TalkBack
+  says as focus enters it, are not stops. Every new parameter is defaulted, and each signature before it is kept for a call that
+  passes every argument by position.
+- **`KozmosDialog`, `KozmosDrawer`, `KozmosBottomSheet` and `KozmosPopover` take `dismissible` (decision 273,
+  GAP-476), as do `KozmosDialogContent`, `KozmosDrawerContent` and `KozmosPopoverContent`.** True by default; false,
+  the dialog stays open on back and a press outside, the fixed drawer on back, its scrim drawn with no close action,
+  the popover on back and a press outside, and the sheet on back, a tap on its scrim, a drag down and TalkBack's
+  Dismiss, while each one's own close still closes it. A sheet that refuses offers TalkBack no Dismiss on its grab
+  bar, only its expand and collapse, in Material's words and the phone's language. The signatures before it are kept for calls by position. Focus and the other
+  dismissal events stay the platform's.
+- **The Kozmos prefix on the tree's types (decision 274, GAP-484).** `TreeNode`, `TreeItem` and `TreeSectionRow` are
+  `KozmosTreeNode`, `KozmosTreeItem` and `KozmosTreeSectionRow`; the old names stay one minor, deprecated with
+  ReplaceWith (a typealias and two wrappers).
+- **The Kozmos prefix on the other public types (decision 274, GAP-513).** `AlertStatus`, `BadgeSize`, `BadgeVariant`,
+  `BottomNavigationItem`, `ChipSize`, `ChipVariant`, `CounterSize`, `CounterTone`, `OverlayPosition`,
+  `SegmentedControlSize`, `SeparatorOrientation`, `SplitContextMenuEntry`, `SplitContextMenuItem`,
+  `SplitContextMenuSeparator`, `StackDirection` and the generated `GlassEffectToken` take the prefix; `TimelineItem`,
+  the data class, is `KozmosTimelineEntry`, as `KozmosTimelineItem` is already the composable that draws one;
+  `DrawerHeader` is `KozmosDrawerHeader`; and `DirectionType` is deprecated for the contracts' `KozmosDirectionKind`.
+  The old names stay one minor, deprecated with ReplaceWith, so a call compiles with a warning. The `toast` object
+  keeps React's `toast()` name (decision 286).
 - **Notice's More sits on the summary's first line (GAP-356).** Its 48 target was its laid-out size, so on a one-line
   notice More sat below the summary's line and the notice grew from 35 to 64 dp. Its words and chevron are now centred
   on the first line, as React's are, in a box one summary line tall; the 48 target reaches past the row instead of
@@ -29,6 +69,10 @@ Native source changes on `main` after the 0.19.0 snapshot below. Nothing here is
   `readOnlyLabel`; SearchBar takes `clearLabel`, `enabled`, `readOnly` and `readOnlyLabel`, its clear taking no press
   while disabled or read only. KozmosFormField takes `hideLabel`, `error` and `errorMessage`. Every new parameter is
   defaulted, so every call compiles and draws as it did.
+- **`KozmosSearchBar` draws its clear as React's does (GAP-521).** It draws it whenever the query is not empty, where
+  it needed an `onClear`, and a press calls `onValueChange("")`, then `onClear` if there is one, as React's calls
+  `onChange("")`, then `onClear`; a caller who needs nothing more passes no `onClear`. Its 24 disc is background/100
+  under the X's foreground/400, React's muted pair, in light and dark; it was background/300.
 - **`KozmosFloatingActionButton` is named by its `contentDescription`, never "Action" (GAP-389), and takes React's small
   size and its neutral variant, round (GAP-392).** It called itself "Action", in English, whatever it did; now
   `contentDescription` names the button, as IconButton's does, and given none it has no name of its own.

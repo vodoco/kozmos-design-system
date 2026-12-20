@@ -24,7 +24,7 @@ final class KozmosDirectionStepTests: XCTestCase {
 
     /// The marks main drew in SF Symbols, unchanged: straight on, a level
     /// change by any means, and transition.
-    private static let approvedSymbols: [(DirectionType, String)] = [
+    private static let approvedSymbols: [(KozmosDirectionKind, String)] = [
         (.straight, "arrow.up"),
         (.levelUp, "arrow.up.to.line"), (.levelDown, "arrow.down.to.line"),
         (.transition, "arrow.forward.to.line"),
@@ -34,7 +34,7 @@ final class KozmosDirectionStepTests: XCTestCase {
     /// walking and the destination draw Pointr's wayfinding artwork from
     /// Pointr Maps - Express, as React draws them: each its kind in the
     /// generated paths. Walking is Express's FollowTheLine (Olcay, 2026-10-05).
-    static let expressKinds: [(DirectionType, String)] = [
+    static let expressKinds: [(KozmosDirectionKind, String)] = [
         (.liftUp, "lift-up"), (.liftDown, "lift-down"),
         (.escalatorUp, "escalator-up"), (.escalatorDown, "escalator-down"),
         (.stairsUp, "stairs-up"), (.stairsDown, "stairs-down"),
@@ -49,9 +49,9 @@ final class KozmosDirectionStepTests: XCTestCase {
     /// SF Symbol, or the Express artwork filled with the nonzero rule, as
     /// React fills its paths.
     @MainActor func testEveryDefaultIsAnApprovedMark() throws {
-        XCTAssertEqual(Set(Self.approvedSymbols.map(\.0) + Self.expressKinds.map(\.0)), Set(DirectionType.allCases),
+        XCTAssertEqual(Set(Self.approvedSymbols.map(\.0) + Self.expressKinds.map(\.0)), Set(KozmosDirectionKind.allCases),
                        "a direction has no approved mark")
-        XCTAssertEqual(Self.approvedSymbols.count + Self.expressKinds.count, DirectionType.allCases.count,
+        XCTAssertEqual(Self.approvedSymbols.count + Self.expressKinds.count, KozmosDirectionKind.allCases.count,
                        "a direction has two marks")
         XCTAssertEqual(Self.expressKinds.count, 15, "fifteen directions draw Express artwork")
         for (type, symbol) in Self.approvedSymbols {
@@ -71,7 +71,7 @@ final class KozmosDirectionStepTests: XCTestCase {
     /// The artwork read off on the 24 grid, apart from the code that draws
     /// it: a point deep in a solid part, more than two units from every edge,
     /// which a fill inks and an outline stroked 2 on the grid never reaches.
-    private static let solidPoints: [(DirectionType, CGFloat, CGFloat)] = [
+    private static let solidPoints: [(KozmosDirectionKind, CGFloat, CGFloat)] = [
         (.liftUp, 3.25, 10.25), (.liftDown, 3.25, 3.25),            // the car's body, beside the first figure
         (.escalatorUp, 6.45, 19.05), (.escalatorDown, 6.25, 8.25),  // the handrail's foot
         (.stairsUp, 10.85, 3.45), (.stairsDown, 20.45, 10.85),
@@ -108,7 +108,7 @@ final class KozmosDirectionStepTests: XCTestCase {
             }
             // A figure in the car, and the destination pin's eye, are cut-outs:
             // the fill rule keeps them clear.
-            let cutOuts: [(DirectionType, CGFloat, CGFloat)] = [(.liftUp, 6.45, 15.85), (.liftDown, 6.45, 8.85), (.destination, 12.05, 7.85)]
+            let cutOuts: [(KozmosDirectionKind, CGFloat, CGFloat)] = [(.liftUp, 6.45, 15.85), (.liftDown, 6.45, 8.85), (.destination, 12.05, 7.85)]
             for (type, x, y) in cutOuts {
                 let drawn = try DrawnPixels.draw(KozmosDirectionGlyph(type: type, size: size), scale: 3)
                 XCTAssertFalse(drawn.isDrawn(at: grid(x, y)), "\(type) at \(size): the cut-out at (\(x), \(y)) is filled in")
@@ -153,8 +153,8 @@ final class KozmosDirectionStepTests: XCTestCase {
     /// mark that is not its own mirror image would be caught if it flipped
     /// (the lift's car, the destination's pin and the vertical arrows are).
     @MainActor func testNoDirectionMirrorsRightToLeft() throws {
-        let ownMirrorImages: Set<DirectionType> = [.straight, .destination, .liftUp, .liftDown, .levelUp, .levelDown]
-        for type in DirectionType.allCases {
+        let ownMirrorImages: Set<KozmosDirectionKind> = [.straight, .destination, .liftUp, .liftDown, .levelUp, .levelDown]
+        for type in KozmosDirectionKind.allCases {
             let ltr = try DrawnPixels.draw(KozmosDirectionGlyph(type: type, size: 24), scale: 3)
             let rtl = try DrawnPixels.draw(KozmosDirectionGlyph(type: type, size: 24).environment(\.layoutDirection, .rightToLeft), scale: 3)
             XCTAssertEqual(ltr.largestDifference(from: rtl), 0, "\(type) mirrors right to left")
@@ -191,7 +191,7 @@ final class KozmosDirectionStepTests: XCTestCase {
     /// Every direction has a glyph the platform can draw: rendered in the
     /// theme colour, each one leaves theme pixels behind.
     @MainActor func testEveryDirectionDrawsAnArrow() async throws {
-        for type in DirectionType.allCases {
+        for type in KozmosDirectionKind.allCases {
             let view = KozmosDirectionStep(type: type, instruction: "Go").padding(8).background(Color.white)
             let pixels = try await RenderedPixels.render(view, size: CGSize(width: 240, height: 80))
             XCTAssertNotNil(pixels.boundingBox(in: CGRect(x: 0, y: 0, width: 80, height: 80), where: RenderedPixels.isTheme),

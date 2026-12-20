@@ -6,8 +6,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import com.kozmos.components.surface.kozmosMutedForeground
+import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.tokens.KozmosTypography
 
 /**
@@ -55,6 +59,50 @@ enum class KozmosTextStyle {
         }
 }
 
+/**
+ * What text is doing, rather than what colour it is: SwiftUI's
+ * `KozmosTextTone`, step for step. React's Heading and Text `color` maps to
+ * it as SwiftUI's does: muted is muted, primary [Brand], destructive
+ * [Danger] and white [OnEmphasis] (decision 269). KozmosHeading takes it.
+ */
+enum class KozmosTextTone {
+    /** Ordinary reading text: foreground/100. */
+    Default,
+
+    /**
+     * Supporting text: foreground/400, and on a glass surface the foreground
+     * colour, so it reads over any map (decision 48).
+     */
+    Muted,
+
+    /** The brand colour, for emphasis: theme 600 (decision 59). */
+    Brand,
+    Success,
+    Warning,
+    Danger,
+
+    /** On a filled brand surface: the theme fill's foreground, white. */
+    OnEmphasis,
+
+    /** On a filled danger surface: background/0, as SwiftUI's onDanger. */
+    OnDanger;
+
+    internal val color: Color
+        @Composable
+        get() = when (this) {
+            Default -> KozmosThemeTokens.primitivesColorsForeground100
+            Muted -> kozmosMutedForeground()
+            Brand -> KozmosThemeTokens.primitivesColorsTheme600
+            // The emotions' text roles, as React's `color="destructive"` is
+            // (decision 250).
+            Success -> KozmosThemeTokens.semanticsEmotionSuccessText
+            Warning -> KozmosThemeTokens.semanticsEmotionAlertText
+            Danger -> KozmosThemeTokens.semanticsEmotionDangerText
+            OnEmphasis -> KozmosThemeTokens.componentsPrimaryButtonsThemedButtonForegroundContentIdle
+            OnDanger -> KozmosThemeTokens.primitivesColorsBackground0
+        }
+}
+
 @Composable
 fun KozmosText(
     text: String,
@@ -63,7 +111,15 @@ fun KozmosText(
     // in the text style around them, as they always did: body text on a
     // page, under KozmosMaterialTheme. Last, so a call by position still
     // compiles.
-    style: KozmosTextStyle? = null
+    style: KozmosTextStyle? = null,
+    // React's `weight` (decision 269): FontWeight.Normal, Medium, SemiBold or
+    // Bold, as SwiftUI's `weight`. Left out, the style's own weight.
+    weight: FontWeight? = null
 ) {
-    Text(text = text, modifier = modifier, style = style?.textStyle ?: LocalTextStyle.current)
+    Text(
+        text = text,
+        modifier = modifier,
+        style = style?.textStyle ?: LocalTextStyle.current,
+        fontWeight = weight
+    )
 }

@@ -84,7 +84,7 @@ struct NavigationSummary: View {
 `}
     kotlin={`
 import androidx.compose.runtime.Composable
-import com.kozmos.components.directionstep.DirectionType
+import com.kozmos.contracts.KozmosDirectionKind
 import com.kozmos.components.routeprogressrail.KozmosRouteProgressRail
 import com.kozmos.components.routesummary.KozmosRouteSummary
 
@@ -96,7 +96,7 @@ fun NavigationSummary() {
         distanceText = "201 m",
         arrivalText = "Arrive 12:58",
         onEndRoute = {},
-        progress = { KozmosRouteProgressRail(progress = 0.16f, type = DirectionType.Straight, label = "Step 1 of 4") }
+        progress = { KozmosRouteProgressRail(progress = 0.16f, type = KozmosDirectionKind.Straight, label = "Step 1 of 4") }
     )
 }
     `}
@@ -157,7 +157,7 @@ struct NavigationWithStatus: View {
     `}
     kotlin={`
 import androidx.compose.runtime.Composable
-import com.kozmos.components.directionstep.DirectionType
+import com.kozmos.contracts.KozmosDirectionKind
 import com.kozmos.components.routeprogressrail.KozmosRouteProgressRail
 import com.kozmos.components.routesummary.KozmosRouteSummary
 import com.kozmos.contracts.KozmosLiveStatusPresentation
@@ -172,7 +172,7 @@ fun NavigationWithStatus(status: KozmosLiveStatusPresentation?) {
         arrivalText = "Arrive 12:58",
         onEndRoute = {},
         destinationStatus = status,
-        progress = { KozmosRouteProgressRail(progress = 0.4f, type = DirectionType.Straight, label = "Step 2 of 4") }
+        progress = { KozmosRouteProgressRail(progress = 0.4f, type = KozmosDirectionKind.Straight, label = "Step 2 of 4") }
     )
 }
     `}
@@ -363,7 +363,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.kozmos.components.button.KozmosButton
 import com.kozmos.components.button.KozmosButtonVariant
-import com.kozmos.components.directionstep.DirectionType
+import com.kozmos.contracts.KozmosDirectionKind
 import com.kozmos.components.navigationannouncer.KozmosNavigationAnnouncer
 import com.kozmos.components.routeprogressrail.KozmosRouteProgressRail
 import com.kozmos.components.routesummary.KozmosRouteSummary
@@ -391,7 +391,7 @@ fun StepByStepSummary(steps: List<String>, onEnd: () -> Unit) {
         ) {
             KozmosRouteProgressRail(
                 progress = step / steps.lastIndex.coerceAtLeast(1).toFloat(),
-                type = DirectionType.Straight,
+                type = KozmosDirectionKind.Straight,
                 label = steps[step]
             )
         }

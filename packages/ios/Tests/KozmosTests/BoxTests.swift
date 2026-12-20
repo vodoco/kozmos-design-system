@@ -4,7 +4,7 @@ import SwiftUI
 
 final class BoxTests: XCTestCase {
     func testBoxRender() {
-        let view = Box { Text("Hello") }
+        let view = KozmosBox { Text("Hello") }
         XCTAssertNotNil(view)
     }
 }

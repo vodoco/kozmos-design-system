@@ -20,7 +20,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.kozmos.components.DrawnPixels
 import com.kozmos.components.KeptFrames
-import com.kozmos.components.directionstep.DirectionType
+import com.kozmos.contracts.KozmosDirectionKind
 import com.kozmos.components.drawn
 import com.kozmos.components.feedbackcard.KozmosFeedbackCard
 import com.kozmos.components.itinerary.KozmosItinerary
@@ -84,7 +84,7 @@ class KozmosGlassCardTextTest {
     private fun FloatingCard(card: Card, surface: KozmosSurfaceStyle, blank: String?) {
         when (card) {
             Card.Manoeuvre, Card.ManoeuvreOpen -> KozmosManoeuvreCard(
-                type = DirectionType.Straight,
+                type = KozmosDirectionKind.Straight,
                 instruction = "Take the lift down to Level 1",
                 expanded = card == Card.ManoeuvreOpen,
                 onToggle = {},
@@ -93,7 +93,7 @@ class KozmosGlassCardTextTest {
             ) {
                 KozmosItinerary(
                     origin = blanked("Harbour Coffee Co.", blank),
-                    steps = listOf(KozmosItineraryStep(id = "lift", instruction = "Take the lift down", type = DirectionType.Straight, isCurrent = true)),
+                    steps = listOf(KozmosItineraryStep(id = "lift", instruction = "Take the lift down", type = KozmosDirectionKind.Straight, isCurrent = true)),
                     destination = "Gate 12",
                     originLabel = blanked("From", blank),
                     destinationLabel = blanked("To", blank)

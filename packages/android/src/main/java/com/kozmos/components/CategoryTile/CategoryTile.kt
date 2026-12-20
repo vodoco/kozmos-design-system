@@ -28,7 +28,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import com.kozmos.components.counter.CounterTone
+import com.kozmos.components.counter.KozmosCounterTone
 import com.kozmos.components.counter.KozmosCounter
 import com.kozmos.contracts.KozmosCategoryPresentation
 import com.kozmos.providers.KozmosAnalyticsEvent
@@ -129,7 +129,7 @@ fun KozmosCategoryTile(
                     // stays clear. The spoken form is `resultCountLabel`.
                     KozmosCounter(
                         text = count.toString(),
-                        tone = CounterTone.Brand,
+                        tone = KozmosCounterTone.Brand,
                         fill = tint?.fill,
                         modifier = Modifier.align(Alignment.TopEnd).offset(x = 4.dp, y = (-4).dp)
                     )

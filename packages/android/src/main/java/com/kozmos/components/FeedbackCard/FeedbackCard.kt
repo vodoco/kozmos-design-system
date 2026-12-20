@@ -34,6 +34,8 @@ import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.components.surface.KozmosSurfaceDefaults
 import com.kozmos.components.surface.KozmosSurfaceStyle
 import com.kozmos.components.surface.kozmosMutedForeground
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 
 /**
  * [surface] is what the card is made of, as React's `surface` prop:
@@ -78,11 +80,13 @@ fun KozmosFeedbackCard(
             } else {
                 // React's text-foreground, as the thanks: it was
                 // foreground/100.
+                // A heading, as React's title is an h3 (decision 270).
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleMedium,
                     color = KozmosThemeTokens.primitivesColorsForeground0,
-                    textAlign = TextAlign.Center
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.semantics { heading() }
                 )
                 // Muted, and on glass the foreground colour (decision 48).
                 Text(

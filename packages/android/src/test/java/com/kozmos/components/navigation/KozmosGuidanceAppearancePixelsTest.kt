@@ -11,7 +11,7 @@ import com.kozmos.components.DrawnPixels
 import com.kozmos.components.KeptFrames
 import com.kozmos.components.drawn
 import com.kozmos.components.pixelsPaparazzi
-import com.kozmos.components.directionstep.DirectionType
+import com.kozmos.contracts.KozmosDirectionKind
 import com.kozmos.components.manoeuvrecard.KozmosManoeuvreCard
 import com.kozmos.components.manoeuvrecard.KozmosManoeuvreAppearance
 import com.kozmos.components.surface.LocalKozmosSurfaceStyle
@@ -42,7 +42,7 @@ class KozmosGuidanceAppearancePixelsTest {
             paparazzi.drawn(frames) {
                 CompositionLocalProvider(LocalKozmosUseDarkTokens provides dark) {
                     KozmosMaterialTheme {
-                        KozmosManoeuvreCard(DirectionType.Left, "Left", true, {}, appearance,
+                        KozmosManoeuvreCard(KozmosDirectionKind.Left, "Left", true, {}, appearance,
                             modifier = Modifier.width(320.dp), surface = KozmosSurfaceStyle.Glass) {
                             contentColor = LocalContentColor.current.toArgb()
                             effectiveSurface = LocalKozmosSurfaceStyle.current
@@ -80,7 +80,7 @@ class KozmosGuidanceAppearancePixelsTest {
             val pixels = paparazzi.drawn(frames) {
                 CompositionLocalProvider(LocalKozmosUseDarkTokens provides dark) {
                     KozmosMaterialTheme {
-                        KozmosManoeuvreCard(DirectionType.Straight, "Continue", false, {},
+                        KozmosManoeuvreCard(KozmosDirectionKind.Straight, "Continue", false, {},
                             modifier = Modifier.width(320.dp)) {}
                     }
                 }
@@ -102,7 +102,7 @@ class KozmosGuidanceAppearancePixelsTest {
             val pixels = paparazzi.drawn(frames) {
                 CompositionLocalProvider(LocalKozmosUseDarkTokens provides false) {
                     KozmosMaterialTheme {
-                        KozmosManoeuvreCard(DirectionType.Straight, "Continue", true, {},
+                        KozmosManoeuvreCard(KozmosDirectionKind.Straight, "Continue", true, {},
                             modifier = Modifier.width(320.dp), surface = surface) {
                             effectiveSurface = LocalKozmosSurfaceStyle.current
                             contentColor = LocalContentColor.current.toArgb()
@@ -123,7 +123,7 @@ class KozmosGuidanceAppearancePixelsTest {
         val pixels = paparazzi.drawn(frames) {
             CompositionLocalProvider(LocalKozmosUseDarkTokens provides false) {
                 KozmosMaterialTheme {
-                    KozmosManoeuvreCard(DirectionType.Straight, "Continue", false, {}, KozmosManoeuvreAppearance.Theme,
+                    KozmosManoeuvreCard(KozmosDirectionKind.Straight, "Continue", false, {}, KozmosManoeuvreAppearance.Theme,
                         modifier = Modifier.width(320.dp), surface = KozmosSurfaceStyle.Glass) {}
                 }
             }

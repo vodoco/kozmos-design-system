@@ -12,7 +12,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.kozmos.components.button.KozmosButton
 import com.kozmos.components.button.KozmosButtonVariant
-import com.kozmos.components.directionstep.DirectionType
+import com.kozmos.contracts.KozmosDirectionKind
 import com.kozmos.components.navigationannouncer.KozmosNavigationAnnouncer
 import com.kozmos.components.routeprogressrail.KozmosRouteProgressRail
 import com.kozmos.components.routesummary.KozmosRouteSummary
@@ -40,7 +40,7 @@ fun StepByStepSummary(steps: List<String>, onEnd: () -> Unit) {
         ) {
             KozmosRouteProgressRail(
                 progress = step / steps.lastIndex.coerceAtLeast(1).toFloat(),
-                type = DirectionType.Straight,
+                type = KozmosDirectionKind.Straight,
                 label = steps[step]
             )
         }

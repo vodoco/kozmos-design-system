@@ -119,11 +119,11 @@ package com.kozmos.example
 
 import androidx.compose.runtime.Composable
 import com.kozmos.components.mapoverlay.KozmosMapOverlay
-import com.kozmos.components.mapoverlay.OverlayPosition
+import com.kozmos.components.mapoverlay.KozmosOverlayPosition
 
 @Composable
 fun MapScreen() {
-    KozmosMapOverlay(position = OverlayPosition.TOP_LEFT) {
+    KozmosMapOverlay(position = KozmosOverlayPosition.TOP_LEFT) {
         SearchBar()
     }
 }

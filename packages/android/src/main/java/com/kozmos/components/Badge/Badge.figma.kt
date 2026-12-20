@@ -12,21 +12,21 @@ class KozmosBadgeConnect {
     val label: String = "Badge"
 
     @FigmaProperty(FigmaType.Enum, "Variant")
-    val variant: BadgeVariant = Figma.mapping(
-        "Default" to BadgeVariant.Default,
-        "Destructive" to BadgeVariant.Destructive,
-        "Outline" to BadgeVariant.Outline,
-        "Secondary" to BadgeVariant.Secondary,
-        "Ghost" to BadgeVariant.Ghost,
-        "Link" to BadgeVariant.Link
+    val variant: KozmosBadgeVariant = Figma.mapping(
+        "Default" to KozmosBadgeVariant.Default,
+        "Destructive" to KozmosBadgeVariant.Destructive,
+        "Outline" to KozmosBadgeVariant.Outline,
+        "Secondary" to KozmosBadgeVariant.Secondary,
+        "Ghost" to KozmosBadgeVariant.Ghost,
+        "Link" to KozmosBadgeVariant.Link
     )
 
     @FigmaProperty(FigmaType.Enum, "Size")
-    val size: BadgeSize = Figma.mapping(
-        "Default" to BadgeSize.Default,
-        "Small" to BadgeSize.Sm,
-        "Large" to BadgeSize.Lg,
-        "Icon" to BadgeSize.Icon
+    val size: KozmosBadgeSize = Figma.mapping(
+        "Default" to KozmosBadgeSize.Default,
+        "Small" to KozmosBadgeSize.Sm,
+        "Large" to KozmosBadgeSize.Lg,
+        "Icon" to KozmosBadgeSize.Icon
     )
 
     // Decision 238: a Badge with its counter is its own variant, Counter=True,

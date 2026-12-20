@@ -1,9 +1,14 @@
 import SwiftUI
 
 public struct KozmosPagination<Content: View>: View {
+    let label: String
     let content: Content
-    
-    public init(@ViewBuilder content: () -> Content) {
+
+    /// - Parameter label: The navigation's name, "pagination" by default, as
+    ///   React's `aria-label` names its `<nav>` (decision 271): the
+    ///   pages are one container of that name.
+    public init(label: String = "pagination", @ViewBuilder content: () -> Content) {
+        self.label = label
         self.content = content()
     }
     
@@ -15,6 +20,7 @@ public struct KozmosPagination<Content: View>: View {
         KozmosPaginationRowLayout(spacing: KozmosDimensions.primitivesLayoutSpacing50) {
             content
         }
+        .kozmosNamedRegion(label)
     }
 }
 

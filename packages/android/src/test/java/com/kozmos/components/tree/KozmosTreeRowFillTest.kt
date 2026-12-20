@@ -38,7 +38,7 @@ class KozmosTreeRowFillTest {
     private var scale = 1f
     private var canvas = 0
 
-    private val data = listOf(TreeNode("a", "A"), TreeNode("b", "B"))
+    private val data = listOf(KozmosTreeNode("a", "A"), KozmosTreeNode("b", "B"))
 
     private fun draw(divided: Boolean = false, bleed: Int = 0, band: Boolean? = null): DrawnPixels =
         paparazzi.drawn(frames) {

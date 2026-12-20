@@ -43,9 +43,9 @@ class KozmosChipSemanticsTest {
         val tree = paparazzi.readSemantics {
             KozmosMaterialTheme {
                 Column {
-                    KozmosChip("Trailing", Modifier, ChipVariant.Brand, ChipSize.Default,
+                    KozmosChip("Trailing", Modifier, KozmosChipVariant.Brand, KozmosChipSize.Default,
                         true, null, true, null, { ran += "remove trailing" }) { ran += "trailing" }
-                    KozmosChip("Positional", Modifier, ChipVariant.Neutral, ChipSize.Default,
+                    KozmosChip("Positional", Modifier, KozmosChipVariant.Neutral, KozmosChipSize.Default,
                         false, null, true, null, { ran += "remove positional" }, { ran += "positional" })
                 }
             }

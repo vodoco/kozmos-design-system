@@ -13,9 +13,9 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import com.kozmos.components.badge.BadgeSize
+import com.kozmos.components.badge.KozmosBadgeSize
 import com.kozmos.components.badge.KozmosBadge
-import com.kozmos.components.chip.ChipSize
+import com.kozmos.components.chip.KozmosChipSize
 import com.kozmos.components.chip.KozmosChip
 import com.kozmos.components.tag.KozmosTag
 import com.kozmos.components.dynamicisland.KozmosDynamicIsland
@@ -116,7 +116,7 @@ class KozmosConcentricEndsTest {
     @Test
     fun aChipsLeadingIconIsConcentricWithItsStart() {
         val wrong = mutableListOf<String>()
-        for ((size, height) in listOf(ChipSize.Sm to 28f, ChipSize.Default to 32f, ChipSize.Lg to 36f)) {
+        for ((size, height) in listOf(KozmosChipSize.Sm to 28f, KozmosChipSize.Default to 32f, KozmosChipSize.Lg to 36f)) {
             for (rtl in listOf(false, true)) {
                 val drawn = draw(rtl) {
                     KozmosChip(text = "Food", size = size, leadingIcon = {
@@ -133,7 +133,7 @@ class KozmosConcentricEndsTest {
     @Test
     fun aChipsRemoveIsConcentricWithItsEnd() {
         val wrong = mutableListOf<String>()
-        for ((size, height) in listOf(ChipSize.Sm to 28f, ChipSize.Default to 32f, ChipSize.Lg to 36f)) {
+        for ((size, height) in listOf(KozmosChipSize.Sm to 28f, KozmosChipSize.Default to 32f, KozmosChipSize.Lg to 36f)) {
             for (rtl in listOf(false, true)) {
                 val drawn = draw(rtl) { KozmosChip(text = "Open now", size = size, onRemove = {}) }
                 drawn.problem("$size${if (rtl) " rtl" else ""} chip remove", height, atEnd = true, rightToLeft = rtl, part = ink)
@@ -147,7 +147,7 @@ class KozmosConcentricEndsTest {
     @Test
     fun aBadgesCounterIsConcentricWithItsEnd() {
         val wrong = mutableListOf<String>()
-        for ((size, height) in listOf(BadgeSize.Sm to 28f, BadgeSize.Default to 32f, BadgeSize.Lg to 36f)) {
+        for ((size, height) in listOf(KozmosBadgeSize.Sm to 28f, KozmosBadgeSize.Default to 32f, KozmosBadgeSize.Lg to 36f)) {
             for (rtl in listOf(false, true)) {
                 val drawn = draw(rtl) { KozmosBadge(text = "Messages", size = size, counter = "3", showCounter = true) }
                 drawn.problem("$size${if (rtl) " rtl" else ""} badge counter", height, atEnd = true, rightToLeft = rtl, part = white)

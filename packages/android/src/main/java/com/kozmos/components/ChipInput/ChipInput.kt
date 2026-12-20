@@ -39,7 +39,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
-import com.kozmos.components.chip.ChipSize
+import com.kozmos.components.chip.KozmosChipSize
 import com.kozmos.components.chip.KozmosChip
 import com.kozmos.components.chip.KozmosChipGroup
 import com.kozmos.components.combobox.selectionFieldColors
@@ -243,7 +243,7 @@ fun KozmosChipInput(
                     values.forEach { entry ->
                         KozmosChip(
                             text = entry,
-                            size = ChipSize.Sm,
+                            size = KozmosChipSize.Sm,
                             selected = true,
                             enabled = !locked,
                             removeLabel = removeLabel(entry),

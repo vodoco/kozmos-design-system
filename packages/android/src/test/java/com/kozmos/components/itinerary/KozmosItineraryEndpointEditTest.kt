@@ -13,7 +13,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.kozmos.components.ReadNode
 import com.kozmos.components.ReadSemantics
-import com.kozmos.components.directionstep.DirectionType
+import com.kozmos.contracts.KozmosDirectionKind
 import com.kozmos.components.readSemantics
 import com.kozmos.components.semanticsPaparazzi
 import com.kozmos.components.themeprovider.KozmosMaterialTheme
@@ -34,8 +34,8 @@ class KozmosItineraryEndpointEditTest {
     @get:Rule val paparazzi = semanticsPaparazzi()
 
     private val steps = listOf(
-        KozmosItineraryStep("1", "Take Elevator down to First Floor", DirectionType.LiftDown),
-        KozmosItineraryStep("2", "Take Corridor to Garage B", DirectionType.Transition, isCurrent = true)
+        KozmosItineraryStep("1", "Take Elevator down to First Floor", KozmosDirectionKind.LiftDown),
+        KozmosItineraryStep("2", "Take Corridor to Garage B", KozmosDirectionKind.Transition, isCurrent = true)
     )
     private val longName = "International arrivals reception and passenger assistance desk, North Terminal"
 

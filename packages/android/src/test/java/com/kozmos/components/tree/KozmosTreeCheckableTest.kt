@@ -37,13 +37,13 @@ class KozmosTreeCheckableTest {
     @get:Rule val paparazzi = semanticsPaparazzi()
 
     private val clients = listOf(
-        TreeNode("acme", "Acme", listOf(TreeNode("acme-hq", "Acme HQ"), TreeNode("acme-lab", "Acme Lab"))),
-        TreeNode(
+        KozmosTreeNode("acme", "Acme", listOf(KozmosTreeNode("acme-hq", "Acme HQ"), KozmosTreeNode("acme-lab", "Acme Lab"))),
+        KozmosTreeNode(
             "globex", "Globex",
-            listOf(TreeNode("globex-places", "Places", listOf(TreeNode("globex-east", "Globex East")), section = true))
+            listOf(KozmosTreeNode("globex-places", "Places", listOf(KozmosTreeNode("globex-east", "Globex East")), section = true))
         ),
-        TreeNode("initech", "Initech"),
-        TreeNode("old", "Old", disabled = true)
+        KozmosTreeNode("initech", "Initech"),
+        KozmosTreeNode("old", "Old", disabled = true)
     )
 
     private var checked by mutableStateOf(emptySet<String>())

@@ -27,7 +27,7 @@ final class RoutePresenterTests: XCTestCase {
     }
 
     func testTheSDKsMessageTypesMapOntoTheDirections() {
-        let expectations: [(Int, DirectionType)] = [
+        let expectations: [(Int, KozmosDirectionKind)] = [
             (0, .straight), (1, .straight), (16, .straight), (17, .straight), (5, .turnBack),
             (3, .left), (6, .left), (4, .right), (7, .right),
             (2, .destination), (13, .destination), (14, .destination), (18, .destination),

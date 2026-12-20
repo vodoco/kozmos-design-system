@@ -35,6 +35,7 @@ public struct KozmosMapControlsGroup: View {
     private let stepFreeOnLabel: String
     private let stepFreeOffLabel: String
     private let stepFreeIcon: Image?
+    private let label: String
 
     /// - Parameters:
     ///   - zoomInLabel: What each control is called, for a visitor who cannot
@@ -82,6 +83,9 @@ public struct KozmosMapControlsGroup: View {
     ///   - stepFree: Whether the route is step-free now. Set it once the route
     ///     it describes is the one on the map — a control that says "On" over a
     ///     route with stairs is worse than one that is a moment late.
+    ///   - label: The group's name, "Map controls" by default, as React's
+    ///     `label` names its `role="group"` (decision 271): the controls are
+    ///     one container of that name.
     public init(
         compassBearing: Double = 0,
         onZoomIn: (() -> Void)? = nil,
@@ -105,7 +109,8 @@ public struct KozmosMapControlsGroup: View {
         stepFreeLabel: String = "Step-free",
         stepFreeOnLabel: String = "On",
         stepFreeOffLabel: String = "Off",
-        stepFreeIcon: Image? = nil
+        stepFreeIcon: Image? = nil,
+        label: String = "Map controls"
     ) {
         self.compassBearing = compassBearing
         self.onZoomIn = onZoomIn
@@ -130,6 +135,7 @@ public struct KozmosMapControlsGroup: View {
         self.stepFreeOnLabel = stepFreeOnLabel
         self.stepFreeOffLabel = stepFreeOffLabel
         self.stepFreeIcon = stepFreeIcon
+        self.label = label
     }
 
     public var body: some View {
@@ -210,6 +216,9 @@ public struct KozmosMapControlsGroup: View {
                 .id(control.kind)
             }
         }
+        // One group named by `label`, as React's `role="group"` is
+        // (decision 271).
+        .kozmosNamedRegion(label)
     }
 
     /// The page's own surface, opaque, as the SDK's is. It was 88% of it.

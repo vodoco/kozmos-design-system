@@ -9,7 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.cash.paparazzi.DeviceConfig
 import app.cash.paparazzi.Paparazzi
-import com.kozmos.components.directionstep.DirectionType
+import com.kozmos.contracts.KozmosDirectionKind
 import com.kozmos.components.themeprovider.KozmosMaterialTheme
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.tokens.LocalKozmosUseDarkTokens
@@ -40,7 +40,7 @@ class KozmosManoeuvreCardSizePaparazziTest {
                     Box {
                     Box(Modifier.background(KozmosThemeTokens.semanticsSurface0).padding(16.dp).width(width.dp)) {
                         KozmosManoeuvreCard(
-                            type = DirectionType.Right,
+                            type = KozmosDirectionKind.Right,
                             instruction = "Turn right at the lifts towards Gate 12",
                             detail = "40 m · Level 1",
                             expanded = false,

@@ -6,7 +6,7 @@ import com.figma.code.connect.FigmaConnect
 import com.figma.code.connect.FigmaProperty
 import com.figma.code.connect.FigmaType
 
-// GAP-151: a section heading, as Compose's TreeSectionRow. Count Text is a
+// GAP-151: a section heading, as Compose's KozmosTreeSectionRow. Count Text is a
 // sample in the design; in code the count is the product's number.
 @FigmaConnect("https://figma.com/design/Yj4O8p6Y9h2Sa9zJVoAiVY?node-id=2416-21301")
 class KozmosTreeSectionConnect {
@@ -34,7 +34,7 @@ class KozmosTreeSectionConnect {
 
     @Composable
     fun ComponentExample() {
-        TreeSectionRow(
+        KozmosTreeSectionRow(
             name = name,
             // "3,257" reads as 3257; words that are no number draw no count.
             count = if (showCount) countText.filterNot { it in ",. '\u00A0\u202F" }.toIntOrNull() else null,

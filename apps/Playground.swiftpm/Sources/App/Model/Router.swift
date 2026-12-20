@@ -5,7 +5,7 @@ import Kozmos
 /// the point the walker reaches once it is done.
 struct RouteStep: Identifiable, Equatable {
     let id: Int
-    let type: DirectionType
+    let type: KozmosDirectionKind
     let instruction: String
     /// Nil for a step that covers no ground, such as riding the lift.
     let distanceMetres: Double?
@@ -67,7 +67,7 @@ enum VenueRouter {
 
     /// Plan Y grows downwards, so a positive cross product is a turn to the
     /// walker's right.
-    private static func turn(_ previous: CGPoint, _ vertex: CGPoint, _ next: CGPoint) -> DirectionType {
+    private static func turn(_ previous: CGPoint, _ vertex: CGPoint, _ next: CGPoint) -> KozmosDirectionKind {
         let incoming = CGPoint(x: vertex.x - previous.x, y: vertex.y - previous.y)
         let outgoing = CGPoint(x: next.x - vertex.x, y: next.y - vertex.y)
         let cross = incoming.x * outgoing.y - incoming.y * outgoing.x
@@ -142,7 +142,7 @@ enum VenueRouter {
                     continue
                 }
 
-                let type: DirectionType
+                let type: KozmosDirectionKind
                 let instruction: String
                 if index == 0 {
                     type = .straight

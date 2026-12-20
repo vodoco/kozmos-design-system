@@ -116,7 +116,14 @@ data class KozmosDrawerContent(
     val side: KozmosDrawerSide = KozmosDrawerSide.Right,
     val showCloseButton: Boolean = true,
     val placement: KozmosDrawerPlacement = KozmosDrawerPlacement.Fixed,
-    val closeLabel: String = KozmosDrawerCloseLabel
+    val closeLabel: String = KozmosDrawerCloseLabel,
+    /**
+     * False refuses every dismissal but the drawer's own (decision 273): back,
+     * which TalkBack's back gesture sends, and a tap
+     * on the scrim leave a fixed drawer open; its close and the caller's
+     * state still close it.
+     */
+    val dismissible: Boolean = true
 )
 
 @Composable
@@ -136,6 +143,12 @@ fun KozmosDrawer(
      * must be last; the signature without it is kept below.
      */
     closeLabel: String = KozmosDrawerCloseLabel,
+    /**
+     * False: back and a tap on the scrim leave a fixed drawer open, and only
+     * its close and the caller's state close it (decision 273). Before the
+     * lambdas, as `closeLabel`; the signature without it is kept below.
+     */
+    dismissible: Boolean = true,
     drawerContent: @Composable ColumnScope.() -> Unit,
     content: @Composable () -> Unit
 ) {
@@ -156,12 +169,14 @@ fun KozmosDrawer(
             Dialog(
                 onDismissRequest = onDismissRequest,
                 properties = DialogProperties(
+                    dismissOnBackPress = dismissible,
+                    dismissOnClickOutside = dismissible,
                     usePlatformDefaultWidth = false,
                     decorFitsSystemWindows = false
                 )
             ) {
                 KozmosDrawerWindowKeepsItsLook()
-                KozmosFixedDrawerLayer(side, showCloseButton, label, closeLabel, onDismissRequest, drawerContent)
+                KozmosFixedDrawerLayer(side, showCloseButton, label, closeLabel, onDismissRequest, dismissible, drawerContent)
             }
         }
     }
@@ -195,6 +210,7 @@ internal fun KozmosFixedDrawerLayer(
     label: String?,
     closeLabel: String,
     onDismissRequest: () -> Unit,
+    dismissible: Boolean = true,
     drawerContent: @Composable ColumnScope.() -> Unit
 ) {
     Box(modifier = Modifier.fillMaxSize()) {
@@ -202,14 +218,24 @@ internal fun KozmosFixedDrawerLayer(
             modifier = Modifier
                 .fillMaxSize()
                 .background(KozmosThemeTokens.semanticsOverlayScrim)
-                // A named action, as the close is: TalkBack reads "Close
-                // drawer, button", not an unnamed node the size of the
-                // screen.
-                .semantics { contentDescription = closeLabel }
-                .clickable(
-                    onClickLabel = closeLabel,
-                    role = Role.Button,
-                    onClick = onDismissRequest
+                .then(
+                    if (dismissible) {
+                        // A named action, as the close is: TalkBack reads
+                        // "Close drawer, button", not an unnamed node the
+                        // size of the screen.
+                        Modifier
+                            .semantics { contentDescription = closeLabel }
+                            .clickable(
+                                onClickLabel = closeLabel,
+                                role = Role.Button,
+                                onClick = onDismissRequest
+                            )
+                    } else {
+                        // Refused (decision 273): the scrim closes nothing,
+                        // so it is no button. The drawer's window covers the
+                        // page, so a tap on it reaches nothing under it.
+                        Modifier
+                    }
                 )
         )
 
@@ -256,6 +282,8 @@ fun KozmosDrawer(
     placement: KozmosDrawerPlacement = KozmosDrawerPlacement.Fixed,
     /** The close's name, and a fixed drawer's scrim's: "Close drawer" by default (GAP-372). */
     closeLabel: String = KozmosDrawerCloseLabel,
+    /** False: back and the scrim leave a fixed drawer open (decision 273). */
+    dismissible: Boolean = true,
     content: @Composable () -> Unit
 ) {
     KozmosDrawer(
@@ -268,7 +296,8 @@ fun KozmosDrawer(
             side = side,
             showCloseButton = showCloseButton,
             placement = placement,
-            closeLabel = closeLabel
+            closeLabel = closeLabel,
+            dismissible = dismissible
         ),
         modifier = modifier,
         screenContent = content
@@ -294,8 +323,9 @@ fun KozmosDrawer(
         placement = content.placement,
         label = content.title,
         closeLabel = content.closeLabel,
+        dismissible = content.dismissible,
         drawerContent = {
-            DrawerHeader(
+            KozmosDrawerHeader(
                 title = content.title,
                 description = content.description,
                 showCloseButton = content.showCloseButton && content.placement == KozmosDrawerPlacement.Inline,
@@ -313,6 +343,66 @@ fun KozmosDrawer(
         content = screenContent
     )
 }
+
+/**
+ * The signature before `dismissible` (decision 273), kept for positional
+ * calls: `dismissible` sits before the lambdas, so a call that passed
+ * `drawerContent` by position after `closeLabel` would otherwise not compile.
+ */
+@Composable
+fun KozmosDrawer(
+    open: Boolean,
+    onDismissRequest: () -> Unit,
+    modifier: Modifier,
+    side: KozmosDrawerSide,
+    showCloseButton: Boolean,
+    placement: KozmosDrawerPlacement,
+    label: String?,
+    closeLabel: String,
+    drawerContent: @Composable ColumnScope.() -> Unit,
+    content: @Composable () -> Unit
+) = KozmosDrawer(
+    open = open,
+    onDismissRequest = onDismissRequest,
+    modifier = modifier,
+    side = side,
+    showCloseButton = showCloseButton,
+    placement = placement,
+    label = label,
+    closeLabel = closeLabel,
+    dismissible = true,
+    drawerContent = drawerContent,
+    content = content
+)
+
+/** The title signature before `dismissible` (decision 273), kept for positional calls. */
+@Composable
+fun KozmosDrawer(
+    open: Boolean,
+    onDismissRequest: () -> Unit,
+    title: String,
+    modifier: Modifier,
+    description: String?,
+    bodyText: String?,
+    side: KozmosDrawerSide,
+    showCloseButton: Boolean,
+    placement: KozmosDrawerPlacement,
+    closeLabel: String,
+    content: @Composable () -> Unit
+) = KozmosDrawer(
+    open = open,
+    onDismissRequest = onDismissRequest,
+    title = title,
+    modifier = modifier,
+    description = description,
+    bodyText = bodyText,
+    side = side,
+    showCloseButton = showCloseButton,
+    placement = placement,
+    closeLabel = closeLabel,
+    dismissible = true,
+    content = content
+)
 
 /**
  * The signature before `closeLabel` (GAP-372), kept for positional calls:
@@ -422,7 +512,7 @@ fun KozmosDrawer(
 )
 
 @Composable
-fun DrawerHeader(
+fun KozmosDrawerHeader(
     title: String,
     description: String? = null,
     showCloseButton: Boolean = true,
@@ -451,6 +541,20 @@ fun DrawerHeader(
         }
     }
 }
+
+/** The drawer header's name before decision 274, kept for one minor release. */
+@Deprecated(
+    "Renamed KozmosDrawerHeader (decision 274)",
+    ReplaceWith("KozmosDrawerHeader(title, description, showCloseButton, onDismissRequest, closeLabel)")
+)
+@Composable
+fun DrawerHeader(
+    title: String,
+    description: String? = null,
+    showCloseButton: Boolean = true,
+    onDismissRequest: (() -> Unit)? = null,
+    closeLabel: String = KozmosDrawerCloseLabel
+) = KozmosDrawerHeader(title, description, showCloseButton, onDismissRequest, closeLabel)
 
 /**
  * Drawer's and Dialog's close, one on every platform (decision 251,

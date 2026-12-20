@@ -725,6 +725,155 @@ final class InteractionTests: XCTestCase {
         XCTAssertFalse(app.otherElements["Map corner controls"].exists)
     }
 
+    /// Decision 271 (GAP-472): the parts React names a region or group in
+    /// name one container each, by React's default words, and each child in
+    /// it is still its own element, with its own action. A container that
+    /// scrolls (the tree, the action strip) is a scroll view named so; the
+    /// rest are elements of no type.
+    private func region(_ name: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", name)).firstMatch
+    }
+
+    private func assertRegion(_ name: String, _ types: [XCUIElement.ElementType] = [.other],
+                              file: StaticString = #filePath, line: UInt = #line) {
+        let found = region(name)
+        XCTAssertTrue(found.exists, "no element is named \(name)", file: file, line: line)
+        XCTAssertTrue(types.contains(found.elementType), "\(name) is a \(found.elementType.rawValue), not a container",
+                      file: file, line: line)
+    }
+
+    func testThePartsNameTheRegionsReactNames() {
+        launch("named-regions")
+        for name in ["Main navigation", "Map controls", "pagination"] { assertRegion(name) }
+        assertRegion("Tree", [.other, .scrollView, .table, .collectionView])
+        region("Main navigation").buttons["Maps"].tap()
+        region("Map controls").buttons["Zoom in"].tap()
+        region("pagination").buttons["1"].tap()
+        received("maps|zoom in|page 1")
+        XCTAssertTrue(region("Tree").staticTexts["Atrium"].exists, "the tree's row is not in it")
+    }
+
+    func testTheMapPartsNameTheRegionsReactNames() {
+        launch("named-regions-map")
+        for name in ["Map", "Itinerary"] { assertRegion(name) }
+        assertRegion("Place actions", [.other, .scrollView])
+        region("Map").buttons["Floor 1"].tap()
+        region("Itinerary").buttons["Step one"].tap()
+        region("Place actions").buttons["Go"].tap()
+        received("floor|step|navigate cafe")
+    }
+
+    /// Decision 273 (GAP-476): an overlay given `dismissible: false` stays
+    /// open on its scrim, a drag down or a tap outside, and its own close
+    /// still closes it; the same press closes the same overlay left
+    /// dismissible, so a press that reached nothing proves nothing. A tap on
+    /// the scrim's top, clear of the panel.
+    private func tapAbove(_ x: CGFloat = 0.5) {
+        app.coordinate(withNormalizedOffset: CGVector(dx: x, dy: 0.12)).tap()
+    }
+
+    func testARefusedDialogStaysOpenOnItsScrimAndClosesFromItsClose() {
+        launch("overlays-refused")
+        let title = app.staticTexts["Leave the route?"]
+        app.buttons["Open dismissible dialog"].tap()
+        XCTAssertTrue(title.waitForExistence(timeout: 3))
+        tapAbove()
+        XCTAssertTrue(title.waitForNonExistence(timeout: 2), "the tap on the scrim did not close a dismissible dialog: it reached nothing")
+        app.buttons["Open dialog"].tap()
+        XCTAssertTrue(title.waitForExistence(timeout: 3))
+        tapAbove()
+        XCTAssertTrue(title.exists, "a tap on the scrim closed a dialog that refuses it")
+        app.buttons["Close dialog"].tap()
+        XCTAssertFalse(title.waitForExistence(timeout: 1), "its close did not close it")
+    }
+
+    func testARefusedDrawerStaysOpenOnItsScrimAndClosesFromItsClose() {
+        launch("overlays-refused")
+        let levels = app.staticTexts["Levels"]
+        // The scrim above the bottom drawer, inside the fixture's frame: a
+        // fixed drawer covers its parent's region, not the screen round it.
+        let scrim = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2))
+        app.buttons["Open dismissible drawer"].tap()
+        XCTAssertTrue(levels.waitForExistence(timeout: 3))
+        scrim.tap()
+        XCTAssertTrue(levels.waitForNonExistence(timeout: 2), "the tap on the scrim did not close a dismissible drawer: it reached nothing")
+        app.buttons["Open drawer"].tap()
+        XCTAssertTrue(levels.waitForExistence(timeout: 3))
+        scrim.tap()
+        XCTAssertTrue(levels.exists, "a tap on the scrim closed a drawer that refuses it")
+        app.buttons["Close drawer"].tap()
+        XCTAssertFalse(levels.waitForExistence(timeout: 1), "its close did not close it")
+    }
+
+    /// A drag down from the sheet's words to the screen's foot: far enough
+    /// to close a sheet that may be closed, which a swipe over the words alone
+    /// is not.
+    private func dragSheetDown(_ body: XCUIElement) {
+        body.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(
+            forDuration: 0.05,
+            thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.98)),
+            withVelocity: .fast,
+            thenHoldForDuration: 0
+        )
+    }
+
+    /// A sheet opened by `button` stays up on a drag down and a tap above.
+    private func assertSheetHolds(_ button: String, _ what: String) {
+        app.buttons[button].tap()
+        let body = app.staticTexts["Sheet body"]
+        XCTAssertTrue(body.waitForExistence(timeout: 3))
+        dragSheetDown(body)
+        XCTAssertTrue(body.waitForExistence(timeout: 2), "a drag down closed \(what)")
+        tapAbove()
+        XCTAssertTrue(body.waitForExistence(timeout: 2), "a tap above closed \(what)")
+        app.buttons["Close sheet"].tap()
+        XCTAssertTrue(body.waitForNonExistence(timeout: 2), "its close did not close \(what)")
+    }
+
+    func testARefusedSheetStaysUpOnADragDownAndATapAbove() {
+        launch("overlays-refused")
+        let body = app.staticTexts["Sheet body"]
+        app.buttons["Open dismissible sheet"].tap()
+        XCTAssertTrue(body.waitForExistence(timeout: 3))
+        dragSheetDown(body)
+        XCTAssertTrue(body.waitForNonExistence(timeout: 2), "a drag down did not close a dismissible sheet: it reached nothing")
+        app.buttons["Open dismissible sheet"].tap()
+        XCTAssertTrue(body.waitForExistence(timeout: 3))
+        tapAbove()
+        XCTAssertTrue(body.waitForNonExistence(timeout: 2), "a tap above did not close a dismissible sheet: it reached nothing")
+        assertSheetHolds("Open sheet", "a sheet that refuses it")
+    }
+
+    func testARefusedPopoverStaysOpenOnATapOutside() {
+        launch("overlays-refused")
+        let body = app.staticTexts["Popover body"]
+        app.buttons["Open dismissible popover"].tap()
+        XCTAssertTrue(body.waitForExistence(timeout: 3))
+        tapAbove()
+        XCTAssertTrue(body.waitForNonExistence(timeout: 2), "a tap outside did not close a dismissible popover: it reached nothing")
+        app.buttons["Open popover"].tap()
+        XCTAssertTrue(body.waitForExistence(timeout: 3))
+        tapAbove()
+        XCTAssertTrue(body.waitForExistence(timeout: 2), "a tap outside closed a popover that refuses it")
+        app.buttons["Close popover"].tap()
+        XCTAssertFalse(body.waitForExistence(timeout: 2), "its close did not close it")
+    }
+
+    /// A dismissible sheet or popover writes no refusal of its own over the
+    /// caller's: content that holds itself with
+    /// `interactiveDismissDisabled(true)` stays up.
+    func testACallersOwnRefusalHoldsInADismissibleSheetAndPopover() {
+        launch("overlays-refused")
+        assertSheetHolds("Open sheet holding itself", "a dismissible sheet whose content holds it")
+        let body = app.staticTexts["Popover body"]
+        app.buttons["Open popover holding itself"].tap()
+        XCTAssertTrue(body.waitForExistence(timeout: 3))
+        tapAbove()
+        XCTAssertTrue(body.waitForExistence(timeout: 2), "a tap outside closed a dismissible popover whose content holds it")
+        app.buttons["Close popover"].tap()
+        XCTAssertTrue(body.waitForNonExistence(timeout: 2), "its close did not close it")
+    }
+
     func testResultActionsHaveAtLeast44PointTargets() {
         launch("result-action-targets")
         for name in ["Go", "Details", "Order ahead"] {

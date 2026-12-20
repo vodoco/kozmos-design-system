@@ -6,17 +6,17 @@ public struct KozmosItineraryStep: Identifiable, Hashable, Sendable {
     public let id: String
     public let instructionParts: [KozmosInstructionPart]
     public var instruction: String { instructionParts.map(\.text).joined() }
-    public let type: DirectionType
+    public let type: KozmosDirectionKind
     public let isCurrent: Bool
     /// Localized estimates for this step, not actual journey totals.
     public let distance: String?
     public let duration: String?
 
-    public init(id: String, instruction: String, type: DirectionType, isCurrent: Bool = false, distance: String? = nil, duration: String? = nil) {
+    public init(id: String, instruction: String, type: KozmosDirectionKind, isCurrent: Bool = false, distance: String? = nil, duration: String? = nil) {
         self.init(id: id, instruction: [KozmosInstructionPart(text: instruction)], type: type, isCurrent: isCurrent, distance: distance, duration: duration)
     }
 
-    public init(id: String, instruction: [KozmosInstructionPart], type: DirectionType, isCurrent: Bool = false, distance: String? = nil, duration: String? = nil) {
+    public init(id: String, instruction: [KozmosInstructionPart], type: KozmosDirectionKind, isCurrent: Bool = false, distance: String? = nil, duration: String? = nil) {
         self.id = id
         self.instructionParts = instruction
         self.type = type

@@ -4,21 +4,46 @@ public struct KozmosBottomSheetModifier<SheetContent: View>: ViewModifier {
     @Binding var isPresented: Bool
     let detents: Set<PresentationDetent>
     let dragIndicator: Visibility
-    let interactiveDismissDisabled: Bool
+    /// False refuses every dismissal but the caller's own (decision 273): a
+    /// drag down and a tap outside leave the sheet open, as the system's
+    /// `interactiveDismissDisabled` does, and the caller's `isPresented`
+    /// still closes it. True writes nothing, so a caller's own
+    /// `interactiveDismissDisabled` in the content still holds.
+    let dismissible: Bool
     let sheetContent: SheetContent
 
     public init(
         isPresented: Binding<Bool>,
         detents: Set<PresentationDetent> = [.medium, .large],
         dragIndicator: Visibility = .visible,
-        interactiveDismissDisabled: Bool = false,
+        dismissible: Bool = true,
         @ViewBuilder content: () -> SheetContent
     ) {
         self._isPresented = isPresented
         self.detents = detents
         self.dragIndicator = dragIndicator
-        self.interactiveDismissDisabled = interactiveDismissDisabled
+        self.dismissible = dismissible
         self.sheetContent = content()
+    }
+
+    /// The sheet's refusal by its old name: `interactiveDismissDisabled:
+    /// true` is `dismissible: false`, the name Dialog, Drawer and Popover
+    /// share (decision 273). Kept for one minor release.
+    @available(*, deprecated, message: "Use dismissible: false (decision 273)")
+    public init(
+        isPresented: Binding<Bool>,
+        detents: Set<PresentationDetent> = [.medium, .large],
+        dragIndicator: Visibility = .visible,
+        interactiveDismissDisabled: Bool,
+        @ViewBuilder content: () -> SheetContent
+    ) {
+        self.init(
+            isPresented: isPresented,
+            detents: detents,
+            dragIndicator: dragIndicator,
+            dismissible: !interactiveDismissDisabled,
+            content: content
+        )
     }
 
     public func body(content host: Content) -> some View {
@@ -28,7 +53,7 @@ public struct KozmosBottomSheetModifier<SheetContent: View>: ViewModifier {
                 .background(KozmosColors.primitivesColorsBackground0)
                 .presentationDetents(detents)
                 .presentationDragIndicator(dragIndicator)
-                .interactiveDismissDisabled(interactiveDismissDisabled)
+                .kozmosRefusesInteractiveDismiss(!dismissible)
         }
     }
 }
@@ -37,21 +62,43 @@ public struct KozmosBottomSheet<SheetContent: View>: View {
     @Binding var isPresented: Bool
     let detents: Set<PresentationDetent>
     let dragIndicator: Visibility
-    let interactiveDismissDisabled: Bool
+    let dismissible: Bool
     let sheetContent: SheetContent
 
+    /// - Parameter dismissible: false refuses every dismissal but the
+    ///   caller's own: a drag down and a tap outside leave the sheet open
+    ///   (decision 273).
     public init(
         isPresented: Binding<Bool>,
         detents: Set<PresentationDetent> = [.medium, .large],
         dragIndicator: Visibility = .visible,
-        interactiveDismissDisabled: Bool = false,
+        dismissible: Bool = true,
         @ViewBuilder content: () -> SheetContent
     ) {
         self._isPresented = isPresented
         self.detents = detents
         self.dragIndicator = dragIndicator
-        self.interactiveDismissDisabled = interactiveDismissDisabled
+        self.dismissible = dismissible
         self.sheetContent = content()
+    }
+
+    /// `interactiveDismissDisabled: true` is `dismissible: false` (decision
+    /// 273). Kept for one minor release.
+    @available(*, deprecated, message: "Use dismissible: false (decision 273)")
+    public init(
+        isPresented: Binding<Bool>,
+        detents: Set<PresentationDetent> = [.medium, .large],
+        dragIndicator: Visibility = .visible,
+        interactiveDismissDisabled: Bool,
+        @ViewBuilder content: () -> SheetContent
+    ) {
+        self.init(
+            isPresented: isPresented,
+            detents: detents,
+            dragIndicator: dragIndicator,
+            dismissible: !interactiveDismissDisabled,
+            content: content
+        )
     }
 
     public var body: some View {
@@ -63,7 +110,7 @@ public struct KozmosBottomSheet<SheetContent: View>: View {
                     isPresented: $isPresented,
                     detents: detents,
                     dragIndicator: dragIndicator,
-                    interactiveDismissDisabled: interactiveDismissDisabled
+                    dismissible: dismissible
                 ) {
                     sheetContent
                 }
@@ -76,7 +123,7 @@ public extension View {
         isPresented: Binding<Bool>,
         detents: Set<PresentationDetent> = [.medium, .large],
         dragIndicator: Visibility = .visible,
-        interactiveDismissDisabled: Bool = false,
+        dismissible: Bool = true,
         @ViewBuilder content: () -> SheetContent
     ) -> some View {
         modifier(
@@ -84,9 +131,28 @@ public extension View {
                 isPresented: isPresented,
                 detents: detents,
                 dragIndicator: dragIndicator,
-                interactiveDismissDisabled: interactiveDismissDisabled,
+                dismissible: dismissible,
                 content: content
             )
+        )
+    }
+
+    /// `interactiveDismissDisabled: true` is `dismissible: false` (decision
+    /// 273). Kept for one minor release.
+    @available(*, deprecated, message: "Use dismissible: false (decision 273)")
+    func kozmosBottomSheet<SheetContent: View>(
+        isPresented: Binding<Bool>,
+        detents: Set<PresentationDetent> = [.medium, .large],
+        dragIndicator: Visibility = .visible,
+        interactiveDismissDisabled: Bool,
+        @ViewBuilder content: () -> SheetContent
+    ) -> some View {
+        kozmosBottomSheet(
+            isPresented: isPresented,
+            detents: detents,
+            dragIndicator: dragIndicator,
+            dismissible: !interactiveDismissDisabled,
+            content: content
         )
     }
 }

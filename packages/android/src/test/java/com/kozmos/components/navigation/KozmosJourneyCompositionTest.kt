@@ -5,7 +5,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import com.kozmos.components.arrivalpanel.KozmosArrivalPanel
 import com.kozmos.components.button.KozmosButton
-import com.kozmos.components.directionstep.DirectionType
+import com.kozmos.contracts.KozmosDirectionKind
 import com.kozmos.components.routepreviewpanel.KozmosRoutePreviewPanel
 import com.kozmos.components.routeprogressrail.KozmosRouteProgressRail
 import com.kozmos.components.routesetuppanel.KozmosRouteSetupPanel
@@ -36,7 +36,7 @@ class KozmosJourneyCompositionTest {
                 "preview" -> KozmosRoutePreviewPanel("Gallery", listOf(KozmosRouteOptionPresentation("route-1", "Step-free", 360.0, "6 min", 220.0, "220 m", KozmosRoutePreference.StepFree, selected = true)),
                     KozmosRouteReadiness.Ready, "Back", "Start navigation", {}, { phase = "setup" }, { phase = "navigating" })
                 "navigating" -> {
-                    KozmosRouteProgressRail(progress = progress, type = DirectionType.LiftUp, label = "Journey progress")
+                    KozmosRouteProgressRail(progress = progress, type = KozmosDirectionKind.LiftUp, label = "Journey progress")
                     KozmosButton(onClick = { progress = 1f }) { Text("Report 100 percent") }
                     KozmosButton(onClick = { phase = "arrived" }) { Text("Confirm arrival") }
                 }

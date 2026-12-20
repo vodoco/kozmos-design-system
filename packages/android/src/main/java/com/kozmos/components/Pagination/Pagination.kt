@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.tokens.KozmosDimensions
+import com.kozmos.components.kozmosNamedRegion
 
 /**
  * The pagination's parts in a row that wraps, as React's `flex flex-row
@@ -55,9 +56,12 @@ import com.kozmos.tokens.KozmosDimensions
 @Composable
 fun KozmosPagination(
     modifier: Modifier = Modifier,
+    // The navigation's name, as React's `aria-label` names its `<nav>`
+    // (decision 271). Before the content, as a trailing lambda must be last.
+    label: String = "pagination",
     content: @Composable RowScope.() -> Unit
 ) {
-    Layout(content = { PaginationRowScope.content() }, modifier = modifier) { measurables, constraints ->
+    Layout(content = { PaginationRowScope.content() }, modifier = modifier.kozmosNamedRegion(label)) { measurables, constraints ->
         val lineGap = KozmosDimensions.primitivesLayoutSpacing50.roundToPx()
         val loose = constraints.copy(minWidth = 0, minHeight = 0)
         val placeables = measurables.map { it.measure(loose) }
@@ -91,6 +95,17 @@ fun KozmosPagination(
         }
     }
 }
+
+/**
+ * The signature before `label` (decision 271), kept for a call that passes
+ * the content by position inside the parentheses. Every parameter is
+ * required here, so only such a call comes here.
+ */
+@Composable
+fun KozmosPagination(
+    modifier: Modifier,
+    content: @Composable RowScope.() -> Unit
+) = KozmosPagination(modifier, "pagination", content)
 
 /** The pagination's [RowScope]: its parts are placed by the wrapping row, so these change nothing. */
 private object PaginationRowScope : RowScope {

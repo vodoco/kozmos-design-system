@@ -18,10 +18,10 @@ class KozmosSegmentedControlConnect {
     val item3Text: String = "Activity"
 
     @FigmaProperty(FigmaType.Enum, "Size")
-    val size: SegmentedControlSize = Figma.mapping(
-        "Small" to SegmentedControlSize.Sm,
-        "Default" to SegmentedControlSize.Default,
-        "Large" to SegmentedControlSize.Lg
+    val size: KozmosSegmentedControlSize = Figma.mapping(
+        "Small" to KozmosSegmentedControlSize.Sm,
+        "Default" to KozmosSegmentedControlSize.Default,
+        "Large" to KozmosSegmentedControlSize.Lg
     )
 
     @FigmaProperty(FigmaType.Enum, "Active")

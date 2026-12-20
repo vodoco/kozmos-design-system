@@ -12,8 +12,8 @@ import XCTest
 final class KozmosTreeDividedTests: XCTestCase {
     private let size = CGSize(width: 400, height: 400)
     private static let nodes = [
-        Node(value: "Main building", children: [Node(value: "Ground floor"), Node(value: "First floor")]),
-        Node(value: "Car park"),
+        KozmosTreeNode(value: "Main building", children: [KozmosTreeNode(value: "Ground floor"), KozmosTreeNode(value: "First floor")]),
+        KozmosTreeNode(value: "Car park"),
     ]
 
     /// semanticsBorderSubtle, #C7CAD1 in light.
@@ -95,10 +95,10 @@ final class KozmosTreeDividedTests: XCTestCase {
     /// the first two, two rows and their strokes.
     @MainActor func testNoStrokeUnderASelectedRow() async throws {
         let nodes = [
-            Node(id: "main", value: "Main building", children: [
-                Node(id: "ground", value: "Ground floor"), Node(id: "first", value: "First floor"),
+            KozmosTreeNode(id: "main", value: "Main building", children: [
+                KozmosTreeNode(id: "ground", value: "Ground floor"), KozmosTreeNode(id: "first", value: "First floor"),
             ]),
-            Node(id: "park", value: "Car park"),
+            KozmosTreeNode(id: "park", value: "Car park"),
         ]
         for rowFill in [KozmosTreeRowFill.inset, .band] {
             let view = KozmosTree(nodes: nodes, divided: true, bleed: 0, selection: .constant(["ground"]),
@@ -129,7 +129,7 @@ final class KozmosTreeDividedTests: XCTestCase {
         XCTAssertEqual(open, ["Main building", "Ground floor", "First floor", "Car park"])
         let closed = KozmosTree.dividedRows(Self.nodes, expanded: []).map(\.node.value)
         XCTAssertEqual(closed, ["Main building", "Car park"])
-        let rebuilt = [Node(value: "Main building", children: [Node(value: "Ground floor")])]
+        let rebuilt = [KozmosTreeNode(value: "Main building", children: [KozmosTreeNode(value: "Ground floor")])]
         XCTAssertEqual(KozmosTree.dividedRows(rebuilt, expanded: [[0]]).count, 2, "a rebuilt node lost its open state")
     }
 
@@ -137,12 +137,12 @@ final class KozmosTreeDividedTests: XCTestCase {
     /// row is read on its own: the tree's scroll view gives the walk no
     /// elements in a unit test.
     @MainActor func testAParentRowSaysWhetherItIsOpen() async throws {
-        let parent = Node(value: "Main building", children: [Node(value: "Ground floor")])
+        let parent = KozmosTreeNode(value: "Main building", children: [KozmosTreeNode(value: "Ground floor")])
         let rows = VStack(spacing: 0) {
             KozmosTreeDividedRow(node: parent, depth: 0, isParent: true, open: true, density: .default, bleed: 0) {}
-            KozmosTreeDividedRow(node: Node(value: "Car park", children: [Node(value: "P1")]), depth: 0, isParent: true,
+            KozmosTreeDividedRow(node: KozmosTreeNode(value: "Car park", children: [KozmosTreeNode(value: "P1")]), depth: 0, isParent: true,
                                  open: false, density: .default, bleed: 0) {}
-            KozmosTreeDividedRow(node: Node(value: "Lobby"), depth: 1, isParent: false, open: false, density: .default, bleed: 0) {}
+            KozmosTreeDividedRow(node: KozmosTreeNode(value: "Lobby"), depth: 1, isParent: false, open: false, density: .default, bleed: 0) {}
         }
         try await inspectAccessibility(rows, size: size) { window in
             let elements = accessibilityElements(window)

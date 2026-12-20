@@ -18,13 +18,19 @@ public enum KozmosMapViewVariant: Equatable, Sendable, CaseIterable {
 /// is drawn in it is clipped to it.
 public struct KozmosMapView<Content: View>: View {
     let variant: KozmosMapViewVariant
+    let mapLabel: String
     let content: () -> Content
 
+    /// - Parameter mapLabel: The map's name, "Map" by default, as React's
+    ///   `mapLabel` names its region (decision 271): the map and what is
+    ///   drawn in it are one container of that name.
     public init(
         variant: KozmosMapViewVariant = .framed,
+        mapLabel: String = "Map",
         @ViewBuilder content: @escaping () -> Content = { EmptyView() }
     ) {
         self.variant = variant
+        self.mapLabel = mapLabel
         self.content = content
     }
 
@@ -51,6 +57,7 @@ public struct KozmosMapView<Content: View>: View {
                 .stroke(edgeColor, lineWidth: 1)
         )
         .frame(minHeight: minHeight)
+        .kozmosNamedRegion(mapLabel)
     }
 }
 

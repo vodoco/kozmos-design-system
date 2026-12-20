@@ -5,7 +5,7 @@ package com.kozmos.docsnippets
 
 import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
-import com.kozmos.components.badge.BadgeVariant
+import com.kozmos.components.badge.KozmosBadgeVariant
 import com.kozmos.components.badge.KozmosBadge
 import com.kozmos.components.counter.KozmosCounter
 
@@ -14,8 +14,8 @@ import com.kozmos.components.counter.KozmosCounter
 @Composable
 fun BadgeAndCounter() {
     Row {
-        KozmosBadge(text = "Badge", variant = BadgeVariant.Outline)
-        KozmosBadge(text = "New", variant = BadgeVariant.Secondary, counter = "2", showCounter = true)
+        KozmosBadge(text = "Badge", variant = KozmosBadgeVariant.Outline)
+        KozmosBadge(text = "New", variant = KozmosBadgeVariant.Secondary, counter = "2", showCounter = true)
         KozmosCounter(text = "2")
     }
 }
