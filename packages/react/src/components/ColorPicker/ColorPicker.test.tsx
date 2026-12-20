@@ -196,6 +196,52 @@ describe("a controlled ColorPicker's hex field (GAP-318)", () => {
   });
 });
 
+describe("ColorPicker's hue on a grey (GAP-319)", () => {
+  const hueOf = (hex: string) => {
+    const [r, g, b] = [1, 3, 5].map(
+      (at) => parseInt(hex.slice(at, at + 2), 16) / 255,
+    );
+    const max = Math.max(r, g, b);
+    const delta = max - Math.min(r, g, b);
+    const h =
+      max === r
+        ? ((g - b) / delta) % 6
+        : max === g
+          ? (b - r) / delta + 2
+          : (r - g) / delta + 4;
+    return (h * 60 + 360) % 360;
+  };
+
+  it.each([
+    ["the hue slider", "Hue"],
+    ["the Hue value field", "Hue value"],
+  ])(
+    "holds a hue chosen on a grey by %s, and colours it once saturation is raised",
+    (_, name) => {
+      const onValueChange = vi.fn();
+      render(
+        <ColorPicker
+          label="Theme"
+          defaultValue="#808080"
+          defaultOpen
+          defaultFormat="hsl"
+          onValueChange={onValueChange}
+        />,
+      );
+      const hue = screen.getByLabelText(name, { selector: "input" });
+      fireEvent.change(hue, { target: { value: "200" } });
+      expect(hue).toHaveValue(name === "Hue" ? "200" : 200);
+      fireEvent.keyDown(
+        screen.getByRole("button", { name: "Choose saturation and lightness" }),
+        { key: "ArrowRight", shiftKey: true },
+      );
+      const raised = onValueChange.mock.calls.at(-1)![0] as string;
+      expect(raised).not.toBe("#808080");
+      expect(Math.abs(hueOf(raised) - 200)).toBeLessThanOrEqual(3);
+    },
+  );
+});
+
 describe("ColorPicker's colour-area thumb (GAP-317)", () => {
   it("is ringed and outlined in token roles, with no raw colour of its own", () => {
     render(<ColorPicker label="Theme" defaultOpen />);

@@ -42,6 +42,7 @@ import {
   colorPickerClamp as clamp,
   colorPickerDescribedBy,
   colorPickerFieldText,
+  colorPickerHeldHue,
   colorPickerHueColor,
   colorPickerOpacityBackground,
   colorPickerPresetClass,
@@ -199,12 +200,15 @@ export const KozmosColorPicker = defineComponent({
         ? colorPickerFieldText(textValue(), draft.value)
         : internalValue.value;
     const currentValue = () => normalizeHexColor(textValue());
-    const currentHsl = (): Hsl => rgbToHsl(hexToRgb(currentValue()));
+    // The hue last chosen, which a grey's hex cannot keep (GAP-319).
+    const chosenHue = ref<number | null>(null);
+    const currentHsl = (): Hsl =>
+      colorPickerHeldHue(rgbToHsl(hexToRgb(currentValue())), chosenHue.value);
 
     /**
      * Each control is drawn from the state, as React's controlled ones: a
-     * change the state does not take (an invalid hex in a controlled field,
-     * a hue on a grey) is taken back once it has answered, as React's
+     * change the state does not take (a colour its owner refuses, a number
+     * past its range) is taken back once it has answered, as React's
      * controlled input takes it back.
      */
     const redraw = () => instance?.proxy?.$forceUpdate();
@@ -241,8 +245,10 @@ export const KozmosColorPicker = defineComponent({
       if (props.format === undefined) internalFormat.value = nextFormat;
       emit("update:format", nextFormat);
     };
-    const commitHsl = (nextHsl: Hsl) =>
+    const commitHsl = (nextHsl: Hsl) => {
+      chosenHue.value = nextHsl.h;
       commitValue(rgbToHex(hslToRgb(nextHsl)));
+    };
     const commitRgb = (nextRgb: Rgb) =>
       commitValue(
         rgbToHex({

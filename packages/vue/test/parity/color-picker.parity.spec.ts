@@ -564,25 +564,59 @@ describe(
       await heardAlike(drawn);
     });
 
-    it("a hue on a grey takes nothing, and the slider goes back, as React's", async () => {
-      const drawn = await drawBoth({
-        label: "Brand",
-        defaultOpen: true,
-        defaultValue: "#747B8B",
-      });
-      await inBoth(drawn, (root) => {
-        const preset = labelled<HTMLButtonElement>(root, "Use #111827");
-        preset.click();
-      });
-      await inBoth(drawn, (root) =>
-        slide(labelled(root, "Saturation value"), "0"),
-      );
-      await inBoth(drawn, (root) => slide(labelled(root, "Hue"), "200"));
-      expect(labelled(drawn.reactHost, "Hue").value).toBe("0");
-      expect(labelled(drawn.vueHost, "Hue").value).toBe("0");
-      alike(drawn);
-      await heardAlike(drawn);
-    });
+    it.each([
+      ["the hue slider", "Hue"],
+      ["the Hue value field", "Hue value"],
+    ])(
+      "a hue chosen on a grey by %s holds, and colours it once saturation is raised (GAP-319)",
+      async (_, control) => {
+        const drawn = await drawBoth({
+          label: "Brand",
+          defaultOpen: true,
+          defaultValue: "#747B8B",
+        });
+        await inBoth(drawn, (root) => {
+          const preset = labelled<HTMLButtonElement>(root, "Use #111827");
+          preset.click();
+        });
+        await inBoth(drawn, (root) =>
+          slide(labelled(root, "Saturation value"), "0"),
+        );
+        await inBoth(drawn, (root) => slide(labelled(root, control), "200"));
+        const hues = () =>
+          [drawn.reactHost, drawn.vueHost].map(
+            (root) => labelled(root, "Hue").value,
+          );
+        expect(hues()).toEqual(["200", "200"]);
+        alike(drawn);
+        // Saturation raised by the colour area's keys: a colour of hue 200.
+        await inBoth(drawn, (root) =>
+          keyOn(
+            labelled(root, "Choose saturation and lightness"),
+            "ArrowRight",
+            { shiftKey: true },
+          ),
+        );
+        const raised = drawn.heard.react.value.at(-1)![0] as string;
+        expect(drawn.heard.vue.value.at(-1)![0]).toBe(raised);
+        // Its hue, from its hex: 200 give or take a byte's rounding.
+        const [r, g, b] = [1, 3, 5].map(
+          (at) => parseInt(raised.slice(at, at + 2), 16) / 255,
+        );
+        const max = Math.max(r, g, b);
+        const delta = max - Math.min(r, g, b);
+        const sector =
+          max === r
+            ? ((g - b) / delta) % 6
+            : max === g
+              ? (b - r) / delta + 2
+              : (r - g) / delta + 4;
+        const hue = (sector * 60 + 360) % 360;
+        expect(Math.abs(hue - 200)).toBeLessThanOrEqual(3);
+        alike(drawn);
+        await heardAlike(drawn);
+      },
+    );
 
     it("a preset is chosen, pressed, and said", async () => {
       const drawn = await drawBoth({

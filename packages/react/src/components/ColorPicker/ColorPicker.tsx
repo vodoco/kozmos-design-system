@@ -33,6 +33,7 @@ import {
   colorPickerClamp as clamp,
   colorPickerDescribedBy,
   colorPickerFieldText,
+  colorPickerHeldHue,
   colorPickerHueColor,
   colorPickerOpacityBackground,
   colorPickerPresetClass,
@@ -151,7 +152,12 @@ export const ColorPicker = React.forwardRef<HTMLInputElement, ColorPickerProps>(
     const currentFormat = format ?? internalFormat;
     const isOpen = Boolean(open ?? internalOpen);
     const currentRgb = hexToRgb(currentValue);
-    const currentHsl = rgbToHsl(hexToRgb(currentValue));
+    // The hue last chosen, which a grey's hex cannot keep (GAP-319).
+    const [chosenHue, setChosenHue] = React.useState<number | null>(null);
+    const currentHsl = colorPickerHeldHue(
+      rgbToHsl(hexToRgb(currentValue)),
+      chosenHue,
+    );
     const hueColor = colorPickerHueColor(currentHsl);
     const compactControlClassName = COLOR_PICKER_CONTROL_CLASS;
     const describedBy = colorPickerDescribedBy({
@@ -211,6 +217,7 @@ export const ColorPicker = React.forwardRef<HTMLInputElement, ColorPickerProps>(
     };
 
     const commitHsl = (nextHsl: { h: number; s: number; l: number }) => {
+      setChosenHue(nextHsl.h);
       commitValue(rgbToHex(hslToRgb(nextHsl)));
     };
 

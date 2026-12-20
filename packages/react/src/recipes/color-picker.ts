@@ -170,6 +170,19 @@ export function rgbToHsl({ r, g, b }: ColorPickerRgb): ColorPickerHsl {
   };
 }
 
+/**
+ * A colour's HSL with the hue last chosen while it has no saturation (a
+ * grey, black or white, whose hex keeps no hue: rgbToHsl reads 0), so a hue
+ * picked on a grey holds and colours it once saturation is raised (GAP-319).
+ * `chosen` is null until a hue is chosen.
+ */
+export function colorPickerHeldHue(
+  hsl: ColorPickerHsl,
+  chosen: number | null,
+): ColorPickerHsl {
+  return hsl.s === 0 && chosen !== null ? { ...hsl, h: chosen } : hsl;
+}
+
 export function hslToRgb({ h, s, l }: ColorPickerHsl): ColorPickerRgb {
   const hue = (((h % 360) + 360) % 360) / 360;
   const saturation = colorPickerClamp(s, 0, 100) / 100;
