@@ -773,51 +773,74 @@ const FloorSelector = React.forwardRef<HTMLDivElement, FloorSelectorProps>(
           // Opaque, as the stepper above is (GAP-301).
           className={cn(
             "flex w-fit rounded-container border border-border bg-background p-1 shadow-floating",
-            variant === "vertical-list"
-              ? "flex-col"
-              : "max-w-full flex-row overflow-x-auto",
+            variant === "vertical-list" ? "flex-col" : "max-w-full p-0",
             className,
           )}
           role="group"
           {...props}
         >
-          <WithoutGenericClick>
-            {options.map((floor) => {
-              const count = markedResultCount(floor);
-              return (
-                <Button
-                  key={floor.id}
-                  variant={selectedFloor === floor.id ? "default" : "ghost"}
-                  size="sm"
-                  aria-label={spokenLabel(floor, resultCountLabel)}
-                  aria-pressed={selectedFloor === floor.id}
-                  className={cn(
-                    "relative h-11 w-11 p-0 font-medium",
-                    variant === "horizontal-list" && "w-auto min-w-11 px-3",
-                    selectedFloor === floor.id && "shadow-raised",
-                  )}
-                  disabled={floor.disabled}
-                  onClick={() => handleFloorSelect(floor.id)}
-                  type="button"
-                >
-                  {floor.shortLabel}
-                  {/* Only where the product gave a count above zero — absent is
-                unknown, which is not the same as none. */}
-                  {count !== undefined ? (
-                    <ResultMarker
-                      count={count}
-                      onFill={selectedFloor === floor.id}
-                    />
-                  ) : null}
-                </Button>
-              );
-            })}
-          </WithoutGenericClick>
+          <ListScroller scrolls={variant === "horizontal-list"}>
+            <WithoutGenericClick>
+              {options.map((floor) => {
+                const count = markedResultCount(floor);
+                return (
+                  <Button
+                    key={floor.id}
+                    variant={selectedFloor === floor.id ? "default" : "ghost"}
+                    size="sm"
+                    aria-label={spokenLabel(floor, resultCountLabel)}
+                    aria-pressed={selectedFloor === floor.id}
+                    className={cn(
+                      "relative h-11 w-11 p-0 font-medium",
+                      variant === "horizontal-list" && "w-auto min-w-11 px-3",
+                      selectedFloor === floor.id && "shadow-raised",
+                    )}
+                    disabled={floor.disabled}
+                    onClick={() => handleFloorSelect(floor.id)}
+                    type="button"
+                  >
+                    {floor.shortLabel}
+                    {/* Only where the product gave a count above zero — absent is
+                  unknown, which is not the same as none. */}
+                    {count !== undefined ? (
+                      <ResultMarker
+                        count={count}
+                        onFill={selectedFloor === floor.id}
+                      />
+                    ) : null}
+                  </Button>
+                );
+              })}
+            </WithoutGenericClick>
+          </ListScroller>
         </div>
       </DensityScope>
     );
   },
 );
 FloorSelector.displayName = "FloorSelector";
+
+/**
+ * The horizontal list scrolls sideways inside its surface, and a scroll box
+ * clips at its padding edge: as the surface itself, it cut the chosen
+ * level's raised shadow 2px short below (GAP-334). So it scrolls in a box of
+ * its own whose padding is the surface's 4px, or the shadow's reach where
+ * that is more (.kozmos-floor-list-scroller), taken back with a margin: the
+ * levels sit where they did and the surface keeps its size. The vertical
+ * list never scrolls, and draws its levels straight in the surface.
+ */
+function ListScroller({
+  scrolls,
+  children,
+}: {
+  scrolls: boolean;
+  children: React.ReactNode;
+}) {
+  return scrolls ? (
+    <div className="kozmos-reset kozmos-floor-list-scroller">{children}</div>
+  ) : (
+    <>{children}</>
+  );
+}
 
 export { FloorSelector };

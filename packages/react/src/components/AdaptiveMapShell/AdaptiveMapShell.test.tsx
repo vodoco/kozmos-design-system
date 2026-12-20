@@ -638,9 +638,12 @@ describe("AdaptiveMapShell status and top corners", () => {
         </button>
       ),
     });
-    expect(screen.getByRole("region", { name: "Map controls" }).style.top).toBe(
-      "80px",
-    );
+    // The shell places the column's room box, which holds the region
+    // (GAP-334).
+    expect(
+      screen.getByRole("region", { name: "Map controls" }).parentElement!.style
+        .top,
+    ).toBe("80px");
   });
 
   it("comes before the controls column drawn below it, in the order Tab walks", () => {

@@ -37,6 +37,7 @@ import {
   type PanelDragKind,
 } from "./panel-detents";
 import { DensityScope } from "../../theme/DensityScope";
+import { useScrollsMark } from "../../hooks/useScrollsMark";
 
 /** Marks the row the sheet's smallest detent rests on: spread onto that element. */
 export const panelPeekAnchorProps = { "data-kozmos-peek-anchor": "" } as const;
@@ -563,6 +564,8 @@ const AdaptiveMapShell = React.forwardRef<
     const safeArea = React.useRef<HTMLDivElement>(null);
     const bar = React.useRef<HTMLDivElement>(null);
     const buttons = React.useRef<HTMLDivElement>(null);
+    const buttonsRoom = useScrollsMark<HTMLDivElement>();
+    const barRoom = useScrollsMark<HTMLDivElement>();
     const bottomControls = React.useRef<HTMLDivElement>(null);
     const bottomStart = React.useRef<HTMLDivElement>(null);
     const bottomEnd = React.useRef<HTMLDivElement>(null);
@@ -1537,11 +1540,16 @@ const AdaptiveMapShell = React.forwardRef<
             <div role="alert" aria-live="assertive">
               {showsMapStatus && mapStatus === "error" && mapStatusBox}
             </div>
+            {/* The top bar and the controls column scroll past their room,
+                each in a box with room round it for the shadows of what it
+                holds (GAP-334, .kozmos-map-shell-room): its content box is
+                where the shell places it, and the shell measures what it
+                holds, not the room. */}
             {topBar && (
               <div
-                ref={bar}
+                ref={barRoom}
                 hidden={unavailable}
-                className="absolute z-30 overflow-auto"
+                className="kozmos-reset kozmos-map-shell-room absolute z-30"
                 style={{
                   left: barBounds.x,
                   top: barBounds.y,
@@ -1549,7 +1557,7 @@ const AdaptiveMapShell = React.forwardRef<
                   maxHeight: chromeHeight,
                 }}
               >
-                {topBar}
+                <div ref={bar}>{topBar}</div>
               </div>
             )}
             {(hasTopStart || hasTopEnd) && (
@@ -1578,11 +1586,9 @@ const AdaptiveMapShell = React.forwardRef<
             )}
             {controls && (
               <div
-                ref={buttons}
-                role="region"
-                aria-label={controlsLabel}
+                ref={buttonsRoom}
                 hidden={unavailable || controlsOutOfRoom}
-                className="absolute z-30 overflow-auto"
+                className="kozmos-reset kozmos-map-shell-room absolute z-30"
                 style={{
                   left: controlsOnLeft ? available.x + gap : undefined,
                   right: controlsOnLeft
@@ -1593,7 +1599,9 @@ const AdaptiveMapShell = React.forwardRef<
                   maxHeight: controlsBand,
                 }}
               >
-                {controls}
+                <div ref={buttons} role="region" aria-label={controlsLabel}>
+                  {controls}
+                </div>
               </div>
             )}
             {hasBottomControls && (

@@ -1419,6 +1419,98 @@
   .kozmos-map-overlay-stack > * {
     pointer-events: auto;
   }
+  /* AdaptiveMapShell's top bar and controls column scroll when what they
+     hold is taller than the room the shell leaves them, so each is a scroll
+     box, and each was exactly the size of what it held: it cut every shadow
+     in it at the part's own edge, the information button's floating shadow
+     a grey square behind its rounded corners (GAP-334). The same room as
+     MapOverlay's stack, above: padded by the reach of the shadows map chrome
+     casts (the floating role's, the overlay role's a card in the top bar
+     casts, and the map controls' heavier one, the largest on each side), and
+     margins of the same size take it back, so the content box is where the
+     shell placed the box and nothing moves. The shell places and measures
+     what the box holds, its region, not the room. The room takes no presses
+     while what it holds fits, and takes them while it scrolls (data-scrolls,
+     for Linux WebKit's wheel), as the overlay's stack does. */
+  .kozmos-map-shell-room {
+    box-sizing: content-box;
+    overflow: auto;
+    pointer-events: none;
+    padding-block: kozmos-shadow-reach(
+        --semantics-elevation-floating --semantics-elevation-overlay
+          --semantics-elevation-map-control top
+      )
+      kozmos-shadow-reach(
+        --semantics-elevation-floating --semantics-elevation-overlay
+          --semantics-elevation-map-control bottom
+      );
+    padding-inline: kozmos-shadow-reach(
+      --semantics-elevation-floating --semantics-elevation-overlay
+        --semantics-elevation-map-control inline
+    );
+    margin-block: calc(
+        -1 *
+          kozmos-shadow-reach(
+            --semantics-elevation-floating --semantics-elevation-overlay
+              --semantics-elevation-map-control top
+          )
+      )
+      calc(
+        -1 *
+          kozmos-shadow-reach(
+            --semantics-elevation-floating --semantics-elevation-overlay
+              --semantics-elevation-map-control bottom
+          )
+      );
+    margin-inline: calc(
+      -1 *
+        kozmos-shadow-reach(
+          --semantics-elevation-floating --semantics-elevation-overlay
+            --semantics-elevation-map-control inline
+        )
+    );
+  }
+  /* FloorSelector's horizontal list scrolls sideways in its own box inside
+     its surface, padded by the surface's 4px or the reach of the chosen
+     level's raised shadow, the larger on each side, and the margin takes
+     back what is more than 4px: the levels and the surface are where they
+     were, and the scroll box no longer cuts the shadow 2px short below
+     (GAP-334). Its corners are the surface's inner ones, so what scrolls
+     under them is rounded off as it was. */
+  .kozmos-floor-list-scroller {
+    display: flex;
+    flex-direction: row;
+    min-width: 0;
+    overflow-x: auto;
+    border-radius: calc(var(--semantics-radius-container) * 1px - 1px);
+    padding-block: max(
+        0.25rem,
+        kozmos-shadow-reach(--semantics-elevation-raised top)
+      )
+      max(0.25rem, kozmos-shadow-reach(--semantics-elevation-raised bottom));
+    padding-inline: max(
+      0.25rem,
+      kozmos-shadow-reach(--semantics-elevation-raised inline)
+    );
+    margin-block: calc(
+        0.25rem -
+          max(0.25rem, kozmos-shadow-reach(--semantics-elevation-raised top))
+      )
+      calc(
+        0.25rem -
+          max(0.25rem, kozmos-shadow-reach(--semantics-elevation-raised bottom))
+      );
+    margin-inline: calc(
+      0.25rem -
+        max(0.25rem, kozmos-shadow-reach(--semantics-elevation-raised inline))
+    );
+  }
+  .kozmos-map-shell-room[data-scrolls] {
+    pointer-events: auto;
+  }
+  .kozmos-map-shell-room > * {
+    pointer-events: auto;
+  }
   /* A MapControlsGroup's box is only the column its controls stand in, so it
      passes presses through: a press in the 8px between two controls reaches
      the map beneath, as one in an overlay's room does (decision 46), and
