@@ -111,6 +111,7 @@ import com.kozmos.tokens.KozmosThemeTokens
 import kotlinx.coroutines.launch
 import java.text.NumberFormat
 import java.util.Locale
+import com.kozmos.components.kozmosNamedRegion
 
 /**
  * One item of a tree, by a stable [id].
@@ -248,12 +249,16 @@ fun KozmosTree(
     checkable: Boolean = false,
     checkRule: KozmosTreeCheckRule = KozmosTreeCheckRule.Exclusive,
     disclosurePosition: KozmosTreeDisclosurePosition = KozmosTreeDisclosurePosition.Start,
-    rowFill: KozmosTreeRowFill = KozmosTreeRowFill.Inset
+    rowFill: KozmosTreeRowFill = KozmosTreeRowFill.Inset,
+    // The tree's name, as React's `ariaLabel` (decision 271): give the
+    // product's own words, "Map content". Last, so a call by position still
+    // compiles.
+    label: String = "Tree"
 ) = KozmosTree(
     data, modifier, density, divided, bleed, selectionMode, selectedIds, onSelectedIdsChange,
     metaPlacement, contextMenu, onContextMenuSelect, state, expandedIds = emptySet(),
     checkable = checkable, checkRule = checkRule, disclosurePosition = disclosurePosition,
-    rowFill = rowFill
+    rowFill = rowFill, label = label
 )
 
 /** A tree with the nodes of [expandedIds] open from the start: for tests. */
@@ -276,7 +281,8 @@ internal fun KozmosTree(
     checkable: Boolean = false,
     checkRule: KozmosTreeCheckRule = KozmosTreeCheckRule.Exclusive,
     disclosurePosition: KozmosTreeDisclosurePosition = KozmosTreeDisclosurePosition.Start,
-    rowFill: KozmosTreeRowFill = KozmosTreeRowFill.Inset
+    rowFill: KozmosTreeRowFill = KozmosTreeRowFill.Inset,
+    label: String = "Tree"
 ) {
     // The bleed reaches past the tree for a divided tree's strokes and
     // surfaces, and for a band's fill (GAP-217).
@@ -336,6 +342,8 @@ internal fun KozmosTree(
                     }
                 }
                 .semantics { collectionInfo = CollectionInfo(rowCount = itemRows, columnCount = 1) }
+                // Named as React's tree is (decision 271).
+                .kozmosNamedRegion(label)
         ) {
             items(rows, key = { it.node.id }, contentType = { if (it.section) 1 else 0 }) { row ->
                 if (row.section) {

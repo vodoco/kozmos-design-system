@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import com.kozmos.components.sidebar.KozmosRailWidth
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.tokens.KozmosDimensions
+import com.kozmos.components.kozmosNamedRegion
 
 /**
  * Where [KozmosNavbar]'s navigation sits in the room between the leading slots
@@ -63,14 +64,14 @@ fun KozmosNavbar(
     logoInset: Boolean = false,
     logo: @Composable RowScope.() -> Unit = {},
     context: @Composable RowScope.() -> Unit = {},
-    navigation: @Composable RowScope.() -> Unit = {},
+    navigation: @Composable RowScope.() -> Unit = NoNavbarNavigation,
     primaryAction: @Composable RowScope.() -> Unit = {},
     actions: @Composable RowScope.() -> Unit = {},
     utilities: @Composable RowScope.() -> Unit = {},
     account: @Composable RowScope.() -> Unit = {}
 ) {
     KozmosNavbarLayout(
-        modifier, logoInset, KozmosNavbarNavigationAlign.Center,
+        modifier, logoInset, KozmosNavbarNavigationAlign.Center, KozmosNavbarNavigationLabel,
         logo, context, navigation, primaryAction, actions, utilities, account
     )
 }
@@ -86,6 +87,36 @@ fun KozmosNavbar(
  * primary action; End beside the actions, utilities and account. Start and end
  * follow the layout direction, so End is the left right to left. TalkBack's
  * order is unchanged: only where the items are drawn moves.
+ * @param navigationLabel The navigation's name, "Main navigation" by default,
+ * as React's `navigationLabel` names its `<nav>` (decision 271): the
+ * navigation is one named traversal group. A bar given no [navigation] has no
+ * group to name.
+ */
+@Composable
+fun KozmosNavbar(
+    modifier: Modifier = Modifier,
+    logoInset: Boolean = false,
+    navigationAlign: KozmosNavbarNavigationAlign,
+    navigationLabel: String = KozmosNavbarNavigationLabel,
+    logo: @Composable RowScope.() -> Unit = {},
+    context: @Composable RowScope.() -> Unit = {},
+    navigation: @Composable RowScope.() -> Unit = NoNavbarNavigation,
+    primaryAction: @Composable RowScope.() -> Unit = {},
+    actions: @Composable RowScope.() -> Unit = {},
+    utilities: @Composable RowScope.() -> Unit = {},
+    account: @Composable RowScope.() -> Unit = {}
+) {
+    KozmosNavbarLayout(
+        modifier, logoInset, navigationAlign, navigationLabel,
+        logo, context, navigation, primaryAction, actions, utilities, account
+    )
+}
+
+/**
+ * The navigation-placed bar's signature before `navigationLabel` (decision
+ * 271), kept so a call that passed `logo` by position after
+ * `navigationAlign` still compiles. A call that names no `navigationLabel`
+ * comes here and names the navigation "Main navigation".
  */
 @Composable
 fun KozmosNavbar(
@@ -94,23 +125,30 @@ fun KozmosNavbar(
     navigationAlign: KozmosNavbarNavigationAlign,
     logo: @Composable RowScope.() -> Unit = {},
     context: @Composable RowScope.() -> Unit = {},
-    navigation: @Composable RowScope.() -> Unit = {},
+    navigation: @Composable RowScope.() -> Unit = NoNavbarNavigation,
     primaryAction: @Composable RowScope.() -> Unit = {},
     actions: @Composable RowScope.() -> Unit = {},
     utilities: @Composable RowScope.() -> Unit = {},
     account: @Composable RowScope.() -> Unit = {}
 ) {
     KozmosNavbarLayout(
-        modifier, logoInset, navigationAlign,
+        modifier, logoInset, navigationAlign, KozmosNavbarNavigationLabel,
         logo, context, navigation, primaryAction, actions, utilities, account
     )
 }
+
+/** React's `navigationLabel` default. */
+private const val KozmosNavbarNavigationLabel = "Main navigation"
+
+/** The navigation a bar is given when it is given none: it names no group. */
+private val NoNavbarNavigation: @Composable RowScope.() -> Unit = {}
 
 @Composable
 private fun KozmosNavbarLayout(
     modifier: Modifier,
     logoInset: Boolean,
     navigationAlign: KozmosNavbarNavigationAlign,
+    navigationLabel: String?,
     logo: @Composable RowScope.() -> Unit,
     context: @Composable RowScope.() -> Unit,
     navigation: @Composable RowScope.() -> Unit,
@@ -146,7 +184,10 @@ private fun KozmosNavbarLayout(
             context()
             primaryAction()
             Row(
-                modifier = Modifier.weight(1f),
+                modifier = Modifier
+                    .weight(1f)
+                    // Named as React's `<nav>` is (decision 271).
+                    .kozmosNamedRegion(if (navigation === NoNavbarNavigation) null else navigationLabel),
                 // The room the navigation fills, from its start, its middle or
                 // to its end: Compose mirrors Start and End right to left.
                 horizontalArrangement = when (navigationAlign) {

@@ -17,6 +17,7 @@ import com.kozmos.tokens.KozmosThemeTokens
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.tooling.preview.Preview
 import com.kozmos.components.themeprovider.KozmosMaterialTheme
+import com.kozmos.components.kozmosNamedRegion
 
 /** How a map view sits in its page, as React's MapView `variant` (GAP-187). */
 enum class KozmosMapViewVariant {
@@ -45,6 +46,8 @@ enum class KozmosMapViewVariant {
 fun KozmosMapView(
     modifier: Modifier = Modifier,
     variant: KozmosMapViewVariant = KozmosMapViewVariant.Framed,
+    // The map's name, as React's `mapLabel` names its region (decision 271).
+    mapLabel: String = "Map",
     content: @Composable () -> Unit = {}
 ) {
     val frame = if (variant == KozmosMapViewVariant.Framed) {
@@ -63,7 +66,7 @@ fun KozmosMapView(
             .clipToBounds()
             .background(KozmosThemeTokens.primitivesColorsBackground100)
     }
-    Box(modifier = modifier.then(frame)) {
+    Box(modifier = modifier.then(frame).kozmosNamedRegion(mapLabel)) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -72,6 +75,18 @@ fun KozmosMapView(
         content()
     }
 }
+
+/**
+ * The signature before `mapLabel` (decision 271), kept for a call that passes
+ * the content by position inside the parentheses. Every parameter is
+ * required here, so only such a call comes here.
+ */
+@Composable
+fun KozmosMapView(
+    modifier: Modifier,
+    variant: KozmosMapViewVariant,
+    content: @Composable () -> Unit
+) = KozmosMapView(modifier, variant, "Map", content)
 
 @Preview(name = "Framed", widthDp = 360, heightDp = 480)
 @Composable

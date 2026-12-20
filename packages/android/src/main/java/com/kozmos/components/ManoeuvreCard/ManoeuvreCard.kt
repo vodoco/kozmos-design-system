@@ -70,6 +70,7 @@ import com.kozmos.utils.hasSpeechLanguage
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.ui.tooling.preview.Preview
 import com.kozmos.components.themeprovider.KozmosMaterialTheme
+import com.kozmos.components.kozmosNamedRegion
 
 /** What TalkBack hears for the closed card: the instruction, then the detail. */
 fun manoeuvreDescription(instruction: String, detail: String?): String =
@@ -228,12 +229,14 @@ fun KozmosManoeuvreCard(
     maxItineraryHeight: Dp = 320.dp,
     surface: KozmosSurfaceStyle? = null,
     instructionLines: Int? = null,
+    // The open itinerary's name, as React's `itineraryLabel` (decision 271).
+    itineraryLabel: String = "Itinerary",
     itinerary: @Composable () -> Unit
 ) = KozmosManoeuvreCard(type, instruction, expanded, onToggle,
     // Null is what the caller left out: only a surface named turns the theme fill off.
     if (surface == null) KozmosManoeuvreAppearance.Theme else KozmosManoeuvreAppearance.Background,
     modifier, detail, expandLabel, collapseLabel, manoeuvreLabel, maxItineraryHeight,
-    surface ?: KozmosSurfaceStyle.Solid, instructionLines, itinerary)
+    surface ?: KozmosSurfaceStyle.Solid, instructionLines, itineraryLabel, itinerary)
 
 /** Explicit appearance without changing the released positional argument order. */
 @Composable
@@ -251,6 +254,8 @@ fun KozmosManoeuvreCard(
     maxItineraryHeight: Dp = 320.dp,
     surface: KozmosSurfaceStyle = KozmosSurfaceStyle.Solid,
     instructionLines: Int? = null,
+    // The open itinerary's name, as React's `itineraryLabel` (decision 271).
+    itineraryLabel: String = "Itinerary",
     itinerary: @Composable () -> Unit
 ) {
     val themed = appearance == KozmosManoeuvreAppearance.Theme
@@ -362,6 +367,8 @@ fun KozmosManoeuvreCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(max = maxItineraryHeight)
+                        // One group named as React's region is (decision 271).
+                        .kozmosNamedRegion(itineraryLabel)
                         // Focus in what the product put in the itinerary.
                         .onFocusChanged { state ->
                             if (state.hasFocus) focused = ManoeuvreCardPart.Itinerary
@@ -519,10 +526,11 @@ fun KozmosManoeuvreCard(
     maxItineraryHeight: Dp = 320.dp,
     surface: KozmosSurfaceStyle = KozmosSurfaceStyle.Solid,
     instructionLines: Int? = null,
+    itineraryLabel: String = "Itinerary",
     itinerary: @Composable () -> Unit
 ) = KozmosManoeuvreCard(type, listOf(KozmosInstructionPart(instruction)), expanded, onToggle,
     appearance, modifier, detail, expandLabel, collapseLabel, manoeuvreLabel, maxItineraryHeight,
-    surface, instructionLines, itinerary)
+    surface, instructionLines, itineraryLabel, itinerary)
 
 @Composable
 fun KozmosManoeuvreCard(
@@ -538,10 +546,97 @@ fun KozmosManoeuvreCard(
     maxItineraryHeight: Dp = 320.dp,
     surface: KozmosSurfaceStyle? = null,
     instructionLines: Int? = null,
+    itineraryLabel: String = "Itinerary",
     itinerary: @Composable () -> Unit
 ) = KozmosManoeuvreCard(type, listOf(KozmosInstructionPart(instruction)), expanded, onToggle,
     modifier, detail, expandLabel, collapseLabel, manoeuvreLabel, maxItineraryHeight,
-    surface, instructionLines, itinerary)
+    surface, instructionLines, itineraryLabel, itinerary)
+
+/**
+ * The signatures before `itineraryLabel` (decision 271), kept for a call that
+ * passes every parameter by position, the itinerary too: `itineraryLabel`
+ * sits before the itinerary, so the trailing lambda stays last. Every
+ * parameter is required here, so only such a call comes here.
+ */
+@Composable
+fun KozmosManoeuvreCard(
+    type: DirectionType,
+    instruction: List<KozmosInstructionPart>,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+    modifier: Modifier,
+    detail: String?,
+    expandLabel: String,
+    collapseLabel: String,
+    manoeuvreLabel: String,
+    maxItineraryHeight: Dp,
+    surface: KozmosSurfaceStyle?,
+    instructionLines: Int?,
+    itinerary: @Composable () -> Unit
+) = KozmosManoeuvreCard(type, instruction, expanded, onToggle, modifier, detail, expandLabel,
+    collapseLabel, manoeuvreLabel, maxItineraryHeight, surface, instructionLines, "Itinerary", itinerary)
+
+/** The appearance signature before `itineraryLabel` (decision 271), kept for positional calls. */
+@Composable
+fun KozmosManoeuvreCard(
+    type: DirectionType,
+    instruction: List<KozmosInstructionPart>,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+    appearance: KozmosManoeuvreAppearance,
+    modifier: Modifier,
+    detail: String?,
+    expandLabel: String,
+    collapseLabel: String,
+    manoeuvreLabel: String,
+    maxItineraryHeight: Dp,
+    surface: KozmosSurfaceStyle,
+    instructionLines: Int?,
+    itinerary: @Composable () -> Unit
+) = KozmosManoeuvreCard(type, instruction, expanded, onToggle, appearance, modifier, detail,
+    expandLabel, collapseLabel, manoeuvreLabel, maxItineraryHeight, surface, instructionLines,
+    "Itinerary", itinerary)
+
+/** The words-and-appearance signature before `itineraryLabel` (decision 271), kept for positional calls. */
+@Composable
+fun KozmosManoeuvreCard(
+    type: DirectionType,
+    instruction: String,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+    appearance: KozmosManoeuvreAppearance,
+    modifier: Modifier,
+    detail: String?,
+    expandLabel: String,
+    collapseLabel: String,
+    manoeuvreLabel: String,
+    maxItineraryHeight: Dp,
+    surface: KozmosSurfaceStyle,
+    instructionLines: Int?,
+    itinerary: @Composable () -> Unit
+) = KozmosManoeuvreCard(type, listOf(KozmosInstructionPart(instruction)), expanded, onToggle,
+    appearance, modifier, detail, expandLabel, collapseLabel, manoeuvreLabel, maxItineraryHeight,
+    surface, instructionLines, "Itinerary", itinerary)
+
+/** The words signature before `itineraryLabel` (decision 271), kept for positional calls. */
+@Composable
+fun KozmosManoeuvreCard(
+    type: DirectionType,
+    instruction: String,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+    modifier: Modifier,
+    detail: String?,
+    expandLabel: String,
+    collapseLabel: String,
+    manoeuvreLabel: String,
+    maxItineraryHeight: Dp,
+    surface: KozmosSurfaceStyle?,
+    instructionLines: Int?,
+    itinerary: @Composable () -> Unit
+) = KozmosManoeuvreCard(type, listOf(KozmosInstructionPart(instruction)), expanded, onToggle,
+    modifier, detail, expandLabel, collapseLabel, manoeuvreLabel, maxItineraryHeight,
+    surface, instructionLines, "Itinerary", itinerary)
 
 /**
  * [KozmosManoeuvreCard] as 0.5.0 declared it: its parameters, in its order,
