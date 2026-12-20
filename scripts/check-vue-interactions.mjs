@@ -87,11 +87,6 @@ const TAP_TARGET_EXCEPTIONS = [
     reason:
       "MultiSelect's and ChipInput's input is the field less its padding (32 of touch's 44, the theme suite's allowance), and the field is its target: a press anywhere on the 44-tall field focuses the input (MultiSelect.ts and ChipInput.ts, the field's onClick)",
   },
-  {
-    selector: ".kozmos-image-cropper-zoom > .kozmos-button",
-    reason:
-      "ImageCropper's Zoom out and Zoom in shrink to 34 wide beside the zoom Slider on a phone (GAP-316: `.kozmos-image-cropper-zoom` lets them shrink), as React's do; the fix gives them their 44 and takes this exception away",
-  },
   ...[
     [".kozmos-color-picker-swatch", "its swatch is 32 × 32"],
     [

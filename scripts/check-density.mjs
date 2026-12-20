@@ -128,6 +128,10 @@ const EXPECTED = {
   "time-picker field": { owned: true, height: [44, 40] },
   "search field": { owned: true, height: [44, 40] },
   "color-picker field": { owned: true, height: [44, 40] },
+  // ImageCropper's zoom buttons are the icon button's size beside the zoom
+  // Slider in a 320 column (GAP-316), as Zoom out and Zoom in both are.
+  "image-cropper zoom out": { height: [44, 32], width: [44, 32] },
+  "image-cropper zoom in": { height: [44, 32], width: [44, 32] },
   // Previous and Next are the small Button, as tall as the page links.
   "pagination previous": { owned: true, height: [44, 32] },
   "pagination page": { owned: true, height: [44, 32], width: [44, 32] },
@@ -373,6 +377,12 @@ try {
         ])
           parts[`${key} field`] = size(
             within(key)?.querySelector(".kozmos-input"),
+          );
+        for (const zoom of ["out", "in"])
+          parts[`image-cropper zoom ${zoom}`] = size(
+            within("image-cropper")?.querySelector(
+              `.kozmos-image-cropper-zoom > [aria-label="Zoom ${zoom}"]`,
+            ),
           );
         parts["pagination previous padding"] = parts["pagination previous"];
         parts["pagination next padding"] = parts["pagination next"];
