@@ -148,7 +148,7 @@ public struct KozmosTextarea: View {
             }
             // React's height, whatever room it is given (GAP-398).
             .frame(maxWidth: .infinity, alignment: .topLeading)
-            .frame(height: Self.height(rows: rows))
+            .frame(height: Self.height(rows: rows), alignment: .topLeading)
             .overlay(
                 RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
                     .stroke(edgeColor, lineWidth: 1)
