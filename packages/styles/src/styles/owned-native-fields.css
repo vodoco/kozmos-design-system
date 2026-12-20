@@ -375,6 +375,15 @@
     label:has(> .kozmos-color-picker-range) {
       position: relative;
     }
+    /* Its label holds the room the range gives back, so it ends at the 20:
+       a block label let that margin collapse through its foot, which left
+       it 24 lower, over the next row's words and gaps, and its ring there.
+       The panel lays out as before: the space-y-3 under it, which met the
+       collapsed margin, now follows the label's foot. As the label's
+       block (a scoped utility), this needs the range's two classes. */
+    label:has(> .kozmos-reset.kozmos-color-picker-range) {
+      display: flow-root;
+    }
     label:has(> .kozmos-color-picker-range)::after {
       content: "";
       position: absolute;
