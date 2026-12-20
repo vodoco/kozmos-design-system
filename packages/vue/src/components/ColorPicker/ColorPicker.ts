@@ -32,6 +32,8 @@ import {
   COLOR_PICKER_RANGE_LABEL_CLASS,
   COLOR_PICKER_ROW_CLASS,
   COLOR_PICKER_SWATCH_CLASS,
+  COLOR_PICKER_SWATCH_LABEL_CLASS,
+  COLOR_PICKER_TARGET_CLASS,
   COLOR_PICKER_TOGGLE_CLASS,
   COLOR_PICKER_TOGGLE_ICON_CLASS,
   COLOR_PICKER_VALUE_CLASS,
@@ -71,6 +73,10 @@ import type { KozmosColorPickerFormat } from "./types";
 
 type Hsl = { h: number; s: number; l: number };
 type Rgb = { r: number; g: number; b: number };
+
+/** A panel control in the label that holds its touch target (GAP-523). */
+const inTarget = (control: VNode) =>
+  h("label", { class: COLOR_PICKER_TARGET_CLASS }, [control]);
 
 /**
  * A native select drawn as React's controlled one: its option `selected`
@@ -296,16 +302,18 @@ export const KozmosColorPicker = defineComponent({
       disabled: boolean,
       onChange: (value: number) => void,
     ) =>
-      h("input", {
-        type: "number",
-        "aria-label": label,
-        class: COLOR_PICKER_CONTROL_CLASS,
-        min: 0,
-        max,
-        value,
-        disabled,
-        ...changes(value, (event) => onChange(Number(valueOf(event)))),
-      });
+      inTarget(
+        h("input", {
+          type: "number",
+          "aria-label": label,
+          class: COLOR_PICKER_CONTROL_CLASS,
+          min: 0,
+          max,
+          value,
+          disabled,
+          ...changes(value, (event) => onChange(Number(valueOf(event)))),
+        }),
+      );
 
     return () => {
       const {
@@ -349,14 +357,16 @@ export const KozmosColorPicker = defineComponent({
       const pickerDisabled = disabled || readOnly;
 
       const row = h("div", { class: COLOR_PICKER_ROW_CLASS }, [
-        h("input", {
-          type: "color",
-          "aria-label": COLOR_PICKER_WORDS.swatch(props.label),
-          class: COLOR_PICKER_SWATCH_CLASS,
-          value,
-          disabled: pickerDisabled,
-          ...changes(value, (event) => commitValue(valueOf(event))),
-        }),
+        h("label", { class: COLOR_PICKER_SWATCH_LABEL_CLASS }, [
+          h("input", {
+            type: "color",
+            "aria-label": COLOR_PICKER_WORDS.swatch(props.label),
+            class: COLOR_PICKER_SWATCH_CLASS,
+            value,
+            disabled: pickerDisabled,
+            ...changes(value, (event) => commitValue(valueOf(event))),
+          }),
+        ]),
         h("input", {
           id: inputId,
           type: "text",
@@ -417,23 +427,28 @@ export const KozmosColorPicker = defineComponent({
       const values =
         format === "hex"
           ? [
-              h("input", {
-                type: "text",
-                "aria-label": "Hex value",
-                inputmode: "text",
-                autocapitalize: "characters",
-                spellcheck: false,
-                value: text,
-                disabled,
-                readonly: readOnly,
-                class: cn(COLOR_PICKER_CONTROL_CLASS, COLOR_PICKER_VALUE_CLASS),
-                pattern: COLOR_PICKER_HEX_PATTERN,
-                ...changes(text, (event) => {
-                  const nextValue = valueOf(event);
-                  typed(nextValue);
-                  sayTyped(nextValue);
+              inTarget(
+                h("input", {
+                  type: "text",
+                  "aria-label": "Hex value",
+                  inputmode: "text",
+                  autocapitalize: "characters",
+                  spellcheck: false,
+                  value: text,
+                  disabled,
+                  readonly: readOnly,
+                  class: cn(
+                    COLOR_PICKER_CONTROL_CLASS,
+                    COLOR_PICKER_VALUE_CLASS,
+                  ),
+                  pattern: COLOR_PICKER_HEX_PATTERN,
+                  ...changes(text, (event) => {
+                    const nextValue = valueOf(event);
+                    typed(nextValue);
+                    sayTyped(nextValue);
+                  }),
                 }),
-              }),
+              ),
             ]
           : format === "rgb"
             ? [
@@ -558,22 +573,24 @@ export const KozmosColorPicker = defineComponent({
                   },
                 },
                 [
-                  h(
-                    "select",
-                    {
-                      "aria-label": "Color format",
-                      class: COLOR_PICKER_CONTROL_CLASS,
-                      ...selectValue(format),
-                      disabled: pickerDisabled,
-                      onChange: held((event: Event) =>
-                        setFormat(valueOf(event) as KozmosColorPickerFormat),
-                      ),
-                    },
-                    [
-                      option("hex", "HEX", format),
-                      option("rgb", "RGB", format),
-                      option("hsl", "HSL", format),
-                    ],
+                  inTarget(
+                    h(
+                      "select",
+                      {
+                        "aria-label": "Color format",
+                        class: COLOR_PICKER_CONTROL_CLASS,
+                        ...selectValue(format),
+                        disabled: pickerDisabled,
+                        onChange: held((event: Event) =>
+                          setFormat(valueOf(event) as KozmosColorPickerFormat),
+                        ),
+                      },
+                      [
+                        option("hex", "HEX", format),
+                        option("rgb", "RGB", format),
+                        option("hsl", "HSL", format),
+                      ],
+                    ),
                   ),
                   ...values,
                   numberField(
@@ -585,25 +602,27 @@ export const KozmosColorPicker = defineComponent({
                   ),
                 ],
               ),
-              h(
-                "select",
-                {
-                  "aria-label": "Color palette",
-                  class: cn(
-                    COLOR_PICKER_CONTROL_CLASS,
-                    COLOR_PICKER_PALETTE_CLASS,
-                  ),
-                  ...selectValue(props.paletteLabel),
-                  disabled: pickerDisabled,
-                  onChange: held(() => undefined),
-                },
-                [
-                  option(
-                    props.paletteLabel,
-                    props.paletteLabel,
-                    props.paletteLabel,
-                  ),
-                ],
+              inTarget(
+                h(
+                  "select",
+                  {
+                    "aria-label": "Color palette",
+                    class: cn(
+                      COLOR_PICKER_CONTROL_CLASS,
+                      COLOR_PICKER_PALETTE_CLASS,
+                    ),
+                    ...selectValue(props.paletteLabel),
+                    disabled: pickerDisabled,
+                    onChange: held(() => undefined),
+                  },
+                  [
+                    option(
+                      props.paletteLabel,
+                      props.paletteLabel,
+                      props.paletteLabel,
+                    ),
+                  ],
+                ),
               ),
               props.showPresets && presetValues.length > 0
                 ? h(

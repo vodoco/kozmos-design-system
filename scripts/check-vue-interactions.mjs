@@ -87,28 +87,6 @@ const TAP_TARGET_EXCEPTIONS = [
     reason:
       "MultiSelect's and ChipInput's input is the field less its padding (32 of touch's 44, the theme suite's allowance), and the field is its target: a press anywhere on the 44-tall field focuses the input (MultiSelect.ts and ChipInput.ts, the field's onClick)",
   },
-  ...[
-    [".kozmos-color-picker-swatch", "its swatch is 32 × 32"],
-    [
-      ".kozmos-color-picker-swatch ~ button[aria-expanded]",
-      "its panel toggle is 36 × 36",
-    ],
-    [
-      ".kozmos-color-picker-control",
-      "its panel's format, value and palette controls are 36 tall",
-    ],
-    [
-      ".kozmos-color-picker-range",
-      "its hue and opacity sliders take a press 40 tall in WebKit",
-    ],
-    [
-      '[role="group"][aria-label$="presets"] > button',
-      "its presets are 32 tall and as wide as their column (34 to 36)",
-    ],
-  ].map(([selector, what]) => ({
-    selector,
-    reason: `ColorPicker's controls are drawn under 44 on touch, as React's are (recipes/color-picker.ts): ${what}. A defect wave V5's port found, not yet numbered (React's TapTargets fixture draws no ColorPicker, so GAP-313's sweep never reached it); the owner numbers it, and its fix takes these exceptions away`,
-  })),
 ];
 
 /** The story's drawn controls of a role, in document order. */

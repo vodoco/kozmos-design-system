@@ -12,6 +12,7 @@ import { Button } from "../src/components/Button";
 import { Calendar } from "../src/components/Calendar";
 import { Checkbox } from "../src/components/Checkbox";
 import { Chip, ChipGroup } from "../src/components/Chip";
+import { ColorPicker } from "../src/components/ColorPicker";
 import { Input } from "../src/components/Input";
 import { Link } from "../src/components/Link";
 import { Notice } from "../src/components/Notice";
@@ -103,6 +104,11 @@ export function TapTargetsFixture({
           onResetMixed={() => setEdit(undefined)}
         />
         <SearchBar placeholder="Search" value="" onChange={() => undefined} />
+        {/* GAP-523: ColorPicker closed (its swatch, field and toggle) and
+            open (its panel's ranges, format, values, palette and presets),
+            as its Default and Open stories draw it. */}
+        <ColorPicker label="Brand color" defaultValue="#135BEC" />
+        <ColorPicker label="Accent" defaultOpen defaultValue="#0F766E" />
         {/* Decision 243: the close after More at the notice's top end. */}
         <Notice
           summary="This status is out of date."

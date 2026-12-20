@@ -23,7 +23,7 @@ test.use({
  */
 function readTargets() {
   const CONTROLS =
-    "a[href], button, input:not([type=hidden]), [role=checkbox], [role=radio], [role=switch], [role=slider], [role=tab], [role=gridcell][tabindex]";
+    "a[href], button, input:not([type=hidden]), select, [role=checkbox], [role=radio], [role=switch], [role=slider], [role=tab], [role=gridcell][tabindex]";
   const hits = (control: Element, x: number, y: number) => {
     if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) return false;
     const at = document.elementFromPoint(x, y);
@@ -195,6 +195,11 @@ test("the targets leave each control drawn its own size (GAP-313)", async ({
       fieldReset: size(".kozmos-field-reset")[1],
       toggle: size(".kozmos-toggle-button")[1],
       search: size("[role=search]")[1],
+      colorSwatch: size(".kozmos-color-picker-swatch"),
+      colorToggle: size(".kozmos-color-picker-toggle"),
+      colorRange: size(".kozmos-color-picker-range")[1],
+      colorControl: size(".kozmos-color-picker-control")[1],
+      colorPreset: size(".kozmos-color-picker-presets > button")[1],
     };
   });
   expect(drawn).toEqual({
@@ -207,7 +212,81 @@ test("the targets leave each control drawn its own size (GAP-313)", async ({
     fieldReset: 20,
     toggle: 36,
     search: 44,
+    colorSwatch: [32, 32],
+    colorToggle: [36, 36],
+    colorRange: 20,
+    colorControl: 36,
+    colorPreset: 32,
   });
+});
+
+/**
+ * Each of an open ColorPicker's controls and its target: the box its ::after
+ * draws (on the control, or on the label that holds an <input> or a
+ * <select>), else its own.
+ */
+function colorPickerTargets() {
+  const picker = document
+    .querySelector('[aria-label="Hide color picker"]')!
+    .closest(".kozmos-field")!;
+  return [
+    ...picker.querySelectorAll(
+      "input:not(.kozmos-color-picker-input), select, button",
+    ),
+  ].map((control) => {
+    const host = control.closest("label") ?? control;
+    const box = host.getBoundingClientRect();
+    const after = getComputedStyle(host, "::after");
+    const drawn = after.content !== "none" && after.position === "absolute";
+    const rect = drawn
+      ? {
+          left: box.left + parseFloat(after.left),
+          top: box.top + parseFloat(after.top),
+          width: parseFloat(after.width),
+          height: parseFloat(after.height),
+        }
+      : { left: box.left, top: box.top, width: box.width, height: box.height };
+    return { name: control.getAttribute("aria-label")!, ...rect };
+  });
+}
+
+test("ColorPicker's targets are 44 and meet without crossing (GAP-523)", async ({
+  mount,
+  page,
+}) => {
+  await mount(<TapTargetsFixture />);
+  await page.getByRole("button", { name: "Hide color picker" }).waitFor();
+  const targets = await page.evaluate(colorPickerTargets);
+  // The swatch, the open button, the area, both sliders, the format, the
+  // values, the palette and the presets.
+  expect(targets.map((target) => target.name)).toEqual(
+    expect.arrayContaining([
+      "Accent color",
+      "Hide color picker",
+      "Hue",
+      "Opacity",
+      "Color format",
+      "Opacity value",
+      "Color palette",
+      "Use #135BEC",
+    ]),
+  );
+  const small = targets.filter(
+    (target) => Math.min(target.width, target.height) < 43.5,
+  );
+  expect(small, JSON.stringify(small)).toEqual([]);
+  const crossing = targets.flatMap((a, i) =>
+    targets.slice(i + 1).flatMap((b) => {
+      const across =
+        Math.min(a.left + a.width, b.left + b.width) - Math.max(a.left, b.left);
+      const down =
+        Math.min(a.top + a.height, b.top + b.height) - Math.max(a.top, b.top);
+      return across > 0.5 && down > 0.5
+        ? [`${a.name} × ${b.name}: ${across.toFixed(1)} × ${down.toFixed(1)}`]
+        : [];
+    }),
+  );
+  expect(crossing).toEqual([]);
 });
 
 test("under the compact mark a control's target is its own box", async ({
@@ -223,6 +302,21 @@ test("under the compact mark a control's target is its own box", async ({
   });
   // Its padding box: the 20 box inside its 1px edge, no larger.
   expect(after).toEqual(["18px", "18px"]);
+  // ColorPicker's (GAP-523): the swatch's label its own 32, the presets 8
+  // apart, as compact draws them.
+  const picker = await page.evaluate(() => {
+    const swatch = getComputedStyle(
+      document.querySelector(".kozmos-color-picker-swatch-label")!,
+      "::after",
+    );
+    return {
+      swatch: [swatch.width, swatch.height],
+      presetGap: getComputedStyle(
+        document.querySelector(".kozmos-color-picker-presets")!,
+      ).rowGap,
+    };
+  });
+  expect(picker).toEqual({ swatch: ["32px", "32px"], presetGap: "8px" });
 });
 
 test("a Select's list fits the room a phone gives it (GAP-314)", async ({
@@ -300,6 +394,11 @@ test.describe("under a fine pointer at the touch density", () => {
           document.querySelector("[role=checkbox]")!,
           "::after",
         ).height,
+        // ColorPicker's presets keep their 8 (GAP-523), as Calendar's days
+        // keep theirs: their targets, which need 12, are a touch device's.
+        colorPresetGap: getComputedStyle(
+          document.querySelector(".kozmos-color-picker-presets")!,
+        ).rowGap,
       };
     });
     expect(read).toEqual({
@@ -308,6 +407,7 @@ test.describe("under a fine pointer at the touch density", () => {
       slider: 8,
       rowGap: "8px",
       checkboxTarget: "44px",
+      colorPresetGap: "8px",
     });
   });
 });

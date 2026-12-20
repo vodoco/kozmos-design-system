@@ -213,9 +213,13 @@
      (a physical left-2 left it at the end of a right-to-left field, over the
      text); the text 48 in from both edges, clear of the swatch and of the
      open button; the value in mono capitals, in the field and in the panel's
-     HEX. */
+     HEX. The swatch sits in a label of its own (GAP-523), which holds it
+     there and, on touch, its target. */
+  .kozmos-color-picker-swatch-label {
+    @apply absolute start-2 z-10 flex;
+  }
   .kozmos-color-picker-swatch {
-    @apply absolute start-2 z-10 h-8 w-8 cursor-pointer rounded-control border border-input bg-transparent p-0 ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50;
+    @apply h-8 w-8 cursor-pointer rounded-control border border-input bg-transparent p-0 ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50;
   }
   .kozmos-input.kozmos-color-picker-input {
     @apply min-w-0;
@@ -232,6 +236,13 @@
   .kozmos-color-picker-control {
     @apply h-9 min-w-0 rounded-control border border-input bg-background px-2 text-sm;
   }
+  /* Each control fills the label that holds it, as it filled its cell. */
+  .kozmos-color-picker-target > .kozmos-color-picker-control {
+    flex: 1 1 0%;
+  }
+  .kozmos-color-picker-presets {
+    @apply grid gap-2;
+  }
   /* What the preflight gave the panel's controls before they were reset: the
      number controls' spinners, Firefox's own focus ring, a disabled cursor. */
   .kozmos-color-picker-control::-webkit-inner-spin-button,
@@ -244,6 +255,40 @@
   }
   .kozmos-color-picker-control:disabled {
     cursor: default;
+  }
+  /* On touch (GAP-523) every control of the field and its panel holds a 44
+     target, its look unchanged, as Calendar's days do (GAP-313): each keeps
+     its drawn size, a 44 hit area centred on it. An <input> or a <select>
+     draws no ::after, so the label that holds it draws the target, and a
+     press there is a press on it: the swatch's (32), each format, value and
+     palette control's (36) and each slider's, whose words and range are 44
+     tall in Chromium and 40 in WebKit, which gives a range no margin. The
+     open button (36) and the presets (32 tall, 32 or more wide) draw their
+     own. In the field the swatch's and the button's targets lie in the
+     text's 48 of room at each end; in the panel a value's lies in its row's
+     gap (8 apart), and a slider's and the palette's in the panel's (12);
+     the presets stand 12 apart, so their targets meet and do not cross.
+     Only here: under a fine pointer the presets keep their 8, as Calendar's
+     days keep theirs (the owner's ruling of 30 Nov). */
+  @media (pointer: coarse) {
+    .kozmos-color-picker-target,
+    .kozmos-color-picker-presets > button {
+      position: relative;
+    }
+    .kozmos-color-picker-swatch-label::after,
+    .kozmos-color-picker-toggle::after,
+    .kozmos-color-picker-target::after,
+    .kozmos-color-picker-presets > button::after {
+      content: "";
+      position: absolute;
+      top: calc(50% - max(50%, var(--kozmos-tap-target, 2.75rem) / 2));
+      left: calc(50% - max(50%, var(--kozmos-tap-target, 2.75rem) / 2));
+      width: max(100%, var(--kozmos-tap-target, 2.75rem));
+      height: max(100%, var(--kozmos-tap-target, 2.75rem));
+    }
+    .kozmos-color-picker-presets {
+      gap: max(0.5rem, calc(var(--kozmos-tap-target, 2.75rem) - 2rem));
+    }
   }
   /* AIInputBar: the bare field inside its pill, which draws the edge, the
      fill and the focus ring. */

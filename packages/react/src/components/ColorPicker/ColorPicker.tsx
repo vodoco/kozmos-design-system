@@ -22,6 +22,8 @@ import {
   COLOR_PICKER_RANGE_LABEL_CLASS,
   COLOR_PICKER_ROW_CLASS,
   COLOR_PICKER_SWATCH_CLASS,
+  COLOR_PICKER_SWATCH_LABEL_CLASS,
+  COLOR_PICKER_TARGET_CLASS,
   COLOR_PICKER_TOGGLE_CLASS,
   COLOR_PICKER_TOGGLE_ICON_CLASS,
   COLOR_PICKER_VALUE_CLASS,
@@ -48,6 +50,11 @@ import {
 } from "../../recipes/color-picker";
 
 const DEFAULT_PRESETS = COLOR_PICKER_DEFAULT_PRESETS;
+
+/** A panel control in the label that holds its touch target (GAP-523). */
+const held = (control: React.ReactNode) => (
+  <label className={COLOR_PICKER_TARGET_CLASS}>{control}</label>
+);
 
 export type ColorPickerFormat = "hex" | "rgb" | "hsl";
 
@@ -262,14 +269,16 @@ export const ColorPicker = React.forwardRef<HTMLInputElement, ColorPickerProps>(
       >
         <div className={COLOR_PICKER_CLASS}>
           <div className={COLOR_PICKER_ROW_CLASS}>
-            <input
-              type="color"
-              aria-label={COLOR_PICKER_WORDS.swatch(label)}
-              className={COLOR_PICKER_SWATCH_CLASS}
-              value={currentValue}
-              disabled={pickerDisabled}
-              onChange={(event) => commitValue(event.currentTarget.value)}
-            />
+            <label className={COLOR_PICKER_SWATCH_LABEL_CLASS}>
+              <input
+                type="color"
+                aria-label={COLOR_PICKER_WORDS.swatch(label)}
+                className={COLOR_PICKER_SWATCH_CLASS}
+                value={currentValue}
+                disabled={pickerDisabled}
+                onChange={(event) => commitValue(event.currentTarget.value)}
+              />
+            </label>
             <input
               ref={ref}
               id={inputId}
@@ -412,164 +421,184 @@ export const ColorPicker = React.forwardRef<HTMLInputElement, ColorPickerProps>(
                   gridTemplateColumns: colorPickerValueColumns(currentFormat),
                 }}
               >
-                <select
-                  aria-label="Color format"
-                  className={compactControlClassName}
-                  value={currentFormat}
-                  disabled={pickerDisabled}
-                  onChange={(event) =>
-                    setFormat(event.currentTarget.value as ColorPickerFormat)
-                  }
-                >
-                  <option value="hex">HEX</option>
-                  <option value="rgb">RGB</option>
-                  <option value="hsl">HSL</option>
-                </select>
+                {held(
+                  <select
+                    aria-label="Color format"
+                    className={compactControlClassName}
+                    value={currentFormat}
+                    disabled={pickerDisabled}
+                    onChange={(event) =>
+                      setFormat(event.currentTarget.value as ColorPickerFormat)
+                    }
+                  >
+                    <option value="hex">HEX</option>
+                    <option value="rgb">RGB</option>
+                    <option value="hsl">HSL</option>
+                  </select>,
+                )}
 
                 {currentFormat === "hex" ? (
-                  <input
-                    type="text"
-                    aria-label="Hex value"
-                    inputMode="text"
-                    autoCapitalize="characters"
-                    spellCheck={false}
-                    value={fieldText}
-                    disabled={disabled}
-                    readOnly={readOnly}
-                    className={cn(
-                      compactControlClassName,
-                      COLOR_PICKER_VALUE_CLASS,
-                    )}
-                    pattern={COLOR_PICKER_HEX_PATTERN}
-                    onChange={(event) => {
-                      const nextValue = event.currentTarget.value;
-                      keepTyped(nextValue);
-                      sayTyped(nextValue);
-                    }}
-                  />
+                  held(
+                    <input
+                      type="text"
+                      aria-label="Hex value"
+                      inputMode="text"
+                      autoCapitalize="characters"
+                      spellCheck={false}
+                      value={fieldText}
+                      disabled={disabled}
+                      readOnly={readOnly}
+                      className={cn(
+                        compactControlClassName,
+                        COLOR_PICKER_VALUE_CLASS,
+                      )}
+                      pattern={COLOR_PICKER_HEX_PATTERN}
+                      onChange={(event) => {
+                        const nextValue = event.currentTarget.value;
+                        keepTyped(nextValue);
+                        sayTyped(nextValue);
+                      }}
+                    />,
+                  )
                 ) : currentFormat === "rgb" ? (
                   <>
-                    <input
-                      type="number"
-                      aria-label="Red value"
-                      className={compactControlClassName}
-                      min={0}
-                      max={255}
-                      value={currentRgb.r}
-                      disabled={pickerDisabled}
-                      onChange={(event) =>
-                        commitRgb({
-                          ...currentRgb,
-                          r: Number(event.currentTarget.value),
-                        })
-                      }
-                    />
-                    <input
-                      type="number"
-                      aria-label="Green value"
-                      className={compactControlClassName}
-                      min={0}
-                      max={255}
-                      value={currentRgb.g}
-                      disabled={pickerDisabled}
-                      onChange={(event) =>
-                        commitRgb({
-                          ...currentRgb,
-                          g: Number(event.currentTarget.value),
-                        })
-                      }
-                    />
-                    <input
-                      type="number"
-                      aria-label="Blue value"
-                      className={compactControlClassName}
-                      min={0}
-                      max={255}
-                      value={currentRgb.b}
-                      disabled={pickerDisabled}
-                      onChange={(event) =>
-                        commitRgb({
-                          ...currentRgb,
-                          b: Number(event.currentTarget.value),
-                        })
-                      }
-                    />
+                    {held(
+                      <input
+                        type="number"
+                        aria-label="Red value"
+                        className={compactControlClassName}
+                        min={0}
+                        max={255}
+                        value={currentRgb.r}
+                        disabled={pickerDisabled}
+                        onChange={(event) =>
+                          commitRgb({
+                            ...currentRgb,
+                            r: Number(event.currentTarget.value),
+                          })
+                        }
+                      />,
+                    )}
+                    {held(
+                      <input
+                        type="number"
+                        aria-label="Green value"
+                        className={compactControlClassName}
+                        min={0}
+                        max={255}
+                        value={currentRgb.g}
+                        disabled={pickerDisabled}
+                        onChange={(event) =>
+                          commitRgb({
+                            ...currentRgb,
+                            g: Number(event.currentTarget.value),
+                          })
+                        }
+                      />,
+                    )}
+                    {held(
+                      <input
+                        type="number"
+                        aria-label="Blue value"
+                        className={compactControlClassName}
+                        min={0}
+                        max={255}
+                        value={currentRgb.b}
+                        disabled={pickerDisabled}
+                        onChange={(event) =>
+                          commitRgb({
+                            ...currentRgb,
+                            b: Number(event.currentTarget.value),
+                          })
+                        }
+                      />,
+                    )}
                   </>
                 ) : (
                   <>
-                    <input
-                      type="number"
-                      aria-label="Hue value"
-                      className={compactControlClassName}
-                      min={0}
-                      max={360}
-                      value={currentHsl.h}
-                      disabled={pickerDisabled}
-                      onChange={(event) =>
-                        commitHsl({
-                          ...currentHsl,
-                          h: Number(event.currentTarget.value),
-                        })
-                      }
-                    />
-                    <input
-                      type="number"
-                      aria-label="Saturation value"
-                      className={compactControlClassName}
-                      min={0}
-                      max={100}
-                      value={currentHsl.s}
-                      disabled={pickerDisabled}
-                      onChange={(event) =>
-                        commitHsl({
-                          ...currentHsl,
-                          s: Number(event.currentTarget.value),
-                        })
-                      }
-                    />
-                    <input
-                      type="number"
-                      aria-label="Lightness value"
-                      className={compactControlClassName}
-                      min={0}
-                      max={100}
-                      value={currentHsl.l}
-                      disabled={pickerDisabled}
-                      onChange={(event) =>
-                        commitHsl({
-                          ...currentHsl,
-                          l: Number(event.currentTarget.value),
-                        })
-                      }
-                    />
+                    {held(
+                      <input
+                        type="number"
+                        aria-label="Hue value"
+                        className={compactControlClassName}
+                        min={0}
+                        max={360}
+                        value={currentHsl.h}
+                        disabled={pickerDisabled}
+                        onChange={(event) =>
+                          commitHsl({
+                            ...currentHsl,
+                            h: Number(event.currentTarget.value),
+                          })
+                        }
+                      />,
+                    )}
+                    {held(
+                      <input
+                        type="number"
+                        aria-label="Saturation value"
+                        className={compactControlClassName}
+                        min={0}
+                        max={100}
+                        value={currentHsl.s}
+                        disabled={pickerDisabled}
+                        onChange={(event) =>
+                          commitHsl({
+                            ...currentHsl,
+                            s: Number(event.currentTarget.value),
+                          })
+                        }
+                      />,
+                    )}
+                    {held(
+                      <input
+                        type="number"
+                        aria-label="Lightness value"
+                        className={compactControlClassName}
+                        min={0}
+                        max={100}
+                        value={currentHsl.l}
+                        disabled={pickerDisabled}
+                        onChange={(event) =>
+                          commitHsl({
+                            ...currentHsl,
+                            l: Number(event.currentTarget.value),
+                          })
+                        }
+                      />,
+                    )}
                   </>
                 )}
-                <input
-                  type="number"
-                  aria-label="Opacity value"
-                  className={compactControlClassName}
-                  min={0}
-                  max={100}
-                  value={currentAlpha}
-                  disabled={pickerDisabled}
-                  onChange={(event) =>
-                    setAlpha(Number(event.currentTarget.value))
-                  }
-                />
+                {held(
+                  <input
+                    type="number"
+                    aria-label="Opacity value"
+                    className={compactControlClassName}
+                    min={0}
+                    max={100}
+                    value={currentAlpha}
+                    disabled={pickerDisabled}
+                    onChange={(event) =>
+                      setAlpha(Number(event.currentTarget.value))
+                    }
+                  />,
+                )}
               </div>
 
-              <select
-                aria-label="Color palette"
-                className={cn(
-                  compactControlClassName,
-                  COLOR_PICKER_PALETTE_CLASS,
-                )}
-                value={paletteLabel}
-                disabled={pickerDisabled}
-                onChange={() => undefined}
-              >
-                <option value={paletteLabel}>{paletteLabel}</option>
-              </select>
+              {held(
+                <select
+                  aria-label="Color palette"
+                  className={cn(
+                    compactControlClassName,
+                    COLOR_PICKER_PALETTE_CLASS,
+                  )}
+                  value={paletteLabel}
+                  disabled={pickerDisabled}
+                  onChange={() => undefined}
+                >
+                  <option value={paletteLabel}>{paletteLabel}</option>
+                </select>,
+              )}
 
               {showPresets && presetValues.length > 0 && (
                 <div

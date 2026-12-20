@@ -320,6 +320,12 @@ export const COLOR_PICKER_ROW_CLASS =
 export const COLOR_PICKER_SWATCH_CLASS =
   "kozmos-reset kozmos-color-picker-swatch";
 /**
+ * The label that holds the swatch over the field's start, and on touch its
+ * 44 target (GAP-523): a press there is a press on the swatch.
+ */
+export const COLOR_PICKER_SWATCH_LABEL_CLASS =
+  "kozmos-color-picker-swatch-label";
+/**
  * The text field's own classes after Input's: the owned classes hold the
  * room in WebKit; the utilities, scoped and nearer, let a caller's class
  * win where @scope reaches the field (Chromium, Firefox).
@@ -329,7 +335,7 @@ export const COLOR_PICKER_INPUT_CLASS =
 export const COLOR_PICKER_INPUT_ROOM_CLASS =
   "min-w-0 font-mono uppercase pl-12 pr-12";
 export const COLOR_PICKER_TOGGLE_CLASS =
-  "absolute end-1 inline-flex h-9 w-9 items-center justify-center rounded-control text-muted-foreground ring-offset-background transition hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50";
+  "kozmos-color-picker-toggle absolute end-1 inline-flex h-9 w-9 items-center justify-center rounded-control text-muted-foreground ring-offset-background transition hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50";
 export const COLOR_PICKER_TOGGLE_ICON_CLASS = "h-4 w-4";
 export const COLOR_PICKER_PANEL_CLASS =
   "w-full min-w-0 space-y-3 rounded-control border bg-popover p-3 text-popover-foreground shadow-overlay";
@@ -348,9 +354,16 @@ export const COLOR_PICKER_AREA_CLASS =
  */
 export const COLOR_PICKER_AREA_THUMB_CLASS =
   "absolute h-5 w-5 rounded-pill border-2 border-background ring-1 ring-input";
+/**
+ * The label a panel control sits in, which holds its 44 target on touch
+ * (GAP-523): a press there is a press on the control. An <input> or a
+ * <select> draws no ::after of its own.
+ */
+export const COLOR_PICKER_TARGET_CLASS =
+  "kozmos-color-picker-target flex min-w-0";
 /** The hue and opacity sliders' label, which holds its words and its range. */
 export const COLOR_PICKER_RANGE_LABEL_CLASS =
-  "block space-y-1 text-sm text-muted-foreground";
+  "kozmos-color-picker-target block space-y-1 text-sm text-muted-foreground";
 /**
  * The panel's controls, its sliders, the swatch and the field's room are
  * owned CSS: WebKit applies no scoped utility to an <input> (GAP-174).
@@ -362,7 +375,7 @@ export const COLOR_PICKER_CONTROL_CLASS =
 export const COLOR_PICKER_VALUE_CLASS = "kozmos-color-picker-value";
 export const COLOR_PICKER_VALUES_CLASS = "grid w-full min-w-0 gap-2";
 export const COLOR_PICKER_PALETTE_CLASS = "w-full";
-export const COLOR_PICKER_PRESETS_CLASS = "grid gap-2";
+export const COLOR_PICKER_PRESETS_CLASS = "kozmos-color-picker-presets";
 /** A preset swatch, ringed while it is the colour chosen. */
 export function colorPickerPresetClass(selected: boolean) {
   return cn(
