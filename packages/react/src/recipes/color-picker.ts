@@ -93,6 +93,35 @@ export function isHexColor(value: string | undefined) {
   return /^[0-9a-fA-F]{3}$/.test(hex) || /^[0-9a-fA-F]{6}$/.test(hex);
 }
 
+/**
+ * What a controlled picker's hex field has had typed into it, and the
+ * owner's colour it was typed over.
+ */
+export interface ColorPickerDraft {
+  text: string;
+  over: string;
+}
+
+/**
+ * The text a controlled hex field shows (GAP-318): what was typed while it
+ * is no colour yet and the owner's colour has not moved since, or while the
+ * owner has taken the colour it is; otherwise the owner's colour, so a
+ * whole colour the owner refuses, or a colour it sets, is drawn. An
+ * uncontrolled field shows its own text.
+ */
+export function colorPickerFieldText(
+  value: string,
+  draft: ColorPickerDraft | null,
+) {
+  if (!draft) return value;
+  if (isHexColor(draft.text))
+    return isHexColor(value) &&
+      normalizeHexColor(draft.text) === normalizeHexColor(value)
+      ? draft.text
+      : value;
+  return draft.over === value ? draft.text : value;
+}
+
 export function hexToRgb(value: string): ColorPickerRgb {
   const hex = normalizeHexColor(value).slice(1);
   return {

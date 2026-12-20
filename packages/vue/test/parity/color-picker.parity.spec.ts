@@ -644,16 +644,48 @@ describe(
       await heardAlike(drawn);
     });
 
+    it.each(["the field", "Hex value"])(
+      "a controlled hex in %s keeps each character typed, and says the colour once whole (GAP-318)",
+      async (where) => {
+        const drawn = await drawBoth(
+          { label: "Brand", defaultOpen: true, defaultFormat: "hex" },
+          { held: { value: "#135BEC" } },
+        );
+        const typedIn = (root: HTMLElement) =>
+          where === "the field" ? field(root) : labelled(root, "Hex value");
+        const shown = () =>
+          [drawn.reactHost, drawn.vueHost].map((root) => typedIn(root).value);
+        // One character deleted is kept, though it is no colour yet.
+        await inBoth(drawn, (root) => typeInto(typedIn(root), "#135BE"));
+        expect(shown()).toEqual(["#135BE", "#135BE"]);
+        let typed = "";
+        for (const character of "#0F766E") {
+          typed += character;
+          await inBoth(drawn, (root) => typeInto(typedIn(root), typed));
+          expect(shown()).toEqual([typed, typed]);
+        }
+        alike(drawn);
+        // #0F7 is a whole colour on the way, as it is uncontrolled.
+        expect(drawn.heard.react.value).toEqual([["#00FF77"], ["#0F766E"]]);
+        await heardAlike(drawn);
+      },
+    );
+
     it("a controlled colour refuses what its owner does not take, as React's", async () => {
       const drawn = await drawBoth(
         { label: "Brand", open: true, format: "rgb" },
         { held: { value: "#135BEC" }, refuse: true },
       );
-      // A partial hex, a whole one and a preset: each heard, none taken.
-      for (const text of ["#13", "#0f766e"]) {
+      // A partial hex is kept as typed while the owner's colour stays
+      // (GAP-318); a whole one the owner does not take is put back; and a
+      // preset: each heard, none taken.
+      for (const [text, kept] of [
+        ["#13", "#13"],
+        ["#0f766e", "#135BEC"],
+      ]) {
         await inBoth(drawn, (root) => typeInto(field(root), text));
-        expect(field(drawn.reactHost).value).toBe("#135BEC");
-        expect(field(drawn.vueHost).value).toBe("#135BEC");
+        expect(field(drawn.reactHost).value).toBe(kept);
+        expect(field(drawn.vueHost).value).toBe(kept);
       }
       await inBoth(drawn, (root) => slide(labelled(root, "Red value"), "200"));
       expect(labelled(drawn.vueHost, "Red value").value).toBe(

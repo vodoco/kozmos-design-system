@@ -41,6 +41,7 @@ import {
   colorPickerAreaPoint,
   colorPickerClamp as clamp,
   colorPickerDescribedBy,
+  colorPickerFieldText,
   colorPickerHueColor,
   colorPickerOpacityBackground,
   colorPickerPresetClass,
@@ -53,6 +54,7 @@ import {
   normalizeHexColor,
   rgbToHex,
   rgbToHsl,
+  type ColorPickerDraft,
 } from "#kozmos-recipes";
 import { useKozmosAnalytics } from "../AnalyticsProvider/AnalyticsProvider";
 import { KozmosFieldWrapper } from "../FieldWrapper/FieldWrapper";
@@ -185,9 +187,17 @@ export const KozmosColorPicker = defineComponent({
     const internalOpen = ref(props.defaultOpen);
     const internalFormat = ref<KozmosColorPickerFormat>(props.defaultFormat);
 
+    // What a controlled field has had typed into it, kept while it is no
+    // colour yet (GAP-318): the field shows it, the colour stays the owner's.
+    const draft = ref<ColorPickerDraft | null>(null);
+
     const isControlled = () => props.modelValue !== undefined;
     const textValue = () =>
       isControlled() ? props.modelValue || "" : internalValue.value;
+    const fieldText = () =>
+      isControlled()
+        ? colorPickerFieldText(textValue(), draft.value)
+        : internalValue.value;
     const currentValue = () => normalizeHexColor(textValue());
     const currentHsl = (): Hsl => rgbToHsl(hexToRgb(currentValue()));
 
@@ -202,12 +212,14 @@ export const KozmosColorPicker = defineComponent({
     const commitValue = (nextValue: string) => {
       const normalized = normalizeHexColor(nextValue, currentValue());
       if (!isControlled()) internalValue.value = normalized;
+      draft.value = null;
       trackEvent("ColorPicker", "color_changed", { value: normalized });
       emit("update:modelValue", normalized);
     };
-    /** Typed text: kept as typed uncontrolled, said once it is a colour. */
+    /** Typed text: kept as typed, controlled too (GAP-318), said once it is a colour. */
     const typed = (nextValue: string) => {
-      if (!isControlled()) internalValue.value = nextValue;
+      if (isControlled()) draft.value = { text: nextValue, over: textValue() };
+      else internalValue.value = nextValue;
     };
     const sayTyped = (nextValue: string) => {
       if (isHexColor(nextValue)) {
@@ -304,7 +316,7 @@ export const KozmosColorPicker = defineComponent({
         : props.status;
       const isInvalid = resolvedStatus === "error";
       const value = currentValue();
-      const text = textValue();
+      const text = fieldText();
       const alpha = clamp(props.alpha ?? internalAlpha.value, 0, 100);
       const format = props.format ?? internalFormat.value;
       const isOpen = Boolean(props.open ?? internalOpen.value);

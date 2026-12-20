@@ -32,6 +32,7 @@ import {
   colorPickerAreaPoint,
   colorPickerClamp as clamp,
   colorPickerDescribedBy,
+  colorPickerFieldText,
   colorPickerHueColor,
   colorPickerOpacityBackground,
   colorPickerPresetClass,
@@ -42,6 +43,7 @@ import {
   normalizeHexColor,
   rgbToHex,
   rgbToHsl,
+  type ColorPickerDraft,
 } from "../../recipes/color-picker";
 
 const DEFAULT_PRESETS = COLOR_PICKER_DEFAULT_PRESETS;
@@ -137,7 +139,13 @@ export const ColorPicker = React.forwardRef<HTMLInputElement, ColorPickerProps>(
     const [internalOpen, setInternalOpen] = React.useState(defaultOpen);
     const [internalFormat, setInternalFormat] =
       React.useState<ColorPickerFormat>(defaultFormat);
+    // What a controlled field has had typed into it, kept while it is no
+    // colour yet (GAP-318): the field shows it, the colour stays the owner's.
+    const [draft, setDraft] = React.useState<ColorPickerDraft | null>(null);
     const textValue = isControlled ? value || "" : internalValue;
+    const fieldText = isControlled
+      ? colorPickerFieldText(textValue, draft)
+      : internalValue;
     const currentValue = normalizeHexColor(textValue);
     const currentAlpha = clamp(alpha ?? internalAlpha, 0, 100);
     const currentFormat = format ?? internalFormat;
@@ -162,6 +170,20 @@ export const ColorPicker = React.forwardRef<HTMLInputElement, ColorPickerProps>(
       if (!isControlled) {
         setInternalValue(normalized);
       }
+      setDraft(null);
+      trackEvent("ColorPicker", "color_changed", { value: normalized });
+      onValueChange?.(normalized);
+    };
+
+    /** Typed text: kept as typed, controlled too (GAP-318). */
+    const keepTyped = (nextValue: string) => {
+      if (isControlled) setDraft({ text: nextValue, over: textValue });
+      else setInternalValue(nextValue);
+    };
+    /** Typed text is said once it is a whole colour. */
+    const sayTyped = (nextValue: string) => {
+      if (!isHexColor(nextValue)) return;
+      const normalized = normalizeHexColor(nextValue);
       trackEvent("ColorPicker", "color_changed", { value: normalized });
       onValueChange?.(normalized);
     };
@@ -243,7 +265,7 @@ export const ColorPicker = React.forwardRef<HTMLInputElement, ColorPickerProps>(
               inputMode="text"
               autoCapitalize="characters"
               spellCheck={false}
-              value={textValue}
+              value={fieldText}
               aria-describedby={mergeAriaIds(ariaDescribedBy, describedBy)}
               aria-invalid={isInvalid || ariaInvalid}
               className={cn(
@@ -258,17 +280,9 @@ export const ColorPicker = React.forwardRef<HTMLInputElement, ColorPickerProps>(
               pattern={COLOR_PICKER_HEX_PATTERN}
               onChange={(event) => {
                 const nextValue = event.currentTarget.value;
-                if (!isControlled) {
-                  setInternalValue(nextValue);
-                }
+                keepTyped(nextValue);
                 onChange?.(event);
-                if (isHexColor(nextValue)) {
-                  const normalized = normalizeHexColor(nextValue);
-                  trackEvent("ColorPicker", "color_changed", {
-                    value: normalized,
-                  });
-                  onValueChange?.(normalized);
-                }
+                sayTyped(nextValue);
               }}
               {...props}
             />
@@ -407,7 +421,7 @@ export const ColorPicker = React.forwardRef<HTMLInputElement, ColorPickerProps>(
                     inputMode="text"
                     autoCapitalize="characters"
                     spellCheck={false}
-                    value={textValue}
+                    value={fieldText}
                     disabled={disabled}
                     readOnly={readOnly}
                     className={cn(
@@ -417,16 +431,8 @@ export const ColorPicker = React.forwardRef<HTMLInputElement, ColorPickerProps>(
                     pattern={COLOR_PICKER_HEX_PATTERN}
                     onChange={(event) => {
                       const nextValue = event.currentTarget.value;
-                      if (!isControlled) {
-                        setInternalValue(nextValue);
-                      }
-                      if (isHexColor(nextValue)) {
-                        const normalized = normalizeHexColor(nextValue);
-                        trackEvent("ColorPicker", "color_changed", {
-                          value: normalized,
-                        });
-                        onValueChange?.(normalized);
-                      }
+                      keepTyped(nextValue);
+                      sayTyped(nextValue);
                     }}
                   />
                 ) : currentFormat === "rgb" ? (

@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import React from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
 import { ColorPicker } from "./ColorPicker";
@@ -136,6 +137,62 @@ describe("ColorPicker", () => {
     render(<ColorPicker showPresets={false} />);
 
     expect(screen.queryByRole("group", { name: /presets/i })).toBeNull();
+  });
+});
+
+describe("a controlled ColorPicker's hex field (GAP-318)", () => {
+  /** A picker whose owner takes every colour it hears, as a form's state does. */
+  function Owner({
+    onValueChange,
+  }: {
+    onValueChange: (value: string) => void;
+  }) {
+    const [value, setValue] = React.useState("#135BEC");
+    return (
+      <ColorPicker
+        label="Brand color"
+        defaultOpen
+        defaultFormat="hex"
+        value={value}
+        onValueChange={(next) => {
+          onValueChange(next);
+          setValue(next);
+        }}
+      />
+    );
+  }
+
+  it.each(["Brand color", "Hex value"])(
+    "keeps each character typed in %s, and reports the colour once it is whole",
+    (name) => {
+      const onValueChange = vi.fn();
+      render(<Owner onValueChange={onValueChange} />);
+      const field = screen.getByLabelText(name, { selector: "input" });
+      // One character deleted is kept, though it is no colour yet.
+      fireEvent.change(field, { target: { value: "#135BE" } });
+      expect(field).toHaveValue("#135BE");
+      let typed = "";
+      for (const character of "#0F766E") {
+        typed += character;
+        fireEvent.change(field, { target: { value: typed } });
+        expect(field).toHaveValue(typed);
+      }
+      // #0F7 is a whole colour on the way, as it is uncontrolled.
+      expect(onValueChange.mock.calls).toEqual([["#00FF77"], ["#0F766E"]]);
+    },
+  );
+
+  it("still shows the owner's colour when it refuses a whole one, or sets another", () => {
+    const { rerender } = render(
+      <ColorPicker label="Brand color" value="#135BEC" />,
+    );
+    const field = screen.getByRole("textbox", { name: "Brand color" });
+    fireEvent.change(field, { target: { value: "#0F766E" } });
+    expect(field).toHaveValue("#135BEC");
+    fireEvent.change(field, { target: { value: "#13" } });
+    expect(field).toHaveValue("#13");
+    rerender(<ColorPicker label="Brand color" value="#7C3AED" />);
+    expect(field).toHaveValue("#7C3AED");
   });
 });
 
