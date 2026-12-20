@@ -55,7 +55,8 @@ It forwards its ref to `HTMLDivElement`. Its props are `ImageCropperProps`, whic
 
 - `onCrop`: `(crop: ImageCropperCrop) => void`, optional.
 
-  The frame, as fractions of the image, after every move or zoom.
+  The frame, as fractions of the image, after every move or zoom, and
+  once after a new `aspectRatio` re-frames it (decision 287).
 
 - `onImageLoad`: `(crop: ImageCropperCrop) => void`, optional.
 
