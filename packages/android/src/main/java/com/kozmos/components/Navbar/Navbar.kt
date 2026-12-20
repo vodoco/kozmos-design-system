@@ -77,6 +77,35 @@ fun KozmosNavbar(
 }
 
 /**
+ * The bar with its navigation named (decision 271) and centred, as the bar
+ * above draws it: an overload of its own, with [navigationLabel] required, so
+ * every call the bar took before, by position or with a trailing lambda,
+ * still resolves to the one above.
+ *
+ * @param navigationLabel The navigation's name, as React's `navigationLabel`
+ * names its `<nav>`: the navigation is one named traversal group. A bar given
+ * no [navigation] has no group to name.
+ */
+@Composable
+fun KozmosNavbar(
+    modifier: Modifier = Modifier,
+    logoInset: Boolean = false,
+    navigationLabel: String,
+    logo: @Composable RowScope.() -> Unit = {},
+    context: @Composable RowScope.() -> Unit = {},
+    navigation: @Composable RowScope.() -> Unit = NoNavbarNavigation,
+    primaryAction: @Composable RowScope.() -> Unit = {},
+    actions: @Composable RowScope.() -> Unit = {},
+    utilities: @Composable RowScope.() -> Unit = {},
+    account: @Composable RowScope.() -> Unit = {}
+) {
+    KozmosNavbarLayout(
+        modifier, logoInset, KozmosNavbarNavigationAlign.Center, navigationLabel,
+        logo, context, navigation, primaryAction, actions, utilities, account
+    )
+}
+
+/**
  * The bar with its navigation placed (GAP-196). An overload of its own, with
  * [navigationAlign] required, so every call the bar took before, by position
  * or with a trailing lambda, still resolves to the one above.

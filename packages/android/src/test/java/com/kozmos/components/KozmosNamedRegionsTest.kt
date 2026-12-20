@@ -7,7 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.kozmos.components.button.KozmosButton
-import com.kozmos.components.directionstep.DirectionType
+import com.kozmos.contracts.KozmosDirectionKind
 import com.kozmos.components.mapcontrolsgroup.KozmosMapControlsGroup
 import com.kozmos.components.manoeuvrecard.KozmosManoeuvreCard
 import com.kozmos.components.mapview.KozmosMapView
@@ -74,6 +74,13 @@ class KozmosNamedRegionsTest {
         assertTrue("a bar with no navigation names an empty group", none.merged.none { it.description == "Main navigation" })
     }
 
+    /** A bar that leaves its navigation centred, as most do, still takes its name. */
+    @Test fun theCentredNavigationTakesTheCallersName() =
+        assertRegion(
+            read { KozmosNavbar(navigationLabel = "Sections", navigation = { KozmosButton(onClick = {}) { Text("Maps") } }) },
+            "Sections", "Maps"
+        )
+
     @Test fun theMapControlsAreNamedMapControls() =
         assertRegion(read { KozmosMapControlsGroup() }, "Map controls", "Zoom in")
 
@@ -83,7 +90,7 @@ class KozmosNamedRegionsTest {
     @Test fun theOpenItineraryIsNamedItinerary() {
         assertRegion(
             read {
-                KozmosManoeuvreCard(type = DirectionType.Right, instruction = "Turn right", expanded = true, onToggle = {}) {
+                KozmosManoeuvreCard(type = KozmosDirectionKind.Right, instruction = "Turn right", expanded = true, onToggle = {}) {
                     KozmosButton(onClick = {}) { Text("Step one") }
                 }
             },
