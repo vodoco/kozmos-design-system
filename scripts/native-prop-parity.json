@@ -2995,7 +2995,7 @@
       "platform": ["ios", "android"],
       "kind": "idiom",
       "alias": "tone",
-      "why": "Decision 269, the owner's ruling of 20 Dec: both natives' KozmosHeading take React's `color` as `tone`, KozmosText's tones: default, muted, primary, destructive and white are `.default`, `.muted`, `.brand`, `.danger` and `.onEmphasis`, each React's colour in light and dark; muted reads the surface it sits on, as KozmosText's muted does."
+      "why": "Decision 269, the owner's ruling of 20 Dec: both natives' KozmosHeading take React's `color` as `tone`, KozmosText's tones: default, muted, primary, destructive and white are `.default`, `.muted`, `.brand`, `.danger` and `.onEmphasis`, React's colours for all but the default, which is foreground/100 where React's is foreground/0 (GAP-520); muted reads the surface it sits on, as KozmosText's muted does."
     },
     {
       "part": "Heading",

@@ -24,13 +24,16 @@ import org.junit.Test
  * `tone`, mapped as SwiftUI's KozmosText `tone` is: Muted is muted, Brand
  * primary (theme 600), Danger destructive (the danger text role) and
  * OnEmphasis white. Muted reads the surface it sits on, as every muted line
- * does: on glass the foreground colour (decision 48). Read off each heading's
+ * does: on glass the foreground colour (decision 48). Each is KozmosText's
+ * colour for the tone, React's for muted, primary, destructive and white;
+ * Default is foreground/100, where React's default Text is foreground/0
+ * (GAP-520, older than this ruling). Read off each heading's
  * laid-out words, light and dark, at a level's size and at the display size.
  */
 class KozmosHeadingToneTest {
     @get:Rule val paparazzi = semanticsPaparazzi()
 
-    @Test fun eachToneIsReactsColourInBothAppearances() {
+    @Test fun eachToneIsKozmosTextsColourInBothAppearances() {
         val wrong = mutableListOf<String>()
         for (dark in listOf(false, true)) {
             val expected = mutableMapOf<String, Color>()
@@ -65,6 +68,6 @@ class KozmosHeadingToneTest {
                 }
             }
         }
-        assertEquals("a heading tone that is not React's colour", emptyList<String>(), wrong)
+        assertEquals("a heading tone that is not its KozmosText colour", emptyList<String>(), wrong)
     }
 }

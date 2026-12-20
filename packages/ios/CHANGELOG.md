@@ -8,8 +8,9 @@ Native source changes on `main` after the 0.19.0 snapshot below. Nothing here is
 
 - **`KozmosHeading` takes a colour, `tone` (decision 269, the owner's ruling of 20 Dec; GAP-428).** KozmosText's
   tones: React's Heading `color` default, muted, primary, destructive and white are `.default`, `.muted`, `.brand`,
-  `.danger` and `.onEmphasis`, each React's colour in light and dark, muted reading the surface it sits on as
-  KozmosText's muted does. Defaulted, so every call draws as it did.
+  `.danger` and `.onEmphasis`, KozmosText's colours for them, muted reading the surface it sits on as KozmosText's
+  muted does; `.default` stays foreground/100, where React's is foreground/0 (GAP-520). Defaulted, so every call
+  draws as it did.
 - **The parts name the regions and groups React names (decision 271, GAP-472).** `KozmosNavbar`'s `navigationLabel`
   ("Main navigation", only when it draws a navigation), `KozmosMapControlsGroup`'s `label` ("Map controls"),
   `KozmosMapView`'s `mapLabel` ("Map"), `KozmosManoeuvreCard`'s `itineraryLabel` ("Itinerary"),

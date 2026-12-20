@@ -9,6 +9,10 @@ import XCTest
 /// KozmosText's is: `.muted` is muted, `.brand` primary (theme 600),
 /// `.danger` destructive (the danger text role) and `.onEmphasis` white.
 ///
+/// Each tone is KozmosText's colour for it, React's colour for muted,
+/// primary, destructive and white; `.default` is foreground/100, where
+/// React's default Text is foreground/0 (GAP-520, older than this ruling).
+///
 /// Each heading is drawn over a mid grey that none of the five is, and found
 /// by its absence: drawn again with its words as spaces, so the pixels that
 /// differ are its glyphs. Their core, the pixel furthest in luminance from
@@ -54,7 +58,7 @@ final class KozmosHeadingToneTests: XCTestCase {
         return best?.0
     }
 
-    @MainActor func testEachToneIsReactsColourInBothAppearances() async throws {
+    @MainActor func testEachToneIsKozmosTextsColourInBothAppearances() async throws {
         var wrong: [String] = []
         for scheme in [ColorScheme.light, .dark] {
             let centre = CGPoint(x: size.width / 2, y: size.height / 2)
