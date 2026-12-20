@@ -541,7 +541,7 @@ export const KozmosColorPicker = defineComponent({
                   class: COLOR_PICKER_RANGE_CLASS,
                   style: {
                     accentColor: value,
-                    background: COLOR_PICKER_HUE_BACKGROUND,
+                    backgroundImage: COLOR_PICKER_HUE_BACKGROUND,
                   },
                   ...changes(hsl.h, (event) =>
                     commitHsl({ ...hsl, h: Number(valueOf(event)) }),
@@ -560,7 +560,7 @@ export const KozmosColorPicker = defineComponent({
                   class: COLOR_PICKER_RANGE_CLASS,
                   style: {
                     accentColor: value,
-                    background: colorPickerOpacityBackground(value),
+                    backgroundImage: colorPickerOpacityBackground(value),
                   },
                   ...changes(alpha, (event) =>
                     setAlpha(Number(valueOf(event))),

@@ -387,7 +387,7 @@ export const ColorPicker = React.forwardRef<HTMLInputElement, ColorPickerProps>(
                   className={COLOR_PICKER_RANGE_CLASS}
                   style={{
                     accentColor: currentValue,
-                    background: COLOR_PICKER_HUE_BACKGROUND,
+                    backgroundImage: COLOR_PICKER_HUE_BACKGROUND,
                   }}
                   onChange={(event) =>
                     commitHsl({
@@ -410,7 +410,7 @@ export const ColorPicker = React.forwardRef<HTMLInputElement, ColorPickerProps>(
                   className={COLOR_PICKER_RANGE_CLASS}
                   style={{
                     accentColor: currentValue,
-                    background: colorPickerOpacityBackground(currentValue),
+                    backgroundImage: colorPickerOpacityBackground(currentValue),
                   }}
                   onChange={(event) =>
                     setAlpha(Number(event.currentTarget.value))

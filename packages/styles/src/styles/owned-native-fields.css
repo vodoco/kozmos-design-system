@@ -232,9 +232,11 @@
     @apply font-mono uppercase;
   }
   /* The panel's hue and opacity sliders, and its format, value and palette
-     controls. */
+     controls. A slider's paint is its inline background-image alone, over
+     no fill of its own: a host's background on its inputs stays off it. */
   .kozmos-color-picker-range {
     @apply block h-5 w-full min-w-0 cursor-pointer disabled:cursor-not-allowed disabled:opacity-60;
+    background-color: transparent;
   }
   .kozmos-color-picker-control {
     @apply h-9 min-w-0 rounded-control border border-input bg-background px-2 text-sm;
@@ -284,9 +286,10 @@
      of room at each end; in the panel a field's and a <select>'s lie in
      their row's gap (8 apart) and reach 4 into the panel's (12), which
      leaves a range the 8 it takes below; the presets stand 12 apart, so
-     their targets meet and do not cross. Only here: under a fine pointer the presets keep
-     their 8, as Calendar's days keep theirs (the owner's ruling of 30 Nov),
-     and the compact mark's tap target of 0 leaves every control its box. */
+     their targets meet and do not cross. Only here: under a fine pointer
+     the presets keep their 8, as Calendar's days keep theirs (the owner's
+     ruling of 30 Nov), and the compact mark's tap target of 0 leaves every
+     control its box. */
   @media (pointer: coarse) {
     .kozmos-color-picker-target,
     .kozmos-color-picker-presets > button {
@@ -338,12 +341,15 @@
       outline: auto;
     }
     /* A range: 24 of padding round its 20 (none under the compact mark), at
-       most 8 below and the rest above, its fill in its content box (the
-       inline background is a shorthand, which resets these), raised by its
-       padding above and giving all of it back below, so the panel lays it
-       out as before; space-y-1 sets its margin-bottom too, as a scoped
-       utility that outranks a class. Its focus ring is its label's, round
-       the 20 at the label's foot. */
+       most 8 below and the rest above, its fill in its content box, raised
+       by its padding above and giving all of it back below, so the panel
+       lays it out as before. Its focus ring is its label's, round the 20 at
+       the label's foot. The room goes back in its margin-bottom, the one
+       !important here: its label's space-y-1 sets that margin too, as a
+       scoped utility, which outranks owned CSS by design, and nothing else
+       can give the room back (its label's margins are the panel's
+       space-y-3's). Without space-y-1 the slider would move 4 in WebKit,
+       which gives no scoped utility to an <input> (GAP-174). */
     .kozmos-reset.kozmos-color-picker-range {
       --kozmos-color-picker-reach: max(
         0px,
@@ -362,8 +368,8 @@
       padding-top: var(--kozmos-color-picker-above);
       padding-bottom: var(--kozmos-color-picker-below);
       margin-bottom: calc(var(--kozmos-color-picker-reach) * -1) !important;
-      background-clip: content-box !important;
-      background-origin: content-box !important;
+      background-clip: content-box;
+      background-origin: content-box;
       outline-style: none;
     }
     label:has(> .kozmos-color-picker-range) {
