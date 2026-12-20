@@ -808,10 +808,39 @@ final class KozmosAIMessageListTests: XCTestCase {
         try await body(thread, window, scroll)
     }
 
-    /// The reader scrolls, and the thread settles.
+    /// The reader scrolls, and the thread settles. They scroll only once the
+    /// thread is still. The thread asks for its own scroll, to where it opens
+    /// or follows, on one layout, and SwiftUI makes it on a later one: a
+    /// scroll made in one step between the two is undone by it, and the
+    /// thread never hears the reader left. Two tests here failed so on CI,
+    /// one with the reader back at the end ("offset 800.0, end 800.0" after
+    /// a scroll to 100), and with the settle in `inspectAccessibility` taken
+    /// out, the narrowing test failed so in both of two runs. These tests are
+    /// about what the thread does once the reader has left, so the reader
+    /// leaves when nothing is on its way. A reader's one step in that gap,
+    /// as VoiceOver's three-finger scroll is, being undone is the thread's
+    /// own gap: GAP-522, open, whose test comes with its fix.
     @MainActor private func scroll(_ scroll: Scroll, to offset: CGFloat) async {
+        await still(scroll)
         scroll.scroll(to: offset)
         await kozmosAssistantSettle()
+    }
+
+    /// Waits until the thread has stopped moving: its place and its end the
+    /// same over five layout passes, 20 ms apart, each forced, so a scroll
+    /// the thread has called has landed. Fails if it never does in 3 s.
+    @MainActor private func still(_ scroll: Scroll) async {
+        var last = (scroll.offset, scroll.end)
+        var same = 0
+        let start = Date()
+        while same < 5, Date().timeIntervalSince(start) < 3 {
+            try? await Task.sleep(nanoseconds: 20_000_000)
+            scroll.view.window?.layoutIfNeeded()
+            let now = (scroll.offset, scroll.end)
+            same = abs(now.0 - last.0) < 0.5 && abs(now.1 - last.1) < 0.5 ? same + 1 : 0
+            last = now
+        }
+        XCTAssertGreaterThanOrEqual(same, 5, "the thread never stopped moving for the reader to scroll: \(scroll.described)")
     }
 
     /// How long `holds` took to hold, read every 20 ms for up to `seconds`,
@@ -1216,7 +1245,7 @@ final class KozmosAIMessageListTests: XCTestCase {
             // The reader moves up a little as the reply starts.
             await self.scroll(scroll, to: scroll.offset - 100)
             _ = await self.waited("the control shown") { !named().isEmpty }
-            let control = try XCTUnwrap(named().first, "the control shows:\n\(self.describeAccessibility(root))")
+            let control = try XCTUnwrap(named().first, "the control shows, scrolled up: \(scroll.described)")
             XCTAssertTrue(control.accessibilityActivate(), "the control took no press")
             let landed = await self.waited("landed") { abs(scroll.fromEnd) <= 1 && named().isEmpty }
             XCTAssertNotNil(landed, "landed with the control gone, within 3 s: \(scroll.described), \(shown())")
@@ -1250,7 +1279,7 @@ final class KozmosAIMessageListTests: XCTestCase {
             let named = { self.accessibilityElements(root).filter { $0.accessibilityLabel == "Jump to latest" } }
             await self.scroll(scroll, to: 100)
             _ = await self.waited("the control shown") { !named().isEmpty }
-            XCTAssertEqual(try XCTUnwrap(named().first, "scrolled up").accessibilityValue ?? "", "", "nothing new yet")
+            XCTAssertEqual(try XCTUnwrap(named().first, "the control shows, scrolled up: \(scroll.described)").accessibilityValue ?? "", "", "nothing new yet")
             let before = scroll.end
             window.width = 240
             let rewrapped = await self.waited("rewrapped") { scroll.end > before }
