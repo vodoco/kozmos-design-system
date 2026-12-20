@@ -6,6 +6,33 @@ Kozmos is consumed from this repository's `packages/android` source as an Androi
 
 Native source changes on `main` after the 0.19.0 snapshot below. Nothing here is tagged yet.
 
+- **`KozmosHeading` takes a colour, `tone`, and `KozmosText` a `weight` (decision 269, the owner's ruling of 20 Dec;
+  GAP-428, GAP-460).** `KozmosTextTone`, now public, is SwiftUI's eight tones from the theme's tokens: React's Heading
+  `color` default, muted, primary, destructive and white are `Default`, `Muted`, `Brand`, `Danger` and `OnEmphasis`.
+  `weight: FontWeight?` is laid over the style's, as SwiftUI's KozmosText takes `weight`. Both defaulted, so every
+  call draws as it did.
+- **Accordion's trigger, FeedbackCard's title and an AlertTitle with a `level` are headings (decision 270, GAP-470).**
+  Each is `semantics { heading() }`, with no rank (decision 263), so TalkBack's heading navigation finds it.
+  `KozmosAlertTitle` takes `level: KozmosHeadingLevel? = null`, a heading when set, as React's is with a `level` of 2
+  to 6.
+- **The parts name the regions and groups React names (decision 271, GAP-472).** `KozmosNavbar`'s `navigationLabel`
+  ("Main navigation", on the form with `navigationAlign`, named only when it draws a navigation),
+  `KozmosMapControlsGroup`'s `label` ("Map controls"), `KozmosMapView`'s `mapLabel` ("Map"), `KozmosManoeuvreCard`'s
+  `itineraryLabel` ("Itinerary"), `KozmosPOIDetailPanel`'s `actionsLabel` ("Place actions"), `KozmosPagination`'s
+  `label` ("pagination"), `KozmosTree`'s `label` ("Tree") and `KozmosToaster`'s `label` ("Notifications", while it
+  holds a toast), each React's default words: a traversal group with that content description, its children still
+  their own nodes. Compose UI 1.6 gives a group no container title and TalkBack does not stop on one, so TalkBack does
+  not say the name (GAP-519). Every new parameter is defaulted, and each signature before it is kept for a call that
+  passes every argument by position.
+- **`KozmosDialog`, `KozmosDrawer`, `KozmosBottomSheet` and `KozmosPopover` take `dismissible` (decision 273,
+  GAP-476), as do `KozmosDialogContent`, `KozmosDrawerContent` and `KozmosPopoverContent`.** True by default; false,
+  the dialog stays open on back and a press outside, the fixed drawer on back, its scrim drawn with no close action,
+  the popover on back and a press outside, and the sheet on back, a tap on its scrim, a drag down and TalkBack's
+  Dismiss, while each one's own close still closes it. The signatures before it are kept for calls by position. Focus
+  and the other dismissal events stay the platform's.
+- **The Kozmos prefix on the tree's types (decision 274, GAP-484).** `TreeNode`, `TreeItem` and `TreeSectionRow` are
+  `KozmosTreeNode`, `KozmosTreeItem` and `KozmosTreeSectionRow`; the old names stay one minor, deprecated with
+  ReplaceWith (a typealias and two wrappers). The other unprefixed public types are GAP-513.
 - **The text fields take React's field state (the text-fields batch, decision 265; GAP-432, GAP-449, GAP-461, GAP-469,
   GAP-471, GAP-473, GAP-485, GAP-489).** `required` and `requiredLabel` ("Required") on every form control: Checkbox,
   ChipInput, ColorPicker, Combobox, DatePicker, DateRangePicker, Input, MultiSelect, NumberInput, PasswordInput,

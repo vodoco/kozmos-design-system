@@ -6,6 +6,26 @@ Kozmos is consumed from this repository's `packages/ios` source as the `Kozmos` 
 
 Native source changes on `main` after the 0.19.0 snapshot below. Nothing here is tagged yet.
 
+- **`KozmosHeading` takes a colour, `tone` (decision 269, the owner's ruling of 20 Dec; GAP-428).** KozmosText's
+  tones: React's Heading `color` default, muted, primary, destructive and white are `.default`, `.muted`, `.brand`,
+  `.danger` and `.onEmphasis`, each React's colour in light and dark, muted reading the surface it sits on as
+  KozmosText's muted does. Defaulted, so every call draws as it did.
+- **The parts name the regions and groups React names (decision 271, GAP-472).** `KozmosNavbar`'s `navigationLabel`
+  ("Main navigation", only when it draws a navigation), `KozmosMapControlsGroup`'s `label` ("Map controls"),
+  `KozmosMapView`'s `mapLabel` ("Map"), `KozmosManoeuvreCard`'s `itineraryLabel` ("Itinerary"),
+  `KozmosPOIDetailPanel`'s `actionsLabel` ("Place actions"), `KozmosPagination`'s `label` ("pagination") and
+  `KozmosTree`'s `label` ("Tree"), each React's default words: one container that holds its children, named, each
+  child still its own element. SwiftUI has no landmark role: whether VoiceOver says the name on the way in is
+  VoiceOver's (GAP-519). Every new parameter is defaulted.
+- **`KozmosDialog`, `KozmosDrawer`, `KozmosBottomSheet` and `kozmosPopover` take `dismissible` (decision 273,
+  GAP-476).** True by default; false, the dialog and the fixed drawer stay open on a tap on their scrim and on
+  VoiceOver's escape (an inline drawer on its escape), the sheet on its swipe down and a tap above it, and the popover
+  on a tap outside, while each one's own close still closes it. The sheet's `interactiveDismissDisabled:` is kept,
+  deprecated, as `dismissible: false`. Focus and the other dismissal events stay the platform's.
+- **The Kozmos prefix on `Grid`, `Stack`, `Box` and the tree's `Node` (decision 274, GAP-484).** They are
+  `KozmosGrid`, `KozmosStack`, `KozmosBox` and `KozmosTreeNode`; the old names stay one minor as deprecated
+  typealiases (`renamed:`), so a call compiles with a warning. An app that imports SwiftUI and Kozmos no longer has
+  two `Grid`s. The other unprefixed public types are GAP-513.
 - **The text fields take React's field state (the text-fields batch, decision 265; GAP-432, GAP-448, GAP-449, GAP-461,
   GAP-469, GAP-471, GAP-473, GAP-485).** `required` and `requiredLabel` ("Required") on every form control: Checkbox,
   ChipInput, ColorPicker, Combobox, DatePicker, DateRangePicker, Input, MultiSelect, NumberInput, PasswordInput,
