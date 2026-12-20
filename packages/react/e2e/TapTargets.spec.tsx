@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/experimental-ct-react";
+import type { Locator, Page } from "@playwright/test";
 import React from "react";
 import {
   PhonePopoverFixture,
@@ -7,21 +8,33 @@ import {
 } from "./TapTargets.fixture";
 
 // A phone: the iPhone 15's screen, touch and a mobile viewport, in each
-// engine the project runs (WebKit is the iPhone's).
+// engine the project runs (WebKit is the iPhone's). Firefox takes touch, and
+// with it a coarse pointer, but no mobile viewport.
 test.use({
   viewport: { width: 393, height: 659 },
   deviceScaleFactor: 3,
   hasTouch: true,
-  isMobile: true,
+  isMobile: async ({ browserName }, use) => use(browserName !== "firefox"),
 });
+
+/**
+ * The controls a press on their label presses: a label's activation focuses
+ * a text or number field, which is the field's own, and forwards its click
+ * to a checkbox, a radio or a colour well. It does not open a <select>'s
+ * list or move a range's value (GAP-523: Firefox and WebKit; Chromium's
+ * touch adjustment only snaps a press near the control onto it), so a
+ * label's box or a press on it is never theirs.
+ */
+const PRESSED_BY_ITS_LABEL = ":not(select, input[type=range])";
 
 /**
  * Where a press lands on each control, through its middle, as the Vue phone
  * suite reads it (scripts/vue/in-page.mjs, hitArea): the reach from the
  * middle along each axis while the point hit is the control, in it, or a
- * label of it. The larger of that and the control's own box and labels'.
+ * label of a control its label presses. The larger of that and the
+ * control's own box and, for those, its labels'.
  */
-function readTargets() {
+function readTargets(pressedByItsLabel: string) {
   const CONTROLS =
     "a[href], button, input:not([type=hidden]), select, [role=checkbox], [role=radio], [role=switch], [role=slider], [role=tab], [role=gridcell][tabindex]";
   const hits = (control: Element, x: number, y: number) => {
@@ -30,6 +43,7 @@ function readTargets() {
     if (!at) return false;
     if (control.contains(at)) return true;
     return (
+      control.matches(pressedByItsLabel) &&
       (at.closest("label") as HTMLLabelElement | null)?.control === control
     );
   };
@@ -61,9 +75,11 @@ function readTargets() {
             height: reach(0, -1) + reach(0, 1) + 1,
           }
         : { width: 0, height: 0 };
-      const labels = [...((control as HTMLInputElement).labels ?? [])].map(
-        (label) => label.getBoundingClientRect(),
-      );
+      const labels = control.matches(pressedByItsLabel)
+        ? [...((control as HTMLInputElement).labels ?? [])].map((label) =>
+            label.getBoundingClientRect(),
+          )
+        : [];
       const side = Math.max(
         Math.min(box.width, box.height),
         Math.min(hit.width, hit.height),
@@ -92,7 +108,7 @@ test("every control holds a 44 tap target on touch (GAP-313)", async ({
 }) => {
   await mount(<TapTargetsFixture />);
   await page.locator(".kozmos-field-reset").waitFor();
-  const targets = await page.evaluate(readTargets);
+  const targets = await page.evaluate(readTargets, PRESSED_BY_ITS_LABEL);
   expect(targets.length).toBeGreaterThan(20);
   // Tag's remove is the one target ruled smaller (the next test holds it).
   const under = targets.filter(
@@ -110,7 +126,7 @@ test("Tag's remove is 44 wide and the Tag's own 24 tall on touch (GAP-313)", asy
   // scroll by it (#277's defect, check-direction-rules.mjs).
   await mount(<TapTargetsFixture />);
   await page.locator(".kozmos-field-reset").waitFor();
-  const targets = await page.evaluate(readTargets);
+  const targets = await page.evaluate(readTargets, PRESSED_BY_ITS_LABEL);
   const tag = targets.filter((target) => target.tagRemove);
   expect(tag.length).toBe(1);
   const [width, height] = tag[0]!.hit;
@@ -126,7 +142,7 @@ test("Notice's close is 44 square and leaves More its own (decision 243)", async
 }) => {
   await mount(<TapTargetsFixture />);
   await page.locator(".kozmos-notice-dismiss").waitFor();
-  const targets = await page.evaluate(readTargets);
+  const targets = await page.evaluate(readTargets, PRESSED_BY_ITS_LABEL);
   const close = targets.filter((target) =>
     target.name.endsWith(" Dismiss notice"),
   );
@@ -185,6 +201,16 @@ test("the targets leave each control drawn its own size (GAP-313)", async ({
       const box = document.querySelector(selector)!.getBoundingClientRect();
       return [Math.round(box.width), Math.round(box.height)];
     };
+    // A range draws in its content box: on touch its padding is its target.
+    const content = (selector: string) => {
+      const element = document.querySelector(selector)!;
+      const style = getComputedStyle(element);
+      return Math.round(
+        element.getBoundingClientRect().height -
+          parseFloat(style.paddingTop) -
+          parseFloat(style.paddingBottom),
+      );
+    };
     return {
       checkbox: size("[role=checkbox]"),
       radio: size("[role=radio]"),
@@ -197,8 +223,12 @@ test("the targets leave each control drawn its own size (GAP-313)", async ({
       search: size("[role=search]")[1],
       colorSwatch: size(".kozmos-color-picker-swatch"),
       colorToggle: size(".kozmos-color-picker-toggle"),
-      colorRange: size(".kozmos-color-picker-range")[1],
-      colorControl: size(".kozmos-color-picker-control")[1],
+      colorRange: content(".kozmos-color-picker-range"),
+      colorField: size(
+        '.kozmos-color-picker-control[aria-label="Opacity value"]',
+      )[1],
+      // A <select>'s 36 is drawn by its label, which it fills.
+      colorSelect: size('label:has(> select[aria-label="Color format"])')[1],
       colorPreset: size(".kozmos-color-picker-presets > button")[1],
     };
   });
@@ -215,17 +245,19 @@ test("the targets leave each control drawn its own size (GAP-313)", async ({
     colorSwatch: [32, 32],
     colorToggle: [36, 36],
     colorRange: 20,
-    colorControl: 36,
+    colorField: 36,
+    colorSelect: 36,
     colorPreset: 32,
   });
 });
 
 /**
  * Each of an open ColorPicker's controls and its target: the box its ::after
- * draws (on the control, or on the label that holds an <input> or a
- * <select>), else its own.
+ * draws (on the control, or on the label that holds a text, number or colour
+ * <input>), else its own: a <select>'s and a range's are their own box,
+ * since a press on their label does not press them (PRESSED_BY_ITS_LABEL).
  */
-function colorPickerTargets() {
+function colorPickerTargets(pressedByItsLabel: string) {
   const picker = document
     .querySelector('[aria-label="Hide color picker"]')!
     .closest(".kozmos-field")!;
@@ -234,7 +266,9 @@ function colorPickerTargets() {
       "input:not(.kozmos-color-picker-input), select, button",
     ),
   ].map((control) => {
-    const host = control.closest("label") ?? control;
+    const host = control.matches(pressedByItsLabel)
+      ? (control.closest("label") ?? control)
+      : control;
     const box = host.getBoundingClientRect();
     const after = getComputedStyle(host, "::after");
     const drawn = after.content !== "none" && after.position === "absolute";
@@ -256,7 +290,7 @@ test("ColorPicker's targets are 44 and meet without crossing (GAP-523)", async (
 }) => {
   await mount(<TapTargetsFixture />);
   await page.getByRole("button", { name: "Hide color picker" }).waitFor();
-  const targets = await page.evaluate(colorPickerTargets);
+  const targets = await page.evaluate(colorPickerTargets, PRESSED_BY_ITS_LABEL);
   // The swatch, the open button, the area, both sliders, the format, the
   // values, the palette and the presets.
   expect(targets.map((target) => target.name)).toEqual(
@@ -287,6 +321,180 @@ test("ColorPicker's targets are 44 and meet without crossing (GAP-523)", async (
     }),
   );
   expect(crossing).toEqual([]);
+});
+
+/**
+ * A point a finger presses inside a control's 44 target, `by` px outside the
+ * box the control is drawn in (above it, `across` of its width), in view: a
+ * range draws in its content box, a <select> in its label's box. With what
+ * the point hits: the control (or what is in it), or a label that presses it
+ * (PRESSED_BY_ITS_LABEL).
+ */
+async function beside(control: Locator, by: number, across: number) {
+  return control.evaluate(
+    (element, [by, across, pressedByItsLabel]) => {
+      element.scrollIntoView({ block: "center", inline: "nearest" });
+      const box = (
+        element.matches("select") ? element.closest("label")! : element
+      ).getBoundingClientRect();
+      const top = element.matches("input[type=range]")
+        ? box.top + parseFloat(getComputedStyle(element).paddingTop)
+        : box.top;
+      const x = box.left + box.width * across;
+      const y = top - by;
+      const at = document.elementFromPoint(x, y);
+      const label = at?.closest("label") as HTMLLabelElement | null;
+      const hits =
+        !!at &&
+        (element.contains(at) ||
+          (element.matches(pressedByItsLabel) && label?.control === element));
+      return { x, y, hits, at: at?.tagName.toLowerCase() ?? null };
+    },
+    [by, across, PRESSED_BY_ITS_LABEL] as const,
+  );
+}
+
+/** A press on a control there, and what it did, as each kind shows it. */
+async function pressed(page: Page, control: Locator, by: number, across = 0.5) {
+  const before = await control.evaluate((element) => ({
+    value: (element as HTMLInputElement).value,
+  }));
+  const point = await beside(control, by, across);
+  await page.touchscreen.tap(point.x, point.y);
+  await page.waitForTimeout(250);
+  const after = await control.evaluate((element) => {
+    let open: boolean | null = null;
+    try {
+      open = element.matches(":open");
+    } catch {
+      // No :open in this engine (WebKit).
+    }
+    const input = element as HTMLInputElement;
+    return {
+      value: input.value,
+      max: Number(input.max || 0),
+      expanded: element.getAttribute("aria-expanded"),
+      pressed: element.getAttribute("aria-pressed"),
+      focused: document.activeElement === element,
+      open,
+    };
+  });
+  // A list a press opened closes before the next press: Firefox's list
+  // stays open through Escape, and the next press would only close it.
+  await page.keyboard.press("Escape").catch(() => {});
+  await control.evaluate((element) => (element as HTMLElement).blur());
+  await page.waitForTimeout(100);
+  return { point, before, after };
+}
+
+test("a press inside a ColorPicker control's target, outside its box, presses it (GAP-523)", async ({
+  mount,
+  page,
+  browserName,
+}) => {
+  // A target is a press on the control, not a place to focus it: a <select>
+  // opens its list, a range moves to the press, a button acts, a text or
+  // number field takes focus (its activation) and the swatch takes the
+  // click that opens the platform's colour dialog. In every engine the
+  // point pressed must hit the control or a label that presses it. Firefox
+  // and WebKit decide what the press did: Chromium's touch adjustment moves
+  // a press a few px onto a control near it (a label's press 2 px over a
+  // <select> opens it there, and with a mobile viewport a press on a
+  // slider's words 16 px over it moves it), so there a box that holds no
+  // target can act and a target beside another can press its neighbour.
+  // Chromium's are kept as notes.
+  const decides = browserName !== "chromium";
+  await mount(<TapTargetsFixture />);
+  await page.getByRole("button", { name: "Hide color picker" }).waitFor();
+  // The swatch's click, which a label forwards, is kept from opening the
+  // platform's dialog.
+  await page.evaluate(() => {
+    const clicks: string[] = [];
+    (window as unknown as { swatchClicks: string[] }).swatchClicks = clicks;
+    for (const swatch of document.querySelectorAll(
+      ".kozmos-color-picker-swatch",
+    ))
+      swatch.addEventListener("click", (event) => {
+        event.preventDefault();
+        clicks.push(swatch.getAttribute("aria-label")!);
+      });
+  });
+  const control = (name: string) =>
+    page.locator(`.kozmos-field [aria-label="${name}"]`).first();
+  const failed: string[] = [];
+  const say = (
+    name: string,
+    point: { hits: boolean; at: string | null },
+    did: boolean,
+    what: unknown,
+  ) => {
+    if (!point.hits) failed.push(`${name}: the point hits ${point.at}`);
+    if (did) return;
+    const line = `${name}: ${JSON.stringify(what)}`;
+    if (decides) failed.push(line);
+    else
+      test.info().annotations.push({
+        type: "chromium (touch adjustment)",
+        description: line,
+      });
+  };
+  // Each slider at 80% across, 8 over its 20 (its target reaches 16 over).
+  for (const name of ["Hue", "Opacity"]) {
+    const { point, before, after } = await pressed(page, control(name), 8, 0.8);
+    const at = Number(after.value) / after.max;
+    say(
+      `${name} (range)`,
+      point,
+      after.value !== before.value && Math.abs(at - 0.8) < 0.1,
+      { before: before.value, after: after.value, focused: after.focused },
+    );
+  }
+  // Each <select> 3 over its 36 (its target reaches 4).
+  for (const name of ["Color format", "Color palette"]) {
+    const { point, after } = await pressed(page, control(name), 3);
+    if (after.open === null) {
+      // WebKit has no :open, and its list is the platform's: here a press
+      // can be seen to focus the <select>, not to open it.
+      test.info().annotations.push({
+        type: "unproven",
+        description: `${browserName}: ${name}'s list cannot be seen to open (no :open)`,
+      });
+      say(`${name} (select)`, point, after.focused, after);
+    } else say(`${name} (select)`, point, after.open, after);
+  }
+  // A number field 3 over its 36 (its target reaches 4).
+  {
+    const { point, after } = await pressed(page, control("Opacity value"), 3);
+    say("Opacity value (number)", point, after.focused, after);
+  }
+  // A preset 5 over its 32 (its target reaches 6).
+  {
+    const { point, after } = await pressed(page, control("Use #8FB4FF"), 5);
+    say("Use #8FB4FF (preset)", point, after.pressed === "true", after);
+  }
+  // Each swatch 5 over its 32, the open one's and the closed one's.
+  for (const name of ["Accent color", "Brand color color"]) {
+    const { point } = await pressed(page, control(name), 5);
+    const clicks = await page.evaluate(
+      () => (window as unknown as { swatchClicks: string[] }).swatchClicks,
+    );
+    say(`${name} (swatch)`, point, clicks.includes(name), clicks);
+  }
+  // The closed picker's open button 3 over its 36 (its target reaches 4),
+  // found by its picker: a press that opens it renames it.
+  {
+    const { point, after } = await pressed(
+      page,
+      page
+        .locator(".kozmos-field", {
+          has: page.locator('[aria-label="Brand color color"]'),
+        })
+        .locator(".kozmos-color-picker-toggle"),
+      3,
+    );
+    say("Show color picker (button)", point, after.expanded === "true", after);
+  }
+  expect(failed).toEqual([]);
 });
 
 test("under the compact mark a control's target is its own box", async ({
