@@ -9,7 +9,8 @@ import com.kozmos.components.search.KozmosSearch
 
 // The wrapper draws a label, a required mark and helper text around a
 // control that has none of its own, here a KozmosSearch. It ties none of them
-// to the control: TalkBack reads them as text beside it.
+// to the control: TalkBack reads them as text beside it. The mark is only
+// drawn: the search takes required too, and says "Required".
 @Composable
 fun VenueField(venue: String, onVenueChange: (String) -> Unit) {
     KozmosFieldWrapper(
@@ -17,6 +18,6 @@ fun VenueField(venue: String, onVenueChange: (String) -> Unit) {
         required = true,
         helperText = "Search by name or category"
     ) {
-        KozmosSearch(value = venue, onValueChange = onVenueChange, placeholder = "Venue")
+        KozmosSearch(value = venue, onValueChange = onVenueChange, placeholder = "Venue", required = true)
     }
 }

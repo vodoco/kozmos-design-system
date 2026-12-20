@@ -15,21 +15,27 @@ import SwiftUI
 /// neither, so a field that goes into error while it is being typed in
 /// keeps its focus: with nothing round it, a stack of the part alone, laid
 /// out as the part is.
+///
+/// `required` draws FieldWrapper's mark after the label's words (decision
+/// 265, GAP-469); the part says "Required" itself.
 struct KozmosFieldFrame<Content: View>: View {
     let label: String?
     let message: String?
     let status: KozmosInputStatus
+    let required: Bool
     let content: Content
 
     init(
         label: String?,
         message: String?,
         status: KozmosInputStatus,
+        required: Bool = false,
         @ViewBuilder content: () -> Content
     ) {
         self.label = label
         self.message = message
         self.status = status
+        self.required = required
         self.content = content()
     }
 
@@ -42,9 +48,7 @@ struct KozmosFieldFrame<Content: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing75) {
             if let shownLabel {
-                Text(shownLabel)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundColor(Self.labelColor(status: status))
+                KozmosFieldLabel(text: shownLabel, required: required, color: Self.labelColor(status: status))
             }
             content
             if let shownMessage {

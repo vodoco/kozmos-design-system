@@ -3,6 +3,7 @@ import * as SwitchPrimitive from "@radix-ui/react-switch";
 import { cn, mergeAriaIds } from "../../utils";
 import { Label } from "../Label";
 import { ControlText } from "../Label/ControlText";
+import { RequiredMark } from "../Label/RequiredMark";
 import { useKozmosAnalytics } from "../../utils/analytics";
 import { Minus } from "@kozmos-ds/icons";
 // The recipe is shared with Vue's KozmosSwitch (recipes/switch.ts).
@@ -187,6 +188,7 @@ const Switch = React.forwardRef<
               descriptionId={descriptionId}
               className={SWITCH_CONTROL_TEXT_CLASS}
               labelClassName={cn(hasError && SWITCH_LABEL_ERROR_CLASS)}
+              required={props.required}
             />
           ) : (
             label && (
@@ -198,6 +200,8 @@ const Switch = React.forwardRef<
                 )}
               >
                 {label}
+                {/* Decision 265: the mark FieldWrapper draws beside a label. */}
+                {props.required && <RequiredMark />}
               </Label>
             )
           )}

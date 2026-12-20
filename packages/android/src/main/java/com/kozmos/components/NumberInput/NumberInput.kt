@@ -4,6 +4,8 @@ import com.kozmos.components.fieldwrapper.kozmosFieldLabelColor
 import com.kozmos.components.fieldwrapper.kozmosFieldMessageColor
 import com.kozmos.components.fieldwrapper.kozmosFieldState
 import com.kozmos.components.fieldwrapper.KozmosFieldState
+import com.kozmos.components.fieldwrapper.KozmosFieldLabel
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -82,7 +84,17 @@ fun KozmosNumberInput(
     /** The unit's spoken name, "metres" for "m", read after the value; [unit] when unset. */
     unitLabel: String? = null,
     /** Said as a read-only field's state (GAP-235); a product that translates passes its own. */
-    readOnlyLabel: String = KozmosFieldState.READ_ONLY_LABEL
+    readOnlyLabel: String = KozmosFieldState.READ_ONLY_LABEL,
+    /** Said "Required" in the field's state, the mark after the label (decision 265, GAP-469). */
+    required: Boolean = false,
+    requiredLabel: String = KozmosFieldState.REQUIRED_LABEL,
+    /**
+     * The keyboard (GAP-473): React's `inputMode` is its `keyboardType`, a
+     * number's unless the caller asks for another (`KeyboardType.Decimal`);
+     * `enterKeyHint` its `imeAction`.
+     */
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    keyboardActions: KeyboardActions = KeyboardActions.Default
 ) {
     val effectiveStatus = if (error) KozmosInputStatus.Error else status
     val supportingText = errorMessage ?: helperText
@@ -154,9 +166,9 @@ fun KozmosNumberInput(
         verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing75)
     ) {
         if (label != null) {
-            Text(
+            KozmosFieldLabel(
                 text = label,
-                style = MaterialTheme.typography.bodyMedium,
+                required = required,
                 // The status's text role, or the words' colour at rest,
                 // disabled or not, as React's label (decision 255).
                 color = kozmosFieldLabelColor(effectiveStatus)
@@ -202,7 +214,11 @@ fun KozmosNumberInput(
                     textAlign = if (showSteppers) TextAlign.Center else TextAlign.Start
                 ),
                 cursorBrush = SolidColor(KozmosThemeTokens.primitivesColorsTheme600),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                // A number's keyboard, unless the caller asks for another.
+                keyboardOptions = keyboardOptions.copy(
+                    keyboardType = keyboardOptions.keyboardType.takeUnless { it == KeyboardType.Text } ?: KeyboardType.Number
+                ),
+                keyboardActions = keyboardActions,
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight()
@@ -220,7 +236,9 @@ fun KozmosNumberInput(
                             readOnlyLabel = readOnlyLabel,
                             inError = effectiveStatus == KozmosInputStatus.Error,
                             errorMessage = errorMessage,
-                            stateParts = listOfNotNull(mixedLabel.takeIf { mixed }, spokenUnit)
+                            stateParts = listOfNotNull(mixedLabel.takeIf { mixed }, spokenUnit),
+                            required = required,
+                            requiredLabel = requiredLabel
                         )
                     },
                 decorationBox = { innerTextField ->

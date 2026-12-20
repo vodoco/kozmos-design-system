@@ -60,6 +60,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kozmos.components.KozmosPickerField
 import com.kozmos.components.fieldwrapper.KozmosMixedValue
+import com.kozmos.components.fieldwrapper.KozmosFieldState
 import com.kozmos.components.input.KozmosInputStatus
 import com.kozmos.components.listbox.listboxRowFill
 import com.kozmos.components.pickerInitialValue
@@ -177,7 +178,10 @@ fun KozmosTimePicker(
     locale: Locale? = null,
     open: Boolean? = null,
     onOpenChange: ((Boolean) -> Unit)? = null,
-    chooseTimeLabel: String = "Choose time"
+    chooseTimeLabel: String = "Choose time",
+    /** Said "Required" in the field's state, the mark after the label (decision 265, GAP-469). */
+    required: Boolean = false,
+    requiredLabel: String = KozmosFieldState.REQUIRED_LABEL
 ) {
     val context = LocalContext.current
     val words = locale ?: LocalConfiguration.current.locales[0]
@@ -215,7 +219,9 @@ fun KozmosTimePicker(
         onResetMixed = onResetMixed,
         resetMixedLabel = resetMixedLabel,
         fieldFocus = fieldFocus,
-        open = isOpen
+        open = isOpen,
+        required = required,
+        requiredLabel = requiredLabel
     ) {
         KozmosPickerPopover(
             expanded = isOpen && enabled && !readOnly,

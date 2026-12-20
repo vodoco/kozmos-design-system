@@ -13,6 +13,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import com.kozmos.components.KozmosPickerField
 import com.kozmos.components.calendar.KozmosCalendar
 import com.kozmos.components.fieldwrapper.KozmosMixedValue
+import com.kozmos.components.fieldwrapper.KozmosFieldState
 import com.kozmos.components.input.KozmosInputStatus
 import com.kozmos.components.pickerInitialValue
 import com.kozmos.components.popover.KozmosPickerPopover
@@ -74,7 +75,10 @@ fun KozmosDatePicker(
     onOpenChange: ((Boolean) -> Unit)? = null,
     chooseDateLabel: String = "Choose date",
     previousMonthLabel: String = "Previous month",
-    nextMonthLabel: String = "Next month"
+    nextMonthLabel: String = "Next month",
+    /** Said "Required" in the field's state, the mark after the label (decision 265, GAP-469). */
+    required: Boolean = false,
+    requiredLabel: String = KozmosFieldState.REQUIRED_LABEL
 ) {
     val words = locale ?: LocalConfiguration.current.locales[0]
     var ownOpen by remember { mutableStateOf(false) }
@@ -107,7 +111,9 @@ fun KozmosDatePicker(
         onResetMixed = onResetMixed,
         resetMixedLabel = resetMixedLabel,
         fieldFocus = fieldFocus,
-        open = isOpen
+        open = isOpen,
+        required = required,
+        requiredLabel = requiredLabel
     ) {
         KozmosPickerPopover(
             expanded = isOpen && enabled && !readOnly,

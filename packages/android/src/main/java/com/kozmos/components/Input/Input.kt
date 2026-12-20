@@ -4,6 +4,13 @@ import com.kozmos.components.fieldwrapper.kozmosFieldLabelColor
 import com.kozmos.components.fieldwrapper.kozmosFieldMessageColor
 import com.kozmos.components.fieldwrapper.kozmosFieldState
 import com.kozmos.components.fieldwrapper.KozmosFieldState
+import com.kozmos.components.fieldwrapper.KozmosCharacterCount
+import com.kozmos.components.fieldwrapper.KozmosFieldLabel
+import com.kozmos.components.fieldwrapper.kozmosCountedMessage
+import com.kozmos.components.fieldwrapper.kozmosFieldMessageLine
+import com.kozmos.components.fieldwrapper.rememberKozmosHeldText
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -171,14 +178,32 @@ fun KozmosInput(
     onResetMixed: (() -> Unit)? = null,
     resetMixedLabel: String = KozmosMixedValue.RESET_LABEL,
     /** Said as a read-only field's state (GAP-235); a product that translates passes its own. */
-    readOnlyLabel: String = KozmosFieldState.READ_ONLY_LABEL
+    readOnlyLabel: String = KozmosFieldState.READ_ONLY_LABEL,
+    /** Said "Required" in the field's state, the mark after the label (decision 265, GAP-469). */
+    required: Boolean = false,
+    requiredLabel: String = KozmosFieldState.REQUIRED_LABEL,
+    /** At most this many characters, typed or pasted, as the browser's `maxlength` (GAP-471). */
+    maxLength: Int? = null,
+    /** A character count under the field, and whether it is wrong (GAP-432). */
+    count: KozmosCharacterCount? = null,
+    /**
+     * The keyboard (GAP-473): React's `type` and `inputMode` are its
+     * `keyboardType`, `autoCapitalize` its `capitalization`, `enterKeyHint`
+     * its `imeAction`.
+     */
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    keyboardActions: KeyboardActions = KeyboardActions.Default
 ) {
     // Mixed (GAP-153), the field shows none of its own text; the visitor's
     // typing still reaches the product, which clears `mixed`.
     val shownValue = if (mixed) "" else value
     val fieldFocus = remember { FocusRequester() }
-    val effectiveStatus = if (error) KozmosInputStatus.Error else status
-    val supportingText = errorMessage ?: helperText
+    // The count, read against what the field shows (GAP-432): wrong, it puts
+    // the field in error with its message, unless the caller says why.
+    val counted = count?.resolve(shownValue)
+    val effectiveStatus = if (error || counted?.invalid == true) KozmosInputStatus.Error else status
+    val shownErrorMessage = kozmosCountedMessage(errorMessage, error, counted)
+    val supportingText = kozmosFieldMessageLine(counted?.text, shownErrorMessage ?: helperText)
     val fieldShape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl)
     val statusColor = effectiveStatus.fieldWords
     val borderColor = effectiveStatus.fieldEdge ?: KozmosThemeTokens.semanticsBorderInput
@@ -206,21 +231,28 @@ fun KozmosInput(
         verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing75)
     ) {
         if (label != null) {
-            Text(
+            KozmosFieldLabel(
                 text = label,
-                style = MaterialTheme.typography.bodyMedium,
+                required = required,
                 // The status's text role, or the words' colour at rest,
                 // disabled or not, as React's label (decision 255).
                 color = kozmosFieldLabelColor(effectiveStatus)
             )
         }
 
+        // At most `maxLength` characters (GAP-471), held with its caret and
+        // what a keyboard is composing.
+        val held = rememberKozmosHeldText(shownValue, maxLength, onValueChange)
         BasicTextField(
-            value = shownValue,
-            onValueChange = onValueChange,
+            value = held.value,
+            // At most `maxLength` characters (GAP-471): a refused keystroke
+            // reaches no one, and the field keeps showing what it holds.
+            onValueChange = held.onValueChange,
             enabled = enabled,
             readOnly = readOnly,
             singleLine = true,
+            keyboardOptions = keyboardOptions,
+            keyboardActions = keyboardActions,
             textStyle = MaterialTheme.typography.bodyMedium.copy(color = textColor),
             cursorBrush = SolidColor(KozmosThemeTokens.primitivesColorsTheme600),
             // Said as its state while mixed, set in one semantics block so the
@@ -232,8 +264,10 @@ fun KozmosInput(
                     readOnly = readOnly,
                     readOnlyLabel = readOnlyLabel,
                     inError = effectiveStatus == KozmosInputStatus.Error,
-                    errorMessage = errorMessage,
-                    stateParts = listOfNotNull(mixedLabel.takeIf { mixed })
+                    errorMessage = shownErrorMessage,
+                    stateParts = listOfNotNull(mixedLabel.takeIf { mixed }),
+                    required = required,
+                    requiredLabel = requiredLabel
                 )
             },
             decorationBox = { innerTextField ->

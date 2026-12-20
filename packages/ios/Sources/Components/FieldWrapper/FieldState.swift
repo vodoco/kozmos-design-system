@@ -7,18 +7,28 @@ public enum KozmosFieldState {
     /// that translates passes its own through each field's `readOnlyLabel`.
     public static let readOnlyLabel = "Read only"
 
-    /// The field's hint: what it already says (OTPInput's digit count), then
-    /// "Read only" when read only, then its error message while in error, as
-    /// React's `aria-describedby` puts the message on the field. UIKit has no
+    /// Said on a required control (decision 265, GAP-469), as a browser says
+    /// React's `required` (`aria-required`): UIKit has no required trait. A
+    /// product that translates passes its own through each control's
+    /// `requiredLabel`.
+    public static let requiredLabel = "Required"
+
+    /// The field's hint: "Required" when required, then what it already says
+    /// (OTPInput's digit count, a character count), then "Read only" when
+    /// read only, then its error message while in error, as React's
+    /// `aria-describedby` puts the message on the field. UIKit has no
     /// invalid state, so the message is the error. Empty, no hint.
     static func hint(
         readOnly: Bool,
         readOnlyLabel: String,
         inError: Bool,
         errorMessage: String?,
-        leading: [String] = []
+        leading: [String] = [],
+        required: Bool = false,
+        requiredLabel: String = KozmosFieldState.requiredLabel
     ) -> String {
-        (leading
+        ([required ? requiredLabel : nil].compactMap { $0 }
+            + leading
             + [readOnly ? readOnlyLabel : nil, inError ? errorMessage : nil].compactMap { $0 })
             .filter { !$0.isEmpty }
             .joined(separator: ". ")
@@ -47,6 +57,8 @@ struct KozmosReadOnlyValue: View {
     let accessibilityName: String
     let hint: String
     var secure: Bool = false
+    /// One line, a field's; nil, every line it has, Textarea's (GAP-461).
+    var lineLimit: Int? = 1
 
     /// What is drawn: the value, its dots when secure, or the placeholder.
     var shown: String {
@@ -66,12 +78,46 @@ struct KozmosReadOnlyValue: View {
             }
         }
         .foregroundColor(text.isEmpty ? placeholderColor : textColor)
-        .lineLimit(1)
+        .lineLimit(lineLimit)
         .truncationMode(.tail)
         .frame(maxWidth: .infinity, alignment: alignment)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: accessibilityName))
         .accessibilityValue(Text(verbatim: spokenValue))
         .accessibilityHint(Text(verbatim: hint))
+    }
+}
+
+/// A label a control draws itself, with FieldWrapper's required mark after
+/// its words when required (decision 265, GAP-469): React's
+/// `data-slot="required-mark"`, a `*` in the danger text role, 2 after the
+/// words, in the label's own type. The mark is hidden from VoiceOver, as
+/// React's is `aria-hidden`: the control says "Required" itself. Not
+/// required, it is the label's words alone, as each control drew them.
+struct KozmosFieldLabel: View {
+    let text: String
+    let required: Bool
+    let color: Color
+    var font: Font = .subheadline.weight(.semibold)
+
+    /// The words and the mark, 2 apart, on one baseline: FieldWrapper's.
+    static let markSpacing: CGFloat = 2
+
+    var body: some View {
+        if required {
+            HStack(alignment: .firstTextBaseline, spacing: Self.markSpacing) {
+                words
+                Text(verbatim: "*")
+                    .font(font)
+                    .foregroundColor(KozmosColors.semanticsEmotionDangerText)
+                    .accessibilityHidden(true)
+            }
+        } else {
+            words
+        }
+    }
+
+    private var words: some View {
+        Text(text).font(font).foregroundColor(color)
     }
 }

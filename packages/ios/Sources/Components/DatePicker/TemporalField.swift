@@ -48,6 +48,10 @@ struct KozmosTemporalField<Panel: View>: View {
     var resetMixedLabel: String = KozmosMixedValue.resetLabel
     /// Said on a read-only field (decision 222, GAP-235).
     var readOnlyLabel: String = KozmosFieldState.readOnlyLabel
+    /// Said on the field while required, with the mark beside the label
+    /// (decision 265, GAP-469).
+    var required: Bool = false
+    var requiredLabel: String = KozmosFieldState.requiredLabel
     /// The field's name when it has no label: React's `chooseDateLabel`.
     var unlabelledName: String = ""
     /// The field's width, for a panel as wide as it (TimePicker's list).
@@ -61,15 +65,15 @@ struct KozmosTemporalField<Panel: View>: View {
         let resets = KozmosMixedValue.showsReset(mixed: mixed, onReset: onResetMixed, disabled: disabled, readOnly: readOnly)
         VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing75) {
             if !label.isEmpty {
-                Text(label)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundColor(KozmosTemporalFieldColors.label(status: status, disabled: disabled))
+                KozmosFieldLabel(text: label, required: required,
+                                 color: KozmosTemporalFieldColors.label(status: status, disabled: disabled))
                     .accessibilityHidden(true)
             }
             KozmosTemporalFieldBox(
                 name: label.isEmpty ? unlabelledName : label, value: value, hint: helperText, status: status,
                 disabled: disabled, readOnly: readOnly, iconName: iconName, open: shown.wrappedValue,
                 mixed: mixed, mixedLabel: mixedLabel, readOnlyLabel: readOnlyLabel,
+                required: required, requiredLabel: requiredLabel,
                 onOpen: { isOpen = true }
             )
             .kozmosResetFocus($fieldAccessibilityFocused, offered: resets)
@@ -126,7 +130,16 @@ struct KozmosTemporalFieldBox: View {
     var mixed: Bool = false
     var mixedLabel: String = KozmosMixedValue.label
     var readOnlyLabel: String = KozmosFieldState.readOnlyLabel
+    var required: Bool = false
+    var requiredLabel: String = KozmosFieldState.requiredLabel
     let onOpen: () -> Void
+
+    /// What VoiceOver hears after the field: "Required" (GAP-469), its
+    /// helper, then "Read only" while read only.
+    func fieldHint(readOnly: Bool) -> String {
+        KozmosFieldState.hint(readOnly: readOnly, readOnlyLabel: readOnlyLabel, inError: false, errorMessage: nil,
+                              leading: [hint ?? ""], required: required, requiredLabel: requiredLabel)
+    }
 
     var body: some View {
         if readOnly && !disabled && !mixed {
@@ -140,8 +153,7 @@ struct KozmosTemporalFieldBox: View {
                     placeholderColor: KozmosColors.primitivesColorsForeground400,
                     alignment: .leading,
                     accessibilityName: name,
-                    hint: KozmosFieldState.hint(readOnly: true, readOnlyLabel: readOnlyLabel, inError: false, errorMessage: nil,
-                                                leading: [hint ?? ""].filter { !$0.isEmpty })
+                    hint: fieldHint(readOnly: true)
                 )
                 .font(KozmosTypography.subheadline)
             }
@@ -166,7 +178,7 @@ struct KozmosTemporalFieldBox: View {
             // the action away, and the field could not be opened by it.
             .accessibilityLabel(Text(verbatim: name))
             .accessibilityValue(Text(verbatim: mixed ? mixedLabel : value))
-            .accessibilityHint(Text(verbatim: hint ?? ""))
+            .accessibilityHint(Text(verbatim: fieldHint(readOnly: false)))
             .accessibilityAddTraits(.isButton)
         }
     }

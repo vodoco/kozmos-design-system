@@ -22,6 +22,10 @@ public struct KozmosDatePicker: View {
     let disabled: Bool
     let readOnly: Bool
     let readOnlyLabel: String
+    /// Said on the field while required, with the mark beside the label
+    /// (decision 265, GAP-469).
+    let required: Bool
+    let requiredLabel: String
     let minimumDate: Date?
     let maximumDate: Date?
     /// The field stands for several values that differ (GAP-153, GAP-255).
@@ -69,9 +73,13 @@ public struct KozmosDatePicker: View {
         chooseDateLabel: String = "Choose date",
         previousMonthLabel: String = "Previous month",
         nextMonthLabel: String = "Next month",
+        required: Bool = false,
+        requiredLabel: String = KozmosFieldState.requiredLabel,
         onValueChange: ((Date) -> Void)? = nil
     ) {
         self.readOnlyLabel = readOnlyLabel
+        self.required = required
+        self.requiredLabel = requiredLabel
         self._selection = selection
         self.label = label
         self.helperText = helperText
@@ -111,7 +119,7 @@ public struct KozmosDatePicker: View {
             label: label, value: shown, helperText: helperText, status: status, disabled: disabled,
             readOnly: readOnly, iconName: "calendar", isOpen: isOpen,
             mixed: mixed, mixedLabel: mixedLabel, onResetMixed: onResetMixed, resetMixedLabel: resetMixedLabel,
-            readOnlyLabel: readOnlyLabel, unlabelledName: chooseDateLabel
+            readOnlyLabel: readOnlyLabel, required: required, requiredLabel: requiredLabel, unlabelledName: chooseDateLabel
         ) {
             KozmosTemporalPanel(name: label.isEmpty ? chooseDateLabel : label, onEscape: { isOpen.wrappedValue = false }) {
                 KozmosCalendar(

@@ -50,6 +50,9 @@ import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
 import com.kozmos.components.input.KozmosInputStatus
+import com.kozmos.components.fieldwrapper.KozmosFieldLabel
+import com.kozmos.components.fieldwrapper.KozmosFieldState
+import com.kozmos.components.fieldwrapper.kozmosFieldState
 import com.kozmos.components.input.fieldEdge
 import com.kozmos.components.input.fieldWords
 import com.kozmos.components.slider.KozmosSlider
@@ -78,7 +81,10 @@ fun KozmosColorPicker(
     defaultExpanded: Boolean = false,
     enabled: Boolean = true,
     readOnly: Boolean = false,
-    status: KozmosInputStatus = KozmosInputStatus.Default
+    status: KozmosInputStatus = KozmosInputStatus.Default,
+    /** Said "Required" on the field, the mark after the label (decision 265, GAP-469). */
+    required: Boolean = false,
+    requiredLabel: String = KozmosFieldState.REQUIRED_LABEL
 ) {
     var internalExpanded by rememberSaveable { mutableStateOf(defaultExpanded) }
     var currentFormat by rememberSaveable { mutableStateOf(format) }
@@ -102,9 +108,9 @@ fun KozmosColorPicker(
         verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing75)
     ) {
         if (label != null) {
-            Text(
+            KozmosFieldLabel(
                 text = label,
-                style = MaterialTheme.typography.bodyMedium,
+                required = required,
                 // In a status, its text role, as every field's label is
                 // (decision 255), disabled or not, as React's; foreground/100
                 // at rest.
@@ -119,6 +125,17 @@ fun KozmosColorPicker(
                 .background(fieldBackground, fieldShape)
                 .border(1.dp, borderColor, fieldShape)
                 .clickable(enabled = enabled && !readOnly) { setExpanded(!isExpanded) }
+                // Required, said on the field (GAP-469).
+                .semantics {
+                    kozmosFieldState(
+                        readOnly = false,
+                        readOnlyLabel = "",
+                        inError = false,
+                        errorMessage = null,
+                        required = required,
+                        requiredLabel = requiredLabel
+                    )
+                }
                 .padding(horizontal = KozmosDimensions.primitivesLayoutSpacing150),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing100)

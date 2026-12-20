@@ -244,6 +244,9 @@ export const KozmosRadioGroup = defineComponent({
         KozmosFieldWrapper,
         {
           label: props.label,
+          // The mark beside the group's label, as React's; the group keeps
+          // `required` too, and hands it to each option.
+          required: props.required,
           error: props.error,
           errorId,
           class: props.wrapperClassName,

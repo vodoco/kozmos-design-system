@@ -93,7 +93,7 @@ import { KozmosFieldWrapper } from "@kozmos-ds/vue"
     helperText="Search by name or category"
     required
   >
-    <input id="venue" />
+    <input id="venue" required />
   </KozmosFieldWrapper>
 </template>
   `}
@@ -103,7 +103,8 @@ import Kozmos
 
 // The wrapper draws a label, a required mark and helper text around a
 // control that has none of its own, here a KozmosSearch. It ties none of them
-// to the control, so the field keeps its own name: its placeholder.
+// to the control, so the field keeps its own name: its placeholder. The mark
+// is only drawn: the search takes required too, and says "Required".
 struct VenueField: View {
     @Binding var venue: String
 
@@ -113,7 +114,7 @@ struct VenueField: View {
             required: true,
             helperText: "Search by name or category"
         ) {
-            KozmosSearch(text: $venue, placeholder: "Venue")
+            KozmosSearch(text: $venue, placeholder: "Venue", required: true)
         }
     }
 }
@@ -125,7 +126,8 @@ import com.kozmos.components.search.KozmosSearch
 
 // The wrapper draws a label, a required mark and helper text around a
 // control that has none of its own, here a KozmosSearch. It ties none of them
-// to the control: TalkBack reads them as text beside it.
+// to the control: TalkBack reads them as text beside it. The mark is only
+// drawn: the search takes required too, and says "Required".
 @Composable
 fun VenueField(venue: String, onVenueChange: (String) -> Unit) {
     KozmosFieldWrapper(
@@ -133,7 +135,7 @@ fun VenueField(venue: String, onVenueChange: (String) -> Unit) {
         required = true,
         helperText = "Search by name or category"
     ) {
-        KozmosSearch(value = venue, onValueChange = onVenueChange, placeholder = "Venue")
+        KozmosSearch(value = venue, onValueChange = onVenueChange, placeholder = "Venue", required = true)
     }
 }
 `}
@@ -147,12 +149,15 @@ fun VenueField(venue: String, onVenueChange: (String) -> Unit) {
   lost — the visual layout gives no hint that it failed.
 - `hideLabel` hides the label visually but keeps it for assistive technology.
   Use it rather than dropping the label.
-- `required` marks the field for assistive technology as well as visually;
-  `optionalText` is the inverse convention if you mark optional fields instead.
+- `required` draws the mark, which assistive technology does not hear: put
+  `required` on the control too, which the browser enforces and a screen
+  reader says. `optionalText` is the inverse convention if you mark optional
+  fields instead.
 - On iOS and Android the wrapper only draws. It has no `inputId` and ties no
   label, description or message to the control, so the control names itself;
   `hideLabel` removes the label for VoiceOver and TalkBack too, and `required`
-  is a drawn asterisk.
+  is a drawn mark, never heard: pass `required` to the control too, which says
+  "Required" to VoiceOver and TalkBack.
 
 ## Stories
 

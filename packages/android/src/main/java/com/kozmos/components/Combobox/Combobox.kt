@@ -4,6 +4,10 @@ import com.kozmos.components.fieldwrapper.kozmosFieldLabelColor
 import com.kozmos.components.fieldwrapper.kozmosFieldMessageColor
 import com.kozmos.components.fieldwrapper.KozmosFieldState
 import com.kozmos.components.fieldwrapper.kozmosFieldState
+import com.kozmos.components.fieldwrapper.KozmosFieldLabel
+import com.kozmos.components.fieldwrapper.rememberKozmosHeldText
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -95,12 +99,24 @@ fun KozmosCombobox(
     onResetMixed: (() -> Unit)? = null,
     resetMixedLabel: String = KozmosMixedValue.RESET_LABEL,
     /** Said as a read-only field's state (GAP-235); a product that translates passes its own. */
-    readOnlyLabel: String = KozmosFieldState.READ_ONLY_LABEL
+    readOnlyLabel: String = KozmosFieldState.READ_ONLY_LABEL,
+    /** Said "Required" in the field's state, the mark after the label (decision 265, GAP-469). */
+    required: Boolean = false,
+    requiredLabel: String = KozmosFieldState.REQUIRED_LABEL,
+    /** At most this many characters typed, as the browser's `maxlength` (GAP-471). */
+    maxLength: Int? = null,
+    /**
+     * The keyboard (GAP-473): React's `inputMode` is its `keyboardType`,
+     * `autoCapitalize` its `capitalization`, `enterKeyHint` its `imeAction`.
+     */
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    keyboardActions: KeyboardActions = KeyboardActions.Default
 ) = KozmosCombobox(value, onValueChange, inputValue, onInputValueChange, options,
     KozmosComboboxLabels(), modifier, label, placeholder, enabled, readOnly, status, error,
     helperText, errorMessage, emptyText, clearable, expanded, defaultExpanded, onExpandedChange,
     mixed = mixed, mixedLabel = mixedLabel, onResetMixed = onResetMixed, resetMixedLabel = resetMixedLabel,
-    readOnlyLabel = readOnlyLabel)
+    readOnlyLabel = readOnlyLabel, required = required, requiredLabel = requiredLabel, maxLength = maxLength,
+    keyboardOptions = keyboardOptions, keyboardActions = keyboardActions)
 
 @Composable
 fun KozmosCombobox(
@@ -129,12 +145,24 @@ fun KozmosCombobox(
     onResetMixed: (() -> Unit)? = null,
     resetMixedLabel: String = KozmosMixedValue.RESET_LABEL,
     /** Said as a read-only field's state (GAP-235); a product that translates passes its own. */
-    readOnlyLabel: String = KozmosFieldState.READ_ONLY_LABEL
+    readOnlyLabel: String = KozmosFieldState.READ_ONLY_LABEL,
+    /** Said "Required" in the field's state, the mark after the label (decision 265, GAP-469). */
+    required: Boolean = false,
+    requiredLabel: String = KozmosFieldState.REQUIRED_LABEL,
+    /** At most this many characters typed, as the browser's `maxlength` (GAP-471). */
+    maxLength: Int? = null,
+    /**
+     * The keyboard (GAP-473): React's `inputMode` is its `keyboardType`,
+     * `autoCapitalize` its `capitalization`, `enterKeyHint` its `imeAction`.
+     */
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    keyboardActions: KeyboardActions = KeyboardActions.Default
 ) = KozmosCombobox(value, onValueChange, inputValue, onInputValueChange, options,
     controlLabels, true, modifier, label, placeholder, enabled, readOnly, status, error,
     helperText, errorMessage, emptyText, clearable, expanded, defaultExpanded, onExpandedChange,
     mixed = mixed, mixedLabel = mixedLabel, onResetMixed = onResetMixed, resetMixedLabel = resetMixedLabel,
-    readOnlyLabel = readOnlyLabel)
+    readOnlyLabel = readOnlyLabel, required = required, requiredLabel = requiredLabel, maxLength = maxLength,
+    keyboardOptions = keyboardOptions, keyboardActions = keyboardActions)
 
 /** Explicit host filtering without changing either existing positional/trailing-lambda overload. */
 @Composable
@@ -165,12 +193,24 @@ fun KozmosCombobox(
     onResetMixed: (() -> Unit)? = null,
     resetMixedLabel: String = KozmosMixedValue.RESET_LABEL,
     /** Said as a read-only field's state (GAP-235); a product that translates passes its own. */
-    readOnlyLabel: String = KozmosFieldState.READ_ONLY_LABEL
+    readOnlyLabel: String = KozmosFieldState.READ_ONLY_LABEL,
+    /** Said "Required" in the field's state, the mark after the label (decision 265, GAP-469). */
+    required: Boolean = false,
+    requiredLabel: String = KozmosFieldState.REQUIRED_LABEL,
+    /** At most this many characters typed, as the browser's `maxlength` (GAP-471). */
+    maxLength: Int? = null,
+    /**
+     * The keyboard (GAP-473): React's `inputMode` is its `keyboardType`,
+     * `autoCapitalize` its `capitalization`, `enterKeyHint` its `imeAction`.
+     */
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    keyboardActions: KeyboardActions = KeyboardActions.Default
 ) = KozmosCombobox(value, onValueChange, inputValue, onInputValueChange, options,
     controlLabels, filterLocally, emptyList(), modifier, label, placeholder, enabled, readOnly, status, error,
     helperText, errorMessage, emptyText, clearable, expanded, defaultExpanded, onExpandedChange,
     mixed = mixed, mixedLabel = mixedLabel, onResetMixed = onResetMixed, resetMixedLabel = resetMixedLabel,
-    readOnlyLabel = readOnlyLabel)
+    readOnlyLabel = readOnlyLabel, required = required, requiredLabel = requiredLabel, maxLength = maxLength,
+    keyboardOptions = keyboardOptions, keyboardActions = keyboardActions)
 
 /** Commands are unfiltered, do not change query/selection, and request dismissal before activation. */
 @Composable
@@ -192,7 +232,18 @@ fun KozmosCombobox(
     onResetMixed: (() -> Unit)? = null,
     resetMixedLabel: String = KozmosMixedValue.RESET_LABEL,
     /** Said as a read-only field's state (GAP-235); a product that translates passes its own. */
-    readOnlyLabel: String = KozmosFieldState.READ_ONLY_LABEL
+    readOnlyLabel: String = KozmosFieldState.READ_ONLY_LABEL,
+    /** Said "Required" in the field's state, the mark after the label (decision 265, GAP-469). */
+    required: Boolean = false,
+    requiredLabel: String = KozmosFieldState.REQUIRED_LABEL,
+    /** At most this many characters typed, as the browser's `maxlength` (GAP-471). */
+    maxLength: Int? = null,
+    /**
+     * The keyboard (GAP-473): React's `inputMode` is its `keyboardType`,
+     * `autoCapitalize` its `capitalization`, `enterKeyHint` its `imeAction`.
+     */
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    keyboardActions: KeyboardActions = KeyboardActions.Default
 ) {
     var internalExpanded by rememberSaveable { mutableStateOf(defaultExpanded) }
     val isExpanded = (expanded ?: internalExpanded) && enabled && !readOnly
@@ -225,9 +276,9 @@ fun KozmosCombobox(
         verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing75)
     ) {
         if (label != null) {
-            Text(
+            KozmosFieldLabel(
                 text = label,
-                style = MaterialTheme.typography.bodyMedium,
+                required = required,
                 color = colors.label,
                 // The field carries this name; heard here too, it is said twice.
                 modifier = Modifier.clearAndSetSemantics { }
@@ -242,15 +293,22 @@ fun KozmosCombobox(
                 .border(1.dp, colors.border, fieldShape),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            // At most `maxLength` characters (GAP-471), held with its caret and
+            // what a keyboard is composing; a change opens the list.
+            val held = rememberKozmosHeldText(inputValue, maxLength) { taken: String ->
+                onInputValueChange(taken)
+                if (enabled && !readOnly) setExpanded(true)
+            }
             BasicTextField(
-                value = inputValue,
-                onValueChange = {
-                    onInputValueChange(it)
-                    if (enabled && !readOnly) setExpanded(true)
-                },
+                value = held.value,
+                // At most `maxLength` characters (GAP-471): a refused
+                // keystroke reaches no one.
+                onValueChange = held.onValueChange,
                 enabled = enabled,
                 readOnly = readOnly,
                 singleLine = true,
+                keyboardOptions = keyboardOptions,
+                keyboardActions = keyboardActions,
                 textStyle = MaterialTheme.typography.bodyMedium.copy(color = colors.text),
                 cursorBrush = SolidColor(KozmosThemeTokens.primitivesColorsTheme600),
                 modifier = Modifier
@@ -269,7 +327,9 @@ fun KozmosCombobox(
                             readOnlyLabel = readOnlyLabel,
                             inError = effectiveStatus == KozmosInputStatus.Error,
                             errorMessage = errorMessage,
-                            stateParts = listOfNotNull(mixedLabel.takeIf { mixed && inputValue.isEmpty() })
+                            stateParts = listOfNotNull(mixedLabel.takeIf { mixed && inputValue.isEmpty() }),
+                            required = required,
+                            requiredLabel = requiredLabel
                         )
                     }
                     .weight(1f)

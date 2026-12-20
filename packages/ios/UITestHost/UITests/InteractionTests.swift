@@ -2262,6 +2262,37 @@ final class InteractionTests: XCTestCase {
         }
     }
 
+    /// GAP-461: a read-only Textarea's long words scroll inside its box, and
+    /// VoiceOver still lands on them whole, said "Read only". The app reports
+    /// what VoiceOver is given: XCUI reads no hints.
+    func testALongReadOnlyTextareaIsHeardWholeAndSaidReadOnly() {
+        launch("field-read-only")
+        app.buttons["Inspect field accessibility"].tap()
+        let said = Set(app.staticTexts["field-accessibility-report"].label.components(separatedBy: "|"))
+        let words = Array(repeating: "The lift on level 2 is out of order.", count: 12).joined(separator: " ")
+        XCTAssertTrue(said.contains("Log=Read only"), "not heard read only, in \(said.sorted())")
+        XCTAssertTrue(said.contains("value=\(words)"), "not heard whole, in \(said.sorted())")
+    }
+
+    /// Decision 265 (GAP-469): each required text field says "Required"
+    /// first of what VoiceOver hears after its name, on the field itself.
+    /// XCUI reads no hints: the app reports what VoiceOver is given, each
+    /// `name=hint`, for each element whose hint begins "Required".
+    func testEachRequiredTextFieldSaysRequiredOnTheField() {
+        launch("field-required")
+        app.buttons["Inspect field accessibility"].tap()
+        let said = app.staticTexts["field-accessibility-report"].label.components(separatedBy: "|")
+            .filter { !$0.isEmpty }
+        XCTAssertEqual(said.count, 8, "not each field says Required: \(said)")
+        XCTAssertTrue(said.allSatisfy { $0.hasSuffix("=Required") }, "\(said)")
+        // Each by the name VoiceOver gives it: Input's, PasswordInput's,
+        // NumberInput's and MultiSelect's fields are named by their
+        // placeholders, not their labels (GAP-492), NumberInput's by none.
+        for name in ["Your name", "Your password", "", "Gate", "Search venue", "Note", "Type", "Select options"] {
+            XCTAssertTrue(said.contains("\(name)=Required"), "\(name) not heard required, in \(said)")
+        }
+    }
+
     // MARK: OTPInput, one field (React's `otp_code_completed` and the field itself)
     //
     // SwiftUI's OTPInput is one text field that holds the code, with the cells

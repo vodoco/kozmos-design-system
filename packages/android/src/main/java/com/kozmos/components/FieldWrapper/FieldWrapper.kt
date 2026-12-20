@@ -60,11 +60,9 @@ fun KozmosFieldWrapper(
                     }
                     if (required) {
                         Spacer(modifier = Modifier.width(KozmosDimensions.primitivesLayoutSpacing25))
-                        Text(
-                            text = "*",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = KozmosThemeTokens.semanticsEmotionDangerText
-                        )
+                        // Seen, not heard, as React's `aria-hidden` mark: the
+                        // control says "Required" itself (GAP-469).
+                        KozmosRequiredMark(style = MaterialTheme.typography.bodyMedium, says = null)
                     }
                 }
 
@@ -98,6 +96,10 @@ fun KozmosFieldWrapper(
     }
 }
 
+/**
+ * React's FormField: [KozmosFieldWrapper] by its other name, with all of
+ * it, [hideLabel], [error] and [errorMessage] too (GAP-489).
+ */
 @Composable
 fun KozmosFormField(
     modifier: Modifier = Modifier,
@@ -107,6 +109,9 @@ fun KozmosFormField(
     required: Boolean = false,
     status: KozmosInputStatus = KozmosInputStatus.Default,
     helperText: String? = null,
+    hideLabel: Boolean = false,
+    error: Boolean = false,
+    errorMessage: String? = null,
     content: @Composable () -> Unit
 ) {
     KozmosFieldWrapper(
@@ -115,8 +120,11 @@ fun KozmosFormField(
         description = description,
         optionalText = optionalText,
         required = required,
+        hideLabel = hideLabel,
         status = status,
+        error = error,
         helperText = helperText,
+        errorMessage = errorMessage,
         content = content
     )
 }

@@ -35,6 +35,7 @@ import {
 } from "#kozmos-recipes";
 import { useKozmosAnalytics } from "../AnalyticsProvider/AnalyticsProvider";
 import { KozmosLabel } from "../Label/Label";
+import { requiredMark } from "../shared/choiceText";
 import type { KozmosCheckboxCheckedState } from "./types";
 
 type Handler = (event: Event) => void;
@@ -325,7 +326,7 @@ export const KozmosCheckbox = defineComponent({
                       hasError && CHECKBOX_LABEL_ERROR_CLASS,
                     ),
                   },
-                  () => props.label,
+                  () => [props.label, props.required ? requiredMark() : null],
                 )
               : null,
             h(
@@ -344,7 +345,8 @@ export const KozmosCheckbox = defineComponent({
                   hasError && CHECKBOX_LABEL_ERROR_CLASS,
                 ),
               },
-              () => props.label,
+              // Decision 265: the mark FieldWrapper draws beside a label.
+              () => [props.label, props.required ? requiredMark() : null],
             )
           : null;
       return h(

@@ -178,6 +178,8 @@ export const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
         helperText={helperText}
         label={label}
         inputId={inputId}
+        // The mark beside the label; the <input> keeps `required` too.
+        required={props.required}
         status={resolvedStatus}
         className={wrapperClassName}
         mixed={mixed}

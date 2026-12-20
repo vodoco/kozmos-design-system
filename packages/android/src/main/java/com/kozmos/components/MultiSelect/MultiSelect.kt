@@ -2,6 +2,7 @@ package com.kozmos.components.multiselect
 
 import com.kozmos.components.fieldwrapper.KozmosFieldState
 import com.kozmos.components.fieldwrapper.kozmosFieldState
+import com.kozmos.components.fieldwrapper.KozmosFieldLabel
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -92,7 +93,10 @@ fun KozmosMultiSelect(
     onResetMixed: (() -> Unit)? = null,
     resetMixedLabel: String = KozmosMixedValue.RESET_LABEL,
     /** Said as a read-only field's state (GAP-235); a product that translates passes its own. */
-    readOnlyLabel: String = KozmosFieldState.READ_ONLY_LABEL
+    readOnlyLabel: String = KozmosFieldState.READ_ONLY_LABEL,
+    /** Said "Required" in the field's state, the mark after the label (decision 265, GAP-469). */
+    required: Boolean = false,
+    requiredLabel: String = KozmosFieldState.REQUIRED_LABEL
 ) {
     var internalExpanded by rememberSaveable { mutableStateOf(defaultExpanded) }
     // Shown only while the field can be used, as Combobox's list is: a
@@ -132,7 +136,7 @@ fun KozmosMultiSelect(
         verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing75)
     ) {
         if (label != null) {
-            Text(text = label, style = MaterialTheme.typography.bodyMedium, color = colors.label)
+            KozmosFieldLabel(text = label, required = required, color = colors.label)
         }
 
         Column(
@@ -189,7 +193,9 @@ fun KozmosMultiSelect(
                                 readOnlyLabel = readOnlyLabel,
                                 inError = effectiveStatus == KozmosInputStatus.Error,
                                 errorMessage = errorMessage,
-                                stateParts = listOfNotNull(mixedLabel.takeIf { mixed && searchValue.isEmpty() })
+                                stateParts = listOfNotNull(mixedLabel.takeIf { mixed && searchValue.isEmpty() }),
+                                required = required,
+                                requiredLabel = requiredLabel
                             )
                         }
                         // Its own height, centred in the row: it filled the

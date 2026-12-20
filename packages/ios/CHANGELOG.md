@@ -6,6 +6,22 @@ Kozmos is consumed from this repository's `packages/ios` source as the `Kozmos` 
 
 Native source changes on `main` after the 0.19.0 snapshot below. Nothing here is tagged yet.
 
+- **The text fields take React's field state (the text-fields batch, decision 265; GAP-432, GAP-448, GAP-449, GAP-461,
+  GAP-469, GAP-471, GAP-473, GAP-485).** `required` and `requiredLabel` ("Required") on every form control: Checkbox,
+  ChipInput, ColorPicker, Combobox, DatePicker, DateRangePicker, Input, MultiSelect, NumberInput, PasswordInput,
+  RadioGroup and RadioGroupItem, Search, SearchBar, Select, Switch, Textarea and TimePicker; a part that draws its own
+  label draws FieldWrapper's mark after it, seen and not heard, and VoiceOver hears "Required" first of the hint.
+  `maxLength` on Combobox, Input, PasswordInput, Search, SearchBar and Textarea, as the browser's `maxlength`: counted in
+  UTF-16 units, a keystroke past it refused, a paste cut to the room left, never a character cut in two, and a value set
+  past it can be edited down (a keyboard's composition at the limit: GAP-497). `count`, a `KozmosCharacterCount`, draws
+  React's character count under Input and Textarea, a soft limit whose going over is the error. PasswordInput's
+  `onVisibleChange` tells a caller who holds `visible` that its toggle was pressed. Search and SearchBar take `submitLabel`, search
+  by default, and the caller's `.keyboardType`, `.textInputAutocapitalization` and `.submitLabel` reach each field's
+  text field. Textarea takes `rows`, `readOnly` and `readOnlyLabel`, and is drawn at half under `.disabled`; read only,
+  its words scroll in its box; its lines, insets and least height grow with Dynamic Type, 80 at the default size.
+  Search takes `readOnly` and `readOnlyLabel`; SearchBar takes `clearLabel`, `readOnly` and `readOnlyLabel`, its clear
+  taking no tap while disabled or read only. Every new parameter is defaulted, so every call
+  compiles and draws as it did.
 - **`KozmosFloatingActionButton` takes React's small size, its neutral variant and a name (GAP-391).** `size: .sm` is
   React's `sm`, 48 across, beside the default 56; `variant: .secondary` is React's `secondary`, the neutral emotion's
   Primary Buttons tokens in every state; `accessibilityLabel` names it, as React's `aria-label` does. All three are

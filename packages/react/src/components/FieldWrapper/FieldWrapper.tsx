@@ -1,12 +1,12 @@
 import React from "react";
 import { cn } from "../../utils";
 import { Label } from "../Label";
+import { RequiredMark } from "../Label/RequiredMark";
 import {
   FIELD_CLASS,
   FIELD_DESCRIPTION_CLASS,
   FIELD_HEADING_CLASS,
   FIELD_OPTIONAL_CLASS,
-  FIELD_REQUIRED_CLASS,
   FIELD_RESET_CLASS,
   fieldLabelClass,
   fieldLabelStatus,
@@ -162,15 +162,7 @@ export const FieldWrapper = React.forwardRef<HTMLDivElement, FieldWrapperProps>(
               )}
             >
               {label}
-              {showRequiredMark && (
-                <span
-                  aria-hidden="true"
-                  className={FIELD_REQUIRED_CLASS}
-                  data-slot="required-mark"
-                >
-                  *
-                </span>
-              )}
+              {showRequiredMark && <RequiredMark />}
             </LabelElement>
             {(showOptionalText || labelAction) && (
               <span className={FIELD_OPTIONAL_CLASS}>

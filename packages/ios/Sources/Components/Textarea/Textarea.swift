@@ -9,60 +9,181 @@ import SwiftUI
 /// 600, its label and its message, drawn under it, are the danger text role,
 /// and the typed words stay as at rest (decision 255); VoiceOver hears the
 /// message on the text area itself, as its hint.
+///
+/// It is as tall as React's (GAP-398, GAP-461): `rows` lines of 20, with 8
+/// above and below and its edge, and never less than 80, so an empty one is
+/// 80 tall; it keeps that height in a taller container, and its words scroll
+/// inside it, as React's `<textarea>` does, read only too. The line, the
+/// insets and the least height grow with Dynamic Type, as the body type the
+/// words are written in does, so a larger text size keeps its lines; a
+/// smaller one never makes it less than 80.
+///
+/// Disabled (`.disabled`), the whole box is drawn at half, as React's
+/// `disabled:opacity-50`, and takes no typing; its label and message stay as
+/// they are. `readOnly` draws the words read only, not disabled, as Input's
+/// are (decision 222): at full strength, selectable, said "Read only", in the
+/// same box. `required` draws FieldWrapper's mark beside the label and is
+/// said "Required" (decision 265, GAP-469). `maxLength` takes at most that
+/// many characters, as the browser's `maxlength` (GAP-471). `count` draws a
+/// character count under it, and says when the words are wrong, as React's
+/// (GAP-461): a soft limit, going over is an error, never a keystroke
+/// refused.
 public struct KozmosTextarea: View {
     @Binding var text: String
     let placeholder: String
     let label: String?
     let error: Bool
     let errorMessage: String?
+    let readOnly: Bool
+    let readOnlyLabel: String
+    let required: Bool
+    let requiredLabel: String
+    let rows: Int?
+    let maxLength: Int?
+    let count: KozmosCharacterCount?
+
+    @Environment(\.isEnabled) private var isEnabled
+    /// React's line, insets and least height, scaled as the body type is.
+    @ScaledMetric(relativeTo: .body) private var scaledLine: CGFloat = KozmosTextarea.lineHeight
+    @ScaledMetric(relativeTo: .body) private var scaledInset: CGFloat = KozmosTextarea.verticalInset
+    @ScaledMetric(relativeTo: .body) private var scaledMinimum: CGFloat = KozmosTextarea.minimumHeight
 
     public init(
         text: Binding<String>,
         placeholder: String = "",
         label: String? = nil,
         error: Bool = false,
-        errorMessage: String? = nil
+        errorMessage: String? = nil,
+        readOnly: Bool = false,
+        readOnlyLabel: String = KozmosFieldState.readOnlyLabel,
+        required: Bool = false,
+        requiredLabel: String = KozmosFieldState.requiredLabel,
+        rows: Int? = nil,
+        maxLength: Int? = nil,
+        count: KozmosCharacterCount? = nil
     ) {
         self._text = text
         self.placeholder = placeholder
         self.label = label
         self.error = error
         self.errorMessage = errorMessage
+        self.readOnly = readOnly
+        self.readOnlyLabel = readOnlyLabel
+        self.required = required
+        self.requiredLabel = requiredLabel
+        self.rows = rows
+        self.maxLength = maxLength
+        self.count = count
     }
 
-    /// In error: the flag, or words (GAP-375).
-    var inError: Bool { KozmosFieldState.inError(error, message: errorMessage) }
+    /// React's least height, `min-h-20`.
+    static let minimumHeight: CGFloat = 80
+    /// A line, React's `text-sm` leading, 20.
+    static let lineHeight: CGFloat = 20
+    /// Above and below the lines, React's `py-2`, and its 1 edge, each side.
+    static let verticalInset: CGFloat = 2 * 8 + 2 * 1
+
+    /// How tall the box is: `rows` lines and its insets, at least 80, at
+    /// the default text size.
+    static func height(rows: Int?, line: CGFloat = lineHeight, inset: CGFloat = verticalInset,
+                       minimum: CGFloat = minimumHeight) -> CGFloat {
+        max(minimum, CGFloat(rows ?? 0) * line + inset)
+    }
+
+    /// How tall the box is at the visitor's text size: never less than 80,
+    /// React's least, at a text size below the default either.
+    var boxHeight: CGFloat {
+        Self.height(rows: rows, line: scaledLine, inset: scaledInset, minimum: max(Self.minimumHeight, scaledMinimum))
+    }
+
+    /// Where TextEditor writes its words: 4 of its own padding, then
+    /// UITextView's 5 of line padding across and 8 of inset down. The
+    /// placeholder and the read-only words are written there too.
+    static let textInset = EdgeInsets(top: KozmosDimensions.primitivesLayoutSpacing50 + 8,
+                                      leading: KozmosDimensions.primitivesLayoutSpacing50 + 5,
+                                      bottom: KozmosDimensions.primitivesLayoutSpacing50 + 8,
+                                      trailing: KozmosDimensions.primitivesLayoutSpacing50 + 5)
+
+    /// The count read against the words (GAP-461).
+    var counted: KozmosResolvedCharacterCount? { count?.resolve(text) }
+
+    /// The error's words: the caller's, else the count's while it is wrong.
+    var shownErrorMessage: String? {
+        KozmosFieldMessageLine.message(errorMessage: errorMessage, error: error, count: counted)
+    }
+
+    /// In error: the flag, words, or a count that is wrong (GAP-375, GAP-461).
+    var inError: Bool { KozmosFieldState.inError(error, message: shownErrorMessage) }
+
+    /// The count, then the message while in error, on one line.
+    var messageLine: String? {
+        KozmosFieldMessageLine.text(count: counted?.text, message: inError ? shownErrorMessage : nil)
+    }
+
+    /// Read only and enabled: drawn read only, not disabled (decision 222).
+    var drawsReadOnly: Bool { readOnly && isEnabled }
 
     /// The text area's edge: danger 600 in error, else the input border.
     var edgeColor: Color {
         inError ? KozmosColors.primitivesColorsEmotionalDanger600 : KozmosColors.semanticsBorderInput
     }
 
-    /// What VoiceOver hears after the text area: its error message, in error.
+    /// What VoiceOver hears after the text area: "Required", its count,
+    /// "Read only", then its error message, in error.
     var fieldHint: String {
-        KozmosFieldState.hint(readOnly: false, readOnlyLabel: "", inError: inError, errorMessage: errorMessage)
+        KozmosFieldState.hint(readOnly: readOnly, readOnlyLabel: readOnlyLabel, inError: inError,
+                              errorMessage: shownErrorMessage, leading: [counted?.text].compactMap { $0 },
+                              required: required, requiredLabel: requiredLabel)
     }
 
     public var body: some View {
-        KozmosFieldFrame(label: label, message: inError ? errorMessage : nil, status: inError ? .error : .default) {
+        KozmosFieldFrame(label: label, message: messageLine, status: inError ? .error : .default, required: required) {
             ZStack(alignment: .topLeading) {
-                if text.isEmpty {
-                    Text(placeholder)
-                        .foregroundColor(KozmosColors.primitivesColorsForeground500)
-                        .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing100)
-                        .padding(.vertical, KozmosDimensions.primitivesLayoutSpacing150)
-                }
+                if drawsReadOnly {
+                    // Long words scroll in the box, as an editable one's do,
+                    // never cut off.
+                    ScrollView(.vertical) {
+                        KozmosReadOnlyValue(
+                            text: text,
+                            placeholder: placeholder,
+                            textColor: KozmosColors.primitivesColorsForeground0,
+                            placeholderColor: KozmosColors.primitivesColorsForeground500,
+                            alignment: .topLeading,
+                            accessibilityName: label ?? "",
+                            hint: fieldHint,
+                            lineLimit: nil
+                        )
+                        .padding(Self.textInset)
+                    }
+                } else {
+                    if text.isEmpty {
+                        // Drawn over the TextEditor, whose own background
+                        // covered it, and never in the way of a tap.
+                        Text(placeholder)
+                            .foregroundColor(KozmosColors.primitivesColorsForeground500)
+                            .padding(Self.textInset)
+                            .allowsHitTesting(false)
+                            .zIndex(1)
+                    }
 
-                TextEditor(text: $text)
-                    .frame(minHeight: 100)
-                    .padding(KozmosDimensions.primitivesLayoutSpacing50)
-                    .modifier(KozmosFieldName(label: label))
-                    .accessibilityHint(fieldHint)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
-                            .stroke(edgeColor, lineWidth: 1)
-                    )
+                    // At most `maxLength` characters (GAP-471).
+                    KozmosLimitedText(text: $text, limit: maxLength) { (words: Binding<String>) in
+                        TextEditor(text: words)
+                    }
+                        .padding(KozmosDimensions.primitivesLayoutSpacing50)
+                        .modifier(KozmosFieldName(label: label))
+                        .accessibilityHint(fieldHint)
+                }
             }
+            // React's height, whatever room it is given (GAP-398).
+            .frame(maxWidth: .infinity, alignment: .topLeading)
+            .frame(height: boxHeight, alignment: .topLeading)
+            .overlay(
+                RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
+                    .stroke(edgeColor, lineWidth: 1)
+            )
+            // Disabled, the box at half, as React's `disabled:opacity-50`.
+            .opacity(isEnabled ? 1 : 0.5)
         }
     }
 }

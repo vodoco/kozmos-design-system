@@ -44,6 +44,9 @@ import com.kozmos.components.chip.KozmosChip
 import com.kozmos.components.chip.KozmosChipGroup
 import com.kozmos.components.combobox.selectionFieldColors
 import com.kozmos.components.input.KozmosInputStatus
+import com.kozmos.components.fieldwrapper.KozmosFieldLabel
+import com.kozmos.components.fieldwrapper.KozmosFieldState
+import com.kozmos.components.fieldwrapper.kozmosFieldState
 import com.kozmos.providers.KozmosAnalyticsEvent
 import com.kozmos.providers.LocalKozmosAnalytics
 import com.kozmos.tokens.KozmosDimensions
@@ -134,6 +137,13 @@ fun KozmosChipInput(
     error: Boolean = false,
     helperText: String? = null,
     errorMessage: String? = null,
+    /**
+     * Said "Required" in the field's state, the mark after the label
+     * (decision 265, GAP-469). Before the words, so a trailing lambda is
+     * still `duplicateLabel`.
+     */
+    required: Boolean = false,
+    requiredLabel: String = KozmosFieldState.REQUIRED_LABEL,
     removeLabel: (String) -> String = { "Remove $it" },
     addedLabel: (String) -> String = { "$it added" },
     removedLabel: (String) -> String = { "$it removed" },
@@ -204,9 +214,9 @@ fun KozmosChipInput(
     ) {
         if (label != null) {
             // Said with the field, which it names, not on its own.
-            Text(
+            KozmosFieldLabel(
                 text = label,
-                style = MaterialTheme.typography.bodyMedium,
+                required = required,
                 color = colors.label,
                 modifier = Modifier.clearAndSetSemantics { }
             )
@@ -273,7 +283,18 @@ fun KozmosChipInput(
                             else -> false
                         }
                     }
-                    .semantics { if (label != null) contentDescription = label },
+                    // Named by its label; required, said on the field (GAP-469).
+                    .semantics {
+                        if (label != null) contentDescription = label
+                        kozmosFieldState(
+                            readOnly = false,
+                            readOnlyLabel = "",
+                            inError = false,
+                            errorMessage = null,
+                            required = required,
+                            requiredLabel = requiredLabel
+                        )
+                    },
                 decorationBox = { innerTextField ->
                     Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterStart) {
                         if (text.isEmpty() && values.isEmpty()) {

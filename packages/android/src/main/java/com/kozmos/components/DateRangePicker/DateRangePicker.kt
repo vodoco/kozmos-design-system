@@ -31,6 +31,8 @@ import com.kozmos.components.calendar.KozmosCalendar
 import com.kozmos.components.calendar.KozmosPickerRangeCalendar
 import com.kozmos.components.fieldwrapper.KozmosMixedReset
 import com.kozmos.components.fieldwrapper.KozmosMixedValue
+import com.kozmos.components.fieldwrapper.KozmosFieldState
+import com.kozmos.components.fieldwrapper.KozmosFieldLabel
 import com.kozmos.components.input.KozmosInputStatus
 import com.kozmos.components.input.fieldWords
 import com.kozmos.components.pickerInitialValue
@@ -108,7 +110,13 @@ fun KozmosDateRangePicker(
     onOpenChange: ((Boolean) -> Unit)? = null,
     chooseDatesLabel: String = "Choose dates",
     previousMonthLabel: String = "Previous month",
-    nextMonthLabel: String = "Next month"
+    nextMonthLabel: String = "Next month",
+    /**
+     * Said "Required" on both fields, the mark after the label over them
+     * (decision 265, GAP-469).
+     */
+    required: Boolean = false,
+    requiredLabel: String = KozmosFieldState.REQUIRED_LABEL
 ) {
     val statusColor = status.fieldWords
     var ownOpen by remember { mutableStateOf(false) }
@@ -149,9 +157,9 @@ fun KozmosDateRangePicker(
         verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing75)
     ) {
         if (label != null) {
-            Text(
+            KozmosFieldLabel(
                 text = label,
-                style = MaterialTheme.typography.bodyMedium,
+                required = required,
                 // The status's text role, or foreground/100 at rest, disabled
                 // or not, as React's label (decision 255).
                 color = statusColor ?: KozmosThemeTokens.primitivesColorsForeground100
@@ -179,7 +187,10 @@ fun KozmosDateRangePicker(
                     mixed = mixed,
                     mixedLabel = mixedLabel,
                     fieldFocus = startFocus,
-                    open = isOpen && !fromEnd
+                    open = isOpen && !fromEnd,
+                    required = required,
+                    requiredLabel = requiredLabel,
+                    marked = false
                 )
                 KozmosPickerField(
                     label = endLabel,
@@ -194,7 +205,10 @@ fun KozmosDateRangePicker(
                     mixed = mixed,
                     mixedLabel = mixedLabel,
                     fieldFocus = endFocus,
-                    open = isOpen && fromEnd
+                    open = isOpen && fromEnd,
+                    required = required,
+                    requiredLabel = requiredLabel,
+                    marked = false
                 )
             }
             KozmosPickerPopover(

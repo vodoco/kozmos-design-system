@@ -34,10 +34,35 @@ import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.providers.LocalKozmosAnalytics
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import com.kozmos.components.search.searchingByDefault
 import androidx.compose.ui.text.input.ImeAction
 import com.kozmos.components.icon.KozmosPointrIcons
+import com.kozmos.components.KozmosInertAlpha
+import com.kozmos.components.fieldwrapper.KozmosFieldState
+import com.kozmos.components.fieldwrapper.kozmosFieldState
+import com.kozmos.components.fieldwrapper.rememberKozmosHeldText
+import androidx.compose.foundation.text.KeyboardActionScope
+import androidx.compose.ui.draw.alpha
 
 /**
+ * The SDK's search row: a magnifier, the query, and a clear once there is
+ * one.
+ *
+ * Not [enabled], the query takes no typing and is drawn in foreground/400,
+ * and its clear is drawn at half and takes no press, as React's disabled
+ * clear (GAP-449). [readOnly] keeps the query as it is drawn, takes no
+ * typing, says [readOnlyLabel] in its state, and draws its clear at half and
+ * inert, as React's. [clearLabel] names the clear in the product's language.
+ * [required] says [requiredLabel] first of the field's state (decision 265,
+ * GAP-469): the row has no label to mark. [maxLength] takes at most that
+ * many characters, typed or pasted, as the browser's `maxlength` (GAP-471).
+ * [keyboardOptions] is the keyboard (GAP-473): React's `inputMode` is its
+ * `keyboardType`, `autoCapitalize` its `capitalization`, `enterKeyHint` its
+ * `imeAction`, search by default and while the caller's names none. Any
+ * action key that ends the query, Search, Go, Send, Done, Next or Previous,
+ * reports `search_initiated`, as React's Enter does, then runs the caller's
+ * [keyboardActions], else the key's own default.
+ *
  * @param trailing What sits at the end of the search row — the assistant's
  * button, in the SDK's sheet. The row is the component's, not the caller's:
  * the field fills its width, so a pair composed by hand ends up on two lines
@@ -51,6 +76,15 @@ fun KozmosSearchBar(
     onClear: (() -> Unit)? = null,
     placeholder: String = "Search...",
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    readOnly: Boolean = false,
+    readOnlyLabel: String = KozmosFieldState.READ_ONLY_LABEL,
+    clearLabel: String = "Clear search",
+    required: Boolean = false,
+    requiredLabel: String = KozmosFieldState.REQUIRED_LABEL,
+    maxLength: Int? = null,
+    keyboardOptions: KeyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+    keyboardActions: KeyboardActions = KeyboardActions.Default,
     trailing: (@Composable () -> Unit)? = null
 ) {
     if (trailing != null) {
@@ -65,7 +99,16 @@ fun KozmosSearchBar(
                 onValueChange = onValueChange,
                 onClear = onClear,
                 placeholder = placeholder,
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f),
+                enabled = enabled,
+                readOnly = readOnly,
+                readOnlyLabel = readOnlyLabel,
+                clearLabel = clearLabel,
+                required = required,
+                requiredLabel = requiredLabel,
+                maxLength = maxLength,
+                keyboardOptions = keyboardOptions,
+                keyboardActions = keyboardActions
             )
             trailing()
         }
@@ -73,6 +116,27 @@ fun KozmosSearchBar(
     }
 
     val trackEvent = LocalKozmosAnalytics.current
+    // The clear takes a press: not while disabled or read only, as React's
+    // `disabled={disabled || readOnly}`.
+    val clearTakesPress = enabled && !readOnly
+    // The action key ends the query, whichever it is: reported, then the
+    // caller's, else the key's own default (Next moves on).
+    val track: KeyboardActionScope.(ImeAction, (KeyboardActionScope.() -> Unit)?) -> Unit = { action, own ->
+        trackEvent(com.kozmos.providers.KozmosAnalyticsEvent(
+            component = "SearchBar",
+            eventName = "search_initiated",
+            properties = mapOf("query" to value)
+        ))
+        if (own != null) own() else defaultKeyboardAction(action)
+    }
+    val actions = KeyboardActions(
+        onDone = { track(ImeAction.Done, keyboardActions.onDone) },
+        onGo = { track(ImeAction.Go, keyboardActions.onGo) },
+        onNext = { track(ImeAction.Next, keyboardActions.onNext) },
+        onPrevious = { track(ImeAction.Previous, keyboardActions.onPrevious) },
+        onSearch = { track(ImeAction.Search, keyboardActions.onSearch) },
+        onSend = { track(ImeAction.Send, keyboardActions.onSend) }
+    )
 
     // 44 tall: a control's height, the prototype's field. A basic field, since
     // Material's outlined one will not go below 56.
@@ -96,25 +160,39 @@ fun KozmosSearchBar(
                 tint = KozmosThemeTokens.primitivesColorsForeground400,
                 modifier = Modifier.size(18.dp)
             )
+            // At most `maxLength` characters (GAP-471), held with its caret and
+            // what a keyboard is composing.
+            val held = rememberKozmosHeldText(value, maxLength, onValueChange)
             BasicTextField(
-                value = value,
-                onValueChange = onValueChange,
+                value = held.value,
+                // At most `maxLength` characters (GAP-471): a refused
+                // keystroke reaches no one.
+                onValueChange = held.onValueChange,
+                enabled = enabled,
+                readOnly = readOnly,
                 singleLine = true,
-                textStyle = MaterialTheme.typography.bodyLarge.copy(color = KozmosThemeTokens.primitivesColorsForeground100),
-                cursorBrush = SolidColor(KozmosThemeTokens.primitivesColorsTheme600),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(
-                    onSearch = {
-                        trackEvent(com.kozmos.providers.KozmosAnalyticsEvent(
-                            component = "SearchBar",
-                            eventName = "search_initiated",
-                            properties = mapOf("query" to value)
-                        ))
-                    }
+                // Disabled, the query is foreground/400, as Search's.
+                textStyle = MaterialTheme.typography.bodyLarge.copy(
+                    color = if (enabled) KozmosThemeTokens.primitivesColorsForeground100 else KozmosThemeTokens.primitivesColorsForeground400
                 ),
+                cursorBrush = SolidColor(KozmosThemeTokens.primitivesColorsTheme600),
+                // A caller's keyboard that names no key keeps the search's.
+                keyboardOptions = keyboardOptions.searchingByDefault(),
+                keyboardActions = actions,
+                // Required and read only, said on the field (GAP-449, GAP-469).
                 modifier = Modifier
                     .weight(1f)
-                    .semantics { contentDescription = placeholder },
+                    .semantics {
+                        contentDescription = placeholder
+                        kozmosFieldState(
+                            readOnly = readOnly && enabled,
+                            readOnlyLabel = readOnlyLabel,
+                            inError = false,
+                            errorMessage = null,
+                            required = required,
+                            requiredLabel = requiredLabel
+                        )
+                    },
                 decorationBox = { inner ->
                     Box(contentAlignment = Alignment.CenterStart) {
                         if (value.isEmpty()) {
@@ -131,7 +209,9 @@ fun KozmosSearchBar(
                         trackEvent(com.kozmos.providers.KozmosAnalyticsEvent("SearchBar", "search_cleared"))
                         onClear()
                     },
-                    modifier = Modifier.size(44.dp)
+                    enabled = clearTakesPress,
+                    // Inert, drawn at half, as React's disabled IconButton.
+                    modifier = Modifier.size(44.dp).alpha(if (clearTakesPress) 1f else KozmosInertAlpha)
                 ) {
                     Box(
                         modifier = Modifier
@@ -143,7 +223,7 @@ fun KozmosSearchBar(
                         // Pointr's x-close at 14, as the web's (decision 253).
                         Icon(
                             imageVector = KozmosPointrIcons.XClose,
-                            contentDescription = "Clear search",
+                            contentDescription = clearLabel,
                             tint = KozmosThemeTokens.primitivesColorsForeground400,
                             modifier = Modifier.size(14.dp)
                         )

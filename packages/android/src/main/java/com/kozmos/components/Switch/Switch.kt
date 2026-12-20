@@ -39,6 +39,8 @@ import com.kozmos.components.KozmosInertAlpha
 import com.kozmos.components.fieldwrapper.KozmosMixedDash
 import com.kozmos.components.fieldwrapper.KozmosMixedReset
 import com.kozmos.components.fieldwrapper.KozmosMixedValue
+import com.kozmos.components.fieldwrapper.KozmosFieldState
+import com.kozmos.components.fieldwrapper.KozmosUnseenWords
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
 
@@ -69,7 +71,10 @@ fun KozmosSwitch(
     mixed: Boolean = false,
     mixedLabel: String = KozmosMixedValue.LABEL,
     onResetMixed: (() -> Unit)? = null,
-    resetMixedLabel: String = KozmosMixedValue.RESET_LABEL
+    resetMixedLabel: String = KozmosMixedValue.RESET_LABEL,
+    /** The mark after the label, heard as [requiredLabel] after it (decision 265, GAP-469). */
+    required: Boolean = false,
+    requiredLabel: String = KozmosFieldState.REQUIRED_LABEL
 ) {
     // The reset stacks under the switch only when it is offered, so a switch
     // without one is the row it always was, the caller's modifier its own.
@@ -83,7 +88,7 @@ fun KozmosSwitch(
         Column {
             KozmosSwitchRow(
                 checked, onCheckedChange, rowModifier, enabled, label, error,
-                description, showStateLabel, onLabel, offLabel, mixed, mixedLabel
+                description, showStateLabel, onLabel, offLabel, mixed, mixedLabel, required, requiredLabel
             )
             KozmosMixedReset(label = resetMixedLabel, onClick = {
                 refocus = true
@@ -93,7 +98,7 @@ fun KozmosSwitch(
     } else {
         KozmosSwitchRow(
             checked, onCheckedChange, rowModifier, enabled, label, error,
-            description, showStateLabel, onLabel, offLabel, mixed, mixedLabel
+            description, showStateLabel, onLabel, offLabel, mixed, mixedLabel, required, requiredLabel
         )
     }
     if (refocus) {
@@ -117,7 +122,9 @@ private fun KozmosSwitchRow(
     onLabel: String,
     offLabel: String,
     mixed: Boolean,
-    mixedLabel: String
+    mixedLabel: String,
+    required: Boolean,
+    requiredLabel: String
 ) {
     val trackEvent = com.kozmos.providers.LocalKozmosAnalytics.current
     // Checked, the track is the theme fill and the thumb on it a mark in the
@@ -235,7 +242,15 @@ private fun KozmosSwitchRow(
         }
         if (label != null || description != null) {
             Spacer(modifier = Modifier.width(KozmosDimensions.primitivesLayoutSpacing100))
-            KozmosControlText(label = label, labelColor = labelColor, description = description)
+            KozmosControlText(
+                label = label,
+                labelColor = labelColor,
+                description = description,
+                required = required,
+                requiredLabel = requiredLabel
+            )
+        } else if (required) {
+            KozmosUnseenWords(requiredLabel)
         }
     }
 }

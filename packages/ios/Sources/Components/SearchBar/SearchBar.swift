@@ -1,10 +1,33 @@
 import SwiftUI
 
+/// The SDK's search row: a magnifier, the query, and a clear once there is
+/// one.
+///
+/// Disabled (`.disabled`), the query takes no typing and is drawn in
+/// foreground 400, and its clear is drawn at half and takes no tap, as
+/// React's disabled clear. `readOnly` (GAP-449) draws the query read only, as
+/// Input's (decision 222): at full strength, selectable, said "Read only",
+/// with its clear drawn at half and inert, as React's. `clearLabel` names the
+/// clear in the product's language. `required` is said "Required"
+/// (decision 265, GAP-469): the row has no label to mark. `maxLength` takes
+/// at most that many characters, as the browser's `maxlength` (GAP-471).
+/// `submitLabel` is the keyboard's action key, React's `enterKeyHint`:
+/// search, as a `type="search"` field's (GAP-473). The keyboard's type,
+/// capitals and autofill reach the field from the caller's
+/// `.keyboardType`, `.textInputAutocapitalization` and `.textContentType`.
 public struct KozmosSearchBar<Trailing: View>: View {
     @Environment(\.kozmosAnalytics) var trackEvent
+    @Environment(\.isEnabled) private var isEnabled
     @Binding var text: String
     let placeholder: String
     let onClear: (() -> Void)?
+    let clearLabel: String
+    let readOnly: Bool
+    let readOnlyLabel: String
+    let required: Bool
+    let requiredLabel: String
+    let maxLength: Int?
+    let submitLabel: SubmitLabel
     /// The host's focus for the field, so a sheet can open when the field is
     /// tapped and the host can end the search from a Cancel of its own.
     let focused: FocusState<Bool>.Binding?
@@ -19,13 +42,40 @@ public struct KozmosSearchBar<Trailing: View>: View {
         placeholder: String = "Search...",
         focused: FocusState<Bool>.Binding? = nil,
         onClear: (() -> Void)? = nil,
+        clearLabel: String = "Clear search",
+        readOnly: Bool = false,
+        readOnlyLabel: String = KozmosFieldState.readOnlyLabel,
+        required: Bool = false,
+        requiredLabel: String = KozmosFieldState.requiredLabel,
+        maxLength: Int? = nil,
+        submitLabel: SubmitLabel = .search,
         @ViewBuilder trailing: () -> Trailing
     ) {
         self._text = text
         self.placeholder = placeholder
         self.focused = focused
         self.onClear = onClear
+        self.clearLabel = clearLabel
+        self.readOnly = readOnly
+        self.readOnlyLabel = readOnlyLabel
+        self.required = required
+        self.requiredLabel = requiredLabel
+        self.maxLength = maxLength
+        self.submitLabel = submitLabel
         self.trailing = trailing()
+    }
+
+    /// Read only and enabled: drawn read only, not disabled (decision 222).
+    var drawsReadOnly: Bool { readOnly && isEnabled }
+
+    /// The clear takes a tap: not while disabled or read only, as React's
+    /// `disabled={disabled || readOnly}`.
+    var clearTakesTap: Bool { isEnabled && !readOnly }
+
+    /// What VoiceOver hears after the field: "Required", then "Read only".
+    var fieldHint: String {
+        KozmosFieldState.hint(readOnly: readOnly, readOnlyLabel: readOnlyLabel, inError: false, errorMessage: nil,
+                              required: required, requiredLabel: requiredLabel)
     }
 
     public var body: some View {
@@ -65,7 +115,10 @@ public struct KozmosSearchBar<Trailing: View>: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("Clear search")
+                .disabled(!clearTakesTap)
+                // Inert, drawn at half, as React's disabled IconButton.
+                .opacity(clearTakesTap ? 1 : 0.5)
+                .accessibilityLabel(clearLabel)
                 .transition(KozmosTransitions.reveal)
             }
         }
@@ -83,10 +136,30 @@ public struct KozmosSearchBar<Trailing: View>: View {
     }
 
     @ViewBuilder private var field: some View {
-        if let focused {
-            TextField(placeholder, text: $text).focused(focused)
+        if drawsReadOnly {
+            KozmosReadOnlyValue(
+                text: text,
+                placeholder: placeholder,
+                textColor: KozmosColors.primitivesColorsForeground0,
+                placeholderColor: KozmosColors.primitivesColorsForeground400,
+                alignment: .leading,
+                accessibilityName: placeholder,
+                hint: fieldHint
+            )
         } else {
-            TextField(placeholder, text: $text)
+            // At most `maxLength` characters (GAP-471).
+            KozmosLimitedText(text: $text, limit: maxLength) { (query: Binding<String>) in
+                if let focused {
+                    TextField(placeholder, text: query).focused(focused)
+                } else {
+                    TextField(placeholder, text: query)
+                }
+            }
+            .submitLabel(submitLabel)
+            // Disabled, the query is foreground 400, as Search's.
+            .foregroundColor(isEnabled ? nil : KozmosColors.primitivesColorsForeground400)
+            // Required, said on the field (GAP-469).
+            .accessibilityHint(fieldHint)
         }
     }
 }
@@ -98,13 +171,27 @@ extension KozmosSearchBar where Trailing == EmptyView {
         text: Binding<String>,
         placeholder: String = "Search...",
         focused: FocusState<Bool>.Binding? = nil,
-        onClear: (() -> Void)? = nil
+        onClear: (() -> Void)? = nil,
+        clearLabel: String = "Clear search",
+        readOnly: Bool = false,
+        readOnlyLabel: String = KozmosFieldState.readOnlyLabel,
+        required: Bool = false,
+        requiredLabel: String = KozmosFieldState.requiredLabel,
+        maxLength: Int? = nil,
+        submitLabel: SubmitLabel = .search
     ) {
         self.init(
             text: text,
             placeholder: placeholder,
             focused: focused,
             onClear: onClear,
+            clearLabel: clearLabel,
+            readOnly: readOnly,
+            readOnlyLabel: readOnlyLabel,
+            required: required,
+            requiredLabel: requiredLabel,
+            maxLength: maxLength,
+            submitLabel: submitLabel,
             trailing: { EmptyView() }
         )
     }

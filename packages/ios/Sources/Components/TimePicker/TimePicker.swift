@@ -32,6 +32,10 @@ public struct KozmosTimePicker: View {
     let disabled: Bool
     let readOnly: Bool
     let readOnlyLabel: String
+    /// Said on the field while required, with the mark beside the label
+    /// (decision 265, GAP-469).
+    let required: Bool
+    let requiredLabel: String
     let minimumDate: Date?
     let maximumDate: Date?
     /// The field stands for several values that differ (GAP-153, GAP-255).
@@ -76,9 +80,13 @@ public struct KozmosTimePicker: View {
         defaultOpen: Bool = false,
         onOpenChange: ((Bool) -> Void)? = nil,
         chooseTimeLabel: String = "Choose time",
+        required: Bool = false,
+        requiredLabel: String = KozmosFieldState.requiredLabel,
         onValueChange: ((Date) -> Void)? = nil
     ) {
         self.readOnlyLabel = readOnlyLabel
+        self.required = required
+        self.requiredLabel = requiredLabel
         self._selection = selection
         self.label = label
         self.helperText = helperText
@@ -130,7 +138,7 @@ public struct KozmosTimePicker: View {
             label: label, value: shown, helperText: helperText, status: status, disabled: disabled,
             readOnly: readOnly, iconName: "clock", isOpen: isOpen,
             mixed: mixed, mixedLabel: mixedLabel, onResetMixed: onResetMixed, resetMixedLabel: resetMixedLabel,
-            readOnlyLabel: readOnlyLabel, unlabelledName: chooseTimeLabel,
+            readOnlyLabel: readOnlyLabel, required: required, requiredLabel: requiredLabel, unlabelledName: chooseTimeLabel,
             onWidth: { fieldWidth = $0 }
         ) {
             KozmosTimeList(

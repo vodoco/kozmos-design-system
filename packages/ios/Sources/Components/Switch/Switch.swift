@@ -23,6 +23,10 @@ public struct KozmosSwitch: View {
     let mixedLabel: String
     let onResetMixed: (() -> Void)?
     let resetMixedLabel: String
+    /// Said "Required", with the mark beside the label (decision 265,
+    /// GAP-469).
+    let required: Bool
+    let requiredLabel: String
     @Environment(\.kozmosAnalytics) var trackEvent
     @AccessibilityFocusState private var switchFocused: Bool
 
@@ -38,8 +42,12 @@ public struct KozmosSwitch: View {
         mixed: Bool = false,
         mixedLabel: String = KozmosMixedValue.label,
         onResetMixed: (() -> Void)? = nil,
-        resetMixedLabel: String = KozmosMixedValue.resetLabel
+        resetMixedLabel: String = KozmosMixedValue.resetLabel,
+        required: Bool = false,
+        requiredLabel: String = KozmosFieldState.requiredLabel
     ) {
+        self.required = required
+        self.requiredLabel = requiredLabel
         self._checked = checked
         self.label = label
         self.description = description
@@ -124,7 +132,8 @@ public struct KozmosSwitch: View {
                         .accessibilityHidden(true)
                 }
 
-                KozmosControlText(label: label, description: description, labelColor: labelColor, disabled: disabled)
+                KozmosControlText(label: label, description: description, labelColor: labelColor, disabled: disabled,
+                                  required: required)
                     .padding(.top, description == nil ? 0 : 2)
             }
             // A 44pt target, all of it hittable, with a label or without
@@ -141,6 +150,9 @@ public struct KozmosSwitch: View {
         // was a plain button, heard as a name and nothing of on or off.
         // Mixed, it is said as "Multiple values" in place of on or off.
         .kozmosToggleState(stateWords)
+        // Required, said after the state (GAP-469), as React's
+        // `aria-required` is.
+        .accessibilityHint(required ? requiredLabel : "")
         .disabled(disabled)
         .kozmosResetFocus($switchFocused, offered: onResetMixed != nil)
     }

@@ -6,7 +6,8 @@ import Kozmos
 
 // The wrapper draws a label, a required mark and helper text around a
 // control that has none of its own, here a KozmosSearch. It ties none of them
-// to the control, so the field keeps its own name: its placeholder.
+// to the control, so the field keeps its own name: its placeholder. The mark
+// is only drawn: the search takes required too, and says "Required".
 struct VenueField: View {
     @Binding var venue: String
 
@@ -16,7 +17,7 @@ struct VenueField: View {
             required: true,
             helperText: "Search by name or category"
         ) {
-            KozmosSearch(text: $venue, placeholder: "Venue")
+            KozmosSearch(text: $venue, placeholder: "Venue", required: true)
         }
     }
 }

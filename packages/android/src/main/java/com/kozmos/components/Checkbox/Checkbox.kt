@@ -23,6 +23,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import com.kozmos.tokens.KozmosThemeTokens
+import com.kozmos.components.fieldwrapper.KozmosFieldState
+import com.kozmos.components.fieldwrapper.KozmosUnseenWords
 
 @Composable
 fun KozmosCheckbox(
@@ -32,7 +34,9 @@ fun KozmosCheckbox(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     error: Boolean = false,
-    description: String? = null
+    description: String? = null,
+    required: Boolean = false,
+    requiredLabel: String = KozmosFieldState.REQUIRED_LABEL
 ) {
     KozmosCheckbox(
         state = ToggleableState(checked),
@@ -41,7 +45,9 @@ fun KozmosCheckbox(
         modifier = modifier,
         enabled = enabled,
         error = error,
-        description = description
+        description = description,
+        required = required,
+        requiredLabel = requiredLabel
     )
 }
 
@@ -52,6 +58,9 @@ fun KozmosCheckbox(
  * checked, the theme fill, with a dash for the tick, and TalkBack hears it as
  * partly checked. A click on a mixed checkbox checks it, as Radix's does:
  * [onCheckedChange] gets `true`, and from checked `false`.
+ *
+ * [required] draws FieldWrapper's mark after the label and TalkBack hears
+ * [requiredLabel] after it (decision 265, GAP-469).
  */
 @Composable
 fun KozmosCheckbox(
@@ -61,7 +70,9 @@ fun KozmosCheckbox(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     error: Boolean = false,
-    description: String? = null
+    description: String? = null,
+    required: Boolean = false,
+    requiredLabel: String = KozmosFieldState.REQUIRED_LABEL
 ) {
     val trackEvent = com.kozmos.providers.LocalKozmosAnalytics.current
     // Checked or mixed, the box is the theme fill and its mark the theme foreground,
@@ -136,7 +147,15 @@ fun KozmosCheckbox(
         
         if (label != null || description != null) {
             Spacer(modifier = Modifier.width(KozmosDimensions.primitivesLayoutSpacing100))
-            KozmosControlText(label = label, labelColor = labelColor, description = description)
+            KozmosControlText(
+                label = label,
+                labelColor = labelColor,
+                description = description,
+                required = required,
+                requiredLabel = requiredLabel
+            )
+        } else if (required) {
+            KozmosUnseenWords(requiredLabel)
         }
     }
 }

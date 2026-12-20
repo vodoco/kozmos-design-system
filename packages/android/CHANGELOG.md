@@ -6,6 +6,23 @@ Kozmos is consumed from this repository's `packages/android` source as an Androi
 
 Native source changes on `main` after the 0.19.0 snapshot below. Nothing here is tagged yet.
 
+- **The text fields take React's field state (the text-fields batch, decision 265; GAP-432, GAP-449, GAP-461, GAP-469,
+  GAP-471, GAP-473, GAP-485, GAP-489).** `required` and `requiredLabel` ("Required") on every form control: Checkbox,
+  ChipInput, ColorPicker, Combobox, DatePicker, DateRangePicker, Input, MultiSelect, NumberInput, PasswordInput,
+  RadioGroup and RadioGroupItem, Search, SearchBar, Select (KozmosSelectTrigger), Switch, Textarea and TimePicker; a
+  part that draws its own label draws FieldWrapper's mark after it, seen and not heard, and TalkBack hears "Required"
+  with the control. `maxLength` on Combobox, Input, PasswordInput, Search, SearchBar and Textarea, as the browser's
+  `maxlength`: counted in UTF-16 units, a keystroke past it refused, a paste cut to the room left with the caret after
+  it, never a character cut in two, what a keyboard is composing limited only once committed, and a value set past it
+  can be edited down. `count`, a `KozmosCharacterCount`, draws React's character count under Input and Textarea, a soft
+  limit whose going over is the error. PasswordInput's `onVisibleChange` tells a caller who holds `visible` that its
+  toggle was pressed. `keyboardOptions` and `keyboardActions` on Input, PasswordInput, NumberInput, Search, SearchBar and
+  Combobox, React's `type`, `inputMode`, `autoCapitalize` and `enterKeyHint`: a password keeps a password's keyboard, a
+  number a number's unless another is asked for, a search's key searches by default and while the caller's names none,
+  and any action key that ends a SearchBar's query reports `search_initiated`. Textarea takes `enabled`, `readOnly` and
+  `readOnlyLabel`; SearchBar takes `clearLabel`, `enabled`, `readOnly` and `readOnlyLabel`, its clear taking no press
+  while disabled or read only. KozmosFormField takes `hideLabel`, `error` and `errorMessage`. Every new parameter is
+  defaulted, so every call compiles and draws as it did.
 - **`KozmosFloatingActionButton` is named by its `contentDescription`, never "Action" (GAP-389), and takes React's small
   size and its neutral variant, round (GAP-392).** It called itself "Action", in English, whatever it did; now
   `contentDescription` names the button, as IconButton's does, and given none it has no name of its own.

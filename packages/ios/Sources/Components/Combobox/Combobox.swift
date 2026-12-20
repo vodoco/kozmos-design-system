@@ -14,6 +14,13 @@ public struct KozmosCombobox: View {
     public let errorMessage: String?
     /// Said on the field while read only (GAP-235).
     let readOnlyLabel: String
+    /// Said on the field while required, with the mark beside the label
+    /// (decision 265, GAP-469).
+    public let required: Bool
+    let requiredLabel: String
+    /// At most this many characters typed, as the browser's `maxlength`
+    /// (GAP-471).
+    public let maxLength: Int?
     public let emptyText: String
     public let clearable: Bool
     public let clearLabel: String
@@ -67,9 +74,15 @@ public struct KozmosCombobox: View {
         mixedLabel: String = KozmosMixedValue.label,
         onResetMixed: (() -> Void)? = nil,
         resetMixedLabel: String = KozmosMixedValue.resetLabel,
-        readOnlyLabel: String = KozmosFieldState.readOnlyLabel
+        readOnlyLabel: String = KozmosFieldState.readOnlyLabel,
+        required: Bool = false,
+        requiredLabel: String = KozmosFieldState.requiredLabel,
+        maxLength: Int? = nil
     ) {
         self.readOnlyLabel = readOnlyLabel
+        self.required = required
+        self.requiredLabel = requiredLabel
+        self.maxLength = maxLength
         self._value = value
         self._inputValue = inputValue
         self.options = options
@@ -95,9 +108,7 @@ public struct KozmosCombobox: View {
         VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing75) {
             if let label = label {
                 // The field carries this name; heard here too, it is said twice.
-                Text(label)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundColor(labelColor)
+                KozmosFieldLabel(text: label, required: required, color: labelColor)
                     .accessibilityHidden(true)
             }
 
@@ -112,20 +123,24 @@ public struct KozmosCombobox: View {
                         placeholderColor: KozmosColors.primitivesColorsForeground400,
                         alignment: .leading,
                         accessibilityName: label ?? placeholder,
-                        hint: KozmosFieldState.hint(readOnly: readOnly, readOnlyLabel: readOnlyLabel, inError: effectiveStatus == .error, errorMessage: errorMessage)
+                        hint: fieldHint
                     )
                     .accessibilityFocused($inputAccessibilityFocused)
                     .font(KozmosTypography.subheadline)
                     .padding(.leading, KozmosDimensions.primitivesLayoutSpacing150)
                     .frame(height: 44)
                 } else {
-                    TextField(mixed ? mixedLabel : placeholder, text: editableInput)
+                    // At most `maxLength` characters (GAP-471).
+                    KozmosLimitedText(text: editableInput, limit: maxLength) { (typed: Binding<String>) in
+                        TextField(mixed ? mixedLabel : placeholder, text: typed)
+                    }
                         .focused($inputFocused)
                         .accessibilityFocused($inputAccessibilityFocused)
                         .accessibilityLabel(label ?? placeholder)
                         .disabled(disabled || readOnly)
-                        // Read only and in error, said on the field (GAP-235, GAP-236).
-                        .accessibilityHint(KozmosFieldState.hint(readOnly: readOnly, readOnlyLabel: readOnlyLabel, inError: effectiveStatus == .error, errorMessage: errorMessage))
+                        // Required, read only and in error, said on the field
+                        // (GAP-235, GAP-236, GAP-469).
+                        .accessibilityHint(fieldHint)
                         .font(KozmosTypography.subheadline)
                         .foregroundColor(textColor)
                         .padding(.leading, KozmosDimensions.primitivesLayoutSpacing150)
@@ -255,6 +270,12 @@ public struct KozmosCombobox: View {
                 || option.value.lowercased().contains(query)
                 || (option.description?.lowercased().contains(query) ?? false)
         }
+    }
+
+    /// "Required", "Read only", then the error message (GAP-235, GAP-236, GAP-469).
+    var fieldHint: String {
+        KozmosFieldState.hint(readOnly: readOnly, readOnlyLabel: readOnlyLabel, inError: effectiveStatus == .error,
+                              errorMessage: errorMessage, required: required, requiredLabel: requiredLabel)
     }
 
     // UIKit may write the unchanged text while focus moves away. Commands must

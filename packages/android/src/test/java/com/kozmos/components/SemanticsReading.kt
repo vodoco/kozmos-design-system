@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.font.FontWeight
@@ -145,8 +146,12 @@ data class ReadNode(
     val selectableGroup: List<ReadNode>? = null,
     /** The node's custom actions, by the label TalkBack offers each under. */
     val customActions: Map<String, () -> Boolean> = emptyMap(),
-    /** What a text field holds: the words it shows as its value. */
+    /** What a text field holds: the words it shows as its value, as drawn (a hidden password's dots). */
     val editableText: String? = null,
+    /** A text field's selection, or its caret where start and end meet. */
+    val selection: TextRange? = null,
+    /** A password field: TalkBack hears its dots, not its words. */
+    val password: Boolean = false,
     /** The click's label, which TalkBack reads as "Double-tap to <label>". */
     val clickLabel: String? = null,
     /** The long click, which TalkBack offers as "Double-tap and hold to <label>". */
@@ -465,6 +470,8 @@ private fun copyOf(node: SemanticsNode): ReadNode = ReadNode(
     customActions = node.config.getOrNull(SemanticsActions.CustomActions)
         ?.associate { it.label to it.action }.orEmpty(),
     editableText = node.config.getOrNull(SemanticsProperties.EditableText)?.text,
+    selection = node.config.getOrNull(SemanticsProperties.TextSelectionRange),
+    password = node.config.contains(SemanticsProperties.Password),
     clickLabel = node.config.getOrNull(SemanticsActions.OnClick)?.label,
     longClick = node.config.getOrNull(SemanticsActions.OnLongClick)?.action,
     longClickLabel = node.config.getOrNull(SemanticsActions.OnLongClick)?.label,
