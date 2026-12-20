@@ -155,19 +155,57 @@ async function press(locator, options) {
   return locator.tap(options);
 }
 
-/** A press at a point: the mouse's click on the desktop, a tap on a phone. */
+/**
+ * How far a phone's visual viewport has scrolled from its layout viewport.
+ * Playwright's boundingBox, mouse and touchscreen take the visual
+ * viewport's coordinates; the page's own (getBoundingClientRect,
+ * elementFromPoint, a pointer event's clientX) are the layout viewport's.
+ * They part when a page is wider than the phone (TapTargets' fixture was,
+ * by 8, and every press it measured landed 14 off in Chromium).
+ */
+const visualOffset = (page) =>
+  page.evaluate(() => ({
+    x: window.visualViewport?.offsetLeft ?? 0,
+    y: window.visualViewport?.offsetTop ?? 0,
+  }));
+
+/**
+ * A press at a point in Playwright's coordinates (a boundingBox's): the
+ * mouse's click on the desktop, a tap on a phone. A tap must land where it
+ * was aimed: its pointerdown within 1 px of the point, in the page's
+ * coordinates, or the check fails here.
+ */
 async function pressAt(page, x, y, options) {
   if (!PHONE) return page.mouse.click(x, y, options);
+  const offset = await visualOffset(page);
+  const at = { x: x + offset.x, y: y + offset.y };
   noteTargets([
     await page.evaluate(
       ([x, y, selectors]) => {
-        const at = document.elementFromPoint(x, y);
-        return at ? window.__kozmosVue.tapTarget(at, selectors) : null;
+        window.__kozmosVuePress = null;
+        document.addEventListener(
+          "pointerdown",
+          (event) => {
+            window.__kozmosVuePress = { x: event.clientX, y: event.clientY };
+          },
+          { capture: true, once: true },
+        );
+        const hit = document.elementFromPoint(x, y);
+        return hit ? window.__kozmosVue.tapTarget(hit, selectors) : null;
       },
-      [x, y, exceptionSelectors],
+      [at.x, at.y, exceptionSelectors],
     ),
   ]);
-  return page.touchscreen.tap(x, y);
+  await page.touchscreen.tap(x, y);
+  // A press that leaves the page leaves nothing to read.
+  const landed = await page
+    .evaluate(() => window.__kozmosVuePress)
+    .catch(() => undefined);
+  if (landed === undefined) return;
+  assert(
+    landed && Math.abs(landed.x - at.x) <= 1 && Math.abs(landed.y - at.y) <= 1,
+    `a tap aimed at ${at.x.toFixed(1)}, ${at.y.toFixed(1)} in the page landed at ${landed ? `${landed.x.toFixed(1)}, ${landed.y.toFixed(1)}` : "nothing"}`,
+  );
 }
 
 /** Takes the pointer away from the story; on a phone nothing points. */
@@ -187,10 +225,15 @@ async function middleOf(locator) {
   const box = await locator.boundingBox();
   const middle = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
   if (!PHONE) return middle;
+  // Measured in the page, given in Playwright's coordinates, as a box's.
   const first = await locator.evaluate((element) => {
     const line = element.getClientRects()[0];
+    const offset = window.visualViewport;
     return (
-      line && { x: line.left + line.width / 2, y: line.top + line.height / 2 }
+      line && {
+        x: line.left + line.width / 2 - (offset?.offsetLeft ?? 0),
+        y: line.top + line.height / 2 - (offset?.offsetTop ?? 0),
+      }
     );
   });
   return first ?? middle;
@@ -2010,18 +2053,44 @@ const INTERACTIONS = {
     );
     await page.keyboard.press("-");
     await settle(page);
-    at = await drawnAt();
     await frame.scrollIntoViewIfNeeded();
+    // A drag away from the image's edges, where it has room to move: the
+    // image follows the pointer, so a drag right needs image beyond the
+    // frame's left, and so on. Zoomed in first when it fills the frame.
+    const room = () =>
+      frame.evaluate((el) => {
+        const view = el.getBoundingClientRect();
+        const drawn = el.querySelector("img").getBoundingClientRect();
+        const towards = (before, after) =>
+          before > 1 ? 20 : after > 1 ? -20 : 0;
+        return {
+          x: towards(view.left - drawn.left, drawn.right - view.right),
+          y: towards(view.top - drawn.top, drawn.bottom - view.bottom),
+        };
+      });
+    let by = await room();
+    if (!by.x && !by.y) {
+      await page.keyboard.press("+");
+      await settle(page);
+      by = await room();
+    }
+    assert(by.x || by.y, "zoomed in, the image has room to move");
+    at = await drawnAt();
     const box = await frame.boundingBox();
     const middle = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
     let dragged = "not dragged";
     if (!PHONE) {
       await page.mouse.move(middle.x, middle.y);
       await page.mouse.down();
-      await page.mouse.move(middle.x - 20, middle.y - 20, { steps: 4 });
+      await page.mouse.move(middle.x + by.x, middle.y + by.y, { steps: 4 });
       await page.mouse.up();
       await settle(page);
-      dragged = (await drawnAt()) !== at ? "moved it" : "held it at its edge";
+      assert.notEqual(
+        await drawnAt(),
+        at,
+        `a drag of ${by.x}, ${by.y}, away from the image's edges, moves it`,
+      );
+      dragged = `of ${by.x}, ${by.y} moved it`;
     } else if (CHROMIUM) {
       // A finger drawn across the frame, through Chromium's own touch input
       // (Playwright's touchscreen only taps): the frame takes no touch
@@ -2036,7 +2105,10 @@ const INTERACTIONS = {
           await cdp.send("Input.dispatchTouchEvent", {
             type: "touchMove",
             touchPoints: [
-              { x: middle.x - 5 * step, y: middle.y - 5 * step },
+              {
+                x: middle.x + (by.x / 4) * step,
+                y: middle.y + (by.y / 4) * step,
+              },
             ],
           });
         await cdp.send("Input.dispatchTouchEvent", {
@@ -2047,10 +2119,12 @@ const INTERACTIONS = {
         await cdp.detach();
       }
       await settle(page);
-      dragged =
-        (await drawnAt()) !== at
-          ? "moved it by a finger"
-          : "held it at its edge";
+      assert.notEqual(
+        await drawnAt(),
+        at,
+        `a finger's drag of ${by.x}, ${by.y}, away from the image's edges, moves it`,
+      );
+      dragged = `by a finger, ${by.x}, ${by.y}, moved it`;
     } else
       skip(
         "a drag of the image",
@@ -3242,7 +3316,11 @@ const INTERACTIONS = {
     assert.equal(await selected(), count, "Ctrl+A selects every enabled row");
     const box = await page.evaluate(() => {
       const rect = document.activeElement.getBoundingClientRect();
-      return { x: rect.x + 24, y: rect.y + rect.height / 2 };
+      const offset = window.visualViewport;
+      return {
+        x: rect.x + 24 - (offset?.offsetLeft ?? 0),
+        y: rect.y + rect.height / 2 - (offset?.offsetTop ?? 0),
+      };
     });
     await page.mouse.click(box.x, box.y, { button: "right" });
     await settle(page);
@@ -3422,22 +3500,23 @@ const INTERACTIONS = {
     const ring = await page.locator(".kozmos-backdrop-ring").boundingBox();
     assert(ring && ring.width > 0, "the cut-out is ringed");
     // The first button inside the ring: a list's cut-out is the box round
-    // them all, its middle perhaps between two.
-    const lit = await page.evaluate(
-      (box) =>
-        [
-          ...document.querySelectorAll(".kozmos-story-surface button"),
-        ].findIndex((button) => {
-          const at = button.getBoundingClientRect();
-          return (
-            at.left >= box.x &&
-            at.right <= box.x + box.width &&
-            at.top >= box.y &&
-            at.bottom <= box.y + box.height
-          );
-        }),
-      ring,
-    );
+    // them all, its middle perhaps between two. Both measured in the page.
+    const lit = await page.evaluate(() => {
+      const box = document
+        .querySelector(".kozmos-backdrop-ring")
+        .getBoundingClientRect();
+      return [
+        ...document.querySelectorAll(".kozmos-story-surface button"),
+      ].findIndex((button) => {
+        const at = button.getBoundingClientRect();
+        return (
+          at.left >= box.left &&
+          at.right <= box.right &&
+          at.top >= box.top &&
+          at.bottom <= box.bottom
+        );
+      });
+    });
     assert(lit >= 0, "a button is inside the cut-out's ring");
     const target = controls(page, "button");
     const litBox = await target.nth(lit).boundingBox();
