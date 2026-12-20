@@ -193,6 +193,10 @@ describe("a controlled ColorPicker's hex field (GAP-318)", () => {
     expect(field).toHaveValue("#13");
     rerender(<ColorPicker label="Brand color" value="#7C3AED" />);
     expect(field).toHaveValue("#7C3AED");
+    // What was typed is gone once the owner moves past it: its colour coming
+    // back draws the colour, not the old text.
+    rerender(<ColorPicker label="Brand color" value="#135BEC" />);
+    expect(field).toHaveValue("#135BEC");
   });
 });
 

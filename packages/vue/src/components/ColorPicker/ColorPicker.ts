@@ -7,6 +7,7 @@ import {
   ref,
   ssrContextKey,
   useId,
+  watch,
   type PropType,
   type SlotsType,
   type VNode,
@@ -199,6 +200,11 @@ export const KozmosColorPicker = defineComponent({
       isControlled()
         ? colorPickerFieldText(textValue(), draft.value)
         : internalValue.value;
+    // A draft the field no longer shows is dropped, as React's: the owner has
+    // refused it or moved past it, and its colour coming back draws the colour.
+    watch([draft, fieldText], () => {
+      if (draft.value && fieldText() !== draft.value.text) draft.value = null;
+    });
     const currentValue = () => normalizeHexColor(textValue());
     // The hue last chosen, which a grey's hex cannot keep (GAP-319).
     const chosenHue = ref<number | null>(null);

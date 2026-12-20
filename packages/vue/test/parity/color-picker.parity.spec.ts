@@ -262,8 +262,10 @@ describe(
       }: { held?: Record<string, unknown>; refuse?: boolean } = {},
     ) {
       const heard = { react: fresh(), vue: fresh() };
+      let setOwned: (next: Record<string, unknown>) => void = () => {};
       function Owner() {
         const [state, setState] = React.useState(held);
+        setOwned = (next) => setState((current) => ({ ...current, ...next }));
         const own: Record<string, unknown> = { ...props, ...state };
         for (const [prop, callback] of MODELS)
           own[callback] = (...args: unknown[]) => {
@@ -341,7 +343,22 @@ describe(
       });
       vueApp.mount(vueHost);
       await nextTick();
-      return { heard, reactHost, vueHost };
+      /** The owner sets its models itself, as an app's other controls do. */
+      const own = async (next: Record<string, unknown>) => {
+        await act(async () => setOwned(next));
+        state.value = {
+          ...state.value,
+          ...Object.fromEntries(
+            Object.entries(next).map(([prop, value]) => [
+              prop === "value" ? "modelValue" : prop,
+              value,
+            ]),
+          ),
+        };
+        await nextTick();
+        await nextTick();
+      };
+      return { heard, reactHost, vueHost, own };
     }
     type Hosts = Awaited<ReturnType<typeof drawBoth>>;
     const inBoth = async (hosts: Hosts, fn: (root: HTMLElement) => void) => {
@@ -704,6 +721,27 @@ describe(
         await heardAlike(drawn);
       },
     );
+
+    it("a controlled hex typed and then moved past by its owner is gone, its colour coming back drawn as the colour (GAP-318)", async () => {
+      const drawn = await drawBoth(
+        { label: "Brand", defaultOpen: true, defaultFormat: "hex" },
+        { held: { value: "#135BEC" } },
+      );
+      const shown = () =>
+        [drawn.reactHost, drawn.vueHost].flatMap((root) => [
+          field(root).value,
+          labelled(root, "Hex value").value,
+        ]);
+      await inBoth(drawn, (root) => typeInto(field(root), "#13"));
+      expect(shown()).toEqual(["#13", "#13", "#13", "#13"]);
+      await drawn.own({ value: "#7C3AED" });
+      expect(shown()).toEqual(["#7C3AED", "#7C3AED", "#7C3AED", "#7C3AED"]);
+      await drawn.own({ value: "#135BEC" });
+      expect(shown()).toEqual(["#135BEC", "#135BEC", "#135BEC", "#135BEC"]);
+      alike(drawn);
+      expect(drawn.heard.react.value).toEqual([]);
+      await heardAlike(drawn);
+    });
 
     it("a controlled colour refuses what its owner does not take, as React's", async () => {
       const drawn = await drawBoth(

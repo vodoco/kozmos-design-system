@@ -147,6 +147,11 @@ export const ColorPicker = React.forwardRef<HTMLInputElement, ColorPickerProps>(
     const fieldText = isControlled
       ? colorPickerFieldText(textValue, draft)
       : internalValue;
+    // A draft the field no longer shows is dropped: the owner has refused it
+    // or moved past it, and its colour coming back draws the colour.
+    React.useEffect(() => {
+      if (draft && fieldText !== draft.text) setDraft(null);
+    }, [draft, fieldText]);
     const currentValue = normalizeHexColor(textValue);
     const currentAlpha = clamp(alpha ?? internalAlpha, 0, 100);
     const currentFormat = format ?? internalFormat;
