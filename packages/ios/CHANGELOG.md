@@ -6,6 +6,11 @@ Kozmos is consumed from this repository's `packages/ios` source as the `Kozmos` 
 
 Native source changes on `main` after the 0.19.0 snapshot below. Nothing here is tagged yet.
 
+- **Notice's More sits on the summary's first line (GAP-356).** Its words and chevron sat at the top of the row, 1.5
+  points above the line's centre; they are now centred on it, as React's are, in a box one summary line tall, so More
+  never makes a one-line notice taller. They start 4 in, React's `px-1`. More and the close are each laid out at what
+  they draw, and their 44 target is the system's own round a plain button that small: the close's hand-made content
+  shape is gone, and a UI test taps each 20 points above and below its centre.
 - **The text fields take React's field state (the text-fields batch, decision 265; GAP-432, GAP-448, GAP-449, GAP-461,
   GAP-469, GAP-471, GAP-473, GAP-485).** `required` and `requiredLabel` ("Required") on every form control: Checkbox,
   ChipInput, ColorPicker, Combobox, DatePicker, DateRangePicker, Input, MultiSelect, NumberInput, PasswordInput,

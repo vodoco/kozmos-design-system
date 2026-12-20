@@ -355,10 +355,6 @@ public struct KozmosNotice<Action: View>: View {
     private static var firstLineInset: CGFloat { KozmosDimensions.primitivesLayoutSpacing50 / 2 }
     /// The mark's column and its gap: the detail and the action start here.
     private static var leadInset: CGFloat { markSize + gap }
-    /// The close's target, 44 square round its 16 ×: it reaches 14 past the
-    /// × on each side without moving anything (decision 243).
-    static var dismissTarget: CGFloat { 44 }
-    private static var dismissOutset: CGFloat { (dismissTarget - markSize) / 2 }
 
     @ViewBuilder
     private var lead: some View {
@@ -418,11 +414,26 @@ public struct KozmosNotice<Action: View>: View {
                         .accessibilityHidden(true)
                 case .more:
                     Button(action: toggle) {
-                        HStack(spacing: KozmosDimensions.primitivesLayoutSpacing50) {
-                            Text(expandLabel)
-                                .font(KozmosTypography.caption.weight(.semibold))
-                            KozmosIcon("chevron-down", size: .xs)
-                                .rotationEffect(.degrees(open ? 180 : 0))
+                        // React's More: its words and chevron 4 in from the
+                        // start (`px-1`, its `-mr-1` taking the end's 4 back),
+                        // centred on the summary's first line. Its box is one
+                        // summary line tall, held by an empty line in the
+                        // summary's font, so it never makes the row taller
+                        // whatever the fonts measure. Its 44 target is the
+                        // system's own, round a plain button this small:
+                        // testNoticeMoreAndCloseTake44PointTargets taps it.
+                        ZStack {
+                            Text(verbatim: " ")
+                                .font(KozmosTypography.subheadline.weight(.semibold))
+                                .hidden()
+                                .accessibilityHidden(true)
+                            HStack(spacing: KozmosDimensions.primitivesLayoutSpacing50) {
+                                Text(expandLabel)
+                                    .font(KozmosTypography.caption.weight(.semibold))
+                                KozmosIcon("chevron-down", size: .xs)
+                                    .rotationEffect(.degrees(open ? 180 : 0))
+                            }
+                            .padding(.leading, KozmosDimensions.primitivesLayoutSpacing50)
                         }
                         .foregroundColor(tone.ink)
                         .environment(\.kozmosIconHostInk, tone.ink)
@@ -432,8 +443,10 @@ public struct KozmosNotice<Action: View>: View {
                     .accessibilityValue(open ? expandedLabel : collapsedLabel)
                 case .dismiss:
                     // React's ms-2 and its 20 box round the ×: the × centres
-                    // on the first line as the mark does, and the 44 target
-                    // is its content shape, held to the ×'s 16 in the row.
+                    // on the first line as the mark does, laid out at 16 so
+                    // the row keeps its height. Its 44 target is the system's
+                    // own, round a plain button this small:
+                    // testNoticeMoreAndCloseTake44PointTargets taps it.
                     Button(action: { onDismiss?() }) {
                         // By its name, x-close: KozmosIcon draws Pointr's,
                         // at 16, as the web's (decision 253).
@@ -441,9 +454,6 @@ public struct KozmosNotice<Action: View>: View {
                             .frame(width: Self.markSize, height: Self.markSize)
                             .foregroundColor(tone.ink)
                             .environment(\.kozmosIconHostInk, tone.ink)
-                            .padding(Self.dismissOutset)
-                            .contentShape(Rectangle())
-                            .padding(-Self.dismissOutset)
                     }
                     .buttonStyle(.plain)
                     .padding(.top, iconAlign == .start ? Self.firstLineInset : 0)

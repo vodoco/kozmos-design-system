@@ -233,4 +233,41 @@ class KozmosNoticeTest {
         assertEquals(without.left, with.left, 0.5f)
         assertEquals(without.height, with.height, 0.5f)
     }
+
+    // More sits on the summary's first line, as React's does: its words
+    // and chevron centred on that line, laid out at their own height, so a
+    // one-line notice with More is as tall as one without it. Its 48 target
+    // reaches past the row instead of growing it.
+    @Test fun moreSitsOnTheFirstLineAndKeepsTheNoticeOneLineTall() {
+        var density = 1f
+        fun notice(detail: String?) = read {
+            density = LocalDensity.current.density
+            KozmosNotice(summary = "This status is out of date.", detail = detail, onDismiss = {})
+        }
+        val plain = notice(null)
+        val withMore = notice("It was last updated three hours ago.")
+        val height = { tree: ReadSemantics -> tree.unmerged.first { it.liveRegion != null }.frame.height }
+        assertEquals("More grew the notice", height(plain), height(withMore), 0.5f)
+        val more = withMore.merged.single { "More" in it.texts }
+        // More's words lie within the summary's first line.
+        val summary = withMore.unmerged.first { "This status is out of date." in it.texts }
+        val firstLine = summary.textLayout!!.getLineBottom(0)
+        val words = withMore.unmerged.first { it.texts == listOf("More") }.frame
+        assertTrue("More starts above the first line: ${words.top} < ${summary.frame.top}", words.top >= summary.frame.top - 0.5f)
+        assertTrue("More ends below the first line: ${words.bottom} > ${summary.frame.top + firstLine}", words.bottom <= summary.frame.top + firstLine + 0.5f)
+        // Centred on that line, as the mark is.
+        assertEquals("More is not centred on the first line", summary.frame.top + firstLine / 2, words.center.y, 1f)
+        // Its target is centred on its words, 48 tall.
+        assertEquals(words.center.y, more.frame.center.y, 1f)
+        assertEquals(48f * density, more.frame.height, 1f)
+        assertTrue("More's target is under 48 wide", more.frame.width >= 48f * density - 1f)
+    }
+
+    // Centred with iconAlign Center, More is still laid out at its own height.
+    @Test fun moreKeepsACentredNoticeOneLineTall() {
+        fun notice(detail: String?) = read {
+            KozmosNotice(summary = "Not finding it?", detail = detail, tone = KozmosNoticeTone.Info, iconAlign = KozmosNoticeIconAlign.Center)
+        }.unmerged.first { it.liveRegion != null }.frame.height
+        assertEquals("More grew the centred notice", notice(null), notice("Ask at the desk."), 0.5f)
+    }
 }

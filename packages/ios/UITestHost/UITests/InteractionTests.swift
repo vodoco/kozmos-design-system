@@ -740,6 +740,31 @@ final class InteractionTests: XCTestCase {
         received("navigate cafe|details cafe")
     }
 
+    /// Notice's More and its close (decision 243) are drawn small on the
+    /// summary's first line, More one line tall and the × 16, so neither
+    /// makes the notice taller; each still takes a press just inside a 44pt
+    /// target round it, above and below, as React's and Compose's do.
+    func testNoticeMoreAndCloseTake44PointTargets() {
+        launch("notice-targets")
+        let more = app.buttons["More"]
+        XCTAssertTrue(more.waitForExistence(timeout: 3))
+        var taps: [String] = []
+        var open = false
+        for dy in [-20.0, 20.0] {
+            more.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).withOffset(CGVector(dx: 0, dy: dy)).tap()
+            open.toggle()
+            taps.append(open ? "open" : "close")
+            received(taps.joined(separator: "|"))
+        }
+        let close = app.buttons["Dismiss notice"]
+        XCTAssertTrue(close.exists)
+        for dy in [-20.0, 20.0] {
+            close.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).withOffset(CGVector(dx: 0, dy: dy)).tap()
+            taps.append("dismiss")
+            received(taps.joined(separator: "|"))
+        }
+    }
+
     /// A Tag's remove mark is drawn small, but its target is 24 by 24 round
     /// it (WCAG 2.2's 2.5.8), and it is a button named "Remove", as React's
     /// is. It was the glyph's own size, read by its symbol's name.

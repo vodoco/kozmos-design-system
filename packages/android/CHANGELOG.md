@@ -6,6 +6,10 @@ Kozmos is consumed from this repository's `packages/android` source as an Androi
 
 Native source changes on `main` after the 0.19.0 snapshot below. Nothing here is tagged yet.
 
+- **Notice's More sits on the summary's first line (GAP-356).** Its 48 target was its laid-out size, so on a one-line
+  notice More sat below the summary's line and the notice grew from 35 to 64 dp. Its words and chevron are now centred
+  on the first line, as React's are, in a box one summary line tall; the 48 target reaches past the row instead of
+  growing it, as the close's does (`targetReaching`, now both's). They start 4 in, React's `px-1`.
 - **The text fields take React's field state (the text-fields batch, decision 265; GAP-432, GAP-449, GAP-461, GAP-469,
   GAP-471, GAP-473, GAP-485, GAP-489).** `required` and `requiredLabel` ("Required") on every form control: Checkbox,
   ChipInput, ColorPicker, Combobox, DatePicker, DateRangePicker, Input, MultiSelect, NumberInput, PasswordInput,

@@ -99,7 +99,6 @@ final class KozmosNoticeTests: XCTestCase {
         XCTAssertEqual(done.trailing(hasMore: true, dismissible: true), [.check, .more, .dismiss])
         XCTAssertEqual(done.trailing(hasMore: true, dismissible: false), [.check, .more])
         XCTAssertEqual(A(tone: .info, status: nil, icon: .tone).trailing(hasMore: false, dismissible: true), [.dismiss])
-        XCTAssertEqual(KozmosNotice<EmptyView>.dismissTarget, 44)
     }
 
     /// Done ends the summary in a check, with no mark at its start unless the
@@ -224,6 +223,32 @@ final class KozmosNoticeTests: XCTestCase {
             let inked = DrawnPixels.matches(ink, tolerance: 40)
             XCTAssertGreaterThan(drawn.count(in: end, where: inked), 0, "no close at the inline end, \(direction)")
             XCTAssertEqual(plain.count(in: end, where: inked), 0, "the plain notice inks its end, \(direction)")
+        }
+    }
+
+    // MARK: More on the first line
+
+    /// More's words and chevron sit on the summary's first line, centred on
+    /// it, and More's box is that line's height, so a one-line notice with
+    /// More is as tall as one without (React's More, 20 on a 20 line). Read
+    /// with no mark, so the notice's height is its first line and padding
+    /// whatever the platform's fonts measure.
+    @MainActor
+    func testMoreCentresOnTheFirstLineAndKeepsTheNoticeOneLineTall() throws {
+        let ink = try DrawnPixels.resolved(KozmosColors.semanticsEmotionInformativeText, in: .light)
+        let inked = DrawnPixels.matches(ink, tolerance: 40)
+        for direction in [LayoutDirection.leftToRight, .rightToLeft] {
+            let plain = try draw(KozmosNotice("Set", tone: .info, icon: .none), direction: direction)
+            let drawn = try draw(KozmosNotice("Set", detail: "Later.", tone: .info, icon: .none), direction: direction)
+            XCTAssertEqual(drawn.height, plain.height, "More grew the notice, \(direction)")
+            let width = CGFloat(drawn.width) / drawn.scale
+            let height = CGFloat(drawn.height) / drawn.scale
+            // The chevron, 12 at the inline end inside the 12 padding.
+            let end = direction == .leftToRight
+                ? CGRect(x: width - 26, y: 0, width: 16, height: height)
+                : CGRect(x: 10, y: 0, width: 16, height: height)
+            let chevron = try XCTUnwrap(drawn.boundingBox(in: end, where: inked), "no chevron, \(direction)")
+            XCTAssertEqual(chevron.midY, height / 2, accuracy: 0.5, "More is not centred on the first line, \(direction)")
         }
     }
 }
