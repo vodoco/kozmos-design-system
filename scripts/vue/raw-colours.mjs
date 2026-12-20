@@ -11,33 +11,9 @@
  * held to tokens there as everywhere.
  */
 // None for a theme's colour since 2026-11-30, when FeedbackCard's comment
-// box took the field wash (GAP-311), but ColorPicker's colour-area thumb.
+// box took the field wash (GAP-311), and none for ColorPicker's colour-area
+// thumb since its ring and outline took token roles (GAP-317).
 const ALL_RAW_COLOURS = [];
-
-// ColorPicker's colour-area thumb (GAP-317): ringed in raw white with a raw
-// black 45% outline (`border-white shadow-[0_0_0_1px_rgba(0,0,0,0.45)]`,
-// COLOR_PICKER_AREA_THUMB_CLASS in recipes/color-picker.ts), as React's.
-const COLOR_AREA_THUMB =
-  'button[aria-label="Choose saturation and lightness"] > span';
-for (const side of ["top", "right", "bottom", "left"])
-  ALL_RAW_COLOURS.push({
-    selector: COLOR_AREA_THUMB,
-    property: `border-${side}-color`,
-    colours: { light: "rgb(255, 255, 255)", dark: "rgb(255, 255, 255)" },
-    gap: "GAP-317",
-    engines: ["chromium", "firefox", "webkit"],
-    reason:
-      "React's ColorPicker rings its colour area's thumb in raw white (border-white, recipes/color-picker.ts), over any colour and theme, which no token holds; Vue draws React's",
-  });
-ALL_RAW_COLOURS.push({
-  selector: COLOR_AREA_THUMB,
-  property: "box-shadow",
-  colours: { light: "rgba(0, 0, 0, 0.45)", dark: "rgba(0, 0, 0, 0.45)" },
-  gap: "GAP-317",
-  engines: ["chromium", "firefox", "webkit"],
-  reason:
-    "React's ColorPicker outlines its colour area's thumb in raw black at 45% (shadow-[0_0_0_1px_rgba(0,0,0,0.45)], recipes/color-picker.ts), which no token holds; Vue draws React's",
-});
 
 // ColorPicker's default presets (COLOR_PICKER_DEFAULT_PRESETS in
 // recipes/color-picker.ts), each painted as the colour it offers: the

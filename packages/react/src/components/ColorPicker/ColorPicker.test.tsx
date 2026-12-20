@@ -138,3 +138,17 @@ describe("ColorPicker", () => {
     expect(screen.queryByRole("group", { name: /presets/i })).toBeNull();
   });
 });
+
+describe("ColorPicker's colour-area thumb (GAP-317)", () => {
+  it("is ringed and outlined in token roles, with no raw colour of its own", () => {
+    render(<ColorPicker label="Theme" defaultOpen />);
+    const thumb = screen
+      .getByRole("button", { name: "Choose saturation and lightness" })
+      .querySelector("span") as HTMLElement;
+    const raw = [...thumb.classList].filter((name) =>
+      /(white|black|rgba?\(|#[0-9a-f]{3,8}\b)/i.test(name),
+    );
+    expect(raw).toEqual([]);
+    expect(thumb).toHaveClass("border-background", "ring-1", "ring-input");
+  });
+});

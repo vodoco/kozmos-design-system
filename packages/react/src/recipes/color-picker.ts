@@ -298,8 +298,14 @@ export const COLOR_PICKER_PANEL_CLASS =
  */
 export const COLOR_PICKER_AREA_CLASS =
   "relative h-36 w-full overflow-hidden rounded-[calc(var(--semantics-radius-control)*1px_-_13px)] border ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60";
+/**
+ * The colour area's thumb: a ring of the page's own surface over the colour
+ * and a 1px outline of the input border role around it (GAP-317), each a
+ * token role in both themes, so one stands clear of a dark colour and the
+ * other of a light one. They were raw white and black at 45%.
+ */
 export const COLOR_PICKER_AREA_THUMB_CLASS =
-  "absolute h-5 w-5 rounded-pill border-2 border-white shadow-[0_0_0_1px_rgba(0,0,0,0.45)]";
+  "absolute h-5 w-5 rounded-pill border-2 border-background ring-1 ring-input";
 /** The hue and opacity sliders' label, which holds its words and its range. */
 export const COLOR_PICKER_RANGE_LABEL_CLASS =
   "block space-y-1 text-sm text-muted-foreground";
