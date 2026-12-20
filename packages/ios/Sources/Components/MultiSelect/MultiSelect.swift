@@ -14,6 +14,10 @@ public struct KozmosMultiSelect: View {
     public let errorMessage: String?
     /// Said on the field while read only (GAP-235).
     let readOnlyLabel: String
+    /// Said on the field while required, with the mark beside the label
+    /// (decision 265, GAP-469).
+    public let required: Bool
+    let requiredLabel: String
     public let emptyText: String
     public let clearable: Bool
     /// The field stands for several values that differ (GAP-153, GAP-255).
@@ -48,9 +52,13 @@ public struct KozmosMultiSelect: View {
         mixedLabel: String = KozmosMixedValue.label,
         onResetMixed: (() -> Void)? = nil,
         resetMixedLabel: String = KozmosMixedValue.resetLabel,
-        readOnlyLabel: String = KozmosFieldState.readOnlyLabel
+        readOnlyLabel: String = KozmosFieldState.readOnlyLabel,
+        required: Bool = false,
+        requiredLabel: String = KozmosFieldState.requiredLabel
     ) {
         self.readOnlyLabel = readOnlyLabel
+        self.required = required
+        self.requiredLabel = requiredLabel
         self._selectedValues = selectedValues
         self._searchValue = searchValue
         self.options = options
@@ -71,12 +79,16 @@ public struct KozmosMultiSelect: View {
         self.resetMixedLabel = resetMixedLabel
     }
 
+    /// "Required", "Read only", then the error message (GAP-235, GAP-236, GAP-469).
+    var fieldHint: String {
+        KozmosFieldState.hint(readOnly: readOnly, readOnlyLabel: readOnlyLabel, inError: effectiveStatus == .error,
+                              errorMessage: errorMessage, required: required, requiredLabel: requiredLabel)
+    }
+
     public var body: some View {
         VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing75) {
             if let label = label {
-                Text(label)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundColor(labelColor)
+                KozmosFieldLabel(text: label, required: required, color: labelColor)
             }
 
             VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing75) {
@@ -108,7 +120,7 @@ public struct KozmosMultiSelect: View {
                             placeholderColor: KozmosColors.primitivesColorsForeground400,
                             alignment: .leading,
                             accessibilityName: label ?? placeholder,
-                            hint: KozmosFieldState.hint(readOnly: readOnly, readOnlyLabel: readOnlyLabel, inError: effectiveStatus == .error, errorMessage: errorMessage)
+                            hint: fieldHint
                         )
                         .accessibilityFocused($fieldAccessibilityFocused)
                         .font(KozmosTypography.subheadline)
@@ -117,8 +129,9 @@ public struct KozmosMultiSelect: View {
                         TextField(mixed ? mixedLabel : (shownValues.isEmpty ? placeholder : ""), text: $searchValue)
                             .accessibilityFocused($fieldAccessibilityFocused)
                             .disabled(disabled || readOnly)
-                            // Read only and in error, said on the field (GAP-235, GAP-236).
-                            .accessibilityHint(KozmosFieldState.hint(readOnly: readOnly, readOnlyLabel: readOnlyLabel, inError: effectiveStatus == .error, errorMessage: errorMessage))
+                            // Required, read only and in error, said on the
+                            // field (GAP-235, GAP-236, GAP-469).
+                            .accessibilityHint(fieldHint)
                             .font(KozmosTypography.subheadline)
                             .foregroundColor(textColor)
                             .frame(height: 36)

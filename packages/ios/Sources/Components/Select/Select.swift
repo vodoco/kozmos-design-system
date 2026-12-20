@@ -37,6 +37,9 @@ public struct KozmosSelect<Trigger: View, Content: View>: View {
     /// Why the field is in error, said under the trigger in the danger text
     /// role and on the trigger to VoiceOver, as its hint (GAP-377).
     let errorMessage: String?
+    /// Said "Required" on the trigger (decision 265, GAP-469).
+    let required: Bool
+    let requiredLabel: String
     /// A ghost trigger's Menu draws the hover fill while pressed.
     var ghost = false
     @AccessibilityFocusState private var fieldAccessibilityFocused: Bool
@@ -51,9 +54,13 @@ public struct KozmosSelect<Trigger: View, Content: View>: View {
         onResetMixed: (() -> Void)? = nil,
         resetMixedLabel: String = KozmosMixedValue.resetLabel,
         errorMessage: String? = nil,
+        required: Bool = false,
+        requiredLabel: String = KozmosFieldState.requiredLabel,
         @ViewBuilder trigger: () -> Trigger,
         @ViewBuilder content: () -> Content
     ) {
+        self.required = required
+        self.requiredLabel = requiredLabel
         self.trigger = trigger()
         self.content = content()
         self.mixed = mixed
@@ -66,9 +73,11 @@ public struct KozmosSelect<Trigger: View, Content: View>: View {
     /// The message drawn under the trigger: none when it says nothing.
     var shownMessage: String? { errorMessage.flatMap { $0.isEmpty ? nil : $0 } }
 
-    /// What VoiceOver hears after the trigger: its error message.
+    /// What VoiceOver hears after the trigger: "Required", then its error
+    /// message.
     var triggerHint: String {
-        KozmosFieldState.hint(readOnly: false, readOnlyLabel: "", inError: shownMessage != nil, errorMessage: errorMessage)
+        KozmosFieldState.hint(readOnly: false, readOnlyLabel: "", inError: shownMessage != nil, errorMessage: errorMessage,
+                              required: required, requiredLabel: requiredLabel)
     }
 
     public var body: some View {
@@ -134,6 +143,8 @@ public extension KozmosSelect where Trigger == KozmosSelectField {
         onResetMixed: (() -> Void)? = nil,
         resetMixedLabel: String = KozmosMixedValue.resetLabel,
         variant: KozmosSelectVariant = .default,
+        required: Bool = false,
+        requiredLabel: String = KozmosFieldState.requiredLabel,
         @ViewBuilder content: () -> Content
     ) {
         self.init(
@@ -142,12 +153,14 @@ public extension KozmosSelect where Trigger == KozmosSelectField {
             onResetMixed: onResetMixed,
             resetMixedLabel: resetMixedLabel,
             errorMessage: errorMessage,
+            required: required,
+            requiredLabel: requiredLabel,
             trigger: {
                 KozmosSelectField(
                     value: value, placeholder: placeholder, label: label,
                     disabled: disabled, error: KozmosFieldState.inError(error, message: errorMessage),
                     mixed: mixed, mixedLabel: mixedLabel,
-                    variant: variant
+                    variant: variant, required: required
                 )
             },
             content: content
@@ -178,6 +191,9 @@ public struct KozmosSelectField: View {
     let mixed: Bool
     let mixedLabel: String
     let variant: KozmosSelectVariant
+    /// FieldWrapper's mark beside the label (GAP-469); the Select says
+    /// "Required" on its trigger.
+    let required: Bool
 
     public init(
         value: String?,
@@ -187,8 +203,10 @@ public struct KozmosSelectField: View {
         error: Bool = false,
         mixed: Bool = false,
         mixedLabel: String = KozmosMixedValue.label,
-        variant: KozmosSelectVariant = .default
+        variant: KozmosSelectVariant = .default,
+        required: Bool = false
     ) {
+        self.required = required
         self.variant = variant
         self.value = value
         self.placeholder = placeholder
@@ -221,9 +239,7 @@ public struct KozmosSelectField: View {
     private var column: some View {
         VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing75) {
             if let label {
-                Text(label)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundColor(labelColor)
+                KozmosFieldLabel(text: label, required: required, color: labelColor)
             }
             field
         }

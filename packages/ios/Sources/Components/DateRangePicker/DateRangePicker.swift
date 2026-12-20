@@ -29,6 +29,10 @@ public struct KozmosDateRangePicker: View {
     public let disabled: Bool
     public let readOnly: Bool
     let readOnlyLabel: String
+    /// Said on both fields while required, with the mark beside the label
+    /// (decision 265, GAP-469).
+    public let required: Bool
+    let requiredLabel: String
     public let status: KozmosInputStatus
     public let showsCalendarPreview: Bool
     /// The earliest and latest days either end may take, as React's `min` and `max`.
@@ -92,9 +96,13 @@ public struct KozmosDateRangePicker: View {
         chooseDatesLabel: String = "Choose dates",
         previousMonthLabel: String = "Previous month",
         nextMonthLabel: String = "Next month",
+        required: Bool = false,
+        requiredLabel: String = KozmosFieldState.requiredLabel,
         onValueChange: ((KozmosDateRangeValue) -> Void)? = nil
     ) {
         self.readOnlyLabel = readOnlyLabel
+        self.required = required
+        self.requiredLabel = requiredLabel
         self._startDate = startDate
         self._endDate = endDate
         self.label = label
@@ -159,9 +167,7 @@ public struct KozmosDateRangePicker: View {
         let resets = KozmosMixedValue.showsReset(mixed: mixed, onReset: onResetMixed, disabled: disabled, readOnly: readOnly)
         VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing75) {
             if let label = label {
-                Text(label)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundColor(labelColor)
+                KozmosFieldLabel(text: label, required: required, color: labelColor)
             }
 
             HStack(alignment: .top, spacing: KozmosDimensions.primitivesLayoutSpacing150) {
@@ -212,7 +218,7 @@ public struct KozmosDateRangePicker: View {
             KozmosTemporalFieldBox(
                 name: name, value: value, hint: nil, status: status, disabled: disabled, readOnly: readOnly,
                 iconName: "calendar", open: shown.wrappedValue, mixed: mixed, mixedLabel: mixedLabel,
-                readOnlyLabel: readOnlyLabel,
+                readOnlyLabel: readOnlyLabel, required: required, requiredLabel: requiredLabel,
                 onOpen: {
                     openedFromEnd = fromEnd
                     shown.wrappedValue = true

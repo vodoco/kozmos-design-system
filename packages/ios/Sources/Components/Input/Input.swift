@@ -65,6 +65,14 @@ public struct KozmosInput: View {
     let errorMessage: String?
     /// Said on the field while read only (GAP-235).
     let readOnlyLabel: String
+    /// Said on the field while required, with the mark beside the label
+    /// (decision 265, GAP-469).
+    let required: Bool
+    let requiredLabel: String
+    /// At most this many characters, as the browser's `maxlength` (GAP-471).
+    let maxLength: Int?
+    /// A character count under the field, and whether it is wrong (GAP-432).
+    let count: KozmosCharacterCount?
     let action: KozmosInputAction?
     /// The copy's check, while it shows: a count, so a second copy restarts it.
     @State private var copiedCount = 0
@@ -91,9 +99,17 @@ public struct KozmosInput: View {
         mixedLabel: String = KozmosMixedValue.label,
         onResetMixed: (() -> Void)? = nil,
         resetMixedLabel: String = KozmosMixedValue.resetLabel,
-        readOnlyLabel: String = KozmosFieldState.readOnlyLabel
+        readOnlyLabel: String = KozmosFieldState.readOnlyLabel,
+        required: Bool = false,
+        requiredLabel: String = KozmosFieldState.requiredLabel,
+        maxLength: Int? = nil,
+        count: KozmosCharacterCount? = nil
     ) {
         self.readOnlyLabel = readOnlyLabel
+        self.required = required
+        self.requiredLabel = requiredLabel
+        self.maxLength = maxLength
+        self.count = count
         self._text = text
         self.label = label
         self.placeholder = placeholder
@@ -113,9 +129,7 @@ public struct KozmosInput: View {
     public var body: some View {
         VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing75) {
             if let label = label {
-                Text(label)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundColor(labelColor)
+                KozmosFieldLabel(text: label, required: required, color: labelColor)
             }
 
             HStack(spacing: 0) {
@@ -133,9 +147,13 @@ public struct KozmosInput: View {
                             hint: fieldHint
                         )
                     } else {
-                        TextField(mixed ? mixedLabel : placeholder, text: shownText)
+                        // At most `maxLength` characters (GAP-471).
+                        KozmosLimitedText(text: shownText, limit: maxLength) { (shown: Binding<String>) in
+                            TextField(mixed ? mixedLabel : placeholder, text: shown)
+                        }
                             .disabled(disabled || readOnly)
-                            // Read only and in error, said on the field (GAP-235, GAP-236).
+                            // Required, read only and in error, said on the
+                            // field (GAP-235, GAP-236, GAP-469).
                             .accessibilityHint(fieldHint)
                     }
                 }
@@ -165,8 +183,8 @@ public struct KozmosInput: View {
                 }
             }
 
-            if let supportingText = supportingText, !supportingText.isEmpty {
-                Text(supportingText)
+            if let messageLine {
+                Text(messageLine)
                     .font(KozmosTypography.subheadline)
                     .foregroundColor(supportingTextColor)
             }
@@ -177,6 +195,15 @@ public struct KozmosInput: View {
     /// still reaches the product, which clears `mixed`.
     private var shownText: Binding<String> {
         Binding(get: { mixed ? "" : text }, set: { text = $0 })
+    }
+
+    /// The count read against the text (GAP-432); none mixed, as the field
+    /// shows none of its own.
+    var counted: KozmosResolvedCharacterCount? { count?.resolve(mixed ? "" : text) }
+
+    /// The count, then the message, on one line: React's FieldWrapper.
+    var messageLine: String? {
+        KozmosFieldMessageLine.text(count: counted?.text, message: supportingText)
     }
 
     // MARK: - Action (GAP-154)
@@ -272,17 +299,26 @@ public struct KozmosInput: View {
         return KozmosColors.primitivesColorsForeground400
     }
 
-    /// "Read only", then the error message (GAP-235, GAP-236).
+    /// "Required", the count, "Read only", then the error message
+    /// (GAP-235, GAP-236, GAP-432, GAP-469).
     var fieldHint: String {
-        KozmosFieldState.hint(readOnly: readOnly, readOnlyLabel: readOnlyLabel, inError: effectiveStatus == .error, errorMessage: errorMessage)
+        KozmosFieldState.hint(readOnly: readOnly, readOnlyLabel: readOnlyLabel, inError: effectiveStatus == .error,
+                              errorMessage: shownErrorMessage, leading: [counted?.text].compactMap { $0 },
+                              required: required, requiredLabel: requiredLabel)
     }
 
-    private var effectiveStatus: KozmosInputStatus {
-        error ? .error : status
+    /// In error: the flag, or a count that is wrong (GAP-432).
+    var effectiveStatus: KozmosInputStatus {
+        error || counted?.invalid == true ? .error : status
+    }
+
+    /// The error's words: the caller's, else the count's while it is wrong.
+    private var shownErrorMessage: String? {
+        KozmosFieldMessageLine.message(errorMessage: errorMessage, error: error, count: counted)
     }
 
     private var supportingText: String? {
-        errorMessage ?? helperText
+        shownErrorMessage ?? helperText
     }
 
     private var fieldBackgroundColor: Color {

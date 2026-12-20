@@ -24,6 +24,16 @@ import SwiftUI
 /// its message and its edge are as they are enabled. The field itself is
 /// background 100 with its query in foreground 400, as React's
 /// `disabled:bg-muted disabled:text-muted-foreground`.
+///
+/// `readOnly` (GAP-448) draws the query read only, not disabled, as Input's
+/// is (decision 222): at full strength, selectable, said "Read only", with no
+/// clear, as React's. `required` draws FieldWrapper's mark beside the label
+/// and is said "Required" (decision 265, GAP-469). `maxLength` takes at most
+/// that many characters, as the browser's `maxlength` (GAP-471).
+/// `submitLabel` is the keyboard's action key, React's `enterKeyHint`:
+/// search, as a search field's is on the web (GAP-473). The keyboard's type,
+/// capitals and autofill reach the field from the caller's
+/// `.keyboardType`, `.textInputAutocapitalization` and `.textContentType`.
 public struct KozmosSearch: View {
     @Binding var text: String
     let placeholder: String
@@ -33,6 +43,12 @@ public struct KozmosSearch: View {
     let clearable: Bool
     let clearLabel: String
     let onClear: (() -> Void)?
+    let readOnly: Bool
+    let readOnlyLabel: String
+    let required: Bool
+    let requiredLabel: String
+    let maxLength: Int?
+    let submitLabel: SubmitLabel
 
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.kozmosAnalytics) private var trackEvent
@@ -49,8 +65,20 @@ public struct KozmosSearch: View {
         errorMessage: String? = nil,
         clearable: Bool = false,
         clearLabel: String = "Clear search",
-        onClear: (() -> Void)? = nil
+        onClear: (() -> Void)? = nil,
+        readOnly: Bool = false,
+        readOnlyLabel: String = KozmosFieldState.readOnlyLabel,
+        required: Bool = false,
+        requiredLabel: String = KozmosFieldState.requiredLabel,
+        maxLength: Int? = nil,
+        submitLabel: SubmitLabel = .search
     ) {
+        self.readOnly = readOnly
+        self.readOnlyLabel = readOnlyLabel
+        self.required = required
+        self.requiredLabel = requiredLabel
+        self.maxLength = maxLength
+        self.submitLabel = submitLabel
         self._text = text
         self.placeholder = placeholder
         self.label = label
@@ -61,7 +89,10 @@ public struct KozmosSearch: View {
         self.onClear = onClear
     }
 
-    var showsClear: Bool { clearable && isEnabled && !text.isEmpty }
+    var showsClear: Bool { clearable && isEnabled && !readOnly && !text.isEmpty }
+
+    /// Read only and enabled: drawn read only, not disabled (decision 222).
+    var drawsReadOnly: Bool { readOnly && isEnabled }
 
     /// In error: the flag, or words (GAP-375).
     var inError: Bool { KozmosFieldState.inError(error, message: errorMessage) }
@@ -71,13 +102,16 @@ public struct KozmosSearch: View {
         inError ? KozmosColors.primitivesColorsEmotionalDanger600 : KozmosColors.semanticsBorderInput
     }
 
-    /// What VoiceOver hears after the field: its error message, in error.
+    /// What VoiceOver hears after the field: "Required", "Read only", then
+    /// its error message, in error.
     var fieldHint: String {
-        KozmosFieldState.hint(readOnly: false, readOnlyLabel: "", inError: inError, errorMessage: errorMessage)
+        KozmosFieldState.hint(readOnly: readOnly, readOnlyLabel: readOnlyLabel, inError: inError, errorMessage: errorMessage,
+                              required: required, requiredLabel: requiredLabel)
     }
 
     public var body: some View {
-        KozmosFieldFrame(label: label, message: inError ? errorMessage : nil, status: inError ? .error : .default) {
+        KozmosFieldFrame(label: label, message: inError ? errorMessage : nil, status: inError ? .error : .default,
+                         required: required) {
             field
         }
     }
@@ -88,15 +122,32 @@ public struct KozmosSearch: View {
                 .foregroundColor(KozmosColors.primitivesColorsForeground400)
                 .accessibilityHidden(true)
 
-            TextField(placeholder, text: $text)
-                // Disabled, the query is foreground 400, as React's
-                // `disabled:text-muted-foreground`.
-                .foregroundColor(isEnabled ? nil : KozmosColors.primitivesColorsForeground400)
-                .focused($focused)
-                .modifier(KozmosEscapeClears(enabled: showsClear, clear: clear))
-                .modifier(KozmosFieldName(label: label))
-                // In error, said on the field (GAP-236, GAP-375).
-                .accessibilityHint(fieldHint)
+            if drawsReadOnly {
+                KozmosReadOnlyValue(
+                    text: text,
+                    placeholder: placeholder,
+                    textColor: KozmosColors.primitivesColorsForeground0,
+                    placeholderColor: KozmosColors.primitivesColorsForeground400,
+                    alignment: .leading,
+                    accessibilityName: (label ?? "").isEmpty ? placeholder : (label ?? ""),
+                    hint: fieldHint
+                )
+            } else {
+                // At most `maxLength` characters (GAP-471).
+                KozmosLimitedText(text: $text, limit: maxLength) { (query: Binding<String>) in
+                    TextField(placeholder, text: query)
+                }
+                    // Disabled, the query is foreground 400, as React's
+                    // `disabled:text-muted-foreground`.
+                    .foregroundColor(isEnabled ? nil : KozmosColors.primitivesColorsForeground400)
+                    .focused($focused)
+                    .submitLabel(submitLabel)
+                    .modifier(KozmosEscapeClears(enabled: showsClear, clear: clear))
+                    .modifier(KozmosFieldName(label: label))
+                    // Required and in error, said on the field (GAP-236,
+                    // GAP-375, GAP-469).
+                    .accessibilityHint(fieldHint)
+            }
 
             if showsClear {
                 Button(action: clear) {

@@ -11,6 +11,10 @@ import SwiftUI
 /// the group once it is no longer mixed, never while `disabled`; pressed,
 /// VoiceOver goes back to the chosen option, and the product sets `mixed`
 /// again.
+///
+/// `required` (decision 265, GAP-469): an answer is needed. The group is no
+/// element VoiceOver stops on, so each of its options says "Required",
+/// `requiredLabel`, after its name, as React's group says it on the way in.
 public struct KozmosRadioGroup<Content: View>: View {
     let content: Content
     let mixed: Bool
@@ -18,6 +22,8 @@ public struct KozmosRadioGroup<Content: View>: View {
     let onResetMixed: (() -> Void)?
     let resetMixedLabel: String
     let disabled: Bool
+    let required: Bool
+    let requiredLabel: String
     @AccessibilityFocusState private var chosenFocused: Bool
 
     public init(
@@ -26,8 +32,12 @@ public struct KozmosRadioGroup<Content: View>: View {
         onResetMixed: (() -> Void)? = nil,
         resetMixedLabel: String = KozmosMixedValue.resetLabel,
         disabled: Bool = false,
+        required: Bool = false,
+        requiredLabel: String = KozmosFieldState.requiredLabel,
         @ViewBuilder content: () -> Content
     ) {
+        self.required = required
+        self.requiredLabel = requiredLabel
         self.content = content()
         self.mixed = mixed
         self.mixedLabel = mixedLabel
@@ -67,6 +77,20 @@ public struct KozmosRadioGroup<Content: View>: View {
         VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing150) {
             content
         }
+        .environment(\.kozmosRadioGroupRequired, required ? requiredLabel : nil)
+    }
+}
+
+private struct KozmosRadioGroupRequiredKey: EnvironmentKey {
+    static let defaultValue: String? = nil
+}
+
+extension EnvironmentValues {
+    /// A required group's words for its options to say (GAP-469); nil when
+    /// the group is not required.
+    var kozmosRadioGroupRequired: String? {
+        get { self[KozmosRadioGroupRequiredKey.self] }
+        set { self[KozmosRadioGroupRequiredKey.self] = newValue }
     }
 }
 
@@ -104,9 +128,13 @@ public struct KozmosRadioGroupItem<Media: View>: View {
     let disabled: Bool
     let error: Bool
     let media: Media?
+    /// Said "Required" (GAP-469), as is every option of a required group.
+    let required: Bool
+    let requiredLabel: String
     @Binding var selection: String
     @Environment(\.kozmosAnalytics) var trackEvent
     @Environment(\.kozmosRadioGroupMixed) private var group
+    @Environment(\.kozmosRadioGroupRequired) private var groupRequired
 
     /// A card or tile with media: an image (a card's, drawn across its top)
     /// or an icon (a tile's, drawn over its title). The media is decoration:
@@ -119,8 +147,12 @@ public struct KozmosRadioGroupItem<Media: View>: View {
         selection: Binding<String>,
         disabled: Bool = false,
         error: Bool = false,
+        required: Bool = false,
+        requiredLabel: String = KozmosFieldState.requiredLabel,
         @ViewBuilder media: () -> Media
     ) {
+        self.required = required
+        self.requiredLabel = requiredLabel
         self.value = value
         self.label = label
         self.description = description
@@ -152,6 +184,8 @@ public struct KozmosRadioGroupItem<Media: View>: View {
         // title it has no name: an icon-only tile takes the caller's
         // .accessibilityLabel(_:).
         .kozmosControlDescription(label: label, description: description, nameFromLabel: variant != .default)
+        // Required, its own or its group's, said after the name (GAP-469).
+        .kozmosHint(requiredWords ?? "")
         .disabled(disabled)
         // An untitled card or tile says so once in a debug build (GAP-158).
         .onAppear { KozmosUntitledOption.log(variant: variant, label: label) }
@@ -299,6 +333,12 @@ public struct KozmosRadioGroupItem<Media: View>: View {
         disabled ? KozmosColors.primitivesColorsForeground500 : KozmosColors.primitivesColorsForeground0
     }
 
+    /// What it says while an answer is needed: its own words, else its
+    /// group's (GAP-469).
+    var requiredWords: String? {
+        required ? requiredLabel : groupRequired
+    }
+
     /// Chosen, unless the group is mixed: then none is (decision 191).
     var isSelected: Bool {
         selection == value && group?.mixed != true
@@ -339,7 +379,9 @@ public extension KozmosRadioGroupItem where Media == EmptyView {
         variant: KozmosRadioGroupItemVariant = .default,
         selection: Binding<String>,
         disabled: Bool = false,
-        error: Bool = false
+        error: Bool = false,
+        required: Bool = false,
+        requiredLabel: String = KozmosFieldState.requiredLabel
     ) {
         self.value = value
         self.label = label
@@ -348,6 +390,8 @@ public extension KozmosRadioGroupItem where Media == EmptyView {
         self._selection = selection
         self.disabled = disabled
         self.error = error
+        self.required = required
+        self.requiredLabel = requiredLabel
         self.media = nil
     }
 }

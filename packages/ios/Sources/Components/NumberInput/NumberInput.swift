@@ -34,6 +34,10 @@ public struct KozmosNumberInput: View {
     /// The unit's spoken name ("metres"), in the product's language; `unit`
     /// when left out. VoiceOver hears it after the value, once.
     let unitLabel: String?
+    /// Said on the field while required, with the mark beside the label
+    /// (decision 265, GAP-469).
+    let required: Bool
+    let requiredLabel: String
 
     public init(
         value: Binding<Double?>,
@@ -55,9 +59,13 @@ public struct KozmosNumberInput: View {
         resetMixedLabel: String = KozmosMixedValue.resetLabel,
         unit: String? = nil,
         unitLabel: String? = nil,
-        readOnlyLabel: String = KozmosFieldState.readOnlyLabel
+        readOnlyLabel: String = KozmosFieldState.readOnlyLabel,
+        required: Bool = false,
+        requiredLabel: String = KozmosFieldState.requiredLabel
     ) {
         self.readOnlyLabel = readOnlyLabel
+        self.required = required
+        self.requiredLabel = requiredLabel
         self._value = value
         self.label = label
         self.placeholder = placeholder
@@ -82,9 +90,7 @@ public struct KozmosNumberInput: View {
     public var body: some View {
         VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing75) {
             if let label = label {
-                Text(label)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundColor(labelColor)
+                KozmosFieldLabel(text: label, required: required, color: labelColor)
             }
 
             HStack(spacing: 0) {
@@ -132,6 +138,14 @@ public struct KozmosNumberInput: View {
                             )
                         )
                         .focused($fieldFocused)
+                        #if os(iOS)
+                        // A number's keyboard (GAP-473): numbers and
+                        // punctuation, as a browser draws for React's
+                        // `type="number"`. It has the minus sign and the
+                        // decimal point, and a return key the decimal pad
+                        // lacks, so the caller's `.submitLabel` is pressed.
+                        .keyboardType(Self.keyboard)
+                        #endif
                         .onChange(of: fieldFocused) { focused in
                             if !focused { draft = nil }
                         }
@@ -272,10 +286,16 @@ public struct KozmosNumberInput: View {
 
     private var hasUnit: Bool { !(unit ?? "").isEmpty }
 
-    /// "Read only", then the error message (GAP-235, GAP-236).
+    /// "Required", "Read only", then the error message (GAP-235, GAP-236, GAP-469).
     var fieldHint: String {
-        KozmosFieldState.hint(readOnly: readOnly, readOnlyLabel: readOnlyLabel, inError: effectiveStatus == .error, errorMessage: errorMessage)
+        KozmosFieldState.hint(readOnly: readOnly, readOnlyLabel: readOnlyLabel, inError: effectiveStatus == .error,
+                              errorMessage: errorMessage, required: required, requiredLabel: requiredLabel)
     }
+
+    #if os(iOS)
+    /// The keyboard a number is typed on (GAP-473), React's `type="number"`'s.
+    static let keyboard: UIKeyboardType = .numbersAndPunctuation
+    #endif
 
     private var unitColor: Color {
         disabled ? KozmosColors.primitivesColorsForeground500 : KozmosColors.primitivesColorsForeground400

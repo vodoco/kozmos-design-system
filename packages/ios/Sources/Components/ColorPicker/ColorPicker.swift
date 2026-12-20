@@ -31,6 +31,10 @@ public struct KozmosColorPicker: View {
     public let status: KozmosInputStatus
     /// Said on a read-only picker (decision 222, GAP-235).
     public let readOnlyLabel: String
+    /// Said on the picker while required, with the mark beside the label
+    /// (decision 265, GAP-469).
+    public let required: Bool
+    public let requiredLabel: String
 
     @State private var isOpen: Bool
     @State private var currentFormat: KozmosColorPickerFormat
@@ -48,9 +52,13 @@ public struct KozmosColorPicker: View {
         disabled: Bool = false,
         readOnly: Bool = false,
         status: KozmosInputStatus = .default,
-        readOnlyLabel: String = KozmosFieldState.readOnlyLabel
+        readOnlyLabel: String = KozmosFieldState.readOnlyLabel,
+        required: Bool = false,
+        requiredLabel: String = KozmosFieldState.requiredLabel
     ) {
         self.readOnlyLabel = readOnlyLabel
+        self.required = required
+        self.requiredLabel = requiredLabel
         self._value = value
         self._alpha = alpha
         self.label = label
@@ -67,9 +75,7 @@ public struct KozmosColorPicker: View {
     public var body: some View {
         VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing75) {
             if let label = label {
-                Text(label)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundColor(labelColor)
+                KozmosFieldLabel(text: label, required: required, color: labelColor)
             }
 
             if readOnly && !disabled {
@@ -80,7 +86,8 @@ public struct KozmosColorPicker: View {
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(label ?? "Color")
                     .accessibilityValue(normalizedValue)
-                    .accessibilityHint(readOnlyLabel)
+                    .accessibilityHint(KozmosFieldState.hint(readOnly: true, readOnlyLabel: readOnlyLabel, inError: false,
+                                                             errorMessage: nil, required: required, requiredLabel: requiredLabel))
             } else {
                 Button(action: toggleOpen) {
                     trigger(selectable: false)
@@ -89,7 +96,10 @@ public struct KozmosColorPicker: View {
                 .disabled(disabled || readOnly)
                 .accessibilityLabel(label ?? "Color")
                 .accessibilityValue(normalizedValue)
-                .accessibilityHint(isOpen ? "Closes the color picker" : "Opens the color picker")
+                // Required (GAP-469), then what a press does.
+                .accessibilityHint(KozmosFieldState.hint(readOnly: false, readOnlyLabel: "", inError: false, errorMessage: nil,
+                                                         leading: [isOpen ? "Closes the color picker" : "Opens the color picker"],
+                                                         required: required, requiredLabel: requiredLabel))
             }
 
             if isOpen {

@@ -101,6 +101,16 @@ private struct InteractionFixture: View {
         accessibleNodes().compactMap(\.accessibilityLabel)
     }
 
+    /// What VoiceOver is given for each element it can land on whose hint
+    /// begins with `words`: `name=hint`, sorted, `|` between.
+    /// A field with no name of its own is named by its placeholder, as
+    /// VoiceOver names it.
+    private func fieldHints(beginningWith words: String) -> String {
+        accessibleNodes(unlabelled: true).filter { $0.isAccessibilityElement && ($0.accessibilityHint ?? "").hasPrefix(words) }
+            .map { "\($0.accessibilityLabel ?? ($0 as? UITextField)?.placeholder ?? "")=\($0.accessibilityHint ?? "")" }
+            .sorted().joined(separator: "|")
+    }
+
     /// What VoiceOver is given for each element it can land on named one of
     /// `names`: `name=hint`, sorted, `|` between. XCUI reads no hints. A
     /// part's drawn label is an element of its own, with no hint.
@@ -232,13 +242,14 @@ private struct InteractionFixture: View {
         return view.subviews.contains { showsImage($0) }
     }
 
-    private func accessibleNodes() -> [NSObject] {
+    /// `unlabelled`: every element, named or not.
+    private func accessibleNodes(unlabelled: Bool = false) -> [NSObject] {
         var seen: Set<ObjectIdentifier> = []
         func visit(_ node: NSObject) -> [NSObject] {
             guard seen.insert(ObjectIdentifier(node)).inserted,
                   !node.accessibilityElementsHidden else { return [] }
             if let view = node as? UIView, view.isHidden || view.alpha == 0 { return [] }
-            let labelled = node.accessibilityLabel == nil ? [] : [node]
+            let labelled = node.accessibilityLabel == nil && !unlabelled ? [] : [node]
             let children: [NSObject]
             if let items = node.accessibilityElements as? [NSObject], !items.isEmpty { children = items }
             else if case let count = node.accessibilityElementCount(), count != NSNotFound, count > 0 {
@@ -652,6 +663,22 @@ private struct InteractionFixture: View {
             KozmosSearch(text: $searchQuery, placeholder: "Search places", label: "Destination")
             KozmosSearch(text: .constant(""), placeholder: "Search venue")
             KozmosSearch(text: .constant(""), placeholder: "Search gates", label: "Gate")
+        case "field-required":
+            // Decision 265 (GAP-469): each text field required, as a form
+            // draws them, each saying "Required" first of its hint.
+            Button("Inspect field accessibility") {
+                fieldAccessibilityReport = fieldHints(beginningWith: "Required")
+            }
+            Text(fieldAccessibilityReport).accessibilityIdentifier("field-accessibility-report")
+                .lineLimit(1)
+            KozmosInput(text: .constant(""), label: "Name", placeholder: "Your name", required: true)
+            KozmosPasswordInput(text: .constant(""), label: "Password", placeholder: "Your password", required: true)
+            KozmosNumberInput(value: $widthMetres, label: "Width", required: true)
+            KozmosSearch(text: .constant(""), placeholder: "Search gates", label: "Gate", required: true)
+            KozmosSearchBar(text: .constant(""), placeholder: "Search venue", required: true)
+            KozmosTextarea(text: .constant(""), label: "Note", required: true)
+            KozmosCombobox(options: [KozmosListboxOption(value: "a", label: "Alpha")], label: "Type", required: true)
+            KozmosMultiSelect(options: [KozmosListboxOption(value: "a", label: "Alpha")], label: "Types", required: true)
         case "field-hints-text", "field-hints-controls":
             // GAP-375, GAP-376, GAP-377: each part in error, with words, in
             // two screens: the text fields and Select, then the slider, the

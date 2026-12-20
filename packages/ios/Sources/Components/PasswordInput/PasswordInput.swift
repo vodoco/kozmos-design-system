@@ -17,6 +17,15 @@ public struct KozmosPasswordInput: View {
     let showToggle: Bool
     let showPasswordLabel: String
     let hidePasswordLabel: String
+    /// Called by the toggle with the state it asks for, `visible` held or
+    /// not (GAP-485): a caller holding `visible` sets it from here.
+    let onVisibleChange: ((Bool) -> Void)?
+    /// Said on the field while required, with the mark beside the label
+    /// (decision 265, GAP-469).
+    let required: Bool
+    let requiredLabel: String
+    /// At most this many characters, as the browser's `maxlength` (GAP-471).
+    let maxLength: Int?
 
     @State private var internalVisible: Bool
 
@@ -35,9 +44,17 @@ public struct KozmosPasswordInput: View {
         showToggle: Bool = true,
         showPasswordLabel: String = "Show password",
         hidePasswordLabel: String = "Hide password",
-        readOnlyLabel: String = KozmosFieldState.readOnlyLabel
+        readOnlyLabel: String = KozmosFieldState.readOnlyLabel,
+        onVisibleChange: ((Bool) -> Void)? = nil,
+        required: Bool = false,
+        requiredLabel: String = KozmosFieldState.requiredLabel,
+        maxLength: Int? = nil
     ) {
         self.readOnlyLabel = readOnlyLabel
+        self.onVisibleChange = onVisibleChange
+        self.required = required
+        self.requiredLabel = requiredLabel
+        self.maxLength = maxLength
         self._text = text
         self.label = label
         self.placeholder = placeholder
@@ -58,9 +75,7 @@ public struct KozmosPasswordInput: View {
     public var body: some View {
         VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing75) {
             if let label = label {
-                Text(label)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundColor(labelColor)
+                KozmosFieldLabel(text: label, required: required, color: labelColor)
             }
 
             HStack(spacing: 0) {
@@ -75,18 +90,24 @@ public struct KozmosPasswordInput: View {
                             placeholderColor: KozmosColors.primitivesColorsForeground400,
                             alignment: .leading,
                             accessibilityName: label ?? placeholder,
-                            hint: KozmosFieldState.hint(readOnly: readOnly, readOnlyLabel: readOnlyLabel, inError: effectiveStatus == .error, errorMessage: errorMessage),
+                            hint: fieldHint,
                             secure: !isVisible
                         )
-                    } else if isVisible {
-                        TextField(placeholder, text: $text)
                     } else {
-                        SecureField(placeholder, text: $text)
+                        // At most `maxLength` characters (GAP-471).
+                        KozmosLimitedText(text: $text, limit: maxLength) { (typed: Binding<String>) in
+                            if isVisible {
+                                TextField(placeholder, text: typed)
+                            } else {
+                                SecureField(placeholder, text: typed)
+                            }
+                        }
                     }
                 }
                 .disabled(disabled)
-                // Read only and in error, said on the field (GAP-235, GAP-236).
-                .accessibilityHint(KozmosFieldState.hint(readOnly: readOnly, readOnlyLabel: readOnlyLabel, inError: effectiveStatus == .error, errorMessage: errorMessage))
+                // Required, read only and in error, said on the field
+                // (GAP-235, GAP-236, GAP-469).
+                .accessibilityHint(fieldHint)
                 .padding(.leading, KozmosDimensions.primitivesLayoutSpacing150)
                 .padding(.trailing, showToggle ? 0 : KozmosDimensions.primitivesLayoutSpacing150)
                 .frame(height: 44, alignment: .center)
@@ -123,13 +144,22 @@ public struct KozmosPasswordInput: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private var isVisible: Bool {
+    var isVisible: Bool {
         visible ?? internalVisible
     }
 
-    private func toggleVisibility() {
-        guard visible == nil else { return }
-        internalVisible.toggle()
+    /// "Required", "Read only", then the error message (GAP-235, GAP-236, GAP-469).
+    var fieldHint: String {
+        KozmosFieldState.hint(readOnly: readOnly, readOnlyLabel: readOnlyLabel, inError: effectiveStatus == .error,
+                              errorMessage: errorMessage, required: required, requiredLabel: requiredLabel)
+    }
+
+    /// The toggle asks for the other state (GAP-485): held by the caller, it
+    /// is the caller's to set from `onVisibleChange`; else the field's own.
+    func toggleVisibility() {
+        let next = !isVisible
+        if visible == nil { internalVisible = next }
+        onVisibleChange?(next)
     }
 
     private var effectiveStatus: KozmosInputStatus {

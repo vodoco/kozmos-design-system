@@ -86,6 +86,10 @@ public struct KozmosChipInput: View {
     public let addedLabel: (String) -> String
     public let removedLabel: (String) -> String
     public let duplicateLabel: (String) -> String
+    /// Said on the field while required, with the mark beside the label
+    /// (decision 265, GAP-469).
+    public let required: Bool
+    let requiredLabel: String
 
     @State private var text: String
     @Environment(\.kozmosAnalytics) private var trackEvent
@@ -104,8 +108,12 @@ public struct KozmosChipInput: View {
         removeLabel: @escaping (String) -> String = { "Remove \($0)" },
         addedLabel: @escaping (String) -> String = { "\($0) added" },
         removedLabel: @escaping (String) -> String = { "\($0) removed" },
-        duplicateLabel: @escaping (String) -> String = { "\($0) is already added" }
+        duplicateLabel: @escaping (String) -> String = { "\($0) is already added" },
+        required: Bool = false,
+        requiredLabel: String = KozmosFieldState.requiredLabel
     ) {
+        self.required = required
+        self.requiredLabel = requiredLabel
         self._values = values
         self.label = label
         self.placeholder = placeholder
@@ -125,9 +133,7 @@ public struct KozmosChipInput: View {
     public var body: some View {
         VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing75) {
             if let label {
-                Text(label)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundColor(labelColor)
+                KozmosFieldLabel(text: label, required: required, color: labelColor)
                     .accessibilityHidden(true)
             }
 
@@ -171,6 +177,13 @@ public struct KozmosChipInput: View {
 
     var locked: Bool { disabled || readOnly }
 
+    /// What VoiceOver hears after the field: "Required" (GAP-469), then its
+    /// message.
+    var fieldHint: String {
+        KozmosFieldState.hint(readOnly: false, readOnlyLabel: "", inError: false, errorMessage: nil,
+                              leading: [supportingText ?? ""], required: required, requiredLabel: requiredLabel)
+    }
+
     /// The text field's VoiceOver name: the label, or the placeholder.
     var fieldName: String { label ?? placeholder }
 
@@ -183,7 +196,7 @@ public struct KozmosChipInput: View {
             enabled: !disabled,
             readOnly: readOnly,
             label: fieldName,
-            hint: supportingText ?? "",
+            hint: fieldHint,
             textColor: UIColor(textColor),
             onReturn: submit,
             onDeleteInEmptyField: removeLast
@@ -197,6 +210,7 @@ public struct KozmosChipInput: View {
             .onSubmit { _ = submit() }
             .modifier(KozmosChipInputDeleteKey(enabled: !locked, isEmpty: text.isEmpty, removeLast: removeLast))
             .accessibilityLabel(fieldName)
+            .kozmosHint(fieldHint)
         #endif
     }
 

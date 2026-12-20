@@ -47,9 +47,12 @@ public struct KozmosFieldWrapper<Content: View>: View {
                                 .foregroundColor(labelColor)
                         }
                         if required {
-                            Text("*")
+                            // Seen, not heard, as React's `aria-hidden` mark:
+                            // the control says "Required" itself (GAP-469).
+                            Text(verbatim: "*")
                                 .font(.subheadline.weight(.semibold))
                                 .foregroundColor(KozmosColors.semanticsEmotionDangerText)
+                                .accessibilityHidden(true)
                         }
                     }
 

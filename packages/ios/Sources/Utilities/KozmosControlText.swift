@@ -4,19 +4,20 @@ import os
 /// The words beside a Checkbox, Switch or default Radio: the label, and under
 /// it the description (GAP-162, decision 132), as React's control draws them
 /// — the description in the field message's muted ink, foreground/400.
+/// Required, FieldWrapper's mark follows the label, seen and not heard: the
+/// control says "Required" itself (decision 265, GAP-469).
 struct KozmosControlText: View {
     let label: String?
     let description: String?
     let labelColor: Color
     let disabled: Bool
+    var required: Bool = false
 
     var body: some View {
         if label != nil || description != nil {
             VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing50) {
                 if let label = label {
-                    Text(label)
-                        .font(KozmosTypography.subheadline)
-                        .foregroundColor(labelColor)
+                    KozmosFieldLabel(text: label, required: required, color: labelColor, font: KozmosTypography.subheadline)
                 }
                 if let description = description {
                     KozmosControlDescriptionText(description, disabled: disabled)

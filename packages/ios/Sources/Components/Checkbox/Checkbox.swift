@@ -30,6 +30,10 @@ public struct KozmosCheckbox: View {
     let checkedLabel: String
     let uncheckedLabel: String
     let mixedLabel: String
+    /// Said "Required", with the mark beside the label (decision 265,
+    /// GAP-469).
+    let required: Bool
+    let requiredLabel: String
     @Environment(\.kozmosAnalytics) var trackEvent
 
     /// A two-state checkbox, checked or not.
@@ -40,7 +44,9 @@ public struct KozmosCheckbox: View {
         disabled: Bool = false,
         error: Bool = false,
         checkedLabel: String = "Checked",
-        uncheckedLabel: String = "Unchecked"
+        uncheckedLabel: String = "Unchecked",
+        required: Bool = false,
+        requiredLabel: String = KozmosFieldState.requiredLabel
     ) {
         self.init(
             state: Binding(
@@ -53,7 +59,9 @@ public struct KozmosCheckbox: View {
             error: error,
             checkedLabel: checkedLabel,
             uncheckedLabel: uncheckedLabel,
-            mixedLabel: "Mixed"
+            mixedLabel: "Mixed",
+            required: required,
+            requiredLabel: requiredLabel
         )
     }
 
@@ -69,7 +77,9 @@ public struct KozmosCheckbox: View {
         error: Bool = false,
         checkedLabel: String = "Checked",
         uncheckedLabel: String = "Unchecked",
-        mixedLabel: String = "Mixed"
+        mixedLabel: String = "Mixed",
+        required: Bool = false,
+        requiredLabel: String = KozmosFieldState.requiredLabel
     ) {
         self.init(
             state: checked,
@@ -79,7 +89,9 @@ public struct KozmosCheckbox: View {
             error: error,
             checkedLabel: checkedLabel,
             uncheckedLabel: uncheckedLabel,
-            mixedLabel: mixedLabel
+            mixedLabel: mixedLabel,
+            required: required,
+            requiredLabel: requiredLabel
         )
     }
 
@@ -91,8 +103,12 @@ public struct KozmosCheckbox: View {
         error: Bool,
         checkedLabel: String,
         uncheckedLabel: String,
-        mixedLabel: String
+        mixedLabel: String,
+        required: Bool,
+        requiredLabel: String
     ) {
+        self.required = required
+        self.requiredLabel = requiredLabel
         self._state = state
         self.label = label
         self.description = description
@@ -144,7 +160,8 @@ public struct KozmosCheckbox: View {
                     }
                 }
                 
-                KozmosControlText(label: label, description: description, labelColor: labelColor, disabled: disabled)
+                KozmosControlText(label: label, description: description, labelColor: labelColor, disabled: disabled,
+                                  required: required)
             }
             // A 44pt target, all of it hittable, with a label or without
             // one: a plain button's frame adds nothing without a content
@@ -160,6 +177,9 @@ public struct KozmosCheckbox: View {
         // button, heard as a name and nothing of checked. Mixed is said as
         // its own word, as VoiceOver says a mixed checkbox's.
         .kozmosToggleState(stateWords)
+        // Required, said after the state (GAP-469), as React's
+        // `aria-required` is.
+        .kozmosHint(required ? requiredLabel : "")
         .disabled(disabled)
     }
 
