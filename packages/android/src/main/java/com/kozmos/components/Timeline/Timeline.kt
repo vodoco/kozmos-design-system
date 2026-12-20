@@ -26,7 +26,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import com.kozmos.tokens.KozmosThemeTokens
 
-data class TimelineItem(
+data class KozmosTimelineEntry(
     val time: String,
     val title: String,
     val description: String
@@ -159,3 +159,10 @@ fun KozmosTimelineDescription(
         modifier = modifier
     )
 }
+
+// The names before decision 274 (the owner's ruling of 20 Dec 2026): every
+// public type takes the Kozmos prefix. Kept for one minor release.
+
+/** `KozmosTimelineItem` is the item's composable, so the entry is `KozmosTimelineEntry`. */
+@Deprecated("Renamed KozmosTimelineEntry (decision 274)", ReplaceWith("KozmosTimelineEntry"))
+typealias TimelineItem = KozmosTimelineEntry

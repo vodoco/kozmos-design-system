@@ -95,6 +95,44 @@ class KozmosTextFieldStatesTest {
         assertFalse(clear(enabled = true, readOnly = true).enabled)
     }
 
+    /**
+     * GAP-521: the clear is drawn whenever there is a query, as React's and
+     * SwiftUI's are, a caller's [onClear] or none; a press empties the query
+     * through onValueChange, then tells onClear, in React's order.
+     */
+    @Test fun aSearchBarsClearEmptiesTheQueryThenTellsOnClear() {
+        val heard = mutableListOf<String>()
+        paparazzi.live(content = {
+            KozmosMaterialTheme {
+                KozmosSearchBar(value = "Gate", onValueChange = { heard += "value:$it" }, onClear = { heard += "clear" })
+            }
+        }) {
+            frames(2)
+            checkNotNull(read().merged.single { it.description == "Clear search" }.click).invoke()
+            frames(2)
+        }
+        assertEquals(listOf("value:", "clear"), heard)
+
+        val alone = mutableListOf<String>()
+        paparazzi.live(content = {
+            KozmosMaterialTheme { KozmosSearchBar(value = "Gate", onValueChange = { alone += "value:$it" }) }
+        }) {
+            frames(2)
+            val clears = read().merged.filter { it.description == "Clear search" }
+            assertEquals("a query with no onClear draws no clear", 1, clears.size)
+            checkNotNull(clears.single().click).invoke()
+            frames(2)
+        }
+        assertEquals("the clear did not empty the query", listOf("value:"), alone)
+
+        paparazzi.live(content = {
+            KozmosMaterialTheme { KozmosSearchBar(value = "", onValueChange = {}, onClear = {}) }
+        }) {
+            frames(2)
+            assertTrue("an empty bar draws a clear", read().merged.none { it.description == "Clear search" })
+        }
+    }
+
     @Test fun aSearchBarsStates() {
         val disabled = tree { KozmosSearchBar(value = "Gate", onValueChange = {}, enabled = false) }.field()
         assertFalse(disabled.enabled)

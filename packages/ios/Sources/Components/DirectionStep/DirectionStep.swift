@@ -1,6 +1,10 @@
 import SwiftUI
 
-/// Legacy spelling retained as a source-compatible alias of the shared semantic vocabulary.
+/// The direction's name before decision 274 (the owner's ruling of 20 Dec
+/// 2026), React's `DirectionType`: every public type takes the Kozmos prefix,
+/// and the contract's `KozmosDirectionKind` is the direction's. Kept for one
+/// minor release.
+@available(*, deprecated, renamed: "KozmosDirectionKind")
 public typealias DirectionType = KozmosDirectionKind
 
 /// A direction's mark: an SF Symbol, or Pointr's wayfinding artwork by its
@@ -43,17 +47,17 @@ extension KozmosDirectionKind {
 }
 
 public struct KozmosDirectionStep: View {
-    let type: DirectionType
+    let type: KozmosDirectionKind
     let instructionParts: [KozmosInstructionPart]
     var instruction: String { instructionParts.map(\.text).joined() }
     let distance: String?
     let duration: String?
     
-    public init(type: DirectionType, instruction: String, distance: String? = nil, duration: String? = nil) {
+    public init(type: KozmosDirectionKind, instruction: String, distance: String? = nil, duration: String? = nil) {
         self.init(type: type, instruction: [KozmosInstructionPart(text: instruction)], distance: distance, duration: duration)
     }
 
-    public init(type: DirectionType, instruction: [KozmosInstructionPart], distance: String? = nil, duration: String? = nil) {
+    public init(type: KozmosDirectionKind, instruction: [KozmosInstructionPart], distance: String? = nil, duration: String? = nil) {
         self.type = type
         self.instructionParts = instruction
         self.distance = distance

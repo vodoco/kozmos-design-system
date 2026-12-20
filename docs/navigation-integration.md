@@ -19,8 +19,8 @@ signatures.
 | Route alternatives             | RoutePreviewPanel                  | Unique stable route IDs, exactly one selected available route before Continue                                |
 | Recovery                       | Dialog or EmptyState               | Host-supplied reason, safe actions and focus restoration; localized web Dialog closeLabel                    |
 
-Native names use the `Kozmos` prefix. The Swift and Kotlin `DirectionType` names remain
-source aliases of `KozmosDirectionKind`; web `DirectionType` aliases `DirectionKind` from
+Native names use the `Kozmos` prefix. The Swift and Kotlin `DirectionType` names are
+deprecated aliases of `KozmosDirectionKind` (decision 274, GAP-513), kept for one minor; web `DirectionType` aliases `DirectionKind` from
 `@kozmos-ds/product-contracts`. Native consumers must rebuild and update exhaustive switches
 for the added cases. This does not promise binary compatibility with an old compiled enum.
 

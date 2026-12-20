@@ -5,7 +5,7 @@ import com.figma.code.connect.Figma
 import com.figma.code.connect.FigmaConnect
 import com.figma.code.connect.FigmaProperty
 import com.figma.code.connect.FigmaType
-import com.kozmos.components.directionstep.DirectionType
+import com.kozmos.contracts.KozmosDirectionKind
 import com.kozmos.components.itinerary.KozmosItinerary
 import com.kozmos.components.itinerary.KozmosItineraryStep
 
@@ -33,7 +33,7 @@ class KozmosManoeuvreCardConnect {
     @Composable
     fun ComponentExample() {
         KozmosManoeuvreCard(
-            type = DirectionType.LiftDown,
+            type = KozmosDirectionKind.LiftDown,
             instruction = instruction,
             expanded = expanded,
             onToggle = {},
@@ -43,7 +43,7 @@ class KozmosManoeuvreCardConnect {
             KozmosItinerary(
                 origin = "Dunkin'",
                 steps = listOf(
-                    KozmosItineraryStep(id = "1", instruction = "Take Elevator down to First Floor", type = DirectionType.LiftDown, isCurrent = true),
+                    KozmosItineraryStep(id = "1", instruction = "Take Elevator down to First Floor", type = KozmosDirectionKind.LiftDown, isCurrent = true),
                 ),
                 destination = "Airport Shuttles",
             )

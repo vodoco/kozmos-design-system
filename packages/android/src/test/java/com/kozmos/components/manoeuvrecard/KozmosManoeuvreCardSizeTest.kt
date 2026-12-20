@@ -29,7 +29,7 @@ import app.cash.paparazzi.DeviceConfig
 import app.cash.paparazzi.Paparazzi
 import com.kozmos.components.DrawnPixels
 import com.kozmos.components.KeptFrames
-import com.kozmos.components.directionstep.DirectionType
+import com.kozmos.contracts.KozmosDirectionKind
 import com.kozmos.components.drawn
 import com.kozmos.components.themeprovider.KozmosMaterialTheme
 import com.kozmos.tokens.KozmosColors
@@ -117,7 +117,7 @@ class KozmosManoeuvreCardSizeTest {
                     }
             ) {
                 KozmosMaterialTheme {
-                    KozmosManoeuvreCard(type = DirectionType.Right, instruction = "H\nH\nH", detail = "D\nD\nD",
+                    KozmosManoeuvreCard(type = KozmosDirectionKind.Right, instruction = "H\nH\nH", detail = "D\nD\nD",
                         expanded = false, onToggle = {}) {}
                 }
             }
@@ -227,11 +227,11 @@ class KozmosManoeuvreCardSizeTest {
                 Box {
                     Column {
                         Row(Modifier.width(360.dp).height(IntrinsicSize.Min).onGloballyPositioned { row = it.boundsInRoot() }) {
-                            KozmosManoeuvreCard(type = DirectionType.Right, instruction = "Turn right", detail = "40 m",
+                            KozmosManoeuvreCard(type = KozmosDirectionKind.Right, instruction = "Turn right", detail = "40 m",
                                 expanded = false, onToggle = {}, modifier = Modifier.weight(1f)) {}
                         }
                         Box(Modifier.width(IntrinsicSize.Max).onGloballyPositioned { wide = it.boundsInRoot() }) {
-                            KozmosManoeuvreCard(type = DirectionType.Right, instruction = "Turn right",
+                            KozmosManoeuvreCard(type = KozmosDirectionKind.Right, instruction = "Turn right",
                                 expanded = false, onToggle = {}) {}
                         }
                     }

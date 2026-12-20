@@ -12,7 +12,7 @@ import androidx.compose.ui.unit.dp
 import app.cash.paparazzi.Paparazzi
 import com.kozmos.components.button.KozmosButton
 import com.kozmos.components.button.KozmosButtonVariant
-import com.kozmos.components.directionstep.DirectionType
+import com.kozmos.contracts.KozmosDirectionKind
 import com.kozmos.components.itinerary.KozmosItinerary
 import com.kozmos.components.itinerary.KozmosItineraryStep
 import com.kozmos.components.manoeuvrecard.KozmosManoeuvreCard
@@ -38,20 +38,20 @@ class KozmosNavigationPartsPaparazziTest {
     val paparazzi = Paparazzi(maxPercentDifference = 0.0)
 
     private val steps = listOf(
-        KozmosItineraryStep("1", "Take Elevator down to First Floor", DirectionType.Straight),
-        KozmosItineraryStep("2", "Take Corridor to Garage B", DirectionType.Straight, isCurrent = true),
-        KozmosItineraryStep("3", "Take Walkway to Terminal B", DirectionType.Right),
-        KozmosItineraryStep("4", "Destination", DirectionType.Destination)
+        KozmosItineraryStep("1", "Take Elevator down to First Floor", KozmosDirectionKind.Straight),
+        KozmosItineraryStep("2", "Take Corridor to Garage B", KozmosDirectionKind.Straight, isCurrent = true),
+        KozmosItineraryStep("3", "Take Walkway to Terminal B", KozmosDirectionKind.Right),
+        KozmosItineraryStep("4", "Destination", KozmosDirectionKind.Destination)
     )
 
     @Test
     fun waypointsPreserveCoincidentSemanticsAndAvoidVisualCollisions() {
         val g = KozmosRouteProgressRailGeometry
         val points = listOf(
-            KozmosRouteProgressWaypoint("end", 1f, DirectionType.Destination, "Destination"),
-            KozmosRouteProgressWaypoint("lift", 0.5f, DirectionType.LiftUp, "Elevator to level 2"),
-            KozmosRouteProgressWaypoint("same", 0.5f, DirectionType.Right, "Turn right"),
-            KozmosRouteProgressWaypoint("start", 0f, DirectionType.Straight, "Entrance")
+            KozmosRouteProgressWaypoint("end", 1f, KozmosDirectionKind.Destination, "Destination"),
+            KozmosRouteProgressWaypoint("lift", 0.5f, KozmosDirectionKind.LiftUp, "Elevator to level 2"),
+            KozmosRouteProgressWaypoint("same", 0.5f, KozmosDirectionKind.Right, "Turn right"),
+            KozmosRouteProgressWaypoint("start", 0f, KozmosDirectionKind.Straight, "Entrance")
         )
         assertEquals(listOf("start", "lift", "same", "end"), g.validWaypoints(points).map { it.id })
         assertEquals(listOf("start", "lift", "end"), g.visibleWaypoints(points, 300.dp, null).map { it.id })
@@ -59,8 +59,8 @@ class KozmosNavigationPartsPaparazziTest {
         assertEquals(emptyList<KozmosRouteProgressWaypoint>(), g.visibleWaypoints(points, 20.dp, null))
         assertEquals(1, g.visibleWaypoints(points, 54.dp, null).size)
         assertEquals(listOf("start", "same", "end"), g.validWaypoints(points + listOf(
-            KozmosRouteProgressWaypoint("lift", 0.1f, DirectionType.Left, "Ambiguous"),
-            KozmosRouteProgressWaypoint("bad", Float.NaN, DirectionType.Left, "Invalid")
+            KozmosRouteProgressWaypoint("lift", 0.1f, KozmosDirectionKind.Left, "Ambiguous"),
+            KozmosRouteProgressWaypoint("bad", Float.NaN, KozmosDirectionKind.Left, "Invalid")
         )).map { it.id })
     }
 
@@ -96,7 +96,7 @@ class KozmosNavigationPartsPaparazziTest {
             KozmosMaterialTheme {
                 Box(modifier = Modifier.padding(24.dp).width(360.dp)) {
                     KozmosManoeuvreCard(
-                        type = DirectionType.Straight,
+                        type = KozmosDirectionKind.Straight,
                         instruction = "Take Elevator down to First Floor",
                         detail = "58 m · Second Floor",
                         expanded = false,
@@ -114,7 +114,7 @@ class KozmosNavigationPartsPaparazziTest {
             KozmosMaterialTheme {
                 Box(modifier = Modifier.padding(24.dp).width(360.dp)) {
                     KozmosManoeuvreCard(
-                        type = DirectionType.Straight,
+                        type = KozmosDirectionKind.Straight,
                         instruction = "Take Corridor to Garage B",
                         expanded = true,
                         onToggle = {}
@@ -132,8 +132,8 @@ class KozmosNavigationPartsPaparazziTest {
         paparazzi.snapshot {
             KozmosMaterialTheme {
                 Column(modifier = Modifier.padding(24.dp).width(360.dp)) {
-                    KozmosRouteProgressRail(progress = 0.5f, type = DirectionType.Left, label = "Step 2 of 4")
-                    KozmosRouteProgressRail(progress = 0.84f, type = DirectionType.Destination, label = "Step 4 of 4", modifier = Modifier.padding(top = 16.dp))
+                    KozmosRouteProgressRail(progress = 0.5f, type = KozmosDirectionKind.Left, label = "Step 2 of 4")
+                    KozmosRouteProgressRail(progress = 0.84f, type = KozmosDirectionKind.Destination, label = "Step 4 of 4", modifier = Modifier.padding(top = 16.dp))
                     KozmosRouteSummary(
                         destination = "Airport Shuttles",
                         durationText = "4 min",
@@ -141,7 +141,7 @@ class KozmosNavigationPartsPaparazziTest {
                         arrivalText = "Arrive 12:58",
                         onEndRoute = {},
                         modifier = Modifier.padding(top = 24.dp),
-                        progress = { KozmosRouteProgressRail(progress = 0.16f, type = DirectionType.Straight, label = "Step 1 of 4") }
+                        progress = { KozmosRouteProgressRail(progress = 0.16f, type = KozmosDirectionKind.Straight, label = "Step 1 of 4") }
                     )
                 }
             }
@@ -175,7 +175,7 @@ class KozmosNavigationPartsPaparazziTest {
                                         KozmosButton(onClick = {}) { Text("Next") }
                                     }
                                 ) {
-                                    KozmosRouteProgressRail(progress = 0f, type = DirectionType.Straight, label = "Step 1 of 4")
+                                    KozmosRouteProgressRail(progress = 0f, type = KozmosDirectionKind.Straight, label = "Step 1 of 4")
                                 }
                             }
                         }

@@ -39,7 +39,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.kozmos.components.directionstep.DirectionType
+import com.kozmos.contracts.KozmosDirectionKind
 import com.kozmos.components.directionstep.icon
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.tokens.KozmosDimensions
@@ -50,7 +50,7 @@ import com.kozmos.components.progress.KozmosProgressPositionMode
 import com.kozmos.components.progress.KozmosProgressMotion
 
 /** A host-owned transition positioned on the same basis as route progress. */
-data class KozmosRouteProgressWaypoint(val id: String, val position: Float, val type: DirectionType, val label: String)
+data class KozmosRouteProgressWaypoint(val id: String, val position: Float, val type: KozmosDirectionKind, val label: String)
 
 /**
  * Who the route form's marker shows (decision 237): the walking figure, whose
@@ -200,7 +200,7 @@ object KozmosRouteProgressRailGeometry {
 @Composable
 fun KozmosRouteProgressRail(
     progress: Float,
-    type: DirectionType,
+    type: KozmosDirectionKind,
     label: String,
     modifier: Modifier = Modifier
 ) = KozmosRouteProgressRail(progress, type, label, modifier, valueText = null)
@@ -226,7 +226,7 @@ fun KozmosRouteProgressRail(
 @Composable
 fun KozmosRouteProgressRail(
     progress: Float?,
-    type: DirectionType,
+    type: KozmosDirectionKind,
     label: String,
     modifier: Modifier = Modifier,
     valueText: String? = null,

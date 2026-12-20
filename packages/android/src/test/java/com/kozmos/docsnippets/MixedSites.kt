@@ -13,7 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.kozmos.components.tree.KozmosTree
 import com.kozmos.components.tree.KozmosTreeCheckRule
-import com.kozmos.components.tree.TreeNode
+import com.kozmos.components.tree.KozmosTreeNode
 
 // Independent checks: Acme with one of its sites checked is mixed. Checking
 // it checks every site; unchecking it unchecks them.
@@ -22,15 +22,15 @@ fun MixedSites() {
     var checked by remember { mutableStateOf(setOf("acme-hq")) }
     KozmosTree(
         data = listOf(
-            TreeNode(
+            KozmosTreeNode(
                 id = "acme",
                 name = "Acme",
                 children = listOf(
-                    TreeNode(id = "acme-hq", name = "Acme HQ"),
-                    TreeNode(id = "acme-lab", name = "Acme Lab")
+                    KozmosTreeNode(id = "acme-hq", name = "Acme HQ"),
+                    KozmosTreeNode(id = "acme-lab", name = "Acme Lab")
                 )
             ),
-            TreeNode(id = "initech", name = "Initech")
+            KozmosTreeNode(id = "initech", name = "Initech")
         ),
         modifier = Modifier.height(240.dp),
         selectedIds = checked,

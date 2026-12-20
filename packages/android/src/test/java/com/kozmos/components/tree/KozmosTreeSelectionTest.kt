@@ -49,9 +49,9 @@ class KozmosTreeSelectionTest {
     @get:Rule val paparazzi = semanticsPaparazzi()
 
     private val data = listOf(
-        TreeNode("b1", "B1", listOf(TreeNode("l0", "L0"), TreeNode("l1", "L1"), TreeNode("l2", "L2"))),
-        TreeNode("p", "P"),
-        TreeNode("q", "Q")
+        KozmosTreeNode("b1", "B1", listOf(KozmosTreeNode("l0", "L0"), KozmosTreeNode("l1", "L1"), KozmosTreeNode("l2", "L2"))),
+        KozmosTreeNode("p", "P"),
+        KozmosTreeNode("q", "Q")
     )
 
     private var selected by mutableStateOf(emptySet<String>())
@@ -59,9 +59,9 @@ class KozmosTreeSelectionTest {
     private var changes = 0
 
     private fun tree(
-        data: List<TreeNode> = this.data,
+        data: List<KozmosTreeNode> = this.data,
         mode: KozmosTreeSelectionMode = KozmosTreeSelectionMode.Multiple,
-        menu: ((TreeNode) -> KozmosMenuContent)? = null,
+        menu: ((KozmosTreeNode) -> KozmosMenuContent)? = null,
         menuState: KozmosContextMenuState = KozmosContextMenuState(),
         expanded: Set<String> = setOf("b1"),
         list: LazyListState? = null,
@@ -148,8 +148,8 @@ class KozmosTreeSelectionTest {
     @Test fun rangesAndCtrlASkipSectionHeadings() {
         selected = emptySet()
         val sectioned = listOf(
-            TreeNode("poi", "POI", listOf(TreeNode("cafe", "Café"), TreeNode("gate", "Gate")), count = 2, section = true),
-            TreeNode("structural", "Structural", listOf(TreeNode("wall", "Wall")), count = 1, section = true)
+            KozmosTreeNode("poi", "POI", listOf(KozmosTreeNode("cafe", "Café"), KozmosTreeNode("gate", "Gate")), count = 2, section = true),
+            KozmosTreeNode("structural", "Structural", listOf(KozmosTreeNode("wall", "Wall")), count = 1, section = true)
         )
         paparazzi.live(content = tree(data = sectioned)) {
             frames(2)
@@ -167,7 +167,7 @@ class KozmosTreeSelectionTest {
         selected = setOf("l0")
         val asked = mutableListOf<String>()
         val state = KozmosContextMenuState()
-        val menu = { node: TreeNode ->
+        val menu = { node: KozmosTreeNode ->
             asked += node.id
             KozmosMenuContent(items = listOf(KozmosMenuItem(text = "Rename ${node.name}")))
         }
@@ -188,7 +188,7 @@ class KozmosTreeSelectionTest {
         selected = emptySet()
         val asked = mutableListOf<String>()
         val state = KozmosContextMenuState()
-        val menu = { node: TreeNode ->
+        val menu = { node: KozmosTreeNode ->
             asked += node.id
             KozmosMenuContent(items = listOf(KozmosMenuItem(text = "Rename")))
         }
@@ -222,7 +222,7 @@ class KozmosTreeSelectionTest {
         selected = emptySet()
         val asked = mutableListOf<String>()
         val state = KozmosContextMenuState()
-        val menu = { node: TreeNode ->
+        val menu = { node: KozmosTreeNode ->
             asked += node.id
             KozmosMenuContent(items = listOf(KozmosMenuItem(text = "Rename")))
         }
@@ -246,8 +246,8 @@ class KozmosTreeSelectionTest {
     @Test fun aDisabledRowTakesNoPressAndFocusAndRangesPassOverIt() {
         selected = emptySet()
         val data = listOf(
-            TreeNode("b1", "B1", listOf(TreeNode("l0", "L0"), TreeNode("l1", "L1", disabled = true), TreeNode("l2", "L2"))),
-            TreeNode("p", "P")
+            KozmosTreeNode("b1", "B1", listOf(KozmosTreeNode("l0", "L0"), KozmosTreeNode("l1", "L1", disabled = true), KozmosTreeNode("l2", "L2"))),
+            KozmosTreeNode("p", "P")
         )
         paparazzi.live(content = tree(data = data)) {
             frames(2)
@@ -272,10 +272,10 @@ class KozmosTreeSelectionTest {
         val state = KozmosContextMenuState()
         var shownOpen = false
         val data = listOf(
-            TreeNode("b1", "B1", listOf(TreeNode("l0", "L0"), TreeNode("l1", "L1", disabled = true))),
-            TreeNode("p", "P")
+            KozmosTreeNode("b1", "B1", listOf(KozmosTreeNode("l0", "L0"), KozmosTreeNode("l1", "L1", disabled = true))),
+            KozmosTreeNode("p", "P")
         )
-        val menu = { node: TreeNode ->
+        val menu = { node: KozmosTreeNode ->
             asked += node.id
             KozmosMenuContent(items = listOf(KozmosMenuItem(text = "Rename")))
         }
@@ -335,9 +335,9 @@ class KozmosTreeSelectionTest {
     @Test fun ctrlASelectsOnlyTheVisibleEnabledRows() {
         selected = emptySet()
         val data = listOf(
-            TreeNode("b1", "B1", listOf(TreeNode("l0", "L0"))),
-            TreeNode("p", "P", disabled = true),
-            TreeNode("q", "Q")
+            KozmosTreeNode("b1", "B1", listOf(KozmosTreeNode("l0", "L0"))),
+            KozmosTreeNode("p", "P", disabled = true),
+            KozmosTreeNode("q", "Q")
         )
         paparazzi.live(content = tree(data = data, expanded = emptySet())) {
             frames(2)
@@ -351,9 +351,9 @@ class KozmosTreeSelectionTest {
     @Test fun starOpensEverySiblingThatHasChildren() {
         selected = emptySet()
         val data = listOf(
-            TreeNode("a", "A", listOf(TreeNode("a0", "A0"))),
-            TreeNode("b", "B", listOf(TreeNode("b0", "B0"))),
-            TreeNode("c", "C")
+            KozmosTreeNode("a", "A", listOf(KozmosTreeNode("a0", "A0"))),
+            KozmosTreeNode("b", "B", listOf(KozmosTreeNode("b0", "B0"))),
+            KozmosTreeNode("c", "C")
         )
         paparazzi.live(content = tree(data = data, expanded = emptySet())) {
             frames(2)
@@ -377,7 +377,7 @@ class KozmosTreeSelectionTest {
 
     private fun pages(density: KozmosTreeDensity, page: Int) {
         selected = emptySet()
-        val data = List(100) { TreeNode("r$it", "Row $it") }
+        val data = List(100) { KozmosTreeNode("r$it", "Row $it") }
         paparazzi.live(content = tree(data = data, expanded = emptySet(), height = 300, density = density)) {
             frames(2)
             row("Row 0").requestFocus!!.invoke()
@@ -410,7 +410,7 @@ class KozmosTreeSelectionTest {
     @Test fun aKeyThatMatchesNoRowGoesOnToTheHost() {
         selected = emptySet()
         val reached = mutableListOf<Key>()
-        val data = listOf("Alpha", "Pine").map { TreeNode(it.lowercase(), it) }
+        val data = listOf("Alpha", "Pine").map { KozmosTreeNode(it.lowercase(), it) }
         val inner = tree(data = data, expanded = emptySet())
         paparazzi.live(content = {
             Box(Modifier.onKeyEvent { if (it.type == KeyEventType.KeyDown) reached += it.key; false }) { inner() }
@@ -445,7 +445,7 @@ class KozmosTreeSelectionTest {
 
     @Test fun typingTheSameLetterAgainCyclesThroughTheMatches() {
         selected = emptySet()
-        val data = listOf("Alpha", "Pine", "Park", "Plaza", "Quay").map { TreeNode(it.lowercase(), it) }
+        val data = listOf("Alpha", "Pine", "Park", "Plaza", "Quay").map { KozmosTreeNode(it.lowercase(), it) }
         paparazzi.live(content = tree(data = data, expanded = emptySet())) {
             frames(2)
             row("Alpha").requestFocus!!.invoke()
@@ -465,7 +465,7 @@ class KozmosTreeSelectionTest {
 
     @Test fun typeAheadNeverTakesPlusMinusStarOrACommandKey() {
         selected = emptySet()
-        val data = listOf("Alpha", "-Minus", "+Plus", "Pine").map { TreeNode(it.lowercase(), it) }
+        val data = listOf("Alpha", "-Minus", "+Plus", "Pine").map { KozmosTreeNode(it.lowercase(), it) }
         paparazzi.live(content = tree(data = data, expanded = emptySet())) {
             frames(2)
             row("Alpha").requestFocus!!.invoke()

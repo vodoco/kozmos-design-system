@@ -46,7 +46,9 @@ import androidx.compose.ui.draw.alpha
 
 /**
  * The SDK's search row: a magnifier, the query, and a clear once there is
- * one.
+ * one. The clear empties the query through [onValueChange], then calls
+ * [onClear], as React's does (GAP-521): a caller who needs nothing more
+ * passes no [onClear].
  *
  * Not [enabled], the query takes no typing and is drawn in foreground/400,
  * and its clear is drawn at half and takes no press, as React's disabled
@@ -202,12 +204,15 @@ fun KozmosSearchBar(
                     }
                 }
             )
-            if (value.isNotEmpty() && onClear != null) {
+            if (value.isNotEmpty()) {
                 // A 24 grey circle to see; the 44 button around it to hit.
+                // Drawn whenever there is a query, as React's and SwiftUI's
+                // are (GAP-521): it empties the query, then tells [onClear].
                 IconButton(
                     onClick = {
                         trackEvent(com.kozmos.providers.KozmosAnalyticsEvent("SearchBar", "search_cleared"))
-                        onClear()
+                        onValueChange("")
+                        onClear?.invoke()
                     },
                     enabled = clearTakesPress,
                     // Inert, drawn at half, as React's disabled IconButton.
@@ -217,7 +222,8 @@ fun KozmosSearchBar(
                         modifier = Modifier
                             .size(KozmosDimensions.primitivesLayoutSizing300)
                             .clip(CircleShape)
-                            .background(KozmosThemeTokens.primitivesColorsBackground300),
+                            // React's muted fill, background/100 (GAP-521).
+                            .background(KozmosThemeTokens.primitivesColorsBackground100),
                         contentAlignment = Alignment.Center
                     ) {
                         // Pointr's x-close at 14, as the web's (decision 253).

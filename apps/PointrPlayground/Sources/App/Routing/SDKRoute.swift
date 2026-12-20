@@ -113,7 +113,7 @@ enum SDKRoutePresenter {
     /// its means when the SDK does — lift, escalator, stairs — and shows the
     /// direction of travel otherwise; an inter-building or same-level
     /// transition is a transition; turning back is its own arrow.
-    static func directionType(forMessageType messageType: Int, transitionSubType: String? = nil) -> DirectionType {
+    static func directionType(forMessageType messageType: Int, transitionSubType: String? = nil) -> KozmosDirectionKind {
         switch messageType {
         case 3, 6: return .left            // turn left, slightly left
         case 4, 7: return .right           // turn right, slightly right
@@ -130,7 +130,7 @@ enum SDKRoutePresenter {
     /// elevator and wheelchair-lift are lifts; escalator is an escalator;
     /// stairs, staircase and interior-step are stairs; the rest — ramp,
     /// moving-walkway, raise-… — show the direction alone.
-    static func levelChange(_ subType: String?, up: Bool) -> DirectionType {
+    static func levelChange(_ subType: String?, up: Bool) -> KozmosDirectionKind {
         switch subType?.lowercased() {
         case "elevator", "wheelchair-lift": return up ? .liftUp : .liftDown
         case "escalator": return up ? .escalatorUp : .escalatorDown

@@ -1,6 +1,6 @@
 package com.kozmos.components.navigation
 
-import com.kozmos.components.directionstep.DirectionType
+import com.kozmos.contracts.KozmosDirectionKind
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import com.kozmos.components.routeprogressrail.KozmosRouteProgressRail
 import com.kozmos.components.routeprogressrail.KozmosRouteProgressWaypoint
@@ -82,7 +82,7 @@ class KozmosNavigationSafetySemanticsTest {
 
     @Test fun unknownRailDoesNotAnnounceZeroAndAcceptsLocalizedDescription() {
         val tree = paparazzi.readSemantics { KozmosMaterialTheme {
-            KozmosRouteProgressRail(null, DirectionType.Left, "Journey", valueText = "Position unbekannt")
+            KozmosRouteProgressRail(null, KozmosDirectionKind.Left, "Journey", valueText = "Position unbekannt")
         } }
         val rail = tree.named("Journey")
         assertEquals(ProgressBarRangeInfo.Indeterminate, rail.progressRange)
@@ -91,16 +91,16 @@ class KozmosNavigationSafetySemanticsTest {
 
     @Test fun coincidentWaypointsKeepEveryLocalizedDescription() {
         val tree = paparazzi.readSemantics { KozmosMaterialTheme {
-            KozmosRouteProgressRail(null, DirectionType.Left, "Journey", waypoints = listOf(
-                KozmosRouteProgressWaypoint("a", 0.5f, DirectionType.Left, "Gallery entrance"),
-                KozmosRouteProgressWaypoint("b", 0.5f, DirectionType.Right, "Turn right into gallery")
+            KozmosRouteProgressRail(null, KozmosDirectionKind.Left, "Journey", waypoints = listOf(
+                KozmosRouteProgressWaypoint("a", 0.5f, KozmosDirectionKind.Left, "Gallery entrance"),
+                KozmosRouteProgressWaypoint("b", 0.5f, KozmosDirectionKind.Right, "Turn right into gallery")
             ))
         } }
         assertNotNull(tree.named("Journey; Gallery entrance; Turn right into gallery"))
     }
 
     @Test fun itineraryMetricsAreVisibleAndReadWithTheStep() {
-        val step = KozmosItineraryStep("a", "Turn left", DirectionType.Left, duration = "0 min")
+        val step = KozmosItineraryStep("a", "Turn left", KozmosDirectionKind.Left, duration = "0 min")
         assertEquals("0 min", step.copy(isCurrent = true).duration)
         assertNotEquals(step, step.copy(duration = "1 min"))
         val tree = paparazzi.readSemantics { KozmosMaterialTheme { KozmosItinerary("A", listOf(step), "B") } }
@@ -110,7 +110,7 @@ class KozmosNavigationSafetySemanticsTest {
 
     @Test fun durationOnlyHasNoOrphanSeparator() {
         val tree = paparazzi.readSemantics {
-            KozmosMaterialTheme { KozmosDirectionStep(DirectionType.Left, "Turn left", duration = "0 min") }
+            KozmosMaterialTheme { KozmosDirectionStep(KozmosDirectionKind.Left, "Turn left", duration = "0 min") }
         }
         assertTrue(tree.unmerged.flatMap { it.texts }.contains("0 min"))
         assertFalse(tree.unmerged.flatMap { it.texts }.any { it.trim().startsWith("•") })
@@ -152,8 +152,8 @@ class KozmosNavigationSafetySemanticsTest {
     @Test fun multipleCurrentStepsAreNotChosen() {
         val tree = paparazzi.readSemantics { KozmosMaterialTheme {
             KozmosItinerary("A", listOf(
-                KozmosItineraryStep("a", "Left", DirectionType.Left, isCurrent = true),
-                KozmosItineraryStep("b", "Right", DirectionType.Right, isCurrent = true)
+                KozmosItineraryStep("a", "Left", KozmosDirectionKind.Left, isCurrent = true),
+                KozmosItineraryStep("b", "Right", KozmosDirectionKind.Right, isCurrent = true)
             ), "B")
         } }
         assertFalse(tree.named("Left").selected == true)

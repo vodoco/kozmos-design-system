@@ -4,7 +4,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
-import com.kozmos.components.directionstep.DirectionType
+import com.kozmos.contracts.KozmosDirectionKind
 import com.kozmos.components.itinerary.KozmosItinerary
 import com.kozmos.components.itinerary.KozmosItineraryStep
 import com.kozmos.components.readSemantics
@@ -26,7 +26,7 @@ class ItineraryReleasedOrderTest {
     @get:Rule
     val paparazzi = semanticsPaparazzi()
 
-    private val steps = listOf(KozmosItineraryStep("1", "Rechts abbiegen", DirectionType.Right))
+    private val steps = listOf(KozmosItineraryStep("1", "Rechts abbiegen", KozmosDirectionKind.Right))
 
     /** 0.9.0's seven parameters by position, and its three required ones alone. */
     @Test

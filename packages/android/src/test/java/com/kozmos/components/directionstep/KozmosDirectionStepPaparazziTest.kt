@@ -8,6 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.cash.paparazzi.Paparazzi
 import com.kozmos.components.themeprovider.KozmosMaterialTheme
+import com.kozmos.contracts.KozmosDirectionKind
 import org.junit.Rule
 import org.junit.Test
 
@@ -20,7 +21,7 @@ class KozmosDirectionStepPaparazziTest {
     @get:Rule
     val paparazzi = Paparazzi(maxPercentDifference = 0.0)
 
-    private fun column(types: List<DirectionType>) = @androidx.compose.runtime.Composable {
+    private fun column(types: List<KozmosDirectionKind>) = @androidx.compose.runtime.Composable {
         KozmosMaterialTheme {
             Column(modifier = Modifier.padding(16.dp).width(360.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 types.forEach { type -> KozmosDirectionStep(type = type, instruction = type.name) }
@@ -30,16 +31,16 @@ class KozmosDirectionStepPaparazziTest {
 
     @Test
     fun theTurnsAndTheLifts() {
-        paparazzi.snapshot(composable = column(DirectionType.values().take(7)))
+        paparazzi.snapshot(composable = column(KozmosDirectionKind.values().take(7)))
     }
 
     @Test
     fun theEscalatorsStairsLevelsAndTheRest() {
-        paparazzi.snapshot(composable = column(DirectionType.values().drop(7).take(7)))
+        paparazzi.snapshot(composable = column(KozmosDirectionKind.values().drop(7).take(7)))
     }
 
     @Test
     fun walkingEntriesAndRamps() {
-        paparazzi.snapshot(composable = column(DirectionType.values().drop(14)))
+        paparazzi.snapshot(composable = column(KozmosDirectionKind.values().drop(14)))
     }
 }

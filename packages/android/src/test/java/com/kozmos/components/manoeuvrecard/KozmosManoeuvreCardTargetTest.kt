@@ -24,7 +24,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.kozmos.components.LiveSemantics
-import com.kozmos.components.directionstep.DirectionType
+import com.kozmos.contracts.KozmosDirectionKind
 import com.kozmos.components.live
 import com.kozmos.components.readSemantics
 import com.kozmos.components.semanticsPaparazzi
@@ -63,7 +63,7 @@ class KozmosManoeuvreCardTargetTest {
         KozmosMaterialTheme {
             CompositionLocalProvider(LocalIndication provides UnpaintedIndication) {
                 Box(Modifier.padding(24.dp).width(320.dp)) {
-                    KozmosManoeuvreCard(DirectionType.Straight, "Continue ahead", expanded, onToggle, appearance) { itinerary() }
+                    KozmosManoeuvreCard(KozmosDirectionKind.Straight, "Continue ahead", expanded, onToggle, appearance) { itinerary() }
                 }
             }
         }

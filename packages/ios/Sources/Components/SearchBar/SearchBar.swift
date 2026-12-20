@@ -106,11 +106,13 @@ public struct KozmosSearchBar<Trailing: View>: View {
                     onClear?()
                 }) {
                     // A 24 grey circle to see; the 44 button around it to hit.
-                    // Pointr's x-close at 14, as the web's (decision 253).
+                    // Pointr's x-close at 14, as the web's (decision 253), in
+                    // React's muted pair: the muted fill, background/100, and
+                    // the muted foreground, foreground/400 (GAP-521).
                     KozmosCloseMark(size: 14)
                         .foregroundColor(KozmosColors.primitivesColorsForeground400)
                         .frame(width: KozmosDimensions.primitivesLayoutSizing300, height: KozmosDimensions.primitivesLayoutSizing300)
-                        .background(Circle().fill(KozmosColors.primitivesColorsBackground300))
+                        .background(Circle().fill(KozmosColors.primitivesColorsBackground100))
                         .frame(width: 44, height: 44)
                         .contentShape(Rectangle())
                 }

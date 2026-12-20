@@ -16,6 +16,10 @@ Renders a semantic heading using the Kozmos level-based type scale.
 
 <Controls />
 
+## Colour
+
+`color` takes Text's colours: `default`, `muted`, `primary`, `destructive` and `white`. SwiftUI's `KozmosHeading(_:level:size:tone:)` and Compose's `KozmosHeading(tone = …)` take KozmosText's tones for them (decision 269), as SwiftUI's `KozmosText` does: `.default`, `.muted`, `.brand` for `primary`, `.danger` for `destructive` and `.onEmphasis` for `white`, the theme foreground on a theme fill. Compose's `KozmosText` takes `weight`, a `FontWeight`, as React's Text takes `weight`.
+
 ## Display size
 
 `size="display"` draws a heading at the one display size, 48 on 54 lines, bold (decision 203, GAP-272), for a marketing-style headline such as Pointr Cloud's sign-in hero; `level` stays its rank. It is above Heading 1's 36, from the display type tokens (`--semantics-typography-display-size`, `-line-height`, `-weight` and `-letter-spacing`), in rem, so it follows the reader's text size. SwiftUI's `KozmosHeading(_:level:size: .display)` grows with Dynamic Type along the large title's curve, as Heading 1 does, its wrapped lines SF Pro's own 57.3pt apart (SwiftUI sets none tighter than the font's), and Compose's `KozmosHeading(size = KozmosHeadingSize.Display)` is in sp. Figma's text style is Heading / Display.

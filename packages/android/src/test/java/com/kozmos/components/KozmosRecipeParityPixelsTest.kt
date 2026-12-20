@@ -21,11 +21,11 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import com.kozmos.components.badge.BadgeVariant
+import com.kozmos.components.badge.KozmosBadgeVariant
 import com.kozmos.components.badge.KozmosBadge
-import com.kozmos.components.chip.ChipVariant
+import com.kozmos.components.chip.KozmosChipVariant
 import com.kozmos.components.chip.KozmosChip
-import com.kozmos.components.counter.CounterTone
+import com.kozmos.components.counter.KozmosCounterTone
 import com.kozmos.components.counter.KozmosCounter
 import com.kozmos.components.icon.KozmosIcon
 import com.kozmos.components.icon.KozmosIconColor
@@ -199,9 +199,9 @@ class KozmosRecipeParityPixelsTest {
         cases += Case("Tag destructive", "Blocked", 4f, fill, ink)
         KozmosTag(text = "Blocked", variant = KozmosTagVariant.Destructive, modifier = Modifier.testTag("Tag destructive"))
         cases += Case("Badge destructive", "Closed", 6f, fill, ink)
-        KozmosBadge(text = "Closed", variant = BadgeVariant.Destructive, modifier = Modifier.testTag("Badge destructive"))
+        KozmosBadge(text = "Closed", variant = KozmosBadgeVariant.Destructive, modifier = Modifier.testTag("Badge destructive"))
         cases += Case("Counter destructive", "128", 3f, fill, ink)
-        KozmosCounter(text = "128", tone = CounterTone.Destructive, modifier = Modifier.testTag("Counter destructive"))
+        KozmosCounter(text = "128", tone = KozmosCounterTone.Destructive, modifier = Modifier.testTag("Counter destructive"))
     }
 
     /**
@@ -213,10 +213,10 @@ class KozmosRecipeParityPixelsTest {
     @Test fun badgeSecondaryAndOutlineAreReactsInBothThemes() = check { cases ->
         val ink = KozmosThemeTokens.primitivesColorsForeground0.toArgb()
         cases += Case("Badge secondary", "Draft", 6f, KozmosThemeTokens.primitivesColorsBackground200.toArgb(), ink)
-        KozmosBadge(text = "Draft", variant = BadgeVariant.Secondary, modifier = Modifier.testTag("Badge secondary"))
+        KozmosBadge(text = "Draft", variant = KozmosBadgeVariant.Secondary, modifier = Modifier.testTag("Badge secondary"))
         cases += Case("Badge outline", "Optional", 6f, KozmosThemeTokens.primitivesColorsBackground0.toArgb(), ink,
             edge = KozmosThemeTokens.semanticsBorderInput.toArgb())
-        KozmosBadge(text = "Optional", variant = BadgeVariant.Outline, modifier = Modifier.testTag("Badge outline"))
+        KozmosBadge(text = "Optional", variant = KozmosBadgeVariant.Outline, modifier = Modifier.testTag("Badge outline"))
     }
 
     /** Decision 256: Chip destructive, at rest and selected, is React's recipe. */
@@ -227,10 +227,10 @@ class KozmosRecipeParityPixelsTest {
         cases += Case("Chip destructive", "Remove all", 6f, tint.toArgb(),
             KozmosThemeTokens.semanticsEmotionDangerOnsurface.toArgb(),
             edge = danger.copy(alpha = 0.3f).compositeOver(tint).toArgb())
-        KozmosChip(text = "Remove all", variant = ChipVariant.Destructive, modifier = Modifier.testTag("Chip destructive"), onClick = {})
+        KozmosChip(text = "Remove all", variant = KozmosChipVariant.Destructive, modifier = Modifier.testTag("Chip destructive"), onClick = {})
         cases += Case("Chip destructive selected", "Remove some", 6f, danger.toArgb(),
             KozmosThemeTokens.primitivesColorsForeground1000.toArgb(), edge = danger.toArgb())
-        KozmosChip(text = "Remove some", variant = ChipVariant.Destructive, selected = true,
+        KozmosChip(text = "Remove some", variant = KozmosChipVariant.Destructive, selected = true,
             modifier = Modifier.testTag("Chip destructive selected"), onClick = {})
     }
 

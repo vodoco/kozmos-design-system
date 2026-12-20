@@ -2,17 +2,17 @@ import SwiftUI
 import Figma
 
 struct KozmosStackConnect: FigmaConnect {
-    let component = Stack<AnyView>.self
+    let component = KozmosStack<AnyView>.self
     let figmaNodeUrl = "https://figma.com/design/Yj4O8p6Y9h2Sa9zJVoAiVY?node-id=170-1027"
 
     @FigmaEnum(
         "Direction",
         mapping: [
-            "Column": StackDirection.vertical,
-            "Row": StackDirection.horizontal
+            "Column": KozmosStackDirection.vertical,
+            "Row": KozmosStackDirection.horizontal
         ]
     )
-    var direction: StackDirection = .vertical
+    var direction: KozmosStackDirection = .vertical
 
     @FigmaEnum(
         "Gap",
@@ -25,7 +25,7 @@ struct KozmosStackConnect: FigmaConnect {
     var gap: String = "2"
 
     var body: some View {
-        Stack(direction: self.direction, spacing: self.spacing) {
+        KozmosStack(direction: self.direction, spacing: self.spacing) {
             AnyView(Text("Stack item"))
         }
     }

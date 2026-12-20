@@ -20,28 +20,28 @@ struct KozmosDirectionStepConnect: FigmaConnect {
     @FigmaEnum(
         "Type",
         mapping: [
-            "Straight": DirectionType.straight,
-            "Left": DirectionType.left,
-            "Right": DirectionType.right,
-            "Destination": DirectionType.destination,
-            "LiftUp": DirectionType.liftUp,
-            "LiftDown": DirectionType.liftDown,
-            "EscalatorUp": DirectionType.escalatorUp,
-            "EscalatorDown": DirectionType.escalatorDown,
-            "StairsUp": DirectionType.stairsUp,
-            "StairsDown": DirectionType.stairsDown,
-            "LevelUp": DirectionType.levelUp,
-            "LevelDown": DirectionType.levelDown,
-            "Transition": DirectionType.transition,
-            "TurnBack": DirectionType.turnBack,
-            "Walking": DirectionType.walking,
-            "Enter": DirectionType.enter,
-            "Exit": DirectionType.exit,
-            "RampUp": DirectionType.rampUp,
-            "RampDown": DirectionType.rampDown
+            "Straight": KozmosDirectionKind.straight,
+            "Left": KozmosDirectionKind.left,
+            "Right": KozmosDirectionKind.right,
+            "Destination": KozmosDirectionKind.destination,
+            "LiftUp": KozmosDirectionKind.liftUp,
+            "LiftDown": KozmosDirectionKind.liftDown,
+            "EscalatorUp": KozmosDirectionKind.escalatorUp,
+            "EscalatorDown": KozmosDirectionKind.escalatorDown,
+            "StairsUp": KozmosDirectionKind.stairsUp,
+            "StairsDown": KozmosDirectionKind.stairsDown,
+            "LevelUp": KozmosDirectionKind.levelUp,
+            "LevelDown": KozmosDirectionKind.levelDown,
+            "Transition": KozmosDirectionKind.transition,
+            "TurnBack": KozmosDirectionKind.turnBack,
+            "Walking": KozmosDirectionKind.walking,
+            "Enter": KozmosDirectionKind.enter,
+            "Exit": KozmosDirectionKind.exit,
+            "RampUp": KozmosDirectionKind.rampUp,
+            "RampDown": KozmosDirectionKind.rampDown
         ]
     )
-    var type: DirectionType = .straight
+    var type: KozmosDirectionKind = .straight
 
     var body: some View {
         KozmosDirectionStep(

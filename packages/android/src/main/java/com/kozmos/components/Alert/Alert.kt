@@ -30,15 +30,18 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.kozmos.tokens.KozmosThemeTokens
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import com.kozmos.components.heading.KozmosHeadingLevel
 
-enum class AlertStatus {
+enum class KozmosAlertStatus {
     Default, Info, Success, Warning, Error
 }
 
 @Composable
 fun KozmosAlert(
     modifier: Modifier = Modifier,
-    status: AlertStatus = AlertStatus.Default,
+    status: KozmosAlertStatus = KozmosAlertStatus.Default,
     content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit
 ) {
     val borderColor = alertBorderColor(status)
@@ -83,8 +86,8 @@ internal fun centredWithinLine(line: Int) = Alignment.Vertical { size, space ->
     if (room * 2 < line) room / 2 else 0
 }
 
-/** The status of the alert a part is in: [AlertStatus.Default] outside one. */
-internal val LocalKozmosAlertStatus = staticCompositionLocalOf { AlertStatus.Default }
+/** The status of the alert a part is in: [KozmosAlertStatus.Default] outside one. */
+internal val LocalKozmosAlertStatus = staticCompositionLocalOf { KozmosAlertStatus.Default }
 
 /**
  * [status] null, the default, draws the glyph and colour of the alert the
@@ -93,17 +96,17 @@ internal val LocalKozmosAlertStatus = staticCompositionLocalOf { AlertStatus.Def
  */
 @Composable
 fun KozmosAlertIcon(
-    status: AlertStatus? = null,
+    status: KozmosAlertStatus? = null,
     modifier: Modifier = Modifier,
     customIcon: ImageVector? = null
 ) {
     val status = status ?: LocalKozmosAlertStatus.current
     val icon = when (status) {
-        AlertStatus.Default -> Icons.Default.Info
-        AlertStatus.Info -> Icons.Default.Info
-        AlertStatus.Success -> Icons.Default.CheckCircle
-        AlertStatus.Warning -> Icons.Default.Warning
-        AlertStatus.Error -> Icons.Default.Warning
+        KozmosAlertStatus.Default -> Icons.Default.Info
+        KozmosAlertStatus.Info -> Icons.Default.Info
+        KozmosAlertStatus.Success -> Icons.Default.CheckCircle
+        KozmosAlertStatus.Warning -> Icons.Default.Warning
+        KozmosAlertStatus.Error -> Icons.Default.Warning
     }
     Icon(
         imageVector = customIcon ?: icon,
@@ -127,19 +130,26 @@ fun KozmosAlertContent(
  * [color] unspecified, the default, is the colour of the alert the title is
  * in, as Figma draws it: foreground/0 in a default alert. It was
  * foreground/100 in every alert until 2026-10-20.
+ *
+ * [level], React's AlertTitle `level`: null, the default, is React's `none`,
+ * a paragraph, as an alert in a list or a toast is not a region of the
+ * page; any level makes the title a heading to TalkBack (decision 270).
+ * Compose's heading has no rank, so every level reads alike (decision 263).
  */
 @Composable
 fun KozmosAlertTitle(
     title: String,
     modifier: Modifier = Modifier,
-    color: Color = Color.Unspecified
+    color: Color = Color.Unspecified,
+    // Last, so a call by position still compiles.
+    level: KozmosHeadingLevel? = null
 ) {
     Text(
         text = title,
         style = MaterialTheme.typography.titleMedium,
         fontWeight = FontWeight.Bold,
         color = color.takeOrElse { alertForegroundColor(LocalKozmosAlertStatus.current) },
-        modifier = modifier
+        modifier = if (level != null) modifier.semantics { heading() } else modifier
     )
 }
 
@@ -172,12 +182,12 @@ fun KozmosAlertDescription(
  */
 @Composable
 @ReadOnlyComposable
-internal fun alertForegroundColor(status: AlertStatus): Color = when (status) {
-    AlertStatus.Default -> KozmosThemeTokens.primitivesColorsForeground0
-    AlertStatus.Info -> KozmosThemeTokens.semanticsEmotionInformativeText
-    AlertStatus.Success -> KozmosThemeTokens.semanticsEmotionSuccessText
-    AlertStatus.Warning -> KozmosThemeTokens.semanticsEmotionAlertText
-    AlertStatus.Error -> KozmosThemeTokens.semanticsEmotionDangerText
+internal fun alertForegroundColor(status: KozmosAlertStatus): Color = when (status) {
+    KozmosAlertStatus.Default -> KozmosThemeTokens.primitivesColorsForeground0
+    KozmosAlertStatus.Info -> KozmosThemeTokens.semanticsEmotionInformativeText
+    KozmosAlertStatus.Success -> KozmosThemeTokens.semanticsEmotionSuccessText
+    KozmosAlertStatus.Warning -> KozmosThemeTokens.semanticsEmotionAlertText
+    KozmosAlertStatus.Error -> KozmosThemeTokens.semanticsEmotionDangerText
 }
 
 /**
@@ -188,18 +198,24 @@ internal fun alertForegroundColor(status: AlertStatus): Color = when (status) {
  */
 @Composable
 @ReadOnlyComposable
-private fun alertBorderColor(status: AlertStatus): Color = when (status) {
-    AlertStatus.Default -> KozmosThemeTokens.primitivesColorsForeground500
-    AlertStatus.Info -> KozmosThemeTokens.primitivesColorsEmotionalInfo700.copy(alpha = 0.5f)
-    AlertStatus.Success -> KozmosThemeTokens.primitivesColorsEmotionalSuccess800.copy(alpha = 0.5f)
-    AlertStatus.Warning -> KozmosThemeTokens.primitivesColorsEmotionalAlert800.copy(alpha = 0.5f)
-    AlertStatus.Error -> KozmosThemeTokens.primitivesColorsEmotionalDanger600.copy(alpha = 0.5f)
+private fun alertBorderColor(status: KozmosAlertStatus): Color = when (status) {
+    KozmosAlertStatus.Default -> KozmosThemeTokens.primitivesColorsForeground500
+    KozmosAlertStatus.Info -> KozmosThemeTokens.primitivesColorsEmotionalInfo700.copy(alpha = 0.5f)
+    KozmosAlertStatus.Success -> KozmosThemeTokens.primitivesColorsEmotionalSuccess800.copy(alpha = 0.5f)
+    KozmosAlertStatus.Warning -> KozmosThemeTokens.primitivesColorsEmotionalAlert800.copy(alpha = 0.5f)
+    KozmosAlertStatus.Error -> KozmosThemeTokens.primitivesColorsEmotionalDanger600.copy(alpha = 0.5f)
 }
 
 /** The surface for the default alert; none for a status (decision 256). */
 @Composable
 @ReadOnlyComposable
-private fun alertBackgroundColor(status: AlertStatus): Color = when (status) {
-    AlertStatus.Default -> KozmosThemeTokens.semanticsSurface0
+private fun alertBackgroundColor(status: KozmosAlertStatus): Color = when (status) {
+    KozmosAlertStatus.Default -> KozmosThemeTokens.semanticsSurface0
     else -> Color.Transparent
 }
+
+// The names before decision 274 (the owner's ruling of 20 Dec 2026): every
+// public type takes the Kozmos prefix. Kept for one minor release.
+
+@Deprecated("Renamed KozmosAlertStatus (decision 274)", ReplaceWith("KozmosAlertStatus"))
+typealias AlertStatus = KozmosAlertStatus

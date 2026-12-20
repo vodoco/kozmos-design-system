@@ -66,7 +66,7 @@ class KozmosMixedGroupTest {
                     options = labels,
                     selectedIndex = selected,
                     onOptionSelected = onSelected,
-                    size = SegmentedControlSize.Sm,
+                    size = KozmosSegmentedControlSize.Sm,
                     enabled = enabled,
                     mixed = mixed,
                     onResetMixed = onResetMixed

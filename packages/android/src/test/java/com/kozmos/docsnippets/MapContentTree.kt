@@ -17,7 +17,7 @@ import com.kozmos.components.menu.KozmosMenuItem
 import com.kozmos.components.tree.KozmosTree
 import com.kozmos.components.tree.KozmosTreeMetaPlacement
 import com.kozmos.components.tree.KozmosTreeSelectionMode
-import com.kozmos.components.tree.TreeNode
+import com.kozmos.components.tree.KozmosTreeNode
 
 // One lazy list over the visible rows: give the tree a height. Shift+click
 // or Shift+Down selects a range, Ctrl+click toggles a row, and a right click,
@@ -27,22 +27,22 @@ fun MapContentTree() {
     var selected by remember { mutableStateOf(emptySet<String>()) }
     KozmosTree(
         data = listOf(
-            TreeNode(
+            KozmosTreeNode(
                 id = "poi",
                 name = "POI",
                 count = 2,
                 section = true,
                 children = listOf(
-                    TreeNode(id = "cafe", name = "Bean & Leaf Café", meta = "Changes awaiting publish"),
-                    TreeNode(id = "gate", name = "Gate A12")
+                    KozmosTreeNode(id = "cafe", name = "Bean & Leaf Café", meta = "Changes awaiting publish"),
+                    KozmosTreeNode(id = "gate", name = "Gate A12")
                 )
             ),
-            TreeNode(
+            KozmosTreeNode(
                 id = "structural",
                 name = "Structural",
                 count = 1,
                 section = true,
-                children = listOf(TreeNode(id = "wall", name = "North wall"))
+                children = listOf(KozmosTreeNode(id = "wall", name = "North wall"))
             )
         ),
         modifier = Modifier.height(400.dp),

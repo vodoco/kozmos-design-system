@@ -13,10 +13,10 @@ class KozmosChipConnect {
     val label: String = "Chip"
 
     @FigmaProperty(FigmaType.Enum, "Variant")
-    val variant: ChipVariant = Figma.mapping(
-        "Neutral" to ChipVariant.Neutral,
-        "Brand" to ChipVariant.Brand,
-        "Destructive" to ChipVariant.Destructive
+    val variant: KozmosChipVariant = Figma.mapping(
+        "Neutral" to KozmosChipVariant.Neutral,
+        "Brand" to KozmosChipVariant.Brand,
+        "Destructive" to KozmosChipVariant.Destructive
     )
 
     // GAP-170, decision 200: one of Tag's six emotions, deciding the colour
@@ -33,10 +33,10 @@ class KozmosChipConnect {
     )
 
     @FigmaProperty(FigmaType.Enum, "Size")
-    val size: ChipSize = Figma.mapping(
-        "Small" to ChipSize.Sm,
-        "Default" to ChipSize.Default,
-        "Large" to ChipSize.Lg
+    val size: KozmosChipSize = Figma.mapping(
+        "Small" to KozmosChipSize.Sm,
+        "Default" to KozmosChipSize.Default,
+        "Large" to KozmosChipSize.Lg
     )
 
     @FigmaProperty(FigmaType.Enum, "State")

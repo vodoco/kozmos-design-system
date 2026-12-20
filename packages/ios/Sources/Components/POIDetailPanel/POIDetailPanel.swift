@@ -98,6 +98,9 @@ public struct KozmosPOIDetailPanel: View {
     private let readLessLabel: String
     private let tagsLabel: String
     private let loadingLabel: String
+    /// The action strip's name, "Place actions" by default, as React's
+    /// `actionsLabel` names its group (decision 271).
+    private let actionsLabel: String
     private let presentation: Presentation
     private let titleLevel: TitleLevel
     private let onAction: (KozmosPOIAction, String) -> Void
@@ -152,6 +155,7 @@ public struct KozmosPOIDetailPanel: View {
         loadingLabel: String = "Loading",
         hostActionStates: [String: KozmosPOIActionState] = [:],
         onHostAction: ((String, String) -> Void)? = nil,
+        actionsLabel: String = "Place actions",
         /// The product's own content, drawn last in the body, inside the
         /// card's padding and its scroll (GAP-131): a place's QR code on a
         /// desktop or kiosk. None by default.
@@ -170,6 +174,7 @@ public struct KozmosPOIDetailPanel: View {
         self.onSupplementaryAction = onSupplementaryAction
         self.readMoreLabel = readMoreLabel; self.readLessLabel = readLessLabel; self.tagsLabel = tagsLabel
         self.loadingLabel = loadingLabel
+        self.actionsLabel = actionsLabel
         self.hostActionStates = hostActionStates
         self.onHostAction = onHostAction
         let built = content()
@@ -485,6 +490,8 @@ public struct KozmosPOIDetailPanel: View {
             }
             .padding(.horizontal, 16).padding(.vertical, 2)
         }
+        // One group named as React's is (decision 271).
+        .kozmosNamedRegion(actionsLabel)
         .accessibilityIdentifier("poi-actions")
     }
 

@@ -4,7 +4,7 @@
 package com.kozmos.docsnippets
 
 import androidx.compose.runtime.Composable
-import com.kozmos.components.directionstep.DirectionType
+import com.kozmos.contracts.KozmosDirectionKind
 import com.kozmos.components.routeprogressrail.KozmosRouteProgressRail
 import com.kozmos.components.routesummary.KozmosRouteSummary
 
@@ -16,6 +16,6 @@ fun NavigationSummary() {
         distanceText = "201 m",
         arrivalText = "Arrive 12:58",
         onEndRoute = {},
-        progress = { KozmosRouteProgressRail(progress = 0.16f, type = DirectionType.Straight, label = "Step 1 of 4") }
+        progress = { KozmosRouteProgressRail(progress = 0.16f, type = KozmosDirectionKind.Straight, label = "Step 1 of 4") }
     )
 }

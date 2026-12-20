@@ -10,15 +10,15 @@ final class KozmosTreeSelectionTests: XCTestCase {
     /// A level of Map Content: its POI section (one item disabled) and its
     /// Structural section, the level open.
     private static let level = [
-        Node(id: "level", value: "Level 1", children: [
+        KozmosTreeNode(id: "level", value: "Level 1", children: [
             .section("POI", id: "poi", count: "3", children: [
-                Node(id: "cafe", value: "Bean & Leaf Café"),
-                Node(id: "gate", value: "Gate A12", isDisabled: true),
-                Node(id: "desk", value: "Help desk"),
+                KozmosTreeNode(id: "cafe", value: "Bean & Leaf Café"),
+                KozmosTreeNode(id: "gate", value: "Gate A12", isDisabled: true),
+                KozmosTreeNode(id: "desk", value: "Help desk"),
             ]),
             .section("Structural", id: "structural", count: "2", children: [
-                Node(id: "wall", value: "Wall"),
-                Node(id: "door", value: "Door"),
+                KozmosTreeNode(id: "wall", value: "Wall"),
+                KozmosTreeNode(id: "door", value: "Door"),
             ]),
         ]),
     ]
@@ -33,7 +33,7 @@ final class KozmosTreeSelectionTests: XCTestCase {
         XCTAssertEqual(rows.map(\.depth), [0, 1, 1, 1, 1, 1, 1, 1])
         XCTAssertFalse(rows[1].isParent, "a section opens and closes")
         XCTAssertFalse(rows[1].isSelectable, "a section can be selected")
-        let root = KozmosTree.visibleRows([.section("POI", children: [Node(value: "Café")])], expanded: [])
+        let root = KozmosTree.visibleRows([.section("POI", children: [KozmosTreeNode(value: "Café")])], expanded: [])
         XCTAssertEqual(root.map(\.depth), [0, 0], "a section's items are indented")
         XCTAssertEqual(KozmosTree.visibleRows(Self.level, expanded: []).count, 1, "a closed level shows its sections")
     }
@@ -128,8 +128,8 @@ final class KozmosTreeDrawingTests: XCTestCase {
     @MainActor func testOnlyAScreenfulOf13031RowsIsMade() async throws {
         let counts = [("POI", 8_120), ("Interior asset", 3_402), ("Structural", 1_309), ("Virtual", 200)]
         XCTAssertEqual(counts.map(\.1).reduce(0, +), 13_031)
-        let nodes = [Node(id: "level", value: "Level 1", children: counts.map { name, count in
-            .section(name, id: name, count: "\(count)", children: (0..<count).map { Node(id: "\(name)-\($0)", value: "\(name) \($0)") })
+        let nodes = [KozmosTreeNode(id: "level", value: "Level 1", children: counts.map { name, count in
+            .section(name, id: name, count: "\(count)", children: (0..<count).map { KozmosTreeNode(id: "\(name)-\($0)", value: "\(name) \($0)") })
         })]
         XCTAssertEqual(KozmosTree.visibleRows(nodes, expanded: [[0]]).count, 13_036)
 
@@ -155,9 +155,9 @@ final class KozmosTreeDrawingTests: XCTestCase {
     @MainActor func testASelectedRowAndASectionHeadingSaySo() async throws {
         let rows = VStack(spacing: 0) {
             KozmosTreeSectionRow(node: .section("POI", count: "120", children: []), depth: 0, density: .default, bleed: 0)
-            KozmosTreeDividedRow(node: Node(value: "Bean & Leaf Café"), depth: 0, isParent: false, open: false,
+            KozmosTreeDividedRow(node: KozmosTreeNode(value: "Bean & Leaf Café"), depth: 0, isParent: false, open: false,
                                  density: .default, bleed: 0, divided: false, selected: true) {}
-            KozmosTreeDividedRow(node: Node(value: "Help desk"), depth: 0, isParent: false, open: false,
+            KozmosTreeDividedRow(node: KozmosTreeNode(value: "Help desk"), depth: 0, isParent: false, open: false,
                                  density: .default, bleed: 0, divided: false, selected: false) {}
         }
         try await inspectAccessibility(rows, size: CGSize(width: 400, height: 400)) { window in
@@ -180,7 +180,7 @@ final class KozmosTreeDrawingTests: XCTestCase {
     private func nameWidth(_ placement: KozmosTreeMetaPlacement?, _ name: String) async throws -> CGFloat {
         let size = CGSize(width: 260, height: 80)
         let row = KozmosTreeDividedRow(
-            node: Node(value: "Bean & Leaf Café", meta: placement == nil ? nil : "Changes Awaiting Publish"),
+            node: KozmosTreeNode(value: "Bean & Leaf Café", meta: placement == nil ? nil : "Changes Awaiting Publish"),
             depth: 0, isParent: false, open: false, density: .default, bleed: 0, divided: false,
             metaPlacement: placement ?? .inline
         ) {}
@@ -208,7 +208,7 @@ final class KozmosTreeDrawingTests: XCTestCase {
     /// light (decision 173).
     @MainActor func testASelectedRowSitsOnTheHoverFill() async throws {
         let size = CGSize(width: 260, height: 60)
-        let row = KozmosTreeDividedRow(node: Node(value: "Help desk"), depth: 0, isParent: false, open: false,
+        let row = KozmosTreeDividedRow(node: KozmosTreeNode(value: "Help desk"), depth: 0, isParent: false, open: false,
                                        density: .default, bleed: 0, divided: false, selected: true) {}
         let pixels = try await RenderedPixels.render(row.background(Color.white).environment(\.colorScheme, .light), size: size)
         let fill = pixels.color(at: CGPoint(x: 230, y: 22))

@@ -24,6 +24,10 @@ public struct KozmosDialog<Content: View>: View {
     let onPrimaryAction: (() -> Void)?
     let onSecondaryAction: (() -> Void)?
     let size: KozmosDialogSize
+    /// False refuses every dismissal but the dialog's own: a tap on the
+    /// scrim and VoiceOver's escape leave it open, and its close and the
+    /// caller's `isPresented` still close it (decision 273).
+    let dismissible: Bool
     let content: () -> Content
     /// Above the title (decision 195, GAP-214): set by `media(label:bleeds:_:)`.
     var media: AnyView?
@@ -35,6 +39,7 @@ public struct KozmosDialog<Content: View>: View {
         showsCloseButton: Bool = true,
         closeLabel: String = "Close dialog",
         size: KozmosDialogSize = .default,
+        dismissible: Bool = true,
         @ViewBuilder content: @escaping () -> Content
     ) {
         self._isPresented = isPresented
@@ -48,6 +53,7 @@ public struct KozmosDialog<Content: View>: View {
         self.onPrimaryAction = nil
         self.onSecondaryAction = nil
         self.size = size
+        self.dismissible = dismissible
         self.content = content
     }
 
@@ -62,7 +68,8 @@ public struct KozmosDialog<Content: View>: View {
         closeLabel: String = "Close dialog",
         onPrimaryAction: (() -> Void)? = nil,
         onSecondaryAction: (() -> Void)? = nil,
-        size: KozmosDialogSize = .default
+        size: KozmosDialogSize = .default,
+        dismissible: Bool = true
     ) where Content == EmptyView {
         self._isPresented = isPresented
         self.title = title
@@ -75,6 +82,7 @@ public struct KozmosDialog<Content: View>: View {
         self.onPrimaryAction = onPrimaryAction
         self.onSecondaryAction = onSecondaryAction
         self.size = size
+        self.dismissible = dismissible
         self.content = { EmptyView() }
     }
 
@@ -106,7 +114,7 @@ public struct KozmosDialog<Content: View>: View {
                 KozmosColors.semanticsOverlayScrim
                     .edgesIgnoringSafeArea(.all)
                     .onTapGesture {
-                        isPresented = false
+                        if dismissible { isPresented = false }
                     }
 
                 dialogSurface
@@ -117,7 +125,7 @@ public struct KozmosDialog<Content: View>: View {
                     .accessibilityElement(children: .contain)
                     .accessibilityAddTraits(.isModal)
                     .accessibilityAction(.escape) {
-                        withAnimation { isPresented = false }
+                        if dismissible { withAnimation { isPresented = false } }
                     }
                     // Full is the window less 16 each side (decision 202).
                     .padding(size == .full

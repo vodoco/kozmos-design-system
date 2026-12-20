@@ -40,7 +40,7 @@ class KozmosAlertSpacingTest {
 
     @Test
     fun aTitlelessDescriptionHasAsMuchSpaceBelowAsAbove() {
-        for (status in AlertStatus.values()) {
+        for (status in KozmosAlertStatus.values()) {
             val read = measure {
                 KozmosAlert(Modifier.testTag("alert"), status = status) {
                     KozmosAlertIcon(modifier = Modifier.testTag("icon"))

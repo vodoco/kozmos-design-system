@@ -60,7 +60,7 @@ class KozmosContainerCornerTest {
                 KozmosMaterialTheme {
                     Box(Modifier.fillMaxSize().background(page).onGloballyPositioned { rootWidth = it.size.width.toFloat() }) {
                         KozmosAlert(
-                            status = AlertStatus.Info,
+                            status = KozmosAlertStatus.Info,
                             modifier = Modifier.padding(20.dp).width(320.dp).onGloballyPositioned { alert = it.boundsInRoot() }
                         ) { Box(Modifier.height(60.dp)) }
                     }

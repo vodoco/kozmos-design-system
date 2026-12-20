@@ -63,6 +63,7 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
+import com.kozmos.components.kozmosNamedRegion
 
 /**
  * How a screen reader announces a toast, in Notice's words: [Assertive]
@@ -274,6 +275,10 @@ object toast {
  * @param duration Each toast's time unless it gives its own: 5 seconds.
  * @param limit How many show at once: 3.
  * @param closeLabel Each toast's close button: "Dismiss notification".
+ * @param label The toasts' region's name, as React's `label` names its
+ *   ToastViewport (decision 271): "Notifications". React's default ends in
+ *   the hotkey that moves focus to the region, "Notifications (F8)"; Android
+ *   has no such key, so the name has none.
  */
 @Composable
 fun KozmosToaster(
@@ -281,7 +286,8 @@ fun KozmosToaster(
     id: String = "",
     duration: Duration = 5.seconds,
     limit: Int = 3,
-    closeLabel: String = "Dismiss notification"
+    closeLabel: String = "Dismiss notification",
+    label: String = "Notifications"
 ) {
     val token = remember { Any() }
     DisposableEffect(id, token) {
@@ -305,6 +311,9 @@ fun KozmosToaster(
                 .align(Alignment.BottomEnd)
                 .widthIn(max = 420.dp)
                 .padding(KozmosDimensions.primitivesLayoutSpacing200)
+                // Named as React's region is (decision 271), while it holds
+                // a toast: an empty region is no group to walk.
+                .kozmosNamedRegion(if (shown.isEmpty()) null else label)
                 .onFocusChanged { focused = it.hasFocus }
                 .pointerInput(Unit) {
                     awaitPointerEventScope {

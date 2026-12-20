@@ -7,7 +7,7 @@ import SwiftUI
 /// deliberate for a large move — and two easings, standard (ease out and
 /// settle) and emphasised (a small overshoot). `pnpm tokens:motion:check` holds
 /// every number here to the token files.
-public struct CubicBezierToken {
+public struct KozmosCubicBezierToken {
     public let x1: CGFloat
     public let y1: CGFloat
     public let x2: CGFloat
@@ -26,13 +26,18 @@ public struct CubicBezierToken {
     }
 }
 
+/// The name before decision 274 (the owner's ruling of 20 Dec 2026): every
+/// public type takes the Kozmos prefix. Kept for one minor release.
+@available(*, deprecated, renamed: "KozmosCubicBezierToken")
+public typealias CubicBezierToken = KozmosCubicBezierToken
+
 public enum KozmosMotion {
     /// Seconds.
     public static let semanticsMotionDurationQuick: TimeInterval = 0.150
     public static let semanticsMotionDurationStandard: TimeInterval = 0.280
     public static let semanticsMotionDurationDeliberate: TimeInterval = 0.460
-    public static let semanticsMotionEasingStandard = CubicBezierToken(x1: 0.4, y1: 0, x2: 0.2, y2: 1)
-    public static let semanticsMotionEasingEmphasised = CubicBezierToken(x1: 0.34, y1: 1.56, x2: 0.64, y2: 1)
+    public static let semanticsMotionEasingStandard = KozmosCubicBezierToken(x1: 0.4, y1: 0, x2: 0.2, y2: 1)
+    public static let semanticsMotionEasingEmphasised = KozmosCubicBezierToken(x1: 0.34, y1: 1.56, x2: 0.64, y2: 1)
 
     /// The standard curve over the quick, standard and deliberate durations.
     public static var quick: Animation { semanticsMotionEasingStandard.animation(duration: semanticsMotionDurationQuick) }

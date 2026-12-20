@@ -44,7 +44,13 @@ enum class KozmosPopoverSide {
 data class KozmosPopoverContent(
     val title: String,
     val description: String? = null,
-    val side: KozmosPopoverSide = KozmosPopoverSide.Top
+    val side: KozmosPopoverSide = KozmosPopoverSide.Top,
+    /**
+     * False refuses every dismissal but the caller's own (decision 273): back,
+     * which TalkBack's back gesture sends, and a tap
+     * outside leave it open; the caller's state still closes it.
+     */
+    val dismissible: Boolean = true
 )
 
 /**
@@ -56,10 +62,24 @@ fun KozmosPopover(
     isExpanded: Boolean,
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
+    // False: back and a tap outside leave the popover open (decision 273).
+    dismissible: Boolean = true,
     content: @Composable () -> Unit
 ) {
-    KozmosPopoverPopup(isExpanded, onDismissRequest, KozmosPopoverSide.Top, modifier, content)
+    KozmosPopoverPopup(isExpanded, onDismissRequest, KozmosPopoverSide.Top, modifier, dismissible, content)
 }
+
+/**
+ * The signature before `dismissible` (decision 273), kept for a call that
+ * passes the content by position after `modifier`.
+ */
+@Composable
+fun KozmosPopover(
+    isExpanded: Boolean,
+    onDismissRequest: () -> Unit,
+    modifier: Modifier,
+    content: @Composable () -> Unit
+) = KozmosPopover(isExpanded, onDismissRequest, modifier, dismissible = true, content = content)
 
 /**
  * The popover on [side] of its parent, as React's Radix popover opens on its
@@ -74,6 +94,7 @@ private fun KozmosPopoverPopup(
     onDismissRequest: () -> Unit,
     side: KozmosPopoverSide,
     modifier: Modifier,
+    dismissible: Boolean = true,
     content: @Composable () -> Unit
 ) {
     if (isExpanded) {
@@ -81,7 +102,11 @@ private fun KozmosPopoverPopup(
         Popup(
             popupPositionProvider = KozmosPopoverPosition(side, gap),
             onDismissRequest = onDismissRequest,
-            properties = PopupProperties(focusable = true)
+            properties = PopupProperties(
+                focusable = true,
+                dismissOnBackPress = dismissible,
+                dismissOnClickOutside = dismissible
+            )
         ) {
             Surface(
                 shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl),
@@ -105,7 +130,9 @@ fun KozmosPopover(
     title: String,
     modifier: Modifier = Modifier,
     description: String? = null,
-    side: KozmosPopoverSide = KozmosPopoverSide.Top
+    side: KozmosPopoverSide = KozmosPopoverSide.Top,
+    // False: back and a tap outside leave the popover open (decision 273).
+    dismissible: Boolean = true
 ) {
     KozmosPopover(
         isExpanded = isExpanded,
@@ -113,7 +140,8 @@ fun KozmosPopover(
         content = KozmosPopoverContent(
             title = title,
             description = description,
-            side = side
+            side = side,
+            dismissible = dismissible
         ),
         modifier = modifier
     )
@@ -130,7 +158,8 @@ fun KozmosPopover(
         isExpanded = isExpanded,
         onDismissRequest = onDismissRequest,
         side = content.side,
-        modifier = modifier.widthIn(min = 288.dp, max = 288.dp)
+        modifier = modifier.widthIn(min = 288.dp, max = 288.dp),
+        dismissible = content.dismissible
     ) {
         Column {
             Text(

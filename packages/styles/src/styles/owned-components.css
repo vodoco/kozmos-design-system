@@ -515,8 +515,12 @@
      Keep the existing SDK input recipe owned, including its shrinkable minimum,
      so it cannot push the Core clear action out of a narrow enlarged-text row.
      This compatibility recipe is not a Core decorated-field API. */
+  /* Disabled, the bar dims its query by colour alone, as Search's field
+     does (`disabled:opacity-100` on `.kozmos-input`): iOS WebKit's own sheet
+     draws a disabled field at 0.4 (Safari 26.5, measured 20 Dec 2026), which
+     the Mac's does not. */
   .kozmos-searchbar-input {
-    @apply min-w-0 flex-1 bg-transparent border-none outline-none text-[15px] placeholder:text-muted-foreground;
+    @apply min-w-0 flex-1 bg-transparent border-none outline-none text-[15px] placeholder:text-muted-foreground disabled:text-muted-foreground disabled:opacity-100;
     -webkit-appearance: textfield;
     /* The bar's full height, its 1px edges too (GAP-313): a tap anywhere
        across the 44 bar's line reaches the field, whose words stay centred
@@ -2247,6 +2251,21 @@
     [aria-disabled="true"]
   ) {
     background-color: var(--semantics-disabled-fill);
+  }
+  /* SearchBar's clear, inert while the bar is disabled or read only, takes
+     the natives' look (decision 267, the owner's ruling of 20 Dec 2026,
+     GAP-494): its 24 grey mark at half, and none of the disabled pair over
+     the 44 button round it, which drew a disc as tall as the bar. A class
+     more than the ghost's disabled rule, so it holds under the pointer. */
+  .kozmos-search-clear.kozmos-button-ghost:is(
+      :disabled:not([data-loading]),
+      [aria-disabled="true"]
+    ) {
+    background-color: transparent;
+  }
+  .kozmos-search-clear:is(:disabled, [aria-disabled="true"])
+    > .kozmos-search-clear-mark {
+    opacity: 0.5;
   }
   .kozmos-button-outline:is(
     :disabled:not([data-loading]),

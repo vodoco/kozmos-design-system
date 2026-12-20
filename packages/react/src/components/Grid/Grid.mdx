@@ -88,14 +88,14 @@ const sites = Array.from({ length: 400 }, (_, index) => ({ id: index, name: "Sit
 import SwiftUI
 import Kozmos
 
-// Kozmos's Grid is a LazyVGrid: in a ScrollView it draws only the cards in
+// KozmosGrid is a LazyVGrid: in a ScrollView it draws only the cards in
 // view, in reading order, for hundreds of sites.
 struct SiteCards: View {
     let sites: [String]
 
     var body: some View {
         ScrollView {
-            Grid(cols: 3) {
+            KozmosGrid(cols: 3) {
                 ForEach(sites, id: \\.self) { site in
                     KozmosText(site)
                 }
@@ -154,11 +154,10 @@ import Kozmos
 
 // Equal columns, two unless cols says otherwise, 16pt apart both ways; what
 // it holds fills them in order. There are no row, flow or alignment options.
-// Kozmos's Grid shares SwiftUI's name, and with Kozmos imported, Grid is
-// Kozmos's.
+// KozmosGrid, not SwiftUI's own Grid: the Kozmos name since decision 274.
 struct VenueAreas: View {
     var body: some View {
-        Grid(cols: 2) {
+        KozmosGrid(cols: 2) {
             KozmosText("Reception")
             KozmosText("Meeting rooms")
         }

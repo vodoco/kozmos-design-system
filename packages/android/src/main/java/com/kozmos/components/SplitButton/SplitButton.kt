@@ -28,26 +28,26 @@ import com.kozmos.components.KozmosFillButton
 import com.kozmos.components.KozmosFillStates
 
 /** An entry in a split button's menu (GAP-168): an item or a separator. */
-sealed interface SplitContextMenuEntry
+sealed interface KozmosSplitContextMenuEntry
 
 /**
  * An action in a split button's menu, as React's `menuItems` (GAP-168):
  * [icon] before its words, which are its name, and [enabled] false to grey
  * it, which TalkBack says is disabled and a click does not run.
  */
-data class SplitContextMenuItem(
+data class KozmosSplitContextMenuItem(
     val label: String,
     val icon: (@Composable () -> Unit)? = null,
     val enabled: Boolean = true,
-    // Last, so `SplitContextMenuItem("Save draft") { … }` still compiles.
+    // Last, so `KozmosSplitContextMenuItem("Save draft") { … }` still compiles.
     val onClick: () -> Unit
-) : SplitContextMenuEntry {
+) : KozmosSplitContextMenuEntry {
     /** The item as it was before GAP-168: its words and what it runs. */
     constructor(label: String, onClick: () -> Unit) : this(label, null, true, onClick)
 }
 
 /** A line between groups of items in a split button's menu (GAP-168). */
-data object SplitContextMenuSeparator : SplitContextMenuEntry
+data object KozmosSplitContextMenuSeparator : KozmosSplitContextMenuEntry
 
 /**
  * A split button's menu rows (GAP-168): each item Material's
@@ -56,13 +56,13 @@ data object SplitContextMenuSeparator : SplitContextMenuEntry
  */
 @Composable
 internal fun ColumnScope.KozmosSplitButtonMenuRows(
-    menuItems: List<SplitContextMenuEntry>,
+    menuItems: List<KozmosSplitContextMenuEntry>,
     close: () -> Unit,
     menuContent: (@Composable ColumnScope.(close: () -> Unit) -> Unit)? = null
 ) {
     menuItems.forEach { entry ->
         when (entry) {
-            is SplitContextMenuItem -> DropdownMenuItem(
+            is KozmosSplitContextMenuItem -> DropdownMenuItem(
                 text = { Text(entry.label) },
                 leadingIcon = entry.icon,
                 enabled = entry.enabled,
@@ -71,7 +71,7 @@ internal fun ColumnScope.KozmosSplitButtonMenuRows(
                     close()
                 }
             )
-            SplitContextMenuSeparator -> Divider(
+            KozmosSplitContextMenuSeparator -> Divider(
                 modifier = Modifier.padding(vertical = KozmosDimensions.primitivesLayoutSpacing50),
                 color = KozmosThemeTokens.semanticsBorderSubtle
             )
@@ -84,7 +84,7 @@ internal fun ColumnScope.KozmosSplitButtonMenuRows(
 fun KozmosSplitButton(
     label: String,
     onMainClick: () -> Unit,
-    menuItems: List<SplitContextMenuEntry>,
+    menuItems: List<KozmosSplitContextMenuEntry>,
     modifier: Modifier = Modifier,
     // The presses, focus and hover each half answers, as Material's own
     // parameter. Last, so a call by position still compiles.
@@ -150,3 +150,15 @@ fun KozmosSplitButton(
         }
     }
 }
+
+// The names before decision 274 (the owner's ruling of 20 Dec 2026): every
+// public type takes the Kozmos prefix. Kept for one minor release.
+
+@Deprecated("Renamed KozmosSplitContextMenuEntry (decision 274)", ReplaceWith("KozmosSplitContextMenuEntry"))
+typealias SplitContextMenuEntry = KozmosSplitContextMenuEntry
+
+@Deprecated("Renamed KozmosSplitContextMenuItem (decision 274)", ReplaceWith("KozmosSplitContextMenuItem"))
+typealias SplitContextMenuItem = KozmosSplitContextMenuItem
+
+@Deprecated("Renamed KozmosSplitContextMenuSeparator (decision 274)", ReplaceWith("KozmosSplitContextMenuSeparator"))
+typealias SplitContextMenuSeparator = KozmosSplitContextMenuSeparator

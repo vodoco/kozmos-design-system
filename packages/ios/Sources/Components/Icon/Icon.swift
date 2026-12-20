@@ -189,4 +189,7 @@ public struct KozmosIcon: View {
     }
 }
 
+/// The icon's name before decision 274 (the owner's ruling of 20 Dec 2026):
+/// every public type takes the Kozmos prefix. Kept for one minor release.
+@available(*, deprecated, renamed: "KozmosIcon")
 public typealias Icon = KozmosIcon

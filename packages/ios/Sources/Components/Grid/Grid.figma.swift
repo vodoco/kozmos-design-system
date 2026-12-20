@@ -2,7 +2,7 @@ import SwiftUI
 import Figma
 
 struct KozmosGridConnect: FigmaConnect {
-    let component = Grid<AnyView>.self
+    let component = KozmosGrid<AnyView>.self
     let figmaNodeUrl = "https://figma.com/design/Yj4O8p6Y9h2Sa9zJVoAiVY?node-id=359-1574"
 
     @FigmaEnum(
@@ -27,7 +27,7 @@ struct KozmosGridConnect: FigmaConnect {
     var spacing: CGFloat = 16
 
     var body: some View {
-        Grid(cols: self.columns, spacing: self.spacing) {
+        KozmosGrid(cols: self.columns, spacing: self.spacing) {
             AnyView(Color.clear.frame(height: 48))
             AnyView(Color.clear.frame(height: 48))
             AnyView(Color.clear.frame(height: 48))

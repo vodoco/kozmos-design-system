@@ -13,18 +13,18 @@ final class KozmosTreeKeyboardTests: XCTestCase {
     /// A level with its POI section (a parent among its items) and its
     /// Structural section, a second level with a child, and a leaf.
     private static let nodes = [
-        Node(id: "level", value: "Level 1", children: [
+        KozmosTreeNode(id: "level", value: "Level 1", children: [
             .section("POI", id: "poi", children: [
-                Node(id: "cafe", value: "Café", children: [Node(id: "counter", value: "Counter")]),
-                Node(id: "gate", value: "Gate"),
+                KozmosTreeNode(id: "cafe", value: "Café", children: [KozmosTreeNode(id: "counter", value: "Counter")]),
+                KozmosTreeNode(id: "gate", value: "Gate"),
             ]),
             .section("Structural", id: "structural", children: [
-                Node(id: "stairs", value: "Stairs", children: [Node(id: "landing", value: "Landing")]),
-                Node(id: "wall", value: "Wall"),
+                KozmosTreeNode(id: "stairs", value: "Stairs", children: [KozmosTreeNode(id: "landing", value: "Landing")]),
+                KozmosTreeNode(id: "wall", value: "Wall"),
             ]),
         ]),
-        Node(id: "level-2", value: "Level 2", children: [Node(id: "lobby", value: "Lobby")]),
-        Node(id: "car-park", value: "Car park"),
+        KozmosTreeNode(id: "level-2", value: "Level 2", children: [KozmosTreeNode(id: "lobby", value: "Lobby")]),
+        KozmosTreeNode(id: "car-park", value: "Car park"),
     ]
 
     private static func row(_ id: String, _ rows: [KozmosTree.Row]) throws -> KozmosTree.Row {
@@ -74,7 +74,7 @@ final class KozmosTreeKeyboardTests: XCTestCase {
     /// Page Down and Page Up move a page of enabled rows, stopping at the
     /// ends; with Shift in a multiple tree, the range goes with them.
     func testPageKeysMoveAPageOfEnabledRows() {
-        let nodes = (0..<30).map { Node(id: "row-\($0)", value: "Row \($0)", isDisabled: $0 == 3) }
+        let nodes = (0..<30).map { KozmosTreeNode(id: "row-\($0)", value: "Row \($0)", isDisabled: $0 == 3) }
         let rows = KozmosTree.visibleRows(nodes, expanded: [])
         let down = KozmosTreeSelection.key(.pageDown, rows: rows, mode: .multiple, modifiers: [], focused: "row-0",
                                            selection: [], anchor: nil, page: 10)
@@ -105,7 +105,7 @@ final class KozmosTreeKeyboardTests: XCTestCase {
     /// The same letter again goes on to the next row starting with it, and
     /// wraps; a different longer string keeps to the row while it matches.
     func testTheSameLetterAgainCyclesThroughTheMatches() {
-        let nodes = ["Gate", "Parking", "Pharmacy", "Post office"].map { Node(id: $0, value: $0) }
+        let nodes = ["Gate", "Parking", "Pharmacy", "Post office"].map { KozmosTreeNode(id: $0, value: $0) }
         let rows = KozmosTree.visibleRows(nodes, expanded: [])
         XCTAssertEqual(KozmosTreeSelection.typeAhead("p", rows: rows, from: "Gate"), "Parking")
         XCTAssertEqual(KozmosTreeSelection.typeAhead("pp", rows: rows, from: "Parking"), "Pharmacy")

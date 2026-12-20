@@ -80,6 +80,7 @@ import com.kozmos.tokens.KozmosThemeTokens
 import kotlin.math.ceil
 import kotlin.math.sqrt
 import com.kozmos.components.icon.KozmosPointrIcons
+import com.kozmos.components.kozmosNamedRegion
 
 /**
  * Controlled state for a single POI action button.
@@ -211,6 +212,9 @@ fun KozmosPOIDetailPanel(
     loadingLabel: String = "Loading",
     hostActionStates: Map<String, KozmosPOIActionState> = emptyMap(),
     onHostAction: ((String, String) -> Unit)? = null,
+    // The action strip's name, as React's `actionsLabel` names its group
+    // (decision 271). Before the content, as a trailing lambda must be last.
+    actionsLabel: String = "Place actions",
     content: (@Composable ColumnScope.() -> Unit)? = null
 ) {
     val radius = KozmosDimensions.semanticsRadiusPanel
@@ -365,6 +369,8 @@ fun KozmosPOIDetailPanel(
                         modifier = Modifier
                             .fillMaxWidth()
                             .bleedHorizontally(KozmosDimensions.primitivesLayoutSpacing200)
+                            // One group named as React's is (decision 271).
+                            .kozmosNamedRegion(actionsLabel)
                             // A new place's strip starts at its first action,
                             // as iOS's and the web's do.
                             .horizontalScroll(remember(poi.id) { ScrollState(0) })
@@ -498,6 +504,43 @@ fun KozmosPOIDetailPanel(
         }
     }
 }
+
+/**
+ * The signature before `actionsLabel` (decision 271), kept for a call that
+ * passes every parameter by position, the content too: `actionsLabel` sits
+ * before the content, so a trailing lambda stays last. Every parameter is
+ * required here, so only such a call comes here.
+ */
+@Composable
+fun KozmosPOIDetailPanel(
+    poi: KozmosPOIPresentation,
+    actionLabels: Map<KozmosPOIAction, String>,
+    onAction: (KozmosPOIAction, String) -> Unit,
+    modifier: Modifier,
+    actionStates: Map<KozmosPOIAction, KozmosPOIActionState>,
+    onClose: (() -> Unit)?,
+    closeLabel: String,
+    mediaLabel: String?,
+    mediaPositionLabel: (Int, Int) -> String,
+    accessRestrictionsHeading: String,
+    servicesHeading: String,
+    presentation: KozmosPOIDetailPanelPresentation,
+    details: KozmosPOIDetailsPresentation,
+    supplementaryActionStates: Map<KozmosPOISupplementaryAction, KozmosPOIActionState>,
+    onSupplementaryAction: ((KozmosPOISupplementaryAction, String) -> Unit)?,
+    readMoreLabel: String,
+    readLessLabel: String,
+    tagsLabel: String,
+    loadingLabel: String,
+    hostActionStates: Map<String, KozmosPOIActionState>,
+    onHostAction: ((String, String) -> Unit)?,
+    content: (@Composable ColumnScope.() -> Unit)?
+) = KozmosPOIDetailPanel(
+    poi, actionLabels, onAction, modifier, actionStates, onClose, closeLabel, mediaLabel,
+    mediaPositionLabel, accessRestrictionsHeading, servicesHeading, presentation, details,
+    supplementaryActionStates, onSupplementaryAction, readMoreLabel, readLessLabel, tagsLabel,
+    loadingLabel, hostActionStates, onHostAction, "Place actions", content
+)
 
 /**
  * Lays the content out [amount] wider on each side than it is given, reaching

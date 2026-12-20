@@ -8,7 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.kozmos.tokens.KozmosThemeTokens
 
-enum class SeparatorOrientation {
+enum class KozmosSeparatorOrientation {
     Horizontal,
     Vertical
 }
@@ -16,9 +16,9 @@ enum class SeparatorOrientation {
 @Composable
 fun KozmosSeparator(
     modifier: Modifier = Modifier,
-    orientation: SeparatorOrientation = SeparatorOrientation.Horizontal
+    orientation: KozmosSeparatorOrientation = KozmosSeparatorOrientation.Horizontal
 ) {
-    if (orientation == SeparatorOrientation.Horizontal) {
+    if (orientation == KozmosSeparatorOrientation.Horizontal) {
         Divider(modifier = modifier, color = KozmosThemeTokens.primitivesColorsBackground300)
     } else {
         Divider(
@@ -29,3 +29,9 @@ fun KozmosSeparator(
         )
     }
 }
+
+// The names before decision 274 (the owner's ruling of 20 Dec 2026): every
+// public type takes the Kozmos prefix. Kept for one minor release.
+
+@Deprecated("Renamed KozmosSeparatorOrientation (decision 274)", ReplaceWith("KozmosSeparatorOrientation"))
+typealias SeparatorOrientation = KozmosSeparatorOrientation

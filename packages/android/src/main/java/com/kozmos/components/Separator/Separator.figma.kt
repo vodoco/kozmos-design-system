@@ -9,9 +9,9 @@ import com.figma.code.connect.FigmaType
 @FigmaConnect("https://figma.com/design/Yj4O8p6Y9h2Sa9zJVoAiVY?node-id=170-1393")
 class KozmosSeparatorConnect {
     @FigmaProperty(FigmaType.Enum, "Orientation")
-    val orientation: SeparatorOrientation = Figma.mapping(
-        "Horizontal" to SeparatorOrientation.Horizontal,
-        "Vertical" to SeparatorOrientation.Vertical
+    val orientation: KozmosSeparatorOrientation = Figma.mapping(
+        "Horizontal" to KozmosSeparatorOrientation.Horizontal,
+        "Vertical" to KozmosSeparatorOrientation.Vertical
     )
 
     @Composable

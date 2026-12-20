@@ -18,6 +18,10 @@ public struct KozmosNavbar: View {
     let logo: AnyView?
     let context: AnyView?
     let navigation: AnyView?
+    /// The navigation's name, React's `navigationLabel`: the navigation is
+    /// one container of that name (decision 271). Nil with no navigation
+    /// drawn.
+    let navigationLabel: String?
     let primaryAction: AnyView?
     let actions: AnyView?
     let utilities: AnyView?
@@ -33,6 +37,7 @@ public struct KozmosNavbar: View {
         self.logo = AnyView(Text(title).font(KozmosTypography.headline))
         self.context = AnyView(leading())
         self.navigation = nil
+        self.navigationLabel = nil
         self.primaryAction = nil
         self.actions = AnyView(trailing())
         self.utilities = nil
@@ -45,6 +50,7 @@ public struct KozmosNavbar: View {
         self.logo = AnyView(Text(title).font(KozmosTypography.headline))
         self.context = nil
         self.navigation = nil
+        self.navigationLabel = nil
         self.primaryAction = nil
         self.actions = nil
         self.utilities = nil
@@ -62,6 +68,10 @@ public struct KozmosNavbar: View {
     ///   Leading and trailing follow the layout direction, so `.end` is the
     ///   left right to left. VoiceOver's order is unchanged: only where the
     ///   items are drawn moves.
+    /// - Parameter navigationLabel: The navigation's name, "Main navigation"
+    ///   by default, as React's `navigationLabel` names its `<nav>`
+    ///   (decision 271): the navigation is one container of that name. A
+    ///   navigation of `EmptyView` draws no container.
     public init<
         Logo: View,
         Context: View,
@@ -73,6 +83,7 @@ public struct KozmosNavbar: View {
     >(
         logoInset: Bool = false,
         navigationAlign: KozmosNavbarNavigationAlign = .center,
+        navigationLabel: String = "Main navigation",
         @ViewBuilder logo: () -> Logo,
         @ViewBuilder context: () -> Context,
         @ViewBuilder navigation: () -> Navigation,
@@ -86,6 +97,7 @@ public struct KozmosNavbar: View {
         self.logo = AnyView(logo())
         self.context = AnyView(context())
         self.navigation = AnyView(navigation())
+        self.navigationLabel = Navigation.self == EmptyView.self ? nil : navigationLabel
         self.primaryAction = AnyView(primaryAction())
         self.actions = AnyView(actions())
         self.utilities = AnyView(utilities())
@@ -113,6 +125,7 @@ public struct KozmosNavbar: View {
             }
             if let navigation = navigation {
                 navigation
+                    .kozmosNamedRegion(navigationLabel)
                     .frame(maxWidth: .infinity, alignment: navigationAlignment)
             } else {
                 Spacer(minLength: KozmosDimensions.primitivesLayoutSpacing200)

@@ -31,6 +31,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.window.DialogWindowProvider
+import app.cash.paparazzi.DeviceConfig
 import app.cash.paparazzi.Paparazzi
 import app.cash.paparazzi.SnapshotHandler
 import java.lang.reflect.Proxy
@@ -51,6 +52,14 @@ import kotlin.coroutines.EmptyCoroutineContext
  * and need none in verify mode.
  */
 fun semanticsPaparazzi(): Paparazzi = Paparazzi(snapshotHandler = DiscardFrames)
+
+/**
+ * [semanticsPaparazzi] on a device set to [locale] (Paparazzi's own default
+ * device, the Nexus 5), so resources resolve as on a phone in that language:
+ * a library's `values-tr` under "tr".
+ */
+fun semanticsPaparazzi(locale: String): Paparazzi =
+    Paparazzi(deviceConfig = DeviceConfig.NEXUS_5.copy(locale = locale), snapshotHandler = DiscardFrames)
 
 /**
  * A handler that drops every frame. A [Proxy], because the frame handler's one

@@ -43,7 +43,7 @@ import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
-import com.kozmos.components.chip.ChipSize
+import com.kozmos.components.chip.KozmosChipSize
 import com.kozmos.components.chip.KozmosChip
 import com.kozmos.components.chip.KozmosChipGroup
 import com.kozmos.components.combobox.selectionFieldColors
@@ -159,7 +159,7 @@ fun KozmosMultiSelect(
                     selectedOptions.forEach { option ->
                         KozmosChip(
                             text = option.label,
-                            size = ChipSize.Sm,
+                            size = KozmosChipSize.Sm,
                             selected = true,
                             enabled = enabled && !readOnly,
                             onRemove = {

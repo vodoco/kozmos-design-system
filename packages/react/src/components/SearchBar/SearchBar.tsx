@@ -6,6 +6,12 @@ import { useKozmosAnalytics } from "../../utils/analytics";
 import { IconButton } from "../IconButton";
 import { WithoutGenericClick } from "../../utils/generic-click";
 import { DensityScope } from "../../theme/DensityScope";
+import {
+  SEARCH_BAR_CLEAR_CLASS,
+  SEARCH_BAR_CLEAR_MARK_CLASS,
+  SEARCH_BAR_INPUT_CLASS,
+  searchBarClearInert,
+} from "../../recipes/search-bar";
 
 const searchBarVariants = cva(
   "flex items-center w-full rounded-control bg-background shadow-floating px-3 h-11 border border-input transition-all focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 focus-within:ring-offset-background",
@@ -111,10 +117,7 @@ export const SearchBar = forwardRef<HTMLInputElement, SearchBarProps>(
           />
           <input
             ref={setRef}
-            className={cn(
-              "kozmos-reset kozmos-search-input kozmos-searchbar-input",
-              className,
-            )}
+            className={cn(SEARCH_BAR_INPUT_CLASS, className)}
             aria-label={ariaLabel ?? placeholder}
             placeholder={placeholder}
             type={type}
@@ -143,15 +146,16 @@ export const SearchBar = forwardRef<HTMLInputElement, SearchBarProps>(
                   onChange?.("");
                   onClear?.();
                 }}
-                className="kozmos-search-clear ms-1 shrink-0 rounded-pill"
+                className={SEARCH_BAR_CLEAR_CLASS}
                 aria-label={clearLabel}
-                disabled={props.disabled || props.readOnly}
+                disabled={searchBarClearInert(props)}
                 type="button"
               >
-                {/* A 24 grey circle to see; the 44 button around it to hit. */}
+                {/* A 24 grey circle to see; the 44 button around it to hit.
+                    Inert, it is this mark at half (decision 267). */}
                 <span
                   aria-hidden="true"
-                  className="flex h-6 w-6 items-center justify-center rounded-pill bg-muted text-muted-foreground"
+                  className={SEARCH_BAR_CLEAR_MARK_CLASS}
                 >
                   <XClose className="h-3.5 w-3.5" />
                 </span>

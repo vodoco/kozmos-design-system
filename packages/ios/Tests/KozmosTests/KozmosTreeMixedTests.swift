@@ -11,18 +11,18 @@ import XCTest
 /// from the drawing, so they run on a Mac as well.
 final class KozmosTreeMixedTests: XCTestCase {
     private static let clients = [
-        Node(id: "acme", value: "Acme", children: [
-            Node(id: "acme-hq", value: "Acme HQ"),
-            Node(id: "acme-lab", value: "Acme Lab"),
-            Node(id: "acme-old", value: "Acme Old", isDisabled: true),
+        KozmosTreeNode(id: "acme", value: "Acme", children: [
+            KozmosTreeNode(id: "acme-hq", value: "Acme HQ"),
+            KozmosTreeNode(id: "acme-lab", value: "Acme Lab"),
+            KozmosTreeNode(id: "acme-old", value: "Acme Old", isDisabled: true),
         ]),
-        Node(id: "globex", value: "Globex", children: [
+        KozmosTreeNode(id: "globex", value: "Globex", children: [
             .section("Places", id: "globex-places", children: [
-                Node(id: "globex-east", value: "Globex East"),
-                Node(id: "globex-west", value: "Globex West"),
+                KozmosTreeNode(id: "globex-east", value: "Globex East"),
+                KozmosTreeNode(id: "globex-west", value: "Globex West"),
             ]),
         ]),
-        Node(id: "initech", value: "Initech"),
+        KozmosTreeNode(id: "initech", value: "Initech"),
     ]
 
     private func state(_ id: String, _ checked: Set<String>, _ rule: KozmosTreeCheckRule = .independent) -> KozmosCheckboxState {

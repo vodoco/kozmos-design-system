@@ -24,16 +24,16 @@ import com.kozmos.components.DrawnPixels
 import com.kozmos.components.KeptFrames
 import com.kozmos.components.aisearchbutton.KozmosAISearchButton
 import com.kozmos.components.badge.KozmosBadge
-import com.kozmos.components.bottomnavigation.BottomNavigationItem
+import com.kozmos.components.bottomnavigation.KozmosBottomNavigationItem
 import com.kozmos.components.bottomnavigation.KozmosBottomNavigation
 import com.kozmos.components.categoryfield.KozmosCategoryField
 import com.kozmos.components.button.KozmosButton
 import com.kozmos.components.categorytile.KozmosCategoryTile
 import com.kozmos.components.chip.KozmosChip
-import com.kozmos.components.counter.CounterTone
+import com.kozmos.components.counter.KozmosCounterTone
 import com.kozmos.components.counter.KozmosCounter
 import com.kozmos.components.checkbox.KozmosCheckbox
-import com.kozmos.components.directionstep.DirectionType
+import com.kozmos.contracts.KozmosDirectionKind
 import com.kozmos.components.directionstep.KozmosDirectionStep
 import com.kozmos.components.drawn
 import com.kozmos.components.floatingactionbutton.KozmosFloatingActionButton
@@ -186,7 +186,7 @@ class KozmosThemeFillPixelsTest {
         "a FloatingActionButton and its icon" to { KozmosFloatingActionButton(onClick = {}) },
         "a SplitButton and its label" to { KozmosSplitButton(label = "Share", onMainClick = {}, menuItems = emptyList()) },
         "a theme ManoeuvreCard and its words" to {
-            KozmosManoeuvreCard(DirectionType.Straight, "Continue ahead", false, {}, modifier = Modifier.width(180.dp)) {}
+            KozmosManoeuvreCard(KozmosDirectionKind.Straight, "Continue ahead", false, {}, modifier = Modifier.width(180.dp)) {}
         },
         "a filled Button and its label" to { KozmosButton(onClick = {}) { Text("Go") } },
         "a default IconButton and its icon" to {
@@ -194,7 +194,7 @@ class KozmosThemeFillPixelsTest {
         },
         "a selected Chip and its words" to { KozmosChip(text = "Gates", selected = true) },
         "a default Badge and its words" to { KozmosBadge(text = "Open") },
-        "a brand Counter and its number" to { KozmosCounter(text = "8", tone = CounterTone.Brand) },
+        "a brand Counter and its number" to { KozmosCounter(text = "8", tone = KozmosCounterTone.Brand) },
         "the CategoryField's count pill and its number" to {
             KozmosCategoryField(label = "Gates", onClear = {}, count = 8, modifier = Modifier.width(180.dp))
         },
@@ -426,7 +426,7 @@ class KozmosThemeFillPixelsTest {
             KozmosTimeline { KozmosTimelineItem(isLast = true) { KozmosTimelineTitle(title = "Gate B12") } }
         },
         "a DirectionStep's icon" to {
-            KozmosDirectionStep(type = DirectionType.Left, instruction = "Turn left", modifier = Modifier.width(180.dp))
+            KozmosDirectionStep(type = KozmosDirectionKind.Left, instruction = "Turn left", modifier = Modifier.width(180.dp))
         },
         "a selected RouteOptionCard's edge and icon" to {
             KozmosRouteOptionCard(
@@ -444,8 +444,8 @@ class KozmosThemeFillPixelsTest {
         "the selected BottomNavigation item" to {
             KozmosBottomNavigation(
                 items = listOf(
-                    BottomNavigationItem(title = "Home", icon = Icons.Default.Home, route = "home"),
-                    BottomNavigationItem(title = "Maps", icon = Icons.Default.Place, route = "maps")
+                    KozmosBottomNavigationItem(title = "Home", icon = Icons.Default.Home, route = "home"),
+                    KozmosBottomNavigationItem(title = "Maps", icon = Icons.Default.Place, route = "maps")
                 ),
                 currentRoute = "home",
                 onNavigate = {}
@@ -455,7 +455,7 @@ class KozmosThemeFillPixelsTest {
             KozmosItinerary(
                 origin = "Gate B12",
                 steps = listOf(
-                    KozmosItineraryStep("1", listOf(KozmosInstructionPart("Turn left")), DirectionType.Left, isCurrent = true)
+                    KozmosItineraryStep("1", listOf(KozmosInstructionPart("Turn left")), KozmosDirectionKind.Left, isCurrent = true)
                 ),
                 destination = "Lounge",
                 modifier = Modifier.width(180.dp)

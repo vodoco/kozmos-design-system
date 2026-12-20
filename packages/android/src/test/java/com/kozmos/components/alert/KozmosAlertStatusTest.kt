@@ -50,7 +50,7 @@ class KozmosAlertStatusTest {
     @get:Rule val paparazzi = pixelsPaparazzi(frames)
 
     /** The darkest opaque colour the [part] draws inside an alert of [status]. */
-    private fun ink(status: AlertStatus, part: @Composable () -> Unit): Int {
+    private fun ink(status: KozmosAlertStatus, part: @Composable () -> Unit): Int {
         var alert = Rect.Zero
         var rootWidth = 0f
         val drawn = paparazzi.drawn(frames) {
@@ -84,10 +84,10 @@ class KozmosAlertStatusTest {
         return darkest
     }
 
-    private val statuses = AlertStatus.values().toList()
+    private val statuses = KozmosAlertStatus.values().toList()
 
     @Composable
-    private fun colourOf(status: AlertStatus): Color = alertForegroundColor(status)
+    private fun colourOf(status: KozmosAlertStatus): Color = alertForegroundColor(status)
 
     @Test fun theIconTitleAndDescriptionTakeTheAlertsStatus() {
         val wrong = mutableListOf<String>()
@@ -118,11 +118,11 @@ class KozmosAlertStatusTest {
      * where they were 600.
      */
     @Test fun theStatusAlertsTakeTheTextRoles() {
-        for ((status, step) in listOf<Pair<AlertStatus, @Composable () -> Color>>(
-            AlertStatus.Success to { KozmosThemeTokens.primitivesColorsEmotionalSuccess600 },
-            AlertStatus.Warning to { KozmosThemeTokens.primitivesColorsEmotionalAlert500 },
+        for ((status, step) in listOf<Pair<KozmosAlertStatus, @Composable () -> Color>>(
+            KozmosAlertStatus.Success to { KozmosThemeTokens.primitivesColorsEmotionalSuccess600 },
+            KozmosAlertStatus.Warning to { KozmosThemeTokens.primitivesColorsEmotionalAlert500 },
             // An error alert's are the danger text role, 700, where they were 600.
-            AlertStatus.Error to { KozmosThemeTokens.primitivesColorsEmotionalDanger700 }
+            KozmosAlertStatus.Error to { KozmosThemeTokens.primitivesColorsEmotionalDanger700 }
         )) {
             var ink = 0
             val drawn = paparazzi.drawn(frames) {
@@ -146,9 +146,9 @@ class KozmosAlertStatusTest {
         paparazzi.drawn(frames) {
             CompositionLocalProvider(LocalKozmosUseDarkTokens provides false) {
                 light = listOf(
-                    colourOf(AlertStatus.Success).toArgb(),
-                    colourOf(AlertStatus.Warning).toArgb(),
-                    colourOf(AlertStatus.Error).toArgb()
+                    colourOf(KozmosAlertStatus.Success).toArgb(),
+                    colourOf(KozmosAlertStatus.Warning).toArgb(),
+                    colourOf(KozmosAlertStatus.Error).toArgb()
                 )
                 was = listOf(
                     KozmosThemeTokens.primitivesColorsEmotionalSuccess900.toArgb(),
@@ -179,18 +179,18 @@ class KozmosAlertStatusTest {
         val wrong = mutableListOf<String>()
         for (dark in listOf(false, true)) {
             val theme = if (dark) "dark" else "light"
-            for ((status, step) in listOf<Pair<AlertStatus, @Composable () -> Color>>(
-                AlertStatus.Info to { KozmosThemeTokens.primitivesColorsEmotionalInfo700 },
-                AlertStatus.Success to { KozmosThemeTokens.primitivesColorsEmotionalSuccess800 },
-                AlertStatus.Warning to { KozmosThemeTokens.primitivesColorsEmotionalAlert800 },
-                AlertStatus.Error to { KozmosThemeTokens.primitivesColorsEmotionalDanger600 }
+            for ((status, step) in listOf<Pair<KozmosAlertStatus, @Composable () -> Color>>(
+                KozmosAlertStatus.Info to { KozmosThemeTokens.primitivesColorsEmotionalInfo700 },
+                KozmosAlertStatus.Success to { KozmosThemeTokens.primitivesColorsEmotionalSuccess800 },
+                KozmosAlertStatus.Warning to { KozmosThemeTokens.primitivesColorsEmotionalAlert800 },
+                KozmosAlertStatus.Error to { KozmosThemeTokens.primitivesColorsEmotionalDanger600 }
             )) {
                 var info = 0
                 var informative = 0
                 val drawn = paparazzi.drawn(frames) {
                     CompositionLocalProvider(LocalKozmosUseDarkTokens provides dark) {
                         KozmosMaterialTheme {
-                            info = colourOf(AlertStatus.Info).toArgb()
+                            info = colourOf(KozmosAlertStatus.Info).toArgb()
                             informative = KozmosThemeTokens.semanticsEmotionInformativeText.toArgb()
                             Box(Modifier.fillMaxSize().background(page)) {
                                 // The step at half over the page, as Compose composites it, at the top left.
@@ -210,7 +210,7 @@ class KozmosAlertStatusTest {
                 if (edge < 300) wrong += "$status, $theme: $edge pixels of its step at half ${DrawnPixels.hex(half)} over the page"
                 val inside = drawn.argb((20 + 160) * drawn.width / 360, (20 + 36) * drawn.width / 360)
                 if (!DrawnPixels.matches(inside, page.toArgb(), 2)) wrong += "$status, $theme: filled ${DrawnPixels.hex(inside)} inside, not the page"
-                if (status == AlertStatus.Info && info != informative) {
+                if (status == KozmosAlertStatus.Info && info != informative) {
                     wrong += "Info, $theme: its words are ${DrawnPixels.hex(info)}, not the informative text role ${DrawnPixels.hex(informative)}"
                 }
             }
@@ -222,14 +222,14 @@ class KozmosAlertStatusTest {
     @Test fun aPartsOwnStatusOrColourWins() {
         var theme = 0
         var success = 0
-        val title = ink(AlertStatus.Error) {
+        val title = ink(KozmosAlertStatus.Error) {
             theme = KozmosThemeTokens.primitivesColorsTheme600.toArgb()
             KozmosAlertTitle(title = "Level 2 is closed", color = KozmosThemeTokens.primitivesColorsTheme600)
         }
-        val description = ink(AlertStatus.Error) {
+        val description = ink(KozmosAlertStatus.Error) {
             KozmosAlertDescription(description = "Lifts at both ends", color = KozmosThemeTokens.primitivesColorsTheme600)
         }
-        val icon = ink(AlertStatus.Error) { success = colourOf(AlertStatus.Success).toArgb(); KozmosAlertIcon(status = AlertStatus.Success) }
+        val icon = ink(KozmosAlertStatus.Error) { success = colourOf(KozmosAlertStatus.Success).toArgb(); KozmosAlertIcon(status = KozmosAlertStatus.Success) }
         assertEquals(
             "the title, description and icon given their own",
             listOf(DrawnPixels.hex(theme), DrawnPixels.hex(theme), DrawnPixels.hex(success)),

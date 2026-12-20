@@ -541,6 +541,20 @@ function DisabledLooks({ id }: { id: string }) {
         label="Assistant, disabled"
         disabled
       />
+      {/* Decision 267 (GAP-494): a disabled SearchBar dims its query, as
+          Search does, and a disabled or read-only bar's clear is its 24 mark
+          at half, with no disabled pair over its 44 button. */}
+      {(["enabled", "disabled", "read-only"] as const).map((state) => (
+        <div key={state} data-testid={`${id}-searchbar-${state}`}>
+          <SearchBar
+            aria-label={`${id} ${state} search`}
+            value="Gate 12"
+            onChange={() => {}}
+            disabled={state === "disabled"}
+            readOnly={state === "read-only"}
+          />
+        </div>
+      ))}
       <IconButton
         data-testid={`${id}-disabled-icon-button`}
         label="Add"

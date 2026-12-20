@@ -32,7 +32,7 @@ import androidx.compose.ui.unit.dp
 import com.kozmos.components.button.KozmosButton
 import com.kozmos.components.button.KozmosButtonSize
 import com.kozmos.components.button.KozmosButtonVariant
-import com.kozmos.components.directionstep.DirectionType
+import com.kozmos.contracts.KozmosDirectionKind
 import com.kozmos.components.directionstep.icon
 import com.kozmos.components.surface.kozmosMutedForeground
 import com.kozmos.components.surface.LocalKozmosGuidanceForeground
@@ -46,7 +46,7 @@ import com.kozmos.utils.hasSpeechLanguage
 class KozmosItineraryStep(
     val id: String,
     instruction: List<KozmosInstructionPart>,
-    val type: DirectionType,
+    val type: KozmosDirectionKind,
     /** The step under way. */
     val isCurrent: Boolean = false,
     /** Localized estimates for this step, not actual journey totals. */
@@ -57,15 +57,15 @@ class KozmosItineraryStep(
     val instructionParts: List<KozmosInstructionPart> = instruction.toList()
     val instruction: String get() = instructionParts.joinToString("") { it.text }
 
-    constructor(id: String, instruction: String, type: DirectionType, isCurrent: Boolean = false, distance: String? = null, duration: String? = null) :
+    constructor(id: String, instruction: String, type: KozmosDirectionKind, isCurrent: Boolean = false, distance: String? = null, duration: String? = null) :
         this(id, listOf(KozmosInstructionPart(instruction)), type, isCurrent, distance, duration)
 
     // Preserve the former data-class source API, without a second stale string/parts field.
-    fun copy(id: String = this.id, type: DirectionType = this.type, isCurrent: Boolean = this.isCurrent, distance: String? = this.distance, duration: String? = this.duration) =
+    fun copy(id: String = this.id, type: KozmosDirectionKind = this.type, isCurrent: Boolean = this.isCurrent, distance: String? = this.distance, duration: String? = this.duration) =
         KozmosItineraryStep(id, instructionParts, type, isCurrent, distance, duration)
-    fun copy(id: String = this.id, instruction: String, type: DirectionType = this.type, isCurrent: Boolean = this.isCurrent, distance: String? = this.distance, duration: String? = this.duration) =
+    fun copy(id: String = this.id, instruction: String, type: KozmosDirectionKind = this.type, isCurrent: Boolean = this.isCurrent, distance: String? = this.distance, duration: String? = this.duration) =
         KozmosItineraryStep(id, instruction, type, isCurrent, distance, duration)
-    fun copy(id: String = this.id, instruction: List<KozmosInstructionPart>, type: DirectionType = this.type, isCurrent: Boolean = this.isCurrent, distance: String? = this.distance, duration: String? = this.duration) =
+    fun copy(id: String = this.id, instruction: List<KozmosInstructionPart>, type: KozmosDirectionKind = this.type, isCurrent: Boolean = this.isCurrent, distance: String? = this.distance, duration: String? = this.duration) =
         KozmosItineraryStep(id, instruction, type, isCurrent, distance, duration)
     operator fun component1() = id
     operator fun component2() = instruction
