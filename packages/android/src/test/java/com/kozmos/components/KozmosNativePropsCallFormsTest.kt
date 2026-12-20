@@ -9,7 +9,7 @@ import com.kozmos.components.adaptivemapshell.KozmosAdaptiveMapShell
 import com.kozmos.components.bottomsheet.KozmosBottomSheet
 import com.kozmos.components.dialog.KozmosDialog
 import com.kozmos.components.dialog.KozmosDialogSize
-import com.kozmos.components.directionstep.DirectionType
+import com.kozmos.contracts.KozmosDirectionKind
 import com.kozmos.components.manoeuvrecard.KozmosManoeuvreCard
 import com.kozmos.components.mapcontrolsgroup.KozmosMapControlsGroup
 import com.kozmos.components.mapview.KozmosMapView
@@ -25,7 +25,7 @@ import com.kozmos.contracts.KozmosPOIDetailsPresentation
 import com.kozmos.contracts.KozmosPOIPresentation
 import com.kozmos.components.adaptivemapshell.KozmosDefaultPanelDetents
 import com.kozmos.components.adaptivemapshell.KozmosMapPanelPlacement
-import com.kozmos.components.drawer.DrawerHeader
+import com.kozmos.components.drawer.KozmosDrawerHeader
 import com.kozmos.components.drawer.KozmosDrawer
 import com.kozmos.components.drawer.KozmosDrawerContent
 import com.kozmos.components.drawer.KozmosDrawerPlacement
@@ -50,7 +50,8 @@ import org.junit.Test
  * fails to compile when a new parameter breaks an old call, as it did when
  * `placement` sat before the Drawer's lambdas and the shell's slots before
  * its detent callback. And the calls before decision 271's names and
- * decision 273's `dismissible` (20 Dec 2026), beside the new ones.
+ * decision 273's `dismissible` (20 Dec 2026), beside the new ones, and the
+ * names before decision 274's prefix.
  */
 @Suppress("unused")
 class KozmosNativePropsCallFormsTest {
@@ -81,8 +82,8 @@ class KozmosNativePropsCallFormsTest {
         KozmosDrawer(true, {}, "Title", closeLabel = "Fermer") { Text("Page") }
         KozmosDrawer(true, {}, "Title", Modifier, null, null, KozmosDrawerSide.Left, true, KozmosDrawerPlacement.Fixed, "Fermer") { Text("Page") }
         KozmosDrawer(true, {}, KozmosDrawerContent("Title", closeLabel = "Fermer"))
-        DrawerHeader("Title", null, true, {})
-        DrawerHeader("Title", closeLabel = "Fermer", onDismissRequest = {})
+        KozmosDrawerHeader("Title", null, true, {})
+        KozmosDrawerHeader("Title", closeLabel = "Fermer", onDismissRequest = {})
     }
 
     @Composable
@@ -109,6 +110,67 @@ class KozmosNativePropsCallFormsTest {
         KozmosDrawer(true, {}, KozmosDrawerContent("Title", dismissible = false))
     }
 
+    /**
+     * The names before decision 274's prefix (GAP-484, GAP-513), each kept
+     * one minor as a deprecated alias or wrapper: every one must still
+     * compile, by position and by name. Written in full, so the imports
+     * above name no deprecated type.
+     */
+    @Suppress("DEPRECATION", "USELESS_CAST", "UNCHECKED_CAST")
+    @Composable
+    private fun DeprecatedNameForms() {
+        val node: com.kozmos.components.tree.TreeNode = com.kozmos.components.tree.TreeNode("a", "A")
+        com.kozmos.components.tree.TreeItem(node, 0)
+        com.kozmos.components.tree.TreeItem(item = node, depth = 1, density = KozmosTreeDensity.Compact)
+        com.kozmos.components.tree.TreeSectionRow("Levels")
+        com.kozmos.components.tree.TreeSectionRow(name = "Levels", count = 2)
+        val status: com.kozmos.components.alert.AlertStatus = com.kozmos.components.alert.AlertStatus.Info
+        val badgeSize: com.kozmos.components.badge.BadgeSize = com.kozmos.components.badge.BadgeSize.Sm
+        val badgeVariant: com.kozmos.components.badge.BadgeVariant = com.kozmos.components.badge.BadgeVariant.Outline
+        val item: com.kozmos.components.bottomnavigation.BottomNavigationItem =
+            com.kozmos.components.bottomnavigation.BottomNavigationItem("Home", Icons.Default.Star, "home")
+        val chipSize: com.kozmos.components.chip.ChipSize = com.kozmos.components.chip.ChipSize.Sm
+        val chipVariant: com.kozmos.components.chip.ChipVariant = com.kozmos.components.chip.ChipVariant.Brand
+        val counterSize: com.kozmos.components.counter.CounterSize = com.kozmos.components.counter.CounterSize.Sm
+        val counterTone: com.kozmos.components.counter.CounterTone = com.kozmos.components.counter.CounterTone.Brand
+        val direction: com.kozmos.components.directionstep.DirectionType = com.kozmos.components.directionstep.DirectionType.Left
+        val glass: com.kozmos.tokens.GlassEffectToken = com.kozmos.tokens.GlassEffectToken(0.5f, 20f, 1.2f, 0.02f, 0.3f, 0.1f)
+        val position: com.kozmos.components.mapoverlay.OverlayPosition = com.kozmos.components.mapoverlay.OverlayPosition.TOP_START
+        val segmentSize: com.kozmos.components.segmentedcontrol.SegmentedControlSize =
+            com.kozmos.components.segmentedcontrol.SegmentedControlSize.Sm
+        val orientation: com.kozmos.components.separator.SeparatorOrientation =
+            com.kozmos.components.separator.SeparatorOrientation.Vertical
+        val entries: List<com.kozmos.components.splitbutton.SplitContextMenuEntry> = listOf(
+            com.kozmos.components.splitbutton.SplitContextMenuItem("Save draft") {},
+            com.kozmos.components.splitbutton.SplitContextMenuItem(label = "Publish", enabled = false, onClick = {}),
+            com.kozmos.components.splitbutton.SplitContextMenuSeparator
+        )
+        val stack: com.kozmos.components.stack.StackDirection = com.kozmos.components.stack.StackDirection.Horizontal
+        val entry: com.kozmos.components.timeline.TimelineItem = com.kozmos.components.timeline.TimelineItem("09:00", "Doors", "Hall A")
+        com.kozmos.components.drawer.DrawerHeader("Filters")
+        com.kozmos.components.drawer.DrawerHeader(title = "Filters", description = "Levels", onDismissRequest = {})
+        // Each old name is the new type, not a copy of it.
+        val same: List<Any> = listOf<Any>(
+            status as com.kozmos.components.alert.KozmosAlertStatus,
+            badgeSize as com.kozmos.components.badge.KozmosBadgeSize,
+            badgeVariant as com.kozmos.components.badge.KozmosBadgeVariant,
+            item as com.kozmos.components.bottomnavigation.KozmosBottomNavigationItem,
+            chipSize as com.kozmos.components.chip.KozmosChipSize,
+            chipVariant as com.kozmos.components.chip.KozmosChipVariant,
+            counterSize as com.kozmos.components.counter.KozmosCounterSize,
+            counterTone as com.kozmos.components.counter.KozmosCounterTone,
+            direction as KozmosDirectionKind,
+            glass as com.kozmos.tokens.KozmosGlassEffectToken,
+            position as com.kozmos.components.mapoverlay.KozmosOverlayPosition,
+            segmentSize as com.kozmos.components.segmentedcontrol.KozmosSegmentedControlSize,
+            orientation as com.kozmos.components.separator.KozmosSeparatorOrientation,
+            entries as List<com.kozmos.components.splitbutton.KozmosSplitContextMenuEntry>,
+            stack as com.kozmos.components.stack.KozmosStackDirection,
+            entry as com.kozmos.components.timeline.KozmosTimelineEntry,
+            node as KozmosTreeNode
+        )
+    }
+
     @Composable
     private fun RegionNameForms() {
         val poi = KozmosPOIPresentation(id = "cafe", name = "Cafe", floorId = "1", floorLabel = "Level 1")
@@ -119,7 +181,7 @@ class KozmosNativePropsCallFormsTest {
         KozmosPagination(Modifier) { Text("1") }
         KozmosNavbar(Modifier, true, KozmosNavbarNavigationAlign.Start, { Text("Logo") })
         KozmosManoeuvreCard(
-            DirectionType.Left, "Turn left", true, {}, Modifier, null, "Show", "Hide", "Now",
+            KozmosDirectionKind.Left, "Turn left", true, {}, Modifier, null, "Show", "Hide", "Now",
             androidx.compose.ui.unit.Dp(320f), null, null, { Text("Step") }
         )
         KozmosPOIDetailPanel(
@@ -133,7 +195,9 @@ class KozmosNativePropsCallFormsTest {
         KozmosMapView(mapLabel = "Carte") { Text("Map") }
         KozmosPagination(label = "Pages") { Text("1") }
         KozmosNavbar(navigationAlign = KozmosNavbarNavigationAlign.Center, navigationLabel = "Navigation principale", navigation = { Text("Maps") })
-        KozmosManoeuvreCard(DirectionType.Left, "Turn left", true, {}, itineraryLabel = "Trajet") { Text("Step") }
+        KozmosNavbar(navigationLabel = "Sections", navigation = { Text("Maps") })
+        KozmosNavbar(Modifier, false, "Sections", { Text("Logo") })
+        KozmosManoeuvreCard(KozmosDirectionKind.Left, "Turn left", true, {}, itineraryLabel = "Trajet") { Text("Step") }
         KozmosPOIDetailPanel(poi, emptyMap(), { _, _ -> }, actionsLabel = "Actions du lieu")
         KozmosToaster(label = "Notifications")
         KozmosMapControlsGroup(label = "Commandes de la carte")
