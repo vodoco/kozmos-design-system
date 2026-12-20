@@ -11,21 +11,27 @@
  *
  * So, in the built package: the shell's stories as Storybook draws them, a
  * controls column with the floor list, stepper, zoom pair and location
- * button, the same column in a host too short for it (it scrolls), a card in
- * the top bar, a MapOverlay on the map, every slot at once on a phone and
- * beside a side panel, and the map browsing example; each in both directions
- * and both themes. For every part that casts a shadow and floats (no
- * shadowed part above it within the shell; the panel's content is the
- * panel's), its shadow's reach is read from its computed `box-shadow` (blur
- * plus spread, less the offset towards each side), and every ancestor below
- * the shell that clips (overflow other than visible, paint containment or a
- * clip-path) is measured at its padding edge. A clip that cuts the shadow
- * short of the map's own edge is a cut. The map's edge itself (the shell's
- * box, the map's region) is where the map ends, and is no cut.
+ * button, the same column in a host too short for it (it scrolls), alone and
+ * under a top bar with a status and credits, a card in the top bar, a card
+ * too tall for the top bar (it scrolls), a MapOverlay on the map, every slot
+ * at once on a phone and beside a side panel, and the map browsing example;
+ * each in both directions and both themes. For every part that casts a shadow
+ * and floats (no shadowed part above it within the shell; the panel's content
+ * is the panel's), its shadow's reach is read from its computed `box-shadow`
+ * (blur plus spread, less the offset towards each side), and every ancestor
+ * below the shell that clips (overflow other than visible, paint containment
+ * or a clip-path) is measured at its padding edge. A clip that cuts the
+ * shadow short of the map's own edge is a cut. The map's edge itself (the
+ * shell's box, the map's region) is where the map ends, and is no cut.
  *
- * A box that scrolls must clip, so while one overflows only its inline sides
- * are held, and its first part's top while scrolled to the start: what
- * scrolls out of view at the ends is meant to be cut.
+ * A box that scrolls must clip, and a scroll box draws nothing past its
+ * padding box. So while the top bar or the column scrolls, the shadows in it
+ * are not held: what scrolls is cut at the band's edges, as in any scroll box.
+ * What is held instead is the band: the box that scrolls is exactly the band
+ * the shell publishes for it (its bounds in the layout snapshot), with no room
+ * round it, for room would scroll, draw and take presses past the band
+ * (check-shell-bands has the rest). A box that scrolls inside one of those
+ * (a floor list in the column) holds nothing either.
  *
  *   pnpm --filter "@kozmos-ds/react..." build
  *   node scripts/check-map-shadows.mjs                # Chromium
@@ -46,13 +52,20 @@ const SCENES = [
   ["side-slots", 1280],
   ["column", 1280],
   ["column-scrolling", 1280],
+  ["column-scrolling-slots", 1280],
   ["top-bar-card", 1280],
+  ["top-bar-scrolling", 1280],
   ["overlay", 1280],
   ["browse-wide", 1280],
   ["browse-phone", 1280],
 ];
-// The scene whose controls column is taller than its host leaves it.
-const SCROLLING = new Set(["column-scrolling"]);
+// The scenes whose controls column or top bar is taller than the host leaves
+// it.
+const SCROLLING = new Set([
+  "column-scrolling",
+  "column-scrolling-slots",
+  "top-bar-scrolling",
+]);
 // The example draws its own light ThemeProvider.
 const ONE_THEME = new Set(["browse-wide", "browse-phone"]);
 
@@ -89,6 +102,8 @@ try {
             ...document.querySelectorAll("[data-map-status]"),
           ].filter((node) => node.getBoundingClientRect().width > 0);
           const out = { casters: 0, cuts: [], scrolling: 0 };
+          // The bands the shell publishes for its top bar and column.
+          const banded = new Set();
           const layers = (node) => {
             const shadow = getComputedStyle(node).boxShadow;
             if (!shadow || shadow === "none") return [];
@@ -217,16 +232,43 @@ try {
                 const scrolls =
                   clip.scrollHeight > clip.clientHeight + 1 ||
                   clip.scrollWidth > clip.clientWidth + 1;
-                if (scrolls) out.scrolling += 1;
-                const first =
-                  measured.find((node) => clip.contains(node)) === caster;
-                const sides = scrolls
-                  ? [
-                      "left",
-                      "right",
-                      ...(first && clip.scrollTop === 0 ? ["top"] : []),
-                    ]
-                  : ["top", "right", "bottom", "left"];
+                if (scrolls) {
+                  // The outermost box that scrolls is the top bar's or the
+                  // column's, and is its band.
+                  let outer = true;
+                  for (
+                    let up = clip.parentElement;
+                    up && up !== shell;
+                    up = up.parentElement
+                  )
+                    if (/auto|scroll/.test(getComputedStyle(up).overflow))
+                      outer = false;
+                  if (outer && !banded.has(clip)) {
+                    banded.add(clip);
+                    out.scrolling += 1;
+                    const bands = (window.mapLayout?.occlusions ?? [])
+                      .filter(
+                        ({ kind }) => kind === "controls" || kind === "top-bar",
+                      )
+                      .map(({ bounds: b }) => ({
+                        left: edge.left + b.x,
+                        top: edge.top + b.y,
+                        right: edge.left + b.x + b.width,
+                        bottom: edge.top + b.y + b.height,
+                      }));
+                    const fits = bands.some((band) =>
+                      ["left", "top", "right", "bottom"].every(
+                        (side) => Math.abs(band[side] - own[side]) <= 0.5,
+                      ),
+                    );
+                    if (!fits)
+                      out.cuts.push(
+                        `${name(clip)} scrolls, and is not the band the shell publishes for it: it is ${["left", "top", "right", "bottom"].map((side) => `${side} ${own[side].toFixed(1)}`).join(", ")}, the bands ${JSON.stringify(bands.map((band) => Object.values(band).map((v) => +v.toFixed(1))))}`,
+                      );
+                  }
+                  continue;
+                }
+                const sides = ["top", "right", "bottom", "left"];
                 const cut = sides
                   .map((side) => {
                     const by =
@@ -238,7 +280,7 @@ try {
                   .filter(([, by]) => by > 0.5);
                 if (cut.length)
                   out.cuts.push(
-                    `${name(caster)} cut by ${name(clip)}${scrolls ? " (scrolling)" : ""}: ${cut
+                    `${name(caster)} cut by ${name(clip)}: ${cut
                       .map(
                         ([side, by]) =>
                           `${side} ${by.toFixed(1)}px of ${reach[side]}px`,
@@ -259,9 +301,11 @@ try {
         // The scrolling scene must scroll, or it proves nothing about a box
         // that has to clip.
         if (SCROLLING.has(scene) && found.scrolling === 0)
-          failures.push(`${where}: the controls column does not scroll`);
+          failures.push(
+            `${where}: neither the controls column nor the top bar scrolls`,
+          );
         console.log(
-          `${found.cuts.length ? "FAIL" : "ok  "}  ${where}: ${found.casters} floating part(s), ${found.cuts.length} cut${found.scrolling ? `, ${found.scrolling} read in a box that scrolls` : ""}`,
+          `${found.cuts.length ? "FAIL" : "ok  "}  ${where}: ${found.casters} floating part(s), ${found.cuts.length} cut${found.scrolling ? `, ${found.scrolling} box(es) that scroll, each its band` : ""}`,
         );
       }
 } finally {
@@ -277,5 +321,5 @@ if (failures.length) {
   process.exit(1);
 }
 console.log(
-  `\nPASS GAP-334: ${measured} floating map parts across ${SCENES.length} scenes, both directions and themes, each shadow whole up to the map's edge`,
+  `\nPASS GAP-334: ${measured} floating map parts across ${SCENES.length} scenes, both directions and themes, each shadow whole up to the map's edge, or, in a top bar or column that scrolls, the box exactly its band`,
 );

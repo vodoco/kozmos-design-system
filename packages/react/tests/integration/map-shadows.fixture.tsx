@@ -17,17 +17,20 @@ import {
   SearchBar,
   ThemeProvider,
 } from "@kozmos-ds/react";
+import type { AdaptiveMapLayoutSnapshot } from "@kozmos-ds/react";
 import { MapBrowseFlow } from "../../../../apps/docs/stories/examples/MapBrowseFlow";
 
 /**
  * Every floating part the map draws, in each place it floats, for
- * scripts/check-map-shadows.mjs (GAP-334): the shell's stories as Storybook
- * draws them (the information button alone in the controls column, the map's
- * error, every slot at once on a phone and beside a side panel), a controls
- * column with the floor lists, the stepper and the zoom pair, a column too tall
- * for its host (it scrolls), a card in the top bar, a MapOverlay on the map,
- * and the map browsing example. The check reads each part's shadow against
- * every box that clips it.
+ * scripts/check-map-shadows.mjs and scripts/check-shell-bands.mjs (GAP-334):
+ * the shell's stories as Storybook draws them (the information button alone
+ * in the controls column, the map's error, every slot at once on a phone and
+ * beside a side panel), a controls column with the floor lists, the stepper
+ * and the zoom pair, that column too tall for its host (it scrolls), alone
+ * and under a top bar with a status and credits, a card in the top bar, a
+ * card too tall for the top bar (it scrolls), a MapOverlay on the map, and
+ * the map browsing example. Each shell records its layout snapshot, with the
+ * bands it gives its slots, in `window.mapLayout`.
  */
 export type Scene =
   | "story"
@@ -37,7 +40,9 @@ export type Scene =
   | "side-slots"
   | "column"
   | "column-scrolling"
+  | "column-scrolling-slots"
   | "top-bar-card"
+  | "top-bar-scrolling"
   | "overlay"
   | "browse-wide"
   | "browse-phone";
@@ -152,11 +157,16 @@ const slots = {
   ),
 };
 
+const record = (layout: AdaptiveMapLayoutSnapshot) => {
+  window.mapLayout = layout;
+};
+
 function Shell({ scene }: { scene: Scene }) {
   switch (scene) {
     case "story":
       return (
         <AdaptiveMapShell
+          onLayoutChange={record}
           className="h-[42rem]"
           controls={info}
           map={mapFill}
@@ -166,6 +176,7 @@ function Shell({ scene }: { scene: Scene }) {
     case "error":
       return (
         <AdaptiveMapShell
+          onLayoutChange={record}
           className="h-[42rem]"
           controls={info}
           map={mapFill}
@@ -176,6 +187,7 @@ function Shell({ scene }: { scene: Scene }) {
     case "narrow":
       return (
         <AdaptiveMapShell
+          onLayoutChange={record}
           style={{ width: 360, height: 600 }}
           controls={info}
           map={mapFill}
@@ -185,6 +197,7 @@ function Shell({ scene }: { scene: Scene }) {
     case "phone-slots":
       return (
         <AdaptiveMapShell
+          onLayoutChange={record}
           style={{ width: 390, height: 760 }}
           map={mapFill}
           {...slots}
@@ -193,6 +206,7 @@ function Shell({ scene }: { scene: Scene }) {
     case "side-slots":
       return (
         <AdaptiveMapShell
+          onLayoutChange={record}
           style={{ width: 1000, height: 600 }}
           map={mapFill}
           {...slots}
@@ -202,6 +216,7 @@ function Shell({ scene }: { scene: Scene }) {
     case "column":
       return (
         <AdaptiveMapShell
+          onLayoutChange={record}
           style={{ width: 1000, height: 700 }}
           controls={column}
           map={mapFill}
@@ -211,8 +226,22 @@ function Shell({ scene }: { scene: Scene }) {
     case "column-scrolling":
       return (
         <AdaptiveMapShell
+          onLayoutChange={record}
           style={{ width: 1000, height: 300 }}
           controls={column}
+          map={mapFill}
+          panel={panel}
+        />
+      );
+    case "column-scrolling-slots":
+      return (
+        <AdaptiveMapShell
+          onLayoutChange={record}
+          style={{ width: 1000, height: 440 }}
+          topBar={slots.topBar}
+          controls={column}
+          status={slots.status}
+          attribution={slots.attribution}
           map={mapFill}
           panel={panel}
         />
@@ -220,6 +249,7 @@ function Shell({ scene }: { scene: Scene }) {
     case "top-bar-card":
       return (
         <AdaptiveMapShell
+          onLayoutChange={record}
           style={{ width: 1000, height: 600 }}
           topBar={
             <div className="kozmos-reset kozmos-surface-solid rounded-container p-4 shadow-floating">
@@ -236,9 +266,35 @@ function Shell({ scene }: { scene: Scene }) {
           panel={panel}
         />
       );
+    case "top-bar-scrolling":
+      return (
+        <AdaptiveMapShell
+          onLayoutChange={record}
+          style={{ width: 1000, height: 260 }}
+          topBar={
+            <div className="kozmos-reset kozmos-surface-solid flex flex-col items-start gap-4 rounded-container p-4 shadow-floating">
+              <SearchBar
+                aria-label="Search places"
+                placeholder="Search"
+                value=""
+                onChange={() => undefined}
+              />
+              {["Cafe", "Pharmacy", "Gate 12", "Lifts", "Information"].map(
+                (place) => (
+                  <Button key={place}>{place}</Button>
+                ),
+              )}
+            </div>
+          }
+          controls={info}
+          map={mapFill}
+          panel={panel}
+        />
+      );
     case "overlay":
       return (
         <AdaptiveMapShell
+          onLayoutChange={record}
           style={{ width: 1000, height: 600 }}
           map={
             <div className="relative h-full bg-muted">
@@ -268,9 +324,11 @@ declare global {
       dir: "ltr" | "rtl",
       theme: "light" | "dark",
     ) => void;
+    mapLayout: AdaptiveMapLayoutSnapshot | undefined;
   }
 }
-window.renderScene = (scene, dir, theme) =>
+window.renderScene = (scene, dir, theme) => {
+  window.mapLayout = undefined;
   root.render(
     scene === "browse-wide" || scene === "browse-phone" ? (
       <div data-testid="scene">
@@ -293,3 +351,4 @@ window.renderScene = (scene, dir, theme) =>
       </ThemeProvider>
     ),
   );
+};
