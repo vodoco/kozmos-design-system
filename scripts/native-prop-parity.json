@@ -4423,9 +4423,9 @@
       "part": "NumberInput",
       "prop": "inputMode",
       "platform": "ios",
-      "kind": "idiom",
-      "source": ".keyboardType(Self.keyboard)",
-      "why": "SwiftUI's KozmosNumberInput draws a number's keyboard of its own, numbers and punctuation, React's `type=\"number\"` keyboard with a return key and a minus sign, which the hosted test reads off the field (GAP-473). A caller's `.keyboardType` round it does not reach past the part's own."
+      "kind": "gap",
+      "row": "GAP-496",
+      "why": "SwiftUI's KozmosNumberInput sets its own keyboard on the text field it draws (`.keyboardType(Self.keyboard)`, numbers and punctuation), and the keyboard set on the field wins over a caller's `.keyboardType` round the part, so a product cannot ask for the decimal pad as React's `inputMode=\"decimal\"` does."
     },
     {
       "part": "NumberInput",
@@ -4433,7 +4433,7 @@
       "platform": "android",
       "kind": "idiom",
       "source": "KeyboardType.Number",
-      "why": "Compose's KozmosNumberInput opens the number keyboard itself (`KeyboardType.Number`), as React's sets `decimal` for its typed text."
+      "why": "Compose's KozmosNumberInput takes the caller's `keyboardOptions` and opens the number keyboard (`KeyboardType.Number`) unless they ask for another: React's `type=\"number\"` keyboard by default, the decimal pad (React's `inputMode=\"decimal\"`) when a caller asks for `KeyboardType.Decimal`, as KozmosFieldKeyboardTest reads from the focused field (GAP-473)."
     },
     {
       "part": "NumberInput",
