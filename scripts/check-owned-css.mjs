@@ -2362,6 +2362,50 @@ try {
         `PASS decision 197, ${theme}, ${mode}: ${expectations.length} disabled Buttons and parts on them, and both SplitButton halves, draw the disabled pair (${fill} under ${ink}) at full opacity; filled variants on the fill, outline on the page with its edge, ghost, link and glass their ground; lowest label contrast ${Math.min(...lowest).toFixed(2)}:1`,
       );
     }
+    // Decision 267 (the owner's ruling of 20 Dec 2026, GAP-494): SearchBar
+    // disabled and read only take the natives' look. A disabled bar draws
+    // its query in the muted foreground, as Search does; read only, the
+    // query is as it is. The inert clear, disabled or read only, is its 24
+    // grey mark at half, the 44 button round it clear of decision 197's
+    // disabled pair, and nothing else faded. Owned, so read in both modes.
+    for (const id of ["outer", "nested"]) {
+      const theme = id === "outer" ? "dark" : "light";
+      const muted = await value(`${id}-searchbar-enabled`, "--primitives-colors-foreground-400");
+      const barOf = (state) =>
+        page.getByTestId(`${id}-searchbar-${state}`).evaluate(async (node) => {
+          await Promise.all(node.getAnimations({ subtree: true }).map((a) => a.finished));
+          const input = node.querySelector("input");
+          const clear = node.querySelector(".kozmos-search-clear");
+          const mark = clear.querySelector("span[aria-hidden]");
+          const faded = [];
+          for (let at = clear; at && at !== node; at = at.parentElement)
+            if (getComputedStyle(at).opacity !== "1") faded.push(at.className);
+          return {
+            query: getComputedStyle(input).color,
+            clearDisabled: clear.disabled,
+            clearGround: getComputedStyle(clear).backgroundColor,
+            mark: Number(getComputedStyle(mark).opacity),
+            faded,
+          };
+        });
+      const enabled = await barOf("enabled");
+      const disabled = await barOf("disabled");
+      const readOnly = await barOf("read-only");
+      const where = `${mode}, ${theme}: SearchBar`;
+      assert.notEqual(enabled.query, muted, `${where}: the enabled query is already muted, so the check proves nothing`);
+      assert.equal(disabled.query, muted, `${where}: a disabled bar's query is not the muted foreground ${muted}: ${JSON.stringify(disabled)}`);
+      assert.equal(readOnly.query, enabled.query, `${where}: a read-only bar's query is not drawn as it is: ${JSON.stringify(readOnly)}`);
+      assert.equal(enabled.mark, 1, `${where}: the enabled clear's mark is faded: ${JSON.stringify(enabled)}`);
+      for (const [state, bar] of [["disabled", disabled], ["read-only", readOnly]]) {
+        assert.equal(bar.clearDisabled, true, `${where}: the ${state} bar's clear takes a press`);
+        assert.equal(readColour(bar.clearGround).a, 0, `${where}: the ${state} bar's clear draws a ground over its 44 (${bar.clearGround}), not its 24 mark alone`);
+        assert.equal(bar.mark, 0.5, `${where}: the ${state} bar's clear mark is not at half: ${JSON.stringify(bar)}`);
+        assert.deepEqual(bar.faded, [], `${where}: the ${state} bar's clear is faded whole, not its mark: ${JSON.stringify(bar)}`);
+      }
+      console.log(
+        `PASS decision 267, ${theme}, ${mode}: a disabled SearchBar's query is the muted foreground ${muted}, a read-only one's as it is, and either's clear is its 24 mark at half with no ground over its 44`,
+      );
+    }
     // Decision 192 (GAP-210): TooltipContent's inverse tone draws its body,
     // edge and arrow from the inverse surface and its words from the inverse
     // on-surface, in each theme; the default stays the popover, unchanged,

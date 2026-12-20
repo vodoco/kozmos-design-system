@@ -88,6 +88,7 @@ export * from "./safe-href";
 export * from "./scroll-area";
 export * from "./scrollbar";
 export * from "./search";
+export * from "./search-bar";
 export * from "./segmented-control";
 export * from "./select";
 export * from "./separator";

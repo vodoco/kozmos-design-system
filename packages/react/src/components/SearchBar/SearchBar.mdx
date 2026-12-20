@@ -13,6 +13,10 @@ Its floating variant supplies the surface styling; the host or MapOverlay owns p
 On React, the clear action composes Core IconButton. It keeps a 44px target and
 a decorative 24px mark, uses `clearLabel` as its accessible name, and does not
 submit a surrounding form. `disabled` and `readOnly` also disable clearing.
+Disabled or read only, the clear is that 24px mark at half opacity, with no
+disabled fill over its 44px target, and a disabled bar draws its query in the
+muted foreground, as Search does; read only, the query is as it is. SwiftUI and
+Compose draw both states the same (decision 267).
 Enabled clearing calls `onChange("")` and `onClear` once; the usual Core Button
 analytics event accompanies SearchBar's `search_cleared` event. The decorated
 input itself still awaits the shared Core field-composition capability.
