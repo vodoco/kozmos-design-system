@@ -172,6 +172,11 @@ struct KozmosNoticeTarget: Shape {
         return CGRect(x: rect.minX - pastLeft, y: rect.midY - height / 2,
                       width: rect.width + pastLeft + pastRight, height: height)
     }
+
+    /// Placed by the notice for the layout direction already (`moreTarget`
+    /// and `closeTarget`), so drawn as it is in either direction.
+    @available(iOS 17.0, macOS 14.0, *)
+    var layoutDirectionBehavior: LayoutDirectionBehavior { .fixed }
 }
 
 /// A short notice that opens for the long version, React's `Notice`
