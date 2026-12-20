@@ -622,6 +622,41 @@ describe(
       ]);
     });
 
+    it("re-frames an uncontrolled cropper when its ratio changes, at the same zoom about the same middle (GAP-320)", async () => {
+      const drawn = await drawBoth({
+        src: "logo.png",
+        alt: "",
+        aspectRatio: 1,
+      });
+      await inBoth(drawn, load);
+      const drawnAt = () =>
+        [drawn.reactHost, drawn.vueHost].map((root) => {
+          const { width, height, left, top } =
+            frame(root).querySelector("img")!.style;
+          return `${width} × ${height} at ${left}, ${top}`;
+        });
+      // 1600 × 1200 at 1:1: the middle 0.75 × 1 of the image.
+      expect(drawnAt()).toEqual([
+        "133.3333% × 100% at -16.6667%, 0%",
+        "133.3333% × 100% at -16.6667%, 0%",
+      ]);
+      await drawn.set({ aspectRatio: 16 / 9 });
+      // At 16:9 the middle 1 × 0.75, drawn unstretched.
+      expect(drawnAt()).toEqual([
+        "100% × 133.3333% at 0%, -16.6667%",
+        "100% × 133.3333% at 0%, -16.6667%",
+      ]);
+      alike(drawn);
+      // The owner changed the ratio: no crop of the user's to report.
+      expect(drawn.heard.react.crop).toEqual([]);
+      // Zoomed and moved, a new ratio keeps that zoom about that middle.
+      await keys(drawn, "+", "ArrowRight");
+      await drawn.set({ aspectRatio: 1 });
+      alike(drawn);
+      expect(drawnAt()[1]).toMatch(/^166\.6667% × 125% at /);
+      heardAlike(drawn);
+    });
+
     it("frames a new image anew", async () => {
       const drawn = await drawBoth({
         src: "logo.png",

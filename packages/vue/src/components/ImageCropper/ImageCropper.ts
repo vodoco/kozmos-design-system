@@ -30,6 +30,7 @@ import {
   imageCropperMoved,
   imageCropperNormalise,
   imageCropperPlaceOf,
+  imageCropperReframe,
   imageCropperSameFrame,
   imageCropperZoomAbout,
   imageCropperZoomOf,
@@ -126,18 +127,33 @@ export const KozmosImageCropper = defineComponent({
     const image = shallowRef<HTMLImageElement | null>(null);
     // The image's size, for the src it was read from: a new src frames anew.
     const natural = ref<(Size & { src: string }) | null>(null);
-    const inner = ref<Crop | null>(null);
+    // An uncontrolled frame, with the ratio it was made for: a new
+    // aspectRatio re-frames it (GAP-320).
+    const inner = ref<{ crop: Crop; ratio: number } | null>(null);
     const said = ref("");
     const pointers = new Map<number, ImageCropperPoint>();
     let gesture: ImageCropperGesture | null = null;
     let moved = false;
 
     const maxZoom = () => Math.max(1, props.maxZoom);
+    const loaded = () =>
+      natural.value && natural.value.src === props.src ? natural.value : null;
     const base = computed(() => {
-      const loaded =
-        natural.value && natural.value.src === props.src ? natural.value : null;
-      return loaded ? imageCropperBaseFrame(loaded, props.aspectRatio) : null;
+      const size = loaded();
+      return size ? imageCropperBaseFrame(size, props.aspectRatio) : null;
     });
+    const uncontrolled = (made: { crop: Crop; ratio: number } | null) => {
+      const size = loaded();
+      if (!made || !size || !base.value) return null;
+      return made.ratio === props.aspectRatio
+        ? made.crop
+        : imageCropperReframe(
+            imageCropperBaseFrame(size, made.ratio),
+            base.value,
+            made.crop,
+            maxZoom(),
+          );
+    };
     const crop = computed<Crop | null>(() =>
       base.value
         ? props.value !== undefined
@@ -146,7 +162,7 @@ export const KozmosImageCropper = defineComponent({
               props.value ?? undefined,
               maxZoom(),
             )
-          : inner.value
+          : uncontrolled(inner.value)
         : null,
     );
     const zoom = () =>
@@ -174,7 +190,7 @@ export const KozmosImageCropper = defineComponent({
           : (props.value ?? undefined),
         maxZoom(),
       );
-      inner.value = start;
+      inner.value = { crop: start, ratio: props.aspectRatio };
       // Not a change, so not crop (a v-model reports no change on mount):
       // the frame drawn, for a product applying it untouched.
       emit("imageLoad", start);
@@ -206,7 +222,8 @@ export const KozmosImageCropper = defineComponent({
         if (!quiet && current) announce(current);
         return;
       }
-      if (props.value === undefined) inner.value = next;
+      if (props.value === undefined)
+        inner.value = { crop: next, ratio: props.aspectRatio };
       emit("update:value", next);
       emit("crop", next);
       if (!quiet) announce(next);

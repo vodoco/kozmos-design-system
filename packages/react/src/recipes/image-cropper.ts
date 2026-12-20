@@ -152,6 +152,25 @@ export function imageCropperZoomAbout(
 }
 
 /**
+ * A frame drawn for one ratio's largest frame (`from`), held to another's
+ * (`to`) when the cropper's aspectRatio changes: the same zoom about the
+ * same middle, so what was framed stays framed, unstretched (GAP-320).
+ */
+export function imageCropperReframe(
+  from: ImageCropperSize,
+  to: ImageCropperSize,
+  crop: ImageCropperFrame,
+  maxZoom: number,
+) {
+  return imageCropperZoomAbout(
+    to,
+    crop,
+    imageCropperZoomOf(from, crop),
+    maxZoom,
+  );
+}
+
+/**
  * The arrow keys' moves, physical in right to left too: an image does not
  * mirror.
  */

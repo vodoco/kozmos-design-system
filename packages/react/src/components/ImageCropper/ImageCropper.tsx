@@ -19,6 +19,7 @@ import {
   imageCropperMoved,
   imageCropperNormalise,
   imageCropperPlaceOf,
+  imageCropperReframe,
   imageCropperSameFrame,
   imageCropperZoomAbout,
   imageCropperZoomOf,
@@ -144,7 +145,12 @@ const ImageCropper = React.forwardRef<HTMLDivElement, ImageCropperProps>(
     const [natural, setNatural] = React.useState<
       (Size & { src: string }) | null
     >(null);
-    const [inner, setInner] = React.useState<ImageCropperCrop | null>(null);
+    // An uncontrolled frame, with the ratio it was made for: a new
+    // aspectRatio re-frames it (GAP-320).
+    const [inner, setInner] = React.useState<{
+      crop: ImageCropperCrop;
+      ratio: number;
+    } | null>(null);
     const [said, setSaid] = React.useState("");
     const pointers = React.useRef(
       new Map<number, { clientX: number; clientY: number }>(),
@@ -162,7 +168,16 @@ const ImageCropper = React.forwardRef<HTMLDivElement, ImageCropperProps>(
     const crop = base
       ? value !== undefined
         ? normalise(base, value ?? undefined, maxZoom)
-        : inner
+        : inner && loaded
+          ? inner.ratio === aspectRatio
+            ? inner.crop
+            : imageCropperReframe(
+                baseFrame(loaded, inner.ratio),
+                base,
+                inner.crop,
+                maxZoom,
+              )
+          : null
       : null;
     const zoom = base && crop ? zoomOf(base, crop) : 1;
 
@@ -191,7 +206,7 @@ const ImageCropper = React.forwardRef<HTMLDivElement, ImageCropperProps>(
             : (latest.current.value ?? undefined),
           maxZoom,
         );
-        setInner(start);
+        setInner({ crop: start, ratio: aspectRatio });
         // Not a change, so not onCrop (a v-model reports no change on
         // mount): the frame drawn, for a product applying it untouched.
         latest.current.onImageLoad?.(start);
@@ -214,7 +229,7 @@ const ImageCropper = React.forwardRef<HTMLDivElement, ImageCropperProps>(
         if (!quiet && crop) announce(crop);
         return;
       }
-      if (value === undefined) setInner(next);
+      if (value === undefined) setInner({ crop: next, ratio: aspectRatio });
       onCrop?.(next);
       if (!quiet) announce(next);
     };
