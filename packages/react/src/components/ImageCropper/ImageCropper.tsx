@@ -3,6 +3,26 @@ import { ZoomIn, ZoomOut } from "@kozmos-ds/icons";
 import { cn } from "../../utils";
 import { IconButton } from "../IconButton/IconButton";
 import { Slider } from "../Slider/Slider";
+import {
+  defaultImageCropperStatus,
+  IMAGE_CROPPER_CLASS,
+  IMAGE_CROPPER_FRAME_CLASS,
+  IMAGE_CROPPER_IMAGE_CLASS,
+  IMAGE_CROPPER_SLIDER_CLASS,
+  IMAGE_CROPPER_ZOOM_CLASS,
+  IMAGE_CROPPER_ZOOM_STEP,
+  imageCropperBaseFrame,
+  imageCropperDragged,
+  imageCropperFramedStyle,
+  imageCropperGesture,
+  imageCropperKey,
+  imageCropperMoved,
+  imageCropperNormalise,
+  imageCropperPlaceOf,
+  imageCropperSameFrame,
+  imageCropperZoomAbout,
+  imageCropperZoomOf,
+} from "../../recipes/image-cropper";
 
 // ImageCropper (GAP-273, MAP-32): an image framed to an aspect ratio. The
 // frame is the box; the image moves and scales under it. A pointer drags
@@ -77,85 +97,21 @@ export interface ImageCropperProps extends Omit<
   zoomLabel?: string;
 }
 
-const ZOOM_STEP = 1.25;
-const PAN_STEP = 0.1;
-
-const clamp = (value: number, min: number, max: number) =>
-  Math.min(Math.max(value, min), max);
-
-const defaultStatus = ({ left, top, zoom }: ImageCropperStatus) =>
-  `Frame ${left}% from the left, ${top}% from the top, zoom ${zoom}%.`;
+const ZOOM_STEP = IMAGE_CROPPER_ZOOM_STEP;
+const defaultStatus = defaultImageCropperStatus;
+const baseFrame = imageCropperBaseFrame;
+const normalise = imageCropperNormalise;
+const zoomOf = imageCropperZoomOf;
+const sameCrop = imageCropperSameFrame;
 
 interface Size {
   width: number;
   height: number;
 }
 
-/** The image's frame at zoom 1: the largest of the ratio's shape it holds. */
-function baseFrame(natural: Size, ratio: number): Size {
-  const width = Math.min(natural.width, natural.height * ratio);
-  return {
-    width: width / natural.width,
-    height: width / ratio / natural.height,
-  };
-}
-
-/** A frame at `zoom`, its top-left at x and y, held inside the image. */
-function place(
-  base: Size,
-  x: number,
-  y: number,
-  zoom: number,
-  maxZoom: number,
-): ImageCropperCrop {
-  const z = clamp(zoom, 1, maxZoom);
-  const width = base.width / z;
-  const height = base.height / z;
-  return {
-    x: clamp(x, 0, 1 - width),
-    y: clamp(y, 0, 1 - height),
-    width,
-    height,
-  };
-}
-
-const zoomOf = (base: Size, crop: ImageCropperCrop) => base.width / crop.width;
-
-/** A frame given in, made one this image and ratio can have. */
-function normalise(
-  base: Size,
-  crop: ImageCropperCrop | undefined,
-  maxZoom: number,
-): ImageCropperCrop {
-  if (!crop) {
-    const width = base.width;
-    const height = base.height;
-    return place(base, (1 - width) / 2, (1 - height) / 2, 1, maxZoom);
-  }
-  return place(base, crop.x, crop.y, zoomOf(base, crop), maxZoom);
-}
-
-/**
- * The image drawn so that `crop` fills its box: the box has the crop's
- * shape, and the image is scaled and moved under it. Physical left and top,
- * not logical sides: an image's pixels do not mirror right to left.
- */
-function framedStyle(crop: ImageCropperCrop): React.CSSProperties {
-  // Four places of a percentage are far finer than a pixel.
-  const percent = (value: number) => `${Number(value.toFixed(4))}%`;
-  return {
-    width: percent(100 / crop.width),
-    height: percent(100 / crop.height),
-    left: percent((-crop.x / crop.width) * 100),
-    top: percent((-crop.y / crop.height) * 100),
-  };
-}
-
-const sameCrop = (a: ImageCropperCrop, b: ImageCropperCrop) =>
-  Math.abs(a.x - b.x) < 1e-9 &&
-  Math.abs(a.y - b.y) < 1e-9 &&
-  Math.abs(a.width - b.width) < 1e-9 &&
-  Math.abs(a.height - b.height) < 1e-9;
+/** The image drawn so that `crop` fills its box (recipes/image-cropper.ts). */
+const framedStyle = (crop: ImageCropperCrop): React.CSSProperties =>
+  imageCropperFramedStyle(crop);
 
 const ImageCropper = React.forwardRef<HTMLDivElement, ImageCropperProps>(
   (
@@ -250,13 +206,7 @@ const ImageCropper = React.forwardRef<HTMLDivElement, ImageCropperProps>(
     }, [read]);
 
     const announce = (next: ImageCropperCrop) =>
-      setSaid(
-        statusLabel({
-          left: Math.round(next.x * 100),
-          top: Math.round(next.y * 100),
-          zoom: Math.round(zoomOf(base as Size, next) * 100),
-        }),
-      );
+      setSaid(statusLabel(imageCropperPlaceOf(base as Size, next)));
 
     /** Moves the frame; says where it is now unless `quiet`. */
     const commit = (next: ImageCropperCrop, quiet = false) => {
@@ -272,60 +222,25 @@ const ImageCropper = React.forwardRef<HTMLDivElement, ImageCropperProps>(
     /** Zoom about the frame's middle, so what is centred stays centred. */
     const zoomTo = (to: number, quiet = false, from = crop) => {
       if (!from || !base) return;
-      const z = clamp(to, 1, maxZoom);
-      commit(
-        place(
-          base,
-          from.x + from.width / 2 - base.width / z / 2,
-          from.y + from.height / 2 - base.height / z / 2,
-          z,
-          maxZoom,
-        ),
-        quiet,
-      );
+      commit(imageCropperZoomAbout(base, from, to, maxZoom), quiet);
     };
 
     const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
       if (disabled || !crop || !base) return;
-      // Physical, in right to left too: an image does not mirror.
-      const steps: Record<string, [number, number]> = {
-        ArrowLeft: [-1, 0],
-        ArrowRight: [1, 0],
-        ArrowUp: [0, -1],
-        ArrowDown: [0, 1],
-      };
-      const step = steps[event.key];
-      if (step)
-        commit(
-          place(
-            base,
-            crop.x + step[0] * crop.width * PAN_STEP,
-            crop.y + step[1] * crop.height * PAN_STEP,
-            zoom,
-            maxZoom,
-          ),
-        );
-      else if (event.key === "+" || event.key === "=") zoomTo(zoom * ZOOM_STEP);
-      else if (event.key === "-" || event.key === "_") zoomTo(zoom / ZOOM_STEP);
-      else return;
+      const action = imageCropperKey(event.key);
+      if (!action) return;
+      if ("move" in action)
+        commit(imageCropperMoved(base, crop, action.move, maxZoom));
+      else if (action.zoom === "in") zoomTo(zoom * ZOOM_STEP);
+      else zoomTo(zoom / ZOOM_STEP);
       event.preventDefault();
     };
 
     const startGesture = () => {
-      const points = Array.from(pointers.current.values());
-      if (!crop || points.length === 0) {
-        gesture.current = null;
-        return;
-      }
-      const [a, b] = points;
-      gesture.current = {
-        clientX: b ? (a.clientX + b.clientX) / 2 : a.clientX,
-        clientY: b ? (a.clientY + b.clientY) / 2 : a.clientY,
-        distance: b
-          ? Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY)
-          : 0,
+      gesture.current = imageCropperGesture(
+        Array.from(pointers.current.values()),
         crop,
-      };
+      );
     };
 
     const onPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
@@ -349,31 +264,16 @@ const ImageCropper = React.forwardRef<HTMLDivElement, ImageCropperProps>(
       if (!start || !base) return;
       const box = event.currentTarget.getBoundingClientRect();
       if (!box.width || !box.height) return;
-      const [a, b] = Array.from(pointers.current.values());
-      const clientX = b ? (a.clientX + b.clientX) / 2 : a.clientX;
-      const clientY = b ? (a.clientY + b.clientY) / 2 : a.clientY;
-      const scale =
-        b && start.distance
-          ? Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) /
-            start.distance
-          : 1;
-      const z = clamp(zoomOf(base, start.crop) * scale, 1, maxZoom);
-      const width = base.width / z;
-      const height = base.height / z;
-      // The frame keeps its middle under the pinch, then follows the drag:
-      // dragging the image right shows more of its left, so it moves left.
-      const middleX =
-        start.crop.x +
-        start.crop.width / 2 -
-        ((clientX - start.clientX) / box.width) * start.crop.width;
-      const middleY =
-        start.crop.y +
-        start.crop.height / 2 -
-        ((clientY - start.clientY) / box.height) * start.crop.height;
       moved.current = true;
       // Quiet while it moves: the place is said once the pointer lets go.
       commit(
-        place(base, middleX - width / 2, middleY - height / 2, z, maxZoom),
+        imageCropperDragged(
+          base,
+          start,
+          Array.from(pointers.current.values()),
+          box,
+          maxZoom,
+        ),
         true,
       );
     };
@@ -395,7 +295,7 @@ const ImageCropper = React.forwardRef<HTMLDivElement, ImageCropperProps>(
         ref={ref}
         data-slot="image-cropper"
         data-disabled={disabled ? "" : undefined}
-        className={cn("kozmos-image-cropper", className)}
+        className={cn(IMAGE_CROPPER_CLASS, className)}
         {...props}
       >
         <div
@@ -406,8 +306,7 @@ const ImageCropper = React.forwardRef<HTMLDivElement, ImageCropperProps>(
           aria-disabled={disabled || undefined}
           tabIndex={disabled ? -1 : 0}
           data-slot="image-cropper-frame"
-          // The focus ring every Kozmos control draws, from its utilities.
-          className="kozmos-image-cropper-frame ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          className={IMAGE_CROPPER_FRAME_CLASS}
           style={{ aspectRatio: String(aspectRatio) }}
           onKeyDown={onKeyDown}
           onPointerDown={onPointerDown}
@@ -421,7 +320,7 @@ const ImageCropper = React.forwardRef<HTMLDivElement, ImageCropperProps>(
             alt={alt}
             draggable={false}
             onLoad={(event) => read(event.currentTarget)}
-            className="kozmos-image-cropper-image"
+            className={IMAGE_CROPPER_IMAGE_CLASS}
             style={crop ? framedStyle(crop) : { visibility: "hidden" }}
           />
         </div>
@@ -436,7 +335,7 @@ const ImageCropper = React.forwardRef<HTMLDivElement, ImageCropperProps>(
           // disabled button that has focus drops it to the page.
           <div
             data-slot="image-cropper-zoom"
-            className="kozmos-image-cropper-zoom"
+            className={IMAGE_CROPPER_ZOOM_CLASS}
           >
             <IconButton
               type="button"
@@ -458,7 +357,7 @@ const ImageCropper = React.forwardRef<HTMLDivElement, ImageCropperProps>(
               value={[Math.round(zoom * 100)]}
               disabled={disabled || !crop || maxZoom === 1}
               formatValue={(percent) => `${percent}%`}
-              wrapperClassName="kozmos-image-cropper-slider"
+              wrapperClassName={IMAGE_CROPPER_SLIDER_CLASS}
               // The Slider says its own value; the live region stays quiet.
               onValueChange={([percent]) => zoomTo(percent / 100, true)}
             />
