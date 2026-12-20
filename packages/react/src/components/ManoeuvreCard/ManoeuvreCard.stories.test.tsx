@@ -29,7 +29,7 @@ describe("ManoeuvreCard reference directions", () => {
       'instruction: "Take Elevator down to First Floor", type: .liftDown',
     );
     expect(mdx).toContain(
-      '"Take Elevator down to First Floor", DirectionType.LiftDown',
+      '"Take Elevator down to First Floor", KozmosDirectionKind.LiftDown',
     );
   });
 
