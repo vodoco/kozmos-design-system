@@ -56,6 +56,9 @@ public struct KozmosManoeuvreCard<Itinerary: View>: View {
     let expandLabel: String
     let collapseLabel: String
     let manoeuvreLabel: String
+    /// The open itinerary's name, "Itinerary" by default, as React's
+    /// `itineraryLabel` names its region (decision 271).
+    let itineraryLabel: String
     let surface: KozmosSurfaceStyle
     let appearance: KozmosManoeuvreAppearance
     let maxItineraryHeight: CGFloat
@@ -99,6 +102,7 @@ public struct KozmosManoeuvreCard<Itinerary: View>: View {
         expandLabel: String = "Show itinerary",
         collapseLabel: String = "Hide itinerary",
         manoeuvreLabel: String = "Current manoeuvre",
+        itineraryLabel: String = "Itinerary",
         surface: KozmosSurfaceStyle? = nil,
         maxItineraryHeight: CGFloat = 320,
         appearance: KozmosManoeuvreAppearance? = nil,
@@ -107,7 +111,7 @@ public struct KozmosManoeuvreCard<Itinerary: View>: View {
         self.init(type: type, instruction: [KozmosInstructionPart(text: instruction)], detail: detail,
                   instructionLines: instructionLines, isExpanded: isExpanded, onToggle: onToggle,
                   expandLabel: expandLabel, collapseLabel: collapseLabel, manoeuvreLabel: manoeuvreLabel,
-                  surface: surface, maxItineraryHeight: maxItineraryHeight, appearance: appearance, itinerary: itinerary)
+                  itineraryLabel: itineraryLabel, surface: surface, maxItineraryHeight: maxItineraryHeight, appearance: appearance, itinerary: itinerary)
     }
 
     public init(
@@ -120,6 +124,7 @@ public struct KozmosManoeuvreCard<Itinerary: View>: View {
         expandLabel: String = "Show itinerary",
         collapseLabel: String = "Hide itinerary",
         manoeuvreLabel: String = "Current manoeuvre",
+        itineraryLabel: String = "Itinerary",
         surface: KozmosSurfaceStyle? = nil,
         maxItineraryHeight: CGFloat = 320,
         appearance: KozmosManoeuvreAppearance? = nil,
@@ -134,6 +139,7 @@ public struct KozmosManoeuvreCard<Itinerary: View>: View {
         self.expandLabel = expandLabel
         self.collapseLabel = collapseLabel
         self.manoeuvreLabel = manoeuvreLabel
+        self.itineraryLabel = itineraryLabel
         // Nil is what the caller left out: only a surface named turns the theme fill off.
         self.surface = surface ?? .solid
         self.appearance = appearance ?? (surface == nil ? .theme : .background)
@@ -272,8 +278,10 @@ public struct KozmosManoeuvreCard<Itinerary: View>: View {
                     }
                 }
                 // Where VoiceOver is sent as the card opens: the itinerary,
-                // one container around whatever the product put in it.
+                // one container around whatever the product put in it,
+                // named as React's region is (decision 271).
                 .accessibilityElement(children: .contain)
+                .accessibilityLabel(itineraryLabel)
                 .kozmosVoiceOverFocus($voiceOverFocus, .itinerary)
                 // The bar's activation area reaches 23 above the 12 over the
                 // grip: a fixed space under the itinerary's viewport, outside

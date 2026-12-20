@@ -216,6 +216,9 @@ public struct KozmosTree: View {
     let rowFill: KozmosTreeRowFill
     let contextMenu: ((KozmosTreeNode) -> KozmosMenuContent?)?
     let onContextMenuSelect: (KozmosTreeNode, KozmosMenuItem) -> Void
+    /// The tree's name, "Tree" by default, as React's `ariaLabel` names its
+    /// `role="tree"` (decision 271).
+    let label: String
 
     /// The open parents, by their place in the tree: a node's id is new each
     /// time a product builds its nodes without ids, its place is not.
@@ -267,6 +270,9 @@ public struct KozmosTree: View {
     ///     click on iPad and Mac, as `kozmosContextMenu` draws it; nil for a
     ///     row with none.
     ///   - onContextMenuSelect: Called with the row and the item picked.
+    ///   - label: The tree's name, "Tree" by default, as React's `ariaLabel`
+    ///     (decision 271): the rows are one container of that name.
+    ///     Give the product's own words, "Map content".
     ///
     /// The tree is its own scroller, and draws only the rows in view: a tree
     /// of thousands of items scrolls as one of ten does.
@@ -283,7 +289,8 @@ public struct KozmosTree: View {
         disclosurePosition: KozmosTreeDisclosurePosition = .start,
         rowFill: KozmosTreeRowFill = .inset,
         contextMenu: ((KozmosTreeNode) -> KozmosMenuContent?)? = nil,
-        onContextMenuSelect: @escaping (KozmosTreeNode, KozmosMenuItem) -> Void = { _, _ in }
+        onContextMenuSelect: @escaping (KozmosTreeNode, KozmosMenuItem) -> Void = { _, _ in },
+        label: String = "Tree"
     ) {
         self.nodes = nodes
         self.density = density
@@ -298,6 +305,7 @@ public struct KozmosTree: View {
         self.rowFill = rowFill
         self.contextMenu = contextMenu
         self.onContextMenuSelect = onContextMenuSelect
+        self.label = label
     }
 
     /// A tree with these parents open, by their place: for tests.
@@ -343,6 +351,8 @@ public struct KozmosTree: View {
                 typeAhead(text, rows: rows, proxy: proxy)
             })
         }
+        // One container named as React's tree is (decision 271).
+        .kozmosNamedRegion(label)
         // Wider than its slot by the bleed on each side, so the strokes and
         // the surface reach the panel's edges; each row takes it back inside.
         .padding(.horizontal, -bleed)
