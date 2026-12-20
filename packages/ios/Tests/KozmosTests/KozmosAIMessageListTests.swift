@@ -815,11 +815,11 @@ final class KozmosAIMessageListTests: XCTestCase {
     /// thread never hears the reader left. Two tests here failed so on CI,
     /// one with the reader back at the end ("offset 800.0, end 800.0" after
     /// a scroll to 100), and with the settle in `inspectAccessibility` taken
-    /// out, the narrowing test fails so every time. These tests are about
-    /// what the thread does once the reader has left, so the reader leaves
-    /// when nothing is on its way. A reader's one step in that gap, as
-    /// VoiceOver's three-finger scroll is, being undone is the thread's
-    /// own gap, GAP-522, and has its own test.
+    /// out, the narrowing test failed so in both of two runs. These tests are
+    /// about what the thread does once the reader has left, so the reader
+    /// leaves when nothing is on its way. A reader's one step in that gap,
+    /// as VoiceOver's three-finger scroll is, being undone is the thread's
+    /// own gap: GAP-522, open, whose test comes with its fix.
     @MainActor private func scroll(_ scroll: Scroll, to offset: CGFloat) async {
         await still(scroll)
         scroll.scroll(to: offset)
