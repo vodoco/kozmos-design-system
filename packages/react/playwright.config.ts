@@ -21,14 +21,13 @@ export default defineConfig({
       use: { ...devices["Desktop Safari"] },
     },
     {
-      // Firefox decides whether a press on a ColorPicker target presses its
-      // control (GAP-523): Chromium's touch adjustment snaps a near press
-      // onto a control, and WebKit has no :open to see a list open. Its
-      // ColorPicker tests only: the other parts' were measured in Chromium
-      // and WebKit, and Firefox reads their step-by-step reach a pixel short.
+      // Firefox decides whether a press on a target presses its control
+      // (GAP-523): Chromium's touch adjustment snaps a near press onto a
+      // control, and WebKit has no :open to see a list open. It runs the
+      // tap-target tests, which ask it; the other specs were written for
+      // Chromium and WebKit.
       name: "firefox",
       testMatch: ["TapTargets.spec.tsx"],
-      grep: /ColorPicker/,
       use: { ...devices["Desktop Firefox"] },
     },
   ],

@@ -28,11 +28,21 @@ test.use({
 const PRESSED_BY_ITS_LABEL = ":not(select, input[type=range])";
 
 /**
- * Where a press lands on each control, through its middle, as the Vue phone
- * suite reads it (scripts/vue/in-page.mjs, hitArea): the reach from the
- * middle along each axis while the point hit is the control, in it, or a
- * label of a control its label presses. The larger of that and the
- * control's own box and, for those, its labels'.
+ * Where a press lands on each control. Its target is the largest box that
+ * takes a press: its own border box (in which what it holds, a field's
+ * swatch or button, can take some presses), or its positioned ::before or
+ * ::after or, for a control its label presses, its labels' boxes or
+ * theirs, each read from layout and counted when a press at its middle and
+ * 1 px inside the middle of each edge hits the control, or a label that
+ * presses it.
+ *
+ * `hit` is the reach in 1 px steps from the control's middle, as the Vue
+ * phone suite reads it (scripts/vue/in-page.mjs, hitArea), kept for what a
+ * press through the middle meets. It reads a box only to within a pixel:
+ * its steps fall where the middle's fraction puts them, and Chromium and
+ * WebKit hit-test a 1 px square at a point, so they reach 1 px past a box's
+ * start, while Firefox hit-tests the point and can drop up to half a pixel
+ * at an edge on a half pixel. Firefox read Notice's 44 close as 43 by it.
  */
 function readTargets(pressedByItsLabel: string) {
   const CONTROLS =
@@ -46,6 +56,79 @@ function readTargets(pressedByItsLabel: string) {
       control.matches(pressedByItsLabel) &&
       (at.closest("label") as HTMLLabelElement | null)?.control === control
     );
+  };
+  const px = (value: string) => parseFloat(value) || 0;
+  // The boxes an element and its absolutely positioned ::before and ::after
+  // take presses in, the latter by their used offsets in their containing
+  // block (the element itself or its nearest positioned ancestor), moved by
+  // their translation. One turned or scaled is left out.
+  const boxesOf = (element: Element) => {
+    const boxes: DOMRect[] = [element.getBoundingClientRect()];
+    for (const which of ["::before", "::after"]) {
+      const style = getComputedStyle(element, which);
+      if (
+        style.content === "none" ||
+        style.content === "normal" ||
+        style.display === "none" ||
+        style.position !== "absolute" ||
+        style.pointerEvents === "none"
+      )
+        continue;
+      const move = new DOMMatrix(
+        style.transform === "none" ? undefined : style.transform,
+      );
+      if (
+        !move.is2D ||
+        move.a !== 1 ||
+        move.b !== 0 ||
+        move.c !== 0 ||
+        move.d !== 1
+      )
+        continue;
+      let block: Element | null = element;
+      while (block && getComputedStyle(block).position === "static")
+        block = block.parentElement;
+      if (!block) continue;
+      const outer = block.getBoundingClientRect();
+      const edge = getComputedStyle(block);
+      const content = style.boxSizing === "content-box";
+      const width =
+        px(style.width) +
+        (content
+          ? px(style.paddingLeft) +
+            px(style.paddingRight) +
+            px(style.borderLeftWidth) +
+            px(style.borderRightWidth)
+          : 0);
+      const height =
+        px(style.height) +
+        (content
+          ? px(style.paddingTop) +
+            px(style.paddingBottom) +
+            px(style.borderTopWidth) +
+            px(style.borderBottomWidth)
+          : 0);
+      boxes.push(
+        new DOMRect(
+          outer.left + px(edge.borderLeftWidth) + px(style.left) + move.e,
+          outer.top + px(edge.borderTopWidth) + px(style.top) + move.f,
+          width,
+          height,
+        ),
+      );
+    }
+    return boxes;
+  };
+  const pressable = (control: Element, box: DOMRect) => {
+    const x = box.left + box.width / 2;
+    const y = box.top + box.height / 2;
+    return [
+      [x, y],
+      [x, box.top + 1],
+      [x, box.bottom - 1],
+      [box.left + 1, y],
+      [box.right - 1, y],
+    ].every(([px, py]) => hits(control, px!, py!));
   };
   return [...document.querySelectorAll(CONTROLS)]
     .filter(
@@ -76,15 +159,20 @@ function readTargets(pressedByItsLabel: string) {
           }
         : { width: 0, height: 0 };
       const labels = control.matches(pressedByItsLabel)
-        ? [...((control as HTMLInputElement).labels ?? [])].map((label) =>
-            label.getBoundingClientRect(),
-          )
+        ? [...((control as HTMLInputElement).labels ?? [])]
         : [];
-      const side = Math.max(
-        Math.min(box.width, box.height),
-        Math.min(hit.width, hit.height),
-        ...labels.map((label) => Math.min(label.width, label.height)),
-      );
+      const target = [control, ...labels]
+        .flatMap(boxesOf)
+        .filter(
+          (candidate, index) => index === 0 || pressable(control, candidate),
+        )
+        .reduce((best, candidate) =>
+          Math.min(candidate.width, candidate.height) >
+          Math.min(best.width, best.height)
+            ? candidate
+            : best,
+        );
+      const side = Math.min(target.width, target.height);
       const name =
         control.getAttribute("aria-label") ??
         control.textContent?.trim() ??
@@ -95,6 +183,10 @@ function readTargets(pressedByItsLabel: string) {
           60,
         ),
         side,
+        target: [
+          Math.round(target.width * 100) / 100,
+          Math.round(target.height * 100) / 100,
+        ],
         hit: [hit.width, hit.height],
         tagRemove: control.matches(".kozmos-tag-remove"),
         drawn: [Math.round(box.width), Math.round(box.height)],
@@ -129,10 +221,10 @@ test("Tag's remove is 44 wide and the Tag's own 24 tall on touch (GAP-313)", asy
   const targets = await page.evaluate(readTargets, PRESSED_BY_ITS_LABEL);
   const tag = targets.filter((target) => target.tagRemove);
   expect(tag.length).toBe(1);
-  const [width, height] = tag[0]!.hit;
+  const [width, height] = tag[0]!.target;
   expect(width, JSON.stringify(tag)).toBeGreaterThanOrEqual(43.5);
-  expect(width, JSON.stringify(tag)).toBeLessThanOrEqual(45);
-  expect(height, JSON.stringify(tag)).toBeGreaterThanOrEqual(23);
+  expect(width, JSON.stringify(tag)).toBeLessThanOrEqual(44.5);
+  expect(height, JSON.stringify(tag)).toBeGreaterThanOrEqual(23.5);
   expect(height, JSON.stringify(tag)).toBeLessThanOrEqual(24.5);
 });
 
@@ -149,11 +241,11 @@ test("Notice's close is 44 square and leaves More its own (decision 243)", async
   const more = targets.filter((target) => target.name.endsWith(" More"));
   expect(close.length, JSON.stringify(targets)).toBe(1);
   expect(more.length, JSON.stringify(targets)).toBe(1);
-  const [width, height] = close[0]!.hit;
+  const [width, height] = close[0]!.target;
   expect(width, JSON.stringify(close)).toBeGreaterThanOrEqual(43.5);
-  expect(width, JSON.stringify(close)).toBeLessThanOrEqual(45);
+  expect(width, JSON.stringify(close)).toBeLessThanOrEqual(44.5);
   expect(height, JSON.stringify(close)).toBeGreaterThanOrEqual(43.5);
-  expect(height, JSON.stringify(close)).toBeLessThanOrEqual(45);
+  expect(height, JSON.stringify(close)).toBeLessThanOrEqual(44.5);
   // More's press still reaches its own end: the close's target stops short.
   expect(more[0]!.hit[0], JSON.stringify(more)).toBeGreaterThanOrEqual(
     more[0]!.drawn[0]! - 1,
@@ -325,10 +417,10 @@ test("ColorPicker's targets are 44 and meet without crossing (GAP-523)", async (
 
 /**
  * A point a finger presses inside a control's 44 target, `by` px outside the
- * box the control is drawn in (above it, `across` of its width), in view: a
- * range draws in its content box, a <select> in its label's box. With what
- * the point hits: the control (or what is in it), or a label that presses it
- * (PRESSED_BY_ITS_LABEL).
+ * box the control is drawn in (above it, or below it with a negative `by`;
+ * `across` of its width), in view: a range draws in its content box, a
+ * <select> in its label's box. With what the point hits: the control (or
+ * what is in it), or a label that presses it (PRESSED_BY_ITS_LABEL).
  */
 async function beside(control: Locator, by: number, across: number) {
   return control.evaluate(
@@ -337,11 +429,14 @@ async function beside(control: Locator, by: number, across: number) {
       const box = (
         element.matches("select") ? element.closest("label")! : element
       ).getBoundingClientRect();
-      const top = element.matches("input[type=range]")
-        ? box.top + parseFloat(getComputedStyle(element).paddingTop)
-        : box.top;
+      const style = getComputedStyle(element);
+      const range = element.matches("input[type=range]");
+      const top = range ? box.top + parseFloat(style.paddingTop) : box.top;
+      const bottom = range
+        ? box.bottom - parseFloat(style.paddingBottom)
+        : box.bottom;
       const x = box.left + box.width * across;
-      const y = top - by;
+      const y = by >= 0 ? top - by : bottom - by;
       const at = document.elementFromPoint(x, y);
       const label = at?.closest("label") as HTMLLabelElement | null;
       const hits =
@@ -438,16 +533,27 @@ test("a press inside a ColorPicker control's target, outside its box, presses it
         description: line,
       });
   };
-  // Each slider at 80% across, 8 over its 20 (its target reaches 16 over).
+  // Each slider 8 over its 20 at 80% across (its target reaches 16 over),
+  // then 4 under it at 30% (its target reaches 8 under).
   for (const name of ["Hue", "Opacity"]) {
-    const { point, before, after } = await pressed(page, control(name), 8, 0.8);
-    const at = Number(after.value) / after.max;
-    say(
-      `${name} (range)`,
-      point,
-      after.value !== before.value && Math.abs(at - 0.8) < 0.1,
-      { before: before.value, after: after.value, focused: after.focused },
-    );
+    for (const [by, across, where] of [
+      [8, 0.8, "over"],
+      [-4, 0.3, "under"],
+    ] as const) {
+      const { point, before, after } = await pressed(
+        page,
+        control(name),
+        by,
+        across,
+      );
+      const at = Number(after.value) / after.max;
+      say(
+        `${name} (range, ${where})`,
+        point,
+        after.value !== before.value && Math.abs(at - across) < 0.1,
+        { before: before.value, after: after.value, focused: after.focused },
+      );
+    }
   }
   // Each <select> 3 over its 36 (its target reaches 4).
   for (const name of ["Color format", "Color palette"]) {
