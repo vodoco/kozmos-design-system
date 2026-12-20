@@ -2581,15 +2581,16 @@ test.describe("design-system gaps, measured", () => {
     }
   });
 
-  test("GAP-91: the map shell's boxes cut the shadows of what they hold", async ({
+  test("GAP-91 is fixed: the map shell keeps the shadows in its boxes whole", async ({
     page,
   }) => {
     // AdaptiveMapShell holds its top bar and its controls in boxes that
-    // scroll, each the size of what it holds, so what that casts past the
-    // box is cut at its edge. MapOverlay's stack is padded by the shadows'
-    // reach now (GAP-72); the shell's boxes are not. Read in the venue
-    // explorer: each box's first part with a shadow, the room round it in
-    // the box, and how far its shadow reaches. A fix gives it the room.
+    // scroll, and each was the size of what it held, so what that cast past
+    // the box was cut at its edge. Fixed in the design system on 2026-12-20
+    // (its GAP-334): each box has room round it for the shadows' reach, as
+    // MapOverlay's stack has (GAP-72). Read in the venue explorer: each
+    // box's first part with a shadow, the room round it in the box, and how
+    // far its shadow reaches. No side may be short of it.
     await page.goto("/examples/venue-explorer");
     await hydrated(page);
     const app = page.getByRole("region", { name: "Venue explorer example" });
@@ -2648,9 +2649,8 @@ test.describe("design-system gaps, measured", () => {
         };
       });
       expect(fit, `the ${name} box holds a part with a shadow`).not.toBeNull();
-      // The defect: on some side the box leaves less room than the shadow
-      // reaches, so it is cut there.
-      expect(fit?.cut.length, `the ${name} box cuts it`).toBeGreaterThan(0);
+      // On every side the box leaves the room the shadow reaches.
+      expect(fit?.cut, `the ${name} box cuts it`).toEqual([]);
     }
   });
 
