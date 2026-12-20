@@ -99,7 +99,6 @@ final class KozmosNoticeTests: XCTestCase {
         XCTAssertEqual(done.trailing(hasMore: true, dismissible: true), [.check, .more, .dismiss])
         XCTAssertEqual(done.trailing(hasMore: true, dismissible: false), [.check, .more])
         XCTAssertEqual(A(tone: .info, status: nil, icon: .tone).trailing(hasMore: false, dismissible: true), [.dismiss])
-        XCTAssertEqual(KozmosNotice<EmptyView>.dismissTarget, 44)
     }
 
     /// Done ends the summary in a check, with no mark at its start unless the
@@ -224,6 +223,69 @@ final class KozmosNoticeTests: XCTestCase {
             let inked = DrawnPixels.matches(ink, tolerance: 40)
             XCTAssertGreaterThan(drawn.count(in: end, where: inked), 0, "no close at the inline end, \(direction)")
             XCTAssertEqual(plain.count(in: end, where: inked), 0, "the plain notice inks its end, \(direction)")
+        }
+    }
+
+    // MARK: More on the first line
+
+    /// More's words and chevron sit on the summary's first line, centred on
+    /// it, and More's box is that line's height, so a one-line notice with
+    /// More is as tall as one without (React's More, 20 on a 20 line). Read
+    /// with no mark, so the notice's height is its first line and padding
+    /// whatever the platform's fonts measure.
+    @MainActor
+    func testMoreCentresOnTheFirstLineAndKeepsTheNoticeOneLineTall() throws {
+        let ink = try DrawnPixels.resolved(KozmosColors.semanticsEmotionInformativeText, in: .light)
+        let inked = DrawnPixels.matches(ink, tolerance: 40)
+        for direction in [LayoutDirection.leftToRight, .rightToLeft] {
+            let plain = try draw(KozmosNotice("Set", tone: .info, icon: .none), direction: direction)
+            let drawn = try draw(KozmosNotice("Set", detail: "Later.", tone: .info, icon: .none), direction: direction)
+            XCTAssertEqual(drawn.height, plain.height, "More grew the notice, \(direction)")
+            let width = CGFloat(drawn.width) / drawn.scale
+            let height = CGFloat(drawn.height) / drawn.scale
+            // The chevron, 12 at the inline end inside the 12 padding.
+            let end = direction == .leftToRight
+                ? CGRect(x: width - 26, y: 0, width: 16, height: height)
+                : CGRect(x: 10, y: 0, width: 16, height: height)
+            let chevron = try XCTUnwrap(drawn.boundingBox(in: end, where: inked), "no chevron, \(direction)")
+            XCTAssertEqual(chevron.midY, height / 2, accuracy: 0.25, "More is not centred on the first line, \(direction)")
+        }
+    }
+
+    /// Decision 243: More and the close each take a 44 target round what they
+    /// draw, as content shapes, which move nothing, and the two meet at
+    /// More's end without overlapping. More's is 44 tall, ends at its own end
+    /// and takes what its words lack of 44 towards the start; the close's is
+    /// 44 square round its 16 × and reaches across the gap to More's edge.
+    /// The row lays More's box out, then the gap, then the ×.
+    func testMoreAndTheCloseTakeTargetsThatMeetAtMoresEdge() {
+        typealias Notice = KozmosNotice<EmptyView>
+        for direction in [LayoutDirection.leftToRight, .rightToLeft] {
+            let ltr = direction == .leftToRight
+            let more = CGRect(x: 100, y: 0, width: 30, height: 20)
+            let crossX = ltr ? more.maxX + Notice.dismissGap : more.minX - Notice.dismissGap - 16
+            let cross = CGRect(x: crossX, y: 2, width: 16, height: 16)
+            let moreTarget = Notice.moreTarget(beforeClose: true, direction).frame(round: more)
+            let closeTarget = Notice.closeTarget(afterMore: true, direction).frame(round: cross)
+            XCTAssertEqual(moreTarget.size, CGSize(width: 44, height: 44), "\(direction)")
+            XCTAssertEqual(moreTarget.midY, more.midY, "\(direction)")
+            XCTAssertEqual(ltr ? moreTarget.maxX : moreTarget.minX, ltr ? more.maxX : more.minX,
+                           "More's target reaches into the gap, \(direction)")
+            XCTAssertEqual(closeTarget.height, 44, "\(direction)")
+            XCTAssertEqual(closeTarget.midY, cross.midY, "\(direction)")
+            XCTAssertEqual(ltr ? closeTarget.minX : closeTarget.maxX, ltr ? more.maxX : more.minX,
+                           "the close's target does not meet More's, \(direction)")
+            XCTAssertEqual(ltr ? closeTarget.maxX - cross.maxX : cross.minX - closeTarget.minX, 14,
+                           "the close's target is not 44 round its × away from More, \(direction)")
+            XCTAssertEqual(moreTarget.intersection(closeTarget).width, 0, "the targets overlap, \(direction)")
+            // Words wider than 44 keep their own width.
+            let wide = CGRect(x: 100, y: 0, width: 60, height: 20)
+            XCTAssertEqual(Notice.moreTarget(beforeClose: true, direction).frame(round: wide).width, 60)
+            // Alone, each is centred on what it draws.
+            let lone = Notice.moreTarget(beforeClose: false, direction).frame(round: more)
+            XCTAssertEqual(lone, CGRect(x: 93, y: -12, width: 44, height: 44), "\(direction)")
+            let close = Notice.closeTarget(afterMore: false, direction).frame(round: cross)
+            XCTAssertEqual(close, cross.insetBy(dx: -14, dy: -14), "\(direction)")
         }
     }
 }

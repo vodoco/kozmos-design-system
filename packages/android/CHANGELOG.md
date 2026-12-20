@@ -46,6 +46,12 @@ Native source changes on `main` after the 0.19.0 snapshot below. Nothing here is
   `DrawerHeader` is `KozmosDrawerHeader`; and `DirectionType` is deprecated for the contracts' `KozmosDirectionKind`.
   The old names stay one minor, deprecated with ReplaceWith, so a call compiles with a warning. The `toast` object
   keeps React's `toast()` name (decision 286).
+- **Notice's More sits on the summary's first line (GAP-356).** Its 48 target was its laid-out size, so on a one-line
+  notice More sat below the summary's line and the notice grew from 35 to 64 dp. Its words and chevron are now centred
+  on the first line, as React's are, in a box one summary line tall; the 48 target reaches past the row instead of
+  growing it, as the close's does (`targetReaching`, now both's). They start 4 in, React's `px-1`. With a close after
+  it, More's target ends at More's own end, where the close's begins: centred, it reached under the close's with words
+  under about 26 dp wide, and the close took the press.
 - **The text fields take React's field state (the text-fields batch, decision 265; GAP-432, GAP-449, GAP-461, GAP-469,
   GAP-471, GAP-473, GAP-485, GAP-489).** `required` and `requiredLabel` ("Required") on every form control: Checkbox,
   ChipInput, ColorPicker, Combobox, DatePicker, DateRangePicker, Input, MultiSelect, NumberInput, PasswordInput,

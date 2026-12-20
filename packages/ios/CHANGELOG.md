@@ -35,6 +35,13 @@ Native source changes on `main` after the 0.19.0 snapshot below. Nothing here is
   deprecated for `KozmosDirectionKind`, and `Icon` for `KozmosIcon`; and the generated `ShadowToken`,
   `GlassEffectToken` and `CubicBezierToken` are `KozmosShadowToken`, `KozmosGlassEffectToken` and
   `KozmosCubicBezierToken`. The old names stay one minor as deprecated typealiases (`renamed:`).
+- **Notice's More sits on the summary's first line (GAP-356).** Its words and chevron sat at the top of the row: on
+  macOS (`swift test`) the chevron's centre read 14.5 against the line's 15.0, half a point high. They are now centred
+  on it, as React's are, in a box one summary line tall, so More never makes a one-line notice taller. They start 4 in,
+  React's `px-1`. More and the close are each laid out at what they draw, and each takes a target round it as a content
+  shape, which moves nothing (decision 243): the close's is 44 square round its ×, More's 44 tall and 44 wide where its
+  words are narrower. With a close after it, More's ends at More's own end, and the close's reaches across the gap to
+  that edge, so the two meet and never overlap. A UI test taps each target's corners and either side of that edge.
 - **The text fields take React's field state (the text-fields batch, decision 265; GAP-432, GAP-448, GAP-449, GAP-461,
   GAP-469, GAP-471, GAP-473, GAP-485).** `required` and `requiredLabel` ("Required") on every form control: Checkbox,
   ChipInput, ColorPicker, Combobox, DatePicker, DateRangePicker, Input, MultiSelect, NumberInput, PasswordInput,

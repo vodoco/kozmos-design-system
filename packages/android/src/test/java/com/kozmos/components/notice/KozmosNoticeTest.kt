@@ -2,9 +2,12 @@ package com.kozmos.components.notice
 
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.LayoutDirection
 import com.kozmos.components.ReadSemantics
 import com.kozmos.components.live
 import com.kozmos.components.readSemantics
@@ -232,5 +235,77 @@ class KozmosNoticeTest {
         assertEquals(without.top, with.top, 0.5f)
         assertEquals(without.left, with.left, 0.5f)
         assertEquals(without.height, with.height, 0.5f)
+    }
+
+    // More sits on the summary's first line, as React's does: its words
+    // and chevron centred on that line, laid out at their own height, so a
+    // one-line notice with More is as tall as one without it. Its 48 target
+    // reaches past the row instead of growing it.
+    @Test fun moreSitsOnTheFirstLineAndKeepsTheNoticeOneLineTall() {
+        var density = 1f
+        fun notice(detail: String?) = read {
+            density = LocalDensity.current.density
+            KozmosNotice(summary = "This status is out of date.", detail = detail, onDismiss = {})
+        }
+        val plain = notice(null)
+        val withMore = notice("It was last updated three hours ago.")
+        val height = { tree: ReadSemantics -> tree.unmerged.first { it.liveRegion != null }.frame.height }
+        assertEquals("More grew the notice", height(plain), height(withMore), 0.5f)
+        val more = withMore.merged.single { "More" in it.texts }
+        // More's words lie within the summary's first line.
+        val summary = withMore.unmerged.first { "This status is out of date." in it.texts }
+        val firstLine = summary.textLayout!!.getLineBottom(0)
+        val words = withMore.unmerged.first { it.texts == listOf("More") }.frame
+        assertTrue("More starts above the first line: ${words.top} < ${summary.frame.top}", words.top >= summary.frame.top - 0.5f)
+        assertTrue("More ends below the first line: ${words.bottom} > ${summary.frame.top + firstLine}", words.bottom <= summary.frame.top + firstLine + 0.5f)
+        // Centred on that line, as the mark is.
+        assertEquals("More is not centred on the first line", summary.frame.top + firstLine / 2, words.center.y, 1f)
+        // Its target is centred on its words, 48 tall.
+        assertEquals(words.center.y, more.frame.center.y, 1f)
+        assertEquals(48f * density, more.frame.height, 1f)
+        assertTrue("More's target is under 48 wide", more.frame.width >= 48f * density - 1f)
+    }
+
+    // Centred with iconAlign Center, More is still laid out at its own height.
+    @Test fun moreKeepsACentredNoticeOneLineTall() {
+        fun notice(detail: String?) = read {
+            KozmosNotice(summary = "Not finding it?", detail = detail, tone = KozmosNoticeTone.Info, iconAlign = KozmosNoticeIconAlign.Center)
+        }.unmerged.first { it.liveRegion != null }.frame.height
+        assertEquals("More grew the centred notice", notice(null), notice("Ask at the desk."), 0.5f)
+    }
+
+    // Decision 243: More's target and the close's meet at More's end and
+    // never overlap, whatever More says. More's 48 was centred on it, so
+    // with words under about 26 wide it reached into the gap, under the
+    // close's, which won the press there. "더" is More in Korean.
+    @Test fun moreAndTheCloseTargetsMeetAtMoresEndInBothDirections() {
+        for (direction in listOf(LayoutDirection.Ltr, LayoutDirection.Rtl)) {
+            var density = 1f
+            val tree = read {
+                density = LocalDensity.current.density
+                CompositionLocalProvider(LocalLayoutDirection provides direction) {
+                    KozmosNotice(
+                        summary = "This status is out of date.",
+                        detail = "It was last updated three hours ago.",
+                        expandLabel = "더",
+                        onDismiss = {}
+                    )
+                }
+            }
+            val close = tree.named("Dismiss notice").frame
+            val more = tree.merged.single { "더" in it.texts }.frame
+            val words = tree.unmerged.first { it.texts == listOf("더") }.frame
+            assertTrue("More's words are 20 or wider, so nothing is tested: ${words.width / density}", words.width < 20f * density)
+            assertEquals("More's target is not 48 wide ($direction)", 48f * density, more.width, 1f)
+            assertEquals("More's target is not 48 tall ($direction)", 48f * density, more.height, 1f)
+            val moreEnd = if (direction == LayoutDirection.Ltr) more.right else more.left
+            val closeStart = if (direction == LayoutDirection.Ltr) close.left else close.right
+            assertEquals("the targets do not meet at More's end ($direction)", moreEnd, closeStart, 1f)
+            assertTrue("the targets overlap ($direction)", !more.overlaps(close.deflate(1f)))
+            // What More draws stays where it was laid out: its words end its
+            // 4 and its 14 chevron before More's end.
+            val wordsEnd = if (direction == LayoutDirection.Ltr) more.right - words.right else words.left - more.left
+            assertEquals("More's words moved ($direction)", 18f * density, wordsEnd, 1f)
+        }
     }
 }

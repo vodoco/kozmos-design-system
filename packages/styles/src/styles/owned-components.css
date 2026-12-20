@@ -1423,6 +1423,77 @@
   .kozmos-map-overlay-stack > * {
     pointer-events: auto;
   }
+  /* AdaptiveMapShell's top bar and controls column were scroll boxes
+     (overflow: auto) exactly the size of what they held, and a scroll box
+     clips at its padding edge: every shadow in them stopped at the part's
+     own edge, the information button's floating shadow a grey square behind
+     its rounded corners (GAP-334). A scroll box draws nothing past its
+     padding box, so room round it would draw, take presses and be measured
+     past the band the shell gives it. So each box is exactly where the shell
+     places it, and is a scroll box only while what it holds overflows it
+     (data-scrolls, from useScrollsMark): until then nothing clips, every
+     shadow is whole, and a press on the box itself, not on what it holds,
+     reaches the map, as one in MapOverlay's stack does (decision 46). While
+     it scrolls it is the box it always was, presses and all (Linux WebKit
+     wheel-scrolls only a box that takes them), and what scrolls is cut at
+     the band's edges, the shadows with it, as in any scroll box. */
+  .kozmos-map-shell-room {
+    pointer-events: none;
+  }
+  .kozmos-map-shell-room[data-scrolls] {
+    overflow: auto;
+    pointer-events: auto;
+  }
+  .kozmos-map-shell-room > * {
+    pointer-events: auto;
+  }
+  /* FloorSelector's horizontal list scrolls sideways in its own box inside
+     its surface, padded by the surface's 4px or the reach of the chosen
+     level's raised shadow, the larger on each side, and the margin takes
+     back what is more than 4px: the levels and the surface are where they
+     were, and the scroll box no longer cuts the shadow 2px short below
+     (GAP-334). Its corners are the surface's inner ones, so what scrolls
+     under them is rounded off as it was. The room reaches 1px past the
+     surface below, so the box itself passes presses on, and while the levels
+     scroll (data-scrolls) it has no room: it is the surface's inside, as the
+     surface was, and its scrollbar stays in the surface. */
+  .kozmos-floor-list-scroller {
+    display: flex;
+    flex-direction: row;
+    min-width: 0;
+    overflow-x: auto;
+    border-radius: calc(var(--semantics-radius-container) * 1px - 1px);
+    padding-block: max(
+        0.25rem,
+        kozmos-shadow-reach(--semantics-elevation-raised top)
+      )
+      max(0.25rem, kozmos-shadow-reach(--semantics-elevation-raised bottom));
+    padding-inline: max(
+      0.25rem,
+      kozmos-shadow-reach(--semantics-elevation-raised inline)
+    );
+    margin-block: calc(
+        0.25rem -
+          max(0.25rem, kozmos-shadow-reach(--semantics-elevation-raised top))
+      )
+      calc(
+        0.25rem -
+          max(0.25rem, kozmos-shadow-reach(--semantics-elevation-raised bottom))
+      );
+    margin-inline: calc(
+      0.25rem -
+        max(0.25rem, kozmos-shadow-reach(--semantics-elevation-raised inline))
+    );
+    pointer-events: none;
+  }
+  .kozmos-floor-list-scroller[data-scrolls] {
+    padding: 0.25rem;
+    margin: 0;
+    pointer-events: auto;
+  }
+  .kozmos-floor-list-scroller > * {
+    pointer-events: auto;
+  }
   /* A MapControlsGroup's box is only the column its controls stand in, so it
      passes presses through: a press in the 8px between two controls reaches
      the map beneath, as one in an overlay's room does (decision 46), and
