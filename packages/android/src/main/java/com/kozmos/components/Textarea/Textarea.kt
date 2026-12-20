@@ -14,7 +14,7 @@ import com.kozmos.components.fieldwrapper.KozmosFieldFrame
 import com.kozmos.components.fieldwrapper.KozmosFieldState
 import com.kozmos.components.fieldwrapper.kozmosCountedMessage
 import com.kozmos.components.fieldwrapper.kozmosFieldMessageLine
-import com.kozmos.components.fieldwrapper.kozmosLimitText
+import com.kozmos.components.fieldwrapper.rememberKozmosHeldText
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.draw.alpha
 import com.kozmos.components.fieldwrapper.kozmosFieldModifier
@@ -96,14 +96,14 @@ fun KozmosTextarea(
         modifier = parts.frame.fillMaxWidth(),
         required = required
     ) {
+        // At most `maxLength` characters (GAP-471), held with its caret and
+        // what a keyboard is composing.
+        val held = rememberKozmosHeldText(value, maxLength, onValueChange)
         OutlinedTextField(
-            value = value,
+            value = held.value,
             // At most `maxLength` characters (GAP-471): a refused keystroke
             // reaches no one, and the field keeps showing what it holds.
-            onValueChange = { next ->
-                val taken = kozmosLimitText(next, value, maxLength)
-                if (taken != value) onValueChange(taken)
-            },
+            onValueChange = held.onValueChange,
             enabled = enabled,
             readOnly = readOnly,
             placeholder = { Text(placeholder) },

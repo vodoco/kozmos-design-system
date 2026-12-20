@@ -10,12 +10,19 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.TextFieldValue
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
 import java.text.BreakIterator
@@ -91,36 +98,115 @@ internal fun kozmosCountedMessage(
 
 /**
  * `maxLength` (GAP-471): a field that takes at most [limit] characters, as
- * the browser's `maxlength` does. A keystroke past it is refused, and text
- * pasted past it is cut to the room left, where it lands; what was there
- * before is kept, and an edit that makes the text no longer is always
- * taken, so a value the product set past the limit can still be edited down. Characters
- * are counted as the browser counts them, in UTF-16 units, and a character
- * is never cut in two. [new] is what the field would hold, [old] what it
- * holds.
+ * the browser's `maxlength` does. Characters are counted as the browser
+ * counts them, in UTF-16 units.
+ *
+ * Text within the limit is always taken, and so is an edit that only takes
+ * text away, so a value the product set past the limit can be edited down.
+ * Otherwise the edit is found by Unicode scalar, what it kept of [old] at
+ * each end and what it put between, so a mark that joins the character
+ * before it (an acute accent, a Thai vowel, a skin tone) is an insertion of
+ * its own, not that character replaced. The insertion gets the room the
+ * kept text leaves, none once that is past the limit, and is taken whole
+ * character by whole character, so a family emoji goes in whole or not at
+ * all: a keystroke past the limit is refused and the old text kept, and a
+ * paste is cut to the room left, where it lands. Null when [new] is taken
+ * as it is; else the text kept, and the caret after what went in.
  */
-internal fun kozmosLimitText(new: String, old: String, limit: Int?): String {
-    if (limit == null || new.length <= limit || new.length <= old.length) return new
-    val before = graphemes(old)
-    val after = graphemes(new)
+internal fun kozmosLimitEdit(new: String, old: String, limit: Int?): KozmosLimitedEdit? {
+    if (limit == null || new.length <= limit) return null
+    val before = scalars(old)
+    val after = scalars(new)
     var start = 0
     while (start < before.size && start < after.size && before[start] == after[start]) start++
     var end = 0
     while (end < before.size - start && end < after.size - start &&
         before[before.size - 1 - end] == after[after.size - 1 - end]
     ) end++
-    val kept = before.take(start).sumOf { it.length } + before.takeLast(end).sumOf { it.length }
-    var room = limit - kept
-    val inserted = StringBuilder()
-    for (character in after.subList(start, after.size - end)) {
+    val insertion = after.subList(start, after.size - end).joinToString("")
+    if (insertion.isEmpty()) return null
+    val head = after.take(start).joinToString("")
+    val tail = after.takeLast(end).joinToString("")
+    var room = maxOf(0, limit - head.length - tail.length)
+    val fitted = StringBuilder()
+    for (character in graphemes(insertion)) {
         if (character.length > room) break
         room -= character.length
-        inserted.append(character)
+        fitted.append(character)
     }
-    return after.take(start).joinToString("") + inserted + after.takeLast(end).joinToString("")
+    if (fitted.length == insertion.length) return null
+    return KozmosLimitedEdit(text = head + fitted + tail, caret = head.length + fitted.length)
 }
 
-/** [text]'s characters, as a reader sees them: 👍🏽 is one. */
+/** What a limited edit leaves: its text, and the caret after what went in. */
+internal data class KozmosLimitedEdit(val text: String, val caret: Int)
+
+/** [new], as a field holding [old] at most [limit] characters takes it. */
+internal fun kozmosLimitText(new: String, old: String, limit: Int?): String =
+    kozmosLimitEdit(new, old, limit)?.text ?: new
+
+/**
+ * [new], as a text field holding [old] at most [limit] characters takes
+ * it. While a keyboard is still composing (Japanese, Pinyin, a word a
+ * predictive keyboard has not committed), the text is taken as it is, and
+ * limited when it is committed, as the browser applies `maxlength` to what
+ * is committed. The commit is read against [old] without what it was
+ * composing, so the composed words are the insertion. A cut edit puts the
+ * caret after what went in, where a paste leaves it.
+ */
+internal fun kozmosLimitValue(new: TextFieldValue, old: TextFieldValue, limit: Int?): TextFieldValue {
+    if (limit == null || new.composition != null) return new
+    val composing = old.composition
+    val base = if (composing == null) old.text else old.text.removeRange(composing.min, composing.max)
+    val edit = kozmosLimitEdit(new.text, base, limit) ?: return new
+    return TextFieldValue(edit.text, TextRange(edit.caret))
+}
+
+/**
+ * The text a Kozmos field shows and the change it reports, held as Compose's
+ * text field holds it, a [TextFieldValue] with its selection and what a
+ * keyboard is composing, for fields whose API is a String. The caller's
+ * text is shown: one it sets itself, a clear or a suggestion taken,
+ * replaces what is held, the caret kept where it still fits, as Compose's
+ * own String field does. An edit is limited to [limit] characters
+ * ([kozmosLimitValue]), and reported only when the text changes.
+ */
+internal class KozmosHeldText(val value: TextFieldValue, val onValueChange: (TextFieldValue) -> Unit)
+
+@Composable
+internal fun rememberKozmosHeldText(text: String, limit: Int?, onTextChange: (String) -> Unit): KozmosHeldText {
+    var held by remember { mutableStateOf(TextFieldValue(text, TextRange(text.length))) }
+    val shown = if (held.text == text) held else held.copy(text = text)
+    val latestText by rememberUpdatedState(text)
+    val latestChange by rememberUpdatedState(onTextChange)
+    return KozmosHeldText(shown) { next ->
+        val current = held.let { if (it.text == latestText) it else it.copy(text = latestText) }
+        val taken = kozmosLimitValue(next, current, limit)
+        held = taken
+        if (taken.text != latestText) latestChange(taken.text)
+    }
+}
+
+/** [text]'s Unicode scalars, each as a string: 👍 is one, U+0301 another. */
+private fun scalars(text: String): List<String> {
+    val out = ArrayList<String>()
+    var at = 0
+    while (at < text.length) {
+        val next = at + Character.charCount(text.codePointAt(at))
+        out.add(text.substring(at, next))
+        at = next
+    }
+    return out
+}
+
+/**
+ * [text]'s characters, as a reader sees them: 👍🏽 is one, and so is a
+ * family emoji. The JDK's character breaks join these only from Java 20 (an
+ * Android device's, ICU's, always have), so a mark, a joiner, a variation
+ * selector, a skin tone or a tag that follows, the character after a
+ * joiner, and the second of a pair of regional indicators are joined here
+ * too.
+ */
 private fun graphemes(text: String): List<String> {
     val breaks = BreakIterator.getCharacterInstance()
     breaks.setText(text)
@@ -128,11 +214,30 @@ private fun graphemes(text: String): List<String> {
     var start = breaks.first()
     var end = breaks.next()
     while (end != BreakIterator.DONE) {
-        out.add(text.substring(start, end))
+        val piece = text.substring(start, end)
+        val last = out.lastOrNull()
+        if (last != null && joins(last, piece)) out[out.size - 1] = last + piece else out.add(piece)
         start = end
         end = breaks.next()
     }
     return out
+}
+
+private const val ZERO_WIDTH_JOINER = 0x200D
+
+private fun joins(before: String, after: String): Boolean {
+    val first = after.codePointAt(0)
+    val last = before.codePointBefore(before.length)
+    if (last == ZERO_WIDTH_JOINER) return true
+    val regional = 0x1F1E6..0x1F1FF
+    if (first in regional && last in regional && before.codePointCount(0, before.length) == 1) return true
+    return first == ZERO_WIDTH_JOINER ||
+        first in 0xFE00..0xFE0F || first in 0xE0100..0xE01EF ||
+        first in 0x1F3FB..0x1F3FF || first in 0xE0020..0xE007F ||
+        Character.getType(first).let {
+            it == Character.NON_SPACING_MARK.toInt() || it == Character.ENCLOSING_MARK.toInt() ||
+                it == Character.COMBINING_SPACING_MARK.toInt()
+        }
 }
 
 /**

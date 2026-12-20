@@ -5,7 +5,7 @@ import com.kozmos.components.fieldwrapper.kozmosFieldMessageColor
 import com.kozmos.components.fieldwrapper.KozmosFieldState
 import com.kozmos.components.fieldwrapper.kozmosFieldState
 import com.kozmos.components.fieldwrapper.KozmosFieldLabel
-import com.kozmos.components.fieldwrapper.kozmosLimitText
+import com.kozmos.components.fieldwrapper.rememberKozmosHeldText
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.background
@@ -293,17 +293,17 @@ fun KozmosCombobox(
                 .border(1.dp, colors.border, fieldShape),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            // At most `maxLength` characters (GAP-471), held with its caret and
+            // what a keyboard is composing; a change opens the list.
+            val held = rememberKozmosHeldText(inputValue, maxLength) { taken: String ->
+                onInputValueChange(taken)
+                if (enabled && !readOnly) setExpanded(true)
+            }
             BasicTextField(
-                value = inputValue,
+                value = held.value,
                 // At most `maxLength` characters (GAP-471): a refused
                 // keystroke reaches no one.
-                onValueChange = { next ->
-                    val taken = kozmosLimitText(next, inputValue, maxLength)
-                    if (taken != inputValue) {
-                        onInputValueChange(taken)
-                        if (enabled && !readOnly) setExpanded(true)
-                    }
-                },
+                onValueChange = held.onValueChange,
                 enabled = enabled,
                 readOnly = readOnly,
                 singleLine = true,

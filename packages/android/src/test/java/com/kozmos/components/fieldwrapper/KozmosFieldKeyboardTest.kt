@@ -97,6 +97,17 @@ class KozmosFieldKeyboardTest {
         assertEquals(InputType.TYPE_CLASS_TEXT, input.inputClass)
     }
 
+    /** A caller's keyboard that names no action key keeps the search's: an e-mail keyboard still searches. */
+    @Test fun aSearchsKeySearchesUnderACallersKeyboardThatNamesNoKey() {
+        val email = KeyboardOptions(keyboardType = KeyboardType.Email)
+        val search = keyboard { KozmosSearch(value = "", onValueChange = {}, keyboardOptions = email) }
+        val bar = keyboard { KozmosSearchBar(value = "", onValueChange = {}, keyboardOptions = email) }
+        for ((name, read) in listOf("Search" to search, "SearchBar" to bar)) {
+            assertEquals("$name's key", EditorInfo.IME_ACTION_SEARCH, read.action)
+            assertEquals("$name's keyboard", InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS, read.variation)
+        }
+    }
+
     /** A password stays a password's keyboard, whatever keyboard is asked for. */
     @Test fun aPasswordKeepsAPasswordsKeyboard() {
         val plain = keyboard { KozmosPasswordInput(value = "", onValueChange = {}) }

@@ -11,6 +11,8 @@ import androidx.compose.ui.platform.LocalTextToolbar
 import androidx.compose.ui.platform.TextToolbar
 import androidx.compose.ui.platform.TextToolbarStatus
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
 import com.kozmos.components.LiveSemantics
 import com.kozmos.components.ReadNode
 import com.kozmos.components.combobox.KozmosCombobox
@@ -59,6 +61,10 @@ class KozmosFieldLimitTest {
         "Input" to { text -> KozmosInput(value = text.value, onValueChange = { text.value = it }, maxLength = 3) },
         "PasswordInput" to { text ->
             KozmosPasswordInput(value = text.value, onValueChange = { text.value = it }, defaultVisible = true, maxLength = 3)
+        },
+        // Hidden, behind the password transformation, as a password mostly is.
+        "PasswordInput hidden" to { text ->
+            KozmosPasswordInput(value = text.value, onValueChange = { text.value = it }, maxLength = 3)
         },
         "Search" to { text -> KozmosSearch(value = text.value, onValueChange = { text.value = it }, maxLength = 3) },
         "SearchBar" to { text -> KozmosSearchBar(value = text.value, onValueChange = { text.value = it }, maxLength = 3) },
@@ -151,9 +157,67 @@ class KozmosFieldLimitTest {
             frames(2)
             field().insertText!!.invoke("xyz")
             frames(2)
-            held[name] = text.value
+            held[name] = "${text.value} ${field().selection}"
         }
-        assertEquals(fields.keys.associateWith { "axb" }, held)
+        // The caret after what went in, not at the end.
+        assertEquals(fields.keys.associateWith { "axb ${TextRange(2)}" }, held)
+    }
+
+    /** A hidden password's field is a password's: its dots drawn and heard. */
+    @Test fun theHiddenPasswordIsAPasswordsField() {
+        var hidden: ReadNode? = null
+        each("ab") { name, _ -> if (name == "PasswordInput hidden") hidden = field() }
+        assertEquals(true, hidden?.password)
+        assertEquals("\u2022\u2022", hidden?.editableText)
+    }
+
+    /**
+     * A mark that joins the character before it is an insertion of its own:
+     * past the limit it is refused and the old text kept, as the browser
+     * does, never the character it joins taken away.
+     */
+    @Test fun aJoiningMarkPastTheLimitIsRefusedAndTheOldTextKept() {
+        assertEquals("cafe", kozmosLimitText("cafe\u0301", "cafe", 4))
+        assertEquals("\u0E01\u0E01\u0E01\u0E01\u0E01", kozmosLimitText("\u0E01\u0E01\u0E01\u0E01\u0E01\u0E35", "\u0E01\u0E01\u0E01\u0E01\u0E01", 5))
+        assertEquals("\uD83D\uDC4D", kozmosLimitText("\uD83D\uDC4D\uD83C\uDFFD", "\uD83D\uDC4D", 2))
+        // With room, the mark goes in.
+        assertEquals("cafe\u0301", kozmosLimitText("cafe\u0301", "cafe", 5))
+    }
+
+    /** A family emoji, eight units, goes in whole or not at all. */
+    @Test fun aFamilyEmojiGoesInWholeOrNotAtAll() {
+        val family = "\uD83D\uDC68\u200D\uD83D\uDC69\u200D\uD83D\uDC67"
+        assertEquals("ab", kozmosLimitText("ab$family", "ab", 5))
+        assertEquals("ab$family", kozmosLimitText("ab$family", "ab", 10))
+    }
+
+    /**
+     * Over the limit, as the product set it, a selection typed over takes
+     * no insertion, as the browser's room for it is none: "[ab]cdef" at 3,
+     * "x" typed, keeps "cdef". Only taking text away is always taken.
+     */
+    @Test fun overTheLimitASelectionTypedOverTakesNoInsertion() {
+        assertEquals("cdef", kozmosLimitText("xcdef", "abcdef", 3))
+        assertEquals("cdef", kozmosLimitText("cdef", "abcdef", 3))
+        assertEquals("cdeX", kozmosLimitText("cdeX", "cdef", 4))
+    }
+
+    /**
+     * While a keyboard composes (Japanese, Pinyin), its text is taken as it
+     * is; the limit applies to what it commits, as the browser's does.
+     */
+    @Test fun whileAKeyboardComposesTheTextIsTakenAsItIsAndLimitedOnCommit() {
+        val before = TextFieldValue("ab", TextRange(2))
+        val composing = TextFieldValue("ab\u304D\u3087\u3046", TextRange(5), composition = TextRange(2, 5))
+        assertEquals(composing, kozmosLimitValue(composing, before, 3))
+        val committed = TextFieldValue("ab\u4ECA\u65E5", TextRange(4))
+        assertEquals(TextFieldValue("ab\u4ECA", TextRange(3)), kozmosLimitValue(committed, composing, 3))
+    }
+
+    /** A paste cut to the room left puts the caret after what went in. */
+    @Test fun aCutPastePutsTheCaretAfterWhatWentIn() {
+        val pasted = TextFieldValue("axyzb", TextRange(4))
+        assertEquals(TextFieldValue("axb", TextRange(2)), kozmosLimitValue(pasted, TextFieldValue("ab", TextRange(1)), 3))
     }
 
     @Test fun theLimitCountsAsTheBrowserDoesAndCutsNoCharacterInTwo() {

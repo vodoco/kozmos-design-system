@@ -2,7 +2,7 @@ package com.kozmos.components.passwordinput
 
 import androidx.compose.foundation.text.KeyboardActions
 import com.kozmos.components.fieldwrapper.KozmosFieldLabel
-import com.kozmos.components.fieldwrapper.kozmosLimitText
+import com.kozmos.components.fieldwrapper.rememberKozmosHeldText
 
 import com.kozmos.components.fieldwrapper.kozmosFieldLabelColor
 import com.kozmos.components.fieldwrapper.kozmosFieldMessageColor
@@ -142,14 +142,14 @@ fun KozmosPasswordInput(
                 .border(1.dp, borderColor, fieldShape),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            // At most `maxLength` characters (GAP-471), held with its caret and
+            // what a keyboard is composing.
+            val held = rememberKozmosHeldText(value, maxLength, onValueChange)
             BasicTextField(
-                value = value,
+                value = held.value,
                 // At most `maxLength` characters (GAP-471): a refused
                 // keystroke reaches no one.
-                onValueChange = { next ->
-                    val taken = kozmosLimitText(next, value, maxLength)
-                    if (taken != value) onValueChange(taken)
-                },
+                onValueChange = held.onValueChange,
                 enabled = enabled,
                 readOnly = readOnly,
                 singleLine = true,

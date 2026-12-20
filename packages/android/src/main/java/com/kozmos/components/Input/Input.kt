@@ -8,7 +8,7 @@ import com.kozmos.components.fieldwrapper.KozmosCharacterCount
 import com.kozmos.components.fieldwrapper.KozmosFieldLabel
 import com.kozmos.components.fieldwrapper.kozmosCountedMessage
 import com.kozmos.components.fieldwrapper.kozmosFieldMessageLine
-import com.kozmos.components.fieldwrapper.kozmosLimitText
+import com.kozmos.components.fieldwrapper.rememberKozmosHeldText
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.background
@@ -240,14 +240,14 @@ fun KozmosInput(
             )
         }
 
+        // At most `maxLength` characters (GAP-471), held with its caret and
+        // what a keyboard is composing.
+        val held = rememberKozmosHeldText(shownValue, maxLength, onValueChange)
         BasicTextField(
-            value = shownValue,
+            value = held.value,
             // At most `maxLength` characters (GAP-471): a refused keystroke
             // reaches no one, and the field keeps showing what it holds.
-            onValueChange = { next ->
-                val taken = kozmosLimitText(next, shownValue, maxLength)
-                if (taken != shownValue) onValueChange(taken)
-            },
+            onValueChange = held.onValueChange,
             enabled = enabled,
             readOnly = readOnly,
             singleLine = true,

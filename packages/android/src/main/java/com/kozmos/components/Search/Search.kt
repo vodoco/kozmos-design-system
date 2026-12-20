@@ -4,7 +4,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.ImeAction
 import com.kozmos.components.fieldwrapper.KozmosFieldState
-import com.kozmos.components.fieldwrapper.kozmosLimitText
+import com.kozmos.components.fieldwrapper.rememberKozmosHeldText
 
 import com.kozmos.tokens.KozmosDimensions
 
@@ -85,7 +85,7 @@ import com.kozmos.components.themeprovider.KozmosMaterialTheme
  * browser's `maxlength` (GAP-471). [keyboardOptions] is the keyboard
  * (GAP-473): React's `inputMode` is its `keyboardType`, `autoCapitalize`
  * its `capitalization`, `enterKeyHint` its `imeAction`, search by default,
- * as a `type="search"` field's key is.
+ * as a `type="search"` field's key is, and while the caller's names none.
  */
 @Composable
 fun KozmosSearch(
@@ -131,15 +131,16 @@ fun KozmosSearch(
         modifier = parts.frame.fillMaxWidth(),
         required = required
     ) {
+    // At most `maxLength` characters (GAP-471), held with its caret and
+    // what a keyboard is composing.
+    val held = rememberKozmosHeldText(value, maxLength, onValueChange)
     OutlinedTextField(
-        value = value,
+        value = held.value,
         // At most `maxLength` characters (GAP-471): a refused keystroke
         // reaches no one.
-        onValueChange = { next ->
-            val taken = kozmosLimitText(next, value, maxLength)
-            if (taken != value) onValueChange(taken)
-        },
-        keyboardOptions = keyboardOptions,
+        onValueChange = held.onValueChange,
+        // A caller's keyboard that names no key keeps the search's.
+        keyboardOptions = keyboardOptions.searchingByDefault(),
         keyboardActions = keyboardActions,
         placeholder = { Text(placeholder) },
         leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
@@ -225,3 +226,10 @@ private fun KozmosSearchErrorPreview() = KozmosMaterialTheme {
         KozmosSearch(value = "Gate 99", onValueChange = {}, label = "Destination", errorMessage = "No place matches.")
     }
 }
+
+/**
+ * The caller's keyboard, its action key Search while it names none
+ * (`ImeAction.Default`), as a `type="search"` field's key is.
+ */
+internal fun KeyboardOptions.searchingByDefault(): KeyboardOptions =
+    if (imeAction == ImeAction.Default) copy(imeAction = ImeAction.Search) else this

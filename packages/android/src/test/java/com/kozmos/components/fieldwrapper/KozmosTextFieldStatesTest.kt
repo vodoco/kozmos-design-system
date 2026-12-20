@@ -2,9 +2,11 @@ package com.kozmos.components.fieldwrapper
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.graphics.Color
 import com.kozmos.components.ReadNode
 import com.kozmos.components.ReadSemantics
 import com.kozmos.components.input.KozmosInput
+import com.kozmos.components.input.KozmosInputStatus
 import com.kozmos.components.live
 import com.kozmos.components.passwordinput.KozmosPasswordInput
 import com.kozmos.components.readSemantics
@@ -141,5 +143,39 @@ class KozmosTextFieldStatesTest {
         }
         assertTrue(inError.texts().toString(), inError.texts().contains("Choose a floor."))
         assertFalse(inError.texts().contains("Pick one"))
+    }
+
+    /**
+     * `error` with no words puts the field in error, as React's boolean
+     * `error`: its label drawn in the error's words, as a field whose status
+     * is Error draws it, and its helper kept, as no message replaces it.
+     */
+    @Test fun aFormFieldInErrorWithNoWordsDrawsItsLabelInError() {
+        fun label(error: Boolean = false, status: KozmosInputStatus = KozmosInputStatus.Default): Pair<Color?, List<String>> {
+            val read = tree {
+                KozmosFormField(label = "Floor", status = status, helperText = "Pick one", error = error) {
+                    KozmosInput(value = "x", onValueChange = {})
+                }
+            }
+            val color = read.unmerged.single { it.texts == listOf("Floor") }.textLayout?.layoutInput?.style?.color
+            return color to read.texts()
+        }
+        val (rest, _) = label()
+        val (flagged, texts) = label(error = true)
+        val (byStatus, _) = label(status = KozmosInputStatus.Error)
+        assertTrue("no label colour read", rest != null && rest != Color.Unspecified)
+        assertEquals("the label in error by the flag", byStatus, flagged)
+        assertTrue("the label in error is drawn as at rest: $flagged", flagged != rest)
+        assertTrue(texts.toString(), texts.contains("Pick one"))
+    }
+
+    /** Held visible by the caller, the password is shown, its words drawn and heard; held hidden, its dots. */
+    @Test fun aPasswordHeldVisibleIsShown() {
+        val shown = tree { KozmosPasswordInput(value = "secret", onValueChange = {}, visible = true) }.field()
+        assertEquals("secret", shown.editableText)
+        assertFalse("a shown password is still a password's field", shown.password)
+        val hidden = tree { KozmosPasswordInput(value = "secret", onValueChange = {}, visible = false) }.field()
+        assertEquals("\u2022".repeat(6), hidden.editableText)
+        assertTrue(hidden.password)
     }
 }

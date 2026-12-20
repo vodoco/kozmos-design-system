@@ -34,12 +34,13 @@ import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.providers.LocalKozmosAnalytics
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import com.kozmos.components.search.searchingByDefault
 import androidx.compose.ui.text.input.ImeAction
 import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.KozmosInertAlpha
 import com.kozmos.components.fieldwrapper.KozmosFieldState
 import com.kozmos.components.fieldwrapper.kozmosFieldState
-import com.kozmos.components.fieldwrapper.kozmosLimitText
+import com.kozmos.components.fieldwrapper.rememberKozmosHeldText
 import androidx.compose.foundation.text.KeyboardActionScope
 import androidx.compose.ui.draw.alpha
 
@@ -57,9 +58,10 @@ import androidx.compose.ui.draw.alpha
  * many characters, typed or pasted, as the browser's `maxlength` (GAP-471).
  * [keyboardOptions] is the keyboard (GAP-473): React's `inputMode` is its
  * `keyboardType`, `autoCapitalize` its `capitalization`, `enterKeyHint` its
- * `imeAction`, search by default. Whichever action key ends the query
+ * `imeAction`, search by default and while the caller's names none. Any
+ * action key that ends the query, Search, Go, Send, Done, Next or Previous,
  * reports `search_initiated`, as React's Enter does, then runs the caller's
- * [keyboardActions].
+ * [keyboardActions], else the key's own default.
  *
  * @param trailing What sits at the end of the search row — the assistant's
  * button, in the SDK's sheet. The row is the component's, not the caller's:
@@ -158,14 +160,14 @@ fun KozmosSearchBar(
                 tint = KozmosThemeTokens.primitivesColorsForeground400,
                 modifier = Modifier.size(18.dp)
             )
+            // At most `maxLength` characters (GAP-471), held with its caret and
+            // what a keyboard is composing.
+            val held = rememberKozmosHeldText(value, maxLength, onValueChange)
             BasicTextField(
-                value = value,
+                value = held.value,
                 // At most `maxLength` characters (GAP-471): a refused
                 // keystroke reaches no one.
-                onValueChange = { next ->
-                    val taken = kozmosLimitText(next, value, maxLength)
-                    if (taken != value) onValueChange(taken)
-                },
+                onValueChange = held.onValueChange,
                 enabled = enabled,
                 readOnly = readOnly,
                 singleLine = true,
@@ -174,7 +176,8 @@ fun KozmosSearchBar(
                     color = if (enabled) KozmosThemeTokens.primitivesColorsForeground100 else KozmosThemeTokens.primitivesColorsForeground400
                 ),
                 cursorBrush = SolidColor(KozmosThemeTokens.primitivesColorsTheme600),
-                keyboardOptions = keyboardOptions,
+                // A caller's keyboard that names no key keeps the search's.
+                keyboardOptions = keyboardOptions.searchingByDefault(),
                 keyboardActions = actions,
                 // Required and read only, said on the field (GAP-449, GAP-469).
                 modifier = Modifier
