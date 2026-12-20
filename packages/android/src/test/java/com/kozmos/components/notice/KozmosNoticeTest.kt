@@ -2,9 +2,12 @@ package com.kozmos.components.notice
 
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.LayoutDirection
 import com.kozmos.components.ReadSemantics
 import com.kozmos.components.live
 import com.kozmos.components.readSemantics
@@ -269,5 +272,40 @@ class KozmosNoticeTest {
             KozmosNotice(summary = "Not finding it?", detail = detail, tone = KozmosNoticeTone.Info, iconAlign = KozmosNoticeIconAlign.Center)
         }.unmerged.first { it.liveRegion != null }.frame.height
         assertEquals("More grew the centred notice", notice(null), notice("Ask at the desk."), 0.5f)
+    }
+
+    // Decision 243: More's target and the close's meet at More's end and
+    // never overlap, whatever More says. More's 48 was centred on it, so
+    // with words under about 26 wide it reached into the gap, under the
+    // close's, which won the press there. "더" is More in Korean.
+    @Test fun moreAndTheCloseTargetsMeetAtMoresEndInBothDirections() {
+        for (direction in listOf(LayoutDirection.Ltr, LayoutDirection.Rtl)) {
+            var density = 1f
+            val tree = read {
+                density = LocalDensity.current.density
+                CompositionLocalProvider(LocalLayoutDirection provides direction) {
+                    KozmosNotice(
+                        summary = "This status is out of date.",
+                        detail = "It was last updated three hours ago.",
+                        expandLabel = "더",
+                        onDismiss = {}
+                    )
+                }
+            }
+            val close = tree.named("Dismiss notice").frame
+            val more = tree.merged.single { "더" in it.texts }.frame
+            val words = tree.unmerged.first { it.texts == listOf("더") }.frame
+            assertTrue("More's words are 20 or wider, so nothing is tested: ${words.width / density}", words.width < 20f * density)
+            assertEquals("More's target is not 48 wide ($direction)", 48f * density, more.width, 1f)
+            assertEquals("More's target is not 48 tall ($direction)", 48f * density, more.height, 1f)
+            val moreEnd = if (direction == LayoutDirection.Ltr) more.right else more.left
+            val closeStart = if (direction == LayoutDirection.Ltr) close.left else close.right
+            assertEquals("the targets do not meet at More's end ($direction)", moreEnd, closeStart, 1f)
+            assertTrue("the targets overlap ($direction)", !more.overlaps(close.deflate(1f)))
+            // What More draws stays where it was laid out: its words end its
+            // 4 and its 14 chevron before More's end.
+            val wordsEnd = if (direction == LayoutDirection.Ltr) more.right - words.right else words.left - more.left
+            assertEquals("More's words moved ($direction)", 18f * density, wordsEnd, 1f)
+        }
     }
 }

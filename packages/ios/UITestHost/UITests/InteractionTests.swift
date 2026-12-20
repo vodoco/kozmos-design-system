@@ -742,26 +742,49 @@ final class InteractionTests: XCTestCase {
 
     /// Notice's More and its close (decision 243) are drawn small on the
     /// summary's first line, More one line tall and the × 16, so neither
-    /// makes the notice taller; each still takes a press just inside a 44pt
-    /// target round it, above and below, as React's and Compose's do.
+    /// makes the notice taller. Each takes a press across its own target, as
+    /// React's and Compose's do: More's is 44 tall and ends at More's end;
+    /// the close's is 44 square round its ×, and reaches across the gap to
+    /// More's end, so the two meet there. A press just inside each corner,
+    /// and either side of the edge between them, goes to its own control.
     func testNoticeMoreAndCloseTake44PointTargets() {
         launch("notice-targets")
         let more = app.buttons["More"]
         XCTAssertTrue(more.waitForExistence(timeout: 3))
-        var taps: [String] = []
-        var open = false
-        for dy in [-20.0, 20.0] {
-            more.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).withOffset(CGVector(dx: 0, dy: dy)).tap()
-            open.toggle()
-            taps.append(open ? "open" : "close")
-            received(taps.joined(separator: "|"))
-        }
         let close = app.buttons["Dismiss notice"]
         XCTAssertTrue(close.exists)
+        // The host is left to right and lays the notice out from the top, so
+        // the first line stays put as the detail opens. More's end is the
+        // edge, the × is the gap's 16 past it, and both are centred on the
+        // first line: each press is placed from More's frame as it is then.
+        let origin = app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0))
+        var taps: [String] = []
+        var open = false
+        func press(_ part: String, at place: (CGRect) -> CGPoint, line: UInt = #line) {
+            let point = place(more.frame)
+            origin.withOffset(CGVector(dx: point.x, dy: point.y)).tap()
+            if part == "more" {
+                open.toggle()
+                taps.append(open ? "open" : "close")
+            } else {
+                taps.append(part)
+            }
+            received(taps.joined(separator: "|"), line: line)
+        }
+        // More: just inside its target's start corners, and 3 before the edge.
         for dy in [-20.0, 20.0] {
-            close.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).withOffset(CGVector(dx: 0, dy: dy)).tap()
-            taps.append("dismiss")
-            received(taps.joined(separator: "|"))
+            press("more") { CGPoint(x: min($0.minX, $0.maxX - 44) + 2, y: $0.midY + dy) }
+        }
+        for dy in [-20.0, 0, 20.0] {
+            press("more") { CGPoint(x: $0.maxX - 3, y: $0.midY + dy) }
+        }
+        // The close: 3 past the edge, and just inside its outer corners, 20
+        // past the ×'s centre.
+        for dy in [-20.0, 0, 20.0] {
+            press("dismiss") { CGPoint(x: $0.maxX + 3, y: $0.midY + dy) }
+        }
+        for dy in [-20.0, 20.0] {
+            press("dismiss") { CGPoint(x: $0.maxX + 16 + 8 + 20, y: $0.midY + dy) }
         }
     }
 

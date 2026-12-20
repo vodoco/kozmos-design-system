@@ -186,9 +186,12 @@ internal val KozmosNoticeTarget = 48.dp
  * "More", and the target takes a press across all of its size (MultiSelect's
  * `reachingPastTheRow`, both ways). The drawn size is read as intrinsics,
  * within the row's constraints, so a target never grows the row; it only
- * reaches past it, as React's `::after` does.
+ * reaches past it, as React's `::after` does. [holdsEnd] holds the target to
+ * the node's own end instead of centring it across, so it takes what it
+ * lacks towards the start: More's, so it meets the close's target at More's
+ * end and never reaches under it.
  */
-private fun Modifier.targetReaching(target: Dp): Modifier = layout { measurable, constraints ->
+private fun Modifier.targetReaching(target: Dp, holdsEnd: Boolean = false): Modifier = layout { measurable, constraints ->
     val reach = target.roundToPx()
     val width = measurable.maxIntrinsicWidth(constraints.maxHeight)
         .coerceIn(constraints.minWidth, constraints.maxWidth)
@@ -198,7 +201,8 @@ private fun Modifier.targetReaching(target: Dp): Modifier = layout { measurable,
     val targetHeight = maxOf(height, reach)
     val placeable = measurable.measure(Constraints.fixed(targetWidth, targetHeight))
     layout(width, height) {
-        placeable.placeRelative((width - targetWidth) / 2, (height - targetHeight) / 2)
+        val x = if (holdsEnd) width - targetWidth else (width - targetWidth) / 2
+        placeable.placeRelative(x, (height - targetHeight) / 2)
     }
 }
 
@@ -390,16 +394,20 @@ fun KozmosNotice(
                     // box is one summary line tall, held by an empty line of
                     // the summary's style, so it never makes the row taller
                     // whatever the fonts measure; the 48 target reaches past
-                    // the row instead of growing it.
+                    // the row instead of growing it. With a close after it,
+                    // the target ends at More's end, where the close's 48
+                    // begins, 16 before its ×, across the gap.
                     Box(
                         Modifier
-                            .targetReaching(KozmosNoticeTarget)
+                            .targetReaching(KozmosNoticeTarget, holdsEnd = onDismiss != null)
                             .clickable(role = Role.Button, onClickLabel = expandLabel, onClick = toggle)
                             .semantics(mergeDescendants = true) {
                                 stateDescription = if (open) expandedStateLabel else collapsedStateLabel
                                 if (open) collapse { toggle(); true } else expand { toggle(); true }
                             },
-                        contentAlignment = Alignment.Center
+                        // At the target's end when it is held there, so what
+                        // More draws stays where More is laid out.
+                        contentAlignment = if (onDismiss != null) Alignment.CenterEnd else Alignment.Center
                     ) {
                         Text("", style = body.copy(fontWeight = FontWeight.SemiBold), modifier = Modifier.clearAndSetSemantics {})
                         Row(

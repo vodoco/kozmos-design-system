@@ -251,4 +251,41 @@ final class KozmosNoticeTests: XCTestCase {
             XCTAssertEqual(chevron.midY, height / 2, accuracy: 0.25, "More is not centred on the first line, \(direction)")
         }
     }
+
+    /// Decision 243: More and the close each take a 44 target round what they
+    /// draw, as content shapes, which move nothing, and the two meet at
+    /// More's end without overlapping. More's is 44 tall, ends at its own end
+    /// and takes what its words lack of 44 towards the start; the close's is
+    /// 44 square round its 16 × and reaches across the gap to More's edge.
+    /// The row lays More's box out, then the gap, then the ×.
+    func testMoreAndTheCloseTakeTargetsThatMeetAtMoresEdge() {
+        typealias Notice = KozmosNotice<EmptyView>
+        for direction in [LayoutDirection.leftToRight, .rightToLeft] {
+            let ltr = direction == .leftToRight
+            let more = CGRect(x: 100, y: 0, width: 30, height: 20)
+            let crossX = ltr ? more.maxX + Notice.dismissGap : more.minX - Notice.dismissGap - 16
+            let cross = CGRect(x: crossX, y: 2, width: 16, height: 16)
+            let moreTarget = Notice.moreTarget(beforeClose: true, direction).frame(round: more)
+            let closeTarget = Notice.closeTarget(afterMore: true, direction).frame(round: cross)
+            XCTAssertEqual(moreTarget.size, CGSize(width: 44, height: 44), "\(direction)")
+            XCTAssertEqual(moreTarget.midY, more.midY, "\(direction)")
+            XCTAssertEqual(ltr ? moreTarget.maxX : moreTarget.minX, ltr ? more.maxX : more.minX,
+                           "More's target reaches into the gap, \(direction)")
+            XCTAssertEqual(closeTarget.height, 44, "\(direction)")
+            XCTAssertEqual(closeTarget.midY, cross.midY, "\(direction)")
+            XCTAssertEqual(ltr ? closeTarget.minX : closeTarget.maxX, ltr ? more.maxX : more.minX,
+                           "the close's target does not meet More's, \(direction)")
+            XCTAssertEqual(ltr ? closeTarget.maxX - cross.maxX : cross.minX - closeTarget.minX, 14,
+                           "the close's target is not 44 round its × away from More, \(direction)")
+            XCTAssertEqual(moreTarget.intersection(closeTarget).width, 0, "the targets overlap, \(direction)")
+            // Words wider than 44 keep their own width.
+            let wide = CGRect(x: 100, y: 0, width: 60, height: 20)
+            XCTAssertEqual(Notice.moreTarget(beforeClose: true, direction).frame(round: wide).width, 60)
+            // Alone, each is centred on what it draws.
+            let lone = Notice.moreTarget(beforeClose: false, direction).frame(round: more)
+            XCTAssertEqual(lone, CGRect(x: 93, y: -12, width: 44, height: 44), "\(direction)")
+            let close = Notice.closeTarget(afterMore: false, direction).frame(round: cross)
+            XCTAssertEqual(close, cross.insetBy(dx: -14, dy: -14), "\(direction)")
+        }
+    }
 }
