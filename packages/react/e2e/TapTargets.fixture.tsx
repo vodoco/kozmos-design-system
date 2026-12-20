@@ -118,8 +118,19 @@ export function TapTargetsFixture({
         </Notice>
       </div>
       {/* A month's days and its previous and next buttons (GAP-313), at a
-          phone's width less 24 margins (345): a month needs 300 on touch. */}
-      <div style={{ padding: 24, width: 393 }}>
+          phone's width less 24 margins (a month needs 300 on touch): the
+          phone's 393 at most, and no wider than the page's room for it. At
+          393 wide, past the page's 8 margin, it made the page 401 wide, and
+          a phone's visual viewport then moved off its layout viewport, so
+          every press measured in the page landed 14 px off (round 6). */}
+      <div
+        style={{
+          boxSizing: "border-box",
+          width: 393,
+          maxWidth: "100%",
+          padding: 24,
+        }}
+      >
         <Calendar defaultMonth="2026-12" />
       </div>
     </ThemeProvider>
