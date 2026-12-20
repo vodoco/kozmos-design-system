@@ -3,7 +3,7 @@ package com.kozmos.components.routeprogressrail
 import androidx.compose.runtime.Composable
 import com.figma.code.connect.FigmaConnect
 import com.figma.code.connect.FigmaVariant
-import com.kozmos.components.directionstep.DirectionType
+import com.kozmos.contracts.KozmosDirectionKind
 import com.kozmos.components.progress.KozmosProgressMotion
 import com.kozmos.components.progress.KozmosProgressPositionMode
 import com.kozmos.components.progress.KozmosProgressRange
@@ -14,25 +14,25 @@ import com.kozmos.components.progress.KozmosProgressTrackAppearance
 // The markers along the route come from the product's routing.
 
 private val stepWaypoints = listOf(
-    KozmosRouteProgressWaypoint("entrance", 0f, DirectionType.Straight, "Entrance"),
-    KozmosRouteProgressWaypoint("gallery", 0.5f, DirectionType.Left, "Gallery entrance"),
-    KozmosRouteProgressWaypoint("destination", 1f, DirectionType.Destination, "Destination"),
+    KozmosRouteProgressWaypoint("entrance", 0f, KozmosDirectionKind.Straight, "Entrance"),
+    KozmosRouteProgressWaypoint("gallery", 0.5f, KozmosDirectionKind.Left, "Gallery entrance"),
+    KozmosRouteProgressWaypoint("destination", 1f, KozmosDirectionKind.Destination, "Destination"),
 )
 
 private val routeTransitions = listOf(
-    KozmosRouteProgressWaypoint("start", 0f, DirectionType.Walking, "Entrance"),
-    KozmosRouteProgressWaypoint("lift", 0.4f, DirectionType.LiftUp, "Elevator to Level 2"),
-    KozmosRouteProgressWaypoint("end", 1f, DirectionType.Destination, "Gallery"),
+    KozmosRouteProgressWaypoint("start", 0f, KozmosDirectionKind.Walking, "Entrance"),
+    KozmosRouteProgressWaypoint("lift", 0.4f, KozmosDirectionKind.LiftUp, "Elevator to Level 2"),
+    KozmosRouteProgressWaypoint("end", 1f, KozmosDirectionKind.Destination, "Gallery"),
 )
 
 // Decision 237's longer route: the next waypoint and the points ahead.
 private val longRoute = listOf(
-    KozmosRouteProgressWaypoint("start", 0f, DirectionType.Walking, "Entrance"),
-    KozmosRouteProgressWaypoint("stairs", 0.2f, DirectionType.StairsUp, "Stairs to Level 1"),
-    KozmosRouteProgressWaypoint("escalator", 0.45f, DirectionType.EscalatorUp, "Escalator to Level 2"),
-    KozmosRouteProgressWaypoint("lift", 0.65f, DirectionType.LiftUp, "Lift to Level 3"),
-    KozmosRouteProgressWaypoint("ramp", 0.85f, DirectionType.RampUp, "Ramp to the gallery"),
-    KozmosRouteProgressWaypoint("end", 1f, DirectionType.Destination, "Gallery"),
+    KozmosRouteProgressWaypoint("start", 0f, KozmosDirectionKind.Walking, "Entrance"),
+    KozmosRouteProgressWaypoint("stairs", 0.2f, KozmosDirectionKind.StairsUp, "Stairs to Level 1"),
+    KozmosRouteProgressWaypoint("escalator", 0.45f, KozmosDirectionKind.EscalatorUp, "Escalator to Level 2"),
+    KozmosRouteProgressWaypoint("lift", 0.65f, KozmosDirectionKind.LiftUp, "Lift to Level 3"),
+    KozmosRouteProgressWaypoint("ramp", 0.85f, KozmosDirectionKind.RampUp, "Ramp to the gallery"),
+    KozmosRouteProgressWaypoint("end", 1f, KozmosDirectionKind.Destination, "Gallery"),
 )
 
 // The step disc.
@@ -42,7 +42,7 @@ private val longRoute = listOf(
 class KozmosRouteProgressRailStartConnect {
     @Composable
     fun ComponentExample() {
-        KozmosRouteProgressRail(progress = 0f, type = DirectionType.Straight, label = "Step 1 of 4")
+        KozmosRouteProgressRail(progress = 0f, type = KozmosDirectionKind.Straight, label = "Step 1 of 4")
     }
 }
 
@@ -51,7 +51,7 @@ class KozmosRouteProgressRailStartConnect {
 class KozmosRouteProgressRailMidwayConnect {
     @Composable
     fun ComponentExample() {
-        KozmosRouteProgressRail(progress = 0.5f, type = DirectionType.Left, label = "Step 2 of 4")
+        KozmosRouteProgressRail(progress = 0.5f, type = KozmosDirectionKind.Left, label = "Step 2 of 4")
     }
 }
 
@@ -60,7 +60,7 @@ class KozmosRouteProgressRailMidwayConnect {
 class KozmosRouteProgressRailArrivingConnect {
     @Composable
     fun ComponentExample() {
-        KozmosRouteProgressRail(progress = 0.84f, type = DirectionType.Destination, label = "Step 4 of 4")
+        KozmosRouteProgressRail(progress = 0.84f, type = KozmosDirectionKind.Destination, label = "Step 4 of 4")
     }
 }
 
@@ -71,7 +71,7 @@ class KozmosRouteProgressRailUnknownConnect {
     fun ComponentExample() {
         KozmosRouteProgressRail(
             progress = null,
-            type = DirectionType.Left,
+            type = KozmosDirectionKind.Left,
             label = "Step 2 of 4",
             valueText = "Position unavailable",
         )
@@ -85,7 +85,7 @@ class KozmosRouteProgressRailWaypointsConnect {
     fun ComponentExample() {
         KozmosRouteProgressRail(
             progress = 0.2f,
-            type = DirectionType.Left,
+            type = KozmosDirectionKind.Left,
             label = "Step 2 of 4",
             waypoints = stepWaypoints,
             showCompletedTrack = true,
@@ -102,7 +102,7 @@ class KozmosRouteProgressRailActiveLegConnect {
     fun ComponentExample() {
         KozmosRouteProgressRail(
             progress = null,
-            type = DirectionType.Left,
+            type = KozmosDirectionKind.Left,
             label = "Journey progress",
             valueText = "Entrance to elevator",
             waypoints = routeTransitions,
@@ -121,7 +121,7 @@ class KozmosRouteProgressRailWalkingWithinLegConnect {
     fun ComponentExample() {
         KozmosRouteProgressRail(
             progress = 0.2f,
-            type = DirectionType.Left,
+            type = KozmosDirectionKind.Left,
             label = "Journey progress",
             waypoints = routeTransitions,
             activeLeg = KozmosProgressRange(0f, 0.4f),
@@ -138,7 +138,7 @@ class KozmosRouteProgressRailAtTransitionConnect {
     fun ComponentExample() {
         KozmosRouteProgressRail(
             progress = 0.4f,
-            type = DirectionType.Left,
+            type = KozmosDirectionKind.Left,
             label = "Journey progress",
             waypoints = routeTransitions,
             activeLeg = KozmosProgressRange(0f, 0.4f),
@@ -155,7 +155,7 @@ class KozmosRouteProgressRailAfterTransitionConnect {
     fun ComponentExample() {
         KozmosRouteProgressRail(
             progress = 0.6f,
-            type = DirectionType.Left,
+            type = KozmosDirectionKind.Left,
             label = "Journey progress",
             waypoints = routeTransitions,
             activeLeg = KozmosProgressRange(0.4f, 1f),
@@ -172,7 +172,7 @@ class KozmosRouteProgressRailRoutePositionUnknownConnect {
     fun ComponentExample() {
         KozmosRouteProgressRail(
             progress = null,
-            type = DirectionType.Left,
+            type = KozmosDirectionKind.Left,
             label = "Journey progress",
             valueText = "Position unavailable",
             waypoints = routeTransitions,
@@ -190,7 +190,7 @@ class KozmosRouteProgressRailThemeRouteConnect {
     fun ComponentExample() {
         KozmosRouteProgressRail(
             progress = 0.2f,
-            type = DirectionType.Left,
+            type = KozmosDirectionKind.Left,
             label = "Journey progress",
             waypoints = routeTransitions,
             activeLeg = KozmosProgressRange(0f, 0.4f),
@@ -207,7 +207,7 @@ class KozmosRouteProgressRailGuidancePausedConnect {
     fun ComponentExample() {
         KozmosRouteProgressRail(
             progress = 0.2f,
-            type = DirectionType.Left,
+            type = KozmosDirectionKind.Left,
             label = "Journey progress",
             waypoints = routeTransitions,
             activeLeg = KozmosProgressRange(0f, 0.4f),
@@ -224,7 +224,7 @@ class KozmosRouteProgressRailLiveStartConnect {
     fun ComponentExample() {
         KozmosRouteProgressRail(
             progress = 0f,
-            type = DirectionType.Left,
+            type = KozmosDirectionKind.Left,
             label = "Journey progress",
             waypoints = routeTransitions,
             activeLeg = KozmosProgressRange(0f, 0.4f),
@@ -241,7 +241,7 @@ class KozmosRouteProgressRailNextWaypointAndPointsConnect {
     fun ComponentExample() {
         KozmosRouteProgressRail(
             progress = 0.3f,
-            type = DirectionType.Left,
+            type = KozmosDirectionKind.Left,
             label = "Journey progress",
             waypoints = longRoute,
             activeLeg = KozmosProgressRange(0.2f, 0.45f),
@@ -259,7 +259,7 @@ class KozmosRouteProgressRailStepFreeConnect {
     fun ComponentExample() {
         KozmosRouteProgressRail(
             progress = 0.3f,
-            type = DirectionType.Left,
+            type = KozmosDirectionKind.Left,
             label = "Journey progress",
             waypoints = longRoute,
             activeLeg = KozmosProgressRange(0.2f, 0.45f),

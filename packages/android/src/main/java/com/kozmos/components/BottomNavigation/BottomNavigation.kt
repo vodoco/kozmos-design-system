@@ -11,7 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.kozmos.tokens.KozmosThemeTokens
 
-data class BottomNavigationItem(
+data class KozmosBottomNavigationItem(
     val title: String,
     val icon: ImageVector,
     val route: String
@@ -19,7 +19,7 @@ data class BottomNavigationItem(
 
 @Composable
 fun KozmosBottomNavigation(
-    items: List<BottomNavigationItem>,
+    items: List<KozmosBottomNavigationItem>,
     currentRoute: String,
     onNavigate: (String) -> Unit,
     modifier: Modifier = Modifier
@@ -54,3 +54,9 @@ fun KozmosBottomNavigation(
         }
     }
 }
+
+// The names before decision 274 (the owner's ruling of 20 Dec 2026): every
+// public type takes the Kozmos prefix. Kept for one minor release.
+
+@Deprecated("Renamed KozmosBottomNavigationItem (decision 274)", ReplaceWith("KozmosBottomNavigationItem"))
+typealias BottomNavigationItem = KozmosBottomNavigationItem

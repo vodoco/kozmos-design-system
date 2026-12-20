@@ -19,14 +19,14 @@ import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.components.KozmosEmotion
 import com.kozmos.tokens.KozmosThemeTokens
 
-enum class CounterTone {
+enum class KozmosCounterTone {
     Neutral,
     Brand,
     Destructive,
     Inverse
 }
 
-enum class CounterSize {
+enum class KozmosCounterSize {
     Default,
     Sm
 }
@@ -35,8 +35,8 @@ enum class CounterSize {
 fun KozmosCounter(
     text: String,
     modifier: Modifier = Modifier,
-    tone: CounterTone = CounterTone.Neutral,
-    size: CounterSize = CounterSize.Default,
+    tone: KozmosCounterTone = KozmosCounterTone.Neutral,
+    size: KozmosCounterSize = KozmosCounterSize.Default,
     /**
      * Unset and `tone` draws as it always has; set and the emotion decides the
      * colour. A counter is always a filled pill, so there is one treatment.
@@ -46,27 +46,27 @@ fun KozmosCounter(
      *  the emotion's, with the ink that reads on it. */
     fill: KozmosInkedFill? = null
 ) {
-    val height = if (size == CounterSize.Sm) 18.dp else KozmosCounterDefaultHeight
-    val minWidth = if (size == CounterSize.Sm) 18.dp else 20.dp
-    val horizontalPadding = if (size == CounterSize.Sm) 5.dp else KozmosDimensions.primitivesLayoutSpacing75
-    val fontSize = if (size == CounterSize.Sm) 11.sp else 12.sp
+    val height = if (size == KozmosCounterSize.Sm) 18.dp else KozmosCounterDefaultHeight
+    val minWidth = if (size == KozmosCounterSize.Sm) 18.dp else 20.dp
+    val horizontalPadding = if (size == KozmosCounterSize.Sm) 5.dp else KozmosDimensions.primitivesLayoutSpacing75
+    val fontSize = if (size == KozmosCounterSize.Sm) 11.sp else 12.sp
 
     val containerColor = when (tone) {
-        CounterTone.Neutral -> KozmosThemeTokens.componentsPrimaryButtonsNeutralButtonBackgroundIdle
-        CounterTone.Brand -> KozmosThemeTokens.componentsPrimaryButtonsThemedButtonBackgroundIdle
+        KozmosCounterTone.Neutral -> KozmosThemeTokens.componentsPrimaryButtonsNeutralButtonBackgroundIdle
+        KozmosCounterTone.Brand -> KozmosThemeTokens.componentsPrimaryButtonsThemedButtonBackgroundIdle
         // React's recipe (`packages/react/src/recipes/counter.ts`, decision
         // 256): `bg-destructive`, the danger fill, danger 600; it was the
         // Button's danger fill, danger 700.
-        CounterTone.Destructive -> KozmosThemeTokens.primitivesColorsEmotionalDanger600
-        CounterTone.Inverse -> KozmosThemeTokens.primitivesColorsBackground0
+        KozmosCounterTone.Destructive -> KozmosThemeTokens.primitivesColorsEmotionalDanger600
+        KozmosCounterTone.Inverse -> KozmosThemeTokens.primitivesColorsBackground0
     }
 
     val contentColor = when (tone) {
-        CounterTone.Neutral -> KozmosThemeTokens.componentsPrimaryButtonsNeutralButtonForegroundContentIdle
-        CounterTone.Brand -> KozmosThemeTokens.componentsPrimaryButtonsThemedButtonForegroundContentIdle
+        KozmosCounterTone.Neutral -> KozmosThemeTokens.componentsPrimaryButtonsNeutralButtonForegroundContentIdle
+        KozmosCounterTone.Brand -> KozmosThemeTokens.componentsPrimaryButtonsThemedButtonForegroundContentIdle
         // foreground/1000: 5.19:1 light and 6.19:1 dark on danger 600.
-        CounterTone.Destructive -> KozmosThemeTokens.primitivesColorsForeground1000
-        CounterTone.Inverse -> KozmosThemeTokens.primitivesColorsForeground100
+        KozmosCounterTone.Destructive -> KozmosThemeTokens.primitivesColorsForeground1000
+        KozmosCounterTone.Inverse -> KozmosThemeTokens.primitivesColorsForeground100
     }
 
     val resolvedContainer = fill?.fill ?: emotion?.surface ?: containerColor
@@ -104,3 +104,12 @@ private fun normalizeCounterText(value: String): String {
  * needs to sit it concentric with its own end (decision 238).
  */
 internal val KozmosCounterDefaultHeight: Dp = 20.dp
+
+// The names before decision 274 (the owner's ruling of 20 Dec 2026): every
+// public type takes the Kozmos prefix. Kept for one minor release.
+
+@Deprecated("Renamed KozmosCounterTone (decision 274)", ReplaceWith("KozmosCounterTone"))
+typealias CounterTone = KozmosCounterTone
+
+@Deprecated("Renamed KozmosCounterSize (decision 274)", ReplaceWith("KozmosCounterSize"))
+typealias CounterSize = KozmosCounterSize

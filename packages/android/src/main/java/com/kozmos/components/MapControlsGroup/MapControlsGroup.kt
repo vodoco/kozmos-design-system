@@ -34,6 +34,7 @@ import com.kozmos.contracts.KozmosUserLocationState
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosShadows
 import com.kozmos.tokens.KozmosThemeTokens
+import com.kozmos.components.kozmosNamedRegion
 
 /**
  * The stacked zoom, compass and locate controls that sit over a map.
@@ -113,12 +114,15 @@ fun KozmosMapControlsGroup(
     // After every parameter 0.5.0 had: in the middle, a 0.5.0 call that
     // passed the zoom-in label by position sent it here.
     locationHeadingDescription: String = "map turns with you",
-    locationHeadingPausedDescription: String = "press to turn the map with you again"
+    locationHeadingPausedDescription: String = "press to turn the map with you again",
+    // The group's name, as React's `label` names its `role="group"`
+    // (decision 271). Last, so a call by position still compiles.
+    label: String = "Map controls"
 ) {
     val trackEvent = LocalKozmosAnalytics.current
 
     Column(
-        modifier = modifier,
+        modifier = modifier.kozmosNamedRegion(label),
         verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing100)
     ) {
         // Zoom: one surface, its two controls its segments — the map controls'

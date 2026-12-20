@@ -13,7 +13,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import com.kozmos.components.bottomnavigation.BottomNavigationItem
+import com.kozmos.components.bottomnavigation.KozmosBottomNavigationItem
 import com.kozmos.components.bottomnavigation.KozmosBottomNavigation
 
 // An item's icon is an ImageVector, not a Kozmos icon's name: Home, Place and
@@ -24,9 +24,9 @@ fun BottomNavigationExample() {
     var route by remember { mutableStateOf("home") }
     KozmosBottomNavigation(
         items = listOf(
-            BottomNavigationItem(title = "Home", icon = Icons.Default.Home, route = "home"),
-            BottomNavigationItem(title = "Maps", icon = Icons.Default.Place, route = "maps"),
-            BottomNavigationItem(title = "Alerts", icon = Icons.Default.Notifications, route = "alerts")
+            KozmosBottomNavigationItem(title = "Home", icon = Icons.Default.Home, route = "home"),
+            KozmosBottomNavigationItem(title = "Maps", icon = Icons.Default.Place, route = "maps"),
+            KozmosBottomNavigationItem(title = "Alerts", icon = Icons.Default.Notifications, route = "alerts")
         ),
         currentRoute = route,
         onNavigate = { route = it }

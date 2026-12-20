@@ -57,7 +57,7 @@ class KozmosBottomNavigationConnect {
 
         KozmosBottomNavigation(
             items = labels.indices.take(count).map { index ->
-                BottomNavigationItem(labels[index], icons[index], routes[index])
+                KozmosBottomNavigationItem(labels[index], icons[index], routes[index])
             },
             currentRoute = routes.getOrElse(activeIndex) { "home" },
             onNavigate = {}

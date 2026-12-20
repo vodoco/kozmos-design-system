@@ -2,7 +2,7 @@ import SwiftUI
 import Figma
 
 struct KozmosBoxConnect: FigmaConnect {
-    let component = Box<AnyView>.self
+    let component = KozmosBox<AnyView>.self
     let figmaNodeUrl = "https://figma.com/design/Yj4O8p6Y9h2Sa9zJVoAiVY?node-id=170-1002"
 
     @FigmaEnum(
@@ -16,7 +16,7 @@ struct KozmosBoxConnect: FigmaConnect {
     var surface: String = "transparent"
 
     var body: some View {
-        Box {
+        KozmosBox {
             self.content
         }
     }

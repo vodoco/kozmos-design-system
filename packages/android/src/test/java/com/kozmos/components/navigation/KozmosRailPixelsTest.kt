@@ -20,7 +20,7 @@ import com.kozmos.components.KeptFrames
 import com.kozmos.components.drawn
 import com.kozmos.components.pixelsPaparazzi
 import com.kozmos.components.motion.LocalKozmosAnimatorScale
-import com.kozmos.components.directionstep.DirectionType
+import com.kozmos.contracts.KozmosDirectionKind
 import com.kozmos.components.routeprogressrail.KozmosRouteProgressRail
 import com.kozmos.components.routeprogressrail.KozmosRouteProgressWaypoint
 import com.kozmos.components.progress.KozmosProgressRange
@@ -70,9 +70,9 @@ class KozmosRailPixelsTest {
                     KozmosMaterialTheme {
                         val view = LocalView.current
                         Box(Modifier.fillMaxSize().background(Color.White)) {
-                            KozmosRouteProgressRail(progress, DirectionType.Walking, "Journey",
+                            KozmosRouteProgressRail(progress, KozmosDirectionKind.Walking, "Journey",
                                 Modifier.width(300.dp).onGloballyPositioned { bounds = it.boundsInRoot(); rootWidth = view.width },
-                                waypoints = listOf(KozmosRouteProgressWaypoint("lift", 0.4f, DirectionType.LiftUp, "Elevator")),
+                                waypoints = listOf(KozmosRouteProgressWaypoint("lift", 0.4f, KozmosDirectionKind.LiftUp, "Elevator")),
                                 activeLeg = KozmosProgressRange(0f, 0.4f), appearance = KozmosProgressTrackAppearance.Gradient, positionMode = mode)
                         }
                     }
@@ -108,7 +108,7 @@ class KozmosRailPixelsTest {
             val pixels = paparazzi.drawn(frames) {
                 CompositionLocalProvider(LocalKozmosUseDarkTokens provides false) { KozmosMaterialTheme {
                     Box(Modifier.fillMaxSize().background(Color.White)) {
-                        KozmosRouteProgressRail(progress, DirectionType.Left, "Journey", Modifier.width(300.dp),
+                        KozmosRouteProgressRail(progress, KozmosDirectionKind.Left, "Journey", Modifier.width(300.dp),
                             waypoints = points, showCompletedTrack = completed)
                     }
                 } }
@@ -124,7 +124,7 @@ class KozmosRailPixelsTest {
         // and Figma draw it (decision 59). It was theme 500.
         val theme = KozmosColors.primitivesColorsTheme600.toArgb()
         assertEquals(0, count(null, false, emptyList(), ink))
-        assertTrue(count(null, false, listOf(KozmosRouteProgressWaypoint("gallery", 0.5f, DirectionType.Left, "Gallery")), ink) > 20)
+        assertTrue(count(null, false, listOf(KozmosRouteProgressWaypoint("gallery", 0.5f, KozmosDirectionKind.Left, "Gallery")), ink) > 20)
         val plain = count(0.5f, false, emptyList(), theme)
         assertTrue(count(0.5f, true, emptyList(), theme) > plain + 100)
         assertEquals(0, count(null, true, emptyList(), theme))
@@ -140,7 +140,7 @@ class KozmosRailPixelsTest {
                         KozmosMaterialTheme {
                             val view = LocalView.current
                             Box(Modifier.fillMaxSize()) {
-                              KozmosRouteProgressRail(progress, DirectionType.Left, "Journey",
+                              KozmosRouteProgressRail(progress, KozmosDirectionKind.Left, "Journey",
                                 Modifier.width(300.dp).onGloballyPositioned {
                                     bounds = it.boundsInRoot(); rootWidth = view.width
                                 }, valueText = null)

@@ -103,7 +103,7 @@ draws its buildings and levels, rather than a navigation tree.
 - **Composed trees:** rows put in a divided `Tree` as children are divided too. `TreeItemRow`,
   `TreeParentItemRow` and `TreeChildItemRow` also take `divided` of their own, which wins.
 
-SwiftUI's `KozmosTree` and Compose's `KozmosTree` and `TreeItem` take `divided` and `bleed` from
+SwiftUI's `KozmosTree` and Compose's `KozmosTree` and `KozmosTreeItem` take `divided` and `bleed` from
 0.16.0 (decision 134), with the same stroke, the same open row's surface and the same reach. A
 divided SwiftUI tree draws its own rows rather than a `List`'s, so the strokes are Kozmos's, not the
 list's separators, and an open parent says "Expanded" to VoiceOver.
@@ -184,14 +184,14 @@ Pointr Cloud's Map Content tree holds thousands of items under a level, in secti
   <Story of={TreeStories.VirtualizedInPanel} />
 </Canvas>
 
-SwiftUI's `KozmosTree` and Compose's `KozmosTree` take the same: sections (`Node.section` / `TreeNode(section = true)`),
+SwiftUI's `KozmosTree` and Compose's `KozmosTree` take the same: sections (`KozmosTreeNode.section` / `KozmosTreeNode(section = true)`),
 a selection mode and a set of selected ids, `metaPlacement`, and a menu per row through the platform's Kozmos context
 menu, over a lazy list of the rows in view. A tap in a multiple SwiftUI tree adds or takes away a row, as touch has no
 Command key; with a pointer and keyboard, Shift selects a range and Command (Ctrl on Android) one row more.
 
 **Migrating a SwiftUI tree (0.16.0):** `KozmosTree` no longer draws a `List`. Divided or not, a tree is Kozmos's own
 lazy rows, with no list separators, inset grouping or grouped background, so an undivided tree looks as React's does
-rather than as a system list. `Node.id` is a `String` (a UUID string when none is given), not a `UUID`: read it as a
+rather than as a system list. `KozmosTreeNode.id` is a `String` (a UUID string when none is given), not a `UUID`: read it as a
 string. SwiftUI and Compose ship from the repository's source, so this changes at the commit an app pins. On every
 platform, closing a parent in a multiple tree lets go of the rows it hides (a single tree keeps its row), a page is the
 rows that fit the view less one, and a section is heard with its count, "POI, 3,257".
@@ -297,13 +297,13 @@ struct MapContentTree: View {
     var body: some View {
         KozmosTree(
             nodes: [
-                Node(id: "level-1", value: "Level 1", children: [
+                KozmosTreeNode(id: "level-1", value: "Level 1", children: [
                     .section("POI", count: "2", children: [
-                        Node(id: "cafe", value: "Bean & Leaf Café", meta: "Changes awaiting publish"),
-                        Node(id: "gate", value: "Gate A12"),
+                        KozmosTreeNode(id: "cafe", value: "Bean & Leaf Café", meta: "Changes awaiting publish"),
+                        KozmosTreeNode(id: "gate", value: "Gate A12"),
                     ]),
                     .section("Structural", count: "1", children: [
-                        Node(id: "wall", value: "Wall"),
+                        KozmosTreeNode(id: "wall", value: "Wall"),
                     ]),
                 ]),
             ],
@@ -339,7 +339,7 @@ import com.kozmos.components.menu.KozmosMenuItem
 import com.kozmos.components.tree.KozmosTree
 import com.kozmos.components.tree.KozmosTreeMetaPlacement
 import com.kozmos.components.tree.KozmosTreeSelectionMode
-import com.kozmos.components.tree.TreeNode
+import com.kozmos.components.tree.KozmosTreeNode
 
 // One lazy list over the visible rows: give the tree a height. Shift+click
 // or Shift+Down selects a range, Ctrl+click toggles a row, and a right click,
@@ -349,22 +349,22 @@ fun MapContentTree() {
     var selected by remember { mutableStateOf(emptySet<String>()) }
     KozmosTree(
         data = listOf(
-            TreeNode(
+            KozmosTreeNode(
                 id = "poi",
                 name = "POI",
                 count = 2,
                 section = true,
                 children = listOf(
-                    TreeNode(id = "cafe", name = "Bean & Leaf Café", meta = "Changes awaiting publish"),
-                    TreeNode(id = "gate", name = "Gate A12")
+                    KozmosTreeNode(id = "cafe", name = "Bean & Leaf Café", meta = "Changes awaiting publish"),
+                    KozmosTreeNode(id = "gate", name = "Gate A12")
                 )
             ),
-            TreeNode(
+            KozmosTreeNode(
                 id = "structural",
                 name = "Structural",
                 count = 1,
                 section = true,
-                children = listOf(TreeNode(id = "wall", name = "North wall"))
+                children = listOf(KozmosTreeNode(id = "wall", name = "North wall"))
             )
         ),
         modifier = Modifier.height(400.dp),
@@ -568,9 +568,9 @@ struct MixedSites: View {
     var body: some View {
         KozmosTree(
             nodes: [
-                Node(id: "acme", value: "Acme", children: [
-                    Node(id: "acme-hq", value: "Acme HQ"),
-                    Node(id: "acme-lab", value: "Acme Lab"),
+                KozmosTreeNode(id: "acme", value: "Acme", children: [
+                    KozmosTreeNode(id: "acme-hq", value: "Acme HQ"),
+                    KozmosTreeNode(id: "acme-lab", value: "Acme Lab"),
                 ]),
             ],
             selection: $checked,
@@ -591,7 +591,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.kozmos.components.tree.KozmosTree
 import com.kozmos.components.tree.KozmosTreeCheckRule
-import com.kozmos.components.tree.TreeNode
+import com.kozmos.components.tree.KozmosTreeNode
 
 // Independent checks: Acme with one of its sites checked is mixed. Checking
 // it checks every site; unchecking it unchecks them.
@@ -600,15 +600,15 @@ fun MixedSites() {
     var checked by remember { mutableStateOf(setOf("acme-hq")) }
     KozmosTree(
         data = listOf(
-            TreeNode(
+            KozmosTreeNode(
                 id = "acme",
                 name = "Acme",
                 children = listOf(
-                    TreeNode(id = "acme-hq", name = "Acme HQ"),
-                    TreeNode(id = "acme-lab", name = "Acme Lab")
+                    KozmosTreeNode(id = "acme-hq", name = "Acme HQ"),
+                    KozmosTreeNode(id = "acme-lab", name = "Acme Lab")
                 )
             ),
-            TreeNode(id = "initech", name = "Initech")
+            KozmosTreeNode(id = "initech", name = "Initech")
         ),
         modifier = Modifier.height(240.dp),
         selectedIds = checked,
@@ -680,11 +680,11 @@ import SwiftUI
 
 KozmosTree(
 nodes: [
-Node(
+KozmosTreeNode(
 value: "Map content",
 children: [
-Node(value: "Places"),
-Node(value: "Amenities"),
+KozmosTreeNode(value: "Places"),
+KozmosTreeNode(value: "Amenities"),
 ]
 ),
 ],
@@ -700,12 +700,12 @@ import androidx.compose.runtime.Composable
 fun TreeExample() {
 KozmosTree(
 data = listOf(
-TreeNode(
+KozmosTreeNode(
 id = "map-content",
 name = "Map content",
 children = listOf(
-TreeNode(id = "places", name = "Places"),
-TreeNode(id = "amenities", name = "Amenities")
+KozmosTreeNode(id = "places", name = "Places"),
+KozmosTreeNode(id = "amenities", name = "Amenities")
 )
 )
 ),

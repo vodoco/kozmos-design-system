@@ -43,7 +43,7 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
-import com.kozmos.components.directionstep.DirectionType
+import com.kozmos.contracts.KozmosDirectionKind
 import com.kozmos.components.itinerary.KozmosItinerary
 import com.kozmos.components.itinerary.KozmosItineraryStep
 import com.kozmos.components.semanticsPaparazzi
@@ -75,15 +75,15 @@ class KozmosManoeuvreCardTest {
 
     /** US1-DE-List: a German itinerary taller than the open card's cap. */
     private val germanSteps = listOf(
-        KozmosItineraryStep("1", "Gehen Sie geradeaus am Brunnenhof vorbei", DirectionType.Straight),
-        KozmosItineraryStep("2", "Nehmen Sie die Rolltreppe beim Brunnenhof nach oben zu Ebene 1", DirectionType.EscalatorUp),
-        KozmosItineraryStep("3", "Biegen Sie bei Marlow Apotheke auf der linken Seite rechts ab", DirectionType.Right, isCurrent = true),
-        KozmosItineraryStep("4", "Gehen Sie durch den Verbindungsgang zum Terminal B", DirectionType.Transition),
-        KozmosItineraryStep("5", "Biegen Sie hinter dem Informationsschalter links ab", DirectionType.Left),
-        KozmosItineraryStep("6", "Nehmen Sie den Aufzug nach unten zur Ankunftsebene", DirectionType.LiftDown),
-        KozmosItineraryStep("7", "Gehen Sie geradeaus bis zum Ausgang der Gepäckausgabe", DirectionType.Straight),
-        KozmosItineraryStep("8", "Biegen Sie an der Wechselstube rechts ab", DirectionType.Right),
-        KozmosItineraryStep("9", "Sie haben Ihr Ziel erreicht", DirectionType.Destination)
+        KozmosItineraryStep("1", "Gehen Sie geradeaus am Brunnenhof vorbei", KozmosDirectionKind.Straight),
+        KozmosItineraryStep("2", "Nehmen Sie die Rolltreppe beim Brunnenhof nach oben zu Ebene 1", KozmosDirectionKind.EscalatorUp),
+        KozmosItineraryStep("3", "Biegen Sie bei Marlow Apotheke auf der linken Seite rechts ab", KozmosDirectionKind.Right, isCurrent = true),
+        KozmosItineraryStep("4", "Gehen Sie durch den Verbindungsgang zum Terminal B", KozmosDirectionKind.Transition),
+        KozmosItineraryStep("5", "Biegen Sie hinter dem Informationsschalter links ab", KozmosDirectionKind.Left),
+        KozmosItineraryStep("6", "Nehmen Sie den Aufzug nach unten zur Ankunftsebene", KozmosDirectionKind.LiftDown),
+        KozmosItineraryStep("7", "Gehen Sie geradeaus bis zum Ausgang der Gepäckausgabe", KozmosDirectionKind.Straight),
+        KozmosItineraryStep("8", "Biegen Sie an der Wechselstube rechts ab", KozmosDirectionKind.Right),
+        KozmosItineraryStep("9", "Sie haben Ihr Ziel erreicht", KozmosDirectionKind.Destination)
     )
 
     private fun SemanticsNode.flatten(): List<SemanticsNode> = listOf(this) + children.flatMap { it.flatten() }
@@ -161,7 +161,7 @@ class KozmosManoeuvreCardTest {
             val view = LocalView.current
             Box(Modifier.width(358.dp)) {
                 KozmosMaterialTheme {
-                    KozmosManoeuvreCard(type = DirectionType.Right, instruction = german,
+                    KozmosManoeuvreCard(type = KozmosDirectionKind.Right, instruction = german,
                         expanded = true, onToggle = {}, collapseLabel = "Masquer le trajet",
                         manoeuvreLabel = "Navigation en cours") {
                         Text("Continue to the gate")
@@ -194,7 +194,7 @@ class KozmosManoeuvreCardTest {
     @Test
     fun theClosedCardShowsTheWholeInstruction() {
         val layout = instructionLayout {
-            KozmosManoeuvreCard(type = DirectionType.Right, instruction = german, expanded = false, onToggle = {}) {}
+            KozmosManoeuvreCard(type = KozmosDirectionKind.Right, instruction = german, expanded = false, onToggle = {}) {}
         }
         assertFalse("the instruction is cut at line ${layout.lineCount}, before 'rechts ab'", layout.isLineEllipsized(layout.lineCount - 1))
         assertFalse("the instruction overflows what the card shows", layout.hasVisualOverflow)
@@ -223,7 +223,7 @@ class KozmosManoeuvreCardTest {
                 KozmosMaterialTheme {
                     Box(Modifier.width(358.dp)) {
                         KozmosManoeuvreCard(
-                            type = DirectionType.Right,
+                            type = KozmosDirectionKind.Right,
                             instruction = german,
                             expanded = true,
                             onToggle = {},
@@ -325,7 +325,7 @@ class KozmosManoeuvreCardTest {
                     CompositionLocalProvider(LocalIndication provides UnpaintedIndication) {
                         Column(Modifier.width(358.dp)) {
                             KozmosManoeuvreCard(
-                                type = DirectionType.Right,
+                                type = KozmosDirectionKind.Right,
                                 instruction = german,
                                 detail = "40 m · Ebene 1",
                                 expanded = expanded.value,
@@ -466,12 +466,12 @@ class KozmosManoeuvreCardTest {
     @Test
     fun aProductCanStillCutTheInstruction() {
         val two = instructionLayout {
-            KozmosManoeuvreCard(type = DirectionType.Right, instruction = german, expanded = false, onToggle = {}, instructionLines = 2) {}
+            KozmosManoeuvreCard(type = KozmosDirectionKind.Right, instruction = german, expanded = false, onToggle = {}, instructionLines = 2) {}
         }
         assertEquals(2, two.lineCount)
         assertTrue("cut at two lines, the instruction ends in no ellipsis", two.isLineEllipsized(1))
         val none = instructionLayout {
-            KozmosManoeuvreCard(type = DirectionType.Right, instruction = german, expanded = false, onToggle = {}, instructionLines = 0) {}
+            KozmosManoeuvreCard(type = KozmosDirectionKind.Right, instruction = german, expanded = false, onToggle = {}, instructionLines = 0) {}
         }
         assertFalse("a limit of 0 cuts the instruction", none.isLineEllipsized(none.lineCount - 1))
         assertTrue(none.lineCount >= 3)

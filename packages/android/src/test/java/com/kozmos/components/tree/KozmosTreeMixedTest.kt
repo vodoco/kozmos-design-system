@@ -24,25 +24,25 @@ class KozmosTreeMixedTest {
     @get:Rule val paparazzi = semanticsPaparazzi()
 
     private val clients = listOf(
-        TreeNode(
+        KozmosTreeNode(
             "acme", "Acme",
             listOf(
-                TreeNode("acme-hq", "Acme HQ"),
-                TreeNode("acme-lab", "Acme Lab"),
-                TreeNode("acme-old", "Acme Old", disabled = true)
+                KozmosTreeNode("acme-hq", "Acme HQ"),
+                KozmosTreeNode("acme-lab", "Acme Lab"),
+                KozmosTreeNode("acme-old", "Acme Old", disabled = true)
             )
         ),
-        TreeNode(
+        KozmosTreeNode(
             "globex", "Globex",
             listOf(
-                TreeNode(
+                KozmosTreeNode(
                     "globex-places", "Places",
-                    listOf(TreeNode("globex-east", "Globex East"), TreeNode("globex-west", "Globex West")),
+                    listOf(KozmosTreeNode("globex-east", "Globex East"), KozmosTreeNode("globex-west", "Globex West")),
                     section = true
                 )
             )
         ),
-        TreeNode("initech", "Initech")
+        KozmosTreeNode("initech", "Initech")
     )
 
     private val independent = KozmosTreeCheckRule.Independent

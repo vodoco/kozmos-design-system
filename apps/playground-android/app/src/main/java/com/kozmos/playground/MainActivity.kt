@@ -17,7 +17,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kozmos.components.themeprovider.KozmosThemeProvider
-import com.kozmos.components.badge.BadgeVariant
+import com.kozmos.components.badge.KozmosBadgeVariant
 import com.kozmos.components.badge.KozmosBadge
 import com.kozmos.components.button.KozmosButton
 import com.kozmos.components.button.KozmosButtonVariant
@@ -63,7 +63,7 @@ class MainActivity : ComponentActivity() {
                         Text("Kozmos Tasks", fontSize = 40.sp, fontWeight = FontWeight.Bold)
                         KozmosBadge(
                             text = "$completedCount / ${tasks.size} Done",
-                            variant = if (completedCount == tasks.size && tasks.isNotEmpty()) BadgeVariant.Default else BadgeVariant.Outline
+                            variant = if (completedCount == tasks.size && tasks.isNotEmpty()) KozmosBadgeVariant.Default else KozmosBadgeVariant.Outline
                         )
                     }
                     

@@ -4,7 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
 
-// Four hand-kept tables say which mark each DirectionType draws: React's
+// Four hand-kept tables say which mark each direction kind draws: React's
 // DIRECTION_ICONS, SwiftUI's mark, Compose's icon() and the Figma plugin's
 // DIRECTION_STEP_ICONS. Each platform's own tests restate its own table, so
 // a change to one alone passed every check. This reads all four and holds
@@ -30,7 +30,7 @@ function block(source, start, end, file) {
   return source.slice(from, source.indexOf(end, from));
 }
 
-/** Each table as DirectionType (kebab case) -> a glyph's name, or a non-glyph mark. */
+/** Each table as a direction kind (kebab case) -> a glyph's name, or a non-glyph mark. */
 function tables() {
   const reactFile =
     "packages/react/src/components/DirectionStep/DirectionStep.tsx";
@@ -65,7 +65,7 @@ function tables() {
   const kotlin = new Map(
     [
       ...read(kotlinFile).matchAll(
-        /DirectionType\.(\w+) -> (?:KozmosNavigationGlyphs\.(\w+)|Icons\.Default\.(\w+))/g,
+        /KozmosDirectionKind\.(\w+) -> (?:KozmosNavigationGlyphs\.(\w+)|Icons\.Default\.(\w+))/g,
       ),
     ].map(([, type, glyph, material]) => [
       kebab(type),

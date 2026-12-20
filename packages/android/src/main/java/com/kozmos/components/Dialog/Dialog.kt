@@ -78,8 +78,23 @@ data class KozmosDialogContent(
     val primaryActionText: String? = null,
     val secondaryActionText: String? = null,
     val showCloseButton: Boolean = true,
-    val closeLabel: String = "Close dialog"
+    val closeLabel: String = "Close dialog",
+    /**
+     * False refuses every dismissal but the dialog's own (decision 273): back,
+     * which TalkBack's back gesture sends, and a tap
+     * outside leave it open; its close, its actions and the caller's state
+     * still close it.
+     */
+    val dismissible: Boolean = true
 )
+
+/** The window a dialog is drawn in: back and a tap outside close it only when [dismissible]. */
+internal fun kozmosDialogProperties(dismissible: Boolean, usePlatformDefaultWidth: Boolean = false) =
+    DialogProperties(
+        dismissOnBackPress = dismissible,
+        dismissOnClickOutside = dismissible,
+        usePlatformDefaultWidth = usePlatformDefaultWidth
+    )
 
 @Composable
 fun KozmosDialog(
@@ -88,12 +103,14 @@ fun KozmosDialog(
     // Full fills the window less 16 each side (decision 202). Last, so a
     // call by position still compiles.
     size: KozmosDialogSize = KozmosDialogSize.Default,
+    // False: back and a tap outside leave the dialog open (decision 273).
+    dismissible: Boolean = true,
     content: @Composable () -> Unit
 ) {
     if (size == KozmosDialogSize.Full) {
         Dialog(
             onDismissRequest = onDismissRequest,
-            properties = DialogProperties(usePlatformDefaultWidth = false)
+            properties = kozmosDialogProperties(dismissible)
         ) {
             Surface(
                 shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusContainer),
@@ -112,7 +129,10 @@ fun KozmosDialog(
         }
         return
     }
-    Dialog(onDismissRequest = onDismissRequest) {
+    Dialog(
+        onDismissRequest = onDismissRequest,
+        properties = kozmosDialogProperties(dismissible, usePlatformDefaultWidth = true)
+    ) {
         Surface(
             shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusContainer),
             color = KozmosThemeTokens.semanticsSurface0,
@@ -126,6 +146,19 @@ fun KozmosDialog(
         }
     }
 }
+
+/**
+ * The signature before `dismissible` (decision 273), kept for a call that
+ * passes the content by position after `size`: `dismissible` sits before the
+ * content, so the trailing lambda stays last.
+ */
+@Composable
+fun KozmosDialog(
+    onDismissRequest: () -> Unit,
+    modifier: Modifier,
+    size: KozmosDialogSize,
+    content: @Composable () -> Unit
+) = KozmosDialog(onDismissRequest, modifier, size, dismissible = true, content = content)
 
 @Composable
 fun KozmosDialog(
@@ -142,7 +175,9 @@ fun KozmosDialog(
     size: KozmosDialogSize = KozmosDialogSize.Default,
     media: KozmosDialogMedia? = null,
     // Last, so a call by position still compiles.
-    closeLabel: String = "Close dialog"
+    closeLabel: String = "Close dialog",
+    // False: back and a tap outside leave the dialog open (decision 273).
+    dismissible: Boolean = true
 ) {
     KozmosDialog(
         onDismissRequest = onDismissRequest,
@@ -155,7 +190,8 @@ fun KozmosDialog(
             primaryActionText = primaryActionText,
             secondaryActionText = secondaryActionText,
             showCloseButton = showCloseButton,
-            closeLabel = closeLabel
+            closeLabel = closeLabel,
+            dismissible = dismissible
         ),
         modifier = modifier,
         onPrimaryAction = onPrimaryAction,
@@ -175,7 +211,7 @@ fun KozmosDialog(
 ) {
     Dialog(
         onDismissRequest = onDismissRequest,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
+        properties = kozmosDialogProperties(content.dismissible)
     ) {
         KozmosDialogPanel(
             onDismissRequest = onDismissRequest,

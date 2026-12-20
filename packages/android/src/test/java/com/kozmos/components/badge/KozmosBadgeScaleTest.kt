@@ -21,18 +21,18 @@ class KozmosBadgeScaleTest {
         val tree = paparazzi.readSemantics {
             KozmosMaterialTheme {
                 Column {
-                    for (size in BadgeSize.entries) {
+                    for (size in KozmosBadgeSize.entries) {
                         KozmosBadge(text = "New", size = size, modifier = Modifier.testTag("badge-$size"))
                     }
                 }
             }
         }
         val density = paparazzi.context.resources.displayMetrics.density
-        val expected = mapOf(BadgeSize.Sm to 28f, BadgeSize.Default to 32f, BadgeSize.Lg to 36f, BadgeSize.Icon to 32f)
+        val expected = mapOf(KozmosBadgeSize.Sm to 28f, KozmosBadgeSize.Default to 32f, KozmosBadgeSize.Lg to 36f, KozmosBadgeSize.Icon to 32f)
         for ((size, height) in expected) {
             val node = tree.unmerged.single { it.tag == "badge-$size" }
             assertEquals("$size height in dp", height, node.bounds.height / density, 0.5f)
-            if (size == BadgeSize.Icon) assertEquals("icon width in dp", 32f, node.bounds.width / density, 0.5f)
+            if (size == KozmosBadgeSize.Icon) assertEquals("icon width in dp", 32f, node.bounds.width / density, 0.5f)
         }
     }
 }

@@ -43,6 +43,12 @@ public struct KozmosPopover<PopoverContent: View>: ViewModifier {
     let title: String?
     let description: String?
     let popoverContent: () -> PopoverContent
+    /// False refuses every dismissal but the caller's own (decision 273): a
+    /// tap outside leaves the popover open, as the system's
+    /// `interactiveDismissDisabled` makes it, and the caller's `isPresented`
+    /// still closes it. True writes nothing, so a caller's own
+    /// `interactiveDismissDisabled` in the content still holds.
+    let dismissible: Bool
     /// On iOS, on whichever side UIKit has room for it (`kozmosPanelPopover`).
     var anySide = false
     @Environment(\.layoutDirection) private var layoutDirection
@@ -50,12 +56,14 @@ public struct KozmosPopover<PopoverContent: View>: ViewModifier {
     public init(
         isPresented: Binding<Bool>,
         side: KozmosPopoverSide = .top,
+        dismissible: Bool = true,
         @ViewBuilder content: @escaping () -> PopoverContent
     ) {
         self._isPresented = isPresented
         self.side = side
         self.title = nil
         self.description = nil
+        self.dismissible = dismissible
         self.popoverContent = content
     }
 
@@ -63,12 +71,14 @@ public struct KozmosPopover<PopoverContent: View>: ViewModifier {
         isPresented: Binding<Bool>,
         side: KozmosPopoverSide = .top,
         title: String,
-        description: String? = nil
+        description: String? = nil,
+        dismissible: Bool = true
     ) where PopoverContent == EmptyView {
         self._isPresented = isPresented
         self.side = side
         self.title = title
         self.description = description
+        self.dismissible = dismissible
         self.popoverContent = { EmptyView() }
     }
     
@@ -78,8 +88,10 @@ public struct KozmosPopover<PopoverContent: View>: ViewModifier {
                 if #available(iOS 16.4, macOS 13.3, *) {
                     popoverBody
                         .presentationCompactAdaptation(.popover)
+                        .kozmosRefusesInteractiveDismiss(!dismissible)
                 } else {
                     popoverBody
+                        .kozmosRefusesInteractiveDismiss(!dismissible)
                 }
             }
     }
@@ -137,23 +149,26 @@ public extension View {
     func kozmosPopover<Content: View>(
         isPresented: Binding<Bool>,
         side: KozmosPopoverSide = .top,
+        dismissible: Bool = true,
         @ViewBuilder content: @escaping () -> Content
     ) -> some View {
-        self.modifier(KozmosPopover(isPresented: isPresented, side: side, content: content))
+        self.modifier(KozmosPopover(isPresented: isPresented, side: side, dismissible: dismissible, content: content))
     }
 
     func kozmosPopover(
         isPresented: Binding<Bool>,
         side: KozmosPopoverSide = .top,
         title: String,
-        description: String? = nil
+        description: String? = nil,
+        dismissible: Bool = true
     ) -> some View {
         self.modifier(
             KozmosPopover<EmptyView>(
                 isPresented: isPresented,
                 side: side,
                 title: title,
-                description: description
+                description: description,
+                dismissible: dismissible
             )
         )
     }

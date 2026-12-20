@@ -63,7 +63,7 @@ import kotlin.math.sign
 import androidx.compose.ui.tooling.preview.Preview
 import com.kozmos.components.themeprovider.KozmosMaterialTheme
 
-enum class SegmentedControlSize {
+enum class KozmosSegmentedControlSize {
     Sm, Default, Lg
 }
 
@@ -109,7 +109,7 @@ fun KozmosSegmentedControl(
     selectedIndex: Int,
     onOptionSelected: (Int) -> Unit,
     modifier: Modifier = Modifier,
-    size: SegmentedControlSize = SegmentedControlSize.Default,
+    size: KozmosSegmentedControlSize = KozmosSegmentedControlSize.Default,
     enabled: Boolean = true,
     fullWidth: Boolean = false,
     label: String? = null,
@@ -174,7 +174,7 @@ private fun KozmosSegmentedTrack(
     selectedIndex: Int,
     onOptionSelected: (Int) -> Unit,
     modifier: Modifier,
-    size: SegmentedControlSize,
+    size: KozmosSegmentedControlSize,
     enabled: Boolean,
     fullWidth: Boolean,
     mixed: Boolean,
@@ -425,23 +425,23 @@ private data class SegmentedControlMetrics(
     val fontSize: TextUnit
 )
 
-private fun segmentedControlMetrics(size: SegmentedControlSize): SegmentedControlMetrics =
+private fun segmentedControlMetrics(size: KozmosSegmentedControlSize): SegmentedControlMetrics =
     when (size) {
-        SegmentedControlSize.Sm -> SegmentedControlMetrics(
+        KozmosSegmentedControlSize.Sm -> SegmentedControlMetrics(
             containerHeight = 52.dp,
             itemMinWidth = 97.dp,
             itemHeight = 44.dp,
             horizontalPadding = 12.dp,
             fontSize = 12.sp
         )
-        SegmentedControlSize.Default -> SegmentedControlMetrics(
+        KozmosSegmentedControlSize.Default -> SegmentedControlMetrics(
             containerHeight = 52.dp,
             itemMinWidth = 117.dp,
             itemHeight = 44.dp,
             horizontalPadding = 16.dp,
             fontSize = 14.sp
         )
-        SegmentedControlSize.Lg -> SegmentedControlMetrics(
+        KozmosSegmentedControlSize.Lg -> SegmentedControlMetrics(
             containerHeight = 56.dp,
             itemMinWidth = 137.dp,
             itemHeight = 48.dp,
@@ -459,3 +459,9 @@ private fun KozmosSegmentedControlErrorPreview() = KozmosMaterialTheme {
             errorMessage = "Lifts are closed tonight.")
     }
 }
+
+// The names before decision 274 (the owner's ruling of 20 Dec 2026): every
+// public type takes the Kozmos prefix. Kept for one minor release.
+
+@Deprecated("Renamed KozmosSegmentedControlSize (decision 274)", ReplaceWith("KozmosSegmentedControlSize"))
+typealias SegmentedControlSize = KozmosSegmentedControlSize

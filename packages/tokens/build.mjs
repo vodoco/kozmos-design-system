@@ -861,11 +861,11 @@ StyleDictionary.registerFormat({
         "Flush: casts nothing. Not a step on the scale — it is what a surface meeting an edge needs, and having it here keeps a conditional at a call site reading as a role rather than reverting to a literal.",
         "    ",
       )}
-    public static let none = ShadowToken(color: .clear, radius: 0, x: 0, y: 0)`,
+    public static let none = KozmosShadowToken(color: .clear, radius: 0, x: 0, y: 0)`,
       ...roles.map((r) =>
         r.lightLayers.length === 1
           ? `${doc(r.doc, "    ")}
-    public static let ${r.name} = ShadowToken(color: kozmosShadowColor(light: ${tuple(r.light)}, dark: ${tuple(r.dark)}), radius: ${r.light.blur}, x: ${r.light.x}, y: ${r.light.y})`
+    public static let ${r.name} = KozmosShadowToken(color: kozmosShadowColor(light: ${tuple(r.light)}, dark: ${tuple(r.dark)}), radius: ${r.light.blur}, x: ${r.light.x}, y: ${r.light.y})`
           : // SwiftUI's radius draws as a CSS blur twice its size — radius 8
             // reached 18pt where a CSS blur of 8 reaches 11px (measured
             // 2026-09-28 with ImageRenderer) — so a layer carries half its
@@ -877,11 +877,11 @@ ${doc(
   "Apply it with `kozmosElevation(_:in:fill:)`. Each layer's radius is half its CSS blur: SwiftUI's radius draws as a blur twice its size.",
   "    ",
 )}
-    public static let ${r.name}: [ShadowToken] = [
+    public static let ${r.name}: [KozmosShadowToken] = [
 ${r.lightLayers
   .map(
     (light, i) =>
-      `        ShadowToken(color: kozmosShadowColor(light: ${tuple(light)}, dark: ${tuple(r.darkLayers[i])}), radius: ${light.blur / 2}, x: ${light.x}, y: ${light.y}),`,
+      `        KozmosShadowToken(color: kozmosShadowColor(light: ${tuple(light)}, dark: ${tuple(r.darkLayers[i])}), radius: ${light.blur / 2}, x: ${light.x}, y: ${light.y}),`,
   )
   .join("\n")}
     ]`,
@@ -896,7 +896,7 @@ import AppKit
 #endif
 
 ${header}
-public struct ShadowToken {
+public struct KozmosShadowToken {
     public let color: Color
     public let radius: CGFloat
     public let x: CGFloat
@@ -909,6 +909,11 @@ public struct ShadowToken {
         self.y = y
     }
 }
+
+/// The name before decision 274 (the owner's ruling of 20 Dec 2026): every
+/// public type takes the Kozmos prefix. Kept for one minor release.
+@available(*, deprecated, renamed: "KozmosShadowToken")
+public typealias ShadowToken = KozmosShadowToken
 
 /// A shadow colour that follows the appearance. Resolved at draw time, so a
 /// \`static let\` built from it still changes when the appearance does.
@@ -939,7 +944,7 @@ extension View {
     /// Apply an elevation role. Prefer this over a bare \`.shadow(...)\`: a
     /// literal is how the platform drifted to fifteen different shadows in the
     /// first place, and \`pnpm tokens:elevation:check\` counts what is left.
-    public func kozmosElevation(_ token: ShadowToken) -> some View {
+    public func kozmosElevation(_ token: KozmosShadowToken) -> some View {
         shadow(color: token.color, radius: token.radius, x: token.x, y: token.y)
     }
 
@@ -950,7 +955,7 @@ extension View {
     /// layers stacked on one view would cast shadows of shadows. The copies are
     /// filled as the surface is, so where one shows, the surface does.
     public func kozmosElevation<S: Shape, F: ShapeStyle>(
-        _ layers: [ShadowToken],
+        _ layers: [KozmosShadowToken],
         in shape: S,
         fill: F
     ) -> some View {
@@ -1035,7 +1040,7 @@ StyleDictionary.registerFormat({
 import CoreGraphics
 
 ${doc}
-public struct GlassEffectToken {
+public struct KozmosGlassEffectToken {
     public let opacity: CGFloat
     public let blur: CGFloat
     public let saturation: CGFloat
@@ -1053,8 +1058,13 @@ public struct GlassEffectToken {
     }
 }
 
+/// The name before decision 274 (the owner's ruling of 20 Dec 2026): every
+/// public type takes the Kozmos prefix. Kept for one minor release.
+@available(*, deprecated, renamed: "KozmosGlassEffectToken")
+public typealias GlassEffectToken = KozmosGlassEffectToken
+
 public enum ${className} {
-    public static let semanticsEffectGlass = GlassEffectToken(opacity: ${g.opacity}, blur: ${g.blur}, saturation: ${g.saturation}, noiseOpacity: ${g["noise.opacity"]}, borderOpacity: ${g["border.opacity"]}, refractionOpacity: ${g["refraction.opacity"]})
+    public static let semanticsEffectGlass = KozmosGlassEffectToken(opacity: ${g.opacity}, blur: ${g.blur}, saturation: ${g.saturation}, noiseOpacity: ${g["noise.opacity"]}, borderOpacity: ${g["border.opacity"]}, refractionOpacity: ${g["refraction.opacity"]})
 }
 `;
   },
@@ -1095,13 +1105,13 @@ StyleDictionary.registerFormat({
     const className = options.className || "KozmosMotion";
     const m = motionTokens(dictionary);
     const doc = wrapWords(MOTION_DOC, 76).map((l) => `/// ${l}`).join("\n");
-    const bezier = (v) => `CubicBezierToken(x1: ${v[0]}, y1: ${v[1]}, x2: ${v[2]}, y2: ${v[3]})`;
+    const bezier = (v) => `KozmosCubicBezierToken(x1: ${v[0]}, y1: ${v[1]}, x2: ${v[2]}, y2: ${v[3]})`;
     return `// Do not edit directly, this file was auto-generated.
 import CoreGraphics
 import SwiftUI
 
 ${doc}
-public struct CubicBezierToken {
+public struct KozmosCubicBezierToken {
     public let x1: CGFloat
     public let y1: CGFloat
     public let x2: CGFloat
@@ -1119,6 +1129,11 @@ public struct CubicBezierToken {
         .timingCurve(x1, y1, x2, y2, duration: duration)
     }
 }
+
+/// The name before decision 274 (the owner's ruling of 20 Dec 2026): every
+/// public type takes the Kozmos prefix. Kept for one minor release.
+@available(*, deprecated, renamed: "KozmosCubicBezierToken")
+public typealias CubicBezierToken = KozmosCubicBezierToken
 
 public enum ${className} {
     /// Seconds.
@@ -1180,7 +1195,7 @@ package com.kozmos.tokens
 /**
 ${doc}
  */
-data class GlassEffectToken(
+data class KozmosGlassEffectToken(
     val opacity: Float,
     val blur: Float,
     val saturation: Float,
@@ -1189,8 +1204,13 @@ data class GlassEffectToken(
     val refractionOpacity: Float
 )
 
+// The name before decision 274 (the owner's ruling of 20 Dec 2026): every
+// public type takes the Kozmos prefix. Kept for one minor release.
+@Deprecated("Renamed KozmosGlassEffectToken (decision 274)", ReplaceWith("KozmosGlassEffectToken"))
+typealias GlassEffectToken = KozmosGlassEffectToken
+
 object ${className} {
-    val semanticsEffectGlass = GlassEffectToken(
+    val semanticsEffectGlass = KozmosGlassEffectToken(
         opacity = ${g.opacity}f,
         blur = ${g.blur}f,
         saturation = ${g.saturation}f,

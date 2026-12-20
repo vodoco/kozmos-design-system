@@ -26,12 +26,12 @@ class KozmosSplitButtonMenuItemsTest {
     @get:Rule val paparazzi = semanticsPaparazzi()
 
     private fun items(ran: MutableList<String>) = listOf(
-        SplitContextMenuItem(
+        KozmosSplitContextMenuItem(
             label = "Publish to staging",
             icon = { Icon(Icons.Default.Download, contentDescription = null) }
         ) { ran += "staging" },
-        SplitContextMenuSeparator,
-        SplitContextMenuItem(label = "Publish to production", enabled = false) { ran += "production" }
+        KozmosSplitContextMenuSeparator,
+        KozmosSplitContextMenuItem(label = "Publish to production", enabled = false) { ran += "production" }
     )
 
     @Test fun eachItemIsNamedByItsWordsAndTheDisabledOneIsDisabled() {
@@ -66,7 +66,7 @@ class KozmosSplitButtonMenuItemsTest {
     }
 
     @Test fun theItemsBeforeGap168StillCompile() {
-        val item = SplitContextMenuItem("Save draft") {}
+        val item = KozmosSplitContextMenuItem("Save draft") {}
         assertEquals("Save draft", item.label)
         assertTrue(item.enabled)
         assertEquals(null, item.icon)

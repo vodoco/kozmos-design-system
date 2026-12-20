@@ -32,7 +32,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.kozmos.components.DrawnPixels
 import com.kozmos.components.KeptFrames
-import com.kozmos.components.directionstep.DirectionType
+import com.kozmos.contracts.KozmosDirectionKind
 import com.kozmos.components.drawn
 import com.kozmos.components.live
 import com.kozmos.components.pixelsPaparazzi
@@ -64,10 +64,10 @@ class KozmosRouteWalkerTest {
     private val frames = KeptFrames()
     @get:Rule val paparazzi = pixelsPaparazzi(frames)
 
-    private val escalator = KozmosRouteProgressWaypoint("escalator", 0.3f, DirectionType.EscalatorUp, "Escalator to Level 1")
-    private val lift = KozmosRouteProgressWaypoint("lift", 0.6f, DirectionType.LiftUp, "Lift to Level 2")
-    private val ramp = KozmosRouteProgressWaypoint("ramp", 0.8f, DirectionType.RampUp, "Ramp up")
-    private val arrive = KozmosRouteProgressWaypoint("arrive", 1f, DirectionType.Destination, "Gate 12")
+    private val escalator = KozmosRouteProgressWaypoint("escalator", 0.3f, KozmosDirectionKind.EscalatorUp, "Escalator to Level 1")
+    private val lift = KozmosRouteProgressWaypoint("lift", 0.6f, KozmosDirectionKind.LiftUp, "Lift to Level 2")
+    private val ramp = KozmosRouteProgressWaypoint("ramp", 0.8f, KozmosDirectionKind.RampUp, "Ramp up")
+    private val arrive = KozmosRouteProgressWaypoint("arrive", 1f, KozmosDirectionKind.Destination, "Gate 12")
     private val route = listOf(escalator, lift, ramp, arrive)
 
     private fun drawn(points: List<KozmosRouteProgressWaypoint>, progress: Float?, active: String? = null, passedThrough: Float? = null): Pair<String?, List<String>> {
@@ -91,7 +91,7 @@ class KozmosRouteWalkerTest {
     }
 
     @Test fun nothingIsDrawnAtTheBarsEnds() {
-        val start = KozmosRouteProgressWaypoint("start", 0f, DirectionType.Straight, "Entrance")
+        val start = KozmosRouteProgressWaypoint("start", 0f, KozmosDirectionKind.Straight, "Entrance")
         assertEquals("lift" to emptyList<String>(), drawn(listOf(start, lift, arrive), 0f))
     }
 
@@ -127,9 +127,9 @@ class KozmosRouteWalkerTest {
      * React's railWaypoints(points, null, undefined, passedThrough).
      */
     @Test fun withNoPositionTheStairsAtTheLegsStartArePassed() {
-        val stairs = KozmosRouteProgressWaypoint("stairs", 0.2f, DirectionType.StairsUp, "Stairs")
-        val escalator = KozmosRouteProgressWaypoint("escalator", 0.45f, DirectionType.EscalatorUp, "Escalator")
-        val lift = KozmosRouteProgressWaypoint("lift", 0.65f, DirectionType.LiftUp, "Lift")
+        val stairs = KozmosRouteProgressWaypoint("stairs", 0.2f, KozmosDirectionKind.StairsUp, "Stairs")
+        val escalator = KozmosRouteProgressWaypoint("escalator", 0.45f, KozmosDirectionKind.EscalatorUp, "Escalator")
+        val lift = KozmosRouteProgressWaypoint("lift", 0.65f, KozmosDirectionKind.LiftUp, "Lift")
         val leg = KozmosProgressRange(0.2f, 0.45f)
         assertEquals("escalator" to listOf("lift"), drawn(listOf(stairs, escalator, lift), leg.position(null), passedThrough = leg.start))
     }
@@ -320,7 +320,7 @@ class KozmosRouteWalkerTest {
     private fun rail(progress: Float?, waypoints: List<KozmosRouteProgressWaypoint> = emptyList(), leg: KozmosProgressRange,
                      mode: KozmosProgressPositionMode = KozmosProgressPositionMode.Live, traveller: KozmosRouteTraveller = KozmosRouteTraveller.Walking,
                      direction: LayoutDirection = LayoutDirection.Ltr, backdrop: Color = Color.White) = draw(direction, backdrop) { modifier ->
-        KozmosRouteProgressRail(progress, DirectionType.Walking, "Journey", modifier, waypoints = waypoints, activeLeg = leg,
+        KozmosRouteProgressRail(progress, KozmosDirectionKind.Walking, "Journey", modifier, waypoints = waypoints, activeLeg = leg,
             positionMode = mode, traveller = traveller)
     }
 
@@ -369,7 +369,7 @@ class KozmosRouteWalkerTest {
     @Test fun theMarkerIsDrawnOverTheWaypointItStandsOn() {
         val disc = KozmosColors.componentsPrimaryButtonsThemedButtonBackgroundIdle.toArgb()
         val surface = KozmosColors.primitivesColorsBackground0.toArgb()
-        val drawn = rail(0.25f, listOf(KozmosRouteProgressWaypoint("escalator", 0.25f, DirectionType.EscalatorUp, "Escalator")),
+        val drawn = rail(0.25f, listOf(KozmosRouteProgressWaypoint("escalator", 0.25f, KozmosDirectionKind.EscalatorUp, "Escalator")),
             KozmosProgressRange(0f, 0.5f), backdrop = Color(0xFF808080))
         val marker = assertNotNullAndGet("no marker drawn", drawn.box(0f, 0f, 300f, 48f, disc, 3))
         assertEquals(28f, marker.width, 1.5f)
@@ -436,7 +436,7 @@ class KozmosRouteWalkerTest {
         val drawn = draw { modifier ->
             Column(modifier.width(IntrinsicSize.Max)) {
                 Box(Modifier.width(300.dp).height(1.dp))
-                KozmosRouteProgressRail(0.5f, DirectionType.Walking, "Journey", activeLeg = KozmosProgressRange(0f, 1f))
+                KozmosRouteProgressRail(0.5f, KozmosDirectionKind.Walking, "Journey", activeLeg = KozmosProgressRange(0f, 1f))
             }
         }
         val marker = assertNotNullAndGet("no marker drawn", drawn.box(0f, 0f, 300f, 48f, KozmosColors.componentsPrimaryButtonsThemedButtonBackgroundIdle.toArgb(), 3))

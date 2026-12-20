@@ -20,9 +20,9 @@ class KozmosSplitButtonConnect {
             label = label,
             onMainClick = {},
             menuItems = listOf(
-                SplitContextMenuItem("Publish to staging", icon = { KozmosIcon(name = "download-01") }) {},
-                SplitContextMenuSeparator,
-                SplitContextMenuItem("Publish to production", enabled = false) {}
+                KozmosSplitContextMenuItem("Publish to staging", icon = { KozmosIcon(name = "download-01") }) {},
+                KozmosSplitContextMenuSeparator,
+                KozmosSplitContextMenuItem("Publish to production", enabled = false) {}
             )
         )
     }

@@ -79,7 +79,7 @@ before there was a role to say so.
 
 Dark mode deepens the alpha and keeps the geometry, so a surface still reads as
 lifted against a dark page. The token generator refuses a token whose geometry
-differs between modes, because a native `ShadowToken` holds one geometry.
+differs between modes, because a native `KozmosShadowToken` holds one geometry.
 
 Named exceptions. Each is listed in `pnpm tokens:elevation:check`, and a literal
 anywhere else fails:

@@ -2,7 +2,7 @@ import SwiftUI
 
 /// One drawing for card, itinerary, step and progress. Physical navigation never mirrors for RTL.
 struct KozmosDirectionGlyph: View {
-    let type: DirectionType
+    let type: KozmosDirectionKind
     let size: CGFloat
     var body: some View {
         Group {

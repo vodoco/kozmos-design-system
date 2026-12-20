@@ -80,7 +80,7 @@ duration: "1 min"
 `}
     kotlin={`
 import androidx.compose.runtime.Composable
-import com.kozmos.components.directionstep.DirectionType
+import com.kozmos.contracts.KozmosDirectionKind
 import com.kozmos.components.directionstep.KozmosDirectionStep
 import com.kozmos.contracts.KozmosInstructionPart
 import com.kozmos.contracts.KozmosInstructionPartRole
@@ -88,7 +88,7 @@ import com.kozmos.contracts.KozmosInstructionPartRole
 @Composable
 fun Example() {
 KozmosDirectionStep(
-type = DirectionType.Right,
+type = KozmosDirectionKind.Right,
 instruction = listOf(
 KozmosInstructionPart("Turn right at "),
 KozmosInstructionPart("Marlow Pharmacy", lang = "en"),

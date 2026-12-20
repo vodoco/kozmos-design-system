@@ -10,8 +10,8 @@ final class KozmosTreeCountFormatTests: XCTestCase {
     private static let german = Locale(identifier: "de_DE")
 
     func testANumericCountIsGroupedAsTheLocaleWritesIt() {
-        let row = Node(value: "Level 1", count: 13_031)
-        let section = Node.section("POI", count: 13_031, children: [])
+        let row = KozmosTreeNode(value: "Level 1", count: 13_031)
+        let section = KozmosTreeNode.section("POI", count: 13_031, children: [])
         for node in [row, section] {
             XCTAssertEqual(node.displayedCount(Self.english), "13,031")
             XCTAssertEqual(node.displayedCount(Self.german), "13.031")
@@ -20,10 +20,10 @@ final class KozmosTreeCountFormatTests: XCTestCase {
 
     func testATextCountIsShownAsGiven() {
         for text in ["13031", "1.2k", "12+"] {
-            XCTAssertEqual(Node(value: "Level 1", count: text).displayedCount(Self.german), text)
-            XCTAssertEqual(Node.section("POI", count: text, children: []).displayedCount(Self.english), text)
+            XCTAssertEqual(KozmosTreeNode(value: "Level 1", count: text).displayedCount(Self.german), text)
+            XCTAssertEqual(KozmosTreeNode.section("POI", count: text, children: []).displayedCount(Self.english), text)
         }
-        XCTAssertNil(Node(value: "Level 1").displayedCount(Self.english))
+        XCTAssertNil(KozmosTreeNode(value: "Level 1").displayedCount(Self.english))
     }
 
     #if os(iOS)
@@ -33,11 +33,11 @@ final class KozmosTreeCountFormatTests: XCTestCase {
     @MainActor func testTheDrawnPillAndHeadingShowTheGroupedCount() async throws {
         for (locale, shown) in [(Self.english, "13,031"), (Self.german, "13.031")] {
             let rows = VStack(spacing: 0) {
-                KozmosTreeDividedRow(node: Node(value: "Level 1", children: [], count: 13_031), depth: 0, isParent: true,
+                KozmosTreeDividedRow(node: KozmosTreeNode(value: "Level 1", children: [], count: 13_031), depth: 0, isParent: true,
                                      open: false, density: .default, bleed: 0, divided: false) {}
                 KozmosTreeSectionRow(node: .section("POI", count: 13_031, children: []), depth: 0, density: .default, bleed: 0)
-                KozmosTreeCount(node: Node(value: "Pill", count: 13_031))
-                KozmosTreeDividedRow(node: Node(value: "Structural", count: "1.2k"), depth: 0, isParent: false,
+                KozmosTreeCount(node: KozmosTreeNode(value: "Pill", count: 13_031))
+                KozmosTreeDividedRow(node: KozmosTreeNode(value: "Structural", count: "1.2k"), depth: 0, isParent: false,
                                      open: false, density: .default, bleed: 0, divided: false) {}
             }
             .environment(\.locale, locale)

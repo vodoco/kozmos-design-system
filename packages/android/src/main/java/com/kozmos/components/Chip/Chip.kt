@@ -37,11 +37,11 @@ import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.components.icon.KozmosPointrIcons
 
-enum class ChipVariant {
+enum class KozmosChipVariant {
     Neutral, Brand, Destructive
 }
 
-enum class ChipSize {
+enum class KozmosChipSize {
     Sm, Default, Lg
 }
 
@@ -59,8 +59,8 @@ enum class ChipSize {
 fun KozmosChip(
     text: String,
     modifier: Modifier = Modifier,
-    variant: ChipVariant = ChipVariant.Neutral,
-    size: ChipSize = ChipSize.Default,
+    variant: KozmosChipVariant = KozmosChipVariant.Neutral,
+    size: KozmosChipSize = KozmosChipSize.Default,
     selected: Boolean = false,
     active: Boolean? = null,
     enabled: Boolean = true,
@@ -81,8 +81,8 @@ fun KozmosChip(
 fun KozmosChip(
     text: String,
     modifier: Modifier = Modifier,
-    variant: ChipVariant = ChipVariant.Neutral,
-    size: ChipSize = ChipSize.Default,
+    variant: KozmosChipVariant = KozmosChipVariant.Neutral,
+    size: KozmosChipSize = KozmosChipSize.Default,
     selected: Boolean = false,
     active: Boolean? = null,
     enabled: Boolean = true,
@@ -100,8 +100,8 @@ fun KozmosChip(
  * [KozmosChip] in one of Tag's six emotions (decision 200, GAP-170), selected
  * and removable included. Set, [emotion] decides the colour whatever the
  * [variant]; null draws the variant as it always has. The variants read as
- * emotions this way: [ChipVariant.Neutral] is [KozmosEmotion.Neutral],
- * [ChipVariant.Brand] [KozmosEmotion.Themed] and [ChipVariant.Destructive]
+ * emotions this way: [KozmosChipVariant.Neutral] is [KozmosEmotion.Neutral],
+ * [KozmosChipVariant.Brand] [KozmosEmotion.Themed] and [KozmosChipVariant.Destructive]
  * [KozmosEmotion.Danger], each keeping its own drawing.
  *
  * At rest the chip is the emotion's surface, its words, icon and remove in
@@ -116,8 +116,8 @@ fun KozmosChip(
     text: String,
     emotion: KozmosEmotion?,
     modifier: Modifier = Modifier,
-    variant: ChipVariant = ChipVariant.Neutral,
-    size: ChipSize = ChipSize.Default,
+    variant: KozmosChipVariant = KozmosChipVariant.Neutral,
+    size: KozmosChipSize = KozmosChipSize.Default,
     selected: Boolean = false,
     active: Boolean? = null,
     enabled: Boolean = true,
@@ -135,8 +135,8 @@ fun KozmosChip(
 private fun ChipBody(
     text: String,
     modifier: Modifier,
-    variant: ChipVariant,
-    size: ChipSize,
+    variant: KozmosChipVariant,
+    size: KozmosChipSize,
     selected: Boolean,
     active: Boolean?,
     enabled: Boolean,
@@ -312,16 +312,16 @@ private data class ChipMetrics(
  */
 @Composable
 @ReadOnlyComposable
-private fun chipColors(variant: ChipVariant, selected: Boolean): ChipColors {
+private fun chipColors(variant: KozmosChipVariant, selected: Boolean): ChipColors {
     if (selected) {
         return when (variant) {
-            ChipVariant.Destructive -> ChipColors(
+            KozmosChipVariant.Destructive -> ChipColors(
                 container = KozmosThemeTokens.primitivesColorsEmotionalDanger600,
                 content = KozmosThemeTokens.primitivesColorsForeground1000,
                 border = KozmosThemeTokens.primitivesColorsEmotionalDanger600
             )
-            ChipVariant.Neutral,
-            ChipVariant.Brand -> ChipColors(
+            KozmosChipVariant.Neutral,
+            KozmosChipVariant.Brand -> ChipColors(
                 container = KozmosThemeTokens.componentsPrimaryButtonsThemedButtonBackgroundIdle,
                 content = KozmosThemeTokens.componentsPrimaryButtonsThemedButtonForegroundContentIdle,
                 border = KozmosThemeTokens.componentsPrimaryButtonsThemedButtonBackgroundIdle
@@ -330,17 +330,17 @@ private fun chipColors(variant: ChipVariant, selected: Boolean): ChipColors {
     }
 
     return when (variant) {
-        ChipVariant.Neutral -> ChipColors(
+        KozmosChipVariant.Neutral -> ChipColors(
             container = KozmosThemeTokens.primitivesColorsBackground0,
             content = KozmosThemeTokens.primitivesColorsForeground100,
             border = KozmosThemeTokens.primitivesColorsBackground200
         )
-        ChipVariant.Brand -> ChipColors(
+        KozmosChipVariant.Brand -> ChipColors(
             container = KozmosThemeTokens.primitivesColorsTheme0,
             content = KozmosThemeTokens.componentsSecondaryButtonsThemedButtonForegroundContentIdle,
             border = KozmosThemeTokens.primitivesColorsTheme200
         )
-        ChipVariant.Destructive -> ChipColors(
+        KozmosChipVariant.Destructive -> ChipColors(
             container = KozmosThemeTokens.primitivesColorsEmotionalDanger600.copy(alpha = 0.1f),
             content = KozmosThemeTokens.semanticsEmotionDangerOnsurface,
             border = KozmosThemeTokens.primitivesColorsEmotionalDanger600.copy(alpha = 0.3f)
@@ -370,23 +370,32 @@ private fun chipEmotionColors(emotion: KozmosEmotion, selected: Boolean): ChipCo
         )
     }
 
-private fun chipMetrics(size: ChipSize): ChipMetrics = when (size) {
-    ChipSize.Sm -> ChipMetrics(
+private fun chipMetrics(size: KozmosChipSize): ChipMetrics = when (size) {
+    KozmosChipSize.Sm -> ChipMetrics(
         horizontalPadding = KozmosDimensions.primitivesLayoutSpacing100,
         verticalPadding = 0.dp,
         minHeight = 28.dp,
         fontSize = 12.sp
     )
-    ChipSize.Default -> ChipMetrics(
+    KozmosChipSize.Default -> ChipMetrics(
         horizontalPadding = KozmosDimensions.primitivesLayoutSpacing150,
         verticalPadding = 0.dp,
         minHeight = 32.dp,
         fontSize = 14.sp
     )
-    ChipSize.Lg -> ChipMetrics(
+    KozmosChipSize.Lg -> ChipMetrics(
         horizontalPadding = KozmosDimensions.primitivesLayoutSpacing200,
         verticalPadding = 0.dp,
         minHeight = 36.dp,
         fontSize = 14.sp
     )
 }
+
+// The names before decision 274 (the owner's ruling of 20 Dec 2026): every
+// public type takes the Kozmos prefix. Kept for one minor release.
+
+@Deprecated("Renamed KozmosChipVariant (decision 274)", ReplaceWith("KozmosChipVariant"))
+typealias ChipVariant = KozmosChipVariant
+
+@Deprecated("Renamed KozmosChipSize (decision 274)", ReplaceWith("KozmosChipSize"))
+typealias ChipSize = KozmosChipSize

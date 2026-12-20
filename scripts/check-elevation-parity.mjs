@@ -126,7 +126,7 @@ for (const mode of ["light", "dark"]) {
     const seen = new Set();
     for (const role of ["Raised", "Floating", "Overlay"]) {
       const m = new RegExp(
-        `semanticsElevation${role} = ShadowToken\\(([^)]*\\)[^\\n]*)`,
+        `semanticsElevation${role} = KozmosShadowToken\\(([^)]*\\)[^\\n]*)`,
       ).exec(src);
       if (!m) {
         fail(
@@ -440,11 +440,11 @@ for (const mode of ["light", "dark"]) {
   const ios = read("packages/ios/Sources/KozmosShadows.swift");
   for (const role of ROLES) {
     const m = new RegExp(
-      `semanticsElevation${role} = ShadowToken\\(\\s*color: kozmosShadowColor\\(\\s*light: \\(([^)]*)\\),\\s*dark: \\(([^)]*)\\)\\s*\\),\\s*radius: ([\\d.]+),\\s*x: ([\\d.-]+),\\s*y: ([\\d.-]+)\\s*\\)`,
+      `semanticsElevation${role} = KozmosShadowToken\\(\\s*color: kozmosShadowColor\\(\\s*light: \\(([^)]*)\\),\\s*dark: \\(([^)]*)\\)\\s*\\),\\s*radius: ([\\d.]+),\\s*x: ([\\d.-]+),\\s*y: ([\\d.-]+)\\s*\\)`,
     ).exec(ios);
     if (!m) {
       fail(
-        `iOS: semanticsElevation${role} is not a theme-aware ShadowToken — it has no dark value`,
+        `iOS: semanticsElevation${role} is not a theme-aware KozmosShadowToken — it has no dark value`,
       );
       continue;
     }
@@ -577,12 +577,12 @@ for (const mode of ["light", "dark"]) {
 
     const ios = read("packages/ios/Sources/KozmosShadows.swift");
     const block = ios.match(
-      new RegExp(`${NAME}: \\[ShadowToken\\] = \\[([\\s\\S]*?)\\n    \\]`),
+      new RegExp(`${NAME}: \\[KozmosShadowToken\\] = \\[([\\s\\S]*?)\\n    \\]`),
     );
     const iosLayers = block
       ? [
           ...block[1].matchAll(
-            /ShadowToken\(color: kozmosShadowColor\(light: \(([^)]*)\), dark: \(([^)]*)\)\), radius: ([\d.]+), x: ([\d.-]+), y: ([\d.-]+)\)/g,
+            /KozmosShadowToken\(color: kozmosShadowColor\(light: \(([^)]*)\), dark: \(([^)]*)\)\), radius: ([\d.]+), x: ([\d.-]+), y: ([\d.-]+)\)/g,
           ),
         ]
       : [];

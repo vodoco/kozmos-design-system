@@ -4,9 +4,9 @@ import SwiftUI
 public struct KozmosRouteProgressWaypoint: Identifiable, Hashable, Sendable {
     public let id: String
     public let position: Double
-    public let type: DirectionType
+    public let type: KozmosDirectionKind
     public let label: String
-    public init(id: String, position: Double, type: DirectionType, label: String) {
+    public init(id: String, position: Double, type: KozmosDirectionKind, label: String) {
         self.id = id; self.position = position; self.type = type; self.label = label
     }
 }
@@ -100,7 +100,7 @@ struct KozmosRouteWalkClock: Equatable {
 ///     `.wheelchair`, always still.
 public struct KozmosRouteProgressRail: View {
     let progress: Double?
-    let type: DirectionType
+    let type: KozmosDirectionKind
     let label: String
     let valueText: String?
     let waypoints: [KozmosRouteProgressWaypoint]
@@ -113,7 +113,7 @@ public struct KozmosRouteProgressRail: View {
     let traveller: KozmosRouteTraveller
     @Environment(\.locale) private var locale
 
-    public init(progress: Double?, type: DirectionType, label: String, valueText: String? = nil,
+    public init(progress: Double?, type: KozmosDirectionKind, label: String, valueText: String? = nil,
                 waypoints: [KozmosRouteProgressWaypoint] = [], showCompletedTrack: Bool = false,
                 activeLeg: KozmosProgressRange? = nil, appearance: KozmosProgressTrackAppearance = .theme,
                 activeWaypointId: String? = nil, positionMode: KozmosProgressPositionMode = .live,

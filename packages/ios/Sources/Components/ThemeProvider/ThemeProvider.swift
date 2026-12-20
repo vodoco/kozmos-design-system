@@ -1,13 +1,13 @@
 import SwiftUI
 
-public class ThemeManager: ObservableObject {
+public class KozmosThemeManager: ObservableObject {
     @AppStorage("selectedTheme") public var selectedTheme: String = "system"
     
     public init() {}
 }
 
 public struct KozmosThemeProvider<Content: View>: View {
-    @StateObject private var themeManager = ThemeManager()
+    @StateObject private var themeManager = KozmosThemeManager()
     let content: Content
     
     public init(@ViewBuilder content: () -> Content) {
@@ -28,3 +28,9 @@ public struct KozmosThemeProvider<Content: View>: View {
         }
     }
 }
+
+// The names before decision 274 (the owner's ruling of 20 Dec 2026): every
+// public type takes the Kozmos prefix. Kept for one minor release.
+
+@available(*, deprecated, renamed: "KozmosThemeManager")
+public typealias ThemeManager = KozmosThemeManager

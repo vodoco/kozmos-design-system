@@ -92,4 +92,34 @@ class KozmosAccordionSemanticsTest {
         }
         assertEquals(listOf("hours", null), changes)
     }
+
+    /**
+     * React's trigger sits in a heading, an h3 unless `headingLevel` says
+     * otherwise, so a reader moving by headings finds each section (decision
+     * 270, the owner's ruling of 20 Dec 2026; GAP-470). Compose's trigger is a
+     * heading too, in either form, with no rank (decision 263); the panel's
+     * words are not.
+     */
+    @Test fun eachTriggerIsAHeadingInEitherForm() {
+        for (variant in listOf(KozmosAccordionVariant.Default, KozmosAccordionVariant.Boxed)) {
+            val tree = paparazzi.readSemantics {
+                KozmosMaterialTheme {
+                    KozmosAccordion(Modifier.width(360.dp), variant = variant) {
+                        KozmosAccordionItem {
+                            KozmosAccordionTrigger(value = "hours", selectedValue = "hours", onValueChange = {}, title = "Opening hours")
+                            KozmosAccordionContent(value = "hours", selectedValue = "hours") { Text("Nine to five") }
+                        }
+                        KozmosAccordionItem(disabled = true) {
+                            KozmosAccordionTrigger(value = "access", selectedValue = "hours", onValueChange = {}, title = "Step-free access")
+                        }
+                    }
+                }
+            }
+            assertEquals(
+                "$variant: what TalkBack reads as a heading",
+                listOf(listOf("Opening hours"), listOf("Step-free access")),
+                tree.merged.filter { it.heading }.map { it.texts }
+            )
+        }
+    }
 }

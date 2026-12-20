@@ -23,7 +23,7 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.unit.dp
 import com.kozmos.components.DrawnPixels
 import com.kozmos.components.KeptFrames
-import com.kozmos.components.directionstep.DirectionType
+import com.kozmos.contracts.KozmosDirectionKind
 import com.kozmos.components.drawn
 import com.kozmos.components.pixelsPaparazzi
 import com.kozmos.components.themeprovider.KozmosMaterialTheme
@@ -96,7 +96,7 @@ class KozmosManoeuvreCardGripTest {
                                     }?.boundsInRoot
                             }
                         ) {
-                            KozmosManoeuvreCard(DirectionType.Straight, "Continue ahead", expanded, {}, appearance) {
+                            KozmosManoeuvreCard(KozmosDirectionKind.Straight, "Continue ahead", expanded, {}, appearance) {
                                 Box(Modifier.fillMaxWidth().height(40.dp))
                             }
                         }

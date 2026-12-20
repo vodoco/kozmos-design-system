@@ -17,17 +17,17 @@ struct KozmosTreeConnect: FigmaConnect {
     var body: some View {
         KozmosTree(
             nodes: [
-                Node(
+                KozmosTreeNode(
                     value: "Map content",
                     children: [
-                        Node(value: "Places"),
-                        Node(value: "Amenities")
+                        KozmosTreeNode(value: "Places"),
+                        KozmosTreeNode(value: "Amenities")
                     ]
                 ),
-                Node(
+                KozmosTreeNode(
                     value: "Reports",
                     children: [
-                        Node(value: "Daily summary")
+                        KozmosTreeNode(value: "Daily summary")
                     ]
                 )
             ],
@@ -98,10 +98,10 @@ struct KozmosTreeParentItemConnect: FigmaConnect {
     var body: some View {
         KozmosTree(
             nodes: [
-                Node(
+                KozmosTreeNode(
                     id: "row",
                     value: self.name,
-                    children: self.mixed ? [Node(id: "row-1", value: "Places"), Node(id: "row-2", value: "Amenities")] : [],
+                    children: self.mixed ? [KozmosTreeNode(id: "row-1", value: "Places"), KozmosTreeNode(id: "row-2", value: "Amenities")] : [],
                     meta: self.metaBelow ? self.metaText : nil
                 )
             ],
@@ -172,7 +172,7 @@ struct KozmosTreeChildItemConnect: FigmaConnect {
 
     var body: some View {
         KozmosTree(
-            nodes: [Node(id: "row", value: self.name, meta: self.metaBelow ? self.metaText : nil)],
+            nodes: [KozmosTreeNode(id: "row", value: self.name, meta: self.metaBelow ? self.metaText : nil)],
             density: self.density,
             divided: self.divided,
             selection: .constant(self.checked ? ["row"] : []),
@@ -243,10 +243,10 @@ struct KozmosTreeItemConnect: FigmaConnect {
     var body: some View {
         KozmosTree(
             nodes: [
-                Node(
+                KozmosTreeNode(
                     id: "row",
                     value: self.name,
-                    children: self.mixed ? [Node(id: "row-1", value: "Places"), Node(id: "row-2", value: "Amenities")] : nil,
+                    children: self.mixed ? [KozmosTreeNode(id: "row-1", value: "Places"), KozmosTreeNode(id: "row-2", value: "Amenities")] : nil,
                     meta: self.metaBelow ? self.metaText : nil
                 )
             ],

@@ -14,7 +14,7 @@ import AppKit
 /// Dark mode deepens the alpha — 0.05 / 0.1 / 0.1 / 0.16+0.08+0.12 becomes 0.3
 /// / 0.4 / 0.5 / 0.4+0.2+0.3 — so a surface still reads as lifted against a
 /// dark page.
-public struct ShadowToken {
+public struct KozmosShadowToken {
     public let color: Color
     public let radius: CGFloat
     public let x: CGFloat
@@ -27,6 +27,11 @@ public struct ShadowToken {
         self.y = y
     }
 }
+
+/// The name before decision 274 (the owner's ruling of 20 Dec 2026): every
+/// public type takes the Kozmos prefix. Kept for one minor release.
+@available(*, deprecated, renamed: "KozmosShadowToken")
+public typealias ShadowToken = KozmosShadowToken
 
 /// A shadow colour that follows the appearance. Resolved at draw time, so a
 /// `static let` built from it still changes when the appearance does.
@@ -53,21 +58,21 @@ public struct KozmosShadows {
     /// Flush: casts nothing. Not a step on the scale — it is what a surface
     /// meeting an edge needs, and having it here keeps a conditional at a call
     /// site reading as a role rather than reverting to a literal.
-    public static let none = ShadowToken(color: .clear, radius: 0, x: 0, y: 0)
+    public static let none = KozmosShadowToken(color: .clear, radius: 0, x: 0, y: 0)
 
     /// A surface lifted just off the page: cards, list rows. Barely there on
     /// purpose — the surface and its border do the work.
-    public static let semanticsElevationRaised = ShadowToken(color: kozmosShadowColor(light: (0, 0, 0, 0.05), dark: (0, 0, 0, 0.3)), radius: 4, x: 0, y: 2)
+    public static let semanticsElevationRaised = KozmosShadowToken(color: kozmosShadowColor(light: (0, 0, 0, 0.05), dark: (0, 0, 0, 0.3)), radius: 4, x: 0, y: 2)
 
     /// A control floating over content it does not belong to: map chrome, a
     /// search bar over a map, a content card presented on top of the map, a
     /// status message.
-    public static let semanticsElevationFloating = ShadowToken(color: kozmosShadowColor(light: (0, 0, 0, 0.1), dark: (0, 0, 0, 0.4)), radius: 8, x: 0, y: 4)
+    public static let semanticsElevationFloating = KozmosShadowToken(color: kozmosShadowColor(light: (0, 0, 0, 0.1), dark: (0, 0, 0, 0.4)), radius: 8, x: 0, y: 4)
 
     /// Above everything, with what is behind it dimmed or ignored: dialogs,
     /// drawers, tooltips, popovers, detail panels, and the map panels that take
     /// focus.
-    public static let semanticsElevationOverlay = ShadowToken(color: kozmosShadowColor(light: (0, 0, 0, 0.1), dark: (0, 0, 0, 0.5)), radius: 16, x: 0, y: 8)
+    public static let semanticsElevationOverlay = KozmosShadowToken(color: kozmosShadowColor(light: (0, 0, 0, 0.1), dark: (0, 0, 0, 0.5)), radius: 16, x: 0, y: 8)
 
     /// A control over a map: zoom, compass, the location and step-free control,
     /// the floor tile. The SDK's own map controls cast it (decision 40): three
@@ -75,10 +80,10 @@ public struct KozmosShadows {
     ///
     /// Apply it with `kozmosElevation(_:in:fill:)`. Each layer's radius is half
     /// its CSS blur: SwiftUI's radius draws as a blur twice its size.
-    public static let semanticsElevationMapControl: [ShadowToken] = [
-        ShadowToken(color: kozmosShadowColor(light: (0, 0, 0, 0.16), dark: (0, 0, 0, 0.4)), radius: 4, x: 0, y: 8),
-        ShadowToken(color: kozmosShadowColor(light: (0, 0, 0, 0.08), dark: (0, 0, 0, 0.2)), radius: 12, x: 0, y: 24),
-        ShadowToken(color: kozmosShadowColor(light: (0, 0, 0, 0.12), dark: (0, 0, 0, 0.3)), radius: 16, x: 0, y: 0),
+    public static let semanticsElevationMapControl: [KozmosShadowToken] = [
+        KozmosShadowToken(color: kozmosShadowColor(light: (0, 0, 0, 0.16), dark: (0, 0, 0, 0.4)), radius: 4, x: 0, y: 8),
+        KozmosShadowToken(color: kozmosShadowColor(light: (0, 0, 0, 0.08), dark: (0, 0, 0, 0.2)), radius: 12, x: 0, y: 24),
+        KozmosShadowToken(color: kozmosShadowColor(light: (0, 0, 0, 0.12), dark: (0, 0, 0, 0.3)), radius: 16, x: 0, y: 0),
     ]
 }
 
@@ -86,7 +91,7 @@ extension View {
     /// Apply an elevation role. Prefer this over a bare `.shadow(...)`: a
     /// literal is how the platform drifted to fifteen different shadows in the
     /// first place, and `pnpm tokens:elevation:check` counts what is left.
-    public func kozmosElevation(_ token: ShadowToken) -> some View {
+    public func kozmosElevation(_ token: KozmosShadowToken) -> some View {
         shadow(color: token.color, radius: token.radius, x: token.x, y: token.y)
     }
 
@@ -97,7 +102,7 @@ extension View {
     /// layers stacked on one view would cast shadows of shadows. The copies are
     /// filled as the surface is, so where one shows, the surface does.
     public func kozmosElevation<S: Shape, F: ShapeStyle>(
-        _ layers: [ShadowToken],
+        _ layers: [KozmosShadowToken],
         in shape: S,
         fill: F
     ) -> some View {

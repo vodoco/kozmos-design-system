@@ -8,7 +8,7 @@ import XCTest
 /// The shape is read apart from the drawing, so it runs on a Mac as well.
 final class KozmosTreeRowFillTests: XCTestCase {
     func testTheDefaultIsTheInsetPill() {
-        let tree = KozmosTree(nodes: [Node(value: "Level 1")])
+        let tree = KozmosTree(nodes: [KozmosTreeNode(value: "Level 1")])
         XCTAssertEqual(tree.rowFill, .inset)
     }
 

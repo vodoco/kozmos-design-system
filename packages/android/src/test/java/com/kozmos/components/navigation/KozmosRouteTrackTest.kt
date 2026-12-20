@@ -5,7 +5,7 @@ import com.kozmos.components.progress.KozmosProgressRange
 import com.kozmos.components.progress.KozmosProgressPositionMode
 import com.kozmos.components.routeprogressrail.KozmosRouteProgressRailGeometry
 import com.kozmos.components.routeprogressrail.KozmosRouteProgressWaypoint
-import com.kozmos.components.directionstep.DirectionType
+import com.kozmos.contracts.KozmosDirectionKind
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -36,11 +36,11 @@ class KozmosRouteTrackTest {
      */
     @Suppress("DEPRECATION")
     @Test fun legacyVisibleRouteWaypointsPutsTheActiveEndFirst() {
-        val points = listOf(KozmosRouteProgressWaypoint("other", 0.39f, DirectionType.Right, "Right"),
-            KozmosRouteProgressWaypoint("lift", 0.4f, DirectionType.LiftUp, "Elevator"))
+        val points = listOf(KozmosRouteProgressWaypoint("other", 0.39f, KozmosDirectionKind.Right, "Right"),
+            KozmosRouteProgressWaypoint("lift", 0.4f, KozmosDirectionKind.LiftUp, "Elevator"))
         assertEquals(listOf("lift"), KozmosRouteProgressRailGeometry.visibleRouteWaypoints(points, 320.dp, 0.4f).map { it.id })
         assertTrue(KozmosRouteProgressRailGeometry.visibleRouteWaypoints(points, 20.dp, 0.4f).isEmpty())
-        val coincident = listOf(KozmosRouteProgressWaypoint("turn", 0.4f, DirectionType.Right, "Right"), points[1])
+        val coincident = listOf(KozmosRouteProgressWaypoint("turn", 0.4f, KozmosDirectionKind.Right, "Right"), points[1])
         assertEquals(listOf("lift"), KozmosRouteProgressRailGeometry.visibleRouteWaypoints(coincident, 320.dp, 0.4f, "lift").map { it.id })
     }
 }

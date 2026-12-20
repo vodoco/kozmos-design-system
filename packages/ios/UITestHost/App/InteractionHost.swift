@@ -501,6 +501,32 @@ private struct InteractionFixture: View {
                 controlAccessibilityReport = labels.isEmpty ? "no controls" : labels.joined(separator: "|")
             }
             Text(controlAccessibilityReport).accessibilityIdentifier("control-accessibility-report")
+        case "named-regions":
+            // Decision 271: each part names the region or group React names,
+            // and what it holds keeps its own actions.
+            VStack(spacing: 8) {
+                KozmosNavbar(logo: { Text("Kozmos") }, context: { EmptyView() },
+                             navigation: { KozmosButton("Maps", variant: .ghost) { events.append("maps") } },
+                             primaryAction: { EmptyView() }, actions: { EmptyView() },
+                             utilities: { EmptyView() }, account: { EmptyView() })
+                KozmosMapControlsGroup(onZoomIn: { events.append("zoom in") }, onZoomOut: { events.append("zoom out") })
+                KozmosPagination { KozmosPaginationLink(text: "1") { events.append("page 1") } }
+                KozmosTree(nodes: [KozmosTreeNode(id: "atrium", value: "Atrium")]).frame(height: 60)
+            }
+        case "named-regions-map":
+            VStack(spacing: 8) {
+                KozmosMapView(variant: .fill) { KozmosButton("Floor 1", variant: .ghost) { events.append("floor") } }
+                    .frame(height: 80)
+                KozmosManoeuvreCard(type: .right, instruction: "Turn right", isExpanded: true, onToggle: {}) {
+                    KozmosButton("Step one", variant: .ghost) { events.append("step") }
+                }
+                KozmosPOIDetailPanel(
+                    poi: KozmosPOIPresentation(id: "cafe", name: "Café", floorLabel: "Level 1", actions: [.navigate]),
+                    actionLabels: [.navigate: "Go"],
+                    onAction: { action, id in events.append("\(action.rawValue) \(id)") })
+            }
+        case "overlays-refused":
+            RefusedOverlaysFixture()
         case "map-control-regions-empty":
             KozmosAdaptiveMapShell(map: { Color.clear }, panel: { EmptyView() }).frame(height: 500)
         case "result-action-targets", "result-action-targets-large":
@@ -1594,6 +1620,62 @@ private struct FingerWatch: UIViewRepresentable {
             guard event.allTouches?.allSatisfy({ $0.phase == .ended || $0.phase == .cancelled }) ?? true else { return }
             report(false)
             state = .failed
+        }
+    }
+}
+
+/// Decision 273: each overlay with `dismissible: false`. Only its own close
+/// closes it: the scrim, a swipe down and a tap outside leave it open. Each
+/// opens dismissible too, where the same press closes it, and the sheet and
+/// popover open dismissible holding themselves with the caller's own
+/// `interactiveDismissDisabled(true)`, which Kozmos must not write over.
+private struct RefusedOverlaysFixture: View {
+    @State private var dialog = false
+    @State private var dialogDismissible = false
+    @State private var drawer = false
+    @State private var drawerDismissible = false
+    @State private var sheet = false
+    @State private var sheetDismissible = false
+    @State private var sheetHolds = false
+    @State private var popover = false
+    @State private var popoverDismissible = false
+    @State private var popoverHolds = false
+
+    var body: some View {
+        ZStack {
+            VStack(spacing: 8) {
+                Spacer()
+                Button("Open dialog") { dialogDismissible = false; dialog = true }
+                Button("Open dismissible dialog") { dialogDismissible = true; dialog = true }
+                Button("Open drawer") { drawerDismissible = false; drawer = true }
+                Button("Open dismissible drawer") { drawerDismissible = true; drawer = true }
+                Button("Open sheet") { sheetDismissible = false; sheetHolds = false; sheet = true }
+                Button("Open dismissible sheet") { sheetDismissible = true; sheetHolds = false; sheet = true }
+                Button("Open sheet holding itself") { sheetDismissible = true; sheetHolds = true; sheet = true }
+                Button("Open dismissible popover") { popoverDismissible = true; popoverHolds = false; popover = true }
+                Button("Open popover holding itself") { popoverDismissible = true; popoverHolds = true; popover = true }
+                Button("Open popover") { popoverDismissible = false; popoverHolds = false; popover = true }
+                    .kozmosPopover(isPresented: $popover, dismissible: popoverDismissible) {
+                        VStack(spacing: 8) {
+                            Text("Popover body")
+                            Button("Close popover") { popover = false }
+                        }
+                        .padding(12)
+                        .interactiveDismissDisabled(popoverHolds)
+                    }
+            }
+            KozmosDialog(isPresented: $dialog, title: "Leave the route?", dismissible: dialogDismissible)
+            // From the bottom, so its scrim shows above it: a side drawer is up
+            // to 384 wide and fills a phone's region, scrim and all.
+            KozmosDrawer(isPresented: $drawer, side: .bottom, title: "Filters", dismissible: drawerDismissible) { Text("Levels") }
+        }
+        .frame(height: 640)
+        .kozmosBottomSheet(isPresented: $sheet, dismissible: sheetDismissible) {
+            VStack(spacing: 8) {
+                Text("Sheet body")
+                Button("Close sheet") { sheet = false }
+            }
+            .interactiveDismissDisabled(sheetHolds)
         }
     }
 }

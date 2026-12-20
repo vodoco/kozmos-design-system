@@ -19,7 +19,6 @@
       "BottomSheetFooter": "KozmosBottomSheet",
       "BottomSheetHeader": "KozmosBottomSheet",
       "BottomSheetTitle": "KozmosBottomSheet",
-      "Box": "Box",
       "BreadcrumbEllipsis": "KozmosBreadcrumb",
       "BreadcrumbItem": "KozmosBreadcrumb",
       "BreadcrumbLink": "KozmosBreadcrumb",
@@ -54,7 +53,6 @@
       "DrawerOverlay": "KozmosDrawer",
       "DrawerTitle": "KozmosDrawer",
       "EmptyStateDensity": "KozmosEmptyState",
-      "Grid": "Grid",
       "MenuCheckboxItem": ["KozmosMenuItem", "KozmosMenu"],
       "MenuGroup": "KozmosMenu",
       "MenuLabel": "KozmosMenu",
@@ -79,7 +77,6 @@
       "SelectSeparator": "KozmosSelect",
       "SelectTrigger": "KozmosSelectField",
       "SelectValue": "KozmosSelect",
-      "Stack": "Stack",
       "TableBody": "KozmosTable",
       "TableCaption": "KozmosTable",
       "TableFooter": "KozmosTable",
@@ -93,10 +90,10 @@
       "ToastTitle": "KozmosToast",
       "TooltipContent": "KozmosTooltip",
       "TooltipProvider": "KozmosTooltip",
-      "TreeChildItemRow": ["KozmosTree", "Node"],
-      "TreeItemRow": ["KozmosTree", "Node"],
-      "TreeParentItemRow": ["KozmosTree", "Node"],
-      "TreeSectionRow": ["KozmosTree", "Node"]
+      "TreeChildItemRow": ["KozmosTree", "KozmosTreeNode"],
+      "TreeItemRow": ["KozmosTree", "KozmosTreeNode"],
+      "TreeParentItemRow": ["KozmosTree", "KozmosTreeNode"],
+      "TreeSectionRow": ["KozmosTree", "KozmosTreeNode"]
     },
     "android": {
       "AvatarFallback": "KozmosAvatar",
@@ -177,10 +174,9 @@
       "ToastViewport": "KozmosToaster",
       "TooltipContent": "KozmosTooltip",
       "TooltipProvider": "KozmosTooltip",
-      "TreeChildItemRow": ["TreeItem", "TreeNode"],
-      "TreeItemRow": ["TreeItem", "TreeNode"],
-      "TreeParentItemRow": ["TreeItem", "TreeNode"],
-      "TreeSectionRow": "TreeSectionRow"
+      "TreeChildItemRow": ["KozmosTreeItem", "KozmosTreeNode"],
+      "TreeItemRow": ["KozmosTreeItem", "KozmosTreeNode"],
+      "TreeParentItemRow": ["KozmosTreeItem", "KozmosTreeNode"]
     }
   },
   "notCompared": {
@@ -343,9 +339,9 @@
       "part": "Accordion",
       "prop": "headingLevel",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-470",
-      "why": "Compose's triggers are not marked heading() at all, and Compose's heading semantics have no rank to set."
+      "kind": "decided",
+      "decision": 270,
+      "why": "Decision 270, the owner's ruling of 20 Dec: Compose marks each trigger `semantics { heading() }`, with no rank, as decision 263 rules Compose's headings rankless, so React's `headingLevel` is not taken. SwiftUI's takes it as React's does."
     },
     {
       "part": "Accordion",
@@ -432,9 +428,9 @@
       "part": "AccordionTrigger",
       "prop": "headingLevel",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-470",
-      "why": "Compose's trigger is not marked heading() at all, and Compose's heading semantics have no rank to set."
+      "kind": "decided",
+      "decision": 270,
+      "why": "Decision 270, the owner's ruling of 20 Dec: Compose marks the trigger `semantics { heading() }`, with no rank, as decision 263 rules Compose's headings rankless, so React's `headingLevel` is not taken. SwiftUI's takes it as React's does."
     },
     {
       "part": "AdaptiveMapShell",
@@ -564,7 +560,7 @@
       "platform": "android",
       "kind": "idiom",
       "alias": "status",
-      "why": "Compose names it `status: AlertStatus`: Default, Info, Success, Warning and Error, React's default, info, success, warning and destructive."
+      "why": "Compose names it `status: KozmosAlertStatus`: Default, Info, Success, Warning and Error, React's default, info, success, warning and destructive."
     },
     {
       "part": "AlertTitle",
@@ -573,15 +569,6 @@
       "kind": "gap",
       "row": "GAP-405",
       "why": "SwiftUI's title is never a heading: React's level 2 to 6 makes it one, for an alert that is a region of the page. \"none\", React's default, is what SwiftUI draws."
-    },
-    {
-      "part": "AlertTitle",
-      "prop": "level",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-470",
-      "why": "Compose's title is not marked heading() at all, and Compose's heading semantics have no rank to set.",
-      "uncertain": "Decision 263's exception names Accordion's trigger and FeedbackCard's title; AlertTitle's title is likewise not marked heading() on Compose, so it is kept here with them: kept, or ruled the platform's."
     },
     {
       "part": "AvatarFallback",
@@ -701,49 +688,49 @@
       "part": "BottomSheetContent",
       "prop": "onCloseAutoFocus",
       "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-476",
-      "why": "The native part reports no `onCloseAutoFocus`: Radix's focus and dismissal events on it have no counterpart."
+      "kind": "decided",
+      "decision": 273,
+      "why": "Decision 273, the owner's ruling of 20 Dec: a native overlay's focus and its dismissal are the platform's: it opens and hands focus back the platform's way and tells the caller only that it closed, so Radix's `onCloseAutoFocus` is not reported. A close the caller must refuse is refused by `dismissible: false`, which both natives' BottomSheet takes."
     },
     {
       "part": "BottomSheetContent",
       "prop": "onEscapeKeyDown",
       "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-476",
-      "why": "The native part reports no `onEscapeKeyDown`: Radix's focus and dismissal events on it have no counterpart."
+      "kind": "decided",
+      "decision": 273,
+      "why": "Decision 273, the owner's ruling of 20 Dec: a native overlay's focus and its dismissal are the platform's: it opens and hands focus back the platform's way and tells the caller only that it closed, so Radix's `onEscapeKeyDown` is not reported. A close the caller must refuse is refused by `dismissible: false`, which both natives' BottomSheet takes."
     },
     {
       "part": "BottomSheetContent",
       "prop": "onFocusOutside",
       "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-476",
-      "why": "The native part reports no `onFocusOutside`: Radix's focus and dismissal events on it have no counterpart."
+      "kind": "decided",
+      "decision": 273,
+      "why": "Decision 273, the owner's ruling of 20 Dec: a native overlay's focus and its dismissal are the platform's: it opens and hands focus back the platform's way and tells the caller only that it closed, so Radix's `onFocusOutside` is not reported. A close the caller must refuse is refused by `dismissible: false`, which both natives' BottomSheet takes."
     },
     {
       "part": "BottomSheetContent",
       "prop": "onInteractOutside",
       "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-476",
-      "why": "The native part reports no `onInteractOutside`: Radix's focus and dismissal events on it have no counterpart."
+      "kind": "decided",
+      "decision": 273,
+      "why": "Decision 273, the owner's ruling of 20 Dec: a native overlay's focus and its dismissal are the platform's: it opens and hands focus back the platform's way and tells the caller only that it closed, so Radix's `onInteractOutside` is not reported. A close the caller must refuse is refused by `dismissible: false`, which both natives' BottomSheet takes."
     },
     {
       "part": "BottomSheetContent",
       "prop": "onOpenAutoFocus",
       "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-476",
-      "why": "The native part reports no `onOpenAutoFocus`: Radix's focus and dismissal events on it have no counterpart."
+      "kind": "decided",
+      "decision": 273,
+      "why": "Decision 273, the owner's ruling of 20 Dec: a native overlay's focus and its dismissal are the platform's: it opens and hands focus back the platform's way and tells the caller only that it closed, so Radix's `onOpenAutoFocus` is not reported. A close the caller must refuse is refused by `dismissible: false`, which both natives' BottomSheet takes."
     },
     {
       "part": "BottomSheetContent",
       "prop": "onPointerDownOutside",
       "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-476",
-      "why": "The native part reports no `onPointerDownOutside`: Radix's focus and dismissal events on it have no counterpart."
+      "kind": "decided",
+      "decision": 273,
+      "why": "Decision 273, the owner's ruling of 20 Dec: a native overlay's focus and its dismissal are the platform's: it opens and hands focus back the platform's way and tells the caller only that it closed, so Radix's `onPointerDownOutside` is not reported. A close the caller must refuse is refused by `dismissible: false`, which both natives' BottomSheet takes."
     },
     {
       "part": "BottomSheetContent",
@@ -1291,9 +1278,9 @@
       "part": "ContextMenuContent",
       "prop": "alignOffset",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-475",
-      "why": "Radix's `alignOffset` positions the floating content; the native part takes no placement of it beyond its side."
+      "kind": "decided",
+      "decision": 272,
+      "why": "Decision 272, the owner's ruling of 20 Dec: a native overlay places itself the platform's way (SwiftUI's popover and tooltip, Compose's DropdownMenu, ExposedDropdownMenu and Popup), taking a side at most, so Radix's `alignOffset` is not taken."
     },
     {
       "part": "ContextMenuContent",
@@ -1308,9 +1295,9 @@
       "part": "ContextMenuContent",
       "prop": "arrowPadding",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-475",
-      "why": "Radix's `arrowPadding` positions the floating content; the native part takes no placement of it beyond its side."
+      "kind": "decided",
+      "decision": 272,
+      "why": "Decision 272, the owner's ruling of 20 Dec: a native overlay places itself the platform's way (SwiftUI's popover and tooltip, Compose's DropdownMenu, ExposedDropdownMenu and Popup), taking a side at most, so Radix's `arrowPadding` is not taken."
     },
     {
       "part": "ContextMenuContent",
@@ -1325,9 +1312,9 @@
       "part": "ContextMenuContent",
       "prop": "avoidCollisions",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-475",
-      "why": "Radix's `avoidCollisions` positions the floating content; the native part takes no placement of it beyond its side."
+      "kind": "decided",
+      "decision": 272,
+      "why": "Decision 272, the owner's ruling of 20 Dec: a native overlay places itself the platform's way (SwiftUI's popover and tooltip, Compose's DropdownMenu, ExposedDropdownMenu and Popup), taking a side at most, so Radix's `avoidCollisions` is not taken."
     },
     {
       "part": "ContextMenuContent",
@@ -1342,9 +1329,9 @@
       "part": "ContextMenuContent",
       "prop": "collisionBoundary",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-475",
-      "why": "Radix's `collisionBoundary` positions the floating content; the native part takes no placement of it beyond its side."
+      "kind": "decided",
+      "decision": 272,
+      "why": "Decision 272, the owner's ruling of 20 Dec: a native overlay places itself the platform's way (SwiftUI's popover and tooltip, Compose's DropdownMenu, ExposedDropdownMenu and Popup), taking a side at most, so Radix's `collisionBoundary` is not taken."
     },
     {
       "part": "ContextMenuContent",
@@ -1359,9 +1346,9 @@
       "part": "ContextMenuContent",
       "prop": "collisionPadding",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-475",
-      "why": "Radix's `collisionPadding` positions the floating content; the native part takes no placement of it beyond its side."
+      "kind": "decided",
+      "decision": 272,
+      "why": "Decision 272, the owner's ruling of 20 Dec: a native overlay places itself the platform's way (SwiftUI's popover and tooltip, Compose's DropdownMenu, ExposedDropdownMenu and Popup), taking a side at most, so Radix's `collisionPadding` is not taken."
     },
     {
       "part": "ContextMenuContent",
@@ -1376,9 +1363,9 @@
       "part": "ContextMenuContent",
       "prop": "hideWhenDetached",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-475",
-      "why": "Radix's `hideWhenDetached` positions the floating content; the native part takes no placement of it beyond its side."
+      "kind": "decided",
+      "decision": 272,
+      "why": "Decision 272, the owner's ruling of 20 Dec: a native overlay places itself the platform's way (SwiftUI's popover and tooltip, Compose's DropdownMenu, ExposedDropdownMenu and Popup), taking a side at most, so Radix's `hideWhenDetached` is not taken."
     },
     {
       "part": "ContextMenuContent",
@@ -1402,9 +1389,9 @@
       "part": "ContextMenuContent",
       "prop": "onCloseAutoFocus",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-476",
-      "why": "The native part reports no `onCloseAutoFocus`: Radix's focus and dismissal events on it have no counterpart."
+      "kind": "decided",
+      "decision": 273,
+      "why": "Decision 273, the owner's ruling of 20 Dec: a native overlay's focus and its dismissal are the platform's: it opens and hands focus back the platform's way and tells the caller only that it closed, so Radix's `onCloseAutoFocus` is not reported."
     },
     {
       "part": "ContextMenuContent",
@@ -1419,9 +1406,9 @@
       "part": "ContextMenuContent",
       "prop": "onEscapeKeyDown",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-476",
-      "why": "The native part reports no `onEscapeKeyDown`: Radix's focus and dismissal events on it have no counterpart."
+      "kind": "decided",
+      "decision": 273,
+      "why": "Decision 273, the owner's ruling of 20 Dec: a native overlay's focus and its dismissal are the platform's: it opens and hands focus back the platform's way and tells the caller only that it closed, so Radix's `onEscapeKeyDown` is not reported."
     },
     {
       "part": "ContextMenuContent",
@@ -1436,9 +1423,9 @@
       "part": "ContextMenuContent",
       "prop": "onFocusOutside",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-476",
-      "why": "The native part reports no `onFocusOutside`: Radix's focus and dismissal events on it have no counterpart."
+      "kind": "decided",
+      "decision": 273,
+      "why": "Decision 273, the owner's ruling of 20 Dec: a native overlay's focus and its dismissal are the platform's: it opens and hands focus back the platform's way and tells the caller only that it closed, so Radix's `onFocusOutside` is not reported."
     },
     {
       "part": "ContextMenuContent",
@@ -1453,9 +1440,9 @@
       "part": "ContextMenuContent",
       "prop": "onInteractOutside",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-476",
-      "why": "The native part reports no `onInteractOutside`: Radix's focus and dismissal events on it have no counterpart."
+      "kind": "decided",
+      "decision": 273,
+      "why": "Decision 273, the owner's ruling of 20 Dec: a native overlay's focus and its dismissal are the platform's: it opens and hands focus back the platform's way and tells the caller only that it closed, so Radix's `onInteractOutside` is not reported."
     },
     {
       "part": "ContextMenuContent",
@@ -1470,9 +1457,9 @@
       "part": "ContextMenuContent",
       "prop": "onPointerDownOutside",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-476",
-      "why": "The native part reports no `onPointerDownOutside`: Radix's focus and dismissal events on it have no counterpart."
+      "kind": "decided",
+      "decision": 273,
+      "why": "Decision 273, the owner's ruling of 20 Dec: a native overlay's focus and its dismissal are the platform's: it opens and hands focus back the platform's way and tells the caller only that it closed, so Radix's `onPointerDownOutside` is not reported."
     },
     {
       "part": "ContextMenuContent",
@@ -1487,9 +1474,9 @@
       "part": "ContextMenuContent",
       "prop": "sticky",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-475",
-      "why": "Radix's `sticky` positions the floating content; the native part takes no placement of it beyond its side."
+      "kind": "decided",
+      "decision": 272,
+      "why": "Decision 272, the owner's ruling of 20 Dec: a native overlay places itself the platform's way (SwiftUI's popover and tooltip, Compose's DropdownMenu, ExposedDropdownMenu and Popup), taking a side at most, so Radix's `sticky` is not taken."
     },
     {
       "part": "ContextMenuContent",
@@ -1504,9 +1491,9 @@
       "part": "ContextMenuContent",
       "prop": "updatePositionStrategy",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-475",
-      "why": "Radix's `updatePositionStrategy` positions the floating content; the native part takes no placement of it beyond its side."
+      "kind": "decided",
+      "decision": 272,
+      "why": "Decision 272, the owner's ruling of 20 Dec: a native overlay places itself the platform's way (SwiftUI's popover and tooltip, Compose's DropdownMenu, ExposedDropdownMenu and Popup), taking a side at most, so Radix's `updatePositionStrategy` is not taken."
     },
     {
       "part": "ContextMenuItem",
@@ -1667,9 +1654,9 @@
       "part": "ContextMenuSubContent",
       "prop": "alignOffset",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-475",
-      "why": "Radix's `alignOffset` positions the floating content; the native part takes no placement of it beyond its side."
+      "kind": "decided",
+      "decision": 272,
+      "why": "Decision 272, the owner's ruling of 20 Dec: a native overlay places itself the platform's way (SwiftUI's popover and tooltip, Compose's DropdownMenu, ExposedDropdownMenu and Popup), taking a side at most, so Radix's `alignOffset` is not taken."
     },
     {
       "part": "ContextMenuSubContent",
@@ -1684,9 +1671,9 @@
       "part": "ContextMenuSubContent",
       "prop": "arrowPadding",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-475",
-      "why": "Radix's `arrowPadding` positions the floating content; the native part takes no placement of it beyond its side."
+      "kind": "decided",
+      "decision": 272,
+      "why": "Decision 272, the owner's ruling of 20 Dec: a native overlay places itself the platform's way (SwiftUI's popover and tooltip, Compose's DropdownMenu, ExposedDropdownMenu and Popup), taking a side at most, so Radix's `arrowPadding` is not taken."
     },
     {
       "part": "ContextMenuSubContent",
@@ -1701,9 +1688,9 @@
       "part": "ContextMenuSubContent",
       "prop": "avoidCollisions",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-475",
-      "why": "Radix's `avoidCollisions` positions the floating content; the native part takes no placement of it beyond its side."
+      "kind": "decided",
+      "decision": 272,
+      "why": "Decision 272, the owner's ruling of 20 Dec: a native overlay places itself the platform's way (SwiftUI's popover and tooltip, Compose's DropdownMenu, ExposedDropdownMenu and Popup), taking a side at most, so Radix's `avoidCollisions` is not taken."
     },
     {
       "part": "ContextMenuSubContent",
@@ -1718,9 +1705,9 @@
       "part": "ContextMenuSubContent",
       "prop": "collisionBoundary",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-475",
-      "why": "Radix's `collisionBoundary` positions the floating content; the native part takes no placement of it beyond its side."
+      "kind": "decided",
+      "decision": 272,
+      "why": "Decision 272, the owner's ruling of 20 Dec: a native overlay places itself the platform's way (SwiftUI's popover and tooltip, Compose's DropdownMenu, ExposedDropdownMenu and Popup), taking a side at most, so Radix's `collisionBoundary` is not taken."
     },
     {
       "part": "ContextMenuSubContent",
@@ -1735,9 +1722,9 @@
       "part": "ContextMenuSubContent",
       "prop": "collisionPadding",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-475",
-      "why": "Radix's `collisionPadding` positions the floating content; the native part takes no placement of it beyond its side."
+      "kind": "decided",
+      "decision": 272,
+      "why": "Decision 272, the owner's ruling of 20 Dec: a native overlay places itself the platform's way (SwiftUI's popover and tooltip, Compose's DropdownMenu, ExposedDropdownMenu and Popup), taking a side at most, so Radix's `collisionPadding` is not taken."
     },
     {
       "part": "ContextMenuSubContent",
@@ -1752,9 +1739,9 @@
       "part": "ContextMenuSubContent",
       "prop": "hideWhenDetached",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-475",
-      "why": "Radix's `hideWhenDetached` positions the floating content; the native part takes no placement of it beyond its side."
+      "kind": "decided",
+      "decision": 272,
+      "why": "Decision 272, the owner's ruling of 20 Dec: a native overlay places itself the platform's way (SwiftUI's popover and tooltip, Compose's DropdownMenu, ExposedDropdownMenu and Popup), taking a side at most, so Radix's `hideWhenDetached` is not taken."
     },
     {
       "part": "ContextMenuSubContent",
@@ -1778,9 +1765,9 @@
       "part": "ContextMenuSubContent",
       "prop": "onEscapeKeyDown",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-476",
-      "why": "The native part reports no `onEscapeKeyDown`: Radix's focus and dismissal events on it have no counterpart."
+      "kind": "decided",
+      "decision": 273,
+      "why": "Decision 273, the owner's ruling of 20 Dec: a native overlay's focus and its dismissal are the platform's: it opens and hands focus back the platform's way and tells the caller only that it closed, so Radix's `onEscapeKeyDown` is not reported."
     },
     {
       "part": "ContextMenuSubContent",
@@ -1795,9 +1782,9 @@
       "part": "ContextMenuSubContent",
       "prop": "onFocusOutside",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-476",
-      "why": "The native part reports no `onFocusOutside`: Radix's focus and dismissal events on it have no counterpart."
+      "kind": "decided",
+      "decision": 273,
+      "why": "Decision 273, the owner's ruling of 20 Dec: a native overlay's focus and its dismissal are the platform's: it opens and hands focus back the platform's way and tells the caller only that it closed, so Radix's `onFocusOutside` is not reported."
     },
     {
       "part": "ContextMenuSubContent",
@@ -1812,9 +1799,9 @@
       "part": "ContextMenuSubContent",
       "prop": "onInteractOutside",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-476",
-      "why": "The native part reports no `onInteractOutside`: Radix's focus and dismissal events on it have no counterpart."
+      "kind": "decided",
+      "decision": 273,
+      "why": "Decision 273, the owner's ruling of 20 Dec: a native overlay's focus and its dismissal are the platform's: it opens and hands focus back the platform's way and tells the caller only that it closed, so Radix's `onInteractOutside` is not reported."
     },
     {
       "part": "ContextMenuSubContent",
@@ -1829,9 +1816,9 @@
       "part": "ContextMenuSubContent",
       "prop": "onPointerDownOutside",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-476",
-      "why": "The native part reports no `onPointerDownOutside`: Radix's focus and dismissal events on it have no counterpart."
+      "kind": "decided",
+      "decision": 273,
+      "why": "Decision 273, the owner's ruling of 20 Dec: a native overlay's focus and its dismissal are the platform's: it opens and hands focus back the platform's way and tells the caller only that it closed, so Radix's `onPointerDownOutside` is not reported."
     },
     {
       "part": "ContextMenuSubContent",
@@ -1846,9 +1833,9 @@
       "part": "ContextMenuSubContent",
       "prop": "sideOffset",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-475",
-      "why": "Radix's `sideOffset` positions the floating content; the native part takes no placement of it beyond its side."
+      "kind": "decided",
+      "decision": 272,
+      "why": "Decision 272, the owner's ruling of 20 Dec: a native overlay places itself the platform's way (SwiftUI's popover and tooltip, Compose's DropdownMenu, ExposedDropdownMenu and Popup), taking a side at most, so Radix's `sideOffset` is not taken."
     },
     {
       "part": "ContextMenuSubContent",
@@ -1863,9 +1850,9 @@
       "part": "ContextMenuSubContent",
       "prop": "sticky",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-475",
-      "why": "Radix's `sticky` positions the floating content; the native part takes no placement of it beyond its side."
+      "kind": "decided",
+      "decision": 272,
+      "why": "Decision 272, the owner's ruling of 20 Dec: a native overlay places itself the platform's way (SwiftUI's popover and tooltip, Compose's DropdownMenu, ExposedDropdownMenu and Popup), taking a side at most, so Radix's `sticky` is not taken."
     },
     {
       "part": "ContextMenuSubContent",
@@ -1880,9 +1867,9 @@
       "part": "ContextMenuSubContent",
       "prop": "updatePositionStrategy",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-475",
-      "why": "Radix's `updatePositionStrategy` positions the floating content; the native part takes no placement of it beyond its side."
+      "kind": "decided",
+      "decision": 272,
+      "why": "Decision 272, the owner's ruling of 20 Dec: a native overlay places itself the platform's way (SwiftUI's popover and tooltip, Compose's DropdownMenu, ExposedDropdownMenu and Popup), taking a side at most, so Radix's `updatePositionStrategy` is not taken."
     },
     {
       "part": "ContextMenuSubTrigger",
@@ -2182,56 +2169,56 @@
       "prop": "open",
       "platform": "android",
       "kind": "idiom",
-      "source": "Dialog(onDismissRequest = onDismissRequest)",
+      "source": "properties = kozmosDialogProperties(",
       "why": "Compose's convention, the platform's own: the dialog is open while the caller composes it (`if (open) KozmosDialog(…)`), as Compose's Dialog is."
     },
     {
       "part": "DialogContent",
       "prop": "onCloseAutoFocus",
       "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-476",
-      "why": "The native part reports no `onCloseAutoFocus`: Radix's focus and dismissal events on it have no counterpart."
+      "kind": "decided",
+      "decision": 273,
+      "why": "Decision 273, the owner's ruling of 20 Dec: a native overlay's focus and its dismissal are the platform's: it opens and hands focus back the platform's way and tells the caller only that it closed, so Radix's `onCloseAutoFocus` is not reported. A close the caller must refuse is refused by `dismissible: false`, which both natives' Dialog takes."
     },
     {
       "part": "DialogContent",
       "prop": "onEscapeKeyDown",
       "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-476",
-      "why": "The native part reports no `onEscapeKeyDown`: Radix's focus and dismissal events on it have no counterpart."
+      "kind": "decided",
+      "decision": 273,
+      "why": "Decision 273, the owner's ruling of 20 Dec: a native overlay's focus and its dismissal are the platform's: it opens and hands focus back the platform's way and tells the caller only that it closed, so Radix's `onEscapeKeyDown` is not reported. A close the caller must refuse is refused by `dismissible: false`, which both natives' Dialog takes."
     },
     {
       "part": "DialogContent",
       "prop": "onFocusOutside",
       "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-476",
-      "why": "The native part reports no `onFocusOutside`: Radix's focus and dismissal events on it have no counterpart."
+      "kind": "decided",
+      "decision": 273,
+      "why": "Decision 273, the owner's ruling of 20 Dec: a native overlay's focus and its dismissal are the platform's: it opens and hands focus back the platform's way and tells the caller only that it closed, so Radix's `onFocusOutside` is not reported. A close the caller must refuse is refused by `dismissible: false`, which both natives' Dialog takes."
     },
     {
       "part": "DialogContent",
       "prop": "onInteractOutside",
       "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-476",
-      "why": "The native part reports no `onInteractOutside`: Radix's focus and dismissal events on it have no counterpart."
+      "kind": "decided",
+      "decision": 273,
+      "why": "Decision 273, the owner's ruling of 20 Dec: a native overlay's focus and its dismissal are the platform's: it opens and hands focus back the platform's way and tells the caller only that it closed, so Radix's `onInteractOutside` is not reported. A close the caller must refuse is refused by `dismissible: false`, which both natives' Dialog takes."
     },
     {
       "part": "DialogContent",
       "prop": "onOpenAutoFocus",
       "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-476",
-      "why": "The native part reports no `onOpenAutoFocus`: Radix's focus and dismissal events on it have no counterpart."
+      "kind": "decided",
+      "decision": 273,
+      "why": "Decision 273, the owner's ruling of 20 Dec: a native overlay's focus and its dismissal are the platform's: it opens and hands focus back the platform's way and tells the caller only that it closed, so Radix's `onOpenAutoFocus` is not reported. A close the caller must refuse is refused by `dismissible: false`, which both natives' Dialog takes."
     },
     {
       "part": "DialogContent",
       "prop": "onPointerDownOutside",
       "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-476",
-      "why": "The native part reports no `onPointerDownOutside`: Radix's focus and dismissal events on it have no counterpart."
+      "kind": "decided",
+      "decision": 273,
+      "why": "Decision 273, the owner's ruling of 20 Dec: a native overlay's focus and its dismissal are the platform's: it opens and hands focus back the platform's way and tells the caller only that it closed, so Radix's `onPointerDownOutside` is not reported. A close the caller must refuse is refused by `dismissible: false`, which both natives' Dialog takes."
     },
     {
       "part": "DialogContent",
@@ -2326,49 +2313,49 @@
       "part": "DrawerContent",
       "prop": "onCloseAutoFocus",
       "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-476",
-      "why": "The native part reports no `onCloseAutoFocus`: Radix's focus and dismissal events on it have no counterpart."
+      "kind": "decided",
+      "decision": 273,
+      "why": "Decision 273, the owner's ruling of 20 Dec: a native overlay's focus and its dismissal are the platform's: it opens and hands focus back the platform's way and tells the caller only that it closed, so Radix's `onCloseAutoFocus` is not reported. A close the caller must refuse is refused by `dismissible: false`, which both natives' Drawer takes."
     },
     {
       "part": "DrawerContent",
       "prop": "onEscapeKeyDown",
       "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-476",
-      "why": "The native part reports no `onEscapeKeyDown`: Radix's focus and dismissal events on it have no counterpart."
+      "kind": "decided",
+      "decision": 273,
+      "why": "Decision 273, the owner's ruling of 20 Dec: a native overlay's focus and its dismissal are the platform's: it opens and hands focus back the platform's way and tells the caller only that it closed, so Radix's `onEscapeKeyDown` is not reported. A close the caller must refuse is refused by `dismissible: false`, which both natives' Drawer takes."
     },
     {
       "part": "DrawerContent",
       "prop": "onFocusOutside",
       "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-476",
-      "why": "The native part reports no `onFocusOutside`: Radix's focus and dismissal events on it have no counterpart."
+      "kind": "decided",
+      "decision": 273,
+      "why": "Decision 273, the owner's ruling of 20 Dec: a native overlay's focus and its dismissal are the platform's: it opens and hands focus back the platform's way and tells the caller only that it closed, so Radix's `onFocusOutside` is not reported. A close the caller must refuse is refused by `dismissible: false`, which both natives' Drawer takes."
     },
     {
       "part": "DrawerContent",
       "prop": "onInteractOutside",
       "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-476",
-      "why": "The native part reports no `onInteractOutside`: Radix's focus and dismissal events on it have no counterpart."
+      "kind": "decided",
+      "decision": 273,
+      "why": "Decision 273, the owner's ruling of 20 Dec: a native overlay's focus and its dismissal are the platform's: it opens and hands focus back the platform's way and tells the caller only that it closed, so Radix's `onInteractOutside` is not reported. A close the caller must refuse is refused by `dismissible: false`, which both natives' Drawer takes."
     },
     {
       "part": "DrawerContent",
       "prop": "onOpenAutoFocus",
       "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-476",
-      "why": "The native part reports no `onOpenAutoFocus`: Radix's focus and dismissal events on it have no counterpart."
+      "kind": "decided",
+      "decision": 273,
+      "why": "Decision 273, the owner's ruling of 20 Dec: a native overlay's focus and its dismissal are the platform's: it opens and hands focus back the platform's way and tells the caller only that it closed, so Radix's `onOpenAutoFocus` is not reported. A close the caller must refuse is refused by `dismissible: false`, which both natives' Drawer takes."
     },
     {
       "part": "DrawerContent",
       "prop": "onPointerDownOutside",
       "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-476",
-      "why": "The native part reports no `onPointerDownOutside`: Radix's focus and dismissal events on it have no counterpart."
+      "kind": "decided",
+      "decision": 273,
+      "why": "Decision 273, the owner's ruling of 20 Dec: a native overlay's focus and its dismissal are the platform's: it opens and hands focus back the platform's way and tells the caller only that it closed, so Radix's `onPointerDownOutside` is not reported. A close the caller must refuse is refused by `dismissible: false`, which both natives' Drawer takes."
     },
     {
       "part": "DrawerContent",
@@ -2446,9 +2433,9 @@
       "part": "FeedbackCard",
       "prop": "titleLevel",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-470",
-      "why": "Compose's title is not marked heading() at all, and Compose's heading semantics have no rank to set."
+      "kind": "decided",
+      "decision": 270,
+      "why": "Decision 270, the owner's ruling of 20 Dec: Compose marks the title `semantics { heading() }`, with no rank, as decision 263 rules Compose's headings rankless, so React's `titleLevel` is not taken. SwiftUI's takes it as React's does."
     },
     {
       "part": "FeedbackCard",
@@ -3006,10 +2993,9 @@
       "part": "Heading",
       "prop": "color",
       "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-428",
-      "why": "Both natives draw a heading in foreground 100 alone, set inside the part, so a caller's colour does not reach it: muted, primary, destructive and white have no counterpart.",
-      "uncertain": "Decision 264 names colour and alignment on Text; Heading's colour is not named, though Heading draws a Text: ruled under it, or built."
+      "kind": "idiom",
+      "alias": "tone",
+      "why": "Decision 269, the owner's ruling of 20 Dec: both natives' KozmosHeading take React's `color` as `tone`, KozmosText's tones: default, muted, primary, destructive and white are `.default`, `.muted`, `.brand`, `.danger` and `.onEmphasis`, React's colours for all but the default, which is foreground/100 where React's is foreground/0 (GAP-520); muted reads the surface it sits on, as KozmosText's muted does. The natives' tone takes eight values where React's `color` takes five: success, warning and onDanger are three more, KozmosText's."
     },
     {
       "part": "Heading",
@@ -3351,14 +3337,6 @@
       "why": "SwiftUI's `isExpanded` is the card's open state, with onToggle."
     },
     {
-      "part": "ManoeuvreCard",
-      "prop": "itineraryLabel",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-472",
-      "why": "Neither native names the open card's scrolling itinerary: it is a plain scroll view."
-    },
-    {
       "part": "MapControlButton",
       "prop": "emotion",
       "platform": ["ios", "android"],
@@ -3410,14 +3388,6 @@
       "uncertain": "Inherited from ButtonProps: MapControlButtonProps omits only aria-label and children, and the SDK's look is set by presentation and emphasis, so React may mean to omit it rather than the natives to build it."
     },
     {
-      "part": "MapControlsGroup",
-      "prop": "label",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-472",
-      "why": "Neither native names the controls as a group: each button is read on its own."
-    },
-    {
       "part": "MapInfo",
       "prop": "onOpenChange",
       "platform": "ios",
@@ -3464,14 +3434,6 @@
       "kind": "decided",
       "decision": 264,
       "why": "Decision 264, the owner's ruling of 19 Dec: layout and type on the natives are the platform's primitives, and placement and sizing are the parent's job. Neither native sizes its overlay: the content takes its own width, which the caller sets with a frame or a modifier."
-    },
-    {
-      "part": "MapView",
-      "prop": "mapLabel",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-472",
-      "why": "Neither native names the map's frame: it is a container for the caller's map view."
     },
     {
       "part": "Menu",
@@ -3578,9 +3540,9 @@
       "part": "MenuContent",
       "prop": "align",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-475",
-      "why": "Radix's `align` positions the floating content; the native part takes no placement of it beyond its side."
+      "kind": "decided",
+      "decision": 272,
+      "why": "Decision 272, the owner's ruling of 20 Dec: a native overlay places itself the platform's way (SwiftUI's popover and tooltip, Compose's DropdownMenu, ExposedDropdownMenu and Popup), taking a side at most, so Radix's `align` is not taken."
     },
     {
       "part": "MenuContent",
@@ -3595,9 +3557,9 @@
       "part": "MenuContent",
       "prop": "alignOffset",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-475",
-      "why": "Radix's `alignOffset` positions the floating content; the native part takes no placement of it beyond its side."
+      "kind": "decided",
+      "decision": 272,
+      "why": "Decision 272, the owner's ruling of 20 Dec: a native overlay places itself the platform's way (SwiftUI's popover and tooltip, Compose's DropdownMenu, ExposedDropdownMenu and Popup), taking a side at most, so Radix's `alignOffset` is not taken."
     },
     {
       "part": "MenuContent",
@@ -3612,9 +3574,9 @@
       "part": "MenuContent",
       "prop": "arrowPadding",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-475",
-      "why": "Radix's `arrowPadding` positions the floating content; the native part takes no placement of it beyond its side."
+      "kind": "decided",
+      "decision": 272,
+      "why": "Decision 272, the owner's ruling of 20 Dec: a native overlay places itself the platform's way (SwiftUI's popover and tooltip, Compose's DropdownMenu, ExposedDropdownMenu and Popup), taking a side at most, so Radix's `arrowPadding` is not taken."
     },
     {
       "part": "MenuContent",
@@ -3629,9 +3591,9 @@
       "part": "MenuContent",
       "prop": "avoidCollisions",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-475",
-      "why": "Radix's `avoidCollisions` positions the floating content; the native part takes no placement of it beyond its side."
+      "kind": "decided",
+      "decision": 272,
+      "why": "Decision 272, the owner's ruling of 20 Dec: a native overlay places itself the platform's way (SwiftUI's popover and tooltip, Compose's DropdownMenu, ExposedDropdownMenu and Popup), taking a side at most, so Radix's `avoidCollisions` is not taken."
     },
     {
       "part": "MenuContent",
@@ -3646,9 +3608,9 @@
       "part": "MenuContent",
       "prop": "collisionBoundary",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-475",
-      "why": "Radix's `collisionBoundary` positions the floating content; the native part takes no placement of it beyond its side."
+      "kind": "decided",
+      "decision": 272,
+      "why": "Decision 272, the owner's ruling of 20 Dec: a native overlay places itself the platform's way (SwiftUI's popover and tooltip, Compose's DropdownMenu, ExposedDropdownMenu and Popup), taking a side at most, so Radix's `collisionBoundary` is not taken."
     },
     {
       "part": "MenuContent",
@@ -3663,9 +3625,9 @@
       "part": "MenuContent",
       "prop": "collisionPadding",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-475",
-      "why": "Radix's `collisionPadding` positions the floating content; the native part takes no placement of it beyond its side."
+      "kind": "decided",
+      "decision": 272,
+      "why": "Decision 272, the owner's ruling of 20 Dec: a native overlay places itself the platform's way (SwiftUI's popover and tooltip, Compose's DropdownMenu, ExposedDropdownMenu and Popup), taking a side at most, so Radix's `collisionPadding` is not taken."
     },
     {
       "part": "MenuContent",
@@ -3680,9 +3642,9 @@
       "part": "MenuContent",
       "prop": "hideWhenDetached",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-475",
-      "why": "Radix's `hideWhenDetached` positions the floating content; the native part takes no placement of it beyond its side."
+      "kind": "decided",
+      "decision": 272,
+      "why": "Decision 272, the owner's ruling of 20 Dec: a native overlay places itself the platform's way (SwiftUI's popover and tooltip, Compose's DropdownMenu, ExposedDropdownMenu and Popup), taking a side at most, so Radix's `hideWhenDetached` is not taken."
     },
     {
       "part": "MenuContent",
@@ -3715,9 +3677,9 @@
       "part": "MenuContent",
       "prop": "onCloseAutoFocus",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-476",
-      "why": "The native part reports no `onCloseAutoFocus`: Radix's focus and dismissal events on it have no counterpart."
+      "kind": "decided",
+      "decision": 273,
+      "why": "Decision 273, the owner's ruling of 20 Dec: a native overlay's focus and its dismissal are the platform's: it opens and hands focus back the platform's way and tells the caller only that it closed, so Radix's `onCloseAutoFocus` is not reported."
     },
     {
       "part": "MenuContent",
@@ -3732,9 +3694,9 @@
       "part": "MenuContent",
       "prop": "onEscapeKeyDown",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-476",
-      "why": "The native part reports no `onEscapeKeyDown`: Radix's focus and dismissal events on it have no counterpart."
+      "kind": "decided",
+      "decision": 273,
+      "why": "Decision 273, the owner's ruling of 20 Dec: a native overlay's focus and its dismissal are the platform's: it opens and hands focus back the platform's way and tells the caller only that it closed, so Radix's `onEscapeKeyDown` is not reported."
     },
     {
       "part": "MenuContent",
@@ -3749,9 +3711,9 @@
       "part": "MenuContent",
       "prop": "onFocusOutside",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-476",
-      "why": "The native part reports no `onFocusOutside`: Radix's focus and dismissal events on it have no counterpart."
+      "kind": "decided",
+      "decision": 273,
+      "why": "Decision 273, the owner's ruling of 20 Dec: a native overlay's focus and its dismissal are the platform's: it opens and hands focus back the platform's way and tells the caller only that it closed, so Radix's `onFocusOutside` is not reported."
     },
     {
       "part": "MenuContent",
@@ -3766,9 +3728,9 @@
       "part": "MenuContent",
       "prop": "onInteractOutside",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-476",
-      "why": "The native part reports no `onInteractOutside`: Radix's focus and dismissal events on it have no counterpart."
+      "kind": "decided",
+      "decision": 273,
+      "why": "Decision 273, the owner's ruling of 20 Dec: a native overlay's focus and its dismissal are the platform's: it opens and hands focus back the platform's way and tells the caller only that it closed, so Radix's `onInteractOutside` is not reported."
     },
     {
       "part": "MenuContent",
@@ -3783,9 +3745,9 @@
       "part": "MenuContent",
       "prop": "onPointerDownOutside",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-476",
-      "why": "The native part reports no `onPointerDownOutside`: Radix's focus and dismissal events on it have no counterpart."
+      "kind": "decided",
+      "decision": 273,
+      "why": "Decision 273, the owner's ruling of 20 Dec: a native overlay's focus and its dismissal are the platform's: it opens and hands focus back the platform's way and tells the caller only that it closed, so Radix's `onPointerDownOutside` is not reported."
     },
     {
       "part": "MenuContent",
@@ -3800,9 +3762,9 @@
       "part": "MenuContent",
       "prop": "side",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-475",
-      "why": "Radix's `side` positions the floating content; the native part takes no placement of it beyond its side."
+      "kind": "decided",
+      "decision": 272,
+      "why": "Decision 272, the owner's ruling of 20 Dec: a native overlay places itself the platform's way (SwiftUI's popover and tooltip, Compose's DropdownMenu, ExposedDropdownMenu and Popup), taking a side at most, so Radix's `side` is not taken."
     },
     {
       "part": "MenuContent",
@@ -3817,9 +3779,9 @@
       "part": "MenuContent",
       "prop": "sideOffset",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-475",
-      "why": "Radix's `sideOffset` positions the floating content; the native part takes no placement of it beyond its side."
+      "kind": "decided",
+      "decision": 272,
+      "why": "Decision 272, the owner's ruling of 20 Dec: a native overlay places itself the platform's way (SwiftUI's popover and tooltip, Compose's DropdownMenu, ExposedDropdownMenu and Popup), taking a side at most, so Radix's `sideOffset` is not taken."
     },
     {
       "part": "MenuContent",
@@ -3834,9 +3796,9 @@
       "part": "MenuContent",
       "prop": "sticky",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-475",
-      "why": "Radix's `sticky` positions the floating content; the native part takes no placement of it beyond its side."
+      "kind": "decided",
+      "decision": 272,
+      "why": "Decision 272, the owner's ruling of 20 Dec: a native overlay places itself the platform's way (SwiftUI's popover and tooltip, Compose's DropdownMenu, ExposedDropdownMenu and Popup), taking a side at most, so Radix's `sticky` is not taken."
     },
     {
       "part": "MenuContent",
@@ -3851,9 +3813,9 @@
       "part": "MenuContent",
       "prop": "updatePositionStrategy",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-475",
-      "why": "Radix's `updatePositionStrategy` positions the floating content; the native part takes no placement of it beyond its side."
+      "kind": "decided",
+      "decision": 272,
+      "why": "Decision 272, the owner's ruling of 20 Dec: a native overlay places itself the platform's way (SwiftUI's popover and tooltip, Compose's DropdownMenu, ExposedDropdownMenu and Popup), taking a side at most, so Radix's `updatePositionStrategy` is not taken."
     },
     {
       "part": "MenuItem",
@@ -4032,9 +3994,9 @@
       "part": "MenuSubContent",
       "prop": "alignOffset",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-475",
-      "why": "Radix's `alignOffset` positions the floating content; the native part takes no placement of it beyond its side."
+      "kind": "decided",
+      "decision": 272,
+      "why": "Decision 272, the owner's ruling of 20 Dec: a native overlay places itself the platform's way (SwiftUI's popover and tooltip, Compose's DropdownMenu, ExposedDropdownMenu and Popup), taking a side at most, so Radix's `alignOffset` is not taken."
     },
     {
       "part": "MenuSubContent",
@@ -4049,9 +4011,9 @@
       "part": "MenuSubContent",
       "prop": "arrowPadding",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-475",
-      "why": "Radix's `arrowPadding` positions the floating content; the native part takes no placement of it beyond its side."
+      "kind": "decided",
+      "decision": 272,
+      "why": "Decision 272, the owner's ruling of 20 Dec: a native overlay places itself the platform's way (SwiftUI's popover and tooltip, Compose's DropdownMenu, ExposedDropdownMenu and Popup), taking a side at most, so Radix's `arrowPadding` is not taken."
     },
     {
       "part": "MenuSubContent",
@@ -4066,9 +4028,9 @@
       "part": "MenuSubContent",
       "prop": "avoidCollisions",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-475",
-      "why": "Radix's `avoidCollisions` positions the floating content; the native part takes no placement of it beyond its side."
+      "kind": "decided",
+      "decision": 272,
+      "why": "Decision 272, the owner's ruling of 20 Dec: a native overlay places itself the platform's way (SwiftUI's popover and tooltip, Compose's DropdownMenu, ExposedDropdownMenu and Popup), taking a side at most, so Radix's `avoidCollisions` is not taken."
     },
     {
       "part": "MenuSubContent",
@@ -4083,9 +4045,9 @@
       "part": "MenuSubContent",
       "prop": "collisionBoundary",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-475",
-      "why": "Radix's `collisionBoundary` positions the floating content; the native part takes no placement of it beyond its side."
+      "kind": "decided",
+      "decision": 272,
+      "why": "Decision 272, the owner's ruling of 20 Dec: a native overlay places itself the platform's way (SwiftUI's popover and tooltip, Compose's DropdownMenu, ExposedDropdownMenu and Popup), taking a side at most, so Radix's `collisionBoundary` is not taken."
     },
     {
       "part": "MenuSubContent",
@@ -4100,9 +4062,9 @@
       "part": "MenuSubContent",
       "prop": "collisionPadding",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-475",
-      "why": "Radix's `collisionPadding` positions the floating content; the native part takes no placement of it beyond its side."
+      "kind": "decided",
+      "decision": 272,
+      "why": "Decision 272, the owner's ruling of 20 Dec: a native overlay places itself the platform's way (SwiftUI's popover and tooltip, Compose's DropdownMenu, ExposedDropdownMenu and Popup), taking a side at most, so Radix's `collisionPadding` is not taken."
     },
     {
       "part": "MenuSubContent",
@@ -4117,9 +4079,9 @@
       "part": "MenuSubContent",
       "prop": "hideWhenDetached",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-475",
-      "why": "Radix's `hideWhenDetached` positions the floating content; the native part takes no placement of it beyond its side."
+      "kind": "decided",
+      "decision": 272,
+      "why": "Decision 272, the owner's ruling of 20 Dec: a native overlay places itself the platform's way (SwiftUI's popover and tooltip, Compose's DropdownMenu, ExposedDropdownMenu and Popup), taking a side at most, so Radix's `hideWhenDetached` is not taken."
     },
     {
       "part": "MenuSubContent",
@@ -4143,9 +4105,9 @@
       "part": "MenuSubContent",
       "prop": "onEscapeKeyDown",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-476",
-      "why": "The native part reports no `onEscapeKeyDown`: Radix's focus and dismissal events on it have no counterpart."
+      "kind": "decided",
+      "decision": 273,
+      "why": "Decision 273, the owner's ruling of 20 Dec: a native overlay's focus and its dismissal are the platform's: it opens and hands focus back the platform's way and tells the caller only that it closed, so Radix's `onEscapeKeyDown` is not reported."
     },
     {
       "part": "MenuSubContent",
@@ -4160,9 +4122,9 @@
       "part": "MenuSubContent",
       "prop": "onFocusOutside",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-476",
-      "why": "The native part reports no `onFocusOutside`: Radix's focus and dismissal events on it have no counterpart."
+      "kind": "decided",
+      "decision": 273,
+      "why": "Decision 273, the owner's ruling of 20 Dec: a native overlay's focus and its dismissal are the platform's: it opens and hands focus back the platform's way and tells the caller only that it closed, so Radix's `onFocusOutside` is not reported."
     },
     {
       "part": "MenuSubContent",
@@ -4177,9 +4139,9 @@
       "part": "MenuSubContent",
       "prop": "onInteractOutside",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-476",
-      "why": "The native part reports no `onInteractOutside`: Radix's focus and dismissal events on it have no counterpart."
+      "kind": "decided",
+      "decision": 273,
+      "why": "Decision 273, the owner's ruling of 20 Dec: a native overlay's focus and its dismissal are the platform's: it opens and hands focus back the platform's way and tells the caller only that it closed, so Radix's `onInteractOutside` is not reported."
     },
     {
       "part": "MenuSubContent",
@@ -4194,9 +4156,9 @@
       "part": "MenuSubContent",
       "prop": "onPointerDownOutside",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-476",
-      "why": "The native part reports no `onPointerDownOutside`: Radix's focus and dismissal events on it have no counterpart."
+      "kind": "decided",
+      "decision": 273,
+      "why": "Decision 273, the owner's ruling of 20 Dec: a native overlay's focus and its dismissal are the platform's: it opens and hands focus back the platform's way and tells the caller only that it closed, so Radix's `onPointerDownOutside` is not reported."
     },
     {
       "part": "MenuSubContent",
@@ -4211,9 +4173,9 @@
       "part": "MenuSubContent",
       "prop": "sideOffset",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-475",
-      "why": "Radix's `sideOffset` positions the floating content; the native part takes no placement of it beyond its side."
+      "kind": "decided",
+      "decision": 272,
+      "why": "Decision 272, the owner's ruling of 20 Dec: a native overlay places itself the platform's way (SwiftUI's popover and tooltip, Compose's DropdownMenu, ExposedDropdownMenu and Popup), taking a side at most, so Radix's `sideOffset` is not taken."
     },
     {
       "part": "MenuSubContent",
@@ -4228,9 +4190,9 @@
       "part": "MenuSubContent",
       "prop": "sticky",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-475",
-      "why": "Radix's `sticky` positions the floating content; the native part takes no placement of it beyond its side."
+      "kind": "decided",
+      "decision": 272,
+      "why": "Decision 272, the owner's ruling of 20 Dec: a native overlay places itself the platform's way (SwiftUI's popover and tooltip, Compose's DropdownMenu, ExposedDropdownMenu and Popup), taking a side at most, so Radix's `sticky` is not taken."
     },
     {
       "part": "MenuSubContent",
@@ -4245,9 +4207,9 @@
       "part": "MenuSubContent",
       "prop": "updatePositionStrategy",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-475",
-      "why": "Radix's `updatePositionStrategy` positions the floating content; the native part takes no placement of it beyond its side."
+      "kind": "decided",
+      "decision": 272,
+      "why": "Decision 272, the owner's ruling of 20 Dec: a native overlay places itself the platform's way (SwiftUI's popover and tooltip, Compose's DropdownMenu, ExposedDropdownMenu and Popup), taking a side at most, so Radix's `updatePositionStrategy` is not taken."
     },
     {
       "part": "MenuSubTrigger",
@@ -4354,14 +4316,6 @@
       "kind": "idiom",
       "alias": "selectedValues",
       "why": "Compose's `selectedValues` is the choice, with onValueChange."
-    },
-    {
-      "part": "Navbar",
-      "prop": "navigationLabel",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-472",
-      "why": "Neither native names its navigation slot: there is no landmark to name."
     },
     {
       "part": "Navbar",
@@ -4534,14 +4488,6 @@
     },
     {
       "part": "POIDetailPanel",
-      "prop": "actionsLabel",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-472",
-      "why": "Neither native names the row of actions as a group: each action is read on its own as the row scrolls."
-    },
-    {
-      "part": "POIDetailPanel",
       "prop": "mediaControlsLabel",
       "platform": "android",
       "kind": "gap",
@@ -4673,9 +4619,9 @@
       "part": "Pagination",
       "prop": "aria-label",
       "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-472",
-      "why": "Each native's KozmosPagination names no group: React declares `aria-label` and names its navigation landmark \"pagination\" by default."
+      "kind": "idiom",
+      "alias": "label",
+      "why": "Decision 271, the owner's ruling of 20 Dec: each native's KozmosPagination takes React's `aria-label` as `label`, which names its navigation, \"pagination\" by default: one container that holds its children, as React's names its landmark."
     },
     {
       "part": "PaginationLink",
@@ -4869,129 +4815,129 @@
       "part": "PopoverContent",
       "prop": "align",
       "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-475",
-      "why": "Radix's `align` positions the floating content; the native part takes no placement of it beyond its side."
+      "kind": "decided",
+      "decision": 272,
+      "why": "Decision 272, the owner's ruling of 20 Dec: a native overlay places itself the platform's way (SwiftUI's popover and tooltip, Compose's DropdownMenu, ExposedDropdownMenu and Popup), taking a side at most, so Radix's `align` is not taken."
     },
     {
       "part": "PopoverContent",
       "prop": "alignOffset",
       "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-475",
-      "why": "Radix's `alignOffset` positions the floating content; the native part takes no placement of it beyond its side."
+      "kind": "decided",
+      "decision": 272,
+      "why": "Decision 272, the owner's ruling of 20 Dec: a native overlay places itself the platform's way (SwiftUI's popover and tooltip, Compose's DropdownMenu, ExposedDropdownMenu and Popup), taking a side at most, so Radix's `alignOffset` is not taken."
     },
     {
       "part": "PopoverContent",
       "prop": "arrowPadding",
       "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-475",
-      "why": "Radix's `arrowPadding` positions the floating content; the native part takes no placement of it beyond its side."
+      "kind": "decided",
+      "decision": 272,
+      "why": "Decision 272, the owner's ruling of 20 Dec: a native overlay places itself the platform's way (SwiftUI's popover and tooltip, Compose's DropdownMenu, ExposedDropdownMenu and Popup), taking a side at most, so Radix's `arrowPadding` is not taken."
     },
     {
       "part": "PopoverContent",
       "prop": "avoidCollisions",
       "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-475",
-      "why": "Radix's `avoidCollisions` positions the floating content; the native part takes no placement of it beyond its side."
+      "kind": "decided",
+      "decision": 272,
+      "why": "Decision 272, the owner's ruling of 20 Dec: a native overlay places itself the platform's way (SwiftUI's popover and tooltip, Compose's DropdownMenu, ExposedDropdownMenu and Popup), taking a side at most, so Radix's `avoidCollisions` is not taken."
     },
     {
       "part": "PopoverContent",
       "prop": "collisionBoundary",
       "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-475",
-      "why": "Radix's `collisionBoundary` positions the floating content; the native part takes no placement of it beyond its side."
+      "kind": "decided",
+      "decision": 272,
+      "why": "Decision 272, the owner's ruling of 20 Dec: a native overlay places itself the platform's way (SwiftUI's popover and tooltip, Compose's DropdownMenu, ExposedDropdownMenu and Popup), taking a side at most, so Radix's `collisionBoundary` is not taken."
     },
     {
       "part": "PopoverContent",
       "prop": "collisionPadding",
       "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-475",
-      "why": "Radix's `collisionPadding` positions the floating content; the native part takes no placement of it beyond its side."
+      "kind": "decided",
+      "decision": 272,
+      "why": "Decision 272, the owner's ruling of 20 Dec: a native overlay places itself the platform's way (SwiftUI's popover and tooltip, Compose's DropdownMenu, ExposedDropdownMenu and Popup), taking a side at most, so Radix's `collisionPadding` is not taken."
     },
     {
       "part": "PopoverContent",
       "prop": "hideWhenDetached",
       "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-475",
-      "why": "Radix's `hideWhenDetached` positions the floating content; the native part takes no placement of it beyond its side."
+      "kind": "decided",
+      "decision": 272,
+      "why": "Decision 272, the owner's ruling of 20 Dec: a native overlay places itself the platform's way (SwiftUI's popover and tooltip, Compose's DropdownMenu, ExposedDropdownMenu and Popup), taking a side at most, so Radix's `hideWhenDetached` is not taken."
     },
     {
       "part": "PopoverContent",
       "prop": "onCloseAutoFocus",
       "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-476",
-      "why": "The native part reports no `onCloseAutoFocus`: Radix's focus and dismissal events on it have no counterpart."
+      "kind": "decided",
+      "decision": 273,
+      "why": "Decision 273, the owner's ruling of 20 Dec: a native overlay's focus and its dismissal are the platform's: it opens and hands focus back the platform's way and tells the caller only that it closed, so Radix's `onCloseAutoFocus` is not reported. A close the caller must refuse is refused by `dismissible: false`, which both natives' Popover takes."
     },
     {
       "part": "PopoverContent",
       "prop": "onEscapeKeyDown",
       "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-476",
-      "why": "The native part reports no `onEscapeKeyDown`: Radix's focus and dismissal events on it have no counterpart."
+      "kind": "decided",
+      "decision": 273,
+      "why": "Decision 273, the owner's ruling of 20 Dec: a native overlay's focus and its dismissal are the platform's: it opens and hands focus back the platform's way and tells the caller only that it closed, so Radix's `onEscapeKeyDown` is not reported. A close the caller must refuse is refused by `dismissible: false`, which both natives' Popover takes."
     },
     {
       "part": "PopoverContent",
       "prop": "onFocusOutside",
       "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-476",
-      "why": "The native part reports no `onFocusOutside`: Radix's focus and dismissal events on it have no counterpart."
+      "kind": "decided",
+      "decision": 273,
+      "why": "Decision 273, the owner's ruling of 20 Dec: a native overlay's focus and its dismissal are the platform's: it opens and hands focus back the platform's way and tells the caller only that it closed, so Radix's `onFocusOutside` is not reported. A close the caller must refuse is refused by `dismissible: false`, which both natives' Popover takes."
     },
     {
       "part": "PopoverContent",
       "prop": "onInteractOutside",
       "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-476",
-      "why": "The native part reports no `onInteractOutside`: Radix's focus and dismissal events on it have no counterpart."
+      "kind": "decided",
+      "decision": 273,
+      "why": "Decision 273, the owner's ruling of 20 Dec: a native overlay's focus and its dismissal are the platform's: it opens and hands focus back the platform's way and tells the caller only that it closed, so Radix's `onInteractOutside` is not reported. A close the caller must refuse is refused by `dismissible: false`, which both natives' Popover takes."
     },
     {
       "part": "PopoverContent",
       "prop": "onOpenAutoFocus",
       "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-476",
-      "why": "The native part reports no `onOpenAutoFocus`: Radix's focus and dismissal events on it have no counterpart."
+      "kind": "decided",
+      "decision": 273,
+      "why": "Decision 273, the owner's ruling of 20 Dec: a native overlay's focus and its dismissal are the platform's: it opens and hands focus back the platform's way and tells the caller only that it closed, so Radix's `onOpenAutoFocus` is not reported. A close the caller must refuse is refused by `dismissible: false`, which both natives' Popover takes."
     },
     {
       "part": "PopoverContent",
       "prop": "onPointerDownOutside",
       "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-476",
-      "why": "The native part reports no `onPointerDownOutside`: Radix's focus and dismissal events on it have no counterpart."
+      "kind": "decided",
+      "decision": 273,
+      "why": "Decision 273, the owner's ruling of 20 Dec: a native overlay's focus and its dismissal are the platform's: it opens and hands focus back the platform's way and tells the caller only that it closed, so Radix's `onPointerDownOutside` is not reported. A close the caller must refuse is refused by `dismissible: false`, which both natives' Popover takes."
     },
     {
       "part": "PopoverContent",
       "prop": "sideOffset",
       "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-475",
-      "why": "Radix's `sideOffset` positions the floating content; the native part takes no placement of it beyond its side."
+      "kind": "decided",
+      "decision": 272,
+      "why": "Decision 272, the owner's ruling of 20 Dec: a native overlay places itself the platform's way (SwiftUI's popover and tooltip, Compose's DropdownMenu, ExposedDropdownMenu and Popup), taking a side at most, so Radix's `sideOffset` is not taken."
     },
     {
       "part": "PopoverContent",
       "prop": "sticky",
       "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-475",
-      "why": "Radix's `sticky` positions the floating content; the native part takes no placement of it beyond its side."
+      "kind": "decided",
+      "decision": 272,
+      "why": "Decision 272, the owner's ruling of 20 Dec: a native overlay places itself the platform's way (SwiftUI's popover and tooltip, Compose's DropdownMenu, ExposedDropdownMenu and Popup), taking a side at most, so Radix's `sticky` is not taken."
     },
     {
       "part": "PopoverContent",
       "prop": "updatePositionStrategy",
       "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-475",
-      "why": "Radix's `updatePositionStrategy` positions the floating content; the native part takes no placement of it beyond its side."
+      "kind": "decided",
+      "decision": 272,
+      "why": "Decision 272, the owner's ruling of 20 Dec: a native overlay places itself the platform's way (SwiftUI's popover and tooltip, Compose's DropdownMenu, ExposedDropdownMenu and Popup), taking a side at most, so Radix's `updatePositionStrategy` is not taken."
     },
     {
       "part": "Progress",
@@ -5541,9 +5487,9 @@
       "part": "SelectContent",
       "prop": "align",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-475",
-      "why": "Radix's `align` positions the floating content; the native part takes no placement of it beyond its side."
+      "kind": "decided",
+      "decision": 272,
+      "why": "Decision 272, the owner's ruling of 20 Dec: a native overlay places itself the platform's way (SwiftUI's popover and tooltip, Compose's DropdownMenu, ExposedDropdownMenu and Popup), taking a side at most, so Radix's `align` is not taken."
     },
     {
       "part": "SelectContent",
@@ -5558,9 +5504,9 @@
       "part": "SelectContent",
       "prop": "alignOffset",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-475",
-      "why": "Radix's `alignOffset` positions the floating content; the native part takes no placement of it beyond its side."
+      "kind": "decided",
+      "decision": 272,
+      "why": "Decision 272, the owner's ruling of 20 Dec: a native overlay places itself the platform's way (SwiftUI's popover and tooltip, Compose's DropdownMenu, ExposedDropdownMenu and Popup), taking a side at most, so Radix's `alignOffset` is not taken."
     },
     {
       "part": "SelectContent",
@@ -5575,9 +5521,9 @@
       "part": "SelectContent",
       "prop": "arrowPadding",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-475",
-      "why": "Radix's `arrowPadding` positions the floating content; the native part takes no placement of it beyond its side."
+      "kind": "decided",
+      "decision": 272,
+      "why": "Decision 272, the owner's ruling of 20 Dec: a native overlay places itself the platform's way (SwiftUI's popover and tooltip, Compose's DropdownMenu, ExposedDropdownMenu and Popup), taking a side at most, so Radix's `arrowPadding` is not taken."
     },
     {
       "part": "SelectContent",
@@ -5592,9 +5538,9 @@
       "part": "SelectContent",
       "prop": "avoidCollisions",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-475",
-      "why": "Radix's `avoidCollisions` positions the floating content; the native part takes no placement of it beyond its side."
+      "kind": "decided",
+      "decision": 272,
+      "why": "Decision 272, the owner's ruling of 20 Dec: a native overlay places itself the platform's way (SwiftUI's popover and tooltip, Compose's DropdownMenu, ExposedDropdownMenu and Popup), taking a side at most, so Radix's `avoidCollisions` is not taken."
     },
     {
       "part": "SelectContent",
@@ -5609,9 +5555,9 @@
       "part": "SelectContent",
       "prop": "collisionBoundary",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-475",
-      "why": "Radix's `collisionBoundary` positions the floating content; the native part takes no placement of it beyond its side."
+      "kind": "decided",
+      "decision": 272,
+      "why": "Decision 272, the owner's ruling of 20 Dec: a native overlay places itself the platform's way (SwiftUI's popover and tooltip, Compose's DropdownMenu, ExposedDropdownMenu and Popup), taking a side at most, so Radix's `collisionBoundary` is not taken."
     },
     {
       "part": "SelectContent",
@@ -5626,9 +5572,9 @@
       "part": "SelectContent",
       "prop": "collisionPadding",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-475",
-      "why": "Radix's `collisionPadding` positions the floating content; the native part takes no placement of it beyond its side."
+      "kind": "decided",
+      "decision": 272,
+      "why": "Decision 272, the owner's ruling of 20 Dec: a native overlay places itself the platform's way (SwiftUI's popover and tooltip, Compose's DropdownMenu, ExposedDropdownMenu and Popup), taking a side at most, so Radix's `collisionPadding` is not taken."
     },
     {
       "part": "SelectContent",
@@ -5643,9 +5589,9 @@
       "part": "SelectContent",
       "prop": "hideWhenDetached",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-475",
-      "why": "Radix's `hideWhenDetached` positions the floating content; the native part takes no placement of it beyond its side."
+      "kind": "decided",
+      "decision": 272,
+      "why": "Decision 272, the owner's ruling of 20 Dec: a native overlay places itself the platform's way (SwiftUI's popover and tooltip, Compose's DropdownMenu, ExposedDropdownMenu and Popup), taking a side at most, so Radix's `hideWhenDetached` is not taken."
     },
     {
       "part": "SelectContent",
@@ -5660,9 +5606,9 @@
       "part": "SelectContent",
       "prop": "onCloseAutoFocus",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-476",
-      "why": "The native part reports no `onCloseAutoFocus`: Radix's focus and dismissal events on it have no counterpart."
+      "kind": "decided",
+      "decision": 273,
+      "why": "Decision 273, the owner's ruling of 20 Dec: a native overlay's focus and its dismissal are the platform's: it opens and hands focus back the platform's way and tells the caller only that it closed, so Radix's `onCloseAutoFocus` is not reported."
     },
     {
       "part": "SelectContent",
@@ -5677,9 +5623,9 @@
       "part": "SelectContent",
       "prop": "onEscapeKeyDown",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-476",
-      "why": "The native part reports no `onEscapeKeyDown`: Radix's focus and dismissal events on it have no counterpart."
+      "kind": "decided",
+      "decision": 273,
+      "why": "Decision 273, the owner's ruling of 20 Dec: a native overlay's focus and its dismissal are the platform's: it opens and hands focus back the platform's way and tells the caller only that it closed, so Radix's `onEscapeKeyDown` is not reported."
     },
     {
       "part": "SelectContent",
@@ -5694,9 +5640,9 @@
       "part": "SelectContent",
       "prop": "onPointerDownOutside",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-476",
-      "why": "The native part reports no `onPointerDownOutside`: Radix's focus and dismissal events on it have no counterpart."
+      "kind": "decided",
+      "decision": 273,
+      "why": "Decision 273, the owner's ruling of 20 Dec: a native overlay's focus and its dismissal are the platform's: it opens and hands focus back the platform's way and tells the caller only that it closed, so Radix's `onPointerDownOutside` is not reported."
     },
     {
       "part": "SelectContent",
@@ -5711,9 +5657,9 @@
       "part": "SelectContent",
       "prop": "position",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-475",
-      "why": "Radix's `position` positions the floating content; the native part takes no placement of it beyond its side."
+      "kind": "decided",
+      "decision": 272,
+      "why": "Decision 272, the owner's ruling of 20 Dec: a native overlay places itself the platform's way (SwiftUI's popover and tooltip, Compose's DropdownMenu, ExposedDropdownMenu and Popup), taking a side at most, so Radix's `position` is not taken."
     },
     {
       "part": "SelectContent",
@@ -5728,9 +5674,9 @@
       "part": "SelectContent",
       "prop": "side",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-475",
-      "why": "Radix's `side` positions the floating content; the native part takes no placement of it beyond its side."
+      "kind": "decided",
+      "decision": 272,
+      "why": "Decision 272, the owner's ruling of 20 Dec: a native overlay places itself the platform's way (SwiftUI's popover and tooltip, Compose's DropdownMenu, ExposedDropdownMenu and Popup), taking a side at most, so Radix's `side` is not taken."
     },
     {
       "part": "SelectContent",
@@ -5745,9 +5691,9 @@
       "part": "SelectContent",
       "prop": "sideOffset",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-475",
-      "why": "Radix's `sideOffset` positions the floating content; the native part takes no placement of it beyond its side."
+      "kind": "decided",
+      "decision": 272,
+      "why": "Decision 272, the owner's ruling of 20 Dec: a native overlay places itself the platform's way (SwiftUI's popover and tooltip, Compose's DropdownMenu, ExposedDropdownMenu and Popup), taking a side at most, so Radix's `sideOffset` is not taken."
     },
     {
       "part": "SelectContent",
@@ -5762,9 +5708,9 @@
       "part": "SelectContent",
       "prop": "sticky",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-475",
-      "why": "Radix's `sticky` positions the floating content; the native part takes no placement of it beyond its side."
+      "kind": "decided",
+      "decision": 272,
+      "why": "Decision 272, the owner's ruling of 20 Dec: a native overlay places itself the platform's way (SwiftUI's popover and tooltip, Compose's DropdownMenu, ExposedDropdownMenu and Popup), taking a side at most, so Radix's `sticky` is not taken."
     },
     {
       "part": "SelectContent",
@@ -5779,9 +5725,9 @@
       "part": "SelectContent",
       "prop": "updatePositionStrategy",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-475",
-      "why": "Radix's `updatePositionStrategy` positions the floating content; the native part takes no placement of it beyond its side."
+      "kind": "decided",
+      "decision": 272,
+      "why": "Decision 272, the owner's ruling of 20 Dec: a native overlay places itself the platform's way (SwiftUI's popover and tooltip, Compose's DropdownMenu, ExposedDropdownMenu and Popup), taking a side at most, so Radix's `updatePositionStrategy` is not taken."
     },
     {
       "part": "SelectItem",
@@ -5987,7 +5933,7 @@
       "kind": "decided",
       "decision": 264,
       "row": "GAP-456",
-      "why": "Decision 264, the owner's ruling of 19 Dec: layout and type on the natives are the platform's primitives, and placement and sizing are the parent's job. Compose's KozmosStack lines its children up only at the start of the cross axis; SwiftUI's `Stack` takes `alignment: StackAlignment` (start, center, end) and React's `align` more."
+      "why": "Decision 264, the owner's ruling of 19 Dec: layout and type on the natives are the platform's primitives, and placement and sizing are the parent's job. Compose's KozmosStack lines its children up only at the start of the cross axis; SwiftUI's `KozmosStack` takes `alignment: KozmosStackAlignment` (start, center, end) and React's `align` more."
     },
     {
       "part": "Stack",
@@ -6381,15 +6327,6 @@
       "why": "Decision 264, the owner's ruling of 19 Dec: layout and type on the natives are the platform's primitives, and placement and sizing are the parent's job. Compose's KozmosText takes no line limit or ellipsis, where SwiftUI's takes `lineLimit`."
     },
     {
-      "part": "Text",
-      "prop": "weight",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-460",
-      "why": "Compose's KozmosText takes no weight: the style's own, where SwiftUI's takes `weight`.",
-      "uncertain": "Decision 264 names colour and alignment on Text, not weight: built (KozmosText's weight, as SwiftUI's takes), or ruled under it."
-    },
-    {
       "part": "Textarea",
       "prop": "rows",
       "platform": "android",
@@ -6419,7 +6356,7 @@
       "platform": "ios",
       "kind": "gap",
       "row": "GAP-462",
-      "why": "SwiftUI's ThemeManager always keeps the preference, under the one fixed AppStorage key it names, where React keeps it only under a key the product gives."
+      "why": "SwiftUI's KozmosThemeManager always keeps the preference, under the one fixed AppStorage key it names, where React keeps it only under a key the product gives."
     },
     {
       "part": "ThemeProvider",
@@ -6436,7 +6373,7 @@
       "kind": "gap",
       "row": "GAP-462",
       "why": "Neither native ThemeProvider takes the theme from its caller: each keeps its own manager, which its content can set.",
-      "uncertain": "Both natives can switch light, dark and system, but only from inside the provider: SwiftUI through the `ThemeManager` environment object (`selectedTheme`), Compose through `LocalThemeManager.current.setThemeMode`. Neither takes the preference from its caller. components:variant:check records the theme as the platform's (colorScheme, LocalKozmosUseDarkTokens) with no decision number: a decision candidate."
+      "uncertain": "Both natives can switch light, dark and system, but only from inside the provider: SwiftUI through the `KozmosThemeManager` environment object (`selectedTheme`), Compose through `LocalThemeManager.current.setThemeMode`. Neither takes the preference from its caller. components:variant:check records the theme as the platform's (colorScheme, LocalKozmosUseDarkTokens) with no decision number: a decision candidate."
     },
     {
       "part": "ThemeProvider",
@@ -6688,14 +6625,6 @@
     },
     {
       "part": "ToastProvider",
-      "prop": "label",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-472",
-      "why": "Compose's KozmosToaster gives the toasts' region no name: React's ToastProvider names it \"Notification\" for each toast's announcement."
-    },
-    {
-      "part": "ToastProvider",
       "prop": "swipeDirection",
       "platform": "android",
       "kind": "gap",
@@ -6720,14 +6649,6 @@
       "why": "Decision 263, the owner's ruling of 19 Dec: on the natives this is the platform's own behaviour. The keys that move focus to the toasts, F8 on the web: a hardware-keyboard behaviour (Toaster's `hotkey`)."
     },
     {
-      "part": "ToastViewport",
-      "prop": "label",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-472",
-      "why": "Compose's KozmosToaster gives the toasts' region no name: React's ToastViewport names its landmark \"Notifications ({hotkey})\"."
-    },
-    {
       "part": "Toaster",
       "prop": "closeVisible",
       "platform": "android",
@@ -6743,14 +6664,6 @@
       "decision": 263,
       "row": "GAP-477",
       "why": "Decision 263, the owner's ruling of 19 Dec: on the natives this is the platform's own behaviour. The keys that move focus to the toasts, F8 on the web; Compose's Toaster has none."
-    },
-    {
-      "part": "Toaster",
-      "prop": "label",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-472",
-      "why": "Compose's KozmosToaster gives the toasts' region no name."
     },
     {
       "part": "Toaster",
@@ -6863,17 +6776,17 @@
       "part": "TooltipContent",
       "prop": "align",
       "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-475",
-      "why": "Radix's `align` positions the floating content; the native part takes no placement of it beyond its side."
+      "kind": "decided",
+      "decision": 272,
+      "why": "Decision 272, the owner's ruling of 20 Dec: a native overlay places itself the platform's way (SwiftUI's popover and tooltip, Compose's DropdownMenu, ExposedDropdownMenu and Popup), taking a side at most, so Radix's `align` is not taken."
     },
     {
       "part": "TooltipContent",
       "prop": "alignOffset",
       "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-475",
-      "why": "Radix's `alignOffset` positions the floating content; the native part takes no placement of it beyond its side."
+      "kind": "decided",
+      "decision": 272,
+      "why": "Decision 272, the owner's ruling of 20 Dec: a native overlay places itself the platform's way (SwiftUI's popover and tooltip, Compose's DropdownMenu, ExposedDropdownMenu and Popup), taking a side at most, so Radix's `alignOffset` is not taken."
     },
     {
       "part": "TooltipContent",
@@ -6888,81 +6801,81 @@
       "part": "TooltipContent",
       "prop": "arrowPadding",
       "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-475",
-      "why": "Radix's `arrowPadding` positions the floating content; the native part takes no placement of it beyond its side."
+      "kind": "decided",
+      "decision": 272,
+      "why": "Decision 272, the owner's ruling of 20 Dec: a native overlay places itself the platform's way (SwiftUI's popover and tooltip, Compose's DropdownMenu, ExposedDropdownMenu and Popup), taking a side at most, so Radix's `arrowPadding` is not taken."
     },
     {
       "part": "TooltipContent",
       "prop": "avoidCollisions",
       "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-475",
-      "why": "Radix's `avoidCollisions` positions the floating content; the native part takes no placement of it beyond its side."
+      "kind": "decided",
+      "decision": 272,
+      "why": "Decision 272, the owner's ruling of 20 Dec: a native overlay places itself the platform's way (SwiftUI's popover and tooltip, Compose's DropdownMenu, ExposedDropdownMenu and Popup), taking a side at most, so Radix's `avoidCollisions` is not taken."
     },
     {
       "part": "TooltipContent",
       "prop": "collisionBoundary",
       "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-475",
-      "why": "Radix's `collisionBoundary` positions the floating content; the native part takes no placement of it beyond its side."
+      "kind": "decided",
+      "decision": 272,
+      "why": "Decision 272, the owner's ruling of 20 Dec: a native overlay places itself the platform's way (SwiftUI's popover and tooltip, Compose's DropdownMenu, ExposedDropdownMenu and Popup), taking a side at most, so Radix's `collisionBoundary` is not taken."
     },
     {
       "part": "TooltipContent",
       "prop": "collisionPadding",
       "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-475",
-      "why": "Radix's `collisionPadding` positions the floating content; the native part takes no placement of it beyond its side."
+      "kind": "decided",
+      "decision": 272,
+      "why": "Decision 272, the owner's ruling of 20 Dec: a native overlay places itself the platform's way (SwiftUI's popover and tooltip, Compose's DropdownMenu, ExposedDropdownMenu and Popup), taking a side at most, so Radix's `collisionPadding` is not taken."
     },
     {
       "part": "TooltipContent",
       "prop": "hideWhenDetached",
       "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-475",
-      "why": "Radix's `hideWhenDetached` positions the floating content; the native part takes no placement of it beyond its side."
+      "kind": "decided",
+      "decision": 272,
+      "why": "Decision 272, the owner's ruling of 20 Dec: a native overlay places itself the platform's way (SwiftUI's popover and tooltip, Compose's DropdownMenu, ExposedDropdownMenu and Popup), taking a side at most, so Radix's `hideWhenDetached` is not taken."
     },
     {
       "part": "TooltipContent",
       "prop": "onEscapeKeyDown",
       "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-476",
-      "why": "The native part reports no `onEscapeKeyDown`: Radix's focus and dismissal events on it have no counterpart."
+      "kind": "decided",
+      "decision": 273,
+      "why": "Decision 273, the owner's ruling of 20 Dec: a native overlay's focus and its dismissal are the platform's: it opens and hands focus back the platform's way and tells the caller only that it closed, so Radix's `onEscapeKeyDown` is not reported."
     },
     {
       "part": "TooltipContent",
       "prop": "onPointerDownOutside",
       "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-476",
-      "why": "The native part reports no `onPointerDownOutside`: Radix's focus and dismissal events on it have no counterpart."
+      "kind": "decided",
+      "decision": 273,
+      "why": "Decision 273, the owner's ruling of 20 Dec: a native overlay's focus and its dismissal are the platform's: it opens and hands focus back the platform's way and tells the caller only that it closed, so Radix's `onPointerDownOutside` is not reported."
     },
     {
       "part": "TooltipContent",
       "prop": "sideOffset",
       "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-475",
-      "why": "Radix's `sideOffset` positions the floating content; the native part takes no placement of it beyond its side."
+      "kind": "decided",
+      "decision": 272,
+      "why": "Decision 272, the owner's ruling of 20 Dec: a native overlay places itself the platform's way (SwiftUI's popover and tooltip, Compose's DropdownMenu, ExposedDropdownMenu and Popup), taking a side at most, so Radix's `sideOffset` is not taken."
     },
     {
       "part": "TooltipContent",
       "prop": "sticky",
       "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-475",
-      "why": "Radix's `sticky` positions the floating content; the native part takes no placement of it beyond its side."
+      "kind": "decided",
+      "decision": 272,
+      "why": "Decision 272, the owner's ruling of 20 Dec: a native overlay places itself the platform's way (SwiftUI's popover and tooltip, Compose's DropdownMenu, ExposedDropdownMenu and Popup), taking a side at most, so Radix's `sticky` is not taken."
     },
     {
       "part": "TooltipContent",
       "prop": "updatePositionStrategy",
       "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-475",
-      "why": "Radix's `updatePositionStrategy` positions the floating content; the native part takes no placement of it beyond its side."
+      "kind": "decided",
+      "decision": 272,
+      "why": "Decision 272, the owner's ruling of 20 Dec: a native overlay places itself the platform's way (SwiftUI's popover and tooltip, Compose's DropdownMenu, ExposedDropdownMenu and Popup), taking a side at most, so Radix's `updatePositionStrategy` is not taken."
     },
     {
       "part": "TooltipProvider",
@@ -7052,9 +6965,9 @@
       "part": "Tree",
       "prop": "ariaLabel",
       "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-472",
-      "why": "Neither native tree has a name for VoiceOver or TalkBack, React's \"Tree\" by default."
+      "kind": "idiom",
+      "alias": "label",
+      "why": "Decision 271, the owner's ruling of 20 Dec: each native's KozmosTree takes React's `ariaLabel` as `label`, which names the tree, \"Tree\" by default: one container that holds its children, as React's names its landmark."
     },
     {
       "part": "Tree",

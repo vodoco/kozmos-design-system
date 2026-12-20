@@ -41,6 +41,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.collapse
 import androidx.compose.ui.semantics.expand
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -150,10 +151,15 @@ fun KozmosAccordionTrigger(
     // the collapse while open, as the trigger's state, in the visitor's own
     // language. Disabled or loading it offers neither: `enabled` says it is
     // disabled, and loading says so in the product's words.
+    // A heading too, as React's trigger sits in an h3 (decision 270): a
+    // TalkBack reader moving by headings finds each section. Compose's
+    // heading has no rank, so React's `headingLevel` has nothing to set
+    // (decision 263).
     val trigger = Modifier
         .fillMaxWidth()
         .clickable(enabled = !inert, role = Role.Button, onClick = toggle)
         .semantics {
+            heading()
             if (loading) stateDescription = loadingLabel
             if (inert) return@semantics
             if (isExpanded) {

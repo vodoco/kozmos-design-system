@@ -10,7 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-enum class StackDirection {
+enum class KozmosStackDirection {
     Horizontal,
     Vertical
 }
@@ -18,22 +18,28 @@ enum class StackDirection {
 @Composable
 fun KozmosStack(
     modifier: Modifier = Modifier,
-    direction: StackDirection = StackDirection.Vertical,
+    direction: KozmosStackDirection = KozmosStackDirection.Vertical,
     spacing: Dp = com.kozmos.tokens.KozmosDimensions.primitivesLayoutSpacing100,
     content: @Composable () -> Unit
 ) {
     val arrangement = Arrangement.spacedBy(spacing)
     
     when (direction) {
-        StackDirection.Horizontal -> {
+        KozmosStackDirection.Horizontal -> {
             Row(modifier = modifier, horizontalArrangement = arrangement) {
                 content()
             }
         }
-        StackDirection.Vertical -> {
+        KozmosStackDirection.Vertical -> {
             Column(modifier = modifier, verticalArrangement = arrangement) {
                 content()
             }
         }
     }
 }
+
+// The names before decision 274 (the owner's ruling of 20 Dec 2026): every
+// public type takes the Kozmos prefix. Kept for one minor release.
+
+@Deprecated("Renamed KozmosStackDirection (decision 274)", ReplaceWith("KozmosStackDirection"))
+typealias StackDirection = KozmosStackDirection

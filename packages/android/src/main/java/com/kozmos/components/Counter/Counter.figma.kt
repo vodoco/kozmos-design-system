@@ -12,17 +12,17 @@ class KozmosCounterConnect {
     val text: String = "12"
 
     @FigmaProperty(FigmaType.Enum, "Tone")
-    val tone: CounterTone = Figma.mapping(
-        "Neutral" to CounterTone.Neutral,
-        "Brand" to CounterTone.Brand,
-        "Destructive" to CounterTone.Destructive,
-        "Inverse" to CounterTone.Inverse
+    val tone: KozmosCounterTone = Figma.mapping(
+        "Neutral" to KozmosCounterTone.Neutral,
+        "Brand" to KozmosCounterTone.Brand,
+        "Destructive" to KozmosCounterTone.Destructive,
+        "Inverse" to KozmosCounterTone.Inverse
     )
 
     @FigmaProperty(FigmaType.Enum, "Size")
-    val size: CounterSize = Figma.mapping(
-        "Default" to CounterSize.Default,
-        "Small" to CounterSize.Sm
+    val size: KozmosCounterSize = Figma.mapping(
+        "Default" to KozmosCounterSize.Default,
+        "Small" to KozmosCounterSize.Sm
     )
 
     @Composable

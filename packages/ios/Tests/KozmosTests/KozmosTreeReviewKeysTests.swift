@@ -8,11 +8,11 @@ import XCTest
 /// selection; a page is the rows that fit, less one.
 final class KozmosTreeReviewKeysTests: XCTestCase {
     private static let nodes = [
-        Node(id: "level", value: "Level 1", children: [
-            Node(id: "cafe", value: "Café"),
-            Node(id: "help", value: "Help desk"),
+        KozmosTreeNode(id: "level", value: "Level 1", children: [
+            KozmosTreeNode(id: "cafe", value: "Café"),
+            KozmosTreeNode(id: "help", value: "Help desk"),
         ]),
-        Node(id: "car-park", value: "Car park"),
+        KozmosTreeNode(id: "car-park", value: "Car park"),
     ]
 
     private func close(_ mode: KozmosTreeSelectionMode, selected: Set<String>) throws -> [Set<String>] {
@@ -62,7 +62,7 @@ final class KozmosTreeReviewKeysTests: XCTestCase {
     @MainActor func testThePageCountsTheRowAsDrawn() {
         for density in [KozmosTreeDensity.default, .compact] {
             for divided in [false, true] {
-                let row = KozmosTreeDividedRow(node: Node(value: "Help desk"), depth: 0, isParent: false, open: false,
+                let row = KozmosTreeDividedRow(node: KozmosTreeNode(value: "Help desk"), depth: 0, isParent: false, open: false,
                                                density: density, bleed: 0, divided: divided) {}
                 let height = UIHostingController(rootView: row).sizeThatFits(in: CGSize(width: 320, height: 1000)).height
                 XCTAssertEqual(height, density.rowHeight + (divided ? 1 : 0), accuracy: 0.5, "\(density), divided \(divided)")

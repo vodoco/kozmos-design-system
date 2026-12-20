@@ -15,6 +15,6 @@ class KozmosMapOverlayConnect {
     // modifiers, recorded as intentional in the variant analyzer.
     @Composable
     fun ComponentExample() {
-        KozmosMapOverlay(position = OverlayPosition.TOP_LEFT) {}
+        KozmosMapOverlay(position = KozmosOverlayPosition.TOP_LEFT) {}
     }
 }
