@@ -38,6 +38,8 @@ private struct InteractionFixture: View {
     @State private var bottomSelection = 0
     @State private var radioChoice = "lift"
     @State private var checkboxOn = false
+    /// "notice-targets": whether the notice's detail is open.
+    @State private var noticeOpen = false
     @State private var bareCheckboxOn = false
     @State private var switchOn = false
     @State private var bareSwitchOn = false
@@ -838,6 +840,16 @@ private struct InteractionFixture: View {
             if scenario == "gallery-replace" {
                 Button("Replace the photos") { replaced = true }
             }
+        case "notice-targets":
+            // Decision 243: More and the close are drawn small on the
+            // summary's first line; each takes a 44 target round it.
+            KozmosNotice(
+                "This status is out of date.",
+                detail: "It was last updated three hours ago.",
+                isExpanded: Binding(get: { noticeOpen }, set: { noticeOpen = $0; events.append($0 ? "open" : "close") }),
+                onDismiss: { events.append("dismiss") }
+            )
+            .frame(width: 340)
         case "tag-remove":
             KozmosTag("Vegan") { events.append("remove") }
         case "tag-remove-localized":

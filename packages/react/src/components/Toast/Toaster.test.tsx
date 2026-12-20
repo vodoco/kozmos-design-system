@@ -330,6 +330,33 @@ describe("toast() and Toaster", () => {
     }
   });
 
+  it("gives a toast replaced by id its own time: the old toast's timer goes with it (GAP-336)", async () => {
+    vi.useFakeTimers();
+    try {
+      render(
+        <ThemeProvider theme="light">
+          <Toaster />
+        </ThemeProvider>,
+      );
+      show("Saving…", { id: "save", duration: 1000 });
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(600);
+      });
+      show("Saved", { id: "save", duration: 5000 });
+      // Past the old toast's 1000: the replacement's 5000 still runs.
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(600);
+      });
+      expect(screen.getByText("Saved")).toBeInTheDocument();
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(5000);
+      });
+      expect(screen.queryByText("Saved")).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("replaces a toast with the same id in its place in the queue, and says it again", async () => {
     render(
       <ThemeProvider theme="light">

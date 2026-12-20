@@ -2581,15 +2581,17 @@ test.describe("design-system gaps, measured", () => {
     }
   });
 
-  test("GAP-91: the map shell's boxes cut the shadows of what they hold", async ({
+  test("GAP-91 is fixed: the map shell keeps the shadows in its boxes whole", async ({
     page,
   }) => {
     // AdaptiveMapShell holds its top bar and its controls in boxes that
-    // scroll, each the size of what it holds, so what that casts past the
-    // box is cut at its edge. MapOverlay's stack is padded by the shadows'
-    // reach now (GAP-72); the shell's boxes are not. Read in the venue
-    // explorer: each box's first part with a shadow, the room round it in
-    // the box, and how far its shadow reaches. A fix gives it the room.
+    // scroll, and each was the size of what it held, so what that cast past
+    // the box was cut at its edge. Fixed in the design system on 2026-12-20
+    // (its GAP-334): each box scrolls only while what it holds overflows it,
+    // so until then it clips nothing. Read in the venue explorer, where both
+    // fit: each box's first part with a shadow, how far its shadow reaches,
+    // and the room every box from it out to the shell's leaves round it
+    // where that box clips. No side may be short of it.
     await page.goto("/examples/venue-explorer");
     await hydrated(page);
     const app = page.getByRole("region", { name: "Venue explorer example" });
@@ -2601,11 +2603,12 @@ test.describe("design-system gaps, measured", () => {
       ["controls", app.getByRole("group", { name: "Floor", exact: true })],
     ] as const) {
       const fit = await inside.evaluate((start) => {
-        // The shell's box: the nearest ancestor that scrolls.
-        let box = start.parentElement;
-        while (box && getComputedStyle(box).overflowY !== "auto")
-          box = box.parentElement;
-        if (!box) return null;
+        // The shell's box: the one it places this part in, a child of the
+        // shell's root.
+        const shell = start.closest("[data-map-status]");
+        let box: Element | null = start;
+        while (box && box.parentElement !== shell) box = box.parentElement;
+        if (!shell || !box) return null;
         const layers = (node: Element) => {
           const shadow = getComputedStyle(node).boxShadow;
           if (shadow === "none") return [];
@@ -2633,24 +2636,31 @@ test.describe("design-system gaps, measured", () => {
           reach.bottom = Math.max(reach.bottom, blur + spread + y);
           reach.left = Math.max(reach.left, blur + spread - x);
         }
-        const own = box.getBoundingClientRect();
         const at = caster.getBoundingClientRect();
-        const room = {
-          top: at.top - own.top,
-          right: own.right - at.right,
-          bottom: own.bottom - at.bottom,
-          left: at.left - own.left,
-        };
-        return {
-          cut: (["top", "right", "bottom", "left"] as const).filter(
-            (side) => room[side] + 0.5 < reach[side],
-          ),
-        };
+        const cut = new Set<string>();
+        for (
+          let clip = caster.parentElement;
+          clip && clip !== box.parentElement;
+          clip = clip.parentElement
+        ) {
+          const style = getComputedStyle(clip);
+          if (style.overflowX === "visible" && style.overflowY === "visible")
+            continue;
+          const own = clip.getBoundingClientRect();
+          const room = {
+            top: at.top - own.top,
+            right: own.right - at.right,
+            bottom: own.bottom - at.bottom,
+            left: at.left - own.left,
+          };
+          for (const side of ["top", "right", "bottom", "left"] as const)
+            if (room[side] + 0.5 < reach[side]) cut.add(side);
+        }
+        return { cut: [...cut] };
       });
       expect(fit, `the ${name} box holds a part with a shadow`).not.toBeNull();
-      // The defect: on some side the box leaves less room than the shadow
-      // reaches, so it is cut there.
-      expect(fit?.cut.length, `the ${name} box cuts it`).toBeGreaterThan(0);
+      // On every side the boxes leave the room the shadow reaches.
+      expect(fit?.cut, `the ${name} box cuts it`).toEqual([]);
     }
   });
 

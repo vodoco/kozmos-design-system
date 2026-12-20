@@ -629,6 +629,25 @@ describe("KozmosToaster and toast() draw what React's draw", () => {
     expect(dismissed).toEqual(["one", "one"]);
   });
 
+  it(
+    "a toast replaced by id runs its own time, not the old toast's (GAP-336)",
+    async () => {
+      const seen = await inBothToasters({}, [
+        (show) => show("Saving", { id: "save", duration: 1000 }),
+        () => pass(500),
+        (show) => show("Saved", { id: "save", duration: 5000 }),
+        // Past the old toast's 1000: the replacement still shows.
+        () => pass(900),
+      ]);
+      const pages = seen.react as { page: string }[];
+      expect(pages[2].page).toContain("Saved");
+      expect(pages[3].page).toContain("Saved");
+      expect(seen.vue).toEqual(seen.react);
+      // Real time on both sides, past vitest's 5 s on CI's runner.
+    },
+    STEPS_TIMEOUT,
+  );
+
   it("its list takes its classes and style, so a product moves it clear of a panel", async () => {
     const seen = await inBothToasters(
       { className: "kozmos-test", style: { insetInlineEnd: 468 } },

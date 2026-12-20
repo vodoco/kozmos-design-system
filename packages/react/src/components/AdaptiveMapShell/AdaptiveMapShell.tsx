@@ -1,4 +1,5 @@
 import React from "react";
+import { useComposedRefs } from "@radix-ui/react-compose-refs";
 import { MapPopupRegionContext } from "./map-popup-region";
 import {
   MapShellPanelContext,
@@ -37,6 +38,7 @@ import {
   type PanelDragKind,
 } from "./panel-detents";
 import { DensityScope } from "../../theme/DensityScope";
+import { useScrollsMark } from "../../hooks/useScrollsMark";
 
 /** Marks the row the sheet's smallest detent rests on: spread onto that element. */
 export const panelPeekAnchorProps = { "data-kozmos-peek-anchor": "" } as const;
@@ -563,6 +565,12 @@ const AdaptiveMapShell = React.forwardRef<
     const safeArea = React.useRef<HTMLDivElement>(null);
     const bar = React.useRef<HTMLDivElement>(null);
     const buttons = React.useRef<HTMLDivElement>(null);
+    // The top bar's box and the column's scroll only while what they hold
+    // overflows them (GAP-334, .kozmos-map-shell-room).
+    const barScrolls = useScrollsMark<HTMLDivElement>();
+    const buttonsScroll = useScrollsMark<HTMLDivElement>();
+    const barBox = useComposedRefs(bar, barScrolls);
+    const buttonsBox = useComposedRefs(buttons, buttonsScroll);
     const bottomControls = React.useRef<HTMLDivElement>(null);
     const bottomStart = React.useRef<HTMLDivElement>(null);
     const bottomEnd = React.useRef<HTMLDivElement>(null);
@@ -1537,11 +1545,15 @@ const AdaptiveMapShell = React.forwardRef<
             <div role="alert" aria-live="assertive">
               {showsMapStatus && mapStatus === "error" && mapStatusBox}
             </div>
+            {/* The top bar and the controls column are each a box exactly
+                where the shell places it, and a scroll box only while what
+                it holds overflows it: until then the shadows in it are whole
+                (GAP-334, .kozmos-map-shell-room). */}
             {topBar && (
               <div
-                ref={bar}
+                ref={barBox}
                 hidden={unavailable}
-                className="absolute z-30 overflow-auto"
+                className="kozmos-map-shell-room absolute z-30"
                 style={{
                   left: barBounds.x,
                   top: barBounds.y,
@@ -1578,11 +1590,11 @@ const AdaptiveMapShell = React.forwardRef<
             )}
             {controls && (
               <div
-                ref={buttons}
+                ref={buttonsBox}
                 role="region"
                 aria-label={controlsLabel}
                 hidden={unavailable || controlsOutOfRoom}
-                className="absolute z-30 overflow-auto"
+                className="kozmos-map-shell-room absolute z-30"
                 style={{
                   left: controlsOnLeft ? available.x + gap : undefined,
                   right: controlsOnLeft
