@@ -214,9 +214,12 @@
      text); the text 48 in from both edges, clear of the swatch and of the
      open button; the value in mono capitals, in the field and in the panel's
      HEX. The swatch sits in a label of its own (GAP-523), which holds it
-     there and, on touch, its target. */
+     there and, on touch, its target; the open button 4 from the inline end. */
   .kozmos-color-picker-swatch-label {
     @apply absolute start-2 z-10 flex;
+  }
+  .kozmos-color-picker-toggle {
+    @apply absolute end-1;
   }
   .kozmos-color-picker-swatch {
     @apply h-8 w-8 cursor-pointer rounded-control border border-input bg-transparent p-0 ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50;
