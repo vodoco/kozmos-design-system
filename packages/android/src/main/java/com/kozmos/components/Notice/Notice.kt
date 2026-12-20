@@ -15,7 +15,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
@@ -175,24 +174,35 @@ internal const val KozmosNoticeFillAlpha = 0.05f
 internal const val KozmosNoticeDismissTag = "kozmos-notice-dismiss"
 
 /**
- * The close's target (decision 243): Android's 48, as More's
- * `minimumInteractiveComponentSize`, round its 16 ×.
+ * The target of More and of the close (decision 243): Android's 48, the
+ * size `minimumInteractiveComponentSize` gives, round what each draws.
  */
-internal val KozmosNoticeDismissTarget = 48.dp
+internal val KozmosNoticeTarget = 48.dp
 
 /**
- * Lays its node out at [drawn] square, the × it draws, and measures what
- * follows in the chain, the target, at [target] square, centred over the
- * room it gives up: the row is laid out as it is round the ×, and the
- * target takes a press across all of its size (MultiSelect's
- * `reachingPastTheRow`, both ways).
+ * Lays its node out at what it draws, its own size, and measures what
+ * follows in the chain, the target, at least [target] each way, centred
+ * over the room it gives up: the row is laid out as it is round the × or
+ * "More", and the target takes a press across all of its size (MultiSelect's
+ * `reachingPastTheRow`, both ways). The drawn size is read as intrinsics,
+ * within the row's constraints, so a target never grows the row; it only
+ * reaches past it, as React's `::after` does. [holdsEnd] holds the target to
+ * the node's own end instead of centring it across, so it takes what it
+ * lacks towards the start: More's, so it meets the close's target at More's
+ * end and never reaches under it.
  */
-private fun Modifier.targetHeldTo(drawn: Dp, target: Dp): Modifier = layout { measurable, _ ->
-    val size = drawn.roundToPx()
+private fun Modifier.targetReaching(target: Dp, holdsEnd: Boolean = false): Modifier = layout { measurable, constraints ->
     val reach = target.roundToPx()
-    val placeable = measurable.measure(Constraints.fixed(reach, reach))
-    layout(size, size) {
-        placeable.placeRelative((size - reach) / 2, (size - reach) / 2)
+    val width = measurable.maxIntrinsicWidth(constraints.maxHeight)
+        .coerceIn(constraints.minWidth, constraints.maxWidth)
+    val height = measurable.minIntrinsicHeight(width)
+        .coerceIn(constraints.minHeight, constraints.maxHeight)
+    val targetWidth = maxOf(width, reach)
+    val targetHeight = maxOf(height, reach)
+    val placeable = measurable.measure(Constraints.fixed(targetWidth, targetHeight))
+    layout(width, height) {
+        val x = if (holdsEnd) width - targetWidth else (width - targetWidth) / 2
+        placeable.placeRelative(x, (height - targetHeight) / 2)
     }
 }
 
@@ -378,24 +388,41 @@ fun KozmosNotice(
                     )
                 }
                 if (hasDetail && collapsible) {
-                    Row(
+                    // React's More: its 12-on-16 words and chevron, 4 in from
+                    // the start (`px-1`, its `-mr-1` taking the end's 4 back),
+                    // centred on the summary's first line as the mark is. Its
+                    // box is one summary line tall, held by an empty line of
+                    // the summary's style, so it never makes the row taller
+                    // whatever the fonts measure; the 48 target reaches past
+                    // the row instead of growing it. With a close after it,
+                    // the target ends at More's end, where the close's 48
+                    // begins, 16 before its ×, across the gap.
+                    Box(
                         Modifier
-                            .minimumInteractiveComponentSize()
+                            .targetReaching(KozmosNoticeTarget, holdsEnd = onDismiss != null)
                             .clickable(role = Role.Button, onClickLabel = expandLabel, onClick = toggle)
                             .semantics(mergeDescendants = true) {
                                 stateDescription = if (open) expandedStateLabel else collapsedStateLabel
                                 if (open) collapse { toggle(); true } else expand { toggle(); true }
                             },
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing50)
+                        // At the target's end when it is held there, so what
+                        // More draws stays where More is laid out.
+                        contentAlignment = if (onDismiss != null) Alignment.CenterEnd else Alignment.Center
                     ) {
-                        Text(expandLabel, style = caption.copy(fontWeight = FontWeight.SemiBold))
-                        Icon(
-                            resolveIconVector("chevron-down"),
-                            contentDescription = null,
-                            tint = ink,
-                            modifier = Modifier.size(NoticeChevronSize).rotate(if (open) 180f else 0f)
-                        )
+                        Text("", style = body.copy(fontWeight = FontWeight.SemiBold), modifier = Modifier.clearAndSetSemantics {})
+                        Row(
+                            Modifier.padding(start = KozmosDimensions.primitivesLayoutSpacing50),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing50)
+                        ) {
+                            Text(expandLabel, style = caption.copy(fontWeight = FontWeight.SemiBold))
+                            Icon(
+                                resolveIconVector("chevron-down"),
+                                contentDescription = null,
+                                tint = ink,
+                                modifier = Modifier.size(NoticeChevronSize).rotate(if (open) 180f else 0f)
+                            )
+                        }
                     }
                 }
                 if (onDismiss != null) {
@@ -405,7 +432,7 @@ fun KozmosNotice(
                         Modifier
                             .padding(start = markGap)
                             .then(if (iconAlign == KozmosNoticeIconAlign.Start) Modifier.padding(top = KozmosDimensions.primitivesLayoutSpacing25) else Modifier)
-                            .targetHeldTo(markSize, KozmosNoticeDismissTarget)
+                            .targetReaching(KozmosNoticeTarget)
                             .clickable(role = Role.Button, onClick = onDismiss)
                             .semantics {
                                 contentDescription = dismissLabel

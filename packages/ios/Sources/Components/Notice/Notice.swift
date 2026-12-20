@@ -149,6 +149,36 @@ struct KozmosNoticeAnnouncement: Equatable {
     let queued: Bool
 }
 
+/// A target round what a small control draws (decision 243), as its content
+/// shape, so it takes presses past the row without moving anything: at least
+/// `side` tall, centred on the drawing top to bottom, and across, `left` and
+/// `right` past it, in the drawing's own space, which runs left to right in
+/// either direction. A side left nil takes what the drawing lacks of `side`
+/// across, half each when both are.
+struct KozmosNoticeTarget: Shape {
+    var side: CGFloat
+    var left: CGFloat? = nil
+    var right: CGFloat? = nil
+
+    func path(in rect: CGRect) -> Path {
+        Path(frame(round: rect))
+    }
+
+    func frame(round rect: CGRect) -> CGRect {
+        let lacking = max(0, side - rect.width)
+        let pastLeft = left ?? right.map { max(0, lacking - $0) } ?? lacking / 2
+        let pastRight = right ?? left.map { max(0, lacking - $0) } ?? lacking / 2
+        let height = max(rect.height, side)
+        return CGRect(x: rect.minX - pastLeft, y: rect.midY - height / 2,
+                      width: rect.width + pastLeft + pastRight, height: height)
+    }
+
+    /// Placed by the notice for the layout direction already (`moreTarget`
+    /// and `closeTarget`), so drawn as it is in either direction.
+    @available(iOS 17.0, macOS 14.0, *)
+    var layoutDirectionBehavior: LayoutDirectionBehavior { .fixed }
+}
+
 /// A short notice that opens for the long version, React's `Notice`
 /// (GAP-142, GAP-160).
 ///
@@ -199,6 +229,7 @@ public struct KozmosNotice<Action: View>: View {
     private let isExpanded: Binding<Bool>?
     private let action: Action?
     @State private var uncontrolled: Bool
+    @Environment(\.layoutDirection) private var layoutDirection
     @State private var heard: String?
     /// A part's own glyph in place of the tone's mark or a named one, by its
     /// `@kozmos-ds/icons` export: TourStep's pointer, `Cursor02`, a UI glyph
@@ -355,10 +386,33 @@ public struct KozmosNotice<Action: View>: View {
     private static var firstLineInset: CGFloat { KozmosDimensions.primitivesLayoutSpacing50 / 2 }
     /// The mark's column and its gap: the detail and the action start here.
     private static var leadInset: CGFloat { markSize + gap }
-    /// The close's target, 44 square round its 16 ×: it reaches 14 past the
-    /// × on each side without moving anything (decision 243).
-    static var dismissTarget: CGFloat { 44 }
-    private static var dismissOutset: CGFloat { (dismissTarget - markSize) / 2 }
+    /// The least a target is each way, Apple's 44 (decision 243).
+    static var target: CGFloat { 44 }
+    /// From More's box to the ×: the row's spacing and the close's own gap,
+    /// React's `ms-2`.
+    static var dismissGap: CGFloat { gap * 2 }
+
+    /// More's target: 44 tall round its one-line box, and 44 wide where its
+    /// words are narrower. With a close after it, it ends at More's own end
+    /// and takes what it lacks towards the start, so it meets the close's
+    /// target there and never overlaps it.
+    static func moreTarget(beforeClose: Bool, _ direction: LayoutDirection) -> KozmosNoticeTarget {
+        guard beforeClose else { return KozmosNoticeTarget(side: target) }
+        return direction == .leftToRight
+            ? KozmosNoticeTarget(side: target, right: 0)
+            : KozmosNoticeTarget(side: target, left: 0)
+    }
+
+    /// The close's target: 44 square round its 16 ×, 14 past it each way,
+    /// and towards a More before it as far as the gap, to More's edge, where
+    /// More's target ends.
+    static func closeTarget(afterMore: Bool, _ direction: LayoutDirection) -> KozmosNoticeTarget {
+        let reach = (target - markSize) / 2
+        let towardsMore = afterMore ? dismissGap : reach
+        return direction == .leftToRight
+            ? KozmosNoticeTarget(side: target, left: towardsMore, right: reach)
+            : KozmosNoticeTarget(side: target, left: reach, right: towardsMore)
+    }
 
     @ViewBuilder
     private var lead: some View {
@@ -418,12 +472,28 @@ public struct KozmosNotice<Action: View>: View {
                         .accessibilityHidden(true)
                 case .more:
                     Button(action: toggle) {
-                        HStack(spacing: KozmosDimensions.primitivesLayoutSpacing50) {
-                            Text(expandLabel)
-                                .font(KozmosTypography.caption.weight(.semibold))
-                            KozmosIcon("chevron-down", size: .xs)
-                                .rotationEffect(.degrees(open ? 180 : 0))
+                        // React's More: its words and chevron 4 in from the
+                        // start (`px-1`, its `-mr-1` taking the end's 4 back),
+                        // centred on the summary's first line. Its box is one
+                        // summary line tall, held by an empty line in the
+                        // summary's font, so it never makes the row taller
+                        // whatever the fonts measure; its target reaches past
+                        // the row instead (moreTarget), and
+                        // testNoticeMoreAndCloseTake44PointTargets taps it.
+                        ZStack {
+                            Text(verbatim: " ")
+                                .font(KozmosTypography.subheadline.weight(.semibold))
+                                .hidden()
+                                .accessibilityHidden(true)
+                            HStack(spacing: KozmosDimensions.primitivesLayoutSpacing50) {
+                                Text(expandLabel)
+                                    .font(KozmosTypography.caption.weight(.semibold))
+                                KozmosIcon("chevron-down", size: .xs)
+                                    .rotationEffect(.degrees(open ? 180 : 0))
+                            }
+                            .padding(.leading, KozmosDimensions.primitivesLayoutSpacing50)
                         }
+                        .contentShape(Self.moreTarget(beforeClose: onDismiss != nil, layoutDirection))
                         .foregroundColor(tone.ink)
                         .environment(\.kozmosIconHostInk, tone.ink)
                     }
@@ -432,18 +502,18 @@ public struct KozmosNotice<Action: View>: View {
                     .accessibilityValue(open ? expandedLabel : collapsedLabel)
                 case .dismiss:
                     // React's ms-2 and its 20 box round the ×: the × centres
-                    // on the first line as the mark does, and the 44 target
-                    // is its content shape, held to the ×'s 16 in the row.
+                    // on the first line as the mark does, laid out at 16 so
+                    // the row keeps its height. Its target reaches past the
+                    // row instead (closeTarget), and
+                    // testNoticeMoreAndCloseTake44PointTargets taps it.
                     Button(action: { onDismiss?() }) {
                         // By its name, x-close: KozmosIcon draws Pointr's,
                         // at 16, as the web's (decision 253).
                         KozmosIcon("x-close", size: .sm)
                             .frame(width: Self.markSize, height: Self.markSize)
+                            .contentShape(Self.closeTarget(afterMore: hasDetail && collapsible, layoutDirection))
                             .foregroundColor(tone.ink)
                             .environment(\.kozmosIconHostInk, tone.ink)
-                            .padding(Self.dismissOutset)
-                            .contentShape(Rectangle())
-                            .padding(-Self.dismissOutset)
                     }
                     .buttonStyle(.plain)
                     .padding(.top, iconAlign == .start ? Self.firstLineInset : 0)

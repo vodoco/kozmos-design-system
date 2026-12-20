@@ -130,7 +130,7 @@ keep the table's four columns and its statuses as they are.
 | GAP-88 | `ActionCard`'s title is a paragraph, not a heading               | Core                   | left visible |
 | GAP-89 | `BrowseCategoriesPanel`'s tiles overlap below about 360px        | Product / SDK          | open         |
 | GAP-90 | The brand family is named but no font is shipped                 | Core                   | composed     |
-| GAP-91 | `AdaptiveMapShell` cuts its top bar's and controls' shadows      | Product / SDK          | left visible |
+| GAP-91 | `AdaptiveMapShell` cuts its top bar's and controls' shadows      | Product / SDK          | fixed        |
 | GAP-92 | `AdaptiveMapShell` does not say which edge its controls sit on   | Product / SDK          | composed     |
 | GAP-93 | `AICompanionPanel` leaves what it covers in the tab order        | Core                   | fixed        |
 | GAP-94 | `Text`'s muted colour does not follow a glass surface            | Core                   | fixed        |
@@ -2050,10 +2050,17 @@ Text"])`) and the Get started page shows — touches it.
   (a probe, not the page), the same shadows run on for about 24px to the
   side and further below. The routing card in the top bar loses its shadow
   along its bottom and its end the same way.
-- **Now:** left visible in the venue explorer, the wayfinding and the phone
-  search examples. "GAP-91: the map shell's boxes cut the shadows of what
-  they hold" measures the room round each box's first part against its
-  shadow's reach, and fails once there is room.
+- **Fixed** in the design system on 2026-12-20 (its GAP-334): the shell holds
+  its top bar and its controls column each in a box with room round it for
+  the shadows of what it holds, as `MapOverlay`'s stack is padded (32px above
+  and either side, 48 below, the map controls' heavier shadow being the
+  largest), and takes the room back with negative margins, so nothing moves.
+  The room takes presses only while the box scrolls. "GAP-91 is fixed: the
+  map shell keeps the shadows in its boxes whole" measures the venue
+  explorer's search and floor selector; `scripts/check-map-shadows.mjs`
+  holds every floating map part in the design system.
+- **Was:** left visible in the venue explorer, the wayfinding and the phone
+  search examples.
 - **Lane:** Product / SDK.
 - **Fix in Kozmos:** what `MapOverlay`'s stack does now: pad both boxes by the
   reach of the shadows what they hold casts, read from the elevation tokens,
