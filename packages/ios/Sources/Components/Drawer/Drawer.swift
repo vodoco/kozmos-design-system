@@ -128,6 +128,10 @@ public struct KozmosDrawer<Content: View>: View {
     /// The close's name, read by VoiceOver: "Close drawer" by default, as
     /// React's `closeLabel` is and KozmosDialog's is "Close dialog" (GAP-372).
     let closeLabel: String
+    /// False refuses every dismissal but the drawer's own: a tap on the
+    /// scrim and VoiceOver's escape leave it open, and its close and the
+    /// caller's `isPresented` still close it (decision 273).
+    private let dismissible: Bool
     private let content: () -> Content
 
     public init(
@@ -139,6 +143,7 @@ public struct KozmosDrawer<Content: View>: View {
         bodyText: String? = nil,
         showsCloseButton: Bool = true,
         closeLabel: String = "Close drawer",
+        dismissible: Bool = true,
         @ViewBuilder content: @escaping () -> Content
     ) {
         self._isPresented = isPresented
@@ -150,6 +155,7 @@ public struct KozmosDrawer<Content: View>: View {
         self.bodyText = bodyText
         self.showsCloseButton = showsCloseButton
         self.closeLabel = closeLabel
+        self.dismissible = dismissible
         self.content = content
     }
 
@@ -160,6 +166,7 @@ public struct KozmosDrawer<Content: View>: View {
         label: String? = nil,
         showsCloseButton: Bool = true,
         closeLabel: String = "Close drawer",
+        dismissible: Bool = true,
         @ViewBuilder content: @escaping () -> Content
     ) {
         self._isPresented = isPresented
@@ -171,6 +178,7 @@ public struct KozmosDrawer<Content: View>: View {
         self.bodyText = nil
         self.showsCloseButton = showsCloseButton
         self.closeLabel = closeLabel
+        self.dismissible = dismissible
         self.content = content
     }
 
@@ -182,7 +190,8 @@ public struct KozmosDrawer<Content: View>: View {
         description: String? = nil,
         bodyText: String? = nil,
         showsCloseButton: Bool = true,
-        closeLabel: String = "Close drawer"
+        closeLabel: String = "Close drawer",
+        dismissible: Bool = true
     ) where Content == EmptyView {
         self._isPresented = isPresented
         self.side = side
@@ -193,6 +202,7 @@ public struct KozmosDrawer<Content: View>: View {
         self.bodyText = bodyText
         self.showsCloseButton = showsCloseButton
         self.closeLabel = closeLabel
+        self.dismissible = dismissible
         self.content = { EmptyView() }
     }
 
@@ -259,7 +269,7 @@ public struct KozmosDrawer<Content: View>: View {
         .accessibilityLabel(label ?? "")
         // VoiceOver's escape, from inside the panel only: it is the panel's.
         .accessibilityAction(.escape) {
-            withAnimation { isPresented = false }
+            if dismissible { withAnimation { isPresented = false } }
         }
         return GeometryReader { region in
             Group {
@@ -308,6 +318,7 @@ public struct KozmosDrawer<Content: View>: View {
                 KozmosColors.semanticsOverlayScrim
                     .edgesIgnoringSafeArea(.all)
                     .onTapGesture {
+                        guard dismissible else { return }
                         withAnimation {
                             isPresented = false
                         }
@@ -322,7 +333,7 @@ public struct KozmosDrawer<Content: View>: View {
                     .accessibilityElement(children: .contain)
                     .accessibilityAddTraits(.isModal)
                     .accessibilityAction(.escape) {
-                        withAnimation { isPresented = false }
+                        if dismissible { withAnimation { isPresented = false } }
                     }
                     .transition(.move(edge: side.transitionEdge))
             }
