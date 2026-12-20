@@ -46,6 +46,19 @@ struct KozmosSegmentedControlConnect: FigmaConnect {
     )
     var state: String = "default"
 
+    // State=Error: the control in error, as React's `error` (GAP-375).
+    @FigmaEnum(
+        "State",
+        mapping: [
+            "Default": false,
+            "Focus": false,
+            "Disabled": false,
+            "Error": true,
+            "Mixed": false
+        ]
+    )
+    var error: Bool = false
+
     // Decision 191: no option chosen, and the "Multiple values" line.
     @FigmaString("Mixed Text")
     var mixedLabel: String = "Multiple values"
@@ -56,6 +69,7 @@ struct KozmosSegmentedControlConnect: FigmaConnect {
             items: [self.item1Text, self.item2Text, self.item3Text],
             size: self.size,
             disabled: self.state == "disabled",
+            error: self.error,
             mixed: self.state == "mixed",
             mixedLabel: self.mixedLabel
         )

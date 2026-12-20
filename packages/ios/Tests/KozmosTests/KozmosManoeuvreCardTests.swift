@@ -493,14 +493,24 @@ final class KozmosManoeuvreCardTests: XCTestCase {
 
     /// The sizes a card drew, measured: how far apart two lines of its
     /// instruction and of its detail are, how tall a capital of its
-    /// instruction is, how wide its arrow is drawn, and how far from the
-    /// card's leading edge the instruction starts (16, the arrow's box, 12).
+    /// instruction is, how wide its arrow is drawn, how far from the card's
+    /// leading edge the instruction starts (16, the arrow's box, 12), and how
+    /// wide a detail of ten capital Ds is drawn.
     private struct DrawnSizes {
         let instructionPitch: CGFloat
         let detailPitch: CGFloat
         let capHeight: CGFloat
         let glyphWidth: CGFloat
         let instructionInset: CGFloat
+        let detailWidth: CGFloat
+    }
+
+    /// Ten capital Ds, the detail whose drawn width says its size.
+    private static let measuredDetail = "DDDDDDDDDD"
+
+    /// How wide the system font draws `measuredDetail` at `size` points.
+    private static func detailWidth(at size: CGFloat) -> CGFloat {
+        (measuredDetail as NSString).size(withAttributes: [.font: UIFont.systemFont(ofSize: size)]).width
     }
 
     /// `card` alone, `width` wide, 16 in from the edges of a window of its
@@ -542,7 +552,8 @@ final class KozmosManoeuvreCardTests: XCTestCase {
         XCTAssertEqual(twoLines.width, width, accuracy: 0.5, "the card is not \(width) wide: \(twoLines)")
 
         let window = await hosted(width: width, KozmosManoeuvreCard(
-            type: .right, instruction: "H", isExpanded: false, onToggle: {}, appearance: .background) { EmptyView() })
+            type: .right, instruction: "H", detail: Self.measuredDetail, isExpanded: false, onToggle: {},
+            appearance: .background) { EmptyView() })
         defer { window.isHidden = true }
         let card = try XCTUnwrap(voiceOverTree(in: window).first { $0.accessibilityLabel == "Current manoeuvre" },
                                  "\(width): the card is not named").accessibilityFrame
@@ -560,29 +571,49 @@ final class KozmosManoeuvreCardTests: XCTestCase {
         let words = CGRect(x: glyph.maxX + 1, y: card.minY, width: card.maxX - glyph.maxX - 1, height: card.height)
         let capital = try XCTUnwrap(pixels.boundingBox(in: words) { r, g, b in max(r, g, b) < 90 },
                                     "\(width): no instruction drawn")
+        // The detail is the muted ink on the line under the instruction's
+        // baseline, above the grab bar, which sits 12 under the content.
+        let detailLine = CGRect(x: words.minX, y: capital.maxY + 3, width: words.width, height: 25)
+        let detail = try XCTUnwrap(pixels.boundingBox(in: detailLine) { r, g, b in max(r, g, b) < 200 },
+                                   "\(width): no detail drawn")
         return DrawnSizes(
             instructionPitch: threeLines.height - twoLines.height,
             detailPitch: threeDetail.height - twoDetail.height,
             capHeight: capital.height,
             glyphWidth: glyph.width,
-            instructionInset: capital.minX - card.minX
+            instructionInset: capital.minX - card.minX,
+            detailWidth: detail.width
         )
     }
 
-    /// Under 343 wide — 288, a 320 phone's card — the card keeps the sizes
-    /// it had: title 3 semibold on its own 25-point line, the subheadline on
-    /// 20, and the 22 arrow in a 32 box, so the instruction starts 60 in.
+    /// Under 343 wide — 288, a 320 phone's card — the card is the compact
+    /// one, the web's and Compose's (GAP-339): the instruction 20 semibold on
+    /// a 25-point line, the detail 14 on 20, and the 24 arrow in a 32 box, so
+    /// the instruction starts 60 in. The detail was the subheadline's 15,
+    /// and the arrow 22.
     @MainActor func testANarrowCardKeepsTheCompactSizes() async throws {
         let drawn = try await drawnSizes(width: 288)
-        let title3 = UIFont.preferredFont(forTextStyle: .title3,
-                                          compatibleWith: UITraitCollection(preferredContentSizeCategory: .large))
+        let compact = UIFont.systemFont(ofSize: 20, weight: .semibold)
         XCTAssertEqual(drawn.instructionPitch, 25, accuracy: 0.5, "288: the instruction's lines are \(drawn.instructionPitch) apart")
         XCTAssertEqual(drawn.detailPitch, 20, accuracy: 0.5, "288: the detail's lines are \(drawn.detailPitch) apart")
-        XCTAssertEqual(drawn.capHeight, title3.capHeight, accuracy: 1,
-                       "288: the instruction's capital is \(drawn.capHeight) tall, not title 3's \(title3.capHeight)")
+        XCTAssertEqual(drawn.capHeight, compact.capHeight, accuracy: 1,
+                       "288: the instruction's capital is \(drawn.capHeight) tall, not 20 points' \(compact.capHeight)")
         XCTAssertEqual(drawn.instructionInset, 16 + 32 + 12, accuracy: 2,
                        "288: the instruction starts \(drawn.instructionInset) in: not after a 32 box")
-        XCTAssertLessThanOrEqual(drawn.glyphWidth, 22.5, "288: the arrow is drawn \(drawn.glyphWidth) wide, past its 22")
+        // The arrow is the 24 glyph, bounded on both sides: the hard right's
+        // artwork is inset on its grid, so at 24 its ink is some 22 wide, and
+        // at 22, the glyph's size before, some 20. Three quarters of a point
+        // either side of the 24 glyph's own ink, some two pixels on the
+        // simulator's 3x screen, take the edges the colour match leaves out.
+        let ink = try XCTUnwrap(KozmosPointrGlyph.wayfinding("wf-hard-right"), "no hard right")
+            .path(in: CGRect(x: 0, y: 0, width: 24, height: 24)).cgPath.boundingBoxOfPath.width
+        XCTAssertEqual(drawn.glyphWidth, ink, accuracy: 0.75,
+                       "288: the arrow is drawn \(drawn.glyphWidth) wide, not the 24 glyph's \(ink)")
+        // Ten Ds are some 7 points wider at 15 than at 14: the drawn detail
+        // is nearer 14's width.
+        let at14 = Self.detailWidth(at: 14), at15 = Self.detailWidth(at: 15)
+        XCTAssertLessThan(abs(drawn.detailWidth - at14), abs(drawn.detailWidth - at15),
+                          "288: the detail is drawn \(drawn.detailWidth) wide, nearer 15 points' \(at15) than 14's \(at14)")
     }
 
     /// From 343 wide — 408, a large phone's card — the card is the large
@@ -598,8 +629,8 @@ final class KozmosManoeuvreCardTests: XCTestCase {
                        "408: the instruction's capital is \(drawn.capHeight) tall, not 24 points' \(large.capHeight)")
         XCTAssertEqual(drawn.instructionInset, 16 + 40 + 12, accuracy: 2,
                        "408: the instruction starts \(drawn.instructionInset) in: not after a 40 box")
-        XCTAssertEqual(drawn.glyphWidth / compact.glyphWidth, 40 / 22, accuracy: 0.1,
-                       "408: the arrow is \(drawn.glyphWidth) wide to the compact card's \(compact.glyphWidth), not 40 to 22")
+        XCTAssertEqual(drawn.glyphWidth / compact.glyphWidth, 40 / 24, accuracy: 0.1,
+                       "408: the arrow is \(drawn.glyphWidth) wide to the compact card's \(compact.glyphWidth), not 40 to 24")
     }
 
     /// The switch is the card's own width of 343, a 375-point phone's card:

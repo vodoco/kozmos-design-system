@@ -67,6 +67,9 @@ import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.contracts.KozmosInstructionPart
 import com.kozmos.utils.instructionAnnotatedText
 import com.kozmos.utils.hasSpeechLanguage
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.tooling.preview.Preview
+import com.kozmos.components.themeprovider.KozmosMaterialTheme
 
 /** What TalkBack hears for the closed card: the instruction, then the detail. */
 fun manoeuvreDescription(instruction: String, detail: String?): String =
@@ -131,6 +134,18 @@ internal val ManoeuvreLargeDetailSize = 17.sp
 internal val ManoeuvreLargeDetailLineHeight = 22.sp
 
 /**
+ * The compact card's words, below 343dp (GAP-339): the instruction 20sp
+ * semibold on a 25sp line, the detail 14sp on 20sp, the web's and SwiftUI's,
+ * the component contract's `compact` block. The instruction was Material's
+ * title large, 22sp on 28sp; the detail was already body medium's 14 on 20,
+ * and is held here so the contract can pin it.
+ */
+internal val ManoeuvreCompactInstructionSize = 20.sp
+internal val ManoeuvreCompactInstructionLineHeight = 25.sp
+internal val ManoeuvreCompactDetailSize = 14.sp
+internal val ManoeuvreCompactDetailLineHeight = 20.sp
+
+/**
  * Whether a card at full width on a screen [screenWidthDp] wide, 16 in from
  * each side as the shell places it, is the large one: the card's size before
  * it has been laid out.
@@ -173,8 +188,10 @@ internal fun manoeuvreCardFocusAfter(expanded: Boolean, from: ManoeuvreCardPart?
  * The card sizes itself by its own width, not by the device (decision 235):
  * from 343dp wide — a 375dp phone's card — it is large, the instruction 24sp
  * medium on a 30sp line, the detail 17sp on 22sp and the arrow 40dp in a 40dp
- * box; below that it is compact, the sizes it had before. The width read is
- * the card's own, as it is laid out.
+ * box; below that it is compact, the web's compact card on every platform
+ * (GAP-339): the instruction 20sp semibold on a 25sp line, the detail 14sp on
+ * 20sp and the arrow 24dp in a 32dp box. The width read is the card's own, as
+ * it is laid out.
  *
  * The instruction shows whole, and the card grows with it (GAP-094): two
  * lines cut ordinary instructions short of the level, the side, or in German
@@ -311,7 +328,11 @@ fun KozmosManoeuvreCard(
                 fontWeight = FontWeight.Medium
             )
         } else {
-            MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold)
+            MaterialTheme.typography.titleLarge.copy(
+                fontSize = ManoeuvreCompactInstructionSize,
+                lineHeight = ManoeuvreCompactInstructionLineHeight,
+                fontWeight = FontWeight.SemiBold
+            )
         }
         val detailStyle: TextStyle = if (large) {
             MaterialTheme.typography.bodyMedium.copy(
@@ -319,7 +340,10 @@ fun KozmosManoeuvreCard(
                 lineHeight = ManoeuvreLargeDetailLineHeight
             )
         } else {
-            MaterialTheme.typography.bodyMedium
+            MaterialTheme.typography.bodyMedium.copy(
+                fontSize = ManoeuvreCompactDetailSize,
+                lineHeight = ManoeuvreCompactDetailLineHeight
+            )
         }
         // Under the content: 12, the 5dp grip, and the card's 4 (decision 74);
         // open, the itinerary keeps the overlap's 27 above the 12 as well.
@@ -557,4 +581,21 @@ fun KozmosManoeuvreCard(
         instructionLines = null,
         itinerary = itinerary
     )
+}
+
+@Preview(name = "Compact and large", widthDp = 440, heightDp = 360)
+@Composable
+private fun KozmosManoeuvreCardSizesPreview() = KozmosMaterialTheme {
+    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
+        // Narrower than 343dp: the compact size, 20sp semibold on 25.
+        KozmosManoeuvreCard(
+            type = DirectionType.Right, instruction = "Turn right at the lifts towards Gate 12",
+            expanded = false, onToggle = {}, modifier = Modifier.width(288.dp), detail = "40 m · Level 1"
+        ) {}
+        // 343dp and wider: the large size.
+        KozmosManoeuvreCard(
+            type = DirectionType.Right, instruction = "Turn right at the lifts towards Gate 12",
+            expanded = false, onToggle = {}, modifier = Modifier.width(408.dp), detail = "40 m · Level 1"
+        ) {}
+    }
 }

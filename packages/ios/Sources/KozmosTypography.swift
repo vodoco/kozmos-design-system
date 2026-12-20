@@ -147,6 +147,47 @@ public enum KozmosTypography {
         #endif
     }()
 
+    /// The manoeuvre card's compact instruction (GAP-339), below 343 wide:
+    /// 20 points at the default text size, semibold, on a 25-point line, as
+    /// the web's 20px on 25px and Compose's 20sp on 25sp, the component
+    /// contract's `compact` block. Title 3's size; the card scales it along
+    /// title 3's curve, as it did when it was title 3.
+    static let manoeuvreCompactInstructionSize: CGFloat = 20
+
+    /// What SwiftUI adds between lines of the compact instruction to set them
+    /// 25 points apart at the default text size: 25 less the system font's
+    /// own line at 20 points semibold, which has no leading of its own. The
+    /// same at every text size, so the lines still grow with the text.
+    static let manoeuvreCompactInstructionLineSpacing: CGFloat = {
+        #if canImport(UIKit)
+        let font = UIFont.systemFont(ofSize: manoeuvreCompactInstructionSize, weight: .semibold)
+        return 25 - (font.lineHeight + font.leading)
+        #else
+        let font = NSFont.systemFont(ofSize: manoeuvreCompactInstructionSize, weight: .semibold)
+        return 25 - (font.ascender - font.descender + font.leading)
+        #endif
+    }()
+
+    /// The manoeuvre card's compact detail (GAP-339): 14 points on a
+    /// 20-point line, as the web's 14px on 20px and Compose's 14sp on 20sp.
+    /// Off the type scale, between the footnote's 13 and the subheadline's
+    /// 15; the card scales it along the subheadline's curve, as it did when
+    /// it was the subheadline.
+    static let manoeuvreCompactDetailSize: CGFloat = 14
+
+    /// What SwiftUI adds between lines of the compact detail to set them 20
+    /// points apart at the default text size: 20 less the system font's own
+    /// line at 14 points.
+    static let manoeuvreCompactDetailLineSpacing: CGFloat = {
+        #if canImport(UIKit)
+        let font = UIFont.systemFont(ofSize: manoeuvreCompactDetailSize, weight: .regular)
+        return 20 - (font.lineHeight + font.leading)
+        #else
+        let font = NSFont.systemFont(ofSize: manoeuvreCompactDetailSize, weight: .regular)
+        return 20 - (font.ascender - font.descender + font.leading)
+        #endif
+    }()
+
     /// Half of what a 15pt line adds to caption's own line, the font's line
     /// without its leading: CSS splits a line's extra height above and below
     /// the words, and SwiftUI's text box starts and ends at the font's line,

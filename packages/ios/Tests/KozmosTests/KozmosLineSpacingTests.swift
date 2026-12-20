@@ -47,6 +47,19 @@ final class KozmosLineSpacingTests: XCTestCase {
             font: KozmosTypography.manoeuvreLargeInstruction,
             value: KozmosTypography.manoeuvreLargeInstructionLineSpacing
         ),
+        Spacing(
+            name: "manoeuvreCompactInstructionLineSpacing",
+            // The style the card scales it along (GAP-339).
+            style: .title3,
+            font: .system(size: KozmosTypography.manoeuvreCompactInstructionSize, weight: .semibold),
+            value: KozmosTypography.manoeuvreCompactInstructionLineSpacing
+        ),
+        Spacing(
+            name: "manoeuvreCompactDetailLineSpacing",
+            style: .subheadline,
+            font: .system(size: KozmosTypography.manoeuvreCompactDetailSize),
+            value: KozmosTypography.manoeuvreCompactDetailLineSpacing
+        ),
     ]
 
     private func preferred(_ style: UIFont.TextStyle) -> UIFont {

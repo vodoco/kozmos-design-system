@@ -36,8 +36,8 @@ token was declined, so this is not a gap to close.
 | Components scanned                        | 132    |
 | Declaring at least one React variant axis | 74     |
 | Variations that are compositional only    | 58     |
-| Components with variant gaps — iOS        | 10/74  |
-| Components with variant gaps — Android    | 11/74  |
+| Components with variant gaps — iOS        | 9/74   |
+| Components with variant gaps — Android    | 10/74  |
 | Components with variant gaps — Figma      | 25/74  |
 | Components with variant gaps — Vue        | 9/74   |
 | Components absent entirely — iOS          | 0/132  |
@@ -116,8 +116,6 @@ MapControlsGroup
 MapStatusPill
   - vue: component absent
 MapView
-  - ios missing axes -> variant (framed, fill)
-  - android missing axes -> variant (framed, fill)
   - figma missing axes -> variant (framed, fill)
 Notice
   - figma missing axes -> live (off, polite, assertive); iconAlign (start, center)

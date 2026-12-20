@@ -21,11 +21,12 @@ struct KozmosSliderConnect: FigmaConnect {
     )
     var state: String = "default"
 
+    // Status=Error: the slider in error, as React's `error` (GAP-375).
+    @FigmaEnum("Status", mapping: ["Default": false, "Error": true])
+    var error: Bool = false
+
     var body: some View {
-        VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing100) {
-            Text(self.label)
-            KozmosSlider(value: .constant(0.5), showValue: self.showValue)
-                .disabled(self.state == "disabled")
-        }
+        KozmosSlider(value: .constant(0.5), showValue: self.showValue, label: self.label, error: self.error)
+            .disabled(self.state == "disabled")
     }
 }

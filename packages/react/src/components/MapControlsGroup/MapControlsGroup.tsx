@@ -120,13 +120,19 @@ export interface MapControlsGroupProps extends React.HTMLAttributes<HTMLDivEleme
    */
   locationIcons?: Partial<Record<UserLocationState, React.ReactNode>>;
   /**
-   * Let the location control widen to say its new mode whenever it changes,
-   * then collapse — `MapControlButton`'s `revealOnChange`. While it is set,
+   * Let the location control widen to say its new mode for a moment, then
+   * collapse — `MapControlButton`'s `revealOnChange`, which widens when the
+   * control's pressed state or its state words change. While it is set,
    * `locationPresentation` is ignored.
    *
+   * It widens from off to following and from heading to off, but not from
+   * following to heading: the words stay "On" and the control stays pressed,
+   * so only its mark changes (decision 135, GAP-117). A product that wants
+   * that change said shows a `Toast`, as the SDK says "Map Rotation: On".
+   *
    * This and `locationLabelPlacement` are how the SDK's location control
-   * reads: icon-only over the map, "Focus / On" for a moment when the mode
-   * changes. Both are off by default, so a product that already relies on a
+   * reads: icon-only over the map, "Focus / On" for a moment as it widens.
+   * Both are off by default, so a product that already relies on a
    * fixed presentation sees nothing move.
    *
    * The step-free control, which takes this place during a route, follows

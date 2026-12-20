@@ -34,15 +34,23 @@ public struct KozmosSelect<Trigger: View, Content: View>: View {
     let disabled: Bool
     let onResetMixed: (() -> Void)?
     let resetMixedLabel: String
+    /// Why the field is in error, said under the trigger in the danger text
+    /// role and on the trigger to VoiceOver, as its hint (GAP-377).
+    let errorMessage: String?
     /// A ghost trigger's Menu draws the hover fill while pressed.
     var ghost = false
     @AccessibilityFocusState private var fieldAccessibilityFocused: Bool
 
+    /// `errorMessage` is said under the trigger, in the danger text role
+    /// (decision 255), and VoiceOver hears it on the trigger, as its hint, as
+    /// React's `error` words are tied to its trigger (GAP-377). A custom
+    /// trigger draws its own edge.
     public init(
         mixed: Bool = false,
         disabled: Bool = false,
         onResetMixed: (() -> Void)? = nil,
         resetMixedLabel: String = KozmosMixedValue.resetLabel,
+        errorMessage: String? = nil,
         @ViewBuilder trigger: () -> Trigger,
         @ViewBuilder content: () -> Content
     ) {
@@ -52,12 +60,22 @@ public struct KozmosSelect<Trigger: View, Content: View>: View {
         self.disabled = disabled
         self.onResetMixed = onResetMixed
         self.resetMixedLabel = resetMixedLabel
+        self.errorMessage = errorMessage
+    }
+
+    /// The message drawn under the trigger: none when it says nothing.
+    var shownMessage: String? { errorMessage.flatMap { $0.isEmpty ? nil : $0 } }
+
+    /// What VoiceOver hears after the trigger: its error message.
+    var triggerHint: String {
+        KozmosFieldState.hint(readOnly: false, readOnlyLabel: "", inError: shownMessage != nil, errorMessage: errorMessage)
     }
 
     public var body: some View {
         VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing75) {
             menu
                 .disabled(disabled)
+                .kozmosSelectHint(triggerHint)
                 .accessibilityFocused($fieldAccessibilityFocused)
 
             if KozmosMixedValue.showsReset(mixed: mixed, onReset: onResetMixed, disabled: disabled) {
@@ -67,6 +85,15 @@ public struct KozmosSelect<Trigger: View, Content: View>: View {
                     fieldAccessibilityFocused = true
                     onResetMixed?()
                 }
+            }
+
+            if let shownMessage {
+                // Under the trigger, as React's FieldWrapper says it.
+                Text(shownMessage)
+                    .font(KozmosTypography.subheadline)
+                    .foregroundColor(KozmosFieldFrame<EmptyView>.messageColor(status: .error))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
     }
@@ -90,12 +117,18 @@ public extension KozmosSelect where Trigger == KozmosSelectField {
     /// A Select whose trigger is the closed field, as React's `SelectTrigger`
     /// and Compose's `KozmosSelectTrigger` draw it: the choice's words, or
     /// the placeholder until there is one, or, mixed, the mixed label.
+    ///
+    /// In error as React's `error` is, a flag or words (GAP-377): `error`,
+    /// the danger edge alone, or an `errorMessage` that says something, the
+    /// danger edge and the words under the trigger, in the danger text role,
+    /// which VoiceOver hears on the trigger.
     init(
         value: String?,
         placeholder: String,
         label: String? = nil,
         disabled: Bool = false,
         error: Bool = false,
+        errorMessage: String? = nil,
         mixed: Bool = false,
         mixedLabel: String = KozmosMixedValue.label,
         onResetMixed: (() -> Void)? = nil,
@@ -108,10 +141,12 @@ public extension KozmosSelect where Trigger == KozmosSelectField {
             disabled: disabled,
             onResetMixed: onResetMixed,
             resetMixedLabel: resetMixedLabel,
+            errorMessage: errorMessage,
             trigger: {
                 KozmosSelectField(
                     value: value, placeholder: placeholder, label: label,
-                    disabled: disabled, error: error, mixed: mixed, mixedLabel: mixedLabel,
+                    disabled: disabled, error: KozmosFieldState.inError(error, message: errorMessage),
+                    mixed: mixed, mixedLabel: mixedLabel,
                     variant: variant
                 )
             },
@@ -128,7 +163,10 @@ public extension KozmosSelect where Trigger == KozmosSelectField {
 /// (GAP-153), the mixed label in the placeholder's colour; a chevron at the
 /// end. In error it is edged in danger/600 and its label is the danger text
 /// role, its value as at rest (decision 255); disabled, it is background/100
-/// with foreground/500 words. `label`, as KozmosInput's, is drawn over the
+/// with foreground/500 words and chevron, its label and its edge as enabled,
+/// the input border at rest and danger/600 in error, as React's label is.
+/// React's disabled trigger is `disabled:opacity-50` over the whole field,
+/// edge and all; Compose's draws as this one does. `label`, as KozmosInput's, is drawn over the
 /// field and names it: VoiceOver reads one element, the property's name, then
 /// its value, the choice, the placeholder or the mixed label.
 public struct KozmosSelectField: View {
@@ -237,10 +275,9 @@ public struct KozmosSelectField: View {
     }
 
     /// The label: the danger text role in error, as every field's label in a
-    /// status is (decision 255).
+    /// status is (decision 255); disabled or not, as React's label is.
     private var labelColor: Color {
-        if disabled { return KozmosColors.primitivesColorsForeground500 }
-        return error ? KozmosColors.semanticsEmotionDangerText : KozmosColors.primitivesColorsForeground100
+        error ? KozmosColors.semanticsEmotionDangerText : KozmosColors.primitivesColorsForeground100
     }
 
     /// The value, or the placeholder: as at rest in error (decision 255).
@@ -311,6 +348,26 @@ public struct KozmosSelectItem: View {
     }
 }
 
+extension View {
+    /// Select's hint, only where it says something: its error message. An
+    /// empty `.accessibilityHint` is still a hint, and set on the menu it
+    /// replaced a hint set on the trigger inside it, as LanguageSwitcher
+    /// sets "Changing language…" (CI, 19 Dec 2026). From iOS 18
+    /// `isEnabled: false` leaves the trigger's hint and the menu's identity
+    /// as they are. Before it SwiftUI has no way to set no hint but to leave
+    /// the modifier out, so there the menu is drawn anew when its message
+    /// first says something; a closed menu loses nothing by it.
+    @ViewBuilder fileprivate func kozmosSelectHint(_ hint: String) -> some View {
+        if #available(iOS 18.0, macOS 15.0, macCatalyst 18.0, *) {
+            accessibilityHint(Text(verbatim: hint), isEnabled: !hint.isEmpty)
+        } else if hint.isEmpty {
+            self
+        } else {
+            accessibilityHint(Text(verbatim: hint))
+        }
+    }
+}
+
 /// The label and count as one name, "Gates, 12", only where there is a
 /// count: an option without one keeps the name the menu gives it.
 private struct KozmosSelectItemCountLabel: ViewModifier {
@@ -324,4 +381,17 @@ private struct KozmosSelectItemCountLabel: ViewModifier {
             content
         }
     }
+}
+
+#Preview("In error, with words") {
+    VStack(spacing: 24) {
+        KozmosSelect(value: nil, placeholder: "Choose a floor", label: "Floor", error: true) {
+            KozmosSelectItem(value: "l2", label: "Level 2", selection: .constant(""))
+        }
+        KozmosSelect(value: nil, placeholder: "Choose a floor", label: "Floor",
+                     errorMessage: "Choose the floor the room is on.") {
+            KozmosSelectItem(value: "l2", label: "Level 2", selection: .constant(""))
+        }
+    }
+    .padding()
 }

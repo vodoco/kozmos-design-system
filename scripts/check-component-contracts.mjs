@@ -416,6 +416,12 @@ const files = {
     "packages/ios/Sources/Components/TimePicker/TimePicker.figma.swift",
   iosFileUploadFigma:
     "packages/ios/Sources/Components/FileUpload/FileUpload.figma.swift",
+  iosTextareaFigma:
+    "packages/ios/Sources/Components/Textarea/Textarea.figma.swift",
+  iosSearchFigma: "packages/ios/Sources/Components/Search/Search.figma.swift",
+  iosSliderFigma: "packages/ios/Sources/Components/Slider/Slider.figma.swift",
+  iosSegmentedControlFigma:
+    "packages/ios/Sources/Components/SegmentedControl/SegmentedControl.figma.swift",
   iosColorPicker:
     "packages/ios/Sources/Components/ColorPicker/ColorPicker.swift",
   iosColorPickerFigma:
@@ -550,6 +556,14 @@ const files = {
     "packages/android/src/main/java/com/kozmos/components/TimePicker/TimePicker.figma.kt",
   androidFileUploadFigma:
     "packages/android/src/main/java/com/kozmos/components/FileUpload/FileUpload.figma.kt",
+  androidTextareaFigma:
+    "packages/android/src/main/java/com/kozmos/components/Textarea/Textarea.figma.kt",
+  androidSearchFigma:
+    "packages/android/src/main/java/com/kozmos/components/Search/Search.figma.kt",
+  androidSliderFigma:
+    "packages/android/src/main/java/com/kozmos/components/Slider/Slider.figma.kt",
+  androidSegmentedControlFigma:
+    "packages/android/src/main/java/com/kozmos/components/SegmentedControl/SegmentedControl.figma.kt",
   androidColorPicker:
     "packages/android/src/main/java/com/kozmos/components/ColorPicker/ColorPicker.kt",
   androidColorPickerFigma:
@@ -7698,6 +7712,143 @@ assertNotContains(
   "node-id=TBD",
   "placeholder React PasswordInput Code Connect node id",
 );
+// GAP-375 and GAP-376: the natives' Code Connect maps the props React's
+// does, each mapped and passed: Status to `error` (Textarea, Search, Slider)
+// or `status` (FileUpload), State=Error to SegmentedControl's `error`,
+// Label Text to `label`, and FileUpload's Helper Text, shown by Show Helper
+// Text, to `helperText` in each of its three connects. A mapped property the
+// example never passes is not mapped.
+for (const [platform, key, part, pins] of [
+  [
+    "iOS",
+    "iosTextareaFigma",
+    "Textarea",
+    [
+      '@FigmaEnum("Status", mapping: ["Default": false, "Error": true])',
+      '@FigmaString("Label Text")',
+      "label: self.label,",
+      "error: self.error",
+    ],
+  ],
+  [
+    "iOS",
+    "iosSearchFigma",
+    "Search",
+    [
+      '@FigmaEnum("Status", mapping: ["Default": false, "Error": true])',
+      '@FigmaString("Label Text")',
+      "label: self.label,",
+      "error: self.error,",
+      // State=Disabled, as React's Search maps it to `disabled` (review of N3).
+      '@FigmaEnum("State", mapping: ["Default": false, "Focus": false, "Disabled": true, "Readonly": false])',
+      ".disabled(self.disabled)",
+    ],
+  ],
+  [
+    "iOS",
+    "iosSliderFigma",
+    "Slider",
+    [
+      '@FigmaEnum("Status", mapping: ["Default": false, "Error": true])',
+      "KozmosSlider(value: .constant(0.5), showValue: self.showValue, label: self.label, error: self.error)",
+    ],
+  ],
+  [
+    "iOS",
+    "iosSegmentedControlFigma",
+    "SegmentedControl",
+    ['"Error": true,', "error: self.error,"],
+  ],
+  [
+    "Android",
+    "androidTextareaFigma",
+    "Textarea",
+    [
+      '@FigmaProperty(FigmaType.Enum, "Status")\n    val error: Boolean = Figma.mapping(',
+      '@FigmaProperty(FigmaType.Text, "Label Text")',
+      "label = label,",
+      "error = error",
+    ],
+  ],
+  [
+    "Android",
+    "androidSearchFigma",
+    "Search",
+    [
+      '@FigmaProperty(FigmaType.Enum, "Status")\n    val error: Boolean = Figma.mapping(',
+      '@FigmaProperty(FigmaType.Text, "Label Text")',
+      "label = label,",
+      "error = error,",
+      '@FigmaProperty(FigmaType.Enum, "State")\n    val enabled: Boolean = Figma.mapping(\n        "Default" to true,\n        "Focus" to true,\n        "Disabled" to false,\n        "Readonly" to true\n    )',
+      "enabled = enabled,",
+    ],
+  ],
+  [
+    "Android",
+    "androidSliderFigma",
+    "Slider",
+    [
+      '@FigmaProperty(FigmaType.Enum, "Status")\n    val error: Boolean = Figma.mapping(',
+      "label = label,",
+      "error = error",
+    ],
+  ],
+  [
+    "Android",
+    "androidSegmentedControlFigma",
+    "SegmentedControl",
+    ['"Error" to true,', "error = error,"],
+  ],
+]) {
+  for (const pin of pins) {
+    assertContains(
+      files[key],
+      source[key],
+      pin,
+      `${platform} ${part} Code Connect maps and passes ${JSON.stringify(pin)}`,
+    );
+  }
+}
+assertNotContains(
+  files.iosSliderFigma,
+  source.iosSliderFigma,
+  "Text(self.label)",
+  "iOS Slider Code Connect's stand-in label: the slider takes label",
+);
+for (const [platform, key, pins] of [
+  [
+    "iOS",
+    "iosFileUploadFigma",
+    [
+      '@FigmaEnum(\n        "Status"',
+      '@FigmaString("Label Text")',
+      '@FigmaString("Helper Text")',
+      '@FigmaBoolean("Show Helper Text")',
+      "label: self.label, helperText: self.showHelperText ? self.helperText : nil, status: self.status)",
+    ],
+  ],
+  [
+    "Android",
+    "androidFileUploadFigma",
+    [
+      '@FigmaProperty(FigmaType.Enum, "Status")',
+      '@FigmaProperty(FigmaType.Text, "Label Text")',
+      '@FigmaProperty(FigmaType.Text, "Helper Text")',
+      '@FigmaProperty(FigmaType.Boolean, "Show Helper Text")',
+      "label = label,\n            helperText = if (showHelperText) helperText else null,\n            status = status,",
+    ],
+  ],
+]) {
+  // Each of the three connects: the drop area, Preview and Button.
+  for (const pin of pins) {
+    const count = source[key].split(pin).length - 1;
+    if (count !== 3) {
+      fail(
+        `${files[key]}: ${platform} FileUpload Code Connect has ${JSON.stringify(pin)} in ${count} of its 3 connects`,
+      );
+    }
+  }
+}
 assertContains(
   files.iosPasswordInputFigma,
   source.iosPasswordInputFigma,
@@ -13206,7 +13357,8 @@ for (const filePath of [
 
 // ManoeuvreCard's two sizes by its own width (decision 235, 2 Dec 2026): the
 // large one's 24/29 and 17/22 are off the type scale, so the contract holds
-// them and the owned CSS is held to it.
+// them and the owned CSS is held to it. The compact one is the web's on every
+// platform (GAP-339), and the natives are held to both blocks.
 {
   const card = contract.components.manoeuvreCard;
   const css = "packages/styles/src/styles/owned-components.css";
@@ -13276,8 +13428,7 @@ for (const filePath of [
     `font-weight: ${card.large.instructionWeight};`,
     "large instruction weight",
   );
-  // The web's compact glyph (the contract's compact block is the web's;
-  // SwiftUI and Compose keep their own, GAP-339) and the large one.
+  // The compact glyph, one on every platform (GAP-339), and the large one.
   assertContains(
     css,
     ruleIn(compact, ".kozmos-manoeuvre-glyph > svg"),
@@ -13303,8 +13454,27 @@ for (const filePath of [
     `line-height: ${rem(card.large.detailLineHeight)};`,
     "large detail line",
   );
-  // The natives switch on the card's own outer width, 343, and hold the
-  // large sizes as literals.
+  // The natives switch on the card's own outer width, 343, and hold both
+  // sizes as literals: the large off the type scale, the compact the web's
+  // (GAP-339), where SwiftUI drew title 3, the subheadline and a 22 glyph and
+  // Compose Material's title large, 22 on 28.
+  const swiftWeight = { 500: ".medium", 600: ".semibold" };
+  const kotlinWeight = { 500: "FontWeight.Medium", 600: "FontWeight.SemiBold" };
+  for (const size of ["compact", "large"]) {
+    for (const key of ["instructionWeight"]) {
+      if (!swiftWeight[card[size][key]])
+        fail(
+          `manoeuvreCard.${size}.${key}: no SwiftUI or Compose weight for ${card[size][key]}`,
+        );
+    }
+    for (const key of ["glyph", "glyphBox"]) {
+      if (card[size][key] % 8 !== 0)
+        fail(
+          `manoeuvreCard.${size}.${key}: ${card[size][key]} is no layout sizing step`,
+        );
+    }
+  }
+  const sizing = (px) => `KozmosDimensions.primitivesLayoutSizing${px / 8}00`;
   const typography = "packages/ios/Sources/KozmosTypography.swift";
   const typographySource = read(typography);
   assertContains(
@@ -13319,17 +13489,177 @@ for (const filePath of [
     `return ${card.large.instructionLineHeight} - (font.lineHeight + font.leading)`,
     "SwiftUI large instruction line",
   );
+  // A line spacing's closure, from its declaration to its call.
+  const swiftBlock = (name) => {
+    const start = typographySource.indexOf(`static let ${name}: CGFloat = {`);
+    if (start < 0) fail(`${typography}: missing ${name}`);
+    return typographySource.slice(
+      start,
+      typographySource.indexOf("}()", start) + 3,
+    );
+  };
+  for (const [part, words] of [
+    ["Instruction", "instruction"],
+    ["Detail", "detail"],
+  ]) {
+    const compact = card.compact;
+    const weight =
+      part === "Instruction"
+        ? swiftWeight[compact.instructionWeight]
+        : ".regular";
+    assertContains(
+      typography,
+      typographySource,
+      `static let manoeuvreCompact${part}Size: CGFloat = ${compact[`${words}Size`]}`,
+      `SwiftUI compact ${words} size`,
+    );
+    const block = swiftBlock(`manoeuvreCompact${part}LineSpacing`);
+    for (const font of ["UIFont", "NSFont"]) {
+      assertContains(
+        typography,
+        block,
+        `${font}.systemFont(ofSize: manoeuvreCompact${part}Size, weight: ${weight})`,
+        `SwiftUI compact ${words} font (${font})`,
+      );
+    }
+    assertContains(
+      typography,
+      block,
+      `return ${compact[`${words}LineHeight`]} - (font.lineHeight + font.leading)`,
+      `SwiftUI compact ${words} line`,
+    );
+  }
   const swiftCard =
     "packages/ios/Sources/Components/ManoeuvreCard/ManoeuvreCard.swift";
+  const swiftSource = read(swiftCard);
   assertContains(
     swiftCard,
-    read(swiftCard),
+    swiftSource,
     `static var largeFromWidth: CGFloat { ${card.largeFromWidth} }`,
     "SwiftUI large-from width",
+  );
+  for (const [line, label] of [
+    [
+      `large ? ${sizing(card.large.glyphBox)} : ${sizing(card.compact.glyphBox)}`,
+      "glyph boxes",
+    ],
+    [
+      `large ? ${sizing(card.large.glyph)} : ${sizing(card.compact.glyph)}`,
+      "glyphs",
+    ],
+    [
+      `.font(.system(size: compactInstructionSize, weight: ${swiftWeight[card.compact.instructionWeight]}))`,
+      "compact instruction weight",
+    ],
+    [
+      `.lineSpacing(KozmosTypography.manoeuvreCompactInstructionLineSpacing)`,
+      "compact instruction line",
+    ],
+    [
+      `.font(.system(size: largeInstructionSize, weight: ${swiftWeight[card.large.instructionWeight]}))`,
+      "large instruction weight",
+    ],
+    [
+      `.lineSpacing(KozmosTypography.manoeuvreCompactDetailLineSpacing)`,
+      "compact detail line",
+    ],
+  ]) {
+    assertContains(
+      swiftCard,
+      swiftSource,
+      line,
+      `SwiftUI ManoeuvreCard ${label}`,
+    );
+  }
+  // What the view draws with, not only the constants: each size scales from
+  // its typography constant, relative to the text style it stands beside,
+  // and the compact instruction and detail are drawn in those sizes, each in
+  // its compact branch. A size written in the view, or the detail drawn in a
+  // text style, passed the constants' pins (GAP-339).
+  for (const [line, label] of [
+    [
+      "@ScaledMetric(relativeTo: .title3) private var largeInstructionSize = KozmosTypography.manoeuvreLargeInstructionSize",
+      "large instruction's scaled size",
+    ],
+    [
+      "@ScaledMetric(relativeTo: .title3) private var compactInstructionSize = KozmosTypography.manoeuvreCompactInstructionSize",
+      "compact instruction's scaled size",
+    ],
+    [
+      "@ScaledMetric(relativeTo: .subheadline) private var compactDetailSize = KozmosTypography.manoeuvreCompactDetailSize",
+      "compact detail's scaled size",
+    ],
+  ]) {
+    assertContains(
+      swiftCard,
+      swiftSource,
+      line,
+      `SwiftUI ManoeuvreCard ${label}`,
+    );
+  }
+  // A view's body, from its declaration to the next declaration.
+  const swiftMember = (declaration) => {
+    const start = swiftSource.indexOf(declaration);
+    if (start < 0) fail(`${swiftCard}: missing ${declaration}`);
+    const end = swiftSource.indexOf("\n    }\n", start);
+    return swiftSource.slice(start, end < 0 ? undefined : end);
+  };
+  const instructionText = swiftMember(
+    "@ViewBuilder private var instructionText: some View {",
+  );
+  const detailText = swiftMember(
+    "@ViewBuilder private func detailText(_ detail: String) -> some View {",
+  );
+  assertContains(
+    swiftCard,
+    instructionText,
+    new RegExp(
+      `\\} else \\{\\s*KozmosInstructionText\\(parts: instructionParts\\)\\s*\\.font\\(\\.system\\(size: compactInstructionSize, weight: \\${swiftWeight[card.compact.instructionWeight]}\\)\\)\\s*\\.lineSpacing\\(KozmosTypography\\.manoeuvreCompactInstructionLineSpacing\\)`,
+    ),
+    "SwiftUI ManoeuvreCard compact instruction drawn in its scaled size",
+  );
+  assertContains(
+    swiftCard,
+    detailText,
+    /\} else \{\s*Text\(detail\)\s*\.font\(\.system\(size: compactDetailSize\)\)\s*\.lineSpacing\(KozmosTypography\.manoeuvreCompactDetailLineSpacing\)/,
+    "SwiftUI ManoeuvreCard compact detail drawn in its scaled size",
   );
   const kotlinCard =
     "packages/android/src/main/java/com/kozmos/components/ManoeuvreCard/ManoeuvreCard.kt";
   const kotlinSource = read(kotlinCard);
+  for (const [pattern, label] of [
+    [
+      new RegExp(
+        `fontSize = ManoeuvreCompactInstructionSize,\\s*lineHeight = ManoeuvreCompactInstructionLineHeight,\\s*fontWeight = ${kotlinWeight[card.compact.instructionWeight]}`,
+      ),
+      "compact instruction style",
+    ],
+    [
+      new RegExp(
+        `fontSize = ManoeuvreLargeInstructionSize,\\s*lineHeight = ManoeuvreLargeInstructionLineHeight,\\s*fontWeight = ${kotlinWeight[card.large.instructionWeight]}`,
+      ),
+      "large instruction style",
+    ],
+    [
+      /fontSize = ManoeuvreCompactDetailSize,\s*lineHeight = ManoeuvreCompactDetailLineHeight/,
+      "compact detail style",
+    ],
+    [
+      `val glyphBox = if (large) ${sizing(card.large.glyphBox)} else ${sizing(card.compact.glyphBox)}`,
+      "glyph boxes",
+    ],
+    [
+      `val glyphSize = if (large) ${sizing(card.large.glyph)} else ${sizing(card.compact.glyph)}`,
+      "glyphs",
+    ],
+  ]) {
+    assertContains(
+      kotlinCard,
+      kotlinSource,
+      pattern,
+      `Compose ManoeuvreCard ${label}`,
+    );
+  }
   for (const [line, label] of [
     [`ManoeuvreLargeFromWidth = ${card.largeFromWidth}.dp`, "large-from width"],
     [
@@ -13347,6 +13677,22 @@ for (const filePath of [
     [
       `ManoeuvreLargeDetailLineHeight = ${card.large.detailLineHeight}.sp`,
       "large detail line",
+    ],
+    [
+      `ManoeuvreCompactInstructionSize = ${card.compact.instructionSize}.sp`,
+      "compact instruction size",
+    ],
+    [
+      `ManoeuvreCompactInstructionLineHeight = ${card.compact.instructionLineHeight}.sp`,
+      "compact instruction line",
+    ],
+    [
+      `ManoeuvreCompactDetailSize = ${card.compact.detailSize}.sp`,
+      "compact detail size",
+    ],
+    [
+      `ManoeuvreCompactDetailLineHeight = ${card.compact.detailLineHeight}.sp`,
+      "compact detail line",
     ],
   ]) {
     assertContains(

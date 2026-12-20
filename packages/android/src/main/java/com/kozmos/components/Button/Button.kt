@@ -113,6 +113,38 @@ fun KozmosButton(
     // keeps its own.
     interactionSource: MutableInteractionSource? = null,
     content: @Composable RowScope.() -> Unit
+) = KozmosButton(
+    onClick = onClick,
+    modifier = modifier,
+    variant = variant,
+    emotion = emotion,
+    size = size,
+    enabled = enabled,
+    isLoading = isLoading,
+    interactionSource = interactionSource,
+    outlineEdge = null,
+    content = content
+)
+
+/**
+ * [KozmosButton], with [outlineEdge] in place of the outline variant's own
+ * edge while it is enabled: a part's status colour on its outline, as
+ * React's `border-destructive` swaps the outline's colour (FileUpload's
+ * button, GAP-376). Disabled, the edge is the disabled foreground, as
+ * every outline's is. Internal: the public button keeps its own edge.
+ */
+@Composable
+internal fun KozmosButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    variant: KozmosButtonVariant = KozmosButtonVariant.Default,
+    emotion: KozmosButtonEmotion? = null,
+    size: KozmosButtonSize = KozmosButtonSize.Default,
+    enabled: Boolean = true,
+    isLoading: Boolean = false,
+    interactionSource: MutableInteractionSource? = null,
+    outlineEdge: Color?,
+    content: @Composable RowScope.() -> Unit
 ) {
     val source = interactionSource ?: remember { MutableInteractionSource() }
     // Every size is drawn 44 tall, as on the web, on iOS and in Figma (D7).
@@ -172,7 +204,7 @@ fun KozmosButton(
                 shape = shape,
                 interactionSource = source,
                 contentPadding = contentPadding,
-                border = BorderStroke(1.dp, if (disabled) disabledInk else outlineColor),
+                border = BorderStroke(1.dp, if (disabled) disabledInk else outlineEdge ?: outlineColor),
                 colors = ButtonDefaults.outlinedButtonColors(
                     contentColor = outlineColor,
                     disabledContentColor = if (disabled) disabledInk else outlineColor

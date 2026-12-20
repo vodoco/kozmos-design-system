@@ -1,5 +1,7 @@
 package com.kozmos.components.numberinput
 
+import com.kozmos.components.fieldwrapper.kozmosFieldLabelColor
+import com.kozmos.components.fieldwrapper.kozmosFieldMessageColor
 import com.kozmos.components.fieldwrapper.kozmosFieldState
 import com.kozmos.components.fieldwrapper.KozmosFieldState
 import androidx.compose.foundation.background
@@ -101,11 +103,9 @@ fun KozmosNumberInput(
         !enabled -> KozmosThemeTokens.primitivesColorsForeground500
         else -> KozmosThemeTokens.primitivesColorsForeground400
     }
-    val helperColor = when {
-        !enabled -> KozmosThemeTokens.primitivesColorsForeground500
-        statusColor != null -> statusColor
-        else -> KozmosThemeTokens.primitivesColorsForeground400
-    }
+    // The message keeps the status, or foreground/400 at rest, disabled or
+    // not, as React's FieldWrapper draws it: only the field dims.
+    val helperColor = kozmosFieldMessageColor(effectiveStatus)
     // What the visitor types into a mixed field, kept as typed until the field
     // loses focus (GAP-153): formatted from the product's first value, a "-"
     // or a "-0." still being typed would be dropped ("-5" became 5).
@@ -157,7 +157,9 @@ fun KozmosNumberInput(
             Text(
                 text = label,
                 style = MaterialTheme.typography.bodyMedium,
-                color = statusColor ?: textColor
+                // The status's text role, or the words' colour at rest,
+                // disabled or not, as React's label (decision 255).
+                color = kozmosFieldLabelColor(effectiveStatus)
             )
         }
 

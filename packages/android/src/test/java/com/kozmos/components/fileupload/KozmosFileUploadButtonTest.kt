@@ -42,7 +42,7 @@ class KozmosFileUploadButtonTest {
         }
     }
 
-    private fun LiveSemantics.words() = read().unmerged.flatMap { listOfNotNull(it.description) + it.texts }
+    private fun LiveSemantics.words() = read().merged.flatMap { listOfNotNull(it.description) + it.texts }
 
     @Test fun theButtonFormIsAButtonNamedWithItsWordsThatPicksAnImageAndComesBackWhenItIsRemoved() {
         val picker = Picker(listOf(logo))
@@ -60,17 +60,17 @@ class KozmosFileUploadButtonTest {
         }) {
             frames(2)
             val trigger = read().merged.single { it.click != null }
-            assertEquals(listOf("Add logo"), trigger.texts)
+            assertEquals("Add logo", trigger.description)
             assertEquals("the trigger is a Button", Role.Button, trigger.role)
             trigger.click!!.invoke()
             frames(3)
             assertEquals("it opens the drop area's picker, for images", listOf<Any?>("image/*"), picker.asked)
             assertEquals(listOf(logo), picked)
-            assertEquals(listOf("acme.png", "acme.png", "Change", "Remove"), words())
-            read().merged.single { it.description == "Remove" }.click!!.invoke()
+            assertEquals(listOf("acme.png", "acme.png", "Change", "Remove file: acme.png"), words())
+            read().merged.single { it.description == "Remove file: acme.png" }.click!!.invoke()
             frames(3)
             val back = read().merged.single { it.click != null }
-            assertEquals(listOf("Add logo"), back.texts)
+            assertEquals("Add logo", back.description)
             assertEquals(Role.Button, back.role)
         }
     }
@@ -84,12 +84,13 @@ class KozmosFileUploadButtonTest {
         }) {
             frames(2)
             val trigger = read().merged.single { it.click != null }
-            assertEquals(listOf("Choose file"), trigger.texts)
+            assertEquals("Choose file", trigger.description)
             assertEquals(Role.Button, trigger.role)
             trigger.click!!.invoke()
             frames(3)
             assertEquals(listOf<Any?>("*/*"), picker.asked)
-            assertEquals(listOf("acme.png", "Remove"), words())
+            // The button stays, with the file under it, as React's.
+            assertEquals(listOf("Choose file", "acme.png", "Remove file: acme.png"), words())
         }
     }
 

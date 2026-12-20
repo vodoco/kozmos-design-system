@@ -177,11 +177,13 @@ class KozmosPickerFieldsTest {
      * The helper text is the muted colour, foreground/400, as React draws a
      * field's helper (`text-muted-foreground`) and KozmosFieldWrapper draws
      * its own; it was foreground/500, #747B8B in light, 4.24:1 on white.
-     * Disabled, it is the disabled text's foreground/500, never darker than
-     * the dimmed words beside it. Each is held to its token within 10 a
-     * channel, in both themes: foreground/500 is 23 to 28 a channel from 400.
+     * Disabled, it stays foreground/400, as React's FieldWrapper draws the
+     * message from the status alone and never reads `disabled`: only the
+     * field dims (review of N3; it was foreground/500 disabled). Each is held
+     * to its token within 10 a channel, in both themes: foreground/500 is 23
+     * to 28 a channel from 400.
      */
-    @Test fun theHelperTextIsTheMutedColourAndDisabledTheDisabledTextsInBothThemes() {
+    @Test fun theHelperTextIsTheMutedColourDisabledOrNotInBothThemes() {
         val wrong = mutableListOf<String>()
         val helper = "Bitte ein Datum wählen"
         for (dark in listOf(false, true)) {
@@ -195,9 +197,9 @@ class KozmosPickerFieldsTest {
                     }
                 )
                 for ((name, picker) in pickers) {
-                    val (ink, muted, disabled) = helperInk(dark, helper, picker)
-                    val expected = if (enabled) muted else disabled
-                    val step = if (enabled) "foreground/400" else "foreground/500"
+                    val (ink, muted, _) = helperInk(dark, helper, picker)
+                    val expected = muted
+                    val step = "foreground/400"
                     val mode = (if (dark) "dark" else "light") + if (enabled) "" else ", disabled"
                     println("Picker helper, $name, $mode: ${ink?.let(DrawnPixels::hex) ?: "nothing"}, $step ${DrawnPixels.hex(expected)}")
                     if (ink == null || !DrawnPixels.matches(ink, expected, tolerance = 10)) {

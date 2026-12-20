@@ -125,10 +125,11 @@ class KozmosFileUploadNameTest {
         }, script = script)
 
     /** The words the part shows. */
-    private fun LiveSemantics.shown() = read().unmerged.flatMap { it.texts }
+    /** The words shown for the file: the drop area, which stays once a file is held, says its own. */
+    private fun LiveSemantics.shown() = read().unmerged.flatMap { it.texts }.filter { it != "Tap to upload file" }
 
     /** Taps the upload area: the one control with words and a click. */
-    private fun LiveSemantics.pick() = read().merged.single { it.click != null && it.texts.isNotEmpty() }.click!!.invoke()
+    private fun LiveSemantics.pick() = read().merged.first { it.click != null }.click!!.invoke()
 
     /** Frames, with the real time a lookup on another thread needs, until [done] or [frames] run out. */
     private suspend fun LiveSemantics.framesUntil(frames: Int = 60, done: () -> Boolean) {
@@ -192,7 +193,7 @@ class KozmosFileUploadNameTest {
             // The earlier name is still on its way: the last segment shows.
             assertEquals("while the earlier name is on its way", listOf("1742"), shown())
             // Removed, and picked again; the later name arrives first.
-            read().merged.single { it.description == "Remove" }.click!!.invoke()
+            read().merged.single { it.description == "Remove file: 1742" }.click!!.invoke()
             frames(2)
             pick()
             framesUntil { shown() == listOf("Lageplan.pdf") }

@@ -22,6 +22,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
@@ -34,6 +39,7 @@ import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -44,11 +50,18 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kozmos.components.fieldwrapper.KozmosMixedReset
 import com.kozmos.components.fieldwrapper.KozmosMixedValue
+import com.kozmos.components.fieldwrapper.KozmosFieldFrame
+import com.kozmos.components.fieldwrapper.kozmosFieldModifier
+import com.kozmos.components.fieldwrapper.kozmosFieldState
+import com.kozmos.components.fieldwrapper.kozmosInError
+import com.kozmos.components.input.KozmosInputStatus
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
 import kotlin.math.max
 import kotlin.math.roundToInt
 import kotlin.math.sign
+import androidx.compose.ui.tooling.preview.Preview
+import com.kozmos.components.themeprovider.KozmosMaterialTheme
 
 enum class SegmentedControlSize {
     Sm, Default, Lg
@@ -72,6 +85,23 @@ enum class SegmentedControlSize {
  * `mixed`. [onResetMixed] offers [resetMixedLabel] under the track once it
  * is no longer mixed, never while disabled; pressed, focus goes back to the
  * options, and the product sets `mixed` again.
+ *
+ * [label] is drawn over the track, as React's names its group, and read
+ * before the options. [error] puts it in error, as React's `error`, a flag
+ * or words (GAP-375): the flag, or an [errorMessage] that says something. In
+ * error the track is edged in danger/600, 1dp inside and 1dp outside, as
+ * React's border and ring are, and the chosen option's words are the danger
+ * text role, as React's are; its label and its message, drawn under the
+ * track, are the danger text role (decision 255). TalkBack hears the message
+ * on each option, as its error. Disabled, the track is drawn at half, edge
+ * and all, as React's group is; its label and its message keep the status.
+ *
+ * The caller's [modifier] sizes the outermost layout, as Input's does: with
+ * no label, no line under the track and no message it sizes the track as it
+ * always did; with them, the column of all of them, the track laid out in
+ * its room. Its semantics, a name or a test tag, are the track's, as they
+ * always were. The layout is the same whatever the words, so the option
+ * that put the control in error keeps its focus.
  */
 @Composable
 fun KozmosSegmentedControl(
@@ -82,6 +112,9 @@ fun KozmosSegmentedControl(
     size: SegmentedControlSize = SegmentedControlSize.Default,
     enabled: Boolean = true,
     fullWidth: Boolean = false,
+    label: String? = null,
+    error: Boolean = false,
+    errorMessage: String? = null,
     mixed: Boolean = false,
     mixedLabel: String = KozmosMixedValue.LABEL,
     onResetMixed: (() -> Unit)? = null,
@@ -89,32 +122,49 @@ fun KozmosSegmentedControl(
 ) {
     val showsReset = KozmosMixedValue.showsReset(mixed, onResetMixed, enabled)
     val optionFocus = remember { FocusRequester() }
-    // Only a control with a line under it is a column: the track alone is
-    // the box the caller's modifier sizes, as it always was.
-    if (!mixed && !showsReset) {
-        KozmosSegmentedTrack(options, selectedIndex, onOptionSelected, modifier, size, enabled, fullWidth, mixed, optionFocus)
-        return
-    }
-    Column(
-        modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing75)
-    ) {
-        KozmosSegmentedTrack(options, selectedIndex, onOptionSelected, Modifier, size, enabled, fullWidth, mixed, optionFocus)
-        if (mixed) {
+    val inError = kozmosInError(error, errorMessage)
+    val shownLabel = label?.takeIf { it.isNotBlank() }
+    val message = errorMessage?.takeIf { inError && it.isNotBlank() }
+    val status = if (inError) KozmosInputStatus.Error else KozmosInputStatus.Default
+    val parts = modifier.kozmosFieldModifier()
+    // One layout whatever its words: the label over the track, the mixed
+    // line or the reset and the message under it come and go round the
+    // same track, so an option that puts the control in error keeps its
+    // focus, TalkBack's too. With none of them the frame lays the track out
+    // as the box the caller's modifier sizes, as it always was.
+    KozmosFieldFrame(
+        label = shownLabel,
+        message = message,
+        status = status,
+        modifier = parts.frame,
+        below = when {
             // Drawn and read after the options, as the field's helper text.
-            Text(
-                text = mixedLabel,
-                style = MaterialTheme.typography.bodyMedium,
-                color = KozmosThemeTokens.primitivesColorsForeground400
-            )
-        } else {
-            KozmosMixedReset(label = resetMixedLabel, onClick = {
-                // The reset goes as the control turns mixed again: focus
-                // goes back to the options, as on the web.
-                optionFocus.requestFocus()
-                onResetMixed?.invoke()
-            })
+            mixed -> {
+                {
+                    Text(
+                        text = mixedLabel,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = KozmosThemeTokens.primitivesColorsForeground400
+                    )
+                }
+            }
+            showsReset -> {
+                {
+                    KozmosMixedReset(label = resetMixedLabel, onClick = {
+                        // The reset goes as the control turns mixed again:
+                        // focus goes back to the options, as on the web.
+                        optionFocus.requestFocus()
+                        onResetMixed?.invoke()
+                    })
+                }
+            }
+            else -> null
         }
+    ) {
+        KozmosSegmentedTrack(
+            options, selectedIndex, onOptionSelected, parts.semantics, size, enabled, fullWidth, mixed, optionFocus,
+            inError, errorMessage
+        )
     }
 }
 
@@ -128,10 +178,14 @@ private fun KozmosSegmentedTrack(
     enabled: Boolean,
     fullWidth: Boolean,
     mixed: Boolean,
-    optionFocus: FocusRequester
+    optionFocus: FocusRequester,
+    inError: Boolean,
+    errorMessage: String?
 ) {
     val metrics = segmentedControlMetrics(size)
     val containerShape = RoundedCornerShape(16.dp)
+    val danger = KozmosThemeTokens.primitivesColorsEmotionalDanger600
+    val edge = if (inError) danger else KozmosThemeTokens.primitivesColorsBackground200
     // Where focus goes back to after a reset: the option chosen before it,
     // or the first that can be chosen.
     val focusIndex = if (selectedIndex in options.indices) selectedIndex else 0
@@ -142,8 +196,22 @@ private fun KozmosSegmentedTrack(
         modifier = modifier
             .then(if (fullWidth) Modifier.fillMaxWidth() else Modifier)
             .heightIn(min = metrics.containerHeight)
+            // In error, React's ring: 1dp outside the track's edge, drawn
+            // before the dimming, which clips, and dimmed as the track is.
+            .then(if (inError) Modifier.drawBehind {
+                val width = 1.dp.toPx()
+                drawRoundRect(
+                    color = danger,
+                    alpha = if (enabled) 1f else 0.5f,
+                    topLeft = Offset(-width / 2, -width / 2),
+                    // `this.size`: the track's own `size` is its option size.
+                    size = Size(this.size.width + width, this.size.height + width),
+                    cornerRadius = CornerRadius(16.dp.toPx() + width / 2),
+                    style = Stroke(width)
+                )
+            } else Modifier)
             .alpha(if (enabled) 1f else 0.5f)
-            .border(1.dp, KozmosThemeTokens.primitivesColorsBackground200, containerShape),
+            .border(1.dp, edge, containerShape),
         shape = containerShape,
         color = KozmosThemeTokens.primitivesColorsBackground100,
         contentColor = KozmosThemeTokens.primitivesColorsForeground400
@@ -185,13 +253,21 @@ private fun KozmosSegmentedTrack(
                                 enabled = enabled,
                                 role = Role.RadioButton,
                                 onClick = { onOptionSelected(index) }
-                            ),
+                            )
+                            // In error, said on each option (GAP-375).
+                            .semantics {
+                                kozmosFieldState(readOnly = false, readOnlyLabel = "", inError = inError, errorMessage = errorMessage)
+                            },
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
                             text = label,
                             modifier = Modifier.padding(horizontal = metrics.horizontalPadding),
-                            color = if (selected) {
+                            // The chosen option's words: the danger text role
+                            // in error, as React's.
+                            color = if (selected && inError) {
+                                KozmosThemeTokens.semanticsEmotionDangerText
+                            } else if (selected) {
                                 KozmosThemeTokens.primitivesColorsForeground0
                             } else {
                                 KozmosThemeTokens.primitivesColorsForeground400
@@ -373,3 +449,13 @@ private fun segmentedControlMetrics(size: SegmentedControlSize): SegmentedContro
             fontSize = 14.sp
         )
     }
+
+@Preview(name = "In error, with words", widthDp = 360)
+@Composable
+private fun KozmosSegmentedControlErrorPreview() = KozmosMaterialTheme {
+    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
+        KozmosSegmentedControl(options = listOf("Walk", "Lift"), selectedIndex = 0, onOptionSelected = {}, label = "Route")
+        KozmosSegmentedControl(options = listOf("Walk", "Lift"), selectedIndex = 0, onOptionSelected = {}, label = "Route",
+            errorMessage = "Lifts are closed tonight.")
+    }
+}

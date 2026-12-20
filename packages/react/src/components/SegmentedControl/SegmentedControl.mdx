@@ -179,6 +179,77 @@ fun MondayAcrossSelection(days: List<Int>) {
 `}
 />
 
+## In error
+
+`label` is drawn over the track, and `error` puts the control in error: `true` for the look alone, words
+to draw them under the track. In error the track is edged in danger 600, inside and out, and the label,
+the chosen option's words and the message are the danger text role; the other options' words stay as
+they are at rest (decision 255). The message is the group's description, heard as it is entered.
+SwiftUI and Compose take `label`, `error` and `errorMessage`, React's error words, since GAP-375: they
+draw the same, VoiceOver hears the words as each option's hint and TalkBack as each option's error.
+
+<PlatformSnippets
+  react={`
+import { SegmentedControl } from "@kozmos-ds/react";
+export function Example() {
+  return (
+    <>
+      <SegmentedControl
+        label="Route"
+        error="Lifts are closed tonight."
+        defaultValue="lift"
+        items={[
+          { value: "walk", label: "Walk" },
+          { value: "lift", label: "Lift" },
+        ]}
+      />
+    </>
+  );
+}
+  `}
+  swift={`
+import SwiftUI
+import Kozmos
+
+// The label is drawn over the track and names the control. Given words, it
+// is in error: the track is edged in danger 600, the chosen option's words
+// and the label are the danger text role, the words are drawn under the
+// track, and VoiceOver says them after each option.
+struct RouteChoice: View {
+    @Binding var route: Int
+    let problem: String?
+
+    var body: some View {
+        KozmosSegmentedControl(
+            selection: $route,
+            items: ["Walk", "Lift"],
+            label: "Route",
+            errorMessage: problem
+        )
+    }
+}
+`}
+  kotlin={`
+import androidx.compose.runtime.Composable
+import com.kozmos.components.segmentedcontrol.KozmosSegmentedControl
+
+// The label is drawn over the track. Given words, it is in error: the track
+// is edged in danger 600, the chosen option's words and the label are the
+// danger text role, the words are drawn under the track, and TalkBack says
+// them as each option's error.
+@Composable
+fun RouteChoice(route: Int, onRouteChange: (Int) -> Unit, problem: String?) {
+    KozmosSegmentedControl(
+        options = listOf("Walk", "Lift"),
+        selectedIndex = route,
+        onOptionSelected = onRouteChange,
+        label = "Route",
+        errorMessage = problem
+    )
+}
+`}
+/>
+
 ## Implementation
 
 <div className="subheading">Code</div>

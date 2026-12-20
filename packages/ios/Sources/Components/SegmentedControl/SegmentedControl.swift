@@ -22,12 +22,25 @@ public enum KozmosSegmentedControlSize {
 /// `mixed`. `onResetMixed` offers `resetMixedLabel` under the track once it
 /// is no longer mixed, never while disabled; pressed, VoiceOver goes back to
 /// the chosen option, and the product sets `mixed` again.
+///
+/// `label` is drawn over the track and names it to VoiceOver, as React's
+/// names its group. `error` puts it in error, as React's `error`, a flag or
+/// words (GAP-375): the flag, or an `errorMessage` that says something. In
+/// error the track is edged in danger 600, 2 wide, as React's border and
+/// ring are, and the chosen option's words are the danger text role, as
+/// React's are; its label and its message, drawn under the track, are the
+/// danger text role (decision 255). VoiceOver hears the message on each
+/// option, as its hint. Disabled, the track is drawn at half, edge and all,
+/// as React's group is; its label and its message keep the status.
 public struct KozmosSegmentedControl: View {
     @Binding private var selection: Int
     private let disabled: Bool
     private let fullWidth: Bool
     private let items: [String]
     private let size: KozmosSegmentedControlSize
+    let label: String?
+    let error: Bool
+    let errorMessage: String?
     let mixed: Bool
     private let mixedLabel: String
     private let onResetMixed: (() -> Void)?
@@ -40,6 +53,9 @@ public struct KozmosSegmentedControl: View {
         size: KozmosSegmentedControlSize = .default,
         disabled: Bool = false,
         fullWidth: Bool = false,
+        label: String? = nil,
+        error: Bool = false,
+        errorMessage: String? = nil,
         mixed: Bool = false,
         mixedLabel: String = KozmosMixedValue.label,
         onResetMixed: (() -> Void)? = nil,
@@ -50,6 +66,9 @@ public struct KozmosSegmentedControl: View {
         self.size = size
         self.disabled = disabled
         self.fullWidth = fullWidth
+        self.label = label
+        self.error = error
+        self.errorMessage = errorMessage
         self.mixed = mixed
         self.mixedLabel = mixedLabel
         self.onResetMixed = onResetMixed
@@ -60,26 +79,60 @@ public struct KozmosSegmentedControl: View {
         KozmosMixedValue.showsReset(mixed: mixed, onReset: onResetMixed, disabled: disabled)
     }
 
+    /// In error: the flag, or words (GAP-375).
+    var inError: Bool { KozmosFieldState.inError(error, message: errorMessage) }
+
+    /// The label drawn over the track: none when it says nothing.
+    private var shownLabel: String? { label.flatMap { $0.isEmpty ? nil : $0 } }
+
+    /// The message drawn under the track: the words, in error.
+    private var shownMessage: String? {
+        guard inError, let errorMessage, !errorMessage.isEmpty else { return nil }
+        return errorMessage
+    }
+
+    /// The track's edge: danger 600 in error, 2 wide on its outline, 1 in
+    /// and 1 out, as React's border and ring; background 200 at rest, 1 wide.
+    var edgeColor: Color {
+        inError ? KozmosColors.primitivesColorsEmotionalDanger600 : KozmosColors.primitivesColorsBackground200
+    }
+
+    var edgeWidth: CGFloat { inError ? 2 : 1 }
+
+    /// What VoiceOver hears after each option: the error message, in error.
+    var optionHint: String {
+        KozmosFieldState.hint(readOnly: false, readOnlyLabel: "", inError: inError, errorMessage: errorMessage)
+    }
+
     public var body: some View {
-        if mixed || showsReset {
-            // A line under the track, as a field draws its reset. Only a
-            // control with one is a stack: the track alone is the view it
-            // always was.
-            VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing75) {
-                track(resetFocus: true)
-                if mixed {
-                    KozmosMixedGroupLabel(mixedLabel)
-                } else {
-                    KozmosMixedReset(label: resetMixedLabel) {
-                        // The reset goes as the control turns mixed again:
-                        // VoiceOver goes to the option chosen.
-                        chosenFocused = true
-                        onResetMixed?()
-                    }
+        // A label over the track, and a line under it, as a field draws them.
+        // It is always the same stack, whatever its words: an option that
+        // brings an error's words is not drawn anew, so VoiceOver stays on
+        // it (GAP-375). With none, a stack of the track alone, laid out as
+        // the track is.
+        VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing75) {
+            if let shownLabel {
+                Text(shownLabel)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundColor(KozmosFieldFrame<EmptyView>.labelColor(status: inError ? .error : .default))
+            }
+            track(resetFocus: mixed || showsReset)
+            if mixed {
+                KozmosMixedGroupLabel(mixedLabel)
+            } else if showsReset {
+                KozmosMixedReset(label: resetMixedLabel) {
+                    // The reset goes as the control turns mixed again:
+                    // VoiceOver goes to the option chosen.
+                    chosenFocused = true
+                    onResetMixed?()
                 }
             }
-        } else {
-            track(resetFocus: false)
+            if let shownMessage {
+                Text(shownMessage)
+                    .font(KozmosTypography.subheadline)
+                    .foregroundColor(KozmosFieldFrame<EmptyView>.messageColor(status: .error))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
     }
 
@@ -112,6 +165,7 @@ public struct KozmosSegmentedControl: View {
                 .buttonStyle(.plain)
                 .disabled(disabled)
                 .accessibilityAddTraits(isSelected(index) ? .isSelected : [])
+                .accessibilityHint(optionHint)
                 .modifier(KozmosSegmentResetFocus(focus: resetFocus && index == selection ? $chosenFocused : nil))
             }
         }
@@ -126,9 +180,10 @@ public struct KozmosSegmentedControl: View {
         .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .stroke(KozmosColors.primitivesColorsBackground200.opacity(trackOpacity), lineWidth: 1)
+                .stroke(edgeColor.opacity(trackOpacity), lineWidth: edgeWidth)
         )
         .accessibilityElement(children: .contain)
+        .modifier(KozmosSegmentedName(label: shownLabel))
     }
 
     private var metrics: Metrics {
@@ -168,8 +223,10 @@ public struct KozmosSegmentedControl: View {
         KozmosColors.primitivesColorsBackground0
     }
 
-    private var selectedForeground: Color {
-        KozmosColors.primitivesColorsForeground0
+    /// The chosen option's words: foreground 0, and the danger text role in
+    /// error, as React's `data-[state=on]:text-destructive-text`.
+    var selectedForeground: Color {
+        inError ? KozmosColors.semanticsEmotionDangerText : KozmosColors.primitivesColorsForeground0
     }
 
     private var idleForeground: Color {
@@ -182,6 +239,19 @@ public struct KozmosSegmentedControl: View {
         let itemHeight: CGFloat
         let horizontalPadding: CGFloat
         let fontSize: CGFloat
+    }
+}
+
+/// The track's name, its label, when it has one: as React's group takes it.
+private struct KozmosSegmentedName: ViewModifier {
+    let label: String?
+
+    func body(content: Content) -> some View {
+        if let label {
+            content.accessibilityLabel(Text(label))
+        } else {
+            content
+        }
     }
 }
 
@@ -269,4 +339,13 @@ func kozmosSegmentWidths(words: [CGFloat], minimum: CGFloat, available: CGFloat?
         if !violated { break }
     }
     return target
+}
+
+#Preview("In error, with words") {
+    VStack(alignment: .leading, spacing: 24) {
+        KozmosSegmentedControl(selection: .constant(0), items: ["Walk", "Lift"], label: "Route")
+        KozmosSegmentedControl(selection: .constant(0), items: ["Walk", "Lift"], label: "Route",
+                               errorMessage: "Lifts are closed tonight.")
+    }
+    .padding()
 }

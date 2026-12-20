@@ -21,7 +21,10 @@ import org.junit.Test
  * a file; Compose's took only `onFileSelected`, so a product never heard of
  * the removal. It takes `onFileRemoved`, told the file removed. GAP-182: the
  * drop area's "Tap to upload file" and the remove button's "Remove" were
- * fixed English; they are `browseLabel`, as React's, and `removeLabel`.
+ * fixed English; they are `browseLabel`, as React's, and `removeLabel`. The
+ * remove button is named `removeLabel` and the file's name, as React's
+ * `${removeLabel}: ${file.name}`, "Remove file" by default as React's: it
+ * was "Remove" alone, which file it removed unsaid (review of N3).
  */
 class KozmosFileUploadRemoveTest {
     @get:Rule val paparazzi = semanticsPaparazzi()
@@ -43,10 +46,10 @@ class KozmosFileUploadRemoveTest {
     }
 
     /** Taps the drop area: the one control with words and a click. */
-    private fun LiveSemantics.pick() = read().merged.single { it.click != null && it.texts.isNotEmpty() }.click!!.invoke()
+    private fun LiveSemantics.pick() = read().merged.first { it.click != null }.click!!.invoke()
 
     /** Every word the part shows or says. */
-    private fun LiveSemantics.words() = read().unmerged.flatMap { listOfNotNull(it.description) + it.texts }
+    private fun LiveSemantics.words() = read().merged.flatMap { listOfNotNull(it.description) + it.texts }
 
     @Test fun removingTheFileTellsTheProductWhichFile() {
         val removed = mutableListOf<Uri>()
@@ -58,8 +61,9 @@ class KozmosFileUploadRemoveTest {
             frames(2)
             pick()
             frames(3)
-            assertEquals(listOf("Grundriss.pdf", "Remove"), words())
-            read().merged.single { it.description == "Remove" }.click!!.invoke()
+            // The drop area stays, with the file under it, as React's.
+            assertEquals(listOf("Tap to upload file", "Grundriss.pdf", "Remove file: Grundriss.pdf"), words())
+            read().merged.single { it.description == "Remove file: Grundriss.pdf" }.click!!.invoke()
             frames(3)
             assertEquals(listOf(plan), removed)
             assertEquals("the drop area is back", listOf("Tap to upload file"), words())
@@ -78,8 +82,15 @@ class KozmosFileUploadRemoveTest {
             assertEquals(listOf("Zum Hochladen tippen"), words())
             pick()
             frames(3)
-            assertEquals(listOf("Grundriss.pdf", "Entfernen"), words())
+            assertEquals(listOf("Zum Hochladen tippen", "Grundriss.pdf", "Entfernen: Grundriss.pdf"), words())
         }
+    }
+
+    /** As React's `${removeLabel}: ${file.name}`; a file with no name is removed by the word alone. */
+    @Test fun aRemoveIsNamedByItsWordAndItsFile() {
+        assertEquals("Remove file: Plan.pdf", fileUploadRemoveName("Remove file", "Plan.pdf"))
+        assertEquals("Entfernen: Plan.pdf", fileUploadRemoveName("Entfernen", "Plan.pdf"))
+        assertEquals("Remove file", fileUploadRemoveName("Remove file", ""))
     }
 
     @Test fun theDropAreaKeepsTheEnglishWhenLeftOut() {
@@ -88,6 +99,6 @@ class KozmosFileUploadRemoveTest {
                 KozmosMaterialTheme { KozmosFileUpload {} }
             }
         }
-        assertEquals(listOf("Tap to upload file"), tree.unmerged.flatMap { listOfNotNull(it.description) + it.texts })
+        assertEquals(listOf("Tap to upload file"), tree.merged.flatMap { listOfNotNull(it.description) + it.texts })
     }
 }

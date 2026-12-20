@@ -48,6 +48,10 @@ public struct KozmosButton: View {
     let fillsWidth: Bool
     let leadingIconName: String?
     let action: () -> Void
+    /// A part's own Pointr glyph before the label, in place of a named icon,
+    /// at the part's size: FileUpload's upload-01 at 16, as React's.
+    /// Internal: set by `leadingMark(_:size:)`.
+    private var leadingMark: (glyph: KozmosPointrGlyph, size: CGFloat)?
     @Environment(\.kozmosButtonFillsCell) private var fillsCell
     /// False under a `.disabled` set round the button, as SwiftUI disables
     /// any control: drawn as `isDisabled` is.
@@ -90,6 +94,12 @@ public struct KozmosButton: View {
                         // wait is a defect.
                         KozmosSpinner(size: .sm, color: foregroundColor)
                             .accessibilityHidden(true)
+                    } else if let leadingMark {
+                        leadingMark.glyph
+                            .stroke(style: KozmosPointrGlyph.style(size: leadingMark.size))
+                            .frame(width: leadingMark.size, height: leadingMark.size)
+                            .foregroundColor(foregroundColor)
+                            .accessibilityHidden(true)
                     } else if let leadingIconName {
                         KozmosIcon(leadingIconName)
                             .environment(\.kozmosIconHostInk, foregroundColor)
@@ -126,6 +136,15 @@ public struct KozmosButton: View {
         // Loading, it takes no touch but keeps its variant's look: it is
         // busy, not unavailable.
         .kozmosFillButtonStyle(fillEmotion, hoverShape: RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
+    }
+
+    /// The button with a part's Pointr glyph before its label, stroked at
+    /// `size` in the label's colour, as a part React draws by component
+    /// draws it: FileUpload's upload-01.
+    func leadingMark(_ glyph: KozmosPointrGlyph, size: CGFloat) -> Self {
+        var button = self
+        button.leadingMark = (glyph, size)
+        return button
     }
 
     /// The emotion whose Primary Buttons tokens fill the button at rest,

@@ -317,16 +317,17 @@ enum KozmosTemporalFormat {
 
 /// The field's colours by its status, as the other Kozmos fields colour them.
 enum KozmosTemporalFieldColors {
+    /// The status's text role, or foreground 100 at rest, disabled or not,
+    /// as React's label: only the field dims.
     static func label(status: KozmosInputStatus, disabled: Bool) -> Color {
-        if disabled { return KozmosColors.primitivesColorsForeground500 }
-        return words(status) ?? KozmosColors.primitivesColorsForeground100
+        words(status) ?? KozmosColors.primitivesColorsForeground100
     }
 
-    /// The muted colour, as `KozmosFieldWrapper`'s helper; disabled, the
-    /// disabled text's colour, never darker than the dimmed words beside it.
+    /// The status's text role, or the muted colour at rest, as
+    /// `KozmosFieldWrapper`'s helper, disabled or not, as React's
+    /// FieldWrapper draws its message.
     static func helper(status: KozmosInputStatus, disabled: Bool) -> Color {
-        if disabled { return KozmosColors.primitivesColorsForeground500 }
-        return words(status) ?? KozmosColors.primitivesColorsForeground400
+        words(status) ?? KozmosColors.primitivesColorsForeground400
     }
 
     /// The value at full strength; mixed, the placeholder's colour; disabled,

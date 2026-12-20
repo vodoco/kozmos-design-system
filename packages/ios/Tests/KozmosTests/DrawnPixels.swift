@@ -243,3 +243,28 @@ struct DrawnPixels {
         }
     }
 }
+
+extension XCTestCase {
+    /// Whether `drawn` draws as `expected` does, light and dark. A catalog
+    /// colour is a new value each time it is read, so `==` never holds
+    /// between two reads of one token: what they draw is compared instead.
+    /// Both nil holds too; `.clear` is compared as itself, since a swatch of
+    /// it draws nothing to read.
+    @MainActor func assertSameColour(
+        _ drawn: Color?, _ expected: Color?, _ message: String,
+        file: StaticString = #filePath, line: UInt = #line
+    ) throws {
+        guard let drawn, let expected else {
+            XCTAssertTrue(drawn == nil && expected == nil, "\(message): one is nil", file: file, line: line)
+            return
+        }
+        if expected == .clear || drawn == .clear {
+            XCTAssertEqual(drawn, expected, message, file: file, line: line)
+            return
+        }
+        for scheme in [ColorScheme.light, .dark] {
+            let a = try DrawnPixels.resolved(drawn, in: scheme), b = try DrawnPixels.resolved(expected, in: scheme)
+            XCTAssertTrue(a == b, "\(message), \(scheme): \(a), not \(b)", file: file, line: line)
+        }
+    }
+}

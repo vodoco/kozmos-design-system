@@ -6,14 +6,18 @@ package com.kozmos.docsnippets
 import androidx.compose.runtime.Composable
 import com.kozmos.components.search.KozmosSearch
 
-// A field with a search icon and no label, helper text or error. The
-// placeholder, shown while the field is empty, is its only words: React's
-// aria-label has no counterpart.
+// A field with a search icon. A label, drawn over it, names it, as React's
+// label does. With none, as here, the placeholder, shown while the field is
+// empty, is its only words: React's aria-label has no counterpart. Given
+// words, as React's error="...", it is in error: the edge
+// is danger 600, the words are drawn under it in the danger text role, and
+// TalkBack says them with the field.
 @Composable
-fun SearchPlaces(query: String, onQueryChange: (String) -> Unit) {
+fun SearchPlaces(query: String, onQueryChange: (String) -> Unit, noMatch: String?) {
     KozmosSearch(
         value = query,
         onValueChange = onQueryChange,
-        placeholder = "Search places"
+        placeholder = "Search places",
+        errorMessage = noMatch
     )
 }
