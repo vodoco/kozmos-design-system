@@ -4,6 +4,7 @@ import { Check, Minus } from "@kozmos-ds/icons";
 import { cn, mergeAriaIds } from "../../utils";
 import { Label } from "../Label";
 import { ControlText } from "../Label/ControlText";
+import { RequiredMark } from "../Label/RequiredMark";
 import { useKozmosAnalytics } from "../../utils/analytics";
 // The recipe is shared with Vue's KozmosCheckbox (recipes/checkbox.ts).
 import {
@@ -112,6 +113,7 @@ const Checkbox = React.forwardRef<
               description={description}
               descriptionId={descriptionId}
               labelClassName={cn(hasError && CHECKBOX_LABEL_ERROR_CLASS)}
+              required={props.required}
             />
           ) : (
             label && (
@@ -123,6 +125,8 @@ const Checkbox = React.forwardRef<
                 )}
               >
                 {label}
+                {/* Decision 265: the mark FieldWrapper draws beside a label. */}
+                {props.required && <RequiredMark />}
               </Label>
             )
           )}

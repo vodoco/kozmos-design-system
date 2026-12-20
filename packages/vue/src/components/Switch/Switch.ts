@@ -33,7 +33,7 @@ import { useListens } from "../FieldWrapper/fieldModel";
 import { KozmosLabel } from "../Label/Label";
 import { useBubbleInput } from "../shared/bubbleInput";
 import { callAll } from "../shared/listeners";
-import { controlText } from "../shared/choiceText";
+import { controlText, requiredMark } from "../shared/choiceText";
 
 /**
  * Vue's counterpart of React's Switch: the row React's draws, from the same
@@ -213,6 +213,7 @@ export const KozmosSwitch = defineComponent({
             descriptionId,
             class: SWITCH_CONTROL_TEXT_CLASS,
             labelClass: cn(hasError && SWITCH_LABEL_ERROR_CLASS),
+            required: props.required,
           })
         : props.label
           ? h(
@@ -224,7 +225,8 @@ export const KozmosSwitch = defineComponent({
                   hasError && SWITCH_LABEL_ERROR_CLASS,
                 ),
               },
-              () => props.label,
+              // Decision 265: the mark FieldWrapper draws beside a label.
+              () => [props.label, props.required ? requiredMark() : null],
             )
           : null;
       return h(

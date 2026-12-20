@@ -103,6 +103,9 @@ const RadioGroup = React.forwardRef<
     return (
       <FieldWrapper
         label={label}
+        // The mark beside the group's label; Radix's root keeps `required`
+        // too, and hands it to each option.
+        required={props.required}
         error={error}
         errorId={errorId}
         className={wrapperClassName}

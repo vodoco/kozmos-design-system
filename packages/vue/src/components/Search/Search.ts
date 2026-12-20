@@ -174,6 +174,9 @@ export const KozmosSearch = defineComponent({
           errorId,
           label: props.label,
           inputId,
+          // The mark beside the label, as React's; the <input> keeps
+          // `required` too.
+          required: attributeFlag(attrs.required),
           class: props.wrapperClassName,
         },
         () =>

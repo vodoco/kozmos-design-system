@@ -4,6 +4,7 @@ import {
   CONTROL_TEXT_CLASS,
   CONTROL_TEXT_DESCRIPTION_CLASS,
   CONTROL_TEXT_LABEL_CLASS,
+  FIELD_REQUIRED_CLASS,
   FIELD_RESET_CLASS,
   MIXED_GROUP_LABEL_CLASS,
   mixedGroupFocusTarget,
@@ -11,10 +12,28 @@ import {
 import { KozmosLabel } from "../Label/Label";
 
 /**
+ * The required mark after a label's words, as React's internal RequiredMark
+ * draws it (decision 265): FieldWrapper's own, which Checkbox and Switch draw
+ * beside their label. Hidden: the control says it is required itself.
+ */
+export function requiredMark(): VNode {
+  return h(
+    "span",
+    {
+      "aria-hidden": "true",
+      class: FIELD_REQUIRED_CLASS,
+      "data-slot": "required-mark",
+    },
+    "*",
+  );
+}
+
+/**
  * What Switch and RadioGroupItem draw as React's internal ControlText does
  * (recipes/control-text.ts): a control's label with a description under
- * it (GAP-162), the label for the control `inputId` names. Internal: the
- * package exports none of it.
+ * it (GAP-162), the label for the control `inputId` names, with the
+ * required mark after its words when `required` (decision 265). Internal:
+ * the package exports none of it.
  */
 export function controlText(options: {
   inputId: string;
@@ -23,6 +42,7 @@ export function controlText(options: {
   descriptionId: string;
   labelClass?: string;
   class?: string;
+  required?: boolean;
 }): VNode {
   return h("span", { class: cn(CONTROL_TEXT_CLASS, options.class) }, [
     options.label
@@ -32,7 +52,7 @@ export function controlText(options: {
             for: options.inputId,
             class: cn(CONTROL_TEXT_LABEL_CLASS, options.labelClass),
           },
-          () => options.label,
+          () => [options.label, options.required ? requiredMark() : null],
         )
       : null,
     h(

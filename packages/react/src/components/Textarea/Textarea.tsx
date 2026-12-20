@@ -59,6 +59,8 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
         errorId={errorId}
         label={label}
         inputId={inputId}
+        // The mark beside the label; the <textarea> keeps `required` too.
+        required={props.required}
         count={counted?.text}
         countId={countId}
         className={wrapperClassName}

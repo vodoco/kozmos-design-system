@@ -17,6 +17,7 @@ import {
 } from "#kozmos-recipes";
 import { KozmosFieldWrapper } from "../FieldWrapper/FieldWrapper";
 import {
+  attributeFlag,
   defaultValueOf,
   listeners,
   useTextModel,
@@ -112,6 +113,9 @@ export const KozmosTextarea = defineComponent({
           errorId,
           label: props.label,
           inputId,
+          // The mark beside the label, as React's; the <textarea> keeps
+          // `required` too.
+          required: attributeFlag(attrs.required),
           countId,
           class: props.wrapperClassName,
         },

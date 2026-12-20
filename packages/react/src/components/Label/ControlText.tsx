@@ -5,6 +5,7 @@ import {
   CONTROL_TEXT_LABEL_CLASS,
 } from "../../recipes/control-text";
 import { Label } from "./Label";
+import { RequiredMark } from "./RequiredMark";
 
 /**
  * The recipe is shared with Vue's KozmosCheckbox (recipes/control-text.ts).
@@ -13,6 +14,8 @@ import { Label } from "./Label";
  * Switch and a default radio. It follows the control as the `peer` it reads:
  * disabled, the words are drawn at half with it. The label is 20 tall, the
  * control's own height, so the control sits beside its first line.
+ * `required` draws FieldWrapper's required mark after the label's words
+ * (decision 265).
  */
 export function ControlText({
   inputId,
@@ -21,6 +24,7 @@ export function ControlText({
   descriptionId,
   labelClassName,
   className,
+  required = false,
 }: {
   inputId: string;
   label?: string;
@@ -28,6 +32,7 @@ export function ControlText({
   descriptionId: string;
   labelClassName?: string;
   className?: string;
+  required?: boolean;
 }) {
   return (
     <span className={cn(CONTROL_TEXT_CLASS, className)}>
@@ -37,6 +42,7 @@ export function ControlText({
           className={cn(CONTROL_TEXT_LABEL_CLASS, labelClassName)}
         >
           {label}
+          {required && <RequiredMark />}
         </Label>
       )}
       <span id={descriptionId} className={CONTROL_TEXT_DESCRIPTION_CLASS}>

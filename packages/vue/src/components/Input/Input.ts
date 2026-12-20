@@ -247,6 +247,9 @@ export const KozmosInput = defineComponent({
           helperText: props.helperText,
           label: props.label,
           inputId,
+          // The mark beside the label, as React's; the <input> keeps
+          // `required` too.
+          required: attributeFlag(attrs.required),
           status: resolvedStatus,
           class: props.wrapperClassName,
           mixed: props.mixed,
