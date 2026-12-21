@@ -57,12 +57,12 @@ the package's `sideEffects` honoured, its dependencies left out; since 27 Nov, d
 export alone is read with its dependencies, all but react and react-dom), and holds four budgets,
 gzipped:
 
-| Measure                                      | Budget   |
-| -------------------------------------------- | -------- |
-| Any one public export, with its dependencies | 51 KB    |
-| `Button` alone                               | 2 KB     |
-| Every export at once                         | 129.0 KB |
-| The stylesheet                               | 40 KB    |
+| Measure                                      | Budget    |
+| -------------------------------------------- | --------- |
+| Any one public export, with its dependencies | 51 KB     |
+| `Button` alone                               | 2 KB      |
+| Every export at once                         | 129.91 KB |
+| The stylesheet                               | 40 KB     |
 
 The whole library's budget went from 64 to 68 KB on 2026-09-28 (decision 53), to 80 KB on 2026-09-30
 to 88 KB on 2026-10-06 (decision 56), to 92 KB on 2026-10-21 (decision 114), for the web's date and time panels, to 94 KB on 2026-10-26 (decision 117), for MAP-64's tour family, to 100 KB on 2026-10-28 (decision 126), for 0.15.0's approved APIs, to 112 KB on 2026-11-09 (decision 175), for 0.16.0's promised items, and to 120 KB on 2026-11-17 (decision 213), for 0.17.0; since 23 Nov it follows decision 229's rule, CI's measurement plus 0.5 KB at each step the log below records; the stylesheet's from 30 to 30.5 KB on 2026-10-02, to 32 KB on 2026-10-16 (decision 97), when Track 2's markers
@@ -75,17 +75,19 @@ and compact density together measured 30.63 KB, with room for the next density g
 only) has two, measured the same way, its dependencies (`vue`, `reka-ui` and the class
 helpers) left out as the app's own:
 
-| Measure                                                       | Budget  |
-| ------------------------------------------------------------- | ------- |
-| The main entry, every export at once                          | 3 KB    |
-| `./react-bridge`, on its own line (React's parts not counted) | 11.5 KB |
+| Measure                                                       | Budget    |
+| ------------------------------------------------------------- | --------- |
+| The main entry, every export at once                          | 122.45 KB |
+| `./react-bridge`, on its own line (React's parts not counted) | 7.25 KB   |
 
 Each is the measurement plus about a tenth, rounded up to the half kilobyte: the main entry's of
 2026-11-06 (2.69 KB), and the bridge's of 2026-11-07 (8.42 KB on a Mac, 8.47 on CI), after #489 gave it v-model through
 each wrapper's models and its listener routing (it measured 3.58 KB before), which gave 9.5. #493 raised it to 11.5: the bridge measured 10.18 KB on a Mac (about 10.23 on CI) once a bare boolean attribute reached React as `true`, since each bridged part's boolean props are read from React's types into `part-takes.ts`, and their 112 prop names alone gzip to about 700 B. It is the rule React's
 first budgets were set by (Everything 54.6 KB to 60, the stylesheet 26.4 to 30). The bridge mounts
 React, so it never counts towards the main entry, and the analyzer fails if the main entry imports
-React. `@kozmos-ds/tokens` and `@kozmos-ds/icons` have none.
+React. Since 23 Nov the main entry's budget follows decision 229's rule, CI's measurement plus 0.5 KB per
+Vue wave, and the bridge's falls with each wave to its measurement plus 0.5 KB (decision 228); the
+analyzer's comments and the log below hold each step. `@kozmos-ds/tokens` and `@kozmos-ds/icons` have none.
 
 ### Component-Level Budgets (React)
 
@@ -364,6 +366,9 @@ The published versions are what `npm view @kozmos-ds/react versions` lists: 0.1.
 | 2026-12-12 | Everything's budget went from 126.83 to 127.38 KB, by decision 229's rule (CI's measurement plus 0.5 KB; the owner's ruling of 12 Dec); decisions 248 and 249 (#691) measured 126.88 KB on CI, 0.10 KB over main's 126.78                                   |
 | 2026-12-18 | Everything's budget went from 128.5 to 129.0 KB by the same rule (the owner's second ruling of 18 Dec): #708's fourth to sixth reviews, the shell's held reading of the assistant, measured 128.54 KB on CI                                                 |
 | 2026-12-18 | Everything's budget went from 127.38 to 128.5 KB, by decision 229's rule (CI's measurement plus 0.5 KB; the owner's ruling of 18 Dec); decisions 259 to 262 (#708) measured 127.96 KB on CI, 0.93 over main's 127.03                                        |
+| 2026-12-21 | Everything's budget went from 129.0 to 129.91 KB (the owner's ruling of 20 Dec for V5: CI's final plus 0.5 KB); wave V5's media port (#716) measured 129.41 KB on CI, 0.66 over main's 128.75                                                               |
+| 2026-12-21 | `@kozmos-ds/vue`'s main entry budget went from 117.20 to 122.45 KB (decision 229's rule); wave V5's media port, ColorPicker and ImageCropper native (#716), measured 121.95 KB on CI                                                                        |
+| 2026-12-21 | `./react-bridge`'s budget went from 11.86 to 7.25 KB (decision 228's rule, unapplied since V1); without ColorPicker and ImageCropper (#716) it measured 6.75 KB on CI                                                                                       |
 
 No render or Core Web Vitals history is recorded.
 

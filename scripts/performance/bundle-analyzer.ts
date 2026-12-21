@@ -139,7 +139,13 @@ const MAX_BUTTON_GZIP_KB = 2;
 // (the shell's reading holds the thread's log, starts no transition, reads
 // layout pixels and puts every scroll back) measured 128.54 KB on CI, so
 // 129.0 by the same rule (the owner's second ruling of 18 Dec).
-const MAX_TOTAL_GZIP_KB = 129.0;
+// Wave V5's media port (#716) measured 129.41 KB in CI's bundle job, 0.66
+// over main's 128.75: ColorPicker's and ImageCropper's logic moved into
+// recipes Vue's ports share (recipes/color-picker.ts and image-cropper.ts),
+// the five React fixes of its review, decision 287's single onCrop on a
+// re-frame, the controlled cropper's re-frame and GAP-523's touch targets,
+// so 129.91: CI's final + 0.5 KB (the owner's ruling of 20 Dec, for V5).
+const MAX_TOTAL_GZIP_KB = 129.91;
 // Olcay approved 30.5 KB on 2026-10-02 for the SDK result presentation.
 // The candidate measured 30.12 KB CSS gzip; a lossless selector simplification
 // saved only 14 bytes. JavaScript total/per-export/Button limits stay unchanged.
@@ -207,7 +213,12 @@ const MIN_ESM_MODULES = 50;
 // MapAttribution is 6.51 KB alone, most of it the bundled Pointr logo (10 KB
 // of SVG, 3.8 KB gzip), which React's MapAttribution imports the same way,
 // and CI's job measured 116.70 KB, so 117.20.
-const MAX_VUE_GZIP_KB = 117.2;
+// Wave V5's media port (ColorPicker and ImageCropper, native, #716)
+// measured 121.95 KB in CI's job, against main's 116.04: alone their modules
+// gzip to 4.10 (ColorPicker) and 3.15 KB (ImageCropper), and the recipes
+// they share with React's to 2.61 (color-picker) and 1.40 (image-cropper),
+// so 122.45.
+const MAX_VUE_GZIP_KB = 122.45;
 // KozmosButton alone, the canary for Vue's per-module output, as Button is
 // React's (MAX_BUTTON_GZIP_KB). While Vue's ES build was one file, with no
 // sideEffects declared and its top-level calls unmarked, every export alone
@@ -237,8 +248,11 @@ const MAX_VUE_BUTTON_GZIP_KB = 2;
 // parts become native: each Vue wave lowers this line to the wave's
 // measurement plus half a kilobyte, until the bridge is retired. After wave
 // V1 (type, layout, status, cards and records left it) it measured 11.36 KB
-// here, so 11.86.
-const MAX_VUE_BRIDGE_GZIP_KB = 11.86;
+// here, so 11.86. The waves after it left the line there, though the bridge
+// shrank (main measured 6.95 KB on CI after #715); wave V5's media port
+// (ColorPicker and ImageCropper left it, #716) measured 6.75 KB in CI's job,
+// so 7.25.
+const MAX_VUE_BRIDGE_GZIP_KB = 7.25;
 // @kozmos-ds/react/dashboard, on lines of its own (decision 183, owner, 13 Nov
 // 2026): Pointr Cloud's Dashboard modules ship from that entry and its sheet,
 // dashboard.css, so an SDK or Core product pays nothing for them; the main
