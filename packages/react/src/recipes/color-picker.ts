@@ -355,21 +355,16 @@ export const COLOR_PICKER_AREA_CLASS =
 export const COLOR_PICKER_AREA_THUMB_CLASS =
   "absolute h-5 w-5 rounded-pill border-2 border-background ring-1 ring-input";
 /**
- * The label a panel field sits in. On touch (GAP-523) it draws a text or
- * number field's 44 target, which an <input> cannot draw: a press on a label
- * focuses its field, the field's own activation. A <select> takes its target
- * in its own box, since a press on its label never opens its list; there the
- * label draws the 36 box the <select> fills.
+ * The label a panel control sits in, which holds its 44 target on touch
+ * (GAP-523): a press there is a press on the control. An <input> or a
+ * <select> draws no ::after of its own. A press on a label only focuses a
+ * <select> or a range, so on touch each stands over its label's target.
  */
 export const COLOR_PICKER_TARGET_CLASS =
   "kozmos-color-picker-target flex min-w-0";
-/**
- * The hue and opacity sliders' label, which holds its words and its range.
- * A range takes its target in its own box (a press on its label never moves
- * it).
- */
+/** The hue and opacity sliders' label, which holds its words and its range. */
 export const COLOR_PICKER_RANGE_LABEL_CLASS =
-  "block space-y-1 text-sm text-muted-foreground";
+  "kozmos-color-picker-target block space-y-1 text-sm text-muted-foreground";
 /**
  * The panel's controls, its sliders, the swatch and the field's room are
  * owned CSS: WebKit applies no scoped utility to an <input> (GAP-174).

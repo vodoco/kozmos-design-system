@@ -74,10 +74,7 @@ import type { KozmosColorPickerFormat } from "./types";
 type Hsl = { h: number; s: number; l: number };
 type Rgb = { r: number; g: number; b: number };
 
-/**
- * A panel control in its label, which draws a text or number field's touch
- * target and a <select>'s 36 box (GAP-523).
- */
+/** A panel control in the label that holds its touch target (GAP-523). */
 const inTarget = (control: VNode) =>
   h("label", { class: COLOR_PICKER_TARGET_CLASS }, [control]);
 
@@ -541,7 +538,7 @@ export const KozmosColorPicker = defineComponent({
                   class: COLOR_PICKER_RANGE_CLASS,
                   style: {
                     accentColor: value,
-                    backgroundImage: COLOR_PICKER_HUE_BACKGROUND,
+                    background: COLOR_PICKER_HUE_BACKGROUND,
                   },
                   ...changes(hsl.h, (event) =>
                     commitHsl({ ...hsl, h: Number(valueOf(event)) }),
@@ -560,7 +557,7 @@ export const KozmosColorPicker = defineComponent({
                   class: COLOR_PICKER_RANGE_CLASS,
                   style: {
                     accentColor: value,
-                    backgroundImage: colorPickerOpacityBackground(value),
+                    background: colorPickerOpacityBackground(value),
                   },
                   ...changes(alpha, (event) =>
                     setAlpha(Number(valueOf(event))),
