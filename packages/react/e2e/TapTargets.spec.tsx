@@ -1071,6 +1071,28 @@ async function remount(page: Page, format: PressSpot["format"]) {
 }
 
 /** A press at a spot on a fresh mount, by mouse or by a finger: what it did. */
+/**
+ * a5eb3da18's ColorPicker in the page: what GAP-523's round 7 added to its
+ * CSS taken back, its labels' own layer and the <select>s and ranges lifted
+ * over them. Nothing else of ColorPicker's has changed since (its
+ * components, recipes and the rest of its CSS are a5eb3da18's), so with this
+ * the page presses as a5eb3da18 does on whatever machine runs it.
+ */
+async function asA5eb3da18(page: Page, on: boolean) {
+  await page.evaluate((on) => {
+    document.getElementById("kozmos-as-a5eb3da18")?.remove();
+    if (!on) return;
+    const style = document.createElement("style");
+    style.id = "kozmos-as-a5eb3da18";
+    style.textContent =
+      ".kozmos-color-picker-target { z-index: auto !important; } " +
+      ".kozmos-color-picker-target > select, " +
+      '.kozmos-color-picker-target > input[type="range"] ' +
+      "{ position: static !important; z-index: auto !important; }";
+    document.head.append(style);
+  }, on);
+}
+
 async function pressSpot(
   page: Page,
   browserName: string,
@@ -1307,9 +1329,14 @@ test.describe("GAP-523's press table", () => {
     // before must still go to it, by mouse and by a finger, in each engine.
     // The table holds, for each spot where a control took a press at
     // a5eb3da18, what took it. Each such spot is pressed, and a spot that
-    // lost its control is pressed again on a fresh mount: a loss fails when
-    // it repeats. KOZMOS_RECORD_PRESSES=1 records the table instead: every
-    // spot, each spot a control took pressed twice and kept when both agree.
+    // lost its control is pressed again on a fresh mount. A loss that
+    // repeats is pressed once more as a5eb3da18 (asA5eb3da18): it fails when
+    // a5eb3da18's CSS takes it on this machine. The table was recorded on
+    // macOS, and another machine's fonts can move a spot at a target's very
+    // edge (the sliders' words take their height from the font); such a spot
+    // is noted, not failed. KOZMOS_RECORD_PRESSES=1 records the table
+    // instead: every spot, each spot a control took pressed twice and kept
+    // when both agree.
     test.setTimeout(1_800_000);
     await mount(<ColorPickerPressFixture />);
     await page.getByRole("button", { name: "Hide color picker" }).waitFor();
@@ -1326,6 +1353,7 @@ test.describe("GAP-523's press table", () => {
       : JSON.parse(readFileSync(file, "utf8")).presses;
     const spots = record ? await pressSpots(page) : null;
     const lost: string[] = [];
+    const elsewhere: string[] = [];
     for (const mode of ["mouse", "finger"] as const) {
       if (record) {
         for (const spot of spots!) {
@@ -1345,7 +1373,13 @@ test.describe("GAP-523's press table", () => {
         };
         if ((await missing()).length) {
           const gone = await missing();
-          if (gone.length) lost.push(`${mode} ${key}: ${gone.join(",")}`);
+          if (!gone.length) continue;
+          await asA5eb3da18(page, true);
+          const then = await missing();
+          await asA5eb3da18(page, false);
+          const at = `${mode} ${key}: ${gone.join(",")}`;
+          if (gone.some((win) => !then.includes(win))) lost.push(at);
+          else elsewhere.push(at);
         }
       }
     }
@@ -1368,6 +1402,11 @@ test.describe("GAP-523's press table", () => {
     expect(
       Object.keys(table.mouse).length + Object.keys(table.finger).length,
     ).toBeGreaterThan(100);
+    if (elsewhere.length)
+      test.info().annotations.push({
+        type: "not a5eb3da18's here either",
+        description: elsewhere.join("; "),
+      });
     expect(lost).toEqual([]);
   });
 });
