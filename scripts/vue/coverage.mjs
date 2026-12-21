@@ -1232,6 +1232,17 @@ export const VUE_STORIES = {
         "CreditsOff draws the Pointr logo alone, as a phone does by default (decision 246): no credit line and no link, so no control; what it draws is held in map-attribution.parity.spec.ts and its stories' parity",
     },
   },
+  "vue-core-inputs-colorpicker--default": { interaction: "color-picker" },
+  "vue-core-inputs-colorpicker--compact": { interaction: "color-picker" },
+  "vue-core-inputs-colorpicker--open": { interaction: "color-picker" },
+  "vue-core-inputs-colorpicker--narrow-open": { interaction: "color-picker" },
+  "vue-core-inputs-colorpicker--error": { interaction: "color-picker" },
+  "vue-core-inputs-imagecropper--crop-result": { interaction: "image-cropper" },
+  "vue-core-inputs-imagecropper--in-a-dialog": { interaction: "image-cropper-dialog" },
+  "vue-core-inputs-imagecropper--default": { interaction: "image-cropper" },
+  "vue-core-inputs-imagecropper--landscape": { interaction: "image-cropper" },
+  "vue-core-inputs-imagecropper--without-zoom-controls": { interaction: "image-cropper" },
+  "vue-core-inputs-imagecropper--disabled": { interaction: "image-cropper" },
 };
 
 /** What every Vue story's id starts with, and no React story's. */

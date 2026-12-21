@@ -31,7 +31,7 @@ middle. The arrows are physical in right to left too, because an image does not 
 ## The result
 
 `onCrop` hands back `{ x, y, width, height }`, each a fraction of the image's width or height from its top-left corner,
-after every move or zoom. `onImageLoad` hands back the frame the image is first drawn in, which is no change: what to
+after every move or zoom, and once after a new `aspectRatio` re-frames it (decision 287). `onImageLoad` hands back the frame the image is first drawn in, which is no change: what to
 apply when the person changes nothing. Multiply by the image's pixel size to crop. SwiftUI and Compose write the frame
 they draw back to `crop` once it is drawn, for the same reason.
 Pass `value` with `onCrop` to control the frame, or `defaultValue` to open on a frame the product kept; either is held
@@ -76,14 +76,15 @@ export function LogoCropStep({ src, onCrop }: { src: string; onCrop: (crop: Imag
     vue={`
 <script setup>
 import { ref } from "vue"
-import { KozmosImageCropper } from "@kozmos-ds/vue/react-bridge"
+import { KozmosImageCropper } from "@kozmos-ds/vue"
 defineProps({ src: String })
-// The frame, as fractions of the image; null is the middle at 100%.
+// The frame, as fractions of the image (React's value with onCrop); null is
+// the middle at 100%. @image-load hands the frame drawn once it loads.
 const crop = ref(null)
 </script>
 
 <template>
-  <KozmosImageCropper v-model="crop" :src="src" alt="Client logo" :aspect-ratio="1" />
+  <KozmosImageCropper v-model:value="crop" :src="src" alt="Client logo" :aspect-ratio="1" />
 </template>
     `}
     swift={`

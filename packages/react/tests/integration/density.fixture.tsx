@@ -17,6 +17,7 @@ import {
   DrawerHeader,
   DrawerTitle,
   IconButton,
+  ImageCropper,
   Badge,
   Input,
   MultiSelect,
@@ -144,6 +145,12 @@ function Controls({ board }: { board: string }) {
       </div>
       <div data-measure-within="color-picker">
         <ColorPicker label="Colour" defaultValue="#4135F1" />
+      </div>
+      {/* ImageCropper's Zoom out and Zoom in keep the icon button's size
+          beside the zoom Slider in a 320 column, the Slider taking the rest
+          (GAP-316): they shrank to 33.2 touch and 26 compact. */}
+      <div data-measure-within="image-cropper" style={{ width: 320 }}>
+        <ImageCropper src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="" />
       </div>
       {/* Previous, Next and the page links are one height. */}
       <Pagination>

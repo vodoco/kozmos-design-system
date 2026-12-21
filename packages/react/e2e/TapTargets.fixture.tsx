@@ -12,6 +12,7 @@ import { Button } from "../src/components/Button";
 import { Calendar } from "../src/components/Calendar";
 import { Checkbox } from "../src/components/Checkbox";
 import { Chip, ChipGroup } from "../src/components/Chip";
+import { ColorPicker } from "../src/components/ColorPicker";
 import { Input } from "../src/components/Input";
 import { Link } from "../src/components/Link";
 import { Notice } from "../src/components/Notice";
@@ -103,6 +104,11 @@ export function TapTargetsFixture({
           onResetMixed={() => setEdit(undefined)}
         />
         <SearchBar placeholder="Search" value="" onChange={() => undefined} />
+        {/* GAP-523: ColorPicker closed (its swatch, field and toggle) and
+            open (its panel's ranges, format, values, palette and presets),
+            as its Default and Open stories draw it. */}
+        <ColorPicker label="Brand color" defaultValue="#135BEC" />
+        <ColorPicker label="Accent" defaultOpen defaultValue="#0F766E" />
         {/* Decision 243: the close after More at the notice's top end. */}
         <Notice
           summary="This status is out of date."
@@ -112,8 +118,19 @@ export function TapTargetsFixture({
         </Notice>
       </div>
       {/* A month's days and its previous and next buttons (GAP-313), at a
-          phone's width less 24 margins (345): a month needs 300 on touch. */}
-      <div style={{ padding: 24, width: 393 }}>
+          phone's width less 24 margins (a month needs 300 on touch): the
+          phone's 393 at most, and no wider than the page's room for it. At
+          393 wide, past the page's 8 margin, it made the page 401 wide, and
+          a phone's visual viewport then moved off its layout viewport, so
+          every press measured in the page landed 14 px off (round 6). */}
+      <div
+        style={{
+          boxSizing: "border-box",
+          width: 393,
+          maxWidth: "100%",
+          padding: 24,
+        }}
+      >
         <Calendar defaultMonth="2026-12" />
       </div>
     </ThemeProvider>
@@ -154,6 +171,44 @@ export function PhonePopoverFixture() {
           </PopoverTrigger>
           <PopoverContent className="w-60">Set the dimensions.</PopoverContent>
         </Popover>
+      </div>
+    </ThemeProvider>
+  );
+}
+
+type ColorPickerFormat = "hsl" | "rgb" | "hex";
+
+/**
+ * GAP-523's press table: TapTargets' two ColorPickers, closed and open, in
+ * its 345 column, drawn afresh before each press by
+ * `window.kozmosRemount(format)`, the open one in that format, so no press
+ * leaves a focus, an open list or a moved value for the next.
+ */
+export function ColorPickerPressFixture() {
+  const [state, setState] = useState<{ n: number; format: ColorPickerFormat }>({
+    n: 0,
+    format: "hsl",
+  });
+  const page = window as unknown as {
+    kozmosRemount: (format: ColorPickerFormat) => void;
+    kozmosMounted: number;
+  };
+  page.kozmosRemount = (format) =>
+    setState((last) => ({ n: last.n + 1, format }));
+  page.kozmosMounted = state.n;
+  return (
+    <ThemeProvider theme="light" density="touch">
+      <div
+        key={state.n}
+        style={{ padding: 24, display: "grid", gap: 24, width: 345 }}
+      >
+        <ColorPicker label="Brand color" defaultValue="#135BEC" />
+        <ColorPicker
+          label="Accent"
+          defaultOpen
+          defaultFormat={state.format}
+          defaultValue="#0F766E"
+        />
       </div>
     </ThemeProvider>
   );

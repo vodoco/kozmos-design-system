@@ -340,6 +340,204 @@ describe("ImageCropper", () => {
     expect(lastCrop(onImageLoad)).toEqual({ x: 0, y: 0, width: 1, height: 1 });
   });
 
+  it("re-frames an uncontrolled cropper when its ratio changes, at the same zoom about the same middle, and reports the new frame once (GAP-320, decision 287)", () => {
+    const onCrop = vi.fn();
+    const { rerender } = render(
+      <ImageCropper src={SRC} alt="" aspectRatio={1} onCrop={onCrop} />,
+    );
+    const frame = loaded();
+    const image = frame.querySelector("img") as HTMLImageElement;
+    // 1600 × 1200 at 1:1: the frame is the middle 0.75 × 1 of the image.
+    expect(image).toHaveStyle({ width: "133.3333%", height: "100%" });
+    rerender(
+      <ImageCropper src={SRC} alt="" aspectRatio={16 / 9} onCrop={onCrop} />,
+    );
+    expect(frame).toHaveStyle({ aspectRatio: String(16 / 9) });
+    // At 16:9 it is the middle 1 × 0.75, drawn unstretched.
+    expect(image).toHaveStyle({
+      width: "100%",
+      height: "133.3333%",
+      left: "0%",
+      top: "-16.6667%",
+    });
+    // The new frame is reported once (decision 287): the middle 1 × 0.75.
+    expect(onCrop.mock.calls).toEqual([
+      [{ x: 0, y: 0.125, width: 1, height: 0.75 }],
+    ]);
+    // Drawn again with nothing changed, it reports nothing more.
+    rerender(
+      <ImageCropper src={SRC} alt="" aspectRatio={16 / 9} onCrop={onCrop} />,
+    );
+    expect(onCrop).toHaveBeenCalledTimes(1);
+    // Zoomed in and moved, a new ratio keeps that zoom about that middle.
+    fireEvent.keyDown(frame, { key: "+" });
+    fireEvent.keyDown(frame, { key: "ArrowRight" });
+    const zoomed = lastCrop(onCrop);
+    const before = onCrop.mock.calls.length;
+    rerender(<ImageCropper src={SRC} alt="" aspectRatio={1} onCrop={onCrop} />);
+    expect(onCrop).toHaveBeenCalledTimes(before + 1);
+    // What it reports is what it draws: 0.6 × 0.8 about the same middle.
+    expect(lastCrop(onCrop).width).toBeCloseTo(0.6, 6);
+    expect(lastCrop(onCrop).height).toBeCloseTo(0.8, 6);
+    const middle = {
+      x: zoomed.x + zoomed.width / 2,
+      y: zoomed.y + zoomed.height / 2,
+    };
+    // 1.25 at 1:1 is 0.6 × 0.8 of the image.
+    expect(image).toHaveStyle({ width: "166.6667%", height: "125%" });
+    expect(Number.parseFloat(image.style.left)).toBeCloseTo(
+      (-(middle.x - 0.3) / 0.6) * 100,
+      3,
+    );
+    expect(Number.parseFloat(image.style.top)).toBeCloseTo(
+      (-(middle.y - 0.4) / 0.8) * 100,
+      3,
+    );
+  });
+
+  it("tells a controlled cropper, once, the frame its value is held to on a new ratio (decision 287)", () => {
+    const onCrop = vi.fn();
+    const onImageLoad = vi.fn();
+    const draw = (aspectRatio: number) => (
+      <ImageCropper
+        src={SRC}
+        alt=""
+        aspectRatio={aspectRatio}
+        value={null}
+        onCrop={onCrop}
+        onImageLoad={onImageLoad}
+      />
+    );
+    const { rerender } = render(draw(1));
+    loaded();
+    // Loading reports by onImageLoad alone.
+    expect(onImageLoad).toHaveBeenCalledTimes(1);
+    expect(onCrop).not.toHaveBeenCalled();
+    rerender(draw(16 / 9));
+    // Null held to 16:9 is the middle 1 × 0.75 at 100%.
+    expect(onCrop.mock.calls).toEqual([
+      [{ x: 0, y: 0.125, width: 1, height: 0.75 }],
+    ]);
+    rerender(draw(16 / 9));
+    expect(onCrop).toHaveBeenCalledTimes(1);
+    expect(onImageLoad).toHaveBeenCalledTimes(1);
+  });
+
+  it("re-frames a controlled value on a new ratio as an uncontrolled frame is: the same zoom about the same middle (GAP-320)", () => {
+    // 1600 × 1200 at 1:1, the frame 0.75 × 1 a quarter of its way in: off
+    // centre, at zoom 1.
+    const value = { x: 0.125, y: 0, width: 0.75, height: 1 };
+    const onCrop = vi.fn();
+    const draw = (aspectRatio: number, crop: ImageCropperCrop) => (
+      <ImageCropper
+        src={SRC}
+        alt=""
+        aspectRatio={aspectRatio}
+        value={crop}
+        onCrop={onCrop}
+      />
+    );
+    const { rerender } = render(draw(1, value));
+    const frame = loaded();
+    const image = frame.querySelector("img") as HTMLImageElement;
+    rerender(draw(16 / 9, value));
+    // Its middle (0.5, 0.5) at zoom 1, at 16:9: the middle 1 × 0.75, as an
+    // uncontrolled cropper draws it, not 0.75 × 0.5625 at its old corner.
+    expect(onCrop.mock.calls).toEqual([
+      [{ x: 0, y: 0.125, width: 1, height: 0.75 }],
+    ]);
+    expect(image).toHaveStyle({
+      width: "100%",
+      height: "133.3333%",
+      left: "0%",
+      top: "-16.6667%",
+    });
+    // A value already in the new ratio's shape is held as it is.
+    rerender(draw(16 / 9, { x: 0, y: 0.2, width: 0.75, height: 0.5625 }));
+    expect(image).toHaveStyle({ width: "133.3333%", top: "-35.5556%" });
+  });
+
+  it("frames a controlled cropper as an uncontrolled one, there and back again (GAP-320)", () => {
+    // Each zoomed in and moved off centre at 1:1, then taken to 16:9 and
+    // back, the controlled one's owner committing each frame it reports.
+    const start = { x: 0.3, y: 0.1, width: 0.6, height: 0.8 };
+    const frames: Record<string, ImageCropperCrop[]> = { free: [], held: [] };
+    const free = vi.fn((crop: ImageCropperCrop) => frames.free.push(crop));
+    const held = vi.fn((crop: ImageCropperCrop) => frames.held.push(crop));
+    const uncontrolled = (aspectRatio: number) => (
+      <ImageCropper
+        src={SRC}
+        alt=""
+        aspectRatio={aspectRatio}
+        defaultValue={start}
+        onCrop={free}
+      />
+    );
+    const controlled = (aspectRatio: number, value: ImageCropperCrop) => (
+      <ImageCropper
+        src={SRC}
+        alt=""
+        aspectRatio={aspectRatio}
+        value={value}
+        onCrop={held}
+      />
+    );
+    const one = render(uncontrolled(1));
+    const freeImage = loaded().querySelector("img") as HTMLImageElement;
+    one.rerender(uncontrolled(16 / 9));
+    one.rerender(uncontrolled(1));
+    const freeStyle = freeImage.getAttribute("style");
+    one.unmount();
+    const two = render(controlled(1, start));
+    const heldImage = loaded().querySelector("img") as HTMLImageElement;
+    two.rerender(controlled(16 / 9, start));
+    const wide = frames.held.at(-1)!;
+    two.rerender(controlled(16 / 9, wide));
+    two.rerender(controlled(1, wide));
+    two.rerender(controlled(1, frames.held.at(-1)!));
+    expect(frames.held).toHaveLength(2);
+    for (const [index, crop] of frames.held.entries())
+      for (const side of ["x", "y", "width", "height"] as const)
+        expect(crop[side]).toBeCloseTo(frames.free[index]![side], 9);
+    // Back at 1:1, both frame what they began with.
+    for (const side of ["x", "y", "width", "height"] as const)
+      expect(frames.held[1]![side]).toBeCloseTo(start[side], 9);
+    expect(heldImage.getAttribute("style")).toBe(freeStyle);
+  });
+
+  it("reports a new image and a new ratio, changed together, by onImageLoad alone (decision 287)", () => {
+    const onCrop = vi.fn();
+    const onImageLoad = vi.fn();
+    const { rerender } = render(
+      <ImageCropper
+        src={SRC}
+        alt=""
+        aspectRatio={1}
+        onCrop={onCrop}
+        onImageLoad={onImageLoad}
+      />,
+    );
+    loaded();
+    rerender(
+      <ImageCropper
+        src="https://cdn.example/other.png"
+        alt=""
+        aspectRatio={16 / 9}
+        onCrop={onCrop}
+        onImageLoad={onImageLoad}
+      />,
+    );
+    loaded();
+    expect(onImageLoad).toHaveBeenCalledTimes(2);
+    expect(lastCrop(onImageLoad)).toEqual({
+      x: 0,
+      y: 0.125,
+      width: 1,
+      height: 0.75,
+    });
+    expect(onCrop).not.toHaveBeenCalled();
+  });
+
   it("does nothing while disabled", async () => {
     const user = userEvent.setup();
     const onCrop = vi.fn();

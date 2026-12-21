@@ -4,38 +4,57 @@ import { cn, mergeAriaIds } from "../../utils";
 import { useKozmosAnalytics } from "../../utils/analytics";
 import { FieldWrapper } from "../FieldWrapper";
 import { inputVariants, type InputStatus } from "../Input/inputVariants";
+import {
+  COLOR_PICKER_AREA_CLASS,
+  COLOR_PICKER_AREA_THUMB_CLASS,
+  COLOR_PICKER_CLASS,
+  COLOR_PICKER_CONTROL_CLASS,
+  COLOR_PICKER_DEFAULT_PRESETS,
+  COLOR_PICKER_HEX_PATTERN,
+  COLOR_PICKER_HUE_BACKGROUND,
+  COLOR_PICKER_INPUT_CLASS,
+  COLOR_PICKER_INPUT_ROOM_CLASS,
+  COLOR_PICKER_PALETTE_CLASS,
+  COLOR_PICKER_PANEL_CLASS,
+  COLOR_PICKER_PRESET_COLUMNS,
+  COLOR_PICKER_PRESETS_CLASS,
+  COLOR_PICKER_RANGE_CLASS,
+  COLOR_PICKER_RANGE_LABEL_CLASS,
+  COLOR_PICKER_ROW_CLASS,
+  COLOR_PICKER_SWATCH_CLASS,
+  COLOR_PICKER_SWATCH_LABEL_CLASS,
+  COLOR_PICKER_TARGET_CLASS,
+  COLOR_PICKER_TOGGLE_CLASS,
+  COLOR_PICKER_TOGGLE_ICON_CLASS,
+  COLOR_PICKER_VALUE_CLASS,
+  COLOR_PICKER_VALUES_CLASS,
+  COLOR_PICKER_WORDS,
+  colorPickerAreaBackground,
+  colorPickerAreaKey,
+  colorPickerAreaPoint,
+  colorPickerClamp as clamp,
+  colorPickerDescribedBy,
+  colorPickerFieldText,
+  colorPickerHeldHue,
+  colorPickerHueColor,
+  colorPickerOpacityBackground,
+  colorPickerPresetClass,
+  colorPickerValueColumns,
+  hexToRgb,
+  hslToRgb,
+  isHexColor,
+  normalizeHexColor,
+  rgbToHex,
+  rgbToHsl,
+  type ColorPickerDraft,
+} from "../../recipes/color-picker";
 
-// The way the panel's range gradients run: 90deg ("to right") left to right,
-// and from the right in a right-to-left field, where a native range's lowest
-// value is. --kozmos-rtl follows the nearest dir attribute (owned-components.css).
-const RANGE_RUN = "calc(90deg - 180deg * var(--kozmos-rtl, 0))";
+const DEFAULT_PRESETS = COLOR_PICKER_DEFAULT_PRESETS;
 
-const DEFAULT_PRESETS = [
-  "#135BEC",
-  "#8FB4FF",
-  "#7C3AED",
-  "#0F766E",
-  "#1492A6",
-  "#2E97CC",
-  "#0EA5E9",
-  "#38BDF8",
-  "#C2410C",
-  "#B91C1C",
-  "#A16207",
-  "#CA8A04",
-  "#15803D",
-  "#22C55E",
-  "#BE185D",
-  "#EC4899",
-  "#4F46E5",
-  "#6366F1",
-  "#7E22CE",
-  "#A855F7",
-  "#111827",
-  "#374151",
-  "#747B8B",
-  "#C7CAD1",
-];
+/** A panel control in the label that holds its touch target (GAP-523). */
+const held = (control: React.ReactNode) => (
+  <label className={COLOR_PICKER_TARGET_CLASS}>{control}</label>
+);
 
 export type ColorPickerFormat = "hex" | "rgb" | "hsl";
 
@@ -66,136 +85,6 @@ export interface ColorPickerProps extends Omit<
   status?: InputStatus;
   value?: string;
   wrapperClassName?: string;
-}
-
-function clamp(value: number, min: number, max: number) {
-  return Math.min(max, Math.max(min, value));
-}
-
-function normalizeHexColor(value: string | undefined, fallback = "#135BEC") {
-  const raw = typeof value === "string" ? value.trim() : "";
-  const hex = raw.replace(/^#/, "");
-
-  if (/^[0-9a-fA-F]{3}$/.test(hex)) {
-    return `#${hex
-      .split("")
-      .map((part) => part + part)
-      .join("")
-      .toUpperCase()}`;
-  }
-
-  if (/^[0-9a-fA-F]{6}$/.test(hex)) {
-    return `#${hex.toUpperCase()}`;
-  }
-
-  return fallback;
-}
-
-function isHexColor(value: string | undefined) {
-  const raw = typeof value === "string" ? value.trim() : "";
-  const hex = raw.replace(/^#/, "");
-  return /^[0-9a-fA-F]{3}$/.test(hex) || /^[0-9a-fA-F]{6}$/.test(hex);
-}
-
-function hexToRgb(value: string) {
-  const hex = normalizeHexColor(value).slice(1);
-  return {
-    r: parseInt(hex.slice(0, 2), 16),
-    g: parseInt(hex.slice(2, 4), 16),
-    b: parseInt(hex.slice(4, 6), 16),
-  };
-}
-
-function componentToHex(value: number) {
-  return clamp(Math.round(value), 0, 255).toString(16).padStart(2, "0");
-}
-
-function rgbToHex({ r, g, b }: { r: number; g: number; b: number }) {
-  return `#${componentToHex(r)}${componentToHex(g)}${componentToHex(
-    b,
-  )}`.toUpperCase();
-}
-
-function rgbToHsl({ r, g, b }: { r: number; g: number; b: number }) {
-  const red = r / 255;
-  const green = g / 255;
-  const blue = b / 255;
-  const max = Math.max(red, green, blue);
-  const min = Math.min(red, green, blue);
-  const lightness = (max + min) / 2;
-  const delta = max - min;
-
-  if (delta === 0) {
-    return { h: 0, s: 0, l: Math.round(lightness * 100) };
-  }
-
-  const saturation =
-    lightness > 0.5 ? delta / (2 - max - min) : delta / (max + min);
-  let hue = 0;
-  if (max === red) hue = (green - blue) / delta + (green < blue ? 6 : 0);
-  if (max === green) hue = (blue - red) / delta + 2;
-  if (max === blue) hue = (red - green) / delta + 4;
-
-  return {
-    h: Math.round(hue * 60),
-    s: Math.round(saturation * 100),
-    l: Math.round(lightness * 100),
-  };
-}
-
-function hslToRgb({ h, s, l }: { h: number; s: number; l: number }) {
-  const hue = (((h % 360) + 360) % 360) / 360;
-  const saturation = clamp(s, 0, 100) / 100;
-  const lightness = clamp(l, 0, 100) / 100;
-
-  if (saturation === 0) {
-    const value = Math.round(lightness * 255);
-    return { r: value, g: value, b: value };
-  }
-
-  const q =
-    lightness < 0.5
-      ? lightness * (1 + saturation)
-      : lightness + saturation - lightness * saturation;
-  const p = 2 * lightness - q;
-  const hueToRgb = (offset: number) => {
-    let t = hue + offset;
-    if (t < 0) t += 1;
-    if (t > 1) t -= 1;
-    if (t < 1 / 6) return p + (q - p) * 6 * t;
-    if (t < 1 / 2) return q;
-    if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
-    return p;
-  };
-
-  return {
-    r: Math.round(hueToRgb(1 / 3) * 255),
-    g: Math.round(hueToRgb(0) * 255),
-    b: Math.round(hueToRgb(-1 / 3) * 255),
-  };
-}
-
-function fieldDescriptionIds({
-  description,
-  descriptionId,
-  error,
-  errorId,
-  helperId,
-  helperText,
-}: {
-  description?: React.ReactNode;
-  descriptionId?: string;
-  error?: boolean | string;
-  errorId?: string;
-  helperId?: string;
-  helperText?: string;
-}) {
-  return [
-    description ? descriptionId : null,
-    error && typeof error === "string" ? errorId : helperText ? helperId : null,
-  ]
-    .filter(Boolean)
-    .join(" ");
 }
 
 export const ColorPicker = React.forwardRef<HTMLInputElement, ColorPickerProps>(
@@ -258,19 +147,33 @@ export const ColorPicker = React.forwardRef<HTMLInputElement, ColorPickerProps>(
     const [internalOpen, setInternalOpen] = React.useState(defaultOpen);
     const [internalFormat, setInternalFormat] =
       React.useState<ColorPickerFormat>(defaultFormat);
+    // What a controlled field has had typed into it, kept while it is no
+    // colour yet (GAP-318): the field shows it, the colour stays the owner's.
+    const [draft, setDraft] = React.useState<ColorPickerDraft | null>(null);
     const textValue = isControlled ? value || "" : internalValue;
+    const fieldText = isControlled
+      ? colorPickerFieldText(textValue, draft)
+      : internalValue;
+    // A draft the field no longer shows is dropped: the owner has refused it
+    // or moved past it, and its colour coming back draws the colour.
+    React.useEffect(() => {
+      if (draft && fieldText !== draft.text) setDraft(null);
+    }, [draft, fieldText]);
     const currentValue = normalizeHexColor(textValue);
     const currentAlpha = clamp(alpha ?? internalAlpha, 0, 100);
     const currentFormat = format ?? internalFormat;
     const isOpen = Boolean(open ?? internalOpen);
     const currentRgb = hexToRgb(currentValue);
-    const currentHsl = rgbToHsl(hexToRgb(currentValue));
-    const hueColor = rgbToHex(hslToRgb({ h: currentHsl.h, s: 100, l: 50 }));
-    // The panel's controls, its sliders, the swatch and the field's room are
-    // owned CSS: WebKit applies no scoped utility to an <input> (GAP-174).
-    const compactControlClassName = "kozmos-reset kozmos-color-picker-control";
-    const describedBy = fieldDescriptionIds({
-      description,
+    // The hue last chosen, which a grey's hex cannot keep (GAP-319).
+    const [chosenHue, setChosenHue] = React.useState<number | null>(null);
+    const currentHsl = colorPickerHeldHue(
+      rgbToHsl(hexToRgb(currentValue)),
+      chosenHue,
+    );
+    const hueColor = colorPickerHueColor(currentHsl);
+    const compactControlClassName = COLOR_PICKER_CONTROL_CLASS;
+    const describedBy = colorPickerDescribedBy({
+      hasDescription: !!description,
       descriptionId,
       error,
       errorId,
@@ -285,6 +188,20 @@ export const ColorPicker = React.forwardRef<HTMLInputElement, ColorPickerProps>(
       if (!isControlled) {
         setInternalValue(normalized);
       }
+      setDraft(null);
+      trackEvent("ColorPicker", "color_changed", { value: normalized });
+      onValueChange?.(normalized);
+    };
+
+    /** Typed text: kept as typed, controlled too (GAP-318). */
+    const keepTyped = (nextValue: string) => {
+      if (isControlled) setDraft({ text: nextValue, over: textValue });
+      else setInternalValue(nextValue);
+    };
+    /** Typed text is said once it is a whole colour. */
+    const sayTyped = (nextValue: string) => {
+      if (!isHexColor(nextValue)) return;
+      const normalized = normalizeHexColor(nextValue);
       trackEvent("ColorPicker", "color_changed", { value: normalized });
       onValueChange?.(normalized);
     };
@@ -312,6 +229,7 @@ export const ColorPicker = React.forwardRef<HTMLInputElement, ColorPickerProps>(
     };
 
     const commitHsl = (nextHsl: { h: number; s: number; l: number }) => {
+      setChosenHue(nextHsl.h);
       commitValue(rgbToHex(hslToRgb(nextHsl)));
     };
 
@@ -329,20 +247,9 @@ export const ColorPicker = React.forwardRef<HTMLInputElement, ColorPickerProps>(
       event: React.PointerEvent<HTMLButtonElement>,
     ) => {
       const rect = event.currentTarget.getBoundingClientRect();
-      const nextSaturation = clamp(
-        ((event.clientX - rect.left) / rect.width) * 100,
-        0,
-        100,
-      );
-      const nextLightness = clamp(
-        100 - ((event.clientY - rect.top) / rect.height) * 100,
-        0,
-        100,
-      );
       commitHsl({
         h: currentHsl.h,
-        s: Math.round(nextSaturation),
-        l: Math.round(nextLightness),
+        ...colorPickerAreaPoint(rect, event.clientX, event.clientY),
       });
     };
 
@@ -360,16 +267,18 @@ export const ColorPicker = React.forwardRef<HTMLInputElement, ColorPickerProps>(
         required={required}
         status={resolvedStatus}
       >
-        <div className="w-full min-w-0 space-y-2">
-          <div className="relative flex w-full min-w-0 items-center">
-            <input
-              type="color"
-              aria-label={label ? `${label} color` : "Choose color"}
-              className="kozmos-reset kozmos-color-picker-swatch"
-              value={currentValue}
-              disabled={pickerDisabled}
-              onChange={(event) => commitValue(event.currentTarget.value)}
-            />
+        <div className={COLOR_PICKER_CLASS}>
+          <div className={COLOR_PICKER_ROW_CLASS}>
+            <label className={COLOR_PICKER_SWATCH_LABEL_CLASS}>
+              <input
+                type="color"
+                aria-label={COLOR_PICKER_WORDS.swatch(label)}
+                className={COLOR_PICKER_SWATCH_CLASS}
+                value={currentValue}
+                disabled={pickerDisabled}
+                onChange={(event) => commitValue(event.currentTarget.value)}
+              />
+            </label>
             <input
               ref={ref}
               id={inputId}
@@ -377,72 +286,61 @@ export const ColorPicker = React.forwardRef<HTMLInputElement, ColorPickerProps>(
               inputMode="text"
               autoCapitalize="characters"
               spellCheck={false}
-              value={textValue}
+              value={fieldText}
               aria-describedby={mergeAriaIds(ariaDescribedBy, describedBy)}
               aria-invalid={isInvalid || ariaInvalid}
-              // The owned classes hold the room in WebKit; the utilities, scoped
-              // and nearer, let a caller's className win where @scope reaches
-              // the field (Chromium, Firefox).
               className={cn(
                 inputVariants({ status: resolvedStatus }),
-                "kozmos-color-picker-input kozmos-color-picker-value",
-                "min-w-0 font-mono uppercase pl-12 pr-12",
+                COLOR_PICKER_INPUT_CLASS,
+                COLOR_PICKER_INPUT_ROOM_CLASS,
                 className,
               )}
               disabled={disabled}
               readOnly={readOnly}
               required={required}
-              pattern="^#?([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$"
+              pattern={COLOR_PICKER_HEX_PATTERN}
               onChange={(event) => {
                 const nextValue = event.currentTarget.value;
-                if (!isControlled) {
-                  setInternalValue(nextValue);
-                }
+                keepTyped(nextValue);
                 onChange?.(event);
-                if (isHexColor(nextValue)) {
-                  const normalized = normalizeHexColor(nextValue);
-                  trackEvent("ColorPicker", "color_changed", {
-                    value: normalized,
-                  });
-                  onValueChange?.(normalized);
-                }
+                sayTyped(nextValue);
               }}
               {...props}
             />
             {showPickerPanel && (
               <button
                 type="button"
-                aria-label={isOpen ? "Hide color picker" : "Show color picker"}
+                aria-label={COLOR_PICKER_WORDS.toggle(isOpen)}
                 aria-controls={panelId}
                 aria-expanded={isOpen}
-                className="absolute end-1 inline-flex h-9 w-9 items-center justify-center rounded-control text-muted-foreground ring-offset-background transition hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                className={COLOR_PICKER_TOGGLE_CLASS}
                 disabled={disabled}
                 onClick={() => setOpen(!isOpen)}
               >
                 {isOpen ? (
-                  <ChevronUp aria-hidden="true" className="h-4 w-4" />
+                  <ChevronUp
+                    aria-hidden="true"
+                    className={COLOR_PICKER_TOGGLE_ICON_CLASS}
+                  />
                 ) : (
-                  <ChevronDown aria-hidden="true" className="h-4 w-4" />
+                  <ChevronDown
+                    aria-hidden="true"
+                    className={COLOR_PICKER_TOGGLE_ICON_CLASS}
+                  />
                 )}
               </button>
             )}
           </div>
 
           {showPickerPanel && isOpen && (
-            <div
-              id={panelId}
-              className="w-full min-w-0 space-y-3 rounded-control border bg-popover p-3 text-popover-foreground shadow-overlay"
-            >
-              {/* Nested inside the popover at p-3 plus its 1px border, so the area's
-                  radius is the popover's minus 13 — R_outer = R_inner + padding, see
-                  docs/nested-radius.md. Figma derives the same number. */}
+            <div id={panelId} className={COLOR_PICKER_PANEL_CLASS}>
               <button
                 type="button"
-                aria-label="Choose saturation and lightness"
-                className="relative h-36 w-full overflow-hidden rounded-[calc(var(--semantics-radius-control)*1px_-_13px)] border ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+                aria-label={COLOR_PICKER_WORDS.area}
+                className={COLOR_PICKER_AREA_CLASS}
                 disabled={pickerDisabled}
                 style={{
-                  background: `linear-gradient(to top, #000000, transparent), linear-gradient(to right, #ffffff, ${hueColor})`,
+                  background: colorPickerAreaBackground(hueColor),
                 }}
                 onPointerDown={(event) => {
                   updateFromColorArea(event);
@@ -452,37 +350,20 @@ export const ColorPicker = React.forwardRef<HTMLInputElement, ColorPickerProps>(
                   if (event.buttons === 1) updateFromColorArea(event);
                 }}
                 onKeyDown={(event) => {
-                  const step = event.shiftKey ? 10 : 1;
-                  if (event.key === "ArrowRight") {
+                  const next = colorPickerAreaKey(
+                    event.key,
+                    event.shiftKey,
+                    currentHsl,
+                  );
+                  if (next) {
                     event.preventDefault();
-                    commitHsl({
-                      ...currentHsl,
-                      s: clamp(currentHsl.s + step, 0, 100),
-                    });
-                  } else if (event.key === "ArrowLeft") {
-                    event.preventDefault();
-                    commitHsl({
-                      ...currentHsl,
-                      s: clamp(currentHsl.s - step, 0, 100),
-                    });
-                  } else if (event.key === "ArrowUp") {
-                    event.preventDefault();
-                    commitHsl({
-                      ...currentHsl,
-                      l: clamp(currentHsl.l + step, 0, 100),
-                    });
-                  } else if (event.key === "ArrowDown") {
-                    event.preventDefault();
-                    commitHsl({
-                      ...currentHsl,
-                      l: clamp(currentHsl.l - step, 0, 100),
-                    });
+                    commitHsl(next);
                   }
                 }}
               >
                 <span
                   aria-hidden="true"
-                  className="absolute h-5 w-5 rounded-pill border-2 border-white shadow-[0_0_0_1px_rgba(0,0,0,0.45)]"
+                  className={COLOR_PICKER_AREA_THUMB_CLASS}
                   style={{
                     left: `${currentHsl.s}%`,
                     top: `${100 - currentHsl.l}%`,
@@ -491,7 +372,7 @@ export const ColorPicker = React.forwardRef<HTMLInputElement, ColorPickerProps>(
                 />
               </button>
 
-              <label className="block space-y-1 text-sm text-muted-foreground">
+              <label className={COLOR_PICKER_RANGE_LABEL_CLASS}>
                 <span>Hue</span>
                 <input
                   type="range"
@@ -500,10 +381,10 @@ export const ColorPicker = React.forwardRef<HTMLInputElement, ColorPickerProps>(
                   value={currentHsl.h}
                   disabled={pickerDisabled}
                   aria-label="Hue"
-                  className="kozmos-reset kozmos-color-picker-range"
+                  className={COLOR_PICKER_RANGE_CLASS}
                   style={{
                     accentColor: currentValue,
-                    background: `linear-gradient(${RANGE_RUN}, #ff0000, #ffff00, #00ff00, #00ffff, #0000ff, #ff00ff, #ff0000)`,
+                    background: COLOR_PICKER_HUE_BACKGROUND,
                   }}
                   onChange={(event) =>
                     commitHsl({
@@ -514,7 +395,7 @@ export const ColorPicker = React.forwardRef<HTMLInputElement, ColorPickerProps>(
                 />
               </label>
 
-              <label className="block space-y-1 text-sm text-muted-foreground">
+              <label className={COLOR_PICKER_RANGE_LABEL_CLASS}>
                 <span>Opacity</span>
                 <input
                   type="range"
@@ -523,10 +404,10 @@ export const ColorPicker = React.forwardRef<HTMLInputElement, ColorPickerProps>(
                   value={currentAlpha}
                   disabled={pickerDisabled}
                   aria-label="Opacity"
-                  className="kozmos-reset kozmos-color-picker-range"
+                  className={COLOR_PICKER_RANGE_CLASS}
                   style={{
                     accentColor: currentValue,
-                    background: `linear-gradient(${RANGE_RUN}, transparent, ${currentValue})`,
+                    background: colorPickerOpacityBackground(currentValue),
                   }}
                   onChange={(event) =>
                     setAlpha(Number(event.currentTarget.value))
@@ -535,197 +416,205 @@ export const ColorPicker = React.forwardRef<HTMLInputElement, ColorPickerProps>(
               </label>
 
               <div
-                className="grid w-full min-w-0 gap-2"
+                className={COLOR_PICKER_VALUES_CLASS}
                 style={{
-                  gridTemplateColumns:
-                    currentFormat === "hex"
-                      ? "repeat(auto-fit, minmax(6rem, 1fr))"
-                      : "repeat(auto-fit, minmax(3.5rem, 1fr))",
+                  gridTemplateColumns: colorPickerValueColumns(currentFormat),
                 }}
               >
-                <select
-                  aria-label="Color format"
-                  className={compactControlClassName}
-                  value={currentFormat}
-                  disabled={pickerDisabled}
-                  onChange={(event) =>
-                    setFormat(event.currentTarget.value as ColorPickerFormat)
-                  }
-                >
-                  <option value="hex">HEX</option>
-                  <option value="rgb">RGB</option>
-                  <option value="hsl">HSL</option>
-                </select>
+                {held(
+                  <select
+                    aria-label="Color format"
+                    className={compactControlClassName}
+                    value={currentFormat}
+                    disabled={pickerDisabled}
+                    onChange={(event) =>
+                      setFormat(event.currentTarget.value as ColorPickerFormat)
+                    }
+                  >
+                    <option value="hex">HEX</option>
+                    <option value="rgb">RGB</option>
+                    <option value="hsl">HSL</option>
+                  </select>,
+                )}
 
                 {currentFormat === "hex" ? (
-                  <input
-                    type="text"
-                    aria-label="Hex value"
-                    inputMode="text"
-                    autoCapitalize="characters"
-                    spellCheck={false}
-                    value={textValue}
-                    disabled={disabled}
-                    readOnly={readOnly}
-                    className={cn(
-                      compactControlClassName,
-                      "kozmos-color-picker-value",
-                    )}
-                    pattern="^#?([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$"
-                    onChange={(event) => {
-                      const nextValue = event.currentTarget.value;
-                      if (!isControlled) {
-                        setInternalValue(nextValue);
-                      }
-                      if (isHexColor(nextValue)) {
-                        const normalized = normalizeHexColor(nextValue);
-                        trackEvent("ColorPicker", "color_changed", {
-                          value: normalized,
-                        });
-                        onValueChange?.(normalized);
-                      }
-                    }}
-                  />
+                  held(
+                    <input
+                      type="text"
+                      aria-label="Hex value"
+                      inputMode="text"
+                      autoCapitalize="characters"
+                      spellCheck={false}
+                      value={fieldText}
+                      disabled={disabled}
+                      readOnly={readOnly}
+                      className={cn(
+                        compactControlClassName,
+                        COLOR_PICKER_VALUE_CLASS,
+                      )}
+                      pattern={COLOR_PICKER_HEX_PATTERN}
+                      onChange={(event) => {
+                        const nextValue = event.currentTarget.value;
+                        keepTyped(nextValue);
+                        sayTyped(nextValue);
+                      }}
+                    />,
+                  )
                 ) : currentFormat === "rgb" ? (
                   <>
-                    <input
-                      type="number"
-                      aria-label="Red value"
-                      className={compactControlClassName}
-                      min={0}
-                      max={255}
-                      value={currentRgb.r}
-                      disabled={pickerDisabled}
-                      onChange={(event) =>
-                        commitRgb({
-                          ...currentRgb,
-                          r: Number(event.currentTarget.value),
-                        })
-                      }
-                    />
-                    <input
-                      type="number"
-                      aria-label="Green value"
-                      className={compactControlClassName}
-                      min={0}
-                      max={255}
-                      value={currentRgb.g}
-                      disabled={pickerDisabled}
-                      onChange={(event) =>
-                        commitRgb({
-                          ...currentRgb,
-                          g: Number(event.currentTarget.value),
-                        })
-                      }
-                    />
-                    <input
-                      type="number"
-                      aria-label="Blue value"
-                      className={compactControlClassName}
-                      min={0}
-                      max={255}
-                      value={currentRgb.b}
-                      disabled={pickerDisabled}
-                      onChange={(event) =>
-                        commitRgb({
-                          ...currentRgb,
-                          b: Number(event.currentTarget.value),
-                        })
-                      }
-                    />
+                    {held(
+                      <input
+                        type="number"
+                        aria-label="Red value"
+                        className={compactControlClassName}
+                        min={0}
+                        max={255}
+                        value={currentRgb.r}
+                        disabled={pickerDisabled}
+                        onChange={(event) =>
+                          commitRgb({
+                            ...currentRgb,
+                            r: Number(event.currentTarget.value),
+                          })
+                        }
+                      />,
+                    )}
+                    {held(
+                      <input
+                        type="number"
+                        aria-label="Green value"
+                        className={compactControlClassName}
+                        min={0}
+                        max={255}
+                        value={currentRgb.g}
+                        disabled={pickerDisabled}
+                        onChange={(event) =>
+                          commitRgb({
+                            ...currentRgb,
+                            g: Number(event.currentTarget.value),
+                          })
+                        }
+                      />,
+                    )}
+                    {held(
+                      <input
+                        type="number"
+                        aria-label="Blue value"
+                        className={compactControlClassName}
+                        min={0}
+                        max={255}
+                        value={currentRgb.b}
+                        disabled={pickerDisabled}
+                        onChange={(event) =>
+                          commitRgb({
+                            ...currentRgb,
+                            b: Number(event.currentTarget.value),
+                          })
+                        }
+                      />,
+                    )}
                   </>
                 ) : (
                   <>
-                    <input
-                      type="number"
-                      aria-label="Hue value"
-                      className={compactControlClassName}
-                      min={0}
-                      max={360}
-                      value={currentHsl.h}
-                      disabled={pickerDisabled}
-                      onChange={(event) =>
-                        commitHsl({
-                          ...currentHsl,
-                          h: Number(event.currentTarget.value),
-                        })
-                      }
-                    />
-                    <input
-                      type="number"
-                      aria-label="Saturation value"
-                      className={compactControlClassName}
-                      min={0}
-                      max={100}
-                      value={currentHsl.s}
-                      disabled={pickerDisabled}
-                      onChange={(event) =>
-                        commitHsl({
-                          ...currentHsl,
-                          s: Number(event.currentTarget.value),
-                        })
-                      }
-                    />
-                    <input
-                      type="number"
-                      aria-label="Lightness value"
-                      className={compactControlClassName}
-                      min={0}
-                      max={100}
-                      value={currentHsl.l}
-                      disabled={pickerDisabled}
-                      onChange={(event) =>
-                        commitHsl({
-                          ...currentHsl,
-                          l: Number(event.currentTarget.value),
-                        })
-                      }
-                    />
+                    {held(
+                      <input
+                        type="number"
+                        aria-label="Hue value"
+                        className={compactControlClassName}
+                        min={0}
+                        max={360}
+                        value={currentHsl.h}
+                        disabled={pickerDisabled}
+                        onChange={(event) =>
+                          commitHsl({
+                            ...currentHsl,
+                            h: Number(event.currentTarget.value),
+                          })
+                        }
+                      />,
+                    )}
+                    {held(
+                      <input
+                        type="number"
+                        aria-label="Saturation value"
+                        className={compactControlClassName}
+                        min={0}
+                        max={100}
+                        value={currentHsl.s}
+                        disabled={pickerDisabled}
+                        onChange={(event) =>
+                          commitHsl({
+                            ...currentHsl,
+                            s: Number(event.currentTarget.value),
+                          })
+                        }
+                      />,
+                    )}
+                    {held(
+                      <input
+                        type="number"
+                        aria-label="Lightness value"
+                        className={compactControlClassName}
+                        min={0}
+                        max={100}
+                        value={currentHsl.l}
+                        disabled={pickerDisabled}
+                        onChange={(event) =>
+                          commitHsl({
+                            ...currentHsl,
+                            l: Number(event.currentTarget.value),
+                          })
+                        }
+                      />,
+                    )}
                   </>
                 )}
-                <input
-                  type="number"
-                  aria-label="Opacity value"
-                  className={compactControlClassName}
-                  min={0}
-                  max={100}
-                  value={currentAlpha}
-                  disabled={pickerDisabled}
-                  onChange={(event) =>
-                    setAlpha(Number(event.currentTarget.value))
-                  }
-                />
+                {held(
+                  <input
+                    type="number"
+                    aria-label="Opacity value"
+                    className={compactControlClassName}
+                    min={0}
+                    max={100}
+                    value={currentAlpha}
+                    disabled={pickerDisabled}
+                    onChange={(event) =>
+                      setAlpha(Number(event.currentTarget.value))
+                    }
+                  />,
+                )}
               </div>
 
-              <select
-                aria-label="Color palette"
-                className={cn(compactControlClassName, "w-full")}
-                value={paletteLabel}
-                disabled={pickerDisabled}
-                onChange={() => undefined}
-              >
-                <option value={paletteLabel}>{paletteLabel}</option>
-              </select>
+              {held(
+                <select
+                  aria-label="Color palette"
+                  className={cn(
+                    compactControlClassName,
+                    COLOR_PICKER_PALETTE_CLASS,
+                  )}
+                  value={paletteLabel}
+                  disabled={pickerDisabled}
+                  onChange={() => undefined}
+                >
+                  <option value={paletteLabel}>{paletteLabel}</option>
+                </select>,
+              )}
 
               {showPresets && presetValues.length > 0 && (
                 <div
-                  className="grid gap-2"
+                  className={COLOR_PICKER_PRESETS_CLASS}
                   role="group"
-                  aria-label={label ? `${label} presets` : "Color presets"}
-                  style={{
-                    gridTemplateColumns: "repeat(auto-fit, minmax(2rem, 1fr))",
-                  }}
+                  aria-label={COLOR_PICKER_WORDS.presets(label)}
+                  style={{ gridTemplateColumns: COLOR_PICKER_PRESET_COLUMNS }}
                 >
                   {presetValues.map((preset) => (
                     <button
                       key={preset}
                       type="button"
-                      aria-label={`Use ${preset}`}
+                      aria-label={COLOR_PICKER_WORDS.preset(preset)}
                       aria-pressed={preset === currentValue}
-                      className={cn(
-                        "h-8 w-full min-w-8 rounded-control border border-input ring-offset-background transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50",
-                        preset === currentValue &&
-                          "ring-2 ring-ring ring-offset-2",
+                      className={colorPickerPresetClass(
+                        preset === currentValue,
                       )}
                       style={{ backgroundColor: preset }}
                       disabled={pickerDisabled}

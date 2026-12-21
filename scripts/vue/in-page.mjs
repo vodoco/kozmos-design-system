@@ -1153,11 +1153,20 @@ export function installVueProbes() {
   ]
     .map((role) => `[role=${role}]`)
     .join(", ");
+  /**
+   * The controls a press on their label presses: a label's activation
+   * focuses a text or number field, which is the field's own, and forwards
+   * its click to a checkbox, a radio or a colour well. It does not open a
+   * <select>'s list or move a range's value (GAP-523: Firefox and WebKit;
+   * Chromium's touch adjustment only snaps a press near the control onto
+   * it), so a label's box or a press on it is never theirs.
+   */
+  const PRESSED_BY_ITS_LABEL = ":not(select, input[type=range])";
 
   /**
    * The tap target of the control at or above an element: the larger of
    * the control's own box and each drawn <label> of it (a tap on its label
-   * presses it), by its shorter side. Null for no control, or one a finger
+   * presses it, PRESSED_BY_ITS_LABEL), by its shorter side. Null for no control, or one a finger
    * cannot press: disabled, inert, hidden from assistive technology (Reka's
    * form-mirroring inputs), taking no pointer events, a composite widget's
    * container (NOT_A_TARGET), or visually hidden (a pixel or less). `inline` is a
@@ -1179,8 +1188,9 @@ export function installVueProbes() {
     const boxes = [["its box", control.getBoundingClientRect()]];
     const hit = hitArea(control);
     if (hit) boxes.push(["where a press hits it", hit]);
-    for (const label of control.labels ?? [])
-      boxes.push(["its label", label.getBoundingClientRect()]);
+    if (control.matches(PRESSED_BY_ITS_LABEL))
+      for (const label of control.labels ?? [])
+        boxes.push(["its label", label.getBoundingClientRect()]);
     // The larger by its shorter side, then by its area: Chip's remove is
     // 24 x 24 drawn and 24 x 44 where a press hits it, and is the latter.
     const side = (b) => Math.min(b.width, b.height);
@@ -1214,7 +1224,7 @@ export function installVueProbes() {
   /**
    * Where a press lands on a control, through its middle: from the middle
    * along each axis, while the point hit is the control (or in it, or a
-   * label of it), in CSS px. A hit area Kozmos draws larger than the box
+   * label of it where its label presses it), in CSS px. A hit area Kozmos draws larger than the box
    * (a ::after of 44, as .kozmos-chip-remove's) is found so; one covered by
    * another element is found smaller. Null when the middle is outside the
    * viewport or does not hit the control, which leaves the box.
@@ -1229,7 +1239,10 @@ export function installVueProbes() {
       const at = document.elementFromPoint(px, py);
       if (!at) return false;
       if (control.contains(at)) return true;
-      return at.closest("label")?.control === control;
+      return (
+        control.matches(PRESSED_BY_ITS_LABEL) &&
+        at.closest("label")?.control === control
+      );
     };
     if (!hits(x, y)) return null;
     const reach = (dx, dy) => {

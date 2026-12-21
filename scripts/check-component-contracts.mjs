@@ -301,6 +301,7 @@ const files = {
   reactFieldWrapperFigma:
     "packages/react/src/components/FieldWrapper/FormField.figma.tsx",
   reactColorPicker: "packages/react/src/components/ColorPicker/ColorPicker.tsx",
+  reactColorPickerRecipe: "packages/react/src/recipes/color-picker.ts",
   reactColorPickerFigma:
     "packages/react/src/components/ColorPicker/ColorPicker.figma.tsx",
   reactDatePickerFigma:
@@ -9355,7 +9356,13 @@ assertContains(
 assertContains(
   files.reactColorPicker,
   source.reactColorPicker,
-  'gridTemplateColumns: "repeat(auto-fit, minmax(2rem, 1fr))"',
+  "gridTemplateColumns: COLOR_PICKER_PRESET_COLUMNS",
+  "React ColorPicker preset grid takes the shared recipe's columns",
+);
+assertContains(
+  files.reactColorPickerRecipe,
+  source.reactColorPickerRecipe,
+  '"repeat(auto-fit, minmax(2rem, 1fr))"',
   "React ColorPicker preset grid is width-responsive",
 );
 assertContains(
@@ -9377,8 +9384,8 @@ assertContains(
   "React ColorPicker only renders HEX input when HEX format is selected",
 );
 assertContains(
-  files.reactColorPicker,
-  source.reactColorPicker,
+  files.reactColorPickerRecipe,
+  source.reactColorPickerRecipe,
   '"h-8 w-full min-w-8 rounded-control',
   "React ColorPicker preset swatches fill their responsive grid cells",
 );

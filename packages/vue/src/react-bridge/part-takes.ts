@@ -24,7 +24,6 @@ import {
   DirectionStep,
   FloorSelector,
   POICard,
-  ImageCropper,
   MapOverlay,
   MapControlsGroup,
   RouteSummary,
@@ -33,7 +32,6 @@ import {
   AdaptiveMapShell,
   BrowseCategoriesPanel,
   CategoryTile,
-  ColorPicker,
   MapControlButton,
   POIDetailPanel,
   POIMediaGallery,
@@ -59,10 +57,6 @@ export const PART_TAKES: ReadonlyMap<unknown, Takes> = new Map<unknown, Takes>([
   [DirectionStep, D],
   [FloorSelector, { dom: true, own: ["onFloorSelect"] }],
   [POICard, D],
-  [
-    ImageCropper,
-    { dom: true, except: ["onChange"], own: ["onCrop", "onImageLoad"] },
-  ],
   [MapOverlay, D],
   [
     MapControlsGroup,
@@ -98,13 +92,6 @@ export const PART_TAKES: ReadonlyMap<unknown, Takes> = new Map<unknown, Takes>([
   ],
   [BrowseCategoriesPanel, D],
   [CategoryTile, categoryTileTakes],
-  [
-    ColorPicker,
-    {
-      dom: true,
-      own: ["onAlphaChange", "onFormatChange", "onOpenChange", "onValueChange"],
-    },
-  ],
   [MapControlButton, D],
   [
     POIDetailPanel,
@@ -212,7 +199,6 @@ export const PART_BOOLEANS: ReadonlyMap<unknown, Booleans> = new Map<
   [DirectionStep, H],
   [FloorSelector, html(["showResultCounts"])],
   [POICard, H],
-  [ImageCropper, html(["disabled", "showZoomControls"])],
   [MapOverlay, H],
   [MapControlsGroup, html(["locationRevealOnChange", "stepFree"])],
   [RouteSummary, H],
@@ -224,25 +210,6 @@ export const PART_BOOLEANS: ReadonlyMap<unknown, Booleans> = new Map<
   ],
   [BrowseCategoriesPanel, H],
   [CategoryTile, categoryTileBooleans],
-  [
-    ColorPicker,
-    html(
-      [
-        "checked",
-        "defaultOpen",
-        "disabled",
-        "formNoValidate",
-        "multiple",
-        "open",
-        "readOnly",
-        "required",
-        "showPickerPanel",
-        "showPresets",
-      ],
-      ["capture"],
-      ["error"],
-    ),
-  ],
   [
     MapControlButton,
     html([

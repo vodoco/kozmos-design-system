@@ -38,7 +38,6 @@ import {
   heard,
   mount,
   press,
-  select,
   settle,
   type,
   unmount,
@@ -285,7 +284,7 @@ describe("which on… props each part takes", () => {
     }
     // It read exactly the bridge's parts, as its index declares them:
     // none missed, and not nothing, however few the bridge has left
-    // (bridgeIndexParts: 23 wrappers after the Vue SDK's S1 map parts).
+    // (bridgeIndexParts: 21 wrappers after wave V5's media parts).
     expect(
       entries
         .map(([name]) => name)
@@ -299,7 +298,7 @@ describe("which on… props each part takes", () => {
     const parts = bridgedParts();
     // It read exactly the bridge's parts, as its index declares them:
     // none missed, and not nothing, however few the bridge has left
-    // (bridgeIndexParts: 23 wrappers after the Vue SDK's S1 map parts).
+    // (bridgeIndexParts: 21 wrappers after wave V5's media parts).
     expect(parts.map((part) => part.name).sort()).toEqual(
       bridgeIndexParts().vue,
     );
@@ -785,7 +784,6 @@ const IN_PLACE: Record<string, InPlace> = {
   KozmosFloorSelector: { props: { floors: ["1", "2"], label: "Floor" } },
   // Its onClick is its button's; its other props go on the card.
   KozmosPOICard: { props: { title: "Gate 4" }, click: first("button") },
-  KozmosImageCropper: { props: { src: "logo.png", alt: "Logo" } },
   KozmosMapOverlay: { slot: true },
   // Its island, inside the theme scope it draws round it.
   KozmosMapControlsGroup: {},
@@ -847,10 +845,6 @@ const IN_PLACE: Record<string, InPlace> = {
       backLabel: "Back",
       continueLabel: "Continue",
     },
-  },
-  KozmosColorPicker: {
-    props: { label: "Brand" },
-    click: first("input[type=text]"),
   },
 };
 
@@ -1382,28 +1376,6 @@ describe("a listener's event is of its own type, and its modifiers act on it", (
 // --------------------------------------------------------------------------
 
 describe("a part's callback named like a DOM event", () => {
-  it("ColorPicker's @change is its hex field's, never its format menu's", async () => {
-    const changed = vi.fn();
-    mount(() =>
-      h(Bridge.KozmosColorPicker, {
-        label: "Brand",
-        open: true,
-        onChange: changed,
-      }),
-    );
-    const menu = await until(() =>
-      $<HTMLSelectElement>("select[aria-label='Color format']"),
-    );
-    await settle();
-    select(menu, "hex");
-    await settle();
-    expect(changed).not.toHaveBeenCalled();
-    type($<HTMLInputElement>("input[type=text]")!, "#abc");
-    await settle();
-    expect(changed).toHaveBeenCalledTimes(1);
-    expect(changed.mock.calls[0][0].target).toBe($("input[type=text]"));
-  });
-
   it("SearchBar's @change is its text, once a keystroke", async () => {
     const changed = vi.fn();
     mount(() =>

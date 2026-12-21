@@ -1462,7 +1462,8 @@ Text"])`) and the Get started page shows — touches it.
   `border-radius: 16px` on all four corners, 1px `#747b8b` ring; the ink
   spans x 4→28, y 6→26 inside it.
 - **Now:** open. The ColorPicker page's demo showed it until the demos moved
-  to Storybook on 2026-09-28.
+  to Storybook on 2026-09-28. The design system's register carries it as
+  GAP-524 (2026-12-20), open: the swatch's shape is the owner's to rule.
 - **Lane:** Core.
 - **Fix in Kozmos:** decide the shape and draw all of it — either a round
   swatch with the native fill styled round and filling the ring, or a square

@@ -47,7 +47,10 @@ const BASELINE = {
   // 11 across 5 since 2026-11-30, when the comment box's wash (its four
   // black and white utilities) took the field wash, --kozmos-field-wash, as
   // the owned .kozmos-washed-field rule draws it (GAP-311).
-  colour: { total: 11, components: 5 },
+  // 10 across 4 since wave V5, when ColorPicker's colour-area thumb stopped
+  // being a raw white ring with a raw black 45% outline and took the page's
+  // surface and the input border role (recipes/color-picker.ts, GAP-317).
+  colour: { total: 10, components: 4 },
   // 6 across 5 until 2026-09-22, when the four map cards took the panel role.
   // 2 across 1 since: SegmentedControl's rounded-[16px] track and
   // rounded-[12px] segment. #628 moved them into recipes/segmented-control.ts,

@@ -23,7 +23,6 @@ import {
   heard,
   mount,
   press,
-  select,
   settle,
   type,
   unmount,
@@ -174,70 +173,6 @@ const PARTS: Part[] = [
     props: { placeholder: "Where to?" },
   },
   {
-    // A colour typed whole is normalised; onValueChange reports it.
-    name: "KozmosColorPicker",
-    props: { label: "Brand" },
-    start: "#135BEC",
-    before: "#135BEC",
-    field: () => $("input[type=text]"),
-    change: (field) => type(field, "#abc"),
-    next: "#AABBCC",
-    shown: () => $<HTMLInputElement>("input[type=text]")?.value,
-    shows: "#AABBCC",
-    nothing: "",
-    listener: "onValueChange",
-    alone: "#abc",
-  },
-  {
-    name: "KozmosColorPicker",
-    model: "alpha",
-    props: { label: "Brand", open: true },
-    start: 100,
-    before: "100",
-    field: () => $("input[aria-label=Opacity]"),
-    change: (range) => type(range, "40"),
-    next: 40,
-    shown: () => $<HTMLInputElement>("input[aria-label=Opacity]")?.value,
-    shows: "40",
-    // Its own default, 100.
-    nothing: "100",
-    listener: "onAlphaChange",
-    alone: "40",
-  },
-  {
-    name: "KozmosColorPicker",
-    model: "format",
-    props: { label: "Brand", open: true },
-    start: "hsl",
-    before: "hsl",
-    field: () => $("select[aria-label='Color format']"),
-    change: (menu) => select(menu, "hex"),
-    next: "hex",
-    shown: () =>
-      $<HTMLSelectElement>("select[aria-label='Color format']")?.value,
-    shows: "hex",
-    // Its own default, HSL.
-    nothing: "hsl",
-    listener: "onFormatChange",
-    alone: "hex",
-  },
-  {
-    name: "KozmosColorPicker",
-    model: "open",
-    implicit: true,
-    props: { label: "Brand" },
-    start: false,
-    before: "false",
-    field: () => $("button[aria-expanded]"),
-    change: (toggle) => toggle.click(),
-    next: true,
-    shown: () => $("button[aria-expanded]")?.getAttribute("aria-expanded"),
-    shows: "true",
-    nothing: "false",
-    listener: "onOpenChange",
-    alone: "true",
-  },
-  {
     name: "KozmosFloorSelector",
     props: { floors: ["1", "2", "3"], label: "Floor" },
     start: "1",
@@ -249,56 +184,6 @@ const PARTS: Part[] = [
     shows: "2",
     nothing: undefined,
     listener: "onFloorSelect",
-  },
-  {
-    // A 1600 × 1200 image: the model is its frame, as fractions of it. The
-    // frame starts at the image's top-left, 0.375 × 0.5 (zoom 200%), and
-    // ArrowRight moves it right by a tenth of itself.
-    name: "KozmosImageCropper",
-    props: { src: "logo.png", alt: "Logo" },
-    // Loaded at once: jsdom loads no image, and the cropper reads one that
-    // is complete when it mounts.
-    env: () => {
-      const proto = HTMLImageElement.prototype;
-      const faked = { naturalWidth: 1600, naturalHeight: 1200, complete: true };
-      const own = Object.keys(faked).map(
-        (key) => [key, Object.getOwnPropertyDescriptor(proto, key)] as const,
-      );
-      for (const [key, value] of Object.entries(faked))
-        Object.defineProperty(proto, key, {
-          configurable: true,
-          get: () => value,
-        });
-      return () => {
-        for (const [key, descriptor] of own)
-          if (descriptor) Object.defineProperty(proto, key, descriptor);
-          else delete (proto as unknown as Record<string, unknown>)[key];
-      };
-    },
-    start: { x: 0, y: 0, width: 0.375, height: 0.5 },
-    before: "0%",
-    // The frame once its image is placed, not merely in the page: on React 18
-    // a key pressed before the cropper lays out its image was lost, and
-    // onCrop was never called (main's CI, 20 Nov). Nobody presses a key in
-    // the instant a part mounts.
-    field: () =>
-      ($("[role=application] img") as HTMLElement | null)?.style.left
-        ? $("[role=application]")
-        : null,
-    change: (frame) => press(frame, "ArrowRight"),
-    next: { x: 0.375 * 0.1, y: 0, width: 0.375, height: 0.5 },
-    shown: () =>
-      ($("[role=application] img") as HTMLElement | null)?.style.left,
-    shows: "-10%",
-    // Null frames the middle at 100%: 0.75 wide, 0.125 in.
-    nothing: "-16.6667%",
-    fromNothing: {
-      next: { x: 0.125 + 0.75 * 0.1, y: 0, width: 0.75, height: 1 },
-      shows: "-26.6667%",
-    },
-    listener: "onCrop",
-    // Its own frame starts in the middle.
-    alone: "-26.6667%",
   },
   {
     name: "KozmosWayfindingInputRow",
@@ -389,39 +274,6 @@ const PARTS: Part[] = [
   // A model whose nothing depends on the part's props (`empty` a function):
   // a row for each thing the function reads, which a constant gets wrong.
   // ------------------------------------------------------------------------
-  {
-    name: "KozmosColorPicker",
-    model: "alpha",
-    variant: "defaultAlpha",
-    props: { label: "Brand", open: true, defaultAlpha: 60 },
-    start: 100,
-    before: "100",
-    field: () => $("input[aria-label=Opacity]"),
-    change: (range) => type(range, "40"),
-    next: 40,
-    shown: () => $<HTMLInputElement>("input[aria-label=Opacity]")?.value,
-    shows: "40",
-    nothing: "60",
-    listener: "onAlphaChange",
-    alone: "40",
-  },
-  {
-    name: "KozmosColorPicker",
-    model: "format",
-    variant: "defaultFormat",
-    props: { label: "Brand", open: true, defaultFormat: "rgb" },
-    start: "hsl",
-    before: "hsl",
-    field: () => $("select[aria-label='Color format']"),
-    change: (menu) => select(menu, "hex"),
-    next: "hex",
-    shown: () =>
-      $<HTMLSelectElement>("select[aria-label='Color format']")?.value,
-    shows: "hex",
-    nothing: "rgb",
-    listener: "onFormatChange",
-    alone: "hex",
-  },
   {
     name: "KozmosPOIMediaGallery",
     model: "activeIndex",
@@ -669,7 +521,7 @@ describe("every controlled pair is a model", () => {
   it("has a model for each pair each React part has", () => {
     // It read exactly the bridge's parts, as its index declares them:
     // none missed, and not nothing, however few the bridge has left
-    // (bridgeIndexParts: 23 wrappers after the Vue SDK's S1 map parts).
+    // (bridgeIndexParts: 21 wrappers after wave V5's media parts).
     expect(parts.map((part) => part.name).sort()).toEqual(
       bridgeIndexParts().vue,
     );
@@ -973,10 +825,6 @@ describe("a model's nothing, read from React's props", () => {
   it.each([
     ["KozmosPOIMediaGallery", "activeIndex", { defaultActiveIndex: 2 }, 2],
     ["KozmosPOIMediaGallery", "activeIndex", {}, 0],
-    ["KozmosColorPicker", "alpha", { defaultAlpha: 60 }, 60],
-    ["KozmosColorPicker", "alpha", {}, 100],
-    ["KozmosColorPicker", "format", { defaultFormat: "rgb" }, "rgb"],
-    ["KozmosColorPicker", "format", {}, "hsl"],
     ["KozmosAdaptiveMapShell", "panelDetent", {}, "medium"],
     [
       "KozmosAdaptiveMapShell",

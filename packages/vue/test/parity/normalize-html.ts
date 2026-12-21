@@ -53,6 +53,21 @@ export function normalizeHtml(
   { ignore = [] as (string | RegExp)[], keepIds = [] as string[] } = {},
 ): string {
   const { document, Node } = new JSDOM(`<body>${html}</body>`).window;
+  // React 19's server renderer hoists a `<link rel="preload" as="image">`
+  // ahead of the fragment for each `<img>` it draws (ImageCropper's): the
+  // renderer's, not the part's, and Vue's draws none. Only such a link, at
+  // the fragment's top, naming an image the fragment draws, is taken off.
+  const images = new Set(
+    [...document.body.querySelectorAll("img[src]")].map((img) =>
+      img.getAttribute("src"),
+    ),
+  );
+  for (const link of [
+    ...document.body.querySelectorAll(
+      ':scope > link[rel="preload"][as="image"]',
+    ),
+  ])
+    if (images.has(link.getAttribute("href"))) link.remove();
   // Ids in order of first appearance, as an id or as a reference to one.
   const ids = new Map<string, string>();
   const canonical = (id: string) => {

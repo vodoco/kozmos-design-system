@@ -2498,9 +2498,16 @@
     align-items: center;
     gap: calc(var(--primitives-layout-spacing-100) * 1px);
   }
+  /* The Slider takes what the zoom buttons leave: from a 0 basis, since
+     it is a field at inline-size 100%, and the buttons never shrink under
+     their density's size (GAP-316: they were 33.2 touch and 26 compact in
+     a 320 column, under a 44 tap target). */
   .kozmos-image-cropper-slider {
-    flex: 1 1 auto;
+    flex: 1 1 0;
     min-inline-size: 0;
+  }
+  .kozmos-image-cropper-zoom > .kozmos-button {
+    flex-shrink: 0;
   }
   /* A zoom at its limit is unavailable, not disabled, so it keeps focus;
      it is drawn from the disabled pair, as every unavailable Button is
