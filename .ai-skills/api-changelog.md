@@ -4255,6 +4255,109 @@ var(--primitives-layout-spacing-200)` — and those tokens are bare numbers
 
 ## `@kozmos-ds/vue` — current 0.20.0-next.0
 
+### 0.20.0-next.0
+
+Wave V5 of the Vue port, DynamicIsland's port and the SDK's first batch: Calendar, DatePicker, DateRangePicker,
+TimePicker, ColorPicker, ImageCropper and DynamicIsland are native Vue, so every core part now renders without
+React, and so are the map surface and its markers. The bridge keeps 21 SDK parts, the map shell among them, and a
+native part inside the bridged shell misses what the shell tells the parts it holds (below). Vue has none of React's
+other 19 SDK exports yet, among them the assistant's AICompanionPanel, AIMessageList, AIMessage and AIInputBar,
+ManoeuvreCard, RouteSetupPanel and MapStatusPill, nor the eight Dashboard modules of `@kozmos-ds/react/dashboard`.
+It pins `@kozmos-ds/styles` 0.20.0, `@kozmos-ds/icons` 0.13.0 and `@kozmos-ds/product-contracts` 0.13.0 exactly, and
+names `@kozmos-ds/react` 0.20.0, with React, as optional peers for the bridge:
+`npm install @kozmos-ds/vue@next vue`.
+
+- **Wave V5 and the SDK's first batch, native in `@kozmos-ds/vue`.** Each part takes its markup from the recipes it
+  shares with React, matches React's API and DOM under the contract and parity checks, and renders on the server:
+  - dates: `KozmosCalendar`, new to Vue, with `v-model` and `v-model:month`; `KozmosDatePicker` and
+    `KozmosDateRangePicker`, which open it in a native Popover where the browser's own picker button can give way,
+    as React's decide; and `KozmosTimePicker`, which opens its list of times in one in any browser (#646);
+  - media: `KozmosColorPicker` and `KozmosImageCropper`, with React 0.20.0's fixes to both: ColorPicker's controlled
+    field keeps what is typed, a hue holds on a grey, its thumb is drawn in token roles, and on touch each control
+    has a 44 target, though its `<select>`s open only from their own 36 and its sliders move only from their own 20
+    until GAP-525 rebuilds them (decision 288); ImageCropper's zoom buttons keep their size, and a new
+    `aspect-ratio` re-frames it and reports the frame once (GAP-316 to GAP-320, GAP-523, decision 287; #716);
+  - `KozmosDynamicIsland`, on Kozmos's own motion where React's used framer-motion, and still under reduced motion
+    (GAP-293, #645), at Apple's Live Activity sizes, with the `expandedLeading`, `expandedTrailing`,
+    `expandedCenter` and `expandedBottom` slots, drawn in place of `expandedContent` when any is given (decision
+    240, #677);
+  - the map surface and markers: `KozmosMapView`, `KozmosLocationPin`, `KozmosUserLocationMarker`,
+    `KozmosNavigationAnnouncer` and `KozmosMapAttribution`, which is new to Vue and takes React's `show-credits`
+    (decision 246; #666, #689). They draw no map: the renderer is the product's.
+
+  Each part's prop types are exported beside it.
+
+- **Breaking for `0.17.4-next.0`: 10 bridge exports left `@kozmos-ds/vue/react-bridge`.** Import them from
+  `@kozmos-ds/vue` instead: `KozmosColorPicker`, `KozmosDatePicker`, `KozmosDateRangePicker`, `KozmosDynamicIsland`,
+  `KozmosImageCropper`, `KozmosLocationPin`, `KozmosMapView`, `KozmosNavigationAnnouncer`, `KozmosTimePicker` and
+  `KozmosUserLocationMarker`. They need no React, and a template ref's `$el` is now the part's own element, where
+  the bridge's was a box of its own (DynamicIsland's is the fixed box that centres it, the element React hands its
+  ref). The bridge keeps 21 SDK parts and no core part.
+- **Breaking: two models follow React's controlled pairs** (`PORTING.md` §4):
+  - `KozmosImageCropper`'s frame is `v-model:value`, React's `value` with `onCrop`, and `update:value` comes just
+    before `crop`. The bridge's was a bare `v-model`, which on the native part lands `modelValue` on its root and
+    crops nothing (#716);
+  - `KozmosContextMenu`: `@open-change` is now `v-model:open`, and `:open` holds the menu (#682).
+
+  The other ported parts keep the bridge's models: `KozmosColorPicker`'s `v-model`, `v-model:alpha`,
+  `v-model:format` and `v-model:open`, `KozmosDatePicker`'s and `KozmosTimePicker`'s `v-model` and `v-model:open`,
+  and `KozmosDateRangePicker`'s, with `@range-change`. ColorPicker's `@change` is given the hex field's own input
+  event, once a keystroke, where the bridge passed React's synthetic one. `KozmosDatePicker`'s and
+  `KozmosTimePicker`'s `@change` is now their field's own `change`, when a date or time is committed, as on Vue's
+  other fields; the bridge's was React's `onChange`, on every input. Listen to `@input`, or use `v-model`, for each
+  edit.
+
+- **Breaking: `KozmosRadioGroupItem`'s own `checked` is ignored**, as React's is under Radix's RadioGroup 1.4.1: the
+  group's `v-model` or `default-value` alone chooses an item. 0.17.4-next.0 honoured it; given, it now says so once
+  in development (decision 254; #682, #695).
+- **Known limitation: native parts inside the bridged map shell.** `KozmosAdaptiveMapShell` is still React's,
+  through the bridge, until its own port, and the bridge gives the Vue parts in its slots none of what the shell
+  tells the parts it holds. Three native parts read it, and there each draws as it does outside a shell:
+  - `KozmosMapAttribution` takes every layout for one beside a side panel. On a phone it keeps its credits under the
+    Pointr logo unless the product passes `:show-credits="false"` (the shell's `@layout-change` reports its
+    `presentation`, `bottom` on a phone), and it never gives way, so where its slot is too short, as under an opened
+    direction card, it reaches past it into what is above (GAP-369);
+  - `KozmosCombobox` and `KozmosMultiSelect` draw their list's thin scrollbar on a phone, where React's in the shell
+    hide it (decision 75), as in every `next` since wave V2 (GAP-526).
+
+  A bridged part in the shell's slots (`KozmosFloorSelector`, `KozmosRouteSummary` and the rest) is drawn in the
+  shell's React tree, so the shell still tells it.
+
+- **React 0.18.0 to 0.20.0, in Vue's native parts too.**
+  - `KozmosDialogContent` takes `show-close`, true by default. Its close is Drawer's, borderless and grey with a 44
+    target, named "Close dialog" by default (it was "Close"), and no longer an outline icon button, so it reports no
+    `button_clicked`; with no close the title takes the full width (decision 245, GAP-360; #684, #692);
+  - `KozmosNotice` takes `@dismiss` and `dismiss-label` ("Dismiss notice"): listened to, a close ends its first row,
+    and the app removes the notice (decision 243, GAP-356; #685, #692);
+  - `KozmosListItemStatus` takes `running`, `failed` and `skipped`, each read by its word or the product's `label`
+    (decision 244, GAP-357; #686, #692);
+  - in dark, success and warning text read green and amber: the success text role is success 600 and the alert text
+    role alert 500, in Notice, Toast, Tag, Chip, Progress and the success and warning Alerts among others (decision
+    250, GAP-373, #696);
+  - every close, remove and clear draws Pointr's `x-close`, Figma's close: BottomSheet's, Chip's, Combobox's,
+    Dialog's, Drawer's, FileUpload's, MultiSelect's, Notice's, Search's, Tag's, Toast's and TourStep's (decision
+    253, #696);
+  - a field in a status draws its label and message in the status's text role and its typed value plain; Checkbox's
+    label in error takes the danger role, as Radio's and Switch's did; Select's placeholder is foreground 400; and
+    DateRangePicker's Start and End words take its status (decision 255, #696);
+  - Input, Search, Textarea, PasswordInput, NumberInput and RadioGroup draw FieldWrapper's required mark beside
+    their label when `required`, and Checkbox and Switch after their own (decision 265, GAP-469, #711);
+  - Select's open list scrolls in the listbox its trigger controls (GAP-337, #676);
+  - an icon, counter or remove at a Chip's, Badge's or Tag's end sits concentric with its round end (decision 238,
+    #671), and Tag is 24 tall (decision 239, #672).
+- **Radix's 30 June 2026 behaviour, on Reka UI (#682).** `KozmosDialog`, `KozmosDrawer` and `KozmosPopover` close on
+  an outside press's click, not its pointerdown; a popover, menu or tour step that closes inside a Dialog gives
+  focus where it says it does; `KozmosSegmentedControl`'s single choice is a `radiogroup`; `KozmosSelectContent`
+  takes `force-mount`; and `KozmosToastProvider` takes `announcer-container`, the box its announcements are drawn
+  in, which is still the theme's portal by default.
+- **The bridged parts are React 0.20.0's**, with what React 0.18.0 to 0.20.0 changed in them
+  (`packages/react/CHANGELOG.md`), among them SearchBar's disabled and read-only look (decision 267, GAP-494, #714)
+  and the map shell's whole shadows (GAP-334, #713).
+- **Packaging.** It now depends on `@kozmos-ds/product-contracts`, pinned at 0.13.0 (#649), and `@kozmos-ds/icons`
+  moves from 0.11.0 to 0.13.0. Its JavaScript is built for the browsers it now declares, those of `@kozmos-ds/react`
+  and `@kozmos-ds/styles` (Chrome and Edge 118, Safari 17.4, Firefox 146, Android 118), where it was built for
+  Vite's default and wrote every optional chain out longhand (#678).
+
 ### 0.17.4-next.0
 
 Waves V3 and V4 of the Vue port: menus, overlays, navigation, disclosure, content and data parts are native

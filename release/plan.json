@@ -1,9 +1,5 @@
 {
   "schemaVersion": 1,
-  "tag": "latest",
-  "packages": [
-    { "name": "@kozmos-ds/tokens", "version": "0.11.1" },
-    { "name": "@kozmos-ds/styles", "version": "0.20.0" },
-    { "name": "@kozmos-ds/react", "version": "0.20.0" }
-  ]
+  "tag": "next",
+  "packages": [{ "name": "@kozmos-ds/vue", "version": "0.20.0-next.0" }]
 }
