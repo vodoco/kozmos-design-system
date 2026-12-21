@@ -2,10 +2,8 @@
   "schemaVersion": 1,
   "tag": "latest",
   "packages": [
-    { "name": "@kozmos-ds/product-contracts", "version": "0.13.0" },
-    { "name": "@kozmos-ds/tokens", "version": "0.11.0" },
-    { "name": "@kozmos-ds/icons", "version": "0.13.0" },
-    { "name": "@kozmos-ds/styles", "version": "0.19.0" },
-    { "name": "@kozmos-ds/react", "version": "0.19.0" }
+    { "name": "@kozmos-ds/tokens", "version": "0.11.1" },
+    { "name": "@kozmos-ds/styles", "version": "0.20.0" },
+    { "name": "@kozmos-ds/react", "version": "0.20.0" }
   ]
 }

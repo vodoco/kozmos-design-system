@@ -1,5 +1,0 @@
----
-"@kozmos-ds/react": patch
----
-
-ColorPicker's and ImageCropper's classes and rules move into the package's internal `recipes` module, which `@kozmos-ds/vue` builds its own ColorPicker and ImageCropper from, so the two draw the same element and keep the same rules (wave V5, media). It holds ColorPicker's swatch, field, toggle, panel, colour area and thumb, range, value, palette and preset classes, its paints and words, and its colour arithmetic between hex, RGB and HSL with the colour area's keys and pointer; and ImageCropper's box, frame, image, zoom row and slider classes, its default announcement, and its frame geometry (the largest frame of a ratio, a frame held inside the image, a zoom about the middle, an arrow key's move, a drag and a pinch). The move itself changes no export and nothing either part draws or does: what ColorPicker and ImageCropper do differently in this release is in their own entries (GAP-316 to GAP-320 and GAP-523). The published files gain `dist/esm/recipes/color-picker.mjs` and `dist/esm/recipes/image-cropper.mjs`.

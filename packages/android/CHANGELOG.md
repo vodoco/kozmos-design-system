@@ -4,7 +4,9 @@ Kozmos is consumed from this repository's `packages/android` source as an Androi
 
 ## Unreleased — repository source
 
-Native source changes on `main` after the 0.19.0 snapshot below. Nothing here is tagged yet.
+Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is tagged yet.
+
+## 0.20.0 — repository snapshot
 
 - **`KozmosHeading` takes a colour, `tone`, and `KozmosText` a `weight` (decision 269, the owner's ruling of 20 Dec;
   GAP-428, GAP-460).** `KozmosTextTone`, new, is SwiftUI's eight tones from the theme's tokens: React's Heading

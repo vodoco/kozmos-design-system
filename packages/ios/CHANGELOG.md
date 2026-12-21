@@ -4,7 +4,9 @@ Kozmos is consumed from this repository's `packages/ios` source as the `Kozmos` 
 
 ## Unreleased — repository source
 
-Native source changes on `main` after the 0.19.0 snapshot below. Nothing here is tagged yet.
+Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is tagged yet.
+
+## 0.20.0 — repository snapshot
 
 - **`KozmosHeading` takes a colour, `tone` (decision 269, the owner's ruling of 20 Dec; GAP-428).** KozmosText's
   eight tones: React's Heading `color` default, muted, primary, destructive and white are `.default`, `.muted`,
