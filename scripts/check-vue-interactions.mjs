@@ -83,6 +83,16 @@ const TAP_TARGET_EXCEPTIONS = [
       "MapAttribution's credit links keep their own box on touch, as React's do (owned-components.css, the rule that gives `.kozmos-map-attribution-scroll li > .kozmos-tap-target` no target): the credits are one line of small text whose links stand a few pixels apart, and a 44 target would lie over its neighbours and stretch the line's scroller past its line, so it scrolled up and down where no key reaches",
   },
   {
+    selector: ".kozmos-color-picker-target > select",
+    reason:
+      "ColorPicker's format and palette <select>s open from their own 36 on touch, as React's do, until the owner rules (GAP-523): they stand over their label's 44 target, a press on whose rest focuses them, and a <select> cannot take more and draw as it did, since it draws the box it is (round 7, 21 Dec: no coarse-pointer difference and no press lost against a5eb3da18); React's TapTargets.spec.tsx pins the 36",
+  },
+  {
+    selector: ".kozmos-color-picker-target > .kozmos-color-picker-range",
+    reason:
+      "ColorPicker's hue and opacity sliders move from their own 20 on touch, as React's do, until the owner rules (GAP-523): they stand over their label's 44 target, a press on whose rest focuses them, and padding round a range changes how Firefox draws its thumb, by 1 level over 26 to 51 px (round 7, 21 Dec); React's TapTargets.spec.tsx pins the 20",
+  },
+  {
     selector: ".kozmos-multiselect-input",
     reason:
       "MultiSelect's and ChipInput's input is the field less its padding (32 of touch's 44, the theme suite's allowance), and the field is its target: a press anywhere on the 44-tall field focuses the input (MultiSelect.ts and ChipInput.ts, the field's onClick)",
