@@ -175,3 +175,41 @@ export function PhonePopoverFixture() {
     </ThemeProvider>
   );
 }
+
+type ColorPickerFormat = "hsl" | "rgb" | "hex";
+
+/**
+ * GAP-523's press table: TapTargets' two ColorPickers, closed and open, in
+ * its 345 column, drawn afresh before each press by
+ * `window.kozmosRemount(format)`, the open one in that format, so no press
+ * leaves a focus, an open list or a moved value for the next.
+ */
+export function ColorPickerPressFixture() {
+  const [state, setState] = useState<{ n: number; format: ColorPickerFormat }>({
+    n: 0,
+    format: "hsl",
+  });
+  const page = window as unknown as {
+    kozmosRemount: (format: ColorPickerFormat) => void;
+    kozmosMounted: number;
+  };
+  page.kozmosRemount = (format) =>
+    setState((last) => ({ n: last.n + 1, format }));
+  page.kozmosMounted = state.n;
+  return (
+    <ThemeProvider theme="light" density="touch">
+      <div
+        key={state.n}
+        style={{ padding: 24, display: "grid", gap: 24, width: 345 }}
+      >
+        <ColorPicker label="Brand color" defaultValue="#135BEC" />
+        <ColorPicker
+          label="Accent"
+          defaultOpen
+          defaultFormat={state.format}
+          defaultValue="#0F766E"
+        />
+      </div>
+    </ThemeProvider>
+  );
+}

@@ -1,7 +1,10 @@
 import { test, expect } from "@playwright/experimental-ct-react";
 import type { Locator, Page } from "@playwright/test";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import React from "react";
 import {
+  ColorPickerPressFixture,
   PhonePopoverFixture,
   PhoneSelectFixture,
   TapTargetsFixture,
@@ -53,6 +56,22 @@ test("each fixture lays out within the phone's width", async ({
  * label's box or a press on it is never theirs.
  */
 const PRESSED_BY_ITS_LABEL = ":not(select, input[type=range])";
+
+/**
+ * The controls that take a press in less than 44 on touch, by name, and the
+ * side they take it in (GAP-523): ColorPicker's <select>s open from their
+ * own 36 alone and its ranges move from their own 20 alone; a press on the
+ * rest of their label's 44 focuses them. Neither can take more and draw as
+ * it did: a <select> draws the box it is, and padding round a range changes
+ * how Firefox draws its thumb (GAP-523's row has the measures). Pinned, so
+ * a change either way shows.
+ */
+const SHORT_OF_44: Record<string, number> = {
+  "select[] Color format": 36,
+  "select[] Color palette": 36,
+  "input[] Hue": 20,
+  "input[] Opacity": 20,
+};
 
 /**
  * Where a press lands on each control. Its target is the largest box that
@@ -229,11 +248,19 @@ test("every control holds a 44 tap target on touch (GAP-313)", async ({
   await page.locator(".kozmos-field-reset").waitFor();
   const targets = await page.evaluate(readTargets, PRESSED_BY_ITS_LABEL);
   expect(targets.length).toBeGreaterThan(20);
-  // Tag's remove is the one target ruled smaller (the next test holds it).
+  // Tag's remove is the one target ruled smaller (the next test holds it),
+  // and ColorPicker's <select>s and ranges take a press in their own box.
   const under = targets.filter(
-    (target) => target.side < 43.5 && !target.tagRemove,
+    (target) =>
+      target.side < 43.5 && !target.tagRemove && !(target.name in SHORT_OF_44),
   );
   expect(under, JSON.stringify(under)).toEqual([]);
+  const short = Object.fromEntries(
+    targets
+      .filter((target) => target.name in SHORT_OF_44)
+      .map((target) => [target.name, Math.round(target.side)]),
+  );
+  expect(short).toEqual(SHORT_OF_44);
 });
 
 test("Tag's remove is 44 wide and the Tag's own 24 tall on touch (GAP-313)", async ({
@@ -320,7 +347,7 @@ test("the targets leave each control drawn its own size (GAP-313)", async ({
       const box = document.querySelector(selector)!.getBoundingClientRect();
       return [Math.round(box.width), Math.round(box.height)];
     };
-    // A range draws in its content box: on touch its padding is its target.
+    // A range draws in its content box.
     const content = (selector: string) => {
       const element = document.querySelector(selector)!;
       const style = getComputedStyle(element);
@@ -346,7 +373,7 @@ test("the targets leave each control drawn its own size (GAP-313)", async ({
       colorField: size(
         '.kozmos-color-picker-control[aria-label="Opacity value"]',
       )[1],
-      // A <select>'s 36 is drawn by its label, which it fills.
+      // A <select>'s 36, which its label holds.
       colorSelect: size('label:has(> select[aria-label="Color format"])')[1],
       colorPreset: size(".kozmos-color-picker-presets > button")[1],
     };
@@ -424,10 +451,28 @@ test("ColorPicker's targets are 44 and meet without crossing (GAP-523)", async (
       "Use #135BEC",
     ]),
   );
+  // Each <select> and range takes a press in its own box (SHORT_OF_44).
+  const short = Object.fromEntries(
+    Object.entries(SHORT_OF_44).map(([name, side]) => [
+      name.slice(name.indexOf("] ") + 2),
+      side,
+    ]),
+  );
   const small = targets.filter(
-    (target) => Math.min(target.width, target.height) < 43.5,
+    (target) =>
+      Math.min(target.width, target.height) < 43.5 && !(target.name in short),
   );
   expect(small, JSON.stringify(small)).toEqual([]);
+  expect(
+    Object.fromEntries(
+      targets
+        .filter((target) => target.name in short)
+        .map((target) => [
+          target.name,
+          Math.round(Math.min(target.width, target.height)),
+        ]),
+    ),
+  ).toEqual(short);
   const crossing = targets.flatMap((a, i) =>
     targets.slice(i + 1).flatMap((b) => {
       const across =
@@ -445,11 +490,12 @@ test("ColorPicker's targets are 44 and meet without crossing (GAP-523)", async (
 /**
  * A point a finger presses inside a control's 44 target, `by` px outside the
  * box the control is drawn in (above it, or below it with a negative `by`;
- * `across` of its width), in view: a range draws in its content box, a
- * <select> in its label's box. With what the point hits: the control (or
- * what is in it), or a label that presses it (PRESSED_BY_ITS_LABEL).
+ * `across` of its width), or through the box's middle row (`"middle"`), in
+ * view: a range draws in its content box, a <select> in its label's box.
+ * With what the point hits: the control (or what is in it), or a label that
+ * presses it (PRESSED_BY_ITS_LABEL).
  */
-async function beside(control: Locator, by: number, across: number) {
+async function beside(control: Locator, by: number | "middle", across: number) {
   return control.evaluate(
     (element, [by, across, pressedByItsLabel]) => {
       element.scrollIntoView({ block: "center", inline: "nearest" });
@@ -463,7 +509,8 @@ async function beside(control: Locator, by: number, across: number) {
         ? box.bottom - parseFloat(style.paddingBottom)
         : box.bottom;
       const x = box.left + box.width * across;
-      const y = by >= 0 ? top - by : bottom - by;
+      const y =
+        by === "middle" ? (top + bottom) / 2 : by >= 0 ? top - by : bottom - by;
       const at = document.elementFromPoint(x, y);
       const label = at?.closest("label") as HTMLLabelElement | null;
       const hits =
@@ -493,7 +540,7 @@ async function pressAt(
 ) {
   const sent = await page.evaluate(({ x, y }) => {
     const heard = window as unknown as {
-      kozmosPress?: { x: number; y: number } | null;
+      kozmosPress?: { x: number; y: number; target: string } | null;
       kozmosPressHeard?: boolean;
     };
     heard.kozmosPress = null;
@@ -502,7 +549,12 @@ async function pressAt(
       document.addEventListener(
         "pointerdown",
         (event) => {
-          heard.kozmosPress = { x: event.clientX, y: event.clientY };
+          const target = event.target as Element;
+          heard.kozmosPress = {
+            x: event.clientX,
+            y: event.clientY,
+            target: target.getAttribute("aria-label") ?? target.tagName,
+          };
         },
         { capture: true },
       );
@@ -528,8 +580,11 @@ async function pressAt(
   const landed = () =>
     page.evaluate(
       () =>
-        (window as unknown as { kozmosPress: { x: number; y: number } | null })
-          .kozmosPress,
+        (
+          window as unknown as {
+            kozmosPress: { x: number; y: number; target: string } | null;
+          }
+        ).kozmosPress,
     );
   await expect.poll(landed, { timeout: 2000 }).not.toBeNull();
   const at = (await landed())!;
@@ -537,6 +592,7 @@ async function pressAt(
     Math.abs(at.x - point.x) <= 1 && Math.abs(at.y - point.y) <= 1,
     `the press measured at ${point.x.toFixed(2)}, ${point.y.toFixed(2)} landed at ${at.x.toFixed(2)}, ${at.y.toFixed(2)}`,
   ).toBe(true);
+  return at.target;
 }
 
 /** A press on a control there, and what it did, as each kind shows it. */
@@ -544,14 +600,14 @@ async function pressed(
   page: Page,
   browserName: string,
   control: Locator,
-  by: number,
+  by: number | "middle",
   across = 0.5,
 ) {
   const before = await control.evaluate((element) => ({
     value: (element as HTMLInputElement).value,
   }));
   const point = await beside(control, by, across);
-  await pressAt(page, browserName, point);
+  const target = await pressAt(page, browserName, point);
   await page.waitForTimeout(250);
   const after = await control.evaluate((element) => {
     let open: boolean | null = null;
@@ -575,7 +631,7 @@ async function pressed(
   await page.keyboard.press("Escape").catch(() => {});
   await control.evaluate((element) => (element as HTMLElement).blur());
   await page.waitForTimeout(100);
-  return { point, before, after };
+  return { point, before, after, target };
 }
 
 test("a press inside a ColorPicker control's target, outside its box, presses it (GAP-523)", async ({
@@ -583,13 +639,14 @@ test("a press inside a ColorPicker control's target, outside its box, presses it
   page,
   browserName,
 }) => {
-  // A target is a press on the control, not a place to focus it: a <select>
-  // opens its list, a range moves to the press, a button acts and the swatch
-  // takes the click that opens the platform's colour dialog. In every engine
-  // the point pressed must hit the control or a label that presses it, and
-  // every engine decides what the press did: Chromium's press is a finger's,
-  // so its touch adjustment chooses the target as an Android phone's does
-  // (pressAt). The text and number fields are the next test's.
+  // A target is a press on the control, not a place to focus it: a button
+  // acts and the swatch takes the click that opens the platform's colour
+  // dialog. In every engine the point pressed must hit the control or a
+  // label that presses it, and every engine decides what the press did:
+  // Chromium's press is a finger's, so its touch adjustment chooses the
+  // target as an Android phone's does (pressAt). The text and number fields
+  // are the next test's; the <select>s and sliders, which take a press in
+  // their own box, the one after.
   await mount(<TapTargetsFixture />);
   await page.getByRole("button", { name: "Hide color picker" }).waitFor();
   // The swatch's click, which a label forwards, is kept from opening the
@@ -617,42 +674,6 @@ test("a press inside a ColorPicker control's target, outside its box, presses it
     if (!point.hits) failed.push(`${name}: the point hits ${point.at}`);
     if (!did) failed.push(`${name}: ${JSON.stringify(what)}`);
   };
-  // Each slider 8 over its 20 at 80% across (its target reaches 16 over),
-  // then 4 under it at 30% (its target reaches 8 under).
-  for (const name of ["Hue", "Opacity"]) {
-    for (const [by, across, where] of [
-      [8, 0.8, "over"],
-      [-4, 0.3, "under"],
-    ] as const) {
-      const { point, before, after } = await pressed(
-        page,
-        browserName,
-        control(name),
-        by,
-        across,
-      );
-      const at = Number(after.value) / after.max;
-      say(
-        `${name} (range, ${where})`,
-        point,
-        after.value !== before.value && Math.abs(at - across) < 0.1,
-        { before: before.value, after: after.value, focused: after.focused },
-      );
-    }
-  }
-  // Each <select> 3 over its 36 (its target reaches 4).
-  for (const name of ["Color format", "Color palette"]) {
-    const { point, after } = await pressed(page, browserName, control(name), 3);
-    if (after.open === null) {
-      // WebKit has no :open, and its list is the platform's: here a press
-      // can be seen to focus the <select>, not to open it.
-      test.info().annotations.push({
-        type: "unproven",
-        description: `${browserName}: ${name}'s list cannot be seen to open (no :open)`,
-      });
-      say(`${name} (select)`, point, after.focused, after);
-    } else say(`${name} (select)`, point, after.open, after);
-  }
   // A preset 5 over its 32 (its target reaches 6).
   {
     const { point, after } = await pressed(
@@ -689,6 +710,127 @@ test("a press inside a ColorPicker control's target, outside its box, presses it
   expect(failed).toEqual([]);
 });
 
+test("a press on a ColorPicker <select>'s or slider's own box presses it, and the rest of its label's target focuses it (GAP-523)", async ({
+  mount,
+  page,
+  browserName,
+}) => {
+  // A press on a label only focuses a <select> or a range: its list does
+  // not open and its value does not move. So each stands over its label's
+  // target, and a press on its own box reaches it: the pointerdown's target
+  // is the control in every engine, a <select>'s list opens (Chromium and
+  // Firefox: WebKit has no :open, and its list is the platform's) and a
+  // range moves to the press, by a finger's tap and, in Chromium, a
+  // finger's drag. A press 3 over its box lands on its label's target and
+  // focuses it, or presses it where Chromium's touch adjustment snaps the
+  // press onto it; WebKit focuses no range or <select> a press reaches, as
+  // at a5eb3da18.
+  await mount(<TapTargetsFixture />);
+  await page.getByRole("button", { name: "Hide color picker" }).waitFor();
+  const control = (name: string) =>
+    page.locator(`.kozmos-field [aria-label="${name}"]`).first();
+  const failed: string[] = [];
+  for (const name of ["Hue", "Opacity"])
+    for (const across of [0.8, 0.3]) {
+      const { before, after, target } = await pressed(
+        page,
+        browserName,
+        control(name),
+        "middle",
+        across,
+      );
+      const at = Number(after.value) / after.max;
+      if (target !== name) failed.push(`${name}: the press reached ${target}`);
+      if (after.value === before.value || Math.abs(at - across) > 0.1)
+        failed.push(
+          `${name} at ${across}: ${before.value} to ${after.value} of ${after.max}`,
+        );
+    }
+  for (const name of ["Color format", "Color palette"]) {
+    const { after, target } = await pressed(
+      page,
+      browserName,
+      control(name),
+      "middle",
+    );
+    if (target !== name) failed.push(`${name}: the press reached ${target}`);
+    if (after.open === false) failed.push(`${name}: its list stayed shut`);
+  }
+  if (browserName === "webkit")
+    test.info().annotations.push({
+      type: "unproven",
+      description:
+        "webkit: a <select>'s list cannot be seen to open (no :open); its pointerdown reaches it",
+    });
+  // A finger's drag, Chromium's own touch input: from the middle to 20%.
+  if (browserName === "chromium")
+    for (const name of ["Hue", "Opacity"]) {
+      const range = control(name);
+      const start = await beside(range, "middle", 0.5);
+      const end = await beside(range, "middle", 0.2);
+      const view = await page.evaluate(() => ({
+        x: visualViewport!.offsetLeft,
+        y: visualViewport!.offsetTop,
+      }));
+      const touch = (x: number) => [
+        {
+          x: x - view.x,
+          y: start.y - view.y,
+          radiusX: 12,
+          radiusY: 12,
+          force: 1,
+          id: 1,
+        },
+      ];
+      const cdp = await page.context().newCDPSession(page);
+      try {
+        await cdp.send("Input.dispatchTouchEvent", {
+          type: "touchStart",
+          touchPoints: touch(start.x),
+        });
+        for (let step = 1; step <= 10; step++) {
+          await cdp.send("Input.dispatchTouchEvent", {
+            type: "touchMove",
+            touchPoints: touch(start.x + ((end.x - start.x) * step) / 10),
+          });
+          await page.waitForTimeout(16);
+        }
+        await cdp.send("Input.dispatchTouchEvent", {
+          type: "touchEnd",
+          touchPoints: [],
+        });
+      } finally {
+        await cdp.detach();
+      }
+      await page.waitForTimeout(200);
+      const moved = await range.evaluate((element) => {
+        const input = element as HTMLInputElement;
+        return Number(input.value) / Number(input.max);
+      });
+      if (Math.abs(moved - 0.2) > 0.1)
+        failed.push(`${name}: a finger's drag to 0.2 left it at ${moved}`);
+    }
+  // 3 over each, on its label's target: it is focused, or pressed.
+  for (const name of ["Hue", "Opacity", "Color format", "Color palette"]) {
+    const { point, before, after } = await pressed(
+      page,
+      browserName,
+      control(name),
+      3,
+    );
+    if (point.at !== "label")
+      failed.push(`${name}: the point hits ${point.at}`);
+    if (
+      browserName !== "webkit" &&
+      !after.focused &&
+      !after.open &&
+      after.value === before.value
+    )
+      failed.push(`${name} 3 over: ${JSON.stringify(after)}`);
+  }
+  expect(failed).toEqual([]);
+});
+
 test("a press inside a ColorPicker field's target, outside its box, focuses it (GAP-523)", async ({
   mount,
   page,
@@ -697,8 +839,9 @@ test("a press inside a ColorPicker field's target, outside its box, focuses it (
   // A text or number field's target is the ::after of the label that holds
   // it: a press there focuses the field, its activation. Each field in each
   // format, 3 over its 36 (its target reaches 4), where the control above
-  // it (the Opacity slider's 8 below, or the format <select>'s 4 below)
-  // reaches no further than 1 px off.
+  // it (the Opacity slider, which reaches nothing below its 20, or the
+  // format <select>'s target, 4 below its 36) reaches no further than 1 px
+  // off.
   await mount(<TapTargetsFixture />);
   await page.getByRole("button", { name: "Hide color picker" }).waitFor();
   const control = (name: string) =>
@@ -726,98 +869,10 @@ test("a press inside a ColorPicker field's target, outside its box, focuses it (
         `${name} (${format}): ${await page.evaluate(() => document.activeElement?.getAttribute("aria-label") ?? document.activeElement?.tagName)} took it`,
       );
   }
-  // Chromium gives each of these presses to the control above. Its touch
-  // adjustment judges a text field by the box of the line its text is typed
-  // on (17 of its 36, in the middle), not by its own box or its label's, and
-  // the control above, whose own box reaches the press, scores better: the
-  // field wins only from 2 inside its box. No CSS gives that line the
-  // field's height and leaves the field drawn as it was (GAP-523's row).
-  // Pinned, so a change either way shows.
-  expect(failed).toEqual(
-    browserName === "chromium"
-      ? fields.map(
-          ([format, name]) =>
-            `${name} (${format}): ${name === "Opacity value" ? "Color format" : "Opacity"} took it`,
-        )
-      : [],
-  );
-});
-
-test("a ColorPicker slider's label ends at its 20, where its ring is drawn (GAP-523)", async ({
-  mount,
-  page,
-}) => {
-  // On touch a range's box reaches 16 over and 8 under the 20 it draws, and
-  // its margin gives the 24 back below. Its label must end at the 20: a
-  // label the margin collapsed through reaches 24 lower, where it drew the
-  // range's ring (its ::after, at its foot) over the next row's words, and
-  // took the values row's gaps (a press there focused the Opacity slider).
-  await mount(<TapTargetsFixture />);
-  await page.getByRole("button", { name: "Hide color picker" }).waitFor();
-  for (const name of ["Hue", "Opacity"]) {
-    const range = page.locator(`.kozmos-field [aria-label="${name}"]`).first();
-    // The ring shows for a keyboard's focus.
-    await range.evaluate((element) => (element as HTMLElement).focus());
-    await page.keyboard.press("Shift+Tab");
-    await page.keyboard.press("Tab");
-    const read = await range.evaluate((element) => {
-      const box = element.getBoundingClientRect();
-      const style = getComputedStyle(element);
-      const label = element.closest("label")!.getBoundingClientRect();
-      // The ring: the range's own outline, else its label's ::after's.
-      const after = getComputedStyle(element.closest("label")!, "::after");
-      const own = style.outlineStyle !== "none";
-      const ringBottom = own
-        ? box.bottom
-        : label.bottom - parseFloat(after.bottom);
-      const ringTop = own ? box.top : ringBottom - parseFloat(after.height);
-      return {
-        focusVisible: element.matches(":focus-visible"),
-        ring: own ? style.outlineStyle : after.outlineStyle,
-        content: [
-          box.top + parseFloat(style.paddingTop),
-          box.bottom - parseFloat(style.paddingBottom),
-        ].map((value) => Math.round(value * 10) / 10),
-        drawn: [ringTop, ringBottom].map(
-          (value) => Math.round(value * 10) / 10,
-        ),
-        labelBottom: Math.round(label.bottom * 10) / 10,
-      };
-    });
-    expect(read.focusVisible, name).toBe(true);
-    expect(read.ring, name).not.toBe("none");
-    expect
-      .soft({ name, ring: read.drawn, labelBottom: read.labelBottom })
-      .toEqual({
-        name,
-        ring: read.content,
-        labelBottom: read.content[1],
-      });
-  }
-  // A press in the values row's gaps, beside its fields, is no slider's.
-  const gaps = await page.evaluate(() => {
-    const values = document
-      .querySelector('.kozmos-field select[aria-label="Color format"]')!
-      .closest("label")!.parentElement!;
-    const cells = [...values.children].map((cell) =>
-      cell.getBoundingClientRect(),
-    );
-    const top = values.getBoundingClientRect().top;
-    const hits: string[] = [];
-    for (let i = 0; i + 1 < cells.length; i++) {
-      if (cells[i + 1]!.top !== cells[i]!.top) continue;
-      const x = (cells[i]!.right + cells[i + 1]!.left) / 2;
-      for (const dy of [1, 6, 11]) {
-        const label = document
-          .elementFromPoint(x, top + dy)
-          ?.closest("label") as HTMLLabelElement | null;
-        if (label?.control?.matches("input[type=range]"))
-          hits.push(`${label.control.getAttribute("aria-label")} at ${dy}`);
-      }
-    }
-    return hits;
-  });
-  expect.soft(gaps).toEqual([]);
+  // Chromium's finger 2 over each field gives it to the control above (the
+  // press table holds that, as it was at a5eb3da18): its touch adjustment
+  // judges a text field by the line its text is typed on, 17 of its 36.
+  expect(failed).toEqual([]);
 });
 
 test("under the compact mark a control's target is its own box", async ({
@@ -893,6 +948,428 @@ test("a tap on empty space outside React's root closes a Popover (GAP-315)", asy
   expect(["BODY", "HTML"]).toContain(target);
   await pressAt(page, browserName, outside);
   await expect(content).toBeHidden();
+});
+
+/**
+ * GAP-523's press table, a spot at a time. A spot is a point beside one of
+ * TapTargets' two ColorPickers' controls (the closed one's swatch, text and
+ * open button; every control of the open one, its value fields in each
+ * format, its presets' first row and each other row's first and the last):
+ * on one side of the box the control draws, `by` px out from its edge (a
+ * negative `by` inside it), through its middle. What a press there did is
+ * what each kind shows: a range moved by its own press (its mousedown, or a
+ * finger's pointerdown on it), a <select>'s list open or its mousedown, a
+ * swatch's or a button's click, a text or number field's focus.
+ */
+type PressSpot = {
+  format: "hsl" | "rgb" | "hex";
+  picker: "closed" | "open";
+  name: string;
+  side: "top" | "bottom" | "start" | "end";
+  by: number;
+};
+const spotKey = (spot: PressSpot) =>
+  `${spot.format} ${spot.picker} ${spot.name} | ${spot.side} ${spot.by}`;
+const spotOf = (key: string): PressSpot => {
+  const [control, place] = key.split(" | ") as [string, string];
+  const [format, picker, ...name] = control.split(" ");
+  const [side, by] = place.split(" ");
+  return {
+    format: format as PressSpot["format"],
+    picker: picker as PressSpot["picker"],
+    name: name.join(" "),
+    side: side as PressSpot["side"],
+    by: Number(by),
+  };
+};
+
+/** Every spot, each side from 2 inside a control's box to 2 past its 44. */
+async function pressSpots(page: Page) {
+  const spots: PressSpot[] = [];
+  for (const format of ["hsl", "rgb", "hex"] as const) {
+    await remount(page, format);
+    const controls = await page.evaluate((format) => {
+      const out: { picker: string; name: string; w: number; h: number }[] = [];
+      const pickers = [...document.querySelectorAll(".kozmos-field")];
+      for (const [i, field] of pickers.entries()) {
+        const picker = i === 0 ? "closed" : "open";
+        const presets = [...field.querySelectorAll('[role="group"] > button')];
+        const rows = [
+          ...new Set(
+            presets.map((p) => Math.round(p.getBoundingClientRect().top)),
+          ),
+        ];
+        for (const el of field.querySelectorAll("input, select, button")) {
+          const name =
+            el.getAttribute("aria-label") ??
+            (el.matches('input[type="text"]') ? "text" : el.tagName);
+          if (el.closest('[role="group"]')) {
+            const top = Math.round(el.getBoundingClientRect().top);
+            const row = presets.filter(
+              (p) => Math.round(p.getBoundingClientRect().top) === top,
+            );
+            if (
+              !(
+                top === rows[0] ||
+                row[0] === el ||
+                el === presets[presets.length - 1]
+              )
+            )
+              continue;
+          }
+          // After hsl, only that format's fields and their neighbours.
+          if (
+            format !== "hsl" &&
+            (picker === "closed" || !/value$|Color format|Opacity$/.test(name))
+          )
+            continue;
+          const r = el.getBoundingClientRect();
+          out.push({ picker, name, w: r.width, h: r.height });
+        }
+      }
+      return out;
+    }, format);
+    for (const c of controls)
+      for (const side of ["top", "bottom", "start", "end"] as const) {
+        const size =
+          side === "top" || side === "bottom"
+            ? c.name === "Hue" || c.name === "Opacity"
+              ? 20
+              : c.h
+            : c.w;
+        const reach = Math.max(0, Math.ceil((44 - size) / 2));
+        for (let by = -2; by <= reach + 2; by += 2)
+          spots.push({
+            format,
+            picker: c.picker as PressSpot["picker"],
+            name: c.name,
+            side,
+            by,
+          });
+      }
+  }
+  return spots;
+}
+
+/** The fixture drawn afresh, its open picker in `format`. */
+async function remount(page: Page, format: PressSpot["format"]) {
+  await page.keyboard.press("Escape").catch(() => {});
+  const n = await page.evaluate((format) => {
+    const w = window as unknown as {
+      kozmosRemount: (format: string) => void;
+      kozmosMounted: number;
+    };
+    w.kozmosRemount(format);
+    return w.kozmosMounted + 1;
+  }, format);
+  await page.waitForFunction(
+    (n) =>
+      (window as unknown as { kozmosMounted: number }).kozmosMounted === n &&
+      !!document.querySelector('[aria-label="Hide color picker"]'),
+    n,
+  );
+}
+
+/** A press at a spot on a fresh mount, by mouse or by a finger: what it did. */
+async function pressSpot(
+  page: Page,
+  browserName: string,
+  mode: "mouse" | "finger",
+  spot: PressSpot,
+) {
+  await remount(page, spot.format);
+  const where = await page.evaluate((spot) => {
+    const field = [...document.querySelectorAll(".kozmos-field")][
+      spot.picker === "closed" ? 0 : 1
+    ]!;
+    const el =
+      spot.name === "text"
+        ? field.querySelector('input[type="text"]')!
+        : field.querySelector(`[aria-label="${spot.name}"]`)!;
+    el.scrollIntoView({ block: "center", inline: "nearest" });
+    // The box it draws: a range's content box, a <select>'s and a value
+    // field's label (36), else its own.
+    const held =
+      el.matches("select") ||
+      el.matches(".kozmos-color-picker-control:not(select)");
+    const outer = (held ? el.closest("label")! : el).getBoundingClientRect();
+    const style = getComputedStyle(el);
+    const b = el.matches("input[type=range]")
+      ? new DOMRect(
+          outer.left + parseFloat(style.paddingLeft),
+          outer.top + parseFloat(style.paddingTop),
+          outer.width -
+            parseFloat(style.paddingLeft) -
+            parseFloat(style.paddingRight),
+          outer.height -
+            parseFloat(style.paddingTop) -
+            parseFloat(style.paddingBottom),
+        )
+      : outer;
+    const midX = b.left + b.width / 2;
+    const midY = b.top + b.height / 2;
+    const p =
+      spot.side === "top"
+        ? { x: midX, y: b.top - spot.by }
+        : spot.side === "bottom"
+          ? { x: midX, y: b.bottom + spot.by }
+          : spot.side === "start"
+            ? { x: b.left - spot.by, y: midY }
+            : { x: b.right + spot.by, y: midY };
+    if (p.x < 0 || p.y < 0 || p.x >= innerWidth || p.y >= innerHeight)
+      throw new Error(`off the screen: ${JSON.stringify(p)}`);
+    type Heard = {
+      down: null | { x: number; y: number; t: string };
+      mousedown: string[];
+      click: string[];
+    };
+    const w = window as unknown as {
+      kozmosHeard?: Heard;
+      kozmosListening?: boolean;
+      kozmosRanges?: string[];
+    };
+    const name = (t: Element) =>
+      t.getAttribute("aria-label") ?? t.tagName.toLowerCase();
+    w.kozmosHeard = { down: null, mousedown: [], click: [] };
+    if (!w.kozmosListening) {
+      w.kozmosListening = true;
+      const heard = () => w.kozmosHeard!;
+      const first = (e: MouseEvent) => {
+        if (!heard().down)
+          heard().down = {
+            x: e.clientX,
+            y: e.clientY,
+            t: name(e.target as Element),
+          };
+      };
+      document.addEventListener("pointerdown", first, { capture: true });
+      document.addEventListener(
+        "mousedown",
+        (e) => {
+          heard().mousedown.push(name(e.target as Element));
+          first(e);
+        },
+        { capture: true },
+      );
+      document.addEventListener(
+        "click",
+        (e) => {
+          const t = e.target as Element;
+          heard().click.push(name(t));
+          // The swatch's click opens the platform's colour dialog: kept.
+          if (t.matches('input[type="color"]')) e.preventDefault();
+        },
+        { capture: true },
+      );
+    }
+    w.kozmosRanges = [...document.querySelectorAll("input[type=range]")].map(
+      (r) => (r as HTMLInputElement).value,
+    );
+    return {
+      ...p,
+      vx: p.x - visualViewport!.offsetLeft,
+      vy: p.y - visualViewport!.offsetTop,
+    };
+  }, spot);
+  const press = async () => {
+    if (mode === "finger" && browserName === "chromium") {
+      const cdp = await page.context().newCDPSession(page);
+      try {
+        const point = { x: where.vx, y: where.vy };
+        await cdp.send("Input.dispatchTouchEvent", {
+          type: "touchStart",
+          touchPoints: [
+            { ...point, radiusX: 12, radiusY: 12, force: 1, id: 1 },
+          ],
+        });
+        await cdp.send("Input.dispatchTouchEvent", {
+          type: "touchEnd",
+          touchPoints: [],
+        });
+      } finally {
+        await cdp.detach();
+      }
+    } else if (mode === "finger")
+      await page.touchscreen.tap(where.vx, where.vy);
+    else await page.mouse.click(where.vx, where.vy);
+  };
+  const heard = () =>
+    page.evaluate(
+      () =>
+        !!(window as unknown as { kozmosHeard: { down: unknown } }).kozmosHeard
+          .down,
+    );
+  await press();
+  // Firefox keeps a <select>'s list open through Escape and a remount, and
+  // the next press only shuts it: shut it on the page's empty corner, then
+  // press again.
+  if (
+    !(await expect
+      .poll(heard, { timeout: 1500 })
+      .toBe(true)
+      .then(
+        () => true,
+        () => false,
+      ))
+  ) {
+    await page.mouse.click(2, 2);
+    await page.waitForTimeout(200);
+    await page.evaluate(() => {
+      (window as unknown as { kozmosHeard: unknown }).kozmosHeard = {
+        down: null,
+        mousedown: [],
+        click: [],
+      };
+    });
+    await press();
+    await expect.poll(heard, { timeout: 3000 }).toBe(true);
+  }
+  await page.waitForTimeout(150);
+  const got = await page.evaluate(() => {
+    const w = window as unknown as {
+      kozmosHeard: {
+        down: { x: number; y: number; t: string };
+        mousedown: string[];
+        click: string[];
+      };
+      kozmosRanges: string[];
+    };
+    const acts: string[] = [];
+    const label = (e: Element) => e.getAttribute("aria-label")!;
+    const fields = [...document.querySelectorAll(".kozmos-field")];
+    const pick = (e: Element) =>
+      fields.indexOf(e.closest(".kozmos-field")!) === 0 ? "closed " : "";
+    [...document.querySelectorAll("input[type=range]")].forEach((r, i) => {
+      if (
+        (r as HTMLInputElement).value !== w.kozmosRanges[i] &&
+        (w.kozmosHeard.mousedown.includes(label(r)) ||
+          w.kozmosHeard.down.t === label(r))
+      )
+        acts.push(`range:${pick(r)}${label(r)}`);
+    });
+    for (const s of document.querySelectorAll("select")) {
+      let open: boolean | null = null;
+      try {
+        open = s.matches(":open");
+      } catch {
+        // No :open in this engine (WebKit).
+      }
+      if (w.kozmosHeard.mousedown.includes(label(s)) || open)
+        acts.push(`select:${pick(s)}${label(s)}`);
+    }
+    for (const c of w.kozmosHeard.click) {
+      if (/color$/.test(c)) acts.push(`swatch:${c}`);
+      else if (/^(Use #|Show color|Hide color|Choose saturation)/.test(c))
+        acts.push(`button:${c}`);
+    }
+    const a = document.activeElement;
+    if (
+      a?.matches('input[type="text"], input[type="number"], input:not([type])')
+    )
+      acts.push(
+        `field:${pick(a)}${a.getAttribute("aria-label") ?? (a.matches('input[type="text"]') ? "text" : a.tagName)}`,
+      );
+    return { acts, down: w.kozmosHeard.down };
+  });
+  expect(
+    Math.abs(got.down.x - where.x) <= 1 && Math.abs(got.down.y - where.y) <= 1,
+    `${spotKey(spot)}: the press landed at ${got.down.x.toFixed(1)}, ${got.down.y.toFixed(1)}, not ${where.x.toFixed(1)}, ${where.y.toFixed(1)}`,
+  ).toBe(true);
+  // A colour a preset or the area sets moves the Hue range: not its press.
+  const wins = got.acts.some((act) => /^(swatch|button):/.test(act))
+    ? got.acts.filter((act) => !act.startsWith("range:"))
+    : got.acts;
+  return [...new Set(wins)].sort();
+}
+
+/** The recorded table of an engine: every spot a control took, and by whom. */
+const pressTable = (browserName: string) =>
+  join(
+    process.cwd(),
+    "e2e",
+    `TapTargets.color-picker-presses.${browserName}.json`,
+  );
+
+test.describe("GAP-523's press table", () => {
+  // The phone's width, and room for both pickers: nothing scrolls, so a
+  // spot lies where it lay when the table was recorded, to the pixel's
+  // fraction (a scrolled page put a spot at a target's very edge on one
+  // side of it or the other, by the scroll it came from).
+  test.use({ viewport: { width: 393, height: 1200 } });
+
+  test("no press a ColorPicker control took at a5eb3da18 goes elsewhere (GAP-523)", async ({
+    mount,
+    page,
+    browserName,
+  }) => {
+    // GAP-523 may only add presses (the ruling of 21 Dec): its controls
+    // stand over their labels' targets, and a press that went to a control
+    // before must still go to it, by mouse and by a finger, in each engine.
+    // The table holds, for each spot where a control took a press at
+    // a5eb3da18, what took it. Each such spot is pressed, and a spot that
+    // lost its control is pressed again on a fresh mount: a loss fails when
+    // it repeats. KOZMOS_RECORD_PRESSES=1 records the table instead: every
+    // spot, each spot a control took pressed twice and kept when both agree.
+    test.setTimeout(1_800_000);
+    await mount(<ColorPickerPressFixture />);
+    await page.getByRole("button", { name: "Hide color picker" }).waitFor();
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollHeight <= innerHeight,
+      ),
+      "the fixture fits the viewport",
+    ).toBe(true);
+    const record = !!process.env.KOZMOS_RECORD_PRESSES;
+    const file = pressTable(browserName);
+    const table: Record<"mouse" | "finger", Record<string, string>> = record
+      ? { mouse: {}, finger: {} }
+      : JSON.parse(readFileSync(file, "utf8")).presses;
+    const spots = record ? await pressSpots(page) : null;
+    const lost: string[] = [];
+    for (const mode of ["mouse", "finger"] as const) {
+      if (record) {
+        for (const spot of spots!) {
+          const wins = await pressSpot(page, browserName, mode, spot);
+          if (!wins.length) continue;
+          const again = await pressSpot(page, browserName, mode, spot);
+          const kept = wins.filter((win) => again.includes(win));
+          if (kept.length) table[mode][spotKey(spot)] = kept.join(",");
+        }
+        continue;
+      }
+      for (const [key, was] of Object.entries(table[mode])) {
+        const spot = spotOf(key);
+        const missing = async () => {
+          const now = await pressSpot(page, browserName, mode, spot);
+          return was.split(",").filter((win) => !now.includes(win));
+        };
+        if ((await missing()).length) {
+          const gone = await missing();
+          if (gone.length) lost.push(`${mode} ${key}: ${gone.join(",")}`);
+        }
+      }
+    }
+    if (record) {
+      writeFileSync(
+        file,
+        `${JSON.stringify(
+          {
+            recorded:
+              "What took each press by a5eb3da18's ColorPicker: TapTargets.spec.tsx's press table, recorded with KOZMOS_RECORD_PRESSES=1 on a checkout of a5eb3da18 with this spec, its fixture and playwright.config.ts (its Firefox project) copied in",
+            presses: table,
+          },
+          null,
+          2,
+        )}\n`,
+      );
+      return;
+    }
+    expect(existsSync(file), file).toBe(true);
+    expect(
+      Object.keys(table.mouse).length + Object.keys(table.finger).length,
+    ).toBeGreaterThan(100);
+    expect(lost).toEqual([]);
+  });
 });
 
 // The owner's ruling (30 Nov): the spacing that changes the look (Rating's
