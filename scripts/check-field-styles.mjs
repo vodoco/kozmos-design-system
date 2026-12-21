@@ -25,7 +25,7 @@
  *   removed must give every field the placeholder the full stylesheet does:
  *   owned CSS carries it, and owned CSS is what reaches a field in WebKit.
  * - The promises the parts make are written below and hold in every engine:
- *   OTPInput's cells, ColorPicker's room for its swatch, Search's and the date
+ *   OTPInput's cells, ColorPicker's swatch and its room, Search's and the date
  *   fields' room for their icon, Combobox's and PasswordInput's for their
  *   buttons, AIInputBar's bare field, the SDK fields' fills.
  * - A caller's emitted padding class (px-4, pl-12) wins over a field's own
@@ -144,13 +144,18 @@ const PROMISES = [
     lineHeight: 28,
   },
   // The swatch, 32 square, sits over the text, which starts 48 in and keeps
-  // 48 at the end for the open button; the value reads in capitals.
+  // 48 at the end for the open button; the value reads in capitals. Its label
+  // holds its place (GAP-523): absolute, its start 8 in from the text field's
+  // start, its middle on the field's, and the swatch inside it.
   {
     part: "color-picker",
     field: 0,
     width: 32,
     height: 32,
-    position: "absolute",
+    holderPosition: "absolute",
+    swatchInset: 8,
+    swatchMiddle: 0,
+    swatchOutsideHolder: 0,
   },
   {
     part: "color-picker",
@@ -395,6 +400,32 @@ async function measure(browser, stylesheet) {
               ? box.left + border + pad - u.right
               : u.left - (box.right - border - pad)
           }px`;
+        }
+        // ColorPicker's swatch: its label holds its place over the text
+        // field's start (GAP-523). The label's position; from the text
+        // field's start edge to the swatch's start, as the field reads; from
+        // the field's middle to the swatch's, down; and how far the swatch
+        // lies outside its label.
+        const holder = field.closest(".kozmos-color-picker-swatch-label");
+        if (holder) {
+          read.holderPosition = getComputedStyle(holder).position;
+          const text = holder.parentElement?.querySelector(
+            ':scope > input:not([type="color"])',
+          );
+          if (text) {
+            const t = text.getBoundingClientRect();
+            const rtl = getComputedStyle(text).direction === "rtl";
+            read.swatchInset = `${rtl ? t.right - box.right : box.left - t.left}px`;
+            read.swatchMiddle = `${(box.top + box.bottom - t.top - t.bottom) / 2}px`;
+          }
+          const h = holder.getBoundingClientRect();
+          read.swatchOutsideHolder = `${Math.max(
+            0,
+            h.left - box.left,
+            box.right - h.right,
+            h.top - box.top,
+            box.bottom - h.bottom,
+          )}px`;
         }
         if (field.tagName !== "TEXTAREA") delete read.resize;
         rest[key] = read;
@@ -745,5 +776,5 @@ if (failures.size) {
   process.exit(1);
 }
 console.log(
-  `PASS field styles in ${engine}: ${reads} reads; ${drawn.fields} fields of ${drawn.parts} parts in ${drawn.boards} boards compute as in Chromium, at rest and focused, in light and dark, left to right and right to left, touch and compact, and disabled; owned CSS carries every placeholder's colour and opacity; OTPInput's cells, ColorPicker's swatch room, Search's and the date fields' icon room, Search's clear room, NumberInput's unit inset and clearance, Combobox's and PasswordInput's button room, AIInputBar's bare field and the SDK route fields hold; ${engine === "webkit" ? "a caller's px-4 and pl-12 cannot reach a field in this WebKit, as in Safari 26.0 to 26.3 (GAP-174), and each field keeps its own padding" : "a caller's px-4 and pl-12 win over every field's own"}`,
+  `PASS field styles in ${engine}: ${reads} reads; ${drawn.fields} fields of ${drawn.parts} parts in ${drawn.boards} boards compute as in Chromium, at rest and focused, in light and dark, left to right and right to left, touch and compact, and disabled; owned CSS carries every placeholder's colour and opacity; OTPInput's cells, ColorPicker's swatch (its label absolute, 8 in from the field's start and centred on it) and its room, Search's and the date fields' icon room, Search's clear room, NumberInput's unit inset and clearance, Combobox's and PasswordInput's button room, AIInputBar's bare field and the SDK route fields hold; ${engine === "webkit" ? "a caller's px-4 and pl-12 cannot reach a field in this WebKit, as in Safari 26.0 to 26.3 (GAP-174), and each field keeps its own padding" : "a caller's px-4 and pl-12 win over every field's own"}`,
 );
