@@ -85,12 +85,12 @@ const TAP_TARGET_EXCEPTIONS = [
   {
     selector: ".kozmos-color-picker-target > select",
     reason:
-      "ColorPicker's format and palette <select>s open from their own 36 on touch, as React's do, until the owner rules (GAP-523): they stand over their label's 44 target, a press on whose rest focuses them, and a <select> cannot take more and draw as it did, since it draws the box it is (round 7, 21 Dec: no coarse-pointer difference and no press lost against a5eb3da18); React's TapTargets.spec.tsx pins the 36",
+      "ColorPicker's format and palette <select>s open from their own 36 on touch, as React's do, kept by decision 288 (21 Dec; GAP-523, and GAP-525 rebuilds them on Kozmos's Select): they stand over their label's 44 target, a press on whose rest focuses them, and a <select> cannot take more and draw as it did, since it draws the box it is; React's TapTargets.spec.tsx pins the 36",
   },
   {
     selector: ".kozmos-color-picker-target > .kozmos-color-picker-range",
     reason:
-      "ColorPicker's hue and opacity sliders move from their own 20 on touch, as React's do, until the owner rules (GAP-523): they stand over their label's 44 target, a press on whose rest focuses them, and padding round a range changes how Firefox draws its thumb, by 1 level over 26 to 51 px (round 7, 21 Dec); React's TapTargets.spec.tsx pins the 20",
+      "ColorPicker's hue and opacity sliders move from their own 20 on touch, as React's do, kept by decision 288 (21 Dec; GAP-523, and GAP-525 rebuilds them on Kozmos's Slider): they stand over their label's 44 target, a press on whose rest focuses them, and padding round a range changes how Firefox draws its thumb, by 1 level over 26 to 51 px (round 7, 21 Dec); React's TapTargets.spec.tsx pins the 20",
   },
   {
     selector: ".kozmos-multiselect-input",
