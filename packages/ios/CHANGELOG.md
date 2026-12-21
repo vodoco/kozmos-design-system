@@ -227,6 +227,19 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   as drawn in a view); whether the system menu's rows, which UIKit draws, keep it is not verified. The control is
   named in the interface's voice ("Language, Deutsch"), as React's `aria-label`.
 
+- **Fields in error, FileUpload's status, Select's words, the compact ManoeuvreCard and MapView's fill (N3, #709;
+  GAP-375, GAP-376, GAP-377, GAP-339, GAP-187).** `KozmosTextarea`, `KozmosSearch`, `KozmosSlider` and
+  `KozmosSegmentedControl` take `label`, `error` and `errorMessage`, as React's `error`: the words alone put a part in
+  error, on the field frame they share (`FieldFrame.swift`). `KozmosFileUpload` takes `label`, `helperText`, `status`,
+  `error` and `errorMessage`: its drop area and button take the status colour, its drop area is React's box, and each
+  held file is React's row, with its size and a remove button that names it. `KozmosSelect` says its error's words,
+  as a hint set only when there are words. `KozmosManoeuvreCard`'s compact size is the web's: the instruction 20/25
+  semibold, the detail 14/20, a 24 glyph in a 32 box. `KozmosMapView` takes `variant: KozmosMapViewVariant`,
+  `.framed` by default or `.fill`. A disabled Input, and every part on its frame, keeps its status in its label and
+  message (decision 255). `KozmosMapControlsGroup`'s `locationRevealOnChange` doc comment says what it does (decision
+  135, GAP-117). Every new parameter is defaulted. This entry was added after the snapshot was cut: #709 had changed
+  the source without one.
+
 ## 0.19.0 — repository snapshot
 
 - **A visible change in dark: success and warning text read green and amber (the owner's ruling of 13 Dec, decision 250,

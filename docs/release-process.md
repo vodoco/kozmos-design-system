@@ -1562,3 +1562,68 @@ visible changes that need no code. SwiftUI and Compose have 22 and 25 entries in
 `0.19.0 — repository snapshot`, among them decision 251's one overlay close
 ([#694](https://github.com/vodoco/kozmos-design-system/pull/694)) and decision 256's recipes; every pull request that
 changed their source since 0.18.0 has one.
+
+### 0.20.0
+
+A minor, published on 2026-12-21 from `42ab55c53be61a47b4e72d0d5aea3bb2060ebfd9`, the version merge
+[#717](https://github.com/vodoco/kozmos-design-system/pull/717) (merged on 21 Dec at 15:47). React 0.20.0 and
+`@kozmos-ds/styles` 0.20.0 move together, with tokens 0.11.1; icons 0.13.0 and product-contracts 0.13.0 did not change,
+and React pins all four exactly. It carries the assistant thread that keeps the reader's place, reads a sent question
+from its top, offers a jump to the latest turn and rests its dots under reduced motion (decisions 259 to 262; GAP-064,
+GAP-387, GAP-388 and GAP-390; [#708](https://github.com/vodoco/kozmos-design-system/pull/708)), the minor:
+AIMessageList's `jumpToLatest`, `jumpToLatestLabel` and `newActivityLabel`; the required mark beside every labelled
+control that takes `required` (decision 265, GAP-469, [#711](https://github.com/vodoco/kozmos-design-system/pull/711));
+ColorPicker's controlled field that keeps what is typed, a hue held on a grey, its thumb on token roles and a 44 tap
+target for each control on a touch device, with decision 288's four exceptions (GAP-317 to GAP-319 and GAP-523), and
+ImageCropper's re-frame on a new `aspectRatio`, reported once (decision 287, GAP-320), and its zoom buttons that keep
+their size (GAP-316), with both parts' classes and rules in the recipes Vue's ports share
+([#716](https://github.com/vodoco/kozmos-design-system/pull/716)); SearchBar's disabled and read-only look and its
+disabled field at full strength in iOS Safari (decision 267, GAP-494,
+[#714](https://github.com/vodoco/kozmos-design-system/pull/714)); the map shell's whole shadows (GAP-334,
+[#713](https://github.com/vodoco/kozmos-design-system/pull/713)); and the Swift and Kotlin token types' Kozmos prefix,
+with the old names as deprecated aliases for one minor (decision 274, GAP-513, #714), tokens' patch. Two doc comments
+changed with them: LanguageSwitcher's ([#700](https://github.com/vodoco/kozmos-design-system/pull/700)) and
+MapControlsGroup's `locationRevealOnChange` (GAP-117, [#709](https://github.com/vodoco/kozmos-design-system/pull/709)).
+#717 consumed 18 changesets; the three empty ones are #700's, #709's and #711's, saying the stylesheet each built was
+unchanged. `@kozmos-ds/vue`'s manifest moved by hand from `0.19.0-next.0` to `0.20.0-next.0` with styles; nothing was
+published for it, so its halves of these changes, wave V5's native ColorPicker and ImageCropper among them, wait for its
+next prerelease, `0.20.0-next.0`, which the owner chose on 21 Dec to publish now, with its known gaps in its changelog,
+rather than hold it for the SDK's wave S9 as their ruling of 29 Nov did. The rest of what merged since 0.19.0 is
+SwiftUI's and Compose's, which no registry carries: the assistant family (decision 70, GAP-141,
+[#703](https://github.com/vodoco/kozmos-design-system/pull/703)), Kozmos's own calendar and time list (decision 258,
+[#701](https://github.com/vodoco/kozmos-design-system/pull/701)), LanguageSwitcher, TourStep and Calendar (#700), N3's
+fields in error (#709), the text fields' state (#711), Notice's More (GAP-356, #713), decisions 266 to 286 (#714) and
+the AIMessageList tests' scroll (GAP-522, [#715](https://github.com/vodoco/kozmos-design-system/pull/715)); the
+prop-parity check ([#710](https://github.com/vodoco/kozmos-design-system/pull/710)); the gap intake
+([#712](https://github.com/vodoco/kozmos-design-system/pull/712)); and Vite for the site and playgrounds, which no
+package ships ([#704](https://github.com/vodoco/kozmos-design-system/pull/704),
+[#707](https://github.com/vodoco/kozmos-design-system/pull/707)). Times are UTC.
+
+The owner dispatched the release and approved the `npm-release` deployment themselves.
+
+| Evidence                | Verified result                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Versions                | On npm `latest`: React 0.20.0, `@kozmos-ds/styles` 0.20.0 and tokens 0.11.1, with icons 0.13.0 and product-contracts 0.13.0 as before. React pins all four exactly. `@kozmos-ds/vue` is not among them: npm's `next` is still `0.17.4-next.0` and its `latest` `0.17.0-next.0`.                                                                                                                                                                                                                                                                                                                                                                                             |
+| Exact main-push CI      | [50838034444](https://github.com/vodoco/kozmos-design-system/actions/runs/50838034444), on `42ab55c5`, attempt 1, its 30 jobs green at 17:27. The other workflows on the commit succeeded: [Bundle Size Analysis](https://github.com/vodoco/kozmos-design-system/actions/runs/50838034325), [Visual Regression](https://github.com/vodoco/kozmos-design-system/actions/runs/50838034268), [Lighthouse CI](https://github.com/vodoco/kozmos-design-system/actions/runs/50838034499), [Site](https://github.com/vodoco/kozmos-design-system/actions/runs/50838034286) and [Pages](https://github.com/vodoco/kozmos-design-system/actions/runs/50838034376).                   |
+| Preflight / publication | `pnpm release:preflight` against that run passed at 17:36: `NPM_TOKEN` reachable only from the publish job on `main`, the 30 jobs green, the plan valid, none of the three on npm. [50859823336](https://github.com/vodoco/kozmos-design-system/actions/runs/50859823336), dispatched by the owner at 17:37, succeeded: guard and prepare succeeded, the owner approved the `npm-release` deployment at 17:40, and publish ran from 17:40 to 17:49, ending "Approved tarballs verified in the npm registry". Nothing merged to `main` between the version merge and the dispatch.                                                                                           |
+| Registry readback       | The three on `latest`, published 17:42 to 17:49, each with SLSA v1 provenance, its Sigstore log index after it: `tokens@0.11.1` `sha512-7MK3sNir…` (4529495023), `styles@0.20.0` `sha512-+THDrwqi…` (4529509509), `react@0.20.0` `sha512-ITuIUmG9…` (4529555568). Each one's registry shasum and integrity equal what the publish job printed.                                                                                                                                                                                                                                                                                                                              |
+| Installed consumer      | A clean installation of React 0.20.0 from the registry (`npm install --ignore-scripts`) with React 19.3.1, and again with React 18.3.1, brought exactly styles 0.20.0, tokens 0.11.1, icons 0.13.0 and product-contracts 0.13.0, and no framer-motion; the ESM and CJS entries each expose 309 exports. On the server an `Input` with a label and `required` drew FieldWrapper's mark (`data-slot="required-mark"`, hidden from assistive technology) and a `required` input, and a `Checkbox` with a label and `required` drew the mark (decision 265); the same probe on 0.19.0 drew neither. `npm audit signatures` verified 72 registry signatures and 61 attestations. |
+| Tags / GitHub releases  | `pnpm release:tag --dry-run` first, then the three tags at `42ab55c5`, each with its GitHub Release (17:51); a second dry run found all three in place. React 0.20.0 is Latest.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| Figma                   | No Core Library Update was run for 0.20.0. The Figma passes for its decisions, TourStep's Code Connect among them, follow in their own step.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+
+Change details: [React](../packages/react/CHANGELOG.md#0200), [styles](../packages/styles/CHANGELOG.md#0200),
+[tokens](../packages/tokens/CHANGELOG.md#0111) and the [generated AI changelog](../.ai-skills/api-changelog.md).
+Upgrading from 0.19.0: AIMessageList now sits in a box that takes the thread's place, so its `className` and `style` go
+on that box, and a padding class pads the box, not the turns, while the log keeps its own 16px; the log is a Tab stop
+unless a `tabIndex` is passed; the jump control shows while the reader is above the end, so pass `jumpToLatest={false}`
+to hide it and `jumpToLatestLabel` and `newActivityLabel` to translate it. In Swift and Kotlin, name the token types
+`KozmosShadowToken`, `KozmosGlassEffectToken` and `KozmosCubicBezierToken` (Kotlin: `KozmosGlassEffectToken`); the old
+names compile with a deprecation warning until the next minor. A product that drew `.border-white` from Kozmos's
+stylesheet now needs its own: the stylesheet drops it with ColorPicker's old thumb. A controlled ColorPicker's field now
+keeps a partial hex and calls `onValueChange` once the text is a whole colour; after a new `aspectRatio`, ImageCropper
+calls `onCrop` once with the new frame, controlled or not, and a controlled `value` in another ratio's shape is held to
+the new ratio's frame. The required mark, SearchBar's disabled and read-only look, the touch targets and the shell's
+shadows are visible changes that need no code. SwiftUI and Compose have 20 entries each in their changelogs'
+`0.20.0 — repository snapshot`. N3's ([#709](https://github.com/vodoco/kozmos-design-system/pull/709)) was added to both
+after the cut, in the record of this release: #709 had changed their source without one, and every other pull request
+that changed it since 0.19.0 has one.

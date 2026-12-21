@@ -221,6 +221,20 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   mounted throughout and taking no place while empty, the error with a ghost Retry that waits while disabled or
   pending. Material places the menu, below the trigger when there is room.
 
+- **Fields in error, FileUpload's status, Select's words, the compact ManoeuvreCard and MapView's fill (N3, #709;
+  GAP-375, GAP-376, GAP-377, GAP-339, GAP-187).** `KozmosTextarea`, `KozmosSearch`, `KozmosSlider` and
+  `KozmosSegmentedControl` take `label`, `error` and `errorMessage`, as React's `error`: the words alone put a part in
+  error, on the field frame they share (`FieldFrame.kt`). `KozmosFileUpload` takes `label`, `helperText`, `status`,
+  `error` and `errorMessage`: its drop area and button take the status colour, its drop area is React's box, each held
+  file is React's row, with its size and a remove button that names it, and it asks a file's provider once, with
+  `maxSize` (GAP-280). `KozmosSelectTrigger` says its error's words. `KozmosManoeuvreCard`'s compact size is the web's:
+  the instruction 20/25 semibold, the detail 14/20, a 24 glyph in a 32 box. `KozmosMapView` takes a `variant`,
+  `KozmosMapViewVariant.Framed` by default or `KozmosMapViewVariant.Fill`. A disabled Input, and every part on its
+  frame, keeps its status in its label and message (decision 255); Textarea takes React's control radius. A caller's
+  `semantics`, `clearAndSetSemantics` and `testTag` reach the node TalkBack focuses, the rest of its modifier the frame.
+  `KozmosMapControlsGroup`'s `locationRevealOnChange` doc comment says what it does (decision 135, GAP-117). Every new
+  parameter is defaulted. This entry was added after the snapshot was cut: #709 had changed the source without one.
+
 ## 0.19.0 — repository snapshot
 
 - **A visible change in dark: success and warning text read green and amber (the owner's ruling of 13 Dec, decision 250,

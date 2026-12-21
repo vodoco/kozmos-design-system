@@ -5,9 +5,9 @@ the September 5 inventory, which predates the shipped collapsible floor selector
 states, metadata strip, itinerary and map-status component. It does **not** propose removing
 the existing public Product / SDK components.
 
-Baseline: React 0.19.0 on `latest` with `@kozmos-ds/styles` 0.19.0, tokens 0.11.0, icons 0.13.0 and
-product-contracts 0.13.0 (published 2026-12-15 from `71a02d3c53c91e072c89a49931c0aa7a962b828e`;
-[release evidence](release-process.md#0190)).
+Baseline: React 0.20.0 on `latest` with `@kozmos-ds/styles` 0.20.0, tokens 0.11.1, icons 0.13.0 and
+product-contracts 0.13.0 (published 2026-12-21 from `42ab55c53be61a47b4e72d0d5aea3bb2060ebfd9`;
+[release evidence](release-process.md#0200)).
 This plan starts from release commit `152a31349db8832d8b87a9d5ea52e229fca245b5`, published 2026-10-02:
 React 0.8.0, tokens 0.4.0 and product-contracts 0.7.0, with icons 0.5.0. Matching SwiftUI/Compose source is in the
 repository, not a native registry release. See [release evidence](release-process.md#080).
@@ -72,6 +72,26 @@ with the `success` tone and progress and done states (GAP-142's Notice half, GAP
 is visible in dark (decision 173); FloorSelector's closing column chooses nothing (GAP-233). Its Cloud parts, the
 Dashboard modules in `@kozmos-ds/react/dashboard` (decision 183), are never loaded by an SDK product, and the main
 entry and `style.css` hold none of their code. See [release evidence](release-process.md#0160).
+
+React 0.20.0 (2026-12-21, `42ab55c5`; styles 0.20.0, tokens 0.11.1, icons 0.13.0, product-contracts 0.13.0). For the
+SDK, on React, SwiftUI and Compose: the assistant's thread, AIMessageList, keeps the reader's place, following its
+growth only while they are within 16 of its end (decision 259, GAP-387), reads a question the visitor sent from its
+top (decision 262, GAP-064), and floats "Jump to latest" over its bottom while the reader is away from the end
+(decision 261, GAP-390; `jumpToLatest`, `jumpToLatestLabel` and `newActivityLabel`); React's streaming dots rest
+under reduced motion, as the natives' already did (decision 260, GAP-388). On React: AdaptiveMapShell no longer cuts
+the shadows of what floats in its top bar and controls column, nor FloorSelector's horizontal list the chosen
+level's (GAP-334); SearchBar draws a disabled or read-only bar as the natives do (decision 267, GAP-494); and
+MapControlsGroup's doc comment says what `locationRevealOnChange` does (decision 135, GAP-117). SwiftUI and Compose,
+in their changelogs' `0.20.0 — repository snapshot` and on no registry, gain the assistant family, which fills
+AdaptiveMapShell's panel (GAP-141, GAP-124); `KozmosLanguageSwitcher` for large screens (decision 70, SDK-UI-003);
+`KozmosTourStep` and Backdrop's cut-out (GAP-188, GAP-189); the FloatingActionButton's small size and neutral
+variant (GAP-391, GAP-392); named regions on MapView, MapControlsGroup, ManoeuvreCard and POIDetailPanel (decision
+271, GAP-472); `dismissible` on BottomSheet, Dialog, Drawer and Popover (decision 273, GAP-476); Notice's More on
+the summary's first line (GAP-356); SearchBar's clear in React's muted pair (GAP-521); the Kozmos prefix on their
+public types (decision 274; the token types' in tokens 0.11.1); and N3's MapView fill (GAP-187) and compact
+ManoeuvreCard (GAP-339), whose entries were added after the cut. Vue has no AIMessageList yet, and its
+SearchBar, React's through the bridge, takes decision 267 with its next prerelease. See
+[release evidence](release-process.md#0200).
 
 React 0.19.0 (2026-12-15, `71a02d3c`; styles 0.19.0, tokens 0.11.0, icons 0.13.0, product-contracts 0.13.0). For the
 SDK, on React, SwiftUI and Compose: a place's live status, apart from its opening hours (decision 241; GAP-348,
@@ -253,7 +273,7 @@ same radius.
 | FloorSelector                 | Four variants, availability cues, full-name hints, default-off list counts, stale-ID preservation and shell-bounded scrolling; native source counterparts.             | Real SDK floor ordering/default selection, device/keyboard acceptance and consuming-host adoption. Closed-tile counts are intentionally absent.                          |
 | MapOverlay / AdaptiveMapShell | Logical bottom corners, measured attribution, content-fitting panels, collision-aware floor menus and safe-area/layout callbacks across the three targets.             | Full native rectangle snapshots, physical keyboard/IME tests, custom overlay/status coexistence and renderer camera application.                                         |
 | MapStatusPill                 | Exported, tested in-map status surface, tones, icon override and live-region policy.                                                                                   | SDK status/event mapping and placement; do not rebuild it as a Toast.                                                                                                    |
-| Language switcher             | Published web LanguageSwitcher: native names, controlled selection, pending/error/retry and bounded menu. SwiftUI and Compose to come for large screens (decision 70). | Actual host locale persistence, fallback and SDK/app synchronization; native runtime locale handling.                                                                    |
+| Language switcher             | Published web LanguageSwitcher: native names, controlled selection, pending/error/retry, bounded menu. SwiftUI and Compose for large screens since #700 (decision 70). | Actual host locale persistence, fallback and SDK/app synchronization; native runtime locale handling.                                                                    |
 | Branding / credits            | Published MapAttribution with bundled Pointr logo, replaceable/hidden branding, ordered credits and centered measured shell placement; native source equivalents.      | Approved host assets/copy, provider resolution/deduplication, custom overlay coexistence and actual renderer integration remain.                                         |
 | Info trigger / panel          | MapInfoPanel / MapInfo are published for React, with corresponding SwiftUI and Compose source. The iOS Pointr QA host now replaces the disabled SDK Info control.      | iPhone modal isolation and iPad SDK resize/POI/query retention passed live simulator tests. Web/Android live hosts and physical-device/route-specific acceptance remain. |
 | Exit building                 | Button primitives and host building state.                                                                                                                             | Product-owned exit behavior, label, visibility and state reset/retention policy.                                                                                         |
