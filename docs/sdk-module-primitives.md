@@ -87,9 +87,9 @@ AdaptiveMapShell's panel (GAP-141, GAP-124); `KozmosLanguageSwitcher` for large 
 `KozmosTourStep` and Backdrop's cut-out (GAP-188, GAP-189); the FloatingActionButton's small size and neutral
 variant (GAP-391, GAP-392); named regions on MapView, MapControlsGroup, ManoeuvreCard and POIDetailPanel (decision
 271, GAP-472); `dismissible` on BottomSheet, Dialog, Drawer and Popover (decision 273, GAP-476); Notice's More on
-the summary's first line (GAP-356); SearchBar's clear in React's muted pair (GAP-521); and the Kozmos prefix on
-their public types (decision 274; the token types' in tokens 0.11.1). N3's MapView fill (GAP-187) and compact
-ManoeuvreCard (GAP-339) are in the natives' source, not in their changelogs. Vue has no AIMessageList yet, and its
+the summary's first line (GAP-356); SearchBar's clear in React's muted pair (GAP-521); the Kozmos prefix on their
+public types (decision 274; the token types' in tokens 0.11.1); and N3's MapView fill (GAP-187) and compact
+ManoeuvreCard (GAP-339), whose entries were added after the cut. Vue has no AIMessageList yet, and its
 SearchBar, React's through the bridge, takes decision 267 with its next prerelease. See
 [release evidence](release-process.md#0200).
 
@@ -273,7 +273,7 @@ same radius.
 | FloorSelector                 | Four variants, availability cues, full-name hints, default-off list counts, stale-ID preservation and shell-bounded scrolling; native source counterparts.             | Real SDK floor ordering/default selection, device/keyboard acceptance and consuming-host adoption. Closed-tile counts are intentionally absent.                          |
 | MapOverlay / AdaptiveMapShell | Logical bottom corners, measured attribution, content-fitting panels, collision-aware floor menus and safe-area/layout callbacks across the three targets.             | Full native rectangle snapshots, physical keyboard/IME tests, custom overlay/status coexistence and renderer camera application.                                         |
 | MapStatusPill                 | Exported, tested in-map status surface, tones, icon override and live-region policy.                                                                                   | SDK status/event mapping and placement; do not rebuild it as a Toast.                                                                                                    |
-| Language switcher             | Published web LanguageSwitcher: native names, controlled selection, pending/error/retry and bounded menu. SwiftUI and Compose to come for large screens (decision 70). | Actual host locale persistence, fallback and SDK/app synchronization; native runtime locale handling.                                                                    |
+| Language switcher             | Published web LanguageSwitcher: native names, controlled selection, pending/error/retry, bounded menu. SwiftUI and Compose for large screens since #700 (decision 70). | Actual host locale persistence, fallback and SDK/app synchronization; native runtime locale handling.                                                                    |
 | Branding / credits            | Published MapAttribution with bundled Pointr logo, replaceable/hidden branding, ordered credits and centered measured shell placement; native source equivalents.      | Approved host assets/copy, provider resolution/deduplication, custom overlay coexistence and actual renderer integration remain.                                         |
 | Info trigger / panel          | MapInfoPanel / MapInfo are published for React, with corresponding SwiftUI and Compose source. The iOS Pointr QA host now replaces the disabled SDK Info control.      | iPhone modal isolation and iPad SDK resize/POI/query retention passed live simulator tests. Web/Android live hosts and physical-device/route-specific acceptance remain. |
 | Exit building                 | Button primitives and host building state.                                                                                                                             | Product-owned exit behavior, label, visibility and state reset/retention policy.                                                                                         |
