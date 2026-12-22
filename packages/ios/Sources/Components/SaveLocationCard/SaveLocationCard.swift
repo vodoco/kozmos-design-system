@@ -41,7 +41,8 @@ public struct KozmosSaveLocationCard: View {
                     .foregroundColor(isSaved ? KozmosColors.componentsPrimaryButtonsThemedButtonForegroundContentIdle : KozmosInk.default)
                     .background(isSaved ? KozmosColors.componentsPrimaryButtonsThemedButtonBackgroundIdle : KozmosColors.primitivesColorsBackground0)
                     .clipShape(Circle())
-                    .overlay(Circle().stroke(KozmosColors.primitivesColorsForeground900.opacity(0.08), lineWidth: 1))
+                    // The subtle border, saved or not, as React's ring (decision 295).
+                    .overlay(Circle().strokeBorder(KozmosColors.semanticsBorderSubtle, lineWidth: 1))
 
                 VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing25) {
                     Text(title)

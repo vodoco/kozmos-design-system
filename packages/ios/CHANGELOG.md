@@ -10,6 +10,9 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   the field's start edge, filled with the colour to its one ring; it was 32 with corners of 4, 12 in. The value starts
   48 in, where React's does, and was 52. The whole field is still the button, 44 tall, and the panel and its presets are
   drawn as they were.
+- **`KozmosSaveLocationCard`'s disc is ringed in the subtle border (decision 295), as React's,** one point inside its
+  edge, saved or not. It was foreground/900 at 8 %, which no theme names, and half of it fell outside the disc. The fills
+  are as they were: the background, and the theme fill once saved.
 - **An open `KozmosPOIResultGroup` scrolls inside itself (decision 293), as React's.** Show more turns into Hide in its
   place, and the members scroll between the group's top and it: at most as tall as what its list shows, less when it needs
   less, and in full, as before, where one whole member and Hide do not fit. Opening brings its top to the list's, Hide
