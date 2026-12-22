@@ -3,10 +3,11 @@
  * decision 119), measured in the built package.
  *
  * The status sits between the bottom corners, level with them, and is drawn
- * over the credits, which never move for it (decision 296). The top corners
- * sit under the top bar at the logical start and end, clear of the panel, and
- * the legacy `controls` column moves below a top corner in its way. Nothing
- * else the shell places may overlap anything it places, in either direction,
+ * over the credits, which never move for it or for a control (decision 296).
+ * The top corners sit under the top bar at the logical start and end, clear of the panel, and
+ * the legacy `controls` column moves below a top corner in its way. Controls
+ * may cover the credits, on top and taking the press. Nothing else the shell
+ * places may overlap anything it places, in either direction,
  * at a phone (sheet) and a tablet (side panel) width, at the touch and the
  * compact density. The slots are reported in the layout snapshot; the status
  * never moves the camera, and the top corners pad it only with
@@ -15,7 +16,8 @@
  * and the status. Tab walks the slots as they are drawn, top to bottom. A
  * status comes and goes, so it moves only what it reaches: a tall side panel
  * or controls column clear of it keeps its height. A keyboard's focus in the
- * credits moves the status off them, so it is never on a link nobody sees.
+ * credits moves the status off them and brings them in front of a control, so
+ * it is never on a link nobody sees.
  *
  * Every read is soft: a failure is recorded and the next read runs, so a run
  * against a build without the slots names each read that fails, and the run
@@ -307,16 +309,22 @@ try {
           zoom: b.zoom,
           panel: b.panel,
         }).filter(([, r]) => r);
+        // The credits lie under whatever a narrow map stands over them, but
+        // the top bar and the panel leave them their row.
+        const over = ["search", "panel"];
         const clashes = [];
         for (let i = 0; i < placed.length; i++)
-          for (let j = i + 1; j < placed.length; j++)
+          for (let j = i + 1; j < placed.length; j++) {
+            const pair = [placed[i][0], placed[j][0]];
             if (
               overlaps(placed[i][1], placed[j][1]) &&
-              `${placed[i][0]} ${placed[j][0]}` !== "status attribution"
+              (!pair.includes("attribution") ||
+                pair.some((name) => over.includes(name)))
             )
-              clashes.push(`${placed[i][0]} × ${placed[j][0]}`);
+              clashes.push(pair.join(" × "));
+          }
         read(
-          "nothing the shell places overlaps anything else, but the status the credits",
+          "nothing the shell places overlaps anything else, but what is over the credits",
           b.status && b.exit && b.info && clashes.length === 0,
           { label, clashes },
         );
@@ -470,17 +478,16 @@ try {
     });
     // GAP-338 (decision 233, 1 Dec): the status never goes over the corners.
     // With no middle slot it is not drawn and still announces. The credits
-    // stay at the bottom, and the corners stand above their row (decision
-    // 296): a corner control never leaves, so it would cover them for good.
+    // and the corners both stay at the bottom (decision 296).
     read(
-      "with no middle slot the status is not drawn over the corners, still announces, and the corners stand above the credits",
+      "with no middle slot the status is not drawn over the corners, still announces, and the corners and the credits stay at the bottom",
       !b.status &&
         b.statusInTree &&
         !l.occlusions.some((o) => o.kind === "status") &&
         b.attribution &&
         near(bottom(b.attribution) + 16, bottom(b.map)) &&
-        near(bottom(b.stepFree) + 16, b.attribution.y) &&
-        near(bottom(b.zoom) + 16, b.attribution.y),
+        near(bottom(b.stepFree) + 16, bottom(b.map)) &&
+        near(bottom(b.zoom) + 16, bottom(b.map)),
       {
         dir,
         status: b.status,
@@ -490,9 +497,7 @@ try {
         attribution: b.attribution,
       },
     );
-    // Credits drawn alone, which never give way (decision 58): the top
-    // corners give way to them. A phone's logo with its credits gives way
-    // whole (decision 246), and leaves the top corners their room.
+    // Under a tall sheet the band is shorter than the top corners.
     const full = await render({
       dir,
       density: "touch",
@@ -668,6 +673,78 @@ try {
         { dir, room, covered, after },
       );
     }
+
+  // ------------------------------------------ a credit's link under a control
+  // A corner wide enough to cover the link: a press there is the corner's. A
+  // keyboard still reaches the link, drawn in front for as long as it has the
+  // focus, and neither moves. What the row leaves empty still takes no press.
+  const linkUnderCorner = () => {
+    const link = document.querySelector("[data-kozmos-attribution] a");
+    const corner = [...document.querySelectorAll("button")].find((button) =>
+      button.textContent.includes("Step-free routes only"),
+    );
+    const l = link.getBoundingClientRect();
+    const c = corner.getBoundingClientRect();
+    const from = Math.max(l.left, c.left);
+    const to = Math.min(l.right, c.right);
+    const at = document.elementFromPoint(
+      (from + to) / 2,
+      (Math.max(l.top, c.top) + Math.min(l.bottom, c.bottom)) / 2,
+    );
+    const beside = document.elementFromPoint(
+      l.left < (c.left + c.right) / 2 ? l.right - 4 : c.left + 24,
+      l.top - 12,
+    );
+    return {
+      meet: to - from > 20,
+      focused: document.activeElement === link,
+      press: link.contains(at) ? "link" : corner.contains(at) ? "corner" : "",
+      row: corner.contains(beside) ? "corner" : (beside?.tagName ?? ""),
+      link: [l.x, l.y, l.width, l.height],
+      corner: [c.x, c.y, c.width, c.height],
+    };
+  };
+  for (const dir of ["ltr", "rtl"]) {
+    await render({
+      dir,
+      density: "touch",
+      width: 320,
+      height: 700,
+      topStart: false,
+      topEnd: false,
+      wideStart: true,
+      brandless: true,
+      linkedCredits: true,
+    });
+    const covered = await page.evaluate(linkUnderCorner);
+    await page.getByRole("button", { name: "Search" }).focus();
+    let focused;
+    for (let tab = 0; tab < 12 && !focused?.focused; tab++) {
+      await page.keyboard.press(tabKey);
+      focused = await page.evaluate(linkUnderCorner);
+    }
+    read(
+      "a press on a credit's link under a corner control is the control's",
+      covered.meet && covered.press === "corner",
+      { dir, covered },
+    );
+    read(
+      "a keyboard reaches a credit's link under a corner control, drawn in front of it with neither moved",
+      focused.focused &&
+        focused.press === "link" &&
+        focused.row === "corner" &&
+        JSON.stringify([focused.link, focused.corner]) ===
+          JSON.stringify([covered.link, covered.corner]),
+      { dir, covered, focused },
+    );
+    await page.keyboard.press(`Shift+${tabKey}`);
+    const after = await page.evaluate(linkUnderCorner);
+    read(
+      "the corner control is on top again once the focus leaves the credits",
+      !after.focused && after.press === "corner",
+      { dir, after },
+    );
+  }
 
   // ---------------------------------------- what a status comes and goes past
   for (const dir of ["ltr", "rtl"]) {

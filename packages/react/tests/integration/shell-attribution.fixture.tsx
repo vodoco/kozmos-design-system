@@ -2,6 +2,7 @@ import { createRoot } from "react-dom/client";
 import {
   AdaptiveMapShell,
   MapAttribution,
+  MapStatusPill,
   Button,
   ThemeProvider,
 } from "@kozmos-ds/react";
@@ -19,8 +20,7 @@ interface Config {
   tallBrand?: boolean;
   /**
    * "small": both corners one 44-tall, 120-wide control, as a phone's language and floor buttons.
-   * "wide": both 170 wide, no room for the logo between them on any phone. "start" and "end": that
-   * corner alone.
+   * "wide": both 170 wide, over the logo on any phone. "start" and "end": that corner alone.
    */
   corners?: boolean | "small" | "wide" | "start" | "end";
   panelPlacement?: "start" | "end";
@@ -30,8 +30,10 @@ interface Config {
   brandOnly?: boolean;
   /** A brand of words, which wrap onto a second line in a narrow shell. */
   wordBrand?: boolean;
-  /** The legacy top controls; on unless false. */
-  info?: boolean;
+  /** The legacy top controls; on unless false. "tall": a column taller than the map. */
+  info?: boolean | "tall";
+  /** A message in the status slot. */
+  status?: boolean;
   /** MapAttribution's showCredits; unset, its default (off on a phone while the logo shows, decision 246). */
   showCredits?: boolean;
   /** MapAttribution's showBrand; on unless false. */
@@ -61,6 +63,7 @@ window.renderAttributionShell = ({
   brandOnly = false,
   wordBrand = false,
   info = true,
+  status = false,
   showCredits,
   showBrand = true,
 }) =>
@@ -80,7 +83,18 @@ window.renderAttributionShell = ({
             <Button>Search</Button>
           )
         }
-        controls={info ? <Button>Info</Button> : undefined}
+        controls={
+          info ? (
+            <Button style={info === "tall" ? { height: 900 } : undefined}>
+              Info
+            </Button>
+          ) : undefined
+        }
+        status={
+          status ? (
+            <MapStatusPill tone="progress">Calculating a route</MapStatusPill>
+          ) : undefined
+        }
         controlsBottomStart={
           corners && corners !== "end" ? (
             <Button

@@ -619,7 +619,7 @@ describe("what covers the map", () => {
     expect(vue).toEqual(react);
   });
 
-  it("keeps the credits at the bottom: a status is drawn over them, and corners with no room beside them stand above (decision 296)", async () => {
+  it("keeps the credits at the bottom: a status and the corners are drawn over them, and stand where they would without them (decision 296)", async () => {
     const { status, ...rest } = corners;
     const { react, vue } = await shellBoth(
       {
@@ -639,14 +639,22 @@ describe("what covers the map", () => {
       ],
       {
         see: () =>
-          ["attribution", "map-status", "bottom-controls"].map(
-            (name) => $(`[data-kozmos-${name}]`)?.style.bottom,
-          ),
+          ["attribution", "map-status", "bottom-controls"].map((name) => {
+            const slot = $(`[data-kozmos-${name}]`);
+            return (
+              slot && [slot.style.bottom, slot.className.match(/z-\d+/)?.[0]]
+            );
+          }),
       },
     );
-    expect(react.seen[0]).toEqual(["16px", undefined, "16px"]);
-    expect(react.seen[1]).toEqual(["16px", "16px", "16px"]);
-    expect(last(react)).toMatchObject({ seen: ["16px", "16px", "52px"] });
+    expect(react.seen[0]).toEqual([["16px", "z-20"], null, ["16px", "z-30"]]);
+    const over = [
+      ["16px", "z-20"],
+      ["16px", "z-30"],
+      ["16px", "z-30"],
+    ];
+    expect(react.seen[1]).toEqual(over);
+    expect(last(react).seen).toEqual(over);
     expect(vue).toEqual(react);
   });
 

@@ -452,30 +452,6 @@ export const AttributionWithSheet: Story = {
   render: hosting(attributedSheet),
 };
 
-/**
- * A product whose map data's licence asks for a visible credit turns the
- * credits on: on a phone they sit under the logo, which never gives way to
- * them (decision 246).
- */
-export const AttributionCreditsOnPhone: Story = {
-  args: AttributionWithSheet.args,
-  render: hosting({
-    ...attributedSheet,
-    attribution: () =>
-      h(KozmosMapAttribution, {
-        showCredits: true,
-        credits: [
-          { id: "owner", label: "© Example indoor data" },
-          {
-            id: "outdoor",
-            label: "© OpenStreetMap contributors",
-            href: "https://www.openstreetmap.org/copyright",
-          },
-        ],
-      }),
-  }),
-};
-
 export const AttributionBesidePanel: Story = {
   args: {
     ...sized(1000, 600),

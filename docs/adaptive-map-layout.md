@@ -115,10 +115,10 @@ are conservative, not individual control rectangles. Do not feed resolved insets
 
 Wide search/details panels hug short content and cap long content above the footer band.
 The optional measured `attribution` slot remains centered on the full map, not the space beside
-a panel. Corners keep equal side/bottom insets. When the centered gap cannot fit the attribution,
-React's and Vue's corners stand above its row, since it never moves there (decision 296);
-SwiftUI's and Compose's attribution still lifts above the corners. Bottom sheets reserve credits
-above them. MapInfo resizes the map host on wide
+a panel. Corners keep equal side/bottom insets, as if there were no attribution. It never moves in
+React and Vue, and has the map's whole width: where the two meet, a corner covers it, on top and
+taking the press (decision 296). SwiftUI's and Compose's attribution still lifts above corners that
+leave it no room. Bottom sheets reserve the attribution above them. MapInfo resizes the map host on wide
 screens; it does not replace the shell's internal browse panel.
 
 FloorSelector popups in registered corners use the available shell region, may move horizontally
@@ -134,8 +134,8 @@ where they are (decision 296). While a keyboard's focus is in the credits it mov
 SwiftUI's and Compose's shells still put the credits directly above it.
 `controlsTopStart` and `controlsTopEnd` sit under the top bar, at the logical start and end of the
 map beside a side panel. `occlusions` reports the status's slot as `status` and the top corners' row as `controls`.
-**Occlusions may overlap:** the `status` and the `attribution` do while a status shows, so take their
-union, never the sum of their areas.
+**Occlusions may overlap:** the `attribution` spans the map's width, under the `status` and any
+`controls` that reach it, so take their union, never the sum of their areas.
 The top corners pad the camera's top only with `controlsPadCamera`, and the status never pads it.
 A status moves only what it reaches, and only where it is taller than the credits: a tall side panel
 or `controls` column clear of it keeps its height.

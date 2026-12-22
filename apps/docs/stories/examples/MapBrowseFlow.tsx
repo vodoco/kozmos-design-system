@@ -65,6 +65,17 @@ const places = [
   actions: [] as const,
 }));
 
+// The map's credits: under its logo beside the panel, and in the Information
+// panel everywhere.
+const mapCredits = [
+  { id: "owner", label: "© Pointr 2026" },
+  {
+    id: "outdoor",
+    label: "© MapTiler © OpenStreetMap contributors",
+    href: "https://www.openstreetmap.org/copyright",
+  },
+];
+
 /** Host-owned state, composed from public DS components. No live SDK or routing. */
 export function MapBrowseFlow({
   width = 1200,
@@ -149,14 +160,7 @@ export function MapBrowseFlow({
               answer: "Visit the information desk for assistance.",
             },
           ],
-          credits: [
-            { id: "indoor", label: "Indoor map data © Example venue" },
-            {
-              id: "outdoor",
-              label: "© OpenStreetMap contributors",
-              href: "https://www.openstreetmap.org/copyright",
-            },
-          ],
+          credits: mapCredits,
           links: [
             {
               id: "support",
@@ -293,20 +297,10 @@ export function MapBrowseFlow({
             </div>
           }
           attribution={
-            // OpenStreetMap's licence asks for a visible credit, so the
-            // product turns the credits on, a phone included (decision 246).
-            <MapAttribution
-              data-testid="attribution"
-              showCredits
-              credits={[
-                { id: "owner", label: "© Pointr 2026" },
-                {
-                  id: "outdoor",
-                  label: "© MapTiler © OpenStreetMap contributors",
-                  href: "https://www.openstreetmap.org/copyright",
-                },
-              ]}
-            />
+            // Beside the panel the map draws the credits under the logo; on a
+            // phone, the logo alone. There they are in the Information panel
+            // its button opens, which lists the same ones (decision 296).
+            <MapAttribution data-testid="attribution" credits={mapCredits} />
           }
         />
       </MapInfo>

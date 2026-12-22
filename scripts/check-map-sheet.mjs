@@ -210,7 +210,6 @@ try {
   for (const story of [
     "registered-attribution",
     "attribution-with-sheet",
-    "attribution-credits-on-phone",
     "attribution-beside-panel",
     "status-and-top-corners",
     "route-notice-on-a-phone",

@@ -3020,7 +3020,6 @@ export const PORTS: Port[] = [
       RegisteredBottomCorners: "parity/adaptive-map-shell.parity.spec.ts",
       RegisteredAttribution: "parity/adaptive-map-shell.parity.spec.ts",
       AttributionWithSheet: "parity/adaptive-map-shell.parity.spec.ts",
-      AttributionCreditsOnPhone: "parity/adaptive-map-shell.parity.spec.ts",
       AttributionBesidePanel: "parity/adaptive-map-shell.parity.spec.ts",
       StatusAndTopCorners: "parity/adaptive-map-shell.parity.spec.ts",
       RouteNoticeOnAPhone: "parity/adaptive-map-shell.parity.spec.ts",

@@ -76,11 +76,12 @@ It forwards its ref to `HTMLDivElement`. Its props are `AdaptiveMapShellProps`, 
 
 - `attribution`: `React.ReactNode`, optional.
 
-  Measured map credits above sheets, centered across the full map
-  independently of side panels. In the bottom-sheet layout, a phone's,
-  MapAttribution draws the Pointr logo alone unless its `showCredits` is
-  on (decision 246); with no brand drawn, and beside a side panel, the
-  credits show unless it is off.
+  The map's logo and credits: centred on the full map at its bottom, or
+  just above the sheet. They never move for a control or a status, which
+  are drawn over them where they meet (decision 296). In the bottom-sheet
+  layout, a phone's, MapAttribution draws the Pointr logo alone (decision
+  246): there the credits belong in the Information panel. With no brand
+  drawn, and beside a side panel, they show unless `showCredits` is off.
 
 - `bottomControlsPadCamera`: `boolean`, optional, default `false`.
 

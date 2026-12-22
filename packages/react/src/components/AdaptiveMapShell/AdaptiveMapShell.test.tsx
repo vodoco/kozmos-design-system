@@ -660,9 +660,15 @@ describe("AdaptiveMapShell status and top corners", () => {
     expect(over).toHaveAttribute("data-kozmos-map-status");
   });
 
-  it("stands both corners above the credits' row where they leave no room beside them (decision 296)", () => {
+  it("stands every control where it would with no logo, over the credits where they meet, and the credits where they would with no controls (decision 296)", () => {
+    const controls = {
+      controls: (
+        <button data-w="48" data-h="900">
+          Locate
+        </button>
+      ),
+    };
     const corners = {
-      attribution: credits,
       controlsBottomStart: (
         <button data-w="150" data-h="48">
           Step-free route
@@ -674,30 +680,47 @@ describe("AdaptiveMapShell status and top corners", () => {
         </button>
       ),
     };
-    const layout = slots(corners)();
-    expect(bounds(layout, "attribution")).toEqual({
-      x: 16,
-      y: 564,
-      width: 358,
-      height: 20,
-    });
-    const row = screen
-      .getByRole("button", { name: "Level" })
-      .closest<HTMLElement>("[data-kozmos-bottom-controls]")!;
-    // 16 under the credits, their 20, and 16 more.
-    expect(row.style.bottom).toBe("52px");
-    expect(layout.occlusions).toContainEqual({
-      kind: "controls",
-      bounds: { x: 16, y: 500, width: 358, height: 48 },
-    });
-    cleanup();
-    // No credits, no row to keep clear.
-    slots({ ...corners, attribution: undefined });
+    const drawn = (
+      props: Partial<React.ComponentProps<typeof AdaptiveMapShell>>,
+    ) => {
+      const layout = slots(props)();
+      const region = (name: string) =>
+        document.querySelector<HTMLElement>(`[aria-label="${name}"]`)?.style;
+      const seen = {
+        column: region("Map controls")?.maxHeight,
+        row: region("Map corner controls")?.bottom,
+        shown: region("Map corner controls")?.visibility,
+        top: bounds(layout, "controls"),
+        credits: bounds(layout, "attribution"),
+      };
+      cleanup();
+      return seen;
+    };
+    const alone = drawn({ attribution: credits, status: undefined }).credits;
+    expect(alone).toEqual({ x: 16, y: 564, width: 358, height: 20 });
+    for (const [props, held] of [
+      [corners, { row: "16px", shown: "visible" }],
+      // A column taller than the map takes all the height there is.
+      [controls, { column: "504px" }],
+    ] as const) {
+      const without = drawn({ ...props, status: undefined });
+      const { credits: under, ...beside } = drawn({
+        ...props,
+        status: undefined,
+        attribution: credits,
+      });
+      expect(beside).toMatchObject(held);
+      expect({ ...beside, credits: undefined }).toEqual(without);
+      expect(under).toEqual(alone);
+    }
+    slots({ ...corners, attribution: credits });
+    // Both corners' region is drawn above the credits' layer.
     expect(
-      screen
-        .getByRole("button", { name: "Level" })
-        .closest<HTMLElement>("[data-kozmos-bottom-controls]")!.style.bottom,
-    ).toBe("16px");
+      document.querySelector("[data-kozmos-attribution]")!.className,
+    ).toContain("z-20");
+    expect(
+      document.querySelector("[data-kozmos-bottom-controls]")!.className,
+    ).toContain("z-30");
   });
 
   it("lets the top corners pad the camera's top with controlsPadCamera only", () => {

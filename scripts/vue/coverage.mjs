@@ -1658,9 +1658,6 @@ export const VUE_STORIES = {
   "vue-sdk-map-controls-adaptivemapshell--attribution-with-sheet": {
     interaction: "map-shell",
   },
-  "vue-sdk-map-controls-adaptivemapshell--attribution-credits-on-phone": {
-    interaction: "map-shell",
-  },
   "vue-sdk-map-controls-adaptivemapshell--attribution-beside-panel": {
     interaction: "map-shell",
   },

@@ -86,14 +86,13 @@ automatically: register opposite corners with the shell.
 `status` is the map's status, between the bottom corners and level with them (GAP-123): a
 `MapStatusPill` saying "Route updated" or "Calculating step-free route". It is centred on the
 whole map, as the credits are, and drawn over them: the Pointr logo and the credits never move
-(decision 296). They stand at the bottom of the map, or just above the sheet and move with it,
-whatever a status does. A press on the status is the status's, a credit's link under it included.
-A keyboard still reaches that link, and while its focus is in the credits the status moves off
-them, up above them or, with no room there, off the map, still announced. It stays
-between the corners, as wide as the gap they leave, and is never drawn over them: when they leave
-no middle slot (under 128), it is not drawn and still announces (GAP-338, decision 233), and the
-corners stand above the credits' row. This is the web's shell: SwiftUI's and Compose's still raise
-the credits above a status, and above corners with no room between them.
+(decision 296, [Registered attribution](#registered-attribution)). A press on the status is the
+status's, a credit's link under it included. A keyboard still reaches that link, and while its
+focus is in the credits the status moves off them, up above them or, with no room there, off the
+map, still announced. It stays between the corners, as wide as the gap they leave, and is never
+drawn over them: when they leave no middle slot (under 128), it is not drawn and still announces
+(GAP-338, decision 233). This is the web's shell: SwiftUI's and Compose's still raise the credits
+above a status.
 A pill kept rendered with no words takes no room, so its
 first words are still announced. With no room left above the sheet the status is not drawn, and
 it stays in the accessibility tree, so what it says is still announced. The slot adds no
@@ -106,12 +105,12 @@ column starts 16 below them. Both share one landmark, `topControlsLabel` (defaul
 **Map top corner controls**); pass a translated name, distinct from the other two. When the space
 above a sheet cannot hold them they stay mounted but leave the region, as the bottom corners do.
 
-Nothing the shell places overlaps anything else it places, but the status the credits: the top
-bar, the top corners, the `controls` column, the status, the credits, the bottom corners and the
-panel, at either width and at either density. A floor list opened in a bottom corner stays below the top corners, and clear
+Nothing the shell places overlaps anything else it places but the logo and credits, which any
+control and the status may cover: the top bar, the top corners, the `controls` column, the status,
+the bottom corners and the panel, at either width and at either density. A floor list opened in a bottom corner stays below the top corners, and clear
 of a status level with the corners. When there is too little room, a slot that no longer fits gives
-way: the status and the bottom corners before the top corners, and with no middle slot the bottom
-corners before the status. The top bar and the credits never give way.
+way: the status and the bottom corners before the top corners. The top bar and the credits never
+give way.
 
 What they publish:
 
@@ -432,31 +431,33 @@ do not subtract a keyboard again if it already resized the host. See
 
 Pass MapAttribution through the optional attribution slot, not through the renderer's map
 slot. Registered corner controls keep equal 16-unit side/bottom insets, plus safe areas,
-or the same gap above a bottom sheet. Attribution stays centered across the full map,
-independent of a desktop search/POI panel. The larger measured corner is reserved equally
-on both sides so unequal controls cannot shift the credits. In RTL the logical corners
-mirror. The attribution itself never moves (decision 296): it stands at the bottom of the map, or
-just above the sheet and moves with it. If the centered slot has less than 128 units (room for the
-default brand), the corners stand above the attribution's row, 16 above it, so a control that never
-leaves never covers the credits for good. Tall side panels leave a clear footer band instead of
-covering the credits. With too little room under an opened top bar, MapAttribution's brand gives
-way first, then the corners, and the credits never clip (decision 58): the brand shows only when
-the whole attribution fits, with the corners above it when they stand there. Corners that do not
-fit above even the credits alone are hidden and out of reach. The brand comes back once it fits again.
+or the same gap above a bottom sheet. In RTL the logical corners mirror.
 
-On a phone, the bottom-sheet layout, MapAttribution draws the Pointr logo alone unless its
-`showCredits` is on (decision 246), and the logo never gives way to the credits: turned on, they
-sit under it, and with no room for both they give way together, whole, as the logo alone does,
-leaving the corners where they are. Credits drawn alone, with `showBrand={false}`, keep decision
+The attribution never moves (decision 296). It is centered across the full map, independent of a
+desktop search/POI panel, 16 above the map's bottom, or above the sheet and moves with it. Its box
+is the same with and without controls and messages. Every control keeps its own place too, as if
+there were no logo: with no room for both, the control covers the logo and the credits, is on top
+and takes the press. A keyboard still reaches a credit's link under one: while its focus is in the
+credits they are drawn in front, in the same place. The credits have the map's whole width, so
+controls never cut or scroll them; the line scrolls only when it is wider than the map. Tall side
+panels leave a clear footer band instead of covering the credits. With too little room under an
+opened top bar, MapAttribution's brand gives way and the credits never clip (decision 58): the
+brand shows only when the whole attribution fits there, and comes back once it does.
+
+On a phone the credits belong in the Information panel. There, in the bottom-sheet layout,
+MapAttribution draws the Pointr logo alone (decision 246), and the map's Information button opens
+[MapInfo](?path=/docs/product-sdk-mapinfopanel--docs), whose `content.credits` lists them:
+[Examples / Map browsing / Browse and select, Phone information](?path=/story/examples-map-browse-flow--phone-information)
+draws both. `<MapAttribution showCredits credits={credits} />` is the way out for a product with no
+Information panel: the credits sit under the logo, whole, and with no room for both they give way
+together, as the logo alone does. Credits drawn alone, with `showBrand={false}`, keep decision
 58's guarantee, and with no brand drawn an unset `showCredits` shows them on a phone too, as
-before. A product whose map data's licence asks for a visible credit (OpenStreetMap's, for one)
-passes `<MapAttribution showCredits credits={credits} />`. Beside a side panel the credits show
+before: they are the only attribution there is. Beside a side panel the credits show
 unless turned off, and decision 58 holds as above: a tablet's, a desktop's, and a phone's in
 landscape, which this shell lays out beside a side panel from 720 wide. SwiftUI's and Compose's
 shells tell their attribution their own layout the same way, a side panel in a regular horizontal
 size class and from 600dp wide.
 
-<Canvas of={Stories.AttributionCreditsOnPhone} />
 MapAttribution's transparent appearance aligns the credit text's bottom, rather than an
 internally padded frame, with the corner frames at this inset.
 

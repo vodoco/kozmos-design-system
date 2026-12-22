@@ -844,17 +844,13 @@ export function resolveMapShell(input: MapShellInput) {
   // they no longer pad the camera.
   const footerBottom = available.y + available.height - gap;
   // The top corners, at the logical start and end. They share a row, or
-  // the start sits above the end, and give way only to the credits, which
-  // are never clipped: with no room left, they stay mounted but leave the
-  // region. What follows them starts below them.
+  // the start sits above the end: with no room left, they stay mounted but
+  // leave the region. What follows them starts below them.
   const topControlsHeight = measured.topControlsHeight;
-  const creditsReserve = hasAttribution
-    ? Math.min(measured.attributionCreditsHeight, attributionCap) + gap
-    : 0;
   const topShown =
     (hasTopStart || hasTopEnd) &&
     topControlsHeight > 0 &&
-    topY + topControlsHeight + creditsReserve <= footerBottom;
+    topY + topControlsHeight <= footerBottom;
   const topBounds = {
     x: available.x + gap,
     y: topY,
@@ -863,8 +859,8 @@ export function resolveMapShell(input: MapShellInput) {
   };
   const controlsY = topY + (topShown ? topControlsHeight + gap : 0);
   const footerBand = Math.max(0, footerBottom - controlsY);
-  // Reserve the larger corner equally on both sides: attribution is centered
-  // on the whole map, never on the remainder beside a panel or wider button.
+  // Reserve the larger corner equally on both sides: a status between them is
+  // centred on the map, never on the remainder beside a wider button.
   const cornerReserve = Math.max(
     hasBottomStart ? measured.bottomStartWidth + gap : 0,
     hasBottomEnd ? measured.bottomEndWidth + gap : 0,
@@ -876,78 +872,55 @@ export function resolveMapShell(input: MapShellInput) {
   const middleSlot =
     measured.bottomControlsHeight === 0 ||
     footerWidth - 2 * cornerReserve >= 128;
-  // The status, level with the bottom corners and over the credits, which
-  // never move for it (decision 296). It never goes over the corners
-  // (GAP-338): with no middle slot, or no room under what is above it, it is
-  // not drawn, and stays announced.
+  // The status, level with the bottom corners and over the credits. It never
+  // goes over the corners (GAP-338): with no middle slot, or no room under
+  // what is above it, it is not drawn, and stays announced.
   const statusFits = middleSlot && statusHeight <= footerBand;
   const statusShown = statusHeight > 0 && statusFits;
-  // What stands at the bottom of a box here: the credits, and the status
-  // where it is taller. A status comes and goes, so it costs only what it
-  // reaches, centred on the map: a tall panel or controls column clear of it
-  // keeps its height.
-  const footerUnder = (attribution: number, x: number, width: number) =>
+  // How far up a status reaches in a box here. It comes and goes, so it costs
+  // only what it covers, centred on the map: a tall panel or controls column
+  // clear of it keeps its height.
+  const statusUnder = (x: number, width: number) =>
     statusShown &&
     Math.abs(x + width / 2 - (footerAvailable.x + footerAvailable.width / 2)) <
       (width + measured.statusWidth) / 2 + gap
-      ? Math.max(attribution, statusHeight)
-      : attribution;
-  // Preserve the legacy top controls: they take what an attribution this
-  // tall leaves them, and the independent bottom corners the rest. The
+      ? statusHeight
+      : 0;
+  // Decision 296: every control stands where it would with no logo and no
+  // credits, and is drawn over them where they meet. The legacy top controls
+  // take what they need, and the independent bottom corners the rest. The
   // corners need no more than their own height; with less, they keep their
   // state mounted but leave the region and interaction. A status never
   // decides that: its width depends on them, so it could flip them for ever.
   const hasBottomControls = hasBottomStart || hasBottomEnd;
-  const controlsBandFor = (footer: number) =>
-    Math.max(0, footerBand - (footer > 0 ? footer + gap : 0));
-  // With no middle slot the corners stand above the credits' row, which stay
-  // at the bottom (decision 296): a control in a corner never leaves, so over
-  // the credits it would hide them for good.
-  const cornersRise = (attribution: number) =>
-    attribution > 0 && !middleSlot ? attribution + gap : 0;
-  const cornersFitFor = (
-    attribution: number,
-    controlsHeight = measured.controlsHeight,
-  ) =>
-    measured.bottomControlsHeight + cornersRise(attribution) <=
+  const bottomControlsFit =
+    measured.bottomControlsHeight <=
       Math.max(
         0,
         footerBand -
           (hasControls
-            ? Math.min(controlsHeight, controlsBandFor(attribution)) + gap
+            ? Math.min(measured.controlsHeight, footerBand) + gap
             : 0),
       ) && footerAvailable.width > 2 * gap;
-  // Decision 58: the logo gives way first. It shows only when the whole
-  // attribution fits the band, and the corners above it too when they leave
-  // no middle slot and would fit above the credits alone. On a phone
-  // (decision 246) the logo never gives way to the credits: MapAttribution
-  // marks the whole of it, which gives way whole, as a logo alone does. Each
-  // height is measured whatever is drawn, so this settles in one pass, but
-  // for the controls column: with no room beside the whole attribution it is
-  // hidden, and reads 0 tall. It counts only where it is drawn either way, or
-  // it would come and go with the logo for ever. Leaving takes a pixel to
-  // spare, so a rounding never flips it back and forth.
-  const attributionSpared =
-    attributionFull + (input.attributionCompact ? 1 : 0);
+  // Decision 58: under a top bar with no room for the whole attribution, as an
+  // opened direction card is, the logo gives way to the credits. On a phone
+  // (decision 246) it never does: MapAttribution marks the whole of it, which
+  // gives way whole, as a logo alone does. The controls never decide it. Each
+  // height is measured whatever is drawn, so this settles in one pass; leaving
+  // takes a pixel to spare, so a rounding never flips it back and forth.
   const attributionCompact =
-    attributionSpared > Math.min(attributionCap, footerBand) ||
-    (!cornersFitFor(attributionSpared) &&
-      cornersFitFor(
-        measured.attributionCreditsHeight,
-        controlsBandFor(attributionFull) && measured.controlsHeight,
-      ));
+    attributionFull + (input.attributionCompact ? 1 : 0) >
+    Math.min(attributionCap, Math.max(0, footerBottom - topY));
   const attributionHeight = attributionCompact
     ? measured.attributionCreditsHeight
     : attributionFull;
-  // Then the corners: with no room above the credits they leave. The credits
-  // are never clipped.
-  const bottomControlsFit = cornersFitFor(attributionHeight);
-  const cornersLift = bottomControlsFit ? cornersRise(attributionHeight) : 0;
   const controlsX = controlsOnLeft
     ? available.x + gap
     : available.x + available.width - gap - measured.controlsWidth;
-  const controlsBand = controlsBandFor(
-    footerUnder(attributionHeight, controlsX, measured.controlsWidth),
+  const statusOnControls = statusUnder(controlsX, measured.controlsWidth);
+  const controlsBand = Math.max(
+    0,
+    footerBand - (statusOnControls && statusOnControls + gap),
   );
   const controlsOutOfRoom = measured.ready && controlsBand === 0;
   const controlsBounds = {
@@ -958,15 +931,14 @@ export function resolveMapShell(input: MapShellInput) {
   };
   const bottomControlsBand = Math.max(
     0,
-    footerBand - cornersLift - (hasControls ? controlsBounds.height + gap : 0),
+    footerBand - (hasControls ? controlsBounds.height + gap : 0),
   );
   const bottomControlsHeight = bottomControlsFit
     ? measured.bottomControlsHeight
     : 0;
-  const bottomControlsBottom = footerBottom - cornersLift;
   const bottomControlsBounds = {
     x: footerAvailable.x + gap,
-    y: bottomControlsBottom - bottomControlsHeight,
+    y: footerBottom - bottomControlsHeight,
     width: footerWidth,
     height: bottomControlsHeight,
   };
@@ -974,35 +946,32 @@ export function resolveMapShell(input: MapShellInput) {
   // the popup uses the clear map beside the panel, rather than a zero-height menu.
   const popupFitsBelowPanel =
     layout.panelBounds !== null &&
-    bottomControlsBottom -
-      (layout.panelBounds.y + layout.panelBounds.height + gap) >=
+    footerBottom - (layout.panelBounds.y + layout.panelBounds.height + gap) >=
       bottomControlsHeight + 160;
-  const besideCorners =
-    bottomControlsHeight > 0 && middleSlot ? cornerReserve : 0;
+  // The credits have the whole row, centred on the map; the status, what the
+  // corners leave between them.
   const attributionBounds = {
-    x: footerAvailable.x + gap + besideCorners,
+    x: footerAvailable.x + gap,
     y: footerBottom - attributionHeight,
-    width: Math.max(0, footerWidth - 2 * besideCorners),
+    width: footerWidth,
     height: attributionHeight,
   };
-  // The status shares the credits' slot, centred in it.
+  const besideCorners =
+    bottomControlsHeight > 0 && middleSlot ? cornerReserve : 0;
   const statusBounds = {
-    ...attributionBounds,
+    x: footerAvailable.x + gap + besideCorners,
     y: footerBottom - statusHeight,
+    width: Math.max(0, footerWidth - 2 * besideCorners),
     height: statusHeight,
   };
   if (sidePanelCap !== undefined && layout.panelBounds) {
     // Keep a full-width footer band clear even with a tall side panel and no
     // registered corner controls. The attribution must not slide sideways,
-    // and a status that reaches the panel keeps it clear too, as corners
-    // that stand above the credits do.
-    const footer = cornersLift
-      ? cornersLift + bottomControlsHeight
-      : footerUnder(
-          attributionHeight,
-          layout.panelBounds.x,
-          layout.panelBounds.width,
-        );
+    // and a status that reaches the panel keeps it clear too.
+    const footer = Math.max(
+      attributionHeight,
+      statusUnder(layout.panelBounds.x, layout.panelBounds.width),
+    );
     if (footer > 0) {
       sidePanelCap = Math.min(
         sidePanelCap,
@@ -1210,7 +1179,7 @@ export function resolveMapShell(input: MapShellInput) {
         position: "absolute",
         pointerEvents: "none",
         left: available.x + gap,
-        top: bottomControlsBottom - bottomControlsBand,
+        top: footerBottom - bottomControlsBand,
         width: chromeWidth,
         height: bottomControlsBand,
       },
@@ -1229,7 +1198,7 @@ export function resolveMapShell(input: MapShellInput) {
           width: bottomControlsBounds.width,
           height: Math.max(
             0,
-            bottomControlsBottom -
+            footerBottom -
               (layout.panelBounds.y + layout.panelBounds.height + gap),
           ),
         },
@@ -1242,7 +1211,7 @@ export function resolveMapShell(input: MapShellInput) {
       className: "kozmos-map-footer absolute z-30",
       style: {
         left: bottomControlsBounds.x,
-        bottom: measured.height - bottomControlsBottom,
+        bottom: measured.height - footerBottom,
         width: bottomControlsBounds.width,
         visibility: bottomControlsFit ? "visible" : "hidden",
         pointerEvents: "none",
@@ -1252,7 +1221,8 @@ export function resolveMapShell(input: MapShellInput) {
       "data-kozmos-attribution": "",
       "data-settling": footerSettling,
       hidden: unavailable,
-      className: "kozmos-map-footer absolute z-30",
+      // Under every control, which covers it where they meet.
+      className: "kozmos-map-footer absolute z-20",
       style: {
         left: attributionBounds.x,
         bottom: measured.height - footerBottom,
@@ -1265,9 +1235,9 @@ export function resolveMapShell(input: MapShellInput) {
       hidden: unavailable,
       className: "kozmos-map-footer absolute z-30",
       style: {
-        left: attributionBounds.x,
+        left: statusBounds.x,
         bottom: measured.height - footerBottom,
-        width: attributionBounds.width,
+        width: statusBounds.width,
         pointerEvents: "none",
         // How far up it goes while a keyboard's focus is in the credits it
         // covers (owned CSS): 16 above them, or off the map with no room.
