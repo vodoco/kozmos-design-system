@@ -146,7 +146,7 @@ public struct KozmosTextarea: View {
                         KozmosReadOnlyValue(
                             text: text,
                             placeholder: placeholder,
-                            textColor: KozmosColors.primitivesColorsForeground0,
+                            textColor: KozmosInk.default,
                             placeholderColor: KozmosColors.primitivesColorsForeground500,
                             alignment: .topLeading,
                             accessibilityName: label ?? "",

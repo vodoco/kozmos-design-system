@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import com.kozmos.components.button.KozmosButton
 import com.kozmos.components.rating.KozmosRating
 import com.kozmos.components.input.KozmosWashedField
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.providers.KozmosAnalyticsEvent
 import com.kozmos.providers.LocalKozmosAnalytics
 import com.kozmos.tokens.KozmosThemeTokens
@@ -84,7 +85,7 @@ fun KozmosFeedbackCard(
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleMedium,
-                    color = KozmosThemeTokens.primitivesColorsForeground0,
+                    color = KozmosInk.Default,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.semantics { heading() }
                 )
@@ -134,7 +135,7 @@ internal fun KozmosFeedbackThanks(message: String) {
     Text(
         text = message,
         style = MaterialTheme.typography.titleMedium,
-        color = KozmosThemeTokens.primitivesColorsForeground0,
+        color = KozmosInk.Default,
         textAlign = TextAlign.Center
     )
 }

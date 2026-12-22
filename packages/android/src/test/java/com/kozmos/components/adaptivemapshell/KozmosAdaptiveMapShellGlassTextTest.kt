@@ -23,6 +23,7 @@ import com.kozmos.components.pixelsPaparazzi
 import com.kozmos.components.poidetailpanel.KozmosPOIDetailPanel
 import com.kozmos.components.poidetailpanel.KozmosPOIDetailPanelPresentation
 import com.kozmos.components.routepreviewpanel.KozmosRoutePreviewPanel
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.components.surface.KozmosSurfaceStyle
 import com.kozmos.components.themeprovider.KozmosMaterialTheme
 import com.kozmos.contracts.KozmosPOIMediaPresentation
@@ -259,7 +260,7 @@ class KozmosAdaptiveMapShellGlassTextTest {
             return drawn.argb(drawn.width / 2, drawn.height / 2)
         }
         val muted = swatch { KozmosThemeTokens.primitivesColorsForeground400 }
-        val ink = swatch { KozmosThemeTokens.primitivesColorsForeground100 }
+        val ink = swatch { KozmosInk.Default }
         val drawn = shell(dark, amberFirst = false, surface = surface, panel = part(null))
         val found = texts
         val theme = if (dark) "dark" else "light"

@@ -59,6 +59,7 @@ import com.kozmos.components.button.KozmosButtonVariant
 import com.kozmos.components.icon.KozmosIconSize
 import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.icon.knownIconVector
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.components.surface.kozmosMutedForeground
 import com.kozmos.contracts.KozmosPOIDetailAttributeGroup
 import com.kozmos.contracts.KozmosPOIDetailDescription
@@ -123,7 +124,7 @@ private fun toneColor(tone: KozmosPOIDetailTone?): Color = when (tone) {
     KozmosPOIDetailTone.Warning -> KozmosThemeTokens.semanticsEmotionAlertText
     KozmosPOIDetailTone.Danger -> KozmosThemeTokens.semanticsEmotionDangerText
     KozmosPOIDetailTone.Brand -> KozmosThemeTokens.primitivesColorsTheme600
-    KozmosPOIDetailTone.Neutral, null -> KozmosThemeTokens.primitivesColorsForeground100
+    KozmosPOIDetailTone.Neutral, null -> KozmosInk.Default
 }
 
 /**
@@ -230,7 +231,7 @@ private fun SummaryFact(item: KozmosPOIDetailSummary, modifier: Modifier) {
                 if (price != null && price in 1..4) {
                     Text(
                         text = buildAnnotatedString {
-                            withStyle(SpanStyle(color = KozmosThemeTokens.primitivesColorsForeground100)) { append("$".repeat(price)) }
+                            withStyle(SpanStyle(color = KozmosInk.Default)) { append("$".repeat(price)) }
                             withStyle(SpanStyle(color = muted)) { append("$".repeat(4 - price)) }
                         },
                         style = MaterialTheme.typography.bodyLarge,
@@ -305,7 +306,7 @@ internal fun POIDetailSection(heading: String, items: List<KozmosPOIServicePrese
 @Composable
 internal fun POIDetailChips(items: List<KozmosPOIServicePresentation>, modifier: Modifier = Modifier) {
     val shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl)
-    val ink = KozmosThemeTokens.primitivesColorsForeground100
+    val ink = KozmosInk.Default
     FlowRow(
         modifier = modifier
             .fillMaxWidth()
@@ -388,7 +389,7 @@ internal fun POIDetailSections(
  */
 @Composable
 private fun OpeningHours(hours: KozmosPOIOpeningHoursPresentation, poiId: String) {
-    val ink = KozmosThemeTokens.primitivesColorsForeground100
+    val ink = KozmosInk.Default
     val body = MaterialTheme.typography.bodyMedium
     Section(label = hours.label) {
         SectionHeading(hours.label)
@@ -407,7 +408,7 @@ private fun OpeningHours(hours: KozmosPOIOpeningHoursPresentation, poiId: String
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun HoursDisclosure(hours: KozmosPOIOpeningHoursPresentation, poiId: String) {
-    val ink = KozmosThemeTokens.primitivesColorsForeground100
+    val ink = KozmosInk.Default
     val body = MaterialTheme.typography.bodyMedium
     var expanded by remember(poiId) { mutableStateOf(false) }
     val shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl)
@@ -500,7 +501,7 @@ private fun Description(
         Text(
             text = if (expanded && hasMore) full.orEmpty() else description.preview,
             style = MaterialTheme.typography.bodyMedium,
-            color = KozmosThemeTokens.primitivesColorsForeground100
+            color = KozmosInk.Default
         )
         if (hasMore) {
             KozmosButton(

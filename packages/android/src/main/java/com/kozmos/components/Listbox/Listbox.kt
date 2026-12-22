@@ -31,6 +31,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import com.kozmos.components.avatar.KozmosAvatar
 import com.kozmos.components.avatar.KozmosAvatarSize
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
 
@@ -173,7 +174,7 @@ fun KozmosListbox(
                         color = if (option.disabled) {
                             KozmosThemeTokens.primitivesColorsForeground500
                         } else {
-                            MaterialTheme.colorScheme.onSurface
+                            KozmosInk.Default
                         },
                         maxLines = 1
                     )

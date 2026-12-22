@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
 
@@ -52,7 +53,7 @@ internal fun KozmosWashedField(
         value = value,
         onValueChange = onValueChange,
         singleLine = !multiline,
-        textStyle = textStyle.copy(color = KozmosThemeTokens.primitivesColorsForeground0),
+        textStyle = textStyle.copy(color = KozmosInk.Default),
         cursorBrush = SolidColor(ring),
         interactionSource = interaction,
         modifier = modifier

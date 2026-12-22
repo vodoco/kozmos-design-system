@@ -20,6 +20,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosThemeTokens
 
 /**
@@ -100,7 +101,7 @@ private fun Tile(item: KozmosMetaStripItem) {
             text = item.value,
             fontSize = 16.sp,
             fontWeight = FontWeight.Medium,
-            color = KozmosThemeTokens.primitivesColorsForeground0
+            color = KozmosInk.Default
         )
         if (item.showLabel) {
             Text(

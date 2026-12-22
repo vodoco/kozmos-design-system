@@ -113,7 +113,7 @@ public struct KozmosCodeBlock: View {
     private var codeText: some View {
         Text(verbatim: code)
             .font(KozmosTypography.mono(.subheadline))
-            .foregroundColor(KozmosColors.primitivesColorsForeground0)
+            .foregroundColor(KozmosInk.default)
             .multilineTextAlignment(.leading)
             .textSelection(.enabled)
             .frame(maxWidth: wrap ? .infinity : nil, alignment: .leading)

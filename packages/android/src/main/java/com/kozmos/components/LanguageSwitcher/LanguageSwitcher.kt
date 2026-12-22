@@ -60,6 +60,7 @@ import androidx.compose.ui.unit.offset
 import com.kozmos.components.button.KozmosButton
 import com.kozmos.components.button.KozmosButtonVariant
 import com.kozmos.components.select.KozmosSelect
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.providers.KozmosAnalyticsEvent
 import com.kozmos.providers.LocalKozmosAnalytics
 import com.kozmos.components.themeprovider.KozmosMaterialTheme
@@ -309,7 +310,7 @@ internal fun ExposedDropdownMenuBoxScope.KozmosLanguageSwitcherTrigger(
             Text(
                 text = state.display,
                 style = MaterialTheme.typography.bodyMedium,
-                color = KozmosThemeTokens.primitivesColorsForeground0,
+                color = KozmosInk.Default,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )

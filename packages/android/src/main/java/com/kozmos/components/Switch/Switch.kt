@@ -41,6 +41,7 @@ import com.kozmos.components.fieldwrapper.KozmosMixedReset
 import com.kozmos.components.fieldwrapper.KozmosMixedValue
 import com.kozmos.components.fieldwrapper.KozmosFieldState
 import com.kozmos.components.fieldwrapper.KozmosUnseenWords
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
 
@@ -165,7 +166,7 @@ private fun KozmosSwitchRow(
     } else {
         // Full ink, foreground/0, as React's text-foreground label is: every
         // control's label is the same colour on every platform.
-        KozmosThemeTokens.primitivesColorsForeground0
+        KozmosInk.Default
     }
 
     // With a description the track sits on the label's first line; the row

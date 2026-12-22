@@ -6,6 +6,17 @@ Kozmos is consumed from this repository's `packages/ios` source as the `Kozmos` 
 
 Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is tagged yet.
 
+- **Text and glyphs are drawn in foreground/0, as React's (decision 284, the owner's ruling of 20 Dec; GAP-520,
+  GAP-396).** `KozmosInk.default`, new, is the default ink, foreground/0: #000000 in light and #ffffff in dark, where
+  the parts drew foreground/100 (#17191c and #e8e6e3). `KozmosText` and `KozmosHeading` at `.default`, every field's
+  label, the glass surface's muted text and every other part whose ink React draws in `text-foreground`, or inherits
+  from the page, read it. Muted, tone, on-colour and disabled inks are unchanged, as are Pagination's links and the
+  outline `KozmosToggleButton` while on, which React draws in its themed ink and fill (GAP-528), POIDetailPanel's and
+  AICompanionPanel's outline actions, which React draws in the neutral secondary ink (GAP-534), and the route form's
+  next waypoint, foreground/100 as React's. `pnpm native:ink:check` fails on a part that names foreground/100
+  or foreground/0 past `KozmosInk` unless `scripts/native-ink.json` says why. 24 snapshots in 5
+  suites change, by the ink's step alone.
+
 ## 0.20.0 — repository snapshot
 
 - **`KozmosHeading` takes a colour, `tone` (decision 269, the owner's ruling of 20 Dec; GAP-428).** KozmosText's

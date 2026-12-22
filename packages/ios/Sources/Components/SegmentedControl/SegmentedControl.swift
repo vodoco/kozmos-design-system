@@ -226,7 +226,7 @@ public struct KozmosSegmentedControl: View {
     /// The chosen option's words: foreground 0, and the danger text role in
     /// error, as React's `data-[state=on]:text-destructive-text`.
     var selectedForeground: Color {
-        inError ? KozmosColors.semanticsEmotionDangerText : KozmosColors.primitivesColorsForeground0
+        inError ? KozmosColors.semanticsEmotionDangerText : KozmosInk.default
     }
 
     private var idleForeground: Color {

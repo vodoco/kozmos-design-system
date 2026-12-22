@@ -73,7 +73,7 @@ public struct KozmosRouteOptionCard<Icon: View>: View {
                 }
             }
             .frame(maxWidth: .infinity, minHeight: 96, alignment: .leading)
-            .foregroundColor(KozmosColors.primitivesColorsForeground100)
+            .foregroundColor(KozmosInk.default)
             .padding(KozmosDimensions.primitivesLayoutSpacing150)
             // A card of its own: the background colour, and the chosen one
             // the theme's 5% tint on it. The tint lay over nothing, so on a

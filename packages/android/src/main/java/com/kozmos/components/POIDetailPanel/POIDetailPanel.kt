@@ -64,6 +64,7 @@ import com.kozmos.components.button.KozmosButtonEmotion
 import com.kozmos.components.button.KozmosButtonSize
 import com.kozmos.components.button.KozmosButtonVariant
 import com.kozmos.components.poimediagallery.KozmosPOIMediaGallery
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.components.surface.KozmosSurfaceStyle
 import com.kozmos.components.surface.LocalKozmosSurfaceStyle
 import com.kozmos.components.surface.kozmosMutedForeground
@@ -470,7 +471,7 @@ fun KozmosPOIDetailPanel(
                         Text(
                             text = accessRestrictionsLabel,
                             style = MaterialTheme.typography.bodyMedium,
-                            color = KozmosThemeTokens.primitivesColorsForeground100,
+                            color = KozmosInk.Default,
                             modifier = Modifier.padding(KozmosDimensions.primitivesLayoutSpacing150)
                         )
                     }
@@ -656,7 +657,7 @@ private fun Header(
                 text = poi.name,
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.SemiBold,
-                color = KozmosThemeTokens.primitivesColorsForeground100,
+                color = KozmosInk.Default,
                 // Three lines at most, beside the buttons, as on iOS and the web.
                 maxLines = 3,
                 overflow = TextOverflow.Ellipsis,
@@ -892,7 +893,7 @@ private fun ActionMessage(state: KozmosPOIActionState, surface: Color) {
         color = if (state.messageTone == KozmosPOIActionState.MessageTone.Error) {
             KozmosThemeTokens.semanticsEmotionDangerText
         } else {
-            KozmosThemeTokens.primitivesColorsForeground100
+            KozmosInk.Default
         },
         modifier = Modifier
             .fillMaxWidth()

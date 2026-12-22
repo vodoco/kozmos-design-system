@@ -125,7 +125,7 @@ public struct KozmosClientAppBanner: View {
                     .padding(Self.dismissInset)
             }
         }
-        .foregroundColor(KozmosColors.primitivesColorsForeground100)
+        .foregroundColor(KozmosInk.default)
         .kozmosSurface(shape)
         .kozmosElevation(KozmosShadows.semanticsElevationFloating)
         .accessibilityElement(children: .contain)
@@ -192,7 +192,7 @@ struct KozmosClientAppBannerIconFace: View {
                 shape.fill(KozmosColors.primitivesColorsBackground100)
                 Text(verbatim: initial)
                     .font(KozmosTypography.headline)
-                    .foregroundColor(KozmosColors.primitivesColorsForeground100)
+                    .foregroundColor(KozmosInk.default)
             }
         }
         .frame(width: size, height: size)

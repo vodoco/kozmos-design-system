@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import com.kozmos.components.input.KozmosInputStatus
 import com.kozmos.components.input.fieldEdge
 import com.kozmos.components.input.fieldWords
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
 
@@ -104,7 +105,7 @@ fun KozmosPasswordInput(
     // label and the message carry the status.
     val textColor = when {
         !enabled -> KozmosThemeTokens.primitivesColorsForeground500
-        else -> MaterialTheme.colorScheme.onSurface
+        else -> KozmosInk.Default
     }
     val placeholderColor = when {
         !enabled -> KozmosThemeTokens.primitivesColorsForeground500

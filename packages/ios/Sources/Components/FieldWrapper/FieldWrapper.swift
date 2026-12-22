@@ -113,7 +113,7 @@ public struct KozmosFieldWrapper<Content: View>: View {
         case .success:
             return KozmosColors.semanticsEmotionSuccessText
         case .default:
-            return KozmosColors.primitivesColorsForeground100
+            return KozmosInk.default
         }
     }
 

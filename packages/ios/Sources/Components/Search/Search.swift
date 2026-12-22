@@ -126,7 +126,7 @@ public struct KozmosSearch: View {
                 KozmosReadOnlyValue(
                     text: text,
                     placeholder: placeholder,
-                    textColor: KozmosColors.primitivesColorsForeground0,
+                    textColor: KozmosInk.default,
                     placeholderColor: KozmosColors.primitivesColorsForeground400,
                     alignment: .leading,
                     accessibilityName: (label ?? "").isEmpty ? placeholder : (label ?? ""),

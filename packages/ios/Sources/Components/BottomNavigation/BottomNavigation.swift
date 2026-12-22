@@ -80,7 +80,7 @@ private struct KozmosBottomNavigationTile: View {
             .frame(minHeight: 64)
             .background(selected ? KozmosColors.primitivesColorsBackground100 : Color.clear)
             // Selected, theme 600, the theme's text role (decision 59).
-            .foregroundColor(selected ? KozmosColors.primitivesColorsTheme600 : KozmosColors.primitivesColorsForeground100)
+            .foregroundColor(selected ? KozmosColors.primitivesColorsTheme600 : KozmosInk.default)
             .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
             // The whole tile takes a tap: on its clear fill an unselected
             // tile took one only on its icon and label.

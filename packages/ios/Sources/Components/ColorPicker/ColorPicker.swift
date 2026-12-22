@@ -243,7 +243,7 @@ public struct KozmosColorPicker: View {
             ForEach(Array(channelLabels.enumerated()), id: \.offset) { _, channel in
                 Text(channel)
                     .font(.subheadline.monospacedDigit())
-                    .foregroundColor(KozmosColors.primitivesColorsForeground0)
+                    .foregroundColor(KozmosInk.default)
                     .frame(maxWidth: .infinity, minHeight: 36)
                     .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing100)
                     .background(KozmosColors.primitivesColorsBackground0)
@@ -262,7 +262,7 @@ public struct KozmosColorPicker: View {
 
             Text("\(Int(alpha))%")
                 .font(.subheadline.monospacedDigit())
-                .foregroundColor(KozmosColors.primitivesColorsForeground0)
+                .foregroundColor(KozmosInk.default)
                 .frame(maxWidth: .infinity, minHeight: 36)
                 .background(KozmosColors.primitivesColorsBackground0)
                 .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
@@ -280,7 +280,7 @@ public struct KozmosColorPicker: View {
         HStack {
             Text(paletteLabel)
                 .font(KozmosTypography.subheadline)
-                .foregroundColor(KozmosColors.primitivesColorsForeground0)
+                .foregroundColor(KozmosInk.default)
                 .lineLimit(1)
             Spacer(minLength: KozmosDimensions.primitivesLayoutSpacing100)
             Image(systemName: "chevron.down")
@@ -380,7 +380,7 @@ public struct KozmosColorPicker: View {
         case .success:
             return KozmosColors.semanticsEmotionSuccessText
         case .default:
-            return KozmosColors.primitivesColorsForeground100
+            return KozmosInk.default
         }
     }
 
@@ -440,7 +440,7 @@ public struct KozmosColorPicker: View {
     }
 
     private var textColor: Color {
-        disabled ? KozmosColors.primitivesColorsForeground500 : KozmosColors.primitivesColorsForeground0
+        disabled ? KozmosColors.primitivesColorsForeground500 : KozmosInk.default
     }
 
     private func toggleOpen() {

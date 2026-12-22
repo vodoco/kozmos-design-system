@@ -126,7 +126,7 @@ public struct KozmosBadge: View {
         case .default:
             return KozmosColors.componentsPrimaryButtonsThemedButtonForegroundContentIdle
         case .secondary, .outline:
-            return KozmosColors.primitivesColorsForeground0
+            return KozmosInk.default
         case .destructive, .success:
             return KozmosColors.primitivesColorsForeground1000
         case .ghost, .link:

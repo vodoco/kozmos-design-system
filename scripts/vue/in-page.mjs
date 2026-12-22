@@ -937,7 +937,10 @@ export function installVueProbes() {
   }
 
   // A declared length the layout resolves (a percentage, auto, a viewport or
-  // container unit) computes as the box the page gives it, and a value
+  // container unit) computes as the box the page gives it, a size from the
+  // content (fit-content, min-content, max-content) as the content and the
+  // box model are drawn (POIResultCard's tab is its words' width, in the
+  // scoped preflight's border-box and a utility's font size), and a value
   // taken from the parent (inherit, currentColor, em, a relative weight or
   // size) as the parent is drawn: what a host's rules or @scope's utilities
   // do to the page around an element moves both, by design. Only the
@@ -945,7 +948,7 @@ export function installVueProbes() {
   const LAYOUT_RESOLVED =
     /^(width|height|min-width|min-height|max-width|max-height|inline-size|block-size|min-inline-size|min-block-size|max-inline-size|max-block-size|top|right|bottom|left|inset|inset-[\w-]+|margin|margin-[\w-]+|padding|padding-[\w-]+|translate|transform|transform-origin|flex-basis)$/;
   const RESOLVED_BY_LAYOUT =
-    /%|\bauto\b|\d(?:v[hwbi]|vmin|vmax|dv[hw]|sv[hw]|lv[hw]|cq[whib])\b/;
+    /%|\bauto\b|\b(?:fit|min|max)-content\b|\d(?:v[hwbi]|vmin|vmax|dv[hw]|sv[hw]|lv[hw]|cq[whib])\b/;
   const FROM_THE_PARENT =
     /\binherit\b|\bunset\b|\brevert(?:-layer)?\b|currentcolor|\d(?:em|ex|ch|lh|cap)\b|\b(?:bolder|lighter|larger|smaller)\b/i;
   // A font size in percent is the parent's, as one in em is: a field's

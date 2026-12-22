@@ -16,6 +16,7 @@ import com.kozmos.components.pixelsPaparazzi
 import com.kozmos.components.poiresultlist.KozmosPOIResultList
 import com.kozmos.components.poiresultlist.KozmosPOIResultListItem
 import com.kozmos.components.readSemantics
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.components.themeprovider.KozmosMaterialTheme
 import com.kozmos.contracts.KozmosPOIPresentation
 import com.kozmos.contracts.KozmosPOIResultPresentation
@@ -191,7 +192,7 @@ class KozmosPOIResultCardTravelTimeTest {
         for (dark in listOf(false, true)) {
             val theme = if (dark) "dark" else "light"
             val success = swatch(dark) { KozmosThemeTokens.semanticsEmotionSuccessText }
-            val ink = swatch(dark) { KozmosThemeTokens.primitivesColorsForeground100 }
+            val ink = swatch(dark) { KozmosInk.Default }
             for ((band, selected) in listOf(
                 KozmosTravelTimeBand.Nearby to false,
                 KozmosTravelTimeBand.Nearby to true,

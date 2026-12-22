@@ -241,7 +241,7 @@ public struct KozmosPOIResultCard: View {
         case .success:
             return KozmosColors.semanticsEmotionSuccessText
         case .neutral, nil:
-            return KozmosColors.primitivesColorsForeground100
+            return KozmosInk.default
         }
     }
 
@@ -446,7 +446,7 @@ public struct KozmosPOIResultCard: View {
                     VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing25) {
                         Text(poi.name)
                             .font(KozmosTypography.body)
-                            .foregroundColor(KozmosColors.primitivesColorsForeground100)
+                            .foregroundColor(KozmosInk.default)
                             .lineLimit(sdk ? nil : 1)
                             .fixedSize(horizontal: false, vertical: true)
 

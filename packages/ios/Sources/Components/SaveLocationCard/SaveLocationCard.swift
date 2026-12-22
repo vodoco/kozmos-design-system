@@ -38,7 +38,7 @@ public struct KozmosSaveLocationCard: View {
                 Image(systemName: "car.fill")
                     .font(.system(size: 22, weight: .semibold))
                     .frame(width: 48, height: 48)
-                    .foregroundColor(isSaved ? KozmosColors.componentsPrimaryButtonsThemedButtonForegroundContentIdle : KozmosColors.primitivesColorsForeground100)
+                    .foregroundColor(isSaved ? KozmosColors.componentsPrimaryButtonsThemedButtonForegroundContentIdle : KozmosInk.default)
                     .background(isSaved ? KozmosColors.componentsPrimaryButtonsThemedButtonBackgroundIdle : KozmosColors.primitivesColorsBackground0)
                     .clipShape(Circle())
                     .overlay(Circle().stroke(KozmosColors.primitivesColorsForeground900.opacity(0.08), lineWidth: 1))
@@ -46,7 +46,7 @@ public struct KozmosSaveLocationCard: View {
                 VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing25) {
                     Text(title)
                         .font(.headline.weight(.semibold))
-                        .foregroundColor(KozmosColors.primitivesColorsForeground100)
+                        .foregroundColor(KozmosInk.default)
 
                     // Muted, and on glass the foreground colour (decision
                     // 48): the card's surface says which.

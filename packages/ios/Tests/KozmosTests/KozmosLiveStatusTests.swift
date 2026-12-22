@@ -122,7 +122,7 @@ final class KozmosLiveStatusTests: XCTestCase {
     @MainActor func testInAGlassPanelTheCardKeepsItsOwnGreyForAnOutOfDateStatus() throws {
         let without = try DrawnPixels.draw(drawnCard(nil, glass: true))
         let drawn = try DrawnPixels.draw(drawnCard(stale, glass: true))
-        let ink = try DrawnPixels.resolved(KozmosColors.primitivesColorsForeground100, in: .light)
+        let ink = try DrawnPixels.resolved(KozmosInk.default, in: .light)
         let grey = try DrawnPixels.resolved(KozmosColors.primitivesColorsForeground400, in: .light)
         XCTAssertLessThan(inks(drawn, ink) - inks(without, ink), 10, "the status is drawn in the glass's ink")
         XCTAssertGreaterThan(inks(drawn, grey) - inks(without, grey), 10, "the status is not the card's grey")

@@ -182,7 +182,7 @@ final class KozmosGlassCardTextTests: XCTestCase {
                 KozmosColors.primitivesColorsForeground400.environment(\.colorScheme, scheme),
                 "decision-48-card-muted-swatch-\(scheme)").color(at: centre)
             let ink = try await render(
-                KozmosColors.primitivesColorsForeground100.environment(\.colorScheme, scheme),
+                KozmosInk.default.environment(\.colorScheme, scheme),
                 "decision-48-card-ink-swatch-\(scheme)").color(at: centre)
             for card in Card.allCases {
                 for (text, read) in try await reads(card, surface: .solid, scheme, amberFirst: false) {

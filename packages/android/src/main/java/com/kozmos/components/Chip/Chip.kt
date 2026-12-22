@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kozmos.components.KozmosEmotion
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.components.icon.KozmosPointrIcons
@@ -332,7 +333,7 @@ private fun chipColors(variant: KozmosChipVariant, selected: Boolean): ChipColor
     return when (variant) {
         KozmosChipVariant.Neutral -> ChipColors(
             container = KozmosThemeTokens.primitivesColorsBackground0,
-            content = KozmosThemeTokens.primitivesColorsForeground100,
+            content = KozmosInk.Default,
             border = KozmosThemeTokens.primitivesColorsBackground200
         )
         KozmosChipVariant.Brand -> ChipColors(

@@ -2662,6 +2662,142 @@ export const PORTS: Port[] = [
       imageLoad: "parity/image-cropper.parity.spec.ts",
     },
   },
+  {
+    vue: "KozmosPOIResultCard",
+    react: "POIResultCard",
+    stories: "components/POIResultCard/POIResultCard.stories.tsx",
+    elsewhere: {
+      SummaryLanguages: "parity/poi-result-card.parity.spec.ts",
+      Tabs: "parity/poi-result-card.parity.spec.ts",
+      TabsInTheDark: "parity/poi-result-card.parity.spec.ts",
+      TabsRightToLeft: "parity/poi-result-card.parity.spec.ts",
+      TravelTimeBands: "parity/poi-result-card.parity.spec.ts",
+      LiveStatusInAGlassPanel: "parity/poi-result-card.parity.spec.ts",
+      LiveStatusRightToLeft: "parity/poi-result-card.parity.spec.ts",
+      Default: "parity/poi-result-card.parity.spec.ts",
+      SDKNumberedFeatured: "parity/poi-result-card.parity.spec.ts",
+      SDKAlternative: "parity/poi-result-card.parity.spec.ts",
+      LegacyMigration: "parity/poi-result-card.parity.spec.ts",
+      StaffLanguageNotListed: "parity/poi-result-card.parity.spec.ts",
+      FeaturedSelected: "parity/poi-result-card.parity.spec.ts",
+      SelectedWithActions: "parity/poi-result-card.parity.spec.ts",
+      LongActionLabels: "parity/poi-result-card.parity.spec.ts",
+      HostActions: "parity/poi-result-card.parity.spec.ts",
+      AlternativeBadge: "parity/poi-result-card.parity.spec.ts",
+      LiveStatusAvailable: "parity/poi-result-card.parity.spec.ts",
+      LiveStatusBusy: "parity/poi-result-card.parity.spec.ts",
+      LiveStatusUnknown: "parity/poi-result-card.parity.spec.ts",
+      LiveStatusStale: "parity/poi-result-card.parity.spec.ts",
+      LiveStatusWithOpeningHours: "parity/poi-result-card.parity.spec.ts",
+    },
+    drawnIn: "parity/poi-result-card.parity.spec.ts",
+    sample: {
+      poi: {
+        id: "burger-king",
+        name: "Burger King",
+        floorId: "1",
+        floorLabel: "First floor",
+        media: [],
+        actions: ["navigate"],
+      },
+      result: {
+        poiId: "burger-king",
+        resultIndex: 1,
+        selected: false,
+        featured: false,
+        floorId: "1",
+      },
+    },
+    events: {
+      select: "parity/poi-result-card.parity.spec.ts",
+      open: "parity/poi-result-card.parity.spec.ts",
+      action: "parity/poi-result-card.parity.spec.ts",
+      hostAction: "parity/poi-result-card.parity.spec.ts",
+    },
+  },
+  {
+    vue: "KozmosPOIResultGroup",
+    react: "POIResultGroup",
+    stories: "components/POIResultGroup/POIResultGroup.stories.tsx",
+    elsewhere: {
+      NumberedMixedStates: "parity/poi-result-group.parity.spec.ts",
+      Collapsed: "parity/poi-result-group.parity.spec.ts",
+      Expanded: "parity/poi-result-group.parity.spec.ts",
+      SingleBranch: "parity/poi-result-group.parity.spec.ts",
+    },
+    drawnIn: "parity/poi-result-group.parity.spec.ts",
+    sample: {
+      label: "Starbucks, 2 results",
+      items: [
+        {
+          poi: { id: "a", name: "Starbucks", media: [], actions: [] },
+          result: {
+            poiId: "a",
+            resultIndex: 1,
+            selected: false,
+            featured: false,
+          },
+        },
+        {
+          poi: { id: "b", name: "Starbucks", media: [], actions: [] },
+          result: {
+            poiId: "b",
+            resultIndex: 2,
+            selected: false,
+            featured: false,
+          },
+        },
+      ],
+    },
+    events: {
+      "update:expanded": "parity/poi-result-group.parity.spec.ts",
+      select: "parity/poi-result-group.parity.spec.ts",
+      open: "parity/poi-result-group.parity.spec.ts",
+      action: "parity/poi-result-group.parity.spec.ts",
+      hostAction: "parity/poi-result-group.parity.spec.ts",
+    },
+  },
+  {
+    vue: "KozmosPOIResultList",
+    react: "POIResultList",
+    stories: "components/POIResultList/POIResultList.stories.tsx",
+    elsewhere: {
+      QuickAccessNumberedRightToLeft: "parity/poi-result-list.parity.spec.ts",
+      SelectionComesIntoView: "parity/poi-result-list.parity.spec.ts",
+      Default: "parity/poi-result-list.parity.spec.ts",
+      QuickAccessNumbered: "parity/poi-result-list.parity.spec.ts",
+    },
+    events: {
+      select: "parity/poi-result-list.parity.spec.ts",
+      open: "parity/poi-result-list.parity.spec.ts",
+      action: "parity/poi-result-list.parity.spec.ts",
+      hostAction: "parity/poi-result-list.parity.spec.ts",
+      groupExpandedChange: "parity/poi-result-list.parity.spec.ts",
+    },
+  },
+  {
+    vue: "KozmosPOIMediaGallery",
+    react: "POIMediaGallery",
+    stories: "components/POIMediaGallery/POIMediaGallery.stories.tsx",
+    elsewhere: {
+      Default: "parity/poi-media-gallery.parity.spec.ts",
+    },
+    drawnIn: "parity/poi-media-gallery.parity.spec.ts",
+    sample: {
+      label: "Place photos",
+      media: [
+        { id: "entrance", src: "/entrance.png", alt: "Main entrance" },
+        { id: "counter", src: "/counter.png", alt: "Service counter" },
+      ],
+      // Required, and a function, which no story's args can be read as:
+      // the gallery's counter calls it in both frameworks.
+      positionLabel: ((current: number, total: number) =>
+        `Image ${current} of ${total}`) as unknown as StoryArgs[string],
+    },
+    events: {
+      "update:activeIndex": "parity/poi-media-gallery.parity.spec.ts",
+    },
+  },
 ];
 
 /**
@@ -2719,7 +2855,6 @@ export const NOT_IN_VUE: Record<string, { wave: Wave; why: string }> = {
       "MapInfo",
       "MapInfoPanel",
       "MapStatusPill",
-      "POIResultGroup",
       "RouteLocationField",
       "RouteProgressRail",
       "RouteSetupPanel",

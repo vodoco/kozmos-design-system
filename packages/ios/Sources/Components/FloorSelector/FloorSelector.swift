@@ -332,7 +332,7 @@ public struct KozmosFloorSelector: View {
                 .foregroundColor(
                     isSelected
                         ? KozmosColors.componentsPrimaryButtonsThemedButtonForegroundContentIdle
-                        : KozmosColors.primitivesColorsForeground100
+                        : KozmosInk.default
                 )
                 .cornerRadius(KozmosDimensions.semanticsRadiusPanel)
                 .overlay(alignment: .topTrailing) { resultMarker(for: floor, onFill: isSelected) }
@@ -571,7 +571,7 @@ public struct KozmosFloorSelector: View {
                         ? KozmosColors.primitivesColorsTheme600
                         : floor.disabled
                             ? KozmosColors.primitivesColorsForeground400
-                            : KozmosColors.primitivesColorsForeground100
+                            : KozmosInk.default
                 )
                 .frame(width: tileSize.width, height: tileSize.height)
                 .background(floor.disabled ? KozmosColors.primitivesColorsBackground100 : Color.clear, in: shape)

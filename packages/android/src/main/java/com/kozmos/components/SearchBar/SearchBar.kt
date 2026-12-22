@@ -1,5 +1,6 @@
 package com.kozmos.components.searchbar
 
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosDimensions
 
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -175,7 +176,7 @@ fun KozmosSearchBar(
                 singleLine = true,
                 // Disabled, the query is foreground/400, as Search's.
                 textStyle = MaterialTheme.typography.bodyLarge.copy(
-                    color = if (enabled) KozmosThemeTokens.primitivesColorsForeground100 else KozmosThemeTokens.primitivesColorsForeground400
+                    color = if (enabled) KozmosInk.Default else KozmosThemeTokens.primitivesColorsForeground400
                 ),
                 cursorBrush = SolidColor(KozmosThemeTokens.primitivesColorsTheme600),
                 // A caller's keyboard that names no key keeps the search's.

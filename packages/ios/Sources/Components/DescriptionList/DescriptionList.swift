@@ -46,7 +46,7 @@ public struct KozmosDescriptionList<Content: View>: View {
 }
 
 /// One item of a `KozmosDescriptionList`: a label, 12/16 in foreground 400,
-/// over its value, 14/20 in foreground 100, 4 apart, with no border and no
+/// over its value, 14/20 in the default ink (decision 284), 4 apart, with no border and no
 /// fill; an action, if any, at the trailing end, centred on the value.
 public struct KozmosDescriptionListItem<Value: View, Action: View>: View {
     let label: String
@@ -67,7 +67,7 @@ public struct KozmosDescriptionListItem<Value: View, Action: View>: View {
                     .foregroundColor(KozmosColors.primitivesColorsForeground400)
                 value
                     .font(KozmosTypography.subheadline)
-                    .foregroundColor(KozmosColors.primitivesColorsForeground100)
+                    .foregroundColor(KozmosInk.default)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .modifier(KozmosDescriptionListSpeech(label: label, valueWords: valueWords))

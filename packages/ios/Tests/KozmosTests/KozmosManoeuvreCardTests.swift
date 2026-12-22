@@ -515,7 +515,7 @@ final class KozmosManoeuvreCardTests: XCTestCase {
 
     /// `card` alone, `width` wide, 16 in from the edges of a window of its
     /// own on white, in light: the card's background appearance, so its
-    /// arrow is theme 600 and its instruction foreground 100 on the surface.
+    /// arrow is theme 600 and its instruction the default ink on the surface.
     @MainActor private func hosted(width: CGFloat, _ card: some View) async -> UIWindow {
         let size = CGSize(width: width + 32, height: 400)
         let window = Window(frame: CGRect(origin: .zero, size: size))

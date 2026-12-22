@@ -3,6 +3,7 @@ package com.kozmos.components.checkbox
 import com.kozmos.components.KozmosControlText
 import com.kozmos.components.KozmosInertAlpha
 import com.kozmos.components.fieldwrapper.KozmosMixedDash
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosDimensions
 
 import androidx.compose.foundation.selection.triStateToggleable
@@ -89,7 +90,7 @@ fun KozmosCheckbox(
     } else {
         // Full ink, foreground/0, as React's text-foreground label is: every
         // control's label is the same colour on every platform.
-        KozmosThemeTokens.primitivesColorsForeground0
+        KozmosInk.Default
     }
 
     // Disabled, the checkbox keeps its own colours, checked the theme fill

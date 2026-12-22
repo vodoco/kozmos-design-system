@@ -45,6 +45,7 @@ import com.kozmos.components.aimessagelist.KozmosAssistantAnnouncement
 import com.kozmos.components.aimessagelist.KozmosAssistantTurnVoice
 import com.kozmos.components.aimessagelist.LocalKozmosActionCardTitles
 import com.kozmos.components.motion.rememberKozmosAnimationsOn
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.components.surface.KozmosSurfaceStyle
 import com.kozmos.components.surface.kozmosMutedForeground
 import com.kozmos.components.themeprovider.KozmosMaterialTheme
@@ -168,7 +169,7 @@ private fun KozmosAIMessageBubble(
     val ink = if (status == KozmosAIMessageStatus.TimedOut) {
         kozmosMutedForeground(KozmosSurfaceStyle.Solid)
     } else {
-        KozmosThemeTokens.primitivesColorsForeground0
+        KozmosInk.Default
     }
     Box(
         // As wide as its words, up to the 85 % the row gives it.

@@ -311,7 +311,7 @@ public struct KozmosLocationPin: View {
                 if let markerContent {
                     markerContent
                         .font(.system(size: Metrics.numberSize, weight: .semibold))
-                        .foregroundStyle(KozmosColors.primitivesColorsForeground0)
+                        .foregroundStyle(KozmosInk.default)
                         .scaledToFit()
                         .frame(width: inner, height: inner)
                         .clipShape(RoundedRectangle(cornerRadius: Metrics.tileRadius - Metrics.rim))
@@ -394,7 +394,7 @@ public struct KozmosLocationPin: View {
                 content.overlay(alignment: alignment) {
                     Text(label)
                         .font(.caption.weight(.semibold))
-                        .foregroundStyle(KozmosColors.primitivesColorsForeground100)
+                        .foregroundStyle(KozmosInk.default)
                         .lineLimit(1)
                         .fixedSize()
                         .alignmentGuide(.top) { placement == .top ? $0[.bottom] + gap : $0[.top] }

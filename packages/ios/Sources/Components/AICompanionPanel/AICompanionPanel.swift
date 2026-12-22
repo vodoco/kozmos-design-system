@@ -137,7 +137,7 @@ public struct KozmosAICompanionPanel<Banner: View, Content: View>: View {
             content
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .foregroundColor(KozmosColors.primitivesColorsForeground0)
+        .foregroundColor(KozmosInk.default)
         .background(KozmosColors.primitivesColorsBackground0)
         // Its own solid background: muted words inside are muted, not the
         // glass panel's foreground (decision 48).

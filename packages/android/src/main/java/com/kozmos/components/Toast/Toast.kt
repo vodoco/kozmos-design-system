@@ -33,6 +33,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.components.icon.KozmosPointrIcons
@@ -189,7 +190,7 @@ internal fun KozmosToastSurface(
                 Text(
                     text = content.title,
                     style = MaterialTheme.typography.titleSmall,
-                    color = KozmosThemeTokens.primitivesColorsForeground100
+                    color = KozmosInk.Default
                 )
 
                 content.description?.let { description ->

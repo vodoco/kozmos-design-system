@@ -52,6 +52,7 @@ import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.Dp
 import com.kozmos.components.adaptivemapshell.LocalMapPopupRegion
+import com.kozmos.components.surface.KozmosInk
 import kotlin.math.roundToInt
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInputModeManager
@@ -335,7 +336,7 @@ fun KozmosFloorSelector(
                     color = if (isSelected) {
                         KozmosThemeTokens.componentsPrimaryButtonsThemedButtonForegroundContentIdle
                     } else {
-                        KozmosThemeTokens.primitivesColorsForeground100
+                        KozmosInk.Default
                     },
                     style = labelStyle
                 )
@@ -697,7 +698,7 @@ internal fun KozmosFloorSwitcherColumn(
                             color = when {
                                 isCurrent -> KozmosThemeTokens.primitivesColorsTheme600
                                 floor.disabled -> KozmosThemeTokens.primitivesColorsForeground400
-                                else -> KozmosThemeTokens.primitivesColorsForeground100
+                                else -> KozmosInk.Default
                             },
                             style = labelStyle,
                             maxLines = 1

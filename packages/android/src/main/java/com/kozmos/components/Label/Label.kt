@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosThemeTokens
 
 @Composable
@@ -23,7 +24,7 @@ fun KozmosLabel(
         Text(
             text = text,
             color = if (enabled) {
-                KozmosThemeTokens.primitivesColorsForeground100
+                KozmosInk.Default
             } else {
                 KozmosThemeTokens.primitivesColorsForeground500
             },

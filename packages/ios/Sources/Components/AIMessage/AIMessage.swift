@@ -110,7 +110,7 @@ public struct KozmosAIMessage<Trailing: View, ActionCard: View>: View {
                 Text(words)
                     .font(KozmosTypography.subheadline)
                     .foregroundColor(status == .timedOut ? KozmosColors.primitivesColorsForeground400
-                                     : KozmosColors.primitivesColorsForeground0)
+                                     : KozmosInk.default)
                     .fixedSize(horizontal: false, vertical: true)
             } else if status == .streaming {
                 // A line of the words' height and no width, so the bubble is

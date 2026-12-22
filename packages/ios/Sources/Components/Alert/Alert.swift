@@ -15,7 +15,7 @@ public struct KozmosAlert<Content: View>: View {
         /// `text-info-text` (decision 256): it was theme 600.
         var foregroundColor: Color {
             switch self {
-            case .default: return KozmosColors.primitivesColorsForeground0
+            case .default: return KozmosInk.default
             case .info: return KozmosColors.semanticsEmotionInformativeText
             case .success: return KozmosColors.semanticsEmotionSuccessText
             case .warning: return KozmosColors.semanticsEmotionAlertText

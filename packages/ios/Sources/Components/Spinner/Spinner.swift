@@ -59,7 +59,7 @@ public struct KozmosSpinner: View {
     /// — a button, an icon button — passes it in.
     public init(
         size: KozmosSpinnerSize = .md,
-        color: Color = KozmosColors.primitivesColorsForeground0,
+        color: Color = KozmosInk.default,
         label: String = "Loading"
     ) {
         self.points = size.points

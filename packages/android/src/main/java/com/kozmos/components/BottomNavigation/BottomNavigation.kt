@@ -9,6 +9,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosThemeTokens
 
 data class KozmosBottomNavigationItem(
@@ -26,7 +27,7 @@ fun KozmosBottomNavigation(
 ) {
     // Kozmos's colours, not Material's purple: the selected item's icon and
     // label are theme-coloured text on a surface, theme/600 (decision 59), and
-    // the others the foreground, foreground/100. The muted fill
+    // the others the default ink, foreground/0 (decision 284). The muted fill
     // (background/100) is Material's indicator, a 64×32 pill behind the icon
     // alone; iOS and React fill the item's whole 64×64 tile, so the bars
     // share their colours, not that shape.
@@ -34,8 +35,8 @@ fun KozmosBottomNavigation(
         selectedIconColor = KozmosThemeTokens.primitivesColorsTheme600,
         selectedTextColor = KozmosThemeTokens.primitivesColorsTheme600,
         indicatorColor = KozmosThemeTokens.primitivesColorsBackground100,
-        unselectedIconColor = KozmosThemeTokens.primitivesColorsForeground100,
-        unselectedTextColor = KozmosThemeTokens.primitivesColorsForeground100
+        unselectedIconColor = KozmosInk.Default,
+        unselectedTextColor = KozmosInk.Default
     )
     NavigationBar(
         modifier = modifier,

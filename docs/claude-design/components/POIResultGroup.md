@@ -119,7 +119,7 @@ It forwards its ref to `HTMLElement`. Its props are `POIResultGroupProps`, which
 - `defaultExpanded`: `boolean`, optional, default `false`.
 - `expanded`: `boolean`, optional.
 - `onExpandedChange`: `(expanded: boolean) => void`, optional.
-- `showMoreLabel`: `(hidden: number) => string`, optional, default `` (hidden) => `Show ${hidden} more` ``.
+- `showMoreLabel`: `(hidden: number) => string`, optional, default `defaultPOIResultGroupShowMoreLabel`.
 
   Given the number still hidden.
 

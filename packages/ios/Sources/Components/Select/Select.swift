@@ -293,14 +293,14 @@ public struct KozmosSelectField: View {
     /// The label: the danger text role in error, as every field's label in a
     /// status is (decision 255); disabled or not, as React's label is.
     private var labelColor: Color {
-        error ? KozmosColors.semanticsEmotionDangerText : KozmosColors.primitivesColorsForeground100
+        error ? KozmosColors.semanticsEmotionDangerText : KozmosInk.default
     }
 
     /// The value, or the placeholder: as at rest in error (decision 255).
     private var textColor: Color {
         if disabled { return KozmosColors.primitivesColorsForeground500 }
         if showsPlaceholder { return KozmosColors.primitivesColorsForeground400 }
-        return KozmosColors.primitivesColorsForeground0
+        return KozmosInk.default
     }
 }
 

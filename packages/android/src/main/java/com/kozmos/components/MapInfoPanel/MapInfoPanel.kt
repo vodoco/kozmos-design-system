@@ -26,6 +26,7 @@ import androidx.compose.ui.window.DialogProperties
 import com.kozmos.components.accordion.*
 import com.kozmos.components.iconbutton.KozmosIconButton
 import com.kozmos.components.mapcontrolbutton.KozmosMapControlButton
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.utils.kozmosSafeLink
@@ -54,7 +55,7 @@ fun KozmosMapInfoPanel(content: KozmosMapInfoContent, onClose: () -> Unit, modif
         Row(verticalAlignment = Alignment.Top) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing200)) {
                 if (brand != null) Box(Modifier.widthIn(max = 160.dp).heightIn(max = 48.dp)) { brand() }
-                Text(content.title, style = MaterialTheme.typography.titleLarge, color = KozmosThemeTokens.primitivesColorsForeground100, modifier = Modifier.semantics { heading() })
+                Text(content.title, style = MaterialTheme.typography.titleLarge, color = KozmosInk.Default, modifier = Modifier.semantics { heading() })
             }
             // Pointr's x-close at 24, as the web's (decision 253).
             CompositionLocalProvider(LocalKozmosIconButtonGlyphSize provides 24.dp) {
@@ -97,7 +98,7 @@ fun KozmosMapInfoPanel(content: KozmosMapInfoContent, onClose: () -> Unit, modif
 @Composable private fun InfoEntry(entry: KozmosMapInfoEntry) {
     val uriHandler = LocalUriHandler.current
     val destination = entry.destination
-    Text(entry.label, style = MaterialTheme.typography.bodyMedium, color = if (destination == null) KozmosThemeTokens.primitivesColorsForeground100 else KozmosThemeTokens.primitivesColorsTheme600,
+    Text(entry.label, style = MaterialTheme.typography.bodyMedium, color = if (destination == null) KozmosInk.Default else KozmosThemeTokens.primitivesColorsTheme600,
         textDecoration = if (destination == null) null else TextDecoration.Underline,
         modifier = if (destination == null) Modifier else Modifier.clickable { uriHandler.openUri(destination) })
 }

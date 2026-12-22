@@ -267,4 +267,4 @@ the design system's own, and both are in the venue set.
 
 ## Licence
 
-MIT
+MIT. `THIRD-PARTY-NOTICES` has the licence of the one outline taken from another project (`Utensils`, from Lucide).

@@ -51,7 +51,8 @@
   },
   "files": [
     "dist",
-    "vue/package.json"
+    "vue/package.json",
+    "THIRD-PARTY-NOTICES"
   ],
   "scripts": {
     "build": "rm -rf dist && tsc --noEmit && tsc -p tsconfig.vue.json --noEmit && vite build && node ../../scripts/emit-format-declarations.mjs && vite build -c vite.vue.config.mts && node scripts/roll-vue-declarations.mjs && node ../../scripts/emit-format-declarations.mjs dist/vue",

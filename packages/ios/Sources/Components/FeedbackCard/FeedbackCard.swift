@@ -48,7 +48,7 @@ public struct KozmosFeedbackCard: View {
                     // foreground/100.
                     Text(title)
                         .font(.headline.weight(.semibold))
-                        .foregroundColor(KozmosColors.primitivesColorsForeground0)
+                        .foregroundColor(KozmosInk.default)
 
                     // Muted, and on glass the foreground colour (decision
                     // 48): the card's surface says which.
@@ -97,7 +97,7 @@ struct KozmosFeedbackThanks: View {
 
             Text(message)
                 .font(.headline.weight(.semibold))
-                .foregroundColor(KozmosColors.primitivesColorsForeground0)
+                .foregroundColor(KozmosInk.default)
                 .multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity, minHeight: 148)

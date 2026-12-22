@@ -104,7 +104,7 @@ public struct KozmosMapInfoPanel: View {
         .padding(KozmosDimensions.primitivesLayoutSpacing300)
         .frame(minHeight: minimumHeight, alignment: .top)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .foregroundColor(KozmosColors.primitivesColorsForeground100)
+        .foregroundColor(KozmosInk.default)
         .background(KozmosColors.primitivesColorsBackground0)
         .transaction { if reduceMotion { $0.disablesAnimations = true } }
         .onAppear { closeFocused = true }

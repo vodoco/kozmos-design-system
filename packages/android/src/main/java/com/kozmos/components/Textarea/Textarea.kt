@@ -21,6 +21,7 @@ import com.kozmos.components.fieldwrapper.kozmosFieldModifier
 import com.kozmos.components.fieldwrapper.kozmosFieldState
 import com.kozmos.components.fieldwrapper.kozmosInError
 import com.kozmos.components.input.KozmosInputStatus
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
 import androidx.compose.foundation.layout.Arrangement
@@ -88,7 +89,7 @@ fun KozmosTextarea(
     val edge = if (inError) KozmosThemeTokens.primitivesColorsEmotionalDanger600 else null
     val named = label?.takeIf { it.isNotBlank() }
     val parts = modifier.kozmosFieldModifier()
-    val words = MaterialTheme.colorScheme.onSurface
+    val words = KozmosInk.Default
     KozmosFieldFrame(
         label = label,
         message = kozmosFieldMessageLine(counted?.text, shownErrorMessage.takeIf { inError }),

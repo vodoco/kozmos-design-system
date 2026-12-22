@@ -53,6 +53,7 @@ import com.kozmos.components.iconbutton.KozmosIconButtonVariant
 import com.kozmos.components.iconbutton.LocalKozmosIconButtonGlyphSize
 import com.kozmos.components.kozmosFocusRing
 import com.kozmos.components.spinner.KozmosSpinner
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.components.surface.KozmosSurfaceStyle
 import com.kozmos.components.surface.kozmosMutedForeground
 import com.kozmos.components.themeprovider.KozmosMaterialTheme
@@ -284,7 +285,7 @@ private fun KozmosAIInputField(
     // The field's words on its own fill, never the glass panel's.
     val muted = kozmosMutedForeground(KozmosSurfaceStyle.Solid)
     val style = MaterialTheme.typography.bodyMedium.copy(
-        color = if (rules.disabled) muted else KozmosThemeTokens.primitivesColorsForeground0
+        color = if (rules.disabled) muted else KozmosInk.Default
     )
     Row(
         modifier = modifier
@@ -358,7 +359,7 @@ private fun KozmosAIMicrophone(
         )
         else -> Triple(
             if (hovered) KozmosThemeTokens.semanticsHoverFill else card,
-            KozmosThemeTokens.primitivesColorsForeground0,
+            KozmosInk.Default,
             KozmosThemeTokens.semanticsBorderSubtle
         )
     }

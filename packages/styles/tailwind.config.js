@@ -71,6 +71,12 @@ module.exports = {
   // no content rule can tell from a class. It is not self-correcting: a
   // component that one day writes one of them as a class gets nothing, so
   // components:classes:check fails on any of them in a class string.
+  //
+  // Each word is listed with one and two dashes too: Tailwind 3.4 matches the
+  // blocklist against the word as written and reads a leading dash as a
+  // negative value, so `-filter`, and the `--filter` of a comment naming
+  // `pnpm --filter`, still drew `.filter` (22 Dec). postcss/blocklist.test.cjs
+  // holds every form.
   blocklist: [
     "blur",
     "filter",
@@ -79,7 +85,7 @@ module.exports = {
     "static",
     "transform",
     "visible",
-  ],
+  ].flatMap((word) => [word, `-${word}`, `--${word}`]),
   // Tailwind's breakpoint-width `container`: Kozmos lays out with its own
   // parts and never offers it, and `container` is a word the tests and
   // components use for other things.

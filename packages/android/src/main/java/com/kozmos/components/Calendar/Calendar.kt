@@ -83,6 +83,7 @@ import androidx.compose.ui.unit.sp
 import com.kozmos.components.daterangepicker.KozmosDateRangeValue
 import com.kozmos.components.icon.resolveIconVector
 import com.kozmos.components.kozmosFocusRing
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.components.themeprovider.KozmosMaterialTheme
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
@@ -314,7 +315,7 @@ private fun CalendarDayFill.color(): Color = when (this) {
 
 @Composable
 private fun CalendarDayInk.color(): Color = when (this) {
-    CalendarDayInk.Text -> KozmosThemeTokens.primitivesColorsForeground0
+    CalendarDayInk.Text -> KozmosInk.Default
     CalendarDayInk.Muted -> KozmosThemeTokens.primitivesColorsForeground400
     CalendarDayInk.OnChosen -> KozmosThemeTokens.componentsPrimaryButtonsThemedButtonForegroundContentIdle
 }
@@ -580,7 +581,7 @@ private fun CalendarMonth(
                 text = names.title(month),
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.Medium,
-                color = KozmosThemeTokens.primitivesColorsForeground0,
+                color = KozmosInk.Default,
                 modifier = Modifier
                     .weight(1f)
                     // A heading, and a new month is said, as React's polite live title.
@@ -773,7 +774,7 @@ private fun CalendarMonthButton(icon: String, label: String, metrics: CalendarMe
             imageVector = resolveIconVector(icon),
             contentDescription = null,
             tint = if (enabled && (pressed || hovered)) {
-                KozmosThemeTokens.primitivesColorsForeground0
+                KozmosInk.Default
             } else {
                 KozmosThemeTokens.primitivesColorsForeground400
             },

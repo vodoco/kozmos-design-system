@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosShadows
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
@@ -80,7 +81,7 @@ private fun KozmosTooltipTone.colors(): TooltipColors = when (this) {
     KozmosTooltipTone.Default -> TooltipColors(
         surface = KozmosThemeTokens.primitivesColorsBackground0,
         edge = KozmosThemeTokens.primitivesColorsBackground200,
-        words = KozmosThemeTokens.primitivesColorsForeground0
+        words = KozmosInk.Default
     )
     KozmosTooltipTone.Inverse -> TooltipColors(
         surface = KozmosThemeTokens.semanticsInverseSurface,

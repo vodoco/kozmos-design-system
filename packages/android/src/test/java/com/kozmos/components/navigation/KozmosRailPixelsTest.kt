@@ -119,7 +119,9 @@ class KozmosRailPixelsTest {
             }
             return found
         }
-        val ink = KozmosColors.primitivesColorsForeground100.toArgb()
+        // The step form's waypoint glyph: the default ink, foreground/0, as
+        // React's `bg-muted text-foreground` disc draws it (decision 284).
+        val ink = KozmosColors.primitivesColorsForeground0.toArgb()
         // The travelled part is a line, as Progress is: theme 600, as React
         // and Figma draw it (decision 59). It was theme 500.
         val theme = KozmosColors.primitivesColorsTheme600.toArgb()

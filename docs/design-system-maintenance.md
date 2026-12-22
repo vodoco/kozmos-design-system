@@ -94,6 +94,8 @@ pipeline checks in [Martin Fowler's continuous integration guidance](https://mar
   `scripts/native-prop-parity.json` records it for that platform: an idiom the check finds (in the
   part's own declaration, on another public API, or in a named test), a decided difference citing
   a decision whose definition names it, or a gap citing its open register row.
+  `pnpm native:ink:check` fails on a native part that draws its text or glyphs in anything but
+  `KozmosInk`, foreground/0 as React's (decision 284), unless `scripts/native-ink.json` says why.
 - Check idle, selected, disabled, loading, error and empty states where applicable, plus long
   labels/lists, narrow containers, RTL, large text, dark theme and reduced motion.
 - Verify keyboard navigation, dismissal, focus return, accessible names/states and actual

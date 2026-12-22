@@ -288,7 +288,7 @@ public struct KozmosButton: View {
         // Decision 61: the neutral fill's own ink.
         case .secondary: return KozmosColors.componentsPrimaryButtonsNeutralButtonForegroundContentIdle
         case .subtle: return KozmosColors.componentsSubtleButtonsThemedButtonForegroundContentIdle
-        case .glass: return KozmosColors.primitivesColorsForeground100
+        case .glass: return KozmosInk.default
         }
     }
     

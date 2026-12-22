@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.em
 import com.kozmos.components.motion.rememberKozmosAnimationsOn
 import com.kozmos.components.KozmosEmotion
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.components.text.KozmosTextStyle
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosMotion
@@ -465,7 +466,7 @@ internal fun kozmosProgressSweep(animationsOn: Boolean): AnimationSpec<Float> =
 @Composable
 private fun KozmosProgressRingLabel(textAlign: TextAlign, label: @Composable () -> Unit) {
     CompositionLocalProvider(
-        LocalContentColor provides KozmosThemeTokens.primitivesColorsForeground0,
+        LocalContentColor provides KozmosInk.Default,
         LocalTextStyle provides KozmosTextStyle.Caption.textStyle.copy(
             lineHeight = (16f / 12f).em,
             textAlign = textAlign

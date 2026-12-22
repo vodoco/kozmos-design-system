@@ -1,0 +1,138 @@
+{
+  "$comment": [
+    "The lines of SwiftUI and Compose source that may name foreground/100 or foreground/0, or read Material's onSurface or onBackground, past KozmosInk. Checked by pnpm native:ink:check (scripts/check-native-ink.mjs).",
+    "Decision 284 (20 Dec 2026): text ink is foreground/0 on every platform, as React draws it; each native's parts draw KozmosInk's default. An entry here is a use that is not that ink: one React draws in foreground/100 too, one a register row records as another difference from React, or one that is not text or glyph ink.",
+    "Each entry: platform, file, use (text in the line's code), token (foreground100, foreground0 or material), why; count when the use is on more than one line."
+  ],
+  "allow": [
+    {
+      "platform": "ios",
+      "file": "packages/ios/Sources/Components/RouteProgressRail/RouteProgressRail.swift",
+      "use": "KozmosDirectionGlyph(type: next.type, size: 16).foregroundColor(KozmosColors.primitivesColorsForeground100)",
+      "token": "foreground100",
+      "why": "The route form's next waypoint glyph: React's `.kozmos-route-track-waypoint` draws it in foreground/100 (owned-components.css), so decision 284 leaves it."
+    },
+    {
+      "platform": "android",
+      "file": "packages/android/src/main/java/com/kozmos/components/RouteProgressRail/RouteProgressRail.kt",
+      "use": "Icon(next.type.icon(), contentDescription = null, tint = KozmosThemeTokens.primitivesColorsForeground100",
+      "token": "foreground100",
+      "why": "The route form's next waypoint glyph: React's `.kozmos-route-track-waypoint` draws it in foreground/100 (owned-components.css), so decision 284 leaves it."
+    },
+    {
+      "platform": "ios",
+      "file": "packages/ios/Sources/Components/Pagination/Pagination.swift",
+      "use": "isActive ? KozmosColors.primitivesColorsTheme600 : KozmosColors.primitivesColorsForeground100",
+      "token": "foreground100",
+      "why": "GAP-528: a page link React draws as a ghost button, in the themed secondary ink, not foreground/0; decision 284 leaves it."
+    },
+    {
+      "platform": "ios",
+      "file": "packages/ios/Sources/Components/Pagination/Pagination.swift",
+      "use": ".foregroundColor(KozmosColors.primitivesColorsForeground100)",
+      "token": "foreground100",
+      "count": 2,
+      "why": "GAP-528: Previous and Next, which React draws as ghost buttons, in the themed secondary ink, not foreground/0; decision 284 leaves them."
+    },
+    {
+      "platform": "android",
+      "file": "packages/android/src/main/java/com/kozmos/components/Pagination/Pagination.kt",
+      "use": "if (isActive) KozmosThemeTokens.primitivesColorsTheme600 else KozmosThemeTokens.primitivesColorsForeground100",
+      "token": "foreground100",
+      "why": "GAP-528: a page link React draws as a ghost button, in the themed secondary ink, not foreground/0; decision 284 leaves it."
+    },
+    {
+      "platform": "android",
+      "file": "packages/android/src/main/java/com/kozmos/components/Pagination/Pagination.kt",
+      "use": "tint = KozmosThemeTokens.primitivesColorsForeground100",
+      "token": "foreground100",
+      "count": 2,
+      "why": "GAP-528: the chevrons of Previous and Next, which React draws as ghost buttons, in the themed secondary ink; decision 284 leaves them."
+    },
+    {
+      "platform": "android",
+      "file": "packages/android/src/main/java/com/kozmos/components/Pagination/Pagination.kt",
+      "use": "Text(label, color = KozmosThemeTokens.primitivesColorsForeground100",
+      "token": "foreground100",
+      "count": 2,
+      "why": "GAP-528: the words of Previous and Next, which React draws as ghost buttons, in the themed secondary ink; decision 284 leaves them."
+    },
+    {
+      "platform": "ios",
+      "file": "packages/ios/Sources/Components/ToggleButton/ToggleButton.swift",
+      "use": "variant == .outline ? KozmosColors.primitivesColorsForeground100",
+      "token": "foreground100",
+      "why": "GAP-528: the outline variant while on, where React draws `bg-theme-fill text-theme-fill-foreground`, a fill and its ink; decision 284 leaves it."
+    },
+    {
+      "platform": "android",
+      "file": "packages/android/src/main/java/com/kozmos/components/ToggleButton/ToggleButton.kt",
+      "use": "if (variant == KozmosToggleButtonVariant.Outline) KozmosThemeTokens.primitivesColorsForeground100",
+      "token": "foreground100",
+      "why": "GAP-528: the outline variant while on, where React draws `bg-theme-fill text-theme-fill-foreground`, a fill and its ink; decision 284 leaves it."
+    },
+    {
+      "platform": "ios",
+      "file": "packages/ios/Sources/Components/POIDetailPanel/POIDetailPanel.swift",
+      "use": ": KozmosColors.primitivesColorsForeground100",
+      "token": "foreground100",
+      "why": "An action that is not filled: React draws it as an outline Button in the neutral emotion, the Secondary Buttons neutral ink (#5d626f light, #a29d90 dark), as Compose's KozmosButton does; not foreground/0, so decision 284 leaves it (GAP-534)."
+    },
+    {
+      "platform": "android",
+      "file": "packages/android/src/main/java/com/kozmos/components/ThemeProvider/ThemeProvider.kt",
+      "use": "inverseSurface = KozmosThemeTokens.primitivesColorsForeground100",
+      "token": "foreground100",
+      "why": "Not ink: Material's inverse surface, a fill. Kozmos's inverse surface is --semantics-inverse-surface (GAP-535)."
+    },
+    {
+      "platform": "ios",
+      "file": "packages/ios/Sources/Components/Input/WashedField.swift",
+      "use": ".fill(KozmosColors.primitivesColorsForeground0.opacity(wash))",
+      "token": "foreground0",
+      "why": "Not ink: the field's wash, black at 5 % on light and white at 10 % on dark, as React's --kozmos-field-wash (owned-native-fields.css)."
+    },
+    {
+      "platform": "android",
+      "file": "packages/android/src/main/java/com/kozmos/components/Input/WashedField.kt",
+      "use": ".background(KozmosThemeTokens.primitivesColorsForeground0.copy(alpha = wash), shape)",
+      "token": "foreground0",
+      "why": "Not ink: the field's wash, black at 5 % on light and white at 10 % on dark, as React's --kozmos-field-wash (owned-native-fields.css)."
+    },
+    {
+      "platform": "ios",
+      "file": "packages/ios/Sources/Components/ColorPicker/ColorPicker.swift",
+      "use": ".overlay(Circle().stroke(KozmosColors.primitivesColorsForeground0, lineWidth: 1.5))",
+      "token": "foreground0",
+      "why": "Not ink: the edge of the colour area's handle."
+    },
+    {
+      "platform": "android",
+      "file": "packages/android/src/main/java/com/kozmos/components/ColorPicker/ColorPicker.kt",
+      "use": ".border(1.dp, KozmosThemeTokens.primitivesColorsForeground0, CircleShape)",
+      "token": "foreground0",
+      "why": "Not ink: the edge of the colour area's handle."
+    },
+    {
+      "platform": "ios",
+      "file": "packages/ios/Sources/Components/LocationPin/LocationPin.swift",
+      "use": ".strokeBorder(KozmosColors.primitivesColorsForeground0, lineWidth: Metrics.rim)",
+      "token": "foreground0",
+      "why": "Not ink: the logo tile's 3 rim."
+    },
+    {
+      "platform": "ios",
+      "file": "packages/ios/Sources/Components/LocationPin/LocationPin.swift",
+      "use": ".fill(KozmosColors.primitivesColorsForeground0)",
+      "token": "foreground0",
+      "why": "Not ink: the 6 anchor dot under the logo tile."
+    },
+    {
+      "platform": "android",
+      "file": "packages/android/src/main/java/com/kozmos/components/LocationPin/LocationPin.kt",
+      "use": "val rim = KozmosThemeTokens.primitivesColorsForeground0",
+      "token": "foreground0",
+      "why": "Not ink: the logo tile's 3dp rim and its 6dp anchor dot; the logo inside takes KozmosInk.Default."
+    }
+  ]
+}

@@ -245,7 +245,7 @@ public struct KozmosMapControlsGroup: View {
             Image(systemName: systemName)
                 .font(.system(size: 18, weight: .semibold))
                 .frame(width: Self.controlSize, height: Self.controlSize)
-                .foregroundColor(KozmosColors.primitivesColorsForeground100)
+                .foregroundColor(KozmosInk.default)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

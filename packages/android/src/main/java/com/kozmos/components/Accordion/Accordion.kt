@@ -51,6 +51,7 @@ import com.kozmos.components.motion.KozmosTransitions
 import com.kozmos.components.motion.rememberKozmosAnimationsOn
 import com.kozmos.components.spinner.KozmosSpinner
 import com.kozmos.components.spinner.KozmosSpinnerSize
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.tokens.KozmosDimensions
 
@@ -237,7 +238,7 @@ private fun KozmosAccordionBoxedRow(
     val ink = when {
         inert -> KozmosThemeTokens.primitivesColorsForeground400
         filled -> KozmosThemeTokens.primitivesColorsForeground1000
-        else -> KozmosThemeTokens.primitivesColorsForeground0
+        else -> KozmosInk.Default
     }
     val labelInk = if (filled) {
         KozmosThemeTokens.primitivesColorsTheme300

@@ -273,7 +273,7 @@ public struct KozmosDateRangePicker: View {
         // Mixed, there is no one range to sum up.
         Text(mixed ? mixedLabel : summary)
             .font(.caption.weight(.semibold))
-            .foregroundColor(disabled ? KozmosColors.primitivesColorsForeground500 : KozmosColors.primitivesColorsForeground0)
+            .foregroundColor(disabled ? KozmosColors.primitivesColorsForeground500 : KozmosInk.default)
             .padding(KozmosDimensions.primitivesLayoutSpacing150)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(KozmosColors.primitivesColorsBackground0)
@@ -295,7 +295,7 @@ public struct KozmosDateRangePicker: View {
         case .success:
             return KozmosColors.semanticsEmotionSuccessText
         case .default:
-            return KozmosColors.primitivesColorsForeground100
+            return KozmosInk.default
         }
     }
 

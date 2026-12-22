@@ -456,7 +456,7 @@ public struct KozmosFileUpload: View {
             VStack(alignment: .leading, spacing: 0) {
                 Text(file.lastPathComponent)
                     .font(KozmosTypography.subheadline.weight(.medium))
-                    .foregroundColor(KozmosColors.primitivesColorsForeground100)
+                    .foregroundColor(KozmosInk.default)
                     .lineLimit(1)
                     .truncationMode(.tail)
                 if let size = sizes[file] {
@@ -527,7 +527,7 @@ public struct KozmosFileUpload: View {
                     // field's label draws React's `text-sm font-semibold`.
                     Text(browseLabel)
                         .font(KozmosTypography.subheadline.weight(.semibold))
-                        .foregroundColor(KozmosColors.primitivesColorsForeground0)
+                        .foregroundColor(KozmosInk.default)
                         .multilineTextAlignment(.center)
                 }
                 // React's drop area (`fileUploadDropzoneClass`): padded 16

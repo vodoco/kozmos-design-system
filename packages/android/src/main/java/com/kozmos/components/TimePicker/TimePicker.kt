@@ -65,6 +65,7 @@ import com.kozmos.components.input.KozmosInputStatus
 import com.kozmos.components.listbox.listboxRowFill
 import com.kozmos.components.pickerInitialValue
 import com.kozmos.components.popover.KozmosPickerPopover
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
 import kotlinx.coroutines.launch
@@ -352,7 +353,7 @@ private fun KozmosTimeRow(option: KozmosTimeOption, chosen: Boolean, active: Boo
             text = option.label,
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.Medium,
-            color = KozmosThemeTokens.primitivesColorsForeground0,
+            color = KozmosInk.Default,
             maxLines = 1,
             modifier = Modifier.weight(1f)
         )

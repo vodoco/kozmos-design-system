@@ -33,6 +33,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.kozmos.components.input.KozmosWashedField
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.providers.KozmosAnalyticsEvent
 import com.kozmos.providers.LocalKozmosAnalytics
 import com.kozmos.tokens.KozmosDimensions
@@ -238,7 +239,7 @@ private fun RoutingAction(
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = if (filled) KozmosThemeTokens.primitivesColorsForeground0 else KozmosThemeTokens.primitivesColorsForeground400,
+            tint = if (filled) KozmosInk.Default else KozmosThemeTokens.primitivesColorsForeground400,
             modifier = Modifier.size(16.dp)
         )
     }

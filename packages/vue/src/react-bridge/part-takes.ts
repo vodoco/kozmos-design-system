@@ -34,9 +34,6 @@ import {
   CategoryTile,
   MapControlButton,
   POIDetailPanel,
-  POIMediaGallery,
-  POIResultCard,
-  POIResultList,
   RouteOptionCard,
   RoutePreviewPanel,
 } from "@kozmos-ds/react";
@@ -98,18 +95,6 @@ export const PART_TAKES: ReadonlyMap<unknown, Takes> = new Map<unknown, Takes>([
     {
       dom: true,
       own: ["onAction", "onClose", "onHostAction", "onSupplementaryAction"],
-    },
-  ],
-  [
-    POIMediaGallery,
-    { dom: true, except: ["onChange"], own: ["onActiveIndexChange"] },
-  ],
-  [POIResultCard, { dom: true, own: ["onAction", "onHostAction", "onOpen"] }],
-  [
-    POIResultList,
-    {
-      dom: true,
-      own: ["onAction", "onGroupExpandedChange", "onHostAction", "onOpen"],
     },
   ],
   [RouteOptionCard, categoryTileTakes],
@@ -222,9 +207,6 @@ export const PART_BOOLEANS: ReadonlyMap<unknown, Booleans> = new Map<
     ]),
   ],
   [POIDetailPanel, H],
-  [POIMediaGallery, H],
-  [POIResultCard, html(["numbered"])],
-  [POIResultList, html(["numbered", "scrollSelectedIntoView"])],
   [RouteOptionCard, categoryTileBooleans],
   [RoutePreviewPanel, H],
 ]);

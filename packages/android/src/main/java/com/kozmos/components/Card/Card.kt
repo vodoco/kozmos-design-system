@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isSpecified
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.components.surface.KozmosSurfaceStyle
 import com.kozmos.components.surface.LocalKozmosGuidanceForeground
 import com.kozmos.components.surface.LocalKozmosSurfaceStyle
@@ -577,7 +578,7 @@ fun KozmosCardTitle(
         text = title,
         style = style,
         fontWeight = FontWeight.SemiBold,
-        color = KozmosThemeTokens.primitivesColorsForeground100,
+        color = KozmosInk.Default,
         modifier = modifier
             .semantics { heading() }
             // The centre of its first line, its style's line height, which

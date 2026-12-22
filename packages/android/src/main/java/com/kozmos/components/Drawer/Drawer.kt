@@ -51,6 +51,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import com.kozmos.components.icon.KozmosPointrIcons
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosShadows
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
@@ -336,7 +337,7 @@ fun KozmosDrawer(
             content.bodyText?.let { bodyText ->
                 Text(
                     text = bodyText,
-                    color = KozmosThemeTokens.primitivesColorsForeground100
+                    color = KozmosInk.Default
                 )
             }
         },
@@ -524,7 +525,7 @@ fun KozmosDrawerHeader(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                color = KozmosThemeTokens.primitivesColorsForeground100
+                color = KozmosInk.Default
             )
 
             description?.let {

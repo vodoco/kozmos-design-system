@@ -58,7 +58,7 @@ public struct KozmosKbd: View {
             // React's text-xs font-medium: 12 on a 16 line, the caption style,
             // which grows with Dynamic Type.
             .font(KozmosTypography.caption.weight(.medium))
-            .foregroundColor(KozmosColors.primitivesColorsForeground0)
+            .foregroundColor(KozmosInk.default)
             .lineLimit(1)
             .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing50)
             // React's h-5 min-w-5: 20 tall, at least 20 wide. No token is 20.

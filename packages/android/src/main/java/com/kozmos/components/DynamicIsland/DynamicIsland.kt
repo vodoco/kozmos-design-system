@@ -29,7 +29,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.kozmos.components.icon.KozmosIcon
 import com.kozmos.components.icon.KozmosIconSize
-import com.kozmos.tokens.KozmosThemeTokens
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.LocalKozmosUseDarkTokens
 
 enum class KozmosDynamicIslandState {
@@ -118,7 +118,7 @@ fun KozmosDynamicIsland(
             modifier = modifier,
             shape = RoundedCornerShape(radius.dp),
             color = Color.Black,
-            contentColor = KozmosThemeTokens.primitivesColorsForeground100,
+            contentColor = KozmosInk.Default,
             tonalElevation = 8.dp,
             shadowElevation = 16.dp
         ) {
