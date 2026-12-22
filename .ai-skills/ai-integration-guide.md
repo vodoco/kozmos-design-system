@@ -2,7 +2,7 @@
 
 > **Purpose:** how to give an AI coding assistant what it needs to build with Kozmos in your own
 > project, using what exists today. There is no Kozmos MCP server and no setup command. Their
-> design is kept, marked as a proposal, in [`docs/proposals/`](../docs/proposals/README.md).
+> design is kept, marked as a proposal, in the maintainers' planning notes, outside this repository.
 
 ---
 
@@ -85,6 +85,6 @@ cards' examples show a complete, compiling use of each component.
 ## 6. Not built
 
 Designs for a Kozmos MCP server, a `kozmos-ai-setup` command, and editor configurations and
-snippets that would use them, are kept in [`docs/proposals/`](../docs/proposals/README.md). None of
+snippets that would use them, are kept in the maintainers' planning notes, outside this repository. None of
 their packages exists on npm: an `npx` of one of those names would run whatever someone else had
 published under it.

@@ -546,6 +546,26 @@ test("(d) a cited row or decision the register lacks, or a gap whose row is clos
   );
 });
 
+test("(d) with no register here, no citation is checked, and everything else still is", () => {
+  const cited = FULL.concat([
+    {
+      part: "Field",
+      prop: "label",
+      platform: "android",
+      kind: "decided",
+      row: "GAP-999",
+      why: "w",
+    },
+  ]);
+  const without = (entries) =>
+    evaluate({ ...surfaces(), data: { entries }, register: null }).failures;
+  assert.ok(run(cited).failures.some((f) => /cites GAP-999/.test(f)));
+  assert.ok(!without(cited).some((f) => /cites GAP-999/.test(f)));
+  assert.deepEqual(without(FULL), []);
+  // A missing prop with no entry still fails.
+  assert.ok(without(FULL.filter((e) => e.prop !== "value")).length > 0);
+});
+
 test("the register's rows, statuses and decisions are read as written", () => {
   const register = readRegister(REGISTER);
   assert.equal(register.rows.get("GAP-500").status, "Open (19 Dec): recorded");

@@ -7,10 +7,9 @@
  * `changeset version` looks up, and one of them `ci.yml`, whose turbo filters
  * would stop matching anything. So the rename is verified rather than trusted.
  *
- * `.ai-skills/` and `docs/project-scope.md` were left as they were until
- * 2026-09-29, because renaming them meant a reformat of their broken nested
- * fences. Both are renamed now: the knowledge base's fences were repaired
- * first, and Prettier leaves the project scope as it is. Nothing is excused
+ * `.ai-skills/` was left as it was until 2026-09-29, because renaming it meant
+ * a reformat of its broken nested fences. It is renamed now, its fences
+ * repaired first. Nothing is excused
  * but the two files below, which must spell the old scope to look for it.
  */
 import { execFileSync } from "node:child_process";

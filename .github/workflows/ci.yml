@@ -210,7 +210,7 @@ jobs:
       # The props a React part takes and a native lacks by name, each recorded
       # as an idiom, a decided difference or a gap with its register row.
       - name: Verify Native Prop Parity
-        run: node --test scripts/lib/native-prop-parity.test.mjs && pnpm native:props:check
+        run: node --test scripts/lib/native-prop-parity.test.mjs scripts/lib/internal-docs.test.mjs && pnpm native:props:check
 
       - name: Verify Native POI Fixtures Match Storybook
         run: node --import tsx scripts/sync-ios-poi-examples.mjs

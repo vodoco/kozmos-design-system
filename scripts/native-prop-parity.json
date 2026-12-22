@@ -5,7 +5,7 @@
     "notCompared: a React export with no native to compare, and why; a missing part cites its open row.",
     "kind idiom: the native has the capability under another mechanism, which the check finds: alias (a parameter of the same API), binding (a SwiftUI Binding parameter), environment (an environment value the part reads), source (code in the part's own declaration), via (API.param, a parameter of another public API) or test (file#function, a test that proves it).",
     "kind decided: a ruled difference, citing its decision number or register row.",
-    "kind gap: not built; row is its open row in docs/product-design-gap-register.md.",
+    "kind gap: not built; row is its open row in the gap register.",
     "uncertain: what is still to be ruled about an entry, kept until the owner rules.",
     "Checked by pnpm native:props:check (scripts/check-native-prop-parity.mjs)."
   ],

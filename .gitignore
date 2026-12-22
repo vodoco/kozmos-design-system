@@ -47,3 +47,11 @@ visual-results/
 
 # Local session notes and handoffs live here; they are not part of the design system
 .notes/
+
+# The maintainers' internal documents: this repository is public, so they are kept in .notes/internal/ of the
+# main checkout and never here (AGENTS.md)
+/docs/product-design-gap-register.md
+/docs/project-scope.md
+/docs/proposals/
+/docs/sdk-module-primitives.md
+/docs/user-stories-to-design-prompt.md

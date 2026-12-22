@@ -10,7 +10,6 @@ The TypeScript presentation contract is in `@kozmos-ds/product-contracts` 0.7.0.
 Compose now share logical corner slots, attribution placement and content-fitting panels,
 but report edge insets rather than React's full rectangle snapshots. Their source is in the
 release commit; no native registry package was published. See the
-[SDK coverage plan](sdk-module-primitives.md) for target-specific limits and
 [embedding guide](embedding-isolation.md) for the separate shipped theme/portal/CSS boundary.
 
 ## Host responsibilities

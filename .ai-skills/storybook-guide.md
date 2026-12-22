@@ -162,13 +162,13 @@ export default preview;
 
 Storybook runs with its default manager UI: `apps/docs/.storybook` has no `manager.ts`. The
 configuration planned before the code is kept in
-[docs/proposals/storybook-plan.md](../docs/proposals/storybook-plan.md).
+the maintainers' planning notes, outside this repository.
 
 ### 3.4 Custom Theme
 
 Storybook's own chrome keeps its default theme: there is no `theme.ts`. The Kozmos components inside
 it take the Theme toolbar's light or dark (3.2). The custom theme planned before the code is kept in
-[docs/proposals/storybook-plan.md](../docs/proposals/storybook-plan.md).
+the maintainers' planning notes, outside this repository.
 
 ---
 
@@ -209,7 +209,7 @@ parameters: {
 
 `@storybook/addon-designs` is not installed, so a story does not embed its Figma frame. A Kozmos
 component reaches its Figma component through Code Connect instead. The designs addon, as planned
-before the code, is kept in [docs/proposals/storybook-plan.md](../docs/proposals/storybook-plan.md).
+before the code, is kept in the maintainers' planning notes, outside this repository.
 
 ### 4.4 Visual Review (Visual Testing)
 
@@ -232,7 +232,7 @@ See `docs/visual-review.md` for recording baselines and reading a difference.
 
 `storybook-addon-pseudo-states` is not installed: a story that shows a state renders the state
 itself. The addon, as planned before the code, is kept in
-[docs/proposals/storybook-plan.md](../docs/proposals/storybook-plan.md).
+the maintainers' planning notes, outside this repository.
 
 ---
 

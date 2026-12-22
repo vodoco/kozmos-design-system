@@ -3,7 +3,7 @@
 > **Purpose:** how the Kozmos design tokens are made and shipped: their source, the build, what it
 > writes, how each platform reads the result, and the checks that keep the platforms in agreement.
 > The pipeline planned before the code is kept, marked as a proposal, in
-> [docs/proposals/token-pipeline-plan.md](../docs/proposals/token-pipeline-plan.md).
+> the maintainers' planning notes, outside this repository.
 
 ---
 

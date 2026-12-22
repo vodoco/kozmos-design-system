@@ -45,7 +45,7 @@ containers, not their child buttons, which retain their own localized labels and
 | **Pluralization** | The app's message format                                                                     |
 
 A plan for Kozmos's own translation files and provider, written before the code, is kept as a
-proposal in [docs/proposals/i18n-plan.md](../docs/proposals/i18n-plan.md).
+proposal in the maintainers' planning notes, outside this repository.
 
 ### Key Principles
 
@@ -63,7 +63,7 @@ proposal in [docs/proposals/i18n-plan.md](../docs/proposals/i18n-plan.md).
 Kozmos does not certify a list of fully translated languages: it has English defaults, many
 overridable labels and remaining localization gaps. The app owns its locale catalogue and must
 test its chosen languages, text expansion, accessible labels and RTL layouts. The language matrix planned before the code is kept in
-[docs/proposals/i18n-plan.md](../docs/proposals/i18n-plan.md).
+the maintainers' planning notes, outside this repository.
 
 ---
 
@@ -71,7 +71,7 @@ test its chosen languages, text expansion, accessible labels and RTL layouts. Th
 
 There is no `packages/locales` and no `@kozmos-ds/locales`: an app keeps its translations where its
 own i18n library wants them. The architecture planned before the code is kept in
-[docs/proposals/i18n-plan.md](../docs/proposals/i18n-plan.md).
+the maintainers' planning notes, outside this repository.
 
 ---
 
@@ -119,7 +119,7 @@ right-to-left locale lays them out right to left.
 
 ### 4.4 React Native
 
-There is no React Native package: Kozmos is built for React, SwiftUI and Jetpack Compose. What this section held, from the original scope, is kept as a proposal in [docs/proposals/other-platforms.md](../docs/proposals/other-platforms.md).
+There is no React Native package: Kozmos is built for React, SwiftUI and Jetpack Compose. What this section held, from the original scope, is kept as a proposal in the maintainers' planning notes, outside this repository.
 
 ---
 
@@ -406,7 +406,7 @@ Arabic has 6 plural forms: zero, one, two, few, many, other
 
 Kozmos has none: there is no `packages/locales`, no translation-management service is connected,
 and no workflow or script extracts, syncs or validates translations. The workflow planned before
-the code is kept in [docs/proposals/i18n-plan.md](../docs/proposals/i18n-plan.md).
+the code is kept in the maintainers' planning notes, outside this repository.
 
 ---
 
