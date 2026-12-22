@@ -37,10 +37,9 @@ import {
  * committed language nor a closed one; focus kept on the trigger while
  * the host applies it (pending), which refuses further changes; one status
  * region, mounted throughout; Retry, heard as React's onRetry, held back
- * while pending; and the map's popup region (the shell's key, given as
- * React's context is, with no shell yet: S9) that leaves nowhere to show
- * the list. React's EmbeddedMap story draws the shell, which Vue draws
- * from SDK S9: story-renders.parity.spec.ts's NOT_DRAWN names it.
+ * while pending; and the map's popup region (the shell's key, given on its
+ * own as React's context is) that leaves nowhere to show the list. The real
+ * shell gives it in adaptive-map-shell-keys.parity.spec.ts.
  */
 type Props = Record<string, unknown>;
 

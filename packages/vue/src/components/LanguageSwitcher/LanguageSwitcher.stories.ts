@@ -1,16 +1,16 @@
 import type { Meta, StoryObj } from "@storybook/vue3";
-import { h } from "vue";
-import { KozmosLanguageSwitcher } from "../../index";
+import { h, ref } from "vue";
+import {
+  KozmosAdaptiveMapShell,
+  KozmosLanguageSwitcher,
+  KozmosThemeProvider,
+} from "../../index";
 
 /**
  * Vue's LanguageSwitcher: the stories React's has, with the same names and
  * args, inside the KozmosThemeProvider the Storybook's decorator gives
  * every story. test/parity draws each of React's in both and holds Vue's
- * render to React's. React's EmbeddedMap draws the switcher in an
- * AdaptiveMapShell, which Vue draws natively from SDK S9: it is drawn here
- * then (story-renders.parity.spec.ts's NOT_DRAWN), and
- * language-switcher.parity.spec.ts gives the switcher the shell's popup
- * region meanwhile.
+ * render to React's.
  */
 type Args = Record<string, unknown>;
 
@@ -47,4 +47,38 @@ export const NoLanguages: Story = {
 };
 export const RightToLeft: Story = {
   args: { dir: "rtl", selectedLocale: "ar", label: "اللغة" },
+};
+export const EmbeddedMap: Story = {
+  render: (args) => ({
+    setup() {
+      // This synchronous fixture models an accepted change only. Production
+      // hosts await app/SDK application before committing selectedLocale and
+      // direction.
+      const locale = ref("en");
+      return () =>
+        h(
+          KozmosThemeProvider,
+          { dir: locale.value === "ar" ? "rtl" : "ltr" },
+          () =>
+            h(
+              KozmosAdaptiveMapShell,
+              { style: { width: "360px", maxWidth: "100%", height: "400px" } },
+              {
+                map: () => [h("div")],
+                controlsBottomStart: () => [
+                  h(KozmosLanguageSwitcher, {
+                    ...(args as {
+                      languages: typeof languages;
+                    }),
+                    selectedLocale: locale.value,
+                    onLocaleRequest: (next: string) => {
+                      locale.value = next;
+                    },
+                  }),
+                ],
+              },
+            ),
+        );
+    },
+  }),
 };

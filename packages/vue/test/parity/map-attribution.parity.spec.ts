@@ -34,8 +34,9 @@ import { element, slotted } from "./slotted";
  * the edges React's tests cover (MapAttribution.test.tsx): the bundled
  * Pointr logo and its replacement, credits kept when branding is hidden,
  * unsafe or credentialed links drawn as text, nothing for an empty input;
- * and, mounted, the shell's compact rule with no shell yet (S9), given by
- * the attribution-compact key directly as React's context is: the brand
+ * and, mounted, the shell's compact rule without the shell (the real one
+ * gives it in adaptive-map-shell-keys.parity.spec.ts), given by the
+ * attribution-compact key directly as React's context is: the brand
  * gives way, unseen and out of reach, the whole region with no credits, and
  * back in flow once it fits; and the credit line a named tab stop only
  * while it overflows. Then, given the presentation key as React's context

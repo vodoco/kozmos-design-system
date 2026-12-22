@@ -359,4 +359,13 @@ export const EXCEPTIONS: Record<string, string> = {
   // render-item is given `{ index }`.
   "KozmosBrowseCategoriesPanel.renderIcon:render-prop":
     "React's renderIcon(category) is Vue's render-icon scoped slot, given `{ category }`; a slot that draws nothing is React's null, and browse-categories-panel.parity.spec.ts draws every story's icons in both",
+  // Vue SDK S9, the map shell. React names collisionInsets' callback
+  // onCollisionInsetsChange, as a controlled pair is named, but it is none:
+  // the prop is the least the camera is padded by, and the callback tells the
+  // padding measured from everything on the map. A v-model would feed the
+  // measurement back as the least, which could then only ever grow.
+  "KozmosAdaptiveMapShell.update:collisionInsets:event":
+    "collisionInsets is the app's minimum and onCollisionInsetsChange reports what the shell measured, so there is no v-model:collisionInsets: fed back, the padding could only grow. The bridge's VModel.spec.ts excused the same pair",
+  "KozmosAdaptiveMapShell.collisionInsetsChange:duplicate-event":
+    "collisionInsetsChange is React's onCollisionInsetsChange, a measurement and never collisionInsets' next value; adaptive-map-shell.parity.spec.ts hears it in both, in the same order with the same insets",
 };
