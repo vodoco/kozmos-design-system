@@ -18,6 +18,10 @@ export interface KozmosPOIResultListGroup {
   id: string;
   /** Names the group for assistive technology, e.g. "Starbucks, 9 results". */
   label?: string;
+  /** Its name in the header it shows when open: its first member's, left out. */
+  name?: string;
+  /** How many it holds, in that header: the number of members, left out. */
+  resultCountLabel?: string;
   /** Members, representative first. The list does not reorder them. */
   items: readonly KozmosPOIResultListItem[];
   /** How many show while collapsed. */

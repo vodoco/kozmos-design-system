@@ -230,6 +230,18 @@ keyboard's way in. On a mobile browser the result never zooms the page on a doub
 On iOS and Android the result takes `onOpen` and `openLabel` ("Open details"): VoiceOver and
 TalkBack get an action of that name, since their own double tap is a single activation.
 
+## Long groups
+
+Open, a group has a header that stays at the top of whatever the list scrolls in:
+its name, its count and Hide, so a group of 250 is folded from anywhere in it, and
+Hide goes back to the group. An entry's `name` and `resultCountLabel` are what the
+header says; left out, they are the first member's name and the number of members.
+`POIResultGroup`'s page has the rest, with the property a product sets when it pins
+a search field at the top of the same scroller.
+
+<Canvas of={Stories.LongGroups} />
+<Canvas of={Stories.LongGroupsOpen} />
+
 ## The selected result comes into view
 
 When `selectedPoiId` changes, the list brings that result into view: a pin's
@@ -253,7 +265,8 @@ Any other box that hides its overflow is clipping, and is left alone.
   a result that leaves the list and comes back is brought in again.
 - A selected card opens its action row as it animates, so the list brings it in
   again once the row is open.
-- A result inside a collapsed group brings in its group.
+- A result inside a collapsed group brings in its group, and one in an open group
+  comes in below the group's header.
 - With reduced motion the list jumps rather than glides.
 
 Pass `scrollSelectedIntoView={false}` if the product already scrolls the panel

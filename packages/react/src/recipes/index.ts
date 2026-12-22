@@ -97,6 +97,7 @@ export * from "./poi-media-gallery";
 export * from "./poi-result-card";
 export * from "./poi-result-group";
 export * from "./poi-result-list";
+export * from "./poi-result-scroll";
 export * from "./popover";
 export * from "./popped-list";
 export * from "./progress";

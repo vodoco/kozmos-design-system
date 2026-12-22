@@ -6127,6 +6127,129 @@ const INTERACTIONS = {
   },
 
   /**
+   * An open POIResultGroup's header (decision 293), in a list that scrolls:
+   * with the group scrolled half past, its name, its count and Hide are at
+   * the top of the scroller, and Hide, 44 square or more, is there to be
+   * pressed. A press on it, and Enter on it, each fold the group, bring the
+   * list back to it, put focus on its Show more, and never move the page.
+   */
+  async "poi-result-group-hide"(page) {
+    const group = controls(page, "section.kozmos-poi-result-group").first();
+    const more = group.locator(":scope > button[aria-expanded]");
+    const header = group.locator(":scope > .kozmos-poi-result-group-header");
+    const hide = header.locator("button");
+    const pageAt = () => page.evaluate(() => [scrollX, scrollY]);
+    const before = await pageAt();
+    const at = () =>
+      group.evaluate((el) => {
+        let box = el.parentElement;
+        while (!/auto|scroll/.test(getComputedStyle(box).overflowY))
+          box = box.parentElement;
+        const top =
+          box.getBoundingClientRect().top +
+          parseFloat(getComputedStyle(box).paddingTop);
+        const own = el.getBoundingClientRect();
+        return {
+          header:
+            (el
+              .querySelector(".kozmos-poi-result-group-header")
+              ?.getBoundingClientRect().top ?? NaN) - top,
+          top: own.top - top,
+          foot: own.bottom - top,
+          height: box.clientHeight,
+        };
+      });
+    const did = [];
+    for (const how of ["a press", "Enter"]) {
+      if ((await more.getAttribute("aria-expanded")) !== "true") {
+        await press(more);
+        await settle(page);
+      }
+      const rows = await group.locator("ul > li").count();
+      const name = await group
+        .locator(".kozmos-poi-result-group-name")
+        .textContent();
+      assert.equal(
+        await group
+          .getByRole("button", { name: `Hide ${name}`, exact: true })
+          .count(),
+        1,
+        `the header's Hide says which group it folds ("Hide ${name}")`,
+      );
+      await group.evaluate((el) => {
+        let box = el.parentElement;
+        while (!/auto|scroll/.test(getComputedStyle(box).overflowY))
+          box = box.parentElement;
+        box.scrollTop +=
+          el.getBoundingClientRect().top -
+          box.getBoundingClientRect().top +
+          el.clientHeight / 2;
+      });
+      await away(page);
+      await settle(page);
+      const past = await at();
+      assert(
+        past.top < -200,
+        `the group's start is scrolled past (${past.top})`,
+      );
+      assert(
+        Math.abs(past.header) <= 1,
+        `the header stays at the top of what scrolls (it is ${past.header} from it)`,
+      );
+      const size = await hide.boundingBox();
+      assert(
+        size.width >= 44 && size.height >= 44,
+        `the header's Hide is 44 square or more (${size.width} by ${size.height})`,
+      );
+      assert.equal(
+        await hide.evaluate((el) => {
+          const box = el.getBoundingClientRect();
+          return el.contains(
+            document.elementFromPoint(
+              box.left + box.width / 2,
+              box.top + box.height / 2,
+            ),
+          );
+        }),
+        true,
+        "nothing covers the header's Hide",
+      );
+      const rest = await lookOf(hide);
+      if (PHONE) skip("the header's Hide's hover", NO_HOVER);
+      else {
+        const middle = await middleOf(hide);
+        await pointAt(page, middle.x, middle.y);
+        await settle(page);
+        assert(
+          !same(await lookOf(hide), rest),
+          "the header's Hide draws a hover",
+        );
+      }
+      if (how === "Enter") {
+        await hide.focus();
+        await page.keyboard.press("Enter");
+      } else await press(hide);
+      await settle(page);
+      assert.equal(
+        await more.evaluate((el) => el === document.activeElement),
+        true,
+        `focus is on the group's Show more after ${how} on Hide (it is on ${await focused(page)})`,
+      );
+      assert.match((await more.textContent()).trim(), /^Show \d+ more$/);
+      assert.equal(await header.count(), 0, "a folded group has no header");
+      const back = await at();
+      assert(
+        back.top >= -1 && back.foot <= back.height,
+        `${how} on Hide brings the list back to the group (it is at ${back.top} to ${back.foot} of ${back.height})`,
+      );
+      assert.deepEqual(await pageAt(), before, "the page itself never scrolls");
+      did.push(`${rows} rows by ${how}`);
+    }
+    await away(page);
+    return `the header at the top half way down the group, and its Hide folds ${did.join(" and ")}, back at the group with focus on Show more`;
+  },
+
+  /**
    * POIResultList's selection brought into view (row 70, SDK S4): the
    * story's two buttons stand in for a pin's tap. A press on each selects
    * its gate, and the list scrolls the box that says it scrolls (it hides

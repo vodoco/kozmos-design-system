@@ -53,6 +53,10 @@ const NOT_DRAWN: Record<string, string> = {
   // switcher the shell's popup region meanwhile.
   "LanguageSwitcher/EmbeddedMap":
     "React's story draws AdaptiveMapShell, which Vue draws from SDK S9",
+  // The same shell, with the list in its sheet. LongGroupsOpen draws the
+  // same groups in both meanwhile.
+  "POIResultList/LongGroupsInTheSheet":
+    "React's story draws AdaptiveMapShell, which Vue draws from SDK S9",
 };
 
 /**

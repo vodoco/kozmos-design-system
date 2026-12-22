@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import * as React from "react";
 import * as KozmosReact from "@kozmos-ds/react";
 import { Calendar as ReactCalendar } from "@kozmos-ds/icons";
@@ -171,6 +171,33 @@ describe("KozmosPOIResultGroup draws each state as React's does", () => {
     // Held by the product, the prop wins over the default.
     await drawn({ items: nine, expanded: true, defaultExpanded: false });
     await drawn({ items: nine, expanded: false, defaultExpanded: true });
+  });
+
+  it("draws an open group's header: its name, how many it holds and Hide (decision 293)", async () => {
+    const HEADER = "kozmos-poi-result-group-header";
+    const open = await drawn({ items: nine, defaultExpanded: true });
+    expect(open).toContain(HEADER);
+    expect(open).toMatch(/kozmos-poi-result-group-count[^]*?"9"/);
+    // None closed, and none with nothing to fold.
+    for (const props of [
+      { items: nine },
+      { items: [nine[0]], defaultExpanded: true },
+      { items: nine, collapsedCount: 9, defaultExpanded: true },
+    ])
+      expect(await drawn(props)).not.toContain(HEADER);
+    // The product's own words, and a first name in its own language.
+    const [first, ...rest] = nine;
+    const named = {
+      ...first,
+      result: { ...first.result, nameLanguage: "en-US" },
+    };
+    for (const words of [
+      {},
+      { name: "Kaffeehäuser" },
+      { name: "", resultCountLabel: "" },
+      { resultCountLabel: "9 Ergebnisse", hideLabel: "Weniger" },
+    ])
+      await drawn({ items: [named, ...rest], defaultExpanded: true, ...words });
   });
 
   it("numbers its members only when told to, in either presentation", async () => {
@@ -443,5 +470,170 @@ describe("KozmosPOIResultGroup does what React's POIResultGroup does", () => {
       ["select", "a"],
     ]);
     expect(vue).toEqual(react);
+  });
+
+  describe("Hide goes back to the group (decision 293)", () => {
+    // jsdom lays nothing out, so the geometry is stated: a 200px tall view
+    // at y=100, a header 48 tall, a group scrolled 1000 past, and each
+    // control 20 into the view, under the header.
+    const rect = (top: number, height: number) =>
+      new DOMRect(0, top, 320, height);
+    /** What scrolled, and how, and who had focus then. */
+    let scrolled: string[] = [];
+    let undo = () => {};
+    afterEach(() => undo());
+    const layOut = () => {
+      const original = HTMLElement.prototype.scrollBy;
+      HTMLElement.prototype.scrollBy = function (this: HTMLElement, options) {
+        scrolled.push(
+          `${this.dataset.testid} ${JSON.stringify(options)} ${document.activeElement?.textContent}`,
+        );
+      } as typeof original;
+      const isScroller = (node: HTMLElement) =>
+        node.dataset.testid === "scroller";
+      const get = (
+        name: "offsetHeight" | "clientHeight" | "scrollHeight",
+        value: (node: HTMLElement) => number,
+      ) =>
+        vi
+          .spyOn(HTMLElement.prototype, name, "get")
+          .mockImplementation(function (this: HTMLElement) {
+            return value(this);
+          });
+      const spies = [
+        vi
+          .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+          .mockImplementation(function (this: HTMLElement) {
+            if (isScroller(this)) return rect(100, 200);
+            if (this.tagName === "SECTION") return rect(-900, 150);
+            return rect(120, 80);
+          }),
+        get("offsetHeight", () => 48),
+        get("clientHeight", (node) => (isScroller(node) ? 200 : 0)),
+        get("scrollHeight", (node) => (isScroller(node) ? 1000 : 0)),
+      ];
+      undo = () => {
+        HTMLElement.prototype.scrollBy = original;
+        for (const spy of spies) spy.mockRestore();
+        undo = () => {};
+      };
+    };
+    const box = { "data-testid": "scroller", style: { overflowY: "auto" } };
+    const back = (behavior = "smooth") =>
+      `scroller {"top":-1012,"behavior":"${behavior}"} Show 8 more`;
+
+    /** A group in a scroller, in both, held as `held` says. */
+    const inBoth = async (
+      held: ReturnType<typeof shared<{ expanded?: boolean; motion?: string }>>,
+      steps: (() => void)[],
+    ) => {
+      const seen: string[][] = [];
+      const props = { items: nine, defaultExpanded: true, onSelect: noop };
+      layOut();
+      const { react, vue } = await run(
+        {
+          react: () =>
+            function Held() {
+              const { expanded, motion } = held.useReact();
+              return e(
+                "div",
+                { ...box, "data-kozmos-motion": motion },
+                e(KozmosReact.POIResultGroup, { ...props, expanded }),
+              );
+            },
+          vue: () => () =>
+            h("div", { ...box, "data-kozmos-motion": held.vue().motion }, [
+              h(KozmosPOIResultGroup, {
+                ...props,
+                expanded: held.vue().expanded,
+              }),
+            ]),
+        },
+        steps.flatMap((step) => [step, () => void seen.push([...scrolled])]),
+        () => {
+          held.reset();
+          scrolled = [];
+        },
+      );
+      expect(vue).toEqual(react);
+      const half = seen.length / 2;
+      expect(seen.slice(half)).toEqual(seen.slice(0, half));
+      return seen.slice(0, half);
+    };
+    const hide = () =>
+      $<HTMLButtonElement>(".kozmos-poi-result-group-header button").click();
+
+    it(
+      "from either place, with focus on Show more, gliding or jumping",
+      { timeout: STEPS_TIMEOUT },
+      async () => {
+        const held = shared<{ expanded?: boolean; motion?: string }>({});
+        const seen = await inBoth(held, [
+          hide,
+          toggle,
+          () => held.set({ motion: "reduced" }),
+          toggle,
+        ]);
+        expect(seen).toEqual([
+          [back()],
+          [back()],
+          [back()],
+          [back(), back("auto")],
+        ]);
+      },
+    );
+
+    it(
+      "once the product that holds it has folded it, and never when it refuses or answers too late",
+      { timeout: STEPS_TIMEOUT },
+      async () => {
+        const held = shared<{ expanded?: boolean; motion?: string }>({
+          expanded: true,
+        });
+        const seen = await inBoth(held, [
+          hide,
+          () => held.set({ expanded: false }),
+          () => held.set({ expanded: true }),
+          // Folded by the product alone.
+          () => held.set({ expanded: false }),
+          () => held.set({ expanded: true }),
+          hide,
+          () =>
+            void document.body.dispatchEvent(
+              new Event("pointerdown", { bubbles: true }),
+            ),
+          () => held.set({ expanded: false }),
+        ]);
+        expect(seen[0]).toEqual([]);
+        for (const later of seen.slice(1)) expect(later).toEqual([back()]);
+      },
+    );
+
+    it("brings a control the keyboard reaches out from under the header, and none that is pressed", async () => {
+      let keyboard = true;
+      const matches = HTMLElement.prototype.matches;
+      const spy = vi
+        .spyOn(HTMLElement.prototype, "matches")
+        .mockImplementation(function (this: HTMLElement, selector: string) {
+          return selector === ":focus-visible"
+            ? keyboard
+            : matches.call(this, selector);
+        });
+      const focus = (selector: string, by: boolean) => () => {
+        keyboard = by;
+        $<HTMLButtonElement>(selector).focus();
+      };
+      const seen = await inBoth(
+        shared<{ expanded?: boolean; motion?: string }>({}),
+        [
+          focus(".kozmos-poi-result-group-header button", true),
+          focus("li button", true),
+          focus("li + li button", false),
+        ],
+      );
+      spy.mockRestore();
+      expect(seen.map((calls) => calls.length)).toEqual([0, 1, 1]);
+      expect(seen[1][0]).toContain('{"top":-40,"behavior":"instant"}');
+    });
   });
 });

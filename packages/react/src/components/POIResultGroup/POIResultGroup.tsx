@@ -11,13 +11,24 @@ import { DensityScope } from "../../theme/DensityScope";
 import {
   defaultPOIResultGroupShowMoreLabel,
   POI_RESULT_GROUP_CLASS,
+  POI_RESULT_GROUP_COUNT_CLASS,
+  POI_RESULT_GROUP_HIDE_CLASS,
   POI_RESULT_GROUP_LIST_CLASS,
+  POI_RESULT_GROUP_NAME_CLASS,
+  POI_RESULT_GROUP_TITLE_CLASS,
   POI_RESULT_GROUP_TOGGLE_CLASS,
   POI_RESULT_GROUP_TOGGLE_LABEL_CLASS,
   poiResultGroupChevronClasses,
+  poiResultGroupHeading,
   poiResultGroupRowClasses,
   poiResultGroupShown,
 } from "../../recipes/poi-result-group";
+import {
+  clearPOIResultGroupHeader,
+  POI_RESULT_GROUP_HEADER_CLASS,
+  returnToPOIResultGroup,
+  type POIResultGroupReturn,
+} from "../../recipes/poi-result-scroll";
 
 export interface POIResultGroupItem {
   poi: POIPresentation;
@@ -55,6 +66,16 @@ export interface POIResultGroupProps extends Omit<
   hideLabel?: string;
   /** Names the group for assistive technology, e.g. "Starbucks, 9 results". */
   label?: string;
+  /**
+   * The group's name, drawn in the header an open group shows above its
+   * members (decision 293). Left out, it is the first member's name.
+   */
+  name?: string;
+  /**
+   * How many results the group holds, drawn after its name in the header, in
+   * the visitor's language. Left out, it is the number of members.
+   */
+  resultCountLabel?: string;
   featuredLabel?: string;
   /** Localized explicit staff-language disclosure, forwarded to every member. */
   languageNotListedLabel?: string;
@@ -91,6 +112,13 @@ export interface POIResultGroupProps extends Omit<
  * The members are ordinary POIResultCards, so a grouped result opens the same
  * details and offers the same actions as an ungrouped one.
  *
+ * Open, it has a header above its members: its name, its count and Hide,
+ * which stays at the top of whatever scrolls for as long as the group is in
+ * view (decision 293), so a group of 250 is folded from anywhere in it. Hide,
+ * there or at the group's end, folds it, goes back to it and puts focus on
+ * its Show more. `--kozmos-poi-result-group-header-top` says how far down the
+ * header sticks, for a product that pins something of its own there.
+ *
  * Nothing here is specific to a brand. A group is a list with a representative
  * and a remainder, which is as true of "other floors" or "similar places" as
  * it is of Starbucks.
@@ -112,6 +140,8 @@ const POIResultGroup = React.forwardRef<HTMLElement, POIResultGroupProps>(
       showMoreLabel = defaultPOIResultGroupShowMoreLabel,
       hideLabel = "Hide",
       label,
+      name,
+      resultCountLabel,
       featuredLabel,
       languageNotListedLabel,
       actionsLabel,
@@ -120,6 +150,7 @@ const POIResultGroup = React.forwardRef<HTMLElement, POIResultGroupProps>(
       numbered,
       presentationStyle = "sdk",
       idPrefix,
+      onFocus,
       ...props
     },
     ref,
@@ -130,12 +161,23 @@ const POIResultGroup = React.forwardRef<HTMLElement, POIResultGroupProps>(
     const listId = React.useId();
 
     const { hidden, shown } = poiResultGroupShown(items, collapsedCount, open);
+    const heading = poiResultGroupHeading(items, name, resultCountLabel);
 
-    const toggle = () => {
+    // What Hide leaves to do once the group has folded: by its own state at
+    // once, or when the product that holds it says so, and never if it does
+    // not (recipes/poi-result-scroll.ts, shared with @kozmos-ds/vue).
+    const hiding = React.useRef<POIResultGroupReturn | undefined>(undefined);
+    const toggle = (event: React.MouseEvent<HTMLButtonElement>) => {
       const next = !open;
+      hiding.current?.drop();
+      hiding.current = next ? undefined : returnToPOIResultGroup(event);
       if (!isControlled) setUncontrolled(next);
       onExpandedChange?.(next);
     };
+    React.useEffect(() => {
+      if (!open) hiding.current?.go();
+    }, [open]);
+    React.useEffect(() => () => hiding.current?.drop(), []);
 
     return (
       // The SDK's touch geometry under any density (decision 89).
@@ -145,9 +187,45 @@ const POIResultGroup = React.forwardRef<HTMLElement, POIResultGroupProps>(
           className={cn(POI_RESULT_GROUP_CLASS, className)}
           data-expanded={open || undefined}
           data-presentation-style={presentationStyle}
+          onFocus={(event) => {
+            onFocus?.(event);
+            clearPOIResultGroupHeader(event.target);
+          }}
           ref={ref}
           {...props}
         >
+          {open && hidden > 0 && (
+            <div className={POI_RESULT_GROUP_HEADER_CLASS}>
+              <span className={POI_RESULT_GROUP_TITLE_CLASS}>
+                <span
+                  className={POI_RESULT_GROUP_NAME_CLASS}
+                  dir="auto"
+                  id={`${listId}-name`}
+                  lang={heading.lang}
+                >
+                  {heading.name}
+                </span>
+                <span className={POI_RESULT_GROUP_COUNT_CLASS}>
+                  {heading.count}
+                </span>
+              </span>
+              <button
+                aria-controls={listId}
+                aria-expanded={open}
+                // "Hide Starbucks": the word it shows, then which group.
+                aria-labelledby={`${listId}-hide ${listId}-name`}
+                className={POI_RESULT_GROUP_HIDE_CLASS}
+                onClick={toggle}
+                type="button"
+              >
+                <span id={`${listId}-hide`}>{hideLabel}</span>
+                <ChevronDown
+                  aria-hidden="true"
+                  className={cn(poiResultGroupChevronClasses(open))}
+                />
+              </button>
+            </div>
+          )}
           <ul className={POI_RESULT_GROUP_LIST_CLASS} id={listId}>
             {shown.map(({ poi, result }, index) => (
               <li className={cn(poiResultGroupRowClasses(index))} key={poi.id}>

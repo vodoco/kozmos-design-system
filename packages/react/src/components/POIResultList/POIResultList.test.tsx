@@ -292,6 +292,35 @@ describe("POIResultList", () => {
     expect(screen.getAllByRole("article")).toHaveLength(2);
   });
 
+  it("gives an open group's header the entry's name and count (decision 293)", () => {
+    const [a, b] = [createItem("one", 0), createItem("two", 1)];
+    const { rerender } = render(
+      <POIResultList
+        items={[{ id: "pods", defaultExpanded: true, items: [a, b] }]}
+        onSelect={vi.fn()}
+        resultCountLabel="2 results"
+      />,
+    );
+    const header = () =>
+      document.querySelector(".kozmos-poi-result-group-header");
+    expect(header()).toHaveTextContent(`${a.poi.name}2Hide`);
+    rerender(
+      <POIResultList
+        items={[
+          {
+            id: "pods",
+            items: [a, b],
+            name: "Phone Pods",
+            resultCountLabel: "2 pods",
+          },
+        ]}
+        onSelect={vi.fn()}
+        resultCountLabel="2 results"
+      />,
+    );
+    expect(header()).toHaveTextContent("Phone Pods2 podsHide");
+  });
+
   it("gives every result the product's words for a walk's band, grouped or not", () => {
     // Decision 50: the list shows the band, in the visitor's language. The
     // card holds the words, so the list and its groups must hand them on,
@@ -468,6 +497,37 @@ describe("POIResultList", () => {
 
       expect(scrollBy).toHaveBeenCalledWith({ top: -92, behavior: "smooth" });
       page.mockRestore();
+    });
+
+    it("brings a member of an open group in below the group's header (decision 293)", () => {
+      const entry = {
+        id: "pods",
+        defaultExpanded: true,
+        items: results,
+      };
+      const { rerender } = render(
+        <Scroller>
+          <List items={[entry]} />
+        </Scroller>,
+      );
+      const { scrollBy } = stage("poi-1", 120);
+      const tall = vi
+        .spyOn(HTMLElement.prototype, "offsetHeight", "get")
+        .mockReturnValue(48);
+
+      rerender(
+        <Scroller>
+          <List items={[entry]} selectedPoiId="poi-1" />
+        </Scroller>,
+      );
+
+      // In the view (100 to 300) it is under the header's 48: back up, to
+      // 12px below the header.
+      expect(scrollBy).toHaveBeenCalledExactlyOnceWith({
+        top: -40,
+        behavior: "smooth",
+      });
+      tall.mockRestore();
     });
 
     it("scrolls a sheet that hides its overflow, where a finger cannot", () => {

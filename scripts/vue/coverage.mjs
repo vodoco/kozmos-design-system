@@ -1337,6 +1337,12 @@ export const VUE_STORIES = {
   "vue-sdk-search-and-browse-poiresultlist--selection-comes-into-view": {
     interaction: "poi-result-list-reveal",
   },
+  "vue-sdk-search-and-browse-poiresultlist--long-groups": {
+    interaction: "poi-result-group-hide",
+  },
+  "vue-sdk-search-and-browse-poiresultlist--long-groups-open": {
+    interaction: "poi-result-group-hide",
+  },
   "vue-sdk-search-and-browse-poiresultlist--default": {
     interaction: "poi-result-cards",
   },

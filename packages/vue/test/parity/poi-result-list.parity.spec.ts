@@ -309,6 +309,46 @@ describe("KozmosPOIResultList draws what React's POIResultList draws", () => {
     expect(react).toContain('"Gate B12"');
     expect(vue).toBe(react);
   });
+
+  // LongGroupsInTheSheet, the same groups in AdaptiveMapShell's sheet, is
+  // drawn here as they are without it: Vue draws the shell from SDK S9.
+  for (const [name, counts, selectedPoiId] of [
+    ["LongGroups", [250, 238, 12], undefined],
+    ["LongGroupsOpen and LongGroupsInTheSheet", [8, 8, 12], "Phone Room-4"],
+  ] as const)
+    it(`${name}: draws what React's story draws`, async () => {
+      let index = 0;
+      const items: KozmosPOIResultListEntry[] = [
+        "Phone Pod",
+        "Phone Room",
+        "Phone Room - Casual",
+      ].map((group, at) => ({
+        id: group,
+        label: `${group}, ${counts[at]} results`,
+        defaultExpanded: selectedPoiId && at < 2 ? true : undefined,
+        items: Array.from({ length: counts[at] }, (_, member) => {
+          const item = dining(`${group}-${member + 1}`, group, ++index, 2);
+          return {
+            ...item,
+            result: {
+              ...item.result,
+              actions: [{ action: "navigate", label: "Go", primary: true }],
+            },
+          };
+        }),
+      }));
+      const { react, vue } = await list({
+        ...metaArgs,
+        items,
+        numbered: true,
+        resultCountLabel: `${index} results`,
+        selectedPoiId,
+      });
+      expect(react.split("kozmos-poi-result-group-header")).toHaveLength(
+        selectedPoiId ? 3 : 1,
+      );
+      expect(vue).toBe(react);
+    });
 });
 
 describe("KozmosPOIResultList draws each state as React's does", () => {
@@ -404,6 +444,21 @@ describe("KozmosPOIResultList draws each state as React's does", () => {
         hideLabel: "Weniger",
       }),
     ).toContain('"Weniger"');
+  });
+
+  it("gives an open group's header the entry's name and count (decision 293)", async () => {
+    const open = (words: Props = {}) =>
+      drawn({
+        items: grouped.map((entry) =>
+          "items" in entry
+            ? { ...entry, defaultExpanded: true, ...words }
+            : entry,
+        ),
+      });
+    expect(await open()).toContain("kozmos-poi-result-group-header");
+    const html = await open({ name: "Phone Pods", resultCountLabel: "3 pods" });
+    expect(html).toContain('"Phone Pods"');
+    expect(html).toContain('"3 pods"');
   });
 
   it("holds a notice in its own region, above the results, and none when it is not given", async () => {
@@ -879,6 +934,21 @@ describe("KozmosPOIResultList does what React's POIResultList does", () => {
     ]);
     // The card's bottom (580) to the view's (300), and 12px of the next.
     expect(react).toEqual([[], [by(292)], [by(292), by(-92)]]);
+    expect(vue).toEqual(react);
+  });
+
+  it("brings a member of an open group in below the group's header (decision 293)", async () => {
+    layOut({ "s-2": 120 });
+    const tall = vi
+      .spyOn(HTMLElement.prototype, "offsetHeight", "get")
+      .mockReturnValue(48);
+    restore.push(() => tall.mockRestore());
+    const { react, vue } = await scrolls(
+      { items: [{ ...starbucks, defaultExpanded: true }] },
+      [{ selectedPoiId: "s-2" }],
+    );
+    // In the view (100 to 300) it is under the header's 48.
+    expect(react).toEqual([[], [by(-40)]]);
     expect(vue).toEqual(react);
   });
 

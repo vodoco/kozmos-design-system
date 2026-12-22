@@ -29,11 +29,62 @@ Nothing here is specific to a brand. A group is a representative and a
 remainder, which is as true of "other floors" or "similar places". Pass one
 straight to `POIResultList` alongside ordinary rows.
 
+## An open group's header
+
+Open, the group has a header above its members: its name, its count and Hide. It
+is the group's own first row, before its members to a screen reader and the Tab
+key, and it stays at the top of whatever scrolls for as long as the group is in
+view, so a group of 250 is folded from anywhere in it. With two groups open, the
+one in view has its header at the top, and the next group's pushes it out. A
+closed group has no header, and neither has one with nothing to fold.
+
+- **`name`** is the group's name there. Left out, it is the first member's name,
+  in that name's language.
+- **`resultCountLabel`** is the count, in the visitor's words: "250 results".
+  Left out, it is the number of members, every one, not only the hidden ones.
+- `hideLabel` is the word on both Hides, the header's and the one at the group's
+  end. A screen reader hears which group the header's folds: "Hide Starbucks".
+- `label` still names the group for assistive technology, and is not drawn.
+
+Hide, in either place, folds the group, brings the list back to it with the
+groups below it in view, and puts focus on its Show more. It scrolls what the
+list scrolls and nothing further out, and jumps when motion is reduced. When the
+product holds `expanded`, that waits for the prop to change, and nothing moves if
+it does not.
+
+The header sticks to the top of the scroller, inside its padding. When a product
+pins something of its own there, a search field, say how tall it is with
+`--kozmos-poi-result-group-header-top`, on the scroller or anything in it: 0 by
+default, and counted from inside the padding too. A `z-index` of 1 keeps the
+product's own over the groups.
+
+```tsx
+<div
+  style={
+    {
+      overflowY: "auto",
+      "--kozmos-poi-result-group-header-top": "3.5rem",
+    } as React.CSSProperties
+  }
+>
+  <div style={{ position: "sticky", top: 0, zIndex: 1, height: "3.5rem" }}>
+    <SearchBar {...search} />
+  </div>
+  <POIResultList {...results} />
+</div>
+```
+
+The group clips its own corners with `overflow: clip`. A box between the group
+and the scroller that hides its overflow, or scrolls, is what the header sticks to
+instead: clip there too.
+
+## Numbered members
+
 In a numbered list (`POIResultList`'s `numbered`, or the group's own), each
 member shows its `resultIndex` in the same corner tab as a standalone card.
-Featured and Alternative labels keep their number. Only the first row shares the
-container's top-start rounding; interior rows are square while every tab retains its
-rounded bottom-end. Selected and hovered rows use the same tokens as standalone cards.
+Featured and Alternative labels keep their number. Folded, the first row shares the
+container's top-start rounding; under a header, and in every interior row, that corner
+is square, while every tab retains its rounded bottom-end. Selected and hovered rows use the same tokens as standalone cards.
 See POIResultCard for migration from the optional `legacy` presentation.
 
 ## Native groups

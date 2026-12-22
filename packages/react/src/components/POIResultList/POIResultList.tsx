@@ -36,6 +36,10 @@ export interface POIResultListGroup {
   id: string;
   /** Names the group for assistive technology, e.g. "Starbucks, 9 results". */
   label?: string;
+  /** Its name, drawn in the header it shows while open: the first member's unless given. */
+  name?: string;
+  /** Its count, drawn after the name, in the visitor's language: the number of members unless given. */
+  resultCountLabel?: string;
   /** Members, representative first. The list does not reorder them. */
   items: readonly POIResultListItem[];
   /** How many show while collapsed. */
@@ -54,8 +58,9 @@ export type POIResultListEntry = POIResultListItem | POIResultListGroup;
 const isGroup = (entry: POIResultListEntry): entry is POIResultListGroup =>
   isPOIResultListGroup(entry);
 
-// What scrolls a result into view, and how, is recipes/poi-result-list.ts,
-// shared with @kozmos-ds/vue's POIResultList.
+// What to bring into view is recipes/poi-result-list.ts, and how it scrolls
+// recipes/poi-result-scroll.ts, both shared with @kozmos-ds/vue's
+// POIResultList.
 
 export interface POIResultListProps extends Omit<
   React.HTMLAttributes<HTMLElement>,
@@ -324,6 +329,7 @@ const POIResultList = React.forwardRef<HTMLElement, POIResultListProps>(
                           result: select(item),
                         }))}
                         label={entry.label}
+                        name={entry.name}
                         numbered={numbered}
                         presentationStyle={presentationStyle}
                         onAction={onAction}
@@ -335,6 +341,7 @@ const POIResultList = React.forwardRef<HTMLElement, POIResultListProps>(
                         }
                         onOpen={onOpen}
                         onSelect={onSelect}
+                        resultCountLabel={entry.resultCountLabel}
                         showMoreLabel={showMoreLabel}
                         travelTimeBandLabels={travelTimeBandLabels}
                       />

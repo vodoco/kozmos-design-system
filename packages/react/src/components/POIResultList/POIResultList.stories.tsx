@@ -2,6 +2,7 @@ import * as React from "react";
 import type { Meta, StoryObj } from "@storybook/react";
 import { fn } from "@storybook/test";
 import type { POIPresentation } from "@kozmos-ds/product-contracts";
+import { AdaptiveMapShell } from "../AdaptiveMapShell";
 import { Button } from "../Button";
 import { ThemeProvider } from "../ThemeProvider";
 import {
@@ -233,4 +234,105 @@ export const SelectionComesIntoView: Story = {
       </div>
     );
   },
+};
+
+/** Rooms of one name, as a search for "phone" finds them: one entry a name. */
+const rooms = (
+  name: string,
+  count: number,
+  // The number of the first one's pin; the rest follow it.
+  from: number,
+  open?: boolean,
+): POIResultListEntry => ({
+  id: name,
+  label: `${name}, ${count} results`,
+  defaultExpanded: open,
+  items: Array.from({ length: count }, (_, index) => ({
+    poi: {
+      id: `${name}-${index + 1}`,
+      name,
+      categoryLabel: "Phone booth",
+      floorId: "2",
+      floorLabel: "Level 2",
+      media: [],
+      actions: ["navigate" as const],
+    },
+    result: {
+      poiId: `${name}-${index + 1}`,
+      resultIndex: from + index,
+      selected: false,
+      featured: false,
+      floorId: "2",
+      actions: [{ action: "navigate" as const, label: "Go", primary: true }],
+    },
+  })),
+});
+
+/** The list in a box that scrolls, as a results panel does. */
+const inAPanel = (list: React.ReactElement) => (
+  <div
+    className="w-full max-w-[26rem] rounded-container bg-muted p-3"
+    style={{ height: 480, overflowY: "auto" }}
+  >
+    {list}
+  </div>
+);
+
+/**
+ * A search that finds the same few names hundreds of times. Open a group and
+ * scroll: its name, its count and Hide stay at the top of what scrolls, so a
+ * group of 250 is folded from anywhere in it, and Hide goes back to it
+ * (decision 293).
+ */
+export const LongGroups: Story = {
+  args: {
+    items: [
+      rooms("Phone Pod", 250, 1),
+      rooms("Phone Room", 238, 251),
+      rooms("Phone Room - Casual", 12, 489),
+    ],
+    numbered: true,
+    resultCountLabel: "500 results",
+  },
+  render: (args) => inAPanel(<POIResultList {...args} />),
+};
+
+/**
+ * Two groups open. The header at the top is the group's in view, here the
+ * second one's, and the next group's pushes it out.
+ */
+export const LongGroupsOpen: Story = {
+  args: {
+    items: [
+      rooms("Phone Pod", 8, 1, true),
+      rooms("Phone Room", 8, 9, true),
+      rooms("Phone Room - Casual", 12, 17),
+    ],
+    numbered: true,
+    resultCountLabel: "28 results",
+    selectedPoiId: "Phone Room-4",
+  },
+  render: (args) => inAPanel(<POIResultList {...args} />),
+};
+
+/**
+ * In `AdaptiveMapShell`'s sheet the header stays at the top of the sheet's
+ * content, and Hide scrolls that content and nothing around it.
+ */
+export const LongGroupsInTheSheet: Story = {
+  args: LongGroupsOpen.args,
+  parameters: { layout: "fullscreen" },
+  render: ({ className: _className, ...args }) => (
+    <AdaptiveMapShell
+      className="h-[42rem] max-w-[402px]"
+      map={<div className="h-full bg-muted" />}
+      panel={
+        <div className="px-4">
+          <POIResultList {...args} />
+        </div>
+      }
+      panelLabel="Results"
+      panelPresentation="bottom"
+    />
+  ),
 };

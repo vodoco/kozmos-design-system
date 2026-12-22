@@ -1,4 +1,4 @@
-import { motionReduced } from "./reduced-motion";
+import { revealWithin } from "./poi-result-scroll";
 
 /**
  * POIResultList's recipe: what tells a group from a result, the list's
@@ -42,96 +42,6 @@ export function poiResultListHolds(
         : entry.poi.id === selectedPoiId,
     )
   );
-}
-
-/** Room left beside a result brought into view: the gap between two results. */
-const REVEAL_MARGIN = 12;
-
-/**
- * What the list scrolls to bring a result into view: the nearest ancestor
- * that scrolls, or, when nothing around the list does, the page.
- *
- * A box that hides its overflow scrolls only when it says so with
- * `data-kozmos-scroller`. AdaptiveMapShell's sheet does: below its largest
- * detent it hides its overflow and every touch moves the sheet, so a finger
- * cannot scroll it, yet only script can bring a result into it. Any other box
- * that hides its overflow is clipping — a group's rounded corners — and a
- * pixel of rounding must not make it the one that moves.
- */
-function scrollerOf(
-  element: HTMLElement,
-): { node: HTMLElement; page: boolean } | null {
-  const document = element.ownerDocument;
-  const view = document.defaultView;
-  if (!view) return null;
-  for (
-    let node = element.parentElement;
-    node && node !== document.body && node !== document.documentElement;
-    node = node.parentElement
-  ) {
-    if (node.scrollHeight <= node.clientHeight) continue;
-    const { overflowY } = view.getComputedStyle(node);
-    if (
-      /^(auto|scroll|overlay)$/.test(overflowY) ||
-      (overflowY === "hidden" && node.hasAttribute("data-kozmos-scroller"))
-    )
-      return { node, page: false };
-  }
-  // A page that hides its overflow is an app frame, not a document to scroll.
-  const page = document.scrollingElement ?? document.documentElement;
-  if (
-    page instanceof view.HTMLElement &&
-    page.scrollHeight > page.clientHeight &&
-    ![document.documentElement, document.body].some(
-      (node) =>
-        node && /^(hidden|clip)$/.test(view.getComputedStyle(node).overflowY),
-    )
-  )
-    return { node: page, page: true };
-  return null;
-}
-
-/**
- * Scroll `target` into its scroller's view by the least distance, and only
- * that scroller: `scrollIntoView` would also move every scrolling ancestor,
- * the sheet and the page included. A result taller than the view keeps its
- * top in view, where its name is.
- */
-function revealWithin(target: HTMLElement) {
-  const scroller = scrollerOf(target);
-  if (!scroller) return;
-  const view = target.ownerDocument.defaultView!;
-  let top = 0;
-  let bottom = scroller.node.clientHeight;
-  if (!scroller.page) {
-    const style = view.getComputedStyle(scroller.node);
-    const frame = scroller.node.getBoundingClientRect();
-    // The scroller's padding is not somewhere a result can be read: the
-    // sheet's bottom padding is the device's home indicator.
-    top =
-      frame.top + scroller.node.clientTop + (parseFloat(style.paddingTop) || 0);
-    bottom =
-      frame.top +
-      scroller.node.clientTop +
-      scroller.node.clientHeight -
-      (parseFloat(style.paddingBottom) || 0);
-  }
-  const box = target.getBoundingClientRect();
-  let distance = 0;
-  if (box.top < top) distance = box.top - top - REVEAL_MARGIN;
-  else if (box.bottom > bottom)
-    distance = Math.min(
-      box.bottom - bottom + REVEAL_MARGIN,
-      box.top - top - REVEAL_MARGIN,
-    );
-  if (Math.abs(distance) < 1) return;
-  const behavior: ScrollBehavior = motionReduced(target, view)
-    ? "auto"
-    : "smooth";
-  if (scroller.page) view.scrollBy({ top: distance, behavior });
-  else if (typeof scroller.node.scrollBy === "function")
-    scroller.node.scrollBy({ top: distance, behavior });
-  else scroller.node.scrollTop += distance;
 }
 
 /**

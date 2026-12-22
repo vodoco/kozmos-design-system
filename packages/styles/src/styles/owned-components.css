@@ -1755,8 +1755,60 @@
     > ul
     > li:not(:first-child)
     > [data-presentation-style="sdk"]
+    .kozmos-poi-result-tab,
+  .kozmos-poi-result-group-header
+    + ul
+    > li
+    > [data-presentation-style="sdk"]
     .kozmos-poi-result-tab {
     border-start-start-radius: 0;
+  }
+  /* An open group's header, its name, its count and Hide, stays at the top
+     of whatever scrolls while the group is in view, and the next group's
+     pushes it out (decision 293). It is in the flow: nothing listens to the
+     scroll. The box clips its corners with `clip`: `hidden` would make the
+     box the thing the header sticks to, and it would leave with the box.
+     `isolate` keeps the header's place over its own rows out of a product's
+     stacking: one pinned over the list needs no more than a z-index of 1.
+
+     A browser sticks it inside the scroller's padding, so the rows would show
+     above it there: ::before carries the header's fill up over them, and the
+     box clips it at the group's own top.
+
+     --kozmos-poi-result-group-header-top is how far down it sticks, counted
+     from inside that padding: 0 unless a product pins something of its own,
+     a search field, at the top of the same scroller. */
+  .kozmos-poi-result-group {
+    overflow: clip;
+    isolation: isolate;
+  }
+  .kozmos-poi-result-group > .kozmos-poi-result-group-header {
+    @apply sticky z-[1] flex flex-wrap items-center gap-x-2 border-0 border-b border-solid border-border bg-card py-0.5 pe-1 ps-4;
+    top: var(--kozmos-poi-result-group-header-top, 0px);
+  }
+  .kozmos-poi-result-group-header::before {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    bottom: 100%;
+    height: 100vh;
+    background-color: inherit;
+  }
+  /* The name takes two lines at most, so a long one never fills a phone: its
+     member's card and the button's name say it whole. Where enlarged words
+     leave it less than its basis, Hide goes to a line of its own. */
+  .kozmos-poi-result-group-title {
+    @apply flex min-w-0 flex-1 basis-16 items-baseline gap-1.5 text-sm;
+  }
+  .kozmos-poi-result-group-name {
+    @apply line-clamp-2 min-w-0 font-semibold text-foreground [overflow-wrap:anywhere];
+  }
+  .kozmos-poi-result-group-count {
+    @apply max-w-[50%] shrink-0 text-muted-foreground [overflow-wrap:anywhere];
+  }
+  .kozmos-poi-result-group-hide {
+    @apply ms-auto inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-control bg-transparent px-3 text-sm font-medium text-muted-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring;
+    cursor: pointer;
   }
   .kozmos-poi-result-card[data-presentation-style="sdk"][data-selected],
   .kozmos-poi-result-group[data-presentation-style="sdk"] > button {
@@ -2040,6 +2092,16 @@
     width: 100%;
     min-width: 0;
     gap: calc(var(--primitives-layout-spacing-100) * 1px);
+  }
+  /* The quiet buttons' hover: the hover fill under the foreground ink, as a
+     modal's close and a map control take it (decision 173), for a button that
+     draws no fill of its own. Under a fine pointer only: a finger leaves its
+     hover behind it. */
+  @media (hover: hover) and (pointer: fine) {
+    .kozmos-quiet-hover:enabled:hover {
+      background-color: var(--semantics-hover-fill);
+      color: var(--primitives-colors-foreground-0);
+    }
   }
   .kozmos-ai-search-ring {
     background: conic-gradient(

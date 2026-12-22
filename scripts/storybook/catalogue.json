@@ -988,7 +988,10 @@
         "Empty",
         "QuickAccessNumbered",
         "QuickAccessNumberedRightToLeft",
-        "SelectionComesIntoView"
+        "SelectionComesIntoView",
+        "LongGroups",
+        "LongGroupsOpen",
+        "LongGroupsInTheSheet"
       ]
     },
     {

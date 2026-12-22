@@ -292,6 +292,8 @@ export const KozmosPOIResultList = defineComponent({
                     result: select(item),
                   })),
                   label: entry.label,
+                  name: entry.name,
+                  resultCountLabel: entry.resultCountLabel,
                   "onUpdate:expanded": listensForGroupExpanded()
                     ? (open: boolean) =>
                         emit("groupExpandedChange", entry.id, open)

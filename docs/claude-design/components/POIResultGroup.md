@@ -83,6 +83,13 @@ dividers: nine bordered cards inside one bordered box reads as a mistake.
 The members are ordinary POIResultCards, so a grouped result opens the same
 details and offers the same actions as an ungrouped one.
 
+Open, it has a header above its members: its name, its count and Hide,
+which stays at the top of whatever scrolls for as long as the group is in
+view (decision 293), so a group of 250 is folded from anywhere in it. Hide,
+there or at the group's end, folds it, goes back to it and puts focus on
+its Show more. `--kozmos-poi-result-group-header-top` says how far down the
+header sticks, for a product that pins something of its own there.
+
 Nothing here is specific to a brand. A group is a list with a representative
 and a remainder, which is as true of "other floors" or "similar places" as
 it is of Starbucks.
@@ -127,6 +134,16 @@ It forwards its ref to `HTMLElement`. Its props are `POIResultGroupProps`, which
 - `label`: `string`, optional.
 
   Names the group for assistive technology, e.g. "Starbucks, 9 results".
+
+- `name`: `string`, optional.
+
+  The group's name, drawn in the header an open group shows above its
+  members (decision 293). Left out, it is the first member's name.
+
+- `resultCountLabel`: `string`, optional.
+
+  How many results the group holds, drawn after its name in the header, in
+  the visitor's language. Left out, it is the number of members.
 
 - `featuredLabel`: `string`, optional.
 - `languageNotListedLabel`: `string`, optional.
