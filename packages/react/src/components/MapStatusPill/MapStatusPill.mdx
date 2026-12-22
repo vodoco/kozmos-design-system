@@ -272,6 +272,33 @@ export function PositioningStatus({ positioning }: { positioning?: Positioning }
   );
 }
   `}
+  vue={`
+<script setup lang="ts">
+import { computed } from "vue";
+import { KozmosMapOverlay, KozmosMapStatusPill } from "@kozmos-ds/vue";
+
+type Positioning = "calculating" | "established" | "noSignal";
+const props = defineProps<{ positioning?: Positioning }>();
+
+// The product's words, in the visitor's language, and its tone for each.
+const STATUS = {
+  calculating: { tone: "progress", words: "Calculating Precise Position" },
+  established: { tone: "success", words: "Established" },
+  noSignal: { tone: "danger", words: "No positioning signal" },
+} as const;
+const status = computed(() =>
+  props.positioning ? STATUS[props.positioning] : undefined,
+);
+</script>
+
+<template>
+  <!-- Drawn all the time, with no words while there is nothing to say, so
+       its first words are read as well as every change after them. -->
+  <KozmosMapOverlay position="bottom-center">
+    <KozmosMapStatusPill :tone="status?.tone">{{ status?.words }}</KozmosMapStatusPill>
+  </KozmosMapOverlay>
+</template>
+  `}
   swift={`
 import SwiftUI
 import Kozmos

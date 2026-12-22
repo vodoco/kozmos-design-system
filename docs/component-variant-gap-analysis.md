@@ -39,11 +39,11 @@ token was declined, so this is not a gap to close.
 | Components with variant gaps — iOS        | 9/74   |
 | Components with variant gaps — Android    | 10/74  |
 | Components with variant gaps — Figma      | 25/74  |
-| Components with variant gaps — Vue        | 9/74   |
+| Components with variant gaps — Vue        | 7/74   |
 | Components absent entirely — iOS          | 0/132  |
 | Components absent entirely — Android      | 0/132  |
 | Components absent entirely — Figma        | 4/132  |
-| Components absent entirely — Vue          | 17/132 |
+| Components absent entirely — Vue          | 15/132 |
 
 <!-- /generated:headline -->
 
@@ -99,7 +99,6 @@ Icon
   - figma: component/set absent
 LanguageSwitcher
   - figma missing axes -> dir (ltr, rtl)
-  - vue: component absent
 Link
   - ios missing axes -> variant (default, subtle)
   - android missing axes -> variant (default, subtle)
@@ -113,8 +112,6 @@ MapControlButton
   - figma missing axes -> emphasis (tinted, filled); labelPlacement (inline, stacked)
 MapControlsGroup
   - figma missing axes -> locationLabelPlacement (inline, stacked)
-MapStatusPill
-  - vue: component absent
 MapView
   - figma missing axes -> variant (framed, fill)
 Notice
@@ -230,9 +227,9 @@ None.
 
 FieldWrapper, Icon, NavigationAnnouncer, ThemeProvider.
 
-### Vue — 17 of 132
+### Vue — 15 of 132
 
-AICompanionPanel, AIInputBar, AIMessage, AIMessageList, AISearchButton, ArrivalPanel, CategoryField, ClientAppBanner, Itinerary, LanguageSwitcher, ManoeuvreCard, MapInfoPanel, MapStatusPill, POIResultGroup, RouteLocationField, RouteProgressRail, RouteSetupPanel.
+AICompanionPanel, AIInputBar, AIMessage, AIMessageList, AISearchButton, ArrivalPanel, CategoryField, ClientAppBanner, Itinerary, ManoeuvreCard, MapInfoPanel, POIResultGroup, RouteLocationField, RouteProgressRail, RouteSetupPanel.
 
 <!-- /generated:absent -->
 

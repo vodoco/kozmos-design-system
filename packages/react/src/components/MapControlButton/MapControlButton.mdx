@@ -140,6 +140,27 @@ export function LayersToggle({
   );
 }
   `}
+  vue={`
+<script setup lang="ts">
+import { KozmosIcon, KozmosMapControlButton } from "@kozmos-ds/vue";
+// A map toggle: grey while off, the theme's blue and navy while on. It rests
+// icon-only and says its new state for a moment when it changes.
+const showsLayers = defineModel<boolean>({ required: true });
+</script>
+
+<template>
+  <KozmosMapControlButton
+    label="Layers"
+    label-placement="stacked"
+    :pressed="showsLayers"
+    reveal-on-change
+    :state-label="showsLayers ? 'On' : 'Off'"
+    @click="showsLayers = !showsLayers"
+  >
+    <template #icon><KozmosIcon name="layers-three-01" /></template>
+  </KozmosMapControlButton>
+</template>
+  `}
   swift={`
 import SwiftUI
 import Kozmos
