@@ -232,12 +232,10 @@ TalkBack get an action of that name, since their own double tap is a single acti
 
 ## Long groups
 
-Open, a group has a header that stays at the top of whatever the list scrolls in:
-its name, its count and Hide, so a group of 250 is folded from anywhere in it, and
-Hide goes back to the group. An entry's `name` and `resultCountLabel` are what the
-header says; left out, they are the first member's name and the number of members.
-`POIResultGroup`'s page has the rest, with the property a product sets when it pins
-a search field at the top of the same scroller.
+Open, a group is as tall as what the list scrolls in, and its members scroll
+between its top and Hide, so a group of 250 is folded from anywhere in it. At
+its last member the scroll goes on to the list. `POIResultGroup`'s page has the
+rest.
 
 <Canvas of={Stories.LongGroups} />
 <Canvas of={Stories.LongGroupsOpen} />
@@ -265,8 +263,9 @@ Any other box that hides its overflow is clipping, and is left alone.
   a result that leaves the list and comes back is brought in again.
 - A selected card opens its action row as it animates, so the list brings it in
   again once the row is open.
-- A result inside a collapsed group brings in its group, and one in an open group
-  comes in below the group's header.
+- A result inside a collapsed group brings in its group. One in an open group
+  that scrolls comes into view in the group, and the group in the list.
+- What the box says a bar covers, with `scroll-padding`, is not in view.
 - With reduced motion the list jumps rather than glides.
 
 Pass `scrollSelectedIntoView={false}` if the product already scrolls the panel

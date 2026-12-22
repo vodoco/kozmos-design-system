@@ -1,17 +1,21 @@
 import { motionReduced } from "./reduced-motion";
+import { standardMotion } from "./standard-motion";
 
 /**
- * How the POI results scroll what they sit in, for every framework that
- * draws them: POIResultList bringing its selected result into view (row 70),
- * and POIResultGroup going back to itself once it is folded (decision 293).
- * Framework-free (`recipes.framework-free.test.ts`): it reads the page's
- * DOM, as both frameworks' parts do once they are drawn.
+ * How the POI results scroll, for every framework that draws them:
+ * POIResultList bringing its selected result into view (row 70), and
+ * POIResultGroup opening, scrolling inside itself and closing (decision
+ * 293). Framework-free (`recipes.framework-free.test.ts`): it reads the
+ * page's DOM, as both frameworks' parts do once they are drawn.
  */
 
-/** The group's box, by which a result in it finds the header it must clear. */
+/** The group's box, by which a result finds the group it is in. */
 export const POI_RESULT_GROUP_MARK = "kozmos-poi-result-group";
-/** An open group's header, which sticks to the top of what scrolls (owned CSS). */
-export const POI_RESULT_GROUP_HEADER_CLASS = "kozmos-poi-result-group-header";
+/**
+ * On the group's list while it scrolls inside itself: which scrollbar it
+ * draws (`scrollbarFor`), and by it that it scrolls (owned CSS).
+ */
+const SCROLLS = "data-kozmos-scrollbar";
 
 /** What scrolls: a box, or the page. */
 interface Scroller {
@@ -23,33 +27,48 @@ interface Scroller {
 const REVEAL_MARGIN = 12;
 
 /**
- * What the list scrolls to bring a result into view: the nearest ancestor
- * that scrolls, or, when nothing around the list does, the page.
+ * Whether a box is one that scrolls down, whatever it holds.
  *
- * A box that hides its overflow scrolls only when it says so with
+ * One that hides its overflow is only when it says so with
  * `data-kozmos-scroller`. AdaptiveMapShell's sheet does: below its largest
  * detent it hides its overflow and every touch moves the sheet, so a finger
  * cannot scroll it, yet only script can bring a result into it. Any other box
  * that hides its overflow is clipping — a group's rounded corners — and a
  * pixel of rounding must not make it the one that moves.
  */
+function canScroll(node: HTMLElement, view: Window) {
+  const { overflowY } = view.getComputedStyle(node);
+  return (
+    /^(auto|scroll|overlay)$/.test(overflowY) ||
+    (overflowY === "hidden" && node.hasAttribute("data-kozmos-scroller"))
+  );
+}
+
+/** The boxes around `element`, inwards out, short of the page. */
+function boxesAround(element: HTMLElement) {
+  const { body, documentElement } = element.ownerDocument;
+  const found: HTMLElement[] = [];
+  for (
+    let node = element.parentElement;
+    node && node !== body && node !== documentElement;
+    node = node.parentElement
+  )
+    found.push(node);
+  return found;
+}
+
+/**
+ * What scrolls around `element`: the nearest box that does, or, when nothing
+ * around it does, the page.
+ */
 function scrollerOf(element: HTMLElement): Scroller | null {
   const document = element.ownerDocument;
   const view = document.defaultView;
   if (!view) return null;
-  for (
-    let node = element.parentElement;
-    node && node !== document.body && node !== document.documentElement;
-    node = node.parentElement
-  ) {
-    if (node.scrollHeight <= node.clientHeight) continue;
-    const { overflowY } = view.getComputedStyle(node);
-    if (
-      /^(auto|scroll|overlay)$/.test(overflowY) ||
-      (overflowY === "hidden" && node.hasAttribute("data-kozmos-scroller"))
-    )
-      return { node, page: false };
-  }
+  const node = boxesAround(element).find(
+    (box) => box.scrollHeight > box.clientHeight && canScroll(box, view),
+  );
+  if (node) return { node, page: false };
   // A page that hides its overflow is an app frame, not a document to scroll.
   const page = document.scrollingElement ?? document.documentElement;
   if (
@@ -64,16 +83,32 @@ function scrollerOf(element: HTMLElement): Scroller | null {
   return null;
 }
 
-/** Where a result can be read in what scrolls, in the viewport's pixels. */
+/** A computed length: `auto`, and a share of the box, are none. */
+const px = (value: string) =>
+  /^[\d.]+px$/.test(value) ? parseFloat(value) : 0;
+
+/**
+ * Where a result can be read in what scrolls, in the viewport's pixels.
+ *
+ * Not in the scroller's padding: the sheet's bottom padding is the device's
+ * home indicator. Nor in its `scroll-padding`, which is how a product says
+ * that a bar of its own covers an edge. Both are counted from that edge, as
+ * a browser's own `scrollIntoView` counts the second, so the deeper holds.
+ */
 function viewOf({ node, page }: Scroller) {
-  if (page) return { top: 0, bottom: node.clientHeight };
-  const style = getComputedStyle(node);
-  const top = node.getBoundingClientRect().top + node.clientTop;
-  // The scroller's padding is not somewhere a result can be read: the
-  // sheet's bottom padding is the device's home indicator.
+  // The page's own is the root's, whichever element scrolls it.
+  const style = getComputedStyle(
+    page ? node.ownerDocument.documentElement : node,
+  );
+  const top = page ? 0 : node.getBoundingClientRect().top + node.clientTop;
+  const inset = (edge: "Top" | "Bottom") =>
+    Math.max(
+      page ? 0 : px(style[`padding${edge}`]),
+      px(style[`scrollPadding${edge}`] ?? ""),
+    );
   return {
-    top: top + (parseFloat(style.paddingTop) || 0),
-    bottom: top + node.clientHeight - (parseFloat(style.paddingBottom) || 0),
+    top: top + inset("Top"),
+    bottom: top + node.clientHeight - inset("Bottom"),
   };
 }
 
@@ -82,150 +117,411 @@ function scrollBy(
   { node, page }: Scroller,
   target: HTMLElement,
   distance: number,
-  behavior?: ScrollBehavior,
 ) {
   if (Math.abs(distance) < 1) return;
   const view = target.ownerDocument.defaultView!;
-  behavior ??= motionReduced(target, view) ? "auto" : "smooth";
+  const behavior: ScrollBehavior = motionReduced(target, view)
+    ? "auto"
+    : "smooth";
   if (page) view.scrollBy({ top: distance, behavior });
   else if (typeof node.scrollBy === "function")
     node.scrollBy({ top: distance, behavior });
   else node.scrollTop += distance;
 }
 
-/** The header of the open group `element` is, or is in: null when it has none. */
-const headerOf = (element: Element) =>
-  element
-    .closest(`.${POI_RESULT_GROUP_MARK}`)
-    ?.querySelector<HTMLElement>(
-      `:scope > .${POI_RESULT_GROUP_HEADER_CLASS}`,
-    ) ?? null;
-
-/** How far below the top of what scrolls the header sticks: 0 by default. */
-const headerTop = (header: HTMLElement | null) =>
-  (header && parseFloat(getComputedStyle(header).top)) || 0;
-
 /**
- * The least distance that brings `target` into view, `room` kept clear at
- * its top. A target taller than the view keeps its top in view, where its
- * name is.
+ * The least distance that brings `target` into view, with `margin` beside
+ * it. A target taller than the view keeps its top in view, where its name is.
  */
-function distanceTo(scroller: Scroller, target: HTMLElement, room: number) {
+function distanceTo(scroller: Scroller, target: HTMLElement, margin: number) {
   const view = viewOf(scroller);
-  const top = view.top + room;
   const box = target.getBoundingClientRect();
-  const toTop = box.top - top - REVEAL_MARGIN;
-  if (box.top < top) return toTop;
+  const toTop = box.top - view.top - margin;
+  if (box.top < view.top) return toTop;
   return box.bottom > view.bottom
-    ? Math.min(box.bottom - view.bottom + REVEAL_MARGIN, toTop)
+    ? Math.min(box.bottom - view.bottom + margin, toTop)
     : 0;
 }
 
+/** Puts what scrolls at `top`, at once, whatever its own scroll-behavior. */
+function place({ node }: Scroller, top: number) {
+  if (typeof node.scrollTo === "function")
+    node.scrollTo({ top, behavior: "instant" });
+  else node.scrollTop = top;
+}
+
+/** A drawn group, as what brings a result into view reads it. */
+interface DrawnGroup {
+  list: HTMLElement;
+  /** Whether it is open, as it was last sized. */
+  open: boolean;
+  /** What its list scrolls in, whether or not it now has to. */
+  scroller: Scroller | null;
+  /** On its way from open to closed, or back. */
+  moving: boolean;
+  /** Waits for the group to be sized and still. */
+  still?: () => void;
+}
+const groups = new WeakMap<Element, DrawnGroup>();
+
 /**
- * Scroll `target` into its scroller's view by the least distance, and only
- * that scroller: `scrollIntoView` would also move every scrolling ancestor,
- * the sheet and the page included. A member of an open group is brought in
- * below the group's header, which sticks over the top of the view (decision
- * 293).
+ * Scroll `target` into view by the least distance: in what its list scrolls
+ * in, and only that. `scrollIntoView` would also move every scrolling
+ * ancestor, the sheet and the page included. A member of a group that
+ * scrolls inside itself comes into view in the group, and the group in the
+ * list; while its group opens or closes, that waits for it to be done.
  */
-export function revealWithin(target: HTMLElement, behavior?: ScrollBehavior) {
+export function revealWithin(target: HTMLElement) {
+  const box = target.closest<HTMLElement>(`.${POI_RESULT_GROUP_MARK}`);
+  const group = box && groups.get(box);
+  if (group && (group.moving || group.open !== "expanded" in box.dataset)) {
+    group.still = () => revealWithin(target.isConnected ? target : box);
+    return;
+  }
+  if (group?.list.hasAttribute(SCROLLS) && group.list.contains(target)) {
+    const own = { node: group.list, page: false };
+    scrollBy(own, target, distanceTo(own, target, REVEAL_MARGIN));
+    if (group.scroller)
+      scrollBy(group.scroller, box!, distanceTo(group.scroller, box!, 0));
+    return;
+  }
   const scroller = scrollerOf(target);
-  if (!scroller) return;
-  const header = headerOf(target);
-  scrollBy(
-    scroller,
-    target,
-    distanceTo(
-      scroller,
-      target,
-      header ? headerTop(header) + header.offsetHeight : 0,
-    ),
-    behavior,
-  );
+  if (scroller)
+    scrollBy(scroller, target, distanceTo(scroller, target, REVEAL_MARGIN));
+}
+
+/** A group as it has just been drawn. */
+export interface POIResultGroupDrawing {
+  open: boolean;
+  /** Whether it has members to fold away. */
+  foldable: boolean;
+  /** How many of its members it shows closed. */
+  rows: number;
+  /** Whether any of its members takes focus: one that is unavailable does not. */
+  reachable: boolean;
+  /** The scrollbar it draws while it scrolls inside itself. */
+  scrollbar: "hidden" | "thin";
+  /** It has closed: the members it folds away are no longer to be drawn. */
+  folded: () => void;
 }
 
 /**
- * Focus reached `target`, in an open group, by the keyboard: bring it out
- * from under the group's header (WCAG 2.4.11). To the browser a control
- * there is in view already, so it scrolls nothing, `scroll-margin` or not.
- * At once, as a browser's own scroll to focus is. Not for a press, which
- * would lose the control it is on.
- */
-export function clearPOIResultGroupHeader(target: EventTarget | null) {
-  const control = target as HTMLElement;
-  const header = headerOf(control);
-  if (header && !header.contains(control) && control.matches(":focus-visible"))
-    revealWithin(control, "instant");
-}
-
-/** What a press on Hide leaves to do. */
-export interface POIResultGroupReturn {
-  /** The group has folded: go back to it, with focus on its Show more. */
-  go: () => void;
-  /** It has not, and the reader has moved on. */
-  drop: () => void;
-}
-
-/**
- * Hide was pressed, in either place (decision 293). Read before the group
- * folds: what scrolls, since a list folded short enough no longer scrolls and
- * the page behind it must not move for it; and whether the group's start was
- * scrolled past, since a browser that anchors its scroll holds the control
- * where it was, with the groups below out of view.
+ * How a group opens, scrolls inside itself and closes (decision 293).
  *
- * `go`, once the group has folded, puts focus on the control that shows the
- * members again, and the group back at the top of what scrolls when its
- * start had been scrolled past; else it moves only as far as brings the
- * group into view. A product that holds the group open may answer late, or
- * never: the next key or press is the reader moving on, and drops it.
+ * Open, it is at most as tall as what its list scrolls in shows, inside that
+ * box's padding, so its members scroll between its top and its Hide; at
+ * their end the scroll carries on to the list. A group that needs less takes
+ * less. Where one whole member and Hide do not fit together (enlarged words,
+ * a phone on its side), it is as tall as it needs and the list alone scrolls.
+ *
+ * It opens and closes on the standard motion, its height and the list's move
+ * to it as one: a browser's own smooth scroll has a curve of its own. Only a
+ * change of `open` moves it. Its first drawing and a change of the room it
+ * has are at once.
+ *
+ * Given its list, in the page. Call `draw` with every drawing that changes
+ * one of its values, and `leave` when the group leaves the page.
  */
-export function returnToPOIResultGroup({
-  currentTarget,
-  detail,
-}: {
-  currentTarget: EventTarget | null;
-  detail: number;
-}): POIResultGroupReturn {
-  const group = (currentTarget as HTMLElement).closest<HTMLElement>(
-    `.${POI_RESULT_GROUP_MARK}`,
-  )!;
-  const { ownerDocument } = group;
-  const scroller = scrollerOf(group);
-  const room = headerTop(headerOf(group));
-  const past =
-    !!scroller &&
-    group.getBoundingClientRect().top < viewOf(scroller).top + room - 1;
-  let waiting = true;
-  const drop = () => {
-    waiting = false;
-    ownerDocument.removeEventListener("pointerdown", drop, true);
-    ownerDocument.removeEventListener("keydown", drop, true);
+export function poiResultGroupScroll(list: HTMLElement) {
+  const box = list.parentElement!;
+  const view = box.ownerDocument.defaultView!;
+  const group: DrawnGroup = {
+    list,
+    open: false,
+    scroller: null,
+    moving: false,
   };
-  ownerDocument.addEventListener("pointerdown", drop, true);
-  ownerDocument.addEventListener("keydown", drop, true);
-  return {
-    drop,
-    go() {
-      if (!waiting) return;
-      drop();
-      group.querySelector<HTMLElement>(":scope > button")?.focus({
-        preventScroll: true,
-        // Ringed after a key and not after a press, as the press itself
-        // would: WebKit does not focus a button that is pressed, so on its
-        // own it takes this for a script's focus, and rings it.
-        focusVisible: !detail,
-      } as FocusOptions);
+  groups.set(box, group);
+  let drawn: POIResultGroupDrawing | undefined;
+  let halt = () => {};
+
+  const control = () => list.nextElementSibling as HTMLElement | null;
+  const heightOf = (element: Element) => element.getBoundingClientRect().height;
+  const roomIn = (scroller: Scroller) => {
+    const { top, bottom } = viewOf(scroller);
+    return bottom - top;
+  };
+  /** As tall as it needs, and not scrolling. */
+  const whole = () => {
+    list.style.height = list.style.maxHeight = list.style.overflow = "";
+    list.removeAttribute(SCROLLS);
+  };
+  /** The height of its list closed: its first rows, whatever else is drawn. */
+  const closedHeight = () => {
+    const last = list.children[Math.min(drawn!.rows, list.children.length) - 1];
+    return last
+      ? last.getBoundingClientRect().bottom -
+          list.getBoundingClientRect().top +
+          list.scrollTop
+      : 0;
+  };
+
+  /**
+   * Finds what the list scrolls in, and the room it has. With the group
+   * drawn taller than any view, a box that grows with it is told from one
+   * that only has room to spare: the page around that one is not to move.
+   */
+  const measure = () => {
+    list.style.height = "99999px";
+    group.scroller = scrollerOf(box);
+    const room = group.scroller ? roomIn(group.scroller) : 0;
+    list.style.height = "";
+    return room;
+  };
+
+  /**
+   * A list that scrolls is a Tab stop of its own in Firefox, with no name
+   * and nothing drawn. Its members' controls scroll it, so it is none, as a
+   * Tree's is not. Where none of them takes focus it is one, everywhere,
+   * named as the group is, or a keyboard could not read past the first few.
+   */
+  const stop = (scrolls: boolean) => {
+    const alone = scrolls && !drawn!.reachable;
+    if (scrolls) list.tabIndex = alone ? 0 : -1;
+    else list.removeAttribute("tabindex");
+    const name = alone && box.getAttribute("aria-label");
+    if (name) list.setAttribute("aria-label", name);
+    else list.removeAttribute("aria-label");
+  };
+
+  /** Sizes an open group to the room there is. */
+  const fit = () => {
+    const at = list.scrollTop;
+    whole();
+    const room = Math.floor(measure() - (box.offsetHeight - list.offsetHeight));
+    const tallest = Array.from(list.children).reduce(
+      (most, row) => Math.max(most, (row as HTMLElement).offsetHeight),
+      0,
+    );
+    const scrolls =
+      drawn!.foldable && tallest <= room && list.offsetHeight > room;
+    if (scrolls) {
+      list.style.maxHeight = `${room}px`;
+      list.setAttribute(SCROLLS, drawn!.scrollbar);
+      list.scrollTop = at;
+    }
+    stop(scrolls);
+  };
+
+  // What an open group is sized by: what its list scrolls in, the window, its
+  // own Hide, and its width, as words that wrap need more height.
+  const sizes = () =>
+    [
+      view.document.documentElement.clientHeight,
+      view.document.documentElement.clientWidth,
+      control()?.offsetHeight,
+      box.offsetWidth,
+      group.scroller && roomIn(group.scroller),
+    ].join();
+  let seen = "";
+  let observer: ResizeObserver | null = null;
+  const resized = () => {
+    // On its way, what is as tall as its content changes with it, as a sheet
+    // fitted to it does. Its end sizes it to what there is then.
+    if (group.moving || sizes() === seen) return;
+    const { scroller } = group;
+    fit();
+    // A width can change which box scrolls.
+    if (group.scroller?.node !== scroller?.node) watch();
+    seen = sizes();
+  };
+  /** Follows the size of what it is in: called once that is known. */
+  const watch = () => {
+    unwatch();
+    if (typeof ResizeObserver !== "undefined") {
+      observer = new ResizeObserver(resized);
+      // The page's own box is as tall as all it holds: the window says.
+      if (group.scroller && !group.scroller.page)
+        observer.observe(group.scroller.node);
+      const hide = control();
+      if (hide) observer.observe(hide);
+    }
+    view.addEventListener("resize", resized);
+  };
+  const unwatch = () => {
+    observer?.disconnect();
+    view.removeEventListener("resize", resized);
+  };
+
+  const settled = () => {
+    const { still } = group;
+    group.still = undefined;
+    still?.();
+  };
+  /**
+   * Opens or closes it: from what is drawn now, to what `to` draws. Both ends
+   * are measured first, then walked between, so wherever the list cannot
+   * scroll as far as asked, it moves only as far as it will.
+   */
+  const turn = (from: number, scroller: Scroller | null, to: () => void) => {
+    // A browser that anchors its scroll would move the list against this.
+    const anchor = scroller?.node.style.overflowAnchor ?? "";
+    if (scroller) scroller.node.style.overflowAnchor = "none";
+    const start = scroller?.node.scrollTop ?? 0;
+    to();
+    const height = heightOf(list);
+    const end = scroller?.node.scrollTop ?? 0;
+    const { open } = group;
+    const scrolls = list.hasAttribute(SCROLLS);
+    let left = start;
+    let mine = true;
+    let frame = 0;
+    // A wheel's first tick may move nothing, and the next write would undo it.
+    const wheel = (event: Event) => {
+      if (!list.contains(event.target as Node)) mine = false;
+    };
+    scroller?.node.addEventListener("wheel", wheel, { passive: true });
+    halt = () => {
+      view.cancelAnimationFrame(frame);
+      scroller?.node.removeEventListener("wheel", wheel);
+      if (scroller) scroller.node.style.overflowAnchor = anchor;
+      group.moving = false;
+      halt = () => {};
+    };
+    /** The end: its last height, and what follows. */
+    const land = () => {
+      const { node } = scroller ?? {};
+      mine &&= !node || node.scrollTop === left;
+      halt();
+      if (open) {
+        fit();
+        seen = sizes();
+      } else list.style.height = `${height}px`;
+      if (scroller && mine) place(scroller, end);
+      // Closed, it is settled by the drawing without its members.
+      if (open) settled();
+      else drawn!.folded();
+    };
+    const motion = standardMotion(box, view);
+    if (!motion || (Math.abs(height - from) < 1 && Math.abs(end - start) < 1)) {
+      left = end;
+      land();
+      return;
+    }
+    group.moving = true;
+    list.style.height = `${from}px`;
+    list.style.maxHeight = "none";
+    if (!scrolls) list.style.overflow = "hidden";
+    if (scroller) {
+      place(scroller, start);
+      left = scroller.node.scrollTop;
+    }
+    let began: number | undefined;
+    const step = (now: number) => {
+      began ??= now;
+      const progress = Math.min(1, (now - began) / motion.ms);
+      if (progress === 1) {
+        land();
+        return;
+      }
+      const e = motion.ease(progress);
+      // The product, or the reader, has moved the list: it is theirs, and
+      // only the height goes on.
+      if (scroller && scroller.node.scrollTop !== left) mine = false;
+      list.style.height = `${from + (height - from) * e}px`;
+      if (scroller && mine) {
+        place(scroller, start + (end - start) * e);
+        left = scroller.node.scrollTop;
+      }
+      frame = view.requestAnimationFrame(step);
+    };
+    frame = view.requestAnimationFrame(step);
+  };
+
+  /** The list's scroll that brings the group's top to the top of its view. */
+  const toTop = (scroller: Scroller) =>
+    scroller.node.scrollTop +
+    box.getBoundingClientRect().top -
+    viewOf(scroller).top;
+
+  const open = () => {
+    const midway = group.moving;
+    const from = midway ? heightOf(list) : closedHeight();
+    if (!midway) measure();
+    const { scroller } = group;
+    halt();
+    watch();
+    turn(from, scroller, () => {
+      fit();
+      // All of it is in view at the top; one the room cannot hold stays put.
+      if (scroller && box.offsetHeight <= roomIn(scroller) + 1)
+        place(scroller, toTop(scroller));
+    });
+  };
+
+  const close = () => {
+    const from = heightOf(list);
+    const { scroller } = group;
+    halt();
+    unwatch();
+    // Read first: a browser that anchors its scroll would hold Hide where it
+    // was, and the groups below out of view.
+    const past =
+      !!scroller && box.getBoundingClientRect().top < viewOf(scroller).top + 1;
+    turn(from, scroller, () => {
+      whole();
+      stop(false);
+      list.style.overflow = "hidden";
+      list.style.height = `${closedHeight()}px`;
+      list.scrollTop = 0;
       if (!scroller) return;
-      scrollBy(
+      place(
         scroller,
-        group,
         past
-          ? group.getBoundingClientRect().top -
-              viewOf(scroller).top -
-              room -
-              REVEAL_MARGIN
-          : distanceTo(scroller, group, room),
+          ? toTop(scroller)
+          : scroller.node.scrollTop + distanceTo(scroller, box, 0),
       );
+    });
+  };
+
+  return {
+    draw(next: POIResultGroupDrawing) {
+      const turned = !!drawn && drawn.open !== next.open && next.foldable;
+      drawn = next;
+      group.open = next.open;
+      if (turned) {
+        if (next.open) open();
+        else close();
+        return;
+      }
+      // Its own end sizes one on its way.
+      if (group.moving) return;
+      if (next.open) {
+        fit();
+        watch();
+        seen = sizes();
+      } else {
+        unwatch();
+        whole();
+        stop(false);
+        // Closed with nothing to fold, it has still closed.
+        next.folded();
+      }
+      settled();
+    },
+    leave() {
+      halt();
+      unwatch();
+      groups.delete(box);
     },
   };
+}
+
+/**
+ * Escape, from a member of an open group: focus goes to its Hide, which a
+ * group of 250 keeps in view and Tab alone reaches past every member. It
+ * says so (`aria-keyshortcuts`) and folds nothing, so Enter does.
+ */
+export function leavePOIResultGroup(event: {
+  key: string;
+  defaultPrevented: boolean;
+  currentTarget: EventTarget | null;
+  preventDefault: () => void;
+}) {
+  if (event.key !== "Escape" || event.defaultPrevented) return;
+  const control = (event.currentTarget as Element)
+    .nextElementSibling as HTMLElement | null;
+  if (!control) return;
+  event.preventDefault();
+  control.focus();
 }

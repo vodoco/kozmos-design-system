@@ -6125,17 +6125,18 @@ const INTERACTIONS = {
   },
 
   /**
-   * An open POIResultGroup's header (decision 293), in a list that scrolls:
-   * with the group scrolled half past, its name, its count and Hide are at
-   * the top of the scroller, and Hide, 44 square or more, is there to be
-   * pressed. A press on it, and Enter on it, each fold the group, bring the
-   * list back to it, put focus on its Show more, and never move the page.
+   * A long POIResultGroup in a list that scrolls (decision 293). Opened, by a
+   * press and by Enter, it is as tall as the list shows: its top at the top,
+   * and Hide, the control Show was, at its foot, 44 tall or more, drawing its
+   * hover, with nothing over it. Its members scroll and neither it nor the
+   * list does; Escape goes from a member to Hide and folds nothing; and Hide
+   * leaves the group in view with focus on Show. The page never moves. With
+   * motion it eases both ways, its members drawn until it has closed.
    */
-  async "poi-result-group-hide"(page) {
+  async "poi-result-group-open"(page) {
     const group = controls(page, "section.kozmos-poi-result-group").first();
-    const more = group.locator(":scope > button[aria-expanded]");
-    const header = group.locator(":scope > .kozmos-poi-result-group-header");
-    const hide = header.locator("button");
+    const toggle = group.locator(":scope > button[aria-expanded]");
+    const list = group.locator(":scope > ul");
     const pageAt = () => page.evaluate(() => [scrollX, scrollY]);
     const before = await pageAt();
     const at = () =>
@@ -6143,64 +6144,53 @@ const INTERACTIONS = {
         let box = el.parentElement;
         while (!/auto|scroll/.test(getComputedStyle(box).overflowY))
           box = box.parentElement;
-        const top =
-          box.getBoundingClientRect().top +
-          parseFloat(getComputedStyle(box).paddingTop);
+        const { paddingTop, paddingBottom } = getComputedStyle(box);
+        const top = box.getBoundingClientRect().top + parseFloat(paddingTop);
         const own = el.getBoundingClientRect();
+        const [ul, button] = el.children;
         return {
-          header:
-            (el
-              .querySelector(".kozmos-poi-result-group-header")
-              ?.getBoundingClientRect().top ?? NaN) - top,
           top: own.top - top,
           foot: own.bottom - top,
-          height: box.clientHeight,
+          hide: button.getBoundingClientRect().bottom - top,
+          height:
+            box.clientHeight -
+            parseFloat(paddingTop) -
+            parseFloat(paddingBottom),
+          scrolled: box.scrollTop,
+          rows: ul.children.length,
+          inner: ul.scrollTop,
         };
       });
+    const onToggle = () =>
+      toggle.evaluate((el) => el === document.activeElement);
+    const key = async (name) => {
+      await toggle.focus();
+      await page.keyboard.press(name);
+    };
     const did = [];
     for (const how of ["a press", "Enter"]) {
-      if ((await more.getAttribute("aria-expanded")) !== "true") {
-        await press(more);
+      if ((await toggle.getAttribute("aria-expanded")) === "true") {
+        await press(toggle);
         await settle(page);
       }
-      const rows = await group.locator("ul > li").count();
-      const name = await group
-        .locator(".kozmos-poi-result-group-name")
-        .textContent();
-      assert.equal(
-        await group
-          .getByRole("button", { name: `Hide ${name}`, exact: true })
-          .count(),
-        1,
-        `the header's Hide says which group it folds ("Hide ${name}")`,
-      );
-      await group.evaluate((el) => {
-        let box = el.parentElement;
-        while (!/auto|scroll/.test(getComputedStyle(box).overflowY))
-          box = box.parentElement;
-        box.scrollTop +=
-          el.getBoundingClientRect().top -
-          box.getBoundingClientRect().top +
-          el.clientHeight / 2;
-      });
-      await away(page);
+      if (how === "Enter") await key(how);
+      else await press(toggle);
       await settle(page);
-      const past = await at();
+      const open = await at();
       assert(
-        past.top < -200,
-        `the group's start is scrolled past (${past.top})`,
+        Math.abs(open.top) <= 1.5 && Math.abs(open.foot - open.height) <= 1.5,
+        `opened by ${how}, the group fills what its list shows (${open.top} to ${open.foot} of ${open.height})`,
       );
       assert(
-        Math.abs(past.header) <= 1,
-        `the header stays at the top of what scrolls (it is ${past.header} from it)`,
+        Math.abs(open.hide - open.foot) <= 2,
+        `Hide is at the group's foot (${open.hide} of ${open.foot})`,
       );
-      const size = await hide.boundingBox();
-      assert(
-        size.width >= 44 && size.height >= 44,
-        `the header's Hide is 44 square or more (${size.width} by ${size.height})`,
-      );
+      assert.equal((await toggle.textContent()).trim(), "Hide");
+      await away(page);
+      const size = await toggle.boundingBox();
+      assert(size.height >= 44, `Hide is 44 tall or more (${size.height})`);
       assert.equal(
-        await hide.evaluate((el) => {
+        await toggle.evaluate((el) => {
           const box = el.getBoundingClientRect();
           return el.contains(
             document.elementFromPoint(
@@ -6210,41 +6200,104 @@ const INTERACTIONS = {
           );
         }),
         true,
-        "nothing covers the header's Hide",
+        "nothing covers Hide",
       );
-      const rest = await lookOf(hide);
-      if (PHONE) skip("the header's Hide's hover", NO_HOVER);
+      await settle(page);
+      const rest = await lookOf(toggle);
+      if (PHONE) skip("the group's Hide's hover", NO_HOVER);
       else {
-        const middle = await middleOf(hide);
+        const middle = await middleOf(toggle);
         await pointAt(page, middle.x, middle.y);
         await settle(page);
-        assert(
-          !same(await lookOf(hide), rest),
-          "the header's Hide draws a hover",
-        );
+        assert(!same(await lookOf(toggle), rest), "Hide draws a hover");
       }
-      if (how === "Enter") {
-        await hide.focus();
-        await page.keyboard.press("Enter");
-      } else await press(hide);
+      await list.evaluate((el) => (el.scrollTop = 260));
       await settle(page);
-      assert.equal(
-        await more.evaluate((el) => el === document.activeElement),
-        true,
-        `focus is on the group's Show more after ${how} on Hide (it is on ${await focused(page)})`,
+      assert.deepEqual(
+        await at(),
+        { ...open, inner: 260 },
+        "its members scroll, and neither the group nor its list",
       );
-      assert.match((await more.textContent()).trim(), /^Show \d+ more$/);
-      assert.equal(await header.count(), 0, "a folded group has no header");
-      const back = await at();
+      await list.locator("button:enabled").nth(5).focus();
+      await page.keyboard.press("Escape");
+      await settle(page);
       assert(
-        back.top >= -1 && back.foot <= back.height,
-        `${how} on Hide brings the list back to the group (it is at ${back.top} to ${back.foot} of ${back.height})`,
+        await onToggle(),
+        `Escape goes from a member to Hide (focus is on ${await focused(page)})`,
+      );
+      assert.equal((await at()).rows, open.rows, "Escape folds nothing");
+      await page.keyboard.press("Enter");
+      await settle(page);
+      assert(
+        await onToggle(),
+        `focus stays on the control (it is on ${await focused(page)})`,
+      );
+      assert.match((await toggle.textContent()).trim(), /^Show \d+ more$/);
+      const shut = await at();
+      assert.equal(shut.rows, 1, "folded, it draws one member");
+      assert(
+        shut.top >= -1 && shut.foot <= shut.height + 1,
+        `folded, it is in view (${shut.top} to ${shut.foot} of ${shut.height})`,
       );
       assert.deepEqual(await pageAt(), before, "the page itself never scrolls");
-      did.push(`${rows} rows by ${how}`);
+      did.push(`${open.rows} rows by ${how}`);
+    }
+    // With motion, each way: heights strictly between the ends, one way, and
+    // the members there until the last of them.
+    const steps = [];
+    try {
+      await page.emulateMedia({ reducedMotion: "no-preference" });
+      for (const way of ["opening", "closing"]) {
+        await group.evaluate((el) => {
+          const drawn = [];
+          window.__groupDrawn = drawn;
+          const began = performance.now();
+          const read = () => {
+            drawn.push([
+              el.getBoundingClientRect().height,
+              el.children[0].children.length,
+            ]);
+            if (performance.now() - began < 900) requestAnimationFrame(read);
+            else window.__groupDrawn = { drawn };
+          };
+          requestAnimationFrame(read);
+        });
+        await key("Enter");
+        const drawn = await (
+          await page.waitForFunction(() => window.__groupDrawn.drawn)
+        ).jsonValue();
+        const [first, last] = [drawn[0][0], drawn.at(-1)[0]];
+        const between = drawn.filter(
+          ([height]) =>
+            height > Math.min(first, last) + 1 &&
+            height < Math.max(first, last) - 1,
+        );
+        assert(
+          between.length >= 2,
+          `${way}, its height eases (${between.length} steps from ${first} to ${last})`,
+        );
+        assert(
+          between.every(
+            ([height], index) =>
+              !index ||
+              Math.sign(height - between[index - 1][0]) !==
+                Math.sign(first - last),
+          ),
+          `${way}, its height goes one way`,
+        );
+        assert(
+          between.every(([, rows]) => rows > 1),
+          `${way}, its members are drawn on the way`,
+        );
+        assert.equal(drawn.at(-1)[1] > 1, way === "opening");
+        steps.push(`${way} in ${between.length} steps`);
+      }
+    } finally {
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.evaluate(() => delete window.__groupDrawn);
     }
     await away(page);
-    return `the header at the top half way down the group, and its Hide folds ${did.join(" and ")}, back at the group with focus on Show more`;
+    return `opened, ${did.join(" and ")} fill the list between its top and Hide; Escape goes to Hide, and Hide leaves it in view; ${steps.join(", ")}`;
   },
 
   /**

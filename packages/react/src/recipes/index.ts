@@ -123,6 +123,7 @@ export * from "./spinner";
 export * from "./spinner-arc";
 export * from "./sprite-icon";
 export * from "./stack";
+export * from "./standard-motion";
 export * from "./stepper";
 export * from "./surface";
 export * from "./switch";

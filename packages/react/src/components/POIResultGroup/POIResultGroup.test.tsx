@@ -1,6 +1,6 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import type { POIPresentation } from "@kozmos-ds/product-contracts";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { defaultPOIResultGroupShowMoreLabel } from "../../recipes/poi-result-group";
 import { POIResultGroup, type POIResultGroupItem } from "./POIResultGroup";
 
@@ -67,10 +67,79 @@ describe("POIResultGroup", () => {
     fireEvent.click(screen.getByRole("button", { name: /Show 8 more/ }));
     expect(screen.getAllByRole("article")).toHaveLength(9);
 
-    const hide = screen.getByRole("button", { name: "Hide" });
+    const hide = screen.getByRole("button", { name: /Hide/ });
     expect(hide).toHaveAttribute("aria-expanded", "true");
     fireEvent.click(hide);
     expect(screen.getAllByRole("article")).toHaveLength(1);
+  });
+
+  it("turns Show into Hide, the same control, so focus stays on it (decision 293)", () => {
+    render(<POIResultGroup items={nine} onSelect={vi.fn()} />);
+    const control = screen.getByRole("button", { name: /Show 8 more/ });
+    control.focus();
+    fireEvent.click(control);
+    expect(control).toHaveTextContent("Hide");
+    expect(control).toHaveFocus();
+    fireEvent.click(control);
+    expect(control).toHaveTextContent("Show 8 more");
+    expect(control).toHaveFocus();
+  });
+
+  it("folds what comes after it closed with nothing to fold (decision 293)", () => {
+    const group = (count: number, expanded: boolean) => (
+      <POIResultGroup
+        expanded={expanded}
+        items={nine.slice(0, count)}
+        onSelect={vi.fn()}
+      />
+    );
+    const { rerender } = render(group(1, true));
+    rerender(group(1, false));
+    rerender(group(9, false));
+    expect(screen.getAllByRole("article")).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "Show 8 more" })).toBeVisible();
+  });
+
+  it("goes from a member to Hide on Escape, and folds nothing (decision 293)", () => {
+    const heard = vi.fn();
+    render(
+      <div onKeyDown={(event) => heard(event.key, event.defaultPrevented)}>
+        <POIResultGroup items={nine} onSelect={vi.fn()} />
+      </div>,
+    );
+    const control = screen.getByRole("button", { name: /Show 8 more/ });
+    const member = (at: number) =>
+      screen.getAllByRole("article")[at].querySelector("button")!;
+
+    // Closed, Escape is the product's.
+    expect(control).not.toHaveAttribute("aria-keyshortcuts");
+    member(0).focus();
+    fireEvent.keyDown(member(0), { key: "Escape" });
+    expect(member(0)).toHaveFocus();
+    expect(heard).toHaveBeenLastCalledWith("Escape", false);
+
+    fireEvent.click(control);
+    expect(control).toHaveAttribute("aria-keyshortcuts", "Escape");
+    member(6).focus();
+    fireEvent.keyDown(member(6), { key: "ArrowDown" });
+    expect(member(6)).toHaveFocus();
+    fireEvent.keyDown(member(6), { key: "Escape" });
+    expect(control).toHaveFocus();
+    expect(heard).toHaveBeenLastCalledWith("Escape", true);
+    expect(screen.getAllByRole("article")).toHaveLength(9);
+
+    // On Hide it is the product's again.
+    fireEvent.keyDown(control, { key: "Escape" });
+    expect(heard).toHaveBeenLastCalledWith("Escape", false);
+  });
+
+  it("leaves an Escape that something inside a member has taken (decision 293)", () => {
+    render(<POIResultGroup items={nine} onSelect={vi.fn()} defaultExpanded />);
+    const member = screen.getAllByRole("article")[3].querySelector("button")!;
+    member.addEventListener("keydown", (event) => event.preventDefault());
+    member.focus();
+    fireEvent.keyDown(member, { key: "Escape" });
+    expect(member).toHaveFocus();
   });
 
   it("keeps each branch's summary in its own language, shown or unfolded (GAP-125)", () => {
@@ -192,263 +261,5 @@ describe("POIResultGroup", () => {
     fireEvent.click(screen.getByRole("button", { name: /Show 8 more/ }));
     expect(onExpandedChange).toHaveBeenCalledWith(true);
     expect(screen.getAllByRole("article")).toHaveLength(1);
-  });
-
-  describe("the header of an open group (decision 293)", () => {
-    const header = () =>
-      document.querySelector<HTMLElement>(".kozmos-poi-result-group-header");
-
-    it("says the group's name and how many it holds, and folds it", () => {
-      render(<POIResultGroup items={nine} label="Coffee" onSelect={vi.fn()} />);
-      expect(header()).toBeNull();
-      fireEvent.click(screen.getByRole("button", { name: "Show 8 more" }));
-      // The members it holds, not the ones it hid.
-      expect(header()).toHaveTextContent(/^Starbucks9Hide$/);
-      // Before the members, so it is read and reached first.
-      expect(header()!.nextElementSibling).toBe(screen.getByRole("list"));
-      expect(screen.getByRole("region", { name: "Coffee" })).toBeVisible();
-
-      const hide = screen.getByRole("button", { name: "Hide Starbucks" });
-      expect(hide).toHaveAttribute("aria-expanded", "true");
-      expect(hide).toHaveAttribute(
-        "aria-controls",
-        screen.getByRole("list").id,
-      );
-      // The end's Hide stays, in its own words.
-      expect(screen.getByRole("button", { name: "Hide" })).toBeVisible();
-      fireEvent.click(hide);
-      expect(screen.getAllByRole("article")).toHaveLength(1);
-      expect(header()).toBeNull();
-    });
-
-    it("draws none for a group with nothing to fold", () => {
-      for (const items of [nine.slice(0, 1), nine.slice(0, 3)]) {
-        const { unmount } = render(
-          <POIResultGroup
-            collapsedCount={3}
-            defaultExpanded
-            items={items}
-            onSelect={vi.fn()}
-          />,
-        );
-        expect(header()).toBeNull();
-        unmount();
-      }
-    });
-
-    it("takes the product's words for the name, the count and Hide", () => {
-      const [first, ...rest] = nine;
-      const named = {
-        poi: first.poi,
-        result: { ...first.result, nameLanguage: "en-US" },
-      };
-      const { rerender } = render(
-        <POIResultGroup
-          defaultExpanded
-          items={[named, ...rest]}
-          onSelect={vi.fn()}
-        />,
-      );
-      // The first member's name is in its own language, as its card's is.
-      const name = () => header()!.querySelector("[id]")!;
-      expect(name()).toHaveTextContent("Starbucks");
-      expect(name()).toHaveAttribute("lang", "en-US");
-      rerender(
-        <POIResultGroup
-          defaultExpanded
-          hideLabel="Weniger"
-          items={[named, ...rest]}
-          name="Kaffeehäuser"
-          onSelect={vi.fn()}
-          resultCountLabel="9 Ergebnisse"
-        />,
-      );
-      expect(header()).toHaveTextContent(/^Kaffeehäuser9 ErgebnisseWeniger$/);
-      expect(name()).not.toHaveAttribute("lang");
-      expect(
-        screen.getByRole("button", { name: "Weniger Kaffeehäuser" }),
-      ).toBeVisible();
-      expect(document.querySelector("section")).not.toHaveAttribute("name");
-    });
-  });
-
-  describe("Hide goes back to the group (decision 293)", () => {
-    // jsdom lays nothing out, so the geometry is stated: a 200px tall view
-    // at y=100, a header 48 tall, and the group where `at` says.
-    const rect = (top: number, height: number) =>
-      new DOMRect(0, top, 320, height);
-    let undo = () => {};
-    afterEach(() => undo());
-    function layOut(at: { open: number; folded: number; member?: number }) {
-      const calls: [string, ScrollToOptions | undefined][] = [];
-      const original = HTMLElement.prototype.scrollBy;
-      HTMLElement.prototype.scrollBy = function (
-        this: HTMLElement,
-        options?: ScrollToOptions,
-      ) {
-        calls.push([this.dataset.testid ?? this.tagName, options]);
-      } as typeof original;
-      const scrolls = (node: HTMLElement) =>
-        ["scroller", "outer"].includes(node.dataset.testid ?? "");
-      const spies = [
-        vi
-          .spyOn(HTMLElement.prototype, "getBoundingClientRect")
-          .mockImplementation(function (this: HTMLElement) {
-            if (scrolls(this)) return rect(100, 200);
-            if (this.tagName === "SECTION")
-              return this.dataset.expanded
-                ? rect(at.open, 2000)
-                : rect(at.folded, 150);
-            if (this.tagName === "BUTTON") return rect(at.member ?? 0, 80);
-            return rect(0, 0);
-          }),
-        vi
-          .spyOn(HTMLElement.prototype, "offsetHeight", "get")
-          .mockReturnValue(48),
-        vi
-          .spyOn(HTMLElement.prototype, "clientHeight", "get")
-          .mockImplementation(function (this: HTMLElement) {
-            return scrolls(this) ? 200 : 0;
-          }),
-        vi
-          .spyOn(HTMLElement.prototype, "scrollHeight", "get")
-          .mockImplementation(function (this: HTMLElement) {
-            return scrolls(this) ? 1000 : 0;
-          }),
-        vi.spyOn(window, "scrollBy").mockImplementation((() => {
-          calls.push(["page", undefined]);
-        }) as typeof window.scrollBy),
-      ];
-      undo = () => {
-        HTMLElement.prototype.scrollBy = original;
-        for (const spy of spies) spy.mockRestore();
-        undo = () => {};
-      };
-      return calls;
-    }
-    const inScrollers = (group: React.ReactElement, reduced = false) => (
-      <div
-        data-kozmos-motion={reduced ? "reduced" : undefined}
-        data-testid="outer"
-        style={{ overflowY: "auto" }}
-      >
-        <div data-testid="scroller" style={{ overflowY: "auto" }}>
-          {group}
-        </div>
-      </div>
-    );
-
-    it("from either place, to the top of the list's own scroller, with focus on Show more", () => {
-      for (const name of ["Hide Starbucks", "Hide"]) {
-        const calls = layOut({ open: -900, folded: -900 });
-        const { unmount } = render(
-          inScrollers(
-            <POIResultGroup defaultExpanded items={nine} onSelect={vi.fn()} />,
-          ),
-        );
-        fireEvent.click(screen.getByRole("button", { name }));
-        expect(
-          screen.getByRole("button", { name: "Show 8 more" }),
-        ).toHaveFocus();
-        // The group's top (-900) to the view's (100), and 12px above it.
-        expect(calls).toEqual([
-          ["scroller", { top: -1012, behavior: "smooth" }],
-        ]);
-        unmount();
-        undo();
-      }
-    });
-
-    it("jumps when motion is reduced, and stays where a group is in view already", () => {
-      let calls = layOut({ open: -900, folded: -900 });
-      const group = (
-        <POIResultGroup defaultExpanded items={nine} onSelect={vi.fn()} />
-      );
-      const { unmount } = render(inScrollers(group, true));
-      fireEvent.click(screen.getByRole("button", { name: "Hide" }));
-      expect(calls).toEqual([["scroller", { top: -1012, behavior: "auto" }]]);
-      unmount();
-      undo();
-
-      calls = layOut({ open: 130, folded: 130 });
-      render(inScrollers(group));
-      fireEvent.click(screen.getByRole("button", { name: "Hide" }));
-      expect(screen.getByRole("button", { name: "Show 8 more" })).toHaveFocus();
-      expect(calls).toEqual([]);
-    });
-
-    it("waits for a product that holds it, and does nothing when it refuses or the reader moves on", () => {
-      const calls = layOut({ open: -900, folded: -900 });
-      const onExpandedChange = vi.fn();
-      const group = (expanded: boolean) =>
-        inScrollers(
-          <POIResultGroup
-            expanded={expanded}
-            items={nine}
-            onExpandedChange={onExpandedChange}
-            onSelect={vi.fn()}
-          />,
-        );
-      const { rerender } = render(group(true));
-      const press = () => {
-        const hide = screen.getByRole("button", { name: "Hide Starbucks" });
-        act(() => hide.focus());
-        fireEvent.click(hide);
-      };
-      press();
-      // Refused, or not yet: nothing moves.
-      rerender(group(true));
-      expect(onExpandedChange).toHaveBeenCalledExactlyOnceWith(false);
-      expect(calls).toEqual([]);
-      expect(
-        screen.getByRole("button", { name: "Hide Starbucks" }),
-      ).toHaveFocus();
-      // Then it answers.
-      rerender(group(false));
-      expect(screen.getByRole("button", { name: "Show 8 more" })).toHaveFocus();
-      expect(calls).toHaveLength(1);
-
-      // Folded by the product alone, or after the reader's next press: the
-      // reader's place and focus are their own.
-      rerender(group(true));
-      rerender(group(false));
-      expect(calls).toHaveLength(1);
-      rerender(group(true));
-      press();
-      fireEvent.pointerDown(document.body);
-      rerender(group(false));
-      expect(calls).toHaveLength(1);
-    });
-
-    it("brings a control the keyboard reaches out from under the header", () => {
-      // The view's top is 100 and the header 48 tall: 120 is under it.
-      const calls = layOut({ open: 0, folded: 0, member: 120 });
-      const onFocus = vi.fn();
-      render(
-        inScrollers(
-          <POIResultGroup
-            defaultExpanded
-            items={nine}
-            onFocus={onFocus}
-            onSelect={vi.fn()}
-          />,
-        ),
-      );
-      const [header, member] = screen.getAllByRole("button");
-      const matches = vi
-        .spyOn(HTMLElement.prototype, "matches")
-        .mockReturnValue(true);
-      act(() => header.focus());
-      expect(calls).toEqual([]);
-      act(() => member.focus());
-      expect(calls).toEqual([["scroller", { top: -40, behavior: "instant" }]]);
-      // A press has it where it is.
-      matches.mockReturnValue(false);
-      act(() => member.blur());
-      act(() => member.focus());
-      expect(calls).toHaveLength(1);
-      expect(onFocus).toHaveBeenCalledTimes(3);
-      matches.mockRestore();
-    });
   });
 });

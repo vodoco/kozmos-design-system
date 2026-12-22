@@ -3,14 +3,19 @@ import { flushSync } from "react-dom";
 import { createRoot, type Root } from "react-dom/client";
 import {
   AdaptiveMapShell,
+  Dialog,
+  DialogContent,
+  DialogTitle,
   POIResultList,
   ThemeProvider,
   type POIResultListEntry,
 } from "@kozmos-ds/react";
 
 /**
- * POIResultGroup's header and its Hide in a real browser (decision 293), for
- * scripts/check-result-groups.mjs: `show(scene)` draws one scene alone.
+ * An open POIResultGroup in a real browser (decision 293), for
+ * scripts/check-result-groups.mjs: `show(scene)` draws one scene alone,
+ * `hold(id, open, select)` is the product opening or closing a group it
+ * holds, and selecting a result with it, and `select(id)` a pin's tap.
  */
 interface SceneGroup {
   id: string;
@@ -18,17 +23,18 @@ interface SceneGroup {
   count: number;
   /** Open from the start, by its own state. */
   open?: boolean;
-  resultCountLabel?: string;
 }
 interface Scene {
   groups: SceneGroup[];
-  /** What the list sits in: a box of its own, the page, or the shell's sheet. */
-  within?: "box" | "page" | "sheet";
+  /** Every result unavailable, so that no member takes focus. */
+  shut?: boolean;
+  /** What the list sits in: a box of its own, the page, the shell's sheet, a dialog. */
+  within?: "box" | "page" | "sheet" | "dialog";
+  /** The sheet is as tall as what it holds. */
+  fitted?: boolean;
+  /** A product's own bar, 56 tall, kept over the top of the box. */
+  bar?: boolean;
   box?: CSSProperties;
-  /** The box says it scrolls though it hides its overflow, as the sheet does. */
-  declares?: boolean;
-  /** Drawn above the list, in the box: a product's own pinned search field. */
-  pinned?: boolean;
   /**
    * Who holds the groups: themselves, or the product, which does as it is
    * told, does so 150 ms later, or never folds one.
@@ -41,14 +47,13 @@ interface Scene {
 }
 
 const entries = (
-  groups: SceneGroup[],
+  { groups, shut }: Scene,
   open: Record<string, boolean> | undefined,
 ): POIResultListEntry[] => {
   let index = 0;
   return groups.map((group) => ({
     id: group.id,
     label: `${group.name}, ${group.count} results`,
-    resultCountLabel: group.resultCountLabel,
     defaultExpanded: group.open,
     expanded: open?.[group.id],
     items: Array.from({ length: group.count }, (_, member) => ({
@@ -67,6 +72,7 @@ const entries = (
         resultIndex: ++index,
         selected: false,
         featured: false,
+        available: !shut,
         floorId: "2",
         actions: [{ action: "navigate" as const, label: "Go", primary: true }],
       },
@@ -82,11 +88,17 @@ function SceneView({ scene }: { scene: Scene }) {
     Object.fromEntries(scene.groups.map(({ id, open }) => [id, !!open])),
   );
   const [selected, setSelected] = useState(scene.selected);
-  Object.assign(window, { select: setSelected });
+  Object.assign(window, {
+    select: setSelected,
+    hold(id: string, expanded: boolean, select?: string) {
+      setOpen((now) => ({ ...now, [id]: expanded }));
+      if (select) setSelected(select);
+    },
+  });
   const list = (
     <POIResultList
       numbered
-      items={entries(scene.groups, held === "itself" ? undefined : open)}
+      items={entries(scene, held === "itself" ? undefined : open)}
       onAction={() => undefined}
       onSelect={setSelected}
       resultCountLabel="500 results for phone"
@@ -106,7 +118,6 @@ function SceneView({ scene }: { scene: Scene }) {
       // The page scrolls too, further out than the list.
       <div style={{ height: 1000, paddingTop: 100 }}>
         <div
-          data-kozmos-scroller={scene.declares ? "" : undefined}
           data-testid="scroller"
           style={{
             height: 640,
@@ -116,9 +127,8 @@ function SceneView({ scene }: { scene: Scene }) {
             ...scene.box,
           }}
         >
-          {scene.pinned && (
+          {scene.bar && (
             <div
-              data-testid="pinned"
               style={{
                 position: "sticky",
                 top: 0,
@@ -144,7 +154,17 @@ function SceneView({ scene }: { scene: Scene }) {
         panel={<div className="px-4">{list}</div>}
         panelLabel="Results"
         panelPresentation="bottom"
+        panelSizing={scene.fitted ? "content" : undefined}
       />
+    );
+  if (within === "dialog")
+    body = (
+      <Dialog defaultOpen>
+        <DialogContent>
+          <DialogTitle>Results</DialogTitle>
+          <div style={{ height: 500, overflowY: "auto" }}>{list}</div>
+        </DialogContent>
+      </Dialog>
     );
   return (
     <ThemeProvider theme={scene.theme ?? "light"} dir={scene.dir ?? "ltr"}>

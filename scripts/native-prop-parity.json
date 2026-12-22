@@ -4559,22 +4559,6 @@
       "why": "Decision 140: on the web the results take `hostActionIcons`, the icon components for their host actions' names, and \"SwiftUI and Compose draw `iconName` by name and take no map.\""
     },
     {
-      "part": "POIResultGroup",
-      "prop": "name",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-542",
-      "why": "Decision 293: an open group's header says its name, its count and Hide, and `name` overrides the first member's. Neither native group draws that header yet."
-    },
-    {
-      "part": "POIResultGroup",
-      "prop": "resultCountLabel",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-542",
-      "why": "Decision 293: an open group's header says its name, its count and Hide, and `resultCountLabel` overrides the number of members. Neither native group draws that header yet."
-    },
-    {
       "part": "POIResultList",
       "prop": "header",
       "platform": ["ios", "android"],

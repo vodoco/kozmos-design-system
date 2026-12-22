@@ -344,10 +344,6 @@ interface POIResultListGroup {
   id: string;
   /** Names the group for assistive technology, e.g. "Starbucks, 9 results". */
   label?: string;
-  /** Its name, drawn in the header it shows while open: the first member's unless given. */
-  name?: string;
-  /** Its count, drawn after the name, in the visitor's language: the number of members unless given. */
-  resultCountLabel?: string;
   /** Members, representative first. The list does not reorder them. */
   items: readonly POIResultListItem[];
   /** How many show while collapsed. */

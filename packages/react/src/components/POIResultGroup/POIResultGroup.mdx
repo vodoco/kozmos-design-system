@@ -29,63 +29,46 @@ Nothing here is specific to a brand. A group is a representative and a
 remainder, which is as true of "other floors" or "similar places". Pass one
 straight to `POIResultList` alongside ordinary rows.
 
-## An open group's header
-
-Open, the group has a header above its members: its name, its count and Hide. It
-is the group's own first row, before its members to a screen reader and the Tab
-key, and it stays at the top of whatever scrolls for as long as the group is in
-view, so a group of 250 is folded from anywhere in it. With two groups open, the
-one in view has its header at the top, and the next group's pushes it out. A
-closed group has no header, and neither has one with nothing to fold.
-
-- **`name`** is the group's name there. Left out, it is the first member's name,
-  in that name's language.
-- **`resultCountLabel`** is the count, in the visitor's words: "250 results".
-  Left out, it is the number of members, every one, not only the hidden ones.
-- `hideLabel` is the word on both Hides, the header's and the one at the group's
-  end. A screen reader hears which group the header's folds: "Hide Starbucks".
-- `label` still names the group for assistive technology, and is not drawn.
-
-Hide, in either place, folds the group, brings the list back to it with the
-groups below it in view, and puts focus on its Show more. It scrolls what the
-list scrolls and nothing further out, and jumps when motion is reduced. When the
-product holds `expanded`, that waits for the prop to change, and nothing moves if
-it does not.
-
-The header sticks to the top of the scroller, inside its padding. When a product
-pins something of its own there, a search field, say how tall it is with
-`--kozmos-poi-result-group-header-top`, on the scroller or anything in it: 0 by
-default, and counted from inside the padding too. A `z-index` of 1 keeps the
-product's own over the groups.
-
-```tsx
-<div
-  style={
-    {
-      overflowY: "auto",
-      "--kozmos-poi-result-group-header-top": "3.5rem",
-    } as React.CSSProperties
-  }
->
-  <div style={{ position: "sticky", top: 0, zIndex: 1, height: "3.5rem" }}>
-    <SearchBar {...search} />
-  </div>
-  <POIResultList {...results} />
-</div>
-```
-
-The group clips its own corners with `overflow: clip`. A box between the group
-and the scroller that hides its overflow, or scrolls, is what the header sticks to
-instead: clip there too.
-
-## Numbered members
-
 In a numbered list (`POIResultList`'s `numbered`, or the group's own), each
 member shows its `resultIndex` in the same corner tab as a standalone card.
-Featured and Alternative labels keep their number. Folded, the first row shares the
-container's top-start rounding; under a header, and in every interior row, that corner
-is square, while every tab retains its rounded bottom-end. Selected and hovered rows use the same tokens as standalone cards.
+Featured and Alternative labels keep their number. Only the first row shares the
+container's top-start rounding; interior rows are square while every tab retains its
+rounded bottom-end. Selected and hovered rows use the same tokens as standalone cards.
 See POIResultCard for migration from the optional `legacy` presentation.
+
+## Open, it scrolls inside itself
+
+A search for "phone" can find 250 Phone Pods. Show more turns into Hide, in its
+place, and the members scroll between the group's top and it, so a group of 250
+is folded from anywhere in it (decision 293). There is nothing to turn on.
+
+- **As tall as there is room for.** An open group is at most as tall as what its
+  list scrolls in shows, inside that box's padding, or the window where the page
+  is what scrolls, and it follows that when it changes. A group that needs less
+  takes less. Where the room cannot hold one whole member and Hide, in enlarged
+  words or on a phone held sideways, the group is as tall as it needs and the
+  list alone scrolls.
+- **It opens and closes in one movement**, on Kozmos's standard motion: the
+  group's height, and the list bringing the group's top to its own. Closing goes
+  back to the first member and leaves the group and those below it in view.
+  Pressed again on the way, it turns back from where it is. Only the list's own
+  scroller moves, never the page behind it, and a scroll of the product's or the
+  visitor's on the way has the list. With reduced motion, or a duration scale of
+  0, it jumps. When the product holds `expanded`, it moves once the prop has
+  changed.
+- **At its last member the scroll goes on to the list**, so the next group is
+  reached without Hide.
+- **Under a bar of your own.** Where a pinned bar covers an edge of what the
+  list scrolls in, say so with the platform's own `scroll-padding` on that box
+  (on the root element, for the page). The group stays clear of it, and so does
+  a selected result.
+- **By keyboard, Escape goes from any member to Hide**, which says so with
+  `aria-keyshortcuts`; Enter then folds the group. It folds nothing by itself. A
+  dialog around the list keeps its own Escape, and closes on it. Where every
+  member is unavailable, so none takes focus, the list of members is a Tab stop
+  named by `label`, and the arrow keys scroll it.
+
+`POIResultList`'s LongGroups story draws one in a panel.
 
 ## Native groups
 

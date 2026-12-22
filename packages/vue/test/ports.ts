@@ -2766,7 +2766,6 @@ export const PORTS: Port[] = [
       SelectionComesIntoView: "parity/poi-result-list.parity.spec.ts",
       LongGroups: "parity/poi-result-list.parity.spec.ts",
       LongGroupsOpen: "parity/poi-result-list.parity.spec.ts",
-      LongGroupsInTheSheet: "parity/poi-result-list.parity.spec.ts",
       Default: "parity/poi-result-list.parity.spec.ts",
       QuickAccessNumbered: "parity/poi-result-list.parity.spec.ts",
     },

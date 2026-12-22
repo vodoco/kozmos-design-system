@@ -131,11 +131,11 @@ for (const [mode, stylesheet] of [
               Math.abs(geometry.topGap) < 0.1,
               `${mode}: ${id}: tag must be flush with selection row (gap ${geometry.topGap}px)`,
             );
-            // The open group's header, not its first row, has the box's
-            // corner (decision 293).
             assert.equal(
               geometry.topStart,
-              id.startsWith("group-") ? "0px" : "16px",
+              id === "group-alternative" || id === "group-standard"
+                ? "0px"
+                : "16px",
               `${id}: top-start`,
             );
             assert.equal(geometry.bottomEnd, "16px", `${id}: bottom-end`);
@@ -177,13 +177,6 @@ for (const [mode, stylesheet] of [
           );
           await page.getByRole("button", { name: "Hide", exact: true }).click();
           assert.equal(await card("group-alternative").count(), 0);
-          assert.equal(
-            await card("group-featured")
-              .locator("[data-tab]")
-              .evaluate((tab) => getComputedStyle(tab).borderStartStartRadius),
-            "16px",
-            "folded, the group's first row has the box's corner again",
-          );
           await page
             .getByRole("button", { name: "Show 2 more", exact: true })
             .click();

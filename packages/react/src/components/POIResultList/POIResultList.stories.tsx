@@ -2,7 +2,6 @@ import * as React from "react";
 import type { Meta, StoryObj } from "@storybook/react";
 import { fn } from "@storybook/test";
 import type { POIPresentation } from "@kozmos-ds/product-contracts";
-import { AdaptiveMapShell } from "../AdaptiveMapShell";
 import { Button } from "../Button";
 import { ThemeProvider } from "../ThemeProvider";
 import {
@@ -279,10 +278,10 @@ const inAPanel = (list: React.ReactElement) => (
 );
 
 /**
- * A search that finds the same few names hundreds of times. Open a group and
- * scroll: its name, its count and Hide stay at the top of what scrolls, so a
- * group of 250 is folded from anywhere in it, and Hide goes back to it
- * (decision 293).
+ * A search that finds the same few names hundreds of times. Open a group: its
+ * members scroll between its top and Hide, which Show has turned into, so a
+ * group of 250 is folded from anywhere in it, and at its end the scroll goes
+ * on to the next group (decision 293).
  */
 export const LongGroups: Story = {
   args: {
@@ -298,8 +297,8 @@ export const LongGroups: Story = {
 };
 
 /**
- * Two groups open. The header at the top is the group's in view, here the
- * second one's, and the next group's pushes it out.
+ * Two groups open, each as tall as the panel. A selected result comes into
+ * view in its group, here the second one, and its group in the panel.
  */
 export const LongGroupsOpen: Story = {
   args: {
@@ -313,26 +312,4 @@ export const LongGroupsOpen: Story = {
     selectedPoiId: "Phone Room-4",
   },
   render: (args) => inAPanel(<POIResultList {...args} />),
-};
-
-/**
- * In `AdaptiveMapShell`'s sheet the header stays at the top of the sheet's
- * content, and Hide scrolls that content and nothing around it.
- */
-export const LongGroupsInTheSheet: Story = {
-  args: LongGroupsOpen.args,
-  parameters: { layout: "fullscreen" },
-  render: ({ className: _className, ...args }) => (
-    <AdaptiveMapShell
-      className="h-[42rem] max-w-[402px]"
-      map={<div className="h-full bg-muted" />}
-      panel={
-        <div className="px-4">
-          <POIResultList {...args} />
-        </div>
-      }
-      panelLabel="Results"
-      panelPresentation="bottom"
-    />
-  ),
 };

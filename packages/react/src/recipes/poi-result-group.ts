@@ -1,10 +1,10 @@
 import { POI_RESULT_GROUP_MARK } from "./poi-result-scroll";
 
 /**
- * POIResultGroup's recipe: the box, the open group's header, the rows and
- * the control that folds the branches away, for every framework that draws
- * one. React's `POIResultGroup` and Vue's `KozmosPOIResultGroup` draw from
- * it. How a folded group is gone back to is `poi-result-scroll.ts`.
+ * POIResultGroup's recipe: the box, the rows and the control that folds the
+ * branches away, for every framework that draws one. React's
+ * `POIResultGroup` and Vue's `KozmosPOIResultGroup` draw from it. How it
+ * opens, scrolls inside itself and closes is `poi-result-scroll.ts`.
  * Framework-free (`recipes.framework-free.test.ts`).
  */
 
@@ -14,8 +14,8 @@ export const defaultPOIResultGroupShowMoreLabel = (hidden: number) =>
 
 /**
  * How many members are hidden, and which show: every member while it is
- * open, the first `collapsedCount` while it is not. The count is of what is
- * HIDDEN, not of the group.
+ * open, or still closing, the first `collapsedCount` while it is not. The
+ * count is of what is HIDDEN, not of the group.
  */
 export function poiResultGroupShown<Item>(
   items: readonly Item[],
@@ -28,40 +28,8 @@ export function poiResultGroupShown<Item>(
   };
 }
 
-/**
- * What an open group's header says (decision 293): the product's name for
- * the group, or its first member's in that name's own language, as its card
- * says it; and the product's words for the count, or the number of members.
- */
-export function poiResultGroupHeading(
-  items: readonly {
-    poi: { name: string };
-    result: { nameLanguage?: string };
-  }[],
-  name: string | undefined,
-  resultCountLabel: string | undefined,
-) {
-  const first = items[0];
-  return {
-    name: name ?? first?.poi.name,
-    lang: (name === undefined && first?.result.nameLanguage) || undefined,
-    count: resultCountLabel ?? String(items.length),
-  };
-}
-
-/**
- * The box, before a caller's class: the group draws the border, its rows
- * none. Its corners are clipped by its owned rule, not by overflow-hidden,
- * which would make the box what its sticky header sticks to.
- */
-export const POI_RESULT_GROUP_CLASS = `${POI_RESULT_GROUP_MARK} rounded-control border border-border bg-card`;
-/** The header's words: the name, and the count after it. Owned CSS draws each. */
-export const POI_RESULT_GROUP_TITLE_CLASS = "kozmos-poi-result-group-title";
-export const POI_RESULT_GROUP_NAME_CLASS = "kozmos-poi-result-group-name";
-export const POI_RESULT_GROUP_COUNT_CLASS = "kozmos-poi-result-group-count";
-/** The header's Hide, with the quiet buttons' hover. */
-export const POI_RESULT_GROUP_HIDE_CLASS =
-  "kozmos-reset kozmos-poi-result-group-hide kozmos-quiet-hover";
+/** The box, before a caller's class: the group draws the border, its rows none. */
+export const POI_RESULT_GROUP_CLASS = `${POI_RESULT_GROUP_MARK} overflow-hidden rounded-control border border-border bg-card`;
 export const POI_RESULT_GROUP_LIST_CLASS = "m-0 flex list-none flex-col p-0";
 
 /** A member's row: a divider above every row but the first. */
@@ -74,8 +42,8 @@ export const POI_RESULT_GROUP_TOGGLE_CLASS =
 export const POI_RESULT_GROUP_TOGGLE_LABEL_CLASS =
   "inline-flex items-center gap-1.5";
 
-/** The chevron, turned over while the group is open. */
+/** The chevron, turned over while the group is open, as it opens (owned CSS). */
 export const poiResultGroupChevronClasses = (open: boolean) => [
-  "h-4 w-4 transition-transform",
+  "kozmos-poi-result-group-chevron h-4 w-4",
   open && "rotate-180",
 ];
