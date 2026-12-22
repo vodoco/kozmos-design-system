@@ -367,9 +367,8 @@ Recorded so nobody rediscovers them:
 - **Screen breakpoints are emitted 16× inflated** to native.
 - **Figma's TimePicker models an open dropdown; the web's does not** render one
   at all, so the two disagree structurally rather than stylistically.
-- **No glass surface role.** FeedbackCard, RoutingInputGroup and
-  SaveLocationCard each repeat `bg-white/70 dark:bg-black/70 backdrop-blur-3xl
-ring-1 ring-black/5` — 29 of the 35 raw colours `tokens:raw:check` counts.
+- **RoutingInputGroup's field washes are black and white at an alpha**, 4 of
+  the 6 raw colours `tokens:raw:check` counts.
 - **18 Figma sets cast no shadow** where at least one implementation does:
   POICard, WayfindingCard, RouteSummary, FeedbackCard, SaveLocationCard,
   RoutingInputGroup, MapControlsGroup, FloorSelector, POIDetailPanel,

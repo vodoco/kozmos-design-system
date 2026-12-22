@@ -15,15 +15,16 @@ export const saveLocationCardClass = (surface?: SurfaceVariant): string =>
 /** The header: the disc, the titles and, when saved, the note's button. */
 export const SAVE_LOCATION_HEADER_CLASS = "flex items-center gap-4";
 /**
- * The disc. Saved, it is a prominent fill: the theme fill and the theme
- * foreground, the same in both themes (decision 59).
+ * The disc: the background, in the subtle border's ring (decision 295).
+ * Saved, it is a prominent fill in the same ring: the theme fill and the
+ * theme foreground, the same in both themes (decision 59).
  */
 export const saveLocationDiscClass = (isSaved: boolean): string =>
   cn(
-    "w-12 h-12 rounded-pill flex items-center justify-center shrink-0 shadow-raised ring-1 ring-black/5 dark:ring-white/10",
+    "w-12 h-12 rounded-pill flex items-center justify-center shrink-0 shadow-raised ring-1 ring-border",
     isSaved
       ? "bg-theme-fill text-theme-fill-foreground"
-      : "bg-white dark:bg-black/50 text-foreground",
+      : "bg-background text-foreground",
   );
 export const SAVE_LOCATION_DISC_ICON_CLASS = "w-6 h-6";
 export const SAVE_LOCATION_TITLES_CLASS = "min-w-0 flex flex-col flex-1";
