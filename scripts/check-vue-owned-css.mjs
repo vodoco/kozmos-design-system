@@ -86,6 +86,11 @@ const MARKERS = {
     "AISearchButton's mark on its button, drawn by utilities, its ring by .kozmos-ai-search-ring; check-search-sheet.mjs and check-owned-css.mjs find it by it",
   "kozmos-category-tile":
     "CategoryTile's mark on its button, drawn by utilities; check-search-sheet.mjs and check-adaptive-edge-cases.mjs find it by it",
+  // AdaptiveMapShell's (React's and Vue's, from
+  // recipes/adaptive-map-shell.ts): its footers' class, which has two owned
+  // rules, both under media this suite does not match, so it reads neither.
+  "kozmos-map-footer":
+    "AdaptiveMapShell's footers, drawn by utilities; owned rules name it only while it settles (prefers-reduced-motion: no-preference) and under a finger (pointer: coarse)",
 };
 
 /**
