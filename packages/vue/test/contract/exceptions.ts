@@ -302,4 +302,24 @@ export const EXCEPTIONS: Record<string, string> = {
   // stays for React's callback (the bridge's v-model becomes v-model:value).
   "KozmosImageCropper.update:value:extra-event":
     "v-model:value is React's value with onCrop, a controlled pair whose callback the contract cannot read as one: update:value carries onCrop's frame at the same moment as crop, which stays; image-cropper.parity.spec.ts holds v-model:value to what onCrop hears",
+  // The icons a result's host actions draw, by name, as Icon's glyph is
+  // (KozmosIcon.icon:type): React's card, group and list take
+  // `@kozmos-ds/icons`' React components, Vue's the same glyphs from
+  // `@kozmos-ds/icons/vue`, which draw the same <svg>.
+  "KozmosPOIResultCard.hostActionIcons:type":
+    "Vue's hostActionIcons map names to @kozmos-ds/icons/vue's Vue components, where React's map them to the React entry's; the same <svg> is drawn (poi-result-card.parity.spec.ts, HostActions)",
+  "KozmosPOIResultGroup.hostActionIcons:type":
+    "Vue's hostActionIcons map names to @kozmos-ds/icons/vue's Vue components, where React's map them to the React entry's, passed to every member as KozmosPOIResultCard's; poi-result-group.parity.spec.ts draws a member's host action in both",
+  "KozmosPOIResultList.hostActionIcons:type":
+    "Vue's hostActionIcons map names to @kozmos-ds/icons/vue's Vue components, where React's map them to the React entry's, passed to every card and group as KozmosPOIResultCard's; poi-result-list.parity.spec.ts draws a result's host action in both",
+  // POIResultGroup's control defaults to React's own words
+  // (recipes/poi-result-group.ts, defaultPOIResultGroupShowMoreLabel),
+  // which Vue's prop defaults to as well, as FileUpload's refusals do.
+  "KozmosPOIResultGroup.showMoreLabel:default":
+    "React's and Vue's default are the same function, the recipe's defaultPOIResultGroupShowMoreLabel; poi-result-group.parity.spec.ts draws the collapsed control in both and compares its words",
+  // React's gallery defaults `controlsLabel` in its parameter list to an
+  // expression of `label`, as Sidebar's `variant` is of `collapsed`. Vue's
+  // is unset and resolved the same way, `${label} controls`.
+  "KozmosPOIMediaGallery.controlsLabel:default":
+    "React's default is `${label} controls`, an expression the contract cannot read as a literal; Vue's is unset and resolved by the same words from label (poi-media-gallery.parity.spec.ts names the buttons' group in both)",
 };

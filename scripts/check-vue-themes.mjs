@@ -65,7 +65,8 @@ const SUITE = "themes";
  * neither its density's size nor this fails, and an allowance no story
  * draws fails too, so none outlives its part. `px` is one size for both
  * densities, or a size for each, for a rule that follows the density less
- * a fixed amount.
+ * a fixed amount; `atLeast` holds the control to that size or taller, for a
+ * rule that sets a minimum and lets the content grow it.
  */
 const SIZED_OVER_DENSITY = [
   {
@@ -90,6 +91,15 @@ const SIZED_OVER_DENSITY = [
       "MultiSelect's and ChipInput's input is the field less its padding and border, 12 under --density-field-height-md, so the field keeps its density's height with the input in it: its owned rule (packages/styles/src/styles/owned-selection.css, `.kozmos-multiselect-input`) sets calc(var(--density-field-height-md) - 0.75rem), and React's check-density.mjs reads the same (multi-select input)",
   },
 ];
+
+SIZED_OVER_DENSITY.push({
+  selector: ".kozmos-poi-result-actions .kozmos-button",
+  property: "height",
+  px: 44,
+  atLeast: true,
+  reason:
+    "POIResultCard's actions wrap a long label onto more lines rather than cut it: its recipe (packages/react/src/recipes/poi-result-card.ts, POI_RESULT_ACTION_CLASS) sets h-auto min-h-11 whitespace-normal over Button's --density-control-height-md, so each is 44 tall on one line and taller on two (LongActionLabels' German words, 56), as React's draws them and check-sdk-core-controls.mjs holds",
+});
 
 for (const property of ["height", "width"])
   SIZED_OVER_DENSITY.push({
@@ -330,9 +340,13 @@ try {
                 typeof allowance.px === "number"
                   ? allowance.px
                   : allowance.px[read.density];
-              if (Math.abs(read.drawn - px) > 0.5)
+              if (
+                allowance.atLeast
+                  ? read.drawn < px - 0.5
+                  : Math.abs(read.drawn - px) > 0.5
+              )
                 failures.push(
-                  `${what} is drawn ${read.drawn.toFixed(1)}px ${read.density}, not the ${px}px its allowance holds it to (${allowance.selector})`,
+                  `${what} is drawn ${read.drawn.toFixed(1)}px ${read.density}, not ${allowance.atLeast ? "at least " : ""}the ${px}px its allowance holds it to (${allowance.selector})`,
                 );
             }
             continue;
@@ -418,7 +432,7 @@ try {
 for (const [allowance, count] of allowed)
   if (count)
     console.log(
-      `${count} control reading(s) measured against an allowance of ${typeof allowance.px === "number" ? `${allowance.px}px` : `${allowance.px.touch}px touch and ${allowance.px.compact}px compact`} (${allowance.selector} ${allowance.property}): ${allowance.reason}`,
+      `${count} control reading(s) measured against an allowance of ${allowance.atLeast ? "at least " : ""}${typeof allowance.px === "number" ? `${allowance.px}px` : `${allowance.px.touch}px touch and ${allowance.px.compact}px compact`} (${allowance.selector} ${allowance.property}): ${allowance.reason}`,
     );
   else
     failures.push(

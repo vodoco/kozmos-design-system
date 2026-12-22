@@ -39,9 +39,6 @@ import {
   CategoryTile,
   MapControlButton,
   POIDetailPanel,
-  POIMediaGallery,
-  POIResultCard,
-  POIResultList,
   RouteOptionCard,
   RoutePreviewPanel,
 } from "@kozmos-ds/react";
@@ -162,14 +159,5 @@ export const KozmosBrowseCategoriesPanel = createVueWrapper(
 export const KozmosCategoryTile = createVueWrapper(CategoryTile);
 export const KozmosMapControlButton = createVueWrapper(MapControlButton);
 export const KozmosPOIDetailPanel = createVueWrapper(POIDetailPanel);
-export const KozmosPOIMediaGallery = createVueWrapper(POIMediaGallery, {
-  activeIndex: {
-    prop: "activeIndex",
-    callback: "onActiveIndexChange",
-    empty: ({ defaultActiveIndex = 0 }) => defaultActiveIndex,
-  },
-});
-export const KozmosPOIResultCard = createVueWrapper(POIResultCard);
-export const KozmosPOIResultList = createVueWrapper(POIResultList);
 export const KozmosRouteOptionCard = createVueWrapper(RouteOptionCard);
 export const KozmosRoutePreviewPanel = createVueWrapper(RoutePreviewPanel);

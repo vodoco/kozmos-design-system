@@ -1,20 +1,58 @@
 import React from "react";
-import {
-  travelTimeTone,
-  type POIAttributeKind,
-  type POIAvailability,
-  type POIPresentation,
-  type POIResultAction,
-  type POIResultPresentation,
-  type TravelTimeBand,
+import type {
+  POIPresentation,
+  POIResultAction,
+  POIResultPresentation,
+  TravelTimeBand,
 } from "@kozmos-ds/product-contracts";
 import {
   Star01 as Star,
   NavigationPointer01,
   type KozmosIconComponent,
 } from "@kozmos-ds/icons";
-import { cn, poiLocationLabel } from "../../utils";
+import { cn } from "../../utils";
 import { travelEstimateBreakdownLabel } from "../../utils/travel-estimate";
+import {
+  POI_RESULT_ACTION_CLASS,
+  POI_RESULT_ACTION_ICON_CLASS,
+  POI_RESULT_ACTION_LABEL_CLASS,
+  POI_RESULT_ACTIONS_CLASS,
+  POI_RESULT_ACTIONS_ROW_CLASS,
+  POI_RESULT_ATTRIBUTE_ICON_CLASS,
+  POI_RESULT_ATTRIBUTES_CLASS,
+  POI_RESULT_BREAKDOWN_CLASS,
+  POI_RESULT_CATEGORY_CLASS,
+  POI_RESULT_CURRENT_FLOOR_DOT_CLASS,
+  POI_RESULT_INLINE_NUMBER_ROW_CLASS,
+  POI_RESULT_INLINE_TAB_CLASS,
+  POI_RESULT_LANGUAGE_NOT_LISTED_CLASS,
+  POI_RESULT_LIVE_STATUS_CLASS,
+  POI_RESULT_LOCATION_CLASS,
+  POI_RESULT_LOGO_CLASS,
+  POI_RESULT_NUMBER_NAME_CLASS,
+  POI_RESULT_SELECT_CLASS,
+  POI_RESULT_STAR_CLASS,
+  POI_RESULT_SUMMARY_CLASS,
+  POI_RESULT_TAB_CLASS,
+  POI_RESULT_TRAILING_CLASS,
+  POI_RESULT_TRUNCATE_CLASS,
+  POI_RESULT_UNAVAILABLE_CLASS,
+  POI_RESULT_WORDS_CLASS,
+  poiResultAttributeClasses,
+  poiResultAttributes,
+  poiResultAvailabilityClasses,
+  poiResultBandLabel,
+  poiResultCardClasses,
+  poiResultDescribedBy,
+  poiResultDomId,
+  poiResultGridClasses,
+  poiResultHostActionIcon,
+  poiResultLocationLabel,
+  poiResultNameClasses,
+  poiResultTab,
+  poiResultTimeClasses,
+  poiResultTimeSucceeds,
+} from "../../recipes/poi-result-card";
 import { LiveStatusText } from "../../utils/live-status";
 import { useKozmosAnalytics } from "../../utils/analytics";
 import { Button } from "../Button/Button";
@@ -29,8 +67,8 @@ import { useDoubleTapGate } from "../../utils/double-tap";
  * is the id every result card has always had.
  */
 export function getPOIResultDomId(poiId: string, idPrefix?: string) {
-  const id = `poi-result-${encodeURIComponent(poiId)}`;
-  return idPrefix ? `${idPrefix}-${id}` : id;
+  // The rule is recipes/poi-result-card.ts, shared with @kozmos-ds/vue.
+  return poiResultDomId(poiId, idPrefix);
 }
 
 export interface POIResultCardProps extends Omit<
@@ -129,66 +167,9 @@ export interface POIResultCardProps extends Omit<
   idPrefix?: string;
 }
 
-/**
- * The bands' words, and the only English the card holds for them. The colour
- * each is drawn in is the contract's rule, `travelTimeTone`: Nearby in the
- * success colour, the others in the card's text colour.
- */
-const travelTimeBandLabel: Record<TravelTimeBand, string> = {
-  nearby: "Nearby",
-  oneToTwoMinutes: "1–2 min",
-  twoToFiveMinutes: "2–5 min",
-  fiveToTenMinutes: "5–10 min",
-  moreThanTenMinutes: "More than 10 min",
-};
-
-/**
- * Availability is drawn in three tones, not two.
- *
- * "Closing soon" is a reason to hurry or choose something else, so it cannot
- * look like "open"; and it is not "closed" either, because the place is still
- * open. The warning tone is the one a visitor already reads as "act on this".
- * Where the boundary sits - thirty minutes, an hour - is the product's call;
- * this only draws what it is told.
- */
-const availabilityTone: Record<POIAvailability, string> = {
-  open: "text-success-text",
-  openingSoon: "text-warning-text",
-  closingSoon: "text-warning-text",
-  closed: "text-muted-foreground",
-  unknown: "text-muted-foreground",
-};
-
-/**
- * A restriction is the one attribute drawn apart.
- *
- * "Staff only" is not a feature like "Vegan" or "Step-free": it is the reason
- * a visitor cannot go, and a row of identical grey chips would bury it among
- * the things they can have. The rest read as one set because to a visitor they
- * are one - what this place offers.
- */
-const attributeTone: Record<POIAttributeKind, string> = {
-  service: "border-border bg-muted text-muted-foreground",
-  dietary: "border-border bg-muted text-muted-foreground",
-  accessibility: "border-border bg-muted text-muted-foreground",
-  restriction: "border-warning/50 bg-warning/10 text-warning-text",
-};
-
-/**
- * A host action's icon, from the components the product gave by name. Not
- * `<Icon name>`: a lookup by name keeps every icon a name reaches in the
- * app's bundle (86, about 20 KB gzip), where a result list alone is 19 KB
- * (tests/bundle/result-icons.spec.ts). Only the map's own keys: an inherited
- * name such as `constructor` draws nothing.
- */
-function hostActionIcon(
-  icons: POIResultCardProps["hostActionIcons"],
-  name: string | undefined,
-): KozmosIconComponent | undefined {
-  if (!icons || !name || !Object.prototype.hasOwnProperty.call(icons, name))
-    return undefined;
-  return icons[name];
-}
+// The bands' words, the availability and attribute tones, and the host
+// action's icon lookup are recipes/poi-result-card.ts, shared with
+// @kozmos-ds/vue's POIResultCard.
 
 const POIResultCard = React.forwardRef<HTMLElement, POIResultCardProps>(
   (
@@ -221,43 +202,32 @@ const POIResultCard = React.forwardRef<HTMLElement, POIResultCardProps>(
     const sdk = presentationStyle === "sdk";
     // One tab: SDK combines the host's number with Featured or a badge.
     // Legacy keeps its original Featured > number > badge precedence.
-    const number =
-      numbered && (sdk || !result.featured)
-        ? String(result.resultIndex)
-        : undefined;
-    const tab: { kind: "featured" | "number" | "badge"; label: string } | null =
-      result.featured
-        ? { kind: "featured", label: featuredLabel }
-        : sdk && result.badge
-          ? { kind: "badge", label: result.badge.label }
-          : number !== undefined
-            ? { kind: "number", label: number }
-            : result.badge
-              ? { kind: "badge", label: result.badge.label }
-              : null;
+    const { number, tab } = poiResultTab({
+      result,
+      numbered,
+      sdk,
+      featuredLabel,
+    });
     // The list shows the band when the product sets one (decision 50); the
     // exact minutes stay in the estimate for the details card. A band this
     // version has no words for falls back to the exact minutes.
     const band = result.travelEstimate?.band;
-    const bandLabel =
-      band && (travelTimeBandLabels?.[band] ?? travelTimeBandLabel[band]);
+    const bandLabel = poiResultBandLabel(band, travelTimeBandLabels);
     // What the time includes, "Includes security (about 8 min)", from the
     // estimate's breakdown (GAP-047): drawn under the time and said after it.
     const breakdownLabel = travelEstimateBreakdownLabel(result.travelEstimate);
     const unavailableId = `${id}-unavailable`;
     const languageNotListedId = `${id}-language-not-listed`;
-    const describedBy =
-      [
-        !available && result.unavailableReason ? unavailableId : undefined,
-        result.languageNotListed === true ? languageNotListedId : undefined,
-      ]
-        .filter(Boolean)
-        .join(" ") || undefined;
+    const describedBy = poiResultDescribedBy({
+      available,
+      unavailableReason: result.unavailableReason,
+      languageNotListed: result.languageNotListed,
+      unavailableId,
+      languageNotListedId,
+    });
     // A unit is narrower than a floor and a visitor is told both, so it leads
     // the line: "Unit 214 · Level 2 · Terminal 2" (GAP-022).
-    const locationLabel = [result.unitLabel, poiLocationLabel(poi)]
-      .filter(Boolean)
-      .join(" · ");
+    const locationLabel = poiResultLocationLabel(poi, result);
     const onCurrentFloor =
       currentFloorId !== undefined && result.floorId === currentFloorId;
 
@@ -272,18 +242,7 @@ const POIResultCard = React.forwardRef<HTMLElement, POIResultCardProps>(
 
     // The access restriction arrives as its own labelled field rather than in
     // services, so it is folded in here and marked as what it is.
-    const attributes = [
-      ...(poi.accessRestrictions === "present" && poi.accessRestrictionsLabel
-        ? [
-            {
-              id: `${poi.id}-restriction`,
-              label: poi.accessRestrictionsLabel,
-              kind: "restriction" as const,
-            },
-          ]
-        : []),
-      ...(poi.services ?? []),
-    ];
+    const attributes = poiResultAttributes(poi);
 
     const handleAction = (action: POIResultAction) => {
       if (!onAction) return;
@@ -310,10 +269,7 @@ const POIResultCard = React.forwardRef<HTMLElement, POIResultCardProps>(
 
     const name = (
       <span
-        className={cn(
-          "kozmos-poi-result-name block min-w-0 text-lg font-normal leading-tight text-foreground",
-          !sdk && "truncate",
-        )}
+        className={cn(poiResultNameClasses(sdk))}
         // Story 2 shows an authored name exactly as authored, which leaves a
         // screen reader saying a Japanese name in the voice of the interface
         // language. The tag tells it which voice to use, and is set only when
@@ -358,7 +314,7 @@ const POIResultCard = React.forwardRef<HTMLElement, POIResultCardProps>(
     const cornerTab = tab && (
       <span
         aria-hidden={sdk || tab.kind === "number" || undefined}
-        className="kozmos-poi-result-tab pointer-events-none absolute start-0 top-0 inline-flex h-4 items-center gap-1 whitespace-nowrap pe-1.5 ps-[5px] pt-px text-[11px] font-normal leading-[14px]"
+        className={POI_RESULT_TAB_CLASS}
         data-selected={result.selected || undefined}
         data-tab={tab.kind}
       >
@@ -366,7 +322,7 @@ const POIResultCard = React.forwardRef<HTMLElement, POIResultCardProps>(
           <span>{number}</span>
         )}
         {tab.kind === "featured" && (
-          <Star aria-hidden="true" className="h-2.5 w-2.5 fill-current" />
+          <Star aria-hidden="true" className={POI_RESULT_STAR_CLASS} />
         )}
         {sdk ? <span>{tab.label}</span> : tab.label}
       </span>
@@ -378,27 +334,12 @@ const POIResultCard = React.forwardRef<HTMLElement, POIResultCardProps>(
         <article
           ref={ref}
           className={cn(
-            "kozmos-poi-result-card relative bg-card text-card-foreground",
-            appearance === "card" && "rounded-control border",
-            !sdk &&
-              appearance === "card" &&
-              result.selected &&
-              "ring-2 ring-primary/20",
-            // Only Featured recolours the card's edge, in its tab's amber (an
-            // owned rule), selected or not. Legacy uses a selection ring; SDK
-            // uses the neutral selection surface. A
-            // number keeps the grey edge, so it never reads as the selected
-            // card, and a badge is quiet: it must not read as featured
-            // (GAP-054).
-            appearance === "card" &&
-              (tab?.kind === "featured"
-                ? "kozmos-poi-result-card-featured"
-                : result.selected && !sdk
-                  ? "border-primary"
-                  : "border-border"),
-            // A row states its selection with a fill, since it has no border of
-            // its own to thicken.
-            !sdk && appearance === "row" && result.selected && "bg-primary/5",
+            poiResultCardClasses({
+              appearance,
+              sdk,
+              selected: result.selected,
+              featuredTab: tab?.kind === "featured",
+            }),
             className,
           )}
           data-appearance={appearance}
@@ -434,7 +375,7 @@ const POIResultCard = React.forwardRef<HTMLElement, POIResultCardProps>(
             // same word. The two now agree, which matters: the pin and the row
             // are one thing to a visitor and are announced together.
             aria-current={result.selected ? "location" : undefined}
-            className="kozmos-reset kozmos-poi-result-select"
+            className={POI_RESULT_SELECT_CLASS}
             disabled={!available}
             onClick={handleSelect}
             type="button"
@@ -442,14 +383,13 @@ const POIResultCard = React.forwardRef<HTMLElement, POIResultCardProps>(
             {sdk && cornerTab}
             <span
               className={cn(
-                "grid min-h-20 w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3",
-                !sdk && appearance === "card" && tab && "pt-6",
+                poiResultGridClasses({ sdk, appearance, hasTab: !!tab }),
               )}
             >
-              <span className="min-w-0">
+              <span className={POI_RESULT_WORDS_CLASS}>
                 {sdk && (number !== undefined || tab) && (
                   <>
-                    <span className="kozmos-poi-result-number-name">
+                    <span className={POI_RESULT_NUMBER_NAME_CLASS}>
                       {[number, tab?.kind !== "number" ? tab?.label : undefined]
                         .filter(Boolean)
                         .join(", ")}
@@ -462,17 +402,19 @@ const POIResultCard = React.forwardRef<HTMLElement, POIResultCardProps>(
                   // that draws it is decorative. The space after it keeps WebKit
                   // from running it into the name.
                   <>
-                    <span className="kozmos-poi-result-number-name">{`${number},`}</span>{" "}
+                    <span
+                      className={POI_RESULT_NUMBER_NAME_CLASS}
+                    >{`${number},`}</span>{" "}
                   </>
                 )}
                 {!sdk && appearance === "row" && number !== undefined ? (
                   // A row in a POIResultGroup has no edge of its own to hang a
                   // tab from, so its number stands before its name, painted as
                   // the tab is.
-                  <span className="flex min-w-0 items-center gap-2">
+                  <span className={POI_RESULT_INLINE_NUMBER_ROW_CLASS}>
                     <span
                       aria-hidden="true"
-                      className="kozmos-poi-result-tab inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-control px-1.5 text-xs font-semibold"
+                      className={POI_RESULT_INLINE_TAB_CLASS}
                       data-placement="inline"
                       data-selected={result.selected || undefined}
                       data-tab="number"
@@ -485,18 +427,20 @@ const POIResultCard = React.forwardRef<HTMLElement, POIResultCardProps>(
                   name
                 )}
                 {poi.categoryLabel && (
-                  <span className="mt-0.5 block truncate text-sm text-muted-foreground">
+                  <span className={POI_RESULT_CATEGORY_CLASS}>
                     {poi.categoryLabel}
                   </span>
                 )}
-                <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground">
+                <span className={POI_RESULT_LOCATION_CLASS}>
                   {onCurrentFloor && (
                     <span
                       aria-hidden="true"
-                      className="h-1.5 w-1.5 shrink-0 rounded-pill bg-primary"
+                      className={POI_RESULT_CURRENT_FLOOR_DOT_CLASS}
                     />
                   )}
-                  <span className="truncate">{locationLabel}</span>
+                  <span className={POI_RESULT_TRUNCATE_CLASS}>
+                    {locationLabel}
+                  </span>
                 </span>
                 {result.summary && (
                   // One generated line about this result. Two lines at most: a
@@ -506,7 +450,7 @@ const POIResultCard = React.forwardRef<HTMLElement, POIResultCardProps>(
                   // makes a screen reader change voice for these words alone,
                   // and is set only when the two differ (GAP-125).
                   <span
-                    className="kozmos-poi-result-summary mt-1 line-clamp-2 block text-sm text-muted-foreground"
+                    className={POI_RESULT_SUMMARY_CLASS}
                     lang={result.summaryLanguage || undefined}
                     // Its own direction too, as the name's: a Hebrew summary's
                     // full stop, and the clamp's ellipsis, at its end.
@@ -516,12 +460,11 @@ const POIResultCard = React.forwardRef<HTMLElement, POIResultCardProps>(
                   </span>
                 )}
                 {attributes.length > 0 && (
-                  <ul className="mt-1.5 flex list-none flex-wrap gap-1 p-0">
+                  <ul className={POI_RESULT_ATTRIBUTES_CLASS}>
                     {attributes.map((attribute) => (
                       <li
                         className={cn(
-                          "inline-flex max-w-full items-center gap-1 rounded-pill border px-2 py-0.5 text-xs font-medium",
-                          attributeTone[attribute.kind ?? "service"],
+                          poiResultAttributeClasses(attribute.kind),
                         )}
                         key={attribute.id}
                       >
@@ -529,11 +472,13 @@ const POIResultCard = React.forwardRef<HTMLElement, POIResultCardProps>(
                           <img
                             alt=""
                             aria-hidden="true"
-                            className="h-3 w-3 shrink-0"
+                            className={POI_RESULT_ATTRIBUTE_ICON_CLASS}
                             src={attribute.iconUrl}
                           />
                         )}
-                        <span className="truncate">{attribute.label}</span>
+                        <span className={POI_RESULT_TRUNCATE_CLASS}>
+                          {attribute.label}
+                        </span>
                       </li>
                     ))}
                   </ul>
@@ -541,10 +486,7 @@ const POIResultCard = React.forwardRef<HTMLElement, POIResultCardProps>(
                 {poi.availabilityLabel && (
                   <span
                     className={cn(
-                      "mt-1 block text-xs font-semibold",
-                      poi.availability
-                        ? availabilityTone[poi.availability]
-                        : "text-muted-foreground",
+                      poiResultAvailabilityClasses(poi.availability),
                     )}
                   >
                     {poi.availabilityLabel}
@@ -554,28 +496,27 @@ const POIResultCard = React.forwardRef<HTMLElement, POIResultCardProps>(
                   (decision 241): the result's, else the place's. */}
                 <LiveStatusText
                   status={result.liveStatus ?? poi.liveStatus}
-                  className="mt-1 block text-xs font-semibold"
+                  className={POI_RESULT_LIVE_STATUS_CLASS}
                 />
               </span>
 
-              <span className="flex shrink-0 flex-col items-end gap-2">
+              <span className={POI_RESULT_TRAILING_CLASS}>
                 {poi.logo && (
                   <img
                     alt={poi.logo.alt}
-                    className="h-12 w-12 rounded-control border border-border object-contain"
+                    className={POI_RESULT_LOGO_CLASS}
                     src={poi.logo.src}
                   />
                 )}
                 {result.travelEstimate && (
                   <span
                     className={cn(
-                      "whitespace-nowrap text-sm",
                       // The word says Nearby, so the tone is never the only
                       // signal; the colour is an owned rule, so it holds where
                       // the utilities do not.
-                      band && bandLabel && travelTimeTone(band) === "success"
-                        ? "kozmos-travel-time-success"
-                        : "text-foreground",
+                      poiResultTimeClasses(
+                        poiResultTimeSucceeds(band, bandLabel),
+                      ),
                     )}
                   >
                     {bandLabel || result.travelEstimate.durationLabel}
@@ -584,7 +525,7 @@ const POIResultCard = React.forwardRef<HTMLElement, POIResultCardProps>(
                 {breakdownLabel && (
                   // Secondary text, as the location line is, kept narrow so
                   // the name keeps the row: longer words wrap, at the end.
-                  <span className="kozmos-poi-result-breakdown -mt-1.5 block max-w-32 text-end text-xs text-muted-foreground">
+                  <span className={POI_RESULT_BREAKDOWN_CLASS}>
                     {breakdownLabel}
                   </span>
                 )}
@@ -595,7 +536,7 @@ const POIResultCard = React.forwardRef<HTMLElement, POIResultCardProps>(
           {result.languageNotListed === true && (
             <p
               id={languageNotListedId}
-              className="px-4 pb-3 text-sm text-muted-foreground"
+              className={POI_RESULT_LANGUAGE_NOT_LISTED_CLASS}
             >
               {languageNotListedLabel}
             </p>
@@ -607,10 +548,10 @@ const POIResultCard = React.forwardRef<HTMLElement, POIResultCardProps>(
             markup says. This is why the whole card could not simply gain two
             more buttons. */}
           {showActions && (
-            <div className="kozmos-poi-result-actions">
+            <div className={POI_RESULT_ACTIONS_CLASS}>
               <div
                 aria-label={actionsLabel}
-                className="flex min-w-0 flex-wrap items-center gap-2 border-t border-border px-4 py-3"
+                className={POI_RESULT_ACTIONS_ROW_CLASS}
                 id={actionsId}
                 role="group"
               >
@@ -621,7 +562,7 @@ const POIResultCard = React.forwardRef<HTMLElement, POIResultCardProps>(
                       emotion={entry.primary ? "themed" : "neutral"}
                       // The row owns available space; Core still owns the action's
                       // appearance and interaction. Translations grow vertically.
-                      className="h-auto min-h-11 min-w-11 max-w-full whitespace-normal"
+                      className={POI_RESULT_ACTION_CLASS}
                       disabled={entry.disabled || !onAction}
                       key={`${entry.action}-${index}`}
                       onClick={() => handleAction(entry.action)}
@@ -630,16 +571,16 @@ const POIResultCard = React.forwardRef<HTMLElement, POIResultCardProps>(
                       {sdk && entry.action === "navigate" && (
                         <NavigationPointer01
                           aria-hidden="true"
-                          className="h-5 w-5 shrink-0"
+                          className={POI_RESULT_ACTION_ICON_CLASS}
                         />
                       )}
-                      <span className="min-w-0 [overflow-wrap:anywhere]">
+                      <span className={POI_RESULT_ACTION_LABEL_CLASS}>
                         {entry.label}
                       </span>
                     </Button>
                   ))}
                   {hostActions.map((entry) => {
-                    const HostIcon = hostActionIcon(
+                    const HostIcon = poiResultHostActionIcon(
                       hostActionIcons,
                       entry.iconName,
                     );
@@ -647,7 +588,7 @@ const POIResultCard = React.forwardRef<HTMLElement, POIResultCardProps>(
                       <Button
                         variant="outline"
                         emotion="neutral"
-                        className="h-auto min-h-11 min-w-11 max-w-full whitespace-normal"
+                        className={POI_RESULT_ACTION_CLASS}
                         disabled={entry.disabled || !onHostAction}
                         key={`host-${entry.id}`}
                         onClick={() => handleHostAction(entry.id)}
@@ -656,10 +597,10 @@ const POIResultCard = React.forwardRef<HTMLElement, POIResultCardProps>(
                         {HostIcon && (
                           <HostIcon
                             aria-hidden="true"
-                            className="h-5 w-5 shrink-0"
+                            className={POI_RESULT_ACTION_ICON_CLASS}
                           />
                         )}
-                        <span className="min-w-0 [overflow-wrap:anywhere]">
+                        <span className={POI_RESULT_ACTION_LABEL_CLASS}>
                           {entry.label}
                         </span>
                       </Button>
@@ -671,10 +612,7 @@ const POIResultCard = React.forwardRef<HTMLElement, POIResultCardProps>(
           )}
 
           {!available && result.unavailableReason && (
-            <p
-              className="border-t border-border px-4 py-2 text-xs text-muted-foreground"
-              id={unavailableId}
-            >
+            <p className={POI_RESULT_UNAVAILABLE_CLASS} id={unavailableId}>
               {result.unavailableReason}
             </p>
           )}

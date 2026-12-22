@@ -48,8 +48,8 @@ import {
  *   synthesises is given by React's name, in any spelling (`onKeydown`,
  *   `onKeyDown`, `onDblclick`), and `.capture` as React's `…Capture`. The
  *   part decides what runs it, as it does for a React caller: a
- *   POIResultCard runs `onSelect` for one tap of a double tap, and a
- *   disabled part never;
+ *   RouteOptionCard runs `onSelect` only for a route that is available,
+ *   and a disabled part never;
  * - if the part does not take it, it is a native listener on the wrapper's
  *   own box, as Vue binds a listener a component does not declare on the
  *   component's root element. It hears what the part draws in place, and,

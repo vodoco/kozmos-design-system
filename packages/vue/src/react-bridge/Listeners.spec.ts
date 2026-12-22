@@ -284,7 +284,7 @@ describe("which on… props each part takes", () => {
     }
     // It read exactly the bridge's parts, as its index declares them:
     // none missed, and not nothing, however few the bridge has left
-    // (bridgeIndexParts: 21 wrappers after wave V5's media parts).
+    // (bridgeIndexParts: 18 wrappers after the Vue SDK's S4 POI results).
     expect(
       entries
         .map(([name]) => name)
@@ -298,7 +298,7 @@ describe("which on… props each part takes", () => {
     const parts = bridgedParts();
     // It read exactly the bridge's parts, as its index declares them:
     // none missed, and not nothing, however few the bridge has left
-    // (bridgeIndexParts: 21 wrappers after wave V5's media parts).
+    // (bridgeIndexParts: 18 wrappers after the Vue SDK's S4 POI results).
     expect(parts.map((part) => part.name).sort()).toEqual(
       bridgeIndexParts().vue,
     );
@@ -726,12 +726,6 @@ const poi = {
   media: [],
   actions: ["navigate"],
 };
-const result = {
-  poiId: "gate-12",
-  resultIndex: 0,
-  selected: false,
-  featured: false,
-};
 const route = {
   id: "quickest",
   label: "Quickest",
@@ -743,7 +737,6 @@ const route = {
   selected: true,
   available: true,
 };
-const photos = ["a", "b"].map((id) => ({ id, src: "data:,", alt: id }));
 
 // --------------------------------------------------------------------------
 // Every Kozmos* export hears its listeners where it should. A part that
@@ -815,22 +808,6 @@ const IN_PLACE: Record<string, InPlace> = {
         order: "Order",
       },
       onAction: noop,
-    },
-  },
-  KozmosPOIMediaGallery: {
-    props: {
-      media: photos,
-      label: "Photos",
-      positionLabel: (current: number, total: number) =>
-        `${current} of ${total}`,
-    },
-  },
-  KozmosPOIResultCard: { props: { poi, result, onSelect: noop } },
-  KozmosPOIResultList: {
-    props: {
-      items: [{ poi, result }],
-      onSelect: noop,
-      resultCountLabel: "1 result",
     },
   },
   KozmosRouteOptionCard: { props: { option: route, onSelect: noop } },

@@ -65,15 +65,6 @@ const WrappedCheckbox = createVueWrapper(KozmosReact.Checkbox, {
 // so typing stopped filtering, typed MultiSelect's array into a string, and
 // dropped a user's `@change`.
 
-const photos = ["a", "b", "c"].map((id) => ({
-  id,
-  src: "data:,",
-  alt: id.toUpperCase(),
-}));
-/** The gallery's position, in the words the cases below read. */
-const positionLabel = (current: number, total: number) =>
-  `${current} of ${total}`;
-
 /** A property of every element, stubbed for one part and put back. */
 function stub(property: "clientWidth" | "clientHeight", value: number) {
   const own = Object.getOwnPropertyDescriptor(Element.prototype, property)!;
@@ -229,27 +220,6 @@ const PARTS: Part[] = [
     listener: "onStepFreeChange",
   },
   {
-    name: "KozmosPOIMediaGallery",
-    model: "activeIndex",
-    props: {
-      label: "Photos",
-      positionLabel: (current: number, total: number) =>
-        `${current} of ${total}`,
-      media: photos,
-    },
-    start: 0,
-    before: "1 of 3",
-    field: () => $("button[aria-label='Next image']"),
-    change: (next) => next.click(),
-    next: 1,
-    shown: () => $("p[aria-live]")?.textContent,
-    shows: "2 of 3",
-    // Its first image, its default.
-    nothing: "1 of 3",
-    listener: "onActiveIndexChange",
-    alone: "2 of 3",
-  },
-  {
     // A phone-sized shell, so the sheet and its handle are drawn.
     name: "KozmosAdaptiveMapShell",
     model: "panelDetent",
@@ -274,29 +244,6 @@ const PARTS: Part[] = [
   // A model whose nothing depends on the part's props (`empty` a function):
   // a row for each thing the function reads, which a constant gets wrong.
   // ------------------------------------------------------------------------
-  {
-    name: "KozmosPOIMediaGallery",
-    model: "activeIndex",
-    variant: "defaultActiveIndex",
-    props: {
-      label: "Photos",
-      positionLabel: (current: number, total: number) =>
-        `${current} of ${total}`,
-      media: photos,
-      defaultActiveIndex: 1,
-    },
-    start: 0,
-    before: "1 of 3",
-    field: () => $("button[aria-label='Next image']"),
-    change: (next) => next.click(),
-    next: 1,
-    shown: () => $("p[aria-live]")?.textContent,
-    shows: "2 of 3",
-    nothing: "2 of 3",
-    fromNothing: { next: 2, shows: "3 of 3" },
-    listener: "onActiveIndexChange",
-    alone: "3 of 3",
-  },
   {
     // Where it rests unless told is its default.
     name: "KozmosAdaptiveMapShell",
@@ -521,7 +468,7 @@ describe("every controlled pair is a model", () => {
   it("has a model for each pair each React part has", () => {
     // It read exactly the bridge's parts, as its index declares them:
     // none missed, and not nothing, however few the bridge has left
-    // (bridgeIndexParts: 21 wrappers after wave V5's media parts).
+    // (bridgeIndexParts: 18 wrappers after the Vue SDK's S4 POI results).
     expect(parts.map((part) => part.name).sort()).toEqual(
       bridgeIndexParts().vue,
     );
@@ -823,8 +770,6 @@ describe("a model's nothing, read from React's props", () => {
   };
 
   it.each([
-    ["KozmosPOIMediaGallery", "activeIndex", { defaultActiveIndex: 2 }, 2],
-    ["KozmosPOIMediaGallery", "activeIndex", {}, 0],
     ["KozmosAdaptiveMapShell", "panelDetent", {}, "medium"],
     [
       "KozmosAdaptiveMapShell",
@@ -1324,113 +1269,110 @@ describe("handlers given as an array", () => {
 
 describe("a listener that comes and goes after mount", () => {
   /**
-   * A gallery whose image is bound to the first, with the listener
-   * `listeners` gives it now. A bridged part with a model of its own name:
-   * Listbox was the example until its port (wave V2), then Tree until its
-   * (wave V4).
+   * A route's start bound to "Entrance A", with the listener `listeners`
+   * gives it now. A bridged part with a model of its own name: Listbox was
+   * the example until its port (wave V2), then Tree until its (wave V4),
+   * then POIMediaGallery until its (SDK S4).
    */
-  const gallery = (
-    listeners: (listen: (next: number) => void) => Record<string, unknown>,
+  const origin = (
+    listeners: (listen: (next: string) => void) => Record<string, unknown>,
   ) => {
-    const value = ref(0);
+    const value = ref("Entrance A");
     const emitted: unknown[] = [];
-    const listen = (next: number) => {
+    const listen = (next: string) => {
       emitted.push(next);
       value.value = next;
     };
     mount(() =>
-      h(Bridge.KozmosPOIMediaGallery, {
-        label: "Photos",
-        positionLabel,
-        media: photos,
-        activeIndex: value.value,
+      h(Bridge.KozmosWayfindingInputRow, {
+        originValue: value.value,
         ...listeners(listen),
       }),
     );
     return { value, emitted };
   };
-  // A fixed wait after each press: most checks after it are that nothing
+  // A fixed wait after each change: most checks after it are that nothing
   // was emitted.
-  const next = async () => {
-    (await until(() => $("button[aria-label='Next image']")))!.click();
+  const typeIn = async (text: string) => {
+    type((await until(() => $$<HTMLInputElement>("input")[0]))!, text);
     await settle();
   };
-  const shown = () => $("p[aria-live]")?.textContent;
+  const shown = () => $$<HTMLInputElement>("input")[0]?.value;
 
   it("as a key that is there or not", async () => {
     const listening = ref(false);
-    const { emitted } = gallery((listen) =>
-      listening.value ? { "onUpdate:activeIndex": listen } : {},
+    const { emitted } = origin((listen) =>
+      listening.value ? { "onUpdate:originValue": listen } : {},
     );
-    await next();
+    await typeIn("Gate 42");
     expect(emitted).toEqual([]);
-    expect(shown()).toBe("1 of 3");
+    expect(shown()).toBe("Entrance A");
     listening.value = true;
     await settle();
-    await next();
-    expect(emitted).toEqual([1]);
-    expect(shown()).toBe("2 of 3");
+    await typeIn("Gate 42");
+    expect(emitted).toEqual(["Gate 42"]);
+    expect(shown()).toBe("Gate 42");
     listening.value = false;
     await settle();
-    await next();
-    expect(emitted).toEqual([1]);
-    expect(shown()).toBe("2 of 3");
+    await typeIn("Lounge");
+    expect(emitted).toEqual(["Gate 42"]);
+    expect(shown()).toBe("Gate 42");
   });
 
   // The key stays; only its value changes. Under `emits`, Vue skipped the
   // wrapper for the camelCase key, the one templates compile to.
-  for (const key of ["onUpdate:activeIndex", "onUpdate:active-index"])
+  for (const key of ["onUpdate:originValue", "onUpdate:origin-value"])
     it(`as \`"${key}": listening ? fn : undefined\``, async () => {
       const listening = ref(false);
-      const { emitted } = gallery((listen) => ({
+      const { emitted } = origin((listen) => ({
         [key]: listening.value ? listen : undefined,
       }));
-      await next();
+      await typeIn("Gate 42");
       expect(emitted).toEqual([]);
       listening.value = true;
       await settle();
-      await next();
-      expect(emitted).toEqual([1]);
+      await typeIn("Gate 42");
+      expect(emitted).toEqual(["Gate 42"]);
       listening.value = false;
       await settle();
-      await next();
-      expect(emitted).toEqual([1]);
-      expect(shown()).toBe("2 of 3");
+      await typeIn("Lounge");
+      expect(emitted).toEqual(["Gate 42"]);
+      expect(shown()).toBe("Gate 42");
     });
 
-  for (const event of ["update:activeIndex", "update:active-index"])
+  for (const event of ["update:originValue", "update:origin-value"])
     it(`as a template's v-on="listening ? { '${event}': listen } : {}"`, async () => {
       const state = {
-        photos,
-        positionLabel,
-        value: ref(0),
+        value: ref("Entrance A"),
         listening: ref(false),
-        emitted: [] as number[],
+        emitted: [] as string[],
       };
       mount(
         defineComponent({
-          components: { KozmosPOIMediaGallery: Bridge.KozmosPOIMediaGallery },
+          components: {
+            KozmosWayfindingInputRow: Bridge.KozmosWayfindingInputRow,
+          },
           setup: () => ({
             ...state,
-            listen: (next: number) => {
+            listen: (next: string) => {
               state.emitted.push(next);
               state.value.value = next;
             },
           }),
-          template: `<KozmosPOIMediaGallery label="Photos" :position-label="positionLabel" :media="photos" :active-index="value" v-on="listening ? { '${event}': listen } : {}" />`,
+          template: `<KozmosWayfindingInputRow :origin-value="value" v-on="listening ? { '${event}': listen } : {}" />`,
         }),
       );
-      await next();
+      await typeIn("Gate 42");
       expect(state.emitted).toEqual([]);
       state.listening.value = true;
       await nextTick();
       await settle();
-      await next();
-      expect(state.emitted).toEqual([1]);
+      await typeIn("Gate 42");
+      expect(state.emitted).toEqual(["Gate 42"]);
       state.listening.value = false;
       await settle();
-      await next();
-      expect(state.emitted).toEqual([1]);
+      await typeIn("Lounge");
+      expect(state.emitted).toEqual(["Gate 42"]);
     });
 });
 

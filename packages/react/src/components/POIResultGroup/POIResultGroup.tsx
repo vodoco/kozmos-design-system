@@ -8,6 +8,16 @@ import { ChevronDown } from "@kozmos-ds/icons";
 import { POIResultCard, type POIResultCardProps } from "../POIResultCard";
 import { cn } from "../../utils";
 import { DensityScope } from "../../theme/DensityScope";
+import {
+  defaultPOIResultGroupShowMoreLabel,
+  POI_RESULT_GROUP_CLASS,
+  POI_RESULT_GROUP_LIST_CLASS,
+  POI_RESULT_GROUP_TOGGLE_CLASS,
+  POI_RESULT_GROUP_TOGGLE_LABEL_CLASS,
+  poiResultGroupChevronClasses,
+  poiResultGroupRowClasses,
+  poiResultGroupShown,
+} from "../../recipes/poi-result-group";
 
 export interface POIResultGroupItem {
   poi: POIPresentation;
@@ -99,7 +109,7 @@ const POIResultGroup = React.forwardRef<HTMLElement, POIResultGroupProps>(
       defaultExpanded = false,
       expanded,
       onExpandedChange,
-      showMoreLabel = (hidden) => `Show ${hidden} more`,
+      showMoreLabel = defaultPOIResultGroupShowMoreLabel,
       hideLabel = "Hide",
       label,
       featuredLabel,
@@ -119,8 +129,7 @@ const POIResultGroup = React.forwardRef<HTMLElement, POIResultGroupProps>(
     const open = isControlled ? expanded : uncontrolled;
     const listId = React.useId();
 
-    const hidden = Math.max(items.length - collapsedCount, 0);
-    const shown = open ? items : items.slice(0, collapsedCount);
+    const { hidden, shown } = poiResultGroupShown(items, collapsedCount, open);
 
     const toggle = () => {
       const next = !open;
@@ -133,21 +142,15 @@ const POIResultGroup = React.forwardRef<HTMLElement, POIResultGroupProps>(
       <DensityScope density="touch" asChild>
         <section
           aria-label={label}
-          className={cn(
-            "kozmos-poi-result-group overflow-hidden rounded-control border border-border bg-card",
-            className,
-          )}
+          className={cn(POI_RESULT_GROUP_CLASS, className)}
           data-expanded={open || undefined}
           data-presentation-style={presentationStyle}
           ref={ref}
           {...props}
         >
-          <ul className="m-0 flex list-none flex-col p-0" id={listId}>
+          <ul className={POI_RESULT_GROUP_LIST_CLASS} id={listId}>
             {shown.map(({ poi, result }, index) => (
-              <li
-                className={cn(index > 0 && "border-t border-border")}
-                key={poi.id}
-              >
+              <li className={cn(poiResultGroupRowClasses(index))} key={poi.id}>
                 <POIResultCard
                   actionsLabel={actionsLabel}
                   appearance="row"
@@ -173,18 +176,15 @@ const POIResultGroup = React.forwardRef<HTMLElement, POIResultGroupProps>(
             <button
               aria-controls={listId}
               aria-expanded={open}
-              className="w-full border-t border-border bg-muted px-4 py-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-hover-fill/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+              className={POI_RESULT_GROUP_TOGGLE_CLASS}
               onClick={toggle}
               type="button"
             >
-              <span className="inline-flex items-center gap-1.5">
+              <span className={POI_RESULT_GROUP_TOGGLE_LABEL_CLASS}>
                 {open ? hideLabel : showMoreLabel(hidden)}
                 <ChevronDown
                   aria-hidden="true"
-                  className={cn(
-                    "h-4 w-4 transition-transform",
-                    open && "rotate-180",
-                  )}
+                  className={cn(poiResultGroupChevronClasses(open))}
                 />
               </span>
             </button>

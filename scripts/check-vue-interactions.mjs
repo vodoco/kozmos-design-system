@@ -476,6 +476,74 @@ async function pressButton(page, button, { tabbed = false } = {}) {
   return name;
 }
 
+/**
+ * A result card's select, focused by Tab: it draws its focus, Enter and
+ * Space each fire one click, and so does a press. The pointer's hover is
+ * the card's look, the card being the surface, where the card draws one
+ * (an available, unselected card in the SDK's presentation), and nothing
+ * where it does not.
+ */
+async function pressSelect(page, select, name) {
+  const card = select.locator("xpath=..");
+  const focusLook = await lookOf(select);
+  await select.evaluate((el) => el.blur());
+  await settle(page);
+  assert(
+    !same(focusLook, await lookOf(select)),
+    `${name} draws no focus: its look is the same focused from the keyboard and at rest`,
+  );
+  await select.focus();
+  for (const key of ["Enter", "Space"]) {
+    const before = await clicks(page);
+    await page.keyboard.press(key);
+    await settle(page);
+    assert.equal(
+      (await clicks(page)) - before,
+      1,
+      `${key} on ${name} fires one click`,
+    );
+  }
+  await select.evaluate((el) => el.blur());
+  await away(page);
+  await settle(page);
+  const hovers = await card.evaluate((el) =>
+    el.matches(
+      '[data-presentation-style="sdk"][data-available="true"]:not([data-selected])',
+    ),
+  );
+  const rest = await lookOf(card);
+  const at = await middleOf(select);
+  await pointAt(page, at.x, at.y);
+  await settle(page);
+  let hover;
+  if (PHONE) {
+    skip(`${name}'s card's hover`, NO_HOVER);
+    hover = "its card's hover not checked";
+  } else if (hovers) {
+    assert(
+      !same(await lookOf(card), rest),
+      `${name}'s card draws no hover: its look is the same under the pointer and at rest`,
+    );
+    hover = "its card hovered";
+  } else {
+    assert(
+      same(await lookOf(card), rest),
+      `${name}'s card draws a hover, which a selected or legacy card does not`,
+    );
+    hover = "no hover, as a selected or legacy card draws none";
+  }
+  const before = await clicks(page);
+  await pressHere(page);
+  await settle(page);
+  assert.equal(
+    (await clicks(page)) - before,
+    1,
+    `a press on ${name} fires one click`,
+  );
+  await away(page);
+  return `its select focused, Enter, Space and a press one click each, ${hover}`;
+}
+
 /** A disabled or loading button: no stop for Tab, no click for the pointer. */
 async function unavailable(page) {
   const button = controls(page, "button").first();
@@ -563,11 +631,19 @@ const stayOnPage = (page) =>
     });
   });
 
-/** axe at WCAG 2.2 AA over the page: what it finds, by rule and node. */
-async function axeFinds(page) {
-  const { violations } = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
-    .analyze();
+/**
+ * axe at WCAG 2.2 AA over the page: what it finds, by rule and node, but
+ * the rules `except` names.
+ */
+async function axeFinds(page, except = []) {
+  const builder = new AxeBuilder({ page }).withTags([
+    "wcag2a",
+    "wcag2aa",
+    "wcag21aa",
+    "wcag22aa",
+  ]);
+  if (except.length) builder.disableRules(except);
+  const { violations } = await builder.analyze();
   return violations.map(
     (v) =>
       `${v.id}: ${v.nodes.map((n) => `${n.target} (${n.failureSummary?.split("\n").slice(1).join(" ").trim()})`).join(", ")}`,
@@ -5521,6 +5597,355 @@ const INTERACTIONS = {
       await link.focus();
     }
     return `the credit line: ${scrolled}; ${links.length} link(s), Tab after Tab, each focused, Enter and a press one click each`;
+  },
+
+  /**
+   * POIResultCard's stories, and the lists and groups that fold nothing
+   * away (SDK S4): every enabled button, Tab after Tab in reading order, so
+   * an unavailable card's select and an action with no listener are no
+   * stops. The first card's select draws its focus and fires one click for
+   * Enter, Space and a press; the card is the surface, so its hover is the
+   * card's, drawn by an available card that is not selected in the SDK's
+   * presentation (owned-components.css), and none by a selected or a legacy
+   * one. The first action a selected card offers is a button, pressed and
+   * hovered as one. What the card runs for a press, a double press or a key
+   * (select, then open) is held in poi-result-card.parity.spec.ts.
+   */
+  async "poi-result-cards"(page) {
+    const buttons = await controls(page, "button:not([disabled])").all();
+    assert(buttons.length > 0, "the story draws a card with a button");
+    const did = [];
+    let selectDone = false;
+    let actionDone = false;
+    await focusStart(page);
+    for (const [index, button] of buttons.entries()) {
+      await page.keyboard.press("Tab");
+      await settle(page);
+      const name = await button.evaluate((el) =>
+        window.__kozmosVue.describe(el),
+      );
+      assert.equal(
+        await button.evaluate((el) => el === document.activeElement),
+        true,
+        `Tab ${index + 1} reaches ${name} (focus is on ${await focused(page)})`,
+      );
+      const kind = await button.evaluate((el) =>
+        el.matches(".kozmos-poi-result-select")
+          ? "select"
+          : el.closest(".kozmos-poi-result-actions")
+            ? "action"
+            : null,
+      );
+      if (kind === "select" && !selectDone) {
+        selectDone = true;
+        did.push(await pressSelect(page, button, name));
+        await button.focus();
+      } else if (kind === "action" && !actionDone) {
+        actionDone = true;
+        did.push(
+          `${await pressButton(page, button, { tabbed: true })} pressed and hovered`,
+        );
+        await button.focus();
+      }
+    }
+    assert(selectDone, "the story draws a card's select");
+    const unavailable = await controls(
+      page,
+      ".kozmos-poi-result-select[disabled], .kozmos-poi-result-actions button[disabled]",
+    ).count();
+    await away(page);
+    return `${buttons.length} button(s), Tab after Tab in reading order${unavailable ? ` (${unavailable} disabled, no stop)` : ""}; ${did.join("; ")}`;
+  },
+
+  /**
+   * POIResultGroup's control (SDK S4): Tab reaches it after the members it
+   * shows; Enter, Space and two presses each open or close the group,
+   * aria-expanded saying which and its list holding every member or as many
+   * as it shows folded, in its words for each ("Show N more", "Hide"); and
+   * focus stays on it after each key.
+   */
+  async "poi-result-group"(page) {
+    const toggle = controls(page, "section > button[aria-expanded]");
+    assert.equal(await toggle.count(), 1, "the group draws one control");
+    const list = page.locator(
+      `[id="${await toggle.getAttribute("aria-controls")}"]`,
+    );
+    const state = async () => ({
+      expanded: (await toggle.getAttribute("aria-expanded")) === "true",
+      rows: await list.locator(":scope > li").count(),
+      words: (await toggle.textContent())?.trim(),
+    });
+    const start = await state();
+    const buttons = await controls(page, "button:not([disabled])").all();
+    await focusStart(page);
+    for (const button of buttons) {
+      await page.keyboard.press("Tab");
+      await settle(page);
+      if (await button.evaluate((el) => el === document.activeElement))
+        continue;
+      assert.fail(
+        `Tab reaches ${await button.evaluate((el) => window.__kozmosVue.describe(el))} in reading order (focus is on ${await focused(page)})`,
+      );
+    }
+    assert.equal(
+      await toggle.evaluate((el) => el === document.activeElement),
+      true,
+      `the control is the group's last stop (focus is on ${await focused(page)})`,
+    );
+    const seen = [start];
+    for (const [how, act] of [
+      ["Enter", () => page.keyboard.press("Enter")],
+      ["Space", () => page.keyboard.press("Space")],
+      ["a press", () => press(toggle)],
+      ["a second press", () => press(toggle)],
+    ]) {
+      await act();
+      await settle(page);
+      const now = await state();
+      const was = seen.at(-1);
+      assert.equal(
+        now.expanded,
+        !was.expanded,
+        `${how} on the control ${was.expanded ? "closes" : "opens"} the group`,
+      );
+      assert(
+        now.expanded ? now.rows > was.rows : now.rows < was.rows,
+        `${how} ${now.expanded ? "shows every member" : "folds members away"} (${was.rows} rows, then ${now.rows})`,
+      );
+      assert.match(
+        now.words,
+        now.expanded ? /^Hide$/ : /^Show \d+ more$/,
+        `the control says ${now.expanded ? "Hide" : "how many it hides"} (it says "${now.words}")`,
+      );
+      // From the keyboard: a press focuses a button in some engines and
+      // not in others (WebKit's), as it does any button.
+      if (!how.includes("press"))
+        assert.equal(
+          await toggle.evaluate((el) => el === document.activeElement),
+          true,
+          `focus stays on the control after ${how} (focus is on ${await focused(page)})`,
+        );
+      seen.push(now);
+    }
+    await away(page);
+    return `Tab to the control; Enter, Space and two presses each open or close the group (${seen.map(({ rows }) => rows).join(", ")} rows), saying "${start.words}" and back, with focus on it after each key`;
+  },
+
+  /**
+   * POIResultList's selection brought into view (row 70, SDK S4): the
+   * story's two buttons stand in for a pin's tap. A press on each selects
+   * its gate, and the list scrolls the box that says it scrolls (it hides
+   * its overflow, as the map sheet does) until the selected card is inside
+   * it, and never the page; its select is the current one
+   * (`aria-current="location"`). Scanned scrolled, then put back (below).
+   */
+  async "poi-result-list-reveal"(page) {
+    const scroller = controls(page, "[data-kozmos-scroller]");
+    assert.equal(await scroller.count(), 1, "the story draws one scroller");
+    const pageAt = () => page.evaluate(() => [scrollX, scrollY]);
+    const before = await pageAt();
+    const did = [];
+    for (const [words, gate] of [
+      ["Tap the pin for B11", "gate-11"],
+      ["Tap the pin for B2", "gate-2"],
+      ["Tap the pin for B11", "gate-11"],
+    ]) {
+      const button = controls(page, "button").filter({ hasText: words });
+      await press(button);
+      await settle(page);
+      const card = controls(page, `[data-poi-id="${gate}"]`);
+      await page
+        .waitForFunction(
+          (id) => {
+            const box = document
+              .querySelector("[data-kozmos-scroller]")
+              .getBoundingClientRect();
+            const at = document
+              .querySelector(`[data-poi-id="${id}"]`)
+              .getBoundingClientRect();
+            return at.top >= box.top - 1 && at.bottom <= box.bottom + 1;
+          },
+          gate,
+          { timeout: 5_000 },
+        )
+        .catch(() => {});
+      const inside = await card.evaluate((el) => {
+        const box = el
+          .closest("[data-kozmos-scroller]")
+          .getBoundingClientRect();
+        const at = el.getBoundingClientRect();
+        return {
+          inside: at.top >= box.top - 1 && at.bottom <= box.bottom + 1,
+          at: [Math.round(at.top - box.top), Math.round(at.bottom - box.top)],
+          height: Math.round(box.height),
+          scrolled: el.closest("[data-kozmos-scroller]").scrollTop,
+        };
+      });
+      assert(
+        inside.inside,
+        `${words} brings ${gate}'s card inside the scroller (it sits at ${inside.at.join(" to ")} of ${inside.height})`,
+      );
+      assert.equal(
+        await card
+          .locator(".kozmos-poi-result-select")
+          .getAttribute("aria-current"),
+        "location",
+        `${gate}'s card is the list's current one`,
+      );
+      did.push(`${gate} at ${Math.round(inside.scrolled)}`);
+    }
+    assert.deepEqual(await pageAt(), before, "the page itself never scrolls");
+    // axe-core 4.11 counts what a scroller that hides its overflow clips
+    // above its edge as covering what sits over it: target-size finds the
+    // story's buttons "partially obscured" by the select of a card scrolled
+    // out of sight. A box with overflow auto it reads right. Nothing covers
+    // them, as a press finds: so the list is scanned here, scrolled, by
+    // every rule but that one, and goes back to its start for the suite's
+    // scan after the interaction, which holds target-size.
+    const covered = await page.evaluate(() =>
+      [...document.querySelectorAll(".kozmos-story-surface button")]
+        .filter((button) => !button.closest("[data-kozmos-scroller]"))
+        .flatMap((button) => {
+          // Inside its rounded corners: across its middle, a quarter and
+          // three quarters down.
+          const box = button.getBoundingClientRect();
+          const corner =
+            parseFloat(getComputedStyle(button).borderTopLeftRadius) + 1;
+          const missed = [];
+          for (let x = box.left + corner; x < box.right - corner; x += 4)
+            for (const y of [0.25, 0.5, 0.75].map(
+              (down) => box.top + box.height * down,
+            )) {
+              const hit = document.elementFromPoint(x, y);
+              if (hit !== button && !button.contains(hit))
+                missed.push(
+                  `${button.textContent.trim()} at ${Math.round(x)},${Math.round(y)}`,
+                );
+            }
+          return missed;
+        }),
+    );
+    assert.deepEqual(
+      covered,
+      [],
+      `a press anywhere on the story's buttons reaches them (${covered.slice(0, 3).join(", ")} does not)`,
+    );
+    const scrolled = await axeFinds(page, ["target-size"]);
+    assert(
+      !scrolled.length,
+      `axe finds ${scrolled.join("; ")} with the list scrolled`,
+    );
+    await scroller.evaluate((el) =>
+      el.scrollTo({ top: 0, behavior: "instant" }),
+    );
+    await settle(page);
+    await away(page);
+    return `each press brings its gate's card into the scroller, the page still (${did.join(", ")}); axe finds nothing scrolled but target-size's misreading of the clip, nothing covering the buttons`;
+  },
+
+  /**
+   * POIMediaGallery (SDK S4): Previous is no stop at the first photo; Tab
+   * reaches Next and then the strip. Next shows the second photo, said by
+   * the polite counter, lined up in the strip and marked current, and is no
+   * longer offered at the end; Previous goes back. On the strip Home, End
+   * and the arrows step through the photos in the reading direction, and a
+   * scroll of the strip (as a finger leaves it) shows the photo it lands on.
+   */
+  async "poi-media-gallery"(page) {
+    const strip = controls(page, "ul.kozmos-poi-gallery-list");
+    const previous = controls(page, "button[aria-label='Previous image']");
+    const next = controls(page, "button[aria-label='Next image']");
+    const counter = controls(page, "p[aria-live=polite]");
+    const shown = async () => ({
+      says: (await counter.textContent())?.trim(),
+      current: await strip.evaluate((el) =>
+        [...el.children].findIndex((item) => item.dataset.active === "true"),
+      ),
+    });
+    const lined = (index) =>
+      page
+        .waitForFunction(
+          (at) => {
+            const list = document.querySelector(
+              ".kozmos-story-surface ul.kozmos-poi-gallery-list",
+            );
+            const box = list.getBoundingClientRect();
+            const item = list.children[at].getBoundingClientRect();
+            return item.left >= box.left - 1 && item.right <= box.right + 1;
+          },
+          index,
+          { timeout: 5_000 },
+        )
+        .then(() => true)
+        .catch(() => false);
+    const total = await strip.evaluate((el) => el.children.length);
+    assert(total > 1, "the story draws more than one photo");
+    const expect = async (index, how) => {
+      await settle(page);
+      assert.deepEqual(
+        await shown(),
+        { says: `Image ${index + 1} of ${total}`, current: index },
+        `${how} shows photo ${index + 1}`,
+      );
+      assert(
+        await lined(index),
+        `${how} lines photo ${index + 1} up in the strip`,
+      );
+    };
+    await expect(0, "the story");
+    assert.equal(
+      await previous.isDisabled(),
+      true,
+      "Previous is not offered at the first photo",
+    );
+    await focusStart(page);
+    await page.keyboard.press("Tab");
+    await settle(page);
+    assert.equal(
+      await next.evaluate((el) => el === document.activeElement),
+      true,
+      `Tab reaches Next first, past Previous (focus is on ${await focused(page)})`,
+    );
+    await page.keyboard.press("Enter");
+    await expect(1, "Enter on Next");
+    await press(previous);
+    await expect(0, "a press on Previous");
+    await press(next);
+    await expect(1, "a press on Next");
+    assert.equal(
+      await next.isDisabled(),
+      true,
+      "Next is not offered at the last photo",
+    );
+    // From Previous: the press on Next moved the place a Tab starts from to
+    // Next, disabled now.
+    await previous.focus();
+    await page.keyboard.press("Tab");
+    await settle(page);
+    assert.equal(
+      await strip.evaluate((el) => el === document.activeElement),
+      true,
+      `Tab from Previous reaches the strip, past Next at the end (focus is on ${await focused(page)})`,
+    );
+    const rtl = await strip.evaluate(
+      (el) => getComputedStyle(el).direction === "rtl",
+    );
+    const [back, on] = rtl
+      ? ["ArrowRight", "ArrowLeft"]
+      : ["ArrowLeft", "ArrowRight"];
+    for (const [key, index] of [
+      ["Home", 0],
+      ["End", total - 1],
+      [back, total - 2],
+      [on, total - 1],
+    ]) {
+      await page.keyboard.press(key);
+      await expect(index, `${key} on the strip`);
+    }
+    await strip.evaluate((el) => el.scrollTo({ left: 0, behavior: "instant" }));
+    await expect(0, "a scroll of the strip to its start");
+    await away(page);
+    return `Tab to Next and the strip, Previous no stop at the start; Next, Previous and Next again, then Home, End, ${back} and ${on}, and a scroll back, each said "Image n of ${total}" and lined up`;
   },
 };
 
