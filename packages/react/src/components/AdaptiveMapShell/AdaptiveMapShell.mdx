@@ -181,6 +181,9 @@ own top padding can top it up rather than add to it:
 - `--kozmos-panel-clearance-top` is how far the content's first control must still sit below that
   so the grip's 16px target keeps its WCAG 2.5.8 spacing: 4px under a grip, `0px` elsewhere. A
   panel header keeps the same clearance itself.
+- A finger's target on the grip is 44px (a coarse pointer): the grip draws as it did, in its 16px
+  row, and its target ends at that clearance, so it begins 24px above the sheet, over the map. A
+  press there is the grip's. A credit's link that stands there keeps its own press.
 - The content box is no size container, so a product's own container queries in content it hosts,
   unnamed ones and `cqi` or `cqw` units among them, read the product's own containers. Only the
   details card below is a container, of itself.
@@ -279,6 +282,39 @@ panel={results}
 />
 );
 }
+`}
+  vue={`
+<script setup lang="ts">
+import { ref } from "vue";
+import {
+  DEFAULT_PANEL_DETENTS,
+  KozmosAdaptiveMapShell,
+  KozmosSearchBar,
+} from "@kozmos-ds/vue";
+// The search field stays under the sheet's grip while the results scroll.
+// The map, the results and the rest of React's node props are slots; the
+// sheet's detent is v-model:panel-detent, or default-panel-detent to let the
+// shell keep it.
+const query = ref("");
+const detent = ref(DEFAULT_PANEL_DETENTS[1]);
+</script>
+
+<template>
+  <KozmosAdaptiveMapShell v-model:panel-detent="detent" panel-label="Places">
+    <template #map><slot name="map" /></template>
+    <template #panelHeader>
+      <div style="padding: 0 16px 8px">
+        <KozmosSearchBar
+          v-model="query"
+          aria-label="Search places"
+          placeholder="Search"
+          variant="inline"
+        />
+      </div>
+    </template>
+    <template #panel><slot name="results" /></template>
+  </KozmosAdaptiveMapShell>
+</template>
 `}
   swift={`
 import SwiftUI
