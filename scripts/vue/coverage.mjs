@@ -1243,6 +1243,109 @@ export const VUE_STORIES = {
   "vue-core-inputs-imagecropper--landscape": { interaction: "image-cropper" },
   "vue-core-inputs-imagecropper--without-zoom-controls": { interaction: "image-cropper" },
   "vue-core-inputs-imagecropper--disabled": { interaction: "image-cropper" },
+  "vue-sdk-search-and-browse-poiresultcard--summary-languages": {
+    interaction: "poi-result-cards",
+  },
+  "vue-sdk-search-and-browse-poiresultcard--tabs": {
+    interaction: "poi-result-cards",
+  },
+  "vue-sdk-search-and-browse-poiresultcard--tabs-in-the-dark": {
+    interaction: "poi-result-cards",
+    exempt: {
+      themes:
+        "The story's own KozmosThemeProvider, at the dark theme, is the demo: its tabs are drawn dark whatever the toolbar's theme, as React's TabsInTheDark draws them; Tabs and TabsRightToLeft draw the same tabs in the toolbar's theme and density, and this suite holds them there",
+    },
+  },
+  "vue-sdk-search-and-browse-poiresultcard--tabs-right-to-left": {
+    interaction: "poi-result-cards",
+  },
+  "vue-sdk-search-and-browse-poiresultcard--travel-time-bands": {
+    interaction: "poi-result-cards",
+  },
+  "vue-sdk-search-and-browse-poiresultcard--live-status-in-a-glass-panel": {
+    interaction: "poi-result-cards",
+  },
+  "vue-sdk-search-and-browse-poiresultcard--live-status-right-to-left": {
+    interaction: "poi-result-cards",
+  },
+  "vue-sdk-search-and-browse-poiresultcard--default": {
+    interaction: "poi-result-cards",
+  },
+  "vue-sdk-search-and-browse-poiresultcard--sdk-numbered-featured": {
+    interaction: "poi-result-cards",
+  },
+  "vue-sdk-search-and-browse-poiresultcard--sdk-alternative": {
+    interaction: "poi-result-cards",
+  },
+  "vue-sdk-search-and-browse-poiresultcard--legacy-migration": {
+    interaction: "poi-result-cards",
+  },
+  "vue-sdk-search-and-browse-poiresultcard--staff-language-not-listed": {
+    interaction: "poi-result-cards",
+  },
+  "vue-sdk-search-and-browse-poiresultcard--featured-selected": {
+    interaction: "poi-result-cards",
+  },
+  "vue-sdk-search-and-browse-poiresultcard--selected-with-actions": {
+    interaction: "poi-result-cards",
+  },
+  "vue-sdk-search-and-browse-poiresultcard--long-action-labels": {
+    interaction: "poi-result-cards",
+  },
+  "vue-sdk-search-and-browse-poiresultcard--host-actions": {
+    interaction: "poi-result-cards",
+  },
+  "vue-sdk-search-and-browse-poiresultcard--alternative-badge": {
+    interaction: "poi-result-cards",
+  },
+  "vue-sdk-search-and-browse-poiresultcard--live-status-available": {
+    interaction: "poi-result-cards",
+  },
+  "vue-sdk-search-and-browse-poiresultcard--live-status-busy": {
+    interaction: "poi-result-cards",
+  },
+  "vue-sdk-search-and-browse-poiresultcard--live-status-unknown": {
+    interaction: "poi-result-cards",
+  },
+  "vue-sdk-search-and-browse-poiresultcard--live-status-stale": {
+    interaction: "poi-result-cards",
+  },
+  "vue-sdk-search-and-browse-poiresultcard--live-status-with-opening-hours": {
+    interaction: "poi-result-cards",
+  },
+  "vue-sdk-search-and-browse-poiresultgroup--numbered-mixed-states": {
+    interaction: "poi-result-group",
+  },
+  "vue-sdk-search-and-browse-poiresultgroup--collapsed": {
+    interaction: "poi-result-group",
+  },
+  "vue-sdk-search-and-browse-poiresultgroup--expanded": {
+    interaction: "poi-result-group",
+  },
+  "vue-sdk-search-and-browse-poiresultgroup--single-branch": {
+    interaction: "poi-result-cards",
+  },
+  "vue-sdk-search-and-browse-poiresultlist--empty": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "the list's empty state is words and no control: nothing to focus or press; axe scans it",
+    },
+  },
+  "vue-sdk-search-and-browse-poiresultlist--quick-access-numbered-right-to-left":
+    { interaction: "poi-result-cards" },
+  "vue-sdk-search-and-browse-poiresultlist--selection-comes-into-view": {
+    interaction: "poi-result-list-reveal",
+  },
+  "vue-sdk-search-and-browse-poiresultlist--default": {
+    interaction: "poi-result-cards",
+  },
+  "vue-sdk-search-and-browse-poiresultlist--quick-access-numbered": {
+    interaction: "poi-result-cards",
+  },
+  "vue-sdk-place-details-poimediagallery--default": {
+    interaction: "poi-media-gallery",
+  },
 };
 
 /** What every Vue story's id starts with, and no React story's. */

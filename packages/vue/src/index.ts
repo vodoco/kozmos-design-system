@@ -507,6 +507,10 @@ export { KozmosNavigationAnnouncer } from "./components/NavigationAnnouncer/Navi
 export { KozmosMapAttribution } from "./components/MapAttribution/MapAttribution";
 export { KozmosColorPicker } from "./components/ColorPicker/ColorPicker";
 export { KozmosImageCropper } from "./components/ImageCropper/ImageCropper";
+export { KozmosPOIResultCard } from "./components/POIResultCard/POIResultCard";
+export { KozmosPOIResultGroup } from "./components/POIResultGroup/POIResultGroup";
+export { KozmosPOIResultList } from "./components/POIResultList/POIResultList";
+export { KozmosPOIMediaGallery } from "./components/POIMediaGallery/POIMediaGallery";
 export type { KozmosColorPickerFormat } from "./components/ColorPicker/types";
 export type {
   KozmosImageCropperCrop,
@@ -519,3 +523,14 @@ export type {
   KozmosMapAttributionAppearance,
   KozmosMapAttributionCredit,
 } from "./components/MapAttribution/types";
+export type {
+  KozmosPOIResultAppearance,
+  KozmosPOIResultHostActionIcons,
+  KozmosPOIResultPresentationStyle,
+} from "./components/POIResultCard/types";
+export type { KozmosPOIResultGroupItem } from "./components/POIResultGroup/types";
+export type {
+  KozmosPOIResultListEntry,
+  KozmosPOIResultListGroup,
+  KozmosPOIResultListItem,
+} from "./components/POIResultList/types";

@@ -581,8 +581,8 @@ export function AfterSecurityResult({
 }
     `}
     vue={`
-<script setup>
-import { KozmosPOIResultCard } from "@kozmos-ds/vue/react-bridge"
+<script setup lang="ts">
+import { KozmosPOIResultCard } from "@kozmos-ds/vue";
 
 const poi = { id: "pret", name: "Pret A Manger", floorLabel: "Departures", media: [], actions: ["navigate"] }
 // The whole time, the queue included; the line under it says what it holds.

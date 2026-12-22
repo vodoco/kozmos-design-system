@@ -267,14 +267,14 @@ describe("port <Name>", { timeout: 30_000 }, () => {
   it("names the stories React draws by hand, for the porter to draw", () => {
     const plan = planPort("RouteOptionCard", scratch());
     expect(plan.next.join("\n")).toContain("src/react-bridge/index.ts:");
-    // POIResultCard, an SDK part still bridged (Tabs, Table, then
-    // DatePicker, the examples before, are native).
-    const card = planPort("POIResultCard", scratch());
+    // WayfindingCard, an SDK part still bridged (Tabs, Table, DatePicker,
+    // then POIResultCard, the examples before, are native).
+    const card = planPort("WayfindingCard", scratch());
     expect(file(card, "test/ports.ts")).toContain(
-      'Default: "parity/poiresult-card.parity.spec.ts"',
+      'Default: "parity/wayfinding-card.parity.spec.ts"',
     );
     expect(
-      file(card, "src/components/POIResultCard/POIResultCard.stories.ts"),
+      file(card, "src/components/WayfindingCard/WayfindingCard.stories.ts"),
     ).toContain("TODO(port): React's Default is not drawn from its args");
   });
 });
