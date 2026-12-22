@@ -43,7 +43,7 @@ token was declined, so this is not a gap to close.
 | Components absent entirely — iOS          | 0/132  |
 | Components absent entirely — Android      | 0/132  |
 | Components absent entirely — Figma        | 4/132  |
-| Components absent entirely — Vue          | 17/132 |
+| Components absent entirely — Vue          | 16/132 |
 
 <!-- /generated:headline -->
 
@@ -230,9 +230,9 @@ None.
 
 FieldWrapper, Icon, NavigationAnnouncer, ThemeProvider.
 
-### Vue — 17 of 132
+### Vue — 16 of 132
 
-AICompanionPanel, AIInputBar, AIMessage, AIMessageList, AISearchButton, ArrivalPanel, CategoryField, ClientAppBanner, Itinerary, LanguageSwitcher, ManoeuvreCard, MapInfoPanel, MapStatusPill, POIResultGroup, RouteLocationField, RouteProgressRail, RouteSetupPanel.
+AICompanionPanel, AIInputBar, AIMessage, AIMessageList, AISearchButton, ArrivalPanel, CategoryField, ClientAppBanner, Itinerary, LanguageSwitcher, ManoeuvreCard, MapInfoPanel, MapStatusPill, RouteLocationField, RouteProgressRail, RouteSetupPanel.
 
 <!-- /generated:absent -->
 
