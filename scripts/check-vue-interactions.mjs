@@ -424,6 +424,8 @@ const focused = (page) =>
 const HOVER_DRAWN_ON = {
   // AISearchButton's disc, under its ring and its mark (decision 292).
   ".kozmos-ai-search": ".kozmos-ai-search-disc",
+  // CategoryTile's square, over its label (decision 292).
+  ".kozmos-category-tile": ".kozmos-category-tile-square",
 };
 
 /** What a hover may change of a button: its look, or its covering part's. */

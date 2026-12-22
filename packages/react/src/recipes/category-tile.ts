@@ -8,22 +8,21 @@
 import { cn } from "../utils";
 
 /**
- * The tile, the whole of it one button, before a caller's classes. Its
- * hover is the quiet buttons', behind the square and the label (decision
- * 292).
+ * The tile, the whole of it one button, before a caller's classes. The
+ * pointer anywhere on it draws its hover on the square (decision 292).
  */
 export const CATEGORY_TILE_CLASS =
-  "kozmos-category-tile kozmos-quiet-hover flex w-full flex-col items-center gap-1.5 rounded-control bg-transparent p-1 text-center text-[11px] font-normal leading-[14px] text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50";
+  "kozmos-category-tile flex w-full flex-col items-center gap-1.5 rounded-control bg-transparent p-1 text-center text-[11px] font-normal leading-[14px] text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50";
 
 /**
  * The icon's square: 64, radius Control, the container edge; the selection
- * shows on it. An img is sized like an svg, as CategoryField already does:
+ * shows on it, and the tile's hover (owned CSS). An img is sized like an svg, as CategoryField already does:
  * a category symbol is the venue taxonomy's published artwork, which arrives
  * as a URL rather than a component, and the PNG behind it is a 2x asset, so
  * unsized it draws at its natural size and breaks the square.
  */
 export const CATEGORY_TILE_SQUARE_CLASS =
-  "relative flex h-16 w-16 shrink-0 items-center justify-center rounded-control border bg-background text-primary transition-colors [&>svg]:h-6 [&>svg]:w-6 [&>img]:h-6 [&>img]:w-6";
+  "kozmos-category-tile-square relative flex h-16 w-16 shrink-0 items-center justify-center rounded-control border bg-background text-primary transition-colors [&>svg]:h-6 [&>svg]:w-6 [&>img]:h-6 [&>img]:w-6";
 export const categoryTileSquareClass = (
   selected: boolean | undefined,
 ): string =>

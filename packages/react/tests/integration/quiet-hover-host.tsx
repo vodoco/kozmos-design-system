@@ -13,6 +13,11 @@ import { Accessibility } from "@kozmos-ds/icons";
  * themes, for scripts/check-quiet-hover.mjs.
  */
 const noop = () => undefined;
+const RED = {
+  accent: "var(--semantics-category-accent-red)",
+  fill: "var(--semantics-category-fill-red)",
+  onFill: "var(--semantics-category-on-fill-red)",
+};
 
 function Controls({ theme }: { theme: "light" | "dark" }) {
   return (
@@ -23,20 +28,24 @@ function Controls({ theme }: { theme: "light" | "dark" }) {
         style={{
           display: "flex",
           alignItems: "center",
-          gap: 32,
+          flexWrap: "wrap",
+          gap: 24,
           padding: 24,
           width: 720,
           boxSizing: "border-box",
         }}
       >
         <AISearchButton label="Ask the assistant" onClick={noop} />
-        <div style={{ width: 88 }}>
-          <CategoryTile
-            category={{ id: "coffee", label: "Coffee", selected: false }}
-            icon={<Accessibility />}
-            onSelect={noop}
-          />
-        </div>
+        {["plain", "selected", "tinted", "tinted selected"].map((id) => (
+          <div key={id} style={{ width: 88 }}>
+            <CategoryTile
+              category={{ id, label: id, selected: id.endsWith("selected") }}
+              icon={<Accessibility />}
+              onSelect={noop}
+              tint={id.startsWith("tinted") ? RED : undefined}
+            />
+          </div>
+        ))}
         <SaveLocationCard
           className="w-[360px]"
           description="Level 2, Row C"

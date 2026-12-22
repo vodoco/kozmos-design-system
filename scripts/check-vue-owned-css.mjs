@@ -78,10 +78,6 @@ const MARKERS = {
   // by it.
   "kozmos-settings-row-state":
     "SettingsRow's mark on its state Tag, drawn by .kozmos-tag's rules; SettingsRow.test.tsx and the settings-row interaction find the state by it",
-  // CategoryTile's (React's and Vue's, from recipes/category-tile.ts): a
-  // mark on a button drawn by utilities.
-  "kozmos-category-tile":
-    "CategoryTile's mark on its button, drawn by utilities, its hover by .kozmos-quiet-hover; check-search-sheet.mjs and check-adaptive-edge-cases.mjs find it by it",
 };
 
 /**

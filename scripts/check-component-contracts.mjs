@@ -2797,7 +2797,7 @@ if (categoryTile.content.iconDecorative) {
   assertContains(
     files.reactCategoryTileRecipe,
     source.reactCategoryTileRecipe,
-    '"relative flex h-16 w-16 shrink-0',
+    '"kozmos-category-tile-square relative flex h-16 w-16 shrink-0',
     "React CategoryTile's square is 64",
   );
   assertContains(

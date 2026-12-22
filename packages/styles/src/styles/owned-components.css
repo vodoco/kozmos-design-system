@@ -2095,10 +2095,10 @@
   }
   /* The quiet buttons' hover: the hover fill under the foreground ink, as a
      modal's close and a map control take it (decision 173), for a button that
-     draws no fill of its own: a result group's Hide, a category's tile and a
-     saved place's note (decisions 292 and 293). The assistant's button draws
-     it on its disc, which covers it. Under a fine pointer only: a finger
-     leaves its hover behind it. */
+     draws no fill of its own: a result group's Hide and a saved place's note
+     (decisions 292 and 293). The assistant's button draws it on its disc,
+     which covers it, and a category's tile on its square. Under a fine
+     pointer only: a finger leaves its hover behind it. */
   @media (hover: hover) and (pointer: fine) {
     .kozmos-quiet-hover:enabled:hover {
       background-color: var(--semantics-hover-fill);
@@ -2106,6 +2106,22 @@
     }
     .kozmos-ai-search:enabled:hover > .kozmos-ai-search-disc {
       background-color: var(--semantics-hover-fill);
+    }
+    /* CategoryTile draws it on its icon's square alone, wherever on the tile
+       the pointer is. A selected square keeps its edge and its ring, and its
+       5 % wash of the primary, or of the category's own tint, over the fill.
+       A tinted square sets that wash on the element, hence !important. */
+    .kozmos-category-tile:enabled:hover > .kozmos-category-tile-square {
+      background-color: var(--semantics-hover-fill);
+    }
+    .kozmos-category-tile[aria-pressed="true"]:enabled:hover
+      > .kozmos-category-tile-square {
+      background-color: color-mix(
+        in srgb,
+        var(--kozmos-category-tint, var(--primitives-colors-theme-600))
+          calc(var(--primitives-opacity-5) * 100%),
+        var(--semantics-hover-fill)
+      ) !important;
     }
   }
   .kozmos-ai-search-ring {
