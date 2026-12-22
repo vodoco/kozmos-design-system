@@ -26,8 +26,8 @@ own `dist/index.d.ts` is the authority.
   (`packages/ios`, library `Kozmos`) and Compose (`packages/android`, `com.kozmos`) are used from a
   checkout of this repository.
 - **Packages:** `@kozmos-ds/react`, which installs `@kozmos-ds/tokens`, `@kozmos-ds/icons` and
-  `@kozmos-ds/product-contracts` with it. There is no Vue package to install (`@kozmos-ds/vue` is
-  private while Vue 3 Phase 0 builds it) and no React Native package.
+  `@kozmos-ds/product-contracts` with it. `@kozmos-ds/vue`, for Vue 3, is published
+  as prereleases only, on npm's `next` tag, until its port is complete. There is no React Native package.
 - **Setup:** import `@kozmos-ds/react/style.css` once, and put everything inside a
   `ThemeProvider`. Its styles are scoped to the provider: outside one, nothing is themed.
 

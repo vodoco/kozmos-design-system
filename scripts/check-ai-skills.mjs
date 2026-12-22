@@ -50,6 +50,12 @@
  *   7. Nothing may teach publishing outside release.yml.
  *   8. A secret, `secrets.<NAME>` or `gh secret set <NAME>`, must be one a
  *      workflow here reads.
+ *   9. A public package must not be called private, unpublished or not
+ *      installable. The other half of 1: when `@kozmos-ds/vue` went public
+ *      (0.17.0-next.0), four documents went on saying it was private.
+ *  10. The bundle budgets in performance-benchmarks.md must be the ones
+ *      scripts/performance/bundle-analyzer.ts enforces, each named: Vue's
+ *      read 122.45 KB there a wave after the analyzer held it to 128.91.
  *
  * 5–8 exist because the CI and publishing guides drifted the same way the
  * component docs had: they described workflows that never existed here (a
@@ -411,6 +417,74 @@ const PUBLISHING = [
   ],
 ];
 
+// ------------------------------------------- 9. a public package's status
+
+/**
+ * What says a package cannot be installed. Read over the whole document with
+ * its line breaks as spaces, since prose wraps between a name and its verb.
+ * The name must come first, or stand within the brackets after the claim, in
+ * one sentence: "no Vue package to install (`@kozmos-ds/vue` is private…)".
+ */
+const NOT_INSTALLABLE =
+  /@kozmos-ds\/([a-z0-9-]+)(?:\/[a-z0-9-]+)?`?(?:(?!@kozmos-ds\/|[.;] )[^]){0,60}?(\bis\s+(?:still\s+)?private\b|\bnot\s+a\s+package\s+to\s+install\b|\b(?:is|are)\s+not\s+(?:yet\s+)?published\b|\bnever\s+published\b)/gi;
+/** A package's folder in a directory tree, called private: `└── vue/  # Private: …`. */
+const PRIVATE_FOLDER = /^[\s│├└─]*([a-z0-9-]+)\/\s+#\s*Private\b/i;
+
+// ------------------------------------------------------ 10. bundle budgets
+
+/** The row each of the analyzer's budgets has in performance-benchmarks.md. */
+const BUDGETS = {
+  MAX_EXPORT_GZIP_KB: "Any one public export, with its dependencies",
+  MAX_BUTTON_GZIP_KB: "`Button` alone",
+  MAX_TOTAL_GZIP_KB: "Every export at once",
+  MAX_CSS_GZIP_KB: "The stylesheet",
+  MAX_DASHBOARD_GZIP_KB: "`./dashboard`, every export at once",
+  MAX_DASHBOARD_CSS_GZIP_KB: "`dashboard.css`",
+  MAX_VUE_GZIP_KB: "The main entry, every export at once",
+  MAX_VUE_BUTTON_GZIP_KB: "`KozmosButton` alone",
+  MAX_VUE_BRIDGE_GZIP_KB:
+    "`./react-bridge`, on its own line (React's parts not counted)",
+};
+const ANALYZER = "scripts/performance/bundle-analyzer.ts";
+const BUDGET_DOC = path.join(SKILLS, "performance-benchmarks.md");
+const enforced = new Map(
+  [
+    ...fs
+      .readFileSync(path.join(root, ANALYZER), "utf8")
+      .matchAll(/^const (MAX_\w+_KB) = ([\d.]+);/gm),
+  ].map((m) => [m[1], m[2]]),
+);
+const budgetRows = new Map(
+  fs
+    .readFileSync(BUDGET_DOC, "utf8")
+    .split("\n")
+    .map((line, i) => [line.match(/^\| (.+?) +\| ([\d.]+) KB +\|$/), i + 1])
+    .filter(([m]) => m)
+    .map(([m, line]) => [m[1], { kb: m[2], line }]),
+);
+for (const [name, kb] of enforced) {
+  const row = budgetRows.get(BUDGETS[name]);
+  if (!BUDGETS[name] || !row)
+    fail(
+      BUDGET_DOC,
+      1,
+      `has no row for ${name} (${kb} KB), a budget ${ANALYZER} enforces`,
+    );
+  else if (Number(row.kb) !== Number(kb))
+    fail(
+      BUDGET_DOC,
+      row.line,
+      `says "${BUDGETS[name]}" is held to ${row.kb} KB; ${ANALYZER} holds it to ${kb} (${name})`,
+    );
+}
+for (const name of Object.keys(BUDGETS))
+  if (!enforced.has(name))
+    fail(
+      BUDGET_DOC,
+      budgetRows.get(BUDGETS[name])?.line ?? 1,
+      `names the budget ${name}, which ${ANALYZER} no longer has`,
+    );
+
 const files = fs.existsSync(SKILLS)
   ? fs.readdirSync(SKILLS).filter((f) => f.endsWith(".md"))
   : [];
@@ -419,6 +493,14 @@ for (const file of files) {
   const full = path.join(SKILLS, file);
   const text = fs.readFileSync(full, "utf8");
   const lines = text.split("\n");
+  // 9. A public package is one to install.
+  for (const m of text.replace(/\n/g, " ").matchAll(NOT_INSTALLABLE))
+    if (publicPackages.has(`@kozmos-ds/${m[1]}`))
+      fail(
+        full,
+        text.slice(0, m.index + m[0].length).split("\n").length,
+        `says @kozmos-ds/${m[1]} "${m[2].replace(/\s+/g, " ")}"; its package.json is public`,
+      );
   // Fenced code, tracked the CommonMark way: a fence closes only on the same
   // character, at least as long, with nothing after it, so a ````mdx block
   // holding a ```bash example is one block, as GitHub renders it.
@@ -444,6 +526,13 @@ for (const file of files) {
       github = workflowsAt = null;
     } else if (closes) fence = null;
     const code = fence && !opens ? line : null;
+    const folder = line.match(PRIVATE_FOLDER)?.[1];
+    if (folder && publicPackages.has(`@kozmos-ds/${folder}`))
+      fail(
+        full,
+        at,
+        `calls packages/${folder} private; its package.json is public`,
+      );
 
     // Chromatic is not the visual review (Olcay's decision 11, #115): the
     // repository draws and compares every story itself. Ten documents still

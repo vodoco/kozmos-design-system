@@ -151,7 +151,7 @@ kozmos-design-system/
 │   │   │   └── contracts/, providers/
 │   │   └── build.gradle.kts
 │   │
-│   └── vue/                        # Private: mounts the React components in Vue, never published
+│   └── vue/                        # Kozmos for Vue 3 (prereleases on `next`); unported parts in react-bridge
 │
 ├── apps/
 │   ├── docs/                       # Storybook (@kozmos-ds/docs), the component reference

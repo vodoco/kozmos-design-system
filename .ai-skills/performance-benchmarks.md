@@ -40,7 +40,7 @@
 
 ### Performance Budget Tiers
 
-There are no tiers: every public export is held to the same budget, 9 KB gzipped alone (§2). The
+There are no tiers: every public export is held to the same budget, 51 KB gzipped with its dependencies (§2). The
 tiers planned before the code are kept in
 the maintainers' planning notes, outside this repository.
 
@@ -54,15 +54,17 @@ The required `analyze-bundle` check (`.github/workflows/bundle-size.yml`) runs
 `scripts/performance/bundle-analyzer.ts`. It builds `@kozmos-ds/react`, bundles it the way a Vite
 app's production build would (Rollup, with `process.env.NODE_ENV` replaced as each module is read and
 the package's `sideEffects` honoured, its dependencies left out; since 27 Nov, decision 231, each
-export alone is read with its dependencies, all but react and react-dom), and holds four budgets,
+export alone is read with its dependencies, all but react and react-dom), and holds these budgets,
 gzipped:
 
 | Measure                                      | Budget    |
 | -------------------------------------------- | --------- |
 | Any one public export, with its dependencies | 51 KB     |
 | `Button` alone                               | 2 KB      |
-| Every export at once                         | 129.91 KB |
+| Every export at once                         | 130.57 KB |
 | The stylesheet                               | 40 KB     |
+| `./dashboard`, every export at once          | 11.5 KB   |
+| `dashboard.css`                              | 2.5 KB    |
 
 The whole library's budget went from 64 to 68 KB on 2026-09-28 (decision 53), to 80 KB on 2026-09-30
 to 88 KB on 2026-10-06 (decision 56), to 92 KB on 2026-10-21 (decision 114), for the web's date and time panels, to 94 KB on 2026-10-26 (decision 117), for MAP-64's tour family, to 100 KB on 2026-10-28 (decision 126), for 0.15.0's approved APIs, to 112 KB on 2026-11-09 (decision 175), for 0.16.0's promised items, and to 120 KB on 2026-11-17 (decision 213), for 0.17.0; since 23 Nov it follows decision 229's rule, CI's measurement plus 0.5 KB at each step the log below records; the stylesheet's from 30 to 30.5 KB on 2026-10-02, to 32 KB on 2026-10-16 (decision 97), when Track 2's markers
@@ -71,13 +73,14 @@ and compact density together measured 30.63 KB, with room for the next density g
 
 ### Package-Level Budgets
 
-`@kozmos-ds/react` has the four budgets above. `@kozmos-ds/vue` (prereleases on `next`
-only) has two, measured the same way, its dependencies (`vue`, `reka-ui` and the class
+`@kozmos-ds/react` has the budgets above. `@kozmos-ds/vue` (prereleases on `next`
+only) has three, measured the same way, its dependencies (`vue`, `reka-ui` and the class
 helpers) left out as the app's own:
 
 | Measure                                                       | Budget    |
 | ------------------------------------------------------------- | --------- |
-| The main entry, every export at once                          | 122.45 KB |
+| The main entry, every export at once                          | 128.91 KB |
+| `KozmosButton` alone                                          | 2 KB      |
 | `./react-bridge`, on its own line (React's parts not counted) | 7.25 KB   |
 
 Each is the measurement plus about a tenth, rounded up to the half kilobyte: the main entry's of
@@ -91,8 +94,8 @@ analyzer's comments and the log below hold each step. `@kozmos-ds/tokens` and `@
 
 ### Component-Level Budgets (React)
 
-Each public export is bundled alone and held to 8 KB gzipped, and `Button` to 2 KB, as the canary
-for the per-module build. The analyzer prints the median export and the five heaviest; on
+Each public export is bundled with its dependencies and held to 51 KB gzipped (decision 231), and
+`Button` alone, without them, to 2 KB, as the canary for the per-module build. The analyzer prints the median export and the five heaviest; on
 2026-09-22, the first day it measured them, the heaviest was `POIDetailPanel` at 6.15 KB and the
 median 1.14 KB.
 
@@ -369,6 +372,8 @@ The published versions are what `npm view @kozmos-ds/react versions` lists: 0.1.
 | 2026-12-21 | Everything's budget went from 129.0 to 129.91 KB (the owner's ruling of 20 Dec for V5: CI's final plus 0.5 KB); wave V5's media port (#716) measured 129.41 KB on CI, 0.66 over main's 128.75                                                               |
 | 2026-12-21 | `@kozmos-ds/vue`'s main entry budget went from 117.20 to 122.45 KB (decision 229's rule); wave V5's media port, ColorPicker and ImageCropper native (#716), measured 121.95 KB on CI                                                                        |
 | 2026-12-21 | `./react-bridge`'s budget went from 11.86 to 7.25 KB (decision 228's rule, unapplied since V1); without ColorPicker and ImageCropper (#716) it measured 6.75 KB on CI                                                                                       |
+| 2026-12-22 | Everything's budget went from 129.91 to 130.57 KB, by decision 229's rule; Vue SDK S4's recipes (POIResultCard, POIResultGroup, POIResultList and POIMediaGallery, #721) measured 130.07 KB on CI                                                           |
+| 2026-12-22 | `@kozmos-ds/vue`'s main entry budget went from 122.45 to 128.91 KB (decision 229's rule); the same four parts, native, measured 128.41 KB on CI                                                                                                             |
 
 No render or Core Web Vitals history is recorded.
 
