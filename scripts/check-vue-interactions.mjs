@@ -42,6 +42,7 @@ import assert from "node:assert/strict";
 import AxeBuilder from "@axe-core/playwright";
 import { settleLayout } from "./lib/built-react-fixture.mjs";
 import { measureConcentricEnds } from "./lib/concentric-ends.mjs";
+import { readingSettled } from "./lib/motion-waits.mjs";
 import { VUE_STORIES } from "./vue/coverage.mjs";
 import {
   device,
@@ -908,6 +909,168 @@ async function openOnItsDay(page, trigger, day, what) {
     `Escape hands focus to the button (focus is on ${await focused(page)})`,
   );
   return `open on ${what}, ${day}, with focus there; Escape closed it to the button`;
+}
+
+/** The map shell's sheet: its panel, its handle and what scrolls in it. */
+const SHEET = ".kozmos-map-sheet";
+const HANDLE = ".kozmos-map-sheet-handle";
+
+/** Where the sheet is, in its shell, and how far its content is scrolled. */
+const sheetAt = (page) =>
+  controls(page, SHEET).evaluate((node) => {
+    const box = node.getBoundingClientRect();
+    const shell = node.parentElement.getBoundingClientRect();
+    return {
+      top: box.top,
+      height: box.height,
+      room: shell.height,
+      x: box.left + box.width / 2,
+      detent: node.dataset.detent,
+      scrolled: node.querySelector("[data-kozmos-scroller]").scrollTop,
+    };
+  });
+
+/**
+ * Runs `act` and waits for the sheet and its content to come to rest, by
+ * their readings (lib/motion-waits.mjs), never by a time: `moves` says
+ * whether either must have moved, or must both have stayed.
+ */
+async function sheetRests(page, act, { moves }) {
+  const rest = await readingSettled(
+    controls(page, SHEET),
+    (node) => [
+      node.getBoundingClientRect().height,
+      node.querySelector("[data-kozmos-scroller]").scrollTop,
+    ],
+    { act, moves, animations: true },
+  );
+  assert(
+    rest.settled,
+    `the sheet ${rest.why}: [height, scrollTop] ${rest.timeline}`,
+  );
+  return sheetAt(page);
+}
+
+/**
+ * A drag on the sheet from a point, `dy` down: two small moves first, as a
+ * finger's are, so the sheet takes the pointer while it is still over it,
+ * and a rest before it lets go, so the distance decides and not the speed.
+ * By the mouse; `finger` draws it with Chromium's own touch input instead.
+ */
+async function dragSheet(page, x, y, dy, { moves, finger = false }) {
+  const sign = Math.sign(dy);
+  const path = [
+    3,
+    8,
+    ...Array.from(
+      { length: 10 },
+      (_, i) => 8 + (dy * sign - 8) * ((i + 1) / 10),
+    ),
+  ].map((step) => y + sign * step);
+  if (!finger)
+    return sheetRests(
+      page,
+      async () => {
+        await page.mouse.move(x, y);
+        await page.mouse.down();
+        for (const at of path) {
+          await page.mouse.move(x, at);
+          await page.waitForTimeout(16);
+        }
+        await page.waitForTimeout(150);
+        await page.mouse.up();
+      },
+      { moves },
+    );
+  const cdp = await page.context().newCDPSession(page);
+  const touch = (type, touchPoints) =>
+    cdp.send("Input.dispatchTouchEvent", { type, touchPoints });
+  try {
+    return await sheetRests(
+      page,
+      async () => {
+        await touch("touchStart", [{ x, y }]);
+        for (const at of path) {
+          await touch("touchMove", [{ x, y: at }]);
+          await page.waitForTimeout(16);
+        }
+        await page.waitForTimeout(150);
+        await touch("touchEnd", []);
+      },
+      { moves },
+    );
+  } finally {
+    await cdp.detach();
+  }
+}
+
+/**
+ * The sheet's handle, focused by Tab: its grip draws the focus; Home and End
+ * take the sheet to its shortest and tallest detents and the arrows a detent
+ * each way, said by the handle; a press walks up a detent, or round to the
+ * shortest from the tallest, and a drag takes the sheet with it.
+ */
+async function driveHandle(page, handle) {
+  const grip = handle.locator(":scope > *");
+  const focusLook = await lookOf(grip);
+  await handle.evaluate((el) => el.blur());
+  await settle(page);
+  assert(
+    !same(focusLook, await lookOf(grip)),
+    "the sheet's grip draws no focus: its look is the same focused from the keyboard and at rest",
+  );
+  await handle.focus();
+  const last = Number(await handle.getAttribute("aria-valuemax"));
+  assert(last > 0, "a sheet with a handle has more than one detent");
+  const heights = [];
+  const at = async (index, sheet, by) => {
+    assert.equal(
+      Number(await handle.getAttribute("aria-valuenow")),
+      index,
+      `${by} takes the sheet to detent ${index + 1} of ${last + 1}`,
+    );
+    assert.equal(
+      await handle.getAttribute("aria-valuetext"),
+      sheet.detent,
+      `the handle says the detent the sheet is at after ${by}`,
+    );
+    heights[index] ??= sheet.height;
+    assert(
+      Math.abs(sheet.height - heights[index]) <= 1.5,
+      `${by} rests the sheet at ${heights[index]}, not ${sheet.height}`,
+    );
+  };
+  const key = (name) => sheetRests(page, () => page.keyboard.press(name), {});
+  await at(0, await key("Home"), "Home");
+  for (let index = 1; index <= last; index++)
+    await at(index, await key("ArrowUp"), "ArrowUp");
+  await at(last, await key("ArrowUp"), "ArrowUp at the tallest");
+  await at(last - 1, await key("ArrowDown"), "ArrowDown");
+  await at(last, await key("End"), "End");
+  assert(
+    heights.every((height, index) => !index || height > heights[index - 1]),
+    `the detents grow: ${heights.map(Math.round).join(", ")}`,
+  );
+  const round = await sheetRests(page, () => press(handle), { moves: true });
+  await at(0, round, "a press at the tallest");
+  await at(
+    1,
+    await sheetRests(page, () => press(handle), { moves: true }),
+    "a press",
+  );
+  const box = await handle.boundingBox();
+  await at(
+    0,
+    await dragSheet(
+      page,
+      box.x + box.width / 2,
+      box.y + box.height / 2,
+      heights[1] - heights[0],
+      { moves: true },
+    ),
+    "a drag down by its handle",
+  );
+  return heights.map(Math.round);
 }
 
 const INTERACTIONS = {
@@ -6341,6 +6504,359 @@ const INTERACTIONS = {
     await expect(0, "a scroll of the strip to its start");
     await away(page);
     return `Tab to Next and the strip, Previous no stop at the start; Next, Previous and Next again, then Home, End, ${back} and ${on}, and a scroll back, each said "Image n of ${total}" and lined up`;
+  },
+
+  /**
+   * AdaptiveMapShell (SDK S9): every control the shell hosts, Tab after Tab
+   * in reading order, the map's regions first and the panel last. The
+   * sheet's handle is driven by driveHandle; a button is pressed and
+   * hovered, a result card's select as pressSelect; a control that opens a
+   * list or a column (LanguageSwitcher, FloorSelector) opens it inside the
+   * map and closes it on Escape, focus back on it; a credit's link fires one
+   * click for Enter and for a press; and a field is a stop that draws its
+   * focus, since its host holds its words.
+   */
+  async "map-shell"(page) {
+    await stayOnPage(page);
+    // Each by a mark of its own: a corner's controls leave the page while the
+    // sheet is at its tallest, so a control's place among those drawn moves.
+    const count = await controls(
+      page,
+      ":is(a[href], button:not([disabled]), input:not([disabled]), [role=slider]):visible",
+    ).evaluateAll((all) => {
+      all.forEach((el, index) => (el.dataset.kozmosStop = String(index)));
+      return all.length;
+    });
+    const all = Array.from({ length: count }, (_, index) =>
+      controls(page, `[data-kozmos-stop="${index}"]`),
+    );
+    assert(all.length > 0, "the shell hosts a control");
+    const did = [];
+    await focusStart(page);
+    for (const control of all) {
+      // WebKit's Tab passes a link where Full Keyboard Access is off, as on
+      // a Mac; its Option-Tab stops at every control (check-map-attribution).
+      const link = await control.evaluate((el) => el.localName === "a");
+      await page.keyboard.press(
+        link && ENGINE === "webkit" ? "Alt+Tab" : "Tab",
+      );
+      await settle(page);
+      const { name, kind } = await control.evaluate((el) => ({
+        name: window.__kozmosVue.describe(el),
+        kind: el.matches(".kozmos-map-sheet-handle")
+          ? "handle"
+          : el.matches("[role=combobox], [aria-haspopup]")
+            ? "popup"
+            : el.matches(".kozmos-poi-result-select")
+              ? "select"
+              : el.localName,
+      }));
+      assert.equal(
+        await control.evaluate((el) => el === document.activeElement),
+        true,
+        `Tab reaches ${name} (focus is on ${await focused(page)})`,
+      );
+      if (kind === "handle")
+        did.push(
+          `the handle, its detents ${(await driveHandle(page, control)).join(", ")} tall`,
+        );
+      else if (kind === "popup") {
+        await page.keyboard.press("Enter");
+        await settle(page);
+        const popup = page.locator("[role=listbox], [role=dialog]");
+        assert.equal(await popup.count(), 1, `Enter opens ${name}`);
+        const [inside, map] = await Promise.all([
+          popup.boundingBox(),
+          controls(page, "[data-panel-presentation]").boundingBox(),
+        ]);
+        assert(
+          inside.y >= map.y - 0.5 &&
+            inside.y + inside.height <= map.y + map.height + 0.5,
+          `what ${name} opens stays in the shell (${inside.y} to ${inside.y + inside.height} in ${map.y} to ${map.y + map.height})`,
+        );
+        await page.keyboard.press("Escape");
+        await settle(page);
+        assert.equal(await popup.count(), 0, `Escape closes ${name}`);
+        assert.equal(
+          await control.evaluate((el) => el === document.activeElement),
+          true,
+          `Escape hands focus back to ${name} (focus is on ${await focused(page)})`,
+        );
+        did.push(`${name} opened and closed`);
+      } else if (kind === "select")
+        did.push(await pressSelect(page, control, name));
+      else if (kind === "button")
+        did.push(await pressButton(page, control, { tabbed: true }));
+      else {
+        const focusLook = await control.evaluate((el) =>
+          window.__kozmosVue.look(el.parentElement),
+        );
+        const own = await lookOf(control);
+        await control.evaluate((el) => el.blur());
+        await settle(page);
+        assert(
+          !same(own, await lookOf(control)) ||
+            !same(
+              focusLook,
+              await control.evaluate((el) =>
+                window.__kozmosVue.look(el.parentElement),
+              ),
+            ),
+          `${name} draws no focus: its look is the same focused from the keyboard and at rest`,
+        );
+        if (kind === "a") {
+          await control.focus();
+          for (const [by, act] of [
+            ["Enter", () => page.keyboard.press("Enter")],
+            ["a press", () => press(control)],
+          ]) {
+            const before = await clicks(page);
+            await act();
+            await settle(page);
+            assert.equal(
+              (await clicks(page)) - before,
+              1,
+              `${by} on ${name} fires one click`,
+            );
+          }
+        }
+        did.push(name);
+      }
+      await away(page);
+      // Focus back on it, so the next Tab is the next control's.
+      await control.focus();
+    }
+    return `${all.length} stop(s), Tab after Tab in reading order: ${did.join("; ")}`;
+  },
+
+  /**
+   * The shell's bottom sheet (AdaptiveMapShell's Sheet), as
+   * check-map-sheet.mjs drives React's: it rests at its medium detent, 54 %
+   * of the shell; a drag anywhere on it moves it a pixel for a pixel and it
+   * eases to the nearest of a fifth, 54 % and 94 %. Its list is held until
+   * it is at the tallest: there an upward drag is the list's, a downward one
+   * the list's until it is back at its top, and then the sheet's. A finger
+   * does the same in Chromium's phone, where the browser pans the list
+   * itself; then the handle, as driveHandle.
+   */
+  async "map-sheet"(page) {
+    const start = await sheetAt(page);
+    const { x, room } = start;
+    const rests = {
+      low: Math.max(room * 0.2, 112),
+      medium: room * 0.54,
+      large: room * 0.94,
+    };
+    const near = (sheet, detent, what) =>
+      assert(
+        Math.abs(sheet.height - rests[detent]) <= 1.5,
+        `${what}: the sheet is ${sheet.height.toFixed(1)} tall, not ${rests[detent].toFixed(1)}`,
+      );
+    near(start, "medium", "at first the sheet rests at medium");
+    // On the row above the list, and on the list's second row, wherever the
+    // sheet is.
+    const header = (sheet) => sheet.top + 40;
+    const row = (sheet) => sheet.top + 120;
+    const drives = ["the mouse"];
+    if (PHONE && CHROMIUM) drives.push("a finger");
+    else if (PHONE)
+      skip(
+        "the finger's own scroll of the list, and its hand-over to the sheet",
+        "Playwright has no touch swipe in WebKit, whose sheet is dragged by the mouse here",
+      );
+    for (const by of drives) {
+      const finger = by === "a finger";
+      const drag = async (from, dy, moves = true) =>
+        dragSheet(page, x, from(await sheetAt(page)), dy, { moves, finger });
+      near(await drag(header, -100), "medium", `100 up by ${by} falls back`);
+      near(await drag(header, -200), "large", `200 up by ${by}`);
+      if (finger) {
+        const list = await drag(row, -200);
+        near(list, "large", "a finger up the list leaves the sheet");
+        assert(list.scrolled > 60, `a finger scrolls it (${list.scrolled})`);
+        const back = await drag(row, 400);
+        near(back, "large", "a finger down a scrolled list leaves the sheet");
+        assert.equal(back.scrolled, 0, "and brings the list to its top");
+      } else {
+        near(
+          await drag(row, -150, false),
+          "large",
+          "a drag up the list leaves the sheet",
+        );
+        const scroller = controls(page, `${SHEET} [data-kozmos-scroller]`);
+        // Playwright has no wheel in WebKit's phone; the list is scrolled
+        // as its keys or a finger would leave it.
+        const scroll = (top) =>
+          sheetRests(
+            page,
+            () => scroller.evaluate((el, to) => void el.scrollTo(0, to), top),
+            { moves: true },
+          );
+        await scroll(300);
+        near(
+          await drag(row, 120, false),
+          "large",
+          "a drag down a scrolled list leaves the sheet",
+        );
+        await scroll(0);
+      }
+      near(await drag(row, 200), "medium", `200 down the list by ${by}`);
+      const held = await drag(row, -160);
+      near(held, "large", `160 up a row at medium by ${by} grows the sheet`);
+      assert.equal(held.scrolled, 0, "and scrolls no list");
+      near(await drag(header, 200), "medium", `200 down by ${by}`);
+      near(await drag(header, 200), "low", `200 down again by ${by}`);
+      near(await drag(header, 240 * -1), "medium", `240 up by ${by}`);
+    }
+    if (!PHONE) {
+      await page.mouse.move(x, row(await sheetAt(page)));
+      const wheeled = await sheetRests(page, () => page.mouse.wheel(0, 300), {
+        moves: false,
+      });
+      assert.equal(wheeled.scrolled, 0, "a wheel scrolls no list at medium");
+    }
+    const handle = controls(page, HANDLE);
+    await focusStart(page);
+    for (let stops = 0; stops < 3; stops++) {
+      await page.keyboard.press("Tab");
+      if (await handle.evaluate((el) => el === document.activeElement)) break;
+    }
+    await settle(page);
+    assert.equal(
+      await handle.evaluate((el) => el === document.activeElement),
+      true,
+      `Tab reaches the sheet's handle (focus is on ${await focused(page)})`,
+    );
+    const heights = await driveHandle(page, handle);
+    return `dragged by ${drives.join(" and ")} from its header and its list, the list held below the tallest detent; its handle, by keys, presses and a drag, over ${heights.join(", ")}`;
+  },
+
+  /**
+   * A collapsed sheet over a peek anchor (AdaptiveMapShell's
+   * SheetPeekAnchor): it rests 16 under the Go row, within a quarter and
+   * three quarters of the shell, with the card's text below it unseen; then
+   * its controls, as map-shell.
+   */
+  async "map-sheet-peek"(page) {
+    const { top, height, room } = await sheetAt(page);
+    const go = await controls(page, "[data-testid=card-go]").boundingBox();
+    const body = await controls(page, "[data-testid=card-body]").boundingBox();
+    const anchor = go.y + go.height - top + 16;
+    assert(
+      Math.abs(height - Math.min(Math.max(anchor, room * 0.24), room * 0.72)) <=
+        1.5,
+      `the sheet is ${height} tall, not 16 under the Go row (${anchor})`,
+    );
+    assert(
+      height > Math.max(room * 0.2, 112) + 20,
+      `the peek is no taller than a fifth: ${height}`,
+    );
+    assert(body.y > top + height - 40, "the card's text shows under the peek");
+    return `it rests 16 under the Go row; ${await INTERACTIONS["map-shell"](page)}`;
+  },
+
+  /**
+   * AdaptiveMapShell's ExitBuilding: Tab reaches the search and then the
+   * exit; Enter on it leaves the building, so the exit, the step-free button
+   * and the floors go, and focus is on the search, never lost with the
+   * button; a press on Enter Main Mall brings them back.
+   */
+  async "exit-building"(page) {
+    const button = (name) =>
+      page.locator(".kozmos-story-surface").getByRole("button", { name });
+    const search = controls(page, "input").first();
+    await focusStart(page);
+    for (const [what, control] of [
+      ["the search", search],
+      ["the exit", button("Exit Main Mall")],
+    ]) {
+      await page.keyboard.press("Tab");
+      await settle(page);
+      assert.equal(
+        await control.evaluate((el) => el === document.activeElement),
+        true,
+        `Tab reaches ${what} (focus is on ${await focused(page)})`,
+      );
+    }
+    await page.keyboard.press("Enter");
+    await settle(page);
+    assert.equal(
+      await button("Exit Main Mall").count(),
+      0,
+      "the exit goes once the map is out of the building",
+    );
+    assert.equal(await button("Step-free").count(), 0, "so does step-free");
+    assert.equal(
+      await search.evaluate((el) => el === document.activeElement),
+      true,
+      `focus moves to the search (focus is on ${await focused(page)})`,
+    );
+    await press(button("Enter Main Mall"));
+    await settle(page);
+    assert.equal(await button("Exit Main Mall").count(), 1, "and it is back");
+    assert.equal(await button("Step-free").count(), 1, "step-free too");
+    return "Tab to the search and the exit, Enter on it hands focus to the search, a press on Enter Main Mall brings the building's controls back";
+  },
+
+  /**
+   * LanguageSwitcher in the map's corner (its EmbeddedMap): its list opens
+   * inside the shell; Arabic, chosen from it, is committed by the host, the
+   * page turns right to left, and the switcher is in the other corner, still
+   * focused.
+   */
+  async "language-switcher-in-map"(page) {
+    const trigger = controls(page, "[role=combobox]");
+    const shell = controls(page, "[data-panel-presentation]");
+    const side = async () => {
+      const [own, map] = await Promise.all([
+        trigger.boundingBox(),
+        shell.boundingBox(),
+      ]);
+      return own.x + own.width / 2 < map.x + map.width / 2 ? "left" : "right";
+    };
+    assert.equal(await side(), "left", "it starts in the left corner");
+    await focusStart(page);
+    await page.keyboard.press("Tab");
+    await settle(page);
+    assert.equal(
+      await trigger.evaluate((el) => el === document.activeElement),
+      true,
+      `Tab reaches the trigger (focus is on ${await focused(page)})`,
+    );
+    await press(trigger);
+    await settle(page);
+    const list = page.locator("[role=listbox]");
+    assert.equal(await list.count(), 1, "a press opens the list");
+    const [box, map] = await Promise.all([
+      list.boundingBox(),
+      shell.boundingBox(),
+    ]);
+    assert(
+      box.x >= map.x - 0.5 &&
+        box.x + box.width <= map.x + map.width + 0.5 &&
+        box.y >= map.y - 0.5 &&
+        box.y + box.height <= map.y + map.height + 0.5,
+      `the list stays in the map (${JSON.stringify(box)} in ${JSON.stringify(map)})`,
+    );
+    await press(
+      list
+        .locator("[role=option][lang=ar], [role=option]:has-text('العربية')")
+        .first(),
+    );
+    await settle(page);
+    assert.equal(await list.count(), 0, "a choice closes the list");
+    assert.equal(
+      await shell.evaluate((el) => getComputedStyle(el).direction),
+      "rtl",
+      "the host turns the map right to left",
+    );
+    assert.equal(await side(), "right", "it is in the right corner");
+    assert.equal(
+      await trigger.evaluate((el) => el === document.activeElement),
+      true,
+      `the trigger keeps focus (focus is on ${await focused(page)})`,
+    );
+    return "Tab to it, its list opened by a press inside the map, Arabic chosen, and the corner turned right to left with focus kept";
   },
 };
 
