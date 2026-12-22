@@ -887,6 +887,57 @@ const INTERACTIONS = {
   },
 
   /**
+   * Every button of a MapOverlay whose stack is taller than the map leaves
+   * room for, so it scrolls (`[data-scrolls]`), as buttons-in-order: POICard
+   * InsideMapOverlay, as React's story draws it. Firefox makes a scroll
+   * container a Tab stop of its own, before what it holds, and that stop is
+   * kept: it is the platform's, and no key of Kozmos's is lost on it, where
+   * GAP-312's tree scroller held the rows' keys. `tabindex="-1"` on the
+   * stack would also take Chromium's keyboard-focusable scroller from a
+   * stack that holds only text (axe's scrollable-region-focusable). So in
+   * Firefox the first Tab lands on the stack itself and the next reaches the
+   * first button; in Chromium and WebKit no Tab lands on the stack. A stack
+   * that does not scroll, a stop on anything else, or a stop on the stack
+   * in another engine, fails.
+   */
+  async "buttons-in-scrolling-overlay"(page) {
+    const stack = controls(page, ".kozmos-map-overlay-stack");
+    assert.equal(await stack.count(), 1, "the story draws one overlay stack");
+    assert.equal(
+      await stack.evaluate((el) => el.hasAttribute("data-scrolls")),
+      true,
+      "the overlay stack scrolls (data-scrolls)",
+    );
+    const onStack = () => stack.evaluate((el) => el === document.activeElement);
+    const buttons = await controls(page, "button:not([disabled])").all();
+    assert(buttons.length > 1, "the story draws more than one button");
+    await focusStart(page);
+    let stops = 0;
+    for (const [index, button] of buttons.entries()) {
+      await page.keyboard.press("Tab");
+      await settle(page);
+      if (index === 0 && ENGINE === "firefox") {
+        assert.equal(
+          await onStack(),
+          true,
+          `Firefox's first Tab stop is the scrolling stack (focus is on ${await focused(page)})`,
+        );
+        stops++;
+        await page.keyboard.press("Tab");
+        await settle(page);
+      }
+      assert.equal(
+        await onStack(),
+        false,
+        `no Tab stop on the stack before ${await button.evaluate((el) => window.__kozmosVue.describe(el))} in ${ENGINE}`,
+      );
+      await pressButton(page, button, { tabbed: true });
+      await button.focus();
+    }
+    return `${buttons.length} buttons, Tab after Tab in reading order, each pressed and hovered, ${stops ? "after Firefox's stop on the scrolling stack" : "with no stop on the scrolling stack"}`;
+  },
+
+  /**
    * ThemeProvider's demo: its three buttons, Tab after Tab, each pressed by
    * Enter, set the theme of the provider the story draws (useTheme's
    * setTheme): Light and Dark their own, System the page's colour scheme.

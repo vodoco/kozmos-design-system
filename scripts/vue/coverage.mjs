@@ -1246,7 +1246,7 @@ export const VUE_STORIES = {
   },
   "vue-core-inputs-imagecropper--disabled": { interaction: "image-cropper" },
   "vue-sdk-search-and-browse-poicard--inside-map-overlay": {
-    interaction: "buttons-in-order",
+    interaction: "buttons-in-scrolling-overlay",
   },
   "vue-sdk-search-and-browse-poicard--default": {
     interaction: "buttons-in-order",
