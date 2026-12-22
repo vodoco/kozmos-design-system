@@ -1,4 +1,9 @@
-import { useRef, useState, type CSSProperties } from "react";
+import {
+  useRef,
+  useState,
+  type ComponentProps,
+  type CSSProperties,
+} from "react";
 import type { Meta, StoryObj } from "@storybook/react";
 import {
   Accessibility,
@@ -9,7 +14,11 @@ import {
   ShoppingBag01 as ShoppingBag,
   Utensils,
 } from "@kozmos-ds/icons";
-import { AdaptiveMapShell, panelPeekAnchorProps } from "./AdaptiveMapShell";
+import {
+  AdaptiveMapShell,
+  panelPeekAnchorProps,
+  type AdaptiveMapLayoutSnapshot,
+} from "./AdaptiveMapShell";
 import { BrowseCategoriesPanel } from "../BrowseCategoriesPanel";
 import { MapControlButton } from "../MapControlButton";
 import { Input } from "../Input";
@@ -493,23 +502,45 @@ export const RegisteredBottomCorners: Story = {
 };
 
 /**
+ * The language switcher in the bottom start corner of a wide map, and nothing
+ * there on a phone, which follows its own language: the shell reports which
+ * layout it draws, and showing the switcher is the product's choice.
+ */
+function MapWithLanguage(args: ComponentProps<typeof AdaptiveMapShell>) {
+  const [presentation, setPresentation] =
+    useState<AdaptiveMapLayoutSnapshot["presentation"]>();
+  const wide = presentation !== undefined && presentation !== "bottom";
+  return (
+    <AdaptiveMapShell
+      {...args}
+      onLayoutChange={(layout) => setPresentation(layout.presentation)}
+      controlsBottomStart={
+        wide && (
+          <LanguageSwitcher
+            languages={[
+              { id: "en", label: "English" },
+              { id: "de", label: "Deutsch" },
+            ]}
+            selectedLocale="en"
+            onLocaleRequest={() => undefined}
+          />
+        )
+      }
+    />
+  );
+}
+
+/**
  * The shell reserves credits separately from its controls and panel. On a
- * phone the attribution is the Pointr logo alone (decision 246).
+ * phone the attribution is the Pointr logo alone (decision 246), and no
+ * language switcher shows: `AttributionBesidePanel` is the same map, wide.
  */
 export const RegisteredAttribution: Story = {
+  render: (args) => <MapWithLanguage {...args} />,
   args: {
     ...RegisteredBottomCorners.args,
     style: { width: 390, height: 720, maxWidth: "100%" },
-    controlsBottomStart: (
-      <LanguageSwitcher
-        languages={[
-          { id: "en", label: "English" },
-          { id: "de", label: "Deutsch" },
-        ]}
-        selectedLocale="en"
-        onLocaleRequest={() => undefined}
-      />
-    ),
+    controlsBottomStart: undefined,
     attribution: (
       <MapAttribution
         credits={[
@@ -526,6 +557,7 @@ export const RegisteredAttribution: Story = {
 };
 
 export const AttributionWithSheet: Story = {
+  render: RegisteredAttribution.render,
   args: {
     ...RegisteredAttribution.args,
     panel: (
@@ -538,6 +570,7 @@ export const AttributionWithSheet: Story = {
 };
 
 export const AttributionBesidePanel: Story = {
+  render: RegisteredAttribution.render,
   args: {
     ...AttributionWithSheet.args,
     style: { width: 1000, height: 600, maxWidth: "100%" },

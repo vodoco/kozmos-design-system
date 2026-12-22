@@ -19,7 +19,7 @@ interface Config {
   detent?: PanelDetent;
   tallBrand?: boolean;
   /**
-   * "small": both corners one 44-tall, 120-wide control, as a phone's language and floor buttons.
+   * "small": both corners one 44-tall, 120-wide control, as a phone's step-free and floor buttons.
    * "wide": both 170 wide, over the logo on any phone. "start" and "end": that corner alone.
    */
   corners?: boolean | "small" | "wide" | "start" | "end";
@@ -107,7 +107,7 @@ window.renderAttributionShell = ({
                     : undefined
               }
             >
-              Language
+              Step-free route
             </Button>
           ) : undefined
         }

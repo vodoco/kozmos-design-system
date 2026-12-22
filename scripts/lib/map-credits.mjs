@@ -231,7 +231,7 @@ const readCredits = (GAP) => {
  * rule of the page's, since Vue writes a shell's own style back as it draws,
  * and a width set there would last one frame.
  */
-const holdWidth = (node, width) => {
+export const holdWidth = (node, width) => {
   document.getElementById("held-width")?.remove();
   if (width === null) return;
   const rule = document.createElement("style");

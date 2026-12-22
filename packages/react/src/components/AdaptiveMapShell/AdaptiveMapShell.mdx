@@ -64,6 +64,10 @@ and panel, and mirrors their placement in RTL. If the two corners cannot share a
 row, start stacks above end without shrinking their controls. Give slot content a
 width that can fit the host. The shell does not make oversized child content responsive.
 
+The start corner is where a wide map puts its language switcher; a phone shows none and follows the
+device's language, so draw it by the `presentation` that `onLayoutChange` reports, unless it is
+`"bottom"` ([LanguageSwitcher](?path=/docs/product-sdk-languageswitcher--docs)).
+
 If the remaining height cannot fit the complete region, it stays mounted but is
 hidden and non-interactive until space returns. Empty space between the controls
 continues to accept map gestures. Expanded popup containment is a separate concern:
@@ -493,7 +497,7 @@ Put a map status in the `status` slot; other unregistered overlays still need th
 them.
 
 Native equivalents use `attribution: AnyView(...)` in SwiftUI and `attribution = { ... }` in
-Compose. Native locale remains device/app-owned; there is no native language button.
+Compose.
 
 ## The on-screen keyboard
 
@@ -541,6 +545,8 @@ its own 16-unit horizontal padding. Compact headers keep the existing grab-handl
 
 Use BrowseCategoriesPanel's search slot for SearchBar, not the shell's topBar. Dock the
 panel at start on desktop; the same content becomes a bottom sheet on compact hosts.
+A chosen category takes the place of the search and the tiles: CategoryField in the
+`panelHeader`, with its count and its clear button, above that category's results.
 Replace that panel content with POIDetailPanel when selecting a POI, keeping query and
 category state in the host so closing details restores them. The interactive
 Examples / Map browse flow stories demonstrate this composition, including focus transfer.

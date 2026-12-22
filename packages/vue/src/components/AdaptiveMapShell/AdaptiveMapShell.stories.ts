@@ -414,20 +414,53 @@ export const RegisteredBottomCorners: Story = {
 };
 
 /**
+ * The language switcher in the bottom start corner of a wide map, and nothing
+ * there on a phone, which follows its own language: the shell reports which
+ * layout it draws, and showing the switcher is the product's choice.
+ */
+const hostingLanguage =
+  (slots: Slots): Story["render"] =>
+  (args) => ({
+    setup() {
+      const wide = ref(false);
+      const language = () =>
+        wide.value
+          ? h(KozmosLanguageSwitcher, {
+              languages: [
+                { id: "en", label: "English" },
+                { id: "de", label: "Deutsch" },
+              ],
+              selectedLocale: "en",
+              onLocaleRequest: () => {},
+            })
+          : null;
+      return () =>
+        h(
+          KozmosAdaptiveMapShell,
+          {
+            ...args,
+            onLayoutChange: (layout: { presentation: string }) => {
+              wide.value = layout.presentation !== "bottom";
+            },
+          },
+          Object.fromEntries(
+            Object.entries({
+              ...hosted,
+              ...slots,
+              controlsBottomStart: language,
+            }).filter(([, slot]) => slot),
+          ) as never,
+        );
+    },
+  });
+
+/**
  * The shell reserves credits separately from its controls and panel. On a
- * phone the attribution is the Pointr logo alone (decision 246).
+ * phone the attribution is the Pointr logo alone (decision 246), and no
+ * language switcher shows: `AttributionBesidePanel` is the same map, wide.
  */
 const attributed: Slots = {
   ...corners,
-  controlsBottomStart: () =>
-    h(KozmosLanguageSwitcher, {
-      languages: [
-        { id: "en", label: "English" },
-        { id: "de", label: "Deutsch" },
-      ],
-      selectedLocale: "en",
-      onLocaleRequest: () => {},
-    }),
   attribution: () =>
     h(KozmosMapAttribution, {
       credits: [
@@ -442,7 +475,7 @@ const attributed: Slots = {
 };
 export const RegisteredAttribution: Story = {
   args: sized(390, 720),
-  render: hosting(attributed),
+  render: hostingLanguage(attributed),
 };
 
 const attributedSheet: Slots = {
@@ -456,12 +489,12 @@ const attributedSheet: Slots = {
 };
 export const AttributionWithSheet: Story = {
   args: { ...sized(390, 720), defaultPanelDetent: "collapsed" },
-  render: hosting(attributedSheet),
+  render: hostingLanguage(attributedSheet),
 };
 
 export const AttributionBesidePanel: Story = {
   args: { ...sized(1000, 600), defaultPanelDetent: "collapsed" },
-  render: hosting(attributedSheet),
+  render: hostingLanguage(attributedSheet),
 };
 
 const exitMainMall = () =>

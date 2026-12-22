@@ -42,7 +42,7 @@ import assert from "node:assert/strict";
 import AxeBuilder from "@axe-core/playwright";
 import { settleLayout } from "./lib/built-react-fixture.mjs";
 import { measureConcentricEnds } from "./lib/concentric-ends.mjs";
-import { holdMapCredits } from "./lib/map-credits.mjs";
+import { holdMapCredits, holdWidth } from "./lib/map-credits.mjs";
 import { readingSettled } from "./lib/motion-waits.mjs";
 import { VUE_STORIES } from "./vue/coverage.mjs";
 import {
@@ -6830,11 +6830,19 @@ const INTERACTIONS = {
    * LanguageSwitcher in the map's corner (its EmbeddedMap): its list opens
    * inside the shell; Arabic, chosen from it, is committed by the host, the
    * page turns right to left, and the switcher is in the other corner, still
-   * focused.
+   * focused. A phone's map draws none, and a window narrowed into a phone's
+   * layout with the list open closes it and leaves focus on the map.
    */
   async "language-switcher-in-map"(page) {
     const trigger = controls(page, "[role=combobox]");
     const shell = controls(page, "[data-panel-presentation]");
+    if (
+      (await shell.getAttribute("data-panel-presentation")) === "bottom" ||
+      PHONE
+    ) {
+      assert.equal(await trigger.count(), 0, "a phone's map draws no switcher");
+      return "none on a phone's map, which follows the phone's language";
+    }
     const side = async () => {
       const [own, map] = await Promise.all([
         trigger.boundingBox(),
@@ -6884,7 +6892,27 @@ const INTERACTIONS = {
       true,
       `the trigger keeps focus (focus is on ${await focused(page)})`,
     );
-    return "Tab to it, its list opened by a press inside the map, Arabic chosen, and the corner turned right to left with focus kept";
+    await press(trigger);
+    await settle(page);
+    assert.equal(await list.count(), 1, "a press opens the list again");
+    await shell.evaluate(holdWidth, 390);
+    await list.waitFor({ state: "detached" });
+    await settle(page);
+    assert.equal(await trigger.count(), 0, "narrowed, the switcher is gone");
+    assert.equal(
+      await shell.evaluate(
+        (el) =>
+          el.contains(document.activeElement) &&
+          !document.activeElement.closest("[aria-hidden=true], [inert]"),
+      ),
+      true,
+      `focus is on the map, not lost (focus is on ${await focused(page)})`,
+    );
+    await shell.evaluate(holdWidth, null);
+    await trigger.waitFor();
+    await settle(page);
+    assert.equal(await list.count(), 0, "widened again, its list is closed");
+    return "Tab to it, its list opened by a press inside the map, Arabic chosen, the corner turned right to left with focus kept; narrowed to a phone's layout with the list open, both go and the map has focus";
   },
 };
 
