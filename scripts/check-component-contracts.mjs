@@ -2645,26 +2645,26 @@ for (const [folder, parts] of [
     assertContains(
       files.iosCategoryField,
       source.iosCategoryField,
-      `.font(.system(size: ${field.labelFontSize}, weight: .${field.labelWeight}))\n                .foregroundColor(KozmosColors.primitivesColorsForeground0)`,
-      "iOS CategoryField label in foreground/0",
+      `.font(.system(size: ${field.labelFontSize}, weight: .${field.labelWeight}))\n                .foregroundColor(KozmosInk.default)`,
+      "iOS CategoryField label in foreground/0, the default ink (decision 284)",
     );
     assertContains(
       files.iosCategoryField,
       source.iosCategoryField,
-      /KozmosCloseMark\(size: 16\)\s*\.foregroundColor\(KozmosColors\.primitivesColorsForeground0\)/,
-      "iOS CategoryField clear, Pointr's x-close at 16 (decision 253), in foreground/0",
+      /KozmosCloseMark\(size: 16\)\s*\.foregroundColor\(KozmosInk\.default\)/,
+      "iOS CategoryField clear, Pointr's x-close at 16 (decision 253), in foreground/0, the default ink",
     );
     assertContains(
       files.androidCategoryField,
       source.androidCategoryField,
-      "color = KozmosThemeTokens.primitivesColorsForeground0,",
-      "Android CategoryField label in foreground/0, themed",
+      "color = KozmosInk.Default,",
+      "Android CategoryField label in foreground/0, the default ink (decision 284), themed",
     );
     assertContains(
       files.androidCategoryField,
       source.androidCategoryField,
-      "tint = KozmosThemeTokens.primitivesColorsForeground0",
-      "Android CategoryField clear in foreground/0, themed",
+      "tint = KozmosInk.Default",
+      "Android CategoryField clear in foreground/0, the default ink, themed",
     );
     assertContains(
       files.figma,
