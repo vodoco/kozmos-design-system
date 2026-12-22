@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import {
   AdaptiveMapShell,
   BrowseCategoriesPanel,
-  Button,
+  CategoryField,
   FloorSelector,
   LanguageSwitcher,
   MapAttribution,
@@ -25,12 +25,11 @@ import {
 } from "@kozmos-ds/icons";
 
 const categories = [
-  { id: "dining", label: "Food & drink", selected: false },
-  { id: "shopping", label: "Shopping", selected: false },
-  { id: "information", label: "Information", selected: false },
-  { id: "accessibility", label: "Accessibility", selected: false },
+  { id: "dining", label: "Food & drink", icon: Utensils },
+  { id: "shopping", label: "Shopping", icon: ShoppingBag01 },
+  { id: "information", label: "Information", icon: InfoCircle },
+  { id: "accessibility", label: "Accessibility", icon: Accessibility },
 ];
-const icons = [Utensils, ShoppingBag01, InfoCircle, Accessibility];
 const places = [
   {
     id: "cafe",
@@ -64,6 +63,8 @@ const places = [
   media: [],
   actions: [] as const,
 }));
+const countPlaces = (count: number) =>
+  count === 1 ? "1 place" : `${count} places`;
 
 // The map's credits: under its logo beside the panel, and in the Information
 // panel everywhere.
@@ -102,14 +103,25 @@ export function MapBrowseFlow({
   );
   const [floor, setFloor] = useState("G");
   const [locale, setLocale] = useState("en");
+  const [presentation, setPresentation] =
+    useState<AdaptiveMapLayoutSnapshot["presentation"]>();
+  // The product's choice: beside the map, or on a tablet, the map offers its
+  // languages. On a phone, whose panel is a bottom sheet, it follows the
+  // device's.
+  const showsLanguage = presentation !== undefined && presentation !== "bottom";
   const panelRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
-  const previousPoi = useRef(poiId);
+  const categoryRef = useRef<HTMLDivElement>(null);
+  const previous = useRef({ poiId, categoryId });
   const poi = places.find((place) => place.id === poiId);
-  const matches = places.filter(
-    (place) =>
-      (!categoryId || place.categoryId === categoryId) &&
-      place.name.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()),
+  const category = categories.find(({ id }) => id === categoryId);
+  // A category takes the search's place, so it lists its own places only.
+  const matches = places.filter((place) =>
+    category
+      ? place.categoryId === category.id
+      : place.name
+          .toLocaleLowerCase()
+          .includes(query.trim().toLocaleLowerCase()),
   );
   const results: POIResultListItem[] = matches.map((place, index) => ({
     poi: place,
@@ -121,17 +133,39 @@ export function MapBrowseFlow({
       featured: false,
     },
   }));
+  // What was pressed leaves with the view it was in, so focus goes to the new
+  // view: a place's close button, a category's clear button, and back to the
+  // tile the category was chosen from, not to the search field, which would
+  // raise a phone's keyboard.
   useLayoutEffect(() => {
-    if (poiId !== previousPoi.current) {
-      if (poiId)
-        panelRef.current
-          ?.querySelector<HTMLButtonElement>('[aria-label="Close details"]')
-          ?.focus();
-      else searchRef.current?.focus();
-      previousPoi.current = poiId;
-    }
-  }, [poiId]);
-  const browsingResults = Boolean(query.trim() || categoryId);
+    const before = previous.current;
+    previous.current = { poiId, categoryId };
+    if (poiId === before.poiId && categoryId === before.categoryId) return;
+    if (poiId)
+      panelRef.current
+        ?.querySelector<HTMLButtonElement>('[aria-label="Close details"]')
+        ?.focus();
+    else if (categoryId) categoryRef.current?.querySelector("button")?.focus();
+    else if (before.categoryId) {
+      const tiles =
+        panelRef.current?.querySelectorAll<HTMLButtonElement>("li button");
+      tiles?.[
+        categories.findIndex(({ id }) => id === before.categoryId)
+      ]?.focus();
+    } else searchRef.current?.focus();
+  }, [poiId, categoryId]);
+  // The panel leaves 16 under what it holds: a list adds none of its own.
+  const resultList = (
+    <div className="px-4">
+      <POIResultList
+        label={category?.label}
+        items={results}
+        onSelect={setPoiId}
+        resultCountLabel={`${countPlaces(results.length)} found`}
+        emptyState="No places found"
+      />
+    </div>
+  );
   return (
     <ThemeProvider dir={dir}>
       <MapInfo
@@ -176,7 +210,10 @@ export function MapBrowseFlow({
         <AdaptiveMapShell
           style={{ width: "100%", height: "100%" }}
           data-testid="shell"
-          onLayoutChange={onLayoutChange}
+          onLayoutChange={(layout) => {
+            setPresentation(layout.presentation);
+            onLayoutChange?.(layout);
+          }}
           map={
             mapImage ? (
               <img
@@ -194,6 +231,20 @@ export function MapBrowseFlow({
           }
           panelLabel={poi ? "Place details" : "Browse places"}
           defaultPanelDetent="medium"
+          panelHeader={
+            category && !poi ? (
+              <div className="px-4">
+                <CategoryField
+                  ref={categoryRef}
+                  label={category.label}
+                  count={results.length}
+                  countLabel={countPlaces}
+                  icon={<category.icon />}
+                  onClear={() => setCategoryId(undefined)}
+                />
+              </div>
+            ) : undefined
+          }
           panel={
             <div ref={panelRef}>
               {poi ? (
@@ -210,23 +261,24 @@ export function MapBrowseFlow({
                   onAction={() => undefined}
                   onClose={() => setPoiId(undefined)}
                 />
+              ) : category ? (
+                resultList
               ) : (
                 <>
                   <BrowseCategoriesPanel
-                    categories={categories.map((category) => ({
-                      ...category,
-                      selected: category.id === categoryId,
+                    categories={categories.map(({ id, label }) => ({
+                      id,
+                      label,
+                      selected: false,
                     }))}
-                    onSelect={(id) =>
-                      setCategoryId(categoryId === id ? undefined : id)
-                    }
-                    renderIcon={(category) => {
-                      const Icon =
-                        icons[
-                          categories.findIndex(
-                            (item) => item.id === category.id,
-                          )
-                        ];
+                    onSelect={(id) => {
+                      setCategoryId(id);
+                      setQuery("");
+                    }}
+                    renderIcon={({ id }) => {
+                      const Icon = categories.find(
+                        (item) => item.id === id,
+                      )!.icon;
                       return <Icon className="h-8 w-8" />;
                     }}
                     search={
@@ -240,39 +292,24 @@ export function MapBrowseFlow({
                       />
                     }
                   />
-                  {browsingResults && (
-                    <div className="px-4 pb-4">
-                      {categoryId && (
-                        <Button
-                          variant="ghost"
-                          onClick={() => setCategoryId(undefined)}
-                        >
-                          All categories
-                        </Button>
-                      )}
-                      <POIResultList
-                        items={results}
-                        onSelect={setPoiId}
-                        resultCountLabel={`${results.length} places found`}
-                        emptyState="No places found"
-                      />
-                    </div>
-                  )}
+                  {query.trim() && resultList}
                 </>
               )}
             </div>
           }
           controlsBottomStart={
-            <div data-testid="language">
-              <LanguageSwitcher
-                languages={[
-                  { id: "en", label: "English" },
-                  { id: "de", label: "Deutsch" },
-                ]}
-                selectedLocale={locale}
-                onLocaleRequest={setLocale}
-              />
-            </div>
+            showsLanguage && (
+              <div data-testid="language">
+                <LanguageSwitcher
+                  languages={[
+                    { id: "en", label: "English" },
+                    { id: "de", label: "Deutsch" },
+                  ]}
+                  selectedLocale={locale}
+                  onLocaleRequest={setLocale}
+                />
+              </div>
+            )
           }
           controlsBottomEnd={
             <div
