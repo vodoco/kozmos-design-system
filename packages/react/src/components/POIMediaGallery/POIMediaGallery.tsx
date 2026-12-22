@@ -4,6 +4,23 @@ import { ChevronLeft, ChevronRight } from "@kozmos-ds/icons";
 import { cn } from "../../utils";
 import { IconButton } from "../IconButton";
 import { DensityScope } from "../../theme/DensityScope";
+import {
+  alignPOIMediaImage as alignImage,
+  nearestPOIMediaImage,
+  POI_MEDIA_GALLERY_ARROW_CLASS,
+  POI_MEDIA_GALLERY_CLASS,
+  POI_MEDIA_GALLERY_CONTROLS_CLASS,
+  POI_MEDIA_GALLERY_IMAGE_CLASS,
+  POI_MEDIA_GALLERY_ITEM_CLASS,
+  POI_MEDIA_GALLERY_LIST_CLASS,
+  POI_MEDIA_GALLERY_POSITION_CLASS,
+  POI_MEDIA_GALLERY_TOOLBAR_CLASS,
+  POI_MEDIA_GALLERY_UNAVAILABLE_CLASS,
+  poiMediaBoundedIndex as boundedIndex,
+  poiMediaKeyIndex,
+  poiMediaUnavailableName,
+  watchPOIMediaStrip,
+} from "../../recipes/poi-media-gallery";
 
 export interface POIMediaGalleryProps extends Omit<
   React.HTMLAttributes<HTMLElement>,
@@ -23,24 +40,9 @@ export interface POIMediaGalleryProps extends Omit<
 
 const useLayoutEffect =
   typeof window === "undefined" ? React.useEffect : React.useLayoutEffect;
-const boundedIndex = (index: number, length: number) =>
-  Math.min(
-    Math.max(Number.isFinite(index) ? Math.trunc(index) : 0, 0),
-    Math.max(length - 1, 0),
-  );
-
-/** Scroll only the gallery, never its enclosing detail panel or document. */
-function alignImage(list: HTMLUListElement | null, index: number) {
-  const item = list?.children[index];
-  if (!list || !item) return;
-  const viewport = list.getBoundingClientRect();
-  const image = item.getBoundingClientRect();
-  const rtl = getComputedStyle(list).direction === "rtl";
-  const delta = rtl ? image.right - viewport.right : image.left - viewport.left;
-  // The owned scrollport has scroll-behavior:auto. No forced motion, including
-  // under reduced motion. At the last image the browser clamps to its scroll range.
-  if (Math.abs(delta) > 1) list.scrollBy?.({ left: delta, behavior: "auto" });
-}
+// The index's bounds, the strip's alignment, the photo a scroll lands on and
+// what a key asks for are recipes/poi-media-gallery.ts, shared with
+// @kozmos-ds/vue's POIMediaGallery.
 
 function MediaImage({
   item,
@@ -54,18 +56,16 @@ function MediaImage({
   const [failed, setFailed] = React.useState(false);
   return failed ? (
     <div
-      className="kozmos-reset kozmos-poi-gallery-unavailable"
+      className={POI_MEDIA_GALLERY_UNAVAILABLE_CLASS}
       role="img"
-      aria-label={
-        item.alt ? `${item.alt}: ${unavailableLabel}` : unavailableLabel
-      }
+      aria-label={poiMediaUnavailableName(item.alt, unavailableLabel)}
     >
       {unavailableLabel}
     </div>
   ) : (
     <img
       alt={item.alt}
-      className="kozmos-reset kozmos-poi-gallery-image"
+      className={POI_MEDIA_GALLERY_IMAGE_CLASS}
       loading={eager ? "eager" : "lazy"}
       src={item.src}
       onError={() => setFailed(true)}
@@ -128,36 +128,7 @@ const POIMediaGallery = React.forwardRef<HTMLElement, POIMediaGalleryProps>(
     useLayoutEffect(() => {
       const list = listRef.current;
       if (!list || typeof ResizeObserver === "undefined") return;
-      let width = list.clientWidth;
-      let direction = getComputedStyle(list).direction;
-      const observer = new ResizeObserver(() => {
-        if (list.clientWidth !== width) {
-          width = list.clientWidth;
-          alignImage(list, latestIndex.current);
-        }
-      });
-      observer.observe(list);
-      const directionObserver = new MutationObserver(() => {
-        const next = getComputedStyle(list).direction;
-        if (next !== direction) {
-          direction = next;
-          alignImage(list, latestIndex.current);
-        }
-      });
-      for (
-        let ancestor: HTMLElement | null = list;
-        ancestor;
-        ancestor = ancestor.parentElement
-      ) {
-        directionObserver.observe(ancestor, {
-          attributes: true,
-          attributeFilter: ["dir", "class", "style"],
-        });
-      }
-      return () => {
-        observer.disconnect();
-        directionObserver.disconnect();
-      };
+      return watchPOIMediaStrip(list, () => latestIndex.current);
     }, [hasMedia]);
 
     const selectIndex = (
@@ -177,20 +148,7 @@ const POIMediaGallery = React.forwardRef<HTMLElement, POIMediaGalleryProps>(
     const onScroll = () => {
       const list = listRef.current;
       if (!list) return;
-      const bounds = list.getBoundingClientRect();
-      const rtl = getComputedStyle(list).direction === "rtl";
-      let nearest = 0;
-      let distance = Infinity;
-      Array.from(list.children).forEach((item, index) => {
-        const rect = item.getBoundingClientRect();
-        const next = Math.abs(
-          rtl ? bounds.right - rect.right : rect.left - bounds.left,
-        );
-        if (next < distance) {
-          nearest = index;
-          distance = next;
-        }
-      });
+      const nearest = nearestPOIMediaImage(list);
       // An acknowledgement of our own alignment must not schedule another
       // alignment: its delayed render could undo the user's next native scroll.
       // A fresh observation also lets a controlled parent reject the same
@@ -208,21 +166,21 @@ const POIMediaGallery = React.forwardRef<HTMLElement, POIMediaGalleryProps>(
         <section
           ref={ref}
           aria-label={label}
-          className={cn("kozmos-reset kozmos-poi-gallery", className)}
+          className={cn(POI_MEDIA_GALLERY_CLASS, className)}
           {...props}
         >
-          <div className="kozmos-poi-gallery-toolbar">
+          <div className={POI_MEDIA_GALLERY_TOOLBAR_CLASS}>
             <p
               aria-live="polite"
               aria-atomic="true"
-              className="kozmos-reset kozmos-poi-gallery-position"
+              className={POI_MEDIA_GALLERY_POSITION_CLASS}
             >
               {positionLabel(currentIndex + 1, media.length)}
             </p>
             {media.length > 1 && (
               <div
                 aria-label={controlsLabel}
-                className="kozmos-poi-gallery-controls"
+                className={POI_MEDIA_GALLERY_CONTROLS_CLASS}
                 role="group"
               >
                 <IconButton
@@ -236,7 +194,7 @@ const POIMediaGallery = React.forwardRef<HTMLElement, POIMediaGalleryProps>(
                 >
                   <ChevronLeft
                     aria-hidden="true"
-                    className="kozmos-poi-gallery-arrow"
+                    className={POI_MEDIA_GALLERY_ARROW_CLASS}
                     size={20}
                   />
                 </IconButton>
@@ -251,7 +209,7 @@ const POIMediaGallery = React.forwardRef<HTMLElement, POIMediaGalleryProps>(
                 >
                   <ChevronRight
                     aria-hidden="true"
-                    className="kozmos-poi-gallery-arrow"
+                    className={POI_MEDIA_GALLERY_ARROW_CLASS}
                     size={20}
                   />
                 </IconButton>
@@ -263,44 +221,19 @@ const POIMediaGallery = React.forwardRef<HTMLElement, POIMediaGalleryProps>(
             aria-label={label}
             ref={listRef}
             id={galleryId}
-            className="kozmos-reset kozmos-poi-gallery-list"
+            className={POI_MEDIA_GALLERY_LIST_CLASS}
             onScroll={onScroll}
             onKeyDown={(event) => {
-              if (
-                event.target !== event.currentTarget ||
-                event.altKey ||
-                event.ctrlKey ||
-                event.metaKey ||
-                event.shiftKey
-              )
-                return;
-              const rtl =
-                getComputedStyle(event.currentTarget).direction === "rtl";
-              const offset =
-                event.key === "ArrowRight"
-                  ? rtl
-                    ? -1
-                    : 1
-                  : event.key === "ArrowLeft"
-                    ? rtl
-                      ? 1
-                      : -1
-                    : 0;
-              if (offset || event.key === "Home" || event.key === "End") {
+              const next = poiMediaKeyIndex(event, currentIndex, media.length);
+              if (next !== null) {
                 event.preventDefault();
-                selectIndex(
-                  event.key === "Home"
-                    ? 0
-                    : event.key === "End"
-                      ? media.length - 1
-                      : currentIndex + offset,
-                );
+                selectIndex(next);
               }
             }}
           >
             {media.map((item, index) => (
               <li
-                className="kozmos-reset kozmos-poi-gallery-item"
+                className={POI_MEDIA_GALLERY_ITEM_CLASS}
                 data-active={index === currentIndex || undefined}
                 aria-current={index === currentIndex ? "true" : undefined}
                 key={item.id}

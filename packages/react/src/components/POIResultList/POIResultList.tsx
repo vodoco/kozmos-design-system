@@ -5,7 +5,17 @@ import type {
   POIResultPresentation,
 } from "@kozmos-ds/product-contracts";
 import { cn } from "../../utils";
-import { motionReduced } from "../../recipes/reduced-motion";
+import {
+  isPOIResultListGroup,
+  POI_RESULT_LIST_CLASS,
+  POI_RESULT_LIST_COUNT_CLASS,
+  POI_RESULT_LIST_HEADER_CLASS,
+  POI_RESULT_LIST_ITEMS_CLASS,
+  poiResultListEmptyClasses,
+  poiResultListHolds,
+  poiResultListRevealTarget,
+  revealPOIResult,
+} from "../../recipes/poi-result-list";
 import { EmptyStateDensity } from "../EmptyState/EmptyState";
 import { POIResultCard, type POIResultCardProps } from "../POIResultCard";
 import { POIResultGroup } from "../POIResultGroup";
@@ -42,97 +52,10 @@ export interface POIResultListGroup {
 export type POIResultListEntry = POIResultListItem | POIResultListGroup;
 
 const isGroup = (entry: POIResultListEntry): entry is POIResultListGroup =>
-  Array.isArray((entry as POIResultListGroup).items);
+  isPOIResultListGroup(entry);
 
-/** Room left beside a result brought into view: the gap between two results. */
-const REVEAL_MARGIN = 12;
-
-/**
- * What the list scrolls to bring a result into view: the nearest ancestor
- * that scrolls, or, when nothing around the list does, the page.
- *
- * A box that hides its overflow scrolls only when it says so with
- * `data-kozmos-scroller`. AdaptiveMapShell's sheet does: below its largest
- * detent it hides its overflow and every touch moves the sheet, so a finger
- * cannot scroll it, yet only script can bring a result into it. Any other box
- * that hides its overflow is clipping — a group's rounded corners — and a
- * pixel of rounding must not make it the one that moves.
- */
-function scrollerOf(
-  element: HTMLElement,
-): { node: HTMLElement; page: boolean } | null {
-  const document = element.ownerDocument;
-  const view = document.defaultView;
-  if (!view) return null;
-  for (
-    let node = element.parentElement;
-    node && node !== document.body && node !== document.documentElement;
-    node = node.parentElement
-  ) {
-    if (node.scrollHeight <= node.clientHeight) continue;
-    const { overflowY } = view.getComputedStyle(node);
-    if (
-      /^(auto|scroll|overlay)$/.test(overflowY) ||
-      (overflowY === "hidden" && node.hasAttribute("data-kozmos-scroller"))
-    )
-      return { node, page: false };
-  }
-  // A page that hides its overflow is an app frame, not a document to scroll.
-  const page = document.scrollingElement ?? document.documentElement;
-  if (
-    page instanceof view.HTMLElement &&
-    page.scrollHeight > page.clientHeight &&
-    ![document.documentElement, document.body].some(
-      (node) =>
-        node && /^(hidden|clip)$/.test(view.getComputedStyle(node).overflowY),
-    )
-  )
-    return { node: page, page: true };
-  return null;
-}
-
-/**
- * Scroll `target` into its scroller's view by the least distance, and only
- * that scroller: `scrollIntoView` would also move every scrolling ancestor,
- * the sheet and the page included. A result taller than the view keeps its
- * top in view, where its name is.
- */
-function revealWithin(target: HTMLElement) {
-  const scroller = scrollerOf(target);
-  if (!scroller) return;
-  const view = target.ownerDocument.defaultView!;
-  let top = 0;
-  let bottom = scroller.node.clientHeight;
-  if (!scroller.page) {
-    const style = view.getComputedStyle(scroller.node);
-    const frame = scroller.node.getBoundingClientRect();
-    // The scroller's padding is not somewhere a result can be read: the
-    // sheet's bottom padding is the device's home indicator.
-    top =
-      frame.top + scroller.node.clientTop + (parseFloat(style.paddingTop) || 0);
-    bottom =
-      frame.top +
-      scroller.node.clientTop +
-      scroller.node.clientHeight -
-      (parseFloat(style.paddingBottom) || 0);
-  }
-  const box = target.getBoundingClientRect();
-  let distance = 0;
-  if (box.top < top) distance = box.top - top - REVEAL_MARGIN;
-  else if (box.bottom > bottom)
-    distance = Math.min(
-      box.bottom - bottom + REVEAL_MARGIN,
-      box.top - top - REVEAL_MARGIN,
-    );
-  if (Math.abs(distance) < 1) return;
-  const behavior: ScrollBehavior = motionReduced(target, view)
-    ? "auto"
-    : "smooth";
-  if (scroller.page) view.scrollBy({ top: distance, behavior });
-  else if (typeof scroller.node.scrollBy === "function")
-    scroller.node.scrollBy({ top: distance, behavior });
-  else scroller.node.scrollTop += distance;
-}
+// What scrolls a result into view, and how, is recipes/poi-result-list.ts,
+// shared with @kozmos-ds/vue's POIResultList.
 
 export interface POIResultListProps extends Omit<
   React.HTMLAttributes<HTMLElement>,
@@ -285,13 +208,7 @@ const POIResultList = React.forwardRef<HTMLElement, POIResultListProps>(
     // Whether the selected result is in `items`: a boolean, so a product that
     // builds `items` during its render, a new array every time, re-runs
     // nothing below until the result actually arrives or leaves.
-    const selectedListed =
-      selectedPoiId !== undefined &&
-      items.some((entry) =>
-        isGroup(entry)
-          ? entry.items.some((item) => item.poi.id === selectedPoiId)
-          : entry.poi.id === selectedPoiId,
-      );
+    const selectedListed = poiResultListHolds(items, selectedPoiId);
     // Read through a ref, not the effect's dependencies: each re-run would
     // drop the listener still waiting for the selected card's action row to
     // open. Synced in an effect, which runs before the one below reads it.
@@ -316,32 +233,18 @@ const POIResultList = React.forwardRef<HTMLElement, POIResultListProps>(
         !section.current
       )
         return;
-      const cards = Array.from(
-        section.current.querySelectorAll<HTMLElement>("[data-poi-id]"),
+      const target = poiResultListRevealTarget(
+        section.current,
+        selectedPoiId,
+        latestItems.current,
       );
-      const group = latestItems.current.find(
-        (entry) =>
-          isGroup(entry) &&
-          entry.items.some((item) => item.poi.id === selectedPoiId),
-      ) as POIResultListGroup | undefined;
-      const target =
-        cards.find((card) => card.dataset.poiId === selectedPoiId) ??
-        Array.from(
-          section.current.querySelectorAll<HTMLElement>("[data-result-group]"),
-        ).find((entry) => entry.dataset.resultGroup === group?.id);
       if (!target) return;
 
       revealed.current = selectedPoiId;
-      revealWithin(target);
       // A selected card opens its action row as it animates, so it is only
-      // its full height once that ends; bring it in again then, or a card
-      // tapped near the bottom opens its actions out of sight.
-      const reveal = (event: AnimationEvent) => {
-        if (event.target instanceof Node && target.contains(event.target))
-          revealWithin(target);
-      };
-      target.addEventListener("animationend", reveal, { once: true });
-      return () => target.removeEventListener("animationend", reveal);
+      // its full height once that ends; it is brought in again then, or a
+      // card tapped near the bottom opens its actions out of sight.
+      return revealPOIResult(target);
     }, [scrollSelectedIntoView, selectedPoiId, selectedListed]);
 
     return (
@@ -353,14 +256,14 @@ const POIResultList = React.forwardRef<HTMLElement, POIResultListProps>(
           // `kozmos-poi-result-list` keeps the grip's clearance above the first
           // result when the list is the top of AdaptiveMapShell's sheet (owned
           // CSS); it adds nothing anywhere else.
-          className={cn("kozmos-poi-result-list min-w-0", className)}
+          className={cn(POI_RESULT_LIST_CLASS, className)}
           {...props}
         >
-          <p aria-live="polite" className="sr-only">
+          <p aria-live="polite" className={POI_RESULT_LIST_COUNT_CLASS}>
             {resultCountLabel}
           </p>
           {header !== undefined && header !== null && (
-            <div className="mb-3">{header}</div>
+            <div className={POI_RESULT_LIST_HEADER_CLASS}>{header}</div>
           )}
           {items.length === 0 ? (
             // Pad a string; never pad a component.
@@ -377,8 +280,7 @@ const POIResultList = React.forwardRef<HTMLElement, POIResultListProps>(
             // this repository was passing a flag, and nothing would have.
             <div
               className={cn(
-                "kozmos-muted-text rounded-container border border-dashed border-border bg-muted/40 text-center text-sm",
-                typeof emptyState === "string" && "p-6",
+                poiResultListEmptyClasses(typeof emptyState === "string"),
               )}
             >
               {/* The slot draws the box, so a component inside it should not
@@ -390,7 +292,7 @@ const POIResultList = React.forwardRef<HTMLElement, POIResultListProps>(
               </EmptyStateDensity>
             </div>
           ) : (
-            <ul className="m-0 flex list-none flex-col gap-3 p-0">
+            <ul className={POI_RESULT_LIST_ITEMS_CLASS}>
               {items.map((entry) => {
                 // Selection is the list's to decide when it was given a
                 // selectedPoiId, and a member of a group is no exception: a

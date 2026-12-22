@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import type { POIPresentation } from "@kozmos-ds/product-contracts";
 import { describe, expect, it, vi } from "vitest";
+import { defaultPOIResultGroupShowMoreLabel } from "../../recipes/poi-result-group";
 import { POIResultGroup, type POIResultGroupItem } from "./POIResultGroup";
 
 const branch = (id: string, floorLabel: string): POIResultGroupItem => {
@@ -35,6 +36,30 @@ describe("POIResultGroup", () => {
     render(<POIResultGroup items={nine} onSelect={vi.fn()} />);
     expect(screen.getAllByRole("article")).toHaveLength(1);
     expect(screen.getByRole("button", { name: /Show 8 more/ })).toBeVisible();
+  });
+
+  it("says what it hides in its default words, given no words or undefined", () => {
+    // The default is the shared recipe's named function now, as Vue's is:
+    // the words it draws are the inline default's, "Show N more".
+    for (const showMoreLabel of [{}, { showMoreLabel: undefined }])
+      for (const collapsedCount of [0, 1, 8]) {
+        const { unmount } = render(
+          <POIResultGroup
+            items={nine}
+            collapsedCount={collapsedCount}
+            onSelect={vi.fn()}
+            {...showMoreLabel}
+          />,
+        );
+        const hidden = 9 - collapsedCount;
+        expect(defaultPOIResultGroupShowMoreLabel(hidden)).toBe(
+          `Show ${hidden} more`,
+        );
+        expect(
+          screen.getByRole("button", { name: `Show ${hidden} more` }),
+        ).toBeVisible();
+        unmount();
+      }
   });
 
   it("opens to every branch and closes again", () => {
