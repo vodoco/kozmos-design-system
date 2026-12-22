@@ -77,7 +77,7 @@ export const mapControlPresentation = (
  * states. A caller's variant wins.
  */
 export function mapControlVariant<V extends string>(
-  variant: V | undefined,
+  variant: V | null | undefined,
   emphasis: MapControlEmphasisName,
   pressed: boolean | undefined,
 ): V | "default" | "ghost" {

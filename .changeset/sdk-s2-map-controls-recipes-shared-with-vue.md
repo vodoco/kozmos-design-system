@@ -1,0 +1,5 @@
+---
+"@kozmos-ds/react": patch
+---
+
+The map controls' and overlays' framework-free rules move into the package's shared `recipes` module, which `@kozmos-ds/vue` builds its own MapControlButton, MapControlsGroup, MapOverlay, MapStatusPill, FloorSelector, LanguageSwitcher and POICard from, so the two run one implementation (Vue SDK S2): the control's classes and variant, the group's location state, labels and icons, the overlay's positions, widths and insets and its stack's scroll mark (`recipes/scrolls-mark.ts`, which `useScrollsMark` now runs), the status pill's tone, mark and live region, FloorSelector's level order, marks and classes, LanguageSwitcher's state and when a choice is a request, and POICard's classes. Nothing changes for a product: every export is as before, `dist/index.d.ts`, `index.d.mts` and `index.d.cts`, `style.css` and `dashboard.css` are byte-identical to the base's (cmp), and the parts' tests pass unchanged. The published files gain `dist/esm/recipes/` modules for each.
