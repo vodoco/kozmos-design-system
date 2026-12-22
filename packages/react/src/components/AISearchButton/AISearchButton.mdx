@@ -37,6 +37,20 @@ export function Example() {
   );
 }
     `}
+    vue={`
+<script setup lang="ts">
+import { KozmosAISearchButton, KozmosSearchBar } from "@kozmos-ds/vue";
+const emit = defineEmits<{ ask: [] }>();
+</script>
+
+<template>
+  <KozmosSearchBar placeholder="Search this building">
+    <template #trailing>
+      <KozmosAISearchButton label="AI search" @click="emit('ask')" />
+    </template>
+  </KozmosSearchBar>
+</template>
+    `}
     swift={`
 import SwiftUI
 

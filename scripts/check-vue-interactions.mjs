@@ -418,9 +418,25 @@ const focused = (page) =>
   );
 
 /**
+ * Buttons React draws with no hover, and Vue as React: the pointer leaves
+ * their look as it was, and pressButton holds them to that, so a hover given
+ * to one takes it off this list.
+ */
+const DRAWS_NO_HOVER = [
+  // AISearchButton: its ring turns, and nothing of it answers the pointer.
+  ".kozmos-ai-search",
+  // CategoryTile: its classes name no hover.
+  ".kozmos-category-tile",
+  // SaveLocationCard's note button: a ghost Button's hover is the colour of
+  // its content, and the card's muted foreground sets that in every state.
+  "button[aria-label='Edit location note']",
+].join(", ");
+
+/**
  * One enabled button: Tab reaches it and draws a focus that differs from its
  * rest; Enter and Space each fire one click; the pointer's hover changes its
- * look; a click fires one click. `tabbed` says Tab already put focus on it.
+ * look, but for the buttons React gives none (DRAWS_NO_HOVER), held to none;
+ * a click fires one click. `tabbed` says Tab already put focus on it.
  */
 async function pressButton(page, button, { tabbed = false } = {}) {
   const name = await button.evaluate((el) => window.__kozmosVue.describe(el));
@@ -459,6 +475,13 @@ async function pressButton(page, button, { tabbed = false } = {}) {
   await pointAt(page, at.x, at.y);
   await settle(page);
   if (PHONE) skip(`${name}'s hover`, NO_HOVER);
+  else if (
+    await button.evaluate((el, none) => el.matches(none), DRAWS_NO_HOVER)
+  )
+    assert(
+      same(await lookOf(button), rest),
+      `${name} draws a hover: take it off DRAWS_NO_HOVER`,
+    );
   else
     assert(
       !same(await lookOf(button), rest),
@@ -4651,6 +4674,190 @@ const INTERACTIONS = {
       `the clear hands focus back to the field (focus is on ${await focused(page)})`,
     );
     return "Tab to the field, Escape emptied it, typing drew the clear again, and the clear emptied it with focus kept in the field";
+  },
+
+  /**
+   * SearchBar (SDK S3): Tab reaches the field, typing draws the clear, Tab
+   * reaches the clear, which draws a focus, and Enter, Space and a click on
+   * it each empty the field, take the clear away and hand focus back to the
+   * field.
+   */
+  async "search-bar"(page) {
+    const field = controls(page, "input").first();
+    const clear = controls(page, "button[aria-label='Clear search']");
+    const onField = () => field.evaluate((el) => el === document.activeElement);
+    assert.equal(await clear.count(), 0, "the empty field draws no clear");
+    await focusStart(page);
+    await page.keyboard.press("Tab");
+    await settle(page);
+    assert.equal(
+      await onField(),
+      true,
+      `Tab reaches the field (focus is on ${await focused(page)})`,
+    );
+    for (const by of ["Enter", "Space", "click"]) {
+      await page.keyboard.type("Gate 4");
+      await settle(page);
+      assert.equal(
+        await field.inputValue(),
+        "Gate 4",
+        "the field holds what was typed",
+      );
+      assert.equal(await clear.count(), 1, "typing draws the clear");
+      if (by === "click") await press(clear);
+      else {
+        const rest = await lookOf(clear);
+        await page.keyboard.press("Tab");
+        await settle(page);
+        assert.equal(
+          await clear.evaluate((el) => el === document.activeElement),
+          true,
+          `Tab goes from the field to its clear (focus is on ${await focused(page)})`,
+        );
+        assert(
+          !same(await lookOf(clear), rest),
+          "the clear draws no focus: its look is the same focused and at rest",
+        );
+        await page.keyboard.press(by);
+      }
+      await settle(page);
+      assert.equal(await field.inputValue(), "", `${by} empties the field`);
+      assert.equal(await clear.count(), 0, `${by} takes the clear away`);
+      assert.equal(
+        await onField(),
+        true,
+        `${by} on the clear hands focus back to the field (focus is on ${await focused(page)})`,
+      );
+    }
+    return "Tab to the field, typed, and Enter, Space and a click on its clear each emptied it with focus back in the field";
+  },
+
+  /**
+   * SearchBar with a button after it in its row (`trailing`, AISearchButton,
+   * SDK S3), however narrow the row: the button stands on the bar's line, Tab
+   * reaches the field, which keeps what is typed, then the button, pressed.
+   * The story gives the bar no value, as React's gives it none, so the bar
+   * draws no clear and the button is the field's next stop.
+   */
+  async "search-row"(page) {
+    const field = controls(page, "input").first();
+    const buttons = controls(page, "button");
+    assert.equal(await buttons.count(), 1, "the row draws one button");
+    const bar = await field.locator("..").boundingBox();
+    const own = await buttons.first().boundingBox();
+    assert(
+      Math.abs(bar.y + bar.height / 2 - (own.y + own.height / 2)) <= 1,
+      `the button stands on the bar's line (the bar's middle is at ${bar.y + bar.height / 2}, the button's at ${own.y + own.height / 2})`,
+    );
+    await focusStart(page);
+    await page.keyboard.press("Tab");
+    await settle(page);
+    assert.equal(
+      await field.evaluate((el) => el === document.activeElement),
+      true,
+      `Tab reaches the field (focus is on ${await focused(page)})`,
+    );
+    await page.keyboard.type("Gate 4");
+    await settle(page);
+    assert.equal(
+      await field.inputValue(),
+      "Gate 4",
+      "the field keeps what was typed",
+    );
+    assert.equal(
+      await buttons.count(),
+      1,
+      "a bar given no value draws no clear",
+    );
+    await page.keyboard.press("Tab");
+    const name = await pressButton(page, buttons.first(), { tabbed: true });
+    return `one line; Tab to the field, typed, then Tab to ${name}, pressed`;
+  },
+
+  /**
+   * A SearchBar disabled and one read only (decision 267), each holding a
+   * query: Tab passes the disabled bar, reaches the read-only field, whose
+   * query no key changes, and leaves the story after it, since its clear is
+   * inert; a press on either clear reaches nothing and keeps the query.
+   */
+  async "search-bar-held"(page) {
+    const [disabled, readOnly] = await controls(page, "input").all();
+    const clears = await controls(page, "button").all();
+    assert.equal(clears.length, 2, "each bar draws its clear");
+    const queries = async () => [
+      await disabled.inputValue(),
+      await readOnly.inputValue(),
+    ];
+    const held = await queries();
+    assert(
+      held.every((query) => query.length > 0),
+      "each bar holds a query",
+    );
+    const left = await standInAfterStory(page);
+    await focusStart(page);
+    await page.keyboard.press("Tab");
+    await settle(page);
+    assert.equal(
+      await readOnly.evaluate((el) => el === document.activeElement),
+      true,
+      `Tab passes the disabled bar to the read-only field (focus is on ${await focused(page)})`,
+    );
+    // No Backspace: in a read-only field WebKit goes back a page on it.
+    await page.keyboard.type("4");
+    await settle(page);
+    assert.deepEqual(await queries(), held, "no key changes the query");
+    await page.keyboard.press("Tab");
+    await settle(page);
+    const on = await focused(page);
+    assert.equal(
+      await left(),
+      true,
+      `Tab leaves the read-only bar past its inert clear (focus is on ${on})`,
+    );
+    for (const clear of clears) {
+      assert.equal(await clear.isDisabled(), true, "the clear is disabled");
+      const before = await clicks(page);
+      const box = await clear.boundingBox();
+      await pressAt(page, box.x + box.width / 2, box.y + box.height / 2);
+      await settle(page);
+      const landed = await page.evaluate(
+        (from) => window.__kozmosVue.clicks.slice(from),
+        before,
+      );
+      assert(
+        !landed.some((target) => target.includes("button.")),
+        `a press on an inert clear reaches it (${landed.join("; ")})`,
+      );
+      assert.deepEqual(await queries(), held, "a press keeps the query");
+    }
+    return "Tab passed the disabled bar to the read-only field and left past its clear; no key and no press on either clear changed a query";
+  },
+
+  /**
+   * BrowseCategoriesPanel (SDK S3): Tab reaches the search field in its
+   * header, then every category's tile in reading order, each pressed and
+   * hovered. The tiles' box scrolls only when they are taller than the
+   * panel, which no story's are, so no stop is the box's own.
+   */
+  async "browse-categories"(page) {
+    const field = controls(page, "input").first();
+    const tiles = await controls(page, "li button").all();
+    assert(tiles.length > 1, "the story draws more than one tile");
+    await focusStart(page);
+    await page.keyboard.press("Tab");
+    await settle(page);
+    assert.equal(
+      await field.evaluate((el) => el === document.activeElement),
+      true,
+      `Tab reaches the search field first (focus is on ${await focused(page)})`,
+    );
+    for (const tile of tiles) {
+      await page.keyboard.press("Tab");
+      await settle(page);
+      await pressButton(page, tile, { tabbed: true });
+      await tile.focus();
+    }
+    return `Tab to the search field, then ${tiles.length} tiles, Tab after Tab in reading order, each pressed and hovered`;
   },
 
   async popover(page) {

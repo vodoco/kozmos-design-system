@@ -17,8 +17,8 @@ Disabled or read only, the clear is that 24px mark at half opacity, with no
 disabled fill over its 44px target, and a disabled bar draws its query in the
 muted foreground, as Search does; read only, the query is as it is. SwiftUI and
 Compose draw both states the same (decision 267).
-Enabled clearing calls `onChange("")` and `onClear` once; the usual Core Button
-analytics event accompanies SearchBar's `search_cleared` event. The decorated
+Enabled clearing calls `onChange("")` and `onClear` once and reports SearchBar's
+`search_cleared` event alone, without the Core Button's own. The decorated
 input itself still awaits the shared Core field-composition capability.
 
 <Canvas>
@@ -52,12 +52,14 @@ export function Example() {
 }
     `}
     vue={`
-<script setup>
-import { KozmosSearchBar } from "@kozmos-ds/vue/react-bridge"
+<script setup lang="ts">
+import { KozmosSearchBar } from "@kozmos-ds/vue";
+// The query is the bar's v-model; the clear empties it, then emits clear.
+const query = defineModel<string>({ required: true });
 </script>
 
 <template>
-  <KozmosSearchBar />
+  <KozmosSearchBar v-model="query" aria-label="Search places" />
 </template>
     `}
     swift={`

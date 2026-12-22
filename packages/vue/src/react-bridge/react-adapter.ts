@@ -60,7 +60,7 @@ import {
  * Dialog, Select, Menu, Drawer, Popover, BottomSheet, Tooltip and the
  * providers take no DOM event, so their listeners are the box's; a part
  * whose props carry React's DOM attributes takes every DOM event they
- * declare, and its own callbacks (SearchBar's `onChange(text)`). A part
+ * declare, and its own callbacks (React's SearchBar's `onChange(text)`). A part
  * `createVueWrapper` has no description of takes every React DOM event and
  * every other name, as React's props contract has it, but those its
  * `notTaken` names. `focusin`, `focusout` and the events only React 19 knows
@@ -87,7 +87,7 @@ import {
  * other attributes go to React as they are, `class` as `className`, `style`
  * as one object, and a boolean prop's as below.
  *
- * Booleans. Vue gives a bare attribute (`<KozmosCategoryTile disabled>`)
+ * Booleans. Vue gives a bare attribute (`<KozmosRouteOptionCard disabled>`)
  * as "", which React reads as false, so the part was not disabled. A part's
  * boolean prop is read by its kind, from React's types:
  * - a flag (`disabled: boolean`) as Vue reads a declared Boolean prop: ""

@@ -19,19 +19,15 @@ import {
 } from "./react-adapter";
 import { PART_BOOLEANS, PART_TAKES } from "./part-takes";
 import {
-  SearchBar,
   WayfindingCard,
   WayfindingInputRow,
   DirectionStep,
   RouteSummary,
   RoutingInputGroup,
-  SaveLocationCard,
   AdaptiveMapShell,
   DEFAULT_PANEL_DETENTS,
   orderPanelDetents,
   type PanelDetent,
-  BrowseCategoriesPanel,
-  CategoryTile,
   POIDetailPanel,
   RouteOptionCard,
   RoutePreviewPanel,
@@ -67,9 +63,6 @@ export type {
 // ----------------------------------------------------------------------
 // Universal Kozmos Vue 3 Component Exports (The Armada)
 // ----------------------------------------------------------------------
-export const KozmosSearchBar = createVueWrapper(SearchBar, {
-  modelValue: { prop: "value", callback: "onChange", empty: "" },
-});
 export const KozmosWayfindingCard = createVueWrapper(WayfindingCard);
 export const KozmosWayfindingInputRow = createVueWrapper(WayfindingInputRow, {
   originValue: { prop: "originValue", callback: "onOriginChange", empty: "" },
@@ -82,7 +75,6 @@ export const KozmosWayfindingInputRow = createVueWrapper(WayfindingInputRow, {
 export const KozmosDirectionStep = createVueWrapper(DirectionStep);
 export const KozmosRouteSummary = createVueWrapper(RouteSummary);
 export const KozmosRoutingInputGroup = createVueWrapper(RoutingInputGroup);
-export const KozmosSaveLocationCard = createVueWrapper(SaveLocationCard);
 
 // ----------------------------------------------------------------------
 // Components added after the original adapter list was written.
@@ -134,10 +126,6 @@ export const KozmosAdaptiveMapShell = createVueWrapper(AdaptiveMapShell, {
     },
   },
 });
-export const KozmosBrowseCategoriesPanel = createVueWrapper(
-  BrowseCategoriesPanel,
-);
-export const KozmosCategoryTile = createVueWrapper(CategoryTile);
 export const KozmosPOIDetailPanel = createVueWrapper(POIDetailPanel);
 export const KozmosRouteOptionCard = createVueWrapper(RouteOptionCard);
 export const KozmosRoutePreviewPanel = createVueWrapper(RoutePreviewPanel);

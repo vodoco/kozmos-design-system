@@ -108,8 +108,6 @@ export const VUE_STORIES = {
         "Separator is a line between groups: nothing to focus or press, so there is no interaction; axe scans it",
     },
   },
-  "vue-searchbar--floating-overlay": { interaction: "search-typing" },
-  "vue-searchbar--inline": { interaction: "search-typing" },
   "vue-wayfindingcard--wayfinding-flow": { interaction: "wayfinding-swap" },
   "vue-wayfindingcard--inside-map-overlay": {
     interaction: "wayfinding-swap",
@@ -1577,6 +1575,44 @@ export const VUE_STORIES = {
   },
   "vue-sdk-map-controls-languageswitcher--right-to-left": {
     interaction: "language-switcher",
+  },
+  "vue-sdk-search-and-browse-searchbar--default": { interaction: "search-bar" },
+  "vue-sdk-search-and-browse-searchbar--disabled-and-read-only": {
+    interaction: "search-bar-held",
+  },
+  "vue-sdk-search-and-browse-searchbar--floating-overlay": {
+    interaction: "search-bar",
+  },
+  "vue-sdk-assistant-aisearchbutton--default": { interaction: "button" },
+  "vue-sdk-assistant-aisearchbutton--beside-the-search-field": {
+    interaction: "search-row",
+  },
+  "vue-sdk-assistant-aisearchbutton--on-a-narrow-screen": {
+    interaction: "search-row",
+  },
+  "vue-sdk-search-and-browse-categorytile--default": { interaction: "button" },
+  "vue-sdk-search-and-browse-categorytile--selected": { interaction: "button" },
+  "vue-sdk-search-and-browse-categorytile--tinted": { interaction: "button" },
+  "vue-sdk-search-and-browse-categoryfield--in-the-search-row": {
+    interaction: "buttons-in-order",
+  },
+  "vue-sdk-search-and-browse-categoryfield--default": { interaction: "button" },
+  "vue-sdk-search-and-browse-categoryfield--dining": { interaction: "button" },
+  "vue-sdk-search-and-browse-categoryfield--bookmarks": {
+    interaction: "button",
+  },
+  "vue-sdk-search-and-browse-browsecategoriespanel--default": {
+    interaction: "browse-categories",
+  },
+  "vue-sdk-search-and-browse-browsecategoriespanel--aviation-quick-access": {
+    interaction: "browse-categories",
+  },
+  "vue-sdk-search-and-browse-browsecategoriespanel--tinted": {
+    interaction: "browse-categories",
+  },
+  "vue-sdk-place-details-savelocationcard--unsaved": { interaction: "button" },
+  "vue-sdk-place-details-savelocationcard--saved": {
+    interaction: "buttons-in-order",
   },
 };
 

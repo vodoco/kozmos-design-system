@@ -18,16 +18,12 @@
 // reads a `[String, Boolean]` one. Every spelling is React's prop. A prop
 // that takes any ReactNode is a slot, and none of them.
 import {
-  SearchBar,
   WayfindingCard,
   WayfindingInputRow,
   DirectionStep,
   RouteSummary,
   RoutingInputGroup,
-  SaveLocationCard,
   AdaptiveMapShell,
-  BrowseCategoriesPanel,
-  CategoryTile,
   POIDetailPanel,
   RouteOptionCard,
   RoutePreviewPanel,
@@ -36,11 +32,9 @@ import type { Booleans, Takes } from "./react-adapter";
 
 /** Every React DOM event, and nothing of its own: most parts. */
 const D: Takes = { dom: true, own: [] };
-const categoryTileTakes: Takes = { dom: true, except: ["onClick"], own: [] };
 
 /** By React part. */
 export const PART_TAKES: ReadonlyMap<unknown, Takes> = new Map<unknown, Takes>([
-  [SearchBar, { dom: true, own: ["onClear"] }],
   [WayfindingCard, { dom: true, own: ["onClose"] }],
   [
     WayfindingInputRow,
@@ -56,18 +50,12 @@ export const PART_TAKES: ReadonlyMap<unknown, Takes> = new Map<unknown, Takes>([
     },
   ],
   [
-    SaveLocationCard,
-    { dom: true, own: ["onEditNote", "onRouteToLocation", "onSaveToggle"] },
-  ],
-  [
     AdaptiveMapShell,
     {
       dom: true,
       own: ["onCollisionInsetsChange", "onLayoutChange", "onPanelDetentChange"],
     },
   ],
-  [BrowseCategoriesPanel, D],
-  [CategoryTile, categoryTileTakes],
   [
     POIDetailPanel,
     {
@@ -75,7 +63,7 @@ export const PART_TAKES: ReadonlyMap<unknown, Takes> = new Map<unknown, Takes>([
       own: ["onAction", "onClose", "onHostAction", "onSupplementaryAction"],
     },
   ],
-  [RouteOptionCard, categoryTileTakes],
+  [RouteOptionCard, { dom: true, except: ["onClick"], own: [] }],
   [
     RoutePreviewPanel,
     { dom: true, own: ["onBack", "onContinue", "onOptionSelect"] },
@@ -136,41 +124,23 @@ const html = (
 
 /** React's `HTMLAttributes`' booleans, and none of its own: most parts. */
 const H = html();
-const categoryTileBooleans = html(["disabled", "formNoValidate"]);
 
 /** By React part. */
 export const PART_BOOLEANS: ReadonlyMap<unknown, Booleans> = new Map<
   unknown,
   Booleans
 >([
-  [
-    SearchBar,
-    html(
-      [
-        "checked",
-        "disabled",
-        "formNoValidate",
-        "multiple",
-        "readOnly",
-        "required",
-      ],
-      ["capture"],
-    ),
-  ],
   [WayfindingCard, H],
   [WayfindingInputRow, H],
   [DirectionStep, H],
   [RouteSummary, H],
   [RoutingInputGroup, H],
-  [SaveLocationCard, html(["isSaved"])],
   [
     AdaptiveMapShell,
     html(["bottomControlsPadCamera", "controlsPadCamera", "followsKeyboard"]),
   ],
-  [BrowseCategoriesPanel, H],
-  [CategoryTile, categoryTileBooleans],
   [POIDetailPanel, H],
-  [RouteOptionCard, categoryTileBooleans],
+  [RouteOptionCard, html(["disabled", "formNoValidate"])],
   [RoutePreviewPanel, H],
 ]);
 

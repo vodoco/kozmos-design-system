@@ -9,6 +9,12 @@ import React from "react";
 import { Stars01 } from "@kozmos-ds/icons";
 import { cn } from "../../utils";
 import { DensityScope } from "../../theme/DensityScope";
+import {
+  AI_SEARCH_BUTTON_CLASS,
+  AI_SEARCH_DISC_CLASS,
+  AI_SEARCH_MARK_CLASS,
+  AI_SEARCH_RING_CLASS,
+} from "../../recipes/ai-search-button";
 
 export interface AISearchButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   /** What assistive technology hears; the button shows an icon alone. */
@@ -32,31 +38,12 @@ const AISearchButton = React.forwardRef<HTMLButtonElement, AISearchButtonProps>(
         ref={ref}
         type={type}
         aria-label={label}
-        // overflow-clip: the ring turns as a square whose corners are round, and
-        // layout counts the turned square — 68 wide at 45° — so a button at the
-        // end of a row widened the page for part of every turn. Clipped to the
-        // button it draws the same; the focus ring is a shadow and is not clipped.
-        className={cn(
-          "kozmos-reset kozmos-ai-search group relative inline-flex h-12 w-12 shrink-0 items-center justify-center overflow-clip rounded-pill bg-transparent p-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed",
-          className,
-        )}
+        className={cn(AI_SEARCH_BUTTON_CLASS, className)}
         {...props}
       >
-        {/* The disc first, the ring over it: the band is cut out of the ring by
-          a mask, and the disc is inset 2 — inside the 2.5 band — so its own
-          edge is covered and never decides where the ring ends. */}
-        <span
-          aria-hidden="true"
-          className="absolute inset-[2px] rounded-pill bg-background group-disabled:bg-[var(--semantics-disabled-fill)]"
-        />
-        <span
-          aria-hidden="true"
-          className="kozmos-ai-search-ring absolute inset-0"
-        />
-        <Stars01
-          aria-hidden="true"
-          className="relative h-4 w-4 text-primary group-disabled:text-[color:var(--semantics-disabled-foreground)]"
-        />
+        <span aria-hidden="true" className={AI_SEARCH_DISC_CLASS} />
+        <span aria-hidden="true" className={AI_SEARCH_RING_CLASS} />
+        <Stars01 aria-hidden="true" className={AI_SEARCH_MARK_CLASS} />
       </button>
     </DensityScope>
   ),

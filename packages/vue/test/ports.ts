@@ -2909,6 +2909,91 @@ export const PORTS: Port[] = [
       retry: "parity/language-switcher.parity.spec.ts",
     },
   },
+  {
+    vue: "KozmosSearchBar",
+    react: "SearchBar",
+    stories: "components/SearchBar/SearchBar.stories.tsx",
+    elsewhere: {
+      Default: "parity/search-bar.parity.spec.ts",
+      DisabledAndReadOnly: "parity/search-bar.parity.spec.ts",
+      FloatingOverlay: "parity/search-bar.parity.spec.ts",
+    },
+    drawnIn: "parity/search-bar.parity.spec.ts",
+    sample: { placeholder: "Where to?" },
+    events: {
+      "update:modelValue": "parity/search-bar.parity.spec.ts",
+      clear: "parity/search-bar.parity.spec.ts",
+    },
+  },
+  {
+    vue: "KozmosAISearchButton",
+    react: "AISearchButton",
+    stories: "components/AISearchButton/AISearchButton.stories.tsx",
+    elsewhere: {
+      BesideTheSearchField: "parity/aisearch-button.parity.spec.ts",
+      OnANarrowScreen: "parity/aisearch-button.parity.spec.ts",
+    },
+  },
+  {
+    vue: "KozmosCategoryTile",
+    react: "CategoryTile",
+    stories: "components/CategoryTile/CategoryTile.stories.tsx",
+    elsewhere: {
+      Default: "parity/category-tile.parity.spec.ts",
+      Selected: "parity/category-tile.parity.spec.ts",
+      Tinted: "parity/category-tile.parity.spec.ts",
+    },
+    drawnIn: "parity/category-tile.parity.spec.ts",
+    sample: {
+      category: { id: "dining", label: "Dining", selected: false },
+    },
+    events: {
+      select: "parity/category-tile.parity.spec.ts",
+    },
+  },
+  {
+    vue: "KozmosCategoryField",
+    react: "CategoryField",
+    stories: "components/CategoryField/CategoryField.stories.tsx",
+    elsewhere: {
+      InTheSearchRow: "parity/category-field.parity.spec.ts",
+      Default: "parity/category-field.parity.spec.ts",
+      Dining: "parity/category-field.parity.spec.ts",
+      Bookmarks: "parity/category-field.parity.spec.ts",
+    },
+    drawnIn: "parity/category-field.parity.spec.ts",
+    sample: { label: "Gates", count: 2 },
+    events: {
+      clear: "parity/category-field.parity.spec.ts",
+    },
+  },
+  {
+    vue: "KozmosBrowseCategoriesPanel",
+    react: "BrowseCategoriesPanel",
+    stories:
+      "components/BrowseCategoriesPanel/BrowseCategoriesPanel.stories.tsx",
+    elsewhere: {
+      Default: "parity/browse-categories-panel.parity.spec.ts",
+      AviationQuickAccess: "parity/browse-categories-panel.parity.spec.ts",
+      Tinted: "parity/browse-categories-panel.parity.spec.ts",
+    },
+    drawnIn: "parity/browse-categories-panel.parity.spec.ts",
+    // No categories: React's tiles call `renderIcon`, a slot in Vue.
+    sample: { categories: [] },
+    events: {
+      select: "parity/browse-categories-panel.parity.spec.ts",
+    },
+  },
+  {
+    vue: "KozmosSaveLocationCard",
+    react: "SaveLocationCard",
+    stories: "components/SaveLocationCard/SaveLocationCard.stories.tsx",
+    events: {
+      saveToggle: "parity/save-location-card.parity.spec.ts",
+      routeToLocation: "parity/save-location-card.parity.spec.ts",
+      editNote: "parity/save-location-card.parity.spec.ts",
+    },
+  },
 ];
 
 /**
@@ -2955,9 +3040,7 @@ export const NOT_IN_VUE: Record<string, { wave: Wave; why: string }> = {
       "AIInputBar",
       "AIMessage",
       "AIMessageList",
-      "AISearchButton",
       "ArrivalPanel",
-      "CategoryField",
       "ClientAppBanner",
       "DirectionIcon",
       "Itinerary",

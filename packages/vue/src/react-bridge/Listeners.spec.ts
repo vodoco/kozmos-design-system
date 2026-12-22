@@ -12,6 +12,7 @@ import * as Bridge from "./index";
 import {
   KozmosMenu,
   KozmosSearch,
+  KozmosSearchBar,
   KozmosToggleButton,
 } from "../../test/bridged-parts";
 import { ADAPTER_TAKES, PART_TAKES } from "./part-takes";
@@ -70,12 +71,19 @@ const page = (template: string, state: Record<string, unknown> = {}) =>
     template,
   });
 /**
- * The bridge's exports, and React's Search, Menu and ToggleButton through
- * its adapter as it mounted them before their native ports
- * (test/bridged-parts.ts): the specs' text field, its element-less part
- * that opens in a portal, and its Radix part that takes its own onClick.
+ * The bridge's exports, and React's Search, SearchBar, Menu and ToggleButton
+ * through its adapter as it mounted them before their native ports
+ * (test/bridged-parts.ts): the specs' text field, its field whose `onChange`
+ * reports its text, its element-less part that opens in a portal, and its
+ * Radix part that takes its own onClick.
  */
-const Specs = { ...Bridge, KozmosSearch, KozmosMenu, KozmosToggleButton };
+const Specs = {
+  ...Bridge,
+  KozmosSearch,
+  KozmosSearchBar,
+  KozmosMenu,
+  KozmosToggleButton,
+};
 const e = React.createElement;
 const noop = () => {};
 
@@ -315,7 +323,7 @@ describe("which on… props each part takes", () => {
     expect(undescribed).toEqual([]);
   });
 
-  it("the parts that take no onClick: the element-less ones, and two whose props omit it", () => {
+  it("the parts that take no onClick: the element-less ones, and one whose props omit it", () => {
     const none = bridgedParts()
       .filter(({ bridge }) => !takesProp(bridge!.takes!, "onClick"))
       .map(({ name }) => name)
@@ -323,9 +331,8 @@ describe("which on… props each part takes", () => {
     expect(none).toEqual(
       [
         ...ELEMENTLESS,
-        // Their props omit onClick: each draws a button whose click is its
+        // Its props omit onClick: it draws a button whose click is its
         // onSelect.
-        "KozmosCategoryTile",
         "KozmosRouteOptionCard",
       ].sort(),
     );
@@ -719,7 +726,6 @@ describe("each listener on a bridged field runs once", () => {
   });
 });
 
-const tile = { id: "shopping", label: "Shopping", selected: false };
 const poi = {
   id: "gate-12",
   name: "Gate 12",
@@ -750,26 +756,15 @@ interface InPlace {
   props?: Record<string, unknown>;
   /** A part that draws its default slot in place is clicked there. */
   slot?: boolean;
-  /** The element the part gives onClick to, when not the first it draws. */
-  click?: (drawn: HTMLElement) => Element | null | undefined;
-  /** The element the part gives onKeyDown to, when not where it gives onClick. */
-  key?: (drawn: HTMLElement) => Element | null | undefined;
 }
-
-const first = (selector: string) => (drawn: HTMLElement) =>
-  drawn.querySelector(selector);
 
 /**
  * What each export needs to draw in place, and where its listeners are
- * heard: in its slot when it draws one in place, else on the element the
- * part gives them to (found by clicking each element in turn, and written
- * here), else the first element it draws.
+ * heard: in its slot when it draws one in place, else on the first element
+ * it draws. (SearchBar, which gave them to its input, was the last heard on
+ * another, until its port: Vue SDK S3.)
  */
 const IN_PLACE: Record<string, InPlace> = {
-  KozmosSearchBar: {
-    props: { placeholder: "Where to?" },
-    click: first("input"),
-  },
   // A table cannot hold the slot's box.
   KozmosWayfindingCard: { slot: true },
   KozmosWayfindingInputRow: {},
@@ -784,12 +779,7 @@ const IN_PLACE: Record<string, InPlace> = {
       onPointChange: noop,
     },
   },
-  KozmosSaveLocationCard: {},
   KozmosAdaptiveMapShell: { props: { panel: "Gate 4" } },
-  KozmosBrowseCategoriesPanel: {
-    props: { categories: [tile], onSelect: noop, renderIcon: () => null },
-  },
-  KozmosCategoryTile: { props: { category: tile, icon: null, onSelect: noop } },
   KozmosPOIDetailPanel: {
     props: {
       poi,
@@ -851,7 +841,7 @@ describe("every Kozmos* export hears its listeners where it should", () => {
 
   it.each(Object.entries(IN_PLACE))(
     "%s: @click and @keydown each run once, given the native event",
-    async (name, { props, slot, click, key }) => {
+    async (name, { props, slot }) => {
       const onClick = vi.fn();
       const onKeydown = vi.fn();
       const host = mount(() =>
@@ -868,18 +858,17 @@ describe("every Kozmos* export hears its listeners where it should", () => {
       );
       const [own] = host.children;
       const [drawn] = own.children as unknown as HTMLElement[];
-      const where = (find?: InPlace["click"]) => () =>
-        (slot
+      const heardOn = await until(() =>
+        slot
           ? drawn.querySelector<HTMLElement>("[data-probe]")
-          : (find?.(drawn) ?? firstDrawn(drawn))) as HTMLElement | null;
-      const clicked = await until(where(click));
-      const keyed = (await until(where(key ?? click)))!;
+          : firstDrawn(drawn),
+      );
       await settle();
       // As a pointer's click: an <svg> has no click() of its own.
-      clicked.dispatchEvent(
+      heardOn.dispatchEvent(
         new MouseEvent("click", { bubbles: true, detail: 1 }),
       );
-      keyed.dispatchEvent(
+      heardOn.dispatchEvent(
         new KeyboardEvent("keydown", { key: "x", bubbles: true }),
       );
       await settle();
@@ -909,15 +898,15 @@ describe("the part decides what runs its listener", () => {
   // bridged; since its port (Vue SDK S1) location-pin.parity.spec.ts holds
   // the native part's to React's.
   it.each([
-    // A field still bridged that takes onClick (FloatingActionButton, then
-    // MapControlButton, the cases before, are native).
+    // The specs' own field that takes onClick: FloatingActionButton, then
+    // MapControlButton, then SearchBar was the bridge's, until their ports.
     ["KozmosSearchBar", { placeholder: "Where to?" }, "input"],
   ] as const)(
     "%s disabled: React runs no onClick of a disabled control",
     async (name, props, selector) => {
       const click = vi.fn();
       mount(() =>
-        h(Bridge[name] as Component, {
+        h(Specs[name] as Component, {
           ...props,
           disabled: true,
           onClick: click,
@@ -1034,9 +1023,9 @@ describe("what a part draws in a portal", () => {
 // --------------------------------------------------------------------------
 
 describe("a wrapper inside another", () => {
-  // SearchBar, a bridged field that takes onClick, in a wayfinding card
+  // SearchBar, the specs' own field that takes onClick, in a wayfinding card
   // (FloatingActionButton, then MapControlButton in a MapOverlay, the cases
-  // before, are native).
+  // before, are native, as SearchBar is since Vue SDK S3).
   it("WayfindingCard > SearchBar: each @click runs once, and .stop on the inner silences the outer", async () => {
     for (const [modifier, outerTimes] of [
       ["", 1],
@@ -1350,7 +1339,7 @@ describe("a part's callback named like a DOM event", () => {
   it("SearchBar's @change is its text, once a keystroke", async () => {
     const changed = vi.fn();
     mount(() =>
-      h(Bridge.KozmosSearchBar, {
+      h(KozmosSearchBar, {
         placeholder: "Where to?",
         onChange: changed,
       }),
@@ -1362,13 +1351,12 @@ describe("a part's callback named like a DOM event", () => {
     expect(changed.mock.calls).toEqual([["Gate"]]);
   });
 
-  it("CategoryTile's @select is its id; its @click, which it does not take, the box's", async () => {
+  it("RouteOptionCard's @select is its id; its @click, which it does not take, the box's", async () => {
     const selected = vi.fn();
     const clicked = vi.fn();
     mount(() =>
-      h(Bridge.KozmosCategoryTile, {
-        category: tile,
-        icon: e("span"),
+      h(Bridge.KozmosRouteOptionCard, {
+        option: route,
         onSelect: selected,
         onClick: clicked,
       }),
@@ -1377,7 +1365,7 @@ describe("a part's callback named like a DOM event", () => {
     await settle();
     button.click();
     await settle();
-    expect(selected.mock.calls).toEqual([["shopping"]]);
+    expect(selected.mock.calls).toEqual([["quickest"]]);
     expect(clicked).toHaveBeenCalledTimes(1);
     expect(clicked.mock.calls[0][0]).toBeInstanceOf(MouseEvent);
   });

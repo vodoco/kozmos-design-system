@@ -78,16 +78,16 @@ import {
   KozmosThemeProvider,
   type KozmosAnalyticsEvent,
 } from "@kozmos-ds/vue";
-import { KozmosSaveLocationCard } from "@kozmos-ds/vue/react-bridge";
+import { KozmosWayfindingCard } from "@kozmos-ds/vue/react-bridge";
 const send = (events: KozmosAnalyticsEvent[]) => console.log(events);
-const toggle = () => {};
+const close = () => {};
 </script>
 
 <template>
   <KozmosThemeProvider theme="dark" density="compact">
     <KozmosAnalyticsProvider @dispatch="send">
-      <!-- a bridged part: reports save_toggled -->
-      <KozmosSaveLocationCard @save-toggle="toggle" />
+      <!-- a bridged part: reports wayfinding_card_closed -->
+      <KozmosWayfindingCard @close="close">To Gate 4</KozmosWayfindingCard>
       <!-- reports button_clicked -->
       <KozmosButton>Save</KozmosButton>
     </KozmosAnalyticsProvider>

@@ -149,6 +149,12 @@ function drawn(mounted: HTMLElement) {
       ((node as Text).data ? text : gone).push(node as Text);
   for (const node of gone) node.parentNode?.removeChild(node);
   for (const node of text) node.data = `⟦${node.data}⟧`;
+  // SearchBar gives its field `value` whether or not it is given one
+  // (AISearchButton's and BrowseCategoriesPanel's stories give it none), and
+  // React 18 writes an undefined value as `value=""`, where React 19 and Vue
+  // write nothing. A search field's empty default is the same either way.
+  for (const field of host.querySelectorAll('input[type=search][value=""]'))
+    field.removeAttribute("value");
   // Reka's tooltip trigger marks its element for its hoverable content
   // (`data-grace-area-trigger`), which Radix's does not and no app reads:
   // a story with a tooltip on a native part (ToggleButton's InTooltip)

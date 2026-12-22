@@ -349,4 +349,14 @@ export const EXCEPTIONS: Record<string, string> = {
   // bridge's plain v-model becomes v-model:selected-floor).
   "KozmosFloorSelector.update:selectedFloor:extra-event":
     "v-model:selected-floor is React's selectedFloor with onFloorSelect, a controlled pair whose callback the contract cannot read as one: update:selectedFloor carries onFloorSelect's floor at the same moment as floorSelect, which stays; floor-selector.parity.spec.ts holds v-model:selected-floor to what onFloorSelect hears",
+  // Vue SDK S3, search and browse. CategoryField's countLabel defaults to
+  // React's own function (recipes/category-field.ts,
+  // defaultCategoryFieldCountLabel), as FloorSelector's resultCountLabel does.
+  "KozmosCategoryField.countLabel:default":
+    "React's and Vue's default are the same function, the recipe's defaultCategoryFieldCountLabel; category-field.parity.spec.ts draws a count of none, one and two in both and compares the field's name",
+  // React's renderIcon(category) is a render prop; Vue's is the scoped slot
+  // render-icon, given one props object, `{ category }`, as Grid's
+  // render-item is given `{ index }`.
+  "KozmosBrowseCategoriesPanel.renderIcon:render-prop":
+    "React's renderIcon(category) is Vue's render-icon scoped slot, given `{ category }`; a slot that draws nothing is React's null, and browse-categories-panel.parity.spec.ts draws every story's icons in both",
 };
