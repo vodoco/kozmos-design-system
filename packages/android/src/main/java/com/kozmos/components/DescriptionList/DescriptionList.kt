@@ -21,6 +21,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
 
@@ -94,7 +95,7 @@ fun KozmosDescriptionListItem(
 
 /**
  * An item: [label], 12sp in foreground 400, over [value], any content (tags,
- * a link), drawn in 14sp foreground 100 where it is text, 4dp apart. [action]
+ * a link), drawn in 14sp in the default ink where it is text, 4dp apart. [action]
  * (a Copy IconButton) sits at the end of the value's line, a control of its
  * own; the label and the value are one node to TalkBack.
  */
@@ -126,7 +127,7 @@ fun KozmosDescriptionListItem(
                 LocalTextStyle provides TextStyle(
                     fontSize = 14.sp,
                     lineHeight = 20.sp,
-                    color = KozmosThemeTokens.primitivesColorsForeground100
+                    color = KozmosInk.Default
                 )
             ) {
                 value()

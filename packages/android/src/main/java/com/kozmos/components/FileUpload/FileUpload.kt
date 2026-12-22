@@ -1,5 +1,6 @@
 package com.kozmos.components.fileupload
 
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosDimensions
 
 import android.content.ContentResolver
@@ -550,7 +551,7 @@ private fun FileUploadBody(
                 text = fileName,
                 modifier = Modifier.weight(1f),
                 style = MaterialTheme.typography.bodyMedium,
-                color = KozmosThemeTokens.primitivesColorsForeground100,
+                color = KozmosInk.Default,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -629,7 +630,7 @@ private fun FileUploadBody(
             Text(
                 text = words,
                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                color = KozmosThemeTokens.primitivesColorsForeground0,
+                color = KozmosInk.Default,
                 textAlign = TextAlign.Center
             )
         }
@@ -690,7 +691,7 @@ private fun FileUploadRow(modifier: Modifier, file: KozmosFileUploadHeldFile, re
                 text = file.name,
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.Medium,
-                color = KozmosThemeTokens.primitivesColorsForeground100,
+                color = KozmosInk.Default,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )

@@ -56,6 +56,7 @@ import com.kozmos.components.fieldwrapper.kozmosUnsaidWhen
 import com.kozmos.components.input.KozmosInputStatus
 import com.kozmos.components.listbox.KozmosListbox
 import com.kozmos.components.listbox.KozmosListboxOption
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.components.icon.KozmosPointrIcons
@@ -476,7 +477,7 @@ internal fun selectionFieldColors(
     // label and the message carry the status.
     val textColor = when {
         !enabled -> KozmosThemeTokens.primitivesColorsForeground500
-        else -> MaterialTheme.colorScheme.onSurface
+        else -> KozmosInk.Default
     }
     return SelectionFieldColors(
         background = if (!enabled || readOnly) KozmosThemeTokens.primitivesColorsBackground100 else KozmosThemeTokens.primitivesColorsBackground0,

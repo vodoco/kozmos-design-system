@@ -15,12 +15,12 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import com.kozmos.components.button.KozmosButton
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.components.surface.KozmosSurfaceStyle
 import com.kozmos.components.surface.kozmosMutedForeground
 import com.kozmos.components.routesummary.KozmosRoutePresentation
 import com.kozmos.utils.KozmosRoutePanelSurface
 import com.kozmos.utils.KozmosDestinationImage
-import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.tokens.KozmosDimensions
 
 /** Host-confirmed arrival content; never detects arrival, announces or dismisses itself. */
@@ -46,15 +46,15 @@ fun KozmosArrivalPanel(
     KozmosRoutePanelSurface(presentation, surface, modifier) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing200)) {
             Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold,
-                color = KozmosThemeTokens.primitivesColorsForeground100, modifier = Modifier.semantics { heading() })
+                color = KozmosInk.Default, modifier = Modifier.semantics { heading() })
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing150)) {
                 if (!destinationImage.isNullOrEmpty()) KozmosDestinationImage(destinationImage)
                 Column(Modifier.weight(1f)) {
-                    Text(destination, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = KozmosThemeTokens.primitivesColorsForeground100)
+                    Text(destination, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = KozmosInk.Default)
                     if (!locationText.isNullOrEmpty()) Text(locationText, style = MaterialTheme.typography.bodyMedium, color = kozmosMutedForeground())
                 }
             }
-            if (!message.isNullOrEmpty()) Text(message, style = MaterialTheme.typography.bodyLarge, color = KozmosThemeTokens.primitivesColorsForeground100)
+            if (!message.isNullOrEmpty()) Text(message, style = MaterialTheme.typography.bodyLarge, color = KozmosInk.Default)
             if (!actualDurationText.isNullOrEmpty() || !actualDistanceText.isNullOrEmpty()) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing200), verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing100)) {
                     if (!actualDurationText.isNullOrEmpty()) ArrivalMetric(durationLabel, actualDurationText)
@@ -69,6 +69,6 @@ fun KozmosArrivalPanel(
 @Composable private fun ArrivalMetric(label: String, value: String) {
     Column(Modifier.semantics(mergeDescendants = true) {}) {
         Text(label, style = MaterialTheme.typography.bodyMedium, color = kozmosMutedForeground())
-        Text(value, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = KozmosThemeTokens.primitivesColorsForeground100)
+        Text(value, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = KozmosInk.Default)
     }
 }

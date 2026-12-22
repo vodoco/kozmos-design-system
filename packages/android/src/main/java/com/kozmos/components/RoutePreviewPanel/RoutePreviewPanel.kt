@@ -41,6 +41,7 @@ import com.kozmos.components.button.KozmosButton
 import com.kozmos.components.iconbutton.KozmosIconButton
 import com.kozmos.components.iconbutton.KozmosIconButtonVariant
 import com.kozmos.components.routeoptioncard.KozmosRouteOptionCard
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.contracts.KozmosRouteOptionPresentation
 import com.kozmos.contracts.KozmosRouteReadiness
 import com.kozmos.tokens.KozmosDimensions
@@ -137,7 +138,7 @@ fun KozmosRoutePreviewPanel(
                 text = destinationName,
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.SemiBold,
-                color = KozmosThemeTokens.primitivesColorsForeground100,
+                color = KozmosInk.Default,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )

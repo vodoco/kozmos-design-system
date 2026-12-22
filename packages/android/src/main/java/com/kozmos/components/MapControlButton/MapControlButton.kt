@@ -46,6 +46,7 @@ import com.kozmos.components.KozmosClickableSurface
 import com.kozmos.components.motion.KozmosTransitions
 import com.kozmos.components.spinner.KozmosSpinner
 import com.kozmos.components.spinner.KozmosSpinnerSize
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosShadows
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.tokens.KozmosDimensions
@@ -130,7 +131,7 @@ internal data class KozmosMapControlButtonAppearance(
 @Composable
 @ReadOnlyComposable
 private fun KozmosMapControlButtonAppearance.Tone.color() = when (this) {
-    KozmosMapControlButtonAppearance.Tone.Ink -> KozmosThemeTokens.primitivesColorsForeground100
+    KozmosMapControlButtonAppearance.Tone.Ink -> KozmosInk.Default
     KozmosMapControlButtonAppearance.Tone.Muted -> KozmosThemeTokens.primitivesColorsForeground400
     KozmosMapControlButtonAppearance.Tone.Theme -> KozmosThemeTokens.primitivesColorsTheme600
     KozmosMapControlButtonAppearance.Tone.ThemeText -> KozmosThemeTokens.primitivesColorsTheme1000

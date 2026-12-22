@@ -16,6 +16,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.tokens.KozmosTypography
 import com.kozmos.tokens.LocalKozmosUseDarkTokens
@@ -77,8 +78,9 @@ fun KozmosThemeProvider(
  *
  * Selected text is highlighted in theme 600 at 40% with theme 600 handles, as
  * Material derives them from `primary`, but said here rather than left to
- * that derivation. Foreground/100 on the highlight over the page reads 9.01:1
- * in light (on `#9FB9F6`) and 9.52:1 in dark (on `#233661`).
+ * that derivation. The default ink, foreground/0, on the highlight over the
+ * page reads 10.74:1 in light (on `#9FB9F6`) and 11.85:1 in dark (on
+ * `#233661`); foreground/100 read 9.01:1 and 9.52:1.
  */
 @Composable
 internal fun KozmosMaterialTheme(
@@ -114,7 +116,8 @@ internal fun KozmosMaterialTheme(
  * - `surface` and `background` are background/0, and `surfaceTint` is the
  *   surface itself, so a lifted surface (a menu, a sheet, a drawer) is never
  *   tinted; `surfaceVariant` is surface/200. `onSurface` and `onBackground`
- *   are foreground/100, the ink Kozmos's labels and headings use;
+ *   are [KozmosInk.Default], foreground/0, the ink Kozmos's text and glyphs
+ *   use (decision 284), so Material's own defaults inside Kozmos draw it;
  *   `onSurfaceVariant` is React's `muted-foreground`, foreground/400.
  * - `outline` is the input border (React's `input`), `outlineVariant` the
  *   subtle border (React's `border`).
@@ -146,9 +149,9 @@ internal fun kozmosColorScheme(): ColorScheme {
         tertiaryContainer = KozmosThemeTokens.primitivesColorsTheme200,
         onTertiaryContainer = KozmosThemeTokens.primitivesColorsTheme1000,
         background = KozmosThemeTokens.primitivesColorsBackground0,
-        onBackground = KozmosThemeTokens.primitivesColorsForeground100,
+        onBackground = KozmosInk.Default,
         surface = KozmosThemeTokens.primitivesColorsBackground0,
-        onSurface = KozmosThemeTokens.primitivesColorsForeground100,
+        onSurface = KozmosInk.Default,
         surfaceVariant = KozmosThemeTokens.semanticsSurface200,
         onSurfaceVariant = KozmosThemeTokens.primitivesColorsForeground400,
         surfaceTint = KozmosThemeTokens.primitivesColorsBackground0,

@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import coil.compose.AsyncImagePainter
+import com.kozmos.components.surface.KozmosInk
 import kotlin.math.roundToInt
 import com.kozmos.components.button.KozmosButton
 import com.kozmos.components.iconbutton.KozmosIconButton
@@ -122,7 +123,7 @@ fun KozmosClientAppBanner(
             .semantics { isTraversalGroup = true },
         shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusContainer),
         color = KozmosSurfaceDefaults.tint(style),
-        contentColor = KozmosThemeTokens.primitivesColorsForeground100,
+        contentColor = KozmosInk.Default,
         border = KozmosSurfaceDefaults.border(style),
         shadowElevation = KozmosShadows.semanticsElevationFloating
     ) {
@@ -214,7 +215,7 @@ internal fun ClientAppBannerIconFace(initial: String, loaded: Boolean, image: @C
                 initial,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
-                color = KozmosThemeTokens.primitivesColorsForeground100
+                color = KozmosInk.Default
             )
         }
         image()
@@ -236,7 +237,7 @@ private fun ClientAppBannerWords(promotionText: String?, appName: String, descri
             appName,
             style = MaterialTheme.typography.bodyLarge,
             fontWeight = FontWeight.SemiBold,
-            color = KozmosThemeTokens.primitivesColorsForeground100
+            color = KozmosInk.Default
         )
         if (!description.isNullOrEmpty()) {
             Text(

@@ -18,6 +18,7 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import com.kozmos.components.semanticsPaparazzi
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.components.themeprovider.KozmosMaterialTheme
 import com.kozmos.contracts.KozmosPOIDetailSummary
 import com.kozmos.contracts.KozmosPOIDetailSummaryKind
@@ -62,8 +63,8 @@ class KozmosPOIDetailSummaryToneTest {
             CompositionLocalProvider(LocalKozmosUseDarkTokens provides dark) {
                 KozmosMaterialTheme {
                     val roles = mapOf(
-                        null to KozmosThemeTokens.primitivesColorsForeground100,
-                        KozmosPOIDetailTone.Neutral to KozmosThemeTokens.primitivesColorsForeground100,
+                        null to KozmosInk.Default,
+                        KozmosPOIDetailTone.Neutral to KozmosInk.Default,
                         KozmosPOIDetailTone.Success to KozmosThemeTokens.semanticsEmotionSuccessText,
                         KozmosPOIDetailTone.Warning to KozmosThemeTokens.semanticsEmotionAlertText,
                         KozmosPOIDetailTone.Danger to KozmosThemeTokens.semanticsEmotionDangerText,

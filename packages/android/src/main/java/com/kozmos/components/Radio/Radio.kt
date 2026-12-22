@@ -54,6 +54,7 @@ import com.kozmos.components.fieldwrapper.KozmosMixedReset
 import com.kozmos.components.fieldwrapper.KozmosMixedValue
 import com.kozmos.components.fieldwrapper.KozmosFieldState
 import com.kozmos.components.fieldwrapper.KozmosUnseenWords
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
 
@@ -196,7 +197,7 @@ fun KozmosRadioGroupItem(
         !enabled -> disabledColor
         // Full ink from the theme's tokens, as a card's title is, not
         // Material's onSurface.
-        else -> KozmosThemeTokens.primitivesColorsForeground0
+        else -> KozmosInk.Default
     }
 
     val onClick = {
@@ -301,7 +302,7 @@ private fun KozmosRadioBox(
         else -> KozmosThemeTokens.semanticsBorderSubtle
     }
     val edgeWidth = if (selected) 2.dp else 1.dp
-    val titleColor = KozmosThemeTokens.primitivesColorsForeground0
+    val titleColor = KozmosInk.Default
     val mutedColor = KozmosThemeTokens.primitivesColorsForeground400
     Box(
         modifier = modifier

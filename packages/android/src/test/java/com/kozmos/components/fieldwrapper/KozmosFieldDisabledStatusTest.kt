@@ -29,6 +29,7 @@ import com.kozmos.components.numberinput.KozmosNumberInput
 import com.kozmos.components.otpinput.KozmosOTPInput
 import com.kozmos.components.passwordinput.KozmosPasswordInput
 import com.kozmos.components.search.KozmosSearch
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.components.timepicker.KozmosTimePicker
 import com.kozmos.components.segmentedcontrol.KozmosSegmentedControl
 import com.kozmos.components.select.KozmosSelect
@@ -83,7 +84,7 @@ class KozmosFieldDisabledStatusTest {
                 theme {
                     inks = Inks(
                         dangerText = KozmosThemeTokens.semanticsEmotionDangerText.toArgb(),
-                        words = MaterialTheme.colorScheme.onSurface.toArgb(),
+                        words = KozmosInk.Default.toArgb(),
                         fill = KozmosThemeTokens.primitivesColorsBackground100.toArgb(),
                         border = KozmosThemeTokens.semanticsBorderInput.toArgb(),
                         muted = KozmosThemeTokens.primitivesColorsForeground400.toArgb()
@@ -209,22 +210,22 @@ class KozmosFieldDisabledStatusTest {
     }
 
     /**
-     * ColorPicker's, the date and time pickers' and DateRangePicker's label
-     * at rest is foreground/100, the token, as it was before it stopped
-     * reading `disabled`, in the Kozmos theme or in Material's own: Input's
-     * family takes its words' colour, Material's onSurface, and these never
-     * did.
+     * Every field's label at rest is the default ink, foreground/0, the
+     * token, as React's `.kozmos-field-label` is (decision 284), in the
+     * Kozmos theme or in Material's own. The pickers' was foreground/100;
+     * Input's family took Material's onSurface, Kozmos's foreground/100 in
+     * the Kozmos theme and Material's #1C1B1F in Material's.
      */
-    @Test fun aPickersLabelAtRestIsForeground100InAnyTheme() {
+    @Test fun aFieldsLabelAtRestIsTheDefaultInkInAnyTheme() {
         val wrong = mutableListOf<String>()
-        val words: (Inks) -> (Int) -> Boolean = { _ -> { DrawnPixels.matches(it, KozmosColors.primitivesColorsForeground100.toArgb(), 1) } }
-        for ((name, part) in parts.filter { it.first in listOf("ColorPicker", "DatePicker", "TimePicker", "DateRangePicker") }) {
+        val words: (Inks) -> (Int) -> Boolean = { _ -> { DrawnPixels.matches(it, KozmosColors.primitivesColorsForeground0.toArgb(), 1) } }
+        for ((name, part) in parts.filter { it.first != "Select" }) {
             for (plain in listOf(false, true)) {
                 val label = draw(plain, false, words) { part("Floor plan", false, null) } - draw(plain, false, words) { part(null, false, null) }
-                if (label < 20) wrong += "$name, in ${if (plain) "Material's theme" else "the Kozmos theme"}: $label pixels of foreground/100 in its label"
+                if (label < 20) wrong += "$name, in ${if (plain) "Material's theme" else "the Kozmos theme"}: $label pixels of foreground/0 in its label"
             }
         }
-        assertEquals("pickers whose label at rest is not foreground/100", emptyList<String>(), wrong)
+        assertEquals("fields whose label at rest is not foreground/0", emptyList<String>(), wrong)
     }
 
     @Test fun aDisabledSearchIsFilledMutedAndKeepsItsEdge() {

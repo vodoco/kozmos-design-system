@@ -19,6 +19,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.tokens.KozmosTypography
@@ -90,7 +91,7 @@ fun KozmosKbd(
                 Text(
                     text = key,
                     style = style,
-                    color = KozmosThemeTokens.primitivesColorsForeground0,
+                    color = KozmosInk.Default,
                     maxLines = 1
                 )
             }

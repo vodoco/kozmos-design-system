@@ -23,6 +23,7 @@ import com.kozmos.components.KozmosEmotion
 import com.kozmos.components.ReadSemantics
 import com.kozmos.components.pixelsPaparazzi
 import com.kozmos.components.readSemantics
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.components.themeprovider.KozmosMaterialTheme
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.tokens.LocalKozmosUseDarkTokens
@@ -145,7 +146,7 @@ class KozmosChipEmotionPixelsTest {
             var ink = 0
             val drawn = draw(dark) {
                 fill = KozmosThemeTokens.primitivesColorsBackground0.toArgb()
-                ink = KozmosThemeTokens.primitivesColorsForeground100.toArgb()
+                ink = KozmosInk.Default.toArgb()
                 KozmosChip(text = "Plain", modifier = Modifier.testTag("plain"), emotion = null)
             }
             val box = drawn.tree.unmerged.single { it.tag == "plain" }.frame

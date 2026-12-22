@@ -1,5 +1,6 @@
 package com.kozmos.components.popover
 
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosDimensions
 
 import androidx.compose.foundation.BorderStroke
@@ -164,7 +165,7 @@ fun KozmosPopover(
         Column {
             Text(
                 text = content.title,
-                color = KozmosThemeTokens.primitivesColorsForeground100
+                color = KozmosInk.Default
             )
 
             content.description?.let { description ->

@@ -1,5 +1,6 @@
 package com.kozmos.components.alert
 
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosDimensions
 
 import androidx.compose.foundation.background
@@ -183,7 +184,7 @@ fun KozmosAlertDescription(
 @Composable
 @ReadOnlyComposable
 internal fun alertForegroundColor(status: KozmosAlertStatus): Color = when (status) {
-    KozmosAlertStatus.Default -> KozmosThemeTokens.primitivesColorsForeground0
+    KozmosAlertStatus.Default -> KozmosInk.Default
     KozmosAlertStatus.Info -> KozmosThemeTokens.semanticsEmotionInformativeText
     KozmosAlertStatus.Success -> KozmosThemeTokens.semanticsEmotionSuccessText
     KozmosAlertStatus.Warning -> KozmosThemeTokens.semanticsEmotionAlertText

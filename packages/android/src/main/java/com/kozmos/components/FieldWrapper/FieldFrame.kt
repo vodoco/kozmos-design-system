@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
 import com.kozmos.components.input.KozmosInputStatus
 import com.kozmos.components.input.fieldWords
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
 
@@ -176,13 +177,14 @@ private class KozmosFieldFrameMeasurePolicy(private val partInset: Dp) : Measure
 
 /**
  * A label's colour: the status's text role, as every field's label in a
- * status is (decision 255); the field's words at rest. Disabled or not, as
- * React's label is.
+ * status is (decision 255); the default ink at rest, foreground/0, as
+ * React's `.kozmos-field-label` (decision 284). Disabled or not, as React's
+ * label is.
  */
 @Composable
 @ReadOnlyComposable
 internal fun kozmosFieldLabelColor(status: KozmosInputStatus): Color =
-    status.fieldWords ?: MaterialTheme.colorScheme.onSurface
+    status.fieldWords ?: KozmosInk.Default
 
 /** A message's colour: the status's text role; foreground/400 at rest. Disabled or not, as React's message is. */
 @Composable

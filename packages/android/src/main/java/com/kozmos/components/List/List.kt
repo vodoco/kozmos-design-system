@@ -1,5 +1,6 @@
 package com.kozmos.components.list
 
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosDimensions
 
 import androidx.compose.foundation.background
@@ -105,7 +106,7 @@ fun KozmosListItem(
             Text(
                 text = text,
                 style = MaterialTheme.typography.bodyLarge,
-                color = KozmosThemeTokens.primitivesColorsForeground100,
+                color = KozmosInk.Default,
                 modifier = Modifier.padding(KozmosDimensions.primitivesLayoutSpacing200)
             )
         }
@@ -192,7 +193,7 @@ private fun KozmosListItemSlots(
                 Text(
                     text = text,
                     style = titleStyle.copy(fontWeight = listItemTitleWeight(statusSink.running)),
-                    color = KozmosThemeTokens.primitivesColorsForeground0,
+                    color = KozmosInk.Default,
                     modifier = Modifier.weight(1f, fill = false)
                 )
                 if (titleAddon != null) titleAddon()

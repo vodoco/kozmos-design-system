@@ -6,6 +6,20 @@ Kozmos is consumed from this repository's `packages/android` source as an Androi
 
 Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is tagged yet.
 
+- **Text and glyphs are drawn in foreground/0, as React's (decision 284, the owner's ruling of 20 Dec; GAP-520,
+  GAP-396).** `KozmosInk.Default` (`com.kozmos.components.surface`), new, is the default ink, foreground/0: #000000
+  in light and #ffffff in dark, where the parts drew foreground/100 (#17191c and #e8e6e3). `KozmosHeading` at
+  `Default`, `KozmosText`, which drew the content colour around it (Compose's black outside a Surface, in dark too),
+  every field's label, the glass surface's muted text and every other part whose ink React draws in
+  `text-foreground`, or inherits from the page, read it. Material's `onSurface` and `onBackground` in
+  `KozmosThemeProvider` are `KozmosInk.Default` too, so Material's own text inside Kozmos draws it; `inverseSurface`
+  is unchanged. Muted, tone, on-colour and disabled inks are unchanged (a disabled CategoryTile's label is the default
+  ink at half, as React's `disabled:opacity-50`), as are Pagination's links and the outline
+  `KozmosToggleButton` while checked, which React draws in its themed ink and fill (GAP-528), and the route form's
+  next waypoint, foreground/100 as React's. `pnpm native:ink:check` fails on a part that names foreground/100 or
+  foreground/0 past `KozmosInk`, or reads Material's `onSurface` or `onBackground`, unless `scripts/native-ink.json`
+  says why. Every golden with text changes.
+
 ## 0.20.0 — repository snapshot
 
 - **`KozmosHeading` takes a colour, `tone`, and `KozmosText` a `weight` (decision 269, the owner's ruling of 20 Dec;

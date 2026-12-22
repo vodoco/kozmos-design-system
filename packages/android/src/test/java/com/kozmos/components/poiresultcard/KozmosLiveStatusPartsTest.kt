@@ -17,6 +17,7 @@ import com.kozmos.components.pixelsPaparazzi
 import com.kozmos.components.readSemantics
 import com.kozmos.components.routesummary.KozmosRoutePresentation
 import com.kozmos.components.routesummary.KozmosRouteSummary
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.components.surface.KozmosSurfaceStyle
 import com.kozmos.components.surface.LocalKozmosSurfaceStyle
 import com.kozmos.components.themeprovider.KozmosMaterialTheme
@@ -119,7 +120,7 @@ class KozmosLiveStatusPartsTest {
      */
     @Test
     fun inAGlassPanelTheCardKeepsItsOwnGreyForAnOutOfDateStatus() {
-        val ink = swatch { KozmosThemeTokens.primitivesColorsForeground100 }
+        val ink = swatch { KozmosInk.Default }
         val grey = swatch { KozmosThemeTokens.primitivesColorsForeground400 }
         val without = card(null, glass = true)
         val drawn = card(stale, glass = true)

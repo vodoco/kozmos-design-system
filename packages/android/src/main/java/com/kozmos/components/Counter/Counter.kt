@@ -15,6 +15,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.components.KozmosEmotion
 import com.kozmos.tokens.KozmosThemeTokens
@@ -66,7 +67,7 @@ fun KozmosCounter(
         KozmosCounterTone.Brand -> KozmosThemeTokens.componentsPrimaryButtonsThemedButtonForegroundContentIdle
         // foreground/1000: 5.19:1 light and 6.19:1 dark on danger 600.
         KozmosCounterTone.Destructive -> KozmosThemeTokens.primitivesColorsForeground1000
-        KozmosCounterTone.Inverse -> KozmosThemeTokens.primitivesColorsForeground100
+        KozmosCounterTone.Inverse -> KozmosInk.Default
     }
 
     val resolvedContainer = fill?.fill ?: emotion?.surface ?: containerColor

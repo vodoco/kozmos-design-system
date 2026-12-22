@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kozmos.components.KozmosEmotion
 import com.kozmos.components.progress.KozmosProgress
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
 import kotlin.math.roundToInt
@@ -102,7 +103,7 @@ fun KozmosEmptyState(
     } else {
         Modifier
     }
-    val titleInk = tone?.onSurface ?: KozmosThemeTokens.primitivesColorsForeground0
+    val titleInk = tone?.onSurface ?: KozmosInk.Default
     val mutedInk = tone?.onSurface ?: KozmosThemeTokens.primitivesColorsForeground400
     Column(
         modifier = modifier

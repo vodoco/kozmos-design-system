@@ -36,6 +36,7 @@ import com.kozmos.components.button.KozmosButton
 import com.kozmos.components.iconbutton.KozmosIconButton
 import com.kozmos.components.iconbutton.KozmosIconButtonVariant
 import com.kozmos.components.iconbutton.LocalKozmosIconButtonGlyphSize
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.contracts.KozmosLiveStatusPresentation
 import com.kozmos.components.surface.KozmosSurfaceDefaults
 import com.kozmos.components.surface.KozmosSurfaceStyle
@@ -113,7 +114,7 @@ fun KozmosRouteSummary(
                     Text(
                         text = etaText,
                         style = MaterialTheme.typography.titleLarge,
-                        color = KozmosThemeTokens.primitivesColorsForeground100
+                        color = KozmosInk.Default
                     )
                     // Muted, and on glass the foreground colour (decision 48).
                     Text(
@@ -269,7 +270,7 @@ fun KozmosRouteSummary(
                     .fillMaxWidth()
                     .semantics(mergeDescendants = true) {}
             ) {
-                CompositionLocalProvider(LocalContentColor provides KozmosThemeTokens.primitivesColorsForeground100) {
+                CompositionLocalProvider(LocalContentColor provides KozmosInk.Default) {
                     if (!durationText.isNullOrEmpty()) Text(
                         text = durationText,
                         style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold)
@@ -292,7 +293,7 @@ private fun RouteSummaryTitle(destination: String, modifier: Modifier = Modifier
     Text(
         text = destination,
         style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
-        color = KozmosThemeTokens.primitivesColorsForeground100,
+        color = KozmosInk.Default,
         modifier = modifier.semantics { heading() }
     )
 }

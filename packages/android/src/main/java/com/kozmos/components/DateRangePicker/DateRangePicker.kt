@@ -37,6 +37,7 @@ import com.kozmos.components.input.KozmosInputStatus
 import com.kozmos.components.input.fieldWords
 import com.kozmos.components.pickerInitialValue
 import com.kozmos.components.popover.KozmosPickerPopover
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
 import java.time.LocalDate
@@ -160,9 +161,9 @@ fun KozmosDateRangePicker(
             KozmosFieldLabel(
                 text = label,
                 required = required,
-                // The status's text role, or foreground/100 at rest, disabled
-                // or not, as React's label (decision 255).
-                color = statusColor ?: KozmosThemeTokens.primitivesColorsForeground100
+                // The status's text role, or the default ink at rest (decision
+                // 284), disabled or not, as React's label (decision 255).
+                color = statusColor ?: KozmosInk.Default
             )
         }
 
@@ -282,7 +283,7 @@ private fun DateRangePreview(
     enabled: Boolean
 ) {
     val textColor = if (enabled) {
-        KozmosThemeTokens.primitivesColorsForeground0
+        KozmosInk.Default
     } else {
         KozmosThemeTokens.primitivesColorsForeground500
     }

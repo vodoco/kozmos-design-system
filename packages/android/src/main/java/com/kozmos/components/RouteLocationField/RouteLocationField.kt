@@ -23,6 +23,7 @@ import com.kozmos.components.combobox.KozmosComboboxLabels
 import com.kozmos.components.input.KozmosInputStatus
 import com.kozmos.components.listbox.KozmosListboxOption
 import com.kozmos.components.listbox.KozmosPickerAction
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.components.surface.kozmosMutedForeground
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
@@ -62,7 +63,7 @@ fun KozmosRouteLocationField(
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing100)) {
                     Text(label, style = MaterialTheme.typography.bodyMedium, color = kozmosMutedForeground())
                     Column {
-                        Text(location.label, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = KozmosThemeTokens.primitivesColorsForeground100)
+                        Text(location.label, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = KozmosInk.Default)
                         if (!location.description.isNullOrEmpty()) Text(location.description, style = MaterialTheme.typography.bodyMedium, color = kozmosMutedForeground())
                     }
                 }

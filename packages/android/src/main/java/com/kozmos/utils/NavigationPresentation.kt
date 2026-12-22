@@ -22,6 +22,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.kozmos.components.routesummary.KozmosRoutePresentation
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.components.surface.KozmosSurfaceStyle
 import com.kozmos.components.surface.KozmosSurfaceDefaults
 import com.kozmos.components.surface.LocalKozmosSurfaceStyle
@@ -47,7 +48,7 @@ import com.kozmos.tokens.KozmosDimensions
     var loaded by remember(source) { mutableStateOf(false) }
     Box(Modifier.size(48.dp).clip(RoundedCornerShape(KozmosDimensions.semanticsRadiusControl))
         .background(KozmosThemeTokens.primitivesColorsBackground100), contentAlignment = Alignment.Center) {
-        if (!loaded) Icon(Icons.Default.Place, contentDescription = null, tint = KozmosThemeTokens.primitivesColorsForeground100, modifier = Modifier.size(20.dp))
+        if (!loaded) Icon(Icons.Default.Place, contentDescription = null, tint = KozmosInk.Default, modifier = Modifier.size(20.dp))
         AsyncImage(model = source, contentDescription = null, contentScale = ContentScale.Crop,
             modifier = Modifier.size(48.dp), onSuccess = { loaded = true }, onError = { loaded = false })
     }

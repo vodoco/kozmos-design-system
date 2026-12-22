@@ -13,6 +13,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.kozmos.components.input.KozmosInputStatus
 import com.kozmos.components.input.fieldWords
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
 
@@ -33,7 +34,7 @@ fun KozmosFieldWrapper(
     val effectiveStatus = if (error) KozmosInputStatus.Error else status
     val supportingText = errorMessage ?: helperText
     val statusColor = effectiveStatus.fieldWords
-    val labelColor = statusColor ?: MaterialTheme.colorScheme.onSurface
+    val labelColor = statusColor ?: KozmosInk.Default
     val metaColor = KozmosThemeTokens.primitivesColorsForeground400
     val optionalDisplayText = optionalText?.takeUnless { required || it.isBlank() }
     val showLabelRow = !hideLabel && (!label.isNullOrBlank() || optionalDisplayText != null)

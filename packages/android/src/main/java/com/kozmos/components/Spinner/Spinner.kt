@@ -21,8 +21,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosDimensions
-import com.kozmos.tokens.KozmosThemeTokens
 
 /**
  * Layout of the spinner, mirroring the React `Spinner.size`.
@@ -71,7 +71,7 @@ fun KozmosSpinner(
     // black, which drew an invisible spinner on the dark surface — the first
     // dark golden was a black rectangle. A control that sets a content colour
     // — a Button, an IconButton — passes it in.
-    color: Color = KozmosThemeTokens.primitivesColorsForeground0
+    color: Color = KozmosInk.Default
 ) = KozmosSpinner(modifier, size.dimension, label, color)
 
 /**
@@ -84,7 +84,7 @@ internal fun KozmosSpinner(
     modifier: Modifier = Modifier,
     dimension: Dp,
     label: String = "Loading",
-    color: Color = KozmosThemeTokens.primitivesColorsForeground0
+    color: Color = KozmosInk.Default
 ) {
     // One turn a second, linear — the same turn React's `kozmos-spin` takes.
     val transition = rememberInfiniteTransition(label = "kozmos-spinner")
