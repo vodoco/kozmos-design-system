@@ -31,7 +31,9 @@ export const SAVE_LOCATION_TITLE_CLASS =
   "font-semibold text-base text-foreground tracking-tight";
 /** Muted, and on glass the foreground colour (decision 48). */
 export const SAVE_LOCATION_DESCRIPTION_CLASS = "kozmos-muted-text text-sm";
-export const SAVE_LOCATION_EDIT_CLASS = "shrink-0 text-muted-foreground";
+/** The note's button: a ghost Button, muted, with the quiet hover (decision 292). */
+export const SAVE_LOCATION_EDIT_CLASS =
+  "kozmos-quiet-hover shrink-0 text-muted-foreground";
 
 /** The actions under the header, wrapping where they do not fit. */
 export const SAVE_LOCATION_ACTIONS_CLASS =

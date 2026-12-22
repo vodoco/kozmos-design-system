@@ -418,25 +418,26 @@ const focused = (page) =>
   );
 
 /**
- * Buttons React draws with no hover, and Vue as React: the pointer leaves
- * their look as it was, and pressButton holds them to that, so a hover given
- * to one takes it off this list.
+ * What draws a button's hover where the button itself does not: a part of it
+ * that covers it.
  */
-const DRAWS_NO_HOVER = [
-  // AISearchButton: its ring turns, and nothing of it answers the pointer.
-  ".kozmos-ai-search",
-  // CategoryTile: its classes name no hover.
-  ".kozmos-category-tile",
-  // SaveLocationCard's note button: a ghost Button's hover is the colour of
-  // its content, and the card's muted foreground sets that in every state.
-  "button[aria-label='Edit location note']",
-].join(", ");
+const HOVER_DRAWN_ON = {
+  // AISearchButton's disc, under its ring and its mark (decision 292).
+  ".kozmos-ai-search": ".kozmos-ai-search-disc",
+};
+
+/** What a hover may change of a button: its look, or its covering part's. */
+async function hoverLookOf(button) {
+  for (const [selector, part] of Object.entries(HOVER_DRAWN_ON))
+    if (await button.evaluate((el, own) => el.matches(own), selector))
+      return lookOf(button.locator(part));
+  return lookOf(button);
+}
 
 /**
  * One enabled button: Tab reaches it and draws a focus that differs from its
  * rest; Enter and Space each fire one click; the pointer's hover changes its
- * look, but for the buttons React gives none (DRAWS_NO_HOVER), held to none;
- * a click fires one click. `tabbed` says Tab already put focus on it.
+ * look; a click fires one click. `tabbed` says Tab already put focus on it.
  */
 async function pressButton(page, button, { tabbed = false } = {}) {
   const name = await button.evaluate((el) => window.__kozmosVue.describe(el));
@@ -471,20 +472,15 @@ async function pressButton(page, button, { tabbed = false } = {}) {
     );
   }
   await button.evaluate((el) => el.blur());
+  await settle(page);
+  const unpointed = await hoverLookOf(button);
   const at = await middleOf(button);
   await pointAt(page, at.x, at.y);
   await settle(page);
   if (PHONE) skip(`${name}'s hover`, NO_HOVER);
-  else if (
-    await button.evaluate((el, none) => el.matches(none), DRAWS_NO_HOVER)
-  )
-    assert(
-      same(await lookOf(button), rest),
-      `${name} draws a hover: take it off DRAWS_NO_HOVER`,
-    );
   else
     assert(
-      !same(await lookOf(button), rest),
+      !same(await hoverLookOf(button), unpointed),
       `${name} draws no hover: its look is the same under the pointer and at rest`,
     );
   const before = await clicks(page);

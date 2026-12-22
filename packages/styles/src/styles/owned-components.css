@@ -2095,12 +2095,17 @@
   }
   /* The quiet buttons' hover: the hover fill under the foreground ink, as a
      modal's close and a map control take it (decision 173), for a button that
-     draws no fill of its own. Under a fine pointer only: a finger leaves its
-     hover behind it. */
+     draws no fill of its own: a result group's Hide, a category's tile and a
+     saved place's note (decisions 292 and 293). The assistant's button draws
+     it on its disc, which covers it. Under a fine pointer only: a finger
+     leaves its hover behind it. */
   @media (hover: hover) and (pointer: fine) {
     .kozmos-quiet-hover:enabled:hover {
       background-color: var(--semantics-hover-fill);
       color: var(--primitives-colors-foreground-0);
+    }
+    .kozmos-ai-search:enabled:hover > .kozmos-ai-search-disc {
+      background-color: var(--semantics-hover-fill);
     }
   }
   .kozmos-ai-search-ring {
