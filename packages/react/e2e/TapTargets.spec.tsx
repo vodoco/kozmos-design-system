@@ -5,6 +5,7 @@ import { join } from "node:path";
 import React from "react";
 import {
   ColorPickerPressFixture,
+  MapSheetFixture,
   PhonePopoverFixture,
   PhoneSelectFixture,
   TapTargetsFixture,
@@ -903,6 +904,75 @@ test("under the compact mark a control's target is its own box", async ({
     };
   });
   expect(picker).toEqual({ swatch: ["32px", "32px"], presetGap: "8px" });
+});
+
+test.describe("the map sheet's grip", () => {
+  const sheetTop = (page: Page) =>
+    page
+      .locator(".kozmos-map-sheet")
+      .evaluate((sheet) => sheet.getBoundingClientRect().top);
+  const gripAndField = async (page: Page) => {
+    const targets = await page.evaluate(readTargets, PRESSED_BY_ITS_LABEL);
+    return ["Panel height", "Search places"].map(
+      (name) => targets.find((target) => target.name.endsWith(name))!,
+    );
+  };
+
+  test("holds a 44 tap target on touch, over the map and clear of the header's field", async ({
+    mount,
+    page,
+  }) => {
+    await mount(<MapSheetFixture />);
+    const grip = page.getByRole("slider", { name: "Panel height" });
+    await expect(grip).toHaveAttribute("aria-valuetext", "Half height");
+    const [handle, field] = await gripAndField(page);
+    // Drawn as it was: a row 16 tall, its target 44 around the grip.
+    expect(handle!.drawn[1]).toBe(16);
+    expect(handle!.target).toEqual([44, 44]);
+    expect(field!.hit[1], "the field keeps its own").toBeGreaterThanOrEqual(43);
+    // A finger on the map 20 above the sheet's edge is on the grip; one
+    // beside it, 40 along, is on the map.
+    const top = await sheetTop(page);
+    await page.touchscreen.tap(393 / 2 + 40, top - 20);
+    await expect(grip).toHaveAttribute("aria-valuetext", "Half height");
+    await page.touchscreen.tap(393 / 2, top - 20);
+    await expect(grip).toHaveAttribute("aria-valuetext", "Expanded");
+  });
+
+  test("gives way to a credit's link right above it", async ({
+    mount,
+    page,
+  }) => {
+    await mount(<MapSheetFixture credits />);
+    const link = page.getByRole("link");
+    await expect(link).toBeVisible();
+    const over = await link.evaluate((credit) => {
+      const box = credit.getBoundingClientRect();
+      const sheet = document
+        .querySelector(".kozmos-map-sheet")!
+        .getBoundingClientRect();
+      const y = box.bottom - 1;
+      return {
+        // The link is over the middle, and its foot within 24 of the sheet:
+        // where the grip's target is.
+        inReach:
+          box.left < 393 / 2 && box.right > 393 / 2 && sheet.top - y < 24,
+        hit: credit.contains(document.elementFromPoint(393 / 2, y)),
+      };
+    });
+    expect(over).toEqual({ inReach: true, hit: true });
+  });
+
+  test("is 44 under the compact mark too, as the SDK's parts keep touch's geometry (decision 89)", async ({
+    mount,
+    page,
+  }) => {
+    await mount(<MapSheetFixture density="compact" />);
+    const grip = page.getByRole("slider", { name: "Panel height" });
+    await expect(grip).toHaveAttribute("aria-valuetext", "Half height");
+    const [handle] = await gripAndField(page);
+    expect(handle!.target).toEqual([44, 44]);
+  });
 });
 
 test("a Select's list fits the room a phone gives it (GAP-314)", async ({
