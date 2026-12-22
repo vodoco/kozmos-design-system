@@ -1,5 +1,7 @@
 import { ref } from "vue";
-import { KozmosMapOverlay, KozmosSearchBar } from "../../react-bridge";
+// MapOverlay is native since Vue SDK S2; SearchBar is still bridged.
+import { KozmosMapOverlay } from "../../index";
+import { KozmosSearchBar } from "../../react-bridge";
 
 // React's SearchBar through the bridge, its value held in Vue (v-model), on
 // the classes React's stories use for the map they stand in for.

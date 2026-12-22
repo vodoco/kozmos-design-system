@@ -33,18 +33,20 @@ React part draws the slot, so it finds the context its compound gives it:
 <script setup>
 import { ref } from "vue";
 import {
-  KozmosMapControlsGroup,
-  KozmosMapOverlay,
-  KozmosPOICard,
+  KozmosWayfindingCard,
+  KozmosWayfindingInputRow,
 } from "@kozmos-ds/vue/react-bridge";
-const stepFree = ref(false);
+const origin = ref("");
+const destination = ref("Desk 4");
 </script>
 
 <template>
-  <KozmosMapOverlay position="top-end">
-    <KozmosMapControlsGroup v-model:step-free="stepFree" label="Map controls" />
-    <KozmosPOICard title="Desk 4" />
-  </KozmosMapOverlay>
+  <KozmosWayfindingCard title="Directions">
+    <KozmosWayfindingInputRow
+      v-model:origin-value="origin"
+      v-model:destination-value="destination"
+    />
+  </KozmosWayfindingCard>
 </template>
 ```
 
@@ -76,16 +78,16 @@ import {
   KozmosThemeProvider,
   type KozmosAnalyticsEvent,
 } from "@kozmos-ds/vue";
-import { KozmosPOICard } from "@kozmos-ds/vue/react-bridge";
+import { KozmosSaveLocationCard } from "@kozmos-ds/vue/react-bridge";
 const send = (events: KozmosAnalyticsEvent[]) => console.log(events);
-const select = () => {};
+const toggle = () => {};
 </script>
 
 <template>
   <KozmosThemeProvider theme="dark" density="compact">
     <KozmosAnalyticsProvider @dispatch="send">
-      <!-- a bridged part: reports poi_selected -->
-      <KozmosPOICard title="Desk 4" @click="select" />
+      <!-- a bridged part: reports save_toggled -->
+      <KozmosSaveLocationCard @save-toggle="toggle" />
       <!-- reports button_clicked -->
       <KozmosButton>Save</KozmosButton>
     </KozmosAnalyticsProvider>

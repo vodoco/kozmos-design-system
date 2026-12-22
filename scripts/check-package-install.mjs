@@ -985,7 +985,7 @@ const require = createRequire(import.meta.url);
 const results = [];
 const bridge = await import("@kozmos-ds/vue/react-bridge");
 const cjs = require("@kozmos-ds/vue/react-bridge");
-results.push([typeof bridge.KozmosFloorSelector === "object" && typeof bridge.KozmosMapControlButton === "object", "import: ./react-bridge gives KozmosFloorSelector and KozmosMapControlButton"]);
+results.push([typeof bridge.KozmosSearchBar === "object" && typeof bridge.KozmosCategoryTile === "object", "import: ./react-bridge gives KozmosSearchBar and KozmosCategoryTile"]);
 results.push([Object.keys(cjs).sort().join() === Object.keys(bridge).sort().join(), "require() and import() give the same exports"]);
 process.stdout.write(JSON.stringify(results));
 `,
@@ -1021,7 +1021,7 @@ import { KozmosButton } from "@kozmos-ds/vue";
       },
       // Vue's default template checking, not strict templates: a bridged
       // part declares its React props, not the attributes it passes on, so
-      // strict templates refuse a bridged <KozmosMapControlButton aria-label>.
+      // strict templates refuse a bridged <KozmosCategoryTile aria-label>.
       include,
     });
   fs.writeFileSync(

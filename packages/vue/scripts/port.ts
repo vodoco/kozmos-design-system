@@ -277,8 +277,8 @@ function registerEntry(register: string, id: string) {
 /**
  * The stories a bridged part already had in Vue, or null: a stories file at
  * the port's path that draws the bridge's wrapper (`Kozmos<Name>` imported
- * from `react-bridge`). POICard, SearchBar and WayfindingCard had one before
- * they were ported. The port replaces it with React's stories, under React's
+ * from `react-bridge`). POICard, SearchBar and WayfindingCard had one while
+ * they were bridged. The port replaces it with React's stories, under React's
  * title, and takes its stories out of the register; each is named, with the
  * interaction the Vue suites drove it with, for the porter to carry over.
  * Any other file at that path is the porter's, and is never overwritten.

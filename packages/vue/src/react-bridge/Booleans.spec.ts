@@ -34,7 +34,7 @@ import {
 } from "../../test/react-bridge-harness";
 
 // Boolean props through the React bridge (react-adapter.ts). A bare
-// attribute in a template (`<KozmosMapControlButton disabled>`) reaches the
+// attribute in a template (`<KozmosCategoryTile disabled>`) reaches the
 // wrapper as `disabled: ""`, and React reads "" as false: the part was not
 // disabled. A boolean prop now follows Vue's rule for a declared Boolean
 // prop: absent, React is not given it, so React's default applies; bare, or
@@ -52,16 +52,18 @@ const fruit = [
   { value: "apple", label: "Apple" },
   { value: "banana", label: "Banana" },
 ];
+const category = { id: "cafe", label: "Café" };
 const noop = () => {};
 
-const page = (template: string) =>
+const page = (template: string, own: Record<string, Component> = {}) =>
   defineComponent({
     components: {
       ...(Bridge as Record<string, Component>),
       KozmosButton,
       KozmosSearch,
+      ...own,
     },
-    setup: () => ({ fruit }),
+    setup: () => ({ category, fruit }),
     template,
   });
 
@@ -107,26 +109,28 @@ interface Case {
 }
 
 const CASES: Case[] = [
-  // A bridged map control: NavigationItem was the example until its port
-  // (wave V3), and LocationPin until its (Vue SDK S1).
+  // A bridged button: NavigationItem was the example until its port (wave
+  // V3), LocationPin until its (Vue SDK S1), and MapControlButton until its
+  // (Vue SDK S2).
   {
-    name: "KozmosMapControlButton",
-    part: KozmosReact.MapControlButton,
+    name: "KozmosCategoryTile",
+    part: KozmosReact.CategoryTile,
     prop: "disabled",
     attribute: "disabled",
     template: (a) =>
-      `<KozmosMapControlButton label="Locate" ${a}><template #icon>B</template></KozmosMapControlButton>`,
+      `<KozmosCategoryTile :category="category" ${a}><template #icon>B</template></KozmosCategoryTile>`,
     drawn: () => $<HTMLButtonElement>("button")!.disabled,
     byDefault: false,
   },
+  // A bridged card's own boolean: MapControlButton's pressed was the example
+  // until its port (Vue SDK S2).
   {
-    name: "KozmosMapControlButton",
-    part: KozmosReact.MapControlButton,
-    prop: "pressed",
-    attribute: "pressed",
-    template: (a) =>
-      `<KozmosMapControlButton label="Locate" ${a}><template #icon>B</template></KozmosMapControlButton>`,
-    drawn: () => $("button")!.getAttribute("aria-pressed") === "true",
+    name: "KozmosSaveLocationCard",
+    part: KozmosReact.SaveLocationCard,
+    prop: "isSaved",
+    attribute: "is-saved",
+    template: (a) => `<KozmosSaveLocationCard ${a} />`,
+    drawn: () => !!document.body.textContent?.includes("Remove Location"),
     byDefault: false,
   },
   {
@@ -330,15 +334,26 @@ describe("a model whose React prop is a boolean", () => {
         .map(([model, binding]) => `${name} ${model} → ${binding.prop}`),
     );
 
+  // No bridged part has one since MapControlsGroup's port (Vue SDK S2): a
+  // consumer's own wrapper of React's part, which names its model and its
+  // booleans, is the example, as it is Button's above.
+  const MyControls = createVueWrapper(
+    KozmosReact.MapControlsGroup,
+    {
+      stepFree: {
+        prop: "stepFree",
+        callback: "onStepFreeChange",
+        empty: false,
+      },
+    },
+    { booleans: { flags: ["locationRevealOnChange", "stepFree"] } },
+  );
+
   it("the declared ones, each bound with its listener: React is given the model's value", async () => {
-    expect(booleanModels()).toEqual([
-      "KozmosMapControlsGroup stepFree → stepFree",
-    ]);
-    for (const [name, model] of [
-      ["KozmosMapControlsGroup", "stepFree"],
-    ] as const)
+    expect(booleanModels()).toEqual([]);
+    for (const [name, model] of [["MyControls", "stepFree"]] as const)
       for (const value of [false, true]) {
-        const component = Bridge[name] as Component;
+        const component = MyControls as Component;
         const bridge = bridgeOf(component)!;
         const given = await propsOf(bridge.part, () =>
           mount(() =>
@@ -365,11 +380,11 @@ describe("a model whose React prop is a boolean", () => {
     drawn?: () => boolean;
   }[] = [
     {
-      name: "KozmosMapControlsGroup",
+      name: "MyControls",
       part: KozmosReact.MapControlsGroup,
       attribute: "step-free",
       prop: "stepFree",
-      template: (a) => `<KozmosMapControlsGroup label="Map controls" ${a} />`,
+      template: (a) => `<MyControls label="Map controls" ${a} />`,
     },
   ];
 
@@ -384,7 +399,7 @@ describe("a model whose React prop is a boolean", () => {
         [`:${m.attribute}="true"`, true],
       ] as const) {
         const given = await propsOf(m.part, () =>
-          mount(page(m.template(attribute))),
+          mount(page(m.template(attribute), { MyControls })),
         );
         expect(given[m.prop], attribute || "absent").toBe(expected);
         if (expected === undefined)
@@ -402,13 +417,14 @@ describe("a union, read Boolean first as Vue reads a [Boolean, String] prop", ()
     ["aria-hidden", true, "true"],
     ['aria-hidden="false"', "false", "false"],
   ] as const)(
-    // A bridged button (FloatingActionButton, the case before, is native).
-    "KozmosMapControlButton %s: React is given %s, the DOM aria-hidden=%s",
+    // A bridged button (FloatingActionButton, then MapControlButton, the
+    // cases before, are native).
+    "KozmosCategoryTile %s: React is given %s, the DOM aria-hidden=%s",
     async (attribute, expected, dom) => {
-      const given = await propsOf(KozmosReact.MapControlButton, () =>
+      const given = await propsOf(KozmosReact.CategoryTile, () =>
         mount(
           page(
-            `<KozmosMapControlButton label="Add" ${attribute}><template #icon>B</template></KozmosMapControlButton>`,
+            `<KozmosCategoryTile :category="category" ${attribute}><template #icon>B</template></KozmosCategoryTile>`,
           ),
         ),
       );
