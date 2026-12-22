@@ -23,7 +23,6 @@ import {
   DirectionStep,
   RouteSummary,
   RoutingInputGroup,
-  AdaptiveMapShell,
   POIDetailPanel,
   RouteOptionCard,
   RoutePreviewPanel,
@@ -47,13 +46,6 @@ export const PART_TAKES: ReadonlyMap<unknown, Takes> = new Map<unknown, Takes>([
     {
       dom: true,
       own: ["onAddPoint", "onPointChange", "onRemovePoint", "onSwap"],
-    },
-  ],
-  [
-    AdaptiveMapShell,
-    {
-      dom: true,
-      own: ["onCollisionInsetsChange", "onLayoutChange", "onPanelDetentChange"],
     },
   ],
   [
@@ -135,10 +127,6 @@ export const PART_BOOLEANS: ReadonlyMap<unknown, Booleans> = new Map<
   [DirectionStep, H],
   [RouteSummary, H],
   [RoutingInputGroup, H],
-  [
-    AdaptiveMapShell,
-    html(["bottomControlsPadCamera", "controlsPadCamera", "followsKeyboard"]),
-  ],
   [POIDetailPanel, H],
   [RouteOptionCard, html(["disabled", "formNoValidate"])],
   [RoutePreviewPanel, H],

@@ -3045,10 +3045,7 @@ export const PORTS: Port[] = [
  * part the bridge exports that is not here, and on a name here that is not
  * both native and bridged.
  */
-export const LEAVING_BRIDGE: Record<string, string> = {
-  KozmosAdaptiveMapShell:
-    "leaves in this wave's bridge step, with the specs that mount it there",
-};
+export const LEAVING_BRIDGE: Record<string, string> = {};
 
 /**
  * The wave a part reaches Vue in: V3 overlays, feedback and menus; V4

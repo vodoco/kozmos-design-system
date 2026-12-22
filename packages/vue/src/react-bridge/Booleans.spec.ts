@@ -516,7 +516,7 @@ describe("which props of each part are booleans", () => {
   it("part-takes.ts's booleans are what React's types say (else run pnpm --filter @kozmos-ds/vue bridge:takes)", () => {
     // It read exactly the bridge's parts, as its index declares them:
     // none missed, and not nothing, however few the bridge has left
-    // (bridgeIndexParts: 18 wrappers after the Vue SDK's S4 POI results).
+    // (bridgeIndexParts: 8 wrappers after the Vue SDK's S9 map shell).
     expect(Object.keys(table.booleans.parts).sort()).toEqual(
       bridgeIndexParts().react,
     );
@@ -607,7 +607,7 @@ describe("which props of each part are booleans", () => {
     }
     // It read exactly the bridge's parts, as its index declares them:
     // none missed, and not nothing, however few the bridge has left
-    // (bridgeIndexParts: 18 wrappers after the Vue SDK's S4 POI results).
+    // (bridgeIndexParts: 8 wrappers after the Vue SDK's S9 map shell).
     expect(
       entries
         .map(([name]) => name)
@@ -621,7 +621,7 @@ describe("which props of each part are booleans", () => {
     const parts = bridgedParts();
     // It read exactly the bridge's parts, as its index declares them:
     // none missed, and not nothing, however few the bridge has left
-    // (bridgeIndexParts: 18 wrappers after the Vue SDK's S4 POI results).
+    // (bridgeIndexParts: 8 wrappers after the Vue SDK's S9 map shell).
     expect(parts.map((part) => part.name).sort()).toEqual(
       bridgeIndexParts().vue,
     );
