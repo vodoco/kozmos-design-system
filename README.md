@@ -141,4 +141,8 @@ do not open a public issue for one.
 
 ## Licence
 
-MIT. See [`LICENSE`](./LICENSE).
+[PolyForm Shield 1.0.0](./LICENSE). You may use, change and share Kozmos, in paid products too, except to provide a
+product that competes with Kozmos or with a product its licensor, or the licensor's affiliates, provide using it. That
+makes it source-available, not open source. This is a summary: the terms in [`LICENSE`](./LICENSE) are what counts.
+
+A package version published under the MIT licence stays under it. The `LICENSE` inside each version says which it has.

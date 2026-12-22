@@ -267,4 +267,8 @@ the design system's own, and both are in the venue set.
 
 ## Licence
 
-MIT. `THIRD-PARTY-NOTICES` has the licence of the one outline taken from another project (`Utensils`, from Lucide).
+PolyForm Shield 1.0.0: use, change and share it, in paid products too, except to provide a product that competes with
+Kozmos or with a product its licensor, or the licensor's affiliates, provide using it. `LICENSE` has the terms, and they
+are what counts.
+
+`THIRD-PARTY-NOTICES` has the licence of the one outline taken from another project (`Utensils`, from Lucide).

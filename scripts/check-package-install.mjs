@@ -25,6 +25,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import {
   collectSnippets,
@@ -143,14 +144,36 @@ if (!licenseText) {
   );
 }
 
+// PolyForm Shield 1.0.0 (ADR-011) has no SPDX identifier, so npm's form for it
+// names the file. PolyForm lets nobody change its text and keep its name, so
+// the text is held to the official one by hash: github.com/polyformproject/
+// polyform-licenses, PolyForm-Shield-1.0.0.md. Our own lines go above it.
+const LICENSE_FIELD = "SEE LICENSE IN LICENSE";
+const LICENSE_TITLE = "# PolyForm Shield License 1.0.0\n";
+const LICENSE_SHA256 =
+  "56328093d57c87dcf2811ddcc824caf2723a07ffc332e6fbe4f9f108a2893a91";
+if (licenseText) {
+  const start = licenseText.indexOf(LICENSE_TITLE);
+  const own = start === -1 ? licenseText : licenseText.slice(0, start);
+  const official = start === -1 ? "" : licenseText.slice(start);
+  if (createHash("sha256").update(official).digest("hex") !== LICENSE_SHA256) {
+    fail("LICENSE does not hold PolyForm Shield 1.0.0's text word for word");
+  }
+  if (!/^Required Notice: Copyright \(c\) \d{4} \S/m.test(own)) {
+    fail(
+      'LICENSE has no "Required Notice: Copyright (c) <year> <holder>" line above the terms, so nobody has to keep the holder\'s name',
+    );
+  }
+}
+
 for (const { dir, manifest } of publishable) {
   const name = manifest.name;
   if (!fs.existsSync(path.join(dir, "dist"))) {
     fail(`${name} has no dist — build before running this check`);
   }
-  if (manifest.license !== "MIT") {
+  if (manifest.license !== LICENSE_FIELD) {
     fail(
-      `${name} declares license ${JSON.stringify(manifest.license)}, not "MIT"`,
+      `${name} declares license ${JSON.stringify(manifest.license)}, not ${JSON.stringify(LICENSE_FIELD)}`,
     );
   }
   if (!fs.existsSync(path.join(dir, "README.md"))) {
