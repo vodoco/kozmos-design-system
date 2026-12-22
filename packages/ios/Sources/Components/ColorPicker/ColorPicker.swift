@@ -400,14 +400,8 @@ public struct KozmosColorPicker: View {
     /// The field: the swatch, the value and the chevron. Read only, the
     /// value can be selected and copied.
     @ViewBuilder private func trigger(selectable: Bool) -> some View {
-        HStack(spacing: KozmosDimensions.primitivesLayoutSpacing100) {
-            RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusMarker)
-                .fill(color)
-                .frame(width: 32, height: 32)
-                .overlay(
-                    RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusMarker)
-                        .stroke(KozmosColors.semanticsBorderInput, lineWidth: 1)
-                )
+        HStack(spacing: 0) {
+            swatch
 
             if selectable {
                 Text(normalizedValue)
@@ -415,21 +409,24 @@ public struct KozmosColorPicker: View {
                     .foregroundColor(textColor)
                     .lineLimit(1)
                     .textSelection(.enabled)
+                    .padding(.leading, valueInset)
             } else {
                 Text(normalizedValue)
                     .font(.subheadline.weight(.semibold))
                     .foregroundColor(textColor)
                     .lineLimit(1)
+                    .padding(.leading, valueInset)
             }
 
-            Spacer(minLength: KozmosDimensions.primitivesLayoutSpacing100)
+            Spacer(minLength: KozmosDimensions.primitivesLayoutSpacing300)
 
             Image(systemName: "chevron.down")
                 .font(.subheadline.weight(.semibold))
                 .rotationEffect(.degrees(isOpen ? 180 : 0))
                 .foregroundColor(KozmosColors.primitivesColorsForeground400)
         }
-        .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing150)
+        .padding(.leading, Self.swatchInset)
+        .padding(.trailing, KozmosDimensions.primitivesLayoutSpacing150)
         .frame(maxWidth: .infinity, minHeight: 44, maxHeight: 44)
         .background(fieldBackgroundColor)
         .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
@@ -437,6 +434,24 @@ public struct KozmosColorPicker: View {
             RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
                 .stroke(fieldBorderColor, lineWidth: 1)
         )
+    }
+
+    /// How far the swatch stands in from the field's start edge.
+    private static var swatchInset: CGFloat { 10 }
+    private static var swatchSize: CGFloat { 24 }
+
+    /// What puts the value 48 in from the field's start edge, as React's.
+    private var valueInset: CGFloat { 48 - Self.swatchInset - Self.swatchSize }
+
+    /// The field's swatch, Figma's (decision 294): a 24 square whose corners
+    /// are the field's less the 10 it stands in from the edge, so the two
+    /// curves share a centre, filled with the colour to its one ring.
+    private var swatch: some View {
+        let corner = KozmosDimensions.semanticsRadiusControl - Self.swatchInset
+        return RoundedRectangle(cornerRadius: corner)
+            .fill(KozmosColors.semanticsBorderInput)
+            .overlay(RoundedRectangle(cornerRadius: corner - 1).fill(color).padding(1))
+            .frame(width: Self.swatchSize, height: Self.swatchSize)
     }
 
     private var textColor: Color {
