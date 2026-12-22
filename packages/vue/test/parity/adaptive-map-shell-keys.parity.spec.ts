@@ -52,7 +52,7 @@ import { element } from "./slotted";
  * test gives a key by hand: the consumers' own specs do.
  *
  * RouteSummary and AICompanionPanel, which read the panel's key and its
- * claim, are not native yet (SDK S6 and S8): a part of the test's stands for
+ * claim, are not native yet (SDK S7 and S8): a part of the test's stands for
  * each, reading the key as they will.
  */
 useOverlayPage();
