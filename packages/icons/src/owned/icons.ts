@@ -53,11 +53,10 @@ export const Accessibility = /* @__PURE__ */ createTaxonomyIcon(
  * A place to eat, from lucide's `utensils`.
  *
  * lucide is ISC licensed, which permits the artwork to be carried here with
- * its notice: "Copyright (c) for portions of Lucide are held by Cole Bemis
- * 2013-2026 as part of Feather (MIT). All other copyright (c) for Lucide are
- * held by Lucide Contributors 2026." This is the outline itself, not a
- * dependency - lucide-react left this package on 2026-09-23 and does not
- * return with it.
+ * its notice: the package ships it in THIRD-PARTY-NOTICES. Lucide lists the
+ * outlines it took from Feather, under MIT, and this is not one of them. This
+ * is the outline itself, not a dependency - lucide-react left this package on
+ * 2026-09-23 and does not return with it.
  *
  * It is drawn on the same grid the other outlines are, 24x24 at stroke 2, so
  * it sits in a row with them.
