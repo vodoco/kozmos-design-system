@@ -205,6 +205,22 @@ class KozmosPOIResultGroupScrollTest {
         }
     }
 
+    /** Drawn open from the start it is sized the same way, though no member has been laid out when it first asks. */
+    @Test fun drawnOpenWhereNoMemberFitsItIsInFullFromTheStart() {
+        for (kind in listOf(In.Column, In.LazyColumn, In.Sheet)) {
+            val scene = Scene(listOf(12, 12), kind, animated = false)
+            scene.height = 110.dp
+            // With one detent there is no grip: 16 above the list, 16 below it.
+            scene.detents = listOf(KozmosMapPanelDetent.Height(142.dp))
+            scene.detent = scene.detents.single()
+            scene.open += 0
+            run(scene) {
+                val drawn = (0 until 8).map { frames(1); group(0).height }
+                assertTrue("$kind: it stays at $drawn, in ${list()}", drawn.last() > 12 * 60)
+            }
+        }
+    }
+
     /** Of 250 members, only what comes into view is composed: opened, and drawn open the first time. */
     @Test fun itsMembersAreComposedAsTheyComeIntoView() {
         for (kind in listOf(In.Column, In.WrappedColumn, In.LazyColumn, In.Sheet)) {

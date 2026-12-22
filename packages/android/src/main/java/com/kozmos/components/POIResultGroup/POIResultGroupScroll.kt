@@ -90,6 +90,13 @@ internal class KozmosPOIResultGroupScroll(
     // As it was last laid out: each member's height, Hide's with the line
     // above it, the members' all together and as much of that as was drawn.
     private val rows = HashMap<Int, Int>()
+
+    /**
+     * The first member's height, which says whether one fits. State, as it is
+     * read before the members are measured: drawn open from the start, only
+     * this asks for the measure that knows it.
+     */
+    private var first by mutableIntStateOf(0)
     private var foot = 0
     private var laid = 0
     private var drawn = 0
@@ -125,6 +132,7 @@ internal class KozmosPOIResultGroupScroll(
 
     fun measured(row: Int, height: Int) {
         rows[row] = height
+        if (row == 0) first = height
     }
 
     /** How much of its list there is to fill, the most it is given being [limit]. */
@@ -137,7 +145,7 @@ internal class KozmosPOIResultGroupScroll(
     /** How tall its members may be above a foot [foot] tall. Read while measuring an open one. */
     fun room(foot: Int, limit: Int): Int {
         val shows = shows(limit)
-        val needs = (rows[0] ?: 0) + foot
+        val needs = first + foot
         val fits = needs <= shows
         if (fits) room = shows - foot
         // A list that is out of sight for now, in a sheet pulled down: the
