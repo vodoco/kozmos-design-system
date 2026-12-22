@@ -7,6 +7,7 @@ import {
   settleLayout,
 } from "../lib/built-react-fixture.mjs";
 import { VUE_STORIES, coverageProblems } from "./coverage.mjs";
+import { inPart, partOf, SPLIT_SUITES } from "./part.mjs";
 import { installVueProbes } from "./in-page.mjs";
 
 /**
@@ -34,6 +35,10 @@ import { installVueProbes } from "./in-page.mjs";
  *
  *   ADAPTIVE_BROWSER=webkit|chromium ADAPTIVE_DEVICE=phone \
  *     node scripts/check-vue-<suite>.mjs
+ *
+ * VUE_PART=1/2 draws one part of the stories, as CI's desktop shards do for
+ * the interaction suite. The register is held to every story first, whatever
+ * the part. The other suites and phone mode refuse it (part.mjs says why).
  */
 const BUILD = "apps/docs/storybook-internal/vue";
 
@@ -148,6 +153,19 @@ async function serveBuild() {
  */
 export async function storiesFor(suite) {
   device();
+  let part;
+  try {
+    part = partOf(process.env.VUE_PART);
+  } catch (error) {
+    console.error(error.message);
+    process.exit(1);
+  }
+  if (part && (onPhone() || !SPLIT_SUITES.includes(suite))) {
+    console.error(
+      `VUE_PART is for ${SPLIT_SUITES.join(" and ")} on the desktop: ${suite}${onPhone() ? " on a phone" : ""} also fails an allowance no story needs, so it reads every story`,
+    );
+    process.exit(1);
+  }
   const base = process.env.VUE_STORYBOOK_URL ?? (await serveBuild());
   let index;
   try {
@@ -160,11 +178,11 @@ export async function storiesFor(suite) {
     );
     process.exit(1);
   }
-  const ids = Object.values(index.entries)
+  const every = Object.values(index.entries)
     .filter((entry) => entry.type === "story")
     .map((entry) => entry.id);
-  const problems = ids.length
-    ? coverageProblems(ids)
+  const problems = every.length
+    ? coverageProblems(every)
     : ["the Vue Storybook indexes no stories"];
   if (problems.length) {
     for (const problem of problems) console.error(`FAIL coverage: ${problem}`);
@@ -173,14 +191,19 @@ export async function storiesFor(suite) {
     );
     process.exit(1);
   }
+  const ids = inPart(every, part);
   const reasonFor = (id) =>
     suite === "interactions" && !VUE_STORIES[id].interaction
       ? VUE_STORIES[id].exempt.interactions
       : VUE_STORIES[id].exempt?.[suite];
   const covered = ids.filter((id) => !reasonFor(id));
   console.log(
-    `Vue ${suite}: ${covered.length} of ${ids.length} stories, from ${base}`,
+    `Vue ${suite}: ${covered.length} of ${ids.length} stories${part ? `, part ${part.number} of ${part.count} of the ${every.length}` : ""}, from ${base}`,
   );
+  if (!covered.length) {
+    console.error(`FAIL Vue ${suite}: this run has no story to draw`);
+    process.exit(1);
+  }
   for (const id of ids.filter(reasonFor))
     console.log(
       suite === "interactions"
