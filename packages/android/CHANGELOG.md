@@ -16,9 +16,12 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   is unchanged. Muted, tone, on-colour and disabled inks are unchanged (a disabled CategoryTile's label is the default
   ink at half, as React's `disabled:opacity-50`), as are Pagination's links and the outline
   `KozmosToggleButton` while checked, which React draws in its themed ink and fill (GAP-528), and the route form's
-  next waypoint, foreground/100 as React's. `pnpm native:ink:check` fails on a part that names foreground/100 or
+  next waypoint, foreground/100 as React's. **Breaking for a `KozmosText` that took its colour from what is around
+  it:** it no longer reads `LocalContentColor`, so inside a filled Surface, a Material Button or a
+  `CompositionLocalProvider` that sets it, its words are now the default ink; draw them with Material's `Text`, or
+  `KozmosHeading` with a `tone`. `pnpm native:ink:check` fails on a part that names foreground/100 or
   foreground/0 past `KozmosInk`, or reads Material's `onSurface` or `onBackground`, unless `scripts/native-ink.json`
-  says why. Every golden with text changes.
+  says why. 79 goldens in 26 classes change, by the ink's step alone.
 
 ## 0.20.0 — repository snapshot
 

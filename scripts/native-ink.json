@@ -76,14 +76,14 @@
       "file": "packages/ios/Sources/Components/POIDetailPanel/POIDetailPanel.swift",
       "use": ": KozmosColors.primitivesColorsForeground100",
       "token": "foreground100",
-      "why": "An action that is not filled: React draws it as an outline Button in the neutral emotion, the Secondary Buttons neutral ink (#5d626f light, #a29d90 dark), as Compose's KozmosButton does; not foreground/0, so decision 284 leaves it. Reported to the lead, no row yet."
+      "why": "An action that is not filled: React draws it as an outline Button in the neutral emotion, the Secondary Buttons neutral ink (#5d626f light, #a29d90 dark), as Compose's KozmosButton does; not foreground/0, so decision 284 leaves it (GAP-534)."
     },
     {
       "platform": "android",
       "file": "packages/android/src/main/java/com/kozmos/components/ThemeProvider/ThemeProvider.kt",
       "use": "inverseSurface = KozmosThemeTokens.primitivesColorsForeground100",
       "token": "foreground100",
-      "why": "Not ink: Material's inverse surface, a fill. React's inverse surface is --semantics-inverse-surface (foreground/200); reported to the lead, not changed."
+      "why": "Not ink: Material's inverse surface, a fill. Kozmos's inverse surface is --semantics-inverse-surface (GAP-535)."
     },
     {
       "platform": "ios",
