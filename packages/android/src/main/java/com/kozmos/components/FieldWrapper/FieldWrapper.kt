@@ -55,7 +55,7 @@ fun KozmosFieldWrapper(
                     if (!label.isNullOrBlank()) {
                         Text(
                             text = label,
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = kozmosFieldLabelStyle,
                             color = labelColor
                         )
                     }
@@ -63,7 +63,7 @@ fun KozmosFieldWrapper(
                         Spacer(modifier = Modifier.width(KozmosDimensions.primitivesLayoutSpacing25))
                         // Seen, not heard, as React's `aria-hidden` mark: the
                         // control says "Required" itself (GAP-469).
-                        KozmosRequiredMark(style = MaterialTheme.typography.bodyMedium, says = null)
+                        KozmosRequiredMark(style = kozmosFieldLabelStyle, says = null)
                     }
                 }
 

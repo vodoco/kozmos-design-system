@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -19,7 +20,9 @@ import androidx.activity.result.ActivityResultRegistry
 import androidx.activity.result.ActivityResultRegistryOwner
 import androidx.activity.result.contract.ActivityResultContract
 import androidx.core.app.ActivityOptionsCompat
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.kozmos.components.checkbox.KozmosCheckbox
 import com.kozmos.components.fileupload.KozmosFileUpload
 import com.kozmos.components.search.KozmosSearch
@@ -44,6 +47,7 @@ import com.kozmos.components.passwordinput.KozmosPasswordInput
 import com.kozmos.components.routeoptioncard.KozmosRouteOptionCard
 import com.kozmos.components.select.KozmosSelect
 import com.kozmos.components.select.KozmosSelectTrigger
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.components.switch.KozmosSwitch
 import com.kozmos.components.themeprovider.KozmosMaterialTheme
 import com.kozmos.components.timepicker.KozmosTimePicker
@@ -54,6 +58,7 @@ import com.kozmos.tokens.LocalKozmosUseDarkTokens
 import java.time.LocalDate
 import java.time.LocalTime
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -239,6 +244,44 @@ class KozmosFieldStatusRolesTest {
             }
         }
         assertEquals("fields that draw something other than the label and the message in the status's text role", emptyList<String>(), wrong)
+    }
+
+    /**
+     * Every field's label is 14 semibold on a 20 line, as React's and
+     * SwiftUI's (decision 291, GAP-396), and FieldWrapper's required mark
+     * with it: each is drawn at rest and held, pixel by pixel, against the
+     * words alone in that style. The words in the next weights up and down
+     * are other pixels, so the comparison can tell them apart.
+     */
+    @Test fun everyFieldsLabelIsFourteenSemibold() {
+        val words = "Hamburgefonstiv"
+        fun alone(weight: FontWeight): @Composable () -> Unit = {
+            Text(words, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = weight), color = KozmosInk.Default)
+        }
+        var width = 0
+        fun read(content: @Composable () -> Unit): List<Int> {
+            val (drawn, _) = draw(false, emptyList(), content)
+            val dp = drawn.width / 360.0
+            // The label is the first thing in the field, at its top start.
+            val left = (16 * dp).toInt()
+            val top = (16 * dp).toInt()
+            val bottom = (36 * dp).toInt()
+            if (width == 0) {
+                width = (left until drawn.width).last { x -> (top until bottom).any { y -> !DrawnPixels.matches(drawn.argb(x, y), -1, 8) } } + 1 - left
+            }
+            return (top until bottom).flatMap { y -> (left until left + width).map { x -> drawn.argb(x, y) } }
+        }
+        val semibold = read(alone(FontWeight.SemiBold))
+        fun off(label: List<Int>): Int = label.indices.count { !DrawnPixels.matches(label[it], semibold[it], 8) }
+        for (other in listOf(FontWeight.Normal, FontWeight.Medium, FontWeight.Bold)) {
+            assertTrue("the words in $other cannot be told from semibold", off(read(alone(other))) > 100)
+        }
+        val wrong = fields.mapNotNull { field ->
+            val n = off(read { field.draw(KozmosInputStatus.Default, words, null) })
+            "${field.name}: $n of ${semibold.size} pixels are not the words' in 14 semibold".takeIf { n > 0 }
+        }
+        assertEquals("a field's label in another style", emptyList<String>(), wrong)
+        assertEquals(18, fields.size)
     }
 
     /**

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -22,6 +23,7 @@ import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
@@ -241,6 +243,14 @@ private fun joins(before: String, after: String): Boolean {
 }
 
 /**
+ * Every field's label (decision 291, GAP-396): 14 semibold, as React's
+ * `kozmos-field-label` and SwiftUI's fields draw it.
+ */
+internal val kozmosFieldLabelStyle: TextStyle
+    @Composable @ReadOnlyComposable
+    get() = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold)
+
+/**
  * A field's label and, required, FieldWrapper's mark after it, 2 apart
  * (decision 265, GAP-469), as React's `kozmos-field-required` mark: the
  * danger text role, in the label's style. The mark is seen and not heard,
@@ -254,7 +264,7 @@ internal fun KozmosFieldLabel(
     text: String?,
     required: Boolean,
     color: Color,
-    style: TextStyle = MaterialTheme.typography.bodyMedium,
+    style: TextStyle = kozmosFieldLabelStyle,
     modifier: Modifier = Modifier,
     markSays: String? = null
 ) {

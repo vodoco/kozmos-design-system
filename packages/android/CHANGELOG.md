@@ -6,6 +6,11 @@ Kozmos is consumed from this repository's `packages/android` source as an Androi
 
 Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is tagged yet.
 
+- **Every field's label is 14 semibold (decision 291, GAP-396), as React's and SwiftUI's,** from one shared style. It was
+  regular. That is Input, PasswordInput, NumberInput, OTPInput, Textarea, Search, Slider, SegmentedControl, FileUpload,
+  Combobox, MultiSelect, ChipInput, ColorPicker, the date, time and range pickers, and `KozmosFieldWrapper`, whose label
+  names Select; the required mark takes its weight from the label. A checkbox's, a radio's and a switch's label is not a
+  field's, and is as it was.
 - **`KozmosSaveLocationCard`'s disc is ringed in the subtle border (decision 295), as React's,** one dp inside its edge,
   saved or not. It was foreground/900 at 8 %, which no theme names. The fills are as they were: the background, and the
   theme fill once saved.
