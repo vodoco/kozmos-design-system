@@ -448,9 +448,27 @@ export const KozmosAdaptiveMapShell = defineComponent({
     );
 
     let unobserve: (() => void) | undefined;
+    // What an observer reads is drawn in a task of its own, where React draws
+    // it. Vue's own draw would come before the browser has told every
+    // observer its sizes, and one that moves an observed box there is a
+    // ResizeObserver loop, which WebKit reports: a stylesheet that arrives
+    // or goes after the shell has mounted moves them all at once. A reading
+    // the shell takes itself, as it mounts or as a slot comes or goes, and
+    // the window's own resize are drawn at once, as React's are.
+    let atOnce = false;
+    let waiting: typeof measured.value | undefined;
+    let task: MessageChannel | undefined;
+    const take = (next: typeof measured.value) => {
+      waiting = undefined;
+      measured.value = keepMapShellMeasures(measured.value, next);
+    };
+    const takeWaiting = () => {
+      if (waiting) take(waiting);
+    };
     const observe = () => {
       unobserve?.();
-      unobserve = observeMapShell(
+      atOnce = true;
+      const stop = observeMapShell(
         () => [
           root.value,
           safeArea.value,
@@ -469,9 +487,18 @@ export const KozmosAdaptiveMapShell = defineComponent({
         ],
         fillRoots,
         (next) => {
-          measured.value = keepMapShellMeasures(measured.value, next);
+          if (atOnce) return take(next);
+          if (!waiting) task?.port2.postMessage(null);
+          waiting = next;
         },
       );
+      atOnce = false;
+      // After the observing's own listener, which has just read the window.
+      window.addEventListener("resize", takeWaiting);
+      unobserve = () => {
+        stop();
+        window.removeEventListener("resize", takeWaiting);
+      };
     };
     let told = "";
     const report = (snapshot: string) => {
@@ -512,9 +539,12 @@ export const KozmosAdaptiveMapShell = defineComponent({
       watch(
         () => !!shell.value.handle,
         () => {
+          const handleHeight = handle.value?.offsetHeight ?? 0;
+          // A reading still waiting was taken before the handle came or went.
+          if (waiting) waiting = { ...waiting, handleHeight };
           measured.value = keepMapShellMeasures(measured.value, {
             ...measured.value,
-            handleHeight: handle.value?.offsetHeight ?? 0,
+            handleHeight,
           });
         },
         post,
@@ -533,9 +563,15 @@ export const KozmosAdaptiveMapShell = defineComponent({
           ),
         { ...post, immediate: true },
       );
+      task = new MessageChannel();
+      task.port1.onmessage = takeWaiting;
       observe();
     });
-    onBeforeUnmount(() => unobserve?.());
+    onBeforeUnmount(() => {
+      unobserve?.();
+      waiting = undefined;
+      task?.port1.close();
+    });
 
     const drag = createPanelDrag();
     const onPointerup = (event: PointerEvent) => {

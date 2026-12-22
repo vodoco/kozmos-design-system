@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as KozmosReact from "@kozmos-ds/react";
 import type { PanelDetent } from "@kozmos-ds/product-contracts";
 import {
+  createApp,
   createSSRApp,
   defineComponent,
   h,
@@ -21,6 +22,7 @@ import {
   STEPS_TIMEOUT,
   unmountAll,
   useOverlayPage,
+  wait,
 } from "./overlays";
 import {
   FakeResizeObserver,
@@ -840,11 +842,186 @@ describe("the frame changing under it", () => {
     const parted = disconnected.mock.calls.length;
     unmountAll();
     expect(observers.size).toBe(0);
-    expect(resizes(added) - resizes(removed)).toBe(before - 1);
+    // The observing's own, and the one that draws what it reads.
+    expect(resizes(added) - resizes(removed)).toBe(before - 2);
     // Its content's changes, and the page's direction.
     expect(disconnected.mock.calls.length - parted).toBe(2);
     // The sheet was easing: its wait is off.
     expect(cancelled).toHaveBeenCalledWith(41);
+  });
+});
+
+/**
+ * A draw that moves an observed box before the browser has told every
+ * observer its sizes is a ResizeObserver loop, which WebKit reports. jsdom
+ * lays nothing out, so what is held here is when a reading is drawn; the
+ * loop itself is the owned-CSS suite's, in WebKit.
+ */
+describe("a reading the observer takes", () => {
+  /** Everything a callback left due before the browser goes on. */
+  const microtasks = async () => {
+    for (let i = 0; i < 5; i++) await nextTick();
+  };
+  const taller = (by: number) => {
+    size.height = by;
+  };
+  /**
+   * Nothing else has the shell measured again: a page's change does, a
+   * moment later, and would hide a wrong reading that landed.
+   */
+  const onlySizesMeasure = () =>
+    vi.stubGlobal(
+      "MutationObserver",
+      class {
+        observe() {}
+        disconnect() {}
+        takeRecords() {
+          return [];
+        }
+      },
+    );
+  const vueShell = (props: Record<string, unknown> = {}) =>
+    mountVue(() =>
+      h(
+        KozmosAdaptiveMapShell,
+        { panelPresentation: "bottom", ...props },
+        { map: () => [h("div")], panel: () => [h("p", "Places")] },
+      ),
+    );
+
+  it("is drawn in a task after the delivery, as React's is", async () => {
+    const seen: Record<string, string[]> = {};
+    const read = async (name: string) => {
+      taller(700);
+      seen[name] = [height()];
+      resized();
+      await microtasks();
+      seen[name].push(height());
+      await wait();
+      seen[name].push(height());
+      unmountAll();
+      taller(600);
+    };
+    await mountReact(() =>
+      e(KozmosReact.AdaptiveMapShell, {
+        map: e("div"),
+        panel: e("p", null, "Places"),
+        panelPresentation: "bottom",
+      }),
+    );
+    // React as an app runs it: `act` would draw at once.
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", false);
+    // Outside any event, as an observer's callback is: React 18's
+    // development build leaves the last one it saw on jsdom's window, and
+    // React times an update by it.
+    vi.stubGlobal("event", undefined);
+    await read("react");
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+    await vueShell();
+    await read("vue");
+    expect(seen.react).toEqual(["324px", "324px", "378px"]);
+    expect(seen.vue).toEqual(seen.react);
+  });
+
+  it("is drawn at once from the window's own resize", async () => {
+    onlySizesMeasure();
+    await vueShell();
+    taller(700);
+    resized();
+    taller(800);
+    window.dispatchEvent(new Event("resize"));
+    await microtasks();
+    expect(height()).toBe("432px");
+    await settle();
+    expect(height()).toBe("432px");
+  });
+
+  it("never lands over a newer one, taken as a slot comes", async () => {
+    onlySizesMeasure();
+    const topped = ref(false);
+    await mountVue(() =>
+      h(
+        KozmosAdaptiveMapShell,
+        { panelPresentation: "bottom" },
+        {
+          map: () => [h("div")],
+          panel: () => [h("p", "Places")],
+          controlsTopStart: () => (topped.value ? [h("button", "Exit")] : []),
+        },
+      ),
+    );
+    taller(700);
+    resized();
+    taller(800);
+    topped.value = true;
+    await microtasks();
+    expect(height()).toBe("432px");
+    await settle();
+    expect(height()).toBe("432px");
+  });
+
+  it("is drawn at once as the shell mounts", async () => {
+    const page = document.body.appendChild(document.createElement("div"));
+    const app = createApp(() =>
+      h(
+        KozmosAdaptiveMapShell,
+        { panelPresentation: "bottom" },
+        { map: () => [h("div")], panel: () => [h("p", "Places")] },
+      ),
+    );
+    app.mount(page);
+    await microtasks();
+    expect(height()).toBe("324px");
+    app.unmount();
+    page.remove();
+  });
+
+  it("keeps the handle's row, measured while it waited", async () => {
+    // A sheet fitted to its content counts its handle's 16.
+    onlySizesMeasure();
+    vi.restoreAllMocks();
+    layOut({
+      clientWidth: () => size.width,
+      clientHeight: () => size.height,
+      offsetHeight: (node) => (node.matches('[role="slider"]') ? 16 : 0),
+      scrollHeight: () => 200,
+    });
+    const presentation = ref("side");
+    await mountVue(() =>
+      h(
+        KozmosAdaptiveMapShell,
+        {
+          panelPresentation: presentation.value as "side" | "bottom",
+          panelDetents: ["content", "large"],
+          defaultPanelDetent: "content",
+        },
+        { map: () => [h("div")], panel: () => [h("p", "Places")] },
+      ),
+    );
+    presentation.value = "bottom";
+    await settle();
+    expect(height()).toBe("216px");
+    presentation.value = "side";
+    await settle();
+    // Read beside the map, with no handle to measure; drawn after the handle.
+    taller(601);
+    resized();
+    presentation.value = "bottom";
+    await settle();
+    expect(height()).toBe("216px");
+  });
+
+  it("is let go of with the shell", async () => {
+    const closed = vi.spyOn(MessagePort.prototype, "close");
+    const told: unknown[] = [];
+    await vueShell({ onLayoutChange: (layout: unknown) => told.push(layout) });
+    const before = told.length;
+    taller(700);
+    resized();
+    unmountAll();
+    await settle();
+    expect(told.length).toBe(before);
+    expect(closed).toHaveBeenCalled();
   });
 });
 
