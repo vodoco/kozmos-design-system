@@ -418,9 +418,13 @@
     font-size: calc(var(--primitives-typography-font-size-50) * 1rem / 16);
     line-height: 1.2;
   }
+  /* One line, which scrolls sideways only. Firefox lays it out a pixel taller
+     than its box, and overflow-x alone makes overflow-y auto too: a scroller
+     up and down by that pixel, which nothing in it could be focused to use. */
   .kozmos-map-attribution-scroll {
     max-width: 100%;
     overflow-x: auto;
+    overflow-y: hidden;
     padding: 2px;
     scrollbar-width: thin;
   }
