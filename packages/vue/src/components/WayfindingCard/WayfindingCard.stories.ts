@@ -1,7 +1,9 @@
+// MapOverlay is native since Vue SDK S2; the card and its row are still
+// bridged.
+import { KozmosMapOverlay } from "../../index";
 import {
   KozmosWayfindingCard,
   KozmosWayfindingInputRow,
-  KozmosMapOverlay,
 } from "../../react-bridge";
 import { ref } from "vue";
 

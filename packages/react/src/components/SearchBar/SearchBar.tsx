@@ -1,6 +1,5 @@
 import React, { forwardRef } from "react";
 import { SearchMd as Search, XClose } from "@kozmos-ds/icons";
-import { cva } from "class-variance-authority";
 import { cn } from "../../utils";
 import { useKozmosAnalytics } from "../../utils/analytics";
 import { IconButton } from "../IconButton";
@@ -8,25 +7,18 @@ import { WithoutGenericClick } from "../../utils/generic-click";
 import { DensityScope } from "../../theme/DensityScope";
 import {
   SEARCH_BAR_CLEAR_CLASS,
+  SEARCH_BAR_CLEAR_ICON_CLASS,
   SEARCH_BAR_CLEAR_MARK_CLASS,
+  SEARCH_BAR_ICON_CLASS,
+  SEARCH_BAR_IN_ROW_CLASS,
   SEARCH_BAR_INPUT_CLASS,
   searchBarClearInert,
+  searchBarVariants,
 } from "../../recipes/search-bar";
-
-const searchBarVariants = cva(
-  "flex items-center w-full rounded-control bg-background shadow-floating px-3 h-11 border border-input transition-all focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 focus-within:ring-offset-background",
-  {
-    variants: {
-      variant: {
-        floating: "w-full", // Top-level structural coordinates are explicitly delegated natively to the `MapOverlay` container primitive
-        inline: "relative",
-      },
-    },
-    defaultVariants: {
-      variant: "inline",
-    },
-  },
-);
+import {
+  SEARCH_ROW_CLASS,
+  SEARCH_ROW_TRAILING_CLASS,
+} from "../../recipes/search-row";
 
 export interface SearchBarProps extends Omit<
   React.InputHTMLAttributes<HTMLInputElement>,
@@ -102,19 +94,12 @@ export const SearchBar = forwardRef<HTMLInputElement, SearchBarProps>(
         <div
           className={cn(
             searchBarVariants({ variant }),
-            // In a row the field takes what is left, and `min-w-0` lets it be
-            // narrower than the text inside it — without that a long placeholder
-            // pushes the row wider than its container and the wrap comes back by
-            // another door.
-            trailing && "w-auto min-w-0 flex-1",
+            trailing && SEARCH_BAR_IN_ROW_CLASS,
             containerClassName,
           )}
           role="search"
         >
-          <Search
-            aria-hidden="true"
-            className="h-[18px] w-[18px] text-muted-foreground me-2 shrink-0"
-          />
+          <Search aria-hidden="true" className={SEARCH_BAR_ICON_CLASS} />
           <input
             ref={setRef}
             className={cn(SEARCH_BAR_INPUT_CLASS, className)}
@@ -157,7 +142,7 @@ export const SearchBar = forwardRef<HTMLInputElement, SearchBarProps>(
                   aria-hidden="true"
                   className={SEARCH_BAR_CLEAR_MARK_CLASS}
                 >
-                  <XClose className="h-3.5 w-3.5" />
+                  <XClose className={SEARCH_BAR_CLEAR_ICON_CLASS} />
                 </span>
               </IconButton>
             </WithoutGenericClick>
@@ -172,17 +157,9 @@ export const SearchBar = forwardRef<HTMLInputElement, SearchBarProps>(
       // The SDK's geometry under any density (decision 89): a compact
       // ThemeProvider leaves this part, and what sits in it, touch.
       <DensityScope density="touch" asChild>
-        <div
-          className={cn(
-            "kozmos-search-row flex w-full min-w-0 items-center gap-2",
-            rowClassName,
-          )}
-        >
+        <div className={cn(SEARCH_ROW_CLASS, rowClassName)}>
           {field}
-          {/* A row, not a box: the slot takes more than one control in the
-            prototype — the assistant beside Filters — and two inline-flex
-            buttons in a plain div touch, with none of the row's gap. */}
-          <div className="flex shrink-0 items-center gap-2">{trailing}</div>
+          <div className={SEARCH_ROW_TRAILING_CLASS}>{trailing}</div>
         </div>
       </DensityScope>
     );

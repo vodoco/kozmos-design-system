@@ -81,10 +81,10 @@ describes something that does not exist.
 
 Kozmos is a multi-platform design system for **Pointr's indoor navigation SDK**. It provides:
 
-- **3 platforms:** React, SwiftUI (iOS) and Jetpack Compose (Android). Vue is being built: `@kozmos-ds/vue`
-  is private, Kozmos for Vue 3 on Reka UI (Vue 3 Phase 0), with the parts not yet ported mounted
-  from React through `@kozmos-ds/vue/react-bridge`; not a package to install yet. There is no React
-  Native package.
+- **3 platforms:** React, SwiftUI (iOS) and Jetpack Compose (Android). Kozmos for Vue 3, on Reka UI, is
+  being built: `@kozmos-ds/vue` is published as prereleases only, on npm's `next` tag
+  (`npm install @kozmos-ds/vue@next vue`), with the parts not yet ported mounted from React through
+  `@kozmos-ds/vue/react-bridge`. There is no React Native package.
 - **Components** from primitives (Button, Input) to SDK-specific ones (MapView, WayfindingCard, the
   AI Companion): [component-inventory.md](./component-inventory.md) lists every one.
 - **Design tokens** in the DTCG format, built with Style Dictionary 5 into CSS, JavaScript, Swift
@@ -129,7 +129,7 @@ kozmos-design-system-dev/
 │   ├── product-contracts/   # The shapes a product passes the Product / SDK components
 │   ├── ios/                 # SwiftUI components (Swift package, library Kozmos)
 │   ├── android/             # Compose components (Gradle module, com.kozmos)
-│   └── vue/                 # Private: mounts the React components in Vue
+│   └── vue/                 # Kozmos for Vue 3 (prereleases on `next`); unported parts in react-bridge
 ├── apps/
 │   ├── docs/                # Storybook
 │   └── site/                # The website

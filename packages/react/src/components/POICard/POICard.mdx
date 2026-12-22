@@ -40,12 +40,16 @@ export function Example() {
 }
     `}
     vue={`
-<script setup>
-import { KozmosPOICard } from "@kozmos-ds/vue/react-bridge"
+<script setup lang="ts">
+import { KozmosPOICard } from "@kozmos-ds/vue";
 </script>
 
 <template>
-  <KozmosPOICard />
+  <KozmosPOICard
+    title="Coffee Shop"
+    subtitle="Ground floor"
+    description="Coffee and refreshments by the main entrance."
+  />
 </template>
     `}
     swift={`

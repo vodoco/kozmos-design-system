@@ -148,7 +148,10 @@ const MAX_BUTTON_GZIP_KB = 2;
 // SDK S4 (POIResultCard, POIResultGroup, POIResultList and POIMediaGallery on
 // recipes Vue's ports share, #721) measured 130.07 KB in CI's bundle job,
 // 0.66 over main's 129.41, so 130.57 by the same rule.
-const MAX_TOTAL_GZIP_KB = 130.57;
+// SDK S2 and S3 (the map's controls and overlays, search and browse: thirteen
+// parts drawn from recipes Vue's ports share, #727) measured 130.93 KB in
+// CI's bundle job, 0.86 over S4's 130.07, so 131.43.
+const MAX_TOTAL_GZIP_KB = 131.43;
 // Olcay approved 30.5 KB on 2026-10-02 for the SDK result presentation.
 // The candidate measured 30.12 KB CSS gzip; a lossless selector simplification
 // saved only 14 bytes. JavaScript total/per-export/Button limits stay unchanged.
@@ -226,7 +229,10 @@ const MIN_ESM_MODULES = 50;
 // 121.95: alone, each without its dependencies, they are 7.50 (the list,
 // which holds the group and the card), 5.93 (the group, which holds the
 // card), 5.23 (the card) and 4.00 KB (the gallery), so 128.91.
-const MAX_VUE_GZIP_KB = 128.91;
+// SDK S2 and S3 (thirteen parts native, from MapControlButton to
+// SaveLocationCard, #727) measured 138.47 KB in CI's job, against S4's
+// 128.41, so 138.97.
+const MAX_VUE_GZIP_KB = 138.97;
 // KozmosButton alone, the canary for Vue's per-module output, as Button is
 // React's (MAX_BUTTON_GZIP_KB). While Vue's ES build was one file, with no
 // sideEffects declared and its top-level calls unmarked, every export alone
@@ -260,7 +266,9 @@ const MAX_VUE_BUTTON_GZIP_KB = 2;
 // shrank (main measured 6.95 KB on CI after #715); wave V5's media port
 // (ColorPicker and ImageCropper left it, #716) measured 6.75 KB in CI's job,
 // so 7.25.
-const MAX_VUE_BRIDGE_GZIP_KB = 7.25;
+// The SDK's S2, S3 and S4 took twelve more parts off it, from 21 to 9 (#721,
+// #727): 6.18 KB in CI's job, so 6.68.
+const MAX_VUE_BRIDGE_GZIP_KB = 6.68;
 // @kozmos-ds/react/dashboard, on lines of its own (decision 183, owner, 13 Nov
 // 2026): Pointr Cloud's Dashboard modules ship from that entry and its sheet,
 // dashboard.css, so an SDK or Core product pays nothing for them; the main

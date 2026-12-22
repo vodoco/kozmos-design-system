@@ -224,6 +224,9 @@ const files = {
     "packages/react/src/components/CategoryField/CategoryField.tsx",
   // The tint's inline styles, shared with Vue's category parts (SDK S0).
   reactCategoryTintRecipe: "packages/react/src/recipes/category-tint.ts",
+  // Their classes, shared with Vue's ports.
+  reactCategoryTileRecipe: "packages/react/src/recipes/category-tile.ts",
+  reactCategoryFieldRecipe: "packages/react/src/recipes/category-field.ts",
   reactLocationPin: "packages/react/src/components/LocationPin/LocationPin.tsx",
   reactPOIDetailCss: "packages/styles/src/styles/owned-poi-detail.css",
   reactBadgeFigma: "packages/react/src/components/Badge/Badge.figma.tsx",
@@ -2495,32 +2498,32 @@ for (const [folder, parts] of [
   const field = categoryField.content;
   const twips = (px) => px / 4;
   assertContains(
-    files.reactCategoryField,
-    source.reactCategoryField,
+    files.reactCategoryFieldRecipe,
+    source.reactCategoryFieldRecipe,
     `flex h-${twips(field.height)} min-w-0 items-center`,
     `React CategoryField ${field.height} tall`,
   );
   assertContains(
-    files.reactCategoryField,
-    source.reactCategoryField,
+    files.reactCategoryFieldRecipe,
+    source.reactCategoryFieldRecipe,
     `flex h-${twips(field.iconSize)} w-${twips(field.iconSize)} shrink-0`,
     `React CategoryField icon at ${field.iconSize}`,
   );
   assertContains(
-    files.reactCategoryField,
-    source.reactCategoryField,
+    files.reactCategoryFieldRecipe,
+    source.reactCategoryFieldRecipe,
     `text-[${field.labelFontSize}px] font-${field.labelWeight}`,
     `React CategoryField label ${field.labelFontSize} ${field.labelWeight}`,
   );
   assertContains(
-    files.reactCategoryField,
-    source.reactCategoryField,
+    files.reactCategoryFieldRecipe,
+    source.reactCategoryFieldRecipe,
     `h-[${field.pillHeight}px] min-w-[${field.pillHeight}px]`,
     `React CategoryField pill ${field.pillHeight}`,
   );
   assertContains(
-    files.reactCategoryField,
-    source.reactCategoryField,
+    files.reactCategoryFieldRecipe,
+    source.reactCategoryFieldRecipe,
     `flex h-${twips(field.clearSize)} w-${twips(field.clearSize)} shrink-0`,
     `React CategoryField clear ${field.clearSize}`,
   );
@@ -2631,8 +2634,8 @@ for (const [folder, parts] of [
     field.clearColor === "foreground/0"
   ) {
     assertContains(
-      files.reactCategoryField,
-      source.reactCategoryField,
+      files.reactCategoryFieldRecipe,
+      source.reactCategoryFieldRecipe,
       "rounded-control border pl-3 pr-0.5 text-foreground",
       "React CategoryField label and clear in the foreground",
     );
@@ -2718,8 +2721,8 @@ for (const [folder, parts] of [
         );
     }
     assertContains(
-      files.reactCategoryField,
-      source.reactCategoryField,
+      files.reactCategoryFieldRecipe,
+      source.reactCategoryFieldRecipe,
       `pl-3 pr-${twips(8 - inset)} `,
       `React CategoryField trailing padding ${8 - inset}`,
     );
@@ -2765,7 +2768,7 @@ for (const [folder, parts] of [
     assertContains(
       files.reactCategoryField,
       source.reactCategoryField,
-      /<span\s+aria-hidden="true"\s+className="flex h-7 w-7/,
+      /<span\s+aria-hidden="true"\s+className=\{CATEGORY_FIELD_ICON_CLASS\}/,
       "React CategoryField icon hidden",
     );
     assertContains(
@@ -2788,8 +2791,14 @@ if (categoryTile.content.iconDecorative) {
   assertContains(
     files.reactCategoryTile,
     source.reactCategoryTile,
-    /<span\s+aria-hidden="true"\s+className=\{cn\(\s*"relative flex h-16 w-16/,
+    /<span\s+aria-hidden="true"\s+className=\{categoryTileSquareClass\(/,
     "React CategoryTile square hidden",
+  );
+  assertContains(
+    files.reactCategoryTileRecipe,
+    source.reactCategoryTileRecipe,
+    '"relative flex h-16 w-16 shrink-0',
+    "React CategoryTile's square is 64",
   );
   assertContains(
     files.iosCategoryTile,
@@ -10683,9 +10692,15 @@ assertContains(
   assertContains(
     files.reactCategoryTile,
     source.reactCategoryTile,
+    /<Counter\s+className=\{CATEGORY_TILE_COUNTER_CLASS\}[\s\S]{0,240}?tone=\{CATEGORY_TILE_COUNTER_TONE\}/,
+    "React CategoryTile counter drawn from its recipe",
+  );
+  assertContains(
+    files.reactCategoryTileRecipe,
+    source.reactCategoryTileRecipe,
     // An absolute offset counts from inside the square's 1px border.
     new RegExp(
-      `<Counter\\s+className="absolute -right-\\[${overhang + 1}px\\] -top-\\[${overhang + 1}px\\]"[\\s\\S]{0,240}?tone="${tone}"`,
+      `CATEGORY_TILE_COUNTER_CLASS = "absolute -right-\\[${overhang + 1}px\\] -top-\\[${overhang + 1}px\\]";\\s*export const CATEGORY_TILE_COUNTER_TONE = "${tone}"`,
     ),
     `React CategoryTile counter at the square's top-right, ${overhang} beyond its edges, ${tone} tone`,
   );
@@ -10715,6 +10730,7 @@ assertContains(
   );
   for (const [file, content] of [
     [files.reactCategoryTile, source.reactCategoryTile],
+    [files.reactCategoryTileRecipe, source.reactCategoryTileRecipe],
     [files.iosCategoryTile, source.iosCategoryTile],
     [files.androidCategoryTile, source.androidCategoryTile],
   ]) {
@@ -13266,11 +13282,20 @@ for (const filePath of [
 
   const react = "packages/react/src/components/MapStatusPill/MapStatusPill.tsx";
   const reactSource = read(react);
+  // The most characters is the shared recipe's (Vue SDK S2), which React's
+  // part exports under its own name and Vue's reads.
+  const recipe = "packages/react/src/recipes/map-status-pill.ts";
+  assertContains(
+    recipe,
+    read(recipe),
+    `MAP_STATUS_PILL_MAX_CHARACTERS = ${maxCharacters};`,
+    "MapStatusPill's most characters",
+  );
   assertContains(
     react,
     reactSource,
-    `MAP_STATUS_PILL_MAX_CHARACTERS = ${maxCharacters};`,
-    "MapStatusPill's most characters",
+    "MAP_STATUS_PILL_MAX_CHARACTERS as MAX_CHARACTERS,",
+    "React's MapStatusPill reads the recipe's most characters",
   );
   assertContains(
     react,

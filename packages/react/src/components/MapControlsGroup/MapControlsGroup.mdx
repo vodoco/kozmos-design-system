@@ -177,24 +177,31 @@ export function WayfindingControls({
 }
   `}
   vue={`
-<script setup>
-import { KozmosMapControlsGroup } from "@kozmos-ds/vue/react-bridge"
+<script setup lang="ts">
+import { KozmosMapControlsGroup } from "@kozmos-ds/vue";
+// The map's state is the product's: its bearing, and where the camera follows.
+defineProps<{
+  bearing: number;
+  locationState: "off" | "following" | "heading";
+  locationStateLabel: string;
+}>();
+const emit = defineEmits<{ zoomIn: []; zoomOut: []; recenter: [] }>();
 </script>
 
 <template>
   <KozmosMapControlsGroup
     label="Map controls"
-    :compassBearing="bearing"
-    :locationState="locationState"
-    locationLabel="Focus"
-    :locationStateLabel="locationStateLabel"
-    locationHeadingDescription="map turns with you"
-    locationHeadingPausedDescription="press to turn the map with you again"
-    locationLabelPlacement="stacked"
-    locationRevealOnChange
-    @zoomIn="zoomIn"
-    @zoomOut="zoomOut"
-    @myLocation="recenter"
+    :compass-bearing="bearing"
+    :location-state="locationState"
+    location-label="Focus"
+    :location-state-label="locationStateLabel"
+    location-heading-description="map turns with you"
+    location-heading-paused-description="press to turn the map with you again"
+    location-label-placement="stacked"
+    location-reveal-on-change
+    @zoom-in="emit('zoomIn')"
+    @zoom-out="emit('zoomOut')"
+    @my-location="emit('recenter')"
   />
 </template>
   `}

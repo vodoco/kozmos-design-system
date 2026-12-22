@@ -64,7 +64,7 @@ It forwards its ref to `HTMLDivElement`. Its props are `FloorSelectorProps`, whi
   Defaults to false, even when floors carry resultCount. Only positive
   counts appear in lists; the collapsed tile and stepper never show them.
 
-- `resultCountLabel`: `(count: number) => string`, optional, default `` (count) => count === 1 ? "1 result" : `${count} results` ``.
+- `resultCountLabel`: `(count: number) => string`, optional, default `defaultFloorResultCountLabel`.
 
   How a level's result count is said, for a visitor who cannot see the
   marker. Joined to the floor's own label: "Level 2, 3 results".

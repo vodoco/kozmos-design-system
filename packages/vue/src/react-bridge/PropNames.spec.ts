@@ -154,12 +154,13 @@ describe("every prop React's types name reaches React by its name, in either cas
 
 describe("the names the bridge keeps", () => {
   it("passes aria-* and data-* as they are", async () => {
-    // A bridged button (FloatingActionButton, the case before, is native).
+    // A bridged button (FloatingActionButton, MapControlButton, then
+    // CategoryTile, the cases before, are native).
     const given = await givenTo(
-      Bridge.KozmosMapControlButton,
-      KozmosReact.MapControlButton,
+      Bridge.KozmosRouteOptionCard,
+      KozmosReact.RouteOptionCard,
       {
-        label: "Add",
+        option: { id: "quickest", label: "Quickest" },
         "aria-label": "Two new",
         "data-test-id": "counter",
         "aria-describedby": "note",

@@ -8,6 +8,7 @@ import {
   eventually,
   mount,
   settle,
+  type,
   until,
 } from "../../test/react-bridge-harness";
 
@@ -21,27 +22,45 @@ import {
 // compound (Accordion's, Tabs' and Toast's) is native now: the bridge
 // exports none, and Listeners.spec.ts mounts every export alone.
 
+/** A bridged button: CategoryTile was the example until its port (Vue SDK S3). */
+const desk = (id: string) => ({
+  option: {
+    id,
+    label: `Desk ${id}`,
+    durationSeconds: 60,
+    durationLabel: "1 min",
+    distanceMetres: 50,
+    distanceLabel: "50 m",
+    preference: "quickest",
+    selected: false,
+    available: true,
+  },
+  onSelect: () => {},
+});
+
 describe("a compound is one React tree", () => {
-  // A map overlay's React tree, its slot holding bridged parts: each is
-  // drawn in that tree, and Vue's own state still drives it.
+  // A wayfinding card's React tree, its slot holding bridged parts: each is
+  // drawn in that tree, and Vue's own state still drives it. A map overlay
+  // holding map controls was the example until their port (Vue SDK S2).
   it("v-model of a part in another's tree: the part's own model", async () => {
-    const stepFree = ref(false);
+    const origin = ref("Gat");
     mount(() =>
-      h(Bridge.KozmosMapOverlay, null, () => [
-        h(Bridge.KozmosMapControlsGroup, {
-          label: "Map controls",
-          stepFree: stepFree.value,
-          "onUpdate:stepFree": (value: boolean) => (stepFree.value = value),
+      h(Bridge.KozmosWayfindingCard, null, () => [
+        h(Bridge.KozmosWayfindingInputRow, {
+          originValue: origin.value,
+          "onUpdate:originValue": (value: string) => (origin.value = value),
         }),
       ]),
     );
-    const toggle = await until(() => $("button[aria-pressed]"));
-    expect(toggle.getAttribute("aria-pressed")).toBe("false");
-    toggle.click();
-    await eventually(() => expect(stepFree.value).toBe(true));
+    const field = await until(() =>
+      $<HTMLInputElement>('input[aria-label="Origin"]'),
+    );
+    expect(field.value).toBe("Gat");
+    type(field, "Gate");
+    await eventually(() => expect(origin.value).toBe("Gate"));
     await eventually(() =>
-      expect($("button[aria-pressed]")!.getAttribute("aria-pressed")).toBe(
-        "true",
+      expect($<HTMLInputElement>('input[aria-label="Origin"]')!.value).toBe(
+        "Gate",
       ),
     );
   });
@@ -49,15 +68,11 @@ describe("a compound is one React tree", () => {
   it("a listener on a part of a compound runs once, given the native event", async () => {
     const click = vi.fn();
     mount(() =>
-      h(Bridge.KozmosMapOverlay, null, () => [
-        h(
-          Bridge.KozmosMapControlButton,
-          { label: "Desk 4", onClick: click },
-          { icon: () => "B" },
-        ),
+      h(Bridge.KozmosWayfindingCard, null, () => [
+        h(Bridge.KozmosRouteOptionCard, { ...desk("4"), onClick: click }),
       ]),
     );
-    const pin = await until(() => $('[aria-label="Desk 4"]'));
+    const pin = await until(() => $('[data-route-id="4"]'));
     pin.click();
     await settle();
     expect(click).toHaveBeenCalledTimes(1);
@@ -66,27 +81,22 @@ describe("a compound is one React tree", () => {
 
   it("a part leaves its compound's tree when Vue takes it away", async () => {
     const shown = ref(true);
-    const pin = (value: string) =>
-      h(
-        Bridge.KozmosMapControlButton,
-        { label: `Desk ${value}` },
-        { icon: () => "B" },
-      );
+    const pin = (value: string) => h(Bridge.KozmosRouteOptionCard, desk(value));
     mount(() =>
-      h(Bridge.KozmosMapOverlay, null, () => [
+      h(Bridge.KozmosWayfindingCard, null, () => [
         pin("1"),
         shown.value ? pin("2") : null,
         pin("3"),
       ]),
     );
-    const pins = () => $$("button[aria-label^='Desk']");
+    const pins = () => $$("button[data-route-id]");
     const third = await until(() => pins()[2]);
     shown.value = false;
     await nextTick();
     await eventually(() =>
-      expect(pins().map((pin) => pin.getAttribute("aria-label"))).toEqual([
-        "Desk 1",
-        "Desk 3",
+      expect(pins().map((pin) => pin.getAttribute("data-route-id"))).toEqual([
+        "1",
+        "3",
       ]),
     );
     // The pin after it is the one it was: not drawn again.

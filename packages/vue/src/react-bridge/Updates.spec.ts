@@ -88,20 +88,33 @@ describe("what a wrapper given nothing is given later", () => {
     await eventually(() => expect(given).not.toHaveProperty("onClick"));
   });
 
-  // A bridged map control: NavigationItem was the example until its port
-  // (wave V3), and LocationPin until its (Vue SDK S1).
-  it("KozmosMapControlButton bound to an object that starts empty draws what it is given", async () => {
+  // A bridged button: NavigationItem was the example until its port (wave
+  // V3), LocationPin until its (Vue SDK S1), MapControlButton until its (Vue
+  // SDK S2), and CategoryTile until its (Vue SDK S3).
+  it("KozmosRouteOptionCard bound to an object that starts empty draws what it is given", async () => {
     const onClick = vi.fn();
-    const state = reactive({ bound: {} as Record<string, unknown> });
+    const state = reactive({
+      bound: {} as Record<string, unknown>,
+      option: {
+        id: "quickest",
+        label: "Quickest",
+        preference: "quickest",
+        selected: false,
+        available: true,
+      },
+      select: () => {},
+    });
     mount(
       defineComponent({
-        components: { KozmosMapControlButton: Bridge.KozmosMapControlButton },
+        components: {
+          KozmosRouteOptionCard: Bridge.KozmosRouteOptionCard,
+        },
         setup: () => state,
-        template: `<KozmosMapControlButton label="Locate" v-bind="bound"><template #icon>B</template></KozmosMapControlButton>`,
+        template: `<KozmosRouteOptionCard :option="option" @select="select" v-bind="bound" />`,
       }),
     );
     const control = await until(() =>
-      $<HTMLButtonElement>(".kozmos-map-control"),
+      $<HTMLButtonElement>(".kozmos-route-option"),
     );
     await settle();
     expect(control.disabled).toBe(false);
@@ -113,7 +126,7 @@ describe("what a wrapper given nothing is given later", () => {
     });
     state.bound = { onClick };
     await eventually(() => expect($("[title=t]")).toBeNull());
-    $<HTMLElement>(".kozmos-map-control")!.click();
+    $<HTMLElement>(".kozmos-route-option")!.click();
     await settle();
     expect(onClick).toHaveBeenCalledTimes(1);
   });

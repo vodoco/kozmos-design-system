@@ -133,8 +133,9 @@ beforeAll(() => {
 /**
  * A port drawn from story args, each said as the contract says it: React's
  * `children` is the default slot's text, a node prop (Badge's `counter`) a
- * named slot's, a controlled `value` is `modelValue`, `className` is
- * `class`.
+ * named slot's, a `null` node prop a slot that draws nothing (MapStatusPill's
+ * `icon: null`, no mark, where no icon draws the tone's), a controlled
+ * `value` is `modelValue`, `className` is `class`.
  */
 export function drawn(port: Port, { children, ...args }: StoryArgs): Drawn {
   const saying = sayings.get(port.vue)!;
@@ -142,7 +143,8 @@ export function drawn(port: Port, { children, ...args }: StoryArgs): Drawn {
   const vueSlots: Record<string, string> = {};
   for (const [key, value] of Object.entries(args)) {
     if (saying.nodes.has(key)) {
-      if (value !== null && value !== undefined) vueSlots[key] = String(value);
+      if (value === null) vueSlots[key] = "";
+      else if (value !== undefined) vueSlots[key] = String(value);
       continue;
     }
     vueProps[VUE_ATTRIBUTE[key] ?? saying.vueName(key)] =

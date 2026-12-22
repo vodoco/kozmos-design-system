@@ -21,8 +21,34 @@ import {
 import { ThemeProviderContext } from "../../theme/theme-context";
 import { WithoutGenericClick } from "../../utils/generic-click";
 import { DensityScope } from "../../theme/DensityScope";
-import { USER_LEVEL_DOT_CLASS } from "./user-level-dot";
 import { useScrollsMark } from "../../hooks/useScrollsMark";
+import {
+  defaultFloorResultCountLabel,
+  FLOOR_COLUMN_CLASS,
+  FLOOR_COLUMN_INSET as COLUMN_INSET,
+  FLOOR_COLUMN_SCROLL_CLASS,
+  FLOOR_LIST_SCROLLER_CLASS,
+  FLOOR_STEPPER_BUTTONS_CLASS,
+  FLOOR_STEPPER_CHEVRON_CLASS,
+  FLOOR_STEPPER_CLASS,
+  FLOOR_STEPPER_DOWN_CLASS,
+  FLOOR_STEPPER_UP_CLASS,
+  FLOOR_STEPPER_VALUE_CLASS,
+  FLOOR_TILE_CLASS,
+  FLOOR_TILE_DIRECTION_CLASS,
+  FLOOR_TILE_MARK_CLASS,
+  FLOOR_TILE_SHORT_LABEL_CLASS,
+  floorColumnLevelClass,
+  floorListClass,
+  floorListLevelClass,
+  floorNeighbours,
+  floorOptions,
+  floorResultMarkerClass,
+  floorSpokenLabel as spokenLabel,
+  floorStepperLabel,
+  markedResultCount,
+  USER_LEVEL_DOT_CLASS,
+} from "../../recipes/floor-selector";
 
 export type FloorSelectorOption = FloorPresentation | string;
 
@@ -103,42 +129,8 @@ export interface FloorSelectorProps extends React.HTMLAttributes<HTMLDivElement>
   variant?: FloorSelectorVariant;
 }
 
-function normalizeFloor(floor: FloorSelectorOption): FloorPresentation {
-  if (typeof floor === "string") {
-    return { id: floor, label: floor, shortLabel: floor };
-  }
-  return floor;
-}
-
-/**
- * The count a level's button marks, or undefined for none: only a count above
- * zero. Absent is unknown, which is not the same as none; a real zero reads as
- * the level itself; and a negative count is no count at all. iOS and Android
- * read it the same way.
- */
-function markedResultCount(floor: FloorPresentation): number | undefined {
-  const count = floor.resultCount;
-  return count !== undefined && count > 0 ? count : undefined;
-}
-
-/**
- * What a level's button is called: its label, then what its marks say — the
- * visitor's level, where the switcher marks it, and the count of results.
- */
-function spokenLabel(
-  floor: FloorPresentation,
-  resultCountLabel: (count: number) => string,
-  userLevel?: string,
-): string {
-  const count = markedResultCount(floor);
-  return [
-    floor.label,
-    userLevel,
-    count !== undefined ? resultCountLabel(count) : undefined,
-  ]
-    .filter(Boolean)
-    .join(", ");
-}
+// The levels, what each is called and every variant's classes are the
+// recipe's (recipes/floor-selector.ts), which Vue draws from too.
 
 /**
  * The count, drawn once and said once: hidden from assistive technology
@@ -170,13 +162,7 @@ function ResultMarker({
       // selected tile, itself the theme fill, the badge inverts, the theme
       // foreground with the fill's number (Olcay, 2026-10-07), or it would
       // have no edge.
-      className={cn(
-        "absolute end-0.5 min-w-4 rounded-pill px-1 text-[10px] font-semibold leading-4",
-        onFill
-          ? "bg-theme-fill-foreground text-theme-fill"
-          : "bg-theme-fill text-theme-fill-foreground",
-        corner === "top" ? "top-0.5" : "bottom-0.5",
-      )}
+      className={floorResultMarkerClass(corner, onFill)}
       data-floor-selector-result-count=""
     >
       {count}
@@ -198,16 +184,6 @@ function UserLevelDot() {
     />
   );
 }
-
-/**
- * How far the column's levels sit inside its edge: its padding, the 4px
- * spacing step, and no border — the map-control surface has none (decision
- * 40). The column is placed so that its bottom level lies exactly over the
- * tile — the tile grows into the column — and its corner is the tile's grown
- * by this inset, so the two stay concentric. Its surface is the owned
- * `.kozmos-floor-selector-list` rule.
- */
-const COLUMN_INSET = 4;
 
 const useIsomorphicLayoutEffect =
   typeof window === "undefined" ? React.useEffect : React.useLayoutEffect;
@@ -429,15 +405,7 @@ const CollapsibleFloorSelector = React.forwardRef<
     const tileLabel = selectedOption?.label ?? selectedFloor;
     // Availability cues only. The entire tile remains one disclosure button.
     // Unknown selections cannot promise a direction; the host owns selection.
-    const selectedIndex = options.findIndex(
-      (floor) => floor.id === selectedFloor,
-    );
-    const above =
-      selectedIndex >= 0 &&
-      options.slice(0, selectedIndex).some((floor) => !floor.disabled);
-    const below =
-      selectedIndex >= 0 &&
-      options.slice(selectedIndex + 1).some((floor) => !floor.disabled);
+    const { above, below } = floorNeighbours(options, selectedFloor);
 
     return (
       <TooltipProvider>
@@ -466,11 +434,11 @@ const CollapsibleFloorSelector = React.forwardRef<
                     <MapControlButton
                       ref={tileRef}
                       disabled={!options.length}
-                      className="relative"
+                      className={FLOOR_TILE_CLASS}
                       icon={
                         <>
-                          <span className="kozmos-reset kozmos-floor-selector-mark">
-                            <span className="kozmos-reset kozmos-floor-selector-direction">
+                          <span className={FLOOR_TILE_MARK_CLASS}>
+                            <span className={FLOOR_TILE_DIRECTION_CLASS}>
                               {above && (
                                 <ChevronUp
                                   aria-hidden="true"
@@ -478,10 +446,10 @@ const CollapsibleFloorSelector = React.forwardRef<
                                 />
                               )}
                             </span>
-                            <span className="kozmos-reset kozmos-floor-selector-short-label">
+                            <span className={FLOOR_TILE_SHORT_LABEL_CLASS}>
                               {selectedOption?.shortLabel ?? selectedFloor}
                             </span>
-                            <span className="kozmos-reset kozmos-floor-selector-direction">
+                            <span className={FLOOR_TILE_DIRECTION_CLASS}>
                               {below && (
                                 <ChevronDown
                                   aria-hidden="true"
@@ -528,7 +496,7 @@ const CollapsibleFloorSelector = React.forwardRef<
                 align="end"
                 alignOffset={-COLUMN_INSET}
                 aria-label={label}
-                className="kozmos-floor-selector-list"
+                className={FLOOR_COLUMN_CLASS}
                 side="top"
                 sideOffset={-(tileSize.height + COLUMN_INSET)}
                 onCloseAutoFocus={(event) => {
@@ -554,7 +522,7 @@ const CollapsibleFloorSelector = React.forwardRef<
               >
                 <div
                   ref={setContent}
-                  className="kozmos-floor-selector-scroll"
+                  className={FLOOR_COLUMN_SCROLL_CLASS}
                   // No lasting scrollbar on a phone, the thin one beside the
                   // map (decision 75, GAP-138/139). Only while it scrolls: the
                   // mark clips, and a list that fits paints its hints outside.
@@ -586,12 +554,7 @@ const CollapsibleFloorSelector = React.forwardRef<
                               // The board's states: the current level outlined in the
                               // theme's primary; on hover a light primary outline, and
                               // pressed a full one; a closed level on the muted surface.
-                              className={cn(
-                                "relative border border-transparent p-0 text-sm font-semibold text-foreground hover:bg-transparent active:border-primary active:text-primary disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100",
-                                isCurrent
-                                  ? "border-primary text-primary"
-                                  : "hover:border-primary/40 hover:text-primary",
-                              )}
+                              className={floorColumnLevelClass(isCurrent)}
                               disabled={floor.disabled}
                               onClick={() => {
                                 // Closing, the column chooses nothing: not
@@ -652,8 +615,7 @@ const FloorSelector = React.forwardRef<HTMLDivElement, FloorSelectorProps>(
       previousFloorLabel = "Floor up",
       nextFloorLabel = "Floor down",
       showResultCounts = false,
-      resultCountLabel = (count) =>
-        count === 1 ? "1 result" : `${count} results`,
+      resultCountLabel = defaultFloorResultCountLabel,
       userFloor,
       userFloorLabel = "your level",
       variant = "vertical-list",
@@ -670,24 +632,11 @@ const FloorSelector = React.forwardRef<HTMLDivElement, FloorSelectorProps>(
 
     // Derive display data without mutating the host's search results. Both
     // the visual marker and spoken label read the same opt-in presentation.
-    const options = floors.map((floor) => {
-      const option = normalizeFloor(floor);
-      return showResultCounts ? option : { ...option, resultCount: undefined };
-    });
-    const selectedIndex = options.findIndex(
-      (floor) => floor.id === selectedFloor,
+    const options = floorOptions(floors, showResultCounts);
+    const { selectedOption, previousOption, nextOption } = floorNeighbours(
+      options,
+      selectedFloor,
     );
-    const selectedOption = options[selectedIndex];
-    const previousOption =
-      selectedIndex > 0
-        ? [...options.slice(0, selectedIndex)]
-            .reverse()
-            .find((floor) => !floor.disabled)
-        : undefined;
-    const nextOption =
-      selectedIndex >= 0
-        ? options.slice(selectedIndex + 1).find((floor) => !floor.disabled)
-        : undefined;
 
     if (variant === "collapsible") {
       return (
@@ -713,30 +662,22 @@ const FloorSelector = React.forwardRef<HTMLDivElement, FloorSelectorProps>(
         <DensityScope density="touch" asChild>
           <div
             ref={ref}
-            aria-label={
-              selectedOption ? `${label}: ${selectedOption.label}` : label
-            }
+            aria-label={floorStepperLabel(label, selectedOption)}
             // Opaque, as SwiftUI and Compose draw it and as the floor
             // column's map-control surface is (decision 40): it was white at
             // 90% with a 4px blur, glass outside the glass role (GAP-301).
-            className={cn(
-              "flex min-h-11 w-fit items-center overflow-hidden rounded-container border border-border bg-background shadow-floating",
-              className,
-            )}
+            className={cn(FLOOR_STEPPER_CLASS, className)}
             role="group"
             {...props}
           >
-            <span
-              aria-live="polite"
-              className="min-w-14 px-3 text-center text-sm font-semibold text-foreground"
-            >
+            <span aria-live="polite" className={FLOOR_STEPPER_VALUE_CLASS}>
               {selectedOption?.shortLabel ?? selectedFloor}
             </span>
-            <span className="flex border-s border-border/70">
+            <span className={FLOOR_STEPPER_BUTTONS_CLASS}>
               <WithoutGenericClick>
                 <IconButton
                   aria-label={previousFloorLabel}
-                  className="h-11 w-11 rounded-none border-e border-border/70 bg-transparent p-0 shadow-none"
+                  className={FLOOR_STEPPER_UP_CLASS}
                   disabled={!previousOption}
                   onClick={() =>
                     previousOption && handleFloorSelect(previousOption.id)
@@ -744,19 +685,25 @@ const FloorSelector = React.forwardRef<HTMLDivElement, FloorSelectorProps>(
                   type="button"
                   variant="ghost"
                 >
-                  <ChevronUp aria-hidden="true" className="h-3.5 w-3.5" />
+                  <ChevronUp
+                    aria-hidden="true"
+                    className={FLOOR_STEPPER_CHEVRON_CLASS}
+                  />
                 </IconButton>
               </WithoutGenericClick>
               <WithoutGenericClick>
                 <IconButton
                   aria-label={nextFloorLabel}
-                  className="h-11 w-11 rounded-none bg-transparent p-0 shadow-none"
+                  className={FLOOR_STEPPER_DOWN_CLASS}
                   disabled={!nextOption}
                   onClick={() => nextOption && handleFloorSelect(nextOption.id)}
                   type="button"
                   variant="ghost"
                 >
-                  <ChevronDown aria-hidden="true" className="h-3.5 w-3.5" />
+                  <ChevronDown
+                    aria-hidden="true"
+                    className={FLOOR_STEPPER_CHEVRON_CLASS}
+                  />
                 </IconButton>
               </WithoutGenericClick>
             </span>
@@ -772,11 +719,7 @@ const FloorSelector = React.forwardRef<HTMLDivElement, FloorSelectorProps>(
           ref={ref}
           aria-label={label}
           // Opaque, as the stepper above is (GAP-301).
-          className={cn(
-            "flex w-fit rounded-container border border-border bg-background p-1 shadow-floating",
-            variant === "vertical-list" ? "flex-col" : "max-w-full p-0",
-            className,
-          )}
+          className={cn(floorListClass(variant === "vertical-list"), className)}
           role="group"
           {...props}
         >
@@ -791,10 +734,9 @@ const FloorSelector = React.forwardRef<HTMLDivElement, FloorSelectorProps>(
                     size="sm"
                     aria-label={spokenLabel(floor, resultCountLabel)}
                     aria-pressed={selectedFloor === floor.id}
-                    className={cn(
-                      "relative h-11 w-11 p-0 font-medium",
-                      variant === "horizontal-list" && "w-auto min-w-11 px-3",
-                      selectedFloor === floor.id && "shadow-raised",
+                    className={floorListLevelClass(
+                      variant === "horizontal-list",
+                      selectedFloor === floor.id,
                     )}
                     disabled={floor.disabled}
                     onClick={() => handleFloorSelect(floor.id)}
@@ -841,7 +783,7 @@ function ListScroller({
 }) {
   const mark = useScrollsMark<HTMLDivElement>();
   return scrolls ? (
-    <div ref={mark} className="kozmos-reset kozmos-floor-list-scroller">
+    <div ref={mark} className={FLOOR_LIST_SCROLLER_CLASS}>
       {children}
     </div>
   ) : (

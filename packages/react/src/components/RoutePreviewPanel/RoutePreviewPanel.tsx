@@ -14,7 +14,7 @@ import { Button } from "../Button";
 import { IconButton } from "../IconButton";
 import { RouteOptionCard } from "../RouteOptionCard";
 import { DensityScope } from "../../theme/DensityScope";
-import { PANEL_STATUS_BOX_CLASS } from "../BrowseCategoriesPanel/panel-status-box";
+import { PANEL_STATUS_BOX_CLASS } from "../../recipes/panel-status-box";
 
 export interface RoutePreviewPanelProps extends React.HTMLAttributes<HTMLElement> {
   destinationName: string;

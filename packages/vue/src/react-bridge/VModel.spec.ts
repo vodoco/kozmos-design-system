@@ -11,13 +11,12 @@ import {
 } from "vue";
 import * as KozmosReact from "@kozmos-ds/react";
 import * as Bridge from "./index";
-import { KozmosSearch } from "../../test/bridged-parts";
+import { KozmosSearch, KozmosSearchBar } from "../../test/bridged-parts";
 import { bridgeOf, createVueWrapper, RADIX_MODELS } from "./react-adapter";
 import {
   $,
   $$,
   bridgedParts,
-  byText,
   commit,
   eventually,
   heard,
@@ -80,16 +79,16 @@ function stub(property: "clientWidth" | "clientHeight", value: number) {
 // --------------------------------------------------------------------------
 
 /**
- * The bridge's exports, and React's Search through its adapter as it
- * mounted it before Search's native port (test/bridged-parts.ts): the
+ * The bridge's exports, and React's Search and SearchBar through its adapter
+ * as it mounted them before their native ports (test/bridged-parts.ts): the
  * specs' text field, its `v-model` the DOM's change, as DatePicker's and
  * TimePicker's was until their ports (wave V5), on a field words can be
- * typed into.
+ * typed into; and a field whose `onChange` reports its text.
  */
-const Specs = { ...Bridge, KozmosSearch };
+const Specs = { ...Bridge, KozmosSearch, KozmosSearchBar };
 
 interface Part {
-  /** The bridge's export, or the specs' Search. */
+  /** The bridge's export, or the specs' Search or SearchBar. */
   name: keyof typeof Specs;
   /** The model, as Vue names it: `modelValue` is `v-model`. */
   model?: string;
@@ -126,8 +125,9 @@ interface Part {
   listener: string;
   /**
    * What it shows after the change without v-model, for a part with a value
-   * of its own. Unset for one the product always controls (Rating,
-   * FloorSelector, MapControlsGroup), which draws what it is given.
+   * of its own. Unset for one the product always controls (Rating, then
+   * FloorSelector and MapControlsGroup, until their ports), which draws what
+   * it is given.
    */
   alone?: unknown;
 }
@@ -162,19 +162,8 @@ const PARTS: Part[] = [
     // Its onChange reports the text, not an event.
     ...textField("KozmosSearchBar", "input", "Gat", "Gate"),
     props: { placeholder: "Where to?" },
-  },
-  {
-    name: "KozmosFloorSelector",
-    props: { floors: ["1", "2", "3"], label: "Floor" },
-    start: "1",
-    before: "1",
-    field: () => byText("button", "2"),
-    change: (floor) => floor.click(),
-    next: "2",
-    shown: () => $("button[aria-pressed=true]")?.textContent?.trim(),
-    shows: "2",
-    nothing: undefined,
-    listener: "onFloorSelect",
+    // The specs' own, as Search is.
+    implicit: true,
   },
   {
     name: "KozmosWayfindingInputRow",
@@ -203,21 +192,6 @@ const PARTS: Part[] = [
     nothing: "",
     listener: "onDestinationChange",
     alone: "Lounge",
-  },
-  {
-    // Drawn only with a listener: the product always holds it.
-    name: "KozmosMapControlsGroup",
-    model: "stepFree",
-    start: false,
-    before: "false",
-    field: () => $("[data-map-control=step-free]"),
-    change: (button) => button.click(),
-    next: true,
-    shown: () =>
-      $("[data-map-control=step-free]")?.getAttribute("aria-pressed"),
-    shows: "true",
-    nothing: "false",
-    listener: "onStepFreeChange",
   },
   {
     // A phone-sized shell, so the sheet and its handle are drawn.
@@ -1241,14 +1215,18 @@ describe("handlers given as an array", () => {
   });
 
   // A bridged part whose model's callback is its own, not the DOM's:
-  // Combobox, then MultiSelect (wave V2), then DateRangePicker (wave V5)
-  // were the example until their ports.
-  it("KozmosFloorSelector's @floor-select as an array, beside v-model", async () => {
+  // Combobox, then MultiSelect (wave V2), then DateRangePicker (wave V5),
+  // then FloorSelector (Vue SDK S2) and POIMediaGallery (S4) were the
+  // example until their ports.
+  it("KozmosWayfindingInputRow's @origin-change as an array, beside v-model:origin-value", async () => {
     const inner = vi.fn();
     const outer = vi.fn();
-    const part = PARTS_BY.KozmosFloorSelector;
+    const part = PARTS_BY["KozmosWayfindingInputRow v-model:originValue"];
     const { emitted } = mountPart(
-      { ...part, props: { ...part.props, onFloorSelect: [inner, outer] } },
+      {
+        ...part,
+        props: { ...part.props, onOriginChange: [inner, outer] },
+      },
       { vModel: true },
     );
     await part.change(await until(() => part.field()));
@@ -1433,7 +1411,7 @@ describe("attributes reach React alone", () => {
     },
     {
       name: "KozmosSearchBar",
-      component: Bridge.KozmosSearchBar,
+      component: KozmosSearchBar,
       kind: "a field with a model, inside a row of its own",
     },
     {

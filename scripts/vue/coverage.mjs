@@ -108,10 +108,6 @@ export const VUE_STORIES = {
         "Separator is a line between groups: nothing to focus or press, so there is no interaction; axe scans it",
     },
   },
-  "vue-poicard--default": { interaction: "buttons-in-order" },
-  "vue-poicard--inside-map-overlay": { interaction: "buttons-in-order" },
-  "vue-searchbar--floating-overlay": { interaction: "search-typing" },
-  "vue-searchbar--inline": { interaction: "search-typing" },
   "vue-wayfindingcard--wayfinding-flow": { interaction: "wayfinding-swap" },
   "vue-wayfindingcard--inside-map-overlay": {
     interaction: "wayfinding-swap",
@@ -1238,10 +1234,14 @@ export const VUE_STORIES = {
   "vue-core-inputs-colorpicker--narrow-open": { interaction: "color-picker" },
   "vue-core-inputs-colorpicker--error": { interaction: "color-picker" },
   "vue-core-inputs-imagecropper--crop-result": { interaction: "image-cropper" },
-  "vue-core-inputs-imagecropper--in-a-dialog": { interaction: "image-cropper-dialog" },
+  "vue-core-inputs-imagecropper--in-a-dialog": {
+    interaction: "image-cropper-dialog",
+  },
   "vue-core-inputs-imagecropper--default": { interaction: "image-cropper" },
   "vue-core-inputs-imagecropper--landscape": { interaction: "image-cropper" },
-  "vue-core-inputs-imagecropper--without-zoom-controls": { interaction: "image-cropper" },
+  "vue-core-inputs-imagecropper--without-zoom-controls": {
+    interaction: "image-cropper",
+  },
   "vue-core-inputs-imagecropper--disabled": { interaction: "image-cropper" },
   "vue-sdk-search-and-browse-poiresultcard--summary-languages": {
     interaction: "poi-result-cards",
@@ -1345,6 +1345,274 @@ export const VUE_STORIES = {
   },
   "vue-sdk-place-details-poimediagallery--default": {
     interaction: "poi-media-gallery",
+  },
+  "vue-sdk-search-and-browse-poicard--inside-map-overlay": {
+    interaction: "buttons-in-scrolling-overlay",
+  },
+  "vue-sdk-search-and-browse-poicard--default": {
+    interaction: "buttons-in-order",
+  },
+  "vue-sdk-search-and-browse-poicard--with-hero-image": {
+    interaction: "buttons-in-order",
+  },
+  "vue-sdk-map-controls-mapoverlay--default": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "MapOverlay takes no input, and the card it holds is given no click and no actions, so nothing in the story takes a press (map-overlay.parity.spec.ts draws it, and its stack's scrolling)",
+    },
+  },
+  "vue-sdk-map-controls-mapoverlay--bottom-center": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "MapOverlay takes no input, and the card it holds is given no click and no actions, so nothing in the story takes a press (map-overlay.parity.spec.ts draws it, and its stack's scrolling)",
+    },
+  },
+  "vue-sdk-map-controls-mapoverlay--map-controls": {
+    interaction: "buttons-in-order",
+  },
+  "vue-sdk-map-controls-mapstatuspill--calculating-precise-position": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "MapStatusPill is a live region with no control: what it says, how loudly and its mark are held in map-status-pill.parity.spec.ts, and axe scans the region here",
+    },
+  },
+  "vue-sdk-map-controls-mapstatuspill--failed-to-calculate-precise-position": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "MapStatusPill is a live region with no control: what it says, how loudly and its mark are held in map-status-pill.parity.spec.ts, and axe scans the region here",
+    },
+  },
+  "vue-sdk-map-controls-mapstatuspill--established": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "MapStatusPill is a live region with no control: what it says, how loudly and its mark are held in map-status-pill.parity.spec.ts, and axe scans the region here",
+    },
+  },
+  "vue-sdk-map-controls-mapstatuspill--updating-route": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "MapStatusPill is a live region with no control: what it says, how loudly and its mark are held in map-status-pill.parity.spec.ts, and axe scans the region here",
+    },
+  },
+  "vue-sdk-map-controls-mapstatuspill--wayfinding-unavailable": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "MapStatusPill is a live region with no control: what it says, how loudly and its mark are held in map-status-pill.parity.spec.ts, and axe scans the region here",
+    },
+  },
+  "vue-sdk-map-controls-mapstatuspill--preparing-content": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "MapStatusPill is a live region with no control: what it says, how loudly and its mark are held in map-status-pill.parity.spec.ts, and axe scans the region here",
+    },
+  },
+  "vue-sdk-map-controls-mapstatuspill--updating-content": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "MapStatusPill is a live region with no control: what it says, how loudly and its mark are held in map-status-pill.parity.spec.ts, and axe scans the region here",
+    },
+  },
+  "vue-sdk-map-controls-mapstatuspill--up-to-date": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "MapStatusPill is a live region with no control: what it says, how loudly and its mark are held in map-status-pill.parity.spec.ts, and axe scans the region here",
+    },
+  },
+  "vue-sdk-map-controls-mapstatuspill--turn-back": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "MapStatusPill is a live region with no control: what it says, how loudly and its mark are held in map-status-pill.parity.spec.ts, and axe scans the region here",
+    },
+  },
+  "vue-sdk-map-controls-mapstatuspill--route-notice": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "MapStatusPill is a live region with no control: what it says, how loudly and its mark are held in map-status-pill.parity.spec.ts, and axe scans the region here",
+    },
+  },
+  "vue-sdk-map-controls-mapstatuspill--calculating-step-free-route": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "MapStatusPill is a live region with no control: what it says, how loudly and its mark are held in map-status-pill.parity.spec.ts, and axe scans the region here",
+    },
+  },
+  "vue-sdk-map-controls-mapstatuspill--longer-words-wrap": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "MapStatusPill is a live region with no control: what it says, how loudly and its mark are held in map-status-pill.parity.spec.ts, and axe scans the region here",
+    },
+  },
+  "vue-sdk-map-controls-mapstatuspill--long-notice-is-cut": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "MapStatusPill is a live region with no control: what it says, how loudly and its mark are held in map-status-pill.parity.spec.ts, and axe scans the region here",
+    },
+  },
+  "vue-sdk-map-controls-mapstatuspill--right-to-left": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "MapStatusPill is a live region with no control: what it says, how loudly and its mark are held in map-status-pill.parity.spec.ts, and axe scans the region here",
+    },
+  },
+  "vue-sdk-map-controls-mapstatuspill--on-the-map": {
+    interaction: "buttons-in-order",
+  },
+  "vue-sdk-map-controls-mapstatuspill--walking-improves-accuracy": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "MapStatusPill is a live region with no control: what it says, how loudly and its mark are held in map-status-pill.parity.spec.ts, and axe scans the region here",
+    },
+  },
+  "vue-sdk-map-controls-mapstatuspill--no-bluetooth": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "MapStatusPill is a live region with no control: what it says, how loudly and its mark are held in map-status-pill.parity.spec.ts, and axe scans the region here",
+    },
+  },
+  "vue-sdk-map-controls-mapcontrolbutton--reveals-on-change": {
+    interaction: "button",
+  },
+  "vue-sdk-map-controls-mapcontrolbutton--reveals-after-work": {
+    interaction: "button",
+  },
+  "vue-sdk-map-controls-mapcontrolbutton--icon-only": { interaction: "button" },
+  "vue-sdk-map-controls-mapcontrolbutton--labelled-state": {
+    interaction: "button",
+  },
+  "vue-sdk-map-controls-mapcontrolbutton--stacked-state": {
+    interaction: "button",
+  },
+  "vue-sdk-map-controls-mapcontrolbutton--state-alone": {
+    interaction: "button",
+  },
+  "vue-sdk-map-controls-mapcontrolbutton--filled-emphasis": {
+    interaction: "button",
+  },
+  "vue-sdk-map-controls-mapcontrolsgroup--default": {
+    interaction: "buttons-in-order",
+  },
+  "vue-sdk-map-controls-mapcontrolsgroup--zoom-only": {
+    interaction: "buttons-in-order",
+  },
+  "vue-sdk-map-controls-mapcontrolsgroup--location-states": {
+    interaction: "buttons-in-order",
+  },
+  "vue-sdk-map-controls-mapcontrolsgroup--sdk-location-control": {
+    interaction: "buttons-in-order",
+  },
+  "vue-sdk-map-controls-mapcontrolsgroup--step-free-during-wayfinding": {
+    interaction: "buttons-in-order",
+  },
+  "vue-sdk-map-controls-floorselector--list-with-result-counts": {
+    interaction: "buttons-in-order",
+  },
+  "vue-sdk-map-controls-floorselector--collapsible-counts-off-by-default": {
+    interaction: "popover-open",
+  },
+  "vue-sdk-map-controls-floorselector--collapsible-open": {
+    interaction: "popover-open",
+  },
+  "vue-sdk-map-controls-floorselector--collapsible-open-right-to-left": {
+    interaction: "popover-open",
+  },
+  "vue-sdk-map-controls-floorselector--vertical-list": {
+    interaction: "buttons-in-order",
+  },
+  "vue-sdk-map-controls-floorselector--horizontal-list": {
+    interaction: "buttons-in-order",
+  },
+  "vue-sdk-map-controls-floorselector--compact-stepper": {
+    interaction: "buttons-in-order",
+  },
+  "vue-sdk-map-controls-floorselector--collapsible": { interaction: "popover" },
+  "vue-sdk-map-controls-floorselector--collapsible-top-floor": {
+    interaction: "popover",
+  },
+  "vue-sdk-map-controls-floorselector--collapsible-bottom-floor": {
+    interaction: "popover",
+  },
+  "vue-sdk-map-controls-floorselector--collapsible-single-floor": {
+    interaction: "button",
+  },
+  "vue-sdk-map-controls-floorselector--collapsible-on-your-level": {
+    interaction: "popover",
+  },
+  "vue-sdk-map-controls-floorselector--from-a-building": {
+    interaction: "buttons-in-order",
+  },
+  "vue-sdk-map-controls-languageswitcher--no-languages": {
+    interaction: "select-disabled",
+  },
+  "vue-sdk-map-controls-languageswitcher--default": {
+    interaction: "language-switcher",
+  },
+  "vue-sdk-map-controls-languageswitcher--pending": {
+    interaction: "language-switcher-pending",
+  },
+  "vue-sdk-map-controls-languageswitcher--failed": {
+    interaction: "language-switcher",
+  },
+  "vue-sdk-map-controls-languageswitcher--single-language": {
+    interaction: "select-disabled",
+  },
+  "vue-sdk-map-controls-languageswitcher--right-to-left": {
+    interaction: "language-switcher",
+  },
+  "vue-sdk-search-and-browse-searchbar--default": { interaction: "search-bar" },
+  "vue-sdk-search-and-browse-searchbar--disabled-and-read-only": {
+    interaction: "search-bar-held",
+  },
+  "vue-sdk-search-and-browse-searchbar--floating-overlay": {
+    interaction: "search-bar",
+  },
+  "vue-sdk-assistant-aisearchbutton--default": { interaction: "button" },
+  "vue-sdk-assistant-aisearchbutton--beside-the-search-field": {
+    interaction: "search-row",
+  },
+  "vue-sdk-assistant-aisearchbutton--on-a-narrow-screen": {
+    interaction: "search-row",
+  },
+  "vue-sdk-search-and-browse-categorytile--default": { interaction: "button" },
+  "vue-sdk-search-and-browse-categorytile--selected": { interaction: "button" },
+  "vue-sdk-search-and-browse-categorytile--tinted": { interaction: "button" },
+  "vue-sdk-search-and-browse-categoryfield--in-the-search-row": {
+    interaction: "buttons-in-order",
+  },
+  "vue-sdk-search-and-browse-categoryfield--default": { interaction: "button" },
+  "vue-sdk-search-and-browse-categoryfield--dining": { interaction: "button" },
+  "vue-sdk-search-and-browse-categoryfield--bookmarks": {
+    interaction: "button",
+  },
+  "vue-sdk-search-and-browse-browsecategoriespanel--default": {
+    interaction: "browse-categories",
+  },
+  "vue-sdk-search-and-browse-browsecategoriespanel--aviation-quick-access": {
+    interaction: "browse-categories",
+  },
+  "vue-sdk-search-and-browse-browsecategoriespanel--tinted": {
+    interaction: "browse-categories",
+  },
+  "vue-sdk-place-details-savelocationcard--unsaved": { interaction: "button" },
+  "vue-sdk-place-details-savelocationcard--saved": {
+    interaction: "buttons-in-order",
   },
 };
 

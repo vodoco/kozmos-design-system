@@ -10,10 +10,31 @@
  * that draw the raw colour, each held to drawing it; another engine is
  * held to tokens there as everywhere.
  */
-// None for a theme's colour since 2026-11-30, when FeedbackCard's comment
-// box took the field wash (GAP-311), and none for ColorPicker's colour-area
-// thumb since its ring and outline took token roles (GAP-317).
-const ALL_RAW_COLOURS = [];
+// SaveLocationCard's disc alone holds a theme's colours written in (GAP-537):
+// FeedbackCard's comment box took the field wash on 2026-11-30 (GAP-311), and
+// ColorPicker's colour-area thumb took token roles for its ring and outline
+// (GAP-317).
+const ALL_RAW_COLOURS = [
+  {
+    selector: ".kozmos-surface-solid > div > .w-12.h-12.rounded-pill.ring-1",
+    property: "box-shadow",
+    colours: { light: "rgba(0, 0, 0, 0.05)", dark: "rgba(255, 255, 255, 0.1)" },
+    gap: "GAP-537",
+    engines: ["chromium", "firefox", "webkit"],
+    reason:
+      "React's SaveLocationCard rings its disc with black at 5% light and white at 10% dark (ring-black/5 dark:ring-white/10, saveLocationDiscClass in recipes/save-location-card.ts), saved or not: Vue draws React's",
+  },
+  {
+    selector:
+      ".kozmos-surface-solid > div > .w-12.h-12.rounded-pill.ring-1.bg-white",
+    property: "background-color",
+    colours: { light: "rgb(255, 255, 255)", dark: "rgba(0, 0, 0, 0.5)" },
+    gap: "GAP-537",
+    engines: ["chromium", "firefox", "webkit"],
+    reason:
+      "React's SaveLocationCard fills its disc, before the place is saved, with white light and black at 50% dark (bg-white dark:bg-black/50, saveLocationDiscClass in recipes/save-location-card.ts): Vue draws React's",
+  },
+];
 
 // ColorPicker's default presets (COLOR_PICKER_DEFAULT_PRESETS in
 // recipes/color-picker.ts), each painted as the colour it offers: the

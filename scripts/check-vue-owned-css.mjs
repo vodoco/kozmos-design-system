@@ -78,6 +78,14 @@ const MARKERS = {
   // by it.
   "kozmos-settings-row-state":
     "SettingsRow's mark on its state Tag, drawn by .kozmos-tag's rules; SettingsRow.test.tsx and the settings-row interaction find the state by it",
+  // AISearchButton's and CategoryTile's (React's and Vue's, from
+  // recipes/ai-search-button.ts and recipes/category-tile.ts): marks on
+  // buttons drawn by utilities, the assistant's ring by
+  // .kozmos-ai-search-ring.
+  "kozmos-ai-search":
+    "AISearchButton's mark on its button, drawn by utilities, its ring by .kozmos-ai-search-ring; check-search-sheet.mjs and check-owned-css.mjs find it by it",
+  "kozmos-category-tile":
+    "CategoryTile's mark on its button, drawn by utilities; check-search-sheet.mjs and check-adaptive-edge-cases.mjs find it by it",
 };
 
 /**

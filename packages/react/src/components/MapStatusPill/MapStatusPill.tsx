@@ -3,6 +3,14 @@ import { AlertTriangle, Check, InfoCircle, TurnBack } from "@kozmos-ds/icons";
 import { cn } from "../../utils";
 import { SpinnerArc } from "../Spinner/SpinnerArc";
 import { DensityScope } from "../../theme/DensityScope";
+import {
+  MAP_STATUS_PILL_CLASS,
+  MAP_STATUS_PILL_MARK_CLASS,
+  MAP_STATUS_PILL_MAX_CHARACTERS as MAX_CHARACTERS,
+  MAP_STATUS_PILL_WORDS_CLASS,
+  mapStatusPillLive,
+  mapStatusPillTooLong,
+} from "../../recipes/map-status-pill";
 
 export interface MapStatusPillProps extends React.HTMLAttributes<HTMLDivElement> {
   /**
@@ -48,8 +56,6 @@ export interface MapStatusPillProps extends React.HTMLAttributes<HTMLDivElement>
   live?: "off" | "polite" | "assertive";
 }
 
-const ROLE = { polite: "status", assertive: "alert" } as const;
-
 /**
  * The most a pill should say, in characters of its English source (GAP-338,
  * 1 Dec 2026): three lines of the pill's 12/15 text in the 216pt between a
@@ -57,7 +63,7 @@ const ROLE = { polite: "status", assertive: "alert" } as const;
  * Past it the pill still draws, clamped to three lines with "…", and the full
  * words are still announced; in development it warns once.
  */
-export const MAP_STATUS_PILL_MAX_CHARACTERS = 60;
+export const MAP_STATUS_PILL_MAX_CHARACTERS = MAX_CHARACTERS;
 
 let warnedLongStatus = false;
 
@@ -110,41 +116,25 @@ const MapStatusPill = React.forwardRef<HTMLDivElement, MapStatusPillProps>(
       )
         return;
       warnedLongStatus = true;
-      console.warn(
-        `Kozmos MapStatusPill: ${length} characters is more than the ${MAP_STATUS_PILL_MAX_CHARACTERS} a status should say; it is cut to three lines on screen.`,
-      );
+      console.warn(mapStatusPillTooLong(length));
     }, [length]);
     return (
       // The SDK's touch geometry under any density (decision 89).
       <DensityScope density="touch" asChild>
         <div
           ref={ref}
-          // `kozmos-reset`, as the Button recipe carries it: without it the
-          // scoped compiler defaults, nearer by scope, reset the elevation the
-          // owned surface rule sets, and the pill cast no shadow.
-          className={cn(
-            says && "kozmos-reset kozmos-map-status-pill",
-            className,
-          )}
+          className={cn(says && MAP_STATUS_PILL_CLASS, className)}
           data-tone={tone}
-          role={live === "off" ? undefined : ROLE[live]}
-          // Said as well as implied by the role: an open Select or Menu
-          // hides every box not marked aria-live (GAP-193).
-          aria-live={live === "off" ? undefined : live}
+          {...mapStatusPillLive(live)}
           {...props}
         >
           {says && mark != null && mark !== false && (
-            <span
-              aria-hidden="true"
-              className="kozmos-reset kozmos-map-status-pill-mark"
-            >
+            <span aria-hidden="true" className={MAP_STATUS_PILL_MARK_CLASS}>
               {mark}
             </span>
           )}
           {says && (
-            <span className="kozmos-reset kozmos-map-status-pill-words">
-              {children}
-            </span>
+            <span className={MAP_STATUS_PILL_WORDS_CLASS}>{children}</span>
           )}
         </div>
       </DensityScope>

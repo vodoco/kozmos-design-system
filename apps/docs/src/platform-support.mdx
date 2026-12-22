@@ -98,17 +98,20 @@ date parts: `KozmosCalendar`, `KozmosDatePicker`, `KozmosDateRangePicker` and
 `KozmosDynamicIsland` is native too, moving as React's does.
 So are the SDK's first map parts: `KozmosMapView`, `KozmosLocationPin`,
 `KozmosUserLocationMarker`, `KozmosNavigationAnnouncer` and `KozmosMapAttribution`
-(the map renderer stays the product's: Vue's parts draw no map).
+(the map renderer stays the product's: Vue's parts draw no map), and the map's controls
+and overlays: `KozmosMapControlButton`, `KozmosMapControlsGroup`, `KozmosMapOverlay`,
+`KozmosMapStatusPill`, `KozmosFloorSelector`, `KozmosLanguageSwitcher` and `KozmosPOICard`.
 So are its results and a place's photos: `KozmosPOIResultCard`, `KozmosPOIResultGroup`,
 `KozmosPOIResultList` and `KozmosPOIMediaGallery`.
+So are its search and categories: `KozmosSearchBar`, `KozmosAISearchButton`, `KozmosCategoryTile`,
+`KozmosCategoryField`, `KozmosBrowseCategoriesPanel` and `KozmosSaveLocationCard`.
 The parts not yet ported are in `@kozmos-ds/vue/react-bridge`, whose adapters mount
 the React parts inside Vue wrappers: they need React and React DOM as well as Vue,
 and do not render on the server.
 
 A bridged part in no other bridged part's slot is a React root. One in another's slot
 is drawn in that part's React tree, so a part drawn in another's slot (a
-`KozmosMapControlsGroup` or a `KozmosLocationPin` in a `KozmosMapOverlay`) works as it
-does in React. These Vue providers reach every bridged part
+`KozmosWayfindingInputRow` in a `KozmosWayfindingCard`) works as it does in React. These Vue providers reach every bridged part
 inside them (GAP-230, decision 172):
 
 - `KozmosThemeProvider`: its theme, direction, density and tokens, as React's
@@ -128,8 +131,9 @@ draws its own button. Write props in either case:
 `default-value` reaches React as `defaultValue` (GAP-238); `aria-*` and `data-*`
 pass as written.
 
-Vue snippets are internal reference examples, not instructions to install a
-released native Vue library. Not every exported part has a Vue story yet; the
+Vue is published as prereleases only, on npm's `next` tag
+(`npm install @kozmos-ds/vue@next vue`), so a Vue snippet may use a part that is not in the last
+one yet. Not every exported part has a Vue story yet; the
 stories are test coverage, not the total number of exported parts.
 
 Vue's own Storybook, with every Vue story (ported parts and bridged ones), is published

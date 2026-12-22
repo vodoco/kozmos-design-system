@@ -61,7 +61,7 @@ It forwards its ref to `HTMLDivElement`. Its props are `CategoryFieldProps`, whi
 
 - `clearLabel`: `string`, optional, default `"Clear category"`.
 - `onClear`: `() => void`, optional.
-- `countLabel`: `(count: number) => string`, optional, default `` (n) => `${n} places` ``.
+- `countLabel`: `(count: number) => string`, optional, default `defaultCategoryFieldCountLabel`.
 - `trailing`: `React.ReactNode`, optional.
 
   What sits at the end of the search row — the assistant's button, in the

@@ -60,7 +60,7 @@ import {
  * Dialog, Select, Menu, Drawer, Popover, BottomSheet, Tooltip and the
  * providers take no DOM event, so their listeners are the box's; a part
  * whose props carry React's DOM attributes takes every DOM event they
- * declare, and its own callbacks (SearchBar's `onChange(text)`). A part
+ * declare, and its own callbacks (React's SearchBar's `onChange(text)`). A part
  * `createVueWrapper` has no description of takes every React DOM event and
  * every other name, as React's props contract has it, but those its
  * `notTaken` names. `focusin`, `focusout` and the events only React 19 knows
@@ -87,7 +87,7 @@ import {
  * other attributes go to React as they are, `class` as `className`, `style`
  * as one object, and a boolean prop's as below.
  *
- * Booleans. Vue gives a bare attribute (`<KozmosMapControlButton disabled>`)
+ * Booleans. Vue gives a bare attribute (`<KozmosRouteOptionCard disabled>`)
  * as "", which React reads as false, so the part was not disabled. A part's
  * boolean prop is read by its kind, from React's types:
  * - a flag (`disabled: boolean`) as Vue reads a declared Boolean prop: ""
@@ -111,7 +111,8 @@ import {
  * small letters; the bridge's own extension) and `read-only`. React's own
  * wins when two are given; of two others, the last. A model whose React
  * prop is a boolean is read the same way, by the model's name: bare
- * `<KozmosMapControlsGroup step-free>` is `true`. Which props are booleans, and
+ * `<MyControls step-free>`, an app's wrapper of MapControlsGroup with a
+ * `stepFree` model, is `true`. Which props are booleans, and
  * of which kind, is read from React's types, as listeners' props are:
  * part-takes.ts, which Booleans.spec.ts holds to them. A prop that takes any
  * ReactNode is a slot, not a boolean. A part `createVueWrapper` has no
@@ -856,7 +857,7 @@ export type ModelBinding<P = Record<string, unknown>> = string extends keyof P
          * controlled (`""`, `[]`, `false`). A function is given React's
          * props, for a part whose nothing depends on them (Listbox's
          * `multiple`). `undefined` only for a part with no value of its own
-         * (FloorSelector), which shows nothing with it.
+         * (FloorSelector, while it was bridged), which shows nothing with it.
          */
         empty: Empty<P>;
       };
