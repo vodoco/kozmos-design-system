@@ -961,7 +961,8 @@
      map, is its status, which takes no press. The credits can, over a sheet
      with nothing beside them, and their links come first. The sheet lets
      what it holds past its edge for it: its content is a scroller with an
-     edge of its own, and starts below the corners' curve. */
+     edge of its own, square, that starts 16 down corners of radius 20, so
+     what can show past their curve is under half a pixel wide. */
   @media (pointer: coarse) {
     .kozmos-map-sheet[data-detent]:has(> .kozmos-map-sheet-handle) {
       overflow: visible;
