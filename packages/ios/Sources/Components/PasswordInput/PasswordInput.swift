@@ -198,7 +198,7 @@ public struct KozmosPasswordInput: View {
         case .success:
             return KozmosColors.semanticsEmotionSuccessText
         case .default:
-            return KozmosColors.primitivesColorsForeground100
+            return KozmosInk.default
         }
     }
 
@@ -220,7 +220,7 @@ public struct KozmosPasswordInput: View {
     /// The typed value: plain, as at rest, in every status (decision 255);
     /// the label and the message carry the status.
     var textColor: Color {
-        disabled ? KozmosColors.primitivesColorsForeground500 : KozmosColors.primitivesColorsForeground0
+        disabled ? KozmosColors.primitivesColorsForeground500 : KozmosInk.default
     }
 
     /// The show and hide toggle: foreground 400 in every status, an action

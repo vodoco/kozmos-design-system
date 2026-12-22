@@ -39,7 +39,7 @@ public struct KozmosStepper: View {
                         } else {
                             Text("\(index + 1)")
                                 .font(KozmosTypography.caption)
-                                .foregroundColor(index == currentStep ? KozmosColors.primitivesColorsForeground0 : KozmosColors.primitivesColorsForeground400)
+                                .foregroundColor(index == currentStep ? KozmosInk.default : KozmosColors.primitivesColorsForeground400)
                         }
                     }
                     
@@ -50,7 +50,7 @@ public struct KozmosStepper: View {
                     Text(steps[index])
                         .font(KozmosTypography.caption)
                         .fontWeight(index == currentStep ? .medium : .regular)
-                        .foregroundColor(index == currentStep ? KozmosColors.primitivesColorsForeground0 : KozmosColors.primitivesColorsForeground400)
+                        .foregroundColor(index == currentStep ? KozmosInk.default : KozmosColors.primitivesColorsForeground400)
                 }
                 // One element a step, its number and name together, and the
                 // current step selected, as React's is `aria-current="step"`:

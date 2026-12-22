@@ -25,7 +25,7 @@ struct KozmosDestinationImage: View {
             }
         }
         .frame(width: 48, height: 48)
-        .foregroundColor(KozmosColors.primitivesColorsForeground100)
+        .foregroundColor(KozmosInk.default)
         .background(KozmosColors.primitivesColorsBackground100)
         .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
         .accessibilityHidden(true)

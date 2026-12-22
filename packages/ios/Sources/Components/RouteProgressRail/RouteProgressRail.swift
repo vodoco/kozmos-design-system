@@ -232,7 +232,7 @@ public struct KozmosRouteProgressRail: View {
                         .overlay(Circle().stroke(KozmosColors.primitivesColorsBackground400, lineWidth: 1))
                         .frame(width: 24, height: 24)
                         .overlay(KozmosDirectionGlyph(type: point.type, size: 14)
-                            .foregroundColor(KozmosColors.primitivesColorsForeground100))
+                            .foregroundColor(KozmosInk.default))
                         .offset(x: 15 + max(width - 54, 0) * point.position)
                 }
                 if progress != nil { Circle()

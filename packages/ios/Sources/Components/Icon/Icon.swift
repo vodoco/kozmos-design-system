@@ -26,7 +26,7 @@ public enum KozmosIconColor {
 
     var swiftUIColor: Color {
         switch self {
-        case .default: return KozmosColors.primitivesColorsForeground100
+        case .default: return KozmosInk.default
         case .muted: return KozmosColors.primitivesColorsForeground400
         // A theme-coloured icon on a surface: theme 600 (decision 59).
         case .primary: return KozmosColors.primitivesColorsTheme600
@@ -39,7 +39,8 @@ public enum KozmosIconColor {
 
 /// The colour a `KozmosIcon` at `.default` takes inside a part that sets it:
 /// the map status pill's mark takes its tone's, as a Compose icon takes
-/// `LocalContentColor`. Unset, `.default` is foreground/100.
+/// `LocalContentColor`. Unset, `.default` is the default ink, foreground/0
+/// (decision 284).
 struct KozmosIconHostInkKey: EnvironmentKey {
     static let defaultValue: Color? = nil
 }

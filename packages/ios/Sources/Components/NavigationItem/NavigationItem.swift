@@ -377,7 +377,7 @@ public struct KozmosNavigationItem: View {
         if isSelected {
             return KozmosColors.primitivesColorsTheme600
         }
-        return KozmosColors.primitivesColorsForeground100
+        return KozmosInk.default
     }
 
     private var focusRingColor: Color {

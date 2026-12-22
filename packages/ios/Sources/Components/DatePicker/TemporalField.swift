@@ -149,7 +149,7 @@ struct KozmosTemporalFieldBox: View {
                 KozmosReadOnlyValue(
                     text: value,
                     placeholder: "",
-                    textColor: KozmosColors.primitivesColorsForeground0,
+                    textColor: KozmosInk.default,
                     placeholderColor: KozmosColors.primitivesColorsForeground400,
                     alignment: .leading,
                     accessibilityName: name,
@@ -329,10 +329,10 @@ enum KozmosTemporalFormat {
 
 /// The field's colours by its status, as the other Kozmos fields colour them.
 enum KozmosTemporalFieldColors {
-    /// The status's text role, or foreground 100 at rest, disabled or not,
-    /// as React's label: only the field dims.
+    /// The status's text role, or the default ink at rest (decision 284),
+    /// disabled or not, as React's label: only the field dims.
     static func label(status: KozmosInputStatus, disabled: Bool) -> Color {
-        words(status) ?? KozmosColors.primitivesColorsForeground100
+        words(status) ?? KozmosInk.default
     }
 
     /// The status's text role, or the muted colour at rest, as
@@ -346,7 +346,7 @@ enum KozmosTemporalFieldColors {
     /// the disabled text's.
     static func words(mixed: Bool, disabled: Bool) -> Color {
         if disabled { return KozmosColors.primitivesColorsForeground500 }
-        return mixed ? KozmosColors.primitivesColorsForeground400 : KozmosColors.primitivesColorsForeground0
+        return mixed ? KozmosColors.primitivesColorsForeground400 : KozmosInk.default
     }
 
     /// The status's edge, else theme/600 while the panel is open, as a

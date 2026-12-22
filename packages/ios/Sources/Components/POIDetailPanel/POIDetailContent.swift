@@ -73,7 +73,7 @@ struct POIDetailTags: View {
                     Text(item.label).fixedSize(horizontal: false, vertical: true)
                 }
                 .font(KozmosTypography.footnote)
-                .foregroundColor(KozmosColors.primitivesColorsForeground100)
+                .foregroundColor(KozmosInk.default)
                 // A chip that starts with its 16 icon sits it concentric
                 // with the round end, as far from the end as from the top
                 // and bottom, the vertical padding (GAP-341, decision 238).
@@ -159,7 +159,7 @@ struct POIDetailSummary: View {
     @ViewBuilder private func value(_ item: KozmosPOIDetailSummary) -> some View {
         if let price = item.priceLevel, (1...4).contains(price) {
             (Text(String(repeating: "$", count: price))
-                .foregroundColor(KozmosColors.primitivesColorsForeground100)
+                .foregroundColor(KozmosInk.default)
              + Text(String(repeating: "$", count: 4 - price))
                 .foregroundColor(kozmosMutedForeground(on: surfaceStyle)))
                 .font(KozmosTypography.body.weight(.semibold))
@@ -181,7 +181,7 @@ struct POIDetailSummary: View {
         case .warning: return KozmosColors.semanticsEmotionAlertText
         case .danger: return KozmosColors.semanticsEmotionDangerText
         case .brand: return KozmosColors.primitivesColorsTheme600
-        default: return KozmosColors.primitivesColorsForeground100
+        default: return KozmosInk.default
         }
     }
 }
@@ -266,7 +266,7 @@ struct POIDetailExtendedContent: View {
                     .font(KozmosTypography.footnote).padding(.top, 8)
                 } label: {
                     Text(hours.summary).font(KozmosTypography.footnote)
-                        .foregroundColor(KozmosColors.primitivesColorsForeground100)
+                        .foregroundColor(KozmosInk.default)
                         .frame(minHeight: 20)
                 }
                 .padding(12)

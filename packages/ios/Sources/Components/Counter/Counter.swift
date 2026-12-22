@@ -108,7 +108,7 @@ public struct KozmosCounter: View {
         case .destructive:
             return KozmosColors.primitivesColorsForeground1000
         case .inverse:
-            return KozmosColors.primitivesColorsForeground100
+            return KozmosInk.default
         }
     }
 }

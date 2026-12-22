@@ -185,7 +185,7 @@ public struct KozmosRouteSummary<TransportModeIcon: View>: View {
                         if let arrivalText, !arrivalText.isEmpty { Text(arrivalText).font(KozmosTypography.subheadline) }
                     }
                 }
-                .foregroundColor(KozmosColors.primitivesColorsForeground100)
+                .foregroundColor(KozmosInk.default)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityElement(children: .combine)
             }
@@ -203,7 +203,7 @@ public struct KozmosRouteSummary<TransportModeIcon: View>: View {
     private func title(_ destination: String) -> some View {
         Text(destination)
             .font(KozmosTypography.title3.weight(.semibold))
-            .foregroundColor(KozmosColors.primitivesColorsForeground100)
+            .foregroundColor(KozmosInk.default)
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityAddTraits(.isHeader)
@@ -212,10 +212,10 @@ public struct KozmosRouteSummary<TransportModeIcon: View>: View {
     @ViewBuilder private var navigationMetrics: some View {
         if let durationText, !durationText.isEmpty {
             Text(durationText).font(KozmosTypography.subheadline.weight(.semibold))
-                .foregroundColor(KozmosColors.primitivesColorsForeground100)
+                .foregroundColor(KozmosInk.default)
         }
         if let distanceText, !distanceText.isEmpty {
-            Text(distanceText).font(KozmosTypography.subheadline).foregroundColor(KozmosColors.primitivesColorsForeground100)
+            Text(distanceText).font(KozmosTypography.subheadline).foregroundColor(KozmosInk.default)
         }
     }
 
@@ -237,7 +237,7 @@ public struct KozmosRouteSummary<TransportModeIcon: View>: View {
                 VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing25) {
                     Text(etaText)
                         .font(.title3.weight(.bold))
-                        .foregroundColor(KozmosColors.primitivesColorsForeground100)
+                        .foregroundColor(KozmosInk.default)
 
                     // Muted, and on glass the foreground colour (decision
                     // 48): the card's surface says which.

@@ -138,7 +138,7 @@ final class KozmosIconTests: XCTestCase {
             let artwork = try XCTUnwrap(KozmosNavigationGlyphPaths.path(glyph.kind), "no artwork for \(glyph.kind)")
             let expected = try DrawnPixels.draw(
                 ExpressArtwork(path: artwork).fill()
-                    .foregroundColor(KozmosColors.primitivesColorsForeground100).frame(width: size, height: size), scale: 3)
+                    .foregroundColor(KozmosInk.default).frame(width: size, height: size), scale: 3)
             let drawn = try DrawnPixels.draw(KozmosIcon(name, size: .xl), scale: 3)
             XCTAssertNotEqual(drawn.largestDifference(from: standIn), 0, "\(name) draws the stand-in")
             XCTAssertEqual(drawn.largestDifference(from: expected), 0, "\(name) is not the \(glyph.kind) artwork, filled")

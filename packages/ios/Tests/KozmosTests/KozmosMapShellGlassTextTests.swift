@@ -356,7 +356,7 @@ final class KozmosMapShellGlassTextTests: XCTestCase {
                 KozmosColors.primitivesColorsForeground400.environment(\.colorScheme, scheme),
                 "decision-48-body-muted-swatch-\(scheme)").color(at: centre)
             let ink = try await render(
-                KozmosColors.primitivesColorsForeground100.environment(\.colorScheme, scheme),
+                KozmosInk.default.environment(\.colorScheme, scheme),
                 "decision-48-body-ink-swatch-\(scheme)").color(at: centre)
             for (surface, presentation, place) in [
                 (KozmosSurfaceStyle.solid, KozmosPOIDetailPanel.Presentation.sheet, "on a solid sheet"),

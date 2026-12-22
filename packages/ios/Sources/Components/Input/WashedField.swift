@@ -29,7 +29,7 @@ struct KozmosWashedField: View {
         }
         .textFieldStyle(.plain)
         .font(KozmosTypography.subheadline)
-        .foregroundColor(KozmosColors.primitivesColorsForeground0)
+        .foregroundColor(KozmosInk.default)
         .tint(KozmosColors.primitivesColorsTheme600)
         .focused($focused)
         .accessibilityLabel(label ?? placeholder)

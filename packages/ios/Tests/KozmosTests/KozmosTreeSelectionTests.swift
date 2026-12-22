@@ -175,8 +175,8 @@ final class KozmosTreeDrawingTests: XCTestCase {
         }
     }
 
-    /// The name's ink: foreground 100, darker than the meta's and the icon's
-    /// foreground 400.
+    /// The name's ink: the default ink, foreground/0, darker than the meta's
+    /// and the icon's foreground 400.
     private func nameWidth(_ placement: KozmosTreeMetaPlacement?, _ name: String) async throws -> CGFloat {
         let size = CGSize(width: 260, height: 80)
         let row = KozmosTreeDividedRow(

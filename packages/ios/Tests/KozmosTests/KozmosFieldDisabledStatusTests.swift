@@ -156,7 +156,8 @@ final class KozmosFieldDisabledStatusTests: XCTestCase {
 
     /// The label alone, then the message alone, each in the status's text
     /// role while disabled; at rest the label is the field's words,
-    /// foreground 100, as React's `text-foreground` label is, disabled or not.
+    /// the default ink, foreground/0, as React's `text-foreground` label is,
+    /// disabled or not (decision 284).
     @MainActor func testADisabledPartKeepsItsStatusInItsLabelAndItsMessage() throws {
         var wrong: [String] = []
         for scheme in [ColorScheme.light, .dark] {
@@ -169,9 +170,9 @@ final class KozmosFieldDisabledStatusTests: XCTestCase {
                                             in: scheme, tolerance: 12)
                     if message <= 10 { wrong.append("\(part.name), \(status.name), \(theme): \(message) pixels of the text role in its message") }
                 }
-                let atRest = try count(draw(part.draw(.default, "Floor", nil), in: scheme), KozmosColors.primitivesColorsForeground100,
+                let atRest = try count(draw(part.draw(.default, "Floor", nil), in: scheme), KozmosInk.default,
                                        in: scheme, tolerance: 12)
-                if atRest <= 10 { wrong.append("\(part.name), at rest, \(theme): \(atRest) pixels of foreground 100 in its label") }
+                if atRest <= 10 { wrong.append("\(part.name), at rest, \(theme): \(atRest) pixels of the default ink in its label") }
             }
         }
         XCTAssertEqual(wrong, [], "disabled parts whose label or message is not their status's")

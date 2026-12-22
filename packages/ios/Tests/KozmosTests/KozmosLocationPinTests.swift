@@ -221,7 +221,7 @@ final class KozmosLocationPinTests: XCTestCase {
         let place: (KozmosLocationPin) throws -> DrawnPixels = { pin in
             try self.draw(ZStack { pin.position(point) }.frame(width: frame.width, height: frame.height), in: .light)
         }
-        // The label is foreground/100, near black; nothing in a light result is.
+        // The label is the default ink, black; nothing in a light result is.
         let isLabel: (UInt8, UInt8, UInt8, UInt8) -> Bool = { r, g, b, a in a > 200 && r < 90 && g < 90 && b < 90 }
         let bare = try place(KozmosLocationPin(number: 3))
         let marker = try XCTUnwrap(bare.boundingBox(where: Self.opaque), "nothing drawn")

@@ -237,7 +237,7 @@ public struct KozmosIconButton: View {
         case .secondary: return KozmosColors.componentsPrimaryButtonsNeutralButtonForegroundContentIdle
         // Decision 59: the secondary tier's words, as React and Compose draw them.
         case .outline, .ghost, .link: return KozmosColors.componentsSecondaryButtonsThemedButtonForegroundContentIdle
-        case .glass: return KozmosColors.primitivesColorsForeground100
+        case .glass: return KozmosInk.default
         }
     }
 

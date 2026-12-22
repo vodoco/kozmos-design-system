@@ -275,7 +275,7 @@ public struct KozmosPOIDetailPanel: View {
         // presentation, and on the card's own in the others: its summaries,
         // sections and gallery draw their muted text for it (decision 48).
         .environment(\.kozmosSurfaceStyle, textSurface)
-        .foregroundColor(KozmosColors.primitivesColorsForeground100)
+        .foregroundColor(KozmosInk.default)
         // In a sheet the panel paints no surface of its own: it sits on the
         // sheet's, as the browse panel does, with no border and no card.
         .background(presentation == .sheet ? Color.clear : KozmosColors.primitivesColorsBackground0)
@@ -401,7 +401,7 @@ public struct KozmosPOIDetailPanel: View {
     /// An action's message's colour: an error is the danger text role, as
     /// React's is; it was raw danger 600, 4.09:1 on the inset.
     static func messageColor(_ tone: KozmosPOIActionState.MessageTone) -> Color {
-        tone == .error ? KozmosColors.semanticsEmotionDangerText : KozmosColors.primitivesColorsForeground100
+        tone == .error ? KozmosColors.semanticsEmotionDangerText : KozmosInk.default
     }
 
     @ViewBuilder private var availability: some View {

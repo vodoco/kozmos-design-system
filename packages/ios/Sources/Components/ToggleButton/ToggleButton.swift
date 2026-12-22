@@ -106,8 +106,14 @@ public struct KozmosToggleButton: View {
                     }
                 }
             )
+            // Off, the default ink (decision 284). On in the outline variant,
+            // foreground/100 on background/200, where React draws the theme
+            // fill under its ink in both variants (GAP-528).
             .foregroundColor(
-                isOn ? (variant == .outline ? KozmosColors.primitivesColorsForeground100 : KozmosColors.componentsPrimaryButtonsThemedButtonForegroundContentIdle) : KozmosColors.primitivesColorsForeground100
+                isOn
+                    ? (variant == .outline ? KozmosColors.primitivesColorsForeground100
+                        : KozmosColors.componentsPrimaryButtonsThemedButtonForegroundContentIdle)
+                    : KozmosInk.default
             )
             .overlay(
                 RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
@@ -132,7 +138,7 @@ public struct KozmosToggleButton: View {
             trackEvent(KozmosAnalyticsEvent(eventName: "toggle_pressed", component: "ToggleButton", properties: ["pressed": true]))
         }) {
             HStack(spacing: KozmosDimensions.primitivesLayoutSpacing100) {
-                KozmosMixedDash(color: KozmosColors.primitivesColorsForeground0)
+                KozmosMixedDash(color: KozmosInk.default)
                 if let iconName = iconName {
                     Image(systemName: iconName)
                 }
@@ -142,7 +148,7 @@ public struct KozmosToggleButton: View {
             .padding(.horizontal, size == .sm ? KozmosDimensions.primitivesLayoutSpacing150 : (size == .lg ? KozmosDimensions.primitivesLayoutSpacing400 : KozmosDimensions.primitivesLayoutSpacing200))
             .padding(.vertical, size == .sm ? KozmosDimensions.primitivesLayoutSpacing100 : (size == .lg ? KozmosDimensions.primitivesLayoutSpacing200 : KozmosDimensions.primitivesLayoutSpacing150))
             .background(KozmosColors.primitivesColorsBackground100)
-            .foregroundColor(KozmosColors.primitivesColorsForeground0)
+            .foregroundColor(KozmosInk.default)
             .overlay(
                 RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
                     .strokeBorder(

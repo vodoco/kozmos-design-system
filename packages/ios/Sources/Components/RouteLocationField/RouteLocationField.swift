@@ -128,6 +128,6 @@ public struct KozmosRouteLocationField: View {
                 if !query.isEmpty { KozmosButton(clearLabel, variant: .outline, isDisabled: disabled, fillsWidth: true, action: onClear) }
                 if let onCancelEdit { KozmosButton(cancelEditLabel, variant: .ghost, isDisabled: disabled, action: onCancelEdit) }
             }
-        }.foregroundColor(KozmosColors.primitivesColorsForeground100).frame(maxWidth: .infinity, alignment: .leading)
+        }.foregroundColor(KozmosInk.default).frame(maxWidth: .infinity, alignment: .leading)
     }
 }

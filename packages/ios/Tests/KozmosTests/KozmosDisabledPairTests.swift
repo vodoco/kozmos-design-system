@@ -285,7 +285,7 @@ final class KozmosDisabledPairTests: XCTestCase {
                                         inkInset: 12, patch: { CGRect(x: $0.midX - 5, y: $0.minY + 4, width: 10, height: 6) },
                                         AnyView(KozmosIconButton(iconName: "plus", variant: .default, isLoading: true, action: {})))
         problems += try loadingProblems("a loading map control", ground: KozmosColors.primitivesColorsBackground0,
-                                        ink: KozmosColors.primitivesColorsForeground100, patch: inset,
+                                        ink: KozmosInk.default, patch: inset,
                                         AnyView(KozmosMapControlButton(label: "Follow", systemImage: "location", isLoading: true, action: {})))
         problems += try loadingProblems("a loading filled map control that is on",
                                         ground: KozmosColors.componentsPrimaryButtonsThemedButtonBackgroundIdle,

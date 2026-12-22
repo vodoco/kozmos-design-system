@@ -77,7 +77,7 @@ final class KozmosPOIDetailTagIconTests: XCTestCase {
         let textOnly = try draw(KozmosPOIDetailTag(id: tag.id, label: tag.label), scheme, direction)
         if alike(drawn, textOnly) { return "no icon" }
         let frame = iconFrame(of: drawn, direction)
-        let ink = try DrawnPixels.resolved(KozmosColors.primitivesColorsForeground100, in: scheme)
+        let ink = try DrawnPixels.resolved(KozmosInk.default, in: scheme)
         if drawn.count(in: frame, where: DrawnPixels.matches(ink, tolerance: 12)) == 0 {
             return "no pixel in the label's colour"
         }

@@ -38,7 +38,7 @@ public struct KozmosRouteSetupPanel<Content: View>: View {
                 if ready && !pending { onContinue() }
             }
         }
-        .foregroundColor(KozmosColors.primitivesColorsForeground100)
+        .foregroundColor(KozmosInk.default)
         .frame(maxWidth: .infinity, alignment: .leading)
         .modifier(KozmosRoutePanelSurface(presentation: presentation, surface: surface))
     }

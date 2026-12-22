@@ -118,7 +118,7 @@ public struct KozmosRoutePreviewPanel<StatusContent: View, AlertContent: View>: 
 
                 Text(destinationName)
                     .font(.title3.weight(.semibold))
-                    .foregroundColor(KozmosColors.primitivesColorsForeground100)
+                    .foregroundColor(KozmosInk.default)
                     .lineLimit(1)
             }
             .frame(maxWidth: .infinity, alignment: .leading)

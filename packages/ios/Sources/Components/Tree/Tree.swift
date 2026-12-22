@@ -846,7 +846,7 @@ struct KozmosTreeCount: View {
             .font(KozmosTypography.caption.weight(.medium))
             .monospacedDigit()
             .lineLimit(1)
-            .foregroundColor(KozmosColors.primitivesColorsForeground100)
+            .foregroundColor(KozmosInk.default)
             .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing75)
             .frame(minWidth: 20, minHeight: 20)
             .background(Capsule().fill(KozmosColors.primitivesColorsBackground100))
@@ -997,7 +997,7 @@ struct KozmosTreeDividedRow: View {
     private var text: some View {
         let name = HStack(spacing: KozmosDimensions.primitivesLayoutSpacing75) {
             Text(node.value)
-                .foregroundColor(KozmosColors.primitivesColorsForeground100)
+                .foregroundColor(KozmosInk.default)
                 .lineLimit(node.meta != nil && metaPlacement == .inline ? 1 : nil)
             if node.count != nil { KozmosTreeCount(node: node) }
         }

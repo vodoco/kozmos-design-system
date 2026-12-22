@@ -66,7 +66,7 @@ extension KozmosTooltipTone {
     /// The words.
     var words: Color {
         switch self {
-        case .default: return KozmosColors.primitivesColorsForeground0
+        case .default: return KozmosInk.default
         case .inverse: return KozmosColors.semanticsInverseOnsurface
         }
     }

@@ -10,8 +10,8 @@ import XCTest
 /// `.danger` destructive (the danger text role) and `.onEmphasis` white.
 ///
 /// Each tone is KozmosText's colour for it, React's colour for muted,
-/// primary, destructive and white; `.default` is foreground/100, where
-/// React's default Text is foreground/0 (GAP-520, older than this ruling).
+/// primary, destructive and white; `.default` is the default ink,
+/// foreground/0, as React's default Text (decision 284, GAP-520).
 ///
 /// Each heading is drawn over a mid grey that none of the five is, and found
 /// by its absence: drawn again with its words as spaces, so the pixels that

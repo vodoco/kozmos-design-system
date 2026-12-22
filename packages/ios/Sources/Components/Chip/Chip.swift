@@ -271,7 +271,7 @@ public struct KozmosChip<Icon: View>: View {
 
         switch variant {
         case .neutral:
-            return KozmosColors.primitivesColorsForeground100
+            return KozmosInk.default
         case .brand:
             return KozmosColors.componentsSecondaryButtonsThemedButtonForegroundContentIdle
         case .destructive:

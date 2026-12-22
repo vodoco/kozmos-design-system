@@ -166,7 +166,7 @@ public struct KozmosAIInputBar<Trailing: View>: View {
         )
         .textFieldStyle(.plain)
         .font(KozmosTypography.subheadline)
-        .foregroundColor(disabled ? KozmosColors.primitivesColorsForeground400 : KozmosColors.primitivesColorsForeground0)
+        .foregroundColor(disabled ? KozmosColors.primitivesColorsForeground400 : KozmosInk.default)
         .tint(KozmosColors.primitivesColorsTheme600)
         .disabled(disabled)
         .submitLabel(.send)
@@ -356,7 +356,7 @@ struct KozmosAIInputBarRules {
                         ink: KozmosColors.semanticsEmotionDangerText, edge: KozmosColors.semanticsEmotionDangerText)
         }
         return Look(mark: mark, fill: KozmosColors.primitivesColorsBackground0,
-                    ink: KozmosColors.primitivesColorsForeground0, edge: KozmosColors.semanticsBorderSubtle)
+                    ink: KozmosInk.default, edge: KozmosColors.semanticsBorderSubtle)
     }
 
     /// What a change of state says, once, or nil: the new state's words,

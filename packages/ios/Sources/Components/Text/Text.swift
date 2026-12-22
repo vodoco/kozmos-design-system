@@ -59,7 +59,7 @@ public enum KozmosTextTone: String, CaseIterable, Sendable {
 
     var color: Color {
         switch self {
-        case .default: return KozmosColors.primitivesColorsForeground100
+        case .default: return KozmosInk.default
         case .muted: return KozmosColors.primitivesColorsForeground400
         // Theme-coloured text on a surface: theme 600 (decision 59).
         case .brand: return KozmosColors.primitivesColorsTheme600
