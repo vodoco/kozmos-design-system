@@ -248,7 +248,7 @@ public struct KozmosMapControlButton<Icon: View>: View {
         if drawsDisabled { return KozmosColors.semanticsDisabledForeground }
         switch tone {
         case .ink:
-            return KozmosColors.primitivesColorsForeground100
+            return KozmosInk.default
         case .muted:
             return KozmosColors.primitivesColorsForeground400
         case .theme:

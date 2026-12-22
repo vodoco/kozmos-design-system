@@ -121,7 +121,7 @@ public struct KozmosListItem: View {
                 HStack(spacing: KozmosDimensions.primitivesLayoutSpacing100) {
                     Text(text)
                         .font(KozmosTypography.subheadline.weight(leadingRunning ? .semibold : .medium))
-                        .foregroundColor(KozmosColors.primitivesColorsForeground0)
+                        .foregroundColor(KozmosInk.default)
                         .fixedSize(horizontal: false, vertical: true)
                     if let titleAddonView { titleAddonView }
                 }

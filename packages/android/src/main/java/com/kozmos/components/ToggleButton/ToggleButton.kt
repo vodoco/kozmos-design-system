@@ -37,6 +37,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.tokens.KozmosDimensions
 
@@ -155,11 +156,11 @@ private fun KozmosToggleButtonSurface(
     }
 
     val contentColor = if (mixed) {
-        KozmosThemeTokens.primitivesColorsForeground0
+        KozmosInk.Default
     } else if (checked) {
         if (variant == KozmosToggleButtonVariant.Outline) KozmosThemeTokens.primitivesColorsForeground100 else KozmosThemeTokens.componentsPrimaryButtonsThemedButtonForegroundContentIdle
     } else {
-        KozmosThemeTokens.primitivesColorsForeground100
+        KozmosInk.Default
     }
 
     Surface(

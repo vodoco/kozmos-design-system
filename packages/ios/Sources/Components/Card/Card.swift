@@ -396,7 +396,7 @@ public struct KozmosCardTitle: View {
         Text(title)
             .font(drawnSize.font)
             .fontWeight(.semibold)
-            .foregroundColor(KozmosColors.primitivesColorsForeground100)
+            .foregroundColor(KozmosInk.default)
             .accessibilityAddTraits(.isHeader)
             .alignmentGuide(.kozmosCardTitleLine) { _ in line / 2 }
     }

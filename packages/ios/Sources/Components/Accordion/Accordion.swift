@@ -160,7 +160,7 @@ public struct KozmosAccordionTrigger: View {
         HStack {
             Text(title)
                 .font(KozmosTypography.subheadline)
-                .foregroundColor(KozmosColors.primitivesColorsForeground100)
+                .foregroundColor(KozmosInk.default)
             Spacer()
             if loading {
                 KozmosSpinner(size: .sm, color: KozmosColors.primitivesColorsForeground500)
@@ -181,7 +181,7 @@ public struct KozmosAccordionTrigger: View {
     /// with the theme, so it reads in both.
     private var ink: Color {
         if isInert { return KozmosColors.primitivesColorsForeground400 }
-        return isFilled ? KozmosColors.primitivesColorsForeground1000 : KozmosColors.primitivesColorsForeground0
+        return isFilled ? KozmosColors.primitivesColorsForeground1000 : KozmosInk.default
     }
 
     private var labelInk: Color {

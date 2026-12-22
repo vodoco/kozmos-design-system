@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import com.kozmos.components.input.KozmosInputStatus
 import com.kozmos.components.input.fieldEdge
 import com.kozmos.components.input.fieldWords
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
 
@@ -115,7 +116,7 @@ internal fun KozmosPickerField(
     } else {
         KozmosThemeTokens.primitivesColorsBackground0
     }
-    val words = if (enabled) KozmosThemeTokens.primitivesColorsForeground0 else KozmosThemeTokens.primitivesColorsForeground500
+    val words = if (enabled) KozmosInk.Default else KozmosThemeTokens.primitivesColorsForeground500
     val mark = if (enabled) KozmosThemeTokens.primitivesColorsForeground400 else KozmosThemeTokens.primitivesColorsForeground500
 
     Column(
@@ -126,9 +127,9 @@ internal fun KozmosPickerField(
             KozmosFieldLabel(
                 text = label,
                 required = required && marked,
-                // The status's text role, or foreground/100 at rest, disabled
-                // or not, as React's label (decision 255).
-                color = statusColor ?: KozmosThemeTokens.primitivesColorsForeground100,
+                // The status's text role, or the default ink at rest (decision
+                // 284), disabled or not, as React's label (decision 255).
+                color = statusColor ?: KozmosInk.Default,
                 // The field carries this name; heard here too, it is said twice.
                 modifier = Modifier.clearAndSetSemantics { }
             )

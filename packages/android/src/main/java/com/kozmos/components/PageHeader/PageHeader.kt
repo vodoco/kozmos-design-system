@@ -38,6 +38,7 @@ import com.kozmos.components.container.KozmosContainer
 import com.kozmos.components.container.KozmosContainerBlock
 import com.kozmos.components.container.KozmosContainerBlockInset
 import com.kozmos.components.container.KozmosContainerInset
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
 
@@ -151,7 +152,7 @@ fun KozmosPageHeader(
                                 Text(
                                     text = title,
                                     modifier = Modifier.weight(1f, fill = false).semantics { heading() },
-                                    color = KozmosThemeTokens.primitivesColorsForeground100,
+                                    color = KozmosInk.Default,
                                     // Exactly the line, as React's: no font padding
                                     // above a 30 on its 36.
                                     style = TextStyle(
@@ -179,7 +180,7 @@ fun KozmosPageHeader(
                                     Text(
                                         text = title,
                                         modifier = Modifier.semantics { heading() },
-                                        color = KozmosThemeTokens.primitivesColorsForeground100,
+                                        color = KozmosInk.Default,
                                         // Exactly the line, as React's: no font padding
                                         // above a 30 on its 36.
                                         style = TextStyle(

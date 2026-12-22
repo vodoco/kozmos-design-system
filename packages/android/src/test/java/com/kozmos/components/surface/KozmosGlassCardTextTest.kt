@@ -240,7 +240,7 @@ class KozmosGlassCardTextTest {
                 return drawn.argb(drawn.width / 2, drawn.height / 2)
             }
             val muted = swatch { KozmosThemeTokens.primitivesColorsForeground400 }
-            val ink = swatch { KozmosThemeTokens.primitivesColorsForeground100 }
+            val ink = swatch { KozmosInk.Default }
             val theme = if (dark) "dark" else "light"
             for (card in Card.values()) {
                 for ((line, at) in reads(card, KozmosSurfaceStyle.Solid, dark, amberFirst = false)) {

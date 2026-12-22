@@ -22,7 +22,7 @@ public struct KozmosLabel: View {
         HStack(alignment: .firstTextBaseline, spacing: 4) {
             Text(text)
                 .font(.subheadline.weight(.medium))
-                .foregroundColor(disabled ? KozmosColors.primitivesColorsForeground500 : KozmosColors.primitivesColorsForeground100)
+                .foregroundColor(disabled ? KozmosColors.primitivesColorsForeground500 : KozmosInk.default)
 
             if required {
                 Text("*")

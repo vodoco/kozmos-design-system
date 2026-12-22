@@ -69,6 +69,7 @@ import com.kozmos.components.button.KozmosButtonVariant
 import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.notice.KozmosNotice
 import com.kozmos.components.notice.KozmosNoticeTone
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.components.surface.KozmosSurfaceStyle
 import com.kozmos.components.surface.LocalKozmosSurfaceStyle
 import com.kozmos.components.themeprovider.KozmosMaterialTheme
@@ -310,7 +311,7 @@ private fun KozmosAICompanionPanelBody(
     // already leaves, and keeps the grip's clearance in a sheet.
     val headerTop = maxOf(LocalKozmosPanelClearanceTop.current, KozmosDimensions.primitivesLayoutSpacing150 - LocalKozmosPanelInsetTop.current)
     CompositionLocalProvider(
-        LocalContentColor provides KozmosThemeTokens.primitivesColorsForeground0,
+        LocalContentColor provides KozmosInk.Default,
         // Its own fill is solid, even on a glass panel: muted words are muted.
         LocalKozmosSurfaceStyle provides KozmosSurfaceStyle.Solid
     ) {

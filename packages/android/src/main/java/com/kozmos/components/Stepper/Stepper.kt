@@ -1,5 +1,6 @@
 package com.kozmos.components.stepper
 
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosDimensions
 
 import androidx.compose.foundation.background
@@ -88,7 +89,7 @@ fun KozmosStepper(
                         Text(
                             text = (index + 1).toString(),
                             style = MaterialTheme.typography.labelMedium,
-                            color = if (isCurrent) KozmosThemeTokens.primitivesColorsForeground0 else KozmosThemeTokens.primitivesColorsForeground400
+                            color = if (isCurrent) KozmosInk.Default else KozmosThemeTokens.primitivesColorsForeground400
                         )
                     }
                 }
@@ -101,7 +102,7 @@ fun KozmosStepper(
                     text = step,
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = if (isCurrent) FontWeight.Medium else FontWeight.Normal,
-                    color = if (isCurrent) KozmosThemeTokens.primitivesColorsForeground0 else KozmosThemeTokens.primitivesColorsForeground400
+                    color = if (isCurrent) KozmosInk.Default else KozmosThemeTokens.primitivesColorsForeground400
                 )
             }
             

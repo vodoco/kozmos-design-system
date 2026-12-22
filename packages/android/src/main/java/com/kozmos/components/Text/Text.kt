@@ -10,6 +10,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.components.surface.kozmosMutedForeground
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.tokens.KozmosTypography
@@ -66,7 +67,7 @@ enum class KozmosTextStyle {
  * [Danger] and white [OnEmphasis] (decision 269). KozmosHeading takes it.
  */
 enum class KozmosTextTone {
-    /** Ordinary reading text: foreground/100. */
+    /** Ordinary reading text: the default ink, [KozmosInk.Default], foreground/0 (decision 284). */
     Default,
 
     /**
@@ -90,7 +91,7 @@ enum class KozmosTextTone {
     internal val color: Color
         @Composable
         get() = when (this) {
-            Default -> KozmosThemeTokens.primitivesColorsForeground100
+            Default -> KozmosInk.Default
             Muted -> kozmosMutedForeground()
             Brand -> KozmosThemeTokens.primitivesColorsTheme600
             // The emotions' text roles, as React's `color="destructive"` is
@@ -119,6 +120,11 @@ fun KozmosText(
     Text(
         text = text,
         modifier = modifier,
+        // The default ink, foreground/0, as React's Text draws its default
+        // (`.kozmos-text-default`) and SwiftUI's `.default` tone (decision
+        // 284). It drew in the content colour around it, which outside a
+        // Surface is Compose's black, in dark too.
+        color = KozmosTextTone.Default.color,
         style = style?.textStyle ?: LocalTextStyle.current,
         fontWeight = weight
     )

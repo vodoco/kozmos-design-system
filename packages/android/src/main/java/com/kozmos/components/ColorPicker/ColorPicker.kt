@@ -56,6 +56,7 @@ import com.kozmos.components.fieldwrapper.kozmosFieldState
 import com.kozmos.components.input.fieldEdge
 import com.kozmos.components.input.fieldWords
 import com.kozmos.components.slider.KozmosSlider
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
 
@@ -112,9 +113,9 @@ fun KozmosColorPicker(
                 text = label,
                 required = required,
                 // In a status, its text role, as every field's label is
-                // (decision 255), disabled or not, as React's; foreground/100
-                // at rest.
-                color = status.fieldWords ?: KozmosThemeTokens.primitivesColorsForeground100
+                // (decision 255), disabled or not, as React's; the default ink
+                // at rest (decision 284).
+                color = status.fieldWords ?: KozmosInk.Default
             )
         }
 
@@ -149,7 +150,7 @@ fun KozmosColorPicker(
             Text(
                 text = normalizedValue,
                 style = MaterialTheme.typography.bodyMedium,
-                color = KozmosThemeTokens.primitivesColorsForeground0
+                color = KozmosInk.Default
             )
             Spacer(modifier = Modifier.weight(1f))
             androidx.compose.material3.Icon(
@@ -484,7 +485,7 @@ private fun CompactValueBox(text: String, modifier: Modifier = Modifier) {
     Text(
         text = text,
         style = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
-        color = KozmosThemeTokens.primitivesColorsForeground0,
+        color = KozmosInk.Default,
         // At least 36dp, and taller with its text: a fixed 36 cut the text
         // top and bottom from font scale 1.3.
         modifier = modifier
@@ -523,7 +524,7 @@ private fun PaletteSelector(label: String) {
             Text(
                 text = label,
                 style = MaterialTheme.typography.bodyMedium,
-                color = KozmosThemeTokens.primitivesColorsForeground0,
+                color = KozmosInk.Default,
                 maxLines = 1,
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
             )

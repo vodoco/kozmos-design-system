@@ -1,5 +1,6 @@
 package com.kozmos.components.tag
 
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosDimensions
 
 import androidx.compose.foundation.background
@@ -76,7 +77,7 @@ fun KozmosTag(
         KozmosTagVariant.Default -> KozmosThemeTokens.componentsPrimaryButtonsThemedButtonForegroundContentIdle
         KozmosTagVariant.Destructive -> KozmosThemeTokens.primitivesColorsForeground1000
         KozmosTagVariant.Secondary,
-        KozmosTagVariant.Outline -> KozmosThemeTokens.primitivesColorsForeground0
+        KozmosTagVariant.Outline -> KozmosInk.Default
     }
     val resolvedBackground = when {
         emotion == null -> backgroundColor

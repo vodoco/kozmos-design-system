@@ -302,7 +302,7 @@ public struct KozmosManoeuvreCard<Itinerary: View>: View {
                         VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing25) {
                             // Whole unless the product asks for a limit (GAP-094).
                             instructionText
-                                .foregroundColor(appearance == .theme ? KozmosColors.componentsPrimaryButtonsThemedButtonForegroundContentIdle : KozmosColors.primitivesColorsForeground100)
+                                .foregroundColor(appearance == .theme ? KozmosColors.componentsPrimaryButtonsThemedButtonForegroundContentIdle : KozmosInk.default)
                                 .lineLimit(Self.instructionLineLimit(instructionLines))
                                 .fixedSize(horizontal: false, vertical: true)
                             if let detail, !detail.isEmpty {

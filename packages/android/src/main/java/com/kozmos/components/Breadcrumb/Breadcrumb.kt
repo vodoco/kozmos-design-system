@@ -2,6 +2,7 @@ package com.kozmos.components.breadcrumb
 
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.*
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosDimensions
 
 import androidx.compose.foundation.clickable
@@ -36,7 +37,7 @@ fun KozmosBreadcrumb(
             Text(
                 text = item,
                 style = MaterialTheme.typography.bodyMedium,
-                color = if (isLast) KozmosThemeTokens.primitivesColorsForeground100 else KozmosThemeTokens.primitivesColorsForeground400,
+                color = if (isLast) KozmosInk.Default else KozmosThemeTokens.primitivesColorsForeground400,
                 modifier = Modifier
                     .clickable(enabled = !isLast) { onItemClick(index) }
                     // The page the visitor is on, as React's

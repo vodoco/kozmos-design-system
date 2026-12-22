@@ -136,7 +136,7 @@ public struct KozmosTimelineTitle: View {
     public var body: some View {
         Text(title)
             .font(KozmosTypography.headline)
-            .foregroundColor(KozmosColors.primitivesColorsForeground100)
+            .foregroundColor(KozmosInk.default)
     }
 }
 

@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.contracts.KozmosDirectionKind
 import com.kozmos.components.directionstep.icon
 import com.kozmos.components.surface.KozmosSurfaceDefaults
@@ -432,7 +433,7 @@ fun KozmosManoeuvreCard(
                         Text(
                             text = instructionText,
                             style = instructionStyle,
-                            color = guidanceForeground ?: KozmosThemeTokens.primitivesColorsForeground100,
+                            color = guidanceForeground ?: KozmosInk.Default,
                             maxLines = manoeuvreInstructionLineLimit(instructionLines) ?: Int.MAX_VALUE,
                             overflow = TextOverflow.Ellipsis
                         )

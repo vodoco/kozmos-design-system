@@ -86,7 +86,7 @@ public struct KozmosCategoryTile<Icon: View>: View {
 
                 Text(category.label)
                     .font(KozmosTypography.caption2)
-                    .foregroundColor(KozmosColors.primitivesColorsForeground100)
+                    .foregroundColor(KozmosInk.default)
                     .multilineTextAlignment(.center)
                     // A CJK name gets a third line, so a long word shows
                     // whole rather than cut (decision 78, GAP-010).

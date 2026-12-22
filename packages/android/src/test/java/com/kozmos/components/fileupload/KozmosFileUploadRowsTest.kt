@@ -286,7 +286,7 @@ class KozmosFileUploadRowsTest {
             val page = (if (dark) KozmosColorsDark.semanticsSurface0 else KozmosColors.semanticsSurface0).toArgb()
             val border = (if (dark) KozmosColorsDark.semanticsBorderSubtle else KozmosColors.semanticsBorderSubtle).toArgb()
             val theme = (if (dark) KozmosColorsDark.primitivesColorsTheme600 else KozmosColors.primitivesColorsTheme600).toArgb()
-            val words = (if (dark) KozmosColorsDark.primitivesColorsForeground100 else KozmosColors.primitivesColorsForeground100).toArgb()
+            val words = (if (dark) KozmosColorsDark.primitivesColorsForeground0 else KozmosColors.primitivesColorsForeground0).toArgb()
             val muted = (if (dark) KozmosColorsDark.primitivesColorsForeground400 else KozmosColors.primitivesColorsForeground400).toArgb()
             for (variant in KozmosFileUploadVariant.values()) {
                 val at = "$variant, $tokens"

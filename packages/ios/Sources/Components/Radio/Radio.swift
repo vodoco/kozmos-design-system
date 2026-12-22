@@ -326,11 +326,11 @@ public struct KozmosRadioGroupItem<Media: View>: View {
 
     private var iconColor: Color {
         if disabled { return KozmosColors.primitivesColorsForeground500 }
-        return isSelected ? KozmosColors.primitivesColorsTheme600 : KozmosColors.primitivesColorsForeground0
+        return isSelected ? KozmosColors.primitivesColorsTheme600 : KozmosInk.default
     }
 
     private var titleColor: Color {
-        disabled ? KozmosColors.primitivesColorsForeground500 : KozmosColors.primitivesColorsForeground0
+        disabled ? KozmosColors.primitivesColorsForeground500 : KozmosInk.default
     }
 
     /// What it says while an answer is needed: its own words, else its
@@ -364,7 +364,7 @@ public struct KozmosRadioGroupItem<Media: View>: View {
         if error { return KozmosColors.semanticsEmotionDangerText }
         // Full ink, foreground/0, as React's text-foreground label is: every
         // control's label is the same colour on every platform (11 Nov).
-        return disabled ? KozmosColors.primitivesColorsForeground500 : KozmosColors.primitivesColorsForeground0
+        return disabled ? KozmosColors.primitivesColorsForeground500 : KozmosInk.default
     }
 }
 

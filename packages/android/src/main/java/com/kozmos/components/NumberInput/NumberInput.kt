@@ -52,6 +52,7 @@ import com.kozmos.components.fieldwrapper.KozmosMixedValue
 import com.kozmos.components.input.KozmosInputStatus
 import com.kozmos.components.input.fieldEdge
 import com.kozmos.components.input.fieldWords
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
 
@@ -109,7 +110,7 @@ fun KozmosNumberInput(
     val textColor = if (!enabled) {
         KozmosThemeTokens.primitivesColorsForeground500
     } else {
-        MaterialTheme.colorScheme.onSurface
+        KozmosInk.Default
     }
     val placeholderColor = when {
         !enabled -> KozmosThemeTokens.primitivesColorsForeground500

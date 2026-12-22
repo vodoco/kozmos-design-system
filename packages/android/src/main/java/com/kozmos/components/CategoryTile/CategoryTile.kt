@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.kozmos.components.counter.KozmosCounterTone
 import com.kozmos.components.counter.KozmosCounter
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.contracts.KozmosCategoryPresentation
 import com.kozmos.providers.KozmosAnalyticsEvent
 import com.kozmos.providers.LocalKozmosAnalytics
@@ -144,9 +145,9 @@ fun KozmosCategoryTile(
                 maxLines = categoryLabelMaxLines(category.label),
                 overflow = TextOverflow.Ellipsis,
                 color = if (isEnabled) {
-                    KozmosThemeTokens.primitivesColorsForeground100
+                    KozmosInk.Default
                 } else {
-                    KozmosThemeTokens.primitivesColorsForeground100.copy(alpha = 0.5f)
+                    KozmosInk.Default.copy(alpha = 0.5f)
                 },
                 textAlign = TextAlign.Center
             )

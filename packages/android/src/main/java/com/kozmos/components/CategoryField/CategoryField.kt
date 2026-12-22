@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kozmos.components.categorytile.KozmosCategoryTint
 import com.kozmos.components.counter.KozmosInkedFill
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.components.icon.KozmosPointrIcons
@@ -102,7 +103,7 @@ fun KozmosCategoryField(
                 // tints (Olcay, 2026-09-21).
                 Text(
                     text = label,
-                    color = KozmosThemeTokens.primitivesColorsForeground0,
+                    color = KozmosInk.Default,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
@@ -149,7 +150,7 @@ fun KozmosCategoryField(
                     contentAlignment = Alignment.Center
                 ) {
                     // Pointr's x-close at 16, as the web's (decision 253).
-                    Icon(imageVector = KozmosPointrIcons.XClose, contentDescription = null, tint = KozmosThemeTokens.primitivesColorsForeground0, modifier = Modifier.size(16.dp))
+                    Icon(imageVector = KozmosPointrIcons.XClose, contentDescription = null, tint = KozmosInk.Default, modifier = Modifier.size(16.dp))
                 }
             }
         }

@@ -316,7 +316,7 @@ struct KozmosTimeRows: View {
             HStack(spacing: KozmosDimensions.primitivesLayoutSpacing100) {
                 Text(option.label)
                     .font(.subheadline.weight(.medium))
-                    .foregroundColor(KozmosColors.primitivesColorsForeground0)
+                    .foregroundColor(KozmosInk.default)
                     .lineLimit(1)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if chosen {

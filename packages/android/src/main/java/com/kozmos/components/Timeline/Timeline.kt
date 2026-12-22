@@ -1,5 +1,6 @@
 package com.kozmos.components.timeline
 
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosDimensions
 
 import androidx.compose.foundation.background
@@ -142,7 +143,7 @@ fun KozmosTimelineTitle(
         text = title,
         style = MaterialTheme.typography.titleMedium,
         fontWeight = FontWeight.Bold,
-        color = KozmosThemeTokens.primitivesColorsForeground100,
+        color = KozmosInk.Default,
         modifier = modifier
     )
 }

@@ -144,7 +144,7 @@ public struct KozmosListbox: View {
                             VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing25) {
                                 Text(option.label)
                                     .font(.subheadline.weight(.medium))
-                                    .foregroundColor(option.disabled ? KozmosColors.primitivesColorsForeground500 : KozmosColors.primitivesColorsForeground0)
+                                    .foregroundColor(option.disabled ? KozmosColors.primitivesColorsForeground500 : KozmosInk.default)
                                     .lineLimit(1)
 
                                 if let description = option.description, !description.isEmpty {

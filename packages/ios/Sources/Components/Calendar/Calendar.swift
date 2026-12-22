@@ -524,7 +524,7 @@ struct KozmosCalendarMonth: View {
         HStack(spacing: KozmosDimensions.primitivesLayoutSpacing100) {
             Text(title)
                 .font(KozmosTypography.subheadline.weight(.medium))
-                .foregroundColor(KozmosColors.primitivesColorsForeground0)
+                .foregroundColor(KozmosInk.default)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityAddTraits(.isHeader)
@@ -783,7 +783,7 @@ private struct KozmosCalendarMonthButtonLabel: View {
             .environment(
                 \.kozmosIconHostInk,
                 enabled && (configuration.isPressed || hovered)
-                    ? KozmosColors.primitivesColorsForeground0 : KozmosColors.primitivesColorsForeground400
+                    ? KozmosInk.default : KozmosColors.primitivesColorsForeground400
             )
             .frame(width: size, height: size)
             .overlay {

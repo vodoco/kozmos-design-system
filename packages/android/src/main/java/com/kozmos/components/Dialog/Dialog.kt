@@ -30,6 +30,7 @@ import com.kozmos.components.button.KozmosButton
 import com.kozmos.components.button.KozmosButtonSize
 import com.kozmos.components.button.KozmosButtonVariant
 import com.kozmos.components.drawer.KozmosModalCloseButton
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
 
@@ -262,7 +263,7 @@ internal fun KozmosDialogPanel(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = content.title,
-                            color = KozmosThemeTokens.primitivesColorsForeground100
+                            color = KozmosInk.Default
                         )
 
                         content.description?.let { description ->
@@ -283,7 +284,7 @@ internal fun KozmosDialogPanel(
                     Spacer(modifier = Modifier.defaultMinSize(minHeight = KozmosDimensions.primitivesLayoutSpacing300))
                     Text(
                         text = bodyText,
-                        color = KozmosThemeTokens.primitivesColorsForeground100
+                        color = KozmosInk.Default
                     )
                 }
                 if (full) {

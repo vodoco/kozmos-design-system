@@ -164,7 +164,7 @@ final class KozmosTabsIconTests: XCTestCase {
 
     /// A KozmosIcon at its default colour takes the tab's, as React's icon is
     /// currentColor: foreground/400 on an unselected tab, not the icon's own
-    /// foreground/100.
+    /// default ink, foreground/0.
     @MainActor func testAKozmosIconTakesTheTabsColour() throws {
         var problems: [String] = []
         for scheme in [ColorScheme.light, .dark] {
@@ -177,11 +177,11 @@ final class KozmosTabsIconTests: XCTestCase {
             // The icon's 20pt, above the title.
             let iconRow = CGRect(x: other.minX, y: track.minY + 4, width: other.width, height: 6 + 20)
             let ink = try DrawnPixels.resolved(KozmosColors.primitivesColorsForeground400, in: scheme)
-            let own = try DrawnPixels.resolved(KozmosColors.primitivesColorsForeground100, in: scheme)
+            let own = try DrawnPixels.resolved(KozmosInk.default, in: scheme)
             let inked = pixels.count(in: iconRow, where: DrawnPixels.matches(ink, tolerance: 8))
             let ownInked = pixels.count(in: iconRow, where: DrawnPixels.matches(own, tolerance: 8))
             if inked < 20 || ownInked * 4 > inked {
-                problems.append("\(scheme): the icon draws \(inked) foreground/400 \(Self.describe(ink)) pixels and \(ownInked) foreground/100 \(Self.describe(own))")
+                problems.append("\(scheme): the icon draws \(inked) foreground/400 \(Self.describe(ink)) pixels and \(ownInked) of the default ink \(Self.describe(own))")
             }
         }
         XCTAssertTrue(problems.isEmpty, problems.joined(separator: "\n"))

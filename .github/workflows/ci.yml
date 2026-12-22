@@ -212,6 +212,13 @@ jobs:
       - name: Verify Native Prop Parity
         run: node --test scripts/lib/native-prop-parity.test.mjs scripts/lib/internal-docs.test.mjs && pnpm native:props:check
 
+      # Text and glyph ink on SwiftUI and Compose: foreground/0 from one
+      # default ink each, KozmosInk, as React draws it (decision 284).
+      # Foreground/100 or a direct foreground/0 anywhere else in the sources
+      # needs an entry in scripts/native-ink.json saying why.
+      - name: Verify Native Ink
+        run: node --test scripts/lib/native-ink.test.mjs && pnpm native:ink:check
+
       - name: Verify Native POI Fixtures Match Storybook
         run: node --import tsx scripts/sync-ios-poi-examples.mjs
 

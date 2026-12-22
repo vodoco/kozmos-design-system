@@ -10,14 +10,16 @@ import XCTest
 /// `.danger` destructive (the danger text role) and `.onEmphasis` white.
 ///
 /// Each tone is KozmosText's colour for it, React's colour for muted,
-/// primary, destructive and white; `.default` is foreground/100, where
-/// React's default Text is foreground/0 (GAP-520, older than this ruling).
+/// primary, destructive and white; `.default` is the default ink,
+/// foreground/0, as React's default Text (decision 284, GAP-520).
 ///
 /// Each heading is drawn over a mid grey that none of the five is, and found
 /// by its absence: drawn again with its words as spaces, so the pixels that
 /// differ are its glyphs. Their core, the pixel furthest in luminance from
-/// the grey, is the words' colour, and it must be nearer its own tone's
-/// swatch than any other tone's, light and dark.
+/// the grey, is the words' colour, and no other tone's swatch may be nearer
+/// to it than its own, light and dark. Two tones may share a colour: since
+/// decision 284 the default ink is white in the dark, as on-emphasis is, and
+/// light tells those two apart.
 final class KozmosHeadingToneTests: XCTestCase {
     private let size = CGSize(width: 320, height: 80)
     private let words = "Level 2"
@@ -73,9 +75,10 @@ final class KozmosHeadingToneTests: XCTestCase {
                     wrong.append("\(tone), \(scheme): the heading drew nothing")
                     continue
                 }
-                let nearest = tones.min { Self.distance(drawn, swatches[$0]!) < Self.distance(drawn, swatches[$1]!) }!
-                if nearest != tone {
-                    wrong.append("\(tone), \(scheme): drew (\(drawn.r), \(drawn.g), \(drawn.b)), nearest \(nearest)'s swatch")
+                let own = Self.distance(drawn, swatches[tone]!)
+                let nearer = tones.filter { Self.distance(drawn, swatches[$0]!) < own }
+                if !nearer.isEmpty {
+                    wrong.append("\(tone), \(scheme): drew (\(drawn.r), \(drawn.g), \(drawn.b)), nearer \(nearer)'s swatch")
                 }
             }
         }

@@ -139,7 +139,7 @@ public struct KozmosItinerary: View {
     private func endpointName(_ name: String, emphasised: Bool) -> some View {
         Text(name)
             .font(emphasised ? KozmosTypography.subheadline.weight(.semibold) : KozmosTypography.subheadline)
-            .kozmosMutedText(emphasised ? KozmosColors.primitivesColorsForeground100 : KozmosColors.primitivesColorsForeground400)
+            .kozmosMutedText(emphasised ? KozmosInk.default : KozmosColors.primitivesColorsForeground400)
             .fixedSize(horizontal: false, vertical: true)
             .alignmentGuide(.kozmosItineraryName) { $0[.firstTextBaseline] }
     }
@@ -152,7 +152,7 @@ public struct KozmosItinerary: View {
             VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing25) {
                 KozmosInstructionText(parts: step.instructionParts)
                     .font(isCurrent ? KozmosTypography.subheadline.weight(.semibold) : KozmosTypography.subheadline)
-                    .foregroundColor(guidance ?? (isCurrent ? KozmosColors.primitivesColorsTheme600 : KozmosColors.primitivesColorsForeground100))
+                    .foregroundColor(guidance ?? (isCurrent ? KozmosColors.primitivesColorsTheme600 : KozmosInk.default))
                 let metrics = [step.distance, step.duration].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " • ")
                 if !metrics.isEmpty {
                     Text(metrics).font(KozmosTypography.subheadline).kozmosMutedText()

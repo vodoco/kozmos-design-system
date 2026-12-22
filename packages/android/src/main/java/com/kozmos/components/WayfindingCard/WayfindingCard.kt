@@ -1,5 +1,6 @@
 package com.kozmos.components.wayfindingcard
 
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosShadows
 import com.kozmos.tokens.KozmosDimensions
 
@@ -168,7 +169,7 @@ fun KozmosWayfindingInputRow(
                 Icon(
                     imageVector = Icons.Default.SwapVert,
                     contentDescription = null,
-                    tint = KozmosThemeTokens.primitivesColorsForeground0,
+                    tint = KozmosInk.Default,
                     modifier = Modifier.size(16.dp)
                 )
             }
@@ -205,7 +206,7 @@ private fun WayfindingField(
         value = value,
         onValueChange = onValueChange,
         singleLine = true,
-        textStyle = textStyle.copy(color = KozmosThemeTokens.primitivesColorsForeground0),
+        textStyle = textStyle.copy(color = KozmosInk.Default),
         cursorBrush = SolidColor(ring),
         interactionSource = interaction,
         modifier = Modifier

@@ -61,6 +61,7 @@ import androidx.compose.ui.text.AnnotatedString
 import com.kozmos.components.fieldwrapper.KozmosMixedReset
 import com.kozmos.components.fieldwrapper.KozmosMixedValue
 import com.kozmos.components.fieldwrapper.kozmosUnsaidWhen
+import com.kozmos.components.surface.KozmosInk
 import kotlinx.coroutines.delay
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
@@ -216,7 +217,7 @@ fun KozmosInput(
     // label and the message carry the status.
     val textColor = when {
         !enabled -> KozmosThemeTokens.primitivesColorsForeground500
-        else -> MaterialTheme.colorScheme.onSurface
+        else -> KozmosInk.Default
     }
     val placeholderColor = when {
         !enabled -> KozmosThemeTokens.primitivesColorsForeground500

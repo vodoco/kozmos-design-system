@@ -144,7 +144,7 @@ final class KozmosPOIResultCardTravelTimeTests: XCTestCase {
                 KozmosColors.semanticsEmotionSuccessText.environment(\.colorScheme, scheme),
                 "decision-50-success-swatch-\(scheme)", attach: false).color(at: centre)
             let ink = try await render(
-                KozmosColors.primitivesColorsForeground100.environment(\.colorScheme, scheme),
+                KozmosInk.default.environment(\.colorScheme, scheme),
                 "decision-50-ink-swatch-\(scheme)", attach: false).color(at: centre)
             for (band, selected) in [(KozmosTravelTimeBand.nearby, false), (.nearby, true), (.fiveToTenMinutes, false)] {
                 let name = "decision-50-\(band.rawValue)-\(selected ? "selected" : "rest")-\(scheme)"

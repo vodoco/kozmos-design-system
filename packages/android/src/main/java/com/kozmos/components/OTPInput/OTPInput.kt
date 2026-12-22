@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import com.kozmos.components.input.KozmosInputStatus
 import com.kozmos.components.input.fieldEdge
 import com.kozmos.components.input.fieldWords
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.providers.KozmosAnalyticsEvent
 import com.kozmos.providers.LocalKozmosAnalytics
 import com.kozmos.tokens.KozmosDimensions
@@ -128,7 +129,7 @@ fun KozmosOTPInput(
     // label, the message and the cells' edges carry the status.
     val textColor = when {
         !enabled -> KozmosThemeTokens.primitivesColorsForeground500
-        else -> MaterialTheme.colorScheme.onSurface
+        else -> KozmosInk.Default
     }
     // The message keeps the status, or foreground/400 at rest, disabled or
     // not, as React's FieldWrapper draws it: only the field dims.

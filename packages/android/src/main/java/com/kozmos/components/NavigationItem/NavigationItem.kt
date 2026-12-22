@@ -37,6 +37,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
 
@@ -127,7 +128,7 @@ fun KozmosNavigationItem(
         isRail -> KozmosThemeTokens.primitivesColorsForeground400
         // Theme-coloured text on a surface is theme/600 (decision 59).
         isSelected -> KozmosThemeTokens.primitivesColorsTheme600
-        else -> KozmosThemeTokens.primitivesColorsForeground100
+        else -> KozmosInk.Default
     }
     val horizontalPadding = when {
         isRail -> 8.dp
@@ -244,7 +245,7 @@ private fun RowNavigationItemContent(
                     .padding(horizontal = 6.dp),
                 contentAlignment = Alignment.Center
             ) {
-                CompositionLocalProvider(LocalContentColor provides KozmosThemeTokens.primitivesColorsForeground100) {
+                CompositionLocalProvider(LocalContentColor provides KozmosInk.Default) {
                     badge()
                 }
             }

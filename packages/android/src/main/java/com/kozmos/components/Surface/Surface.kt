@@ -63,7 +63,7 @@ internal val LocalKozmosGuidanceForeground = compositionLocalOf<Color?> { null }
 @Composable
 internal fun kozmosMutedForeground(surface: KozmosSurfaceStyle? = LocalKozmosSurfaceStyle.current): Color =
     LocalKozmosGuidanceForeground.current ?: if (surface == KozmosSurfaceStyle.Glass) {
-        KozmosThemeTokens.primitivesColorsForeground100
+        KozmosInk.Default
     } else {
         KozmosThemeTokens.primitivesColorsForeground400
     }

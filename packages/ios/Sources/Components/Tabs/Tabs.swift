@@ -198,7 +198,7 @@ public struct KozmosTabsTrigger: View {
     private var isSelected: Bool { selection == value }
 
     private var ink: Color {
-        isSelected ? KozmosColors.primitivesColorsForeground0 : KozmosColors.primitivesColorsForeground400
+        isSelected ? KozmosInk.default : KozmosColors.primitivesColorsForeground400
     }
 
     public var body: some View {

@@ -22,6 +22,7 @@ import com.kozmos.components.counter.KozmosCounterTone
 import com.kozmos.components.counter.KozmosCounter
 import com.kozmos.components.counter.KozmosCounterDefaultHeight
 import com.kozmos.components.counter.KozmosInkedFill
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
 
@@ -54,9 +55,9 @@ fun KozmosBadge(
     // words and edge on no fill).
     val (containerColor, contentColor) = when (variant) {
         KozmosBadgeVariant.Default -> KozmosThemeTokens.componentsPrimaryButtonsThemedButtonBackgroundIdle to KozmosThemeTokens.componentsPrimaryButtonsThemedButtonForegroundContentIdle
-        KozmosBadgeVariant.Secondary -> KozmosThemeTokens.primitivesColorsBackground200 to KozmosThemeTokens.primitivesColorsForeground0
+        KozmosBadgeVariant.Secondary -> KozmosThemeTokens.primitivesColorsBackground200 to KozmosInk.Default
         KozmosBadgeVariant.Destructive -> KozmosThemeTokens.primitivesColorsEmotionalDanger600 to KozmosThemeTokens.primitivesColorsForeground1000
-        KozmosBadgeVariant.Outline -> KozmosThemeTokens.primitivesColorsBackground0 to KozmosThemeTokens.primitivesColorsForeground0
+        KozmosBadgeVariant.Outline -> KozmosThemeTokens.primitivesColorsBackground0 to KozmosInk.Default
         KozmosBadgeVariant.Ghost, KozmosBadgeVariant.Link -> Color.Transparent to KozmosThemeTokens.componentsSecondaryButtonsThemedButtonForegroundContentIdle
     }
 

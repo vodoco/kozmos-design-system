@@ -78,7 +78,8 @@ public struct KozmosHeading: View {
     /// - Parameter tone: the heading's colour, as KozmosText's `tone` and
     ///   React's Heading `color` (decision 269): `.muted` is React's muted,
     ///   `.brand` its primary, `.danger` its destructive and `.onEmphasis`
-    ///   its white. Left out, foreground/100, as before.
+    ///   its white. Left out, the default ink, foreground/0, as React's
+    ///   (decision 284).
     public init(
         _ text: String,
         level: KozmosHeadingLevel = .h1,

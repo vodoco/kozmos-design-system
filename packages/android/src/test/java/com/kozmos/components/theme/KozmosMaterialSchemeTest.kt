@@ -46,7 +46,8 @@ import org.junit.Test
  * to Material drew Material's baseline: purple text-selection handles and
  * highlights in every field, the date and time pickers' purple focus border
  * and label, a purple-tinted surface under menus, sheets and drawers, and
- * labels in `#1C1B1F` / `#E6E1E5` where Kozmos's ink is foreground/100.
+ * labels in `#1C1B1F` / `#E6E1E5` where Kozmos's ink is foreground/0
+ * (decision 284; it was foreground/100 until 22 Dec 2026).
  *
  * The roles are read from the provider itself, then what reaches the screen
  * is read off the pixels: a date field focused and at rest, a checkbox's
@@ -93,9 +94,9 @@ class KozmosMaterialSchemeTest {
         Role("tertiaryContainer", "primitivesColorsTheme200", 0xFFA4BEF9, 0xFF0B369C) { it.tertiaryContainer },
         Role("onTertiaryContainer", "primitivesColorsTheme1000", 0xFF051C4F, 0xFFF1F5FE) { it.onTertiaryContainer },
         Role("background", "primitivesColorsBackground0", 0xFFFFFFFF, 0xFF000000) { it.background },
-        Role("onBackground", "primitivesColorsForeground100", 0xFF17191C, 0xFFE8E6E3) { it.onBackground },
+        Role("onBackground", "primitivesColorsForeground0", 0xFF000000, 0xFFFFFFFF) { it.onBackground },
         Role("surface", "primitivesColorsBackground0", 0xFFFFFFFF, 0xFF000000) { it.surface },
-        Role("onSurface", "primitivesColorsForeground100", 0xFF17191C, 0xFFE8E6E3) { it.onSurface },
+        Role("onSurface", "primitivesColorsForeground0", 0xFF000000, 0xFFFFFFFF) { it.onSurface },
         Role("surfaceVariant", "semanticsSurface200", 0xFFE9ECEF, 0xFF2E3138) { it.surfaceVariant },
         Role("onSurfaceVariant", "primitivesColorsForeground400", 0xFF5D626F, 0xFFA29D90) { it.onSurfaceVariant },
         Role("surfaceTint", "primitivesColorsBackground0", 0xFFFFFFFF, 0xFF000000) { it.surfaceTint },
@@ -226,8 +227,8 @@ class KozmosMaterialSchemeTest {
     fun textSelectionIsTheme600InDark() = selectionIn(dark = true)
 
     private fun selectionIn(dark: Boolean) {
-        // Selected text, foreground/100 on the highlight over the page, reads
-        // 9.01:1 in light (on #9FB9F6) and 9.52:1 in dark (on #233661).
+        // Selected text, the default ink on the highlight over the page, reads
+        // 10.74:1 in light (on #9FB9F6) and 11.85:1 in dark (on #233661).
         val colours = provided(dark).selection
         val handle = theme600(dark).toLong() and 0xFFFFFFFFL
         val highlight = Color(theme600(dark)).copy(alpha = 0.4f).toArgb().toLong() and 0xFFFFFFFFL

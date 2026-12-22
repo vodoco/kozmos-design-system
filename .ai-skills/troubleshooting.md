@@ -1031,6 +1031,9 @@ npm view @kozmos-ds/react versions
    `pnpm components:variant:check` the variants each platform declares, and
    `pnpm native:props:check` the props: each React prop a native part does not take by name
    is recorded in `scripts/native-prop-parity.json` as an idiom, a decided difference or a gap.
+   `pnpm native:ink:check` holds the natives' text and glyph ink to `KozmosInk`, foreground/0
+   as React's (decision 284); each other use of foreground/100 or foreground/0 is listed, with
+   why, in `scripts/native-ink.json`.
 
 ---
 

@@ -89,7 +89,7 @@ public struct KozmosTag: View {
             // background/0 turned black on it in the dark (3.74:1).
             case .default: return KozmosColors.componentsPrimaryButtonsThemedButtonForegroundContentIdle
             case .destructive, .success: return KozmosColors.primitivesColorsForeground1000
-            case .secondary, .outline: return KozmosColors.primitivesColorsForeground0
+            case .secondary, .outline: return KozmosInk.default
             }
         }
     }

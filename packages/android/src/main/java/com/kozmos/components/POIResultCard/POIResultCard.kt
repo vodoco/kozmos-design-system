@@ -25,6 +25,7 @@ import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Star
 import com.kozmos.components.KozmosLiveStatusText
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.components.surface.KozmosSurfaceStyle
 import com.kozmos.components.surface.LocalKozmosGuidanceForeground
 import com.kozmos.components.surface.LocalKozmosSurfaceStyle
@@ -388,7 +389,7 @@ fun KozmosPOIResultCard(
                                 style = MaterialTheme.typography.bodyLarge.copy(textDirection = ownDirection),
                                 textAlign = cardStart,
                                 fontWeight = FontWeight.Normal,
-                                color = KozmosThemeTokens.primitivesColorsForeground100,
+                                color = KozmosInk.Default,
                                 maxLines = if (sdk) Int.MAX_VALUE else 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -494,7 +495,7 @@ fun KozmosPOIResultCard(
                                         // so the colour is never the only signal.
                                         color = when (result.travelEstimate?.band?.tone) {
                                             KozmosTravelTimeTone.Success -> KozmosThemeTokens.semanticsEmotionSuccessText
-                                            KozmosTravelTimeTone.Neutral, null -> KozmosThemeTokens.primitivesColorsForeground100
+                                            KozmosTravelTimeTone.Neutral, null -> KozmosInk.Default
                                         }
                                     )
                                 }

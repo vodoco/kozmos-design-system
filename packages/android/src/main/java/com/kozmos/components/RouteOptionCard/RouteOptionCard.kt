@@ -28,6 +28,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.contracts.KozmosRouteOptionPresentation
 import com.kozmos.contracts.KozmosRoutePreference
 import com.kozmos.tokens.KozmosDimensions
@@ -117,7 +118,7 @@ fun KozmosRouteOptionCard(
                     text = option.label,
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.SemiBold,
-                    color = KozmosThemeTokens.primitivesColorsForeground100,
+                    color = KozmosInk.Default,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -132,7 +133,7 @@ fun KozmosRouteOptionCard(
                     text = option.durationLabel,
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.SemiBold,
-                    color = KozmosThemeTokens.primitivesColorsForeground100
+                    color = KozmosInk.Default
                 )
 
                 Text(

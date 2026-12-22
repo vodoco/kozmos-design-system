@@ -63,6 +63,7 @@ import androidx.compose.ui.unit.offset
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.dp
 import com.kozmos.components.motion.rememberKozmosAnimationsOn
+import com.kozmos.components.surface.KozmosInk
 import kotlin.math.ceil
 import kotlin.math.roundToInt
 import kotlin.math.sign
@@ -449,7 +450,7 @@ fun RowScope.KozmosTabsTrigger(
             ),
         contentAlignment = Alignment.Center
     ) {
-        val ink = if (isSelected) KozmosThemeTokens.primitivesColorsForeground0 else KozmosThemeTokens.primitivesColorsForeground400
+        val ink = if (isSelected) KozmosInk.Default else KozmosThemeTokens.primitivesColorsForeground400
         if (icon == null) {
             TabTitle(title, ink)
         } else {

@@ -110,7 +110,7 @@ public struct KozmosEmptyState<Icon: View, Action: View>: View {
                 // Colors/foreground/0: it was foreground/100.
                 Text(title)
                     .font(.system(size: 16, weight: .medium))
-                    .foregroundColor(tone?.onSurface ?? KozmosColors.primitivesColorsForeground0)
+                    .foregroundColor(tone?.onSurface ?? KozmosInk.default)
                     .multilineTextAlignment(.center)
                 
                 if let description = description {
@@ -134,7 +134,7 @@ public struct KozmosEmptyState<Icon: View, Action: View>: View {
                         // the muted foreground, as React's `text-foreground` and
                         // `text-muted-foreground`: they were foreground/100 and 300.
                         Text(progress.label)
-                            .foregroundColor(tone?.onSurface ?? KozmosColors.primitivesColorsForeground0)
+                            .foregroundColor(tone?.onSurface ?? KozmosInk.default)
                             .frame(maxWidth: .infinity, alignment: .leading)
                         if let valueText = progress.valueText {
                             Text(valueText)

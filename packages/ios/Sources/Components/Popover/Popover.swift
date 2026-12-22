@@ -110,7 +110,7 @@ public struct KozmosPopover<PopoverContent: View>: ViewModifier {
                 Text(title)
                     .font(KozmosTypography.subheadline)
                     .fontWeight(.semibold)
-                    .foregroundColor(KozmosColors.primitivesColorsForeground100)
+                    .foregroundColor(KozmosInk.default)
 
                 if let description {
                     Text(description)

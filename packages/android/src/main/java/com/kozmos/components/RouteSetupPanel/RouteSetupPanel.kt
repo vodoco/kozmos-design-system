@@ -18,10 +18,10 @@ import com.kozmos.components.iconbutton.KozmosIconButton
 import com.kozmos.components.iconbutton.KozmosIconButtonSize
 import com.kozmos.components.iconbutton.KozmosIconButtonVariant
 import com.kozmos.components.routesummary.KozmosRoutePresentation
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.components.surface.KozmosSurfaceStyle
 import com.kozmos.components.surface.kozmosMutedForeground
 import com.kozmos.tokens.KozmosDimensions
-import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.utils.KozmosRoutePanelSurface
 import com.kozmos.components.icon.KozmosPointrIcons
 import androidx.compose.runtime.CompositionLocalProvider
@@ -41,7 +41,7 @@ fun KozmosRouteSetupPanel(
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing200)) {
             Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing150)) {
                 Text(title, modifier = Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.SemiBold, color = KozmosThemeTokens.primitivesColorsForeground100)
+                    fontWeight = FontWeight.SemiBold, color = KozmosInk.Default)
                 // Pointr's x-close at 24, as the web's (decision 253).
                 CompositionLocalProvider(LocalKozmosIconButtonGlyphSize provides 24.dp) {
                     KozmosIconButton(KozmosPointrIcons.XClose, onClose, closeLabel, variant = KozmosIconButtonVariant.Outline, size = KozmosIconButtonSize.Lg)

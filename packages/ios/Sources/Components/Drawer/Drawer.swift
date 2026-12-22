@@ -377,7 +377,7 @@ public struct KozmosDrawer<Content: View>: View {
                     Text(title)
                         .font(KozmosTypography.title3)
                         .fontWeight(.semibold)
-                        .foregroundColor(KozmosColors.primitivesColorsForeground100)
+                        .foregroundColor(KozmosInk.default)
                 }
 
                 if let description {
@@ -404,7 +404,7 @@ public struct KozmosDrawer<Content: View>: View {
             if let bodyText {
                 Text(bodyText)
                     .font(KozmosTypography.body)
-                    .foregroundColor(KozmosColors.primitivesColorsForeground100)
+                    .foregroundColor(KozmosInk.default)
             }
             content()
         }

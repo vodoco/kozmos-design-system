@@ -53,7 +53,8 @@ fun KozmosHeading(
     size: KozmosHeadingSize? = null,
     // React's Heading `color` (decision 269), as SwiftUI's `tone`: Muted,
     // Brand (primary), Danger (destructive), OnEmphasis (white). Left out,
-    // foreground/100, as before. Last, so a call by position still compiles.
+    // the default ink, foreground/0, as React's (decision 284). Last, so a
+    // call by position still compiles.
     tone: KozmosTextTone = KozmosTextTone.Default
 ) {
     if (size == KozmosHeadingSize.Display) {

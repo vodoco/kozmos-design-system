@@ -110,7 +110,7 @@ public struct KozmosWayfindingInputRow: View {
                 }) {
                     Image(systemName: "arrow.up.arrow.down")
                         .font(.system(size: 12, weight: .semibold))
-                        .foregroundColor(KozmosColors.primitivesColorsForeground0)
+                        .foregroundColor(KozmosInk.default)
                         .frame(width: 44, height: 44)
                         .background(
                             Circle()
@@ -151,7 +151,7 @@ private struct KozmosWayfindingField: View {
             prompt: Text(placeholder).foregroundColor(KozmosColors.primitivesColorsForeground400)
         )
         .font(KozmosTypography.subheadline)
-        .foregroundColor(KozmosColors.primitivesColorsForeground0)
+        .foregroundColor(KozmosInk.default)
         .tint(KozmosColors.primitivesColorsTheme600)
         .focused($focused)
         .accessibilityLabel(label)

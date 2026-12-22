@@ -15,8 +15,8 @@ import XCTest
 /// drawn again with the text as spaces, which lay out as it does and draw
 /// nothing, so the pixels that differ are its glyphs. The text's colour is
 /// their core, the pixel furthest in luminance from what lies behind it, and
-/// it is held to whichever of the two swatches, foreground/100 and
-/// foreground/400, it is nearer. Hosted, so the glass's material is drawn as
+/// it is held to whichever of the two swatches, the default ink
+/// (foreground/0, decision 284) and foreground/400, it is nearer. Hosted, so the glass's material is drawn as
 /// on a device.
 final class KozmosTextMutedOnGlassTests: XCTestCase {
     private let size = CGSize(width: 390, height: 200)
@@ -132,7 +132,7 @@ final class KozmosTextMutedOnGlassTests: XCTestCase {
         for scheme in [ColorScheme.light, .dark] {
             let centre = CGPoint(x: size.width / 2, y: size.height / 2)
             let ink = try await render(
-                KozmosColors.primitivesColorsForeground100.environment(\.colorScheme, scheme),
+                KozmosInk.default.environment(\.colorScheme, scheme),
                 "gap-203-ink-swatch-\(scheme)").color(at: centre)
             let muted = try await render(
                 KozmosColors.primitivesColorsForeground400.environment(\.colorScheme, scheme),
@@ -148,13 +148,13 @@ final class KozmosTextMutedOnGlassTests: XCTestCase {
             print("GAP-203 iOS, muted KozmosText on \(style), \(spot), \(scheme): \(describe(read.core)), \(read.pixels) pixels, \(String(format: "%.2f", read.ratio)):1 over \(describe(read.behind)); foreground/100 \(describe(ink)) is \(toInk) away, foreground/400 \(describe(muted)) \(toMuted)")
             if style == .glass && spot != .inCard && spot != .inCardOnGuidance {
                 if toInk >= toMuted {
-                    wrong.append("glass, \(spot), \(scheme): drew \(describe(read.core)), nearer foreground/400 \(describe(muted)) than foreground/100 \(describe(ink))")
+                    wrong.append("glass, \(spot), \(scheme): drew \(describe(read.core)), nearer foreground/400 \(describe(muted)) than the default ink \(describe(ink))")
                 }
                 if read.ratio < 4.5 {
                     wrong.append("glass, \(spot), \(scheme): \(String(format: "%.2f", read.ratio)):1 over \(describe(read.behind)), under 4.5:1")
                 }
             } else if toMuted >= toInk {
-                wrong.append("\(style), \(spot), \(scheme): drew \(describe(read.core)), nearer foreground/100 \(describe(ink)) than foreground/400 \(describe(muted))")
+                wrong.append("\(style), \(spot), \(scheme): drew \(describe(read.core)), nearer the default ink \(describe(ink)) than foreground/400 \(describe(muted))")
             }
         }
         return wrong

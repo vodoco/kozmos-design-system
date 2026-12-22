@@ -40,6 +40,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.tokens.KozmosTypography
@@ -108,7 +109,7 @@ fun KozmosCodeBlock(
                     text = code,
                     style = MaterialTheme.typography.bodyMedium,
                     fontFamily = KozmosTypography.mono,
-                    color = KozmosThemeTokens.primitivesColorsForeground0,
+                    color = KozmosInk.Default,
                     softWrap = wrap,
                     modifier = Modifier.padding(
                         start = KozmosCodeBlockDefaults.padding,

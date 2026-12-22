@@ -324,7 +324,7 @@ extension KozmosCalendarDayInk {
 
     var color: Color {
         switch self {
-        case .text: return KozmosColors.primitivesColorsForeground0
+        case .text: return KozmosInk.default
         case .muted: return KozmosColors.primitivesColorsForeground400
         case .onChosen: return KozmosColors.componentsPrimaryButtonsThemedButtonForegroundContentIdle
         }

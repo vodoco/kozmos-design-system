@@ -130,7 +130,7 @@ final class KozmosPartIconInkTests: XCTestCase {
     /// React's map control draws its mark in the toggle's tone: off,
     /// foreground 400; on, theme 600; filled and on, the fill's ink. So does
     /// Compose's, through LocalContentColor. A control that is not a toggle
-    /// keeps the ink, foreground 100, which KozmosIcon drew anyway.
+    /// keeps the default ink, foreground/0, which KozmosIcon drew anyway.
     @MainActor func testAMapControlsIconIsItsTone() throws {
         let cases: [(String, Bool, KozmosMapControlButtonEmphasis, Color)] = [
             ("off, foreground/400", false, .tinted, KozmosColors.primitivesColorsForeground400),

@@ -30,6 +30,7 @@ import com.kozmos.components.spinner.KozmosSpinner
 import com.kozmos.components.spinner.KozmosSpinnerSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.Color
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.components.surface.KozmosSurfaceDefaults
 import com.kozmos.components.surface.KozmosSurfaceStyle
@@ -269,7 +270,7 @@ internal fun KozmosButton(
                 // glass, an effect rather than a fill, and takes the
                 // disabled foreground.
                 val glass = KozmosSurfaceDefaults.tint(KozmosSurfaceStyle.Glass)
-                val ink = KozmosThemeTokens.primitivesColorsForeground100
+                val ink = KozmosInk.Default
                 Button(
                     onClick = onClick,
                     modifier = rootModifier,

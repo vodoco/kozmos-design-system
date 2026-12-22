@@ -134,7 +134,7 @@ public struct KozmosPageHeader<Breadcrumb: View, Info: View, Actions: View>: Vie
     @ViewBuilder private var titleLine: some View {
         let heading = Text(title)
             .font(.system(size: fontSize, weight: .bold))
-            .foregroundColor(KozmosColors.primitivesColorsForeground100)
+            .foregroundColor(KozmosInk.default)
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityAddTraits(.isHeader)
             .accessibilityHeading(.h1)

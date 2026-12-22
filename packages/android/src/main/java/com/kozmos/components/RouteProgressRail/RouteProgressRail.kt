@@ -29,6 +29,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import com.kozmos.components.motion.rememberKozmosAnimationsOn
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.utils.KozmosNavigationGlyphs
 import kotlin.math.roundToInt
 import androidx.compose.ui.Alignment
@@ -292,7 +293,7 @@ fun KozmosRouteProgressRail(
             Box(Modifier.align(Alignment.CenterStart).offset(x = 15.dp + (maxWidth - 54.dp).coerceAtLeast(0.dp) * point.position)
                 .size(24.dp).background(KozmosThemeTokens.primitivesColorsBackground300, CircleShape)
                 .border(1.dp, KozmosThemeTokens.primitivesColorsBackground400, CircleShape), contentAlignment = Alignment.Center) {
-                Icon(point.type.icon(), contentDescription = null, tint = KozmosThemeTokens.primitivesColorsForeground100, modifier = Modifier.size(16.dp))
+                Icon(point.type.icon(), contentDescription = null, tint = KozmosInk.Default, modifier = Modifier.size(16.dp))
             }
         }
         if (progress != null) Box(

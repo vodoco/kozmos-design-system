@@ -1,5 +1,6 @@
 package com.kozmos.components.directionstep
 
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.contracts.KozmosInstructionPart
 import com.kozmos.utils.instructionAnnotatedText
@@ -128,7 +129,7 @@ fun KozmosDirectionStep(
             Text(
                 text = instructionAnnotatedText(instruction),
                 style = MaterialTheme.typography.titleMedium,
-                color = KozmosThemeTokens.primitivesColorsForeground100
+                color = KozmosInk.Default
             )
             val metrics = listOfNotNull(distance, duration).filter { it.isNotEmpty() }.joinToString(" • ")
             if (metrics.isNotEmpty()) {

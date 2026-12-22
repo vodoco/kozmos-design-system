@@ -326,7 +326,7 @@ public struct KozmosMultiSelect: View {
         case .success:
             return KozmosColors.semanticsEmotionSuccessText
         case .default:
-            return KozmosColors.primitivesColorsForeground100
+            return KozmosInk.default
         }
     }
 
@@ -348,6 +348,6 @@ public struct KozmosMultiSelect: View {
     /// The typed value: plain, as at rest, in every status (decision 255);
     /// the label and the message carry the status.
     var textColor: Color {
-        disabled ? KozmosColors.primitivesColorsForeground500 : KozmosColors.primitivesColorsForeground0
+        disabled ? KozmosColors.primitivesColorsForeground500 : KozmosInk.default
     }
 }

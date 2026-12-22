@@ -25,6 +25,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.providers.KozmosAnalyticsEvent
 import com.kozmos.providers.LocalKozmosAnalytics
 import com.kozmos.components.mapcontrolbutton.KozmosMapControlButton
@@ -302,7 +303,7 @@ private fun MapControlIconButton(
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = KozmosThemeTokens.primitivesColorsForeground100
+            tint = KozmosInk.Default
         )
     }
 }

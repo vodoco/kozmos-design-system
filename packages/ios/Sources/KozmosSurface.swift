@@ -38,7 +38,7 @@ public extension EnvironmentValues {
 func kozmosMutedForeground(
     on surface: KozmosSurfaceStyle?, muted: Color = KozmosColors.primitivesColorsForeground400
 ) -> Color {
-    surface == .glass ? KozmosColors.primitivesColorsForeground100 : muted
+    surface == .glass ? KozmosInk.default : muted
 }
 
 /// Text that is muted elsewhere, drawn on the surface under it: on glass the

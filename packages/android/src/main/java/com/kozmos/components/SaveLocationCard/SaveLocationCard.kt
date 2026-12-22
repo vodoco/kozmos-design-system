@@ -28,6 +28,7 @@ import com.kozmos.components.button.KozmosButton
 import com.kozmos.components.button.KozmosButtonVariant
 import com.kozmos.components.button.KozmosButtonEmotion
 import com.kozmos.components.icon.KozmosIcon
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.providers.KozmosAnalyticsEvent
 import com.kozmos.providers.LocalKozmosAnalytics
 import com.kozmos.tokens.KozmosThemeTokens
@@ -86,13 +87,13 @@ fun KozmosSaveLocationCard(
                         Icon(
                             imageVector = Icons.Default.DirectionsCar,
                             contentDescription = null,
-                            tint = if (isSaved) KozmosThemeTokens.componentsPrimaryButtonsThemedButtonForegroundContentIdle else KozmosThemeTokens.primitivesColorsForeground100
+                            tint = if (isSaved) KozmosThemeTokens.componentsPrimaryButtonsThemedButtonForegroundContentIdle else KozmosInk.Default
                         )
                     }
                 }
 
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(text = title, style = MaterialTheme.typography.titleMedium, color = KozmosThemeTokens.primitivesColorsForeground100)
+                    Text(text = title, style = MaterialTheme.typography.titleMedium, color = KozmosInk.Default)
                     // Muted, and on glass the foreground colour (decision 48).
                     Text(text = description, style = MaterialTheme.typography.bodyMedium, color = kozmosMutedForeground(surface))
                 }

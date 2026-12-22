@@ -61,7 +61,7 @@ public struct KozmosCategoryField<Icon: View>: View {
                 .accessibilityHidden(true)
             Text(label)
                 .font(.system(size: 15, weight: .semibold))
-                .foregroundColor(KozmosColors.primitivesColorsForeground0)
+                .foregroundColor(KozmosInk.default)
                 .lineLimit(1)
             if let count {
                 Text("\(count)")
@@ -80,7 +80,7 @@ public struct KozmosCategoryField<Icon: View>: View {
             Button(action: onClear) {
                 // Pointr's x-close at 16, as the web's (decision 253).
                 KozmosCloseMark(size: 16)
-                    .foregroundColor(KozmosColors.primitivesColorsForeground0)
+                    .foregroundColor(KozmosInk.default)
                     .frame(width: Self.clearSize, height: Self.clearSize)
                     .frame(width: Self.clearHitArea, height: Self.clearHitArea)
                     .contentShape(Rectangle())

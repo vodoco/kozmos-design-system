@@ -175,7 +175,7 @@ final class KozmosIconNamesTests: XCTestCase {
                 artwork = AnyView(outline.stroke(style: StrokeStyle(lineWidth: 2 * side / 24, lineCap: .round, lineJoin: .round)))
             }
             let expected = try DrawnPixels.draw(
-                artwork.foregroundColor(KozmosColors.primitivesColorsForeground100).frame(width: side, height: side), scale: 3)
+                artwork.foregroundColor(KozmosInk.default).frame(width: side, height: side), scale: 3)
             let drawn = try DrawnPixels.draw(KozmosIcon(name, size: .xl), scale: 3)
             if alike(drawn, standIn) || !alike(drawn, expected) {
                 wrong.append("\(name) (not \(exportName))")
@@ -250,7 +250,7 @@ final class KozmosIconNamesTests: XCTestCase {
                 let side = size.pointSize
                 let expected = try DrawnPixels.draw(
                     outline.stroke(style: StrokeStyle(lineWidth: 2 * side / 24, lineCap: .round, lineJoin: .round))
-                        .foregroundColor(KozmosColors.primitivesColorsForeground100)
+                        .foregroundColor(KozmosInk.default)
                         .frame(width: side, height: side), scale: 3)
                 let drawn = try DrawnPixels.draw(KozmosIcon(name, size: size), scale: 3)
                 XCTAssertTrue(alike(drawn, expected), "\(name) at \(side) is not Pointr's \(exportName), stroked 2 on the grid")
@@ -287,7 +287,7 @@ final class KozmosIconNamesTests: XCTestCase {
             let side = KozmosIconSize.xl.pointSize
             let expected = try DrawnPixels.draw(
                 outline.stroke(style: StrokeStyle(lineWidth: 2 * side / 24, lineCap: .round, lineJoin: .round))
-                    .foregroundColor(KozmosColors.primitivesColorsForeground100)
+                    .foregroundColor(KozmosInk.default)
                     .frame(width: side, height: side), scale: 3)
             let drawn = try DrawnPixels.draw(KozmosIcon(name, size: .xl), scale: 3)
             XCTAssertTrue(alike(drawn, expected), "\(name) is not Pointr's \(exportName), stroked 2 on the grid")
@@ -363,7 +363,7 @@ final class KozmosIconNamesTests: XCTestCase {
                 let side = size.pointSize
                 let expected = try DrawnPixels.draw(
                     glyph.painted(size: side)
-                        .foregroundColor(KozmosColors.primitivesColorsForeground100)
+                        .foregroundColor(KozmosInk.default)
                         .frame(width: side, height: side), scale: 3)
                 let drawn = try DrawnPixels.draw(KozmosIcon(name, size: size), scale: 3)
                 XCTAssertTrue(alike(drawn, expected), "\(name) at \(side) is not the web's artwork")

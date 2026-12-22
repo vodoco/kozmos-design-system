@@ -42,8 +42,8 @@ final class KozmosPOIDetailSummaryToneTests: XCTestCase {
     /// Each tone takes the role the web's summary names for it.
     @MainActor func testEachToneTakesTheWebSummarysTextRole() throws {
         let roles: [(KozmosPOIDetailTone?, Color)] = [
-            (nil, KozmosColors.primitivesColorsForeground100),
-            (.neutral, KozmosColors.primitivesColorsForeground100),
+            (nil, KozmosInk.default),
+            (.neutral, KozmosInk.default),
             (.success, KozmosColors.semanticsEmotionSuccessText),
             (.warning, KozmosColors.semanticsEmotionAlertText),
             (.danger, KozmosColors.semanticsEmotionDangerText),

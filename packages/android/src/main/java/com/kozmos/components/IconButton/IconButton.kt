@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.CircleShape
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.components.surface.KozmosSurfaceDefaults
 import com.kozmos.components.surface.KozmosSurfaceStyle
 import com.kozmos.tokens.KozmosThemeTokens
@@ -225,7 +226,7 @@ fun KozmosIconButton(
                 // The glass variant is the glass surface, composed from the
                 // token, and keeps Material's ripple.
                 val glass = KozmosSurfaceDefaults.tint(KozmosSurfaceStyle.Glass)
-                val ink = KozmosThemeTokens.primitivesColorsForeground100
+                val ink = KozmosInk.Default
                 FilledIconButton(
                     onClick = onClick,
                     modifier = rootModifier.border(KozmosSurfaceDefaults.border(KozmosSurfaceStyle.Glass), CircleShape),

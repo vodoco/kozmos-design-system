@@ -276,7 +276,7 @@ struct KozmosLanguageSwitcherTrigger: View {
             HStack(spacing: KozmosDimensions.primitivesLayoutSpacing100) {
                 name
                     .font(KozmosTypography.subheadline)
-                    .foregroundColor(KozmosColors.primitivesColorsForeground0)
+                    .foregroundColor(KozmosInk.default)
                     .lineLimit(1)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 Image(systemName: "chevron.down")

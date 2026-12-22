@@ -81,7 +81,7 @@ public struct KozmosMetaStrip: View {
                 }
                 Text(item.value)
                     .font(.system(size: 16, weight: .medium))
-                    .foregroundColor(KozmosColors.primitivesColorsForeground0)
+                    .foregroundColor(KozmosInk.default)
             }
             if item.showLabel {
                 Text(item.label)

@@ -62,6 +62,7 @@ import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 import com.kozmos.components.poiresultcard.KozmosResultTapGate
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.providers.KozmosAnalyticsEvent
 import com.kozmos.providers.LocalKozmosAnalytics
 import com.kozmos.tokens.KozmosDimensions
@@ -367,7 +368,7 @@ fun KozmosLocationPin(
                     text = externalLabel,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = KozmosThemeTokens.primitivesColorsForeground100,
+                    color = KozmosInk.Default,
                     maxLines = 1,
                     // TalkBack hears the marker's label instead.
                     modifier = Modifier.clearAndSetSemantics { }
@@ -598,7 +599,7 @@ private fun FeaturedMarker(tile: Dp, logo: (@Composable () -> Unit)?) {
                         .clearAndSetSemantics { },
                     contentAlignment = Alignment.Center
                 ) {
-                    CompositionLocalProvider(LocalContentColor provides rim) { logo() }
+                    CompositionLocalProvider(LocalContentColor provides KozmosInk.Default) { logo() }
                 }
             }
             // The rim over the logo's edge.

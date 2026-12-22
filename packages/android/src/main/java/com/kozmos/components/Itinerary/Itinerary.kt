@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import com.kozmos.components.button.KozmosButton
 import com.kozmos.components.button.KozmosButtonSize
 import com.kozmos.components.button.KozmosButtonVariant
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.contracts.KozmosDirectionKind
 import com.kozmos.components.directionstep.icon
 import com.kozmos.components.surface.kozmosMutedForeground
@@ -183,7 +184,7 @@ private fun EndpointText(label: String, name: String, emphasised: Boolean, modif
         Text(
             text = name,
             style = MaterialTheme.typography.bodyLarge.copy(fontWeight = if (emphasised) FontWeight.SemiBold else FontWeight.Normal),
-            color = LocalKozmosGuidanceForeground.current ?: if (emphasised) KozmosThemeTokens.primitivesColorsForeground100 else kozmosMutedForeground(),
+            color = LocalKozmosGuidanceForeground.current ?: if (emphasised) KozmosInk.Default else kozmosMutedForeground(),
             modifier = Modifier.widthIn(min = 80.dp).weight(1f).layout { measurable, constraints ->
                 val placeable = measurable.measure(constraints)
                 val baseline = placeable[FirstBaseline]
@@ -198,7 +199,7 @@ private fun EndpointText(label: String, name: String, emphasised: Boolean, modif
 private fun StepRow(step: KozmosItineraryStep, isCurrent: Boolean) {
     // The current step's words and mark are theme-coloured text on a
     // surface: theme/600 (decision 59).
-    val colour = LocalKozmosGuidanceForeground.current ?: if (isCurrent) KozmosThemeTokens.primitivesColorsTheme600 else KozmosThemeTokens.primitivesColorsForeground100
+    val colour = LocalKozmosGuidanceForeground.current ?: if (isCurrent) KozmosThemeTokens.primitivesColorsTheme600 else KozmosInk.Default
     val instruction = instructionAnnotatedText(step.instructionParts)
     val hasLanguage = step.instructionParts.hasSpeechLanguage()
     val metrics = listOfNotNull(step.distance, step.duration).filter { it.isNotEmpty() }

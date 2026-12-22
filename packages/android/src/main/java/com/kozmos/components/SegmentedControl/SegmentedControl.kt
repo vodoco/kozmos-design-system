@@ -55,6 +55,7 @@ import com.kozmos.components.fieldwrapper.kozmosFieldModifier
 import com.kozmos.components.fieldwrapper.kozmosFieldState
 import com.kozmos.components.fieldwrapper.kozmosInError
 import com.kozmos.components.input.KozmosInputStatus
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
 import kotlin.math.max
@@ -268,7 +269,7 @@ private fun KozmosSegmentedTrack(
                             color = if (selected && inError) {
                                 KozmosThemeTokens.semanticsEmotionDangerText
                             } else if (selected) {
-                                KozmosThemeTokens.primitivesColorsForeground0
+                                KozmosInk.Default
                             } else {
                                 KozmosThemeTokens.primitivesColorsForeground400
                             },

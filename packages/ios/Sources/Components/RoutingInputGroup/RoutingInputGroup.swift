@@ -162,7 +162,7 @@ public struct KozmosRoutingInputGroup: View {
                 }
             }
                 .frame(width: 16, height: 16)
-                .foregroundColor(filled ? KozmosColors.primitivesColorsForeground0 : KozmosColors.primitivesColorsForeground400)
+                .foregroundColor(filled ? KozmosInk.default : KozmosColors.primitivesColorsForeground400)
                 .frame(width: 44, height: 44)
                 .background(
                     RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl, style: .continuous)

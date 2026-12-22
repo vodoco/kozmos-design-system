@@ -49,7 +49,7 @@ public struct KozmosArrivalPanel: View {
             }
             KozmosButton(doneLabel, isDisabled: pending, fillsWidth: true, action: onDone)
         }
-        .foregroundColor(KozmosColors.primitivesColorsForeground100)
+        .foregroundColor(KozmosInk.default)
         .frame(maxWidth: .infinity, alignment: .leading)
         .modifier(KozmosRoutePanelSurface(presentation: presentation, surface: surface))
     }

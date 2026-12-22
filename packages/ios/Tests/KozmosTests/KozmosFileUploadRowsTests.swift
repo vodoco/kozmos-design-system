@@ -109,7 +109,7 @@ final class KozmosFileUploadRowsTests: XCTestCase {
             let page = try DrawnPixels.resolved(KozmosColors.primitivesColorsBackground0, in: scheme)
             let border = try DrawnPixels.resolved(KozmosColors.semanticsBorderSubtle, in: scheme)
             let theme = try DrawnPixels.resolved(KozmosColors.primitivesColorsTheme600, in: scheme)
-            let words = try DrawnPixels.resolved(KozmosColors.primitivesColorsForeground100, in: scheme)
+            let words = try DrawnPixels.resolved(KozmosInk.default, in: scheme)
             let muted = try DrawnPixels.resolved(KozmosColors.primitivesColorsForeground400, in: scheme)
             for variant in [KozmosFileUploadVariant.dropzone, .button] {
                 let at = "\(variant), \(scheme)"
@@ -194,7 +194,7 @@ final class KozmosFileUploadRowsTests: XCTestCase {
                         }
                         if let name = ink(drawn, in: lines[0].offsetBy(dx: text.minX, dy: text.minY), page: page),
                            !DrawnPixels.matches(words, tolerance: 10)(name.r, name.g, name.b, name.a) {
-                            wrong.append("\(at): \(r)'s name is \(name), foreground 100 \(words)")
+                            wrong.append("\(at): \(r)'s name is \(name), the default ink \(words)")
                         }
                     }
                 }
