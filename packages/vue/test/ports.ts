@@ -3019,6 +3019,7 @@ export const PORTS: Port[] = [
       GlassSheetWithRoutePreview: "parity/adaptive-map-shell.parity.spec.ts",
       GlassSheetWithPlaceDetails: "parity/adaptive-map-shell.parity.spec.ts",
       GlassSheetWithResults: "parity/adaptive-map-shell.parity.spec.ts",
+      SheetWithOpenGroup: "parity/adaptive-map-shell.parity.spec.ts",
       RegisteredBottomCorners: "parity/adaptive-map-shell.parity.spec.ts",
       RegisteredAttribution: "parity/adaptive-map-shell.parity.spec.ts",
       AttributionWithSheet: "parity/adaptive-map-shell.parity.spec.ts",

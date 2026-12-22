@@ -212,7 +212,12 @@ export interface POIResultGroupDrawing {
  * box's padding, so its members scroll between its top and its Hide; at
  * their end the scroll carries on to the list. A group that needs less takes
  * less. Where one whole member and Hide do not fit together (enlarged words,
- * a phone on its side), it is as tall as it needs and the list alone scrolls.
+ * a phone on its side), it is as tall as it needs and the list alone scrolls;
+ * but a list that is held, in a sheet below its largest detent, cannot, so
+ * there the members give way and Hide stays in what the sheet shows.
+ *
+ * When that room changes, what is read keeps its place: the member at the
+ * group's top, and the list's own scroll as far as Hide stays in view.
  *
  * It opens and closes on the standard motion, its height and the list's move
  * to it as one: a browser's own smooth scroll has a curve of its own. Only a
@@ -234,6 +239,12 @@ export function poiResultGroupScroll(list: HTMLElement) {
   groups.set(box, group);
   let drawn: POIResultGroupDrawing | undefined;
   let halt = () => {};
+  /**
+   * The nearest box around it that is one to scroll, whether or not it now
+   * has to. A map shell that has not measured itself is as tall as all it
+   * holds, and scrolls once it has: its size is what says so.
+   */
+  let around: HTMLElement | undefined;
 
   const control = () => list.nextElementSibling as HTMLElement | null;
   const heightOf = (element: Element) => element.getBoundingClientRect().height;
@@ -241,9 +252,27 @@ export function poiResultGroupScroll(list: HTMLElement) {
     const { top, bottom } = viewOf(scroller);
     return bottom - top;
   };
+  /** How far down what scrolls an element is, from the top of its view there. */
+  const offset = (scroller: Scroller, element: Element) =>
+    element.getBoundingClientRect().top -
+    viewOf(scroller).top +
+    scroller.node.scrollTop;
+  /**
+   * The gap above it where nothing else is, as under a sheet's grip. There it
+   * is at the top with the list at its start: a list scrolled by such a gap
+   * would take the next drag down, and the sheet would seem not to follow.
+   */
+  const gap = (scroller: Scroller) => {
+    const above = offset(scroller, box);
+    return above > 0 && above <= REVEAL_MARGIN ? above : 0;
+  };
+  /** As tall as it needs, whether or not it is one that scrolls. */
+  const free = () => {
+    list.style.height = list.style.maxHeight = list.style.overflow = "";
+  };
   /** As tall as it needs, and not scrolling. */
   const whole = () => {
-    list.style.height = list.style.maxHeight = list.style.overflow = "";
+    free();
     list.removeAttribute(SCROLLS);
   };
   /** The height of its list closed: its first rows, whatever else is drawn. */
@@ -264,9 +293,36 @@ export function poiResultGroupScroll(list: HTMLElement) {
   const measure = () => {
     list.style.height = "99999px";
     group.scroller = scrollerOf(box);
-    const room = group.scroller ? roomIn(group.scroller) : 0;
+    around =
+      group.scroller && !group.scroller.page
+        ? group.scroller.node
+        : boxesAround(box).find((node) => canScroll(node, view));
+    const room = group.scroller
+      ? roomIn(group.scroller) - gap(group.scroller)
+      : 0;
     list.style.height = "";
     return room;
+  };
+  /**
+   * Whether what it scrolls in is held, so that only script scrolls it
+   * (`canScroll`), or is in a sheet on its way between two detents: how much
+   * of a member fits is read where that comes to rest.
+   */
+  const held = () => {
+    const node = group.scroller?.node;
+    return (
+      !!node &&
+      (view.getComputedStyle(node).overflowY === "hidden" ||
+        boxesAround(node).some((sheet) =>
+          // jsdom has no animations.
+          sheet
+            .getAnimations?.()
+            .some(
+              (animation) =>
+                (animation as CSSTransition).transitionProperty === "height",
+            ),
+        ))
+    );
   };
 
   /**
@@ -287,24 +343,34 @@ export function poiResultGroupScroll(list: HTMLElement) {
   /** Sizes an open group to the room there is. */
   const fit = () => {
     const at = list.scrollTop;
-    whole();
-    const room = Math.floor(measure() - (box.offsetHeight - list.offsetHeight));
+    // The mark stays on through the measuring: as tall as it needs, the list
+    // draws no bar, and each change of the mark styles every member anew. A
+    // sheet under a finger is sized at every frame.
+    free();
+    const room = Math.max(
+      0,
+      Math.floor(measure() - (box.offsetHeight - list.offsetHeight)),
+    );
     const tallest = Array.from(list.children).reduce(
       (most, row) => Math.max(most, (row as HTMLElement).offsetHeight),
       0,
     );
     const scrolls =
-      drawn!.foldable && tallest <= room && list.offsetHeight > room;
+      drawn!.foldable &&
+      (tallest <= room || held()) &&
+      list.offsetHeight > room;
     if (scrolls) {
       list.style.maxHeight = `${room}px`;
-      list.setAttribute(SCROLLS, drawn!.scrollbar);
+      if (list.getAttribute(SCROLLS) !== drawn!.scrollbar)
+        list.setAttribute(SCROLLS, drawn!.scrollbar);
       list.scrollTop = at;
-    }
+    } else list.removeAttribute(SCROLLS);
     stop(scrolls);
   };
 
-  // What an open group is sized by: what its list scrolls in, the window, its
-  // own Hide, and its width, as words that wrap need more height.
+  // What an open group is sized by: what its list scrolls in and whether that
+  // is held, the window, its own Hide, and its width, as words that wrap need
+  // more height.
   const sizes = () =>
     [
       view.document.documentElement.clientHeight,
@@ -312,18 +378,75 @@ export function poiResultGroupScroll(list: HTMLElement) {
       control()?.offsetHeight,
       box.offsetWidth,
       group.scroller && roomIn(group.scroller),
+      held(),
+      around?.clientHeight,
     ].join();
+  /** What it was last sized by, the room then, and how far its list was scrolled. */
   let seen = "";
+  let room = 0;
+  let left = 0;
+  const note = () => {
+    const { scroller } = group;
+    seen = sizes();
+    room = scroller ? roomIn(scroller) : 0;
+    left = scroller?.node.scrollTop ?? 0;
+  };
+  // A box that grows cuts its scroll short before the group has grown with
+  // it. That is no scroll of the reader's: by then the sizes are others.
+  const scrolled = () => {
+    if (!group.moving && sizes() === seen)
+      left = group.scroller!.node.scrollTop;
+  };
+
+  /** Sizes an open group to a room that has changed, keeping what is read. */
+  const refit = () => {
+    const { scroller } = group;
+    if (!scroller) {
+      fit();
+      return;
+    }
+    const { node } = scroller;
+    const cut = node.scrollTop >= node.scrollHeight - node.clientHeight - 1;
+    const from = cut ? Math.max(left, node.scrollTop) : node.scrollTop;
+    const scrolls = list.hasAttribute(SCROLLS);
+    const inner = list.scrollTop;
+    const top = offset(scroller, list);
+    const height = box.offsetHeight;
+    const end = offset(scroller, box) + height;
+    const hide = control();
+    const shown = !!hide && end > from && end - hide.offsetHeight < from + room;
+    fit();
+    if (group.scroller?.node !== node) return;
+    const now = list.hasAttribute(SCROLLS);
+    let to = from;
+    // Read past it, and what is read is below it.
+    if (end <= from) to += box.offsetHeight - height;
+    // The members' place is the list's now,
+    else if (scrolls && !now) to += inner;
+    // or the list's is theirs.
+    else if (!scrolls && now && from > top) {
+      list.scrollTop = from - top;
+      to -= list.scrollTop;
+    }
+    if (to !== node.scrollTop) place(scroller, to);
+    if (shown && now) {
+      const away = distanceTo(scroller, hide, 0);
+      if (away) place(scroller, node.scrollTop + away);
+    }
+  };
+
   let observer: ResizeObserver | null = null;
+  let scrolls: EventTarget | undefined;
   const resized = () => {
     // On its way, what is as tall as its content changes with it, as a sheet
     // fitted to it does. Its end sizes it to what there is then.
     if (group.moving || sizes() === seen) return;
     const { scroller } = group;
-    fit();
-    // A width can change which box scrolls.
-    if (group.scroller?.node !== scroller?.node) watch();
-    seen = sizes();
+    const was = around;
+    refit();
+    // A width can change which box scrolls, and a height whether it has to.
+    if (group.scroller?.node !== scroller?.node || around !== was) watch();
+    note();
   };
   /** Follows the size of what it is in: called once that is known. */
   const watch = () => {
@@ -331,15 +454,20 @@ export function poiResultGroupScroll(list: HTMLElement) {
     if (typeof ResizeObserver !== "undefined") {
       observer = new ResizeObserver(resized);
       // The page's own box is as tall as all it holds: the window says.
-      if (group.scroller && !group.scroller.page)
-        observer.observe(group.scroller.node);
+      if (around) observer.observe(around);
       const hide = control();
       if (hide) observer.observe(hide);
+    }
+    if (group.scroller) {
+      const { node, page } = group.scroller;
+      scrolls = page ? node.ownerDocument : node;
+      scrolls.addEventListener("scroll", scrolled, { passive: true });
     }
     view.addEventListener("resize", resized);
   };
   const unwatch = () => {
     observer?.disconnect();
+    scrolls?.removeEventListener("scroll", scrolled);
     view.removeEventListener("resize", resized);
   };
 
@@ -383,11 +511,10 @@ export function poiResultGroupScroll(list: HTMLElement) {
       const { node } = scroller ?? {};
       mine &&= !node || node.scrollTop === left;
       halt();
-      if (open) {
-        fit();
-        seen = sizes();
-      } else list.style.height = `${height}px`;
+      if (open) fit();
+      else list.style.height = `${height}px`;
       if (scroller && mine) place(scroller, end);
+      if (open) note();
       // Closed, it is settled by the drawing without its members.
       if (open) settled();
       else drawn!.folded();
@@ -429,10 +556,7 @@ export function poiResultGroupScroll(list: HTMLElement) {
   };
 
   /** The list's scroll that brings the group's top to the top of its view. */
-  const toTop = (scroller: Scroller) =>
-    scroller.node.scrollTop +
-    box.getBoundingClientRect().top -
-    viewOf(scroller).top;
+  const toTop = (scroller: Scroller) => offset(scroller, box) - gap(scroller);
 
   const open = () => {
     const midway = group.moving;
@@ -489,7 +613,7 @@ export function poiResultGroupScroll(list: HTMLElement) {
       if (next.open) {
         fit();
         watch();
-        seen = sizes();
+        note();
       } else {
         unwatch();
         whole();

@@ -225,7 +225,10 @@ async function away(page) {
 }
 
 /**
- * Where a press on a control lands: its box's middle on the desktop. On a
+ * Where a press on a control lands: on the desktop the middle of its box, or
+ * of as much of it as the boxes around it show. Firefox leaves a control that
+ * Tab reaches where it is while any of it shows, and a category at the edge
+ * of a collapsed sheet has its middle under that edge, over the page. On a
  * phone, the middle of its first line box: a link that wraps in a sentence
  * (Link's External In Text, "Terms of Service" over two lines in WebKit's
  * iPhone) has its box's middle on the words between its two fragments, and
@@ -235,7 +238,25 @@ async function away(page) {
 async function middleOf(locator) {
   const box = await locator.boundingBox();
   const middle = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-  if (!PHONE) return middle;
+  if (!PHONE)
+    return locator.evaluate((element, whole) => {
+      let { left, top, right, bottom } = element.getBoundingClientRect();
+      for (
+        let around = element.parentElement;
+        around && around !== document.body;
+        around = around.parentElement
+      ) {
+        if (getComputedStyle(around).overflow === "visible") continue;
+        const shown = around.getBoundingClientRect();
+        left = Math.max(left, shown.left);
+        top = Math.max(top, shown.top);
+        right = Math.min(right, shown.right);
+        bottom = Math.min(bottom, shown.bottom);
+      }
+      return right > left && bottom > top
+        ? { x: (left + right) / 2, y: (top + bottom) / 2 }
+        : whole;
+    }, middle);
   // Measured in the page, given in Playwright's coordinates, as a box's.
   const first = await locator.evaluate((element) => {
     const line = element.getClientRects()[0];
@@ -939,6 +960,10 @@ async function sheetRests(page, act, { moves }) {
     (node) => [
       node.getBoundingClientRect().height,
       node.querySelector("[data-kozmos-scroller]").scrollTop,
+      // An open result group scrolls inside the list (decision 293).
+      ...[...node.querySelectorAll(".kozmos-poi-result-group > ul")].map(
+        (members) => members.scrollTop,
+      ),
     ],
     { act, moves, animations: true },
   );
@@ -6903,6 +6928,141 @@ const INTERACTIONS = {
     );
     const heights = await driveHandle(page, handle);
     return `dragged by ${drives.join(" and ")} from its header and its list, the list held below the tallest detent; its handle, by keys, presses and a drag, over ${heights.join(", ")}`;
+  },
+
+  /**
+   * A long group open in the sheet (AdaptiveMapShell's SheetWithOpenGroup,
+   * decision 293), as check-map-sheet.mjs drives React's: a drag on a member
+   * is the sheet's below the tallest detent; at it, one down a scrolled group
+   * is the group's, then the list's, and only then pulls the sheet. By the
+   * handle's keys the sheet folds to its peek and grows back: Hide is in view
+   * and the same member at the group's top at every detent.
+   */
+  async "map-sheet-group"(page) {
+    const members = controls(page, ".kozmos-poi-result-group > ul").first();
+    const list = controls(page, `${SHEET} [data-kozmos-scroller]`);
+    const { x, room } = await sheetAt(page);
+    const groupAt = () =>
+      members.evaluate((node) => {
+        const content = node.closest("[data-kozmos-scroller]");
+        const view = content.getBoundingClientRect();
+        const hide = node.nextElementSibling.getBoundingClientRect();
+        const { top } = node.getBoundingClientRect();
+        return {
+          top,
+          inner: node.scrollTop,
+          list: content.scrollTop,
+          first: [...node.children].findIndex(
+            (row) => row.getBoundingClientRect().top >= top - 1,
+          ),
+          hide: [hide.top - view.top, view.bottom - hide.bottom],
+        };
+      });
+    const hideShows = ({ hide }, when) =>
+      assert(
+        hide.every((clear) => clear >= -1),
+        `${when}, Hide is out of view: ${hide} from what the sheet shows`,
+      );
+    const rests = async (share, when) => {
+      const { height } = await sheetAt(page);
+      assert(
+        Math.abs(height - room * share) <= 1.5,
+        `${when}: the sheet is ${height} tall, not ${room * share}`,
+      );
+    };
+    const scroll = async (what, top) => {
+      await sheetRests(
+        page,
+        () => what.evaluate((el, to) => void (el.scrollTop = to), top),
+        { moves: true },
+      );
+      // The content's touch-action changes a render later, and the browser
+      // reads it off a drawn frame when a finger lands.
+      await settle(page);
+    };
+    hideShows(await groupAt(), "at medium");
+    const drives = ["the mouse"];
+    if (PHONE && CHROMIUM) drives.push("a finger");
+    else if (PHONE)
+      skip(
+        "the finger's own scroll of the group and of the list",
+        "Playwright has no touch swipe in WebKit, whose sheet is dragged by the mouse here",
+      );
+    for (const by of drives) {
+      const finger = by === "a finger";
+      const drag = async (dy, moves) =>
+        dragSheet(page, x, (await groupAt()).top + 80, dy, { moves, finger });
+      await rests(0.54, `before ${by}`);
+      await drag(-200, true);
+      await rests(0.94, `${by} up a member at medium grows the sheet`);
+      const grown = await groupAt();
+      assert.equal(grown.inner, 0, `${by} at medium scrolls no member`);
+      hideShows(grown, `at the tallest, by ${by}`);
+      // Scrolled once, and then by fingers alone, as a person does it:
+      // Chromium carries no pan on from a group that a script has moved
+      // since a finger did.
+      if (finger) {
+        await scroll(members, 150);
+        await scroll(list, 60);
+        const places = [];
+        for (const what of ["the group", "the list"]) {
+          await drag(220, true);
+          await rests(
+            0.94,
+            `a finger down ${what}, scrolled, leaves the sheet`,
+          );
+          const now = await groupAt();
+          places.push([now.inner, now.list]);
+        }
+        assert.deepEqual(
+          places,
+          [
+            [0, 60],
+            [0, 0],
+          ],
+          "a finger down scrolls the group back, then the list",
+        );
+      } else {
+        for (const [what, scroller] of [
+          ["the group", members],
+          ["the list", list],
+        ]) {
+          await scroll(scroller, 60);
+          await drag(220, false);
+          await rests(
+            0.94,
+            `the mouse down ${what}, scrolled, leaves the sheet`,
+          );
+          await scroll(scroller, 0);
+        }
+      }
+      await drag(220, true);
+      await rests(0.54, `${by} down both at their tops pulls the sheet`);
+    }
+    await controls(page, HANDLE).focus();
+    const key = (name) =>
+      sheetRests(page, () => page.keyboard.press(name), { moves: true });
+    await key("End");
+    await scroll(members, 1000);
+    const { inner, first } = await groupAt();
+    assert(first > 3, `the group is scrolled (${first})`);
+    for (const [name, when] of [
+      ["ArrowDown", "at medium"],
+      ["Home", "at its peek"],
+      ["ArrowUp", "at medium from its peek"],
+      ["Home", "at its peek again"],
+      ["End", "at the tallest from its peek"],
+    ]) {
+      await key(name);
+      const now = await groupAt();
+      assert.deepEqual(
+        [now.inner, now.first],
+        [inner, first],
+        `${when}, the group keeps its place`,
+      );
+      hideShows(now, when);
+    }
+    return `dragged by ${drives.join(" and ")}: the sheet's below the tallest detent, then the group's, the list's and the sheet's; member ${first + 1} at the group's top and Hide in view at every detent`;
   },
 
   /**

@@ -210,6 +210,96 @@ describe("a finger on the sheet", () => {
   );
 
   it(
+    "scrolls back whatever is under the finger before it pulls the sheet, and keeps the browser's pan from a drag of the sheet's",
+    { timeout: STEPS_TIMEOUT },
+    async () => {
+      // A product's own box in the list, and the row in it.
+      const box = () => $("aside [data-box]")!;
+      const row = () => $("aside [data-box] span")!;
+      const scrollTo = (node: () => Element, top: number) => () => {
+        Object.defineProperty(node(), "scrollTop", {
+          value: top,
+          configurable: true,
+          writable: true,
+        });
+        node().dispatchEvent(new Event("scroll"));
+      };
+      /** What the browser may pan: said by the move after the pointer's. */
+      let held = "";
+      const pull = (on: () => Element, dy: number) => () => {
+        const pans = (y: number, time: number) => {
+          finger("pointermove", on(), { y, time });
+          const move = new Event("touchmove", {
+            bubbles: true,
+            cancelable: true,
+          });
+          on().dispatchEvent(move);
+          return move.defaultPrevented ? "held" : "free";
+        };
+        finger("pointerdown", on(), { y: 400, time: 0 });
+        // The browser asks at the first move, before a drag is told from a tap.
+        held = [
+          pans(400 + Math.sign(dy) * 2, 100),
+          pans(400 + dy, 3000),
+        ].join();
+        finger("pointerup", on(), { y: 400 + dy, time: 4000 });
+      };
+      const { react, vue } = await shellBoth(
+        sheet(
+          {},
+          {
+            panel: [
+              element("div", { "data-box": "", style: { overflowY: "auto" } }, [
+                element("span", {}, ["Seats"]),
+              ]),
+            ],
+          },
+        ),
+        [
+          // At medium every drag is the sheet's, the box scrolled or not.
+          scrollTo(box, 40),
+          pull(row, -200),
+          // At the tallest the box is scrolled back first,
+          pull(row, 200),
+          scrollTo(box, 0),
+          scrollTo(scroller, 40),
+          // then the list,
+          pull(row, 200),
+          // but its grip takes the sheet from under a scrolled list,
+          pull(grip, 200),
+          pull(grip, -200),
+          scrollTo(scroller, 0),
+          pull(row, -200),
+          // and then so does the box.
+          pull(row, 200),
+        ],
+        {
+          see: () => {
+            const said = [height(), held].join(" ");
+            held = "";
+            return said;
+          },
+        },
+      );
+      expect(react.seen).toEqual([
+        "324px ",
+        "324px ",
+        "564px held,held",
+        "564px free,free",
+        "564px ",
+        "564px ",
+        "564px free,free",
+        "324px held,held",
+        "564px held,held",
+        "564px ",
+        "564px free,free",
+        "324px held,held",
+      ]);
+      expect(vue).toEqual(react);
+    },
+  );
+
+  it(
     "follows the first finger only, and lets go when the browser takes it",
     { timeout: STEPS_TIMEOUT },
     async () => {

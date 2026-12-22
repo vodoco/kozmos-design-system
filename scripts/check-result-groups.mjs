@@ -187,10 +187,20 @@ async function open(pageOptions, { stylesheet = css, pointer = "mouse" } = {}) {
   };
 }
 
+/**
+ * The first group fills the shell's sheet with the list at its start, from
+ * under the 4 its content keeps clear of a grip: scrolled by those 4 it would
+ * take the next drag down, and the sheet would not follow.
+ */
+function fillsSheet(now, where, clearance) {
+  fills(now, 0, where, 1.5, clearance);
+  assert.equal(now.scrolled, 0, `${where}: the list is at its start`);
+}
+
 /** The group fills the view, Hide is at its foot and its members scroll. */
-function fills(now, index, where, line = 1.5) {
+function fills(now, index, where, line = 1.5, top = 0) {
   const group = now.groups[index];
-  near(group.top, 0, `${where}: its top is at the top`);
+  near(group.top, top, `${where}: its top is at the top`);
   near(group.bottom, now.height, `${where}: its foot is at the foot`);
   near(
     group.hide.bottom,
@@ -696,6 +706,85 @@ for (const [mode, stylesheet, options] of [
 }
 
 {
+  // What is read keeps its place when the room changes, both ways, whatever
+  // the browser's own anchoring does: Safari has none.
+  const { page, show, read, close } = await open({});
+  const resize = async (height) => {
+    await page.getByTestId("scroller").evaluate((node, to) => {
+      node.style.height = `${to}px`;
+    }, height);
+    await settleLayout(page);
+    return read();
+  };
+  const scroll = async (selector, top) => {
+    await page
+      .locator(selector)
+      .first()
+      .evaluate((node, to) => {
+        node.scrollTop = to;
+      }, top);
+    await settleLayout(page);
+  };
+  const LIST = "[data-testid=scroller]";
+  const MEMBERS = ".kozmos-poi-result-group > ul";
+
+  await show({ groups: phones([60, 40, 12], [0]), box: { height: 590 } });
+  await scroll(MEMBERS, 900);
+  await scroll(LIST, 240);
+  // Each change of the scrollbar's mark styles every member anew, and a sheet
+  // under a finger changes the room at every frame: 250 members would stutter.
+  const marked = await page
+    .locator(MEMBERS)
+    .first()
+    .evaluateHandle((node) => {
+      const seen = { changes: 0 };
+      new MutationObserver((changes) => {
+        seen.changes += changes.length;
+      }).observe(node, { attributeFilter: ["data-kozmos-scrollbar"] });
+      return seen;
+    });
+  for (const [height, when] of [
+    [300, "smaller"],
+    // The box is as tall before the group is, and cuts the list's scroll.
+    [590, "as tall again"],
+  ]) {
+    const now = await resize(height);
+    near(now.scrolled, 240, `${when}: the list's place`);
+    near(now.groups[0].inner, 900, `${when}: the members' place`);
+    assert.ok(now.groups[0].hide.top >= -1, `${when}: Hide is in view`);
+  }
+  // Smaller still, Hide would leave: the list follows it, no further.
+  const least = await resize(200);
+  near(least.groups[0].hide.top, 0, "smaller still: Hide is at the top");
+  near(least.groups[0].inner, 900, "smaller still: the members' place");
+  assert.equal(
+    await marked.evaluate((seen) => seen.changes),
+    0,
+    "a group that scrolls before and after is not marked again",
+  );
+
+  // Where no member fits the list alone scrolls: its place is the members',
+  // and theirs again once one does.
+  await scroll(LIST, 0);
+  await resize(590);
+  const whole = await resize(110);
+  assert.equal(whole.groups[0].range, 0, "no member fits: it scrolls itself");
+  near(whole.groups[0].top, -900, "no member fits: the same one is read", 2);
+  const again = await resize(590);
+  near(again.groups[0].inner, 900, "one fits again: the members' place", 2);
+  near(again.groups[0].top, 0, "one fits again: its top is at the list's");
+
+  // An open group that is read past gives nothing it takes to what is read.
+  await show({ groups: phones([60, 40, 12], [0, 1]), box: { height: 590 } });
+  await scroll(LIST, (await read()).groups[1].top);
+  near((await read()).groups[1].top, 0, "the second group is at the top");
+  for (const height of [420, 590])
+    near((await resize(height)).groups[1].top, 0, `read past, at ${height}`);
+  passed.push(`what is read keeps its place when the room changes`);
+  await close();
+}
+
+{
   // At its members' end the scroll carries on to the list, and the next
   // group is reached without Hide.
   const { page, show, read, control, list, close } = await open({});
@@ -756,7 +845,7 @@ for (const [device, options] of [
   await control(0).click();
   await settleLayout(page);
   const now = await read();
-  fills(now, 0, `${device}: in the sheet`);
+  fillsSheet(now, `${device}: in the sheet`, 4);
   assert.equal(now.groups[0].bar, "hidden", `${device}: the sheet's bar`);
   assert.equal(
     await list(0).evaluate((node) => node.offsetWidth - node.clientWidth),
@@ -802,7 +891,8 @@ for (const reducedMotion of ["reduce", "no-preference"])
       now.height > before.height + 200 && now.height > 500,
       `${where}: it grew from ${before.height} to ${now.height}`,
     );
-    fills(now, 0, where);
+    // One detent has no grip.
+    fillsSheet(now, where, 0);
     await close({ loops: true });
   }
 passed.push(

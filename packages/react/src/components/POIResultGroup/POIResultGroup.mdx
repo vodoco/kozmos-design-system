@@ -58,6 +58,12 @@ is folded from anywhere in it (decision 293). There is nothing to turn on.
   changed.
 - **At its last member the scroll goes on to the list**, so the next group is
   reached without Hide.
+- **In the map shell's sheet** Hide stays in view at every detent, the peek
+  included where it shows that much of the content, and the same member stays at
+  the group's top as the sheet moves. Below the tallest detent a drag on the
+  group is the sheet's and the list cannot scroll, so there the members give way
+  to Hide, down to less than one. At the tallest a drag down scrolls the group
+  back, then the list, and only then pulls the sheet.
 - **Under a bar of your own.** Where a pinned bar covers an edge of what the
   list scrolls in, say so with the platform's own `scroll-padding` on that box
   (on the root element, for the page). The group stays clear of it, and so does
@@ -87,10 +93,11 @@ motion, with nothing to turn on. What differs is each platform's own:
 
 - **At the last member**, a drag on iOS stays in the group, and the next one moves the list; on
   Android the same drag goes on to the list.
-- **In the map shell's sheet**, an open group ends above the screen's edge at every detent, with
-  Hide in view, and grows with the sheet. At the largest detent a drag down scrolls the group back,
-  then the list, and only then pulls the sheet. A sheet pulled down to its peek keeps the group
-  where it was scrolled to.
+- **In the map shell's sheet**, an open group grows with the sheet and ends above the screen's edge,
+  with Hide in view. At the largest detent a drag down scrolls the group back, then the list, and
+  only then pulls the sheet. A sheet pulled down to its peek keeps the group as tall as the next
+  detent has it, and where it was scrolled to, so there Hide is under the screen's edge until the
+  sheet is pulled up.
 - **VoiceOver, Switch Control, Full Keyboard Access and TalkBack** fold the group from any member,
   by an action with the words of `hideLabel`. On Android, Escape on a keyboard goes from a member
   to Hide.

@@ -1655,6 +1655,9 @@ export const VUE_STORIES = {
   "vue-sdk-map-controls-adaptivemapshell--glass-sheet-with-results": {
     interaction: "map-shell",
   },
+  "vue-sdk-map-controls-adaptivemapshell--sheet-with-open-group": {
+    interaction: "map-sheet-group",
+  },
   "vue-sdk-map-controls-adaptivemapshell--registered-bottom-corners": {
     interaction: "map-shell",
   },

@@ -331,7 +331,6 @@ const AdaptiveMapShell = React.forwardRef<
     const [settling, setSettling] = React.useState(false);
     /** The detent last requested, to tell a new request apart. */
     const [shownDetent, setShownDetent] = React.useState<string | null>(null);
-    const [scrolled, setScrolled] = React.useState(false);
     const [drag] = React.useState(createPanelDrag);
     React.useImperativeHandle(ref, () => root.current!, []);
 
@@ -380,7 +379,6 @@ const AdaptiveMapShell = React.forwardRef<
       detent: panelDetent ?? uncontrolledDetent,
       dragHeight,
       settling,
-      scrolled,
       panelFills: panelFillClaims > 0,
       attributionCompact: attributionWasCompact.current,
       topBar: hasTopBar,
@@ -467,10 +465,13 @@ const AdaptiveMapShell = React.forwardRef<
           () => setSettling(false),
         );
     }, [settling]);
-    const onContentScroll = (event: React.UIEvent<HTMLDivElement>) => {
-      const isScrolled = event.currentTarget.scrollTop > 0;
-      if (isScrolled !== scrolled) setScrolled(isScrolled);
-    };
+    // By hand: React's own onTouchMove is passive, and holds nothing back.
+    React.useEffect(() => {
+      const sheet = shell.isSheet && panelElement.current;
+      if (!sheet) return;
+      sheet.addEventListener("touchmove", drag.hold, { passive: false });
+      return () => sheet.removeEventListener("touchmove", drag.hold);
+    }, [hasPanel, shell.isSheet, drag]);
     const onSheetPointerUp = (event: React.PointerEvent<HTMLElement>) => {
       const height = drag.up(event);
       if (height === undefined) return;
@@ -606,12 +607,7 @@ const AdaptiveMapShell = React.forwardRef<
                 {...shell.panel}
                 {...(shell.isSheet && {
                   onPointerDown: (event) =>
-                    drag.down(
-                      event,
-                      shell.settledHeight,
-                      panelHeaderElement.current,
-                      panelContent.current,
-                    ),
+                    drag.down(event, shell.settledHeight),
                   onPointerMove: (event) => {
                     const height = drag.move(event, shell.atLargestDetent);
                     if (height !== undefined) setDragHeight(height);
@@ -646,11 +642,7 @@ const AdaptiveMapShell = React.forwardRef<
                     </MapShellPanelContext.Provider>
                   </div>
                 )}
-                <div
-                  ref={panelContent}
-                  {...shell.panelContent}
-                  onScroll={onContentScroll}
-                >
+                <div ref={panelContent} {...shell.panelContent}>
                   <MapShellPanelContext.Provider value={true}>
                     <MapShellPanelFillContext.Provider value={claimPanelFill}>
                       {panel}

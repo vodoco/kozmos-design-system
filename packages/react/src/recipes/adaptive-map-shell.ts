@@ -596,8 +596,6 @@ export interface MapShellInput {
   dragHeight: number | null;
   /** True while the sheet eases to a new detent. */
   settling: boolean;
-  /** Whether the panel's content is scrolled off its top. */
-  scrolled: boolean;
   /** Whether a mounted part fills the panel (AICompanionPanel). */
   panelFills: boolean;
   /** Whether the attribution had given way at the last render. */
@@ -1364,10 +1362,12 @@ export function resolveMapShell(input: MapShellInput) {
         // in a fitted bottom sheet as well as a side panel.
         !drawsHandle && !hasPanelHeader && "pt-4",
       ),
-      // A finger scrolls the list natively at the largest detent; at the
-      // list's top only downward panning (into the list) is native, so a
-      // finger pulling the other way reaches the sheet as pointer events.
-      // Below the largest detent every touch is the sheet's.
+      // A finger scrolls the list natively at the largest detent, and below
+      // it every touch is the sheet's. Which of the two a finger pulling down
+      // at the list's top is, and one on a box that scrolls inside the
+      // content, is the drag's to say (`hold`): `pan-down` said the first in
+      // Chromium alone, and a browser that does not know a value keeps the
+      // one before it, so on an iPhone the list stayed held.
       style: {
         // The content keeps the device's safe areas inside the sheet's
         // edge-to-edge surface; scrolling content runs under them to this
@@ -1380,11 +1380,7 @@ export function resolveMapShell(input: MapShellInput) {
         paddingLeft: isSheet ? chrome.left : undefined,
         paddingRight: isSheet ? chrome.right : undefined,
         overflowY: scrollEnabled ? "auto" : "hidden",
-        touchAction: scrollEnabled
-          ? input.scrolled
-            ? "pan-y"
-            : "pan-down"
-          : "none",
+        touchAction: scrollEnabled ? "pan-y" : "none",
         // The shell supplies either the grip's row, the header's bottom gap,
         // or gripless top padding. Hosted parts subtract this from their own
         // padding instead of adding it twice.
@@ -1533,31 +1529,45 @@ export function createPanelDrag() {
     startHeight: number;
     startScrollTop: number;
     kind: PanelDragKind | null;
+    /** Which way it goes before it is far enough to be told from a tap. */
+    leans: PanelDragKind | null;
     samples: [number, number][];
   } | null = null;
   let suppressClick = false;
   return {
-    down(
-      event: SheetPointer,
-      settledHeight: number,
-      header: HTMLElement | null,
-      content: HTMLElement | null,
-    ) {
+    down(event: SheetPointer, settledHeight: number) {
       if (event.pointerType === "mouse" && event.button !== 0) return;
       suppressClick = false;
+      const target = event.target as Element;
       // A finger in a field selects text; on the handle the same drag works.
-      if ((event.target as Element).closest("input, textarea, select")) return;
+      if (target.closest("input, textarea, select")) return;
+      // Whether anything under the finger that scrolls is off its top, from
+      // what it stands on out to the sheet: a result group's members, the
+      // list they are in, a box of the product's. On the handle and the
+      // header nothing is, however far the content has scrolled.
+      let startScrollTop = 0;
+      for (
+        let node: Element | null = target;
+        node !== event.currentTarget;
+        node = node.parentElement
+      ) {
+        // A menu the content draws outside the sheet, whose events React
+        // sends here too, is not the sheet's to drag.
+        if (!node) return;
+        if (
+          node.scrollTop > 0 &&
+          /^(auto|scroll|overlay)$/.test(getComputedStyle(node).overflowY)
+        )
+          startScrollTop = node.scrollTop;
+      }
       drag = {
         pointerId: event.pointerId,
         startX: event.clientX,
         startY: event.clientY,
         startHeight: settledHeight,
-        // The header does not scroll, so a drag that starts on it is the
-        // sheet's whatever the content under it has scrolled.
-        startScrollTop: header?.contains(event.target as Node)
-          ? 0
-          : (content?.scrollTop ?? 0),
+        startScrollTop,
         kind: null,
+        leans: null,
         samples: [[event.timeStamp, event.clientY]],
       };
     },
@@ -1567,13 +1577,15 @@ export function createPanelDrag() {
       const dx = event.clientX - drag.startX;
       const dy = event.clientY - drag.startY;
       if (drag.kind === null) {
-        if (Math.hypot(dx, dy) < PANEL_DRAG_SLOP) return;
-        drag.kind = decidePanelDrag({
+        if (!dx && !dy) return;
+        drag.leans = decidePanelDrag({
           dx,
           dy,
           atLargestDetent,
           scrollTop: drag.startScrollTop,
         });
+        if (Math.hypot(dx, dy) < PANEL_DRAG_SLOP) return;
+        drag.kind = drag.leans;
         if (drag.kind !== "sheet") return;
         try {
           (event.currentTarget as Element).setPointerCapture(event.pointerId);
@@ -1584,6 +1596,16 @@ export function createPanelDrag() {
       if (drag.kind !== "sheet") return;
       drag.samples.push([event.timeStamp, event.clientY]);
       return drag.startHeight - dy;
+    },
+    /**
+     * Keeps the browser from scrolling what is under a finger whose drag is
+     * the sheet's: for a `touchmove` listener on the sheet that is not
+     * passive. `touch-action` says which way a box may pan, not whose a drag
+     * is, and each box that scrolls inside the content pans by its own.
+     */
+    hold(event: Event) {
+      if (event.cancelable && (drag?.kind ?? drag?.leans) === "sheet")
+        event.preventDefault();
     },
     /** The height a let go sheet is on its way to; undefined for no drag. */
     up(event: SheetPointer): number | undefined {

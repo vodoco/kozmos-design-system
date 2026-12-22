@@ -140,6 +140,7 @@
         "GlassSheetWithRoutePreview",
         "GlassSheetWithPlaceDetails",
         "GlassSheetWithResults",
+        "SheetWithOpenGroup",
         "RegisteredBottomCorners",
         "RegisteredAttribution",
         "AttributionWithSheet",

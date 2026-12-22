@@ -326,7 +326,6 @@ export const KozmosAdaptiveMapShell = defineComponent({
     // drag's release animates; the sheet's first placement and a change of
     // the host's size are immediate, so it never flies in from the top.
     const settling = ref(false);
-    const scrolled = ref(false);
     // The parts that fill the panel (AICompanionPanel, GAP-124): how many,
     // and their roots, which a sheet fitted to its content measures
     // unstretched.
@@ -384,7 +383,6 @@ export const KozmosAdaptiveMapShell = defineComponent({
         detent: props.panelDetent ?? ownDetent.value,
         dragHeight: dragHeight.value,
         settling: settling.value,
-        scrolled: scrolled.value,
         panelFills: fillClaims.value > 0,
         attributionCompact,
         topBar: topBar.draws.value,
@@ -586,18 +584,15 @@ export const KozmosAdaptiveMapShell = defineComponent({
     /** The whole sheet drags, not only its handle; a side panel does not. */
     const sheetListeners = {
       onPointerdown: (event: PointerEvent) =>
-        drag.down(
-          event,
-          shell.value.settledHeight,
-          panelHeaderElement.value,
-          panelContent.value,
-        ),
+        drag.down(event, shell.value.settledHeight),
       onPointermove: (event: PointerEvent) => {
         const height = drag.move(event, shell.value.atLargestDetent);
         if (height !== undefined) dragHeight.value = height;
       },
       onPointerup,
       onPointercancel: onPointerup,
+      // Not passive, as Vue adds every listener.
+      onTouchmove: drag.hold,
       onClickCapture: drag.click,
     };
 
@@ -786,10 +781,6 @@ export const KozmosAdaptiveMapShell = defineComponent({
                       {
                         ref: panelContent,
                         ...attributes(layout.panelContent),
-                        onScroll: (event: Event) => {
-                          scrolled.value =
-                            (event.currentTarget as HTMLElement).scrollTop > 0;
-                        },
                       },
                       [panel.box()],
                     ),
