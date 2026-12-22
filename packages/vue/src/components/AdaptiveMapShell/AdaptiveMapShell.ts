@@ -113,8 +113,9 @@ const MapShellSlot = defineComponent({
  * sheet at the bottom that a finger drags between its detents, from anywhere
  * on it, and its handle's keys step it; wider, the panel stands beside the
  * map. The top bar, the corners, the status, the credits and the controls
- * keep clear of it and of each other, but the status, which is drawn over the
- * credits (decision 296), and the camera is told what they cover.
+ * keep clear of it and of each other, but the status and the controls are drawn
+ * over the credits where they meet (decision 296), and the camera is told what
+ * they cover.
  * Every rule is the shared recipe's (`recipes/adaptive-map-shell.ts`), so it
  * draws the elements React's draws where React's draws them, under a touch
  * KozmosDensityScope (decision 89).

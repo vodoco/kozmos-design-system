@@ -947,9 +947,9 @@
      (decision 296). A keyboard still reaches a link in them, so while its
      focus is there the status moves off, and the credits come in front of a
      control that covers them, whose presses only the links themselves take:
-     focus is never on a link nobody can see (WCAG 2.4.11). Skipping the link instead would keep
-     the credits from a keyboard for as long as a status shows, and drop the
-     focus of one already there. */
+     focus is never on a link nobody can see (WCAG 2.4.11). Skipping the link
+     instead would keep the credits from a keyboard for as long as a status
+     shows, and drop the focus of one already there. */
   .kozmos-map-footer[data-kozmos-attribution]:has(:focus-visible)
     ~ .kozmos-map-footer[data-kozmos-map-status] {
     transform: translateY(calc(-1 * var(--kozmos-map-status-clear, 0px)));
@@ -958,8 +958,12 @@
       [hidden]
     ) {
     z-index: 43;
+  }
+  /* Their row spans the map, so a press beside what it draws is the map's. */
+  .kozmos-map-footer[data-kozmos-attribution] {
     pointer-events: none;
   }
+  .kozmos-map-footer[data-kozmos-attribution]:not(:has(:focus-visible)) > * > *,
   .kozmos-map-footer[data-kozmos-attribution] a {
     pointer-events: auto;
   }

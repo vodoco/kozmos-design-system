@@ -172,6 +172,15 @@ const readCredits = (GAP) => {
           problems.push(`${name} is over the map's stand-in words`);
       }
     }
+    // Their row spans the map: beside what it draws, a press is the map's.
+    for (const x of [whole.left - 24, whole.right + 24]) {
+      const y = (whole.top + whole.bottom) / 2;
+      const at = document.elementFromPoint(x, y);
+      if (at && slot.contains(at))
+        problems.push(
+          `their empty row takes the press at ${round(x)}, ${round(y)}, beside them`,
+        );
+    }
     if (logo && line && apart(logo, line) < 0)
       problems.push(`the logo overlaps the credits by ${-apart(logo, line)}`);
     const needs = items && round(items.right - items.left + 20);
