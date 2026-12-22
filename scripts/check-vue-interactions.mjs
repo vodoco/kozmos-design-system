@@ -4673,7 +4673,10 @@ const INTERACTIONS = {
       await settle(page);
       assert.equal(await list.count(), 0, `${key} opens nothing while pending`);
     }
-    await press(trigger);
+    // By its place: Playwright waits for an aria-disabled trigger to be
+    // enabled before it clicks it, as select-disabled presses its trigger.
+    const box = await trigger.boundingBox();
+    await pressAt(page, box.x + box.width / 2, box.y + box.height / 2);
     await settle(page);
     assert.equal(await list.count(), 0, "a press opens nothing while pending");
     const status = (

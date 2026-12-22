@@ -100,6 +100,23 @@ for (const property of ["height", "width"])
       "FloatingActionButton is a 56 circle at its `icon` size in every density: its recipe (packages/react/src/recipes/floating-action-button.ts) sets h-14 w-14 over Button's --density-icon-control-size-md, heavier than any control on purpose, as React's, SwiftUI's and Compose's are",
   });
 
+// Vue SDK S2: the map's controls are the SDK's 48 square in every density.
+SIZED_OVER_DENSITY.push({
+  selector: ".kozmos-map-control",
+  property: "height",
+  px: 48,
+  reason:
+    "A map control (MapControlButton, and the controls MapControlsGroup and FloorSelector's tile draw with it) is the SDK's 48 square in every density, above the 44 every target keeps (decision 40): its owned rule (packages/styles/src/styles/owned-map-controls.css, `.kozmos-map-control`) sets min-height 48 over Button's --density-control-height-md, inside the map's touch DensityScope (decision 89), as React's is",
+});
+for (const property of ["height", "width"])
+  SIZED_OVER_DENSITY.push({
+    selector: ".kozmos-floor-selector-scroll .kozmos-button",
+    property,
+    px: 48,
+    reason:
+      "FloorSelector's open column draws each level at its tile's measured size, the map control's 48 square, over Button's --density-icon-control-size-md (React's FloorSelector.tsx, tileSize, which Vue's measures alike), so the column's levels line up with the tile in every density",
+  });
+
 /**
  * Stories that may scroll the page sideways on a phone, by id, with the
  * reason. Any other story that does fails; an exception for a story that
