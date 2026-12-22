@@ -4550,6 +4550,140 @@ const INTERACTIONS = {
   },
 
   /**
+   * A popover the story draws open as it arrives (FloorSelector's column,
+   * SDK S2): focus is inside it, on what it opened on; Escape closes it to
+   * its trigger, the story's first button; a click opens it again and a
+   * click outside closes it.
+   */
+  async "popover-open"(page) {
+    const trigger = controls(page, "button").first();
+    const panel = page.locator("[role=dialog]");
+    assert.equal(await panel.count(), 1, "the story draws it open");
+    assert.equal(
+      await panel.evaluate((el) => el.contains(document.activeElement)),
+      true,
+      `focus is inside it (focus is on ${await focused(page)})`,
+    );
+    await page.keyboard.press("Escape");
+    await settle(page);
+    assert.equal(await panel.count(), 0, "Escape closes it");
+    assert.equal(
+      await trigger.evaluate((el) => el === document.activeElement),
+      true,
+      `Escape hands focus back to the trigger (focus is on ${await focused(page)})`,
+    );
+    await press(trigger);
+    await settle(page);
+    assert.equal(await panel.count(), 1, "a click opens it again");
+    await pressAt(page, 2, 2);
+    await settle(page);
+    assert.equal(await panel.count(), 0, "a click outside closes it");
+    return "drawn open with focus inside, Escape closed it to its trigger, a click opened it, a click outside closed it";
+  },
+
+  /**
+   * LanguageSwitcher (decision 70, SDK S2): Tab reaches its trigger, Enter
+   * opens the list with focus on a row, ArrowDown and Enter ask for the next
+   * language and close the list with focus back on the trigger, which still
+   * names the committed language: the host commits a change, never the
+   * control. A click opens the list again and Escape closes it. A button
+   * after the trigger (a failure's Retry) is reached by Tab and pressed.
+   */
+  async "language-switcher"(page) {
+    const trigger = controls(page, "[role=combobox]").first();
+    const list = page.locator("[role=listbox]");
+    const words = async () => (await trigger.textContent()).trim();
+    const committed = await words();
+    await focusStart(page);
+    await page.keyboard.press("Tab");
+    await settle(page);
+    assert.equal(
+      await trigger.evaluate((el) => el === document.activeElement),
+      true,
+      `Tab reaches the trigger (focus is on ${await focused(page)})`,
+    );
+    await page.keyboard.press("Enter");
+    await settle(page);
+    assert.equal(await list.count(), 1, "Enter opens the list");
+    assert.equal(
+      await page.evaluate(
+        () => document.activeElement?.getAttribute("role") ?? "",
+      ),
+      "option",
+      `the open list has focus on a row (focus is on ${await focused(page)})`,
+    );
+    await page.keyboard.press("ArrowDown");
+    await settle(page);
+    const row = await page.evaluate(() =>
+      document.activeElement?.textContent?.trim(),
+    );
+    await page.keyboard.press("Enter");
+    await settle(page);
+    assert.equal(await list.count(), 0, "Enter on a row closes the list");
+    assert.equal(
+      await trigger.evaluate((el) => el === document.activeElement),
+      true,
+      `the request hands focus back to the trigger (focus is on ${await focused(page)})`,
+    );
+    assert.equal(
+      await words(),
+      committed,
+      `the trigger still names ${committed}: the host commits ${row}, never the control`,
+    );
+    await press(trigger);
+    await settle(page);
+    assert.equal(await list.count(), 1, "a click opens the list");
+    await page.keyboard.press("Escape");
+    await settle(page);
+    assert.equal(await list.count(), 0, "Escape closes it");
+    const after = controls(page, "button:not([role=combobox])");
+    let retried = "";
+    if (await after.count()) {
+      await trigger.focus();
+      await page.keyboard.press("Tab");
+      const name = await pressButton(page, after.first(), { tabbed: true });
+      retried = `, then Tab on to ${name}, pressed`;
+    }
+    return `Tab to the trigger, Enter to open, ArrowDown and Enter to ask for ${row} with ${committed} kept, a click to open and Escape${retried}`;
+  },
+
+  /**
+   * LanguageSwitcher while the host applies a choice: the trigger keeps
+   * focus, so Tab reaches it, announced unavailable (aria-disabled), and
+   * neither a key nor a press opens the list; the status says the wait.
+   */
+  async "language-switcher-pending"(page) {
+    const trigger = controls(page, "[role=combobox]").first();
+    const list = page.locator("[role=listbox]");
+    assert.equal(
+      await trigger.getAttribute("aria-disabled"),
+      "true",
+      "the trigger is announced unavailable",
+    );
+    await focusStart(page);
+    await page.keyboard.press("Tab");
+    await settle(page);
+    assert.equal(
+      await trigger.evaluate((el) => el === document.activeElement),
+      true,
+      `Tab reaches the pending trigger (focus is on ${await focused(page)})`,
+    );
+    for (const key of ["Enter", "Space", "ArrowDown"]) {
+      await page.keyboard.press(key);
+      await settle(page);
+      assert.equal(await list.count(), 0, `${key} opens nothing while pending`);
+    }
+    await press(trigger);
+    await settle(page);
+    assert.equal(await list.count(), 0, "a press opens nothing while pending");
+    const status = (
+      await controls(page, "[role=status]").first().textContent()
+    ).trim();
+    assert(status.length > 0, "the status says the wait");
+    return `Tab to the pending trigger, Enter, Space, ArrowDown and a press open nothing; the status says "${status}"`;
+  },
+
+  /**
    * GAP-190: a step anchored to "Add desk", a plain button: no popover
    * attributes on it; "Got it" closes the step, "Show the step" opens it, and
    * Escape closes it, focus back on what opened it.

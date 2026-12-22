@@ -47,8 +47,9 @@ export const toVue = (node: Drawn | string): ReturnType<typeof h> | string =>
 function slotsOf(node: Drawn) {
   const slots: Record<string, () => ReturnType<typeof toVue>[]> = {};
   if (node.children?.length) slots.default = () => node.children!.map(toVue);
+  // An empty slot draws nothing, as React's null or empty node does.
   for (const [name, text] of Object.entries(node.vueSlots ?? {}))
-    slots[name] = () => [text];
+    slots[name] = () => (text === "" ? [] : [text]);
   return Object.keys(slots).length ? slots : undefined;
 }
 

@@ -140,19 +140,19 @@ describe("port <Name>", { timeout: 30_000 }, () => {
     );
   });
 
+  // POICard's spec of its bridged wrapper was the last a bridged part had;
+  // its port (Vue SDK S2) carried it over, so the scratch package has one
+  // of a part still bridged.
   it("names a bridged part's own spec for the porter to carry over", () => {
     const root = scratch();
-    for (const f of [
-      "src/components/POICard/POICard.stories.ts",
-      "src/components/POICard/POICard.spec.ts",
-    ]) {
-      fs.mkdirSync(path.dirname(path.join(root, f)), { recursive: true });
-      fs.copyFileSync(path.join(PACKAGE, f), path.join(root, f));
-    }
-    const plan = planPort("POICard", root);
-    expect(plan.next.join("\n")).toContain(
-      "src/components/POICard/POICard.spec.ts exists",
+    const own = "src/components/SaveLocationCard/SaveLocationCard.spec.ts";
+    fs.mkdirSync(path.dirname(path.join(root, own)), { recursive: true });
+    fs.writeFileSync(
+      path.join(root, own),
+      'import { KozmosSaveLocationCard } from "../../react-bridge";\n',
     );
+    const plan = planPort("SaveLocationCard", root);
+    expect(plan.next.join("\n")).toContain(`${own} exists`);
   });
 
   it("still never overwrites a stories file that is not the bridge's", () => {
@@ -208,9 +208,14 @@ describe("port <Name>", { timeout: 30_000 }, () => {
   });
 
   it("names a v-model, an event and a slot as the contract names them", () => {
-    // MapControlsGroup, still bridged (ToggleButton, the example before, is
-    // native).
-    const plan = planPort("MapControlsGroup", scratch());
+    // MapControlsGroup, planned in a scratch package from before its port
+    // (Vue SDK S2), as DatePicker is below: no part still bridged has a
+    // v-model, an event and a slot of its own (ToggleButton, the example
+    // before it, is native too).
+    const plan = planPort(
+      "MapControlsGroup",
+      before(scratch(), "KozmosMapControlsGroup"),
+    );
     const part = file(
       plan,
       "src/components/MapControlsGroup/MapControlsGroup.ts",
@@ -237,8 +242,12 @@ describe("port <Name>", { timeout: 30_000 }, () => {
     );
     expect(part).toContain("default?: () => VNode[];");
     // The events are named in ports.ts, each with the spec that fires it,
-    // and that spec fails until the porter writes it.
-    expect(file(plan, "test/ports.ts")).toContain(
+    // and that spec fails until the porter writes it: in the entry the plan
+    // adds, after the one `before` set aside.
+    const ports = file(plan, "test/ports.ts");
+    expect(
+      ports.slice(ports.lastIndexOf('vue: "KozmosMapControlsGroup"')),
+    ).toContain(
       '"update:stepFree": "parity/map-controls-group.parity.spec.ts"',
     );
     expect(

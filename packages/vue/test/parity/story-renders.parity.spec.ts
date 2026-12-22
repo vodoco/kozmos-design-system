@@ -30,7 +30,8 @@ import { normalizeHtml } from "./normalize-html";
  * the template's spaces, where React's drew "Press … feature.", and its
  * baseline differed from React's at the sentence's end (PR #610).
  *
- * Stories this cannot draw in both are named in NOT_DRAWN, with why.
+ * Stories this cannot draw in both are named in NOT_DRAWN, with why, and
+ * so are stories Vue writes in a later step, which it lacks until then.
  */
 const NOT_DRAWN: Record<string, string> = {
   // Its meta's decorator draws the TooltipProvider React's Tooltip needs,
@@ -46,6 +47,12 @@ const NOT_DRAWN: Record<string, string> = {
   // and settled, and on the server.
   "NavigationAnnouncer/Default":
     "act fills React's region at mount, where a browser fills it a task later, as Vue's",
+  // It draws the switcher in an AdaptiveMapShell, which Vue draws natively
+  // from SDK S9, and a native story never draws the bridged shell: Vue's
+  // story is written then. language-switcher.parity.spec.ts gives the
+  // switcher the shell's popup region meanwhile.
+  "LanguageSwitcher/EmbeddedMap":
+    "React's story draws AdaptiveMapShell, which Vue draws from SDK S9",
 };
 
 /**
@@ -209,13 +216,17 @@ async function findings(port: (typeof PORTS)[number]) {
       found.push(`${port.vue}:${name} not React's`);
   for (const [name, story] of storiesOf(react)) {
     const own = vue[name] as Story | undefined;
+    // A story named in NOT_DRAWN is accepted before it is counted as
+    // missing: one this cannot draw in both, or one Vue writes in a later
+    // step (LanguageSwitcher's EmbeddedMap, from SDK S9).
+    const notDrawn = `${part}/${name}` in NOT_DRAWN;
     if (!own) {
-      found.push(`${port.vue}:${name} missing`);
+      if (!notDrawn) found.push(`${port.vue}:${name} missing`);
       continue;
     }
     if (layoutOf(vue.default, own) !== layoutOf(react.default, story))
       found.push(`${port.vue}:${name} layout`);
-    if (`${part}/${name}` in NOT_DRAWN) continue;
+    if (notDrawn) continue;
     if (
       (await drawVue(vue.default, own)) !==
       (await drawReact(react.default, story))

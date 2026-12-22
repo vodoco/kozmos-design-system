@@ -2672,8 +2672,7 @@ export const PORTS: Port[] = [
       WithHeroImage: "parity/poi-card.parity.spec.ts",
     },
     drawnIn: "parity/poi-card.parity.spec.ts",
-    // TODO(port): the args to draw it with, to see where attributes land.
-    sample: {},
+    sample: { title: "Coffee Shop", subtitle: "Food & Drink" },
     events: {
       click: "parity/poi-card.parity.spec.ts",
     },
@@ -2688,8 +2687,7 @@ export const PORTS: Port[] = [
       MapControls: "parity/map-overlay.parity.spec.ts",
     },
     drawnIn: "parity/map-overlay.parity.spec.ts",
-    // TODO(port): the args to draw it with, to see where attributes land.
-    sample: {},
+    sample: { position: "top-left", children: "Overlay" },
   },
   {
     vue: "KozmosMapStatusPill",
@@ -2716,8 +2714,7 @@ export const PORTS: Port[] = [
       FilledEmphasis: "parity/map-control-button.parity.spec.ts",
     },
     drawnIn: "parity/map-control-button.parity.spec.ts",
-    // TODO(port): the args to draw it with, to see where attributes land.
-    sample: {},
+    sample: { label: "Map information" },
   },
   {
     vue: "KozmosMapControlsGroup",
@@ -2755,6 +2752,7 @@ export const PORTS: Port[] = [
       FromABuilding: "parity/floor-selector.parity.spec.ts",
     },
     events: {
+      "update:selectedFloor": "parity/floor-selector.parity.spec.ts",
       floorSelect: "parity/floor-selector.parity.spec.ts",
     },
   },
@@ -2827,11 +2825,9 @@ export const NOT_IN_VUE: Record<string, { wave: Wave; why: string }> = {
       "ClientAppBanner",
       "DirectionIcon",
       "Itinerary",
-      "LanguageSwitcher",
       "ManoeuvreCard",
       "MapInfo",
       "MapInfoPanel",
-      "MapStatusPill",
       "POIResultGroup",
       "RouteLocationField",
       "RouteProgressRail",

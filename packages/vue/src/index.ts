@@ -526,3 +526,9 @@ export type {
   KozmosMapAttributionAppearance,
   KozmosMapAttributionCredit,
 } from "./components/MapAttribution/types";
+export type {
+  KozmosFloorSelectorOption,
+  KozmosFloorSelectorVariant,
+} from "./components/FloorSelector/types";
+export type { KozmosLocationIcon } from "./components/MapControlsGroup/types";
+export type { KozmosLanguageOption } from "./components/LanguageSwitcher/types";

@@ -1246,389 +1246,234 @@ export const VUE_STORIES = {
   },
   "vue-core-inputs-imagecropper--disabled": { interaction: "image-cropper" },
   "vue-sdk-search-and-browse-poicard--inside-map-overlay": {
-    interaction: null,
-    exempt: {
-      interactions:
-        "TODO(port): name its interaction (scripts/check-vue-interactions.mjs), or say why it takes no input",
-    },
+    interaction: "buttons-in-order",
   },
   "vue-sdk-search-and-browse-poicard--default": {
-    interaction: null,
-    exempt: {
-      interactions:
-        "TODO(port): name its interaction (scripts/check-vue-interactions.mjs), or say why it takes no input",
-    },
+    interaction: "buttons-in-order",
   },
   "vue-sdk-search-and-browse-poicard--with-hero-image": {
-    interaction: null,
-    exempt: {
-      interactions:
-        "TODO(port): name its interaction (scripts/check-vue-interactions.mjs), or say why it takes no input",
-    },
+    interaction: "buttons-in-order",
   },
   "vue-sdk-map-controls-mapoverlay--default": {
     interaction: null,
     exempt: {
       interactions:
-        "TODO(port): name its interaction (scripts/check-vue-interactions.mjs), or say why it takes no input",
+        "MapOverlay takes no input, and the card it holds is given no click and no actions, so nothing in the story takes a press (map-overlay.parity.spec.ts draws it, and its stack's scrolling)",
     },
   },
   "vue-sdk-map-controls-mapoverlay--bottom-center": {
     interaction: null,
     exempt: {
       interactions:
-        "TODO(port): name its interaction (scripts/check-vue-interactions.mjs), or say why it takes no input",
+        "MapOverlay takes no input, and the card it holds is given no click and no actions, so nothing in the story takes a press (map-overlay.parity.spec.ts draws it, and its stack's scrolling)",
     },
   },
   "vue-sdk-map-controls-mapoverlay--map-controls": {
-    interaction: null,
-    exempt: {
-      interactions:
-        "TODO(port): name its interaction (scripts/check-vue-interactions.mjs), or say why it takes no input",
-    },
+    interaction: "buttons-in-order",
   },
   "vue-sdk-map-controls-mapstatuspill--calculating-precise-position": {
     interaction: null,
     exempt: {
       interactions:
-        "TODO(port): name its interaction (scripts/check-vue-interactions.mjs), or say why it takes no input",
+        "MapStatusPill is a live region with no control: what it says, how loudly and its mark are held in map-status-pill.parity.spec.ts, and axe scans the region here",
     },
   },
   "vue-sdk-map-controls-mapstatuspill--failed-to-calculate-precise-position": {
     interaction: null,
     exempt: {
       interactions:
-        "TODO(port): name its interaction (scripts/check-vue-interactions.mjs), or say why it takes no input",
+        "MapStatusPill is a live region with no control: what it says, how loudly and its mark are held in map-status-pill.parity.spec.ts, and axe scans the region here",
     },
   },
   "vue-sdk-map-controls-mapstatuspill--established": {
     interaction: null,
     exempt: {
       interactions:
-        "TODO(port): name its interaction (scripts/check-vue-interactions.mjs), or say why it takes no input",
+        "MapStatusPill is a live region with no control: what it says, how loudly and its mark are held in map-status-pill.parity.spec.ts, and axe scans the region here",
     },
   },
   "vue-sdk-map-controls-mapstatuspill--updating-route": {
     interaction: null,
     exempt: {
       interactions:
-        "TODO(port): name its interaction (scripts/check-vue-interactions.mjs), or say why it takes no input",
+        "MapStatusPill is a live region with no control: what it says, how loudly and its mark are held in map-status-pill.parity.spec.ts, and axe scans the region here",
     },
   },
   "vue-sdk-map-controls-mapstatuspill--wayfinding-unavailable": {
     interaction: null,
     exempt: {
       interactions:
-        "TODO(port): name its interaction (scripts/check-vue-interactions.mjs), or say why it takes no input",
+        "MapStatusPill is a live region with no control: what it says, how loudly and its mark are held in map-status-pill.parity.spec.ts, and axe scans the region here",
     },
   },
   "vue-sdk-map-controls-mapstatuspill--preparing-content": {
     interaction: null,
     exempt: {
       interactions:
-        "TODO(port): name its interaction (scripts/check-vue-interactions.mjs), or say why it takes no input",
+        "MapStatusPill is a live region with no control: what it says, how loudly and its mark are held in map-status-pill.parity.spec.ts, and axe scans the region here",
     },
   },
   "vue-sdk-map-controls-mapstatuspill--updating-content": {
     interaction: null,
     exempt: {
       interactions:
-        "TODO(port): name its interaction (scripts/check-vue-interactions.mjs), or say why it takes no input",
+        "MapStatusPill is a live region with no control: what it says, how loudly and its mark are held in map-status-pill.parity.spec.ts, and axe scans the region here",
     },
   },
   "vue-sdk-map-controls-mapstatuspill--up-to-date": {
     interaction: null,
     exempt: {
       interactions:
-        "TODO(port): name its interaction (scripts/check-vue-interactions.mjs), or say why it takes no input",
+        "MapStatusPill is a live region with no control: what it says, how loudly and its mark are held in map-status-pill.parity.spec.ts, and axe scans the region here",
     },
   },
   "vue-sdk-map-controls-mapstatuspill--turn-back": {
     interaction: null,
     exempt: {
       interactions:
-        "TODO(port): name its interaction (scripts/check-vue-interactions.mjs), or say why it takes no input",
+        "MapStatusPill is a live region with no control: what it says, how loudly and its mark are held in map-status-pill.parity.spec.ts, and axe scans the region here",
     },
   },
   "vue-sdk-map-controls-mapstatuspill--route-notice": {
     interaction: null,
     exempt: {
       interactions:
-        "TODO(port): name its interaction (scripts/check-vue-interactions.mjs), or say why it takes no input",
+        "MapStatusPill is a live region with no control: what it says, how loudly and its mark are held in map-status-pill.parity.spec.ts, and axe scans the region here",
     },
   },
   "vue-sdk-map-controls-mapstatuspill--calculating-step-free-route": {
     interaction: null,
     exempt: {
       interactions:
-        "TODO(port): name its interaction (scripts/check-vue-interactions.mjs), or say why it takes no input",
+        "MapStatusPill is a live region with no control: what it says, how loudly and its mark are held in map-status-pill.parity.spec.ts, and axe scans the region here",
     },
   },
   "vue-sdk-map-controls-mapstatuspill--longer-words-wrap": {
     interaction: null,
     exempt: {
       interactions:
-        "TODO(port): name its interaction (scripts/check-vue-interactions.mjs), or say why it takes no input",
+        "MapStatusPill is a live region with no control: what it says, how loudly and its mark are held in map-status-pill.parity.spec.ts, and axe scans the region here",
     },
   },
   "vue-sdk-map-controls-mapstatuspill--long-notice-is-cut": {
     interaction: null,
     exempt: {
       interactions:
-        "TODO(port): name its interaction (scripts/check-vue-interactions.mjs), or say why it takes no input",
+        "MapStatusPill is a live region with no control: what it says, how loudly and its mark are held in map-status-pill.parity.spec.ts, and axe scans the region here",
     },
   },
   "vue-sdk-map-controls-mapstatuspill--right-to-left": {
     interaction: null,
     exempt: {
       interactions:
-        "TODO(port): name its interaction (scripts/check-vue-interactions.mjs), or say why it takes no input",
+        "MapStatusPill is a live region with no control: what it says, how loudly and its mark are held in map-status-pill.parity.spec.ts, and axe scans the region here",
     },
   },
   "vue-sdk-map-controls-mapstatuspill--on-the-map": {
-    interaction: null,
-    exempt: {
-      interactions:
-        "TODO(port): name its interaction (scripts/check-vue-interactions.mjs), or say why it takes no input",
-    },
+    interaction: "buttons-in-order",
   },
   "vue-sdk-map-controls-mapstatuspill--walking-improves-accuracy": {
     interaction: null,
     exempt: {
       interactions:
-        "TODO(port): name its interaction (scripts/check-vue-interactions.mjs), or say why it takes no input",
+        "MapStatusPill is a live region with no control: what it says, how loudly and its mark are held in map-status-pill.parity.spec.ts, and axe scans the region here",
     },
   },
   "vue-sdk-map-controls-mapstatuspill--no-bluetooth": {
     interaction: null,
     exempt: {
       interactions:
-        "TODO(port): name its interaction (scripts/check-vue-interactions.mjs), or say why it takes no input",
+        "MapStatusPill is a live region with no control: what it says, how loudly and its mark are held in map-status-pill.parity.spec.ts, and axe scans the region here",
     },
   },
   "vue-sdk-map-controls-mapcontrolbutton--reveals-on-change": {
-    interaction: null,
-    exempt: {
-      interactions:
-        "TODO(port): name its interaction (scripts/check-vue-interactions.mjs), or say why it takes no input",
-    },
+    interaction: "button",
   },
   "vue-sdk-map-controls-mapcontrolbutton--reveals-after-work": {
-    interaction: null,
-    exempt: {
-      interactions:
-        "TODO(port): name its interaction (scripts/check-vue-interactions.mjs), or say why it takes no input",
-    },
+    interaction: "button",
   },
-  "vue-sdk-map-controls-mapcontrolbutton--icon-only": {
-    interaction: null,
-    exempt: {
-      interactions:
-        "TODO(port): name its interaction (scripts/check-vue-interactions.mjs), or say why it takes no input",
-    },
-  },
+  "vue-sdk-map-controls-mapcontrolbutton--icon-only": { interaction: "button" },
   "vue-sdk-map-controls-mapcontrolbutton--labelled-state": {
-    interaction: null,
-    exempt: {
-      interactions:
-        "TODO(port): name its interaction (scripts/check-vue-interactions.mjs), or say why it takes no input",
-    },
+    interaction: "button",
   },
   "vue-sdk-map-controls-mapcontrolbutton--stacked-state": {
-    interaction: null,
-    exempt: {
-      interactions:
-        "TODO(port): name its interaction (scripts/check-vue-interactions.mjs), or say why it takes no input",
-    },
+    interaction: "button",
   },
   "vue-sdk-map-controls-mapcontrolbutton--state-alone": {
-    interaction: null,
-    exempt: {
-      interactions:
-        "TODO(port): name its interaction (scripts/check-vue-interactions.mjs), or say why it takes no input",
-    },
+    interaction: "button",
   },
   "vue-sdk-map-controls-mapcontrolbutton--filled-emphasis": {
-    interaction: null,
-    exempt: {
-      interactions:
-        "TODO(port): name its interaction (scripts/check-vue-interactions.mjs), or say why it takes no input",
-    },
+    interaction: "button",
   },
   "vue-sdk-map-controls-mapcontrolsgroup--default": {
-    interaction: null,
-    exempt: {
-      interactions:
-        "TODO(port): name its interaction (scripts/check-vue-interactions.mjs), or say why it takes no input",
-    },
+    interaction: "buttons-in-order",
   },
   "vue-sdk-map-controls-mapcontrolsgroup--zoom-only": {
-    interaction: null,
-    exempt: {
-      interactions:
-        "TODO(port): name its interaction (scripts/check-vue-interactions.mjs), or say why it takes no input",
-    },
+    interaction: "buttons-in-order",
   },
   "vue-sdk-map-controls-mapcontrolsgroup--location-states": {
-    interaction: null,
-    exempt: {
-      interactions:
-        "TODO(port): name its interaction (scripts/check-vue-interactions.mjs), or say why it takes no input",
-    },
+    interaction: "buttons-in-order",
   },
   "vue-sdk-map-controls-mapcontrolsgroup--sdk-location-control": {
-    interaction: null,
-    exempt: {
-      interactions:
-        "TODO(port): name its interaction (scripts/check-vue-interactions.mjs), or say why it takes no input",
-    },
+    interaction: "buttons-in-order",
   },
   "vue-sdk-map-controls-mapcontrolsgroup--step-free-during-wayfinding": {
-    interaction: null,
-    exempt: {
-      interactions:
-        "TODO(port): name its interaction (scripts/check-vue-interactions.mjs), or say why it takes no input",
-    },
+    interaction: "buttons-in-order",
   },
   "vue-sdk-map-controls-floorselector--list-with-result-counts": {
-    interaction: null,
-    exempt: {
-      interactions:
-        "TODO(port): name its interaction (scripts/check-vue-interactions.mjs), or say why it takes no input",
-    },
+    interaction: "buttons-in-order",
   },
   "vue-sdk-map-controls-floorselector--collapsible-counts-off-by-default": {
-    interaction: null,
-    exempt: {
-      interactions:
-        "TODO(port): name its interaction (scripts/check-vue-interactions.mjs), or say why it takes no input",
-    },
+    interaction: "popover-open",
   },
   "vue-sdk-map-controls-floorselector--collapsible-open": {
-    interaction: null,
-    exempt: {
-      interactions:
-        "TODO(port): name its interaction (scripts/check-vue-interactions.mjs), or say why it takes no input",
-    },
+    interaction: "popover-open",
   },
   "vue-sdk-map-controls-floorselector--collapsible-open-right-to-left": {
-    interaction: null,
-    exempt: {
-      interactions:
-        "TODO(port): name its interaction (scripts/check-vue-interactions.mjs), or say why it takes no input",
-    },
+    interaction: "popover-open",
   },
   "vue-sdk-map-controls-floorselector--vertical-list": {
-    interaction: null,
-    exempt: {
-      interactions:
-        "TODO(port): name its interaction (scripts/check-vue-interactions.mjs), or say why it takes no input",
-    },
+    interaction: "buttons-in-order",
   },
   "vue-sdk-map-controls-floorselector--horizontal-list": {
-    interaction: null,
-    exempt: {
-      interactions:
-        "TODO(port): name its interaction (scripts/check-vue-interactions.mjs), or say why it takes no input",
-    },
+    interaction: "buttons-in-order",
   },
   "vue-sdk-map-controls-floorselector--compact-stepper": {
-    interaction: null,
-    exempt: {
-      interactions:
-        "TODO(port): name its interaction (scripts/check-vue-interactions.mjs), or say why it takes no input",
-    },
+    interaction: "buttons-in-order",
   },
-  "vue-sdk-map-controls-floorselector--collapsible": {
-    interaction: null,
-    exempt: {
-      interactions:
-        "TODO(port): name its interaction (scripts/check-vue-interactions.mjs), or say why it takes no input",
-    },
-  },
+  "vue-sdk-map-controls-floorselector--collapsible": { interaction: "popover" },
   "vue-sdk-map-controls-floorselector--collapsible-top-floor": {
-    interaction: null,
-    exempt: {
-      interactions:
-        "TODO(port): name its interaction (scripts/check-vue-interactions.mjs), or say why it takes no input",
-    },
+    interaction: "popover",
   },
   "vue-sdk-map-controls-floorselector--collapsible-bottom-floor": {
-    interaction: null,
-    exempt: {
-      interactions:
-        "TODO(port): name its interaction (scripts/check-vue-interactions.mjs), or say why it takes no input",
-    },
+    interaction: "popover",
   },
   "vue-sdk-map-controls-floorselector--collapsible-single-floor": {
-    interaction: null,
-    exempt: {
-      interactions:
-        "TODO(port): name its interaction (scripts/check-vue-interactions.mjs), or say why it takes no input",
-    },
+    interaction: "button",
   },
   "vue-sdk-map-controls-floorselector--collapsible-on-your-level": {
-    interaction: null,
-    exempt: {
-      interactions:
-        "TODO(port): name its interaction (scripts/check-vue-interactions.mjs), or say why it takes no input",
-    },
+    interaction: "popover",
   },
   "vue-sdk-map-controls-floorselector--from-a-building": {
-    interaction: null,
-    exempt: {
-      interactions:
-        "TODO(port): name its interaction (scripts/check-vue-interactions.mjs), or say why it takes no input",
-    },
+    interaction: "buttons-in-order",
   },
   "vue-sdk-map-controls-languageswitcher--no-languages": {
-    interaction: null,
-    exempt: {
-      interactions:
-        "TODO(port): name its interaction (scripts/check-vue-interactions.mjs), or say why it takes no input",
-    },
-  },
-  "vue-sdk-map-controls-languageswitcher--embedded-map": {
-    interaction: null,
-    exempt: {
-      interactions:
-        "TODO(port): name its interaction (scripts/check-vue-interactions.mjs), or say why it takes no input",
-    },
+    interaction: "select-disabled",
   },
   "vue-sdk-map-controls-languageswitcher--default": {
-    interaction: null,
-    exempt: {
-      interactions:
-        "TODO(port): name its interaction (scripts/check-vue-interactions.mjs), or say why it takes no input",
-    },
+    interaction: "language-switcher",
   },
   "vue-sdk-map-controls-languageswitcher--pending": {
-    interaction: null,
-    exempt: {
-      interactions:
-        "TODO(port): name its interaction (scripts/check-vue-interactions.mjs), or say why it takes no input",
-    },
+    interaction: "language-switcher-pending",
   },
   "vue-sdk-map-controls-languageswitcher--failed": {
-    interaction: null,
-    exempt: {
-      interactions:
-        "TODO(port): name its interaction (scripts/check-vue-interactions.mjs), or say why it takes no input",
-    },
+    interaction: "language-switcher",
   },
   "vue-sdk-map-controls-languageswitcher--single-language": {
-    interaction: null,
-    exempt: {
-      interactions:
-        "TODO(port): name its interaction (scripts/check-vue-interactions.mjs), or say why it takes no input",
-    },
+    interaction: "select-disabled",
   },
   "vue-sdk-map-controls-languageswitcher--right-to-left": {
-    interaction: null,
-    exempt: {
-      interactions:
-        "TODO(port): name its interaction (scripts/check-vue-interactions.mjs), or say why it takes no input",
-    },
+    interaction: "language-switcher",
   },
 };
 

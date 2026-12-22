@@ -302,4 +302,31 @@ export const EXCEPTIONS: Record<string, string> = {
   // stays for React's callback (the bridge's v-model becomes v-model:value).
   "KozmosImageCropper.update:value:extra-event":
     "v-model:value is React's value with onCrop, a controlled pair whose callback the contract cannot read as one: update:value carries onCrop's frame at the same moment as crop, which stays; image-cropper.parity.spec.ts holds v-model:value to what onCrop hears",
+  // Vue SDK S2, the map's controls and overlays. POICard's onClick is
+  // given React's synthetic MouseEvent, Vue's click the browser's own, as
+  // TreeItemRow's disclosureClick is.
+  "KozmosPOICard.onClick:payload":
+    "Vue's click is given the native MouseEvent where React's onClick is given React's synthetic MouseEvent; poi-card.parity.spec.ts presses the card in both and hears the selection after poi_selected, and an action's press never",
+  // React's imageAlt defaults to the card's own title, another prop, which
+  // the contract reads as source text: Vue's alt falls back to the same title.
+  "KozmosPOICard.imageAlt:default":
+    "React's default is the card's `title`, another prop the contract cannot read as a literal; Vue's image alt falls back to the same title, and poi-card.parity.spec.ts draws WithHeroImage's (alt = its title) and an image with its own alt in both",
+  // React's locationIcons takes a ReactNode for each state; Vue has no
+  // ReactNode, so each is a Vue component or a VNode (KozmosLocationIcon),
+  // as Tree's data takes Vue's nodes where React's takes ReactNodes.
+  "KozmosMapControlsGroup.locationIcons:type":
+    "Vue's locationIcons is React's record of a mark for each location state, but each mark is a Vue component or a VNode (KozmosLocationIcon) where React's is a ReactNode; map-controls-group.parity.spec.ts draws a product's own heading mark, given as each, in both",
+  // FloorSelector's resultCountLabel defaults to React's own function
+  // (recipes/floor-selector.ts, defaultFloorResultCountLabel), as
+  // FileUpload's refusals do.
+  "KozmosFloorSelector.resultCountLabel:default":
+    "React's and Vue's default are the same function, the recipe's defaultFloorResultCountLabel; floor-selector.parity.spec.ts draws the list with result counts in both and compares the names each row is given",
+  // React's selectedFloor with onFloorSelect is a controlled pair (PORTING.md
+  // §4), though its callback is not named onSelectedFloorChange, so the
+  // contract reads a value and an event. Vue's v-model:selected-floor is that
+  // pair, as FileUpload's v-model:value is: update:selectedFloor is emitted
+  // with onFloorSelect's floor just before floorSelect, which stays (the
+  // bridge's plain v-model becomes v-model:selected-floor).
+  "KozmosFloorSelector.update:selectedFloor:extra-event":
+    "v-model:selected-floor is React's selectedFloor with onFloorSelect, a controlled pair whose callback the contract cannot read as one: update:selectedFloor carries onFloorSelect's floor at the same moment as floorSelect, which stays; floor-selector.parity.spec.ts holds v-model:selected-floor to what onFloorSelect hears",
 };
