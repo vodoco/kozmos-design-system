@@ -58,18 +58,24 @@ export function Example({
 }
   `}
   vue={`
-<script setup>
-import { KozmosSaveLocationCard } from "@kozmos-ds/vue/react-bridge"
-import { ref } from "vue"
-
-const isSaved = ref(false)
+<script setup lang="ts">
+import { ref } from "vue";
+import { KozmosSaveLocationCard } from "@kozmos-ds/vue";
+// Persist the saved location in the product; this example keeps local state
+// only. The route and note buttons are drawn, once it is saved, while their
+// events are listened for.
+const emit = defineEmits<{ route: []; editNote: [] }>();
+const isSaved = ref(false);
 </script>
 
 <template>
   <KozmosSaveLocationCard
     title="Save this location"
-    :isSaved="isSaved"
-    @saveToggle="isSaved = !isSaved"
+    description="Keep it in your saved places for quick routing later."
+    :is-saved="isSaved"
+    @save-toggle="isSaved = !isSaved"
+    @route-to-location="emit('route')"
+    @edit-note="emit('editNote')"
   />
 </template>
   `}
