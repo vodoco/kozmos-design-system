@@ -2,7 +2,7 @@
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { createApp, h, nextTick, ref, type App } from "vue";
 import { KozmosAnchoredPopover, KozmosButton } from "../../index";
-import { KozmosCategoryTile } from "../../react-bridge";
+import { KozmosRouteOptionCard } from "../../react-bridge";
 
 // GAP-190: the anchored popover, native since wave V2, mounted beside an
 // element Vue draws (or a bridged part's), opened and closed through
@@ -231,18 +231,20 @@ describe("KozmosAnchoredPopover", () => {
     document.body.append(host);
     app = createApp({
       setup: () => () => [
-        // A bridged button (FloatingActionButton, then MapControlButton, the
-        // parts before, are native).
-        h(
-          KozmosCategoryTile,
-          {
-            ref: target,
-            category: { id: "desk", label: "Desk" },
-            "aria-label": "Desk",
-            onSelect: () => {},
+        // A bridged button (FloatingActionButton, MapControlButton, then
+        // CategoryTile, the parts before, are native).
+        h(KozmosRouteOptionCard, {
+          ref: target,
+          option: {
+            id: "desk",
+            label: "Desk",
+            preference: "quickest",
+            selected: false,
+            available: true,
           },
-          { icon: () => "D" },
-        ),
+          "aria-label": "Desk",
+          onSelect: () => {},
+        }),
         h(
           KozmosAnchoredPopover,
           {

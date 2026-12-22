@@ -514,6 +514,13 @@ export { KozmosMapControlButton } from "./components/MapControlButton/MapControl
 export { KozmosMapControlsGroup } from "./components/MapControlsGroup/MapControlsGroup";
 export { KozmosFloorSelector } from "./components/FloorSelector/FloorSelector";
 export { KozmosLanguageSwitcher } from "./components/LanguageSwitcher/LanguageSwitcher";
+export { KozmosSearchBar } from "./components/SearchBar/SearchBar";
+export { KozmosAISearchButton } from "./components/AISearchButton/AISearchButton";
+export { KozmosCategoryTile } from "./components/CategoryTile/CategoryTile";
+export type { KozmosCategoryTint } from "./components/CategoryTile/types";
+export { KozmosCategoryField } from "./components/CategoryField/CategoryField";
+export { KozmosBrowseCategoriesPanel } from "./components/BrowseCategoriesPanel/BrowseCategoriesPanel";
+export { KozmosSaveLocationCard } from "./components/SaveLocationCard/SaveLocationCard";
 export type { KozmosColorPickerFormat } from "./components/ColorPicker/types";
 export type {
   KozmosImageCropperCrop,

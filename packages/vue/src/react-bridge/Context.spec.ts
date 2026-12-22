@@ -100,19 +100,20 @@ describe("KozmosAnalyticsProvider", () => {
     }));
 
   // A bridged card's press: POICard's was the example until its port (Vue
-  // SDK S2).
-  const save = () => until(() => byText("button", "Save Location"));
+  // SDK S2), and SaveLocationCard's until its (Vue SDK S3).
+  const card = () => h(Bridge.KozmosWayfindingCard, { onClose: () => {} });
+  const close = () => until(() => $('[aria-label="Close navigation"]'));
 
   it("hears a bridged part's events, and a native part's, in one batch", async () => {
     batches.length = 0;
     mount(() =>
       providerWithin(
         1000,
-        h(Bridge.KozmosSaveLocationCard, { onSaveToggle: () => {} }),
+        card(),
         h(KozmosButton, { "data-native": "" }, () => "Save"),
       ),
     );
-    const control = await save();
+    const control = await close();
     control.click();
     $("button[data-native]")!.click();
     // The bridged part's event reaches the provider a task after the native
@@ -128,9 +129,9 @@ describe("KozmosAnalyticsProvider", () => {
           properties: { variant: "default", emotion: null },
         },
         {
-          component: "SaveLocationCard",
-          eventName: "save_toggled",
-          properties: { isSaved: true },
+          component: "WayfindingCard",
+          eventName: "wayfinding_card_closed",
+          properties: undefined,
         },
       ]),
     );
@@ -147,13 +148,11 @@ describe("KozmosAnalyticsProvider", () => {
       provider(
         h(Bridge.KozmosWayfindingCard, null, () => [
           h(Bridge.KozmosWayfindingInputRow, { onSwap: () => {} }),
-          h(KozmosBoxProbe, null, () => [
-            h(Bridge.KozmosSaveLocationCard, { onSaveToggle: () => {} }),
-          ]),
+          h(KozmosBoxProbe, null, () => [card()]),
         ]),
       ),
     );
-    (await save()).click();
+    (await close()).click();
     (
       await until(() => $('[aria-label="Swap origin and destination"]'))
     ).click();
@@ -162,7 +161,7 @@ describe("KozmosAnalyticsProvider", () => {
         reported()
           .map((event) => event.eventName)
           .sort(),
-      ).toEqual(["save_toggled", "wayfinding_route_swapped"]),
+      ).toEqual(["wayfinding_card_closed", "wayfinding_route_swapped"]),
     );
   });
 
@@ -179,14 +178,12 @@ describe("KozmosAnalyticsProvider", () => {
               onDispatch: (events: KozmosAnalyticsEvent[]) =>
                 inner.push(events),
             },
-            () => [
-              h(Bridge.KozmosSaveLocationCard, { onSaveToggle: () => {} }),
-            ],
+            () => [card()],
           ),
         ]),
       ),
     );
-    (await save()).click();
+    (await close()).click();
     await eventually(() => expect(inner.flat()).toHaveLength(1));
     await settle();
     expect(batches).toEqual([]);
@@ -245,13 +242,13 @@ describe("KozmosThemeProvider", () => {
   it("a bridged part takes its direction", async () => {
     mount(() =>
       h(KozmosThemeProvider, { dir: "rtl" }, () => [
-        h(Bridge.KozmosSaveLocationCard, { title: "Desk 4" }),
+        h(Bridge.KozmosDirectionStep, { type: "left", instruction: "Desk 4" }),
       ]),
     );
     // The React ThemeProvider the bridge draws round the part is given the
     // Vue provider's direction, which its DirectionProvider hands Radix's
     // parts, and writes it on its own root, inside the Vue provider's.
-    const pin = await until(() => byText("span", "Desk 4"));
+    const pin = await until(() => byText("p", "Desk 4"));
     const outer = $("[data-kozmos-root]")!;
     const root = pin.closest("[data-kozmos-root]")!;
     expect(root).not.toBe(outer);

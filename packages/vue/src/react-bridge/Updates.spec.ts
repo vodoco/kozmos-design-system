@@ -89,24 +89,32 @@ describe("what a wrapper given nothing is given later", () => {
   });
 
   // A bridged button: NavigationItem was the example until its port (wave
-  // V3), LocationPin until its (Vue SDK S1), and MapControlButton until its
-  // (Vue SDK S2).
-  it("KozmosCategoryTile bound to an object that starts empty draws what it is given", async () => {
+  // V3), LocationPin until its (Vue SDK S1), MapControlButton until its (Vue
+  // SDK S2), and CategoryTile until its (Vue SDK S3).
+  it("KozmosRouteOptionCard bound to an object that starts empty draws what it is given", async () => {
     const onClick = vi.fn();
     const state = reactive({
       bound: {} as Record<string, unknown>,
-      category: { id: "cafe", label: "Café" },
+      option: {
+        id: "quickest",
+        label: "Quickest",
+        preference: "quickest",
+        selected: false,
+        available: true,
+      },
       select: () => {},
     });
     mount(
       defineComponent({
-        components: { KozmosCategoryTile: Bridge.KozmosCategoryTile },
+        components: {
+          KozmosRouteOptionCard: Bridge.KozmosRouteOptionCard,
+        },
         setup: () => state,
-        template: `<KozmosCategoryTile :category="category" @select="select" v-bind="bound"><template #icon>B</template></KozmosCategoryTile>`,
+        template: `<KozmosRouteOptionCard :option="option" @select="select" v-bind="bound" />`,
       }),
     );
     const control = await until(() =>
-      $<HTMLButtonElement>(".kozmos-category-tile"),
+      $<HTMLButtonElement>(".kozmos-route-option"),
     );
     await settle();
     expect(control.disabled).toBe(false);
@@ -118,7 +126,7 @@ describe("what a wrapper given nothing is given later", () => {
     });
     state.bound = { onClick };
     await eventually(() => expect($("[title=t]")).toBeNull());
-    $<HTMLElement>(".kozmos-category-tile")!.click();
+    $<HTMLElement>(".kozmos-route-option")!.click();
     await settle();
     expect(onClick).toHaveBeenCalledTimes(1);
   });

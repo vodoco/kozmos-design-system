@@ -11,7 +11,7 @@ import {
 } from "vue";
 import * as KozmosReact from "@kozmos-ds/react";
 import * as Bridge from "./index";
-import { KozmosSearch } from "../../test/bridged-parts";
+import { KozmosSearch, KozmosSearchBar } from "../../test/bridged-parts";
 import { bridgeOf, createVueWrapper, RADIX_MODELS } from "./react-adapter";
 import {
   $,
@@ -88,16 +88,16 @@ function stub(property: "clientWidth" | "clientHeight", value: number) {
 // --------------------------------------------------------------------------
 
 /**
- * The bridge's exports, and React's Search through its adapter as it
- * mounted it before Search's native port (test/bridged-parts.ts): the
+ * The bridge's exports, and React's Search and SearchBar through its adapter
+ * as it mounted them before their native ports (test/bridged-parts.ts): the
  * specs' text field, its `v-model` the DOM's change, as DatePicker's and
  * TimePicker's was until their ports (wave V5), on a field words can be
- * typed into.
+ * typed into; and a field whose `onChange` reports its text.
  */
-const Specs = { ...Bridge, KozmosSearch };
+const Specs = { ...Bridge, KozmosSearch, KozmosSearchBar };
 
 interface Part {
-  /** The bridge's export, or the specs' Search. */
+  /** The bridge's export, or the specs' Search or SearchBar. */
   name: keyof typeof Specs;
   /** The model, as Vue names it: `modelValue` is `v-model`. */
   model?: string;
@@ -171,6 +171,8 @@ const PARTS: Part[] = [
     // Its onChange reports the text, not an event.
     ...textField("KozmosSearchBar", "input", "Gat", "Gate"),
     props: { placeholder: "Where to?" },
+    // The specs' own, as Search is.
+    implicit: true,
   },
   {
     name: "KozmosWayfindingInputRow",
@@ -1466,7 +1468,7 @@ describe("attributes reach React alone", () => {
     },
     {
       name: "KozmosSearchBar",
-      component: Bridge.KozmosSearchBar,
+      component: KozmosSearchBar,
       kind: "a field with a model, inside a row of its own",
     },
     {

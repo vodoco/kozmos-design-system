@@ -22,6 +22,22 @@ import {
 // compound (Accordion's, Tabs' and Toast's) is native now: the bridge
 // exports none, and Listeners.spec.ts mounts every export alone.
 
+/** A bridged button: CategoryTile was the example until its port (Vue SDK S3). */
+const desk = (id: string) => ({
+  option: {
+    id,
+    label: `Desk ${id}`,
+    durationSeconds: 60,
+    durationLabel: "1 min",
+    distanceMetres: 50,
+    distanceLabel: "50 m",
+    preference: "quickest",
+    selected: false,
+    available: true,
+  },
+  onSelect: () => {},
+});
+
 describe("a compound is one React tree", () => {
   // A wayfinding card's React tree, its slot holding bridged parts: each is
   // drawn in that tree, and Vue's own state still drives it. A map overlay
@@ -53,18 +69,10 @@ describe("a compound is one React tree", () => {
     const click = vi.fn();
     mount(() =>
       h(Bridge.KozmosWayfindingCard, null, () => [
-        h(
-          Bridge.KozmosCategoryTile,
-          {
-            category: { id: "4", label: "Desk 4" },
-            onSelect: () => {},
-            onClick: click,
-          },
-          { icon: () => "B" },
-        ),
+        h(Bridge.KozmosRouteOptionCard, { ...desk("4"), onClick: click }),
       ]),
     );
-    const pin = await until(() => $('[data-category-id="4"]'));
+    const pin = await until(() => $('[data-route-id="4"]'));
     pin.click();
     await settle();
     expect(click).toHaveBeenCalledTimes(1);
@@ -73,12 +81,7 @@ describe("a compound is one React tree", () => {
 
   it("a part leaves its compound's tree when Vue takes it away", async () => {
     const shown = ref(true);
-    const pin = (value: string) =>
-      h(
-        Bridge.KozmosCategoryTile,
-        { category: { id: value, label: `Desk ${value}` }, onSelect: () => {} },
-        { icon: () => "B" },
-      );
+    const pin = (value: string) => h(Bridge.KozmosRouteOptionCard, desk(value));
     mount(() =>
       h(Bridge.KozmosWayfindingCard, null, () => [
         pin("1"),
@@ -86,14 +89,15 @@ describe("a compound is one React tree", () => {
         pin("3"),
       ]),
     );
-    const pins = () => $$("button[data-category-id]");
+    const pins = () => $$("button[data-route-id]");
     const third = await until(() => pins()[2]);
     shown.value = false;
     await nextTick();
     await eventually(() =>
-      expect(pins().map((pin) => pin.getAttribute("data-category-id"))).toEqual(
-        ["1", "3"],
-      ),
+      expect(pins().map((pin) => pin.getAttribute("data-route-id"))).toEqual([
+        "1",
+        "3",
+      ]),
     );
     // The pin after it is the one it was: not drawn again.
     expect(pins()[1]).toBe(third);
