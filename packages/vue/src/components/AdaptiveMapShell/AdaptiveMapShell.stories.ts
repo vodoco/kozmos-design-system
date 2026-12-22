@@ -382,12 +382,12 @@ export const GlassSheetWithResults: Story = {
 };
 
 /** The floors above the zoom buttons, as the stories' bottom end corner. */
-const floorsAndZoom = (variant: "compact-stepper" | "collapsible") => () =>
+const floorsAndZoom = () =>
   h("div", { class: "flex flex-col items-end gap-4" }, [
     h(KozmosFloorSelector, {
       floors: ["2", "1", "G"],
       selectedFloor: "1",
-      variant,
+      variant: "collapsible",
       onFloorSelect: () => {},
     }),
     h(KozmosMapControlsGroup, { onZoomIn: () => {}, onZoomOut: () => {} }),
@@ -399,7 +399,7 @@ const corners: Slots = {
   controls: null,
   controlsBottomStart: () =>
     h(KozmosButton, { variant: "outline" }, () => "Start-side action"),
-  controlsBottomEnd: floorsAndZoom("compact-stepper"),
+  controlsBottomEnd: floorsAndZoom,
 };
 export const RegisteredBottomCorners: Story = {
   args: sized(360, 600),
@@ -487,7 +487,7 @@ export const AttributionBesidePanel: Story = {
 
 /**
  * Every map slot at once on a phone: the map's status between the bottom
- * corners, level with them, and the credits directly above it (GAP-123);
+ * corners, level with them and over the logo (GAP-123, decision 296);
  * Exit building at the top start and the map's information at the top end,
  * under the search (SDK-UI-002).
  */
@@ -523,7 +523,7 @@ const everySlot: Slots = {
       { label: "Step-free", pressed: true, onClick: () => {} },
       { icon: () => h(Accessibility, { class: "h-5 w-5" }) },
     ),
-  controlsBottomEnd: floorsAndZoom("collapsible"),
+  controlsBottomEnd: floorsAndZoom,
   attribution: () =>
     h(KozmosMapAttribution, {
       credits: [{ id: "owner", label: "© Example indoor data" }],

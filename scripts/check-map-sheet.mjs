@@ -12,6 +12,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { launchFixtureBrowser } from "./lib/built-react-fixture.mjs";
+import { holdMapCredits } from "./lib/map-credits.mjs";
 import { readingSettled } from "./lib/motion-waits.mjs";
 
 const base = process.env.STORYBOOK_URL ?? "http://127.0.0.1:6006";
@@ -202,6 +203,36 @@ try {
     await settle(page, () => page.keyboard.press("Home"), { moves: true }); box = await sheetBox(page);
     near(box.height, Math.max(H * 0.2, 112), 1.5, "Home is not collapsed");
   });
+
+  // Decision 296: over the stories that draw them, at every width and detent,
+  // the logo and credits keep one place and touch nothing but a status, on a
+  // coarse pointer too.
+  for (const story of [
+    "registered-attribution",
+    "attribution-with-sheet",
+    "attribution-credits-on-phone",
+    "attribution-beside-panel",
+    "status-and-top-corners",
+    "route-notice-on-a-phone",
+    "status-and-top-corners-beside-panel",
+  ])
+    for (const pointer of ["fine", "coarse"]) {
+      const touch = pointer === "coarse";
+      const context = await browser.newContext({
+        viewport: { width: 1300, height: 900 },
+        hasTouch: touch,
+        ...(engine !== "firefox" && { isMobile: touch }),
+      });
+      const page = await context.newPage();
+      const errors = [];
+      page.on("pageerror", (error) => errors.push(error.message));
+      await page.goto(`${base}/iframe.html?id=product-sdk-adaptivemapshell--${story}&viewMode=story&globals=theme:light`);
+      await page.locator("[data-kozmos-attribution]").first().waitFor({ state: "attached" });
+      await finish({ context, page, errors }, `credits-${story}-${pointer}`, async (page) => {
+        const { read, drawn } = await holdMapCredits(page);
+        assert.ok(read >= 8 && drawn >= read * 0.75, `${drawn} of ${read} layouts drew the logo and credits`);
+      });
+    }
 
   if (engine === "chromium") {
     // A finger, through Chromium's touch events: below large the sheet takes

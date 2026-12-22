@@ -42,6 +42,7 @@ import assert from "node:assert/strict";
 import AxeBuilder from "@axe-core/playwright";
 import { settleLayout } from "./lib/built-react-fixture.mjs";
 import { measureConcentricEnds } from "./lib/concentric-ends.mjs";
+import { holdMapCredits } from "./lib/map-credits.mjs";
 import { readingSettled } from "./lib/motion-waits.mjs";
 import { VUE_STORIES } from "./vue/coverage.mjs";
 import {
@@ -6514,7 +6515,9 @@ const INTERACTIONS = {
    * list or a column (LanguageSwitcher, FloorSelector) opens it inside the
    * map and closes it on Escape, focus back on it; a credit's link fires one
    * click for Enter and for a press; and a field is a stop that draws its
-   * focus, since its host holds its words.
+   * focus, since its host holds its words. Where the shell hosts the logo and
+   * credits, they keep one place and touch nothing but a status, narrow and
+   * wide and at each detent (decision 296).
    */
   async "map-shell"(page) {
     await stayOnPage(page);
@@ -6625,6 +6628,18 @@ const INTERACTIONS = {
       await away(page);
       // Focus back on it, so the next Tab is the next control's.
       await control.focus();
+    }
+    if (
+      (await page.locator("[data-kozmos-attribution]").count()) &&
+      (await page.locator('[data-theme="light"]').count())
+    ) {
+      await away(page);
+      const { read, drawn } = await holdMapCredits(page, {
+        widths: [320, 390, 1000],
+      });
+      did.push(
+        `the logo and credits in one place in ${drawn} of ${read} layouts`,
+      );
     }
     return `${all.length} stop(s), Tab after Tab in reading order: ${did.join("; ")}`;
   },

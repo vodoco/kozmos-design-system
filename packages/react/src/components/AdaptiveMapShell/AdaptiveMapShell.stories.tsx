@@ -473,7 +473,7 @@ export const RegisteredBottomCorners: Story = {
         <FloorSelector
           floors={["2", "1", "G"]}
           selectedFloor="1"
-          variant="compact-stepper"
+          variant="collapsible"
           onFloorSelect={() => undefined}
         />
         <MapControlsGroup
@@ -568,7 +568,7 @@ const exampleCredits = (
 
 /**
  * Every map slot at once on a phone: the map's status between the bottom
- * corners, level with them, and the credits directly above it (GAP-123); Exit
+ * corners, level with them and over the logo (GAP-123, decision 296); Exit
  * building at the top start and the map's information at the top end, under
  * the search (SDK-UI-002). `pnpm test:map-controls` measures the same layout
  * (scripts/check-shell-slots.mjs).
