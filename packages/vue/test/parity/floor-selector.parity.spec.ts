@@ -53,9 +53,10 @@ import {
  * choice, Escape, a tap outside or the tile again, focus back on the tile,
  * a closed level that cannot be chosen, the opening reported; its hints,
  * which open on a visitor's focus and never on focus it moves itself; the
- * map's popup region (the shell's key, given as React's context is, with
- * no shell yet: S9) that keeps the column shut; and GAP-233's closing
- * column, inert and taking no pointer.
+ * map's popup region (the shell's key, given on its own as React's context
+ * is; the real shell gives it in adaptive-map-shell-keys.parity.spec.ts)
+ * that keeps the column shut; and GAP-233's closing column, inert and
+ * taking no pointer.
  */
 type Props = Record<string, unknown>;
 
@@ -483,7 +484,7 @@ describe("KozmosFloorSelector's collapsible behaves as React's", () => {
   );
 });
 
-/** The map's popup region, as the shell would give it (S9 draws the shell). */
+/** The map's popup region, as the shell gives it. */
 function inRegion(region: MapPopupRegion | null, props: Props) {
   // React's part from its source reads the source's theme: drawn in one,
   // and Vue's in a theme of its own as deep.

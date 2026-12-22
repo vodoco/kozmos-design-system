@@ -105,6 +105,10 @@ So are its results and a place's photos: `KozmosPOIResultCard`, `KozmosPOIResult
 `KozmosPOIResultList` and `KozmosPOIMediaGallery`.
 So are its search and categories: `KozmosSearchBar`, `KozmosAISearchButton`, `KozmosCategoryTile`,
 `KozmosCategoryField`, `KozmosBrowseCategoriesPanel` and `KozmosSaveLocationCard`.
+And so is the map shell, `KozmosAdaptiveMapShell`, with its detent helpers and
+`panelPeekAnchorProps`: it tells the Vue parts in its slots what React's tells React's. A bridged
+part in one of its slots is not told: a navigation `KozmosRouteSummary` there takes
+`presentation="hosted"` from you, until it is native.
 The parts not yet ported are in `@kozmos-ds/vue/react-bridge`, whose adapters mount
 the React parts inside Vue wrappers: they need React and React DOM as well as Vue,
 and do not render on the server.

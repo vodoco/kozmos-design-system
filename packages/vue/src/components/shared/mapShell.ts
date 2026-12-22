@@ -29,9 +29,8 @@ import type { AdaptiveMapLayoutSnapshot } from "@kozmos-ds/product-contracts";
  * as React's context consumers re-render with it: the shell provides with
  * `provideMapShell…(value)` (a value, a ref or a getter), and a part reads
  * with `injectMapShell…()`, which outside every shell is a ref to React's
- * default. Internal: the package exports none of it. Until the shell is
- * native (S9), nothing provides them, and every part draws what React's
- * draws outside a shell.
+ * default. Internal: the package exports none of it. KozmosAdaptiveMapShell
+ * provides all five (`../AdaptiveMapShell/AdaptiveMapShell.ts`).
  */
 
 /** How the shell presents its panel: `bottom` is a sheet on a phone-sized frame. */

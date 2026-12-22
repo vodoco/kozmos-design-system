@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { ThemeProvider } from "../src/components/ThemeProvider/ThemeProvider";
+import { AdaptiveMapShell } from "../src/components/AdaptiveMapShell";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -15,6 +16,7 @@ import { Chip, ChipGroup } from "../src/components/Chip";
 import { ColorPicker } from "../src/components/ColorPicker";
 import { Input } from "../src/components/Input";
 import { Link } from "../src/components/Link";
+import { MapAttribution } from "../src/components/MapAttribution";
 import { Notice } from "../src/components/Notice";
 import {
   Popover,
@@ -172,6 +174,49 @@ export function PhonePopoverFixture() {
           <PopoverContent className="w-60">Set the dimensions.</PopoverContent>
         </Popover>
       </div>
+    </ThemeProvider>
+  );
+}
+
+/**
+ * The map shell's sheet on a phone, a search field right under its grip and,
+ * asked for, the credits right above it: what stands closest to the grip's
+ * target on either side.
+ */
+export function MapSheetFixture({
+  density = "touch",
+  credits = false,
+}: {
+  density?: "touch" | "compact";
+  credits?: boolean;
+}) {
+  return (
+    <ThemeProvider theme="light" density={density}>
+      <AdaptiveMapShell
+        style={{ width: 393, height: 600 }}
+        panelPresentation="bottom"
+        map={<div />}
+        panelHeader={
+          <div className="px-4">
+            <Input aria-label="Search places" />
+          </div>
+        }
+        panel={<p>Places</p>}
+        attribution={
+          credits ? (
+            <MapAttribution
+              showCredits
+              credits={[
+                {
+                  id: "outdoor",
+                  label: "Outdoor map data by its contributors",
+                  href: "https://example.com/credits",
+                },
+              ]}
+            />
+          ) : undefined
+        }
+      />
     </ThemeProvider>
   );
 }

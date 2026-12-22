@@ -118,8 +118,8 @@ const status = (message?: string) =>
  * popup joins the overlays' layers (`../shared/layers.ts`), and an open
  * list keeps its Escape from an overlay under it, as the topmost layer does.
  * The map shell's presentation, which picks the list's scrollbar, is read
- * from the shell's keys (`../shared/mapShell.ts`), which nothing provides yet, so the list
- * draws the thin scrollbar it draws outside a shell.
+ * from the shell's keys (`../shared/mapShell.ts`); outside a shell the list
+ * draws the thin scrollbar.
  */
 export const KozmosMultiSelect = defineComponent({
   name: "KozmosMultiSelect",

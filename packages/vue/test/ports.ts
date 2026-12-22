@@ -2994,6 +2994,48 @@ export const PORTS: Port[] = [
       editNote: "parity/save-location-card.parity.spec.ts",
     },
   },
+  {
+    vue: "KozmosAdaptiveMapShell",
+    react: "AdaptiveMapShell",
+    stories: "components/AdaptiveMapShell/AdaptiveMapShell.stories.tsx",
+    elsewhere: {
+      ExitBuilding: "parity/adaptive-map-shell.parity.spec.ts",
+      PanelAtEnd: "parity/adaptive-map-shell.parity.spec.ts",
+      NarrowHost: "parity/adaptive-map-shell.parity.spec.ts",
+      LandscapeHost: "parity/adaptive-map-shell.parity.spec.ts",
+      SeparatedRegions: "parity/adaptive-map-shell.parity.spec.ts",
+      Error: "parity/adaptive-map-shell.parity.spec.ts",
+      Sheet: "parity/adaptive-map-shell.parity.spec.ts",
+      SheetPeekAnchor: "parity/adaptive-map-shell.parity.spec.ts",
+      SheetPanelHeader: "parity/adaptive-map-shell.parity.spec.ts",
+      SheetWithPlaceDetails: "parity/adaptive-map-shell.parity.spec.ts",
+      GriplessFittedPanel: "parity/adaptive-map-shell.parity.spec.ts",
+      SheetWithBrowseCategories: "parity/adaptive-map-shell.parity.spec.ts",
+      SheetWithRoutePreview: "parity/adaptive-map-shell.parity.spec.ts",
+      GlassSheetWithBrowseCategories:
+        "parity/adaptive-map-shell.parity.spec.ts",
+      GlassSheetWithRoutePreview: "parity/adaptive-map-shell.parity.spec.ts",
+      GlassSheetWithPlaceDetails: "parity/adaptive-map-shell.parity.spec.ts",
+      GlassSheetWithResults: "parity/adaptive-map-shell.parity.spec.ts",
+      RegisteredBottomCorners: "parity/adaptive-map-shell.parity.spec.ts",
+      RegisteredAttribution: "parity/adaptive-map-shell.parity.spec.ts",
+      AttributionWithSheet: "parity/adaptive-map-shell.parity.spec.ts",
+      AttributionCreditsOnPhone: "parity/adaptive-map-shell.parity.spec.ts",
+      AttributionBesidePanel: "parity/adaptive-map-shell.parity.spec.ts",
+      StatusAndTopCorners: "parity/adaptive-map-shell.parity.spec.ts",
+      RouteNoticeOnAPhone: "parity/adaptive-map-shell.parity.spec.ts",
+      RouteNoticeTooLong: "parity/adaptive-map-shell.parity.spec.ts",
+      StatusAndTopCornersBesidePanel:
+        "parity/adaptive-map-shell.parity.spec.ts",
+    },
+    drawnIn: "parity/adaptive-map-shell.parity.spec.ts",
+    sample: { mapLabel: "Level one map" },
+    events: {
+      "update:panelDetent": "parity/adaptive-map-shell.parity.spec.ts",
+      collisionInsetsChange: "parity/adaptive-map-shell.parity.spec.ts",
+      layoutChange: "parity/adaptive-map-shell.parity.spec.ts",
+    },
+  },
 ];
 
 /**
@@ -3073,6 +3115,32 @@ export const COMPOSABLES: { vue: string; react: string }[] = [
  */
 export const FUNCTIONS: { vue: string; react: string; drawnIn: string }[] = [
   { vue: "toast", react: "toast", drawnIn: "parity/toast.parity.spec.ts" },
+  // The map shell's detent rules, one function each in the shared recipe.
+  ...[
+    "anchoredCollapsedHeight",
+    "decidePanelDrag",
+    "nearestPanelDetent",
+    "orderPanelDetents",
+    "panelDetentDescription",
+    "panelDetentEquals",
+    "panelDetentHeight",
+  ].map((name) => ({
+    vue: name,
+    react: name,
+    drawnIn: "parity/adaptive-map-shell.parity.spec.ts",
+  })),
+];
+
+/**
+ * Constants the main entry exports, each named as React's and equal to it
+ * (`coverage.spec.ts`): the map shell's detents, their measures, and the
+ * attribute that marks a sheet's peek anchor.
+ */
+export const CONSTANTS = [
+  "DEFAULT_PANEL_DETENTS",
+  "PANEL_DETENT_RULES",
+  "PANEL_DRAG_SLOP",
+  "panelPeekAnchorProps",
 ];
 
 export const REPOSITORY = path.resolve(__dirname, "../../..");

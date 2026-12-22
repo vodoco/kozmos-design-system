@@ -292,7 +292,7 @@ describe("which on… props each part takes", () => {
     }
     // It read exactly the bridge's parts, as its index declares them:
     // none missed, and not nothing, however few the bridge has left
-    // (bridgeIndexParts: 18 wrappers after the Vue SDK's S4 POI results).
+    // (bridgeIndexParts: 8 wrappers after the Vue SDK's S9 map shell).
     expect(
       entries
         .map(([name]) => name)
@@ -306,7 +306,7 @@ describe("which on… props each part takes", () => {
     const parts = bridgedParts();
     // It read exactly the bridge's parts, as its index declares them:
     // none missed, and not nothing, however few the bridge has left
-    // (bridgeIndexParts: 18 wrappers after the Vue SDK's S4 POI results).
+    // (bridgeIndexParts: 8 wrappers after the Vue SDK's S9 map shell).
     expect(parts.map((part) => part.name).sort()).toEqual(
       bridgeIndexParts().vue,
     );
@@ -779,7 +779,6 @@ const IN_PLACE: Record<string, InPlace> = {
       onPointChange: noop,
     },
   },
-  KozmosAdaptiveMapShell: { props: { panel: "Gate 4" } },
   KozmosPOIDetailPanel: {
     props: {
       poi,
