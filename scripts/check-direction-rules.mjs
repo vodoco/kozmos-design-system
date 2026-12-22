@@ -337,7 +337,7 @@ try {
     );
     checked += 1;
   }
-  // ColorPicker: the swatch sits 8 in from the inline start and the open
+  // ColorPicker: the swatch sits 10 in from the inline start and the open
   // button 4 in from the inline end, each inside the 48 the text keeps at
   // that end. A physical left-2 / right-1 put both at the wrong end of a
   // right-to-left field: the swatch over the end of the text, the button
@@ -368,8 +368,8 @@ try {
     const where = `ColorPicker ${dir}: ${JSON.stringify(picker)}`;
     const [start, end] = dir === "rtl" ? ["Right", "Left"] : ["Left", "Right"];
     assert.ok(
-      Math.abs(picker[`swatch${start}`] - 8) < 0.5,
-      `${where}: the swatch is not 8 from the inline start (${start.toLowerCase()})`,
+      Math.abs(picker[`swatch${start}`] - 10) < 0.5,
+      `${where}: the swatch is not 10 from the inline start (${start.toLowerCase()})`,
     );
     assert.ok(
       picker[`swatch${start}`] + picker.swatchWidth <=

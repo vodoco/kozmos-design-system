@@ -388,7 +388,7 @@ test("the targets leave each control drawn its own size (GAP-313)", async ({
     fieldReset: 20,
     toggle: 36,
     search: 44,
-    colorSwatch: [32, 32],
+    colorSwatch: [24, 24],
     colorToggle: [36, 36],
     colorRange: 20,
     colorField: 36,
@@ -684,9 +684,10 @@ test("a press inside a ColorPicker control's target, outside its box, presses it
     );
     say("Use #8FB4FF (preset)", point, after.pressed === "true", after);
   }
-  // Each swatch 5 over its 32, the open one's and the closed one's.
+  // Each swatch 9 over its 24 (its target reaches 10), the open one's and
+  // the closed one's.
   for (const name of ["Accent color", "Brand color color"]) {
-    const { point } = await pressed(page, browserName, control(name), 5);
+    const { point } = await pressed(page, browserName, control(name), 9);
     const clicks = await page.evaluate(
       () => (window as unknown as { swatchClicks: string[] }).swatchClicks,
     );
@@ -888,7 +889,7 @@ test("under the compact mark a control's target is its own box", async ({
   });
   // Its padding box: the 20 box inside its 1px edge, no larger.
   expect(after).toEqual(["18px", "18px"]);
-  // ColorPicker's (GAP-523): the swatch's label its own 32, the presets 8
+  // ColorPicker's (GAP-523): the swatch's label its own 24, the presets 8
   // apart, as compact draws them.
   const picker = await page.evaluate(() => {
     const swatch = getComputedStyle(
@@ -902,7 +903,7 @@ test("under the compact mark a control's target is its own box", async ({
       ).rowGap,
     };
   });
-  expect(picker).toEqual({ swatch: ["32px", "32px"], presetGap: "8px" });
+  expect(picker).toEqual({ swatch: ["24px", "24px"], presetGap: "8px" });
 });
 
 test("a Select's list fits the room a phone gives it (GAP-314)", async ({
@@ -1024,7 +1025,11 @@ async function pressSpots(page: Page) {
           )
             continue;
           const r = el.getBoundingClientRect();
-          out.push({ picker, name, w: r.width, h: r.height });
+          // The swatch's box is the one it drew at a5eb3da18 (pressSpot).
+          const [w, h] = el.matches("input[type=color]")
+            ? [32, 32]
+            : [r.width, r.height];
+          out.push({ picker, name, w, h });
         }
       }
       return out;
@@ -1074,9 +1079,9 @@ async function remount(page: Page, format: PressSpot["format"]) {
 /**
  * a5eb3da18's ColorPicker in the page: what GAP-523's round 7 added to its
  * CSS taken back, its labels' own layer and the <select>s and ranges lifted
- * over them. Nothing else of ColorPicker's has changed since (its
- * components, recipes and the rest of its CSS are a5eb3da18's), so with this
- * the page presses as a5eb3da18 does on whatever machine runs it.
+ * over them, and decision 294's swatch: 32 again and 8 in.
+ * Nothing else that takes a press has changed since, so with this the page
+ * presses as a5eb3da18 does on whatever machine runs it.
  */
 async function asA5eb3da18(page: Page, on: boolean) {
   await page.evaluate((on) => {
@@ -1088,7 +1093,12 @@ async function asA5eb3da18(page: Page, on: boolean) {
       ".kozmos-color-picker-target { z-index: auto !important; } " +
       ".kozmos-color-picker-target > select, " +
       '.kozmos-color-picker-target > input[type="range"] ' +
-      "{ position: static !important; z-index: auto !important; }";
+      "{ position: static !important; z-index: auto !important; } " +
+      ".kozmos-color-picker-swatch-label " +
+      "{ inset-inline-start: 0.5rem !important; } " +
+      ".kozmos-color-picker-swatch " +
+      "{ width: 2rem !important; height: 2rem !important; " +
+      "pointer-events: auto !important; }";
     document.head.append(style);
   }, on);
 }
@@ -1110,11 +1120,16 @@ async function pressSpot(
         : field.querySelector(`[aria-label="${spot.name}"]`)!;
     el.scrollIntoView({ block: "center", inline: "nearest" });
     // The box it draws: a range's content box, a <select>'s and a value
-    // field's label (36), else its own.
+    // field's label (36), else its own. The swatch's is the one it drew at
+    // a5eb3da18, 32 wide and 8 into the text field, so that a recorded spot
+    // is the same place in the field (decision 294 drew it smaller).
     const held =
       el.matches("select") ||
       el.matches(".kozmos-color-picker-control:not(select)");
     const outer = (held ? el.closest("label")! : el).getBoundingClientRect();
+    const text = field
+      .querySelector(".kozmos-color-picker-input")!
+      .getBoundingClientRect();
     const style = getComputedStyle(el);
     const b = el.matches("input[type=range]")
       ? new DOMRect(
@@ -1127,7 +1142,9 @@ async function pressSpot(
             parseFloat(style.paddingTop) -
             parseFloat(style.paddingBottom),
         )
-      : outer;
+      : el.matches("input[type=color]")
+        ? new DOMRect(text.left + 8, text.top + text.height / 2 - 16, 32, 32)
+        : outer;
     const midX = b.left + b.width / 2;
     const midY = b.top + b.height / 2;
     const p =
@@ -1312,6 +1329,38 @@ const pressTable = (browserName: string) =>
     `TapTargets.color-picker-presses.${browserName}.json`,
   );
 
+/**
+ * What takes a recorded spot since decision 294, where that is another
+ * control. The swatch stands 10 from the field's start where it stood 8 and
+ * is 24 wide where it was 32, so the 44 centred on it runs from the field's
+ * own edge to 44, not from 2 to 46: a press on the field's outermost 2 px
+ * presses the swatch, and one between 44 and 46 focuses the text field. A
+ * finger's press in Chromium reaches the swatch from 2 px further, so there
+ * the end of it is the swatch's as before, and the 2 px past that too.
+ */
+function since294(
+  key: string,
+  recorded: string,
+  mode: "mouse" | "finger",
+  browserName: string,
+) {
+  const [, picker, spot] = /^hsl (closed|open) (.+)$/.exec(key) ?? [];
+  const swatch = picker === "closed" ? "Brand color color" : "Accent color";
+  const text = picker === "closed" ? "field:closed text" : "field:text";
+  const snaps = mode === "finger" && browserName === "chromium";
+  switch (spot) {
+    case "text | start 0":
+    case `${swatch} | start 8`:
+      return `swatch:${swatch}`;
+    case `${swatch} | end 4`:
+      return snaps ? recorded : text;
+    case `${swatch} | end 6`:
+      return snaps ? `swatch:${swatch}` : recorded;
+    default:
+      return recorded;
+  }
+}
+
 test.describe("GAP-523's press table", () => {
   // The phone's width, and room for both pickers: nothing scrolls, so a
   // spot lies where it lay when the table was recorded, to the pixel's
@@ -1365,8 +1414,9 @@ test.describe("GAP-523's press table", () => {
         }
         continue;
       }
-      for (const [key, was] of Object.entries(table[mode])) {
+      for (const [key, recorded] of Object.entries(table[mode])) {
         const spot = spotOf(key);
+        const was = since294(key, recorded, mode, browserName);
         const missing = async () => {
           const now = await pressSpot(page, browserName, mode, spot);
           return was.split(",").filter((win) => !now.includes(win));
