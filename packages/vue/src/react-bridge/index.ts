@@ -24,10 +24,6 @@ import {
   DirectionStep,
   RouteSummary,
   RoutingInputGroup,
-  AdaptiveMapShell,
-  DEFAULT_PANEL_DETENTS,
-  orderPanelDetents,
-  type PanelDetent,
   POIDetailPanel,
   RouteOptionCard,
   RoutePreviewPanel,
@@ -79,53 +75,6 @@ export const KozmosRoutingInputGroup = createVueWrapper(RoutingInputGroup);
 // ----------------------------------------------------------------------
 // Components added after the original adapter list was written.
 // ----------------------------------------------------------------------
-// Null is where the shell rests a sheet it is not told about
-// (AdaptiveMapShell.tsx, `activeDetent`): its default detent; else, of what
-// it offers ordered by height with equal heights dropped, medium if it is
-// there, else the middle one. A fraction that is not a finite number offers
-// nothing, as the shell reads it. The order is the shell's own
-// (`orderPanelDetents`), in a shell tall enough that its fixed sizes, such
-// as collapsed's 112 px floor, rank as they do in any phone's. What the
-// shell measures cannot be ranked here: content and an exact height, and
-// collapsed beside a fraction, since a peek anchor or a tall header can
-// raise it past one. A list with any of them is taken as given.
-const RANKING_HEIGHT = 1_000_000;
-const isFraction = (detent: PanelDetent) =>
-  typeof detent === "object" && "fraction" in detent;
-export const KozmosAdaptiveMapShell = createVueWrapper(AdaptiveMapShell, {
-  panelDetent: {
-    prop: "panelDetent",
-    callback: "onPanelDetentChange",
-    empty: ({
-      defaultPanelDetent,
-      panelDetents,
-      panelFraction,
-      panelSizing,
-    }) => {
-      if (defaultPanelDetent !== undefined) return defaultPanelDetent;
-      const offered: readonly PanelDetent[] =
-        panelDetents ??
-        (panelSizing === "content"
-          ? ["content"]
-          : Number.isFinite(panelFraction)
-            ? [{ fraction: panelFraction as number }]
-            : DEFAULT_PANEL_DETENTS);
-      const measured =
-        offered.some(
-          (detent) =>
-            detent === "content" ||
-            (typeof detent === "object" && "height" in detent),
-        ) ||
-        (offered.includes("collapsed") && offered.some(isFraction));
-      const ordered = measured
-        ? offered
-        : orderPanelDetents(offered, RANKING_HEIGHT);
-      return ordered.includes("medium")
-        ? "medium"
-        : (ordered[Math.floor(ordered.length / 2)] ?? "medium");
-    },
-  },
-});
 export const KozmosPOIDetailPanel = createVueWrapper(POIDetailPanel);
 export const KozmosRouteOptionCard = createVueWrapper(RouteOptionCard);
 export const KozmosRoutePreviewPanel = createVueWrapper(RoutePreviewPanel);

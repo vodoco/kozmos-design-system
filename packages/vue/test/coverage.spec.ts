@@ -7,6 +7,7 @@ import * as KozmosVue from "../src/index";
 import * as KozmosBridge from "../src/react-bridge/index";
 import {
   COMPOSABLES,
+  CONSTANTS,
   FUNCTIONS,
   LEAVING_BRIDGE,
   NOT_IN_VUE,
@@ -28,11 +29,12 @@ const TEST = __dirname;
 const exported = (module: object) => Object.keys(module).sort();
 
 describe("every Vue export answers to React", () => {
-  it("is a port or a composable, each named once", () => {
+  it("is a port, a composable, a function or a constant, each named once", () => {
     const known = [
       ...PORTS.map((port) => port.vue),
       ...COMPOSABLES.map((pair) => pair.vue),
       ...FUNCTIONS.map((pair) => pair.vue),
+      ...CONSTANTS,
     ];
     expect(new Set(known).size).toBe(known.length);
     expect(exported(KozmosVue)).toEqual([...known].sort());
@@ -47,6 +49,14 @@ describe("every Vue export answers to React", () => {
       expect(source, `${pair.drawnIn} calls no React ${pair.react}`).toMatch(
         new RegExp(`KozmosReact\\.${pair.react}\\b`),
       );
+    }
+  });
+
+  it("gives each constant React's value", () => {
+    for (const name of CONSTANTS) {
+      const react = (KozmosReact as Record<string, unknown>)[name];
+      expect(react, `@kozmos-ds/react exports no ${name}`).toBeDefined();
+      expect((KozmosVue as Record<string, unknown>)[name], name).toEqual(react);
     }
   });
 

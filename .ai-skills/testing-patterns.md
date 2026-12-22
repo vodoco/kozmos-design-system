@@ -350,7 +350,7 @@ Vue is being built: `@kozmos-ds/vue` (Vue 3 Phase 0; unported parts mount their 
 
 ### The Vue browser suites
 
-Four suites read the built Vue Storybook in a real browser (`scripts/check-vue-{themes,owned-css,token-references,interactions}.mjs`, run together by `pnpm test:vue-stories`; `scripts/vue/coverage.mjs` says what each holds): build it with `pnpm --filter @kozmos-ds/docs build-storybook:vue`, and pick the engine with `ADAPTIVE_BROWSER=chromium|firefox|webkit` and the suites with `VUE_SUITES=themes,interactions`. Each draws at a 1280 × 800 desktop with a mouse.
+Four suites read the built Vue Storybook in a real browser (`scripts/check-vue-{themes,owned-css,token-references,interactions}.mjs`, run together by `pnpm test:vue-stories`; `scripts/vue/coverage.mjs` says what each holds): build it with `pnpm --filter @kozmos-ds/docs build-storybook:vue`, and pick the engine with `ADAPTIVE_BROWSER=chromium|firefox|webkit` and the suites with `VUE_SUITES=themes,interactions`. `VUE_PART=1/2` draws one part of the stories in the interaction suite, as CI's shards do (`scripts/vue/part.mjs`); the other suites, and a phone, refuse it, because they also fail an allowance no story needs, which only a run over every story can tell. Each draws at a 1280 × 800 desktop with a mouse.
 
 `ADAPTIVE_DEVICE=phone` draws them on a phone instead (`scripts/vue/stories.mjs`): Playwright's `iPhone 15` in WebKit and `Pixel 7` in Chromium, with the device's viewport, pixel ratio, mobile user agent and touch. Firefox has no mobile emulation in Playwright, and phone mode refuses it. On a phone:
 

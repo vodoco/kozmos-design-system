@@ -418,9 +418,13 @@
     font-size: calc(var(--primitives-typography-font-size-50) * 1rem / 16);
     line-height: 1.2;
   }
+  /* One line, which scrolls sideways only. Firefox lays it out a pixel taller
+     than its box, and overflow-x alone makes overflow-y auto too: a scroller
+     up and down by that pixel, which nothing in it could be focused to use. */
   .kozmos-map-attribution-scroll {
     max-width: 100%;
     overflow-x: auto;
+    overflow-y: hidden;
     padding: 2px;
     scrollbar-width: thin;
   }
@@ -952,6 +956,35 @@
     padding-top: calc(var(--primitives-layout-spacing-75) * 1px);
     cursor: grab;
     outline: none;
+  }
+  /* A finger's target on the grip is 44 (the owner's ruling of 29 Nov), its
+     look unchanged: an invisible ::after, 44 wide around the grip. It ends
+     where the content's first control may start, 4 under the row (below),
+     and so begins 24 above the sheet, over the map: the shell keeps 16 of
+     map clear there, and what may stand in the next 8, at the middle of the
+     map, is its status, which takes no press. The credits can, over a sheet
+     with nothing beside them, and their links come first. The sheet lets
+     what it holds past its edge for it: its content is a scroller with an
+     edge of its own, square, that starts 16 down corners of radius 20, so
+     what can show past their curve is under half a pixel wide. */
+  @media (pointer: coarse) {
+    .kozmos-map-sheet[data-detent]:has(> .kozmos-map-sheet-handle) {
+      overflow: visible;
+    }
+    .kozmos-map-sheet-handle {
+      position: relative;
+    }
+    .kozmos-map-sheet-handle::after {
+      content: "";
+      position: absolute;
+      bottom: calc(-1 * min(4px, var(--kozmos-tap-target, 2.75rem)));
+      left: calc(50% - var(--kozmos-tap-target, 2.75rem) / 2);
+      width: var(--kozmos-tap-target, 2.75rem);
+      height: var(--kozmos-tap-target, 2.75rem);
+    }
+    .kozmos-map-footer[data-kozmos-attribution]:has(a[href]) {
+      z-index: 41;
+    }
   }
   /* A focus ring on a surface is theme 600, as every other ring (decision
      59); 500 read 3.13:1 on a dark sheet. */

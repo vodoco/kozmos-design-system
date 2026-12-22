@@ -1,14 +1,10 @@
 import {
-  Comment,
   defineComponent,
-  Fragment,
   h,
-  isVNode,
   normalizeClass,
   onBeforeUnmount,
   onMounted,
   ref,
-  Text,
   watch,
   type PropType,
   type SlotsType,
@@ -33,6 +29,7 @@ import {
   safeHref,
 } from "#kozmos-recipes";
 import { KozmosDensityScope } from "../DensityScope/DensityScope";
+import { drawsSomething } from "../drawn";
 import { KozmosLink } from "../Link/Link";
 import {
   injectMapShellAttributionCompact,
@@ -42,20 +39,6 @@ import type {
   KozmosMapAttributionAppearance,
   KozmosMapAttributionCredit,
 } from "./types";
-
-/** Whether a slot drew anything: React's `brand={null}` or `false` draws none. */
-const drawsSomething = (nodes: VNode[] | undefined): boolean =>
-  (nodes ?? []).some((node) =>
-    !isVNode(node)
-      ? node != null && (node as unknown) !== false
-      : node.type === Comment
-        ? false
-        : node.type === Fragment
-          ? drawsSomething(node.children as VNode[])
-          : node.type === Text
-            ? String(node.children) !== ""
-            : true,
-  );
 
 /**
  * Vue's counterpart of React's MapAttribution: provider-neutral map credits

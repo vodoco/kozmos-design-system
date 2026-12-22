@@ -61,7 +61,7 @@ gzipped:
 | -------------------------------------------- | --------- |
 | Any one public export, with its dependencies | 51 KB     |
 | `Button` alone                               | 2 KB      |
-| Every export at once                         | 130.57 KB |
+| Every export at once                         | 131.43 KB |
 | The stylesheet                               | 40 KB     |
 | `./dashboard`, every export at once          | 11.5 KB   |
 | `dashboard.css`                              | 2.5 KB    |
@@ -79,9 +79,9 @@ helpers) left out as the app's own:
 
 | Measure                                                       | Budget    |
 | ------------------------------------------------------------- | --------- |
-| The main entry, every export at once                          | 128.91 KB |
+| The main entry, every export at once                          | 138.97 KB |
 | `KozmosButton` alone                                          | 2 KB      |
-| `./react-bridge`, on its own line (React's parts not counted) | 7.25 KB   |
+| `./react-bridge`, on its own line (React's parts not counted) | 6.68 KB   |
 
 Each is the measurement plus about a tenth, rounded up to the half kilobyte: the main entry's of
 2026-11-06 (2.69 KB), and the bridge's of 2026-11-07 (8.42 KB on a Mac, 8.47 on CI), after #489 gave it v-model through
@@ -374,6 +374,9 @@ The published versions are what `npm view @kozmos-ds/react versions` lists: 0.1.
 | 2026-12-21 | `./react-bridge`'s budget went from 11.86 to 7.25 KB (decision 228's rule, unapplied since V1); without ColorPicker and ImageCropper (#716) it measured 6.75 KB on CI                                                                                       |
 | 2026-12-22 | Everything's budget went from 129.91 to 130.57 KB, by decision 229's rule; Vue SDK S4's recipes (POIResultCard, POIResultGroup, POIResultList and POIMediaGallery, #721) measured 130.07 KB on CI                                                           |
 | 2026-12-22 | `@kozmos-ds/vue`'s main entry budget went from 122.45 to 128.91 KB (decision 229's rule); the same four parts, native, measured 128.41 KB on CI                                                                                                             |
+| 2026-12-22 | Everything's budget went from 130.57 to 131.43 KB, by decision 229's rule; Vue SDK S2 and S3 (map controls, search and browse, #727) measured 130.93 KB on CI                                                                                               |
+| 2026-12-22 | `@kozmos-ds/vue`'s main entry budget went from 128.91 to 138.97 KB (decision 229's rule); the same batches, thirteen parts native, measured 138.47 KB on CI                                                                                                 |
+| 2026-12-22 | `./react-bridge`'s budget went from 7.25 to 6.68 KB (decision 228's rule); with nine parts left on it (#721, #727) it measured 6.18 KB on CI                                                                                                                |
 
 No render or Core Web Vitals history is recorded.
 

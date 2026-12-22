@@ -525,6 +525,25 @@ export type { KozmosCategoryTint } from "./components/CategoryTile/types";
 export { KozmosCategoryField } from "./components/CategoryField/CategoryField";
 export { KozmosBrowseCategoriesPanel } from "./components/BrowseCategoriesPanel/BrowseCategoriesPanel";
 export { KozmosSaveLocationCard } from "./components/SaveLocationCard/SaveLocationCard";
+export { KozmosAdaptiveMapShell } from "./components/AdaptiveMapShell/AdaptiveMapShell";
+export {
+  anchoredCollapsedHeight,
+  decidePanelDrag,
+  DEFAULT_PANEL_DETENTS,
+  nearestPanelDetent,
+  orderPanelDetents,
+  PANEL_DETENT_RULES,
+  PANEL_DRAG_SLOP,
+  panelDetentDescription,
+  panelDetentEquals,
+  panelDetentHeight,
+  panelPeekAnchorProps,
+} from "./components/AdaptiveMapShell/panelDetents";
+export type {
+  KozmosPanelDetentMeasures,
+  KozmosPanelDetentRules,
+  KozmosPanelDragKind,
+} from "./components/AdaptiveMapShell/types";
 export type { KozmosColorPickerFormat } from "./components/ColorPicker/types";
 export type {
   KozmosImageCropperCrop,

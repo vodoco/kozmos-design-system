@@ -1620,6 +1620,73 @@ export const VUE_STORIES = {
   "vue-sdk-place-details-savelocationcard--saved": {
     interaction: "buttons-in-order",
   },
+  "vue-sdk-map-controls-adaptivemapshell--panel-at-end": {
+    interaction: "map-shell",
+  },
+  "vue-sdk-map-controls-adaptivemapshell--narrow-host": {
+    interaction: "map-shell",
+  },
+  "vue-sdk-map-controls-adaptivemapshell--landscape-host": {
+    interaction: "map-shell",
+  },
+  "vue-sdk-map-controls-adaptivemapshell--separated-regions": {
+    interaction: "map-shell",
+  },
+  "vue-sdk-map-controls-adaptivemapshell--error": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "Error draws the map's alert over a map that did not load, and hides the map's controls with it: nothing takes input; the alert is held in adaptive-map-shell.parity.spec.ts, and axe scans it here",
+    },
+  },
+  "vue-sdk-map-controls-adaptivemapshell--sheet": { interaction: "map-sheet" },
+  "vue-sdk-map-controls-adaptivemapshell--sheet-peek-anchor": {
+    interaction: "map-sheet-peek",
+  },
+  "vue-sdk-map-controls-adaptivemapshell--sheet-panel-header": {
+    interaction: "map-shell",
+  },
+  "vue-sdk-map-controls-adaptivemapshell--sheet-with-browse-categories": {
+    interaction: "map-shell",
+  },
+  "vue-sdk-map-controls-adaptivemapshell--glass-sheet-with-browse-categories": {
+    interaction: "map-shell",
+  },
+  "vue-sdk-map-controls-adaptivemapshell--glass-sheet-with-results": {
+    interaction: "map-shell",
+  },
+  "vue-sdk-map-controls-adaptivemapshell--registered-bottom-corners": {
+    interaction: "map-shell",
+  },
+  "vue-sdk-map-controls-adaptivemapshell--registered-attribution": {
+    interaction: "map-shell",
+  },
+  "vue-sdk-map-controls-adaptivemapshell--attribution-with-sheet": {
+    interaction: "map-shell",
+  },
+  "vue-sdk-map-controls-adaptivemapshell--attribution-credits-on-phone": {
+    interaction: "map-shell",
+  },
+  "vue-sdk-map-controls-adaptivemapshell--attribution-beside-panel": {
+    interaction: "map-shell",
+  },
+  "vue-sdk-map-controls-adaptivemapshell--status-and-top-corners": {
+    interaction: "map-shell",
+  },
+  "vue-sdk-map-controls-adaptivemapshell--route-notice-on-a-phone": {
+    interaction: "map-shell",
+  },
+  "vue-sdk-map-controls-adaptivemapshell--route-notice-too-long": {
+    interaction: "map-shell",
+  },
+  "vue-sdk-map-controls-adaptivemapshell--status-and-top-corners-beside-panel":
+    { interaction: "map-shell" },
+  "vue-sdk-map-controls-adaptivemapshell--exit-building": {
+    interaction: "exit-building",
+  },
+  "vue-sdk-map-controls-languageswitcher--embedded-map": {
+    interaction: "language-switcher-in-map",
+  },
 };
 
 /** What every Vue story's id starts with, and no React story's. */

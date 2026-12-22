@@ -11,7 +11,11 @@ import {
 } from "vue";
 import * as KozmosReact from "@kozmos-ds/react";
 import * as Bridge from "./index";
-import { KozmosSearch, KozmosSearchBar } from "../../test/bridged-parts";
+import {
+  KozmosAdaptiveMapShell,
+  KozmosSearch,
+  KozmosSearchBar,
+} from "../../test/bridged-parts";
 import { bridgeOf, createVueWrapper, RADIX_MODELS } from "./react-adapter";
 import {
   $,
@@ -83,12 +87,19 @@ function stub(property: "clientWidth" | "clientHeight", value: number) {
  * as it mounted them before their native ports (test/bridged-parts.ts): the
  * specs' text field, its `v-model` the DOM's change, as DatePicker's and
  * TimePicker's was until their ports (wave V5), on a field words can be
- * typed into; and a field whose `onChange` reports its text.
+ * typed into; and a field whose `onChange` reports its text. And React's
+ * AdaptiveMapShell, until its port (Vue SDK S9), whose model's nothing is
+ * read from its props.
  */
-const Specs = { ...Bridge, KozmosSearch, KozmosSearchBar };
+const Specs = {
+  ...Bridge,
+  KozmosSearch,
+  KozmosSearchBar,
+  KozmosAdaptiveMapShell,
+};
 
 interface Part {
-  /** The bridge's export, or the specs' Search or SearchBar. */
+  /** The bridge's export, or one of the specs' own. */
   name: keyof typeof Specs;
   /** The model, as Vue names it: `modelValue` is `v-model`. */
   model?: string;
@@ -194,7 +205,9 @@ const PARTS: Part[] = [
     alone: "Lounge",
   },
   {
-    // A phone-sized shell, so the sheet and its handle are drawn.
+    // A phone-sized shell, so the sheet and its handle are drawn. The
+    // specs' own, as Search is.
+    implicit: true,
     name: "KozmosAdaptiveMapShell",
     model: "panelDetent",
     props: { panel: "Gate 4" },
@@ -220,6 +233,7 @@ const PARTS: Part[] = [
   // ------------------------------------------------------------------------
   {
     // Where it rests unless told is its default.
+    implicit: true,
     name: "KozmosAdaptiveMapShell",
     model: "panelDetent",
     variant: "defaultPanelDetent",
@@ -239,28 +253,6 @@ const PARTS: Part[] = [
     fromNothing: { next: "medium", shows: "Half height" },
     listener: "onPanelDetentChange",
     alone: "Half height",
-  },
-  {
-    // A fraction that is no number offers nothing: the shell rests at
-    // medium, as it does with no fraction.
-    name: "KozmosAdaptiveMapShell",
-    model: "panelDetent",
-    variant: "panelFraction NaN",
-    props: { panel: "Gate 4", panelFraction: Number.NaN },
-    env: () => {
-      const undo = [stub("clientWidth", 390), stub("clientHeight", 844)];
-      return () => undo.forEach((step) => step());
-    },
-    start: "medium",
-    before: "Half height",
-    field: () => $("[role=slider]"),
-    change: (handle) => press(handle, "ArrowUp"),
-    next: "large",
-    shown: () => $("aside")?.getAttribute("data-detent"),
-    shows: "Expanded",
-    nothing: "Half height",
-    listener: "onPanelDetentChange",
-    alone: "Expanded",
   },
 ];
 
@@ -427,12 +419,7 @@ describe("every wrapper with a v-model", () => {
 // --------------------------------------------------------------------------
 
 /** Pairs that are not a value the visitor changes, each with why. */
-const NOT_MODELS: Record<string, string> = {
-  // The product's minimum padding; the callback reports the insets the
-  // shell measured, which the product never sets back.
-  "KozmosAdaptiveMapShell collisionInsets":
-    "an input and a measurement, not a value",
-};
+const NOT_MODELS: Record<string, string> = {};
 
 describe("every controlled pair is a model", () => {
   // Read from the wrappers themselves (bridgedParts): however index.ts
@@ -442,7 +429,7 @@ describe("every controlled pair is a model", () => {
   it("has a model for each pair each React part has", () => {
     // It read exactly the bridge's parts, as its index declares them:
     // none missed, and not nothing, however few the bridge has left
-    // (bridgeIndexParts: 18 wrappers after the Vue SDK's S4 POI results).
+    // (bridgeIndexParts: 8 wrappers after the Vue SDK's S9 map shell).
     expect(parts.map((part) => part.name).sort()).toEqual(
       bridgeIndexParts().vue,
     );
@@ -751,36 +738,6 @@ describe("a model's nothing, read from React's props", () => {
       { defaultPanelDetent: "collapsed" },
       "collapsed",
     ],
-    [
-      "KozmosAdaptiveMapShell",
-      "panelDetent",
-      { panelSizing: "content" },
-      "content",
-    ],
-    [
-      "KozmosAdaptiveMapShell",
-      "panelDetent",
-      { panelFraction: 0.4 },
-      { fraction: 0.4 },
-    ],
-    [
-      "KozmosAdaptiveMapShell",
-      "panelDetent",
-      { panelFraction: Number.NaN },
-      "medium",
-    ],
-    [
-      "KozmosAdaptiveMapShell",
-      "panelDetent",
-      { panelFraction: Number.POSITIVE_INFINITY },
-      "medium",
-    ],
-    [
-      "KozmosAdaptiveMapShell",
-      "panelDetent",
-      { panelDetents: ["collapsed", "large"] },
-      "large",
-    ],
   ] as const)(
     // %o, not %j: JSON writes NaN and Infinity as null.
     "%s's %s, with %o, is %o",
@@ -797,84 +754,6 @@ describe("a model's nothing, read from React's props", () => {
       await eventually(() => expect(given[binding.prop]).toEqual(nothing));
     },
   );
-});
-
-// --------------------------------------------------------------------------
-// AdaptiveMapShell's nothing is where the shell itself rests a sheet it is
-// not told about (AdaptiveMapShell.tsx, `activeDetent`): the shell drawn
-// with no model, beside the shell drawn with a null one.
-// --------------------------------------------------------------------------
-
-describe("AdaptiveMapShell's nothing is where the shell rests", () => {
-  it.each([
-    ["nothing", {}],
-    ["a default detent", { defaultPanelDetent: "collapsed" }],
-    ["detents, in order", { panelDetents: ["collapsed", "large"] }],
-    ["detents, out of order", { panelDetents: ["large", "collapsed"] }],
-    [
-      "fractions, out of order",
-      { panelDetents: [{ fraction: 0.7 }, { fraction: 0.3 }] },
-    ],
-    // The review's four (round 5): equal heights dropped, fractions clamped
-    // to 0.12 and 0.94, and a fraction ranked against large.
-    [
-      "a detent given twice",
-      { panelDetents: ["collapsed", "collapsed", "large"] },
-    ],
-    [
-      "fractions clamped to one height",
-      {
-        panelDetents: [
-          { fraction: 0.05 },
-          { fraction: 0.1 },
-          { fraction: 0.5 },
-        ],
-      },
-    ],
-    [
-      "fractions clamped to large's height",
-      {
-        panelDetents: [
-          { fraction: 0.2 },
-          { fraction: 0.5 },
-          { fraction: 0.95 },
-          { fraction: 0.99 },
-        ],
-      },
-    ],
-    [
-      "fractions and large, out of order",
-      { panelDetents: [{ fraction: 0.8 }, "large", { fraction: 0.3 }] },
-    ],
-    ["content sizing", { panelSizing: "content" }],
-    ["a finite fraction", { panelFraction: 0.4 }],
-    ["a NaN fraction", { panelFraction: Number.NaN }],
-    ["an infinite fraction", { panelFraction: Number.POSITIVE_INFINITY }],
-  ] as const)("with %s", async (_, props) => {
-    const undo = [stub("clientWidth", 390), stub("clientHeight", 844)];
-    onTeardown.push(() => undo.forEach((step) => step()));
-    const rests = async (model: Record<string, unknown>) => {
-      mount(() =>
-        h(Bridge.KozmosAdaptiveMapShell, {
-          panel: "Gate 4",
-          ...props,
-          ...model,
-        }),
-      );
-      const sheet = await until(() => $("aside[data-detent]"));
-      await settle();
-      const detent = sheet.getAttribute("data-detent");
-      unmount();
-      return detent;
-    };
-    const itself = await rests({});
-    const nothing = await rests({
-      panelDetent: null,
-      "onUpdate:panelDetent": () => {},
-    });
-    expect(itself).toMatch(/\w/);
-    expect(nothing).toBe(itself);
-  });
 });
 
 // --------------------------------------------------------------------------

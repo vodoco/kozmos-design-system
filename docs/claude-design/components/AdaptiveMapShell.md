@@ -355,6 +355,8 @@ interface MapOcclusion {
 
 ## Also exported
 
+- `DEFAULT_PANEL_DETENTS`: `readonly PanelDetent[]`. The detents a bottom sheet offers unless told otherwise; it rests at medium.
+- `panelPeekAnchorProps`: `{ readonly "data-kozmos-peek-anchor": "" }`. Marks the row the sheet's smallest detent rests on: spread onto that element.
 - `PANEL_DETENT_RULES` (const).
 
   ```ts
@@ -409,5 +411,3 @@ interface MapOcclusion {
 - `decidePanelDrag`: `(input: { dx: number; dy: number; atLargestDetent: boolean; scrollTop: number }) => PanelDragKind`. The prototype's rule: a sideways move is the content's; at the largest detent an upward drag scrolls the content, and a downward one scrolls it back to its top before the sheet moves; below the largest detent every vertical drag moves the sheet.
 - `PANEL_DRAG_SLOP`: `= 6`. Movement below this reads as a tap rather than a drag.
 - `panelDetentDescription`: `(detent: PanelDetent) => string`.
-- `panelPeekAnchorProps`: `{ readonly "data-kozmos-peek-anchor": "" }`. Marks the row the sheet's smallest detent rests on: spread onto that element.
-- `DEFAULT_PANEL_DETENTS`: `readonly PanelDetent[]`. The detents a bottom sheet offers unless told otherwise; it rests at medium.

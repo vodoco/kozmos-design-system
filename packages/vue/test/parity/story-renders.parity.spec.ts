@@ -47,12 +47,21 @@ const NOT_DRAWN: Record<string, string> = {
   // and settled, and on the server.
   "NavigationAnnouncer/Default":
     "act fills React's region at mount, where a browser fills it a task later, as Vue's",
-  // It draws the switcher in an AdaptiveMapShell, which Vue draws natively
-  // from SDK S9, and a native story never draws the bridged shell: Vue's
-  // story is written then. language-switcher.parity.spec.ts gives the
-  // switcher the shell's popup region meanwhile.
-  "LanguageSwitcher/EmbeddedMap":
-    "React's story draws AdaptiveMapShell, which Vue draws from SDK S9",
+  // React's shell hosts a place's details and a route preview, which Vue
+  // draws natively from SDK S5 and S6, and a native story never draws a
+  // bridged part: Vue's stories are written with those parts.
+  // adaptive-map-shell.parity.spec.ts draws the glass sheet, the gripless
+  // fitted panel and hosted parts in both meanwhile.
+  "AdaptiveMapShell/SheetWithPlaceDetails":
+    "React's story hosts POIDetailPanel, which Vue draws natively from SDK S5",
+  "AdaptiveMapShell/GriplessFittedPanel":
+    "React's story hosts POIDetailPanel, which Vue draws natively from SDK S5",
+  "AdaptiveMapShell/GlassSheetWithPlaceDetails":
+    "React's story hosts POIDetailPanel, which Vue draws natively from SDK S5",
+  "AdaptiveMapShell/SheetWithRoutePreview":
+    "React's story hosts RoutePreviewPanel, which Vue draws natively from SDK S6",
+  "AdaptiveMapShell/GlassSheetWithRoutePreview":
+    "React's story hosts RoutePreviewPanel, which Vue draws natively from SDK S6",
 };
 
 /**
@@ -155,6 +164,20 @@ function drawn(mounted: HTMLElement) {
   // write nothing. A search field's empty default is the same either way.
   for (const field of host.querySelectorAll('input[type=search][value=""]'))
     field.removeAttribute("value");
+  // jsdom moves a margin's or a padding's longhand to the end of the style
+  // whenever it is set, set before or not. Vue sets each declaration again
+  // at every patch and React only those that changed, so a style patched
+  // once (AdaptiveMapShell's, once it has measured itself) reads in another
+  // order here, never in a browser: the longhands go last in both, by name.
+  for (const styled of host.querySelectorAll("[style]")) {
+    const all = styled.getAttribute("style")!.split(/;\s*/).filter(Boolean);
+    const box = all.filter((each) => /^(margin|padding)-/.test(each)).sort();
+    if (box.length && !all.some((each) => /^(margin|padding):/.test(each)))
+      styled.setAttribute(
+        "style",
+        [...all.filter((each) => !box.includes(each)), ...box].join("; "),
+      );
+  }
   // Reka's tooltip trigger marks its element for its hoverable content
   // (`data-grace-area-trigger`), which Radix's does not and no app reads:
   // a story with a tooltip on a native part (ToggleButton's InTooltip)
@@ -224,7 +247,7 @@ async function findings(port: (typeof PORTS)[number]) {
     const own = vue[name] as Story | undefined;
     // A story named in NOT_DRAWN is accepted before it is counted as
     // missing: one this cannot draw in both, or one Vue writes in a later
-    // step (LanguageSwitcher's EmbeddedMap, from SDK S9).
+    // step (AdaptiveMapShell's with place details, from SDK S5).
     const notDrawn = `${part}/${name}` in NOT_DRAWN;
     if (!own) {
       if (!notDrawn) found.push(`${port.vue}:${name} missing`);
