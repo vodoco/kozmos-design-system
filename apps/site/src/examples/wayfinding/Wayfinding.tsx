@@ -23,7 +23,6 @@ import {
   type RoutePoint,
 } from "@kozmos-ds/react";
 import type { UserLocationState } from "@kozmos-ds/product-contracts";
-import { useControlsEdge } from "../controls-edge";
 import { useFocusOnChange } from "../focus";
 import {
   locationStateLabel,
@@ -68,7 +67,6 @@ export default function Wayfinding() {
   const [expanded, setExpanded] = useState(false);
   const [note, setNote] = useState<string>();
   const [locationState, setLocationState] = useState<UserLocationState>("off");
-  const controlsEdge = useControlsEdge();
 
   const destination = places.find((place) => place.poi.id === destinationId);
   const routes = destination ? routesTo(destination) : [];
@@ -355,7 +353,7 @@ export default function Wayfinding() {
   const routeShown = (stage === "preview" || navigating) && Boolean(route);
 
   const controls = (
-    <Box className="ex-way-controls" data-edge={controlsEdge.edge}>
+    <Box className="ex-way-controls">
       {/* The SDK's level switcher (decision 38), as in the phone search.
           The visitor's level is where the marker stands, so the dot moves
           with them as they walk the route between floors. */}
@@ -410,7 +408,6 @@ export default function Wayfinding() {
         controls={controls}
         panel={panel}
         panelLabel={panelLabels[stage]}
-        onLayoutChange={controlsEdge.onLayoutChange}
       />
     </Box>
   );

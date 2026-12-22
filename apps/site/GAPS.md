@@ -131,7 +131,7 @@ keep the table's four columns and its statuses as they are.
 | GAP-89 | `BrowseCategoriesPanel`'s tiles overlap below about 360px        | Product / SDK          | open         |
 | GAP-90 | The brand family is named but no font is shipped                 | Core                   | composed     |
 | GAP-91 | `AdaptiveMapShell` cuts its top bar's and controls' shadows      | Product / SDK          | fixed        |
-| GAP-92 | `AdaptiveMapShell` does not say which edge its controls sit on   | Product / SDK          | composed     |
+| GAP-92 | `AdaptiveMapShell` does not say which edge its controls sit on   | Product / SDK          | open         |
 | GAP-93 | `AICompanionPanel` leaves what it covers in the tab order        | Core                   | fixed        |
 | GAP-94 | `Text`'s muted colour does not follow a glass surface            | Core                   | fixed        |
 | GAP-95 | `FloorSelector`'s column can grow out of the map it floats on    | Product / SDK          | left visible |
@@ -2070,22 +2070,24 @@ Text"])`) and the Get started page shows — touches it.
 
 ## GAP-92 · `AdaptiveMapShell` does not say which edge its controls sit on
 
-- **What:** the shell sets its `controls` against the inline start beside a
-  side panel at the end, and against the inline end over a sheet
-  (`AdaptiveMapShell.tsx:485`, `controlsOnLeft`), and anchors their box there;
-  but it tells what it holds nothing of it. A column of controls — the floor
+- **What:** the shell sets its `controls` against the inline end beside a
+  side panel at the start, where one opens by default (decision 297), and over
+  a sheet, but against the inline start beside a side panel asked for at the
+  end (`controlsOnLeft`), and anchors their box there; it tells what it holds
+  nothing of it. A column of controls — the floor
   selector over the map controls — has to line up on that edge itself, or a
   control that widens to say its mode (`MapControlsGroup`'s
   `locationRevealOnChange`) moves the others: with the column lined up on
   the inline end beside a side panel, the floor selector jumped 48px to the
   right in the venue explorer, and 77px in the wayfinding while step-free
   said "On", and back 2.5s later.
-- **Now:** composed. The venue explorer and the wayfinding read the
-  presentation from `onLayoutChange` and line their column up on the edge it
-  gives (`src/examples/controls-edge.ts`), which repeats the shell's rule for
-  a panel placed at the end. "The map controls keep their place when one
-  widens to say its mode" measures the floor selector while it does, and the
-  wayfinding's step-free test does the same.
+- **Now:** open, and met by neither example any longer. Their panels stand at
+  the start, so their controls are at the inline end in both layouts and line
+  up there. A product that puts its panel at the end still has to read the
+  presentation from `onLayoutChange` and repeat the shell's rule. "The map
+  controls keep their place when one widens to say its mode" measures the
+  floor selector while it does, and the wayfinding's step-free test does the
+  same.
 - **Lane:** Product / SDK.
 - **Fix in Kozmos:** publish the edge — a `data-controls-edge` on the
   controls' box, or a property such as `--kozmos-map-controls-align` — or line

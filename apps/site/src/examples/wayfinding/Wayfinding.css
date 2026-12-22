@@ -44,19 +44,15 @@
   transform: translate(-50%, -50%);
 }
 
-/* The controls line up on the edge the map shell sets them against
-   (../controls-edge.ts): the location and step-free controls widen to say
-   their new mode, away from that edge, and the floor selector stays where
-   it was. */
+/* The controls line up on the inline end, where the map shell sets them: across
+   the map from the side panel, and over a sheet. The location and step-free
+   controls widen to say their new mode, away from that edge, and the floor
+   selector stays where it was. */
 .ex-way-controls {
   display: flex;
   flex-direction: column;
   align-items: end;
   gap: calc(var(--primitives-layout-spacing-150) * 1px);
-}
-
-.ex-way-controls[data-edge="start"] {
-  align-items: start;
 }
 
 /* The navigation and arrival panels: the summary or the feedback card, then

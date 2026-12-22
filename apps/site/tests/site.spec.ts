@@ -3661,11 +3661,11 @@ test.describe("venue explorer example", () => {
   test("the map controls keep their place when one widens to say its mode", async ({
     page,
   }) => {
-    // GAP-92: the shell does not say which edge it sets its controls
-    // against, so the example reads it from onLayoutChange and lines its
-    // column up on that edge (controls-edge.ts): the inline start beside the
-    // side panel at 1280, the inline end over the sheet at 390. Lined up on
-    // the end beside the side panel, the floor selector jumped 48px right.
+    // The shell sets its controls against the inline end in both layouts:
+    // across the map from the side panel, which opens at the start (decision
+    // 297), at 1280, and over the sheet at 390. The example lines its column
+    // up there; lined up on the other edge, the floor selector jumped 48px
+    // (GAP-92).
     for (const width of [1280, 390]) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto("/examples/venue-explorer");
@@ -3690,11 +3690,17 @@ test.describe("venue explorer example", () => {
         0,
       );
       // It grows away from the edge it is set against.
-      if (width === 1280) expect(wide?.x).toBeCloseTo(narrow?.x ?? -1, 0);
-      else
-        expect((wide?.x ?? 0) + (wide?.width ?? 0)).toBeCloseTo(
-          (narrow?.x ?? 0) + (narrow?.width ?? 0),
-          0,
+      expect((wide?.x ?? 0) + (wide?.width ?? 0)).toBeCloseTo(
+        (narrow?.x ?? 0) + (narrow?.width ?? 0),
+        0,
+      );
+      // The panel is at the start, across the map from them (decision 297).
+      const panel = await app
+        .getByRole("complementary", { name: "Places" })
+        .boundingBox();
+      if (width === 1280)
+        expect((panel?.x ?? 0) + (panel?.width ?? 0)).toBeLessThan(
+          wide?.x ?? 0,
         );
     }
   });

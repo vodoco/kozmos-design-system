@@ -37,7 +37,6 @@ export const examples: readonly ExampleEntry[] = [
     gaps: [
       "GAP-17 · The map shell’s panel is an aside, a landmark that should not sit inside the page’s main.",
       "GAP-33 · Kozmos has no token for the route line a map engine draws; the dots that stand in for it take the theme’s colour.",
-      "GAP-92 · The map shell does not say which edge it sets its controls against, so the example reads it from the layout the shell reports.",
     ],
   },
   {
@@ -81,7 +80,6 @@ export const examples: readonly ExampleEntry[] = [
       "GAP-15 · Food and drink, toilets, accessible facilities, parking and first aid are left out: Icon cannot name any of them, and toilets and parking have no Kozmos glyph at all.",
       "GAP-17 · The map shell’s panel is an aside, a landmark that should not sit inside the page’s main.",
       "GAP-18 · The place details use the sheet presentation; on the shell’s panel, the action message’s block loses its background.",
-      "GAP-92 · The map shell does not say which edge it sets its controls against, so the example reads it from the layout the shell reports.",
     ],
   },
   {

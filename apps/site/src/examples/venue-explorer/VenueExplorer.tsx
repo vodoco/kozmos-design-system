@@ -16,7 +16,6 @@ import {
   UserLocationMarker,
   type POIActionState,
 } from "@kozmos-ds/react";
-import { useControlsEdge } from "../controls-edge";
 import { useFocusOnChange } from "../focus";
 import type {
   CategoryPresentation,
@@ -73,7 +72,6 @@ export default function VenueExplorer() {
     () => new Set(),
   );
   const [notice, setNotice] = useState<{ poiId: string; action: POIAction }>();
-  const controlsEdge = useControlsEdge();
 
   const category = categoryFor(categoryId);
   const browsing = !category && !query.trim();
@@ -311,7 +309,7 @@ export default function VenueExplorer() {
   );
 
   const controls = (
-    <Box className="ex-venue-controls" data-edge={controlsEdge.edge}>
+    <Box className="ex-venue-controls">
       <FloorSelector
         label="Floor"
         floors={floors}
@@ -356,7 +354,6 @@ export default function VenueExplorer() {
         controls={controls}
         panel={panel}
         panelLabel={selected ? selected.poi.name : "Places"}
-        onLayoutChange={controlsEdge.onLayoutChange}
       />
     </Box>
   );
