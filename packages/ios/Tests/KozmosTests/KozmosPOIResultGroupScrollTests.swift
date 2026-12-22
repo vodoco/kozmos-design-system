@@ -17,6 +17,26 @@ final class KozmosMotionCurveTests: XCTestCase {
     }
 }
 
+/// What a panel fitted to its content can show, as its layout says it.
+final class KozmosPanelRoomTests: XCTestCase {
+    /// SwiftUI's `Layout` promises no thread: a room written off the main one
+    /// is taken, and ends nothing.
+    func testTheRoomIsTakenFromALayoutOffTheMainThread() async {
+        let room = KozmosPanelRoom()
+        let wasMain = await withCheckedContinuation { done in
+            Thread.detachNewThread {
+                room.offer(420)
+                // Only a room with an end is one to fill.
+                room.offer(nil)
+                room.offer(.infinity)
+                done.resume(returning: Thread.isMainThread)
+            }
+        }
+        XCTAssertFalse(wasMain)
+        XCTAssertEqual(room.most, 420)
+    }
+}
+
 #if os(iOS)
 import UIKit
 

@@ -1,3 +1,4 @@
+import os
 import SwiftUI
 #if canImport(UIKit)
 import UIKit
@@ -37,10 +38,18 @@ extension EnvironmentValues {
 
 /// The most a panel fitted to its content can show: what its scroll view was
 /// offered, of which it takes only what it holds. An open result group fills
-/// it (decision 293).
-@MainActor
-final class KozmosPanelRoom {
-    var most: CGFloat = 0
+/// it (decision 293). Behind a lock: a `Layout` writes it, and SwiftUI does
+/// not promise that one runs on the main thread.
+final class KozmosPanelRoom: Sendable {
+    private let height = OSAllocatedUnfairLock<CGFloat>(initialState: 0)
+
+    var most: CGFloat { height.withLock { $0 } }
+
+    /// Keeps what was offered, where that has an end.
+    func offer(_ offered: CGFloat?) {
+        guard let offered, offered.isFinite else { return }
+        height.withLock { $0 = offered }
+    }
 }
 
 private struct KozmosPanelRoomKey: EnvironmentKey {
@@ -56,7 +65,7 @@ private struct KozmosPanelOffer: Layout {
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        if let height = proposal.height, height.isFinite { MainActor.assumeIsolated { room.most = height } }
+        room.offer(proposal.height)
         subviews.first?.place(at: bounds.origin, proposal: proposal)
     }
 }
