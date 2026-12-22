@@ -257,11 +257,18 @@ userFloorLabel="your level"
 }
 `}
     vue={`
-
-<script setup>import { KozmosFloorSelector } from "@kozmos-ds/vue/react-bridge"</script>
+<script setup lang="ts">
+import { ref } from "vue";
+import { KozmosFloorSelector } from "@kozmos-ds/vue";
+const floor = ref("G");
+</script>
 
 <template>
-  <KozmosFloorSelector />
+  <!-- v-model:selected-floor is React's selectedFloor and onFloorSelect. -->
+  <KozmosFloorSelector
+    v-model:selected-floor="floor"
+    :floors="['2', '1', 'G']"
+  />
 </template>
     `}
     swift={`

@@ -963,6 +963,57 @@ const INTERACTIONS = {
   },
 
   /**
+   * Every button of a MapOverlay whose stack is taller than the map leaves
+   * room for, so it scrolls (`[data-scrolls]`), as buttons-in-order: POICard
+   * InsideMapOverlay, as React's story draws it. Firefox makes a scroll
+   * container a Tab stop of its own, before what it holds, and that stop is
+   * kept: it is the platform's, and no key of Kozmos's is lost on it, where
+   * GAP-312's tree scroller held the rows' keys. `tabindex="-1"` on the
+   * stack would also take Chromium's keyboard-focusable scroller from a
+   * stack that holds only text (axe's scrollable-region-focusable). So in
+   * Firefox the first Tab lands on the stack itself and the next reaches the
+   * first button; in Chromium and WebKit no Tab lands on the stack. A stack
+   * that does not scroll, a stop on anything else, or a stop on the stack
+   * in another engine, fails.
+   */
+  async "buttons-in-scrolling-overlay"(page) {
+    const stack = controls(page, ".kozmos-map-overlay-stack");
+    assert.equal(await stack.count(), 1, "the story draws one overlay stack");
+    assert.equal(
+      await stack.evaluate((el) => el.hasAttribute("data-scrolls")),
+      true,
+      "the overlay stack scrolls (data-scrolls)",
+    );
+    const onStack = () => stack.evaluate((el) => el === document.activeElement);
+    const buttons = await controls(page, "button:not([disabled])").all();
+    assert(buttons.length > 1, "the story draws more than one button");
+    await focusStart(page);
+    let stops = 0;
+    for (const [index, button] of buttons.entries()) {
+      await page.keyboard.press("Tab");
+      await settle(page);
+      if (index === 0 && ENGINE === "firefox") {
+        assert.equal(
+          await onStack(),
+          true,
+          `Firefox's first Tab stop is the scrolling stack (focus is on ${await focused(page)})`,
+        );
+        stops++;
+        await page.keyboard.press("Tab");
+        await settle(page);
+      }
+      assert.equal(
+        await onStack(),
+        false,
+        `no Tab stop on the stack before ${await button.evaluate((el) => window.__kozmosVue.describe(el))} in ${ENGINE}`,
+      );
+      await pressButton(page, button, { tabbed: true });
+      await button.focus();
+    }
+    return `${buttons.length} buttons, Tab after Tab in reading order, each pressed and hovered, ${stops ? "after Firefox's stop on the scrolling stack" : "with no stop on the scrolling stack"}`;
+  },
+
+  /**
    * ThemeProvider's demo: its three buttons, Tab after Tab, each pressed by
    * Enter, set the theme of the provider the story draws (useTheme's
    * setTheme): Light and Dark their own, System the page's colour scheme.
@@ -4623,6 +4674,143 @@ const INTERACTIONS = {
     await settle(page);
     assert.equal(await panel.count(), 0, "a click outside closes it");
     return "a click opened it, Escape closed it to its trigger, a click outside closed it";
+  },
+
+  /**
+   * A popover the story draws open as it arrives (FloorSelector's column,
+   * SDK S2): focus is inside it, on what it opened on; Escape closes it to
+   * its trigger, the story's first button; a click opens it again and a
+   * click outside closes it.
+   */
+  async "popover-open"(page) {
+    const trigger = controls(page, "button").first();
+    const panel = page.locator("[role=dialog]");
+    assert.equal(await panel.count(), 1, "the story draws it open");
+    assert.equal(
+      await panel.evaluate((el) => el.contains(document.activeElement)),
+      true,
+      `focus is inside it (focus is on ${await focused(page)})`,
+    );
+    await page.keyboard.press("Escape");
+    await settle(page);
+    assert.equal(await panel.count(), 0, "Escape closes it");
+    assert.equal(
+      await trigger.evaluate((el) => el === document.activeElement),
+      true,
+      `Escape hands focus back to the trigger (focus is on ${await focused(page)})`,
+    );
+    await press(trigger);
+    await settle(page);
+    assert.equal(await panel.count(), 1, "a click opens it again");
+    await pressAt(page, 2, 2);
+    await settle(page);
+    assert.equal(await panel.count(), 0, "a click outside closes it");
+    return "drawn open with focus inside, Escape closed it to its trigger, a click opened it, a click outside closed it";
+  },
+
+  /**
+   * LanguageSwitcher (decision 70, SDK S2): Tab reaches its trigger, Enter
+   * opens the list with focus on a row, ArrowDown and Enter ask for the next
+   * language and close the list with focus back on the trigger, which still
+   * names the committed language: the host commits a change, never the
+   * control. A click opens the list again and Escape closes it. A button
+   * after the trigger (a failure's Retry) is reached by Tab and pressed.
+   */
+  async "language-switcher"(page) {
+    const trigger = controls(page, "[role=combobox]").first();
+    const list = page.locator("[role=listbox]");
+    const words = async () => (await trigger.textContent()).trim();
+    const committed = await words();
+    await focusStart(page);
+    await page.keyboard.press("Tab");
+    await settle(page);
+    assert.equal(
+      await trigger.evaluate((el) => el === document.activeElement),
+      true,
+      `Tab reaches the trigger (focus is on ${await focused(page)})`,
+    );
+    await page.keyboard.press("Enter");
+    await settle(page);
+    assert.equal(await list.count(), 1, "Enter opens the list");
+    assert.equal(
+      await page.evaluate(
+        () => document.activeElement?.getAttribute("role") ?? "",
+      ),
+      "option",
+      `the open list has focus on a row (focus is on ${await focused(page)})`,
+    );
+    await page.keyboard.press("ArrowDown");
+    await settle(page);
+    const row = await page.evaluate(() =>
+      document.activeElement?.textContent?.trim(),
+    );
+    await page.keyboard.press("Enter");
+    await settle(page);
+    assert.equal(await list.count(), 0, "Enter on a row closes the list");
+    assert.equal(
+      await trigger.evaluate((el) => el === document.activeElement),
+      true,
+      `the request hands focus back to the trigger (focus is on ${await focused(page)})`,
+    );
+    assert.equal(
+      await words(),
+      committed,
+      `the trigger still names ${committed}: the host commits ${row}, never the control`,
+    );
+    await press(trigger);
+    await settle(page);
+    assert.equal(await list.count(), 1, "a click opens the list");
+    await page.keyboard.press("Escape");
+    await settle(page);
+    assert.equal(await list.count(), 0, "Escape closes it");
+    const after = controls(page, "button:not([role=combobox])");
+    let retried = "";
+    if (await after.count()) {
+      await trigger.focus();
+      await page.keyboard.press("Tab");
+      const name = await pressButton(page, after.first(), { tabbed: true });
+      retried = `, then Tab on to ${name}, pressed`;
+    }
+    return `Tab to the trigger, Enter to open, ArrowDown and Enter to ask for ${row} with ${committed} kept, a click to open and Escape${retried}`;
+  },
+
+  /**
+   * LanguageSwitcher while the host applies a choice: the trigger keeps
+   * focus, so Tab reaches it, announced unavailable (aria-disabled), and
+   * neither a key nor a press opens the list; the status says the wait.
+   */
+  async "language-switcher-pending"(page) {
+    const trigger = controls(page, "[role=combobox]").first();
+    const list = page.locator("[role=listbox]");
+    assert.equal(
+      await trigger.getAttribute("aria-disabled"),
+      "true",
+      "the trigger is announced unavailable",
+    );
+    await focusStart(page);
+    await page.keyboard.press("Tab");
+    await settle(page);
+    assert.equal(
+      await trigger.evaluate((el) => el === document.activeElement),
+      true,
+      `Tab reaches the pending trigger (focus is on ${await focused(page)})`,
+    );
+    for (const key of ["Enter", "Space", "ArrowDown"]) {
+      await page.keyboard.press(key);
+      await settle(page);
+      assert.equal(await list.count(), 0, `${key} opens nothing while pending`);
+    }
+    // By its place: Playwright waits for an aria-disabled trigger to be
+    // enabled before it clicks it, as select-disabled presses its trigger.
+    const box = await trigger.boundingBox();
+    await pressAt(page, box.x + box.width / 2, box.y + box.height / 2);
+    await settle(page);
+    assert.equal(await list.count(), 0, "a press opens nothing while pending");
+    const status = (
+      await controls(page, "[role=status]").first().textContent()
+    ).trim();
+    assert(status.length > 0, "the status says the wait");
+    return `Tab to the pending trigger, Enter, Space, ArrowDown and a press open nothing; the status says "${status}"`;
   },
 
   /**

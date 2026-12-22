@@ -4,6 +4,7 @@ import { MapOverlay } from "../MapOverlay";
 import { Badge } from "../Badge/Badge";
 import { Tag } from "../Tag/Tag";
 import { Button } from "../Button/Button";
+import { IconButton } from "../IconButton/IconButton";
 import {
   NavigationPointer01 as Navigation,
   Share01 as Share2,
@@ -40,12 +41,12 @@ export const Default: Story = {
         <Button className="flex-1" size="sm">
           <Navigation className="w-4 h-4" /> Navigate
         </Button>
-        <Button variant="outline" size="sm" aria-label="Share location">
+        <IconButton variant="outline" aria-label="Share location">
           <Share2 className="w-4 h-4" />
-        </Button>
-        <Button variant="outline" size="sm" aria-label="Save location">
+        </IconButton>
+        <IconButton variant="outline" aria-label="Save location">
           <Star className="w-4 h-4" />
-        </Button>
+        </IconButton>
       </>
     ),
   },

@@ -20,6 +20,7 @@ import * as Bridge from "./index";
 import { createVueWrapper } from "./react-adapter";
 import {
   $,
+  byText,
   eventually,
   mount,
   settle,
@@ -98,16 +99,20 @@ describe("KozmosAnalyticsProvider", () => {
       properties,
     }));
 
+  // A bridged card's press: POICard's was the example until its port (Vue
+  // SDK S2).
+  const save = () => until(() => byText("button", "Save Location"));
+
   it("hears a bridged part's events, and a native part's, in one batch", async () => {
     batches.length = 0;
     mount(() =>
       providerWithin(
         1000,
-        h(Bridge.KozmosPOICard, { title: "Desk 4", onClick: () => {} }),
+        h(Bridge.KozmosSaveLocationCard, { onSaveToggle: () => {} }),
         h(KozmosButton, { "data-native": "" }, () => "Save"),
       ),
     );
-    const control = await until(() => $('[role="article"] button'));
+    const control = await save();
     control.click();
     $("button[data-native]")!.click();
     // The bridged part's event reaches the provider a task after the native
@@ -123,9 +128,9 @@ describe("KozmosAnalyticsProvider", () => {
           properties: { variant: "default", emotion: null },
         },
         {
-          component: "POICard",
-          eventName: "poi_selected",
-          properties: expect.any(Object),
+          component: "SaveLocationCard",
+          eventName: "save_toggled",
+          properties: { isSaved: true },
         },
       ]),
     );
@@ -134,33 +139,30 @@ describe("KozmosAnalyticsProvider", () => {
 
   it("hears a part drawn in a compound's tree", async () => {
     batches.length = 0;
-    // A map overlay's React tree holds the controls and, inside a native
-    // box in its slot, a card: each reports through the one provider (the
-    // zoom button as a Button too).
+    // A wayfinding card's React tree holds its input row and, inside a
+    // native box in its slot, a card: each reports through the one
+    // provider. A map overlay holding map controls and a POICard was the
+    // example until their port (Vue SDK S2).
     mount(() =>
       provider(
-        h(Bridge.KozmosMapOverlay, null, () => [
-          h(Bridge.KozmosMapControlsGroup, {
-            label: "Map controls",
-            onZoomIn: () => {},
-          }),
+        h(Bridge.KozmosWayfindingCard, null, () => [
+          h(Bridge.KozmosWayfindingInputRow, { onSwap: () => {} }),
           h(KozmosBoxProbe, null, () => [
-            h(Bridge.KozmosPOICard, {
-              title: "Desk 4",
-              onClick: () => {},
-            }),
+            h(Bridge.KozmosSaveLocationCard, { onSaveToggle: () => {} }),
           ]),
         ]),
       ),
     );
-    (await until(() => $('[role="article"] button'))).click();
-    (await until(() => $('[aria-label="Zoom in"]'))).click();
+    (await save()).click();
+    (
+      await until(() => $('[aria-label="Swap origin and destination"]'))
+    ).click();
     await eventually(() =>
       expect(
         reported()
           .map((event) => event.eventName)
           .sort(),
-      ).toEqual(["button_clicked", "poi_selected", "zoom_in"]),
+      ).toEqual(["save_toggled", "wayfinding_route_swapped"]),
     );
   });
 
@@ -178,16 +180,13 @@ describe("KozmosAnalyticsProvider", () => {
                 inner.push(events),
             },
             () => [
-              h(Bridge.KozmosPOICard, {
-                title: "Desk 4",
-                onClick: () => {},
-              }),
+              h(Bridge.KozmosSaveLocationCard, { onSaveToggle: () => {} }),
             ],
           ),
         ]),
       ),
     );
-    (await until(() => $('[role="article"] button'))).click();
+    (await save()).click();
     await eventually(() => expect(inner.flat()).toHaveLength(1));
     await settle();
     expect(batches).toEqual([]);
@@ -246,13 +245,13 @@ describe("KozmosThemeProvider", () => {
   it("a bridged part takes its direction", async () => {
     mount(() =>
       h(KozmosThemeProvider, { dir: "rtl" }, () => [
-        h(Bridge.KozmosPOICard, { title: "Desk 4" }),
+        h(Bridge.KozmosSaveLocationCard, { title: "Desk 4" }),
       ]),
     );
     // The React ThemeProvider the bridge draws round the part is given the
     // Vue provider's direction, which its DirectionProvider hands Radix's
     // parts, and writes it on its own root, inside the Vue provider's.
-    const pin = await until(() => $('[role="article"]'));
+    const pin = await until(() => byText("span", "Desk 4"));
     const outer = $("[data-kozmos-root]")!;
     const root = pin.closest("[data-kozmos-root]")!;
     expect(root).not.toBe(outer);

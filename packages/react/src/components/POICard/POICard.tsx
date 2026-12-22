@@ -5,6 +5,19 @@ import { Heading } from "../Heading/Heading";
 import { Text } from "../Text/Text";
 import { useKozmosAnalytics } from "../../utils/analytics";
 import { DensityScope } from "../../theme/DensityScope";
+import {
+  POI_CARD_ACTIONS_CLASS,
+  POI_CARD_BADGES_CLASS,
+  POI_CARD_CLASS,
+  POI_CARD_DESCRIPTION_CLASS,
+  POI_CARD_IMAGE_CLASS,
+  POI_CARD_IMAGE_FRAME_CLASS,
+  POI_CARD_SELECT_CLASS,
+  POI_CARD_SUBTITLE_CLASS,
+  POI_CARD_TITLE_CLASS,
+  POI_CARD_TITLES_CLASS,
+  poiCardHeaderClass,
+} from "../../recipes/poi-card";
 
 export interface POICardProps extends Omit<
   React.HTMLAttributes<HTMLDivElement>,
@@ -43,33 +56,29 @@ export const POICard = forwardRef<HTMLDivElement, POICardProps>(
     const identity = (
       <>
         {imageUrl && (
-          <div className="relative h-48 w-full overflow-hidden bg-muted">
+          <div className={POI_CARD_IMAGE_FRAME_CLASS}>
             <img
               alt={imageAlt}
-              className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+              className={POI_CARD_IMAGE_CLASS}
               src={imageUrl}
             />
           </div>
         )}
 
-        <CardHeader className={cn("pb-2", imageUrl ? "pt-5" : "")}>
-          <div className="flex flex-col gap-1.5">
-            <Heading className="text-xl tracking-tight" level={3}>
+        <CardHeader className={poiCardHeaderClass(!!imageUrl)}>
+          <div className={POI_CARD_TITLES_CLASS}>
+            <Heading className={POI_CARD_TITLE_CLASS} level={3}>
               {title}
             </Heading>
             {subtitle && (
-              <Text className="text-sm font-medium text-muted-foreground">
-                {subtitle}
-              </Text>
+              <Text className={POI_CARD_SUBTITLE_CLASS}>{subtitle}</Text>
             )}
           </div>
-          {badges && (
-            <div className="mt-3 flex flex-wrap gap-2 text-sm">{badges}</div>
-          )}
+          {badges && <div className={POI_CARD_BADGES_CLASS}>{badges}</div>}
         </CardHeader>
 
         {description && (
-          <CardContent className="py-2 text-sm leading-relaxed text-muted-foreground">
+          <CardContent className={POI_CARD_DESCRIPTION_CLASS}>
             {description}
           </CardContent>
         )}
@@ -81,14 +90,14 @@ export const POICard = forwardRef<HTMLDivElement, POICardProps>(
       <DensityScope density="touch" asChild>
         <Card
           ref={ref}
-          className={cn("flex flex-col overflow-hidden", className)}
+          className={cn(POI_CARD_CLASS, className)}
           role="article"
           {...props}
         >
           {onClick ? (
             <button
               aria-label={selectionLabel}
-              className="group w-full text-left transition-shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+              className={POI_CARD_SELECT_CLASS}
               onClick={(event) => {
                 trackEvent("POICard", "poi_selected", { title, subtitle });
                 onClick(event);
@@ -102,7 +111,7 @@ export const POICard = forwardRef<HTMLDivElement, POICardProps>(
           )}
 
           {actions && (
-            <CardFooter className="flex flex-wrap gap-3 pb-5 pt-4">
+            <CardFooter className={POI_CARD_ACTIONS_CLASS}>
               {actions}
             </CardFooter>
           )}

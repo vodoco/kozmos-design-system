@@ -774,12 +774,6 @@ const IN_PLACE: Record<string, InPlace> = {
   KozmosWayfindingCard: { slot: true },
   KozmosWayfindingInputRow: {},
   KozmosDirectionStep: { props: { type: "left", instruction: "Turn left" } },
-  KozmosFloorSelector: { props: { floors: ["1", "2"], label: "Floor" } },
-  // Its onClick is its button's; its other props go on the card.
-  KozmosPOICard: { props: { title: "Gate 4" }, click: first("button") },
-  KozmosMapOverlay: { slot: true },
-  // Its island, inside the theme scope it draws round it.
-  KozmosMapControlsGroup: {},
   KozmosRouteSummary: {},
   KozmosRoutingInputGroup: {
     props: {
@@ -796,7 +790,6 @@ const IN_PLACE: Record<string, InPlace> = {
     props: { categories: [tile], onSelect: noop, renderIcon: () => null },
   },
   KozmosCategoryTile: { props: { category: tile, icon: null, onSelect: noop } },
-  KozmosMapControlButton: {},
   KozmosPOIDetailPanel: {
     props: {
       poi,
@@ -916,21 +909,21 @@ describe("the part decides what runs its listener", () => {
   // bridged; since its port (Vue SDK S1) location-pin.parity.spec.ts holds
   // the native part's to React's.
   it.each([
-    // A plain button still bridged (FloatingActionButton, the case
-    // before, is native).
-    ["KozmosMapControlButton", { label: "Go" }, "button"],
+    // A field still bridged that takes onClick (FloatingActionButton, then
+    // MapControlButton, the cases before, are native).
+    ["KozmosSearchBar", { placeholder: "Where to?" }, "input"],
   ] as const)(
-    "%s disabled: React runs no onClick of a disabled button",
+    "%s disabled: React runs no onClick of a disabled control",
     async (name, props, selector) => {
       const click = vi.fn();
       mount(() =>
-        h(
-          Bridge[name] as Component,
-          { ...props, disabled: true, onClick: click },
-          { icon: () => "+" },
-        ),
+        h(Bridge[name] as Component, {
+          ...props,
+          disabled: true,
+          onClick: click,
+        }),
       );
-      const button = await until(() => $<HTMLButtonElement>(selector));
+      const button = await until(() => $<HTMLInputElement>(selector));
       await settle();
       expect(button.disabled).toBe(true);
       clickWith(button, 1);
@@ -1041,9 +1034,10 @@ describe("what a part draws in a portal", () => {
 // --------------------------------------------------------------------------
 
 describe("a wrapper inside another", () => {
-  // MapControlButton, a bridged button (FloatingActionButton, the case
-  // before, is native).
-  it("MapOverlay > MapControlButton: each @click runs once, and .stop on the inner silences the outer", async () => {
+  // SearchBar, a bridged field that takes onClick, in a wayfinding card
+  // (FloatingActionButton, then MapControlButton in a MapOverlay, the cases
+  // before, are native).
+  it("WayfindingCard > SearchBar: each @click runs once, and .stop on the inner silences the outer", async () => {
     for (const [modifier, outerTimes] of [
       ["", 1],
       [".stop", 0],
@@ -1052,11 +1046,11 @@ describe("a wrapper inside another", () => {
       const inner = vi.fn();
       mount(
         page(
-          `<KozmosMapOverlay @click="outer"><KozmosMapControlButton label="Go" @click${modifier}="inner"><template #icon>x</template></KozmosMapControlButton></KozmosMapOverlay>`,
+          `<KozmosWayfindingCard @click="outer"><KozmosSearchBar placeholder="Go" @click${modifier}="inner" /></KozmosWayfindingCard>`,
           { outer, inner },
         ),
       );
-      const button = await until(() => $<HTMLElement>("button[aria-label=Go]"));
+      const button = await until(() => $<HTMLElement>("input[placeholder=Go]"));
       await settle();
       button.click();
       await settle();
@@ -1391,12 +1385,14 @@ describe("a part's callback named like a DOM event", () => {
 
 describe("a React part's callbacks", () => {
   // Each button pressed twice: a callback runs each time, a `.once` one
-  // once. Vue names `@zoom-in` `onZoomIn`, which goes to React as it is.
+  // once. Vue names `@end-route` `onEndRoute`, which goes to React as it is
+  // (MapControlsGroup's `@zoom-in` was the example until its port, Vue SDK
+  // S2).
   const CALLBACKS: [string, string, string, number][] = [
     ["KozmosWayfindingCard", "@close", "Close navigation", 2],
     ["KozmosWayfindingCard", "@close.once", "Close navigation", 1],
-    ["KozmosMapControlsGroup", "@zoom-in", "Zoom in", 2],
-    ["KozmosMapControlsGroup", "@zoom-in.once", "Zoom in", 1],
+    ["KozmosRouteSummary", "@end-route", "End route", 2],
+    ["KozmosRouteSummary", "@end-route.once", "End route", 1],
     ["KozmosWayfindingInputRow", "@swap", "Swap origin and destination", 2],
     [
       "KozmosWayfindingInputRow",

@@ -108,6 +108,30 @@ export function MapLanguage() {
   );
 }
     `}
+    vue={`
+<script setup lang="ts">
+import { ref } from "vue";
+import { KozmosLanguageSwitcher } from "@kozmos-ds/vue";
+// The committed language is the host's: a choice is a request, and the
+// host marks it pending, then commits it or reports an error.
+const committed = ref("en-GB");
+const pending = ref(false);
+const languages = [
+  { id: "en-GB", label: "English (UK)" },
+  { id: "tr-TR", label: "Türkçe" },
+  { id: "ar", label: "العربية", direction: "rtl" as const },
+];
+</script>
+
+<template>
+  <KozmosLanguageSwitcher
+    :languages="languages"
+    :selected-locale="committed"
+    :pending="pending"
+    @locale-request="pending = true"
+  />
+</template>
+    `}
     swift={`
 import SwiftUI
 import Kozmos

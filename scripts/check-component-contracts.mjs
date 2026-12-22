@@ -13266,11 +13266,20 @@ for (const filePath of [
 
   const react = "packages/react/src/components/MapStatusPill/MapStatusPill.tsx";
   const reactSource = read(react);
+  // The most characters is the shared recipe's (Vue SDK S2), which React's
+  // part exports under its own name and Vue's reads.
+  const recipe = "packages/react/src/recipes/map-status-pill.ts";
+  assertContains(
+    recipe,
+    read(recipe),
+    `MAP_STATUS_PILL_MAX_CHARACTERS = ${maxCharacters};`,
+    "MapStatusPill's most characters",
+  );
   assertContains(
     react,
     reactSource,
-    `MAP_STATUS_PILL_MAX_CHARACTERS = ${maxCharacters};`,
-    "MapStatusPill's most characters",
+    "MAP_STATUS_PILL_MAX_CHARACTERS as MAX_CHARACTERS,",
+    "React's MapStatusPill reads the recipe's most characters",
   );
   assertContains(
     react,

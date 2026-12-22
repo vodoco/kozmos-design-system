@@ -15,55 +15,38 @@ import {
 } from "@kozmos-ds/icons";
 import { useKozmosAnalytics } from "../../utils/analytics";
 import { DensityScope } from "../../theme/DensityScope";
+import {
+  MAP_COMPASS_CLASS,
+  MAP_CONTROL_GLYPH_CLASS,
+  MAP_CONTROL_STACK_CLASS,
+  MAP_CONTROLS_GROUP_CLASS,
+  MAP_LOCATION_SYMBOL_SIZE,
+  mapCompassTransform,
+  mapLocationHasNoPosition,
+  mapLocationMark,
+  mapLocationPressed,
+  mapLocationStateDescription,
+} from "../../recipes/map-controls-group";
 
-/**
- * The location control's mark for each state, as the Location Tracking
- * Buttons revamp draws it (Figma `ce7phRJR1sCkH6zT8EMH8I`, `1:237`): the
- * outline pointer while the map is not following, the solid pointer with a
- * cone while it follows, the upright pointer with the turning arc while the
- * map turns with the visitor, and the pointer struck through when there is no
- * position to show.
- *
- * `locating` keeps the outline, as it always has, and the Button's spinner
- * says the rest. `stale` keeps it too: the revamp has no stale mark, and a
- * last-known fix is not following anything. `heading-paused` is the revamp's
- * rotational Off (434:31576): the upright pointer in outline, heading
- * remembered while the map has been moved away (decision 45).
- *
- * The SDK's marks are 24 squares (decision 40, Tracking Indicator 434:31572).
- * The two symbols sit on a 36-unit canvas with the pointer in the middle 24,
- * so they are drawn at 36 to put their pointer at the outlines' 24.
- */
+/** The location control's mark for each state (recipes/map-controls-group.ts). */
 function defaultLocationMark(state: UserLocationState): React.ReactNode {
-  switch (state) {
+  switch (mapLocationMark(state)) {
     case "following":
-      return <LocationFollowing size={36} />;
+      return <LocationFollowing size={MAP_LOCATION_SYMBOL_SIZE} />;
     case "heading":
-      return <LocationHeading size={36} />;
+      return <LocationHeading size={MAP_LOCATION_SYMBOL_SIZE} />;
     case "heading-paused":
       return <NavigationPointer02 />;
-    case "permission-denied":
-    case "unavailable":
+    case "no-position":
       return <NavigationPointerOff01 />;
     default:
       return <NavigationPointer01 />;
   }
 }
 
-/**
- * One 24 box for every mark the location control can draw, so a labelled
- * control's words stay 8 from the pointer whatever the mark: a symbol's cone
- * and arc overflow it, centred, as Figma's absolutely placed cone does.
- */
+/** One 24 box for every mark the location control can draw. */
 function LocationMarkBox({ children }: { children: React.ReactNode }) {
-  return (
-    <span className="kozmos-reset kozmos-map-control-glyph">{children}</span>
-  );
-}
-
-/** No position to show: the SDK draws "No Location" alone, on one line. */
-function hasNoPosition(state: UserLocationState) {
-  return state === "permission-denied" || state === "unavailable";
+  return <span className={MAP_CONTROL_GLYPH_CLASS}>{children}</span>;
 }
 
 export interface MapControlsGroupProps extends React.HTMLAttributes<HTMLDivElement> {
@@ -222,10 +205,7 @@ const MapControlsGroup = React.forwardRef<
           aria-label={label}
           // Only its controls take presses: the 8px between them are the map's
           // (decision 46; .kozmos-map-controls-group, owned-components.css).
-          className={cn(
-            "kozmos-map-controls-group relative flex flex-col gap-2",
-            className,
-          )}
+          className={cn(MAP_CONTROLS_GROUP_CLASS, className)}
           role="group"
           {...props}
         >
@@ -233,7 +213,7 @@ const MapControlsGroup = React.forwardRef<
             the hairline between them and their inset focus rings are the
             owned map-control rules. */}
           {(onZoomIn || onZoomOut) && (
-            <div className="kozmos-reset kozmos-map-control-stack">
+            <div className={MAP_CONTROL_STACK_CLASS}>
               {onZoomIn && (
                 <MapControlButton
                   icon={<Plus />}
@@ -258,8 +238,8 @@ const MapControlsGroup = React.forwardRef<
             <MapControlButton
               icon={
                 <Compass
-                  className="transition-transform duration-300"
-                  style={{ transform: `rotate(${compassBearing}deg)` }}
+                  className={MAP_COMPASS_CLASS}
+                  style={{ transform: mapCompassTransform(compassBearing) }}
                 />
               }
               label={compassResetLabel}
@@ -313,18 +293,14 @@ const MapControlsGroup = React.forwardRef<
                 label={locationLabel}
                 labelPlacement={locationLabelPlacement}
                 presentation={locationPresentation}
-                pressed={
-                  locationState === "following" || locationState === "heading"
-                }
+                pressed={mapLocationPressed(locationState)}
                 revealOnChange={locationRevealOnChange}
-                showLabel={!hasNoPosition(locationState)}
-                stateDescription={
-                  locationState === "heading"
-                    ? locationHeadingDescription
-                    : locationState === "heading-paused"
-                      ? locationHeadingPausedDescription
-                      : undefined
-                }
+                showLabel={!mapLocationHasNoPosition(locationState)}
+                stateDescription={mapLocationStateDescription(
+                  locationState,
+                  locationHeadingDescription,
+                  locationHeadingPausedDescription,
+                )}
                 stateLabel={locationStateLabel}
                 onClick={() => {
                   trackEvent("MapControls", "my_location_triggered", {});

@@ -88,20 +88,25 @@ describe("what a wrapper given nothing is given later", () => {
     await eventually(() => expect(given).not.toHaveProperty("onClick"));
   });
 
-  // A bridged map control: NavigationItem was the example until its port
-  // (wave V3), and LocationPin until its (Vue SDK S1).
-  it("KozmosMapControlButton bound to an object that starts empty draws what it is given", async () => {
+  // A bridged button: NavigationItem was the example until its port (wave
+  // V3), LocationPin until its (Vue SDK S1), and MapControlButton until its
+  // (Vue SDK S2).
+  it("KozmosCategoryTile bound to an object that starts empty draws what it is given", async () => {
     const onClick = vi.fn();
-    const state = reactive({ bound: {} as Record<string, unknown> });
+    const state = reactive({
+      bound: {} as Record<string, unknown>,
+      category: { id: "cafe", label: "Café" },
+      select: () => {},
+    });
     mount(
       defineComponent({
-        components: { KozmosMapControlButton: Bridge.KozmosMapControlButton },
+        components: { KozmosCategoryTile: Bridge.KozmosCategoryTile },
         setup: () => state,
-        template: `<KozmosMapControlButton label="Locate" v-bind="bound"><template #icon>B</template></KozmosMapControlButton>`,
+        template: `<KozmosCategoryTile :category="category" @select="select" v-bind="bound"><template #icon>B</template></KozmosCategoryTile>`,
       }),
     );
     const control = await until(() =>
-      $<HTMLButtonElement>(".kozmos-map-control"),
+      $<HTMLButtonElement>(".kozmos-category-tile"),
     );
     await settle();
     expect(control.disabled).toBe(false);
@@ -113,7 +118,7 @@ describe("what a wrapper given nothing is given later", () => {
     });
     state.bound = { onClick };
     await eventually(() => expect($("[title=t]")).toBeNull());
-    $<HTMLElement>(".kozmos-map-control")!.click();
+    $<HTMLElement>(".kozmos-category-tile")!.click();
     await settle();
     expect(onClick).toHaveBeenCalledTimes(1);
   });

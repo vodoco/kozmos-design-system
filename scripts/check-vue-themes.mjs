@@ -26,7 +26,10 @@
  *   same in both themes.
  * - Each root carries the density asked for, or the one above it when it is
  *   nested (a provider inherits its density, and a DensityScope sets its
- *   own); each portal carries a provider's.
+ *   own); each portal carries one provider's, each provider's once
+ *   (lib/portal-densities.mjs): a bridged root inside a native touch scope
+ *   is touch, and so is its portal, as React's ThemeProvider spreads one
+ *   set of marks onto both.
  * - Every drawn control whose size reads a density token (Button's height,
  *   a field's, an icon control's side) reads the value the token build gives
  *   its nearest density mark, and is drawn at that size in both densities:
@@ -54,6 +57,7 @@ import {
   openStory,
   storiesFor,
 } from "./vue/stories.mjs";
+import { expectedDensities } from "./lib/portal-densities.mjs";
 import { describeRawColour, RAW_COLOURS } from "./vue/raw-colours.mjs";
 
 const SUITE = "themes";
@@ -108,6 +112,23 @@ for (const property of ["height", "width"])
     px: 56,
     reason:
       "FloatingActionButton is a 56 circle at its `icon` size in every density: its recipe (packages/react/src/recipes/floating-action-button.ts) sets h-14 w-14 over Button's --density-icon-control-size-md, heavier than any control on purpose, as React's, SwiftUI's and Compose's are",
+  });
+
+// Vue SDK S2: the map's controls are the SDK's 48 square in every density.
+SIZED_OVER_DENSITY.push({
+  selector: ".kozmos-map-control",
+  property: "height",
+  px: 48,
+  reason:
+    "A map control (MapControlButton, and the controls MapControlsGroup and FloorSelector's tile draw with it) is the SDK's 48 square in every density, above the 44 every target keeps (decision 40): its owned rule (packages/styles/src/styles/owned-map-controls.css, `.kozmos-map-control`) sets min-height 48 over Button's --density-control-height-md, inside the map's touch DensityScope (decision 89), as React's is",
+});
+for (const property of ["height", "width"])
+  SIZED_OVER_DENSITY.push({
+    selector: ".kozmos-floor-selector-scroll .kozmos-button",
+    property,
+    px: 48,
+    reason:
+      "FloorSelector's open column draws each level at its tile's measured size, the map control's 48 square, over Button's --density-icon-control-size-md (React's FloorSelector.tsx, tileSize, which Vue's measures alike), so the column's levels line up with the tile in every density",
   });
 
 /**
@@ -241,16 +262,15 @@ try {
                   fixedPortals.set(root.theme, left - 1);
                 }
               }
-            for (const root of roots) {
+            const densities = expectedDensities(roots, density);
+            for (const [index, root] of roots.entries()) {
               const what = `${at}: ${root.portal ? "a portal" : "a root"} (${root.describe})`;
               const wanted = root.wanted ?? theme;
               if (root.theme !== wanted)
                 failures.push(
                   `${what} is data-theme="${root.theme}", not ${wanted}`,
                 );
-              const expected = root.portal
-                ? density
-                : (root.inherited ?? density);
+              const expected = densities[index];
               if (root.density !== expected)
                 failures.push(
                   `${what} is data-kozmos-density="${root.density}", not the ${expected} it inherits`,

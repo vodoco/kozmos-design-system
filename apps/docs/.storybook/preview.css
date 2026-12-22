@@ -26,8 +26,12 @@ body.sb-show-main.sb-main-centered #storybook-root {
   padding: 0;
 }
 .kozmos-story-surface > * {
-  min-width: 0;
   max-width: 100%;
+}
+/* No specificity of its own, so a part's own min-width wins: a lone
+   MapControlButton keeps its 48 square (owned-map-controls.css). */
+:where(.kozmos-story-surface) > * {
+  min-width: 0;
 }
 .kozmos-story-surface[data-view-mode="docs"] {
   min-height: 0;

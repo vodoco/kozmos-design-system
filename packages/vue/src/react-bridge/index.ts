@@ -2,9 +2,8 @@
  * `@kozmos-ds/vue/react-bridge`: the Kozmos parts that have no Vue port yet,
  * each mounting its React component. A wrapper in no other wrapper's slot
  * is a React root; one in another's slot is drawn in that one's React tree,
- * so a map overlay and the controls and pins in its slot are one React
- * tree, and the Vue
- * providers around it (KozmosThemeProvider, KozmosDensityScope,
+ * so a wayfinding card and the rows in its slot are one React tree, and the
+ * Vue providers around it (KozmosThemeProvider, KozmosDensityScope,
  * KozmosAnalyticsProvider) reach every part it draws (GAP-230, decision
  * 172; react-adapter.ts). It needs `react`, `react-dom` and
  * `@kozmos-ds/react`, which the main entry never imports. A part leaves
@@ -24,10 +23,6 @@ import {
   WayfindingCard,
   WayfindingInputRow,
   DirectionStep,
-  FloorSelector,
-  POICard,
-  MapOverlay,
-  MapControlsGroup,
   RouteSummary,
   RoutingInputGroup,
   SaveLocationCard,
@@ -37,7 +32,6 @@ import {
   type PanelDetent,
   BrowseCategoriesPanel,
   CategoryTile,
-  MapControlButton,
   POIDetailPanel,
   RouteOptionCard,
   RoutePreviewPanel,
@@ -86,19 +80,6 @@ export const KozmosWayfindingInputRow = createVueWrapper(WayfindingInputRow, {
   },
 });
 export const KozmosDirectionStep = createVueWrapper(DirectionStep);
-// FloorSelector has no floor of its own: given none, it marks none.
-export const KozmosFloorSelector = createVueWrapper(FloorSelector, {
-  modelValue: {
-    prop: "selectedFloor",
-    callback: "onFloorSelect",
-    empty: undefined,
-  },
-});
-export const KozmosPOICard = createVueWrapper(POICard);
-export const KozmosMapOverlay = createVueWrapper(MapOverlay);
-export const KozmosMapControlsGroup = createVueWrapper(MapControlsGroup, {
-  stepFree: { prop: "stepFree", callback: "onStepFreeChange", empty: false },
-});
 export const KozmosRouteSummary = createVueWrapper(RouteSummary);
 export const KozmosRoutingInputGroup = createVueWrapper(RoutingInputGroup);
 export const KozmosSaveLocationCard = createVueWrapper(SaveLocationCard);
@@ -157,7 +138,6 @@ export const KozmosBrowseCategoriesPanel = createVueWrapper(
   BrowseCategoriesPanel,
 );
 export const KozmosCategoryTile = createVueWrapper(CategoryTile);
-export const KozmosMapControlButton = createVueWrapper(MapControlButton);
 export const KozmosPOIDetailPanel = createVueWrapper(POIDetailPanel);
 export const KozmosRouteOptionCard = createVueWrapper(RouteOptionCard);
 export const KozmosRoutePreviewPanel = createVueWrapper(RoutePreviewPanel);

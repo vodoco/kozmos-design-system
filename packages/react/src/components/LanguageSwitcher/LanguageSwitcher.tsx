@@ -11,6 +11,17 @@ import {
   SelectValue,
 } from "../Select";
 import { DensityScope } from "../../theme/DensityScope";
+import {
+  LANGUAGE_SWITCHER_CLASS,
+  LANGUAGE_SWITCHER_CONTENT_CLASS,
+  LANGUAGE_SWITCHER_CONTENT_STYLE,
+  LANGUAGE_SWITCHER_ERROR_CLASS,
+  LANGUAGE_SWITCHER_ITEM_CLASS,
+  LANGUAGE_SWITCHER_TRIGGER_CLASS,
+  languageSwitcherPendingClass,
+  languageSwitcherRequests,
+  languageSwitcherState,
+} from "../../recipes/language-switcher";
 
 /** A host-supported language. IDs must be unique, nonempty canonical BCP 47 tags. */
 export interface LanguageOption {
@@ -74,21 +85,18 @@ export const LanguageSwitcher = React.forwardRef<
     const direction = dir ?? theme?.dir ?? "ltr";
     const [open, setOpen] = React.useState(false);
     const id = React.useId();
-    const selected = languages.find(
-      (language) => language.id === selectedLocale,
-    );
-    const display = selected?.label ?? (selectedLocale || placeholder);
-    const blocked = disabled || pending || region?.available === false;
     // Unavailable: nothing to choose or nowhere to show it. Pending is not
-    // unavailable: the trigger keeps focus while the host applies the choice,
-    // so it is aria-disabled rather than disabled, which would drop focus.
-    const unavailable =
-      disabled ||
-      region?.available === false ||
-      !languages.some(
-        (language) => !language.disabled && language.id !== selectedLocale,
-      );
-    const canChange = !unavailable && !pending;
+    // unavailable: the trigger keeps focus while the host applies the choice
+    // (recipes/language-switcher.ts).
+    const { selected, display, blocked, unavailable, canChange } =
+      languageSwitcherState({
+        languages,
+        selectedLocale,
+        placeholder,
+        disabled,
+        pending,
+        regionAvailable: region?.available,
+      });
     React.useEffect(() => {
       if (!canChange) setOpen(false);
     }, [canChange]);
@@ -96,7 +104,7 @@ export const LanguageSwitcher = React.forwardRef<
     return (
       // The SDK's touch geometry under any density (decision 89).
       <DensityScope density="touch" asChild>
-        <div className={cn("min-w-0 max-w-full", className)} dir={direction}>
+        <div className={cn(LANGUAGE_SWITCHER_CLASS, className)} dir={direction}>
           <Select
             value={selectedLocale}
             dir={direction}
@@ -105,10 +113,11 @@ export const LanguageSwitcher = React.forwardRef<
             onOpenChange={(next) => setOpen(next && canChange)}
             onValueChange={(locale) => {
               if (
-                canChange &&
-                locale !== selectedLocale &&
-                languages.some(
-                  (language) => language.id === locale && !language.disabled,
+                languageSwitcherRequests(
+                  languages,
+                  locale,
+                  selectedLocale,
+                  canChange,
                 )
               ) {
                 onLocaleRequest(locale);
@@ -118,7 +127,7 @@ export const LanguageSwitcher = React.forwardRef<
             <SelectTrigger
               ref={ref}
               // Pending looks as unavailable as disabled did, though it keeps focus.
-              className="h-12 min-w-32 max-w-full border-0 shadow-map-control aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+              className={LANGUAGE_SWITCHER_TRIGGER_CLASS}
               aria-label={`${label}, ${display}`}
               aria-busy={pending || undefined}
               aria-disabled={(pending && !unavailable) || undefined}
@@ -145,13 +154,8 @@ export const LanguageSwitcher = React.forwardRef<
               // Never flipped below: a long list stays above and scrolls in the
               // room there (its maxHeight is the available height).
               avoidCollisions={false}
-              className="data-[side=top]:translate-y-0 data-[side=bottom]:translate-y-0"
-              style={{
-                maxHeight: "var(--radix-select-content-available-height)",
-                maxWidth: "var(--radix-select-content-available-width)",
-                minWidth:
-                  "min(8rem, var(--radix-select-content-available-width))",
-              }}
+              className={LANGUAGE_SWITCHER_CONTENT_CLASS}
+              style={LANGUAGE_SWITCHER_CONTENT_STYLE}
               onCloseAutoFocus={(event) => {
                 if (unavailable) {
                   event.preventDefault();
@@ -166,7 +170,7 @@ export const LanguageSwitcher = React.forwardRef<
                   value={language.id}
                   disabled={language.disabled}
                   textValue={language.label}
-                  className="min-h-11 whitespace-normal break-words"
+                  className={LANGUAGE_SWITCHER_ITEM_CLASS}
                 >
                   <bdi lang={language.id} dir={language.direction ?? "auto"}>
                     {language.label}
@@ -182,14 +186,12 @@ export const LanguageSwitcher = React.forwardRef<
             // Said as well as implied by the role, so this list's own Select
             // and any other open popup keep it visible (GAP-193).
             aria-live="polite"
-            className={
-              pending ? "mt-2 text-sm text-muted-foreground" : "sr-only"
-            }
+            className={languageSwitcherPendingClass(pending)}
           >
             {pending ? pendingLabel : null}
           </p>
           {error && (
-            <div className="mt-2 text-sm text-destructive-text">
+            <div className={LANGUAGE_SWITCHER_ERROR_CLASS}>
               <p id={`${id}-error`} role="alert" aria-live="assertive">
                 {error}
               </p>

@@ -511,6 +511,13 @@ export { KozmosPOIResultCard } from "./components/POIResultCard/POIResultCard";
 export { KozmosPOIResultGroup } from "./components/POIResultGroup/POIResultGroup";
 export { KozmosPOIResultList } from "./components/POIResultList/POIResultList";
 export { KozmosPOIMediaGallery } from "./components/POIMediaGallery/POIMediaGallery";
+export { KozmosPOICard } from "./components/POICard/POICard";
+export { KozmosMapOverlay } from "./components/MapOverlay/MapOverlay";
+export { KozmosMapStatusPill } from "./components/MapStatusPill/MapStatusPill";
+export { KozmosMapControlButton } from "./components/MapControlButton/MapControlButton";
+export { KozmosMapControlsGroup } from "./components/MapControlsGroup/MapControlsGroup";
+export { KozmosFloorSelector } from "./components/FloorSelector/FloorSelector";
+export { KozmosLanguageSwitcher } from "./components/LanguageSwitcher/LanguageSwitcher";
 export type { KozmosColorPickerFormat } from "./components/ColorPicker/types";
 export type {
   KozmosImageCropperCrop,
@@ -534,3 +541,9 @@ export type {
   KozmosPOIResultListGroup,
   KozmosPOIResultListItem,
 } from "./components/POIResultList/types";
+export type {
+  KozmosFloorSelectorOption,
+  KozmosFloorSelectorVariant,
+} from "./components/FloorSelector/types";
+export type { KozmosLocationIcon } from "./components/MapControlsGroup/types";
+export type { KozmosLanguageOption } from "./components/LanguageSwitcher/types";

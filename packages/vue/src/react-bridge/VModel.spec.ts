@@ -17,7 +17,6 @@ import {
   $,
   $$,
   bridgedParts,
-  byText,
   commit,
   eventually,
   heard,
@@ -126,8 +125,9 @@ interface Part {
   listener: string;
   /**
    * What it shows after the change without v-model, for a part with a value
-   * of its own. Unset for one the product always controls (Rating,
-   * FloorSelector, MapControlsGroup), which draws what it is given.
+   * of its own. Unset for one the product always controls (Rating, then
+   * FloorSelector and MapControlsGroup, until their ports), which draws what
+   * it is given.
    */
   alone?: unknown;
 }
@@ -164,19 +164,6 @@ const PARTS: Part[] = [
     props: { placeholder: "Where to?" },
   },
   {
-    name: "KozmosFloorSelector",
-    props: { floors: ["1", "2", "3"], label: "Floor" },
-    start: "1",
-    before: "1",
-    field: () => byText("button", "2"),
-    change: (floor) => floor.click(),
-    next: "2",
-    shown: () => $("button[aria-pressed=true]")?.textContent?.trim(),
-    shows: "2",
-    nothing: undefined,
-    listener: "onFloorSelect",
-  },
-  {
     name: "KozmosWayfindingInputRow",
     model: "originValue",
     start: "Entrance A",
@@ -203,21 +190,6 @@ const PARTS: Part[] = [
     nothing: "",
     listener: "onDestinationChange",
     alone: "Lounge",
-  },
-  {
-    // Drawn only with a listener: the product always holds it.
-    name: "KozmosMapControlsGroup",
-    model: "stepFree",
-    start: false,
-    before: "false",
-    field: () => $("[data-map-control=step-free]"),
-    change: (button) => button.click(),
-    next: true,
-    shown: () =>
-      $("[data-map-control=step-free]")?.getAttribute("aria-pressed"),
-    shows: "true",
-    nothing: "false",
-    listener: "onStepFreeChange",
   },
   {
     // A phone-sized shell, so the sheet and its handle are drawn.
@@ -1241,14 +1213,18 @@ describe("handlers given as an array", () => {
   });
 
   // A bridged part whose model's callback is its own, not the DOM's:
-  // Combobox, then MultiSelect (wave V2), then DateRangePicker (wave V5)
-  // were the example until their ports.
-  it("KozmosFloorSelector's @floor-select as an array, beside v-model", async () => {
+  // Combobox, then MultiSelect (wave V2), then DateRangePicker (wave V5),
+  // then FloorSelector (Vue SDK S2) and POIMediaGallery (S4) were the
+  // example until their ports.
+  it("KozmosWayfindingInputRow's @origin-change as an array, beside v-model:origin-value", async () => {
     const inner = vi.fn();
     const outer = vi.fn();
-    const part = PARTS_BY.KozmosFloorSelector;
+    const part = PARTS_BY["KozmosWayfindingInputRow v-model:originValue"];
     const { emitted } = mountPart(
-      { ...part, props: { ...part.props, onFloorSelect: [inner, outer] } },
+      {
+        ...part,
+        props: { ...part.props, onOriginChange: [inner, outer] },
+      },
       { vModel: true },
     );
     await part.change(await until(() => part.field()));
