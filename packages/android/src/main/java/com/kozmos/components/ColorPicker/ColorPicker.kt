@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -137,16 +138,11 @@ fun KozmosColorPicker(
                         requiredLabel = requiredLabel
                     )
                 }
-                .padding(horizontal = KozmosDimensions.primitivesLayoutSpacing150),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing100)
+                .padding(start = fieldSwatchInset, end = KozmosDimensions.primitivesLayoutSpacing150),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(
-                modifier = Modifier
-                    .size(32.dp)
-                    .background(color, RoundedCornerShape(KozmosDimensions.semanticsRadiusMarker))
-                    .border(1.dp, KozmosThemeTokens.semanticsBorderInput, RoundedCornerShape(KozmosDimensions.semanticsRadiusMarker))
-            )
+            FieldSwatch(color)
+            Spacer(modifier = Modifier.width(fieldValueInset - fieldSwatchInset - KozmosDimensions.primitivesLayoutSizing300))
             Text(
                 text = normalizedValue,
                 style = MaterialTheme.typography.bodyMedium,
@@ -158,6 +154,7 @@ fun KozmosColorPicker(
                 contentDescription = if (isExpanded) "Close color picker" else "Open color picker",
                 tint = KozmosThemeTokens.primitivesColorsForeground400,
                 modifier = Modifier
+                    .padding(start = KozmosDimensions.primitivesLayoutSpacing200)
                     .size(20.dp)
                     .rotate(if (isExpanded) 180f else 0f)
             )
@@ -219,6 +216,27 @@ fun KozmosColorPicker(
             )
         }
     }
+}
+
+/** How far the field's swatch and its value stand in from the field's start edge, as React's do. */
+private val fieldSwatchInset = 10.dp
+private val fieldValueInset = 48.dp
+
+/**
+ * The field's swatch, Figma's (decision 294): a 24 square whose corners are
+ * the field's less the 10 it stands in from the edge, so the two curves share
+ * a centre, filled with the colour to its one ring.
+ */
+@Composable
+private fun FieldSwatch(color: Color) {
+    val corner = KozmosDimensions.semanticsRadiusControl - fieldSwatchInset
+    Box(
+        modifier = Modifier
+            .size(KozmosDimensions.primitivesLayoutSizing300)
+            .background(KozmosThemeTokens.semanticsBorderInput, RoundedCornerShape(corner))
+            .padding(1.dp)
+            .background(color, RoundedCornerShape(corner - 1.dp))
+    )
 }
 
 @Composable
