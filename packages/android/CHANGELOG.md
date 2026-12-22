@@ -6,6 +6,18 @@ Kozmos is consumed from this repository's `packages/android` source as an Androi
 
 Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is tagged yet.
 
+- **An open `KozmosPOIResultGroup` scrolls inside itself (decision 293), as React's.** Show more turns into Hide in its
+  place, and the members scroll between the group's top and it: at most as tall as what its list shows, less when it needs
+  less, and in full, as before, where one whole member and Hide do not fit. Opening brings its top to the list's, Hide
+  folds it back into view, and a result newly selected comes into view in the group, and the group in the list, a
+  `Column` in `verticalScroll` or a `LazyColumn` alike. Height and list go as one on `KozmosTransitions.standard()`, turn
+  back from where they are when pressed again, and are there at once with animations removed. A finger, or a product that
+  scrolls the list on the way, has it. At the members' end the same drag, or fling, goes on to the list, as Compose's
+  nested scrolling has it. The members are lazy: of 250, what comes into view is composed; where one member and Hide do
+  not fit nothing scrolls inside the group, and all of them are. TalkBack folds the group from any member, by an action
+  with `hideLabel`'s words, and on a keyboard Escape goes from a member to Hide. In the map shell's sheet Hide stays in
+  view at every detent, a drag down at the largest scrolls the group back before the list and the sheet, and a sheet
+  folded to its peek keeps where the group was scrolled to. There is no new parameter.
 - **Text and glyphs are drawn in foreground/0, as React's (decision 284, the owner's ruling of 20 Dec; GAP-520,
   GAP-396).** `KozmosInk.Default` (`com.kozmos.components.surface`), new, is the default ink, foreground/0: #000000
   in light and #ffffff in dark, where the parts drew foreground/100 (#17191c and #e8e6e3). `KozmosHeading` at

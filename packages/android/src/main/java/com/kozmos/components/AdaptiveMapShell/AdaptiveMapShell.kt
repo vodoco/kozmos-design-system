@@ -1,6 +1,7 @@
 package com.kozmos.components.adaptivemapshell
 
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.wrapContentHeight
@@ -44,8 +45,10 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -706,9 +709,15 @@ fun KozmosAdaptiveMapShell(
                             // padding, until a scroller claims it and runs to
                             // the panel's edge with the 16 as its own end.
                             val scrollEnd = remember { KozmosPanelScrollEnd(PanelContentSpacing) }
+                            // An open result group fills the most the panel
+                            // can show, not what it was (decision 293).
+                            val offered = remember { mutableIntStateOf(0) }
+                            val panelRoom = remember { KozmosPanelRoom().apply { shows = offered } }
                             Box(modifier = Modifier.fillMaxWidth().weight(1f, fill = false)
                                 .padding(top = if (panelHeader == null) gap else 0.dp)
-                                .kozmosPanelEndPadding(scrollEnd, PanelContentSpacing, panelFill)) {
+                                .kozmosPanelEndPadding(scrollEnd, PanelContentSpacing, panelFill)
+                                .kozmosPanelRoomOffer(offered)
+                                .kozmosPanelRoomPlace(panelRoom)) {
                                 // The shell supplied top padding or the header's
                                 // bottom gap, and the 16 below the content
                                 // (GAP-085). Hosted parts must not add them again.
@@ -720,6 +729,7 @@ fun KozmosAdaptiveMapShell(
                                     LocalKozmosPanelInsetBottom provides if (panelFill.fills) 0.dp else PanelContentSpacing,
                                     LocalKozmosPanelScrollEnd provides scrollEnd,
                                     LocalKozmosPanelFill provides panelFill,
+                                    LocalKozmosPanelRoom provides panelRoom,
                                     content = panel
                                 )
                             }
@@ -890,6 +900,10 @@ private fun BottomSheet(
     // A part that fills the sheet (the assistant): the content is the sheet's
     // height at every detent, its input above the navigation bar (GAP-124).
     val panelFill = remember { KozmosPanelFill() }
+    // The open result groups in the content, and what shows of it to fill
+    // (decision 293); and what the sheet spends around the content.
+    val panelRoom = remember { KozmosPanelRoom() }
+    var aroundContent by remember { mutableIntStateOf(0) }
     // What the last measure pass learned about the content: the peek anchor's
     // edge and the content's height. Written in layout, read for the gesture
     // maths; the height itself is decided in the same pass, so the first
@@ -912,11 +926,31 @@ private fun BottomSheet(
     // Dragging up is a negative offset and makes the sheet taller.
     var dragOffset by remember { mutableFloatStateOf(0f) }
     // Between detents on the standard motion, the prototype's own curve.
+    // Fitted to its content it grows with a group that opens, which moves on
+    // that motion itself.
+    val fitted = active == KozmosMapPanelDetent.Content
+    val follows = fitted && panelRoom.moves
     val animatedSettled by animateDpAsState(
         targetValue = settled,
-        animationSpec = KozmosTransitions.standard(),
+        animationSpec = if (follows) snap() else KozmosTransitions.standard(),
         label = "kozmos-sheet-detent"
     )
+    // What shows of the content. Fitted, the most that can; and collapsed,
+    // where the list is not read, what the next detent shows.
+    val tallest = minOf(shellHeight * KozmosMapPanelDetent.LARGE_FRACTION, maximumHeight)
+    val least = offered.filter { it != KozmosMapPanelDetent.Collapsed }.minOfOrNull {
+        if (it == KozmosMapPanelDetent.Content) tallest else minOf(it.height(shellHeight, measures), maximumHeight)
+    } ?: 0.dp
+    val shows = remember(density, fitted, settled, smallest, largest, tallest, least) {
+        derivedStateOf {
+            val sheet = if (fitted && dragOffset <= 0f) tallest else with(density) {
+                ((if (animatedSettled == settled) settled else animatedSettled) - dragOffset.toDp())
+                    .coerceIn(smallest, largest).coerceAtLeast(least)
+            }
+            (with(density) { sheet.roundToPx() } - aroundContent).coerceAtLeast(0)
+        }
+    }
+    panelRoom.shows = shows
     // The footer can cap several detents to the same rendered height. Keep
     // cycling/step semantics tied to the chosen detent, not that capped size.
     val index = ordered.indexOf(active).takeIf { it >= 0 }
@@ -1035,6 +1069,7 @@ private fun BottomSheet(
                             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
                             .consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
                             .padding(top = if (!showsHandle && panelHeader == null) PanelContentSpacing else 0.dp)
+                            .kozmosPanelRoomPlace(panelRoom)
                     ) {
                         CompositionLocalProvider(
                             LocalKozmosPanelInsetTop provides insetTop,
@@ -1044,6 +1079,7 @@ private fun BottomSheet(
                             LocalKozmosPanelInsetBottom provides if (panelFill.fills) 0.dp else PanelContentSpacing,
                             LocalKozmosPanelScrollEnd provides scrollEnd,
                             LocalKozmosPanelFill provides panelFill,
+                            LocalKozmosPanelRoom provides panelRoom,
                             content = panel
                         )
                     }
@@ -1094,6 +1130,17 @@ private fun BottomSheet(
             } else {
                 null
             }
+            // An open result group ends above the screen's edge, with Hide in
+            // view, so the content comes to end there as it opens, and runs
+            // on again as it closes (decision 293).
+            val overContent = if (handle == null && header == null) PanelContentSpacing.roundToPx() else 0
+            val spent = above + endPad + overContent
+            if (aroundContent != spent) aroundContent = spent
+            val turned = panelRoom.turned
+            val open = turned > 0f
+            val canFit = open && offered.contains(KozmosMapPanelDetent.Content)
+            val full = ((if (canFit) maxOf(largestNow, tallest.roundToPx()) else largestNow) - above - endPad).coerceAtLeast(0)
+            val most = if (open) full + ((minOf(shows.value + overContent, full) - full) * turned).roundToInt() else full
             // What the largest detent leaves under the handle and the header:
             // the handle's row was not counted, so content that filled it ran
             // 16 past the sheet's edge, where the old end padding hid it.
@@ -1102,7 +1149,7 @@ private fun BottomSheet(
                     val room = (filledHeight - above - endPad).coerceAtLeast(0)
                     loose.copy(minHeight = room, maxHeight = room)
                 } else {
-                    loose.copy(maxHeight = (largestNow - above - endPad).coerceAtLeast(0))
+                    loose.copy(maxHeight = most)
                 }
             )
             val headerTop = (handle?.height ?: 0) + headerClearance
@@ -1116,7 +1163,8 @@ private fun BottomSheet(
             val headerGap = PanelContentSpacing.roundToPx()
             val headerPadding = headerGap + if (handle == null) headerGap else 0
             val fresh = KozmosPanelMeasures(
-                contentHeight = (contentTop + content.height + endPad).toDp(),
+                // Held to what shows, it would be as tall as it may be.
+                contentHeight = (contentTop + (if (open && content.height >= most) full else content.height) + endPad).toDp(),
                 peekBottom = when {
                     headerLine != AlignmentLine.Unspecified -> (headerTop + headerLine).toDp()
                     contentLine != AlignmentLine.Unspecified -> (contentTop + contentLine).toDp()
@@ -1131,7 +1179,7 @@ private fun BottomSheet(
             val (freshSmallest, freshLargest, freshSettled) = heights(fresh)
             // Between detents the animated height leads; otherwise the fresh
             // measurement decides at once, so the first frame is right.
-            val resting = animatedSettled == settled
+            val resting = animatedSettled == settled || follows
             val height = filledHeight ?: with(density) {
                 ((if (resting) freshSettled else animatedSettled) - dragOffset.toDp()).coerceIn(freshSmallest, freshLargest)
             }.roundToPx()

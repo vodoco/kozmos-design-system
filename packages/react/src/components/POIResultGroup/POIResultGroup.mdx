@@ -82,6 +82,24 @@ A single member has no disclosure button. Keep selection and controlled expansio
 host if they must survive unmounting. Native groups are directly composable; React's
 heterogeneous POIResultList entry adapter remains React-specific.
 
+An open group scrolls inside itself on iOS and Android too, on the same rules and the same
+motion, with nothing to turn on. What differs is each platform's own:
+
+- **At the last member**, a drag on iOS stays in the group, and the next one moves the list; on
+  Android the same drag goes on to the list.
+- **In the map shell's sheet**, an open group ends above the screen's edge at every detent, with
+  Hide in view, and grows with the sheet. At the largest detent a drag down scrolls the group back,
+  then the list, and only then pulls the sheet. A sheet pulled down to its peek keeps the group
+  where it was scrolled to.
+- **VoiceOver, Switch Control, Full Keyboard Access and TalkBack** fold the group from any member,
+  by an action with the words of `hideLabel`. On Android, Escape on a keyboard goes from a member
+  to Hide.
+- **Its members are built as they come into view.** Compose builds them all where the list cannot
+  hold one member and Hide, as nothing then scrolls inside the group.
+- **Padding you put inside the list's scroller** is not known to either: the group's top comes to
+  the top of what scrolls.
+- **In SwiftUI on a Mac** a group opens in full, at once.
+
 <Canvas of={Stories.Collapsed} />
 <Canvas of={Stories.Expanded} />
 <Canvas of={Stories.SingleBranch} />
