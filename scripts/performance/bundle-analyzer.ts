@@ -145,7 +145,10 @@ const MAX_BUTTON_GZIP_KB = 2;
 // the five React fixes of its review, decision 287's single onCrop on a
 // re-frame, the controlled cropper's re-frame and GAP-523's touch targets,
 // so 129.91: CI's final + 0.5 KB (the owner's ruling of 20 Dec, for V5).
-const MAX_TOTAL_GZIP_KB = 129.91;
+// SDK S4 (POIResultCard, POIResultGroup, POIResultList and POIMediaGallery on
+// recipes Vue's ports share, #721) measured 130.07 KB in CI's bundle job,
+// 0.66 over main's 129.41, so 130.57 by the same rule.
+const MAX_TOTAL_GZIP_KB = 130.57;
 // Olcay approved 30.5 KB on 2026-10-02 for the SDK result presentation.
 // The candidate measured 30.12 KB CSS gzip; a lossless selector simplification
 // saved only 14 bytes. JavaScript total/per-export/Button limits stay unchanged.
@@ -218,7 +221,12 @@ const MIN_ESM_MODULES = 50;
 // gzip to 4.10 (ColorPicker) and 3.15 KB (ImageCropper), and the recipes
 // they share with React's to 2.61 (color-picker) and 1.40 (image-cropper),
 // so 122.45.
-const MAX_VUE_GZIP_KB = 122.45;
+// SDK S4 (POIResultCard, POIResultGroup, POIResultList and POIMediaGallery,
+// native, #721) measured 128.41 KB in CI's job, against the media port's
+// 121.95: alone, each without its dependencies, they are 7.50 (the list,
+// which holds the group and the card), 5.93 (the group, which holds the
+// card), 5.23 (the card) and 4.00 KB (the gallery), so 128.91.
+const MAX_VUE_GZIP_KB = 128.91;
 // KozmosButton alone, the canary for Vue's per-module output, as Button is
 // React's (MAX_BUTTON_GZIP_KB). While Vue's ES build was one file, with no
 // sideEffects declared and its top-level calls unmarked, every export alone
