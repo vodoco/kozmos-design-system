@@ -2995,7 +2995,7 @@
       "platform": ["ios", "android"],
       "kind": "idiom",
       "alias": "tone",
-      "why": "Decision 269, the owner's ruling of 20 Dec: both natives' KozmosHeading take React's `color` as `tone`, KozmosText's tones: default, muted, primary, destructive and white are `.default`, `.muted`, `.brand`, `.danger` and `.onEmphasis`, React's colours for all but the default, which is foreground/100 where React's is foreground/0 (GAP-520); muted reads the surface it sits on, as KozmosText's muted does. The natives' tone takes eight values where React's `color` takes five: success, warning and onDanger are three more, KozmosText's."
+      "why": "Decision 269, the owner's ruling of 20 Dec: both natives' KozmosHeading take React's `color` as `tone`, KozmosText's tones: default, muted, primary, destructive and white are `.default`, `.muted`, `.brand`, `.danger` and `.onEmphasis`, React's colours, the default foreground/0 as React's (decision 284); muted reads the surface it sits on, as KozmosText's muted does. The natives' tone takes eight values where React's `color` takes five: success, warning and onDanger are three more, KozmosText's."
     },
     {
       "part": "Heading",
@@ -6292,7 +6292,7 @@
       "platform": "android",
       "kind": "decided",
       "decision": 264,
-      "why": "Decision 264, the owner's ruling of 19 Dec: layout and type on the natives are the platform's primitives, and placement and sizing are the parent's job. Compose's KozmosText takes no colour or tone: it draws in the colour around it, where SwiftUI's takes `tone`."
+      "why": "Decision 264, the owner's ruling of 19 Dec: layout and type on the natives are the platform's primitives, and placement and sizing are the parent's job. Compose's KozmosText takes no colour or tone: it draws the default ink, KozmosInk.Default, foreground/0 as React's default (decision 284), where SwiftUI's takes `tone`."
     },
     {
       "part": "Text",
