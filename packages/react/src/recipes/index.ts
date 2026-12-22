@@ -10,6 +10,7 @@ export { cn, mergeAriaIds } from "../utils";
 export * from "./accordion";
 export * from "./action-card";
 export * from "./adaptive-map-layout";
+export * from "./adaptive-map-shell";
 export * from "./ai-search-button";
 export * from "./alert";
 export * from "./avatar";
