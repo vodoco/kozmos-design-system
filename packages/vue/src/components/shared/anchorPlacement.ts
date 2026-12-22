@@ -17,6 +17,12 @@ type ElementLike = Element | null | undefined;
  *
  * A virtual anchor (a context menu's point, an app's rect) is no element and
  * takes nothing, as Radix's draws none.
+ *
+ * The content leaves the page with its popper's wrapper, once its exit has
+ * played, where nothing redraws the part that called this: the wrapper's
+ * place is watched while it is drawn, so the anchor loses both then too.
+ * A tooltip's trigger kept them once its tooltip had closed (found porting
+ * FloorSelector, SDK S2).
  */
 export function useAnchorPlacement(
   content: () => ElementLike | unknown,
@@ -26,9 +32,16 @@ export function useAnchorPlacement(
   if (typeof Element === "undefined") return () => {};
   let written: Element | null = null;
   let observer: MutationObserver | undefined;
+  let leaving: MutationObserver | undefined;
 
   const asElement = (value: unknown) =>
     typeof Element !== "undefined" && value instanceof Element ? value : null;
+  // The content as drawn: an element its part still names once it has
+  // left the page (a component's stale element) is no content.
+  const drawnContent = () => {
+    const from = asElement(content());
+    return from?.isConnected ? from : null;
+  };
 
   const clear = () => {
     written?.removeAttribute(SIDE);
@@ -37,7 +50,7 @@ export function useAnchorPlacement(
   };
 
   const copy = () => {
-    const from = asElement(content());
+    const from = drawnContent();
     const to = asElement(anchor());
     if (written && written !== to) clear();
     // No content drawn: the anchor loses both, as Radix's does.
@@ -59,10 +72,12 @@ export function useAnchorPlacement(
   let observed: Element | null = null;
   /** Reads both again: call it after each draw that can add or drop either. */
   const sync = () => {
-    const from = asElement(content());
+    const from = drawnContent();
     if (from !== observed) {
       observer?.disconnect();
       observer = undefined;
+      leaving?.disconnect();
+      leaving = undefined;
       observed = from;
       if (from && typeof MutationObserver !== "undefined") {
         observer = new MutationObserver(copy);
@@ -70,6 +85,11 @@ export function useAnchorPlacement(
           attributes: true,
           attributeFilter: ["data-side", "data-align"],
         });
+        // The content's wrapper and the wrapper's place: either loses
+        // what it holds as the content leaves.
+        leaving = new MutationObserver(sync);
+        for (const holder of [from.parentNode, from.parentNode?.parentNode])
+          if (holder) leaving.observe(holder, { childList: true });
       }
     }
     copy();
@@ -83,6 +103,8 @@ export function useAnchorPlacement(
   onBeforeUnmount(() => {
     observer?.disconnect();
     observer = undefined;
+    leaving?.disconnect();
+    leaving = undefined;
     observed = null;
     clear();
   });

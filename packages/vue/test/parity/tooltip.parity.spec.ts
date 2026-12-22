@@ -180,6 +180,36 @@ describe("KozmosTooltip draws what React's Tooltip draws", () => {
     expect(shots.vue).toEqual(shots.react);
   });
 
+  it("its trigger keeps where the tip was placed only while it is drawn, as React's", async () => {
+    // Found porting FloorSelector (SDK S2): Vue's trigger kept the tip's
+    // side and align once the tooltip had closed.
+    const drawn: string[][] = [];
+    for (const mount of [
+      () => mountReact(reactTree({})),
+      () => mountVue(() => vueTree({})),
+    ]) {
+      await mount();
+      const trigger = document.querySelector<HTMLElement>("button")!;
+      const shots: string[] = [];
+      for (const step of [
+        () => trigger.focus(),
+        () =>
+          void trigger.dispatchEvent(
+            new PointerEvent("pointerdown", { bubbles: true }),
+          ),
+      ]) {
+        await act(async () => step());
+        await settle();
+        shots.push(
+          `${trigger.getAttribute("data-radix-popper-side")} ${document.querySelectorAll("[role=tooltip]").length}`,
+        );
+      }
+      drawn.push(shots);
+    }
+    expect(drawn[0]).toEqual(["top 1", "null 0"]);
+    expect(drawn[1]).toEqual(drawn[0]);
+  });
+
   it("a KozmosTooltip outside every provider draws one of its own", async () => {
     await mountVue(() =>
       h(KozmosTooltip, { open: true }, () => [
