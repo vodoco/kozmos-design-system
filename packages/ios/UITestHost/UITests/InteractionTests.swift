@@ -394,11 +394,149 @@ final class InteractionTests: XCTestCase {
         app.buttons["Go"].tap()
         received("expanded true|select gate/12|navigate gate/12")
         app.buttons["Hide"].tap()
-        XCTAssertFalse(row.exists)
+        // Its members leave when the group has closed (decision 293).
+        XCTAssertTrue(row.waitForNonExistence(timeout: 3))
         app.buttons["Show 1 more"].tap()
+        XCTAssertTrue(row.waitForExistence(timeout: 3))
         XCTAssertTrue(row.isSelected)
         XCTAssertTrue(app.buttons["Details"].exists)
         received("expanded true|select gate/12|navigate gate/12|expanded false|expanded true")
+    }
+
+    /// Decision 293: an open group is as tall as its list shows, with Hide in
+    /// view, and of its 250 members only what comes into view is built.
+    func testAnOpenResultGroupKeepsHideInViewAndBuildsItsMembersAsTheyCome() {
+        launch("result-groups-list")
+        let members = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poi-result-1-'"))
+        XCTAssertEqual(members.count, 1)
+        app.buttons["Show 249 more"].tap()
+        let hide = app.buttons["Hide"]
+        XCTAssertTrue(hide.waitForExistence(timeout: 3))
+        XCTAssertTrue(hide.isHittable)
+        XCTAssertGreaterThan(members.count, 5)
+        XCTAssertLessThan(members.count, 40, "of 250 members, \(members.count) were built")
+        let list = app.scrollViews.firstMatch.frame, first = app.buttons["poi-result-1-0"].frame, foot = hide.frame
+        XCTAssertEqual(first.minY, list.minY, accuracy: 2, "its top is not at the list's")
+        XCTAssertEqual(foot.maxY, list.maxY, accuracy: 2, "Hide is not at the list's foot")
+        drag(from: 0.7, to: 0.3, in: list)
+        XCTAssertEqual(hide.frame, foot, "Hide moved with the members")
+        XCTAssertLessThan(app.buttons["poi-result-1-4"].frame.minY, first.minY + 200)
+        XCTAssertLessThan(members.count, 40)
+        hide.tap()
+        XCTAssertTrue(app.buttons["Show 249 more"].waitForExistence(timeout: 3))
+        // The members leave when the group has closed.
+        XCTAssertTrue(app.buttons["poi-result-1-1"].waitForNonExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["poi-result-1-0"].isHittable)
+        XCTAssertEqual(members.count, 1)
+        received("none")
+    }
+
+    /// Decision 293 in the shell's sheet: below the largest detent every drag
+    /// on an open group is the sheet's; at the largest, one down scrolls the
+    /// group back before it pulls the sheet.
+    func testADragOnAnOpenResultGroupScrollsItBackBeforeItPullsTheSheet() {
+        launch("result-groups-sheet")
+        app.buttons["Show 249 more"].tap()
+        let hide = app.buttons["Hide"], first = app.buttons["poi-result-1-0"]
+        XCTAssertTrue(hide.waitForExistence(timeout: 3))
+        XCTAssertTrue(hide.isHittable, "Hide is under the medium sheet's edge")
+        var area: CGRect { CGRect(x: first.frame.minX, y: hide.frame.minY - 200, width: first.frame.width, height: 200) }
+        let top = first.frame.minY
+        drag(from: 0.8, to: -0.6, in: area)
+        received("large")
+        XCTAssertLessThan(first.frame.minY, top - 100, "the sheet did not grow")
+        XCTAssertTrue(first.isHittable, "the drag that grew the sheet scrolled the group too")
+        XCTAssertTrue(hide.isHittable)
+        let grown = first.frame.minY, foot = hide.frame
+        // At the largest detent the group takes the drag up, and the one down.
+        drag(from: 0.9, to: -0.8, in: area)
+        XCTAssertFalse(first.exists && first.isHittable, "the group did not scroll")
+        XCTAssertEqual(hide.frame, foot)
+        drag(from: 0.1, to: 0.7, in: area)
+        received("large")
+        XCTAssertFalse(first.exists && first.isHittable, "a short drag scrolled all of it back")
+        // The handle takes it to medium with the group scrolled: a drag up is
+        // the sheet's again, and the group stays where it was.
+        app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Panel height'")).firstMatch.tap()
+        received("large|medium")
+        XCTAssertTrue(hide.isHittable)
+        drag(from: 0.8, to: -0.6, in: area)
+        received("large|medium|large")
+        XCTAssertFalse(first.exists && first.isHittable, "below the largest detent a drag scrolled the group")
+        for _ in 0..<4 where !(first.exists && first.isHittable && abs(first.frame.minY - grown) < 2) {
+            drag(from: -0.6, to: 0.9, in: area)
+        }
+        XCTAssertEqual(first.frame.minY, grown, accuracy: 2, "the group did not scroll back to its first member")
+        received("large|medium|large")
+        // Then the list, which opening the group had scrolled, and only then
+        // the sheet.
+        drag(from: -0.6, to: 0.9, in: area)
+        received("large|medium|large")
+        XCTAssertTrue(app.buttons["poi-result-0-0"].isHittable, "the list did not scroll back")
+        XCTAssertGreaterThan(first.frame.minY, grown + 100)
+        drag(from: -0.9, to: 0.9, in: CGRect(x: area.minX, y: first.frame.minY + 200, width: area.width, height: 200))
+        received("large|medium|large|medium")
+    }
+
+    /// The same with a group at the list's top, so the list itself has not
+    /// scrolled and only the group says there is anything to scroll back.
+    func testADragOnAGroupAtTheListsTopScrollsItBackBeforeItPullsTheSheet() {
+        launch("result-groups-sheet")
+        app.buttons["Show 11 more"].firstMatch.tap()
+        let hide = app.buttons["Hide"], first = app.buttons["poi-result-0-0"], last = app.buttons["poi-result-0-11"]
+        XCTAssertTrue(hide.waitForExistence(timeout: 3))
+        app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Panel height'")).firstMatch.tap()
+        received("large")
+        // XCUI does not wait for the sheet's spring.
+        var top = first.frame.minY
+        for _ in 0..<20 {
+            let next = first.frame.minY
+            if abs(next - top) < 0.05 { break }
+            top = next
+        }
+        let foot = hide.frame
+        let area = CGRect(x: first.frame.minX, y: foot.minY - 200, width: first.frame.width, height: 200)
+        for _ in 0..<4 where !(last.exists && last.isHittable) { drag(from: 0.9, to: -0.8, in: area) }
+        XCTAssertTrue(last.isHittable, "the group did not scroll")
+        XCTAssertFalse(first.exists && first.isHittable)
+        XCTAssertEqual(hide.frame.minY, foot.minY, accuracy: 1, "the list scrolled")
+        drag(from: 0.1, to: 0.7, in: area)
+        received("large")
+        for _ in 0..<4 where !(first.exists && first.isHittable && abs(first.frame.minY - top) < 2) {
+            drag(from: -0.6, to: 0.9, in: area)
+        }
+        XCTAssertEqual(first.frame.minY, top, accuracy: 2, "the group did not scroll back to its first member")
+        received("large")
+        drag(from: -0.6, to: 0.9, in: area)
+        received("large|medium")
+    }
+
+    /// At the members' end a new drag goes on to the list, as UIKit's nested
+    /// scroll views have it (decision 263): the next group is reached without
+    /// Hide.
+    func testADragPastTheMembersEndMovesTheList() {
+        launch("result-groups-list")
+        app.buttons["Show 11 more"].firstMatch.tap()
+        let hide = app.buttons["Hide"], last = app.buttons["poi-result-0-11"], next = app.buttons["poi-result-1-0"]
+        XCTAssertTrue(hide.waitForExistence(timeout: 3))
+        let foot = hide.frame, list = app.scrollViews.firstMatch.frame
+        XCTAssertFalse(next.exists && next.isHittable)
+        for _ in 0..<5 where !(last.exists && last.isHittable && last.frame.maxY <= foot.minY + 2) { drag(from: 0.8, to: 0.2, in: list) }
+        XCTAssertEqual(last.frame.maxY, foot.minY, accuracy: 3, "the last member is not above Hide")
+        XCTAssertEqual(hide.frame, foot, "the list moved before the members' end")
+        drag(from: 0.8, to: 0.2, in: list)
+        XCTAssertLessThan(hide.frame.maxY, foot.maxY - 100, "the list did not take the drag")
+        XCTAssertTrue(next.isHittable)
+    }
+
+    /// A drag that stops before the finger lifts, so nothing is flung, up and
+    /// down `area` by shares of its height.
+    private func drag(from start: CGFloat, to end: CGFloat, in area: CGRect) {
+        let screen = app.coordinate(withNormalizedOffset: .zero)
+        func at(_ share: CGFloat) -> XCUICoordinate {
+            screen.withOffset(CGVector(dx: area.midX, dy: area.minY + area.height * share))
+        }
+        at(start).press(forDuration: 0.05, thenDragTo: at(end), withVelocity: 600, thenHoldForDuration: 0.3)
     }
 
     /// What a press draws, read off the screen while the finger is down: a

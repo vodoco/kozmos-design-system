@@ -473,6 +473,8 @@ private struct InteractionFixture: View {
                 selectedPoiId: groupedSelection, numbered: true,
                 onSelect: { groupedSelection = $0; select($0) }, onAction: action)
                 .accessibilityIdentifier("result-group-container")
+        case "result-groups-sheet", "result-groups-list":
+            ResultGroupsFixture(sheet: scenario == "result-groups-sheet") { events.append($0) }
         case "list-open":
             // Decision 72: the product's selection follows onSelect, as a real
             // list's does, so the card redraws selected between the two taps.
@@ -1044,6 +1046,43 @@ private struct InteractionFixture: View {
                 .task { await reportMenuItems() }
         default:
             Text("Unknown fixture: \(scenario)")
+        }
+    }
+}
+
+/// Decision 293: three result groups, of 12, 250 and 12 members, in a list
+/// that scrolls: in the shell's sheet, whose detent is reported each time it
+/// changes, or on its own.
+private struct ResultGroupsFixture: View {
+    let sheet: Bool
+    let event: (String) -> Void
+    @State private var detent = KozmosMapPanelDetent.medium
+
+    private static let groups = [12, 250, 12].enumerated().map { group, count in
+        (0..<count).map { index in
+            KozmosPOIResultListItem(poi: .init(id: "\(group)-\(index)", name: "Phone Pod \(group)-\(index)"),
+                                    result: .init(poiId: "\(group)-\(index)", resultIndex: index + 1))
+        }
+    }
+
+    private var list: some View {
+        VStack(spacing: 12) {
+            ForEach(Self.groups.indices, id: \.self) { group in
+                KozmosPOIResultGroup(items: Self.groups[group], label: "Group \(group)", onSelect: { event("select \($0)") })
+            }
+        }
+        .padding(.horizontal, 16)
+    }
+
+    var body: some View {
+        if sheet {
+            KozmosAdaptiveMapShell(
+                panelDetent: Binding(get: { detent }, set: { detent = $0; event($0 == .large ? "large" : "medium") }),
+                panelDetents: [.medium, .large],
+                map: { Color.clear }, mapStatusContent: { EmptyView() }, controls: { EmptyView() }, topBar: { EmptyView() },
+                panel: { KozmosPanelScrollView { list } })
+        } else {
+            ScrollView { list }
         }
     }
 }

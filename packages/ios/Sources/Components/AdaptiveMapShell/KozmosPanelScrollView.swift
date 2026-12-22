@@ -1,4 +1,7 @@
 import SwiftUI
+#if canImport(UIKit)
+import UIKit
+#endif
 
 // The sheet's content and the shell that holds it share four things here: whether
 // the content may scroll, how far it has scrolled, where its peek ends, and what
@@ -24,6 +27,71 @@ extension EnvironmentValues {
     var kozmosPanelFitsContent: Bool {
         get { self[KozmosPanelFitsContentKey.self] }
         set { self[KozmosPanelFitsContentKey.self] = newValue }
+    }
+
+    var kozmosPanelRoom: KozmosPanelRoom? {
+        get { self[KozmosPanelRoomKey.self] }
+        set { self[KozmosPanelRoomKey.self] = newValue }
+    }
+}
+
+/// The most a panel fitted to its content can show: what its scroll view was
+/// offered, of which it takes only what it holds. An open result group fills
+/// it (decision 293).
+@MainActor
+final class KozmosPanelRoom {
+    var most: CGFloat = 0
+}
+
+private struct KozmosPanelRoomKey: EnvironmentKey {
+    static let defaultValue: KozmosPanelRoom? = nil
+}
+
+/// Lays its one part out as it is, and keeps the height it was offered.
+private struct KozmosPanelOffer: Layout {
+    let room: KozmosPanelRoom
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        subviews.first?.sizeThatFits(proposal) ?? .zero
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        if let height = proposal.height, height.isFinite { MainActor.assumeIsolated { room.most = height } }
+        subviews.first?.place(at: bounds.origin, proposal: proposal)
+    }
+}
+
+/// The scroll views inside the panel's own: an open result group's members
+/// (decision 293). The shell asks them, by where a drag starts, whether it
+/// scrolls one back before it pulls the sheet.
+@MainActor
+final class KozmosPanelInnerScrolls {
+    #if canImport(UIKit)
+    private let views = NSHashTable<UIScrollView>.weakObjects()
+    /// What a drag's start is measured in: the sheet.
+    weak var sheet: UIView?
+
+    func add(_ view: UIScrollView) { views.add(view) }
+
+    /// How far the one under `point` has scrolled; zero with none there.
+    func offset(at point: CGPoint) -> CGFloat {
+        guard let sheet else { return 0 }
+        return views.allObjects.reduce(0) { most, view in
+            guard view.window != nil, view.bounds.contains(view.convert(point, from: sheet)) else { return most }
+            return max(most, view.contentOffset.y + view.adjustedContentInset.top)
+        }
+    }
+    #endif
+}
+
+private struct KozmosPanelInnerScrollsKey: EnvironmentKey {
+    static let defaultValue: KozmosPanelInnerScrolls? = nil
+}
+
+extension EnvironmentValues {
+    var kozmosPanelInnerScrolls: KozmosPanelInnerScrolls? {
+        get { self[KozmosPanelInnerScrollsKey.self] }
+        set { self[KozmosPanelInnerScrollsKey.self] = newValue }
     }
 }
 
@@ -222,6 +290,7 @@ public struct KozmosPanelScrollView<Content: View>: View {
     @Environment(\.kozmosPanelScrollEnabled) private var scrollEnabled
     @Environment(\.kozmosPanelFitsContent) private var fitsContent
     @State private var contentHeight: CGFloat?
+    @State private var room = KozmosPanelRoom()
     private let showsIndicators: Bool
     private let content: Content
 
@@ -231,6 +300,15 @@ public struct KozmosPanelScrollView<Content: View>: View {
     }
 
     public var body: some View {
+        if fitsContent {
+            KozmosPanelOffer(room: room) { scroller }
+                .environment(\.kozmosPanelRoom, room)
+        } else {
+            scroller
+        }
+    }
+
+    private var scroller: some View {
         ScrollView(.vertical, showsIndicators: showsIndicators) {
             content
                 .background(

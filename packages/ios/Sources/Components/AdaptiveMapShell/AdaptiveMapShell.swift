@@ -266,6 +266,8 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
     @State private var panelHeaderBottom: CGFloat = 0
     /// How far the content's `KozmosPanelScrollView` has scrolled.
     @State private var panelScrollOffset: CGFloat = 0
+    /// What scrolls inside that scroll view: an open result group's members.
+    @State private var innerScrolls = KozmosPanelInnerScrolls()
     /// What the drag in progress on the sheet's body is doing, from its first
     /// move until the finger lifts.
     @State private var bodyDrag: KozmosPanelDragKind?
@@ -546,6 +548,7 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
             .environment(\.kozmosPanelInsetTop, top.inset)
             .environment(\.kozmosPanelClearanceTop, top.clearance)
             .environment(\.kozmosPanelInsetBottom, contentBottom)
+            .environment(\.kozmosPanelInnerScrolls, innerScrolls)
             .padding(.top, !drawsGrabber(isRegularWidth: isRegularWidth) && panelHeader == nil ? Self.panelContentSpacing : 0)
     }
 
@@ -1387,8 +1390,10 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
     @ViewBuilder private func bodyDragCatcher(in geometry: GeometryProxy) -> some View {
         let shellHeight = geometry.size.height
         KozmosSheetPanCatcher(
+            inner: innerScrolls,
             shouldBegin: { start, translation in
-                let kind = sheetDragKind(startingAt: start.y, translation: translation, in: shellHeight)
+                let kind = sheetDragKind(startingAt: start.y, translation: translation, in: shellHeight,
+                                         scrolled: innerScrolls.offset(at: start))
                 guard kind == .sheet else { return false }
                 bodyDrag = .sheet
                 return true
@@ -1421,13 +1426,16 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
     /// placed. The header does not scroll, so a drag that starts on it is the
     /// sheet's whatever the content under it has scrolled — at the largest
     /// detent a scrolled list used to claim it (row 73) — while a sideways one
-    /// stays with the header, for a row of chips that scrolls.
-    func sheetDragKind(startingAt startY: CGFloat, translation: CGSize, in shellHeight: CGFloat) -> KozmosPanelDragKind {
+    /// stays with the header, for a row of chips that scrolls. `scrolled` is
+    /// how far what scrolls inside the content, under the start, has: an open
+    /// result group is scrolled back before the sheet is pulled, though the
+    /// list around it is at its top (decision 293).
+    func sheetDragKind(startingAt startY: CGFloat, translation: CGSize, in shellHeight: CGFloat, scrolled: CGFloat = 0) -> KozmosPanelDragKind {
         KozmosPanelDragKind.decide(
             startsInHandle: showsGrabber && startY < Self.grabberRowHeight,
             translation: translation,
             atLargestDetent: isAtLargestDetent(in: shellHeight),
-            scrollOffset: startY < panelHeaderBottom ? 0 : panelScrollOffset
+            scrollOffset: startY < panelHeaderBottom ? 0 : max(panelScrollOffset, scrolled)
         )
     }
 
