@@ -1614,6 +1614,9 @@ export const VUE_STORIES = {
   "vue-sdk-place-details-savelocationcard--saved": {
     interaction: "buttons-in-order",
   },
+  "vue-sdk-map-controls-adaptivemapshell--panel-at-start": {
+    interaction: "map-shell",
+  },
   "vue-sdk-map-controls-adaptivemapshell--panel-at-end": {
     interaction: "map-shell",
   },

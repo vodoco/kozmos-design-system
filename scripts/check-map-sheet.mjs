@@ -205,7 +205,7 @@ try {
   });
 
   // Decision 296: over the stories that draw them, at every width and detent,
-  // the logo and credits keep one place and touch nothing but a status, on a
+  // the logo and credits keep one place, under whatever covers them, on a
   // coarse pointer too.
   for (const story of [
     "registered-attribution",

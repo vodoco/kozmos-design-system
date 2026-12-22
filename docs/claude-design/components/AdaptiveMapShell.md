@@ -11,7 +11,7 @@ Map-engine-neutral layout driven by its container, not the browser viewport. Giv
 
 ## Example
 
-From its `PanelAtEnd` story.
+From its `PanelAtStart` story.
 
 ```tsx
 import { InfoCircle as Info } from "@kozmos-ds/icons";
@@ -137,7 +137,13 @@ It forwards its ref to `HTMLDivElement`. Its props are `AdaptiveMapShellProps`, 
   the only thing a screen reader has to go on — in English, whatever
   language the interface is in.
 
-- `panelPlacement`: `"start" | "end"`, optional, default `"end"`.
+- `panelPlacement`: `"start" | "end"`, optional, default `"start"`.
+
+  The side a side panel stands at: the start, where Pointr's web SDK opens
+  its search, results and place details — the left in English, the right in
+  a right-to-left page — or the end. A bottom sheet spans the map either
+  way.
+
 - `panelPresentation`: `MapPanelPresentation`, optional, default `"auto"`.
 - `panelDetents`: `readonly PanelDetent[]`, optional.
 

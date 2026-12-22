@@ -97,7 +97,8 @@ that the browser will keep focus on an invisible control.
 
 When auto mode receives two disjoint usable regions, each at least 240×120px, map and panel occupy
 separate regions. A horizontal separator puts the map above the panel. A vertical separator
-respects logical `panelPlacement`, including RTL. Otherwise the largest usable region is chosen.
+respects logical `panelPlacement`, including RTL: in React and Vue the panel takes the start unless
+asked for the end (decision 297), in SwiftUI and Compose the end. Otherwise the largest usable region is chosen.
 Explicit side/bottom overrides remain inside one region and never straddle a hinge.
 
 Map and panel stay in the same React tree positions across these presentations. Input and POI

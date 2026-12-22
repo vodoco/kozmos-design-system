@@ -701,6 +701,34 @@ describe("what covers the map", () => {
   });
 });
 
+describe("the side its panel opens at (decision 297)", () => {
+  beforeEach(() =>
+    layOut({ clientWidth: () => 1000, clientHeight: () => 600 }),
+  );
+  it.each([
+    ["the start when none is asked for: the left", "ltr", {}, "16px"],
+    ["the start in a right-to-left page: the right", "rtl", {}, "568px"],
+    ["the end when asked for", "ltr", { panelPlacement: "end" }, "568px"],
+    [
+      "the end in a right-to-left page",
+      "rtl",
+      { panelPlacement: "end" },
+      "16px",
+    ],
+  ] as const)("is %s", async (_, direction, props, left) => {
+    const { react, vue } = await shellBoth(
+      {
+        props: { ...props, style: { direction } },
+        slots: { map, panel: [element("p", {}, ["Places"])] },
+      },
+      [],
+      { see: () => [panel().style.left, panel().style.width] },
+    );
+    expect(last(vue).seen).toEqual([left, "416px"]);
+    expect(vue).toEqual(react);
+  });
+});
+
 describe("its attributes and listeners", () => {
   beforeEach(phone);
   it("lands an app's class, style, attributes and listeners on its box, after its own", async () => {

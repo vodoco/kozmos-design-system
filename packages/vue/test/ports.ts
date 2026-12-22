@@ -3000,6 +3000,7 @@ export const PORTS: Port[] = [
     stories: "components/AdaptiveMapShell/AdaptiveMapShell.stories.tsx",
     elsewhere: {
       ExitBuilding: "parity/adaptive-map-shell.parity.spec.ts",
+      PanelAtStart: "parity/adaptive-map-shell.parity.spec.ts",
       PanelAtEnd: "parity/adaptive-map-shell.parity.spec.ts",
       NarrowHost: "parity/adaptive-map-shell.parity.spec.ts",
       LandscapeHost: "parity/adaptive-map-shell.parity.spec.ts",

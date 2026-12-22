@@ -11,6 +11,7 @@ export interface AdaptiveMapLayoutInput {
   height: number;
   hasPanel: boolean;
   direction?: "ltr" | "rtl";
+  /** The side a side panel stands at: the start when unset (decision 297). */
   panelPlacement?: "start" | "end";
   panelPresentation?: MapPanelPresentation;
   panelFraction?: number;
@@ -79,7 +80,7 @@ export function resolveAdaptiveMapLayout(
     );
   const mapBounds = regions[0] ?? { ...bounds, width: 0, height: 0 };
   const onRight =
-    (input.panelPlacement !== "start") === (input.direction !== "rtl");
+    (input.panelPlacement === "end") === (input.direction !== "rtl");
   const other = regions
     .slice(1)
     .find(

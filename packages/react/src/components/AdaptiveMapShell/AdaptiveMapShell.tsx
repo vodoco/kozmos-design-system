@@ -126,6 +126,12 @@ export interface AdaptiveMapShellProps extends React.HTMLAttributes<HTMLDivEleme
    * language the interface is in.
    */
   panelHandleLabel?: string;
+  /**
+   * The side a side panel stands at: the start, where Pointr's web SDK opens
+   * its search, results and place details — the left in English, the right in
+   * a right-to-left page — or the end. A bottom sheet spans the map either
+   * way.
+   */
   panelPlacement?: "start" | "end";
   panelPresentation?: MapPanelPresentation;
   /**
@@ -236,7 +242,7 @@ const AdaptiveMapShell = React.forwardRef<
       panel,
       panelHeader,
       panelLabel = "Map details",
-      panelPlacement = "end",
+      panelPlacement = "start",
       panelPresentation = "auto",
       panelDetents,
       panelDetent,

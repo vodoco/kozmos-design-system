@@ -192,7 +192,6 @@ export function MapBrowseFlow({
               />
             )
           }
-          panelPlacement="start"
           panelLabel={poi ? "Place details" : "Browse places"}
           defaultPanelDetent="medium"
           panel={

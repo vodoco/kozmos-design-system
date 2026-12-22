@@ -124,6 +124,7 @@
       "title": "SDK/Map controls/AdaptiveMapShell",
       "component": "AdaptiveMapShell",
       "exports": [
+        "PanelAtStart",
         "PanelAtEnd",
         "NarrowHost",
         "LandscapeHost",

@@ -6771,19 +6771,31 @@ const INTERACTIONS = {
   },
 
   /**
-   * AdaptiveMapShell's ExitBuilding: Tab reaches the search and then the
-   * exit; Enter on it leaves the building, so the exit, the step-free button
-   * and the floors go, and focus is on the search, never lost with the
-   * button; a press on Enter Main Mall brings them back.
+   * AdaptiveMapShell's ExitBuilding: the exit stands above the map's
+   * information at the top end, across the map from the panel, and Tab
+   * reaches it first; Enter on it leaves the building, so the exit, the
+   * step-free button and the floors go, and focus is on the search in the
+   * panel, never lost with the button; a press on Enter Main Mall brings
+   * them back.
    */
   async "exit-building"(page) {
     const button = (name) =>
       page.locator(".kozmos-story-surface").getByRole("button", { name });
     const search = controls(page, "input").first();
+    const [exit, information] = await Promise.all(
+      ["Exit Main Mall", "Map information"].map((name) =>
+        button(name).boundingBox(),
+      ),
+    );
+    assert.ok(
+      exit.y + exit.height <= information.y &&
+        Math.abs(exit.x + exit.width - information.x - information.width) < 1,
+      `the exit stands above the information, their ends level: ${JSON.stringify({ exit, information })}`,
+    );
     await focusStart(page);
     for (const [what, control] of [
-      ["the search", search],
       ["the exit", button("Exit Main Mall")],
+      ["the map's information", button("Map information")],
     ]) {
       await page.keyboard.press("Tab");
       await settle(page);
@@ -6793,6 +6805,7 @@ const INTERACTIONS = {
         `Tab reaches ${what} (focus is on ${await focused(page)})`,
       );
     }
+    await page.keyboard.press("Shift+Tab");
     await page.keyboard.press("Enter");
     await settle(page);
     assert.equal(
@@ -6810,7 +6823,7 @@ const INTERACTIONS = {
     await settle(page);
     assert.equal(await button("Exit Main Mall").count(), 1, "and it is back");
     assert.equal(await button("Step-free").count(), 1, "step-free too");
-    return "Tab to the search and the exit, Enter on it hands focus to the search, a press on Enter Main Mall brings the building's controls back";
+    return "Tab to the exit above the information, Enter on it hands focus to the search in the panel, a press on Enter Main Mall brings the building's controls back";
   },
 
   /**

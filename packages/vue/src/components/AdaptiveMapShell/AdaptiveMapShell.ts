@@ -163,9 +163,15 @@ export const KozmosAdaptiveMapShell = defineComponent({
     panelLabel: { type: String, default: "Map details" },
     /** The sheet handle's accessible name: it is a slider. Supply translated words. */
     panelHandleLabel: { type: String, default: "Panel height" },
+    /**
+     * The side a side panel stands at: the start, where Pointr's web SDK opens
+     * its search, results and place details — the left in English, the right in
+     * a right-to-left page — or the end. A bottom sheet spans the map either
+     * way.
+     */
     panelPlacement: {
       type: String as PropType<"start" | "end">,
-      default: "end",
+      default: "start",
     },
     panelPresentation: {
       type: String as PropType<MapPanelPresentation>,

@@ -57,7 +57,14 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const PanelAtEnd: Story = {};
+/**
+ * A side panel where it opens unless told otherwise: the start, the left here
+ * and the right in a right-to-left page (decision 297).
+ */
+export const PanelAtStart: Story = {};
+
+/** The other side, asked for with `panelPlacement="end"`. */
+export const PanelAtEnd: Story = { args: { panelPlacement: "end" } };
 
 export const NarrowHost: Story = {
   args: {
@@ -534,12 +541,35 @@ export const AttributionBesidePanel: Story = {
   args: {
     ...AttributionWithSheet.args,
     style: { width: 1000, height: 600, maxWidth: "100%" },
-    panelPlacement: "start",
   },
 };
 
 const exampleCredits = (
   <MapAttribution credits={[{ id: "owner", label: "© Example indoor data" }]} />
+);
+
+const exitMainMall = (
+  <MapControlButton
+    icon={<LogOut01 className="h-5 w-5" />}
+    label="Exit Main Mall"
+    presentation="labelled"
+    onClick={() => undefined}
+  />
+);
+const mapInformation = (
+  <MapControlButton
+    icon={<Info className="h-5 w-5" />}
+    label="Map information"
+    onClick={() => undefined}
+  />
+);
+const searchPlaces = (
+  <SearchBar
+    aria-label="Search places"
+    placeholder="Search"
+    value=""
+    onChange={() => undefined}
+  />
 );
 
 /**
@@ -554,29 +584,9 @@ export const StatusAndTopCorners: Story = {
     className: undefined,
     style: { width: 390, height: 760, maxWidth: "100%" },
     controls: undefined,
-    topBar: (
-      <SearchBar
-        aria-label="Search places"
-        placeholder="Search"
-        value=""
-        onChange={() => undefined}
-      />
-    ),
-    controlsTopStart: (
-      <MapControlButton
-        icon={<LogOut01 className="h-5 w-5" />}
-        label="Exit Main Mall"
-        presentation="labelled"
-        onClick={() => undefined}
-      />
-    ),
-    controlsTopEnd: (
-      <MapControlButton
-        icon={<Info className="h-5 w-5" />}
-        label="Map information"
-        onClick={() => undefined}
-      />
-    ),
+    topBar: searchPlaces,
+    controlsTopStart: exitMainMall,
+    controlsTopEnd: mapInformation,
     status: (
       <MapStatusPill tone="progress">Calculating step-free route</MapStatusPill>
     ),
@@ -645,55 +655,74 @@ export const RouteNoticeTooLong: Story = {
   },
 };
 
-/** The same slots beside a side panel: the top corners keep clear of it. */
+/**
+ * The same slots on a wide map, as Pointr's web SDK lays one out (decision
+ * 297): the side panel opens at the start with the search inside it, so Exit
+ * building goes to the top end, above the map's information.
+ */
 export const StatusAndTopCornersBesidePanel: Story = {
   args: {
     ...StatusAndTopCorners.args,
     style: { width: 1000, height: 600, maxWidth: "100%" },
+    topBar: undefined,
+    panelHeader: <div className="px-4">{searchPlaces}</div>,
+    controlsTopStart: undefined,
+    controlsTopEnd: (
+      <div className="flex flex-col items-end gap-4">
+        {exitMainMall}
+        {mapInformation}
+      </div>
+    ),
     status: <MapStatusPill tone="success">Route updated</MapStatusPill>,
   },
 };
 
 /**
  * Exit building, as a recipe rather than a part (SDK-UI-006): a labelled
- * MapControlButton in the top-start corner, shown while the map is in a
- * building and named after it. Pressing it asks the map to leave the building
+ * MapControlButton in the top-end corner, above the map's information, shown
+ * while the map is in a building and named after it: the top start is where a
+ * side panel opens. Pressing it asks the map to leave the building
  * (with `@kozmos-ds/pointr-map`, the handle's `exitBuilding()`); once the map
  * reports no building, the button and the floors go, and focus moves to the
  * search rather than being lost with the button. This story stands in for the
  * map with illustrative state.
  */
 export const ExitBuilding: Story = {
-  args: { ...StatusAndTopCorners.args, status: undefined },
+  args: { ...StatusAndTopCornersBesidePanel.args, status: undefined },
   render: function ExitBuildingStory(args) {
     const [building, setBuilding] = useState<string | undefined>("Main Mall");
     const search = useRef<HTMLInputElement>(null);
     return (
       <AdaptiveMapShell
         {...args}
-        topBar={
-          <SearchBar
-            ref={search}
-            aria-label="Search places"
-            placeholder={building ? `Search ${building}` : "Search"}
-            value=""
-            onChange={() => undefined}
-          />
-        }
-        controlsTopStart={
-          building ? (
-            <MapControlButton
-              icon={<LogOut01 className="h-5 w-5" />}
-              label={`Exit ${building}`}
-              presentation="labelled"
-              onClick={() => {
-                // map.current?.exitBuilding(), and the map then reports no
-                // building through onBuildingChange.
-                setBuilding(undefined);
-                search.current?.focus();
-              }}
+        panelHeader={
+          <div className="px-4">
+            <SearchBar
+              ref={search}
+              aria-label="Search places"
+              placeholder={building ? `Search ${building}` : "Search"}
+              value=""
+              onChange={() => undefined}
             />
-          ) : null
+          </div>
+        }
+        controlsTopEnd={
+          <div className="flex flex-col items-end gap-4">
+            {building && (
+              <MapControlButton
+                icon={<LogOut01 className="h-5 w-5" />}
+                label={`Exit ${building}`}
+                presentation="labelled"
+                onClick={() => {
+                  // map.current?.exitBuilding(), and the map then reports no
+                  // building through onBuildingChange.
+                  setBuilding(undefined);
+                  search.current?.focus();
+                }}
+              />
+            )}
+            {mapInformation}
+          </div>
         }
         controlsBottomEnd={building ? args.controlsBottomEnd : null}
         controlsBottomStart={

@@ -127,6 +127,43 @@ describe("AdaptiveMapShell", () => {
     expect(aside).not.toHaveClass("kozmos-surface-solid");
   });
 
+  // Decision 297: the side panel opens at the start, as Pointr's web SDK
+  // does — the left in English, the right in a right-to-left page.
+  describe("a side panel's place", () => {
+    const place = (
+      direction: "ltr" | "rtl",
+      props: Partial<React.ComponentProps<typeof AdaptiveMapShell>> = {},
+    ) => {
+      vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(
+        1000,
+      );
+      render(
+        <AdaptiveMapShell
+          map={<div />}
+          panel={<p>Places</p>}
+          panelLabel="Places"
+          style={{ direction }}
+          {...props}
+        />,
+      );
+      const { left, width } = screen.getByRole("complementary", {
+        name: "Places",
+      }).style;
+      return [left, width];
+    };
+    it("is the start when none is asked for: the left", () => {
+      expect(place("ltr")).toEqual(["16px", "416px"]);
+    });
+    it("is the start in a right-to-left page too: the right", () => {
+      expect(place("rtl")).toEqual(["568px", "416px"]);
+    });
+    it("is the end when asked for: the right, and the left in a right-to-left page", () => {
+      expect(place("ltr", { panelPlacement: "end" })[0]).toBe("568px");
+      cleanup();
+      expect(place("rtl", { panelPlacement: "end" })[0]).toBe("16px");
+    });
+  });
+
   it("fits a bottom panel to its content when asked", () => {
     // jsdom lays nothing out: the shell is told it is 400 tall and that the
     // panel holds 120 pixels, through the same properties it reads live.

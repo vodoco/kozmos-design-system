@@ -17,7 +17,14 @@ the content's peek anchor, marked with `panelPeekAnchorProps`), medium (54 %) an
 (94 %) by default, resting at medium — dragged anywhere on it and snapping to the nearest;
 its content scrolls only at the largest detent. `panelFraction` and `panelSizing="content"`
 are single-detent shorthands. Read the resolved
-panel bounds from `onLayoutChange`. `panelPlacement` is logical and follows inherited RTL direction.
+panel bounds from `onLayoutChange`.
+
+A side panel opens at the start (decision 297): the left in English, the right in a right-to-left
+page, as Pointr's web SDK opens its one panel, which holds the search and its categories, then the
+results, then a place's details, each in place of the last. Put the search inside the panel, in
+`panelHeader` or as its content's first row, not over the map beside it. `panelPlacement="end"` puts
+the panel at the other side. The placement is logical and follows inherited RTL direction. SwiftUI's
+and Compose's side panels still open at the end; ask them for the start.
 
 `panelHeader` sits under the sheet's grip and above the panel's content, and does not
 scroll with it, so a search field or a chosen category stays put while the results under
@@ -107,8 +114,8 @@ above a sheet cannot hold them they stay mounted but leave the region, as the bo
 
 Nothing the shell places overlaps anything else it places but the logo and credits, which any
 control and the status may cover: the top bar, the top corners, the `controls` column, the status,
-the bottom corners and the panel, at either width and at either density. A floor list opened in a bottom corner stays below the top corners, and clear
-of a status level with the corners. When there is too little room, a slot that no longer fits gives
+the bottom corners and the panel, at either width and at either density. A floor list opened in a
+bottom corner stays below the top corners, and clear of a status level with the corners. When there is too little room, a slot that no longer fits gives
 way: the status and the bottom corners before the top corners. The top bar and the credits never
 give way.
 
@@ -116,7 +123,8 @@ What they publish:
 
 - `onLayoutChange().occlusions` reports the top corners' row as one `controls` rectangle, as it
   reports the bottom corners, and the status's slot, where the pill is centred, as `status`. The
-  `status` and the `attribution` rectangles overlap while a status shows.
+  `attribution` rectangle spans the map's width and overlaps the `status` and any `controls` that
+  reach it.
 - The top corners pad the camera's top edge only with `controlsPadCamera`, as the `controls`
   column pads its side.
 - The status never pads the camera. A status comes and goes, and the camera would move each time
@@ -132,7 +140,12 @@ What they publish:
 ### Exit building
 
 Exit building is a recipe, not a part (SDK-UI-006). Put a labelled `MapControlButton` in
-`controlsTopStart`, named after the building and shown only while the map is in one. Pressing it
+`controlsTopEnd`, above the map's information, named after the building and shown only while the map
+is in one: the top start is where a side panel opens, with the search in it (decision 297). The
+corner takes one node, so stack the two in a column, their ends level. Do not use `MapInfo` for the
+information here: it places its own button in that corner, over whatever the shell holds there, so
+open a `MapInfoPanel` of your own from this one. On a phone a sheet holds the panel, and
+`controlsTopStart` has room for the exit as well. Pressing it
 asks the map to leave the building. Once the map reports no building, remove the button and the
 floors, and move focus somewhere that stays, such as the search, so it is not lost with the
 button. With `@kozmos-ds/pointr-map` the map is asked through the handle's `exitBuilding()`, and
@@ -141,15 +154,22 @@ the answer comes through `onBuildingChange`. That package's README has the code.
 ```tsx
 <AdaptiveMapShell
   map={map}
-  controlsTopStart={
-    building ? (
+  controlsTopEnd={
+    <div className="flex flex-col items-end gap-4">
+      {building && (
+        <MapControlButton
+          icon={<LogOut01 />}
+          label={`Exit ${building.label}`}
+          presentation="labelled"
+          onClick={onExitBuilding}
+        />
+      )}
       <MapControlButton
-        icon={<LogOut01 />}
-        label={`Exit ${building.label}`}
-        presentation="labelled"
-        onClick={onExitBuilding}
+        icon={<InfoCircle />}
+        label="Map information"
+        onClick={onInformation}
       />
-    ) : null
+    </div>
   }
 />
 ```
@@ -426,7 +446,9 @@ Resolved padding is **map-local**, exposed through `onCollisionInsetsChange` and
 do not subtract a keyboard again if it already resized the host. See
 `docs/adaptive-map-layout.md` for the full coordinate and fallback contract.
 
+<Canvas of={Stories.PanelAtStart} />
 <Canvas of={Stories.PanelAtEnd} />
+
 ## Registered attribution
 
 Pass MapAttribution through the optional attribution slot, not through the renderer's map
