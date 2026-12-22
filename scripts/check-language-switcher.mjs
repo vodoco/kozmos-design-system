@@ -277,6 +277,59 @@ try {
       );
     }
     console.log("PASS LanguageSwitcher with short/long fitted panel", dir);
+    // A product shows it on a wide map only: a phone follows the device's
+    // language. A window narrowed into the phone's layout with the list open
+    // takes the control away under it: the list goes with it, the page is let
+    // go, and focus is on the map, not lost to the page.
+    const wideOnly = (width) =>
+      page.evaluate(
+        ({ dir, width }) =>
+          window.renderLanguage({
+            dir,
+            width,
+            height: 600,
+            panelHeight: 200,
+            wideOnly: true,
+          }),
+        { dir, width },
+      );
+    await wideOnly(820);
+    await trigger.waitFor();
+    await settleLayout(page);
+    for (const by of ["Space", "a press"]) {
+      if (by === "Space") {
+        await trigger.focus();
+        await page.keyboard.press("Space");
+      } else await trigger.click();
+      await menu.waitFor();
+      await page.waitForFunction(
+        () => document.activeElement?.getAttribute("role") === "option",
+      );
+      await wideOnly(390);
+      await menu.waitFor({ state: "detached" });
+      await settleLayout(page);
+      assert.equal(await trigger.count(), 0, "a phone draws no switcher");
+      assert.deepEqual(
+        await page.evaluate(() => {
+          const map = document.querySelector("[data-map-surface]");
+          return {
+            focusOnMap:
+              document.activeElement !== document.body &&
+              document.activeElement.contains(map),
+            hidden: Boolean(map.closest("[aria-hidden=true], [inert]")),
+            presses: getComputedStyle(document.body).pointerEvents,
+            scroll: getComputedStyle(document.body).overflow,
+          };
+        }),
+        { focusOnMap: true, hidden: false, presses: "auto", scroll: "visible" },
+        `opened by ${by}, narrowed to a phone`,
+      );
+      await wideOnly(820);
+      await trigger.waitFor();
+      await settleLayout(page);
+      assert.equal(await menu.count(), 0, "widened again, it is closed");
+    }
+    console.log("PASS LanguageSwitcher narrowed into a phone's layout", dir);
   }
 } finally {
   await browser.close();

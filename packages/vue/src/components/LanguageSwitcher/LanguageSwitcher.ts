@@ -4,6 +4,7 @@ import {
   h,
   inject,
   normalizeClass,
+  onUnmounted,
   ref,
   useId,
   watch,
@@ -102,6 +103,13 @@ export const KozmosLanguageSwitcher = defineComponent({
         if (!canChange) open.value = false;
       },
     );
+    // The host took the control away with its list open, as a map that shows
+    // it on a wide layout only does when a window narrows: there is no trigger
+    // to go back to, and the map takes focus rather than the page.
+    onUnmounted(() => {
+      if (open.value && document.activeElement === document.body)
+        region.value?.focusFallback();
+    });
     return () => {
       const { selected, display, blocked, unavailable, canChange } =
         state.value;
