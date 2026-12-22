@@ -26,7 +26,10 @@
  *   same in both themes.
  * - Each root carries the density asked for, or the one above it when it is
  *   nested (a provider inherits its density, and a DensityScope sets its
- *   own); each portal carries a provider's.
+ *   own); each portal carries one provider's, each provider's once
+ *   (lib/portal-densities.mjs): a bridged root inside a native touch scope
+ *   is touch, and so is its portal, as React's ThemeProvider spreads one
+ *   set of marks onto both.
  * - Every drawn control whose size reads a density token (Button's height,
  *   a field's, an icon control's side) reads the value the token build gives
  *   its nearest density mark, and is drawn at that size in both densities:
@@ -54,6 +57,7 @@ import {
   openStory,
   storiesFor,
 } from "./vue/stories.mjs";
+import { expectedDensities } from "./lib/portal-densities.mjs";
 import { describeRawColour, RAW_COLOURS } from "./vue/raw-colours.mjs";
 
 const SUITE = "themes";
@@ -248,16 +252,15 @@ try {
                   fixedPortals.set(root.theme, left - 1);
                 }
               }
-            for (const root of roots) {
+            const densities = expectedDensities(roots, density);
+            for (const [index, root] of roots.entries()) {
               const what = `${at}: ${root.portal ? "a portal" : "a root"} (${root.describe})`;
               const wanted = root.wanted ?? theme;
               if (root.theme !== wanted)
                 failures.push(
                   `${what} is data-theme="${root.theme}", not ${wanted}`,
                 );
-              const expected = root.portal
-                ? density
-                : (root.inherited ?? density);
+              const expected = densities[index];
               if (root.density !== expected)
                 failures.push(
                   `${what} is data-kozmos-density="${root.density}", not the ${expected} it inherits`,
