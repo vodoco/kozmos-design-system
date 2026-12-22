@@ -143,8 +143,8 @@ release workflow cannot determine whether a hand-maintained plan still calls shi
 
 1. Record the exact source SHA, package versions/channel, main-push CI, publication run,
    registry integrity/readback and created tags/releases in the release process's history.
-2. Update the baseline and implementation status in `docs/product-design-gap-register.md`
-   and `docs/sdk-module-primitives.md`. Preserve historical IDs, original requirements and
+2. Update the baseline and implementation status in the gap register and the SDK plan, which are
+   internal and kept in the main checkout's `.notes/internal/`, never committed here. Preserve historical IDs, original requirements and
    dated evidence. Do not turn library publication into host/Figma/device closure.
 3. Reconcile architecture guides and changed component MDX, including defaults, removed
    limitations and migrations. Fix a placeholder summary in the source MDX/JSDoc; regenerate

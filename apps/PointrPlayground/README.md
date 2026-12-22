@@ -91,8 +91,8 @@ structured-language or staff-match integration. Do not parse translated directio
 sentences to invent language/secondary ranges, or infer staff availability from
 device language. Obtain authoritative SDK/query metadata before adapting those paths.
 
-Use the [P02/P03 acceptance checklist](../../docs/sdk-module-primitives.md#p02p03-acceptance-checklist)
-for physical VoiceOver/TalkBack and product-board scenarios. The historical evidence
+The physical VoiceOver/TalkBack and product-board scenarios follow the maintainers' internal P02/P03
+acceptance checklist. The historical evidence
 below is not a fresh physical-device or P03 end-to-end acceptance result.
 
 ## Verified scope (30 September 2026)

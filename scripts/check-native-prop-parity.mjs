@@ -54,7 +54,7 @@
  *            that proves it, which must exist. The check finds each one.
  *   decided  a decision or a register row says the native differs on
  *            purpose: `decision` (its number) or `row` (GAP-NNN), which the
- *            check finds in docs/product-design-gap-register.md.
+ *            check finds in the gap register.
  *   gap      real and not built: `row`, an open row of the register.
  *
  * Every entry says `why`. `uncertain` keeps what is still to be ruled about
@@ -74,10 +74,16 @@
  * neither compared nor listed in `notCompared`, or a stale `names` or
  * `notCompared` entry.
  *
+ * The gap register is the maintainers' own and is not in this repository
+ * (scripts/lib/internal-docs.mjs). Where there is none, a fresh clone or CI,
+ * (d) is not checked and the check says so; `--require-register` fails
+ * instead.
+ *
  *   node scripts/check-native-prop-parity.mjs           the check
  *   node scripts/check-native-prop-parity.mjs --raw     every difference, entries ignored
  *   node scripts/check-native-prop-parity.mjs --json    the comparison and its verdicts as JSON
  *   node scripts/check-native-prop-parity.mjs --data <file>   another data file, to try entries out
+ *   node scripts/check-native-prop-parity.mjs --require-register   fail when the register is not here
  *
  * React must be built first (`pnpm --filter "@kozmos-ds/react..." build`):
  * CI's web job runs it after Build Web.
@@ -94,9 +100,10 @@ import {
   maskSource,
   swiftIndex,
 } from "./lib/native-prop-parity.mjs";
+import { findRegister } from "./lib/internal-docs.mjs";
 
 const DATA = "scripts/native-prop-parity.json";
-const REGISTER = "docs/product-design-gap-register.md";
+const REGISTER = "the gap register";
 const SOURCES = {
   ios: { root: "packages/ios/Sources", ext: ".swift", language: "swift" },
   android: {
@@ -947,7 +954,11 @@ export function evaluate({ react, natives, data, register }) {
           `notCompared.${platform}.${part}: say why it is not compared.`,
         );
       const row = typeof listed === "object" ? listed?.row : undefined;
-      if (row !== undefined && !isOpen(register.rows.get(row)))
+      if (
+        register !== null &&
+        row !== undefined &&
+        !isOpen(register.rows.get(row))
+      )
         failures.push(
           `notCompared.${platform}.${part}: cites ${row}, which is not an open row of ${REGISTER}. Fix: cite the open row that records the missing part.`,
         );
@@ -969,10 +980,11 @@ export function evaluate({ react, natives, data, register }) {
 
   // (d) every citation is in the register, and its words name the part or
   // the prop; a gap's row is open; a decision is cited where it is defined.
+  // Without a register (null), no citation is checked: `main` says so.
   const named = (words, entry) =>
     (entry.part !== "*" && mentions(words, entry.part)) ||
     mentions(words, entry.prop);
-  for (const entry of entries) {
+  for (const entry of register === null ? [] : entries) {
     const at = where(entry.part, entry.prop, entry.platform);
     if (entry.row !== undefined && /^GAP-\d{3}$/.test(entry.row)) {
       const row = register.rows.get(entry.row);
@@ -1139,9 +1151,18 @@ function main() {
     );
     return;
   }
-  const register = readRegister(
-    fs.readFileSync(path.join(root, REGISTER), "utf8"),
-  );
+  const registerFile = findRegister(root);
+  if (registerFile === null && args.has("--require-register")) {
+    console.error(
+      "Native prop parity: the gap register is not on this machine (scripts/lib/internal-docs.mjs), so no cited row or decision can be checked.",
+    );
+    process.exitCode = 1;
+    return;
+  }
+  const register =
+    registerFile === null
+      ? null
+      : readRegister(fs.readFileSync(registerFile, "utf8"));
   const result = evaluate({ react, natives, data, register });
   if (args.has("--json")) {
     console.log(
@@ -1164,6 +1185,11 @@ function main() {
     return;
   }
   for (const line of summary(result)) console.log(line);
+  console.log(
+    register === null
+      ? "  the gap register is not here, so the rows and decisions the entries cite were NOT checked"
+      : `  the rows and decisions the entries cite were checked in ${registerFile}`,
+  );
   if (result.failures.length) {
     console.error(
       `\nNative prop parity: ${result.failures.length} failure${result.failures.length === 1 ? "" : "s"}:`,

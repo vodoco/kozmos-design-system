@@ -36,7 +36,6 @@ Figma library they come from. This file is what a coding agent needs before chan
 | `tests/visual`                                           | the visual review's suite and its committed baselines                                            |
 | `docs/`                                                  | the written documentation                                                                        |
 | `docs/claude-design/`                                    | what the Claude Design artifact carries, generated (below)                                       |
-| `docs/proposals/`                                        | designs that were never built, kept as history: none of it exists                                |
 | `.ai-skills/`                                            | the knowledge base for AI assistants, kept true by `skills:check`                                |
 | `.changeset/`, `release/`                                | changes waiting for a release, and the plan a release publishes                                  |
 
@@ -110,6 +109,11 @@ testing what uses it, and restart Storybook after a rebuild.
 
 - **No session notes in the repository.** Handoffs, dated reports and agent logs go in the
   git-ignored `.notes/` folder, not in `docs/` or anywhere tracked.
+- **No internal documents in the repository: it is public.** The product gap register (what a
+  `GAP-NNN` and a decision number refer to), the SDK plan, the original scope, the user-stories
+  brief and the proposals are in the main checkout's git-ignored `.notes/internal/`, one copy for
+  every worktree, with a git history of its own: read and commit them there. A changeset or a pull
+  request may name a row or a decision by its number, but does not copy its text here.
 - **Generated files are regenerated, never edited:** `docs/status.md`, the data blocks of
   `docs/component-variant-gap-analysis.md`, `.ai-skills/component-inventory.md`,
   everything in `docs/claude-design/` (`pnpm skills:build`, after building React),

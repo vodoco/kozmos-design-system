@@ -66,20 +66,12 @@ correctness, visual fidelity or cross-platform behaviour.
 | [ai-integration-guide.md](./ai-integration-guide.md)  | What an assistant should read, and a context file for your project | Setting up AI agents in consuming projects              |
 | [docs/claude-design](../docs/claude-design/README.md) | Consuming Kozmos, and one API card per component, generated        | Designing with Kozmos in Claude Design, mounting a part |
 
-### Proposals: not built
+### Plans: not here
 
-| Document                                      | Purpose                                                                                                                                                                          |
-| --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [docs/proposals](../docs/proposals/README.md) | Designs kept as planning history: an MCP server, an AI setup command, other platforms, customer themes, and the templates, tests and budgets these guides once presented as fact |
-
-Nothing there exists: no package, command or API it names is built. It lives outside this
-directory so that nothing here describes something that is not.
-
-### The original specification
-
-| Document                                     | Purpose                                                                                        |
-| -------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| [project-scope.md](../docs/project-scope.md) | The original specification, written before the code. Where the two disagree, the code is right |
+Designs that were never built (an MCP server, an AI setup command, other platforms, customer
+themes, and the templates, tests and budgets these guides once presented as fact) and the original
+specification are in the maintainers' planning notes, outside this repository, so nothing here
+describes something that does not exist.
 
 ---
 
@@ -142,9 +134,7 @@ kozmos-design-system-dev/
 │   ├── docs/                # Storybook
 │   └── site/                # The website
 ├── docs/
-│   ├── claude-design/       # Consuming Kozmos, and an API card per component, generated
-│   ├── proposals/           # Designs that are not built
-│   └── project-scope.md     # The original specification
+│   └── claude-design/       # Consuming Kozmos, and an API card per component, generated
 └── .ai-skills/              # This directory
 ```
 
@@ -152,8 +142,8 @@ kozmos-design-system-dev/
 
 ## How to Use These Documents
 
-Where a document here or `docs/project-scope.md` disagrees with the generated facts above, or with
-the code, the facts and the code are right.
+Where a document here disagrees with the generated facts above, or with the code, the facts and the
+code are right.
 
 ### For Code Generation
 
@@ -180,8 +170,6 @@ When debugging or fixing issues, reference:
 2. **incident-playbook.md** - For severity assessment and response process
 3. **security-guide.md** - For security considerations
 4. **ci-cd-configuration.md** - For what CI runs and how a release is made
-   (docs/project-scope.md's Appendix G describes workflows and secrets this repository does not
-   have)
 
 ### For Version Upgrades
 
@@ -223,7 +211,7 @@ When setting up AI agents in projects that use Kozmos:
 
 Any assistant that reads a project instructions file (`CLAUDE.md`, `AGENTS.md`,
 `.github/copilot-instructions.md`) or can be handed files can use them. There is no Kozmos MCP
-server or setup command: see docs/proposals.
+server or setup command.
 
 ---
 

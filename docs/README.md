@@ -37,15 +37,8 @@ Storybook, every `@kozmos-ds/vue` story, is published inside it, at
 - [`navigation-integration.md`](navigation-integration.md) — navigation configuration, lifecycle
   ownership, migration, editable source map and reproducible web/native checks.
 
-- [`product-design-gap-register.md`](product-design-gap-register.md) — all 132 supplied product
-  gaps reconciled against release and current-main evidence, plus SDK-screen requirements; separates library
-  implementation, host integration, platform validation and external artifact adoption.
-- [`sdk-module-primitives.md`](sdk-module-primitives.md) — current SDK coverage and the proposed
-  implementation plan for floor controls, map layout, language, branding/attribution, info and exit.
 - [`product-sdk-react-handoff.md`](product-sdk-react-handoff.md) — when you use a Product / SDK
   component: what it owns, what the app owns, and the `@kozmos-ds/product-contracts` models.
-- [`user-stories-to-design-prompt.md`](user-stories-to-design-prompt.md) — when an AI-written
-  user-stories document arrives: the brief to paste.
 - [`japanese-break-hints-2026-09-28.md`](japanese-break-hints-2026-09-28.md) — when you follow up
   the request for break hints in the taxonomy's Japanese category names; the strings are in
   [`japanese-break-hints-2026-09-28.json`](japanese-break-hints-2026-09-28.json).
@@ -64,14 +57,6 @@ Storybook, every `@kozmos-ds/vue` story, is published inside it, at
   hand.
 - [`generated-color-scales.md`](generated-color-scales.md) — the scope for colour ramps derived
   from a base. Not started.
-- [`project-scope.md`](project-scope.md) — the original specification, written before the code.
-  Where the two disagree, the code is right.
-
-## Proposals: not built
-
-- [`proposals/`](proposals/README.md) — designs written before, or instead of, the thing they
-  describe: an MCP server, customer themes, the platforms never built, and the plans the AI
-  knowledge base once presented as fact. Read one to learn what was intended; nothing in it exists.
 
 ## Data the scripts read
 
@@ -85,4 +70,6 @@ Written by a script: regenerate rather than edit.
 | `figma-icons-2026-09-22-0810Z.json`, `figma-icons-2026-09-22-0947Z.json`, `figma-icons-2026-10-05-2002Z.json` | `scripts/figma-rest/icons-baseline.mjs` | the icon-source comparison in [`scripts/figma-rest`](../scripts/figma-rest/README.md); the newest is what `pnpm figma:iconconnect` maps |
 
 Session notes, handoffs and dated reports are not kept here: they stay in the git-ignored `.notes/`
-folder of the checkout that wrote them.
+folder of the checkout that wrote them. Neither are the maintainers' internal documents, the product
+gap register and the plans among them: this repository is public, so they stay in the main checkout's
+`.notes/internal/`. A `GAP-NNN` or a decision number in the code or the docs is a row or a ruling there.

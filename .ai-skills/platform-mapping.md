@@ -19,7 +19,7 @@
 Vue is being built: `packages/vue` is Kozmos for Vue 3 on Reka UI, with unported parts
 mounted from React through its `react-bridge` entry, published only as prereleases on npm's `next` tag (`<styles version>-next.<n>`, never `latest`), from its first `next` release. There is no React Native package. The mapping planned before the code, across
 more platforms, is kept as a proposal in
-[docs/proposals/platform-mapping-plan.md](../docs/proposals/platform-mapping-plan.md).
+the maintainers' planning notes, outside this repository.
 
 ## 2. Which component exists where
 

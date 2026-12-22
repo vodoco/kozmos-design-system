@@ -1129,7 +1129,7 @@ Published on 2026-11-17 from `8afae665b7a8ae08c33b6bb89d7fbda63bf764f6`, the ver
 [#563](https://github.com/vodoco/kozmos-design-system/pull/563) (merged at 10:03). React 0.16.0 and
 `@kozmos-ds/styles` 0.16.0 move together, with tokens 0.9.0 and icons 0.10.0; product-contracts 0.10.0 is unchanged
 and not planned. It is the minor decision 174 held until every item the
-[gap register](product-design-gap-register.md#baseline-and-scope) promised for it was in: the register's baseline
+internal gap register promised for it was in: the register's baseline
 lists them, and each row says "Released in 0.16.0" with its pull request. Fifty changesets went into it.
 
 The `npm-release` gate was approved under Olcay's authority for 0.16.0 only (dispatch and approve). It was not
@@ -1184,7 +1184,7 @@ Published on 2026-11-22 from `ecdcdb3a39f8970ac37e8763ca98c8b5d902da11`, the ver
 [#603](https://github.com/vodoco/kozmos-design-system/pull/603) (merged at 23:42 on 21 Nov). React 0.17.0 and
 `@kozmos-ds/styles` 0.17.0 move together, with tokens 0.10.0, icons 0.11.0 and product-contracts 0.11.0. It is the
 minor of the owner's 17 Nov rulings (decisions 188–211) and of decisions 215–228; the
-[gap register](product-design-gap-register.md#baseline-and-scope) lists what it released, and each row says
+internal gap register lists what it released, and each row says
 "Released in 0.17.0" with its pull request. Thirty-nine changesets went into it. `@kozmos-ds/vue` moved to
 `0.17.0-next.0` in the same merge, as the `next` channel requires, and was not in this plan (below).
 

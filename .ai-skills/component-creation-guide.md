@@ -2,7 +2,7 @@
 
 > **Purpose:** the steps that add a component to Kozmos on its three platforms, React, SwiftUI and
 > Jetpack Compose. The walk-through written before the code is kept as a proposal in
-> [docs/proposals/component-creation-plan.md](../docs/proposals/component-creation-plan.md).
+> the maintainers' planning notes, outside this repository.
 
 ---
 
@@ -76,7 +76,7 @@ Tabs for a compound part built on Radix, Input for a form field. Then:
 4. **Add its test**, `<Name>.test.tsx` (§9).
 
 The walk-through written before the code, which built a Tooltip unlike the real one, is kept in
-[docs/proposals/component-creation-plan.md](../docs/proposals/component-creation-plan.md).
+the maintainers' planning notes, outside this repository.
 
 ---
 
@@ -110,13 +110,13 @@ Add `packages/android/src/main/java/com/kozmos/components/<Name>/<Name>.kt`, in 
 
 ## 6. React Native Component Creation
 
-There is no React Native package: Kozmos is built for React, SwiftUI and Jetpack Compose. What this section held, from the original scope, is kept as a proposal in [docs/proposals/other-platforms.md](../docs/proposals/other-platforms.md).
+There is no React Native package: Kozmos is built for React, SwiftUI and Jetpack Compose. What this section held, from the original scope, is kept as a proposal in the maintainers' planning notes, outside this repository.
 
 ---
 
 ## 7. Vue Component Creation
 
-Vue is being built (Vue 3 Phase 0): `@kozmos-ds/vue` is published only as prereleases on npm's `next` tag (`<styles version>-next.<n>`, never `latest`), from its first `next` release. A part with a Vue port draws from the same recipes as React's (`packages/react/src/recipes`), and a component made for React reaches Vue through `@kozmos-ds/vue/react-bridge` with nothing more to write until it is ported, and there are no Lit Web Components. A port is registered in `packages/vue/test/ports.ts`: its API contract (`test/contract`) holds its props, events (camelCase, so the handler is React's `onX`), `v-model` (`update:<prop>` with what React's `on…Change` passes, and no other event, for each controlled prop: decision 160) and typed slots to React's; the parity check draws each of React's args stories in both, and the part with an app's attributes added, and compares the HTML; and each event names the spec that makes it fire. What this section held, from the original scope, is kept as a proposal in [docs/proposals/other-platforms.md](../docs/proposals/other-platforms.md).
+Vue is being built (Vue 3 Phase 0): `@kozmos-ds/vue` is published only as prereleases on npm's `next` tag (`<styles version>-next.<n>`, never `latest`), from its first `next` release. A part with a Vue port draws from the same recipes as React's (`packages/react/src/recipes`), and a component made for React reaches Vue through `@kozmos-ds/vue/react-bridge` with nothing more to write until it is ported, and there are no Lit Web Components. A port is registered in `packages/vue/test/ports.ts`: its API contract (`test/contract`) holds its props, events (camelCase, so the handler is React's `onX`), `v-model` (`update:<prop>` with what React's `on…Change` passes, and no other event, for each controlled prop: decision 160) and typed slots to React's; the parity check draws each of React's args stories in both, and the part with an app's attributes added, and compares the HTML; and each event names the spec that makes it fire. What this section held, from the original scope, is kept as a proposal in the maintainers' planning notes, outside this repository.
 
 ---
 

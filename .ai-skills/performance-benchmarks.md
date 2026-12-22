@@ -3,7 +3,7 @@
 > **Purpose:** what Kozmos measures about its performance, the bundle budgets CI enforces and
 > Lighthouse CI, and what nothing measures yet. The budgets, targets and history planned before
 > the code are kept as a proposal in
-> [docs/proposals/performance-plan.md](../docs/proposals/performance-plan.md).
+> the maintainers' planning notes, outside this repository.
 
 ---
 
@@ -42,7 +42,7 @@
 
 There are no tiers: every public export is held to the same budget, 9 KB gzipped alone (§2). The
 tiers planned before the code are kept in
-[docs/proposals/performance-plan.md](../docs/proposals/performance-plan.md).
+the maintainers' planning notes, outside this repository.
 
 ---
 
@@ -119,7 +119,7 @@ stylesheet, each against its budget.
 Nothing measures runtime performance: no test times a render, an interaction, an animation or a
 theme switch. What is measured is the bundle (§2), and Lighthouse's performance score of four
 stories, as a warning (§9). The runtime targets planned before the code are kept in
-[docs/proposals/performance-plan.md](../docs/proposals/performance-plan.md).
+the maintainers' planning notes, outside this repository.
 
 ---
 
@@ -270,7 +270,7 @@ draw each composable, not time it.
 
 ### React Native
 
-There is no React Native package: Kozmos is built for React, SwiftUI and Jetpack Compose. What this section held, from the original scope, is kept as a proposal in [docs/proposals/other-platforms.md](../docs/proposals/other-platforms.md).
+There is no React Native package: Kozmos is built for React, SwiftUI and Jetpack Compose. What this section held, from the original scope, is kept as a proposal in the maintainers' planning notes, outside this repository.
 
 ### Web (Core Web Vitals)
 
@@ -302,7 +302,7 @@ below a performance score of 0.5. No Core Web Vital has a target.
 ### Automated Testing
 
 There are no performance tests (§3). The render-timing tests planned before the code are kept in
-[docs/proposals/performance-plan.md](../docs/proposals/performance-plan.md).
+the maintainers' planning notes, outside this repository.
 
 ---
 

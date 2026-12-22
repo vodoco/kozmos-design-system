@@ -3,7 +3,7 @@
 > **Purpose:** how Kozmos themes on its three platforms, React, SwiftUI and Jetpack Compose: its
 > light and dark themes, switching between them, and the token overrides the web takes. The
 > customer themes planned before the code are kept as a proposal in
-> [docs/proposals/theming-plan.md](../docs/proposals/theming-plan.md).
+> the maintainers' planning notes, outside this repository.
 
 ---
 
@@ -39,7 +39,7 @@ Kozmos has one palette, Pointr's, in a light and a dark theme, on all three plat
 White-labeling goes as far as the web's `tokens` override today: the native packages draw
 Kozmos's palette only, so on iOS and Android the theme fill is Pointr's `#135BEC` whatever a
 client's base colour is. The customer themes, theme files, build step and onboarding written before
-the code are kept in [docs/proposals/theming-plan.md](../docs/proposals/theming-plan.md).
+the code are kept in the maintainers' planning notes, outside this repository.
 
 ### Key Principles
 
@@ -327,7 +327,7 @@ The mode lives in a `remember`, so it is not persisted.
 
 There is no React Native package: Kozmos is built for React, SwiftUI and Jetpack Compose. What
 this section held, from the original scope, is kept as a proposal in
-[docs/proposals/other-platforms.md](../docs/proposals/other-platforms.md).
+the maintainers' planning notes, outside this repository.
 
 ---
 
@@ -432,7 +432,7 @@ reads a one-theme palette, and only the theme provider sets a window's colour sc
 There is no onboarding tooling: no theme file, no command that builds a customer theme, and no
 theme request process. A customer's brand on the web is a set of `tokens` overrides (§4); on iOS
 and Android it is not possible yet. The quick start and request template written before the code
-are kept in [docs/proposals/theming-plan.md](../docs/proposals/theming-plan.md).
+are kept in the maintainers' planning notes, outside this repository.
 
 ---
 

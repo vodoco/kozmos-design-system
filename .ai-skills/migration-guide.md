@@ -3,7 +3,7 @@
 > **Purpose:** upgrading an app from one Kozmos release to the next, and moving an app's own
 > components to Kozmos. The guide written before the code, for major versions that were never
 > released, is kept as a proposal in
-> [docs/proposals/migration-plan.md](../docs/proposals/migration-plan.md).
+> the maintainers' planning notes, outside this repository.
 
 ---
 

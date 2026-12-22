@@ -58,9 +58,8 @@
  * `~/.npmrc` for publishing from a laptop, and `pnpm` commands no
  * package.json has ever declared.
  *
- * Proposals — things designed but not built, such as an MCP server — live in
- * docs/proposals/, outside this knowledge base, each marked "Proposal: not
- * built". Nothing here is excused for describing something unbuilt.
+ * Proposals — things designed but not built, such as an MCP server — are the
+ * maintainers' own, outside this repository. Nothing here is excused for describing something unbuilt.
  */
 import fs from "node:fs";
 import path from "node:path";

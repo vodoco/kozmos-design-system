@@ -2,7 +2,7 @@
 
 > **Purpose:** how Kozmos is tested on its three platforms, React, SwiftUI and Jetpack Compose,
 > with excerpts from the real tests. The suites planned before the code are kept as a proposal in
-> [docs/proposals/testing-plan.md](../docs/proposals/testing-plan.md).
+> the maintainers' planning notes, outside this repository.
 
 ---
 
@@ -184,7 +184,7 @@ and success tones, and `disabled` and `readOnly` reaching the native input.
 
 Kozmos has no Modal: `Dialog` is the dialog, and its tests are
 `packages/react/src/components/Dialog/Dialog.test.tsx`. The Modal tests written before the code are
-kept in [docs/proposals/testing-plan.md](../docs/proposals/testing-plan.md).
+kept in the maintainers' planning notes, outside this repository.
 
 ---
 
@@ -238,7 +238,7 @@ The simulator's interaction tests send hardware keys, and two traps made them fa
   specs wait with `eventually` (#557).
 
 The tests written before the code are kept in
-[docs/proposals/testing-plan.md](../docs/proposals/testing-plan.md).
+the maintainers' planning notes, outside this repository.
 
 ---
 
@@ -283,7 +283,7 @@ class KozmosButtonPaparazziTest {
 A snapshot allows no difference, or `CROSS_PLATFORM_MAX_PERCENT_DIFFERENCE` from
 `PaparazziTolerance.kt` where a golden was recorded on a Mac (below). CI's Android job runs `./gradlew
 verifyPaparazziDebug` in `packages/android`; read the test names back from the JUnit XML. The tests
-written before the code are kept in [docs/proposals/testing-plan.md](../docs/proposals/testing-plan.md).
+written before the code are kept in the maintainers' planning notes, outside this repository.
 
 ### Recording a golden
 
@@ -340,13 +340,13 @@ Paparazzi's delta images as the `paparazzi-failures` artifact.
 
 ## 5. React Native Testing
 
-There is no React Native package: Kozmos is built for React, SwiftUI and Jetpack Compose. What this section held, from the original scope, is kept as a proposal in [docs/proposals/other-platforms.md](../docs/proposals/other-platforms.md).
+There is no React Native package: Kozmos is built for React, SwiftUI and Jetpack Compose. What this section held, from the original scope, is kept as a proposal in the maintainers' planning notes, outside this repository.
 
 ---
 
 ## 6. Vue Testing
 
-Vue is being built: `@kozmos-ds/vue` (Vue 3 Phase 0; unported parts mount their React components through `@kozmos-ds/vue/react-bridge`) is published only as prereleases on npm's `next` tag (`<styles version>-next.<n>`, never `latest`), from its first `next` release, and there are no Lit Web Components to test. Each Vue port is held to its React part by `packages/vue/test` (Vitest, in `pnpm test`): the API contract (`test/contract`: props, types, defaults, `v-model`, events and slots against React's built declarations), the DOM parity check (`test/parity`: each React args story and an app's attributes drawn in both, the server renders compared, ids by what refers to what but an app's own ids as written, and an app's listeners mounted in both, found anywhere in the document and held to the element they land on; a part whose content React portals draws nothing on the server, so its stories name a mounted spec), and `test/coverage.spec.ts`, which fails when a port is not registered in `test/ports.ts`, or leaves a story, a part or an event without a spec that draws it in both. Build React and Vue first: the contract reads both `dist` folders. What this section held, from the original scope, is kept as a proposal in [docs/proposals/other-platforms.md](../docs/proposals/other-platforms.md).
+Vue is being built: `@kozmos-ds/vue` (Vue 3 Phase 0; unported parts mount their React components through `@kozmos-ds/vue/react-bridge`) is published only as prereleases on npm's `next` tag (`<styles version>-next.<n>`, never `latest`), from its first `next` release, and there are no Lit Web Components to test. Each Vue port is held to its React part by `packages/vue/test` (Vitest, in `pnpm test`): the API contract (`test/contract`: props, types, defaults, `v-model`, events and slots against React's built declarations), the DOM parity check (`test/parity`: each React args story and an app's attributes drawn in both, the server renders compared, ids by what refers to what but an app's own ids as written, and an app's listeners mounted in both, found anywhere in the document and held to the element they land on; a part whose content React portals draws nothing on the server, so its stories name a mounted spec), and `test/coverage.spec.ts`, which fails when a port is not registered in `test/ports.ts`, or leaves a story, a part or an event without a spec that draws it in both. Build React and Vue first: the contract reads both `dist` folders. What this section held, from the original scope, is kept as a proposal in the maintainers' planning notes, outside this repository.
 
 ### The Vue browser suites
 
@@ -453,7 +453,7 @@ pnpm tsx scripts/performance/bundle-analyzer.ts
 
 There are no render-timing tests. Storybook's performance addon
 (`storybook-addon-performance`) shows a story's render timings while you work. The timing tests
-written before the code are kept in [docs/proposals/testing-plan.md](../docs/proposals/testing-plan.md).
+written before the code are kept in the maintainers' planning notes, outside this repository.
 
 ---
 

@@ -3,7 +3,7 @@
 > **Purpose:** the patterns a new Kozmos component follows, on each of its three platforms, React,
 > SwiftUI and Jetpack Compose, and where the real component to copy each one from lives. The
 > templates written before the code, which did not match it, are kept as a proposal in
-> [docs/proposals/code-patterns-plan.md](../docs/proposals/code-patterns-plan.md).
+> the maintainers' planning notes, outside this repository.
 
 ---
 
