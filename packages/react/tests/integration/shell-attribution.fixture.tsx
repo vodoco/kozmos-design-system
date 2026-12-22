@@ -17,8 +17,12 @@ interface Config {
   long?: boolean;
   detent?: PanelDetent;
   tallBrand?: boolean;
-  /** "small": both corners one 44-tall, 120-wide control, as a phone's language and floor buttons. */
-  corners?: boolean | "small";
+  /**
+   * "small": both corners one 44-tall, 120-wide control, as a phone's language and floor buttons.
+   * "wide": both 170 wide, no room for the logo between them on any phone. "start" and "end": that
+   * corner alone.
+   */
+  corners?: boolean | "small" | "wide" | "start" | "end";
   panelPlacement?: "start" | "end";
   /** A top bar this tall, as an opened direction card is. */
   barHeight?: number;
@@ -78,11 +82,15 @@ window.renderAttributionShell = ({
         }
         controls={info ? <Button>Info</Button> : undefined}
         controlsBottomStart={
-          corners ? (
+          corners && corners !== "end" ? (
             <Button
               data-testid="start"
               style={
-                corners === "small" ? { height: 44, width: 120 } : undefined
+                corners === "small"
+                  ? { height: 44, width: 120 }
+                  : corners === "wide"
+                    ? { width: 170 }
+                    : undefined
               }
             >
               Language
@@ -90,13 +98,15 @@ window.renderAttributionShell = ({
           ) : undefined
         }
         controlsBottomEnd={
-          corners ? (
+          corners && corners !== "start" ? (
             <Button
               data-testid="end"
               style={
                 corners === "small"
                   ? { height: 44, width: 120 }
-                  : { height: 140 }
+                  : corners === "wide"
+                    ? { height: 140, width: 170 }
+                    : { height: 140 }
               }
             >
               Floor and zoom

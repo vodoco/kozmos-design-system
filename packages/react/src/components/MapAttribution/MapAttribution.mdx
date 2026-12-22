@@ -120,17 +120,17 @@ Use AdaptiveMapShell's attribution slot for automatic placement with its registe
 and panel. The shell measures the credits and corner controls. Corners keep matching
 16-unit bottom/side insets (plus safe areas), or a 16-unit gap above a sheet. Attribution
 stays centered across the full map, independent of side panels. Equal reservations for
-the larger corner keep unequal controls from shifting it. If the centered slot is narrower
-than 128 units, only attribution moves above the controls, preserving the default logo's
-size. Tall side panels leave the footer band clear. Credits contribute camera padding independently of
+the larger corner keep unequal controls from shifting it. It never moves (decision 296): a status
+is drawn over it, and if the centered slot is narrower than 128 units the corner controls stand
+above its row, preserving the default logo's size. Tall side panels leave the footer band clear. Credits contribute camera padding independently of
 bottomControlsPadCamera. When the slot has less room than the whole attribution, as under an
 opened direction card above a sheet, the brand gives way first and the credits keep their full
 height: they are never clipped into a scroll region (decision 58). On a phone the logo never gives
 way to the credits (decision 246): with the brand shown the whole attribution gives way, and
-credits drawn alone, with the brand hidden, are what keep their full height. The room counts the lift
-above the corners when they leave no middle slot. If the credits alone still reach the top bar
-above the corners, the corners give way next, hidden and out of reach as when they don't fit,
-and the credits return to the bottom row. A brand that has given way stays laid out, unseen and
+credits drawn alone, with the brand hidden, are what keep their full height. The room counts the
+corners above the credits when they leave no middle slot. If the corners still reach the top bar
+above the credits alone, they give way next, hidden and out of reach as when they don't fit.
+A brand that has given way stays laid out, unseen and
 out of reach, so the shell brings it back as soon as it fits again, after the text or the
 width grows and shrinks back. The panel's sizing reserves the full
 height, but at most half of the band below the top bar, so oversized custom branding never

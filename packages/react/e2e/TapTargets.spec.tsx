@@ -963,6 +963,42 @@ test.describe("the map sheet's grip", () => {
     expect(over).toEqual({ inReach: true, hit: true });
   });
 
+  test("lets a status over the credits and the grip take its own press (decision 296)", async ({
+    mount,
+    page,
+  }) => {
+    await mount(<MapSheetFixture credits status />);
+    const status = page.getByText("Route updated");
+    await expect(status).toBeVisible();
+    const over = await page
+      .locator(".kozmos-map-status-pill")
+      .evaluate((pill) => {
+        const box = pill.getBoundingClientRect();
+        const link = document
+          .querySelector("[data-kozmos-attribution] a")!
+          .getBoundingClientRect();
+        const sheet = document
+          .querySelector(".kozmos-map-sheet")!
+          .getBoundingClientRect();
+        const hit = (y: number) =>
+          pill.contains(document.elementFromPoint(393 / 2, y));
+        const foot = box.bottom - 2;
+        return {
+          // Its foot is where the grip's target is, and the link is under it.
+          inReach: sheet.top - foot < 24,
+          foot: hit(foot),
+          linkCovered: link.top >= box.top && link.bottom <= box.bottom + 1,
+          link: hit(link.top + link.height / 2),
+        };
+      });
+    expect(over).toEqual({
+      inReach: true,
+      foot: true,
+      linkCovered: true,
+      link: true,
+    });
+  });
+
   test("is 44 under the compact mark too, as the SDK's parts keep touch's geometry (decision 89)", async ({
     mount,
     page,

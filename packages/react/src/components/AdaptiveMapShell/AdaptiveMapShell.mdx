@@ -85,13 +85,16 @@ automatically: register opposite corners with the shell.
 
 `status` is the map's status, between the bottom corners and level with them (GAP-123): a
 `MapStatusPill` saying "Route updated" or "Calculating step-free route". It is centred on the
-whole map, as the credits are, and the credits give way to it: they sit directly above it, 16
-above, and the brand still gives way first when there is no room for it (decision 58), or, on a
-phone, the whole attribution while its brand shows (decision 246). It stays
+whole map, as the credits are, and drawn over them: the Pointr logo and the credits never move
+(decision 296). They stand at the bottom of the map, or just above the sheet and move with it,
+whatever a status does. A press on the status is the status's, a credit's link under it included.
+A keyboard still reaches that link, and while its focus is in the credits the status moves off
+them, up above them or, with no room there, off the map, still announced. It stays
 between the corners, as wide as the gap they leave, and is never drawn over them: when they leave
-no middle slot (under 128), it is not drawn and still announces, and the credits rise above the
-corners (GAP-338, decision 233).
-A pill kept rendered with no words takes no room and leaves the credits where they were, so its
+no middle slot (under 128), it is not drawn and still announces (GAP-338, decision 233), and the
+corners stand above the credits' row. This is the web's shell: SwiftUI's and Compose's still raise
+the credits above a status, and above corners with no room between them.
+A pill kept rendered with no words takes no room, so its
 first words are still announced. With no room left above the sheet the status is not drawn, and
 it stays in the accessibility tree, so what it says is still announced. The slot adds no
 landmark: the pill is its own live region.
@@ -103,9 +106,9 @@ column starts 16 below them. Both share one landmark, `topControlsLabel` (defaul
 **Map top corner controls**); pass a translated name, distinct from the other two. When the space
 above a sheet cannot hold them they stay mounted but leave the region, as the bottom corners do.
 
-Nothing the shell places overlaps anything else it places: the top bar, the top corners, the
-`controls` column, the status, the credits, the bottom corners and the panel, at either width and
-at either density. A floor list opened in a bottom corner stays below the top corners, and clear
+Nothing the shell places overlaps anything else it places, but the status the credits: the top
+bar, the top corners, the `controls` column, the status, the credits, the bottom corners and the
+panel, at either width and at either density. A floor list opened in a bottom corner stays below the top corners, and clear
 of a status level with the corners. When there is too little room, a slot that no longer fits gives
 way: the status and the bottom corners before the top corners, and with no middle slot the bottom
 corners before the status. The top bar and the credits never give way.
@@ -113,15 +116,16 @@ corners before the status. The top bar and the credits never give way.
 What they publish:
 
 - `onLayoutChange().occlusions` reports the top corners' row as one `controls` rectangle, as it
-  reports the bottom corners, and the status's slot, where the pill is centred, as `status`.
+  reports the bottom corners, and the status's slot, where the pill is centred, as `status`. The
+  `status` and the `attribution` rectangles overlap while a status shows.
 - The top corners pad the camera's top edge only with `controlsPadCamera`, as the `controls`
   column pads its side.
 - The status never pads the camera. A status comes and goes, and the camera would move each time
-  (GAP-079). The credits above it pad as they would without it.
+  (GAP-079). The credits under it pad as they do without it.
 - For the same reason a status moves only what it reaches. A tall side panel or `controls` column
-  keeps its height as a status comes and goes, unless the status or the credits above it, centred
-  on the map, reach across it. Then it makes room while the status shows. Whether the bottom
-  corners fit never depends on a status.
+  keeps its height as a status comes and goes, unless the status, centred on the map, reaches
+  across it and is taller than the credits, which it keeps clear of anyway. Then it makes room
+  while the status shows. Whether the bottom corners fit, or the logo, never depends on a status.
 
 <Canvas of={Stories.StatusAndTopCorners} />
 <Canvas of={Stories.StatusAndTopCornersBesidePanel} />
@@ -431,13 +435,14 @@ slot. Registered corner controls keep equal 16-unit side/bottom insets, plus saf
 or the same gap above a bottom sheet. Attribution stays centered across the full map,
 independent of a desktop search/POI panel. The larger measured corner is reserved equally
 on both sides so unequal controls cannot shift the credits. In RTL the logical corners
-mirror. If this centered slot has less than 128 units (room for the default brand), only attribution moves above the
-corners. Tall side panels leave a clear footer band instead of covering the credits.
-With too little room under an opened top bar, MapAttribution's brand gives way first, then the
-corners, and the credits never clip (decision 58): the brand shows only when the whole
-attribution fits, lifted above the corners when it sits there, and credits still too tall to
-sit above the corners send the corners away and return to the bottom row. The brand comes back
-once it fits again.
+mirror. The attribution itself never moves (decision 296): it stands at the bottom of the map, or
+just above the sheet and moves with it. If the centered slot has less than 128 units (room for the
+default brand), the corners stand above the attribution's row, 16 above it, so a control that never
+leaves never covers the credits for good. Tall side panels leave a clear footer band instead of
+covering the credits. With too little room under an opened top bar, MapAttribution's brand gives
+way first, then the corners, and the credits never clip (decision 58): the brand shows only when
+the whole attribution fits, with the corners above it when they stand there. Corners that do not
+fit above even the credits alone are hidden and out of reach. The brand comes back once it fits again.
 
 On a phone, the bottom-sheet layout, MapAttribution draws the Pointr logo alone unless its
 `showCredits` is on (decision 246), and the logo never gives way to the credits: turned on, they

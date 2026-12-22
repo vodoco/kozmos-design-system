@@ -624,6 +624,82 @@ describe("AdaptiveMapShell status and top corners", () => {
     expect(screen.getByText("Route updated")).toHaveAttribute("role", "status");
   });
 
+  const credits = (
+    <div data-w="200" data-h="20">
+      © Example indoor data
+    </div>
+  );
+  const bounds = (layout: AdaptiveMapLayoutSnapshot, kind: string) =>
+    layout.occlusions.find((item) => item.kind === kind)?.bounds;
+
+  it("keeps the credits at the bottom under a status, which is drawn over them (decision 296)", () => {
+    const resting = slots({ attribution: credits, status: undefined })();
+    const layout = slots({ attribution: credits })();
+    // Both 16 above the map's bottom: the two overlap, and both are told.
+    expect(bounds(layout, "attribution")).toEqual({
+      x: 16,
+      y: 564,
+      width: 358,
+      height: 20,
+    });
+    expect(bounds(layout, "status")).toEqual({
+      x: 16,
+      y: 536,
+      width: 358,
+      height: 48,
+    });
+    expect(bounds(layout, "attribution")).toEqual(
+      bounds(resting, "attribution"),
+    );
+    expect(layout.collisionInsets).toEqual(resting.collisionInsets);
+    // Later in the document, at the same height: over them.
+    const [under, over] = document.querySelectorAll(
+      "[data-kozmos-attribution] ~ [data-kozmos-map-status], [data-kozmos-attribution]:has(~ [data-kozmos-map-status])",
+    );
+    expect(under).toHaveAttribute("data-kozmos-attribution");
+    expect(over).toHaveAttribute("data-kozmos-map-status");
+  });
+
+  it("stands both corners above the credits' row where they leave no room beside them (decision 296)", () => {
+    const corners = {
+      attribution: credits,
+      controlsBottomStart: (
+        <button data-w="150" data-h="48">
+          Step-free route
+        </button>
+      ),
+      controlsBottomEnd: (
+        <button data-w="48" data-h="48">
+          Level
+        </button>
+      ),
+    };
+    const layout = slots(corners)();
+    expect(bounds(layout, "attribution")).toEqual({
+      x: 16,
+      y: 564,
+      width: 358,
+      height: 20,
+    });
+    const row = screen
+      .getByRole("button", { name: "Level" })
+      .closest<HTMLElement>("[data-kozmos-bottom-controls]")!;
+    // 16 under the credits, their 20, and 16 more.
+    expect(row.style.bottom).toBe("52px");
+    expect(layout.occlusions).toContainEqual({
+      kind: "controls",
+      bounds: { x: 16, y: 500, width: 358, height: 48 },
+    });
+    cleanup();
+    // No credits, no row to keep clear.
+    slots({ ...corners, attribution: undefined });
+    expect(
+      screen
+        .getByRole("button", { name: "Level" })
+        .closest<HTMLElement>("[data-kozmos-bottom-controls]")!.style.bottom,
+    ).toBe("16px");
+  });
+
   it("lets the top corners pad the camera's top with controlsPadCamera only", () => {
     const layout = slots({ controlsPadCamera: true });
     expect(layout().collisionInsets.top).toBe(64);

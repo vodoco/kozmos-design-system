@@ -17,6 +17,7 @@ import { ColorPicker } from "../src/components/ColorPicker";
 import { Input } from "../src/components/Input";
 import { Link } from "../src/components/Link";
 import { MapAttribution } from "../src/components/MapAttribution";
+import { MapStatusPill } from "../src/components/MapStatusPill";
 import { Notice } from "../src/components/Notice";
 import {
   Popover,
@@ -181,14 +182,16 @@ export function PhonePopoverFixture() {
 /**
  * The map shell's sheet on a phone, a search field right under its grip and,
  * asked for, the credits right above it: what stands closest to the grip's
- * target on either side.
+ * target on either side. A status, asked for, is over the credits.
  */
 export function MapSheetFixture({
   density = "touch",
   credits = false,
+  status = false,
 }: {
   density?: "touch" | "compact";
   credits?: boolean;
+  status?: boolean;
 }) {
   return (
     <ThemeProvider theme="light" density={density}>
@@ -202,6 +205,9 @@ export function MapSheetFixture({
           </div>
         }
         panel={<p>Places</p>}
+        status={
+          status ? <MapStatusPill>Route updated</MapStatusPill> : undefined
+        }
         attribution={
           credits ? (
             <MapAttribution

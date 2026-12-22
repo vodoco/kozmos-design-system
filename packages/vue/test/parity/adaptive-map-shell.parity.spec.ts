@@ -619,6 +619,37 @@ describe("what covers the map", () => {
     expect(vue).toEqual(react);
   });
 
+  it("keeps the credits at the bottom: a status is drawn over them, and corners with no room beside them stand above (decision 296)", async () => {
+    const { status, ...rest } = corners;
+    const { react, vue } = await shellBoth(
+      {
+        slots: {
+          ...rest,
+          attribution: [element("div", box(200, 20), ["© Example"])],
+          controlsBottomStart: [button("Step-free", box(48, 48))],
+          controlsBottomEnd: [button("Level", box(48, 48))],
+        },
+      },
+      [
+        { slots: { status } },
+        {
+          slots: { controlsBottomStart: [button("Step-free", box(150, 48))] },
+        },
+        () => void window.dispatchEvent(new Event("resize")),
+      ],
+      {
+        see: () =>
+          ["attribution", "map-status", "bottom-controls"].map(
+            (name) => $(`[data-kozmos-${name}]`)?.style.bottom,
+          ),
+      },
+    );
+    expect(react.seen[0]).toEqual(["16px", undefined, "16px"]);
+    expect(react.seen[1]).toEqual(["16px", "16px", "16px"]);
+    expect(last(react)).toMatchObject({ seen: ["16px", "16px", "52px"] });
+    expect(vue).toEqual(react);
+  });
+
   it.each([
     [
       "keeps everything out of what the app excludes",
