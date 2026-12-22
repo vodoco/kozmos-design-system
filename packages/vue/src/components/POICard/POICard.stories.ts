@@ -8,6 +8,7 @@ import {
 import {
   KozmosBadge,
   KozmosButton,
+  KozmosIconButton,
   KozmosMapOverlay,
   KozmosPOICard,
   KozmosTag,
@@ -29,20 +30,20 @@ const badges = () => [
   h(KozmosBadge, { variant: "secondary" }, () => "Café"),
 ];
 
-/** React's Default actions: navigate, then share and save by icon. */
+/** React's Default actions: navigate, then share and save as icon buttons. */
 const actions = () => [
   h(KozmosButton, { class: "flex-1", size: "sm" }, () => [
     h(Navigation, { class: "w-4 h-4" }),
     " Navigate",
   ]),
   h(
-    KozmosButton,
-    { variant: "outline", size: "sm", "aria-label": "Share location" },
+    KozmosIconButton,
+    { variant: "outline", "aria-label": "Share location" },
     () => [h(Share2, { class: "w-4 h-4" })],
   ),
   h(
-    KozmosButton,
-    { variant: "outline", size: "sm", "aria-label": "Save location" },
+    KozmosIconButton,
+    { variant: "outline", "aria-label": "Save location" },
     () => [h(Star, { class: "w-4 h-4" })],
   ),
 ];

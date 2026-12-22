@@ -8,6 +8,7 @@ import { h } from "vue";
 import {
   KozmosBadge,
   KozmosButton,
+  KozmosIconButton,
   KozmosMapOverlay,
   KozmosPOICard,
   KozmosTag,
@@ -76,22 +77,22 @@ const badges = (): Child[] => [
   part(KozmosReact.Tag, KozmosTag, { emotion: "success" }, ["Open Now"]),
   part(KozmosReact.Badge, KozmosBadge, { variant: "secondary" }, ["Café"]),
 ];
-/** React's Default actions: navigate, then share and save by icon. */
+/** React's Default actions: navigate, then share and save as icon buttons. */
 const actions = (): Child[] => [
   part(KozmosReact.Button, KozmosButton, { className: "flex-1", size: "sm" }, [
     icon("NavigationPointer01"),
     " Navigate",
   ]),
   part(
-    KozmosReact.Button,
-    KozmosButton,
-    { variant: "outline", size: "sm", "aria-label": "Share location" },
+    KozmosReact.IconButton,
+    KozmosIconButton,
+    { variant: "outline", "aria-label": "Share location" },
     [icon("Share01")],
   ),
   part(
-    KozmosReact.Button,
-    KozmosButton,
-    { variant: "outline", size: "sm", "aria-label": "Save location" },
+    KozmosReact.IconButton,
+    KozmosIconButton,
+    { variant: "outline", "aria-label": "Save location" },
     [icon("Star01")],
   ),
 ];

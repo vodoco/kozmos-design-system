@@ -19,7 +19,14 @@ import {
   Share01 as Share2,
   Star01 as Star,
 } from "@kozmos-ds/icons";
-import { Badge, Button, POICard, Tag, ThemeProvider } from "@kozmos-ds/react";
+import {
+  Badge,
+  Button,
+  IconButton,
+  POICard,
+  Tag,
+  ThemeProvider,
+} from "@kozmos-ds/react";
 
 export function POICardExample() {
   return (
@@ -40,12 +47,12 @@ export function POICardExample() {
             <Button className="flex-1" size="sm">
               <Navigation className="w-4 h-4" /> Navigate
             </Button>
-            <Button variant="outline" size="sm" aria-label="Share location">
+            <IconButton variant="outline" aria-label="Share location">
               <Share2 className="w-4 h-4" />
-            </Button>
-            <Button variant="outline" size="sm" aria-label="Save location">
+            </IconButton>
+            <IconButton variant="outline" aria-label="Save location">
               <Star className="w-4 h-4" />
-            </Button>
+            </IconButton>
           </>
         }
       />
