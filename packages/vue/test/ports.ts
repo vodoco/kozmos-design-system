@@ -2662,6 +2662,119 @@ export const PORTS: Port[] = [
       imageLoad: "parity/image-cropper.parity.spec.ts",
     },
   },
+  {
+    vue: "KozmosPOICard",
+    react: "POICard",
+    stories: "components/POICard/POICard.stories.tsx",
+    elsewhere: {
+      InsideMapOverlay: "parity/poi-card.parity.spec.ts",
+      Default: "parity/poi-card.parity.spec.ts",
+      WithHeroImage: "parity/poi-card.parity.spec.ts",
+    },
+    drawnIn: "parity/poi-card.parity.spec.ts",
+    // TODO(port): the args to draw it with, to see where attributes land.
+    sample: {},
+    events: {
+      click: "parity/poi-card.parity.spec.ts",
+    },
+  },
+  {
+    vue: "KozmosMapOverlay",
+    react: "MapOverlay",
+    stories: "components/MapOverlay/MapOverlay.stories.tsx",
+    elsewhere: {
+      Default: "parity/map-overlay.parity.spec.ts",
+      BottomCenter: "parity/map-overlay.parity.spec.ts",
+      MapControls: "parity/map-overlay.parity.spec.ts",
+    },
+    drawnIn: "parity/map-overlay.parity.spec.ts",
+    // TODO(port): the args to draw it with, to see where attributes land.
+    sample: {},
+  },
+  {
+    vue: "KozmosMapStatusPill",
+    react: "MapStatusPill",
+    stories: "components/MapStatusPill/MapStatusPill.stories.tsx",
+    elsewhere: {
+      RightToLeft: "parity/map-status-pill.parity.spec.ts",
+      OnTheMap: "parity/map-status-pill.parity.spec.ts",
+      WalkingImprovesAccuracy: "parity/map-status-pill.parity.spec.ts",
+      NoBluetooth: "parity/map-status-pill.parity.spec.ts",
+    },
+  },
+  {
+    vue: "KozmosMapControlButton",
+    react: "MapControlButton",
+    stories: "components/MapControlButton/MapControlButton.stories.tsx",
+    elsewhere: {
+      RevealsOnChange: "parity/map-control-button.parity.spec.ts",
+      RevealsAfterWork: "parity/map-control-button.parity.spec.ts",
+      IconOnly: "parity/map-control-button.parity.spec.ts",
+      LabelledState: "parity/map-control-button.parity.spec.ts",
+      StackedState: "parity/map-control-button.parity.spec.ts",
+      StateAlone: "parity/map-control-button.parity.spec.ts",
+      FilledEmphasis: "parity/map-control-button.parity.spec.ts",
+    },
+    drawnIn: "parity/map-control-button.parity.spec.ts",
+    // TODO(port): the args to draw it with, to see where attributes land.
+    sample: {},
+  },
+  {
+    vue: "KozmosMapControlsGroup",
+    react: "MapControlsGroup",
+    stories: "components/MapControlsGroup/MapControlsGroup.stories.tsx",
+    elsewhere: {
+      LocationStates: "parity/map-controls-group.parity.spec.ts",
+      SDKLocationControl: "parity/map-controls-group.parity.spec.ts",
+      StepFreeDuringWayfinding: "parity/map-controls-group.parity.spec.ts",
+    },
+    events: {
+      "update:stepFree": "parity/map-controls-group.parity.spec.ts",
+      zoomIn: "parity/map-controls-group.parity.spec.ts",
+      zoomOut: "parity/map-controls-group.parity.spec.ts",
+      compassReset: "parity/map-controls-group.parity.spec.ts",
+      myLocation: "parity/map-controls-group.parity.spec.ts",
+    },
+  },
+  {
+    vue: "KozmosFloorSelector",
+    react: "FloorSelector",
+    stories: "components/FloorSelector/FloorSelector.stories.tsx",
+    elsewhere: {
+      CollapsibleCountsOffByDefault: "parity/floor-selector.parity.spec.ts",
+      CollapsibleOpen: "parity/floor-selector.parity.spec.ts",
+      CollapsibleOpenRightToLeft: "parity/floor-selector.parity.spec.ts",
+      VerticalList: "parity/floor-selector.parity.spec.ts",
+      HorizontalList: "parity/floor-selector.parity.spec.ts",
+      CompactStepper: "parity/floor-selector.parity.spec.ts",
+      Collapsible: "parity/floor-selector.parity.spec.ts",
+      CollapsibleTopFloor: "parity/floor-selector.parity.spec.ts",
+      CollapsibleBottomFloor: "parity/floor-selector.parity.spec.ts",
+      CollapsibleSingleFloor: "parity/floor-selector.parity.spec.ts",
+      CollapsibleOnYourLevel: "parity/floor-selector.parity.spec.ts",
+      FromABuilding: "parity/floor-selector.parity.spec.ts",
+    },
+    events: {
+      floorSelect: "parity/floor-selector.parity.spec.ts",
+    },
+  },
+  {
+    vue: "KozmosLanguageSwitcher",
+    react: "LanguageSwitcher",
+    stories: "components/LanguageSwitcher/LanguageSwitcher.stories.tsx",
+    elsewhere: {
+      EmbeddedMap: "parity/language-switcher.parity.spec.ts",
+      Default: "parity/language-switcher.parity.spec.ts",
+      Pending: "parity/language-switcher.parity.spec.ts",
+      Failed: "parity/language-switcher.parity.spec.ts",
+      SingleLanguage: "parity/language-switcher.parity.spec.ts",
+      RightToLeft: "parity/language-switcher.parity.spec.ts",
+    },
+    events: {
+      localeRequest: "parity/language-switcher.parity.spec.ts",
+      retry: "parity/language-switcher.parity.spec.ts",
+    },
+  },
 ];
 
 /**

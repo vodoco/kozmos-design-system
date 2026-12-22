@@ -507,6 +507,13 @@ export { KozmosNavigationAnnouncer } from "./components/NavigationAnnouncer/Navi
 export { KozmosMapAttribution } from "./components/MapAttribution/MapAttribution";
 export { KozmosColorPicker } from "./components/ColorPicker/ColorPicker";
 export { KozmosImageCropper } from "./components/ImageCropper/ImageCropper";
+export { KozmosPOICard } from "./components/POICard/POICard";
+export { KozmosMapOverlay } from "./components/MapOverlay/MapOverlay";
+export { KozmosMapStatusPill } from "./components/MapStatusPill/MapStatusPill";
+export { KozmosMapControlButton } from "./components/MapControlButton/MapControlButton";
+export { KozmosMapControlsGroup } from "./components/MapControlsGroup/MapControlsGroup";
+export { KozmosFloorSelector } from "./components/FloorSelector/FloorSelector";
+export { KozmosLanguageSwitcher } from "./components/LanguageSwitcher/LanguageSwitcher";
 export type { KozmosColorPickerFormat } from "./components/ColorPicker/types";
 export type {
   KozmosImageCropperCrop,

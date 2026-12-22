@@ -3,6 +3,17 @@ import { cn } from "../../utils";
 import { Button, type ButtonProps } from "../Button";
 import { useRevealOnChange } from "../../hooks/useRevealOnChange";
 import { DensityScope } from "../../theme/DensityScope";
+import {
+  MAP_CONTROL_CLASS,
+  MAP_CONTROL_LINE_CLASS,
+  MAP_CONTROL_MARK_CLASS,
+  mapControlAccessibleLabel,
+  mapControlDrawsLabel,
+  mapControlPresentation,
+  mapControlRevealKey,
+  mapControlVariant,
+  mapControlWordsClass,
+} from "../../recipes/map-control-button";
 
 export interface MapControlButtonProps extends Omit<
   ButtonProps,
@@ -106,32 +117,27 @@ const MapControlButton = React.forwardRef<
     },
     ref,
   ) => {
-    const accessibleLabel = [label, stateLabel, stateDescription]
-      .filter(Boolean)
-      .join(", ");
-    // Either half of the state can be what changed: a toggle flips `pressed`,
-    // while a control that cycles through modes only changes its stateLabel.
-    // `pressed` is read as a boolean, so a caller going from unset to `false`
-    // while its state loads does not announce a change nobody made.
+    const accessibleLabel = mapControlAccessibleLabel(
+      label,
+      stateLabel,
+      stateDescription,
+    );
+    // Either half of the state can be what changed (recipes/map-control-button.ts).
     const revealed = useRevealOnChange(
-      `${Boolean(pressed)}\u0000${stateLabel ?? ""}`,
+      mapControlRevealKey(pressed, stateLabel),
       {
         duration: revealDuration,
         delay: revealDelay,
         enabled: revealOnChange,
       },
     );
-    const resolvedPresentation = revealOnChange
-      ? revealed
-        ? "labelled"
-        : "icon-only"
-      : presentation;
-    // A filled control inverts its surface, so it needs the Button's primary
-    // tier. A tinted one keeps the map chrome and lets its mark and words
-    // carry the state, so it stays on the ghost tier in both states.
-    const isFilled = emphasis === "filled" && pressed;
-    const resolvedVariant = variant ?? (isFilled ? "default" : "ghost");
-    const drawsLabel = showLabel || !stateLabel;
+    const resolvedPresentation = mapControlPresentation(
+      revealOnChange,
+      revealed,
+      presentation,
+    );
+    const resolvedVariant = mapControlVariant(variant, emphasis, pressed);
+    const drawsLabel = mapControlDrawsLabel(showLabel, stateLabel);
 
     return (
       // The SDK's touch geometry under any density (decision 89).
@@ -147,16 +153,13 @@ const MapControlButton = React.forwardRef<
           // scoped utility outweighs an owned rule — the ring that drew a map
           // control's edge also drew its focus ring in the edge's grey. A
           // caller's className still wins, as over every owned rule.
-          className={cn("kozmos-map-control", className)}
+          className={cn(MAP_CONTROL_CLASS, className)}
           data-presentation={resolvedPresentation}
           type={type}
           variant={resolvedVariant}
           {...props}
         >
-          <span
-            aria-hidden="true"
-            className="kozmos-reset kozmos-map-control-mark"
-          >
+          <span aria-hidden="true" className={MAP_CONTROL_MARK_CLASS}>
             {icon}
           </span>
           {/*
@@ -166,23 +169,12 @@ const MapControlButton = React.forwardRef<
           reads. Two equal lines when stacked, the SDK's "Focus⏎Off": bold 16
           on a 16 line, in the control's tone.
         */}
-          <span
-            className={cn(
-              "kozmos-reset kozmos-map-control-words",
-              labelPlacement === "stacked"
-                ? "kozmos-map-control-words-stacked"
-                : "kozmos-map-control-words-inline",
-            )}
-          >
+          <span className={mapControlWordsClass(labelPlacement)}>
             {drawsLabel && (
-              <span className="kozmos-reset kozmos-map-control-line">
-                {label}
-              </span>
+              <span className={MAP_CONTROL_LINE_CLASS}>{label}</span>
             )}
             {stateLabel && (
-              <span className="kozmos-reset kozmos-map-control-line">
-                {stateLabel}
-              </span>
+              <span className={MAP_CONTROL_LINE_CLASS}>{stateLabel}</span>
             )}
           </span>
         </Button>
