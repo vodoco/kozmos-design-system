@@ -165,7 +165,8 @@ const EDGE_COLOUR = {
     "packages/react/src/components/RouteSummary/RouteSummary.tsx",
     // FeedbackCard draws its card from its recipe, shared with Vue.
     "packages/react/src/recipes/feedback-card.ts",
-    "packages/react/src/components/SaveLocationCard/SaveLocationCard.tsx",
+    // So does SaveLocationCard.
+    "packages/react/src/recipes/save-location-card.ts",
     "packages/react/src/components/RoutingInputGroup/RoutingInputGroup.tsx",
   ];
   // The classes live apart from the Surface component, so a part that takes

@@ -4,7 +4,16 @@ import { cn } from "../../utils";
 import { CategoryTile } from "../CategoryTile";
 import type { CategoryTint } from "../CategoryTile/CategoryTint";
 import { DensityScope } from "../../theme/DensityScope";
-import { PANEL_STATUS_BOX_CLASS } from "./panel-status-box";
+import {
+  BROWSE_CATEGORIES_ACTIONS_CLASS,
+  BROWSE_CATEGORIES_CLASS,
+  BROWSE_CATEGORIES_GRID_CLASS,
+  BROWSE_CATEGORIES_HEADER_CLASS,
+  BROWSE_CATEGORIES_ITEM_CLASS,
+  BROWSE_CATEGORIES_SEARCH_CLASS,
+  browseCategoriesContentClass,
+} from "../../recipes/browse-categories-panel";
+import { PANEL_STATUS_BOX_CLASS } from "../../recipes/panel-status-box";
 
 export interface BrowseCategoriesPanelProps extends Omit<
   React.HTMLAttributes<HTMLElement>,
@@ -41,48 +50,35 @@ const BrowseCategoriesPanel = React.forwardRef<
     ref,
   ) => {
     const hasHeader = Boolean(search || actions);
-    // The first row is the top of AdaptiveMapShell's panel when the browser
-    // is its content: `kozmos-browse-categories-first-row` tops its 16 up to
-    // what the panel already leaves above it rather than adding 16 to it, and
-    // keeps the grip's clearance (owned-components.css). Its top padding is
-    // that class's alone; a `pt-4` beside it would outrank it. The tiles
-    // under a search row sit under that row, and keep their 16.
-    // Its fill is `kozmos-browse-categories`'s: the background colour on its
-    // own, and nothing in the shell's panel, whose surface, solid or glass,
-    // is the one surface (decision 43). A `bg-background` would outrank it.
     return (
       // The SDK's touch geometry under any density (decision 89).
       <DensityScope density="touch" asChild>
         <section
           ref={ref}
           aria-label={label}
-          className={cn(
-            "kozmos-browse-categories flex min-h-0 min-w-0 w-full flex-col text-foreground",
-            className,
-          )}
+          className={cn(BROWSE_CATEGORIES_CLASS, className)}
           {...props}
         >
           {hasHeader && (
-            <header className="kozmos-browse-categories-first-row flex items-center gap-2 border-b border-border px-4 pb-4">
-              {search && <div className="min-w-0 flex-1">{search}</div>}
-              {actions && <div className="flex shrink-0 gap-2">{actions}</div>}
+            <header className={BROWSE_CATEGORIES_HEADER_CLASS}>
+              {search && (
+                <div className={BROWSE_CATEGORIES_SEARCH_CLASS}>{search}</div>
+              )}
+              {actions && (
+                <div className={BROWSE_CATEGORIES_ACTIONS_CLASS}>{actions}</div>
+              )}
             </header>
           )}
-          <div
-            className={cn(
-              "min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-[max(1rem,env(safe-area-inset-bottom))]",
-              hasHeader ? "pt-4" : "kozmos-browse-categories-first-row",
-            )}
-          >
+          <div className={browseCategoriesContentClass(hasHeader)}>
             {categories.length === 0 ? (
               <div className={PANEL_STATUS_BOX_CLASS}>{emptyState}</div>
             ) : (
-              // Four across, 8 apart, and rows 12 apart: the prototype's grid
-              // (row-gap 12px, column-gap 8px, measured on 2026-09-22). The rows
-              // were 8 apart until then.
-              <ul className="m-0 grid list-none grid-cols-4 gap-x-2 gap-y-3 p-0">
+              <ul className={BROWSE_CATEGORIES_GRID_CLASS}>
                 {categories.map((category) => (
-                  <li className="min-w-0" key={category.id}>
+                  <li
+                    className={BROWSE_CATEGORIES_ITEM_CLASS}
+                    key={category.id}
+                  >
                     <CategoryTile
                       category={category}
                       icon={renderIcon(category)}

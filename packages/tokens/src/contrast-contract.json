@@ -650,7 +650,7 @@
       },
       {
         "name": "a disabled AISearchButton's disc and glyph are the pair, its ring undimmed (decision 197)",
-        "file": "packages/react/src/components/AISearchButton/AISearchButton.tsx",
+        "file": "packages/react/src/recipes/ai-search-button.ts",
         "contains": "group-disabled:bg-[var(--semantics-disabled-fill)]"
       },
       {
@@ -762,7 +762,7 @@
       },
       {
         "name": "a disabled AISearchButton is no longer drawn at half (decision 197)",
-        "file": "packages/react/src/components/AISearchButton/AISearchButton.tsx",
+        "file": "packages/react/src/recipes/ai-search-button.ts",
         "contains": "disabled:opacity-50"
       }
     ]

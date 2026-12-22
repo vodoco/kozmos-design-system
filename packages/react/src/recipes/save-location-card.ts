@@ -1,0 +1,46 @@
+/**
+ * SaveLocationCard's recipe: a place the visitor keeps (their car, a desk)
+ * on a card with its actions, for every framework that draws one. React's
+ * `SaveLocationCard` and Vue's `KozmosSaveLocationCard` draw it, each under
+ * a touch DensityScope (decision 89), on the surface role. Framework-free
+ * (`recipes.framework-free.test.ts`).
+ */
+import { cn } from "../utils";
+import { surfaceClass, type SurfaceVariant } from "./surface";
+
+/** The card on its surface, before a caller's classes. */
+export const saveLocationCardClass = (surface?: SurfaceVariant): string =>
+  `${surfaceClass(surface)} shadow-overlay rounded-panel p-5 flex flex-col gap-4 transition-all duration-300`;
+
+/** The header: the disc, the titles and, when saved, the note's button. */
+export const SAVE_LOCATION_HEADER_CLASS = "flex items-center gap-4";
+/**
+ * The disc. Saved, it is a prominent fill: the theme fill and the theme
+ * foreground, the same in both themes (decision 59).
+ */
+export const saveLocationDiscClass = (isSaved: boolean): string =>
+  cn(
+    "w-12 h-12 rounded-pill flex items-center justify-center shrink-0 shadow-raised ring-1 ring-black/5 dark:ring-white/10",
+    isSaved
+      ? "bg-theme-fill text-theme-fill-foreground"
+      : "bg-white dark:bg-black/50 text-foreground",
+  );
+export const SAVE_LOCATION_DISC_ICON_CLASS = "w-6 h-6";
+export const SAVE_LOCATION_TITLES_CLASS = "min-w-0 flex flex-col flex-1";
+export const SAVE_LOCATION_TITLE_CLASS =
+  "font-semibold text-base text-foreground tracking-tight";
+/** Muted, and on glass the foreground colour (decision 48). */
+export const SAVE_LOCATION_DESCRIPTION_CLASS = "kozmos-muted-text text-sm";
+export const SAVE_LOCATION_EDIT_CLASS = "shrink-0 text-muted-foreground";
+
+/** The actions under the header, wrapping where they do not fit. */
+export const SAVE_LOCATION_ACTIONS_CLASS =
+  "flex flex-wrap items-center gap-3 w-full mt-2";
+export const SAVE_LOCATION_ACTION_CLASS = "flex-1 font-medium";
+export const SAVE_LOCATION_ACTION_ICON_CLASS = "w-4 h-4";
+
+/** The words its controls say, in English: the part takes no other (React's). */
+export const SAVE_LOCATION_EDIT_LABEL = "Edit location note";
+export const SAVE_LOCATION_ROUTE_LABEL = "Guide Me";
+export const saveLocationToggleLabel = (isSaved: boolean): string =>
+  isSaved ? "Remove Location" : "Save Location";
