@@ -49,7 +49,7 @@ export const RightToLeft: Story = {
   args: { dir: "rtl", selectedLocale: "ar", label: "اللغة" },
 };
 export const EmbeddedMap: Story = {
-  render: (args) => ({
+  render: (args, { globals }) => ({
     setup() {
       // This synchronous fixture models an accepted change only. Production
       // hosts await app/SDK application before committing selectedLocale and
@@ -58,7 +58,10 @@ export const EmbeddedMap: Story = {
       return () =>
         h(
           KozmosThemeProvider,
-          { dir: locale.value === "ar" ? "rtl" : "ltr" },
+          {
+            theme: globals.theme === "dark" ? "dark" : "light",
+            dir: locale.value === "ar" ? "rtl" : "ltr",
+          },
           () =>
             h(
               KozmosAdaptiveMapShell,
