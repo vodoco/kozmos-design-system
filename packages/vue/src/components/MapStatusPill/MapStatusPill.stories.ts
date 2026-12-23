@@ -190,7 +190,6 @@ export const OnTheMap: Story = {
           h(KozmosMapOverlay, { position: "top-right" }, () =>
             // React's `fn()` handlers: each draws its control.
             h(KozmosMapControlsGroup, {
-              onMyLocation: () => {},
               onZoomIn: () => {},
               onZoomOut: () => {},
             }),

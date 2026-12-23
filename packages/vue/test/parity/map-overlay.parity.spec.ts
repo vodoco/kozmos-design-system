@@ -119,12 +119,12 @@ describe("KozmosMapOverlay draws what React's MapOverlay draws", () => {
           slotted(
             KozmosReact.MapControlButton,
             KozmosMapControlButton,
-            { label: "Step-free routes", onClick: noop },
+            { label: "Map information", onClick: noop },
             {
               icon: [
                 {
-                  react: ReactIcons.Accessibility,
-                  vue: VueIcons.Accessibility,
+                  react: ReactIcons.InfoCircle,
+                  vue: VueIcons.InfoCircle,
                   props: { className: "h-5 w-5" },
                   vueProps: { class: "h-5 w-5" },
                 },
@@ -136,7 +136,14 @@ describe("KozmosMapOverlay draws what React's MapOverlay draws", () => {
           {
             react: KozmosReact.MapControlsGroup,
             vue: KozmosMapControlsGroup,
-            props: { onZoomIn: noop, onZoomOut: noop, onMyLocation: noop },
+            props: { label: "Zoom", onZoomIn: noop, onZoomOut: noop },
+          },
+        ]),
+        overlay({ position: "bottom-left" }, [
+          {
+            react: KozmosReact.MapControlsGroup,
+            vue: KozmosMapControlsGroup,
+            props: { onMyLocation: noop },
           },
         ]),
         overlay({ position: "bottom-right" }, [
@@ -157,7 +164,7 @@ describe("KozmosMapOverlay draws what React's MapOverlay draws", () => {
       ),
     );
     expect(react).toContain('aria-label="Zoom in"');
-    expect(react).toContain("Step-free routes");
+    expect(react).toContain("Map information");
     expect(vue).toBe(react);
   });
 

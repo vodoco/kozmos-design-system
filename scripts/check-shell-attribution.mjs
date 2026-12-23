@@ -87,6 +87,74 @@ try {
         }
   };
   await holdPlaces(page, [320, 390, 600, 1200]);
+
+  // Decision 236: the start corner holds the location control, and step-free in its place on a
+  // route. As either changes its words show beside its mark: they open towards the map, from the
+  // edge the control keeps, and the logo and the credits stay where they are.
+  let opened = 0;
+  for (const dir of ["ltr", "rtl"])
+    for (const width of [320, 390, 1200])
+      for (const panel of [false, true])
+        for (const tracking of ["location", "step-free"]) {
+          const config = {
+            dir,
+            width,
+            panel,
+            panelPlacement: "start",
+            tracking,
+            corners: "end",
+            info: false,
+            showCredits: true,
+          };
+          const where = JSON.stringify(config);
+          await page.evaluate(
+            (config) => window.renderAttributionShell(config),
+            config,
+          );
+          await settled(page);
+          const control = page.getByRole("button", {
+            name: tracking === "location" ? /^Focus/ : /^Step-free/,
+          });
+          const box = () =>
+            control.evaluate((node) => {
+              const own = node.getBoundingClientRect();
+              const shell = node
+                .closest('[data-testid="shell"]')
+                .getBoundingClientRect();
+              const rtl = getComputedStyle(node).direction === "rtl";
+              return {
+                start: rtl ? shell.right - own.right : own.left - shell.left,
+                end: rtl ? own.left - shell.left : shell.right - own.right,
+                width: own.width,
+                words: node.getAttribute("data-presentation") === "labelled",
+              };
+            });
+          const rest = await box();
+          const before = await assertCreditsRest(page, where);
+          assert.ok(
+            !rest.words && Math.abs(rest.start - 16) < 1,
+            `the control rests at the map's start edge, its mark alone: ${where} ${JSON.stringify(rest)}`,
+          );
+          await control.click();
+          await settled(page);
+          const open = await box();
+          const during = await assertCreditsRest(page, `${where}, words open`);
+          assert.ok(
+            open.words && open.width > rest.width + 24,
+            `the words show: ${where} ${JSON.stringify(open)}`,
+          );
+          assert.ok(
+            Math.abs(open.start - rest.start) < 1 && open.end >= 16,
+            `the words open towards the map: ${where} ${JSON.stringify({ rest, open })}`,
+          );
+          for (const part of ["logo", "line"])
+            assert.deepEqual(
+              during[part],
+              before[part],
+              `the ${part === "logo" ? "logo" : "credits"} stay while the words show: ${where}`,
+            );
+          opened++;
+        }
   const phone = await browser.newPage({
     viewport: { width: 430, height: 800 },
     reducedMotion: "reduce",
@@ -852,7 +920,7 @@ try {
     false,
   );
   console.log(
-    `PASS shell attribution: the logo and credits in one box with and without controls and messages, and every control in one box with and without the logo, in ${placed} layouts by width, controls and detent, ${covered} times with a control over them that takes the press, on a fine and a coarse pointer (decision 296), ${defaults} layouts by showBrand and showCredits (decision 246: a phone, the bottom-sheet layout and not a landscape phone or a tablet, draws the logo alone unless the credits are on, and marks the whole attribution; with no brand the credits unless turned off), 29 more, 144 squeezed (never clipped; beside a panel the logo first, on a phone the logo and its credits whole or absent, credits alone and white-label credits kept), ${swept} with two phone corners under a card of every height (all level at the bottom; nothing into the top bar: the corners leave, credits alone stay, a phone's logo and credits give way whole; settled), the logo back after a text and a width round trip with the credits on and a text round trip with them unset, full-map centering, animated detents, RTL, side panels with/without corners, large/capped sheets, keyboard insets, 200% text, long credits, link hit testing and removal`,
+    `PASS shell attribution: the logo and credits in one box with and without controls and messages, and every control in one box with and without the logo, in ${placed} layouts by width, controls and detent, ${covered} times with a control over them that takes the press, on a fine and a coarse pointer (decision 296), ${opened} with the location or step-free control's words opening from the start corner towards the map (decision 236), ${defaults} layouts by showBrand and showCredits (decision 246: a phone, the bottom-sheet layout and not a landscape phone or a tablet, draws the logo alone unless the credits are on, and marks the whole attribution; with no brand the credits unless turned off), 29 more, 144 squeezed (never clipped; beside a panel the logo first, on a phone the logo and its credits whole or absent, credits alone and white-label credits kept), ${swept} with two phone corners under a card of every height (all level at the bottom; nothing into the top bar: the corners leave, credits alone stay, a phone's logo and credits give way whole; settled), the logo back after a text and a width round trip with the credits on and a text round trip with them unset, full-map centering, animated detents, RTL, side panels with/without corners, large/capped sheets, keyboard insets, 200% text, long credits, link hit testing and removal`,
   );
 } finally {
   await browser.close();

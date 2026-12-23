@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { fn } from "@storybook/test";
-import { Accessibility } from "@kozmos-ds/icons";
+import { InfoCircle as Info } from "@kozmos-ds/icons";
 import { MapOverlay } from "./MapOverlay";
 import { POICard } from "../POICard";
 import { MapControlButton } from "../MapControlButton";
@@ -49,7 +49,9 @@ export const BottomCenter: Story = {
 /**
  * Map chrome in the map's corners. Each control's floating shadow, and the
  * edge a map control draws around itself, show whole on every side: the
- * overlay keeps that shadow's reach clear around what it holds.
+ * overlay keeps that shadow's reach clear around what it holds. The bottom
+ * start holds the location control while the visitor browses, and step-free
+ * alone while they navigate (decision 236).
  */
 export const MapControls: Story = {
   render: () => (
@@ -59,17 +61,16 @@ export const MapControls: Story = {
       </div>
       <MapOverlay position="top-left">
         <MapControlButton
-          icon={<Accessibility className="h-5 w-5" />}
-          label="Step-free routes"
+          icon={<Info className="h-5 w-5" />}
+          label="Map information"
           onClick={fn()}
         />
       </MapOverlay>
       <MapOverlay position="top-right">
-        <MapControlsGroup
-          onZoomIn={fn()}
-          onZoomOut={fn()}
-          onMyLocation={fn()}
-        />
+        <MapControlsGroup label="Zoom" onZoomIn={fn()} onZoomOut={fn()} />
+      </MapOverlay>
+      <MapOverlay position="bottom-left">
+        <MapControlsGroup onMyLocation={fn()} />
       </MapOverlay>
       <MapOverlay position="bottom-right">
         <FloorSelector

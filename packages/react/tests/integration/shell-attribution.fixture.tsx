@@ -1,7 +1,9 @@
+import { useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   AdaptiveMapShell,
   MapAttribution,
+  MapControlsGroup,
   MapStatusPill,
   Button,
   ThemeProvider,
@@ -23,6 +25,12 @@ interface Config {
    * "wide": both 170 wide, over the logo on any phone. "start" and "end": that corner alone.
    */
   corners?: boolean | "small" | "wide" | "start" | "end";
+  /**
+   * What the start corner holds on a product's map (decision 236), in place of the corners' own:
+   * the location control while browsing, step-free alone while navigating. Its words show for a
+   * moment as it changes.
+   */
+  tracking?: "location" | "step-free";
   panelPlacement?: "start" | "end";
   /** A top bar this tall, as an opened direction card is. */
   barHeight?: number;
@@ -38,6 +46,21 @@ interface Config {
   showCredits?: boolean;
   /** MapAttribution's showBrand; on unless false. */
   showBrand?: boolean;
+}
+function Tracking({ mode }: { mode: "location" | "step-free" }) {
+  const [on, setOn] = useState(false);
+  return (
+    <MapControlsGroup
+      onMyLocation={() => setOn((value) => !value)}
+      locationState={on ? "following" : "off"}
+      locationLabel="Focus"
+      locationStateLabel={on ? "On" : "Off"}
+      locationLabelPlacement="stacked"
+      locationRevealOnChange
+      onStepFreeChange={mode === "step-free" ? setOn : undefined}
+      stepFree={on}
+    />
+  );
 }
 const root = createRoot(document.getElementById("root")!);
 declare global {
@@ -58,6 +81,7 @@ window.renderAttributionShell = ({
   detent,
   tallBrand = false,
   corners = true,
+  tracking,
   panelPlacement = "end",
   barHeight,
   brandOnly = false,
@@ -96,7 +120,9 @@ window.renderAttributionShell = ({
           ) : undefined
         }
         controlsBottomStart={
-          corners && corners !== "end" ? (
+          tracking ? (
+            <Tracking key={tracking} mode={tracking} />
+          ) : corners && corners !== "end" ? (
             <Button
               data-testid="start"
               style={
