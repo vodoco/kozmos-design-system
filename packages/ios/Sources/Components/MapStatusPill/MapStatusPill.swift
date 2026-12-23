@@ -92,8 +92,9 @@ struct KozmosMapStatusPillAnnouncement: Equatable {
 }
 
 /// Proposes at most `cap` across to its one child and takes the child's size,
-/// so the pill is as wide as its words up to the cap and never wider: a
-/// `frame(maxWidth:)` would stretch it to the cap wherever more was offered.
+/// so the pill, and a labelled map control, is as wide as its words up to the
+/// cap and never wider: a `frame(maxWidth:)` would stretch it to the cap
+/// wherever more was offered.
 struct KozmosCappedWidthLayout: Layout {
     let cap: CGFloat
 

@@ -32,6 +32,10 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   in a mixed one too; `KozmosTextarea` drew foreground/500. Disabled, a hint is now its field's disabled words' colour,
   foreground/500, or foreground/400 in the two searches; that was the system's grey as well. What VoiceOver is given is
   unchanged.
+- **A labelled `KozmosMapControlButton` is as wide as its words (GAP-550), as React's and Compose's:** its mark, its words
+  and 12 at each side, at least 48 and at most 256, where longer words end in "…". Wherever 256 was offered it took all
+  of it, with empty surface at both sides of its words. A reveal grows and shrinks between the two widths, and icon only
+  it is the 48 square it was.
 - **`KozmosColorPicker`'s field swatch is Figma's (decision 294), as React's.** A 24 square with corners of 6, 10 from
   the field's start edge, filled with the colour to its one ring; it was 32 with corners of 4, 12 in. The value starts
   48 in, where React's does, and was 52. The whole field is still the button, 44 tall, and the panel and its presets are
