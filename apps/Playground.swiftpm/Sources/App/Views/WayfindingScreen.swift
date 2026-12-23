@@ -17,7 +17,6 @@ struct WayfindingScreen: View {
             mapLabel: "\(store.venue.name) indoor map",
             mapStatus: .ready,
             panelLabel: panelLabel,
-            panelPlacement: .end,
             controlsPlacement: .bottom,
             panelDetent: $store.panelDetent,
             panelDetents: [.collapsed, .medium, .large],

@@ -6,6 +6,25 @@ Kozmos is consumed from this repository's `packages/ios` source as the `Kozmos` 
 
 Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is tagged yet.
 
+- **Breaking default: `KozmosAdaptiveMapShell`'s side panel opens at the start (decision 297), as React's.** The left in
+  English, the right in a right-to-left app; it opened at the end. With no side named the `controls` column changes
+  sides too, and on a phone as well: over a bottom sheet it moves from the top start to the top end, as it does beside
+  a side panel, and the camera's padding for the panel and for the column goes with them. To keep both as they were,
+  pass `panelPlacement: .end`. An app that names a side sees no change. The top start is now the panel's, so Exit
+  building goes to `controlsTopEnd`, in a `VStack(alignment: .trailing)` above the map's information, and the search
+  goes inside the panel.
+- **`KozmosAdaptiveMapShell`'s logo and credits never move (decision 296), as React's.** They stand centred at the bottom
+  of the map, with its whole width, or 16 above the sheet and move with it, in one box with and without controls and a
+  status. Every control keeps its own place, as if there were no logo. A status is drawn over the logo and credits
+  instead of raising them, and corners that leave them no room are drawn over them, where the credits stood above the
+  corners. What is on top takes the press: the whole of a status does now, where a press beside its words went through
+  its surface to the map. The logo gives way only to a map too short for it, as before, and no longer flickers between
+  the two under a tall top bar. `onCollisionInsetsChange` pads the camera for the logo where it stands, so by less than
+  before where corners lifted it, and by the same everywhere else.
+- **`KozmosMapAttribution`'s credits on a map are only as wide as they are,** so a press or a drag beside them is the
+  map's. Wider than the map, they scroll sideways as before. `appearance: .surface` is unchanged.
+- **`KozmosPOIDetailPanel` ends 16 under its last row (GAP-546), as React's,** when a place has no body: 48 were left under
+  a level line, a description or the actions in the shell's panel, and 36 under services.
 - **`KozmosColorPicker`'s field swatch is Figma's (decision 294), as React's.** A 24 square with corners of 6, 10 from
   the field's start edge, filled with the colour to its one ring; it was 32 with corners of 4, 12 in. The value starts
   48 in, where React's does, and was 52. The whole field is still the button, 44 tall, and the panel and its presets are
