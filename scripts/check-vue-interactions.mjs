@@ -6782,6 +6782,23 @@ const INTERACTIONS = {
     const button = (name) =>
       page.locator(".kozmos-story-surface").getByRole("button", { name });
     const search = controls(page, "input").first();
+    // Decision 298: a phone's map has the information alone.
+    const phone = async () => {
+      assert.equal(
+        await button("Exit Main Mall").count(),
+        0,
+        "a phone's map shows no exit",
+      );
+      assert.equal(
+        await button("Map information").isVisible(),
+        true,
+        "and keeps its information",
+      );
+    };
+    if (PHONE) {
+      await phone();
+      return "no exit on a phone's map, which keeps its information";
+    }
     const [exit, information] = await Promise.all(
       ["Exit Main Mall", "Map information"].map((name) =>
         button(name).boundingBox(),
@@ -6823,20 +6840,11 @@ const INTERACTIONS = {
     await settle(page);
     assert.equal(await button("Exit Main Mall").count(), 1, "and it is back");
     assert.equal(await button("Step-free").count(), 1, "step-free too");
-    // Decision 298: the same map in a phone's layout has the information alone.
+    // The same map, narrowed into a phone's layout and widened again.
     const wide = page.viewportSize();
     await page.setViewportSize({ width: 390, height: wide.height });
     await settle(page);
-    assert.equal(
-      await button("Exit Main Mall").count(),
-      0,
-      "a phone's map shows no exit",
-    );
-    assert.equal(
-      await button("Map information").isVisible(),
-      true,
-      "and keeps its information",
-    );
+    await phone();
     await page.setViewportSize(wide);
     await settle(page);
     assert.equal(
