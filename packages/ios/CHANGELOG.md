@@ -18,7 +18,7 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   status. Every control keeps its own place, as if there were no logo. A status is drawn over the logo and credits
   instead of raising them, and corners that leave them no room are drawn over them, where the credits stood above the
   corners. What is on top takes the press: the whole of a status does now, where a press beside its words went through
-  its surface to the map. The logo gives way only to a map too short for it, never for a control or a status.
+  its surface to the map. And it keeps its whole shadow, which its row cut. The logo gives way only to a map too short for it, never for a control or a status.
   `onCollisionInsetsChange` pads the camera for the logo where it stands, so by less than
   before where corners lifted it, and by the same everywhere else.
 - **`KozmosMapAttribution`'s credits on a map are only as wide as they are,** so a press or a drag beside them is the

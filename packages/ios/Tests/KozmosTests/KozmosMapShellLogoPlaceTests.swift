@@ -198,6 +198,28 @@ final class KozmosMapShellLogoPlaceTests: XCTestCase {
                        Int(160 * 28 * status.scale * status.scale), "the logo is not under the status")
     }
 
+    /// A status keeps its shadow: what it draws past its own box, 24 here, is
+    /// whole above it, below it and at both sides. With no room for it, none
+    /// of it is drawn.
+    @MainActor func testAStatusKeepsItsShadow() async throws {
+        let size = CGSize(width: 320, height: 600)
+        let shown = try await RenderedPixels.render(blocks(logo: false, shadow: 24), size: size)
+        attach(shown, "296-status-shadow")
+        for (side, box) in [
+            ("above", CGRect(x: 80, y: 528, width: 160, height: 24)), ("below", CGRect(x: 80, y: 584, width: 160, height: 16)),
+            ("at the left", CGRect(x: 62, y: 552, width: 18, height: 32)), ("at the right", CGRect(x: 240, y: 552, width: 24, height: 32)),
+        ] {
+            XCTAssertEqual(shown.count(in: box, where: Self.isBlue), Int(box.width * box.height * shown.scale * shown.scale),
+                           "the shadow is cut \(side)")
+        }
+        let short = CGSize(width: 320, height: 110)
+        let without = try await RenderedPixels.render(blocks(logo: false, shadow: 24), size: short)
+        attach(without, "296-status-no-room")
+        for (what, matches) in [("the status", Self.isMagenta), ("its shadow", Self.isBlue)] {
+            XCTAssertNil(without.boundingBox(in: CGRect(origin: .zero, size: short), where: matches), "\(what) is drawn with no room")
+        }
+    }
+
     // MARK: The camera
 
     /// The camera is padded for the logo where it stands: the same with a
@@ -386,12 +408,13 @@ final class KozmosMapShellLogoPlaceTests: XCTestCase {
     /// A phone's shell with no panel, each slot a block of its own colour, the
     /// logo a cyan one 280 × 60 that any corner of 200 and any status meets.
     private func blocks(
-        logo: Bool, start: CGFloat = 44, status: Bool = true, column: CGFloat = 0, direction: LayoutDirection = .leftToRight
+        logo: Bool, start: CGFloat = 44, status: Bool = true, column: CGFloat = 0, direction: LayoutDirection = .leftToRight,
+        shadow: CGFloat = 0
     ) -> some View {
         KozmosAdaptiveMapShell(
             attribution: logo ? AnyView(Color(red: 0, green: 1, blue: 1).frame(width: 280, height: 60)) : nil,
             controlsBottomStart: { Self.yellow.frame(width: start, height: 44) },
-            status: { if status { Self.magenta.frame(width: 160, height: 32) } },
+            status: { if status { Self.magenta.frame(width: 160, height: 32).background(Self.blue.padding(-shadow)) } },
             controlsTopStart: { Self.green.frame(width: 120, height: 44) },
             map: { Color.red }, mapStatusContent: { EmptyView() },
             controls: { if column > 0 { Self.black.frame(width: 44, height: column) } }, panel: { EmptyView() }

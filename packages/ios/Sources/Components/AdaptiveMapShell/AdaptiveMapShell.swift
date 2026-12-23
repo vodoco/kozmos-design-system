@@ -1159,8 +1159,9 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
             // Not drawn without room or without a middle slot, and still in
             // VoiceOver's tree, as the web's clipped status is: masked out,
             // not made transparent, since SwiftUI drops a view at opacity 0
-            // from the tree.
-            .mask { shown ? Color.black : Color.clear }
+            // from the tree. The mask reaches far past a status that is drawn,
+            // so it never cuts its shadow.
+            .mask { (shown ? Color.black : Color.clear).padding(-size.height) }
             .allowsHitTesting(shown)
             .padding(.horizontal, reserve)
             .padding(.horizontal, gap)
