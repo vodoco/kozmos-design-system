@@ -117,25 +117,39 @@ import { KozmosMapOverlay, KozmosPOICard } from "@kozmos-ds/vue";
 import SwiftUI
 import Kozmos
 
-struct MapScreen: View {
+// The map's information at its top end. A search does not float over the map:
+// it is the first thing in the panel, or in a phone's sheet.
+struct MapInformationOverlay: View {
+    let showInformation: () -> Void
+
     var body: some View {
-        KozmosMapOverlay(position: .topLeft) {
-            SearchBar()
+        KozmosMapOverlay(position: .topEnd) {
+            KozmosMapControlButton(
+                label: String(localized: "Map information"),
+                action: showInformation
+            ) { KozmosIcon("info-circle", size: .lg) }
         }
     }
 }
   `}
   kotlin={`
-package com.kozmos.example
-
 import androidx.compose.runtime.Composable
+import com.kozmos.components.icon.KozmosIcon
+import com.kozmos.components.icon.KozmosIconSize
+import com.kozmos.components.mapcontrolbutton.KozmosMapControlButton
 import com.kozmos.components.mapoverlay.KozmosMapOverlay
 import com.kozmos.components.mapoverlay.KozmosOverlayPosition
 
+// The map's information at its top end. A search does not float over the map:
+// it is the first thing in the panel, or in a phone's sheet.
 @Composable
-fun MapScreen() {
-    KozmosMapOverlay(position = KozmosOverlayPosition.TOP_LEFT) {
-        SearchBar()
+fun MapInformationOverlay(onInformation: () -> Unit) {
+    KozmosMapOverlay(position = KozmosOverlayPosition.TOP_END) {
+        KozmosMapControlButton(
+            label = "Map information",
+            onClick = onInformation,
+            icon = { KozmosIcon("info-circle", size = KozmosIconSize.Lg) }
+        )
     }
 }
   `}

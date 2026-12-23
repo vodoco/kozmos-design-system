@@ -1,4 +1,8 @@
 import figma from "@figma/code-connect";
+import {
+  ManoeuvreCard,
+  type ManoeuvreCardProps,
+} from "../ManoeuvreCard/ManoeuvreCard";
 import { MapControlsGroup } from "../MapControlsGroup/MapControlsGroup";
 import {
   POIDetailPanel,
@@ -16,6 +20,7 @@ const adaptiveMapShellUrl =
 // What the caller supplies, typed from the components' own props so the
 // example type-checks against them; Code Connect renders the names as written.
 declare const mapCanvas: AdaptiveMapShellProps["map"];
+declare const manoeuvreCardProps: ManoeuvreCardProps;
 declare const poiDetailPanelProps: POIDetailPanelProps;
 
 figma.connect(AdaptiveMapShell, adaptiveMapShellUrl, {
@@ -30,11 +35,12 @@ figma.connect(AdaptiveMapShell, adaptiveMapShellUrl, {
     <AdaptiveMapShell
       map={mapCanvas}
       mapLabel="Venue map"
+      panelHeader={<SearchBar />}
       panel={<POIDetailPanel {...poiDetailPanelProps} />}
       panelLabel={panelLabel}
       panelPlacement={panelPlacement}
       controls={<MapControlsGroup />}
-      topBar={<SearchBar />}
+      topBar={<ManoeuvreCard {...manoeuvreCardProps} />}
     />
   ),
 });
