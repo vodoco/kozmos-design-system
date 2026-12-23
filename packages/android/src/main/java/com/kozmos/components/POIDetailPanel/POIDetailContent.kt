@@ -348,6 +348,10 @@ internal fun POIDetailChips(items: List<KozmosPOIServicePresentation>, modifier:
     }
 }
 
+/** Whether [POIDetailSections] draws anything. */
+internal val KozmosPOIDetailsPresentation.hasSections: Boolean
+    get() = groups.any { it.items.isNotEmpty() } || openingHours != null || description != null || tags.isNotEmpty()
+
 /**
  * What [KozmosPOIDetailsPresentation] adds under the POI's services, in
  * iOS's and the web's order: its groups, its opening hours, its description
