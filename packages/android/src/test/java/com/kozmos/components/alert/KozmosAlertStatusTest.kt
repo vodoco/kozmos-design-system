@@ -8,6 +8,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
@@ -216,6 +219,29 @@ class KozmosAlertStatusTest {
             }
         }
         assertEquals("status alerts that are not React's", emptyList<String>(), wrong)
+    }
+
+    /**
+     * GAP-551: a default and an info alert's mark is Material's outlined info,
+     * a ring round an "i", as the web's and SwiftUI's are. It was the filled
+     * disc. Each is drawn beside nothing, and must be the outlined glyph pixel
+     * for pixel, which the filled one is not.
+     */
+    @Test fun aDefaultAndAnInfoAlertsMarkIsOutlined() {
+        fun mark(status: KozmosAlertStatus, icon: @Composable () -> Unit): List<Int> {
+            val drawn = paparazzi.drawn(frames) {
+                CompositionLocalProvider(LocalKozmosUseDarkTokens provides false) {
+                    KozmosMaterialTheme { Box(Modifier.fillMaxSize().background(Color.White)) { KozmosAlert(status = status) { icon() } } }
+                }
+            }
+            return (0 until drawn.height / 4).flatMap { y -> (0 until drawn.width / 2).map { x -> drawn.argb(x, y) } }
+        }
+        for (status in listOf(KozmosAlertStatus.Default, KozmosAlertStatus.Info)) {
+            val own = mark(status) { KozmosAlertIcon() }
+            assertTrue("$status: the two marks draw alike, so this proves nothing",
+                mark(status) { KozmosAlertIcon(customIcon = Icons.Outlined.Info) } != mark(status) { KozmosAlertIcon(customIcon = Icons.Default.Info) })
+            assertTrue("$status: the mark is not the outlined info", own == mark(status) { KozmosAlertIcon(customIcon = Icons.Outlined.Info) })
+        }
     }
 
     /** A status or a colour given to a part still wins over its alert's. */

@@ -3,6 +3,7 @@ package com.kozmos.components.icon
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BluetoothDisabled
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.VectorPath
 import java.io.File
@@ -35,6 +36,17 @@ class IconNamesTest {
     fun bluetoothOffIsMaterialsBluetoothDisabled() {
         assertNotEquals("bluetooth-off falls back to the stand-in", Icons.Filled.Info, resolveIconVector("bluetooth-off"))
         assertEquals(Icons.Filled.BluetoothDisabled, resolveIconVector("bluetooth-off"))
+    }
+
+    /**
+     * GAP-551: the info mark is a ring round an "i", Material's outlined one,
+     * as the web's, SwiftUI's and the toast's are. It was the filled disc.
+     */
+    @Test
+    fun infoCircleIsMaterialsOutlinedInfo() {
+        for (name in listOf("info-circle", "information", "amenity-space")) {
+            assertEquals("$name is not the outlined info mark", Icons.Outlined.Info, knownIconVector(name))
+        }
     }
 
     /** Pointr's entry, exit and diagonal arrows stay names a product can draw, unmirrored, though no direction draws them now. */

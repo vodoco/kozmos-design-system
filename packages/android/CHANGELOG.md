@@ -34,6 +34,10 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   foreground/500, 4.2:1 on white, enabled and disabled. `KozmosSearch` and `KozmosTextarea` left it to Material's
   `onSurfaceVariant`, which is foreground/400 inside `KozmosMaterialTheme` alone: inside an app's own `MaterialTheme` it
   was that theme's.
+- **The info mark is outlined (GAP-551), as React's and SwiftUI's:** a ring round an "i", Material's outlined Info, where it
+  was the filled disc. That is `KozmosIcon("info-circle")` and its aliases, so an Info `KozmosNotice` and an Info
+  `KozmosMapStatusPill` too, and `KozmosAlertIcon` in a Default and an Info alert. A name Kozmos does not know still draws
+  the filled one in its place.
 - **Every field's label is 14 semibold (decision 291, GAP-396), as React's and SwiftUI's,** from one shared style. It was
   regular. That is Input, PasswordInput, NumberInput, OTPInput, Textarea, Search, Slider, SegmentedControl, FileUpload,
   Combobox, MultiSelect, ChipInput, ColorPicker, the date, time and range pickers, and `KozmosFieldWrapper`, whose label

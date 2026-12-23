@@ -38,6 +38,7 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Upload
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.Wifi
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
@@ -122,7 +123,7 @@ internal fun knownIconVector(rawName: String): ImageVector? {
         "download-01" -> Icons.Default.Download
         "edit-01" -> Icons.Default.Edit
         "home-line" -> Icons.Default.Home
-        "info-circle" -> Icons.Default.Info
+        "info-circle" -> Icons.Outlined.Info
         "lock-01" -> Icons.Default.Lock
         "log-in-01" -> KozmosPointrGlyphs.LogIn01
         "log-out-01" -> KozmosPointrGlyphs.LogOut01
