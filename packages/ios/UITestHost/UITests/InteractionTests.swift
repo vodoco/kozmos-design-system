@@ -859,7 +859,9 @@ final class InteractionTests: XCTestCase {
         // The pill is 48 tall and 12 wider than its words at each side.
         let line = credit.frame, pill = status.frame.insetBy(dx: -12, dy: (status.frame.height - 48) / 2)
         XCTAssertTrue(pill.contains(CGPoint(x: line.midX, y: line.midY)), "the status \(pill) is not over the credits \(line)")
-        press(line.midX, line.midY)
+        // Anywhere on it: on its words, and on its surface to within a point
+        // of the edge, where what is under it is a link.
+        for y in [pill.midY, line.midY, pill.maxY - 1] { press(line.midX, y) }
         received("none")
         press(line.minX + 6, line.midY)
         received("credit osm")
@@ -880,10 +882,23 @@ final class InteractionTests: XCTestCase {
         XCTAssertTrue(box.intersects(line), "the corner \(box) is not over the credits \(line)")
         press((max(line.minX, box.minX) + box.maxX) / 2, line.midY)
         received("corner")
-        press(app.frame.midX, line.midY)
-        received("corner|credit osm")
-        press(app.frame.midX, box.minY - 40)
-        received("corner|credit osm|map")
+        // What a corner draws and is no control keeps its press too; the gap
+        // it leaves is the map's, and a list in it scrolls and is pressed.
+        let scale = app.staticTexts["scale"].frame
+        XCTAssertTrue(CGRect(x: scale.midX - 60, y: scale.midY - 22, width: 120, height: 44).intersects(line), "\(scale) is not over \(line)")
+        for y in [scale.midY, box.maxY - 2] { press(line.maxX - 4, y) }
+        received("corner")
+        press(scale.midX, box.minY - 12)
+        received("corner|map")
+        app.buttons["Floor 2"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8))
+            .press(forDuration: 0.05, thenDragTo: app.buttons["Floor 1"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: -6)))
+        XCTAssertTrue(app.buttons["Floor 8"].waitForExistence(timeout: 3))
+        app.buttons["Floor 8"].tap()
+        received("corner|map|floor 8")
+        press(box.maxX + 12, line.midY)
+        received("corner|map|floor 8|credit osm")
+        press(box.midX, box.minY - 40)
+        received("corner|map|floor 8|credit osm|map")
     }
 
     /// A press at a point of the screen, not at an element's centre, which

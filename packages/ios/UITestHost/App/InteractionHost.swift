@@ -521,7 +521,21 @@ private struct InteractionFixture: View {
                     }
                 },
                 controlsBottomEnd: {
-                    if corners { Button("End corner") { events.append("end corner") }.frame(width: 90, height: 44) }
+                    if corners {
+                        // A list that scrolls, as a floor selector's does, over
+                        // words that are no control, as a map scale's are.
+                        VStack(alignment: .trailing, spacing: 24) {
+                            ScrollView {
+                                VStack(spacing: 0) {
+                                    ForEach(1..<9, id: \.self) { floor in
+                                        Button("Floor \(floor)") { events.append("floor \(floor)") }.frame(width: 100, height: 44)
+                                    }
+                                }
+                            }
+                            .frame(width: 100, height: 88).background(Color.mint)
+                            Text("50 m").frame(width: 120, height: 44).background(Color.orange).accessibilityIdentifier("scale")
+                        }
+                    }
                 },
                 status: { KozmosMapStatusPill("Ready") },
                 map: { Color.white.contentShape(Rectangle()).onTapGesture { events.append("map") } },

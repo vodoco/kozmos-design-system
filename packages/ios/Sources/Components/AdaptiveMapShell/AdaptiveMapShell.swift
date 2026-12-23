@@ -1150,6 +1150,11 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
             .background(GeometryReader { proxy in
                 Color.clear.preference(key: KozmosMapShellStatusSizeKey.self, value: proxy.size)
             })
+            // All of what it draws keeps its presses, over a credit's link and
+            // the map: SwiftUI lets one through the pill's surface, beside its
+            // words, to whatever has a gesture under it. This one never fires,
+            // and the row beside the status is no part of it.
+            .gesture(DragGesture(minimumDistance: .infinity))
             .frame(width: max(0, innerWidth - reserve * 2))
             // Not drawn without room or without a middle slot, and still in
             // VoiceOver's tree, as the web's clipped status is: masked out,
