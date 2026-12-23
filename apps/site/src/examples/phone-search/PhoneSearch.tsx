@@ -9,7 +9,10 @@ import {
   FloorSelector,
   Icon,
   LocationPin,
+  MapAttribution,
+  MapControlButton,
   MapControlsGroup,
+  MapInfoPanel,
   MapView,
   POIDetailPanel,
   POIResultList,
@@ -32,6 +35,8 @@ import {
   floorLabel,
   floors,
   locationStateLabel,
+  mapCredits,
+  mapInformation,
   nextLocationState,
   places,
   tint,
@@ -81,6 +86,10 @@ export default function PhoneSearch() {
   );
   const [notice, setNotice] = useState<string>();
   const [assistantOpen, setAssistantOpen] = useState(false);
+  const [informationOpen, setInformationOpen] = useState(false);
+  // Focus goes into the map's information as it opens, and back to its button.
+  const informationClose = useFocusOnChange(informationOpen, informationOpen);
+  const informationButton = useFocusOnChange(informationOpen, !informationOpen);
 
   const category = categoryFor(categoryId);
   const browsing = !category && !query.trim();
@@ -384,22 +393,51 @@ export default function PhoneSearch() {
         </Text>
       </Box>
       <Box className="ex-phone">
-        <AdaptiveMapShell
-          mapLabel={`${venueName} map`}
-          map={map}
-          panelHeader={panelHeader}
-          controlsBottomStart={location}
-          controlsBottomEnd={levels}
-          bottomControlsPadCamera
-          panel={panel}
-          panelLabel={selected ? selected.poi.name : "Places"}
-          panelPresentation="bottom"
-          panelDetents={["collapsed", "medium", "large"]}
-          panelDetent={detent}
-          onPanelDetentChange={(next) => {
-            if (isDetent(next as string)) setDetent(next as Detent);
-          }}
-        />
+        <Box className="ex-phone-map" inert={informationOpen}>
+          <AdaptiveMapShell
+            mapLabel={`${venueName} map`}
+            map={map}
+            panelHeader={panelHeader}
+            // All a phone's map holds at the top while the visitor browses.
+            controlsTopEnd={
+              <MapControlButton
+                ref={informationButton}
+                icon={<Icon name="info-circle" />}
+                label="Map information"
+                onClick={() => setInformationOpen(true)}
+              />
+            }
+            controlsBottomStart={location}
+            controlsBottomEnd={levels}
+            bottomControlsPadCamera
+            // The logo alone on a phone: the credits are in the information
+            // (decision 296).
+            attribution={<MapAttribution credits={mapCredits} />}
+            panel={panel}
+            panelLabel={selected ? selected.poi.name : "Places"}
+            panelPresentation="bottom"
+            panelDetents={["collapsed", "medium", "large"]}
+            panelDetent={detent}
+            onPanelDetentChange={(next) => {
+              if (isDetent(next as string)) setDetent(next as Detent);
+            }}
+          />
+        </Box>
+        {/* On a phone the information covers the screen. MapInfo does that for
+            a map shell, and over the browser's whole window, so here its
+            panel is laid over the frame instead (MapInfoPanel.mdx). */}
+        {informationOpen ? (
+          <Box className="ex-phone-cover">
+            <MapInfoPanel
+              content={mapInformation}
+              closeButtonRef={informationClose}
+              onClose={() => setInformationOpen(false)}
+              onKeyDown={(event) => {
+                if (event.key === "Escape") setInformationOpen(false);
+              }}
+            />
+          </Box>
+        ) : null}
         {/* Kept mounted and opened with `open`, so it takes focus as it
             opens and hands it back to the AI search button as it closes. It
             covers the frame and leaves the sheet as it was beneath, out of

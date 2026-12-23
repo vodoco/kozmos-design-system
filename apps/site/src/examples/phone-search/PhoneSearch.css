@@ -52,8 +52,18 @@
   transform: translate(-50%, -50%);
 }
 
-/* The assistant covers the phone's frame, over the map, its controls and
-   the sheet, and leaves them as they were beneath (AICompanionPanel.mdx). */
+.ex-phone-map {
+  block-size: 100%;
+}
+
+/* The assistant and the map's information each cover the phone's frame, over
+   the map, its controls and the sheet, and leave them as they were beneath
+   (AICompanionPanel.mdx). */
+.ex-phone-cover {
+  overflow-y: auto;
+}
+
+.ex-phone-cover,
 .ex-phone-assistant {
   position: absolute;
   inset: 0;

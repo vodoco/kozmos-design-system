@@ -207,6 +207,10 @@ const knownViolations: Record<string, readonly KnownViolation[]> = {
   // under it inert (GAP-93, fixed), and axe leaves inert content out, so the
   // shell's panel is not measured then.
   "/examples/phone-search#assistant": [],
+  // The map's information over a phone's whole screen hides what is under it,
+  // but keeps a live region readable, and so the panel that holds one: the
+  // wayfinding's says what a search finds.
+  "/examples/wayfinding#information": [SHELL_PANEL],
   "/examples/dashboard": [SIDEBAR],
   // The adaptive tile's shell.
   "/": [SHELL_PANEL],
@@ -3404,6 +3408,112 @@ test.describe("every example", () => {
         await expect(shell.locator(".kozmos-category-field")).toBeVisible();
         await held("a category");
         await lowest("a category");
+      }
+  });
+
+  test("a map screen shows the map's logo, and its credits under it or, on a phone, in the map's information (decision 296)", async ({
+    page,
+  }) => {
+    test.slow();
+    // The phone search is a phone at both widths, in its own frame. A wide
+    // venue explorer has its levels where MapInfo puts its button.
+    const shell = page.locator(".site-example-canvas [data-map-status]");
+    const credits = shell.locator("[data-kozmos-attribution]");
+    const provider = "© MapTiler © OpenStreetMap contributors";
+    for (const width of [1280, 390])
+      for (const example of ["venue-explorer", "phone-search", "wayfinding"]) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto(`/examples/${example}`);
+        await hydrated(page);
+        const where = `${example} at ${width}`;
+        const phone = width === 390 || example === "phone-search";
+        await expect(credits.getByRole("img"), where).toBeVisible();
+        await expect(credits.getByText(provider), where).toHaveCount(
+          phone ? 0 : 1,
+        );
+        const button = page.getByRole("button", { name: "Map information" });
+        if (!phone && example === "venue-explorer") {
+          await expect(button, where).toHaveCount(0);
+          continue;
+        }
+        // At the map's top end, 16 from both edges, over no pin.
+        expect(
+          await button.evaluate((node) => {
+            const own = node.getBoundingClientRect();
+            const map = document
+              .querySelector(".site-example-canvas [data-map-status]")!
+              .getBoundingClientRect();
+            const pins = [
+              ...document.querySelectorAll(
+                ".ex-venue-pin, .ex-phone-pin, .ex-way-pin",
+              ),
+            ].map((pin) => pin.getBoundingClientRect());
+            return {
+              top: Math.round(own.top - map.top),
+              end: Math.round(map.right - own.right),
+              pins: pins.length > 0,
+              covered: pins.filter(
+                (pin) =>
+                  pin.right > own.left &&
+                  pin.left < own.right &&
+                  pin.bottom > own.top &&
+                  pin.top < own.bottom,
+              ).length,
+            };
+          }),
+          where,
+        ).toEqual({ top: 16, end: 16, pins: true, covered: 0 });
+        // It opens with the credits in it, by the keyboard, and gives the
+        // focus back.
+        await button.focus();
+        await page.keyboard.press("Enter");
+        const information = page.locator(".kozmos-map-info-panel");
+        await expect(
+          information.getByRole("link", { name: provider }),
+          where,
+        ).toBeVisible();
+        await expect(
+          information.getByRole("button", { name: "Close information" }),
+          where,
+        ).toBeFocused();
+        if (example === "phone-search") {
+          // It covers the phone's frame and no more, and what is under it is
+          // out of reach.
+          expect(
+            await information.evaluate((node) => {
+              const own = node.getBoundingClientRect();
+              const frame = node.closest(".ex-phone")!.getBoundingClientRect();
+              return [
+                own.left - frame.left,
+                own.top - frame.top,
+                frame.right - own.right,
+              ].map(Math.round);
+            }),
+            where,
+          ).toEqual([0, 0, 0]);
+          await expect(page.locator(".ex-phone-map"), where).toHaveAttribute(
+            "inert",
+            "",
+          );
+        }
+        // Beside a wide map nothing is covered: the page is as it was.
+        expect(
+          await axeViolations(page, phone ? "information" : undefined),
+          where,
+        ).toEqual([]);
+        await page.keyboard.press("Escape");
+        await expect(information, where).toHaveCount(0);
+        await expect(button, where).toBeFocused();
+        if (example !== "wayfinding") continue;
+        // While the visitor walks, the guidance has the top to itself.
+        await shell
+          .locator("aside")
+          .getByRole("button", { name: /^Bookshop/ })
+          .click();
+        await page.getByRole("button", { name: "Start" }).click();
+        await expect(shell.getByText("Head towards the atrium")).toBeVisible();
+        await expect(button, where).toHaveCount(0);
+        await expect(credits.getByRole("img"), where).toBeVisible();
       }
   });
 

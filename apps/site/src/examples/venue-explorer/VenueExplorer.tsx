@@ -8,7 +8,9 @@ import {
   FloorSelector,
   Icon,
   LocationPin,
+  MapAttribution,
   MapControlsGroup,
+  MapInfo,
   MapView,
   POIDetailPanel,
   POIResultList,
@@ -28,6 +30,8 @@ import {
   floorLabel,
   floors,
   locationStateLabel,
+  mapCredits,
+  mapInformation,
   nextLocationState,
   places,
   tint,
@@ -69,6 +73,7 @@ export default function VenueExplorer() {
   const [zoom, setZoom] = useState(MIN_ZOOM);
   // The shell says which layout it draws: a phone's is the bottom sheet.
   const [phone, setPhone] = useState(false);
+  const [informationOpen, setInformationOpen] = useState(false);
   const [locationState, setLocationState] = useState<UserLocationState>("off");
   const [favourites, setFavourites] = useState<ReadonlySet<string>>(
     () => new Set(),
@@ -372,18 +377,32 @@ export default function VenueExplorer() {
 
   return (
     <Box className="ex-venue">
-      <AdaptiveMapShell
-        mapLabel={`${venueName} map`}
-        map={map}
-        panelHeader={panelHeader}
-        controls={phone ? undefined : levelsAndZoom}
-        controlsBottomStart={location}
-        controlsBottomEnd={phone ? levels : undefined}
-        bottomControlsPadCamera
-        onLayoutChange={(layout) => setPhone(layout.presentation === "bottom")}
-        panel={panel}
-        panelLabel={selected ? selected.poi.name : "Places"}
-      />
+      {/* The map's information, on a phone, where the credits are only there.
+          Its button takes the map's top end, which on a wide map is where the
+          levels and the zoom stand, and the credits are under the logo. */}
+      <MapInfo
+        content={mapInformation}
+        triggerLabel="Map information"
+        available={phone}
+        open={informationOpen}
+        onOpenChange={setInformationOpen}
+      >
+        <AdaptiveMapShell
+          mapLabel={`${venueName} map`}
+          map={map}
+          panelHeader={panelHeader}
+          controls={phone ? undefined : levelsAndZoom}
+          controlsBottomStart={location}
+          controlsBottomEnd={phone ? levels : undefined}
+          bottomControlsPadCamera
+          attribution={<MapAttribution credits={mapCredits} />}
+          onLayoutChange={(layout) =>
+            setPhone(layout.presentation === "bottom")
+          }
+          panel={panel}
+          panelLabel={selected ? selected.poi.name : "Places"}
+        />
+      </MapInfo>
     </Box>
   );
 }

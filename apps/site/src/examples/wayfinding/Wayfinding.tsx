@@ -9,7 +9,9 @@ import {
   Itinerary,
   LocationPin,
   ManoeuvreCard,
+  MapAttribution,
   MapControlsGroup,
+  MapInfo,
   MapView,
   NavigationAnnouncer,
   POIResultList,
@@ -26,6 +28,8 @@ import type { UserLocationState } from "@kozmos-ds/product-contracts";
 import { useFocusOnChange } from "../focus";
 import {
   locationStateLabel,
+  mapCredits,
+  mapInformation,
   nextLocationState,
   venueName,
 } from "../venue-explorer/data";
@@ -67,6 +71,7 @@ export default function Wayfinding() {
   const [expanded, setExpanded] = useState(false);
   const [note, setNote] = useState<string>();
   const [locationState, setLocationState] = useState<UserLocationState>("off");
+  const [informationOpen, setInformationOpen] = useState(false);
 
   const destination = places.find((place) => place.poi.id === destinationId);
   const routes = destination ? routesTo(destination) : [];
@@ -410,17 +415,30 @@ export default function Wayfinding() {
         message={navigating && current ? current.instruction : ""}
         isActive={navigating}
       />
-      <AdaptiveMapShell
-        mapLabel="Route map"
-        map={map}
-        topBar={topBar}
-        panelHeader={panelHeader}
-        controlsBottomStart={locationOrStepFree}
-        controlsBottomEnd={levels}
-        bottomControlsPadCamera
-        panel={panel}
-        panelLabel={panelLabels[stage]}
-      />
+      {/* The map's information, at the map's top end. While the visitor walks,
+          the guidance has the top of the map to itself. */}
+      <MapInfo
+        content={mapInformation}
+        triggerLabel="Map information"
+        available={!navigating}
+        open={informationOpen}
+        onOpenChange={setInformationOpen}
+      >
+        <AdaptiveMapShell
+          mapLabel="Route map"
+          map={map}
+          topBar={topBar}
+          panelHeader={panelHeader}
+          controlsBottomStart={locationOrStepFree}
+          controlsBottomEnd={levels}
+          bottomControlsPadCamera
+          // The logo, and the credits under it but on a phone, where they are
+          // in the information (decision 296).
+          attribution={<MapAttribution credits={mapCredits} />}
+          panel={panel}
+          panelLabel={panelLabels[stage]}
+        />
+      </MapInfo>
     </Box>
   );
 }
