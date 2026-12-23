@@ -184,20 +184,23 @@ class BottomControlsTest {
     @Test fun attributionClearsCollapsedPanelRTL() = attributionLayout(LayoutDirection.Rtl, KozmosMapPanelDetent.Collapsed)
     @Test fun attributionClearsLargePanelLTR() = attributionLayout(LayoutDirection.Ltr, KozmosMapPanelDetent.Large)
     @Test fun attributionClearsLargePanelRTL() = attributionLayout(LayoutDirection.Rtl, KozmosMapPanelDetent.Large)
-    @Test fun fullSheetDoesNotExposeControlsOverAttribution() {
-        val tree = paparazzi.readSettledSemantics {
+    /** Drawn over the logo and credits (decision 296), a column needs only its own height above the sheet: 80 here. */
+    @Test fun controlsShowOverAttributionWhileTheyHaveRoomAboveTheSheet() =
+        assertTrue(columnAboveAFullSheet(44).names().contains("Map information"))
+    @Test fun controlsTooTallForTheRoomAboveTheSheetAreNotExposed() =
+        assertFalse(columnAboveAFullSheet(100).names().contains("Map information"))
+    private fun columnAboveAFullSheet(height: Int) =
+        paparazzi.readSettledSemantics {
             KozmosMaterialTheme {
                 KozmosAdaptiveMapShell(
                     modifier = Modifier.size(360.dp, 720.dp), map = {},
                     attribution = { Box(Modifier.size(280.dp, 64.dp)) },
-                    controls = { Box(Modifier.size(44.dp).semantics { contentDescription = "Map information" }) },
+                    controls = { Box(Modifier.size(44.dp, height.dp).semantics { contentDescription = "Map information" }) },
                     panel = { Box(Modifier.size(300.dp, 300.dp)) },
                     panelDetent = KozmosMapPanelDetent.Large
                 )
             }
         }
-        assertFalse(tree.names().contains("Map information"))
-    }
     @Test fun attributionIsCenteredOnFullMapWithWidePanelLTR() = attributionSidePanel(LayoutDirection.Ltr)
     @Test fun attributionIsCenteredOnFullMapWithWidePanelRTL() = attributionSidePanel(LayoutDirection.Rtl)
     private fun attributionSidePanel(direction: LayoutDirection) {
@@ -323,14 +326,14 @@ class BottomControlsTest {
         assertTrue("$device, bar $barHeight:\n" + failures.joinToString("\n"), failures.isEmpty())
     }
 
-    // GAP-135's follow-up (decision 58, extended): two 44-tall corners on a phone leave no middle
-    // slot, so the attribution sits above them. However tall an opened direction card grows, the
-    // attribution never reaches into it. Credits drawn alone, with the brand hidden, send the
-    // corners away and keep their full height; the logo with the credits under it never drops
-    // the logo for them (decision 246), and gives way whole, leaving the corners where they are.
-    @Test fun liftedCreditsSendTheCornersAwayRatherThanReachTheTopBar() = liftedAttribution(showBrand = false)
-    @Test fun theLiftedLogoNeverGivesWayToTheCredits() = liftedAttribution(showBrand = true)
-    private fun liftedAttribution(showBrand: Boolean) {
+    // GAP-135's follow-up, after decision 296: two 120-wide corners on a phone are drawn over the
+    // attribution, which rests level with them. However tall an opened direction card grows, the
+    // attribution never reaches into it. Credits drawn alone, with the brand hidden, keep their
+    // full height, and the corners leave only for want of their own; the logo with the credits
+    // under it never drops the logo for them (decision 246), and gives way whole.
+    @Test fun creditsAloneRestUnderTheCornersAndNeverReachTheTopBar() = attributionUnderCorners(showBrand = false)
+    @Test fun theLogoUnderTheCornersNeverGivesWayToTheCredits() = attributionUnderCorners(showBrand = true)
+    private fun attributionUnderCorners(showBrand: Boolean) {
         val reached = mutableSetOf<String>()
         val failures = mutableListOf<String>()
         var barHeight by mutableStateOf(300)
@@ -382,14 +385,12 @@ class BottomControlsTest {
                 if (credits.size != 1 || spoken != 1) { failures += "one credit, $spoken spoken, $state"; continue }
                 if (showBrand && logo.isEmpty()) failures += "the credits without the logo, $state"
                 for (part in logo + credits) if (part.overlaps(bar)) failures += "the attribution reaches into the top bar, $state"
-                if (corners) for (id in listOf("start", "end"))
-                    for (part in logo + credits) if (part.overlaps(tree.named(id).frame)) failures += "$id overlaps, $state"
-                val lifted = corners && credits.single().bottom < tree.named("end").frame.top
-                reached += "${if (logo.isNotEmpty()) "logo" else "credits"} ${if (corners) (if (lifted) "above corners" else "beside corners") else "without corners"}"
+                if (corners && kotlin.math.abs(credits.single().bottom - tree.named("end").frame.bottom) > 2f) failures += "the credits do not rest level with the corners, $state"
+                reached += "${if (logo.isNotEmpty()) "logo" else "credits"} ${if (corners) "with corners" else "without corners"}"
             }
         }
-        val expectations = if (showBrand) listOf("logo above corners", "none with corners")
-            else listOf("credits above corners", "credits without corners")
+        val expectations = if (showBrand) listOf("logo with corners", "none with corners")
+            else listOf("credits with corners", "credits without corners")
         for (expected in expectations)
             if (expected !in reached) failures += "the sweep never reached \"$expected\": $reached"
         assertTrue(failures.joinToString("\n"), failures.isEmpty())
@@ -486,7 +487,7 @@ class BottomControlsTest {
                 assertTrue(bottom >= (map.bottom - credit.top) / density - 1)
                 if (detent == KozmosMapPanelDetent.Collapsed) {
                     for (id in listOf("start", "end")) {
-                        assertFalse(credit.overlaps(tree.named(id).bounds))
+                        assertEquals("the credits rest level with the $id corner", tree.named(id).bounds.bottom, credit.bottom, 1f)
                         assertEquals(16f, (panel.top - tree.named(id).bounds.bottom) / density, 1f)
                     }
                 }

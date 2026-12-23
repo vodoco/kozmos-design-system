@@ -394,14 +394,14 @@ class KozmosAdaptiveMapShellHostedDetailsTest {
         assertEquals(16.dp to 0.dp, told())
     }
 
-    /** Right to left the panel's end is its left edge. */
+    /** Right to left the panel's end is its left edge, and the panel stands at the right, the start (decision 297). */
     @Test
     fun rightToLeftTheSidePanelsCloseButtonSitsAsFarDownAsFromTheLeft() {
         paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_C)
         val tree = read(presentation = KozmosPOIDetailPanelPresentation.Panel, direction = LayoutDirection.Rtl)
         tree.assertSidePanel()
         val panel = tree.named("Map details").bounds
-        assertEquals("right to left, the side panel is not on the left", 16f, panel.left / density, 0.5f)
+        assertEquals("right to left, the side panel is not on the right", 16f, (tree.merged.first().bounds.right - panel.right) / density, 0.5f)
         val at = tree.closeButton(LayoutDirection.Rtl)
         println("GAP-083 Android, side panel right to left: the close button ${at.down} from the top, ${at.inward} from the left")
         assertEquals("the RTL bordered card keeps its own padding below the shell inset", at.inward + 16f, at.down, 0.5f)
