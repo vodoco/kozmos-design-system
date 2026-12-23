@@ -15,9 +15,9 @@ import {
 } from "@kozmos-ds/react";
 import type {
   AdaptiveMapLayoutSnapshot,
+  MapControlsGroupProps,
   POIResultListItem,
 } from "@kozmos-ds/react";
-import type { UserLocationState } from "@kozmos-ds/product-contracts";
 import {
   Utensils,
   ShoppingBag01,
@@ -67,9 +67,11 @@ const places = [
 const countPlaces = (count: number) =>
   count === 1 ? "1 place" : `${count} places`;
 
+type LocationState = NonNullable<MapControlsGroupProps["locationState"]>;
+
 // A press on the location control, as the SDK's does it (decision 40): the map
 // follows the visitor, then turns with them, then stops.
-const nextLocation: Partial<Record<UserLocationState, UserLocationState>> = {
+const nextLocation: Partial<Record<LocationState, LocationState>> = {
   off: "following",
   following: "heading",
 };
@@ -111,7 +113,7 @@ export function MapBrowseFlow({
   );
   const [floor, setFloor] = useState("G");
   const [locale, setLocale] = useState("en");
-  const [location, setLocation] = useState<UserLocationState>("off");
+  const [location, setLocation] = useState<LocationState>("off");
   const [presentation, setPresentation] =
     useState<AdaptiveMapLayoutSnapshot["presentation"]>();
   // The product's choice: beside the map, or on a tablet, the map offers its
