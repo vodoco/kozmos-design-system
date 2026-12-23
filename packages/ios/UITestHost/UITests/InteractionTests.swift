@@ -901,6 +901,25 @@ final class InteractionTests: XCTestCase {
         received("corner|map|floor 8|credit osm|map")
     }
 
+    /// GAP-553: an overlay's control takes the presses on it alone. The rest
+    /// of the overlay's width, up to its 384, and the 16 round the control
+    /// are the map's.
+    func testAPressBesideAnOverlaysControlIsTheMaps() {
+        launch("map-overlay-presses")
+        let control = app.buttons["Control"]
+        XCTAssertTrue(control.waitForExistence(timeout: 5))
+        let box = control.frame
+        XCTAssertLessThan(box.maxX, app.frame.midX - 60, "the control \(box) is not in its corner")
+        press(box.midX, box.midY)
+        received("control")
+        press(box.maxX + 8, box.midY)
+        received("control|map")
+        press(app.frame.midX, box.midY)
+        received("control|map|map")
+        press(box.midX, box.maxY + 8)
+        received("control|map|map|map")
+    }
+
     /// A press at a point of the screen, not at an element's centre, which
     /// XCUI may move to a part of it that nothing covers.
     private func press(_ x: CGFloat, _ y: CGFloat) {

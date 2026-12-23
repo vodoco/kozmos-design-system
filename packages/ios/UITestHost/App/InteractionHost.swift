@@ -543,6 +543,17 @@ private struct InteractionFixture: View {
                 .environment(\.horizontalSizeClass, .regular)
                 .environment(\.openURL, OpenURLAction { events.append("credit \($0.lastPathComponent)"); return .handled })
                 .frame(height: 320)
+        case "map-overlay-presses":
+            // GAP-553: a control in an overlay's corner, over a map that says
+            // when it is pressed.
+            ZStack {
+                Color.white.contentShape(Rectangle()).onTapGesture { events.append("map") }
+                KozmosMapOverlay(position: .topStart) {
+                    Button { events.append("control") } label: { Color.yellow.frame(width: 48, height: 48) }
+                        .accessibilityLabel("Control")
+                }
+            }
+            .frame(height: 320)
         case "named-regions":
             // Decision 271: each part names the region or group React names,
             // and what it holds keeps its own actions.

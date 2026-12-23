@@ -36,6 +36,9 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   and 12 at each side, at least 48 and at most 256, where longer words end in "…". Wherever 256 was offered it took all
   of it, with empty surface at both sides of its words. A reveal grows and shrinks between the two widths, and icon only
   it is the 48 square it was.
+- **`KozmosMapOverlay` puts its content in its corner (GAP-553), as React's and Compose's do.** Content narrower than the
+  overlay's 384 was centred in it, so a 48 control asked for at the top left was drawn in the middle of a phone's map.
+  Content that fills is as wide as it was, and a touch beside the content is still the map's.
 - **`KozmosColorPicker`'s field swatch is Figma's (decision 294), as React's.** A 24 square with corners of 6, 10 from
   the field's start edge, filled with the colour to its one ring; it was 32 with corners of 4, 12 in. The value starts
   48 in, where React's does, and was 52. The whole field is still the button, 44 tall, and the panel and its presets are
