@@ -101,8 +101,9 @@ that the browser will keep focus on an invisible control.
 
 When auto mode receives two disjoint usable regions, each at least 240×120px, map and panel occupy
 separate regions. A horizontal separator puts the map above the panel. A vertical separator
-respects logical `panelPlacement`, including RTL: in React and Vue the panel takes the start unless
-asked for the end (decision 297), in SwiftUI and Compose the end. Otherwise the largest usable region is chosen.
+respects logical `panelPlacement`, including RTL: the panel takes the start unless asked for the end
+(decision 297). Otherwise the largest usable region is chosen. SwiftUI's and Compose's side panels open
+at the start too, but their shells take no regions.
 Explicit side/bottom overrides remain inside one region and never straddle a hinge.
 
 Map and panel stay in the same React tree positions across these presentations. Input and POI
@@ -120,10 +121,9 @@ are conservative, not individual control rectangles. Do not feed resolved insets
 
 Wide search/details panels hug short content and cap long content above the footer band.
 The optional measured `attribution` slot remains centered on the full map, not the space beside
-a panel. Corners keep equal side/bottom insets, as if there were no attribution. It never moves in
-React and Vue, and has the map's whole width: where the two meet, a corner covers it, on top and
-taking the press (decision 296). SwiftUI's and Compose's attribution still lifts above corners that
-leave it no room. Bottom sheets reserve the attribution above them. MapInfo resizes the map host on wide
+a panel. Corners keep equal side/bottom insets, as if there were no attribution. It never moves, on
+any platform, and has the map's whole width: where the two meet, a corner covers it, on top and
+taking the press (decision 296). Bottom sheets reserve the attribution above them. MapInfo resizes the map host on wide
 screens; it does not replace the shell's internal browse panel.
 
 FloorSelector popups in registered corners use the available shell region, may move horizontally
@@ -135,8 +135,8 @@ host acceptance work. See [the component reference](../packages/react/src/compon
 ## Status and top corners
 
 `status` sits between the bottom corners, level with them, and is drawn over the credits, which stay
-where they are (decision 296). While a keyboard's focus is in the credits it moves off them.
-SwiftUI's and Compose's shells still put the credits directly above it.
+where they are (decision 296), on every platform. While a keyboard's focus is in the credits it moves
+off them, but for SwiftUI's, which stays.
 `controlsTopStart` and `controlsTopEnd` sit under the top bar, at the logical start and end of the
 map beside a side panel. `occlusions` reports the status's slot as `status` and the top corners' row as `controls`.
 **Occlusions may overlap:** the `attribution` spans the map's width, under the `status` and any

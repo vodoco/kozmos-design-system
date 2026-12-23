@@ -6,14 +6,13 @@ package com.kozmos.docsnippets
 import androidx.compose.runtime.Composable
 import com.kozmos.components.searchbar.KozmosSearchBar
 
-// The placeholder is also the field's spoken name. The clear button shows
-// only with an onClear, and it is onClear that empties the query.
+// The placeholder is also the field's spoken name. The clear button empties
+// the query, then calls onClear if there is one.
 @Composable
 fun PlaceSearch(query: String, onQueryChange: (String) -> Unit) {
     KozmosSearchBar(
         value = query,
         onValueChange = onQueryChange,
-        onClear = { onQueryChange("") },
         placeholder = "Search places"
     )
 }

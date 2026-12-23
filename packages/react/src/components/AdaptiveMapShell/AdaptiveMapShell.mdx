@@ -26,7 +26,8 @@ page, as Pointr's web SDK opens its one panel, which holds the search and its ca
 results, then a place's details, each in place of the last. Put the search inside the panel, in
 `panelHeader` or as its content's first row, not over the map beside it. `panelPlacement="end"` puts
 the panel at the other side. The placement is logical and follows inherited RTL direction. SwiftUI's
-and Compose's side panels still open at the end; ask them for the start.
+and Compose's side panels open at the start too: the other side is `panelPlacement: .end` in SwiftUI
+and `panelPlacement = KozmosMapPanelPlacement.End` in Compose.
 
 `panelHeader` sits under the sheet's grip and above the panel's content, and does not
 scroll with it, so a search field or a chosen category stays put while the results under
@@ -107,8 +108,9 @@ status's, a credit's link under it included. A keyboard still reaches that link,
 focus is in the credits the status moves off them, up above them or, with no room there, off the
 map, still announced. It stays between the corners, as wide as the gap they leave, and is never
 drawn over them: when they leave no middle slot (under 128), it is not drawn and still announces
-(GAP-338, decision 233). This is the web's shell: SwiftUI's and Compose's still raise the credits
-above a status.
+(GAP-338, decision 233). SwiftUI's and Compose's shells draw a status over the credits too, and it
+takes the press. When a hardware keyboard's focus is in the credits, Compose's status moves off
+them as here, and is not drawn where there is no room above them; SwiftUI's stays where it is.
 A pill kept rendered with no words takes no room, so its
 first words are still announced. With no room left above the sheet the status is not drawn, and
 it stays in the accessibility tree, so what it says is still announced. The slot adds no
@@ -155,7 +157,8 @@ BrowseCategoriesPanel's search slot. The top of a phone's map is for guidance (M
 app banner (ClientAppBanner) and the map's information; the bottom start corner for the location
 control, or step-free on a route; the bottom end corner for the floors. The shell enforces none of
 this: the slots take what you give them, and `onLayoutChange` reports `"bottom"` when a phone's
-layout is drawn.
+layout is drawn. The same goes for a phone's map in SwiftUI and Compose, whose `panelHeader` stays
+in view at the lowest detent too.
 
 ### Exit building
 
@@ -204,7 +207,9 @@ const wide = presentation !== undefined && presentation !== "bottom";
 <Canvas of={Stories.ExitBuilding} />
 
 SwiftUI and Compose have the three slots too, from 0.16.0 (decision 134): `status`,
-`controlsTopStart` and `controlsTopEnd`, with `topControlsLabel`, placed as they are here. They
+`controlsTopStart` and `controlsTopEnd`, with `topControlsLabel`, placed as they are here. Stack
+Exit building above the map's information in `controlsTopEnd` there too, in a
+`VStack(alignment: .trailing)` or a `Column(horizontalAlignment = Alignment.End)`. They
 report collision insets, not occlusions: the status never changes them, and the top corners pad the
 camera's top only with `controlsPadCamera`, as here. SwiftUI's `controls` column pads the camera
 whatever that says, and Compose's never does, as before on each. A status with no
@@ -521,7 +526,9 @@ Put a map status in the `status` slot; other unregistered overlays still need th
 them.
 
 Native equivalents use `attribution: AnyView(...)` in SwiftUI and `attribution = { ... }` in
-Compose.
+Compose. It never moves there either: a status and the controls are drawn over it and take the
+press, and its logo gives way only to a map too short for it. A hardware keyboard's focus brings the
+credits in front of a control in Compose, as here; SwiftUI leaves them under it.
 
 ## The on-screen keyboard
 
