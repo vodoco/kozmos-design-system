@@ -37,6 +37,8 @@ type Config = {
   wideCredits?: boolean;
   /** Credits with no brand, whose box is the only one that widens with them. */
   brandless?: boolean;
+  /** Credits with a link in them, which a keyboard reaches. */
+  linkedCredits?: boolean;
   /** False leaves the bottom corners out, so nothing but the credits caps a side panel. */
   bottomCorners?: boolean;
   /** The status's words; "" keeps the pill rendered with none. */
@@ -74,6 +76,7 @@ function Fixture({
   tallPanel = false,
   wideCredits = false,
   brandless = false,
+  linkedCredits = false,
   bottomCorners = true,
   status,
   topStart = true,
@@ -156,6 +159,9 @@ function Fixture({
                   label: wideCredits
                     ? "© Example indoor data, surveyed for the venue's owners"
                     : "© Example indoor data",
+                  href: linkedCredits
+                    ? "https://example.com/credits"
+                    : undefined,
                 },
               ]}
             />

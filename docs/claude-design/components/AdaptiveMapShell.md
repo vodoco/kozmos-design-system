@@ -11,7 +11,7 @@ Map-engine-neutral layout driven by its container, not the browser viewport. Giv
 
 ## Example
 
-From its `PanelAtEnd` story.
+From its `PanelAtStart` story.
 
 ```tsx
 import { InfoCircle as Info } from "@kozmos-ds/icons";
@@ -28,7 +28,7 @@ export function AdaptiveMapShellExample() {
         className="h-[42rem]"
         controls={
           <MapControlButton
-            icon={<Info className="h-5 w-5" />}
+            icon={<Info />}
             label="Map information"
             onClick={() => undefined}
           />
@@ -76,11 +76,12 @@ It forwards its ref to `HTMLDivElement`. Its props are `AdaptiveMapShellProps`, 
 
 - `attribution`: `React.ReactNode`, optional.
 
-  Measured map credits above sheets, centered across the full map
-  independently of side panels. In the bottom-sheet layout, a phone's,
-  MapAttribution draws the Pointr logo alone unless its `showCredits` is
-  on (decision 246); with no brand drawn, and beside a side panel, the
-  credits show unless it is off.
+  The map's logo and credits: centred on the full map at its bottom, or
+  just above the sheet. They never move for a control or a status, which
+  are drawn over them where they meet (decision 296). In the bottom-sheet
+  layout, a phone's, MapAttribution draws the Pointr logo alone (decision
+  246): there the credits belong in the Information panel. With no brand
+  drawn, and beside a side panel, they show unless `showCredits` is off.
 
 - `bottomControlsPadCamera`: `boolean`, optional, default `false`.
 
@@ -90,19 +91,21 @@ It forwards its ref to `HTMLDivElement`. Its props are `AdaptiveMapShellProps`, 
 
   The map's status, between the bottom corners and level with them
   (GAP-123): a MapStatusPill saying "Calculating step-free route", or a
-  route notice (GAP-338). The credits give way to it, directly above it,
-  and both stay centred on the map. It stays between the corners, as wide
-  as the gap they leave, and never over them (GAP-338, 1 Dec 2026): with no
-  readable middle slot, or no room above the sheet, it is not drawn and
-  still announces. It never pads the camera, and a tall panel or controls
-  column it and the credits do not reach keeps its height.
+  route notice (GAP-338). It is drawn over the credits, which never move
+  for it (decision 296), and moves off them while a keyboard's focus is in
+  them. It stays between the corners, as wide as the gap they leave, and
+  never over them (GAP-338, 1 Dec 2026): with no readable middle slot, or
+  no room above the sheet, it is not drawn and still announces. It never
+  pads the camera, and a tall panel or controls column it does not reach
+  keeps its height.
 
 - `controlsTopStart`: `React.ReactNode`, optional.
 
-  Logical top corners under the top bar, clear of the panel: Exit building
-  at the start (SDK-UI-006), the map's information at the end. They share a
-  row, or the start sits above the end; a `controls` column starts below
-  them. They pad the camera only with `controlsPadCamera`.
+  Logical top corners under the top bar, clear of the panel: the map's
+  information at the end, with Exit building above it on a wide map
+  (SDK-UI-006). A phone's map shows no Exit building (decision 298). They
+  share a row, or the start sits above the end; a `controls` column starts
+  below them. They pad the camera only with `controlsPadCamera`.
 
 - `controlsTopEnd`: `React.ReactNode`, optional.
 - `topControlsLabel`: `string`, optional, default `"Map top corner controls"`.
@@ -110,6 +113,12 @@ It forwards its ref to `HTMLDivElement`. Its props are `AdaptiveMapShellProps`, 
   Accessible name shared by both top corners, distinct from the other two.
 
 - `topBar`: `React.ReactNode`, optional.
+
+  Across the top of the map, for guidance (`ManoeuvreCard`) or the app banner
+  (`ClientAppBanner`). Not for a search or a chosen category: those are the
+  first thing in the panel, `panelHeader`, in a side panel (decision 297) and
+  in a phone's sheet (decision 298).
+
 - `panel`: `React.ReactNode`, optional.
 - `panelHeader`: `React.ReactNode`, optional.
 
@@ -135,7 +144,13 @@ It forwards its ref to `HTMLDivElement`. Its props are `AdaptiveMapShellProps`, 
   the only thing a screen reader has to go on — in English, whatever
   language the interface is in.
 
-- `panelPlacement`: `"start" | "end"`, optional, default `"end"`.
+- `panelPlacement`: `"start" | "end"`, optional, default `"start"`.
+
+  The side a side panel stands at: the start, where Pointr's web SDK opens
+  its search, results and place details — the left in English, the right in
+  a right-to-left page — or the end. A bottom sheet spans the map either
+  way.
+
 - `panelPresentation`: `MapPanelPresentation`, optional, default `"auto"`.
 - `panelDetents`: `readonly PanelDetent[]`, optional.
 

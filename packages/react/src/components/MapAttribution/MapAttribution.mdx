@@ -14,10 +14,12 @@ a provider, invents copyright wording or inserts a year.
 <Canvas of={Stories.Default} />
 <Controls />
 
-## On a phone: the logo alone, credits on request
+## On a phone: the logo alone, the credits in the Information panel
 
-On a phone the attribution is the Pointr logo alone (decision 246). The credits are an option the
-product turns on with `showCredits`, and the logo never gives way to them. A phone is
+On a phone the attribution is the Pointr logo alone (decision 246). On a phone the credits belong in
+the Information panel, which the map's Information button opens: pass them to MapInfo's
+`content.credits`, as
+[Phone information](?path=/story/examples-map-browse-flow--phone-information) does. A phone is
 AdaptiveMapShell's bottom-sheet layout, on every platform: the shell tells its attribution which
 layout it is in. Beside a side panel an unset `showCredits` shows the credits, as before, and
 `showCredits={false}` turns them off. Each shell lays out a side panel by its own measure: the
@@ -32,9 +34,7 @@ With no brand drawn (`showBrand={false}`, or a `brand` of `null` on the web) an 
 shows the credits on a phone too, as before: a white-label product keeps its credits. With the
 brand hidden and `showCredits={false}`, nothing is drawn.
 
-This changes what phones show by default: an attribution that drew its credits under the logo now
-draws the logo alone. A product whose map data's licence asks for a visible credit
-(OpenStreetMap's, for one) turns them back on:
+An explicit `showCredits` is the way out for a product with no Information panel to put them in:
 
 ```tsx
 <MapAttribution showCredits credits={credits} />
@@ -119,18 +119,17 @@ No style fetch or provider-name switch belongs in this component.
 Use AdaptiveMapShell's attribution slot for automatic placement with its registered controls
 and panel. The shell measures the credits and corner controls. Corners keep matching
 16-unit bottom/side insets (plus safe areas), or a 16-unit gap above a sheet. Attribution
-stays centered across the full map, independent of side panels. Equal reservations for
-the larger corner keep unequal controls from shifting it. If the centered slot is narrower
-than 128 units, only attribution moves above the controls, preserving the default logo's
-size. Tall side panels leave the footer band clear. Credits contribute camera padding independently of
-bottomControlsPadCamera. When the slot has less room than the whole attribution, as under an
+stays centered across the full map, independent of side panels, and never moves (decision 296): a
+status is drawn over it, and so is any control with no room beside it. Controls never cut or scroll
+the credits' line, which scrolls only when it is wider than the map. Tall side panels leave the
+footer band clear. Credits contribute camera padding independently of
+bottomControlsPadCamera. When there is less room than the whole attribution needs, as under an
 opened direction card above a sheet, the brand gives way first and the credits keep their full
 height: they are never clipped into a scroll region (decision 58). On a phone the logo never gives
 way to the credits (decision 246): with the brand shown the whole attribution gives way, and
-credits drawn alone, with the brand hidden, are what keep their full height. The room counts the lift
-above the corners when they leave no middle slot. If the credits alone still reach the top bar
-above the corners, the corners give way next, hidden and out of reach as when they don't fit,
-and the credits return to the bottom row. A brand that has given way stays laid out, unseen and
+credits drawn alone, with the brand hidden, are what keep their full height. No control takes that
+room from them.
+A brand that has given way stays laid out, unseen and
 out of reach, so the shell brings it back as soon as it fits again, after the text or the
 width grows and shrinks back. The panel's sizing reserves the full
 height, but at most half of the band below the top bar, so oversized custom branding never
@@ -156,7 +155,8 @@ showCredits: true draws them under it (decision 246); false turns them off every
 Use appearance: .surface for the opaque presentation (default: .map).
 In KozmosAdaptiveMapShell, pass
 `attribution: AnyView(KozmosMapAttribution(credits: credits, showCredits: true))` where the
-credits are meant on a phone too; with showCredits left nil they show beside a side panel only.
+app has no Information panel for a phone's credits; with showCredits left nil they show beside a
+side panel only.
 
 Compose (from com.kozmos.components.mapattribution):
 
@@ -170,8 +170,9 @@ KozmosMapAttribution(
 An optional composable brand and showBrand=false have the same ownership. showCredits, the last
 parameter, is null by default: the credits show unless the logo is drawn on a phone (decision 246).
 In KozmosAdaptiveMapShell, pass
-`attribution = { KozmosMapAttribution(credits = credits, showCredits = true) }` where the credits
-are meant on a phone too; with showCredits left null they show beside a side panel only.
+`attribution = { KozmosMapAttribution(credits = credits, showCredits = true) }` where the app has no
+Information panel for a phone's credits; with showCredits left null they show beside a side panel
+only.
 Use appearance = KozmosMapAttributionAppearance.Surface for opaque presentation
 (default: Map).
 Override label with localized region copy. Compose exposes linked credits as URL-opening

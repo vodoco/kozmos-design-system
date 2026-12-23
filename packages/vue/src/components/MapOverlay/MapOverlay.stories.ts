@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/vue3";
 import { h } from "vue";
-import { Accessibility } from "@kozmos-ds/icons/vue";
+import { InfoCircle as Info } from "@kozmos-ds/icons/vue";
 import {
   KozmosFloorSelector,
   KozmosMapControlButton,
@@ -75,7 +75,9 @@ export const BottomCenter: Story = {
 /**
  * Map chrome in the map's corners. Each control's floating shadow, and the
  * edge a map control draws around itself, show whole on every side: the
- * overlay keeps that shadow's reach clear around what it holds.
+ * overlay keeps that shadow's reach clear around what it holds. The bottom
+ * start holds the location control while the visitor browses, and step-free
+ * alone while they navigate (decision 236).
  */
 export const MapControls: Story = {
   render: () => ({
@@ -84,17 +86,20 @@ export const MapControls: Story = {
         h(KozmosMapOverlay, { position: "top-left" }, () =>
           h(
             KozmosMapControlButton,
-            { label: "Step-free routes", onClick: () => {} },
-            { icon: () => h(Accessibility, { class: "h-5 w-5" }) },
+            { label: "Map information", onClick: () => {} },
+            { icon: () => h(Info) },
           ),
         ),
         h(KozmosMapOverlay, { position: "top-right" }, () =>
           // React's `fn()` handlers: each draws its control.
           h(KozmosMapControlsGroup, {
+            label: "Zoom",
             onZoomIn: () => {},
             onZoomOut: () => {},
-            onMyLocation: () => {},
           }),
+        ),
+        h(KozmosMapOverlay, { position: "bottom-left" }, () =>
+          h(KozmosMapControlsGroup, { onMyLocation: () => {} }),
         ),
         h(KozmosMapOverlay, { position: "bottom-right" }, () =>
           h(KozmosFloorSelector, {

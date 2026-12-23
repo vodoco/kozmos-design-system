@@ -16,6 +16,8 @@ type Config = {
   panelHeight?: number;
   /** The documented async host: a request marks the change pending at once. */
   pendOnRequest?: boolean;
+  /** A product that follows the device's language on a phone: no switcher over its sheet. */
+  wideOnly?: boolean;
 };
 declare global {
   interface Window {
@@ -31,6 +33,22 @@ const languages = [
   { id: "ar", label: "العربية", direction: "rtl" as const },
 ];
 const root = createRoot(document.getElementById("root")!);
+/** Draws the switcher by the layout the shell reports, as the examples do. */
+function Shell({
+  wideOnly,
+  controlsBottomStart,
+  ...props
+}: React.ComponentProps<typeof AdaptiveMapShell> & { wideOnly: boolean }) {
+  const [presentation, setPresentation] = React.useState<string>();
+  const wide = presentation !== undefined && presentation !== "bottom";
+  return (
+    <AdaptiveMapShell
+      {...props}
+      onLayoutChange={(layout) => setPresentation(layout.presentation)}
+      controlsBottomStart={!wideOnly || wide ? controlsBottomStart : undefined}
+    />
+  );
+}
 window.renderLanguage = (config) => {
   const {
     dir = "ltr",
@@ -41,10 +59,12 @@ window.renderLanguage = (config) => {
     width = 360,
     panelHeight,
     pendOnRequest = false,
+    wideOnly = false,
   } = config;
   root.render(
     <ThemeProvider dir={dir}>
-      <AdaptiveMapShell
+      <Shell
+        wideOnly={wideOnly}
         style={{ width, height }}
         panelPlacement="start"
         panel={

@@ -56,7 +56,7 @@ const information = () =>
   h(
     KozmosMapControlButton,
     { label: "Map information", onClick: () => {} },
-    { icon: () => h(InfoCircle, { class: "h-5 w-5" }) },
+    { icon: () => h(InfoCircle) },
   );
 
 /** What every story hosts unless it says otherwise, as React's meta args. */
@@ -116,7 +116,14 @@ const list = (item: (index: number) => Nodes) =>
     Array.from({ length: 30 }, (_, index) => item(index)),
   );
 
-export const PanelAtEnd: Story = {};
+/**
+ * A side panel where it opens unless told otherwise: the start, the left here
+ * and the right in a right-to-left page (decision 297).
+ */
+export const PanelAtStart: Story = {};
+
+/** The other side, asked for with `panelPlacement="end"`. */
+export const PanelAtEnd: Story = { args: { panelPlacement: "end" } };
 
 export const NarrowHost: Story = { args: sized(360, 600) };
 
@@ -439,12 +446,12 @@ export const SheetWithOpenGroup: Story = {
 };
 
 /** The floors above the zoom buttons, as the stories' bottom end corner. */
-const floorsAndZoom = (variant: "compact-stepper" | "collapsible") => () =>
+const floorsAndZoom = () =>
   h("div", { class: "flex flex-col items-end gap-4" }, [
     h(KozmosFloorSelector, {
       floors: ["2", "1", "G"],
       selectedFloor: "1",
-      variant,
+      variant: "collapsible",
       onFloorSelect: () => {},
     }),
     h(KozmosMapControlsGroup, { onZoomIn: () => {}, onZoomOut: () => {} }),
@@ -456,7 +463,7 @@ const corners: Slots = {
   controls: null,
   controlsBottomStart: () =>
     h(KozmosButton, { variant: "outline" }, () => "Start-side action"),
-  controlsBottomEnd: floorsAndZoom("compact-stepper"),
+  controlsBottomEnd: floorsAndZoom,
 };
 export const RegisteredBottomCorners: Story = {
   args: sized(360, 600),
@@ -464,20 +471,53 @@ export const RegisteredBottomCorners: Story = {
 };
 
 /**
+ * The language switcher in the bottom start corner of a wide map, and nothing
+ * there on a phone, which follows its own language: the shell reports which
+ * layout it draws, and showing the switcher is the product's choice.
+ */
+const hostingLanguage =
+  (slots: Slots): Story["render"] =>
+  (args) => ({
+    setup() {
+      const wide = ref(false);
+      const language = () =>
+        wide.value
+          ? h(KozmosLanguageSwitcher, {
+              languages: [
+                { id: "en", label: "English" },
+                { id: "de", label: "Deutsch" },
+              ],
+              selectedLocale: "en",
+              onLocaleRequest: () => {},
+            })
+          : null;
+      return () =>
+        h(
+          KozmosAdaptiveMapShell,
+          {
+            ...args,
+            onLayoutChange: (layout: { presentation: string }) => {
+              wide.value = layout.presentation !== "bottom";
+            },
+          },
+          Object.fromEntries(
+            Object.entries({
+              ...hosted,
+              ...slots,
+              controlsBottomStart: language,
+            }).filter(([, slot]) => slot),
+          ) as never,
+        );
+    },
+  });
+
+/**
  * The shell reserves credits separately from its controls and panel. On a
- * phone the attribution is the Pointr logo alone (decision 246).
+ * phone the attribution is the Pointr logo alone (decision 246), and no
+ * language switcher shows: `AttributionBesidePanel` is the same map, wide.
  */
 const attributed: Slots = {
   ...corners,
-  controlsBottomStart: () =>
-    h(KozmosLanguageSwitcher, {
-      languages: [
-        { id: "en", label: "English" },
-        { id: "de", label: "Deutsch" },
-      ],
-      selectedLocale: "en",
-      onLocaleRequest: () => {},
-    }),
   attribution: () =>
     h(KozmosMapAttribution, {
       credits: [
@@ -492,7 +532,7 @@ const attributed: Slots = {
 };
 export const RegisteredAttribution: Story = {
   args: sized(390, 720),
-  render: hosting(attributed),
+  render: hostingLanguage(attributed),
 };
 
 const attributedSheet: Slots = {
@@ -506,67 +546,38 @@ const attributedSheet: Slots = {
 };
 export const AttributionWithSheet: Story = {
   args: { ...sized(390, 720), defaultPanelDetent: "collapsed" },
-  render: hosting(attributedSheet),
-};
-
-/**
- * A product whose map data's licence asks for a visible credit turns the
- * credits on: on a phone they sit under the logo, which never gives way to
- * them (decision 246).
- */
-export const AttributionCreditsOnPhone: Story = {
-  args: AttributionWithSheet.args,
-  render: hosting({
-    ...attributedSheet,
-    attribution: () =>
-      h(KozmosMapAttribution, {
-        showCredits: true,
-        credits: [
-          { id: "owner", label: "© Example indoor data" },
-          {
-            id: "outdoor",
-            label: "© OpenStreetMap contributors",
-            href: "https://www.openstreetmap.org/copyright",
-          },
-        ],
-      }),
-  }),
+  render: hostingLanguage(attributedSheet),
 };
 
 export const AttributionBesidePanel: Story = {
-  args: {
-    ...sized(1000, 600),
-    defaultPanelDetent: "collapsed",
-    panelPlacement: "start",
-  },
-  render: hosting(attributedSheet),
+  args: { ...sized(1000, 600), defaultPanelDetent: "collapsed" },
+  render: hostingLanguage(attributedSheet),
 };
 
+const exitMainMall = () =>
+  h(
+    KozmosMapControlButton,
+    { label: "Exit Main Mall", presentation: "labelled", onClick: () => {} },
+    { icon: () => h(LogOut01) },
+  );
+const searchPlaces = () =>
+  h(KozmosSearchBar, {
+    "aria-label": "Search places",
+    placeholder: "Search",
+    modelValue: "",
+    "onUpdate:modelValue": () => {},
+  });
+
 /**
- * Every map slot at once on a phone: the map's status between the bottom
- * corners, level with them, and the credits directly above it (GAP-123);
- * Exit building at the top start and the map's information at the top end,
- * under the search (SDK-UI-002).
+ * A route on a phone: the map's status between the bottom corners, level with
+ * them and over the logo (GAP-123, decision 296), step-free at the bottom
+ * start (decision 236), the map's information at the top end, and the place in
+ * the sheet. A phone shows no Exit building and no search over the map
+ * (decision 298): its search is the first thing in the sheet, as
+ * `SheetWithBrowseCategories` draws it.
  */
-const everySlot: Slots = {
+const route: Slots = {
   controls: null,
-  topBar: () =>
-    h(KozmosSearchBar, {
-      "aria-label": "Search places",
-      placeholder: "Search",
-      modelValue: "",
-      "onUpdate:modelValue": () => {},
-    }),
-  controlsTopStart: () =>
-    h(
-      KozmosMapControlButton,
-      {
-        label: "Exit Main Mall",
-        presentation: "labelled",
-        onClick: () => {},
-      },
-      { icon: () => h(LogOut01, { class: "h-5 w-5" }) },
-    ),
   controlsTopEnd: information,
   status: () =>
     h(
@@ -578,9 +589,9 @@ const everySlot: Slots = {
     h(
       KozmosMapControlButton,
       { label: "Step-free", pressed: true, onClick: () => {} },
-      { icon: () => h(Accessibility, { class: "h-5 w-5" }) },
+      { icon: () => h(Accessibility) },
     ),
-  controlsBottomEnd: floorsAndZoom("collapsible"),
+  controlsBottomEnd: floorsAndZoom,
   attribution: () =>
     h(KozmosMapAttribution, {
       credits: [{ id: "owner", label: "© Example indoor data" }],
@@ -594,7 +605,7 @@ const everySlot: Slots = {
 };
 export const StatusAndTopCorners: Story = {
   args: { ...sized(390, 760), panelDetents: ["collapsed"] },
-  render: hosting(everySlot),
+  render: hosting(route),
 };
 
 /**
@@ -605,7 +616,7 @@ export const StatusAndTopCorners: Story = {
 export const RouteNoticeOnAPhone: Story = {
   args: { ...sized(360, 740), panelDetents: ["collapsed"] },
   render: hosting({
-    ...everySlot,
+    ...route,
     status: () =>
       h(
         KozmosMapStatusPill,
@@ -622,7 +633,7 @@ export const RouteNoticeOnAPhone: Story = {
 export const RouteNoticeTooLong: Story = {
   args: RouteNoticeOnAPhone.args,
   render: hosting({
-    ...everySlot,
+    ...route,
     status: () =>
       h(
         KozmosMapStatusPill,
@@ -633,26 +644,63 @@ export const RouteNoticeTooLong: Story = {
   }),
 };
 
-/** The same slots beside a side panel: the top corners keep clear of it. */
+/**
+ * The top end corner of a wide map: Exit building above the map's information,
+ * across from the panel. A phone's has the information alone (decision 298):
+ * the shell reports which layout it draws, and showing the exit is the
+ * product's choice.
+ */
+const withExit = (exit: () => Nodes | null) => {
+  const wide = ref(false);
+  return {
+    onLayoutChange: (layout: { presentation: string }) => {
+      wide.value = layout.presentation !== "bottom";
+    },
+    controlsTopEnd: () =>
+      h("div", { class: "flex flex-col items-end gap-4" }, [
+        wide.value ? exit() : null,
+        information(),
+      ]),
+  };
+};
+
+/**
+ * The same map, wide, as Pointr's web SDK lays one out (decision 297): the
+ * side panel opens at the start with the search inside it, so Exit building
+ * goes to the top end, above the map's information.
+ */
 export const StatusAndTopCornersBesidePanel: Story = {
   args: { ...sized(1000, 600), panelDetents: ["collapsed"] },
-  render: hosting({
-    ...everySlot,
-    status: () =>
-      h(KozmosMapStatusPill, { tone: "success" }, () => "Route updated"),
+  render: (args) => ({
+    setup() {
+      const { onLayoutChange, controlsTopEnd } = withExit(exitMainMall);
+      return () =>
+        h(KozmosAdaptiveMapShell, { ...args, onLayoutChange }, {
+          map: mapSlot,
+          panelHeader: () => h("div", { class: "px-4" }, searchPlaces()),
+          controlsTopEnd,
+          status: () =>
+            h(KozmosMapStatusPill, { tone: "success" }, () => "Route updated"),
+          controlsBottomStart: route.controlsBottomStart!,
+          controlsBottomEnd: route.controlsBottomEnd!,
+          attribution: route.attribution!,
+          panel: route.panel!,
+        } as never);
+    },
   }),
 };
 
 /**
  * Exit building, as a recipe rather than a part (SDK-UI-006): a labelled
- * MapControlButton in the top-start corner, shown while the map is in a
- * building and named after it. Pressing it asks the map to leave the
- * building; once the map reports no building, the button and the floors go,
+ * MapControlButton in the top-end corner, above the map's information, shown
+ * while a wide map is in a building and named after it: the top start is where
+ * a side panel opens, and a phone shows none. Pressing it asks the map to leave
+ * the building; once the map reports no building, the button and the floors go,
  * and focus moves to the search rather than being lost with the button. This
  * story stands in for the map with illustrative state.
  */
 export const ExitBuilding: Story = {
-  args: StatusAndTopCorners.args,
+  args: StatusAndTopCornersBesidePanel.args,
   render: (args) => ({
     setup() {
       const building = ref<string | undefined>("Main Mall");
@@ -662,35 +710,40 @@ export const ExitBuilding: Story = {
         building.value = undefined;
         search.value?.$el.querySelector("input")?.focus();
       };
+      const { onLayoutChange, controlsTopEnd } = withExit(() =>
+        building.value
+          ? h(
+              KozmosMapControlButton,
+              {
+                label: `Exit ${building.value}`,
+                presentation: "labelled",
+                onClick: leave,
+              },
+              { icon: () => h(LogOut01) },
+            )
+          : null,
+      );
       return () =>
-        h(KozmosAdaptiveMapShell, args, {
+        h(KozmosAdaptiveMapShell, { ...args, onLayoutChange }, {
           map: mapSlot,
-          topBar: () =>
-            h(KozmosSearchBar, {
-              ref: search,
-              "aria-label": "Search places",
-              placeholder: building.value
-                ? `Search ${building.value}`
-                : "Search",
-              modelValue: "",
-              "onUpdate:modelValue": () => {},
-            }),
-          controlsTopStart: () =>
-            building.value
-              ? h(
-                  KozmosMapControlButton,
-                  {
-                    label: `Exit ${building.value}`,
-                    presentation: "labelled",
-                    onClick: leave,
-                  },
-                  { icon: () => h(LogOut01, { class: "h-5 w-5" }) },
-                )
-              : null,
-          controlsTopEnd: information,
+          panelHeader: () =>
+            h(
+              "div",
+              { class: "px-4" },
+              h(KozmosSearchBar, {
+                ref: search,
+                "aria-label": "Search places",
+                placeholder: building.value
+                  ? `Search ${building.value}`
+                  : "Search",
+                modelValue: "",
+                "onUpdate:modelValue": () => {},
+              }),
+            ),
+          controlsTopEnd,
           controlsBottomStart: () =>
             building.value
-              ? everySlot.controlsBottomStart!()
+              ? route.controlsBottomStart!()
               : h(
                   KozmosButton,
                   {
@@ -702,9 +755,9 @@ export const ExitBuilding: Story = {
                   () => "Enter Main Mall",
                 ),
           controlsBottomEnd: () =>
-            building.value ? everySlot.controlsBottomEnd!() : null,
-          attribution: everySlot.attribution!,
-          panel: everySlot.panel!,
+            building.value ? route.controlsBottomEnd!() : null,
+          attribution: route.attribution!,
+          panel: route.panel!,
         } as never);
     },
   }),

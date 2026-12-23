@@ -2,7 +2,7 @@
 
 # SearchBar
 
-A search row with a controlled query, clear action and an optional trailing control. Its floating variant supplies the surface styling; the host or MapOverlay owns placement and search-result behaviour.
+A search row with a controlled query, clear action and an optional trailing control. Its floating variant supplies the surface styling; the host or MapOverlay owns placement and search-result behaviour. On a map screen the search is the first thing in the panel, beside a wide map and in a phone's sheet, not over the map ([AdaptiveMapShell](?path=/docs/product-sdk-adaptivemapshell--docs)).
 
 - **Import:** `import { SearchBar } from "@kozmos-ds/react";`
 - **Group:** SDK

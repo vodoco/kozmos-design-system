@@ -125,6 +125,59 @@ try {
               }
               console.log("PASS P02 spacing", JSON.stringify(config));
             }
+  // GAP-546: a details card ends 16 above the panel's edge, or its own,
+  // whatever its last row is. With no actions and no body that is its level
+  // line or its description, which stood on the edge, a quick action's empty
+  // live regions after it or not. A sheet has a least height, so there it is
+  // 16 or more.
+  for (const ends of ["location", "favourite", "description", "actions"])
+    for (const place of ["side", "sheet", "inline", "panel"])
+      for (const rtl of [false, true]) {
+        const card = place === "inline" || place === "panel";
+        const config = {
+          side: place === "side",
+          header: false,
+          grip: place === "sheet",
+          long: false,
+          rtl,
+          details: true,
+          ends,
+          ...(card && { card: place }),
+        };
+        await page.evaluate(
+          (config) => window.renderPanelSpacing(config),
+          config,
+        );
+        await page.locator("article").waitFor();
+        await settleLayout(page);
+        const gap = await page.evaluate((card) => {
+          const article = document.querySelector("article");
+          const box = card ? article : document.querySelector("aside");
+          const drawn = [
+            ...article.querySelectorAll(
+              ".kozmos-poi-location p, .kozmos-poi-intro, .kozmos-poi-action",
+            ),
+          ].map(
+            // Its last line, not its box: the padding under it is what is read.
+            (node) =>
+              node.getBoundingClientRect().bottom -
+              (node.matches("button")
+                ? 0
+                : parseFloat(getComputedStyle(node).paddingBottom)),
+          );
+          return (
+            box.getBoundingClientRect().bottom -
+            parseFloat(getComputedStyle(box).borderBottomWidth) -
+            Math.max(...drawn)
+          );
+        }, card);
+        near(
+          place === "sheet" ? Math.min(gap, 16) : gap,
+          16,
+          `${JSON.stringify(config)}: the card's end gap`,
+        );
+        console.log("PASS GAP-546 details end", JSON.stringify(config));
+      }
   // Keep the same shell mounted: changing content must shrink the fitted
   // panel again, not retain the previous scroller's allocated height.
   for (const header of [false, true]) {

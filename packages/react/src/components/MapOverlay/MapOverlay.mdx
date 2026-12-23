@@ -11,9 +11,12 @@ A positioned surface that floats product chrome above the map canvas.
 
 Use it for anything that sits over the map rather than beside it:
 
-- A search bar anchored to the top of the canvas
+- The map's information in a top corner
 - A route summary along the bottom edge
 - Floating controls and status chips
+
+A search belongs in the panel beside the map, or first in a phone's sheet, not
+over the map ([AdaptiveMapShell](?path=/docs/product-sdk-adaptivemapshell--docs)).
 
 Do not render map content inside it. The canvas is renderer output; an overlay
 is the app's own UI layered on top.
@@ -58,23 +61,30 @@ import { PlatformSnippets } from '../PlatformSnippets';
 <PlatformSnippets
   react={`
 import {
+  MapControlButton,
   MapOverlay,
   MapView,
-  SearchBar,
   RouteSummary,
   type MapOverlayProps,
 } from "@kozmos-ds/react";
+import { InfoCircle } from "@kozmos-ds/icons";
 export function Example({
   insets,
+  onInformation,
   onEndRoute,
 }: {
   insets?: MapOverlayProps["collisionInsets"];
+  onInformation: () => void;
   onEndRoute: () => void;
 }) {
   return (
     <MapView style={{ height: 480 }}>
-      <MapOverlay position="top-left" width="md" collisionInsets={insets}>
-        <SearchBar aria-label="Search places" />
+      <MapOverlay position="top-right" collisionInsets={insets}>
+        <MapControlButton
+          icon={<InfoCircle />}
+          label="Map information"
+          onClick={onInformation}
+        />
       </MapOverlay>
       <MapOverlay
         position="bottom-center"

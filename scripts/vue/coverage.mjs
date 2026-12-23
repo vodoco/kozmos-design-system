@@ -1620,6 +1620,9 @@ export const VUE_STORIES = {
   "vue-sdk-place-details-savelocationcard--saved": {
     interaction: "buttons-in-order",
   },
+  "vue-sdk-map-controls-adaptivemapshell--panel-at-start": {
+    interaction: "map-shell",
+  },
   "vue-sdk-map-controls-adaptivemapshell--panel-at-end": {
     interaction: "map-shell",
   },
@@ -1665,9 +1668,6 @@ export const VUE_STORIES = {
     interaction: "map-shell",
   },
   "vue-sdk-map-controls-adaptivemapshell--attribution-with-sheet": {
-    interaction: "map-shell",
-  },
-  "vue-sdk-map-controls-adaptivemapshell--attribution-credits-on-phone": {
     interaction: "map-shell",
   },
   "vue-sdk-map-controls-adaptivemapshell--attribution-beside-panel": {

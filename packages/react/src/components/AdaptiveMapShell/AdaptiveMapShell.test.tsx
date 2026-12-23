@@ -128,6 +128,43 @@ describe("AdaptiveMapShell", () => {
     expect(aside).not.toHaveClass("kozmos-surface-solid");
   });
 
+  // Decision 297: the side panel opens at the start, as Pointr's web SDK
+  // does — the left in English, the right in a right-to-left page.
+  describe("a side panel's place", () => {
+    const place = (
+      direction: "ltr" | "rtl",
+      props: Partial<React.ComponentProps<typeof AdaptiveMapShell>> = {},
+    ) => {
+      vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(
+        1000,
+      );
+      render(
+        <AdaptiveMapShell
+          map={<div />}
+          panel={<p>Places</p>}
+          panelLabel="Places"
+          style={{ direction }}
+          {...props}
+        />,
+      );
+      const { left, width } = screen.getByRole("complementary", {
+        name: "Places",
+      }).style;
+      return [left, width];
+    };
+    it("is the start when none is asked for: the left", () => {
+      expect(place("ltr")).toEqual(["16px", "416px"]);
+    });
+    it("is the start in a right-to-left page too: the right", () => {
+      expect(place("rtl")).toEqual(["568px", "416px"]);
+    });
+    it("is the end when asked for: the right, and the left in a right-to-left page", () => {
+      expect(place("ltr", { panelPlacement: "end" })[0]).toBe("568px");
+      cleanup();
+      expect(place("rtl", { panelPlacement: "end" })[0]).toBe("16px");
+    });
+  });
+
   it("fits a bottom panel to its content when asked", () => {
     // jsdom lays nothing out: the shell is told it is 400 tall and that the
     // panel holds 120 pixels, through the same properties it reads live.
@@ -651,6 +688,105 @@ describe("AdaptiveMapShell status and top corners", () => {
     // Clipped, not removed: still in the accessibility tree, still a status.
     expect(slot).not.toHaveAttribute("hidden");
     expect(screen.getByText("Route updated")).toHaveAttribute("role", "status");
+  });
+
+  const credits = (
+    <div data-w="200" data-h="20">
+      © Example indoor data
+    </div>
+  );
+  const bounds = (layout: AdaptiveMapLayoutSnapshot, kind: string) =>
+    layout.occlusions.find((item) => item.kind === kind)?.bounds;
+
+  it("keeps the credits at the bottom under a status, which is drawn over them (decision 296)", () => {
+    const resting = slots({ attribution: credits, status: undefined })();
+    const layout = slots({ attribution: credits })();
+    // Both 16 above the map's bottom: the two overlap, and both are told.
+    expect(bounds(layout, "attribution")).toEqual({
+      x: 16,
+      y: 564,
+      width: 358,
+      height: 20,
+    });
+    expect(bounds(layout, "status")).toEqual({
+      x: 16,
+      y: 536,
+      width: 358,
+      height: 48,
+    });
+    expect(bounds(layout, "attribution")).toEqual(
+      bounds(resting, "attribution"),
+    );
+    expect(layout.collisionInsets).toEqual(resting.collisionInsets);
+    // Later in the document, at the same height: over them.
+    const [under, over] = document.querySelectorAll(
+      "[data-kozmos-attribution] ~ [data-kozmos-map-status], [data-kozmos-attribution]:has(~ [data-kozmos-map-status])",
+    );
+    expect(under).toHaveAttribute("data-kozmos-attribution");
+    expect(over).toHaveAttribute("data-kozmos-map-status");
+  });
+
+  it("stands every control where it would with no logo, over the credits where they meet, and the credits where they would with no controls (decision 296)", () => {
+    const controls = {
+      controls: (
+        <button data-w="48" data-h="900">
+          Locate
+        </button>
+      ),
+    };
+    const corners = {
+      controlsBottomStart: (
+        <button data-w="150" data-h="48">
+          Step-free route
+        </button>
+      ),
+      controlsBottomEnd: (
+        <button data-w="48" data-h="48">
+          Level
+        </button>
+      ),
+    };
+    const drawn = (
+      props: Partial<React.ComponentProps<typeof AdaptiveMapShell>>,
+    ) => {
+      const layout = slots(props)();
+      const region = (name: string) =>
+        document.querySelector<HTMLElement>(`[aria-label="${name}"]`)?.style;
+      const seen = {
+        column: region("Map controls")?.maxHeight,
+        row: region("Map corner controls")?.bottom,
+        shown: region("Map corner controls")?.visibility,
+        top: bounds(layout, "controls"),
+        credits: bounds(layout, "attribution"),
+      };
+      cleanup();
+      return seen;
+    };
+    const alone = drawn({ attribution: credits, status: undefined }).credits;
+    expect(alone).toEqual({ x: 16, y: 564, width: 358, height: 20 });
+    for (const [props, held] of [
+      [corners, { row: "16px", shown: "visible" }],
+      // A column taller than the map takes all the height there is.
+      [controls, { column: "504px" }],
+    ] as const) {
+      const without = drawn({ ...props, status: undefined });
+      const { credits: under, ...beside } = drawn({
+        ...props,
+        status: undefined,
+        attribution: credits,
+      });
+      expect(beside).toMatchObject(held);
+      expect({ ...beside, credits: undefined }).toEqual(without);
+      expect(under).toEqual(alone);
+    }
+    slots({ ...corners, attribution: credits });
+    // Both corners' region is drawn above the credits' layer.
+    expect(
+      document.querySelector("[data-kozmos-attribution]")!.className,
+    ).toContain("z-20");
+    expect(
+      document.querySelector("[data-kozmos-bottom-controls]")!.className,
+    ).toContain("z-30");
   });
 
   it("lets the top corners pad the camera's top with controlsPadCamera only", () => {

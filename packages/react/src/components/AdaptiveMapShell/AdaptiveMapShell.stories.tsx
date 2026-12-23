@@ -1,4 +1,10 @@
-import { useRef, useState, type CSSProperties } from "react";
+import {
+  useRef,
+  useState,
+  type ComponentProps,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 import type { Meta, StoryObj } from "@storybook/react";
 import {
   Accessibility,
@@ -9,7 +15,11 @@ import {
   ShoppingBag01 as ShoppingBag,
   Utensils,
 } from "@kozmos-ds/icons";
-import { AdaptiveMapShell, panelPeekAnchorProps } from "./AdaptiveMapShell";
+import {
+  AdaptiveMapShell,
+  panelPeekAnchorProps,
+  type AdaptiveMapLayoutSnapshot,
+} from "./AdaptiveMapShell";
 import { BrowseCategoriesPanel } from "../BrowseCategoriesPanel";
 import { MapControlButton } from "../MapControlButton";
 import { Input } from "../Input";
@@ -37,7 +47,7 @@ const meta = {
     className: "h-[42rem]",
     controls: (
       <MapControlButton
-        icon={<Info className="h-5 w-5" />}
+        icon={<Info />}
         label="Map information"
         onClick={() => undefined}
       />
@@ -61,7 +71,14 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const PanelAtEnd: Story = {};
+/**
+ * A side panel where it opens unless told otherwise: the start, the left here
+ * and the right in a right-to-left page (decision 297).
+ */
+export const PanelAtStart: Story = {};
+
+/** The other side, asked for with `panelPlacement="end"`. */
+export const PanelAtEnd: Story = { args: { panelPlacement: "end" } };
 
 export const NarrowHost: Story = {
   args: {
@@ -533,7 +550,7 @@ export const RegisteredBottomCorners: Story = {
         <FloorSelector
           floors={["2", "1", "G"]}
           selectedFloor="1"
-          variant="compact-stepper"
+          variant="collapsible"
           onFloorSelect={() => undefined}
         />
         <MapControlsGroup
@@ -546,23 +563,45 @@ export const RegisteredBottomCorners: Story = {
 };
 
 /**
+ * The language switcher in the bottom start corner of a wide map, and nothing
+ * there on a phone, which follows its own language: the shell reports which
+ * layout it draws, and showing the switcher is the product's choice.
+ */
+function MapWithLanguage(args: ComponentProps<typeof AdaptiveMapShell>) {
+  const [presentation, setPresentation] =
+    useState<AdaptiveMapLayoutSnapshot["presentation"]>();
+  const wide = presentation !== undefined && presentation !== "bottom";
+  return (
+    <AdaptiveMapShell
+      {...args}
+      onLayoutChange={(layout) => setPresentation(layout.presentation)}
+      controlsBottomStart={
+        wide && (
+          <LanguageSwitcher
+            languages={[
+              { id: "en", label: "English" },
+              { id: "de", label: "Deutsch" },
+            ]}
+            selectedLocale="en"
+            onLocaleRequest={() => undefined}
+          />
+        )
+      }
+    />
+  );
+}
+
+/**
  * The shell reserves credits separately from its controls and panel. On a
- * phone the attribution is the Pointr logo alone (decision 246).
+ * phone the attribution is the Pointr logo alone (decision 246), and no
+ * language switcher shows: `AttributionBesidePanel` is the same map, wide.
  */
 export const RegisteredAttribution: Story = {
+  render: (args) => <MapWithLanguage {...args} />,
   args: {
     ...RegisteredBottomCorners.args,
     style: { width: 390, height: 720, maxWidth: "100%" },
-    controlsBottomStart: (
-      <LanguageSwitcher
-        languages={[
-          { id: "en", label: "English" },
-          { id: "de", label: "Deutsch" },
-        ]}
-        selectedLocale="en"
-        onLocaleRequest={() => undefined}
-      />
-    ),
+    controlsBottomStart: undefined,
     attribution: (
       <MapAttribution
         credits={[
@@ -579,6 +618,7 @@ export const RegisteredAttribution: Story = {
 };
 
 export const AttributionWithSheet: Story = {
+  render: RegisteredAttribution.render,
   args: {
     ...RegisteredAttribution.args,
     panel: (
@@ -590,35 +630,11 @@ export const AttributionWithSheet: Story = {
   },
 };
 
-/**
- * A product whose map data's licence asks for a visible credit turns the
- * credits on: on a phone they sit under the logo, which never gives way to
- * them (decision 246).
- */
-export const AttributionCreditsOnPhone: Story = {
-  args: {
-    ...AttributionWithSheet.args,
-    attribution: (
-      <MapAttribution
-        showCredits
-        credits={[
-          { id: "owner", label: "© Example indoor data" },
-          {
-            id: "outdoor",
-            label: "© OpenStreetMap contributors",
-            href: "https://www.openstreetmap.org/copyright",
-          },
-        ]}
-      />
-    ),
-  },
-};
-
 export const AttributionBesidePanel: Story = {
+  render: RegisteredAttribution.render,
   args: {
     ...AttributionWithSheet.args,
     style: { width: 1000, height: 600, maxWidth: "100%" },
-    panelPlacement: "start",
   },
 };
 
@@ -626,47 +642,51 @@ const exampleCredits = (
   <MapAttribution credits={[{ id: "owner", label: "© Example indoor data" }]} />
 );
 
+const exitMainMall = (
+  <MapControlButton
+    icon={<LogOut01 />}
+    label="Exit Main Mall"
+    presentation="labelled"
+    onClick={() => undefined}
+  />
+);
+const mapInformation = (
+  <MapControlButton
+    icon={<Info />}
+    label="Map information"
+    onClick={() => undefined}
+  />
+);
+const searchPlaces = (
+  <SearchBar
+    aria-label="Search places"
+    placeholder="Search"
+    value=""
+    onChange={() => undefined}
+  />
+);
+
 /**
- * Every map slot at once on a phone: the map's status between the bottom
- * corners, level with them, and the credits directly above it (GAP-123); Exit
- * building at the top start and the map's information at the top end, under
- * the search (SDK-UI-002). `pnpm test:map-controls` measures the same layout
- * (scripts/check-shell-slots.mjs).
+ * A route on a phone: the map's status between the bottom corners, level with
+ * them and over the logo (GAP-123, decision 296), step-free at the bottom
+ * start (decision 236), the map's information at the top end, and the place in
+ * the sheet. A phone shows no Exit building and no search over the map
+ * (decision 298): its search is the first thing in the sheet, as
+ * `SheetWithBrowseCategories` draws it. `pnpm test:map-controls` measures the
+ * shell with every slot filled (scripts/check-shell-slots.mjs).
  */
 export const StatusAndTopCorners: Story = {
   args: {
     className: undefined,
     style: { width: 390, height: 760, maxWidth: "100%" },
     controls: undefined,
-    topBar: (
-      <SearchBar
-        aria-label="Search places"
-        placeholder="Search"
-        value=""
-        onChange={() => undefined}
-      />
-    ),
-    controlsTopStart: (
-      <MapControlButton
-        icon={<LogOut01 className="h-5 w-5" />}
-        label="Exit Main Mall"
-        presentation="labelled"
-        onClick={() => undefined}
-      />
-    ),
-    controlsTopEnd: (
-      <MapControlButton
-        icon={<Info className="h-5 w-5" />}
-        label="Map information"
-        onClick={() => undefined}
-      />
-    ),
+    controlsTopEnd: mapInformation,
     status: (
       <MapStatusPill tone="progress">Calculating step-free route</MapStatusPill>
     ),
     controlsBottomStart: (
       <MapControlButton
-        icon={<Accessibility className="h-5 w-5" />}
+        icon={<Accessibility />}
         label="Step-free"
         pressed
         onClick={() => undefined}
@@ -729,45 +749,82 @@ export const RouteNoticeTooLong: Story = {
   },
 };
 
-/** The same slots beside a side panel: the top corners keep clear of it. */
+/**
+ * The top end corner of a wide map: Exit building above the map's information,
+ * across from the panel. A phone's has the information alone (decision 298):
+ * the shell reports which layout it draws, and showing the exit is the
+ * product's choice.
+ */
+function MapWithExit({
+  exit,
+  ...args
+}: ComponentProps<typeof AdaptiveMapShell> & { exit: ReactNode }) {
+  const [presentation, setPresentation] =
+    useState<AdaptiveMapLayoutSnapshot["presentation"]>();
+  const wide = presentation !== undefined && presentation !== "bottom";
+  return (
+    <AdaptiveMapShell
+      {...args}
+      onLayoutChange={(layout) => setPresentation(layout.presentation)}
+      controlsTopEnd={
+        <div className="flex flex-col items-end gap-4">
+          {wide && exit}
+          {mapInformation}
+        </div>
+      }
+    />
+  );
+}
+
+/**
+ * The same map, wide, as Pointr's web SDK lays one out (decision 297): the
+ * side panel opens at the start with the search inside it, so Exit building
+ * goes to the top end, above the map's information.
+ */
 export const StatusAndTopCornersBesidePanel: Story = {
+  render: (args) => <MapWithExit {...args} exit={exitMainMall} />,
   args: {
     ...StatusAndTopCorners.args,
     style: { width: 1000, height: 600, maxWidth: "100%" },
+    panelHeader: <div className="px-4">{searchPlaces}</div>,
     status: <MapStatusPill tone="success">Route updated</MapStatusPill>,
   },
 };
 
 /**
  * Exit building, as a recipe rather than a part (SDK-UI-006): a labelled
- * MapControlButton in the top-start corner, shown while the map is in a
- * building and named after it. Pressing it asks the map to leave the building
+ * MapControlButton in the top-end corner, above the map's information, shown
+ * while a wide map is in a building and named after it: the top start is where
+ * a side panel opens, and a phone shows none. Pressing it asks the map to
+ * leave the building
  * (with `@kozmos-ds/pointr-map`, the handle's `exitBuilding()`); once the map
  * reports no building, the button and the floors go, and focus moves to the
  * search rather than being lost with the button. This story stands in for the
  * map with illustrative state.
  */
 export const ExitBuilding: Story = {
-  args: { ...StatusAndTopCorners.args, status: undefined },
+  args: { ...StatusAndTopCornersBesidePanel.args, status: undefined },
   render: function ExitBuildingStory(args) {
     const [building, setBuilding] = useState<string | undefined>("Main Mall");
     const search = useRef<HTMLInputElement>(null);
     return (
-      <AdaptiveMapShell
+      <MapWithExit
         {...args}
-        topBar={
-          <SearchBar
-            ref={search}
-            aria-label="Search places"
-            placeholder={building ? `Search ${building}` : "Search"}
-            value=""
-            onChange={() => undefined}
-          />
+        panelHeader={
+          <div className="px-4">
+            <SearchBar
+              ref={search}
+              aria-label="Search places"
+              placeholder={building ? `Search ${building}` : "Search"}
+              value=""
+              onChange={() => undefined}
+            />
+          </div>
         }
-        controlsTopStart={
-          building ? (
+        exit={
+          building && (
             <MapControlButton
-              icon={<LogOut01 className="h-5 w-5" />}
+              icon={<LogOut01 />}
               label={`Exit ${building}`}
               presentation="labelled"
               onClick={() => {
@@ -777,7 +834,7 @@ export const ExitBuilding: Story = {
                 search.current?.focus();
               }}
             />
-          ) : null
+          )
         }
         controlsBottomEnd={building ? args.controlsBottomEnd : null}
         controlsBottomStart={

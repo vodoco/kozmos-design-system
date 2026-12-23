@@ -34,11 +34,27 @@ describe("adaptive map geometry", () => {
         .presentation,
     ).toBe("bottom");
   });
+  it("puts a side panel at the start unless the end is asked for (decision 297)", () => {
+    const left = (
+      input: Partial<Parameters<typeof resolveAdaptiveMapLayout>[0]>,
+    ) =>
+      resolveAdaptiveMapLayout({
+        width: 1024,
+        height: 768,
+        hasPanel: true,
+        ...input,
+      }).panelBounds?.x;
+    expect(left({})).toBe(16);
+    expect(left({ direction: "rtl" })).toBe(1024 - 16 - 416);
+    expect(left({ panelPlacement: "end" })).toBe(1024 - 16 - 416);
+    expect(left({ panelPlacement: "end", direction: "rtl" })).toBe(16);
+  });
   it("resolves logical placement before calculating physical padding", () => {
     const layout = resolveAdaptiveMapLayout({
       width: 1024,
       height: 768,
       hasPanel: true,
+      panelPlacement: "end",
       direction: "rtl",
     });
     expect(layout.panelBounds?.x).toBe(16);
@@ -53,12 +69,18 @@ describe("adaptive map geometry", () => {
       { x: 0, y: 0, width: 390, height: 700 },
       { x: 410, y: 0, width: 390, height: 700 },
     ];
-    const layout = resolveAdaptiveMapLayout({
-      width: 800,
-      height: 700,
-      hasPanel: true,
-      usableRegions: regions,
-    });
+    const separated = (panelPlacement?: "start" | "end") =>
+      resolveAdaptiveMapLayout({
+        width: 800,
+        height: 700,
+        hasPanel: true,
+        panelPlacement,
+        usableRegions: regions,
+      });
+    // The start is the default here too: the panel in the left region.
+    expect(separated().mapBounds).toEqual(regions[1]);
+    expect(separated().panelBounds).toEqual(regions[0]);
+    const layout = separated("end");
     expect(layout.presentation).toBe("separated");
     expect(layout.mapBounds).toEqual(regions[0]);
     expect(layout.panelBounds).toEqual(regions[1]);
@@ -116,6 +138,7 @@ describe("adaptive map geometry", () => {
       width: 1024,
       height: 768,
       hasPanel: true,
+      panelPlacement: "end",
       chromeInsets: { top: 24, right: 40 },
     });
     expect(side.mapBounds).toEqual({ x: 0, y: 0, width: 1024, height: 768 });
