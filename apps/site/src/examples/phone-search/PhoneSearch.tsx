@@ -402,7 +402,7 @@ export default function PhoneSearch() {
             controlsTopEnd={
               <MapControlButton
                 ref={informationButton}
-                icon={<Icon name="info-circle" />}
+                icon={<Icon name="info-circle" size="lg" />}
                 label="Map information"
                 onClick={() => setInformationOpen(true)}
               />

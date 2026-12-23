@@ -55,7 +55,7 @@ const information = () =>
   h(
     KozmosMapControlButton,
     { label: "Map information", onClick: () => {} },
-    { icon: () => h(InfoCircle, { class: "h-5 w-5" }) },
+    { icon: () => h(InfoCircle) },
   );
 
 /** What every story hosts unless it says otherwise, as React's meta args. */
@@ -501,7 +501,7 @@ const exitMainMall = () =>
   h(
     KozmosMapControlButton,
     { label: "Exit Main Mall", presentation: "labelled", onClick: () => {} },
-    { icon: () => h(LogOut01, { class: "h-5 w-5" }) },
+    { icon: () => h(LogOut01) },
   );
 const searchPlaces = () =>
   h(KozmosSearchBar, {
@@ -532,7 +532,7 @@ const route: Slots = {
     h(
       KozmosMapControlButton,
       { label: "Step-free", pressed: true, onClick: () => {} },
-      { icon: () => h(Accessibility, { class: "h-5 w-5" }) },
+      { icon: () => h(Accessibility) },
     ),
   controlsBottomEnd: floorsAndZoom,
   attribution: () =>
@@ -662,7 +662,7 @@ export const ExitBuilding: Story = {
                 presentation: "labelled",
                 onClick: leave,
               },
-              { icon: () => h(LogOut01, { class: "h-5 w-5" }) },
+              { icon: () => h(LogOut01) },
             )
           : null,
       );

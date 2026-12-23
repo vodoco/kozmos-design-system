@@ -3436,7 +3436,8 @@ test.describe("every example", () => {
           await expect(button, where).toHaveCount(0);
           continue;
         }
-        // At the map's top end, 16 from both edges, over no pin.
+        // At the map's top end, 16 from both edges, over no pin, its mark 24
+        // as every map control's is.
         expect(
           await button.evaluate((node) => {
             const own = node.getBoundingClientRect();
@@ -3451,6 +3452,7 @@ test.describe("every example", () => {
             return {
               top: Math.round(own.top - map.top),
               end: Math.round(map.right - own.right),
+              mark: node.querySelector("svg")!.getBoundingClientRect().width,
               pins: pins.length > 0,
               covered: pins.filter(
                 (pin) =>
@@ -3462,7 +3464,7 @@ test.describe("every example", () => {
             };
           }),
           where,
-        ).toEqual({ top: 16, end: 16, pins: true, covered: 0 });
+        ).toEqual({ top: 16, end: 16, mark: 24, pins: true, covered: 0 });
         // It opens with the credits in it, by the keyboard, and gives the
         // focus back.
         await button.focus();

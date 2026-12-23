@@ -43,7 +43,7 @@ const meta = {
     className: "h-[42rem]",
     controls: (
       <MapControlButton
-        icon={<Info className="h-5 w-5" />}
+        icon={<Info />}
         label="Map information"
         onClick={() => undefined}
       />
@@ -584,7 +584,7 @@ const exampleCredits = (
 
 const exitMainMall = (
   <MapControlButton
-    icon={<LogOut01 className="h-5 w-5" />}
+    icon={<LogOut01 />}
     label="Exit Main Mall"
     presentation="labelled"
     onClick={() => undefined}
@@ -592,7 +592,7 @@ const exitMainMall = (
 );
 const mapInformation = (
   <MapControlButton
-    icon={<Info className="h-5 w-5" />}
+    icon={<Info />}
     label="Map information"
     onClick={() => undefined}
   />
@@ -626,7 +626,7 @@ export const StatusAndTopCorners: Story = {
     ),
     controlsBottomStart: (
       <MapControlButton
-        icon={<Accessibility className="h-5 w-5" />}
+        icon={<Accessibility />}
         label="Step-free"
         pressed
         onClick={() => undefined}
@@ -764,7 +764,7 @@ export const ExitBuilding: Story = {
         exit={
           building && (
             <MapControlButton
-              icon={<LogOut01 className="h-5 w-5" />}
+              icon={<LogOut01 />}
               label={`Exit ${building}`}
               presentation="labelled"
               onClick={() => {

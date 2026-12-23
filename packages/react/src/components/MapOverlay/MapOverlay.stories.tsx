@@ -61,7 +61,7 @@ export const MapControls: Story = {
       </div>
       <MapOverlay position="top-left">
         <MapControlButton
-          icon={<Info className="h-5 w-5" />}
+          icon={<Info />}
           label="Map information"
           onClick={fn()}
         />

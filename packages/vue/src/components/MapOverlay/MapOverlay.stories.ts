@@ -87,7 +87,7 @@ export const MapControls: Story = {
           h(
             KozmosMapControlButton,
             { label: "Map information", onClick: () => {} },
-            { icon: () => h(Info, { class: "h-5 w-5" }) },
+            { icon: () => h(Info) },
           ),
         ),
         h(KozmosMapOverlay, { position: "top-right" }, () =>
