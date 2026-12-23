@@ -61,7 +61,7 @@ gzipped:
 | -------------------------------------------- | --------- |
 | Any one public export, with its dependencies | 51 KB     |
 | `Button` alone                               | 2 KB      |
-| Every export at once                         | 131.94 KB |
+| Every export at once                         | 134.34 KB |
 | The stylesheet                               | 40 KB     |
 | `./dashboard`, every export at once          | 11.5 KB   |
 | `dashboard.css`                              | 2.5 KB    |
@@ -79,7 +79,7 @@ helpers) left out as the app's own:
 
 | Measure                                                       | Budget    |
 | ------------------------------------------------------------- | --------- |
-| The main entry, every export at once                          | 148.52 KB |
+| The main entry, every export at once                          | 150.82 KB |
 | `KozmosButton` alone                                          | 2 KB      |
 | `./react-bridge`, on its own line (React's parts not counted) | 6.36 KB   |
 
@@ -380,6 +380,8 @@ The published versions are what `npm view @kozmos-ds/react versions` lists: 0.1.
 | 2026-12-22 | Everything's budget went from 131.43 to 131.94 KB, by decision 229's rule; Vue SDK S9 (the map shell's rules in a recipe shared with Vue, #728) measured 131.44 KB on CI                                                                                    |
 | 2026-12-22 | `@kozmos-ds/vue`'s main entry budget went from 138.97 to 148.52 KB (decision 229's rule); S9, the map shell native, measured 148.02 KB on CI                                                                                                                |
 | 2026-12-22 | `./react-bridge`'s budget went from 6.68 to 6.36 KB (decision 228's rule); with eight parts left on it (#728) it measured 5.86 KB on CI                                                                                                                     |
+| 2026-12-23 | Everything's budget went from 131.94 to 134.34 KB, by decision 229's rule; decisions 291 to 295 (an open result group scrolls inside itself, #729) measured 133.84 KB on CI                                                                                 |
+| 2026-12-23 | `@kozmos-ds/vue`'s main entry budget went from 148.52 to 150.82 KB (decision 229's rule); the same change, through the shared recipes, measured 150.32 KB on CI                                                                                             |
 
 No render or Core Web Vitals history is recorded.
 

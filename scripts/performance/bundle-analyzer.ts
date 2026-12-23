@@ -154,7 +154,10 @@ const MAX_BUTTON_GZIP_KB = 2;
 // SDK S9 (the map shell's rules moved into the recipe Vue's shell shares,
 // recipes/adaptive-map-shell.ts, #728) measured 131.44 KB in CI's bundle job,
 // 0.51 over S2 and S3's 130.93, so 131.94.
-const MAX_TOTAL_GZIP_KB = 131.94;
+// Decisions 291 to 295 (an open result group scrolls inside itself with Hide at
+// its foot, recipes/poi-result-scroll.ts, and the shell's sheet drags from it,
+// #729) measured 133.84 KB in CI's bundle job, 2.40 over S9's 131.44, so 134.34.
+const MAX_TOTAL_GZIP_KB = 134.34;
 // Olcay approved 30.5 KB on 2026-10-02 for the SDK result presentation.
 // The candidate measured 30.12 KB CSS gzip; a lossless selector simplification
 // saved only 14 bytes. JavaScript total/per-export/Button limits stay unchanged.
@@ -238,7 +241,9 @@ const MIN_ESM_MODULES = 50;
 // SDK S9 (AdaptiveMapShell, native, #728) measured 148.02 KB in CI's job,
 // against S2 and S3's 138.47: the shell alone, with the recipe it shares with
 // React's, is 10.87 KB, so 148.52.
-const MAX_VUE_GZIP_KB = 148.52;
+// Decisions 291 to 295 (the same recipes as React's, #729) measured 150.32 KB in
+// CI's job, against S9's 148.02, so 150.82.
+const MAX_VUE_GZIP_KB = 150.82;
 // KozmosButton alone, the canary for Vue's per-module output, as Button is
 // React's (MAX_BUTTON_GZIP_KB). While Vue's ES build was one file, with no
 // sideEffects declared and its top-level calls unmarked, every export alone

@@ -78,11 +78,6 @@ const MARKERS = {
   // by it.
   "kozmos-settings-row-state":
     "SettingsRow's mark on its state Tag, drawn by .kozmos-tag's rules; SettingsRow.test.tsx and the settings-row interaction find the state by it",
-  // AdaptiveMapShell's (React's and Vue's, from
-  // recipes/adaptive-map-shell.ts): its footers' class, which has two owned
-  // rules, both under media this suite does not match, so it reads neither.
-  "kozmos-map-footer":
-    "AdaptiveMapShell's footers, drawn by utilities; owned rules name it only while it settles (prefers-reduced-motion: no-preference) and under a finger (pointer: coarse)",
 };
 
 /**
