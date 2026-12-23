@@ -6,6 +6,29 @@ Kozmos is consumed from this repository's `packages/android` source as an Androi
 
 Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is tagged yet.
 
+- **Breaking default: `KozmosAdaptiveMapShell`'s side panel opens at the start (decision 297), as React's.** The left in
+  English, the right in a right-to-left app; it opened at the end. With no side named the `controls` column changes
+  sides too, and on a phone as well: over a bottom sheet it moves from the top start to the top end, as it does beside
+  a side panel, and the camera's padding for the panel goes with it. To keep both as they were, pass
+  `panelPlacement = KozmosMapPanelPlacement.End`. An app that names a side sees no change. The top start is now the
+  panel's, so Exit building goes to `controlsTopEnd`, in a `Column(horizontalAlignment = Alignment.End)` above the map's
+  information, and the search goes inside the panel.
+- **`KozmosAdaptiveMapShell`'s logo and credits never move (decision 296), as React's.** They stand centred at the bottom
+  of the map, with its whole width, or 16 above the sheet and move with it, in one box with and without controls and a
+  status. Every control keeps its own place, as if there were no logo. A status is drawn over the logo and credits
+  instead of raising them, and corners that leave them no room are drawn over them, where the credits stood above the
+  corners. What is on top takes the press: the whole of a status, and a corner's whole box, where a press on a part with
+  no action went through to the map. A status that is not drawn takes none; what was in it could still be pressed. The
+  logo gives way only to a map too short for it, never for a control or a status. `onCollisionInsetsChange` pads the
+  camera for the logo where it stands, so by less than before where corners lifted it, and by the same everywhere else.
+- **TalkBack and a hardware keyboard reach a covered credit.** The bottom corners' one name no longer spans the map, so
+  it does not hide what stands between them, and it is still read first. While a keyboard's focus is in the credits they
+  come in front of a corner that covers them, and a status stands 16 above them, or is not drawn where that leaves it no
+  room.
+- **`KozmosMapAttribution`'s credits are only as wide as they are,** so a press or a drag beside them is the map's. Wider
+  than the map, they scroll sideways as before.
+- **`KozmosPOIDetailPanel` ends 16 under its last row (GAP-546), as React's,** when a place has nothing under its header:
+  49 were left under the level line in the shell's panel, with a line across the card.
 - **Every field's label is 14 semibold (decision 291, GAP-396), as React's and SwiftUI's,** from one shared style. It was
   regular. That is Input, PasswordInput, NumberInput, OTPInput, Textarea, Search, Slider, SegmentedControl, FileUpload,
   Combobox, MultiSelect, ChipInput, ColorPicker, the date, time and range pickers, and `KozmosFieldWrapper`, whose label
