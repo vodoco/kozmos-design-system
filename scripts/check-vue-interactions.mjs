@@ -6776,7 +6776,7 @@ const INTERACTIONS = {
    * reaches it first; Enter on it leaves the building, so the exit, the
    * step-free button and the floors go, and focus is on the search in the
    * panel, never lost with the button; a press on Enter Main Mall brings
-   * them back.
+   * them back. In a phone's layout the exit is not drawn.
    */
   async "exit-building"(page) {
     const button = (name) =>
@@ -6823,7 +6823,28 @@ const INTERACTIONS = {
     await settle(page);
     assert.equal(await button("Exit Main Mall").count(), 1, "and it is back");
     assert.equal(await button("Step-free").count(), 1, "step-free too");
-    return "Tab to the exit above the information, Enter on it hands focus to the search in the panel, a press on Enter Main Mall brings the building's controls back";
+    // Decision 298: the same map in a phone's layout has the information alone.
+    const wide = page.viewportSize();
+    await page.setViewportSize({ width: 390, height: wide.height });
+    await settle(page);
+    assert.equal(
+      await button("Exit Main Mall").count(),
+      0,
+      "a phone's map shows no exit",
+    );
+    assert.equal(
+      await button("Map information").isVisible(),
+      true,
+      "and keeps its information",
+    );
+    await page.setViewportSize(wide);
+    await settle(page);
+    assert.equal(
+      await button("Exit Main Mall").count(),
+      1,
+      "a wide map shows it again",
+    );
+    return "Tab to the exit above the information, Enter on it hands focus to the search in the panel, a press on Enter Main Mall brings the building's controls back, and a phone's layout shows no exit";
   },
 
   /**

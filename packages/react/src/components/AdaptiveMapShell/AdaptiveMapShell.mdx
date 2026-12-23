@@ -141,26 +141,44 @@ What they publish:
 <Canvas of={Stories.StatusAndTopCorners} />
 <Canvas of={Stories.StatusAndTopCornersBesidePanel} />
 
+### What a phone's map holds
+
+A phone's map shows no Exit building and no search over it (decision 298). Its search, or the
+CategoryField that takes the search's place, is the first thing in the sheet, where the lowest
+detent still shows it: in `panelHeader`, which stays put above what scrolls, or in
+BrowseCategoriesPanel's search slot. The top of a phone's map is for guidance (ManoeuvreCard), the
+app banner (ClientAppBanner) and the map's information; the bottom start corner for the location
+control, or step-free on a route; the bottom end corner for the floors. The shell enforces none of
+this: the slots take what you give them, and `onLayoutChange` reports `"bottom"` when a phone's
+layout is drawn.
+
 ### Exit building
 
 Exit building is a recipe, not a part (SDK-UI-006). Put a labelled `MapControlButton` in
-`controlsTopEnd`, above the map's information, named after the building and shown only while the map
-is in one: the top start is where a side panel opens, with the search in it (decision 297). The
+`controlsTopEnd`, above the map's information, named after the building and shown only while a wide
+map is in one: the top start is where a side panel opens, with the search in it (decision 297). A
+phone shows no Exit building (decision 298), so draw it by the `presentation` that
+`onLayoutChange` reports, unless it is `"bottom"`. The
 corner takes one node, so stack the two in a column, their ends level. Do not use `MapInfo` for the
 information here: it places its own button in that corner, over whatever the shell holds there, so
-open a `MapInfoPanel` of your own from this one. On a phone a sheet holds the panel, and
-`controlsTopStart` has room for the exit as well. Pressing it
+open a `MapInfoPanel` of your own from this one. Pressing the exit
 asks the map to leave the building. Once the map reports no building, remove the button and the
 floors, and move focus somewhere that stays, such as the search, so it is not lost with the
 button. With `@kozmos-ds/pointr-map` the map is asked through the handle's `exitBuilding()`, and
 the answer comes through `onBuildingChange`. That package's README has the code.
 
 ```tsx
+// A phone's layout is "bottom": it shows no Exit building.
+const [presentation, setPresentation] =
+  useState<AdaptiveMapLayoutSnapshot["presentation"]>();
+const wide = presentation !== undefined && presentation !== "bottom";
+
 <AdaptiveMapShell
   map={map}
+  onLayoutChange={(layout) => setPresentation(layout.presentation)}
   controlsTopEnd={
     <div className="flex flex-col items-end gap-4">
-      {building && (
+      {wide && building && (
         <MapControlButton
           icon={<LogOut01 />}
           label={`Exit ${building.label}`}
@@ -543,7 +561,8 @@ that explicitly fills available height can still take the panel's height cap.
 On wide hosts the shell supplies a search header's 16-unit top inset; the header supplies
 its own 16-unit horizontal padding. Compact headers keep the existing grab-handle clearance.
 
-Use BrowseCategoriesPanel's search slot for SearchBar, not the shell's topBar. Dock the
+Use BrowseCategoriesPanel's search slot for SearchBar, or `panelHeader`, not the shell's topBar,
+on a phone as on a wide map (decision 298). Dock the
 panel at start on desktop; the same content becomes a bottom sheet on compact hosts.
 A chosen category takes the place of the search and the tiles: CategoryField in the
 `panelHeader`, with its count and its clear button, above that category's results.

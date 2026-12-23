@@ -101,10 +101,11 @@ It forwards its ref to `HTMLDivElement`. Its props are `AdaptiveMapShellProps`, 
 
 - `controlsTopStart`: `React.ReactNode`, optional.
 
-  Logical top corners under the top bar, clear of the panel: Exit building
-  at the start (SDK-UI-006), the map's information at the end. They share a
-  row, or the start sits above the end; a `controls` column starts below
-  them. They pad the camera only with `controlsPadCamera`.
+  Logical top corners under the top bar, clear of the panel: the map's
+  information at the end, with Exit building above it on a wide map
+  (SDK-UI-006). A phone's map shows no Exit building (decision 298). They
+  share a row, or the start sits above the end; a `controls` column starts
+  below them. They pad the camera only with `controlsPadCamera`.
 
 - `controlsTopEnd`: `React.ReactNode`, optional.
 - `topControlsLabel`: `string`, optional, default `"Map top corner controls"`.
@@ -112,6 +113,12 @@ It forwards its ref to `HTMLDivElement`. Its props are `AdaptiveMapShellProps`, 
   Accessible name shared by both top corners, distinct from the other two.
 
 - `topBar`: `React.ReactNode`, optional.
+
+  Across the top of the map, for guidance (`ManoeuvreCard`) or the app banner
+  (`ClientAppBanner`). Not for a search or a chosen category: those are the
+  first thing in the panel, `panelHeader`, in a side panel (decision 297) and
+  in a phone's sheet (decision 298).
+
 - `panel`: `React.ReactNode`, optional.
 - `panelHeader`: `React.ReactNode`, optional.
 

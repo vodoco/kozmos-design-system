@@ -3,6 +3,7 @@ import {
   useState,
   type ComponentProps,
   type CSSProperties,
+  type ReactNode,
 } from "react";
 import type { Meta, StoryObj } from "@storybook/react";
 import {
@@ -606,19 +607,19 @@ const searchPlaces = (
 );
 
 /**
- * Every map slot at once on a phone: the map's status between the bottom
- * corners, level with them and over the logo (GAP-123, decision 296); Exit
- * building at the top start and the map's information at the top end, under
- * the search (SDK-UI-002). `pnpm test:map-controls` measures the same layout
- * (scripts/check-shell-slots.mjs).
+ * A route on a phone: the map's status between the bottom corners, level with
+ * them and over the logo (GAP-123, decision 296), step-free at the bottom
+ * start (decision 236), the map's information at the top end, and the place in
+ * the sheet. A phone shows no Exit building and no search over the map
+ * (decision 298): its search is the first thing in the sheet, as
+ * `SheetWithBrowseCategories` draws it. `pnpm test:map-controls` measures the
+ * shell with every slot filled (scripts/check-shell-slots.mjs).
  */
 export const StatusAndTopCorners: Story = {
   args: {
     className: undefined,
     style: { width: 390, height: 760, maxWidth: "100%" },
     controls: undefined,
-    topBar: searchPlaces,
-    controlsTopStart: exitMainMall,
     controlsTopEnd: mapInformation,
     status: (
       <MapStatusPill tone="progress">Calculating step-free route</MapStatusPill>
@@ -689,23 +690,43 @@ export const RouteNoticeTooLong: Story = {
 };
 
 /**
- * The same slots on a wide map, as Pointr's web SDK lays one out (decision
- * 297): the side panel opens at the start with the search inside it, so Exit
- * building goes to the top end, above the map's information.
+ * The top end corner of a wide map: Exit building above the map's information,
+ * across from the panel. A phone's has the information alone (decision 298):
+ * the shell reports which layout it draws, and showing the exit is the
+ * product's choice.
+ */
+function MapWithExit({
+  exit,
+  ...args
+}: ComponentProps<typeof AdaptiveMapShell> & { exit: ReactNode }) {
+  const [presentation, setPresentation] =
+    useState<AdaptiveMapLayoutSnapshot["presentation"]>();
+  const wide = presentation !== undefined && presentation !== "bottom";
+  return (
+    <AdaptiveMapShell
+      {...args}
+      onLayoutChange={(layout) => setPresentation(layout.presentation)}
+      controlsTopEnd={
+        <div className="flex flex-col items-end gap-4">
+          {wide && exit}
+          {mapInformation}
+        </div>
+      }
+    />
+  );
+}
+
+/**
+ * The same map, wide, as Pointr's web SDK lays one out (decision 297): the
+ * side panel opens at the start with the search inside it, so Exit building
+ * goes to the top end, above the map's information.
  */
 export const StatusAndTopCornersBesidePanel: Story = {
+  render: (args) => <MapWithExit {...args} exit={exitMainMall} />,
   args: {
     ...StatusAndTopCorners.args,
     style: { width: 1000, height: 600, maxWidth: "100%" },
-    topBar: undefined,
     panelHeader: <div className="px-4">{searchPlaces}</div>,
-    controlsTopStart: undefined,
-    controlsTopEnd: (
-      <div className="flex flex-col items-end gap-4">
-        {exitMainMall}
-        {mapInformation}
-      </div>
-    ),
     status: <MapStatusPill tone="success">Route updated</MapStatusPill>,
   },
 };
@@ -713,8 +734,9 @@ export const StatusAndTopCornersBesidePanel: Story = {
 /**
  * Exit building, as a recipe rather than a part (SDK-UI-006): a labelled
  * MapControlButton in the top-end corner, above the map's information, shown
- * while the map is in a building and named after it: the top start is where a
- * side panel opens. Pressing it asks the map to leave the building
+ * while a wide map is in a building and named after it: the top start is where
+ * a side panel opens, and a phone shows none. Pressing it asks the map to
+ * leave the building
  * (with `@kozmos-ds/pointr-map`, the handle's `exitBuilding()`); once the map
  * reports no building, the button and the floors go, and focus moves to the
  * search rather than being lost with the button. This story stands in for the
@@ -726,7 +748,7 @@ export const ExitBuilding: Story = {
     const [building, setBuilding] = useState<string | undefined>("Main Mall");
     const search = useRef<HTMLInputElement>(null);
     return (
-      <AdaptiveMapShell
+      <MapWithExit
         {...args}
         panelHeader={
           <div className="px-4">
@@ -739,23 +761,20 @@ export const ExitBuilding: Story = {
             />
           </div>
         }
-        controlsTopEnd={
-          <div className="flex flex-col items-end gap-4">
-            {building && (
-              <MapControlButton
-                icon={<LogOut01 className="h-5 w-5" />}
-                label={`Exit ${building}`}
-                presentation="labelled"
-                onClick={() => {
-                  // map.current?.exitBuilding(), and the map then reports no
-                  // building through onBuildingChange.
-                  setBuilding(undefined);
-                  search.current?.focus();
-                }}
-              />
-            )}
-            {mapInformation}
-          </div>
+        exit={
+          building && (
+            <MapControlButton
+              icon={<LogOut01 className="h-5 w-5" />}
+              label={`Exit ${building}`}
+              presentation="labelled"
+              onClick={() => {
+                // map.current?.exitBuilding(), and the map then reports no
+                // building through onBuildingChange.
+                setBuilding(undefined);
+                search.current?.focus();
+              }}
+            />
+          )
         }
         controlsBottomEnd={building ? args.controlsBottomEnd : null}
         controlsBottomStart={

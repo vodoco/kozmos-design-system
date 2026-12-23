@@ -88,7 +88,11 @@ snapshot, not reconstruct camera padding from the requested fraction. This corre
 implementation's 88% panel, which left controls clipped to zero height.
 
 The shell adds sheet drag/snap behavior and a handle when multiple distinct detents are
-available; `panelHeader` stays above scrolling content. It does not make the browse sheet a
+available; `panelHeader` stays above scrolling content. A phone's map shows no search and no Exit
+building over it (decision 298): the search, or the category chosen in its place, is the first thing
+in the sheet, there or in the browse panel's own search slot, and the lowest detent still shows it.
+The top of a phone's map is for guidance, the app banner and the map's information. The shell
+enforces none of this. It does not make the browse sheet a
 modal focus trap. MapInfo's compact full-screen modal is a separate composition.
 Very small hosts or very tall custom chrome can still require compact
 host content; scrolling a constrained slot is not proof of a usable touch target. If a focused

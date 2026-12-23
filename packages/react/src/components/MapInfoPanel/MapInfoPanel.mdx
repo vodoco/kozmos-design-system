@@ -74,9 +74,9 @@ The nested shell computes camera padding in its resized coordinate space: do **n
 the Info width a second time. No SDK state, query, POI, route, floor or locale is cleared.
 MapInfo owns the top-end 48-unit Info control with a 16-unit edge inset. Do not put a second
 floating stack in that same area: place other controls in the shell's registered bottom
-corners, or compose MapInfoPanel into your application's own coordinated presentation. Exit
-building stands above the map's information in that corner (AdaptiveMapShell, Exit building), so a
-map with one takes the second way.
+corners, or compose MapInfoPanel into your application's own coordinated presentation. On a wide map
+Exit building stands above the map's information in that corner (AdaptiveMapShell, Exit building),
+so a map with one takes the second way; a phone's map shows no Exit building.
 
 The entire panel scrolls when necessary, including its close button. Legal/version content
 rests at the bottom when content is short and follows the content when it is long. It is

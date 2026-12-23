@@ -91,15 +91,22 @@ export interface AdaptiveMapShellProps extends React.HTMLAttributes<HTMLDivEleme
    */
   status?: React.ReactNode;
   /**
-   * Logical top corners under the top bar, clear of the panel: Exit building
-   * at the start (SDK-UI-006), the map's information at the end. They share a
-   * row, or the start sits above the end; a `controls` column starts below
-   * them. They pad the camera only with `controlsPadCamera`.
+   * Logical top corners under the top bar, clear of the panel: the map's
+   * information at the end, with Exit building above it on a wide map
+   * (SDK-UI-006). A phone's map shows no Exit building (decision 298). They
+   * share a row, or the start sits above the end; a `controls` column starts
+   * below them. They pad the camera only with `controlsPadCamera`.
    */
   controlsTopStart?: React.ReactNode;
   controlsTopEnd?: React.ReactNode;
   /** Accessible name shared by both top corners, distinct from the other two. */
   topControlsLabel?: string;
+  /**
+   * Across the top of the map, for guidance (`ManoeuvreCard`) or the app banner
+   * (`ClientAppBanner`). Not for a search or a chosen category: those are the
+   * first thing in the panel, `panelHeader`, in a side panel (decision 297) and
+   * in a phone's sheet (decision 298).
+   */
   topBar?: React.ReactNode;
   panel?: React.ReactNode;
   /**

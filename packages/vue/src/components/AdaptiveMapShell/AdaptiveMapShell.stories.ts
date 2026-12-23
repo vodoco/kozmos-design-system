@@ -512,15 +512,15 @@ const searchPlaces = () =>
   });
 
 /**
- * Every map slot at once on a phone: the map's status between the bottom
- * corners, level with them and over the logo (GAP-123, decision 296);
- * Exit building at the top start and the map's information at the top end,
- * under the search (SDK-UI-002).
+ * A route on a phone: the map's status between the bottom corners, level with
+ * them and over the logo (GAP-123, decision 296), step-free at the bottom
+ * start (decision 236), the map's information at the top end, and the place in
+ * the sheet. A phone shows no Exit building and no search over the map
+ * (decision 298): its search is the first thing in the sheet, as
+ * `SheetWithBrowseCategories` draws it.
  */
-const everySlot: Slots = {
+const route: Slots = {
   controls: null,
-  topBar: searchPlaces,
-  controlsTopStart: exitMainMall,
   controlsTopEnd: information,
   status: () =>
     h(
@@ -548,7 +548,7 @@ const everySlot: Slots = {
 };
 export const StatusAndTopCorners: Story = {
   args: { ...sized(390, 760), panelDetents: ["collapsed"] },
-  render: hosting(everySlot),
+  render: hosting(route),
 };
 
 /**
@@ -559,7 +559,7 @@ export const StatusAndTopCorners: Story = {
 export const RouteNoticeOnAPhone: Story = {
   args: { ...sized(360, 740), panelDetents: ["collapsed"] },
   render: hosting({
-    ...everySlot,
+    ...route,
     status: () =>
       h(
         KozmosMapStatusPill,
@@ -576,7 +576,7 @@ export const RouteNoticeOnAPhone: Story = {
 export const RouteNoticeTooLong: Story = {
   args: RouteNoticeOnAPhone.args,
   render: hosting({
-    ...everySlot,
+    ...route,
     status: () =>
       h(
         KozmosMapStatusPill,
@@ -588,33 +588,57 @@ export const RouteNoticeTooLong: Story = {
 };
 
 /**
- * The same slots on a wide map, as Pointr's web SDK lays one out (decision
- * 297): the side panel opens at the start with the search inside it, so Exit
- * building goes to the top end, above the map's information.
+ * The top end corner of a wide map: Exit building above the map's information,
+ * across from the panel. A phone's has the information alone (decision 298):
+ * the shell reports which layout it draws, and showing the exit is the
+ * product's choice.
+ */
+const withExit = (exit: () => Nodes | null) => {
+  const wide = ref(false);
+  return {
+    onLayoutChange: (layout: { presentation: string }) => {
+      wide.value = layout.presentation !== "bottom";
+    },
+    controlsTopEnd: () =>
+      h("div", { class: "flex flex-col items-end gap-4" }, [
+        wide.value ? exit() : null,
+        information(),
+      ]),
+  };
+};
+
+/**
+ * The same map, wide, as Pointr's web SDK lays one out (decision 297): the
+ * side panel opens at the start with the search inside it, so Exit building
+ * goes to the top end, above the map's information.
  */
 export const StatusAndTopCornersBesidePanel: Story = {
   args: { ...sized(1000, 600), panelDetents: ["collapsed"] },
-  render: hosting({
-    ...everySlot,
-    topBar: null,
-    panelHeader: () => h("div", { class: "px-4" }, searchPlaces()),
-    controlsTopStart: null,
-    controlsTopEnd: () =>
-      h("div", { class: "flex flex-col items-end gap-4" }, [
-        exitMainMall(),
-        information(),
-      ]),
-    status: () =>
-      h(KozmosMapStatusPill, { tone: "success" }, () => "Route updated"),
+  render: (args) => ({
+    setup() {
+      const { onLayoutChange, controlsTopEnd } = withExit(exitMainMall);
+      return () =>
+        h(KozmosAdaptiveMapShell, { ...args, onLayoutChange }, {
+          map: mapSlot,
+          panelHeader: () => h("div", { class: "px-4" }, searchPlaces()),
+          controlsTopEnd,
+          status: () =>
+            h(KozmosMapStatusPill, { tone: "success" }, () => "Route updated"),
+          controlsBottomStart: route.controlsBottomStart!,
+          controlsBottomEnd: route.controlsBottomEnd!,
+          attribution: route.attribution!,
+          panel: route.panel!,
+        } as never);
+    },
   }),
 };
 
 /**
  * Exit building, as a recipe rather than a part (SDK-UI-006): a labelled
  * MapControlButton in the top-end corner, above the map's information, shown
- * while the map is in a building and named after it: the top start is where a
- * side panel opens. Pressing it asks the map to leave the
- * building; once the map reports no building, the button and the floors go,
+ * while a wide map is in a building and named after it: the top start is where
+ * a side panel opens, and a phone shows none. Pressing it asks the map to leave
+ * the building; once the map reports no building, the button and the floors go,
  * and focus moves to the search rather than being lost with the button. This
  * story stands in for the map with illustrative state.
  */
@@ -629,8 +653,21 @@ export const ExitBuilding: Story = {
         building.value = undefined;
         search.value?.$el.querySelector("input")?.focus();
       };
+      const { onLayoutChange, controlsTopEnd } = withExit(() =>
+        building.value
+          ? h(
+              KozmosMapControlButton,
+              {
+                label: `Exit ${building.value}`,
+                presentation: "labelled",
+                onClick: leave,
+              },
+              { icon: () => h(LogOut01, { class: "h-5 w-5" }) },
+            )
+          : null,
+      );
       return () =>
-        h(KozmosAdaptiveMapShell, args, {
+        h(KozmosAdaptiveMapShell, { ...args, onLayoutChange }, {
           map: mapSlot,
           panelHeader: () =>
             h(
@@ -646,24 +683,10 @@ export const ExitBuilding: Story = {
                 "onUpdate:modelValue": () => {},
               }),
             ),
-          controlsTopEnd: () =>
-            h("div", { class: "flex flex-col items-end gap-4" }, [
-              building.value
-                ? h(
-                    KozmosMapControlButton,
-                    {
-                      label: `Exit ${building.value}`,
-                      presentation: "labelled",
-                      onClick: leave,
-                    },
-                    { icon: () => h(LogOut01, { class: "h-5 w-5" }) },
-                  )
-                : null,
-              information(),
-            ]),
+          controlsTopEnd,
           controlsBottomStart: () =>
             building.value
-              ? everySlot.controlsBottomStart!()
+              ? route.controlsBottomStart!()
               : h(
                   KozmosButton,
                   {
@@ -675,9 +698,9 @@ export const ExitBuilding: Story = {
                   () => "Enter Main Mall",
                 ),
           controlsBottomEnd: () =>
-            building.value ? everySlot.controlsBottomEnd!() : null,
-          attribution: everySlot.attribution!,
-          panel: everySlot.panel!,
+            building.value ? route.controlsBottomEnd!() : null,
+          attribution: route.attribution!,
+          panel: route.panel!,
         } as never);
     },
   }),

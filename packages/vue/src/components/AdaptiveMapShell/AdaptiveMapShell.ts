@@ -263,9 +263,18 @@ export const KozmosAdaptiveMapShell = defineComponent({
     attribution?: () => VNode[];
     /** The map's status, between the bottom corners: KozmosMapStatusPill. */
     status?: () => VNode[];
-    /** Logical top corners under the top bar, clear of the panel. */
+    /**
+     * Logical top corners under the top bar, clear of the panel: the map's
+     * information at the end, with Exit building above it on a wide map. A
+     * phone's map shows no Exit building (decision 298).
+     */
     controlsTopStart?: () => VNode[];
     controlsTopEnd?: () => VNode[];
+    /**
+     * Across the top of the map, for guidance or the app banner. Not for a
+     * search or a chosen category: those are the first thing in the panel, its
+     * `panelHeader`, beside the map and in a phone's sheet (decision 298).
+     */
     topBar?: () => VNode[];
     panel?: () => VNode[];
     /** Under the sheet's grip and above the panel's content, never scrolled with it. */
