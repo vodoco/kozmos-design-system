@@ -170,21 +170,31 @@ struct KozmosMapShellContentPanelHeightKey: PreferenceKey {
 /// top their own bottom padding up to it too. The panel's surface is told too,
 /// `kozmosPanelSurface`: it is the one surface, and a part that fills its own
 /// box standing alone paints no fill on it (decision 43).
+/// `panelPlacement` is the side a side panel stands at: the start unless the
+/// product says `.end` (decision 297). The `controls` column stands across
+/// from it, over a bottom sheet too.
+///
+/// `attribution` is the map's logo and credits. It never moves (decision
+/// 296): centred on the map with its whole width, 16 above the bottom edge or
+/// above the sheet, which alone moves it. The controls and the status are
+/// drawn over it and take the presses where they cover it, and each keeps the
+/// place it has with no attribution. It pads the camera where it stands.
+///
 /// `status` is the map's status (GAP-123, decision 119): a
 /// `KozmosMapStatusPill` saying "Calculating step-free route", or a route
 /// notice (GAP-338), between the bottom corners and level with them, centred
-/// on the map as the credits are, with the credits directly above it. It
-/// stays between the corners, as wide as the gap they leave, and never over
-/// them; with no readable middle slot it is not drawn and still announces
-/// (GAP-338, 1 Dec 2026). With no room above the sheet it is not drawn
-/// either, and the pill still announces.
-/// It never pads the camera, so a status coming and going does not move the
-/// map, and it moves only what it reaches: a side panel or a controls column
-/// clear of it and the credits keeps its height.
+/// on the map and drawn over the attribution. It stays between the corners,
+/// as wide as the gap they leave, and never over them; with no readable
+/// middle slot it is not drawn and still announces (GAP-338, 1 Dec 2026).
+/// With no room above the sheet it is not drawn either, and the pill still
+/// announces. It never pads the camera, so a status coming and going does not
+/// move the map, and it costs height only to what it reaches: a side panel or
+/// a controls column clear of it keeps its own.
 ///
 /// `controlsTopStart` and `controlsTopEnd` are the logical top corners, 16
-/// under the top bar and beside a side panel: Exit building at the start
-/// (SDK-UI-006), the map's information at the end. They share a row, or the
+/// under the top bar and beside a side panel. A corner takes one view, so two
+/// controls are a stack: Exit building above the map's information at the
+/// end, their trailing edges level (decision 297). The corners share a row, or the
 /// start sits above the end when both do not fit, and a `controls` column
 /// starts 16 below them. They share one container, `topControlsLabel`. They
 /// pad the camera's top only with `controlsPadCamera`. With no room above
@@ -307,7 +317,7 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
         mapLabel: String = "Map",
         mapStatus: KozmosMapReadiness = .ready,
         panelLabel: String = "Map details",
-        panelPlacement: PanelPlacement = .end,
+        panelPlacement: PanelPlacement = .start,
         controlsPlacement: ControlsPlacement = .top,
         panelDetent: Binding<KozmosMapPanelDetent>? = nil,
         panelDetents: [KozmosMapPanelDetent] = [.collapsed, .medium, .large],
@@ -600,12 +610,10 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
         )
         let cornerPadding = bottomControlsPadCamera && cornerHeight > 0
             ? Double(dockedPanel + cornerHeight + edgePadding + (dockedPanel > 0 ? 0 : safeArea.bottom)) : 0
-        let innerWidth = max(0, size.width - safeArea.leading - safeArea.trailing - edgePadding * 2)
-        let cornerReserve = cornerHeight > 0 ? ((cornerWidths.values.max() ?? 0) + edgePadding) * 2 : 0
-        let attributionLift = cornerHeight > 0 && innerWidth - cornerReserve < 128 ? cornerHeight + edgePadding : 0
-        let creditHeight = visibleAttributionHeight(in: size, safeArea: safeArea)
-        let attributionPadding = creditHeight > 0 && attribution != nil
-            ? Double(dockedPanel + creditHeight + attributionLift + edgePadding + (dockedPanel > 0 ? 0 : safeArea.bottom)) : 0
+        // The attribution where it rests, whatever is drawn over it.
+        let creditHeight = visibleAttributionHeight
+        let attributionPadding = creditHeight > 0
+            ? Double(dockedPanel + creditHeight + edgePadding + (dockedPanel > 0 ? 0 : safeArea.bottom)) : 0
         let bottom = max(
             max(collisionInsets.bottom, cornerPadding, attributionPadding),
             Double(dockedPanel > 0 ? dockedPanel + controlsBand : controlsBand + safeArea.bottom)
@@ -648,14 +656,7 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
     }
 
     /// The attribution as drawn: never clipped into a scroll region (GAP-135).
-    private func visibleAttributionHeight(in size: CGSize, safeArea: EdgeInsets) -> CGFloat {
-        attribution == nil ? 0 : attributionHeight
-    }
-
-    private func attributionReserve(in size: CGSize, safeArea: EdgeInsets) -> CGFloat {
-        let height = visibleAttributionHeight(in: size, safeArea: safeArea)
-        return height > 0 ? height + KozmosDimensions.primitivesLayoutSpacing200 : 0
-    }
+    private var visibleAttributionHeight: CGFloat { attribution == nil ? 0 : attributionHeight }
 
     private func maximumPanelHeight(in size: CGSize, safeArea: EdgeInsets) -> CGFloat {
         guard attribution != nil, attributionFullHeight > 0 else { return size.height }
@@ -699,45 +700,19 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
         return topBarHeight + KozmosDimensions.primitivesLayoutSpacing200
     }
 
+    /// The bottom corners' height while their band holds them, else zero: the
+    /// attribution under them costs them nothing (decision 296).
     private func visibleBottomControlsHeight(in size: CGSize, safeArea: EdgeInsets) -> CGFloat {
-        cornersGiveWay(in: size, safeArea: safeArea) ? 0 : cornersFitHeight(in: size, safeArea: safeArea)
-    }
-
-    /// The corners' height when their band holds them, whatever the attribution does.
-    private func cornersFitHeight(in size: CGSize, safeArea: EdgeInsets) -> CGFloat {
         hasBottomControls && bottomControlsHeight <= bottomBand(in: size, safeArea: safeArea) ? bottomControlsHeight : 0
     }
 
-    /// How far corners that fit lift the attribution: above them when they
-    /// leave no middle slot 128 points wide.
-    private func attributionLiftOverCorners(in size: CGSize, safeArea: EdgeInsets) -> CGFloat {
-        let gap = KozmosDimensions.primitivesLayoutSpacing200
-        let corners = cornersFitHeight(in: size, safeArea: safeArea)
-        let start = (cornerWidths[0] ?? 0) > 0 ? (cornerWidths[0] ?? 0) + gap : 0
-        let end = (cornerWidths[1] ?? 0) > 0 ? (cornerWidths[1] ?? 0) + gap : 0
-        let innerWidth = max(0, size.width - safeArea.leading - safeArea.trailing - gap * 2)
-        return corners > 0 && innerWidth - max(start, end) * 2 < 128 ? corners + gap : 0
-    }
-
-    /// The band between the top bar and the docked panel, or the bottom edge,
-    /// that the attribution has.
-    private func attributionBand(in size: CGSize, safeArea: EdgeInsets) -> CGFloat {
+    /// The band the status has: from the top chrome to 16 above the docked
+    /// panel, or above the bottom edge.
+    private func statusBand(in size: CGSize, safeArea: EdgeInsets) -> CGFloat {
         let gap = KozmosDimensions.primitivesLayoutSpacing200
         let bottom = dockedPanelHeight(in: size, isRegularWidth: isRegularWidth, safeArea: safeArea)
         return max(0, size.height - bottom - topBarInset - safeArea.top - gap * 2 - (bottom > 0 ? 0 : safeArea.bottom)
             - topControlsInset(in: size, safeArea: safeArea))
-    }
-
-    /// Credits that stay when the brand gives way, beside a side panel or with
-    /// no brand drawn, never clip: still too tall to sit above the corners,
-    /// they send them away and return to the bottom row (decision 58). On a
-    /// phone an attribution whose brand shows gives way whole and draws
-    /// nothing (decision 246), so it leaves the corners where they are.
-    private func cornersGiveWay(in size: CGSize, safeArea: EdgeInsets) -> Bool {
-        guard attribution != nil, attributionCompact else { return false }
-        let lift = attributionLiftOverCorners(in: size, safeArea: safeArea)
-        return lift > 0 && attributionHeight + statusRaise(in: size, safeArea: safeArea) + lift
-            > attributionBand(in: size, safeArea: safeArea)
     }
 
     private func bottomBand(in size: CGSize, safeArea: EdgeInsets) -> CGFloat {
@@ -764,17 +739,12 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
         safeArea.top + topBarInset + KozmosDimensions.primitivesLayoutSpacing200
     }
 
-    /// The credits' height and the gap above them: what the top corners and
-    /// the status leave the credits, which are never clipped.
-    private var creditsReserve: CGFloat {
-        attribution != nil && attributionHeight > 0 ? attributionHeight + KozmosDimensions.primitivesLayoutSpacing200 : 0
-    }
-
-    /// The top corners are drawn when they and the credits fit above the
-    /// sheet; otherwise they stay in the hierarchy and leave the screen.
+    /// The top corners are drawn when they fit above the sheet, the
+    /// attribution under them or not (decision 296); otherwise they stay in
+    /// the hierarchy and leave the screen.
     func topControlsShown(in size: CGSize, safeArea: EdgeInsets) -> Bool {
         hasTopControls && topControlsHeight > 0 &&
-            topControlsTop(safeArea: safeArea) + topControlsHeight + creditsReserve <= footerBottom(in: size, safeArea: safeArea)
+            topControlsTop(safeArea: safeArea) + topControlsHeight <= footerBottom(in: size, safeArea: safeArea)
     }
 
     /// How far down the top corners push the controls column and the band
@@ -783,17 +753,16 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
         topControlsShown(in: size, safeArea: safeArea) ? topControlsHeight + KozmosDimensions.primitivesLayoutSpacing200 : 0
     }
 
-    /// The status is drawn when it and the credits fit the band under the
-    /// top chrome, between the bottom corners; without room it is not drawn
-    /// and the pill still announces.
+    /// The status is drawn when it fits the band under the top chrome, between
+    /// the bottom corners and over the attribution (decision 296); without
+    /// room it is not drawn and the pill still announces.
     func statusShown(in size: CGSize, safeArea: EdgeInsets) -> Bool {
         status != nil && statusSize.height > 0 && statusBetweenCorners(in: size, safeArea: safeArea) &&
-            statusSize.height + creditsReserve <= attributionBand(in: size, safeArea: safeArea)
+            statusSize.height <= statusBand(in: size, safeArea: safeArea)
     }
 
     /// Whether the bottom corners leave the status a middle slot (GAP-338): it
-    /// never goes over them, so where they leave less than the 128 the credits
-    /// lift at, it is not drawn. Read from the corners' widths alone, whether
+    /// never goes over them, so where they leave less than 128 it is not drawn. Read from the corners' widths alone, whether
     /// or not they fit, so it settles in one pass, as React's does.
     func statusBetweenCorners(in size: CGSize, safeArea: EdgeInsets) -> Bool {
         guard hasBottomControls, bottomControlsHeight > 0 else { return true }
@@ -804,36 +773,17 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
         return innerWidth - max(start, end) * 2 >= 128
     }
 
-    /// How far a drawn status raises the credits: its height and a gap.
-    func statusRaise(in size: CGSize, safeArea: EdgeInsets) -> CGFloat {
-        statusShown(in: size, safeArea: safeArea) ? statusSize.height + KozmosDimensions.primitivesLayoutSpacing200 : 0
-    }
-
-    /// What a status costs a box at `x`, `width` across the shell: its raise
-    /// when the box reaches the status or the credits it raises, centred on
-    /// the map, and nothing when it is clear of them, so a side panel or a
-    /// controls column the status never touches keeps its height.
-    private func statusRaise(reaching x: CGFloat, width: CGFloat, in size: CGSize, safeArea: EdgeInsets) -> CGFloat {
-        let raise = statusRaise(in: size, safeArea: safeArea)
-        guard raise > 0 else { return 0 }
+    /// What a drawn status costs a box at `x`, `width` across the shell: its
+    /// height and a gap when the box reaches it, centred on the map, and
+    /// nothing when the box is clear of it, so a side panel or a controls
+    /// column the status never touches keeps its height.
+    private func statusCost(reaching x: CGFloat, width: CGFloat, in size: CGSize, safeArea: EdgeInsets) -> CGFloat {
+        guard statusShown(in: size, safeArea: safeArea) else { return 0 }
         let gap = KozmosDimensions.primitivesLayoutSpacing200
         let safeLeft = layoutDirection == .leftToRight ? safeArea.leading : safeArea.trailing
         let innerWidth = max(0, size.width - safeArea.leading - safeArea.trailing - gap * 2)
         let centre = safeLeft + gap + innerWidth / 2
-        let raised = max(statusSize.width, attribution != nil && attributionHeight > 0 ? creditsSlotWidth(in: size, safeArea: safeArea) : 0)
-        return abs(x + width / 2 - centre) < (width + raised) / 2 + gap ? raise : 0
-    }
-
-    /// The credits' slot, which the status shares: between the bottom
-    /// corners, or the whole width when they leave no middle slot.
-    private func creditsSlotWidth(in size: CGSize, safeArea: EdgeInsets) -> CGFloat {
-        let gap = KozmosDimensions.primitivesLayoutSpacing200
-        let corners = visibleBottomControlsHeight(in: size, safeArea: safeArea)
-        let start = corners > 0 && (cornerWidths[0] ?? 0) > 0 ? (cornerWidths[0] ?? 0) + gap : 0
-        let end = corners > 0 && (cornerWidths[1] ?? 0) > 0 ? (cornerWidths[1] ?? 0) + gap : 0
-        let innerWidth = max(0, size.width - safeArea.leading - safeArea.trailing - gap * 2)
-        let reserve = max(start, end)
-        return corners > 0 && innerWidth - reserve * 2 < 128 ? innerWidth : max(0, innerWidth - reserve * 2)
+        return abs(x + width / 2 - centre) < (width + statusSize.width) / 2 + gap ? statusSize.height + gap : 0
     }
 
     /// The controls column's physical x and width, for what a status reaches.
@@ -851,9 +801,9 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
     }
 
     /// What a status costs the controls column.
-    private func controlsStatusRaise(in size: CGSize, safeArea: EdgeInsets) -> CGFloat {
+    private func controlsStatusCost(in size: CGSize, safeArea: EdgeInsets) -> CGFloat {
         let span = controlsColumnSpan(in: size, safeArea: safeArea)
-        return statusRaise(reaching: span.x, width: span.width, in: size, safeArea: safeArea)
+        return statusCost(reaching: span.x, width: span.width, in: size, safeArea: safeArea)
     }
 
     // MARK: - Body
@@ -938,11 +888,12 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
                     let bottom = dockedPanelHeight(in: geometry.size, isRegularWidth: isRegularWidth, safeArea: safeArea)
                     let cornerHeight = visibleBottomControlsHeight(in: geometry.size, safeArea: safeArea)
                     let topCorners = topControlsInset(in: geometry.size, safeArea: safeArea)
-                    let statusCost = controlsStatusRaise(in: geometry.size, safeArea: safeArea)
-                    let controlBand = max(0, geometry.size.height - bottom
-                        - attributionReserve(in: geometry.size, safeArea: safeArea) - statusCost
+                    let statusCost = controlsStatusCost(in: geometry.size, safeArea: safeArea)
+                    let controlBand = max(0, geometry.size.height - bottom - statusCost
                         - topBarInset - topCorners - safeArea.top - (bottom > 0 ? 0 : safeArea.bottom) - gap * 2
                         - (controlsPlacement == .bottom && cornerHeight > 0 ? cornerHeight + gap : 0))
+                    // A column too tall for its band is hidden where there is
+                    // an attribution, and overflows with none (GAP-548).
                     let controlsFit = attribution == nil || (controlBand > 0 && controlsSize.height <= controlBand)
                     controls
                         .accessibilityElement(children: .contain)
@@ -975,7 +926,7 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
                         .frame(
                             width: chromeWidth,
                             height: max(
-                                geometry.size.height - dockedPanelHeight(in: geometry.size, isRegularWidth: isRegularWidth, safeArea: safeArea) - attributionReserve(in: geometry.size, safeArea: safeArea) - statusCost
+                                geometry.size.height - dockedPanelHeight(in: geometry.size, isRegularWidth: isRegularWidth, safeArea: safeArea) - statusCost
                                     - (controlsPlacement == .bottom ? visibleBottomControlsHeight(in: geometry.size, safeArea: safeArea) + (visibleBottomControlsHeight(in: geometry.size, safeArea: safeArea) > 0 ? KozmosDimensions.primitivesLayoutSpacing200 : 0) : 0),
                                 0
                             ),
@@ -1001,7 +952,7 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
                         x: shellFrame.minX + safeLeft + gap, y: belowPanelTop,
                         width: max(0, geometry.size.width - safeArea.leading - safeArea.trailing - gap * 2),
                         height: max(0, shellFrame.maxY - safeArea.bottom - gap - belowPanelTop))
-                    let cornersShown = bottomControlsHeight <= band && band > 0 && !cornersGiveWay(in: geometry.size, safeArea: safeArea)
+                    let cornersShown = bottomControlsHeight <= band && band > 0
                     let popupFitsBelowPanel = belowPanelBounds.height >= bottomControlsHeight + gap * 10
                     KozmosBottomControlsLayout {
                         // A stack per corner, as Compose has a Box: the layout
@@ -1046,26 +997,21 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
                 if let attribution {
                     let gap = KozmosDimensions.primitivesLayoutSpacing200
                     let bottom = dockedPanelHeight(in: geometry.size, isRegularWidth: isRegularWidth, safeArea: safeArea)
-                    let footerBand = attributionBand(in: geometry.size, safeArea: safeArea)
-                    let corners = visibleBottomControlsHeight(in: geometry.size, safeArea: safeArea)
-                    let start = corners > 0 && (cornerWidths[0] ?? 0) > 0 ? (cornerWidths[0] ?? 0) + gap : 0
-                    let end = corners > 0 && (cornerWidths[1] ?? 0) > 0 ? (cornerWidths[1] ?? 0) + gap : 0
                     let innerWidth = max(0, geometry.size.width - safeArea.leading - safeArea.trailing - gap * 2)
-                    let symmetricReserve = max(start, end)
-                    let above = corners > 0 && innerWidth - symmetricReserve * 2 < 128
-                    let lift = above ? corners + gap : 0
-                    // With less room than its full height, lifted above the
-                    // corners when they fit, the attribution gives way. Beside
-                    // a side panel, and with no brand drawn, the brand goes
+                    // It keeps its place whatever is drawn over it (decision
+                    // 296): centred on the map, with its whole width. It gives
+                    // way for one cause, a map too short for its full height,
+                    // which the sheet's largest detent leaves clear. Beside a
+                    // side panel, and with no brand drawn, the brand goes
                     // first and the credits keep their height, never clipped
                     // (decision 58); in the bottom-sheet layout, a phone's, the
                     // logo never gives way to the credits, and the whole
                     // attribution gives way while its brand shows (decision
                     // 246). The attribution is told which layout it is in.
-                    let compact = attributionFullHeight > min(
-                        attributionCap(in: geometry.size, safeArea: safeArea),
-                        max(0, footerBand - attributionLiftOverCorners(in: geometry.size, safeArea: safeArea)
-                            - statusRaise(in: geometry.size, safeArea: safeArea)))
+                    // Once given way it comes back with a point to spare, so a
+                    // height that settles a pixel apart cannot flip it.
+                    let compact = attributionFullHeight + (attributionCompact ? 1 : 0)
+                        > attributionCap(in: geometry.size, safeArea: safeArea)
                     let bottomSheet = !isRegularWidth
                     ZStack(alignment: .bottom) {
                         // Given way, the whole attribution is still measured:
@@ -1104,17 +1050,15 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
                     }
                     .onAppear { attributionCompact = compact }
                     .onChange(of: compact) { attributionCompact = $0 }
-                    .frame(width: max(0, innerWidth - (above ? 0 : symmetricReserve * 2)))
-                    .padding(.horizontal, above ? 0 : symmetricReserve)
+                    .frame(width: innerWidth)
                     .padding(.horizontal, gap)
                     .padding(.leading, safeArea.leading)
                     .padding(.trailing, safeArea.trailing)
-                    // A status sits where the credits rested, and they rise
-                    // directly above it.
-                    .padding(.bottom, bottom + gap + lift + statusRaise(in: geometry.size, safeArea: safeArea)
-                        + (bottom > 0 ? 0 : safeArea.bottom))
+                    .padding(.bottom, bottom + gap + (bottom > 0 ? 0 : safeArea.bottom))
                     .frame(width: geometry.size.width, height: geometry.size.height, alignment: .bottom)
-                    .zIndex(3)
+                    // Over the map and what stands in for it while it loads,
+                    // and under every control and the status, which are at 3.
+                    .zIndex(2)
                 }
                 if let status {
                     statusView(status, in: geometry, safeArea: safeArea)
@@ -1229,20 +1173,18 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
         if isRegularWidth {
             let gap = KozmosDimensions.primitivesLayoutSpacing200
             let corners = visibleBottomControlsHeight(in: geometry.size, safeArea: safeArea)
-            let innerWidth = max(0, geometry.size.width - safeArea.leading - safeArea.trailing - gap * 2)
-            let cornerReserve = corners > 0 ? ((cornerWidths.values.max() ?? 0) + gap) * 2 : 0
-            let lift = corners > 0 && innerWidth - cornerReserve < 128 ? corners + gap : 0
-            let credits = visibleAttributionHeight(in: geometry.size, safeArea: safeArea)
-            // A status raises the credits over the panel only where it reaches
-            // the panel: a panel clear of it keeps its height (GAP-123).
+            let credits = visibleAttributionHeight
+            // The panel ends above the attribution, and above a status only
+            // where the status reaches it: a panel clear of it keeps its
+            // height (GAP-123).
             let panelWidth = min(416, geometry.size.width * 0.42)
             let safeLeft = layoutDirection == .leftToRight ? safeArea.leading : safeArea.trailing
             let safeRight = layoutDirection == .leftToRight ? safeArea.trailing : safeArea.leading
             let panelOnLeft = (panelPlacement == .start) == (layoutDirection == .leftToRight)
             let panelX = panelOnLeft ? safeLeft + gap : geometry.size.width - safeRight - gap - panelWidth
-            let raise = statusRaise(reaching: panelX, width: panelWidth, in: geometry.size, safeArea: safeArea)
+            let statusCost = statusCost(reaching: panelX, width: panelWidth, in: geometry.size, safeArea: safeArea)
             let cap = max(0, geometry.size.height - safeArea.top - safeArea.bottom - gap * 2
-                - max(corners > 0 ? corners + gap : 0, credits > 0 ? credits + lift + gap + raise : raise))
+                - max(corners > 0 ? corners + gap : 0, credits > 0 ? credits + gap : 0, statusCost))
             KozmosCappedHeightLayout(cap: cap) {
                 VStack(spacing: 0) {
                     if let panelHeader {
@@ -1585,7 +1527,7 @@ public extension KozmosAdaptiveMapShell where TopBar == EmptyView {
         mapLabel: String = "Map",
         mapStatus: KozmosMapReadiness = .ready,
         panelLabel: String = "Map details",
-        panelPlacement: PanelPlacement = .end,
+        panelPlacement: PanelPlacement = .start,
         controlsPlacement: ControlsPlacement = .top,
         panelDetent: Binding<KozmosMapPanelDetent>? = nil,
         panelDetents: [KozmosMapPanelDetent] = [.collapsed, .medium, .large],
@@ -1646,7 +1588,7 @@ where TopBar == EmptyView, MapStatusContent == EmptyView, Controls == EmptyView 
     init<PanelHeader: View, BottomStart: View, BottomEnd: View, Status: View, TopStart: View, TopEnd: View>(
         mapLabel: String = "Map",
         panelLabel: String = "Map details",
-        panelPlacement: PanelPlacement = .end,
+        panelPlacement: PanelPlacement = .start,
         controlsPlacement: ControlsPlacement = .top,
         panelDetent: Binding<KozmosMapPanelDetent>? = nil,
         panelDetents: [KozmosMapPanelDetent] = [.collapsed, .medium, .large],

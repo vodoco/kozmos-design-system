@@ -505,6 +505,30 @@ private struct InteractionFixture: View {
                 controlAccessibilityReport = labels.isEmpty ? "no controls" : labels.joined(separator: "|")
             }
             Text(controlAccessibilityReport).accessibilityIdentifier("control-accessibility-report")
+        case "map-logo-presses", "map-logo-presses-corners":
+            // Decision 296: the status and the corners are drawn over the
+            // map's credits, which span the map's width. Beside a side panel's
+            // layout, so the credits show; each layer says when it is pressed.
+            let corners = scenario == "map-logo-presses-corners"
+            KozmosAdaptiveMapShell(
+                attribution: AnyView(KozmosMapAttribution(
+                    credits: [.init(id: "osm", label: "© OpenStreetMap contributors", href: "https://example.com/osm")])),
+                controlsBottomStart: {
+                    if corners {
+                        Button { events.append("corner") } label: {
+                            Text("Wide corner").frame(width: 150, height: 44).background(Color.yellow)
+                        }
+                    }
+                },
+                controlsBottomEnd: {
+                    if corners { Button("End corner") { events.append("end corner") }.frame(width: 90, height: 44) }
+                },
+                status: { KozmosMapStatusPill("Ready") },
+                map: { Color.white.contentShape(Rectangle()).onTapGesture { events.append("map") } },
+                panel: { EmptyView() })
+                .environment(\.horizontalSizeClass, .regular)
+                .environment(\.openURL, OpenURLAction { events.append("credit \($0.lastPathComponent)"); return .handled })
+                .frame(height: 320)
         case "named-regions":
             // Decision 271: each part names the region or group React names,
             // and what it holds keeps its own actions.

@@ -848,6 +848,51 @@ final class InteractionTests: XCTestCase {
         received("locate|language|zoom|zoom")
     }
 
+    /// Decision 296: a status is drawn over the map's credits and takes the
+    /// press where it covers them; beside it the credits keep theirs, and the
+    /// rest of their row, which spans the map, is the map's.
+    func testAPressOnAStatusOverTheCreditsIsTheStatuss() {
+        launch("map-logo-presses")
+        let credit = app.links["© OpenStreetMap contributors"], status = app.staticTexts["Ready"]
+        XCTAssertTrue(credit.waitForExistence(timeout: 5))
+        XCTAssertTrue(status.exists)
+        // The pill is 48 tall and 12 wider than its words at each side.
+        let line = credit.frame, pill = status.frame.insetBy(dx: -12, dy: (status.frame.height - 48) / 2)
+        XCTAssertTrue(pill.contains(CGPoint(x: line.midX, y: line.midY)), "the status \(pill) is not over the credits \(line)")
+        press(line.midX, line.midY)
+        received("none")
+        press(line.minX + 6, line.midY)
+        received("credit osm")
+        press(8 + app.frame.minX + 20, line.midY)
+        received("credit osm|map")
+        press(app.frame.maxX - 28, pill.midY)
+        received("credit osm|map|map")
+    }
+
+    /// Where a wide corner covers the credits the corner takes the press. It
+    /// leaves the status no middle slot, so the status is not drawn, and what
+    /// would have been under it is the credits' and the map's.
+    func testAPressWhereACornerCoversTheCreditsIsTheCorners() {
+        launch("map-logo-presses-corners")
+        let credit = app.links["© OpenStreetMap contributors"], corner = app.buttons["Wide corner"]
+        XCTAssertTrue(credit.waitForExistence(timeout: 5))
+        let line = credit.frame, box = corner.frame
+        XCTAssertTrue(box.intersects(line), "the corner \(box) is not over the credits \(line)")
+        press((max(line.minX, box.minX) + box.maxX) / 2, line.midY)
+        received("corner")
+        press(app.frame.midX, line.midY)
+        received("corner|credit osm")
+        press(app.frame.midX, box.minY - 40)
+        received("corner|credit osm|map")
+    }
+
+    /// A press at a point of the screen, not at an element's centre, which
+    /// XCUI may move to a part of it that nothing covers.
+    private func press(_ x: CGFloat, _ y: CGFloat) {
+        app.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: x - app.frame.minX, dy: y - app.frame.minY)).tap()
+    }
+
     func testMapControlRegionNamesCanBeLocalized() {
         launch("map-control-regions-localized")
         XCTAssertTrue(app.otherElements["Kartensteuerung"].exists)
