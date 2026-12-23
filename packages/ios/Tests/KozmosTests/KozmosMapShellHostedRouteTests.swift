@@ -254,7 +254,7 @@ final class KozmosMapShellHostedRouteTests: XCTestCase {
                 .environment(\.colorScheme, .light)
             let pixels = try await render(view, size: wide, "decision-14-route-side-panel-\(direction)")
             let rightToLeft = direction == .rightToLeft
-            let panel = try panel(in: pixels, size: wide, through: CGPoint(x: rightToLeft ? 224 : 800, y: 350))
+            let panel = try panel(in: pixels, size: wide, through: CGPoint(x: rightToLeft ? 800 : 224, y: 350))
             XCTAssertEqual(panel.width, 416, accuracy: 1.5, "\(direction): not the side panel: \(panel)")
             let at = try await label(in: pixels, on: panel, from: panel.minY + 4, direction)
             print("Decision 14 iOS, route preview in a side panel, \(direction): the destination label \(at.down) from the top, \(at.inward) from the start")
