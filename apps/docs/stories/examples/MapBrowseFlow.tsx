@@ -17,6 +17,7 @@ import type {
   AdaptiveMapLayoutSnapshot,
   POIResultListItem,
 } from "@kozmos-ds/react";
+import type { UserLocationState } from "@kozmos-ds/product-contracts";
 import {
   Utensils,
   ShoppingBag01,
@@ -66,6 +67,13 @@ const places = [
 const countPlaces = (count: number) =>
   count === 1 ? "1 place" : `${count} places`;
 
+// A press on the location control, as the SDK's does it (decision 40): the map
+// follows the visitor, then turns with them, then stops.
+const nextLocation: Partial<Record<UserLocationState, UserLocationState>> = {
+  off: "following",
+  following: "heading",
+};
+
 // The map's credits: under its logo beside the panel, and in the Information
 // panel everywhere.
 const mapCredits = [
@@ -103,6 +111,7 @@ export function MapBrowseFlow({
   );
   const [floor, setFloor] = useState("G");
   const [locale, setLocale] = useState("en");
+  const [location, setLocation] = useState<UserLocationState>("off");
   const [presentation, setPresentation] =
     useState<AdaptiveMapLayoutSnapshot["presentation"]>();
   // The product's choice: beside the map, or on a tablet, the map offers its
@@ -298,18 +307,35 @@ export function MapBrowseFlow({
             </div>
           }
           controlsBottomStart={
-            showsLanguage && (
-              <div data-testid="language">
-                <LanguageSwitcher
-                  languages={[
-                    { id: "en", label: "English" },
-                    { id: "de", label: "Deutsch" },
-                  ]}
-                  selectedLocale={locale}
-                  onLocaleRequest={setLocale}
+            // The location control's corner while the visitor browses
+            // (decision 236), over the languages where the map offers them.
+            <div className="flex flex-col items-start gap-4">
+              <div data-testid="location">
+                <MapControlsGroup
+                  label="Your location"
+                  onMyLocation={() =>
+                    setLocation((state) => nextLocation[state] ?? "off")
+                  }
+                  locationState={location}
+                  locationLabel="Focus"
+                  locationStateLabel={location === "off" ? "Off" : "On"}
+                  locationLabelPlacement="stacked"
+                  locationRevealOnChange
                 />
               </div>
-            )
+              {showsLanguage && (
+                <div data-testid="language">
+                  <LanguageSwitcher
+                    languages={[
+                      { id: "en", label: "English" },
+                      { id: "de", label: "Deutsch" },
+                    ]}
+                    selectedLocale={locale}
+                    onLocaleRequest={setLocale}
+                  />
+                </div>
+              )}
+            </div>
           }
           controlsBottomEnd={
             <div

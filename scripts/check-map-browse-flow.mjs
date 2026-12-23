@@ -42,6 +42,77 @@ try {
         wide ? 1 : 0,
         `the language switcher at ${width} wide`,
       );
+      // The location control has the bottom start corner (decision 236), over
+      // the languages where the map offers them. Its words open over the map,
+      // off no edge, and cover neither the languages nor the credits; the
+      // logo and the credits stay where they are (decision 296).
+      const place = (testId) =>
+        page.getByTestId(testId).evaluate((node) => {
+          const own = node.getBoundingClientRect();
+          const shell = document
+            .querySelector('[data-testid="shell"]')
+            .getBoundingClientRect();
+          const rtl = getComputedStyle(node).direction === "rtl";
+          return {
+            start: rtl ? shell.right - own.right : own.left - shell.left,
+            end: rtl ? own.left - shell.left : shell.right - own.right,
+            top: own.top - shell.top,
+            bottom: own.bottom - shell.top,
+            size: [own.width, own.height],
+            floor: shell.height,
+          };
+        });
+      const corner = async (state) => {
+        const where = `${dir} at ${width}, ${state}`;
+        const at = await place("location");
+        const credits = await place("attribution");
+        const sheet = await panel.evaluate(
+          (aside) =>
+            aside.getBoundingClientRect().top -
+            aside.closest('[data-testid="shell"]').getBoundingClientRect().top,
+        );
+        const near = (actual, expected, what) =>
+          assert.ok(
+            Math.abs(actual - expected) <= 0.5,
+            `${where}: ${what} is ${actual}, not ${expected}`,
+          );
+        near(at.start, 16, "from the start edge");
+        assert.ok(at.end >= 16, `${where}: off the end edge`);
+        if (wide) {
+          const languages = await place("language");
+          near(languages.start, 16, "the languages from the start edge");
+          near(languages.top - at.bottom, 16, "between it and the languages");
+          near(languages.floor - languages.bottom, 16, "under the languages");
+          for (const [name, box] of Object.entries({ at, languages }))
+            assert.ok(
+              credits.start >= box.start + box.size[0] ||
+                credits.top >= box.bottom,
+              `${where}: ${name} covers the credits`,
+            );
+        } else near(sheet - at.bottom, 16, "over the sheet");
+        return { at, credits };
+      };
+      const locate = page
+        .getByTestId("location")
+        .getByRole("button", { name: /^Focus/ });
+      const rest = await corner("at rest");
+      assert.equal(await locate.count(), 1, "one location control");
+      await locate.click();
+      await page.waitForFunction(
+        (width) =>
+          document
+            .querySelector('[data-testid="location"]')
+            .getBoundingClientRect().width >
+          width + 24,
+        rest.at.size[0],
+      );
+      const said = await corner("saying On");
+      assert.deepEqual(said.credits, rest.credits, "the credits never move");
+      assert.equal(
+        await locate.getAttribute("aria-pressed"),
+        "true",
+        "it follows the visitor",
+      );
       // The space the panel leaves round what it draws last: 16 below it, as
       // at its sides, on the sheet and beside the map alike. The sheet is
       // taller than a short list, so its own is the end of what scrolls.
@@ -157,7 +228,7 @@ try {
       }
     }
   console.log(
-    "PASS browse-to-details: desktop/mobile LTR/RTL, one panel, a category in the search's place and back, the query kept, keyboard focus each way, 16 round the results, no language switcher on a phone",
+    "PASS browse-to-details: desktop/mobile LTR/RTL, one panel, a category in the search's place and back, the query kept, keyboard focus each way, 16 round the results, the location control in the bottom start corner, over the languages beside the panel and alone on a phone",
   );
 } finally {
   await browser.close();

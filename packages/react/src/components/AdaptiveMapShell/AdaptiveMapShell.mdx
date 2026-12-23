@@ -64,8 +64,11 @@ and panel, and mirrors their placement in RTL. If the two corners cannot share a
 row, start stacks above end without shrinking their controls. Give slot content a
 width that can fit the host. The shell does not make oversized child content responsive.
 
-The start corner is where a wide map puts its language switcher; a phone shows none and follows the
-device's language, so draw it by the `presentation` that `onLayoutChange` reports, unless it is
+The start corner holds the location control while the visitor browses, and step-free alone on a route
+(decision 236, [MapControlsGroup](?path=/docs/map-mapcontrolsgroup--docs)). It is also where
+a wide map puts its language switcher, 16 under the location control
+([Browse and select](?path=/story/examples-map-browse-flow--desktop)); a phone shows none and follows
+the device's language, so draw it by the `presentation` that `onLayoutChange` reports, unless it is
 `"bottom"` ([LanguageSwitcher](?path=/docs/product-sdk-languageswitcher--docs)).
 
 If the remaining height cannot fit the complete region, it stays mounted but is
