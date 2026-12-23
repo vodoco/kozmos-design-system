@@ -14,6 +14,7 @@ import com.kozmos.components.adaptivemapshell.LocalKozmosMapAttributionCompact
 import com.kozmos.components.adaptivemapshell.LocalKozmosMapShellBottomSheet
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
@@ -28,6 +29,14 @@ import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.utils.kozmosSafeLink
 
 enum class KozmosMapAttributionAppearance { Map, Surface }
+
+/**
+ * How far the credits on a map reach below the box they report. A map shell
+ * draws its controls and status over them, level with their bottom (decision
+ * 296), and TalkBack is not given a node that others cover whole, nor
+ * anything inside it: the sliver keeps the links reachable.
+ */
+private val CreditsOverhang = 1.dp
 
 /** Ordered presentation data, supplied by the host; IDs must be unique. */
 data class KozmosMapAttributionCredit(val id: String, val label: String, val href: String? = null) {
@@ -109,7 +118,10 @@ fun KozmosMapAttribution(
         modifier = modifier
             .then(if (appearance == KozmosMapAttributionAppearance.Surface)
                 Modifier.background(KozmosThemeTokens.primitivesColorsBackground0, RoundedCornerShape(KozmosDimensions.semanticsRadiusControl))
-                else Modifier)
+                else if (shownCredits.isNotEmpty()) Modifier.layout { measurable, constraints ->
+                    val whole = measurable.measure(constraints)
+                    layout(whole.width, whole.height - CreditsOverhang.roundToPx()) { whole.place(0, 0) }
+                } else Modifier)
             .padding(
                 start = KozmosDimensions.primitivesLayoutSpacing100,
                 top = KozmosDimensions.primitivesLayoutSpacing100,
@@ -128,11 +140,13 @@ fun KozmosMapAttribution(
             )
         }
         if (shownCredits.isNotEmpty()) {
-          BoxWithConstraints {
+          // The line is only as wide as the credits, so a press beside them is
+          // the map's, and centred; wider than the map, it scrolls.
+          Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
             Row(
-                modifier = Modifier.horizontalScroll(rememberScrollState()).widthIn(min = maxWidth)
+                modifier = Modifier.horizontalScroll(rememberScrollState())
                     .padding(start = 2.dp, top = 2.dp, end = 2.dp,
-                        bottom = if (appearance == KozmosMapAttributionAppearance.Surface) 2.dp else 0.dp),
+                        bottom = if (appearance == KozmosMapAttributionAppearance.Surface) 2.dp else CreditsOverhang),
                 horizontalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing50, Alignment.CenterHorizontally)
             ) {
                 shownCredits.forEach { credit ->

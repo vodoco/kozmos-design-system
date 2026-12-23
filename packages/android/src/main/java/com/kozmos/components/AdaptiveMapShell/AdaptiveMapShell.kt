@@ -75,7 +75,15 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.zIndex
 import kotlin.math.abs
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
@@ -200,6 +208,35 @@ internal val LocalKozmosMapShellBottomSheet = compositionLocalOf<Boolean?> { nul
 private val SheetHandleRowHeight = KozmosDimensions.primitivesLayoutSpacing200
 private val PanelContentSpacing = KozmosDimensions.primitivesLayoutSpacing200
 
+// What is over what, on a map with its logo and credits (decision 296): the
+// map, its top bar and its panel in the order they are composed, then these.
+// All of them stop 16 above a sheet, so none is ever over it; under it, the
+// sheet's handle, 48dp tall to TalkBack, took from the credits the strip that
+// keeps them reachable (`KozmosMapAttribution`'s overhang).
+private const val CreditsLayer = 1f
+/** Every control and the status. */
+private const val ControlsLayer = 2f
+/** The credits while a keyboard's focus is in them. */
+private const val FocusedCreditsLayer = 3f
+
+/** A press anywhere in this box stays in it: none goes on to what is under it. */
+private fun Modifier.keepsPresses() = pointerInput(Unit) {}
+
+/**
+ * Not drawn and not pressed, nor anything in it, and still in the semantics
+ * at its size: a layer clipped to nothing takes no press, where an `alpha` of
+ * 0 alone does.
+ */
+private fun Modifier.neitherDrawnNorPressed() = graphicsLayer {
+    alpha = 0f
+    clip = true
+    shape = NoShape
+}
+
+private val NoShape = object : Shape {
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density) = Outline.Rectangle(Rect.Zero)
+}
+
 /**
  * WCAG 2.5.8: a target smaller than 24dp keeps a 24dp circle on its centre
  * clear of every other target. The handle's row is one.
@@ -256,7 +293,14 @@ fun KozmosAdaptiveMapShell(
      */
     panelHeader: (@Composable () -> Unit)? = null,
     panelLabel: String = "Map details",
-    panelPlacement: KozmosMapPanelPlacement = KozmosMapPanelPlacement.End,
+    /**
+     * The side a wide layout's panel stands at: the start unless asked for the
+     * end (decision 297), as React's. The [topBar], the top corners and the
+     * [controls] column keep to the other side, the column over a bottom sheet
+     * too: at the top end, and at the top start with
+     * [KozmosMapPanelPlacement.End].
+     */
+    panelPlacement: KozmosMapPanelPlacement = KozmosMapPanelPlacement.Start,
     collisionInsets: KozmosMapCollisionInsets = KozmosMapCollisionInsets.Zero,
     onCollisionInsetsChange: ((KozmosMapCollisionInsets) -> Unit)? = null,
     /** What the panel sits on: solid by default, glass where the product asks for it. */
@@ -276,6 +320,16 @@ fun KozmosAdaptiveMapShell(
     controlsBottomStart: (@Composable () -> Unit)? = null,
     controlsBottomEnd: (@Composable () -> Unit)? = null,
     bottomControlsPadCamera: Boolean = false,
+    /**
+     * The map's logo and credits, a `KozmosMapAttribution`: centred on the map
+     * at its bottom, or 16 above the sheet and moving with it. They never move
+     * for a control or a [status], which are drawn over them where they meet
+     * and take the press there (decision 296), and give way only to a map too
+     * short for them. While a hardware keyboard's focus is in them they come
+     * in front, and the status moves off them. In the bottom-sheet layout, a
+     * phone's, `KozmosMapAttribution` draws the logo alone (decision 246);
+     * there the credits belong in the Information panel.
+     */
     attribution: (@Composable () -> Unit)? = null,
     /** Translatable name for the legacy controls container; children remain independently accessible. */
     controlsLabel: String = "Map controls",
@@ -284,21 +338,22 @@ fun KozmosAdaptiveMapShell(
     /**
      * The map's status (GAP-123, decision 119): a `KozmosMapStatusPill`
      * saying "Calculating step-free route", or a route notice (GAP-338),
-     * between the bottom corners and level with them, centred on the map as
-     * the credits are, with the credits directly above it. It stays between
-     * the corners, as wide as the gap they leave, and never over them; with no
-     * readable middle slot it is not drawn and still announces (GAP-338,
-     * 1 Dec 2026). With no room above the sheet it is not drawn either, and
-     * stays in the semantics, so a pill still announces. It never pads the
-     * camera, so a status coming and going
-     * does not move the map, and it moves only what it reaches: a side panel
-     * or a controls column clear of it and the credits keeps its height.
+     * between the bottom corners and level with them, centred on the map. It
+     * is drawn over the logo and credits, which never move for it (decision
+     * 296), and all it draws takes the press; beside it the map does. It stays
+     * between the corners, as wide as the gap they leave, and never over them;
+     * with no readable middle slot it is not drawn and still announces
+     * (GAP-338, 1 Dec 2026). With no room above the sheet it is not drawn
+     * either, and stays in the semantics, so a pill still announces. It never
+     * pads the camera, so a status coming and going does not move the map, and
+     * a side panel or a controls column clear of it keeps its height.
      */
     status: (@Composable () -> Unit)? = null,
     /**
-     * The logical top corners, 16 under the top bar and beside a side panel:
-     * Exit building at the start (SDK-UI-006), the map's information at the
-     * end. They share a row, or the start sits above the end when both do not
+     * The logical top corners, 16 under the top bar and beside a side panel.
+     * The end holds Exit building above the map's information (SDK-UI-006,
+     * decision 297), one `Column` aligned to its end: the panel, with the
+     * search in it, has the start. The two share a row, or the start sits above the end when both do not
      * fit, and [controls] start 16 below them. They pad the camera's top only
      * with [controlsPadCamera]. With no room above the sheet they stay
      * composed but are not placed, as the bottom corners.
@@ -336,6 +391,9 @@ fun KozmosAdaptiveMapShell(
     var statusHeight by remember { mutableStateOf(0.dp) }
     var statusWidth by remember { mutableStateOf(0.dp) }
     var controlsWidth by remember { mutableStateOf(0.dp) }
+    // A hardware keyboard's focus is in the credits: a finger never puts it
+    // there, as a clickable takes focus only out of touch mode.
+    var creditsFocused by remember { mutableStateOf(false) }
 
     BoxWithConstraints(
         modifier = modifier
@@ -359,69 +417,53 @@ fun KozmosAdaptiveMapShell(
         val footerWidth = (availableWidth - safeLeft - safeRight).coerceAtLeast(0.dp)
         val topInset = if (topBar != null) topHeight + gap else 0.dp
         val footerHeight = if (attribution != null) attributionHeight else 0.dp
-        // The credits and the gap above them, which the top corners and the
-        // status leave them: the credits are never clipped.
-        val creditsReserve = if (footerHeight > 0.dp) footerHeight + gap else 0.dp
-        // The top corners, 16 under the top bar, drawn when they and the
-        // credits fit above the sheet (GAP-123).
+        // The top corners, 16 under the top bar, drawn when they fit above the
+        // sheet (GAP-123). They leave the logo and credits no room, and nor
+        // does any other control: they are drawn over them (decision 296).
         val topControlsTop = safeTop + topInset + gap
         val footerBottom = availableHeight - bottomPanel - gap - (if (bottomPanel > 0.dp) 0.dp else safeBottom)
         val topControlsShown = (controlsTopStart != null || controlsTopEnd != null) && topControlsHeight > 0.dp &&
-            topControlsTop + topControlsHeight + creditsReserve <= footerBottom
+            topControlsTop + topControlsHeight <= footerBottom
         val topControlsInset = if (topControlsShown) topControlsHeight + gap else 0.dp
         val band = (availableHeight - bottomPanel - safeTop - (if (bottomPanel > 0.dp) 0.dp else safeBottom) - topInset - gap * 2 - topControlsInset).coerceAtLeast(0.dp)
-        // The status, drawn when it and the credits fit the band; it raises
-        // the credits by its height and a gap. It never goes over the bottom
-        // corners (GAP-338): where they leave no middle slot, the same 128 the
-        // credits lift at, it is not drawn. Read from the corners' widths
-        // alone, so it settles in one pass.
+        // The status, drawn when it fits the band. It never goes over the
+        // bottom corners (GAP-338): where they leave no middle slot, 128 wide,
+        // it is not drawn. Read from the corners' widths alone, so it settles
+        // in one pass. While a keyboard's focus is in the credits it stands 16
+        // above them, or is not drawn where that leaves it no room.
         val cornerReserve = maxOf(if (bottomStartWidth > 0.dp) bottomStartWidth + gap else 0.dp,
             if (bottomEndWidth > 0.dp) bottomEndWidth + gap else 0.dp)
         val statusBetweenCorners = bottomControlsHeight == 0.dp ||
             footerWidth - gap * 2 - cornerReserve * 2 >= 128.dp
-        val statusShown = status != null && statusHeight > 0.dp && statusBetweenCorners &&
-            statusHeight + creditsReserve <= band
-        val statusRaise = if (statusShown) statusHeight + gap else 0.dp
+        val statusOffCredits = if (creditsFocused && footerHeight > 0.dp) footerHeight + gap else 0.dp
+        val statusFits = status != null && statusHeight > 0.dp && statusBetweenCorners && statusHeight <= band
+        val statusShown = statusFits && statusHeight + statusOffCredits <= band
         // Very long or localized credits reserve at most half of the band
         // between the top bar and the bottom edge, so they never take the
         // panel's place. Drawn, the attribution is never clipped (GAP-135).
         val attributionCap = (availableHeight - safeTop - safeBottom - topInset - gap * 3).coerceAtLeast(0.dp) / 2
         val reservedFooterHeight = if (attribution != null) minOf(attributionFullHeight, attributionCap) else 0.dp
-        val attributionReserve = if (footerHeight > 0.dp) footerHeight + gap else 0.dp
         val bottomBand = (band - (if (controls != null) controlsHeight + gap else 0.dp)).coerceAtLeast(0.dp)
         val cornersFit = bottomControlsHeight > 0.dp && bottomControlsHeight <= bottomBand
-        // Corners that fit lift the attribution above them when they leave no
-        // middle slot 128 wide.
-        val liftOverCorners = if (cornersFit && footerWidth - gap * 2 - cornerReserve * 2 < 128.dp)
-            bottomControlsHeight + gap else 0.dp
         val maximumPanelHeight = if (reservedFooterHeight > 0.dp)
             (availableHeight - topInset - safeTop - reservedFooterHeight - gap * 3).coerceAtLeast(0.dp) else availableHeight
-        // With less room than its full height, lifted above the corners when
-        // they fit, the attribution gives way. Beside a side panel, and with
+        // With less room than its full height under the top bar, the
+        // attribution gives way: for want of height alone, never for a control
+        // or a status over it. Beside a side panel, and with
         // no brand drawn, the brand goes first and the credits keep their
         // height (decision 58); in the bottom-sheet layout, a phone's, the logo
         // never gives way to the credits, and the whole attribution gives way
         // while its brand shows (decision 246). The attribution is told which
         // layout it is in (LocalKozmosMapShellBottomSheet).
         val compactAttribution = attribution != null &&
-            attributionFullHeight > minOf(attributionCap, (band - liftOverCorners - statusRaise).coerceAtLeast(0.dp))
+            attributionFullHeight > minOf(attributionCap, (footerBottom - safeTop - topInset - gap).coerceAtLeast(0.dp))
         SideEffect { if (attributionCompact != compactAttribution) attributionCompact = compactAttribution }
-        // Then the corners: credits still too tall to sit above them send them
-        // away and return to the bottom row. The credits never clip.
-        val cornersGiveWay = attributionCompact && liftOverCorners > 0.dp && footerHeight + statusRaise + liftOverCorners > band
-        val cornersVisible = cornersFit && !cornersGiveWay
-        val attributionCornerReserve = if (cornersVisible) cornerReserve else 0.dp
-        val attributionAboveCorners = cornersVisible && liftOverCorners > 0.dp
-        val attributionLift = if (attributionAboveCorners) liftOverCorners else 0.dp
-        // What a status costs a box at x, this wide: its raise when the box
-        // reaches the status or the credits it raises, centred on the map, and
-        // nothing when it is clear of them (GAP-123).
-        val innerFooterWidth = (footerWidth - gap * 2).coerceAtLeast(0.dp)
-        val creditsSlotWidth = if (attributionAboveCorners) innerFooterWidth else (innerFooterWidth - attributionCornerReserve * 2).coerceAtLeast(0.dp)
-        val raisedWidth = maxOf(statusWidth, if (footerHeight > 0.dp) creditsSlotWidth else 0.dp)
-        val footerCentre = safeLeft + gap + innerFooterWidth / 2
+        // What a status costs a box at x, this wide: its height and a gap when
+        // the box reaches it, centred on the map, and nothing when it is clear
+        // of it (GAP-123).
+        val footerCentre = safeLeft + gap + (footerWidth - gap * 2).coerceAtLeast(0.dp) / 2
         fun statusCost(x: Dp, width: Dp): Dp =
-            if (statusRaise > 0.dp && abs((x + width / 2 - footerCentre).value) < ((width + raisedWidth) / 2 + gap).value) statusRaise else 0.dp
+            if (statusFits && abs((x + width / 2 - footerCentre).value) < ((width + statusWidth) / 2 + gap).value) statusHeight + gap else 0.dp
         val panelRightForStatus = (panelPlacement == KozmosMapPanelPlacement.End) == (direction == LayoutDirection.Ltr)
         val controlsStatusCost = statusCost(
             if (panelRightForStatus) safeLeft + gap else availableWidth - safeRight - gap - controlsWidth,
@@ -430,8 +472,8 @@ fun KozmosAdaptiveMapShell(
         val chromeAlignment = if (panelPlacement == KozmosMapPanelPlacement.End) Alignment.BottomStart else Alignment.BottomEnd
         val panelRight = (panelPlacement == KozmosMapPanelPlacement.End) == (direction == LayoutDirection.Ltr)
         fun cleanInset(value: Double) = if (value.isFinite()) maxOf(0.0, value) else 0.0
-        val cornerPadding = if ((controlsBottomStart != null || controlsBottomEnd != null) && bottomControlsPadCamera && cornersVisible) bottomPanel + minOf(bottomControlsHeight, bottomBand) + gap + (if (bottomPanel > 0.dp) 0.dp else safeBottom) else 0.dp
-        val attributionPadding = if (footerHeight > 0.dp) bottomPanel + footerHeight + attributionLift + gap + (if (bottomPanel > 0.dp) 0.dp else safeBottom) else 0.dp
+        val cornerPadding = if ((controlsBottomStart != null || controlsBottomEnd != null) && bottomControlsPadCamera && cornersFit) bottomPanel + minOf(bottomControlsHeight, bottomBand) + gap + (if (bottomPanel > 0.dp) 0.dp else safeBottom) else 0.dp
+        val attributionPadding = if (footerHeight > 0.dp) bottomPanel + footerHeight + gap + (if (bottomPanel > 0.dp) 0.dp else safeBottom) else 0.dp
         val left = maxOf(cleanInset(collisionInsets.left), (safeLeft + if (!panelRight) sidePanel else 0.dp).value.toDouble()).coerceIn(0.0, availableWidth.value.toDouble())
         // The top corners pad the camera's top only when asked; the status
         // never pads it, so the map does not move as a status comes and goes.
@@ -465,6 +507,9 @@ fun KozmosAdaptiveMapShell(
             }
         }
 
+        // The controls and the status are drawn over the logo and credits,
+        // composed after them: the order here is a keyboard's.
+        val controlsLayer = if (attribution != null) ControlsLayer else 0f
         // The map runs to every edge; the chrome keeps the window's safe
         // insets — the status bar, a cutout, the navigation bar — so an
         // edge-to-edge activity (enableEdgeToEdge) shows the prototype's
@@ -485,6 +530,7 @@ fun KozmosAdaptiveMapShell(
         if (controlsTopStart != null || controlsTopEnd != null) {
             Box(
                 modifier = Modifier
+                    .zIndex(controlsLayer)
                     .align(if (panelPlacement == KozmosMapPanelPlacement.End) Alignment.TopStart else Alignment.TopEnd)
                     .padding(top = topInset)
                     .width(chromeWidth)
@@ -503,9 +549,13 @@ fun KozmosAdaptiveMapShell(
         }
 
         if (controls != null) {
-            val controlsFit = attribution == null || controlsHeight <= (band - attributionReserve - controlsStatusCost).coerceAtLeast(0.dp)
+            // A column too tall for its room is not drawn with an attribution,
+            // and is held to it without one (GAP-548).
+            val controlsRoom = (band - controlsStatusCost).coerceAtLeast(0.dp)
+            val controlsFit = attribution == null || controlsHeight <= controlsRoom
             Box(
                 modifier = Modifier
+                    .zIndex(controlsLayer)
                     .then(if (controlsFit) Modifier.semantics {
                         contentDescription = controlsLabel
                         isTraversalGroup = true
@@ -519,7 +569,7 @@ fun KozmosAdaptiveMapShell(
                     // Under the top corners too, 16 below them (GAP-123).
                     .padding(top = topInset + topControlsInset)
                     .widthIn(max = chromeWidth)
-                    .heightIn(max = (band - attributionReserve - controlsStatusCost).coerceAtLeast(0.dp) + safeTop + gap * 2)
+                    .heightIn(max = controlsRoom + safeTop + gap * 2)
                     .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
                     .padding(KozmosDimensions.primitivesLayoutSpacing200)
                     .align(
@@ -542,6 +592,7 @@ fun KozmosAdaptiveMapShell(
         if (controlsBottomStart != null || controlsBottomEnd != null) {
             Box(
                 Modifier
+                    .zIndex(controlsLayer)
                     .align(Alignment.BottomCenter)
                     .padding(start = if (direction == LayoutDirection.Ltr) safeLeft else safeRight,
                              end = if (direction == LayoutDirection.Ltr) safeRight else safeLeft)
@@ -561,25 +612,27 @@ fun KozmosAdaptiveMapShell(
                         maxOf(y, shellOrigin.y + (availableHeight - safeBottom - gap).roundToPx()))
                 }
                 val popupFitsBelowPanel = with(density) { belowPanelBounds.height >= (bottomControlsHeight + gap * 10).roundToPx() }
-                CompositionLocalProvider(LocalMapPopupRegion provides MapPopupRegion(popupBounds, bottomBand > 0.dp && !cornersGiveWay)) {
+                CompositionLocalProvider(LocalMapPopupRegion provides MapPopupRegion(popupBounds, bottomBand > 0.dp)) {
+                // Over credits a corner keeps the presses in its box, a part
+                // with no action of its own too (a scale's label).
+                val cornerPresses = if (attribution != null) Modifier.keepsPresses() else Modifier
                 BottomControlsLayout(
                     label = bottomControlsLabel,
                     start = controlsBottomStart?.let { content -> {
                         val region = LocalMapPopupRegion.current
                         CompositionLocalProvider(LocalMapPopupRegion provides region?.copy(bounds = if (panel != null && isRegularWidth && panelPlacement == KozmosMapPanelPlacement.Start && popupFitsBelowPanel) belowPanelBounds else popupBounds)) {
-                            Box(Modifier.onSizeChanged { bottomStartWidth = with(density) { it.width.toDp() } }) { content() }
+                            Box(cornerPresses.onSizeChanged { bottomStartWidth = with(density) { it.width.toDp() } }) { content() }
                         }
                     } },
                     end = controlsBottomEnd?.let { content -> {
                         val region = LocalMapPopupRegion.current
                         CompositionLocalProvider(LocalMapPopupRegion provides region?.copy(bounds = if (panel != null && isRegularWidth && panelPlacement == KozmosMapPanelPlacement.End && popupFitsBelowPanel) belowPanelBounds else popupBounds)) {
-                            Box(Modifier.onSizeChanged { bottomEndWidth = with(density) { it.width.toDp() } }) { content() }
+                            Box(cornerPresses.onSizeChanged { bottomEndWidth = with(density) { it.width.toDp() } }) { content() }
                         }
                     } },
-                    // Given way to the credits, they are not placed.
-                    availableHeight = if (cornersGiveWay) 0.dp else bottomBand,
+                    availableHeight = bottomBand,
                     modifier = Modifier.fillMaxWidth()
-                        .then(if (bottomBand <= 0.dp || cornersGiveWay) Modifier.clearAndSetSemantics {} else Modifier),
+                        .then(if (bottomBand <= 0.dp) Modifier.clearAndSetSemantics {} else Modifier),
                     onHeight = { bottomControlsHeight = with(density) { it.toDp() } }
                 )
                 }
@@ -588,15 +641,17 @@ fun KozmosAdaptiveMapShell(
 
         if (attribution != null) {
             Box(
-                Modifier.align(Alignment.BottomCenter)
+                Modifier
+                    // A keyboard's focus is never under a control (WCAG
+                    // 2.4.11): they come in front while it is in them.
+                    .zIndex(if (creditsFocused) FocusedCreditsLayer else CreditsLayer)
+                    .onFocusChanged { creditsFocused = it.hasFocus }
+                    .align(Alignment.BottomCenter)
                     .padding(start = if (direction == LayoutDirection.Ltr) safeLeft else safeRight,
                              end = if (direction == LayoutDirection.Ltr) safeRight else safeLeft)
                     .width(footerWidth)
-                    // A status sits where the credits rested, and they rise
-                    // directly above it.
-                    .offset(y = -(bottomPanel + gap + attributionLift + statusRaise + if (bottomPanel > 0.dp) 0.dp else safeBottom))
-                    .padding(horizontal = gap)
-                    .padding(horizontal = if (attributionAboveCorners) 0.dp else attributionCornerReserve),
+                    .offset(y = -(bottomPanel + gap + if (bottomPanel > 0.dp) 0.dp else safeBottom))
+                    .padding(horizontal = gap),
                 contentAlignment = Alignment.Center
             ) {
                 Box(Modifier.fillMaxWidth().onSizeChanged {
@@ -631,22 +686,23 @@ fun KozmosAdaptiveMapShell(
             }
         }
         if (status != null) {
-            // Level with the bottom corners, in the credits' slot and centred
-            // on the map, never over the corners. Not drawn without a middle
+            // Level with the bottom corners and centred on the map, over the
+            // credits and never over the corners. Not drawn without a middle
             // slot or without room, and still in the semantics, so a pill's
             // live region still announces.
             Box(
-                Modifier.align(Alignment.BottomCenter)
+                Modifier.zIndex(controlsLayer).align(Alignment.BottomCenter)
                     .padding(start = if (direction == LayoutDirection.Ltr) safeLeft else safeRight,
                              end = if (direction == LayoutDirection.Ltr) safeRight else safeLeft)
                     .width(footerWidth)
-                    .offset(y = -(bottomPanel + gap + attributionLift + if (bottomPanel > 0.dp) 0.dp else safeBottom))
+                    .offset(y = -(bottomPanel + gap + statusOffCredits + if (bottomPanel > 0.dp) 0.dp else safeBottom))
                     .padding(horizontal = gap)
-                    .padding(horizontal = if (attributionAboveCorners) 0.dp else attributionCornerReserve)
-                    .alpha(if (statusShown) 1f else 0f),
+                    .padding(horizontal = if (cornersFit && statusBetweenCorners) cornerReserve else 0.dp),
                 contentAlignment = Alignment.BottomCenter
             ) {
-                Box(Modifier.onSizeChanged {
+                // Drawn, all it draws keeps its presses, and beside it they
+                // are the map's; not drawn, it takes none.
+                Box((if (statusShown) Modifier.keepsPresses() else Modifier.neitherDrawnNorPressed()).onSizeChanged {
                     statusHeight = with(density) { it.height.toDp() }
                     statusWidth = with(density) { it.width.toDp() }
                 }) { status() }
@@ -660,15 +716,14 @@ fun KozmosAdaptiveMapShell(
                 // chained, because `widthIn` before `fillMaxWidth` would take
                 // the fraction of the cap instead of capping the fraction.
                 val panelWidth = minOf(416.dp, availableWidth * 0.42f)
-                // A status raises the credits over the panel only where it
-                // reaches it: a panel clear of it keeps its height (GAP-123).
+                // A panel clear of the status keeps its height (GAP-123).
                 val panelStatusCost = statusCost(
                     if (panelRightForStatus) availableWidth - safeRight - gap - panelWidth else safeLeft + gap,
                     panelWidth
                 )
                 val sidePanelCap = (availableHeight - safeTop - safeBottom - gap * 2 -
-                    maxOf(if (cornersVisible) bottomControlsHeight + gap else 0.dp,
-                        if (footerHeight > 0.dp) footerHeight + attributionLift + gap + panelStatusCost else panelStatusCost)).coerceAtLeast(0.dp)
+                    maxOf(if (cornersFit) bottomControlsHeight + gap else 0.dp,
+                        if (footerHeight > 0.dp) footerHeight + gap else 0.dp, panelStatusCost)).coerceAtLeast(0.dp)
 
                 // A part that fills the panel (the assistant) takes the whole
                 // cap, not its content's height (GAP-124).

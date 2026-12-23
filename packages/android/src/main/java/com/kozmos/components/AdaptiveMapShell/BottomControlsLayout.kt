@@ -13,6 +13,7 @@ import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -87,7 +88,15 @@ internal fun BottomControlsLayout(
 ) {
     var fits by remember { mutableStateOf(false) }
     val region = LocalMapPopupRegion.current
-    Layout(modifier = modifier.then(if (fits && region?.available != false) Modifier.semantics {
+    // The corners' one name keeps to the start corner's column, 16 wide with
+    // no start corner. As wide as the map it lay over what is between them, and
+    // TalkBack is not given a node a later, named one covers: the logo and
+    // credits (decision 296). It still leads the row, so it is still read
+    // first. The corners stand outside it, where they did.
+    Layout(modifier = modifier.layout { measurable, constraints ->
+        val named = measurable.measure(constraints.copy(minWidth = 0))
+        layout(constraints.maxWidth, named.height) { named.placeRelative(0, 0) }
+    }.then(if (fits && region?.available != false) Modifier.semantics {
         if (label != null) contentDescription = label
         isTraversalGroup = true
     } else Modifier.clearAndSetSemantics {}), content = {
@@ -99,13 +108,13 @@ internal fun BottomControlsLayout(
         val loose = Constraints(maxWidth = constraints.maxWidth)
         val start = measurables[0].measure(loose)
         val end = measurables[1].measure(loose)
+        val gap = KozmosDimensions.primitivesLayoutSpacing200.roundToPx()
         val geometry = bottomControlsGeometry(
-            constraints.maxWidth, IntSize(start.width, start.height), IntSize(end.width, end.height),
-            KozmosDimensions.primitivesLayoutSpacing200.roundToPx()
+            constraints.maxWidth, IntSize(start.width, start.height), IntSize(end.width, end.height), gap
         )
         onHeight(geometry.height)
         fits = geometry.height <= availableHeight.roundToPx() && constraints.maxWidth > 0
-        layout(constraints.maxWidth, if (fits) geometry.height else 0) {
+        layout(maxOf(start.width, gap).coerceAtMost(constraints.maxWidth), if (fits) geometry.height else 0) {
             // Unplaced children keep composition state but cannot receive
             // touches or accessibility focus behind a covering panel.
             if (fits) {
