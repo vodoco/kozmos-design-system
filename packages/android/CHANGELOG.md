@@ -30,6 +30,10 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   than the map, they scroll sideways as before.
 - **`KozmosPOIDetailPanel` ends 16 under its last row (GAP-546), as React's,** when a place has nothing under its header:
   49 were left under the level line in the shell's panel, with a line across the card.
+- **An empty field's hint is foreground/400 (GAP-549), as React's,** in light and dark. `KozmosSearchBar` drew
+  foreground/500, 4.2:1 on white, enabled and disabled. `KozmosSearch` and `KozmosTextarea` left it to Material's
+  `onSurfaceVariant`, which is foreground/400 inside `KozmosMaterialTheme` alone: inside an app's own `MaterialTheme` it
+  was that theme's.
 - **Every field's label is 14 semibold (decision 291, GAP-396), as React's and SwiftUI's,** from one shared style. It was
   regular. That is Input, PasswordInput, NumberInput, OTPInput, Textarea, Search, Slider, SegmentedControl, FileUpload,
   Combobox, MultiSelect, ChipInput, ColorPicker, the date, time and range pickers, and `KozmosFieldWrapper`, whose label
