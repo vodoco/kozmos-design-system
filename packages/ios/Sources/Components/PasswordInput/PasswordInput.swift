@@ -97,9 +97,9 @@ public struct KozmosPasswordInput: View {
                         // At most `maxLength` characters (GAP-471).
                         KozmosLimitedText(text: $text, limit: maxLength) { (typed: Binding<String>) in
                             if isVisible {
-                                TextField(placeholder, text: typed)
+                                TextField("", text: typed, prompt: .kozmosHint(placeholder, disabled: disabled))
                             } else {
-                                SecureField(placeholder, text: typed)
+                                SecureField("", text: typed, prompt: .kozmosHint(placeholder, disabled: disabled))
                             }
                         }
                     }

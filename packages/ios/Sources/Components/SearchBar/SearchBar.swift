@@ -152,9 +152,9 @@ public struct KozmosSearchBar<Trailing: View>: View {
             // At most `maxLength` characters (GAP-471).
             KozmosLimitedText(text: $text, limit: maxLength) { (query: Binding<String>) in
                 if let focused {
-                    TextField(placeholder, text: query).focused(focused)
+                    TextField("", text: query, prompt: .kozmosHint(placeholder)).focused(focused)
                 } else {
-                    TextField(placeholder, text: query)
+                    TextField("", text: query, prompt: .kozmosHint(placeholder))
                 }
             }
             .submitLabel(submitLabel)

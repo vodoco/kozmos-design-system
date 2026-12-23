@@ -135,7 +135,7 @@ public struct KozmosSearch: View {
             } else {
                 // At most `maxLength` characters (GAP-471).
                 KozmosLimitedText(text: $text, limit: maxLength) { (query: Binding<String>) in
-                    TextField(placeholder, text: query)
+                    TextField("", text: query, prompt: .kozmosHint(placeholder))
                 }
                     // Disabled, the query is foreground 400, as React's
                     // `disabled:text-muted-foreground`.

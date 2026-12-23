@@ -2636,6 +2636,22 @@ final class InteractionTests: XCTestCase {
         XCTAssertEqual(empty.placeholderValue, "Search gates", "the empty labelled search's placeholder, as VoiceOver is given it")
     }
 
+    /// GAP-549: an empty field's hint is drawn in Kozmos's colour, not the
+    /// system's, and VoiceOver is given what it was: these are the names,
+    /// values and hints read before the colour was set.
+    func testAnEmptyFieldsNameAndHintAreWhatTheyWere() {
+        launch("field-hint-names")
+        XCTAssertTrue(app.textFields.firstMatch.waitForExistence(timeout: 3))
+        let fields = app.textFields.allElementsBoundByIndex + app.secureTextFields.allElementsBoundByIndex
+        XCTAssertEqual(fields.map { "\($0.label)=\($0.value as? String ?? "no value")=\($0.placeholderValue ?? "no hint")" }, [
+            "=Input hint=Input hint", "=Named input hint=Named input hint", "=Multiple values=Multiple values",
+            "=Shown password hint=Shown password hint", "=Number hint=Number hint", "=Search hint=Search hint",
+            "Gate=Named search hint=Named search hint", "=Search bar hint=Search bar hint",
+            "Combobox hint=Combobox hint=Combobox hint", "=Multi-select hint=Multi-select hint",
+            "Chip input hint=Chip input hint=Chip input hint", "=Password hint=Password hint",
+        ], "each field's name=value=hint")
+    }
+
     /// GAP-375, GAP-376, GAP-377: each part in error says its words on what
     /// VoiceOver lands on, as its hint: the text area, the search, the
     /// slider, each option of a SegmentedControl, Select's trigger and

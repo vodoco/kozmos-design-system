@@ -147,7 +147,7 @@ public struct KozmosTextarea: View {
                             text: text,
                             placeholder: placeholder,
                             textColor: KozmosInk.default,
-                            placeholderColor: KozmosColors.primitivesColorsForeground500,
+                            placeholderColor: KozmosColors.primitivesColorsForeground400,
                             alignment: .topLeading,
                             accessibilityName: label ?? "",
                             hint: fieldHint,
@@ -159,8 +159,7 @@ public struct KozmosTextarea: View {
                     if text.isEmpty {
                         // Drawn over the TextEditor, whose own background
                         // covered it, and never in the way of a tap.
-                        Text(placeholder)
-                            .foregroundColor(KozmosColors.primitivesColorsForeground500)
+                        Text.kozmosHint(placeholder)
                             .padding(Self.textInset)
                             .allowsHitTesting(false)
                             .zIndex(1)

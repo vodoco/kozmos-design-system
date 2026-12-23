@@ -735,6 +735,21 @@ private struct InteractionFixture: View {
             KozmosSearch(text: $searchQuery, placeholder: "Search places", label: "Destination")
             KozmosSearch(text: .constant(""), placeholder: "Search venue")
             KozmosSearch(text: .constant(""), placeholder: "Search gates", label: "Gate")
+        case "field-hint-names":
+            // GAP-549: every field that draws a hint, empty, as a product
+            // draws it.
+            KozmosInput(text: .constant(""), placeholder: "Input hint")
+            KozmosInput(text: .constant(""), label: "Name", placeholder: "Named input hint")
+            KozmosInput(text: .constant(""), placeholder: "Mixed input hint", mixed: true)
+            KozmosPasswordInput(text: .constant(""), placeholder: "Password hint")
+            KozmosPasswordInput(text: .constant(""), placeholder: "Shown password hint", visible: true)
+            KozmosNumberInput(value: .constant(nil), placeholder: "Number hint")
+            KozmosSearch(text: .constant(""), placeholder: "Search hint")
+            KozmosSearch(text: .constant(""), placeholder: "Named search hint", label: "Gate")
+            KozmosSearchBar(text: .constant(""), placeholder: "Search bar hint")
+            KozmosCombobox(options: [KozmosListboxOption(value: "a", label: "Alpha")], placeholder: "Combobox hint")
+            KozmosMultiSelect(options: [KozmosListboxOption(value: "a", label: "Alpha")], placeholder: "Multi-select hint")
+            KozmosChipInput(values: .constant([]), placeholder: "Chip input hint")
         case "field-required":
             // Decision 265 (GAP-469): each text field required, as a form
             // draws them, each saying "Required" first of its hint.

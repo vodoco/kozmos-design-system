@@ -162,7 +162,7 @@ public struct KozmosAIInputBar<Trailing: View>: View {
         // test's walk sees no text field's name either way.
         let input = TextField(
             "", text: $text,
-            prompt: Text(rules.shownPlaceholder).foregroundColor(KozmosColors.primitivesColorsForeground400)
+            prompt: .kozmosHint(rules.shownPlaceholder)
         )
         .textFieldStyle(.plain)
         .font(KozmosTypography.subheadline)

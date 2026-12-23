@@ -25,6 +25,12 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   map's. Wider than the map, they scroll sideways as before. `appearance: .surface` is unchanged.
 - **`KozmosPOIDetailPanel` ends 16 under its last row (GAP-546), as React's,** when a place has no body: 48 were left under
   a level line, a description or the actions in the shell's panel, and 36 under services.
+- **An empty field's hint is foreground/400 (GAP-549), as React's,** in light and dark. `KozmosInput`,
+  `KozmosPasswordInput`, `KozmosNumberInput`, `KozmosSearch`, `KozmosSearchBar`, `KozmosCombobox`, `KozmosMultiSelect` and
+  `KozmosChipInput` left it to the system, whose grey is 1.7:1 on white and reads as a disabled field, "Multiple values"
+  in a mixed one too; `KozmosTextarea` drew foreground/500. Disabled, a hint is now its field's disabled words' colour,
+  foreground/500, or foreground/400 in the two searches; that was the system's grey as well. What VoiceOver is given is
+  unchanged.
 - **`KozmosColorPicker`'s field swatch is Figma's (decision 294), as React's.** A 24 square with corners of 6, 10 from
   the field's start edge, filled with the colour to its one ring; it was 32 with corners of 4, 12 in. The value starts
   48 in, where React's does, and was 52. The whole field is still the button, 44 tall, and the panel and its presets are
