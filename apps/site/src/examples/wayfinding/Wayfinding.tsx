@@ -135,6 +135,7 @@ export default function Wayfinding() {
     { id: "to", value: query, placeholder: "Where to?" },
   ];
 
+  // Over the map: guidance alone, while the visitor walks.
   const topBar =
     navigating && current ? (
       <ManoeuvreCard
@@ -159,18 +160,25 @@ export default function Wayfinding() {
           }))}
         />
       </ManoeuvreCard>
-    ) : arrived ? undefined : (
-      // The origin is where the visitor stands, so the points do not swap.
-      <RoutingInputGroup
-        points={points}
-        onPointChange={(id, value) => {
-          if (id !== "to") return;
-          setQuery(value);
-          setDestinationId(undefined);
-          setStage("plan");
-        }}
-      />
-    );
+    ) : undefined;
+
+  // Where from and where to: the first thing in the panel, beside the map and
+  // in a phone's sheet (decision 298). The route's options take the whole
+  // panel, and their Back returns to these.
+  const panelHeader =
+    stage === "plan" ? (
+      <Box className="ex-way-points">
+        {/* The origin is where the visitor stands, so the points do not swap. */}
+        <RoutingInputGroup
+          points={points}
+          onPointChange={(id, value) => {
+            if (id !== "to") return;
+            setQuery(value);
+            setDestinationId(undefined);
+          }}
+        />
+      </Box>
+    ) : undefined;
 
   // Each stage replaces the panel's view; focus goes into the new one
   // (../focus.ts), where the control that was pressed has gone.
@@ -352,47 +360,48 @@ export default function Wayfinding() {
   // instructions (a product reroutes from the device's position).
   const routeShown = (stage === "preview" || navigating) && Boolean(route);
 
-  const controls = (
-    <Box className="ex-way-controls">
-      {/* The SDK's level switcher (decision 38), as in the phone search.
-          The visitor's level is where the marker stands, so the dot moves
-          with them as they walk the route between floors. */}
-      <FloorSelector
-        label="Floor"
-        variant="collapsible"
-        floors={floors}
-        selectedFloor={floorId}
-        userFloor={marker.floorId}
-        userFloorLabel="your level"
-        onFloorSelect={(id) => {
-          setFloorId(id);
-          // Another floor than the visitor's: the map stops following them.
-          if (id !== marker.floorId) setLocationState("off");
-        }}
-      />
-      {/* The SDK's corner (decision 40): the location control, "Focus" over
-          "On" or "Off" for a moment when the mode changes, and step-free in
-          its place during a route. */}
-      <MapControlsGroup
-        label="Map controls"
-        onMyLocation={() => {
-          const next = nextLocationState(locationState);
-          setLocationState(next);
-          if (next !== "off") setFloorId(marker.floorId);
-        }}
-        locationState={locationState}
-        locationLabel="Focus"
-        locationStateLabel={locationStateLabel(locationState)}
-        locationLabelPlacement="stacked"
-        locationRevealOnChange
-        onStepFreeChange={
-          routeShown
-            ? (stepFree) => setRouteId(stepFree ? "step-free" : "quickest")
-            : undefined
-        }
-        stepFree={preference === "step-free"}
-      />
-    </Box>
+  // The SDK's level switcher (decision 38), as in the phone search. The
+  // visitor's level is where the marker stands, so the dot moves with them as
+  // they walk the route between floors.
+  const levels = (
+    <FloorSelector
+      label="Floor"
+      variant="collapsible"
+      floors={floors}
+      selectedFloor={floorId}
+      userFloor={marker.floorId}
+      userFloorLabel="your level"
+      onFloorSelect={(id) => {
+        setFloorId(id);
+        // Another floor than the visitor's: the map stops following them.
+        if (id !== marker.floorId) setLocationState("off");
+      }}
+    />
+  );
+
+  // The corner of decision 236: the location control while the visitor
+  // browses, "Focus" over "On" or "Off" for a moment when the mode changes,
+  // and step-free alone in its place during a route.
+  const locationOrStepFree = (
+    <MapControlsGroup
+      label="Map controls"
+      onMyLocation={() => {
+        const next = nextLocationState(locationState);
+        setLocationState(next);
+        if (next !== "off") setFloorId(marker.floorId);
+      }}
+      locationState={locationState}
+      locationLabel="Focus"
+      locationStateLabel={locationStateLabel(locationState)}
+      locationLabelPlacement="stacked"
+      locationRevealOnChange
+      onStepFreeChange={
+        routeShown
+          ? (stepFree) => setRouteId(stepFree ? "step-free" : "quickest")
+          : undefined
+      }
+      stepFree={preference === "step-free"}
+    />
   );
 
   return (
@@ -405,7 +414,10 @@ export default function Wayfinding() {
         mapLabel="Route map"
         map={map}
         topBar={topBar}
-        controls={controls}
+        panelHeader={panelHeader}
+        controlsBottomStart={locationOrStepFree}
+        controlsBottomEnd={levels}
+        bottomControlsPadCamera
         panel={panel}
         panelLabel={panelLabels[stage]}
       />

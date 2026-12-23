@@ -1,6 +1,6 @@
 /* Phone search: a phone-sized frame on the canvas, with the sheet's detents
    driven from a toolbar above it. Inside the frame, AdaptiveMapShell lays
-   out the map, the search bar, the controls and the bottom sheet. */
+   out the map, its controls and the bottom sheet, the search first in it. */
 
 .ex-phone-stage {
   block-size: 100%;
@@ -52,19 +52,17 @@
   transform: translate(-50%, -50%);
 }
 
-.ex-phone-controls {
-  display: flex;
-  flex-direction: column;
-  align-items: end;
-  gap: calc(var(--primitives-layout-spacing-150) * 1px);
-}
-
 /* The assistant covers the phone's frame, over the map, its controls and
    the sheet, and leaves them as they were beneath (AICompanionPanel.mdx). */
 .ex-phone-assistant {
   position: absolute;
   inset: 0;
   z-index: var(--primitives-layer-50);
+}
+
+/* The search or the chosen category, at the sheet's own 16 from its sides. */
+.ex-phone-search {
+  padding-inline: calc(var(--primitives-layout-spacing-200) * 1px);
 }
 
 /* The panel takes focus when its view changes (../focus.ts); it is where the
@@ -80,8 +78,9 @@
    adding 16 to it, as Kozmos's own parts there do (AdaptiveMapShell, the
    panel's two inset properties; decision 14). The list keeps the grip's 4px
    clearance itself. Its first place then sits as far from the panel's top
-   as from its side, and 4px further under a grip. Outside a shell both
-   properties are unset, and the box pads 16 all round. */
+   as from its side, and 4px further under a grip. The panel leaves 16 under
+   its content too, so the last place ends 16 above its edge. Outside a shell
+   the properties are unset, and the box pads 16 all round. */
 .ex-phone-list {
   padding: calc(var(--primitives-layout-spacing-200) * 1px);
   padding-block-start: max(
@@ -89,6 +88,13 @@
     calc(
       var(--primitives-layout-spacing-200) * 1px -
         var(--kozmos-panel-inset-top, 0px)
+    )
+  );
+  padding-block-end: max(
+    0px,
+    calc(
+      var(--primitives-layout-spacing-200) * 1px -
+        var(--kozmos-panel-inset-bottom, 0px)
     )
   );
 }

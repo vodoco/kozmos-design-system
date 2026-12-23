@@ -710,6 +710,25 @@ function expectPanelContract({ top, side, fromGrip }: PanelInset) {
 }
 
 /**
+ * The same contract with a search over the list (`panelHeader`, decisions 297
+ * and 298): the search is the panel's first row, and the first place sits 16
+ * under it, as in from its side.
+ */
+async function expectListUnderSearch(page: Page, search: Locator) {
+  const head = await panelInset(page, search);
+  expectPanelContract(head);
+  const list = await panelInset(page);
+  expect(list.side, "the list, in line with the search").toBe(head.side);
+  const from = await search.boundingBox();
+  const place = await page.locator("main aside article").first().boundingBox();
+  expect(
+    Math.round((place?.y ?? 0) - (from?.y ?? 0) - (from?.height ?? 0)),
+    "from the search to the first place",
+  ).toBe(16);
+  return head;
+}
+
+/**
  * Records, as it changes, what the phone search's assistant says in its
  * field while a voice conversation runs, the thread's live region beside it
  * and the mark on the voice button: "Listening… · off · <path>". The
@@ -2588,20 +2607,33 @@ test.describe("design-system gaps, measured", () => {
     // scroll, and each was the size of what it held, so what that cast past
     // the box was cut at its edge. Fixed in the design system on 2026-12-20
     // (its GAP-334): each box scrolls only while what it holds overflows it,
-    // so until then it clips nothing. Read in the venue explorer, where both
-    // fit: each box's first part with a shadow, how far its shadow reaches,
-    // and the room every box from it out to the shell's leaves round it
-    // where that box clips. No side may be short of it.
-    await page.goto("/examples/venue-explorer");
-    await hydrated(page);
-    const app = page.getByRole("region", { name: "Venue explorer example" });
-    for (const [name, inside] of [
-      [
-        "top bar",
-        app.getByRole("searchbox", { name: "Search Riverside Centre" }),
-      ],
-      ["controls", app.getByRole("group", { name: "Floor", exact: true })],
-    ] as const) {
+    // so until then it clips nothing. Read where both fit, the top bar's
+    // guidance in the wayfinding and the controls in the venue explorer: each
+    // box's first part with a shadow, how far its shadow reaches, and the
+    // room every box from it out to the shell's leaves round it where that
+    // box clips. No side may be short of it.
+    const canvas = page.locator(".site-example-canvas");
+    for (const name of ["top bar", "controls"] as const) {
+      await page.goto(
+        name === "top bar"
+          ? "/examples/wayfinding"
+          : "/examples/venue-explorer",
+      );
+      await hydrated(page);
+      if (name === "top bar") {
+        await canvas
+          .getByRole("button", { name: /Bookshop/ })
+          .first()
+          .click();
+        await canvas.getByRole("button", { name: "Start" }).click();
+      }
+      const inside =
+        name === "top bar"
+          ? canvas
+              .locator("[data-map-status]")
+              .getByText("Head towards the atrium")
+              .first()
+          : canvas.getByRole("group", { name: "Floor", exact: true });
       const fit = await inside.evaluate((start) => {
         // The shell's box: the one it places this part in, a child of the
         // shell's root.
@@ -2710,39 +2742,38 @@ test.describe("design-system gaps, measured", () => {
     expect(drawn.glass.text, "a muted Text on glass").toBe(drawn.glass.owned);
   });
 
-  test("GAP-95: the level switcher's column grows out of the phone's frame", async ({
+  test("the level switcher's column stays in the map from the shell's corner (GAP-95)", async ({
     page,
   }) => {
     // FloorSelector's collapsible column is a Popover placed against the
-    // window, and nothing gives it the map as its boundary. In the phone
-    // search the tile sits under the search bar, the column grows up, and it
-    // rises out of the phone's frame over the page. The same reading on the
-    // wayfinding, whose map fills its canvas, finds the column inside. A fix
-    // keeps the column in the frame: it would grow down, or stop at the edge.
-    const aboveFrame = async (path: string, frame: string) => {
-      await page.goto(path);
-      await hydrated(page);
-      await page.locator(frame).scrollIntoViewIfNeeded();
-      await page
-        .locator(".site-example-canvas")
-        .getByRole("group", { name: "Floor", exact: true })
-        .getByRole("button")
-        .click();
-      const column = page.getByRole("dialog", { name: "Floor" });
-      await expect(column).toBeVisible();
-      await hydrated(page);
-      const drawn = await column.boundingBox();
-      const edge = await page.locator(frame).boundingBox();
-      return Math.round((edge?.y ?? 0) - (drawn?.y ?? 0));
-    };
-    expect(
-      await aboveFrame("/examples/wayfinding", ".site-example-canvas"),
-      "the wayfinding's column, above its canvas",
-    ).toBeLessThanOrEqual(0);
-    expect(
-      await aboveFrame("/examples/phone-search", ".ex-phone"),
-      "the phone search's column, above the phone's frame",
-    ).toBeGreaterThan(0);
+    // window; under the search bar it rose out of the phone's frame, over the
+    // page. In the map shell's bottom corner, where a phone's level tile
+    // stands, the shell is its boundary, on a short window too.
+    for (const height of [900, 720, 640])
+      for (const [path, frame] of [
+        ["/examples/phone-search", ".ex-phone"],
+        ["/examples/wayfinding", ".site-example-canvas"],
+      ] as const) {
+        await page.setViewportSize({ width: 1280, height });
+        await page.goto(path);
+        await hydrated(page);
+        await page
+          .locator(".site-example-canvas")
+          .getByRole("group", { name: "Floor", exact: true })
+          .getByRole("button")
+          .click();
+        const column = page.getByRole("dialog", { name: "Floor" });
+        await expect(column).toBeVisible();
+        await hydrated(page);
+        const drawn = await column.boundingBox();
+        const map = await page.locator(frame).boundingBox();
+        const where = `${path} at ${height}: ${JSON.stringify({ drawn, map })}`;
+        expect(drawn?.y ?? -1, where).toBeGreaterThanOrEqual(map?.y ?? 0);
+        expect(
+          (drawn?.y ?? 0) + (drawn?.height ?? 0),
+          where,
+        ).toBeLessThanOrEqual((map?.y ?? 0) + (map?.height ?? 0));
+      }
   });
 
   test("GAP-86 is fixed: the assistant's voice control draws its own marks", async ({
@@ -3293,6 +3324,121 @@ test.describe("every example", () => {
     }
   });
 
+  test("a map screen's search is the first thing in its panel, and nothing to search or leave with is over the map (decisions 297 and 298)", async ({
+    page,
+  }) => {
+    // Beside the map at 1280 and in the sheet at 390, for a search and for
+    // the category chosen in its place. The phone search is a phone at both.
+    const canvas = page.locator(".site-example-canvas");
+    const shell = canvas.locator("[data-map-status]");
+    const panel = shell.locator("aside");
+    const search =
+      '[role="search"], .kozmos-category-field, .kozmos-routing-input';
+    for (const width of [1280, 390])
+      for (const path of [
+        "/examples/venue-explorer",
+        "/examples/phone-search",
+        "/examples/wayfinding",
+      ]) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto(path);
+        await hydrated(page);
+        const held = async (state: string) => {
+          const where = `${path} at ${width}, ${state}`;
+          await expect(shell.locator(search).first(), where).toBeVisible();
+          expect(
+            await shell
+              .locator(search)
+              .evaluateAll(
+                (fields) =>
+                  fields.filter((node) => !node.closest("aside")).length,
+              ),
+            `${where}: over the map`,
+          ).toBe(0);
+          await expect(
+            shell.getByRole("button", { name: /^Exit/ }),
+            where,
+          ).toHaveCount(0);
+          // Nothing in the panel, but the sheet's grip, stands above it.
+          expect(
+            await panel.evaluate((aside, search) => {
+              const top = aside
+                .querySelector(search)!
+                .getBoundingClientRect().top;
+              return [
+                ...aside.querySelectorAll("button, h2, h3, article"),
+              ].filter(
+                (node) =>
+                  !node.closest(search) &&
+                  node.getBoundingClientRect().bottom < top,
+              ).length;
+            }, search),
+            `${where}: above it in the panel`,
+          ).toBe(0);
+        };
+        await held("at rest");
+        // Down to the lowest height the sheet has, by its grip's keys.
+        const grip = panel.getByRole("slider");
+        const lowest = async (state: string) => {
+          if (!(await grip.count())) return;
+          await grip.focus();
+          await page.keyboard.press("Home");
+          await expect(grip).toHaveAttribute("aria-valuetext", "Collapsed");
+          // The whole field shows, over the sheet's own bottom edge.
+          await expect
+            .poll(() =>
+              panel.evaluate((aside, search) => {
+                const sheet = aside.getBoundingClientRect();
+                const field = aside
+                  .querySelector(search)!
+                  .getBoundingClientRect();
+                return field.top >= sheet.top && field.bottom <= sheet.bottom;
+              }, search),
+            )
+            .toBe(true);
+          await held(`${state}, the sheet at its lowest`);
+        };
+        await lowest("at rest");
+        if (path === "/examples/wayfinding") continue;
+        await panel.getByRole("button", { name: "Shops 3 places" }).click();
+        await expect(shell.locator(".kozmos-category-field")).toBeVisible();
+        await held("a category");
+        await lowest("a category");
+      }
+  });
+
+  test("a search takes a whole word: its results do not take the visitor out of the field", async ({
+    page,
+  }) => {
+    // The results took focus as they replaced the categories, so what was
+    // typed after the first letter was lost (../src/examples/focus.ts).
+    for (const path of ["/examples/venue-explorer", "/examples/phone-search"]) {
+      await page.goto(path);
+      await hydrated(page);
+      const canvas = page.locator(".site-example-canvas");
+      const field = canvas.getByRole("searchbox", {
+        name: "Search Riverside Centre",
+      });
+      if (path === "/examples/phone-search") {
+        // At its lowest the sheet hides what is found, so it opens to half.
+        await canvas.getByRole("slider").focus();
+        await page.keyboard.press("Home");
+      }
+      await field.click();
+      await page.keyboard.type("book", { delay: 30 });
+      await expect(field).toHaveValue("book");
+      await expect(field).toBeFocused();
+      await expect(
+        canvas.getByRole("region", { name: "Results for “book”" }),
+      ).toBeVisible();
+      if (path === "/examples/phone-search")
+        await expect(canvas.getByRole("slider")).toHaveAttribute(
+          "aria-valuetext",
+          "Half height",
+        );
+    }
+  });
+
   test("draws solid: no example puts a glass surface on the page (decision 49)", async ({
     page,
   }) => {
@@ -3472,10 +3618,8 @@ test.describe("venue explorer example", () => {
     page,
   }) => {
     // A side panel at 1280, a sheet with its grip at 390. A short list shows
-    // the holder's padding. A list long enough to scroll takes focus as the
-    // results replace the categories, and focus alone would scroll its top
-    // to the panel's scroll box, padding and all: ../focus.ts puts the box
-    // back at its top and focuses the list where it is.
+    // the holder's padding, and ends 16 above the panel's edge. A list long
+    // enough to scroll starts at its top (../focus.ts).
     for (const width of [1280, 390]) {
       for (const query of ["book", "o"]) {
         await page.setViewportSize({ width, height: 900 });
@@ -3485,12 +3629,27 @@ test.describe("venue explorer example", () => {
           .getByRole("region", { name: "Venue explorer example" })
           .getByRole("searchbox", { name: "Search Riverside Centre" })
           .fill(query);
-        const inset = await panelInset(page);
+        const inset = await expectListUnderSearch(
+          page,
+          page.locator('main aside [role="search"]'),
+        );
         expect(inset.fromGrip === null, `a side panel at ${width}`).toBe(
           width === 1280,
         );
-        expectPanelContract(inset);
         expect(await clippedEdges(page)).toEqual([]);
+        if (width === 1280 && query === "book")
+          expect(
+            await page
+              .locator("main aside article")
+              .last()
+              .evaluate((place) => {
+                const panel = place.closest("aside")!.getBoundingClientRect();
+                return Math.round(
+                  panel.bottom - place.getBoundingClientRect().bottom,
+                );
+              }),
+            "below the last place, as in from its side",
+          ).toBe(inset.side);
       }
     }
   });
@@ -3658,51 +3817,82 @@ test.describe("venue explorer example", () => {
     await expect(focus).toHaveAccessibleName("Focus, Off");
   });
 
-  test("the map controls keep their place when one widens to say its mode", async ({
+  test("the location control stands in the map's bottom start corner, and opens towards the map (decision 236)", async ({
     page,
   }) => {
-    // The shell sets its controls against the inline end in both layouts:
-    // across the map from the side panel, which opens at the start (decision
-    // 297), at 1280, and over the sheet at 390. The example lines its column
-    // up there; lined up on the other edge, the floor selector jumped 48px
-    // (GAP-92).
-    for (const width of [1280, 390]) {
-      await page.setViewportSize({ width, height: 900 });
-      await page.goto("/examples/venue-explorer");
-      await hydrated(page);
-      const app = explorer(page);
-      const floors = app.getByRole("group", { name: "Floor", exact: true });
-      const focus = app
-        .getByRole("group", { name: "Map controls" })
-        .getByRole("button", { name: /^Focus/ });
-      const rest = await floors.boundingBox();
-      const narrow = await focus.boundingBox();
-      await focus.click();
-      await expect(focus).toHaveAttribute("data-presentation", "labelled");
-      // The words are in: the control has widened.
-      await expect
-        .poll(async () => (await focus.boundingBox())?.width ?? 0)
-        .toBeGreaterThan((narrow?.width ?? 0) + 24);
-      const wide = await focus.boundingBox();
-      const shown = await floors.boundingBox();
-      expect(shown?.x, `the floor selector at ${width}`).toBeCloseTo(
-        rest?.x ?? -1,
-        0,
-      );
-      // It grows away from the edge it is set against.
-      expect((wide?.x ?? 0) + (wide?.width ?? 0)).toBeCloseTo(
-        (narrow?.x ?? 0) + (narrow?.width ?? 0),
-        0,
-      );
-      // The panel is at the start, across the map from them (decision 297).
-      const panel = await app
-        .getByRole("complementary", { name: "Places" })
-        .boundingBox();
-      if (width === 1280)
-        expect((panel?.x ?? 0) + (panel?.width ?? 0)).toBeLessThan(
-          wide?.x ?? 0,
-        );
-    }
+    // Beside a side panel at 1280 and over the sheet at 390, in both
+    // directions. It says its new mode for a moment: it grows from the edge
+    // it stands at, and the levels, across the map, stay where they were.
+    for (const dir of ["ltr", "rtl"] as const)
+      for (const width of [1280, 390]) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto("/examples/venue-explorer");
+        await hydrated(page);
+        await page.evaluate((dir) => {
+          for (const node of [
+            document.documentElement,
+            ...document.querySelectorAll("[dir]"),
+          ])
+            node.setAttribute("dir", dir);
+        }, dir);
+        const app = explorer(page);
+        const where = `${dir} at ${width}`;
+        const floors = app.getByRole("group", { name: "Floor", exact: true });
+        const focus = app
+          .getByRole("group", { name: "Map controls" })
+          .getByRole("button", { name: /^Focus/ });
+        // Its distance from the map's start and bottom edges, and its width.
+        const place = () =>
+          focus.evaluate((node) => {
+            const own = node.getBoundingClientRect();
+            const shell = node
+              .closest("[data-map-status]")!
+              .getBoundingClientRect();
+            const sheet = node
+              .closest("[data-map-status]")!
+              .querySelector("aside")!
+              .getBoundingClientRect();
+            const floor =
+              sheet.width > shell.width - 32 ? sheet.top : shell.bottom;
+            const rtl = getComputedStyle(node).direction === "rtl";
+            return {
+              start: Math.round(
+                rtl ? shell.right - own.right : own.left - shell.left,
+              ),
+              end: Math.round(
+                rtl ? own.left - shell.left : shell.right - own.right,
+              ),
+              bottom: Math.round(floor - own.bottom),
+              width: own.width,
+              dir: rtl ? "rtl" : "ltr",
+            };
+          });
+        await expect
+          .poll(async () => (await place()).start, { message: where })
+          .toBe(16);
+        const rest = await place();
+        expect(rest, where).toMatchObject({ bottom: 16, dir });
+        // Read from the map, so a scroll of the page is not a move.
+        const levelsAt = () =>
+          floors.evaluate((node) => {
+            const own = node.getBoundingClientRect();
+            const shell = node
+              .closest("[data-map-status]")!
+              .getBoundingClientRect();
+            return [own.left - shell.left, own.top - shell.top].map(Math.round);
+          });
+        const levels = await levelsAt();
+        await focus.click();
+        await expect(focus).toHaveAttribute("data-presentation", "labelled");
+        // The words are in: the control has widened.
+        await expect
+          .poll(async () => (await place()).width)
+          .toBeGreaterThan(rest.width + 24);
+        const open = await place();
+        expect(open, where).toMatchObject({ start: 16, bottom: 16 });
+        expect(open.end, where).toBeGreaterThanOrEqual(16);
+        expect(await levelsAt(), `the levels, ${where}`).toEqual(levels);
+      }
   });
 });
 
@@ -3719,7 +3909,8 @@ test.describe("wayfinding example", () => {
       await page.goto("/examples/wayfinding");
       await hydrated(page);
       const example = app(page);
-      expectPanelContract(await panelInset(page));
+      const points = page.locator(".ex-way-points > *");
+      await expectListUnderSearch(page, points);
       expect(await clippedEdges(page)).toEqual([]);
       // Back from the route options, focus returns to the list; focusing it
       // must not scroll its padding away.
@@ -3731,7 +3922,7 @@ test.describe("wayfinding example", () => {
       await expect(
         example.getByRole("region", { name: "Where to?" }),
       ).toBeFocused();
-      expectPanelContract(await panelInset(page));
+      await expectListUnderSearch(page, points);
       // Walking: the summary is the panel's first row.
       await example
         .getByRole("button", { name: /Bookshop/ })
@@ -3754,9 +3945,9 @@ test.describe("wayfinding example", () => {
     const floors = example.getByRole("group", { name: "Floor", exact: true });
 
     // Planning: the location control, and no step-free.
-    await expect(
-      controls.getByRole("button", { name: "Focus, Off" }),
-    ).toBeVisible();
+    const location = controls.getByRole("button", { name: "Focus, Off" });
+    await expect(location).toBeVisible();
+    const place = await location.boundingBox();
     await expect(
       controls.getByRole("button", { name: /^Step-free/ }),
     ).toHaveCount(0);
@@ -3774,16 +3965,18 @@ test.describe("wayfinding example", () => {
     );
     const rest = await floors.boundingBox();
     const narrow = await stepFree.boundingBox();
+    expect(narrow, "in the location control's place").toEqual(place);
     await stepFree.click();
     await expect(stepFree).toHaveAccessibleName("Step-free, On");
     await expect(stepFree).toHaveAttribute("aria-pressed", "true");
     await expect(example.getByText("Step-free selected")).toBeAttached();
-    // Saying "Step-free / On", it widens away from the floor selector,
-    // which stays where it was (GAP-92).
+    // Saying "Step-free / On", it widens towards the map, and the floor
+    // selector, across it, stays where it was.
     await expect(stepFree).toHaveAttribute("data-presentation", "labelled");
     await expect
       .poll(async () => (await stepFree.boundingBox())?.width ?? 0)
       .toBeGreaterThan((narrow?.width ?? 0) + 24);
+    expect((await stepFree.boundingBox())?.x).toBeCloseTo(narrow?.x ?? -1, 0);
     expect((await floors.boundingBox())?.x).toBeCloseTo(rest?.x ?? -1, 0);
     await stepFree.click();
     await expect(stepFree).toHaveAccessibleName("Step-free, Off");
@@ -3886,8 +4079,7 @@ test.describe("phone search example", () => {
   test("the list of places sits in the sheet as the shell's own parts do", async ({
     page,
   }) => {
-    // A short list shows the holder's padding; a long one, which takes focus
-    // as the results replace the categories, that focus does not scroll it
+    // A short list shows the holder's padding; a long one starts at its top
     // (../focus.ts).
     for (const query of ["book", "o"]) {
       await page.goto("/examples/phone-search");
@@ -3895,9 +4087,12 @@ test.describe("phone search example", () => {
       await phone(page)
         .getByRole("searchbox", { name: "Search Riverside Centre" })
         .fill(query);
-      const inset = await panelInset(page);
+      // The search's row is as tall as the assistant's button beside it.
+      const inset = await expectListUnderSearch(
+        page,
+        page.locator(".ex-phone-search > *"),
+      );
       expect(inset.fromGrip, "the phone's sheet has a grip").not.toBeNull();
-      expectPanelContract(inset);
       expect(await clippedEdges(page)).toEqual([]);
     }
   });
@@ -4039,7 +4234,8 @@ test.describe("phone search example", () => {
     await expect(
       example.getByRole("heading", { level: 2, name: "Bookshop" }),
     ).toBeVisible();
-    await expect(ask).not.toBeFocused();
+    // It is beside the search, which a place's details take the place of.
+    await expect(ask).toHaveCount(0);
     expect(
       await page.evaluate(
         () =>

@@ -67,6 +67,8 @@ export default function VenueExplorer() {
   const [selectedId, setSelectedId] = useState<string>();
   const [floorId, setFloorId] = useState("g");
   const [zoom, setZoom] = useState(MIN_ZOOM);
+  // The shell says which layout it draws: a phone's is the bottom sheet.
+  const [phone, setPhone] = useState(false);
   const [locationState, setLocationState] = useState<UserLocationState>("off");
   const [favourites, setFavourites] = useState<ReadonlySet<string>>(
     () => new Set(),
@@ -156,31 +158,38 @@ export default function VenueExplorer() {
     return states;
   }
 
-  const topBar = category ? (
-    <CategoryField
-      label={category.label}
-      count={results.length}
-      countLabel={(count) => (count === 1 ? "1 place" : `${count} places`)}
-      tint={tint(category.tint)}
-      icon={<Icon name={category.icon} />}
-      clearLabel={`Clear ${category.label}`}
-      onClear={clearCategory}
-    />
-  ) : (
-    <SearchBar
-      variant="floating"
-      aria-label={`Search ${venueName}`}
-      placeholder={`Search ${venueName}`}
-      value={query}
-      onChange={(value) => {
-        setQuery(value);
-        setSelectedId(undefined);
-      }}
-      onClear={() => {
-        setQuery("");
-        setSelectedId(undefined);
-      }}
-    />
+  // The first thing in the panel, beside the map and in a phone's sheet, never
+  // over the map (decisions 297 and 298): the search, or the category chosen
+  // in its place. It stays put above what scrolls, so a lowered sheet still
+  // shows it. A place's details take the whole panel.
+  const panelHeader = selected ? undefined : (
+    <Box className="ex-venue-search">
+      {category ? (
+        <CategoryField
+          label={category.label}
+          count={results.length}
+          countLabel={(count) => (count === 1 ? "1 place" : `${count} places`)}
+          tint={tint(category.tint)}
+          icon={<Icon name={category.icon} />}
+          clearLabel={`Clear ${category.label}`}
+          onClear={clearCategory}
+        />
+      ) : (
+        <SearchBar
+          aria-label={`Search ${venueName}`}
+          placeholder={`Search ${venueName}`}
+          value={query}
+          onChange={(value) => {
+            setQuery(value);
+            setSelectedId(undefined);
+          }}
+          onClear={() => {
+            setQuery("");
+            setSelectedId(undefined);
+          }}
+        />
+      )}
+    </Box>
   );
 
   // A place, the categories or the results replace one another in the
@@ -308,41 +317,57 @@ export default function VenueExplorer() {
     </MapView>
   );
 
-  const controls = (
+  const levels = (
+    <FloorSelector
+      label="Floor"
+      variant={phone ? "collapsible" : undefined}
+      floors={floors}
+      selectedFloor={floorId}
+      onFloorSelect={(id) => {
+        setFloorId(id);
+        if (selected && selected.poi.floorId !== id) setSelectedId(undefined);
+        // Another floor than the visitor's: the map stops following them.
+        if (id !== userLocation.floorId) setLocationState("off");
+      }}
+    />
+  );
+
+  // Every level and the zoom, down the map's end. Not in the bottom corner:
+  // the side panel ends above the tallest thing there, and this is five
+  // buttons tall. A phone has no room for it over the sheet, so there the
+  // levels are one tile in the bottom end corner; it pinches to zoom.
+  const levelsAndZoom = (
     <Box className="ex-venue-controls">
-      <FloorSelector
-        label="Floor"
-        floors={floors}
-        selectedFloor={floorId}
-        onFloorSelect={(id) => {
-          setFloorId(id);
-          if (selected && selected.poi.floorId !== id) setSelectedId(undefined);
-          // Another floor than the visitor's: the map stops following them.
-          if (id !== userLocation.floorId) setLocationState("off");
-        }}
-      />
-      {/* The SDK's location control (decision 40): icon-only over the map,
-          "Focus" over "On" or "Off" for a moment when the mode changes. */}
+      {levels}
       <MapControlsGroup
-        label="Map controls"
+        label="Zoom"
         onZoomIn={() =>
           setZoom((value) => Math.min(MAX_ZOOM, value + ZOOM_STEP))
         }
         onZoomOut={() =>
           setZoom((value) => Math.max(MIN_ZOOM, value - ZOOM_STEP))
         }
-        onMyLocation={() => {
-          const next = nextLocationState(locationState);
-          setLocationState(next);
-          if (next !== "off") setFloorId(userLocation.floorId);
-        }}
-        locationState={locationState}
-        locationLabel="Focus"
-        locationStateLabel={locationStateLabel(locationState)}
-        locationLabelPlacement="stacked"
-        locationRevealOnChange
       />
     </Box>
+  );
+
+  // The SDK's location control (decision 40) in the corner it has while the
+  // visitor browses (decision 236): icon-only over the map, "Focus" over "On"
+  // or "Off" for a moment when the mode changes.
+  const location = (
+    <MapControlsGroup
+      label="Map controls"
+      onMyLocation={() => {
+        const next = nextLocationState(locationState);
+        setLocationState(next);
+        if (next !== "off") setFloorId(userLocation.floorId);
+      }}
+      locationState={locationState}
+      locationLabel="Focus"
+      locationStateLabel={locationStateLabel(locationState)}
+      locationLabelPlacement="stacked"
+      locationRevealOnChange
+    />
   );
 
   return (
@@ -350,8 +375,12 @@ export default function VenueExplorer() {
       <AdaptiveMapShell
         mapLabel={`${venueName} map`}
         map={map}
-        topBar={topBar}
-        controls={controls}
+        panelHeader={panelHeader}
+        controls={phone ? undefined : levelsAndZoom}
+        controlsBottomStart={location}
+        controlsBottomEnd={phone ? levels : undefined}
+        bottomControlsPadCamera
+        onLayoutChange={(layout) => setPhone(layout.presentation === "bottom")}
         panel={panel}
         panelLabel={selected ? selected.poi.name : "Places"}
       />
