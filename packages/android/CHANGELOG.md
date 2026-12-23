@@ -12,7 +12,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   a side panel, and the camera's padding for the panel goes with it. To keep both as they were, pass
   `panelPlacement = KozmosMapPanelPlacement.End`. An app that names a side sees no change. The top start is now the
   panel's, so Exit building goes to `controlsTopEnd`, in a `Column(horizontalAlignment = Alignment.End)` above the map's
-  information, and the search goes inside the panel.
+  information, and the search goes inside the panel. A phone shows no Exit building, and no search or categories over
+  the map (decision 298): the search is the first thing in its sheet. The shell enforces neither.
 - **`KozmosAdaptiveMapShell`'s logo and credits never move (decision 296), as React's.** They stand centred at the bottom
   of the map, with its whole width, or 16 above the sheet and move with it, in one box with and without controls and a
   status. Every control keeps its own place, as if there were no logo. A status is drawn over the logo and credits

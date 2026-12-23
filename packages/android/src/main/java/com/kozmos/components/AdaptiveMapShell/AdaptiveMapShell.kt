@@ -275,6 +275,13 @@ fun KozmosAdaptiveMapShell(
     mapStatus: KozmosMapReadiness = KozmosMapReadiness.Ready,
     mapStatusContent: (@Composable () -> Unit)? = null,
     controls: (@Composable () -> Unit)? = null,
+    /**
+     * Centred at the top of the map, beside a side panel: guidance, or the
+     * app's banner. A phone shows no search and no categories over the map
+     * (decision 298): the search, or the category field in its place, is the
+     * first thing in the sheet, as [panelHeader], and stays reachable at the
+     * lowest detent.
+     */
     topBar: (@Composable () -> Unit)? = null,
     panel: (@Composable () -> Unit)? = null,
     /**
@@ -353,8 +360,11 @@ fun KozmosAdaptiveMapShell(
      * The logical top corners, 16 under the top bar and beside a side panel.
      * The end holds Exit building above the map's information (SDK-UI-006,
      * decision 297), one `Column` aligned to its end: the panel, with the
-     * search in it, has the start. The two share a row, or the start sits above the end when both do not
-     * fit, and [controls] start 16 below them. They pad the camera's top only
+     * search in it, has the start. That is a tablet's: a phone shows no Exit
+     * building, and its information stands alone (decision 298). The shell
+     * draws what it is given, so leaving them out is the product's. The two
+     * share a row, or the start sits above the end when both do not fit, and
+     * [controls] start 16 below them. They pad the camera's top only
      * with [controlsPadCamera]. With no room above the sheet they stay
      * composed but are not placed, as the bottom corners.
      */

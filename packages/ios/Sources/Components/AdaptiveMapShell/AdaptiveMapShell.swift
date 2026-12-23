@@ -191,12 +191,20 @@ struct KozmosMapShellContentPanelHeightKey: PreferenceKey {
 /// move the map, and it costs height only to what it reaches: a side panel or
 /// a controls column clear of it keeps its own.
 ///
+/// `topBar` is centred at the top of the map, beside a side panel. It holds
+/// guidance, or the app's banner. A phone shows no search and no categories
+/// over the map (decision 298): the search, or the category field in its
+/// place, is the first thing in the sheet, as `panelHeader`, and stays
+/// reachable at the lowest detent.
+///
 /// `controlsTopStart` and `controlsTopEnd` are the logical top corners, 16
 /// under the top bar and beside a side panel. A corner takes one view, so two
 /// controls are a stack: Exit building above the map's information at the
-/// end, their trailing edges level (decision 297). The corners share a row, or the
-/// start sits above the end when both do not fit, and a `controls` column
-/// starts 16 below them. They share one container, `topControlsLabel`. They
+/// end, their trailing edges level (decision 297). That is a tablet's: a
+/// phone shows no Exit building, and its information stands alone (decision
+/// 298). The shell draws what it is given, so leaving them out is the
+/// product's. The corners share a row, or the start sits above the end when
+/// both do not fit, and a `controls` column starts 16 below them. They share one container, `topControlsLabel`. They
 /// pad the camera's top only with `controlsPadCamera`. With no room above
 /// the sheet they stay in the hierarchy but leave the screen's interaction
 /// and VoiceOver, as the bottom corners do.
