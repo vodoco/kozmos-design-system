@@ -211,7 +211,7 @@ final class KozmosMapShellPanelBottomTests: XCTestCase {
         defer { sideWindow.isHidden = true }
         // The panel ends 16 above the map's bottom; the list runs to it.
         let sideAtRest = try draw(sideWindow, "side-at-rest")
-        let underInset = sideAtRest.color(at: CGPoint(x: wide.width - 16 - 416 + 40, y: wide.height - 16 - 4))
+        let underInset = sideAtRest.color(at: CGPoint(x: 16 + 40, y: wide.height - 16 - 4))
         XCTAssertTrue(Self.isGreen(underInset.r, underInset.g, underInset.b),
                       "side: the list does not run to the panel's edge: \(underInset)")
         let inSide = try await scrolledToTheEnd(sideWindow, "side")
@@ -314,10 +314,10 @@ final class KozmosMapShellPanelBottomTests: XCTestCase {
                 let pixels = try await render(view, size: wide, "gap-085-\(kind)-\(insetBottom.map { "\($0)" } ?? "told")")
                 // The panel's end, 416 wide and 16 in: its column clear of
                 // its rounded corners, and the ink across its middle.
-                let column = CGPoint(x: wide.width - 16 - 416 + 40, y: 100)
+                let column = CGPoint(x: 16 + 40, y: 100)
                 let bottom = try panelBottom(in: pixels, height: wide.height, through: column)
                 let ink = try XCTUnwrap(
-                    pixels.boundingBox(in: CGRect(x: wide.width - 16 - 416 + 20, y: 20, width: 376, height: bottom - 2 - 20),
+                    pixels.boundingBox(in: CGRect(x: 16 + 20, y: 20, width: 376, height: bottom - 2 - 20),
                                        where: { r, g, b in !Self.isLight(r, g, b) }),
                     "\(kind): nothing drawn in the panel")
                 return bottom - ink.maxY
@@ -326,6 +326,48 @@ final class KozmosMapShellPanelBottomTests: XCTestCase {
             let untold = try await gap(insetBottom: 0)
             XCTAssertEqual(untold - told, 16, accuracy: 1,
                            "\(kind): told the panel's 16, it ends \(told) above the edge; told nothing, \(untold)")
+        }
+    }
+
+    /// GAP-546: a place card ends 16 above the side panel's edge whatever its
+    /// last row is, a short one's level line or description as much as a long
+    /// one's body. A card with nothing in its body left 48: its last row's
+    /// 16, the empty body's, and the panel's; one ending in services left 36.
+    @MainActor func testAShortPlaceCardLeavesSixteenUnderItsLastRow() async throws {
+        // Anything that is not the surface at `clear`, a tag's pale fill included.
+        func drawn(on pixels: RenderedPixels, clear: CGPoint) -> (UInt8, UInt8, UInt8) -> Bool {
+            let surface = pixels.color(at: clear)
+            return { r, g, b in
+                max(abs(Int(r) - Int(surface.r)), abs(Int(g) - Int(surface.g)), abs(Int(b) - Int(surface.b))) > 3
+            }
+        }
+        // What a line of the card's text leaves under its own ink.
+        let line = try await render(
+            Text("Level 2").font(KozmosTypography.subheadline).frame(width: 200, height: 60, alignment: .bottomLeading)
+                .background(Color.white).environment(\.colorScheme, .light),
+            size: CGSize(width: 200, height: 60), "gap-546-line")
+        let underInk = 60 - (try XCTUnwrap(line.boundingBox(
+            in: CGRect(x: 0, y: 0, width: 200, height: 60), where: drawn(on: line, clear: CGPoint(x: 100, y: 5))))).maxY
+        let cases: [(String, KozmosPOIPresentation, KozmosPOIDetailsPresentation, CGFloat)] = [
+            ("level line", .init(id: "a", name: "Harbour Coffee", floorLabel: "Level 2"), .init(), underInk),
+            ("description", .init(id: "b", name: "Harbour Coffee", floorLabel: "Level 2", description: "Coffee at the windows"), .init(), underInk),
+            ("actions", .init(id: "c", name: "Harbour Coffee", floorLabel: "Level 2", actions: [.navigate]), .init(), 2), // its strip keeps 2 for a focus ring
+            ("services", .init(id: "d", name: "Harbour Coffee", floorLabel: "Level 2", services: [.init(id: "s", label: "Toilets")]), .init(), 0),
+            ("tags", .init(id: "e", name: "Harbour Coffee", floorLabel: "Level 2"), .init(tags: [.init(id: "t", label: "Toilets")]), 0),
+        ]
+        for (name, poi, details, under) in cases {
+            let card = KozmosPOIDetailPanel(
+                poi: poi, actionLabels: [.navigate: "Go"], onAction: { _, _ in }, presentation: .sheet, details: details)
+            let view = KozmosAdaptiveMapShell(map: { Color.red }, panel: { card })
+                .environment(\.horizontalSizeClass, .regular)
+                .environment(\.layoutDirection, .leftToRight)
+                .environment(\.colorScheme, .light)
+            let pixels = try await render(view, size: wide, "gap-546-\(name)")
+            let bottom = try panelBottom(in: pixels, height: wide.height, through: CGPoint(x: 16 + 40, y: 24))
+            let last = try XCTUnwrap(
+                pixels.boundingBox(in: CGRect(x: 16 + 14, y: 28, width: 388, height: bottom - 8 - 28), // clear of its corners
+                                   where: drawn(on: pixels, clear: CGPoint(x: 16 + 6, y: bottom - 30))), "\(name): nothing drawn")
+            XCTAssertEqual(bottom - last.maxY - under, 16, accuracy: 1, "\(name): the last row ends \(bottom - last.maxY - under) above the panel's edge")
         }
     }
 }

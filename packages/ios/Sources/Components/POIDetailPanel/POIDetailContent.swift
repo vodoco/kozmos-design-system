@@ -230,6 +230,13 @@ struct POISummaryLayout: Layout {
     }
 }
 
+extension KozmosPOIDetailsPresentation {
+    /// Whether `POIDetailExtendedContent` draws anything.
+    var hasExtendedContent: Bool {
+        groups.contains { !$0.items.isEmpty } || openingHours != nil || description != nil || !tags.isEmpty
+    }
+}
+
 struct POIDetailExtendedContent: View {
     let details: KozmosPOIDetailsPresentation
     let readMoreLabel: String
