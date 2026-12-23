@@ -437,7 +437,13 @@ try {
     });
     const rests = async (share, when) => near((await sheetBox(page)).height, H * share, 1.5, when);
     const DOWN = "[data-check-scroller=down]";
-    const mouse = async (id, dy, moves) => drag(page, x, (await at(id)).y, dy, moves);
+    // A drag the sheet leaves alone selects the words it passes, and on Linux a
+    // press on selected words drags them off at once: the next drag is not the
+    // sheet's. A person clicks first; here the selection is let go.
+    const mouse = async (id, dy, moves) => {
+      await page.evaluate(() => getSelection().removeAllRanges());
+      await drag(page, x, (await at(id)).y, dy, moves);
+    };
     await mouse("down", -200, true);
     await rests(0.94, "the mouse on a box at medium did not grow the sheet");
     await scrollTo(page, DOWN, 200);

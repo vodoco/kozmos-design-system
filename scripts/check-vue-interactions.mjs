@@ -6431,11 +6431,20 @@ const INTERACTIONS = {
       did.push(`${open.rows} rows by ${how}`);
     }
     // With motion, each way: heights strictly between the ends, one way, and
-    // the members there until the last of them.
+    // the members there until the last of them. At a third of the speed, by the
+    // token, and again while a browser that has just started draws one frame of
+    // the whole move (WebKit on CI, with 250 members), or none. What each frame
+    // draws is held every time.
     const steps = [];
+    const most = { opening: 0, closing: 0 };
+    const eased = () => Math.min(most.opening, most.closing) >= 2;
     try {
       await page.emulateMedia({ reducedMotion: "no-preference" });
-      for (const way of ["opening", "closing"]) {
+      await group.evaluate((el) =>
+        el.style.setProperty("--semantics-motion-duration-scale", "3"),
+      );
+      for (let turn = 0; turn < 8 && (turn % 2 || !eased()); turn += 1) {
+        const way = turn % 2 ? "closing" : "opening";
         await group.evaluate((el) => {
           const drawn = [];
           window.__groupDrawn = drawn;
@@ -6445,7 +6454,7 @@ const INTERACTIONS = {
               el.getBoundingClientRect().height,
               el.children[0].children.length,
             ]);
-            if (performance.now() - began < 900) requestAnimationFrame(read);
+            if (performance.now() - began < 1800) requestAnimationFrame(read);
             else window.__groupDrawn = { drawn };
           };
           requestAnimationFrame(read);
@@ -6461,10 +6470,6 @@ const INTERACTIONS = {
             height < Math.max(first, last) - 1,
         );
         assert(
-          between.length >= 2,
-          `${way}, its height eases (${between.length} steps from ${first} to ${last})`,
-        );
-        assert(
           between.every(
             ([height], index) =>
               !index ||
@@ -6478,11 +6483,16 @@ const INTERACTIONS = {
           `${way}, its members are drawn on the way`,
         );
         assert.equal(drawn.at(-1)[1] > 1, way === "opening");
+        most[way] = Math.max(most[way], between.length);
         steps.push(`${way} in ${between.length} steps`);
       }
+      assert(eased(), `its height eases each way (${steps.join(", ")})`);
     } finally {
       await page.emulateMedia({ reducedMotion: "reduce" });
-      await page.evaluate(() => delete window.__groupDrawn);
+      await group.evaluate((el) => {
+        el.style.removeProperty("--semantics-motion-duration-scale");
+        delete window.__groupDrawn;
+      });
     }
     await away(page);
     return `opened, ${did.join(" and ")} fill the list between its top and Hide; Escape goes to Hide, and Hide leaves it in view; ${steps.join(", ")}`;
