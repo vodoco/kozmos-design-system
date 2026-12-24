@@ -130,7 +130,7 @@ fun KozmosTextarea(
             onValueChange = held.onValueChange,
             enabled = enabled,
             readOnly = readOnly,
-            textStyle = MaterialTheme.typography.bodyLarge.copy(color = KozmosInk.Default),
+            textStyle = MaterialTheme.typography.bodyMedium.copy(color = KozmosInk.Default),
             cursorBrush = SolidColor(KozmosThemeTokens.primitivesColorsTheme600),
             interactionSource = interactionSource,
             minLines = minLines,
@@ -158,7 +158,7 @@ fun KozmosTextarea(
                     singleLine = false,
                     visualTransformation = VisualTransformation.None,
                     interactionSource = interactionSource,
-                    placeholder = { Text(placeholder) },
+                    placeholder = { Text(placeholder, style = MaterialTheme.typography.bodyMedium) },
                     colors = colors,
                     contentPadding = OutlinedTextFieldDefaults.contentPadding(
                         start = KozmosDimensions.primitivesLayoutSpacing150,
