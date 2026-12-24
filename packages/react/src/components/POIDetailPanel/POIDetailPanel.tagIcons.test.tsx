@@ -84,30 +84,16 @@ const mapControlGlyphs: Record<string, KozmosIconComponent> = {
 
 /**
  * Every name SwiftUI's `KozmosIcon` draws artwork for, which its POI detail
- * tag asks before drawing one (`KozmosIcon.drawsArtwork(for:)`): the SF
- * Symbols it maps, Pointr's outlines, solid marks and wayfinding artwork,
- * and each alias of a name it draws. Read from the sources as text, never
- * compiled.
+ * tag asks before drawing one (`KozmosIcon.drawsArtwork(for:)`): the
+ * generated outlines, solid marks and wayfinding artwork, and each alias of a
+ * name it draws (decision 299: no SF Symbol). Read from the source as text,
+ * never compiled.
  */
 function namesSwiftUIDraws(): Set<string> {
-  const icon = read("packages/ios/Sources/Components/Icon/Icon.swift");
-  const glyph = read("packages/ios/Sources/Components/Icon/PointrGlyph.swift");
   const generated = read(
     "packages/ios/Sources/Components/Icon/PointrIcons.generated.swift",
   );
   const drawn = new Set([
-    ...captures(
-      between(icon, "func knownSymbolName", "default: return nil"),
-      /case "([^"]+)": return "/g,
-    ),
-    ...captures(
-      between(glyph, "static func named", "default:"),
-      /case "([^"]+)":/g,
-    ),
-    ...captures(
-      between(glyph, "static let wayfindingKinds", "]\n"),
-      /"([^"]+)": "/g,
-    ),
     ...captures(
       between(generated, "static func data", "default:"),
       /case "([^"]+)": return \[/g,
@@ -116,6 +102,11 @@ function namesSwiftUIDraws(): Set<string> {
     ...captures(
       between(generated, "static func symbol", "default:"),
       /case "([^"]+)": return \(/g,
+    ),
+    // Pointr's wayfinding artwork, by the kind that draws each name.
+    ...captures(
+      between(generated, "static func wayfinding", "default:"),
+      /case "([^"]+)": return "/g,
     ),
   ]);
   const aliases = between(
@@ -133,25 +124,14 @@ function namesSwiftUIDraws(): Set<string> {
 
 /**
  * Every name Compose's `knownIconVector` draws, which its POI detail chip
- * draws and a name it does not know leaves bare: its hand mapping, the
- * generated Pointr outlines, and each alias of a name it draws.
+ * draws and a name it does not know leaves bare: the generated outlines,
+ * solid marks and wayfinding artwork, and each alias of a name it draws.
  */
 function namesComposeDraws(): Set<string> {
-  const icon = read(
-    "packages/android/src/main/java/com/kozmos/components/Icon/Icon.kt",
-  );
   const generated = read(
     "packages/android/src/main/java/com/kozmos/components/Icon/PointrIcons.generated.kt",
   );
   const drawn = new Set([
-    ...captures(
-      between(
-        icon,
-        "fun knownIconVector",
-        "else -> KozmosPointrIcons.named(name)",
-      ),
-      /^\s*"([^"]+)" ->/gm,
-    ),
     ...captures(
       between(generated, "fun named", "else ->"),
       /^\s*"([^"]+)" ->/gm,

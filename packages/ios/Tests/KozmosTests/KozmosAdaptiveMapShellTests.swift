@@ -860,8 +860,8 @@ final class KozmosMapShellPanelHeaderTests: XCTestCase {
     // MARK: Beside the map
 
     /// In a side panel the header is the panel's first row: 416 wide, 16 in
-    /// from the top and from the panel's end — the right, or in a
-    /// right-to-left layout the left — the content under it.
+    /// from the top and from the panel's start — the left, or in a
+    /// right-to-left layout the right (decision 297) — the content under it.
     @MainActor func testInASidePanelTheHeaderIsTheFirstRow() async throws {
         let wide = CGSize(width: 1024, height: 700)
         let region = CGRect(origin: .zero, size: wide)
@@ -876,7 +876,7 @@ final class KozmosMapShellPanelHeaderTests: XCTestCase {
             let header = try XCTUnwrap(pixels.boundingBox(in: region, where: Self.isGreen), "\(direction): the header is not drawn")
             XCTAssertEqual(header.minY, 32, accuracy: 1.5, "\(direction): the header does not keep the panel's top inset: \(header)")
             XCTAssertEqual(header.height, 72, accuracy: 1.5)
-            XCTAssertEqual(header.minX, direction == .leftToRight ? 1024 - 16 - 416 : 16, accuracy: 1.5,
+            XCTAssertEqual(header.minX, direction == .leftToRight ? 16 : 1024 - 16 - 416, accuracy: 1.5,
                            "\(direction): the header is not in the panel: \(header)")
             let content = try XCTUnwrap(pixels.boundingBox(in: region, where: Self.isBlue), "\(direction): no content drawn")
             XCTAssertEqual(content.minY, header.maxY + 16, accuracy: 1.5, "\(direction): the content does not keep the header gap: \(content)")
