@@ -168,6 +168,12 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
 - **`KozmosMapControlsGroup` draws a zoom button only for a handler it is given, as React's and SwiftUI's.** `onZoomIn`
   and `onZoomOut` are `(() -> Unit)?` and default to null: they defaulted to a press that did nothing, and drew the pair
   for a map that has no zoom. A call that passes them is as it was.
+- **`KozmosPOIDetailPanel`'s header is React's.** Whether the place is open stands at the end of the line that says
+  where it is, 12 semibold, and goes under it only where the two do not fit; a long level is read whole. The description
+  is the default ink, 12 under that line, with no line across the card between the two: one shows only once the card has
+  scrolled under its header. A fact's icon in the strip is the theme's, or its tone's.
+- **`KozmosPOIResultCard` draws and says a result's `unitLabel`, before its level, and the place's access restriction
+  and services, as small chips under its summary, as React's.** It was given them and drew neither.
 
 ## 0.20.0 — repository snapshot
 

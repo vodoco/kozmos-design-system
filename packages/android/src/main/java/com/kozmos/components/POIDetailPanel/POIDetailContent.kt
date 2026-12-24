@@ -132,7 +132,7 @@ private fun toneColor(tone: KozmosPOIDetailTone?): Color = when (tone) {
  * never hears it: the label says what it means.
  */
 @Composable
-private fun POIDetailIcon(url: String?, monochrome: Boolean, size: Dp, tint: Color, fallback: ImageVector?) {
+internal fun POIDetailIcon(url: String?, monochrome: Boolean, size: Dp, tint: Color, fallback: ImageVector?) {
     val safe = poiDetailIconUrl(url)
     var failed by remember(safe) { mutableStateOf(false) }
     if (safe != null && !failed) {
@@ -215,7 +215,9 @@ private fun SummaryFact(item: KozmosPOIDetailSummary, modifier: Modifier) {
                 url = item.iconUrl,
                 monochrome = item.iconMonochrome,
                 size = KozmosIconSize.Md.dp,
-                tint = color,
+                // The theme's, as React's `text-primary`; a fact with a tone
+                // keeps its own.
+                tint = if (item.tone == null) KozmosThemeTokens.primitivesColorsTheme600 else color,
                 fallback = summaryIcon(item.kind)
             )
             // The value and its detail on one line where they fit, the detail
