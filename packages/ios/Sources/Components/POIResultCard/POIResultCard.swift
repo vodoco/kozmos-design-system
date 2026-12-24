@@ -62,6 +62,7 @@ public func kozmosPOIResultIdentifier(_ poiId: String) -> String {
 public struct KozmosPOIResultCard: View {
     @Environment(\.kozmosAnalytics) private var trackEvent
     @Environment(\.layoutDirection) private var layoutDirection
+    @Environment(\.isEnabled) private var isEnabled
     @ScaledMetric(relativeTo: .caption2) private var tabHeight = KozmosDimensions.primitivesLayoutSizing200
     @State private var hovered = false
 
@@ -585,9 +586,10 @@ public struct KozmosPOIResultCard: View {
             }
             // An unavailable result is drawn at 0.6, as React's
             // `disabled:opacity-60`, and only here: the plain style drew it
-            // at half again, to 0.3.
+            // at half again, to 0.3. One disabled from outside the card is
+            // drawn, and heard, the same.
             .buttonStyle(KozmosPlainPressButtonStyle(hoverShape: Rectangle()))
-            .opacity(available ? 1 : 0.6)
+            .opacity(available && isEnabled ? 1 : 0.6)
             // The collapse belongs to the SELECT ROW, not the card.
             //
             // It used to sit on the outer VStack, which flattened everything
@@ -597,7 +599,7 @@ public struct KozmosPOIResultCard: View {
             // screen and unreachable to VoiceOver.
             .modifier(SelectRowAccessibility(
                 phrases: accessibilityPhrases, traits: accessibilityTraits,
-                available: available, selected: result.selected,
+                available: available && isEnabled, selected: result.selected,
                 identifier: kozmosPOIResultIdentifier(poi.id), select: handleSelect,
                 open: onOpen != nil && available ? KozmosSpokenAction(name: openLabel, perform: handleOpen) : nil))
             // Outside the row's element, so that element is the one heard as
@@ -685,7 +687,7 @@ public struct KozmosPOIResultCard: View {
     var surfaceColor: Color {
         guard sdk else { return KozmosColors.primitivesColorsBackground0 }
         if result.selected { return KozmosColors.semanticsResultSelectedSurface }
-        if hovered && available { return KozmosColors.semanticsResultHoverSurface }
+        if hovered && available && isEnabled { return KozmosColors.semanticsResultHoverSurface }
         return KozmosColors.primitivesColorsBackground0
     }
 

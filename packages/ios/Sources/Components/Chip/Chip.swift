@@ -27,6 +27,10 @@ public struct KozmosChip<Icon: View>: View {
     public let onRemove: (() -> Void)?
     public let action: (() -> Void)?
     @Environment(\.layoutDirection) private var layoutDirection
+    @Environment(\.isEnabled) private var isEnabled
+
+    /// Drawn disabled: by its own argument, or from outside it.
+    private var drawsDisabled: Bool { disabled || !isEnabled }
 
     public init(
         text: String,
@@ -67,7 +71,7 @@ public struct KozmosChip<Icon: View>: View {
                     .font(.system(size: fontSize, weight: .medium))
                     .lineLimit(1)
             }
-            .modifier(ChipSemantics(text: text, selected: selected, disabled: disabled, action: action,
+            .modifier(ChipSemantics(text: text, selected: selected, disabled: drawsDisabled, action: action,
                                     role: onRemove == nil ? .none : .chip))
 
             if onRemove != nil {
@@ -94,7 +98,7 @@ public struct KozmosChip<Icon: View>: View {
         )
         .contentShape(Capsule())
         .onTapGesture {
-            guard !disabled else { return }
+            guard !drawsDisabled else { return }
             action?()
         }
         // After the chip's capsule: a content shape bounds every tap inside
@@ -105,8 +109,8 @@ public struct KozmosChip<Icon: View>: View {
         // Whole, then at half, as CSS's opacity is: the words of a selected
         // chip are not dimmed towards its own fill, 1.7:1.
         .compositingGroup()
-        .opacity(disabled ? 0.5 : 1)
-        .modifier(ChipSemantics(text: text, selected: selected, disabled: disabled, action: action,
+        .opacity(drawsDisabled ? 0.5 : 1)
+        .modifier(ChipSemantics(text: text, selected: selected, disabled: drawsDisabled, action: action,
                                 role: onRemove == nil ? .chip : .container))
         // Heard as dimmed, not only drawn at half strength: the chip and its
         // remove button both, as React's disabled buttons are. Outside the
@@ -123,7 +127,7 @@ public struct KozmosChip<Icon: View>: View {
     private var removeButton: some View {
         if let onRemove {
             Button {
-                guard !disabled else { return }
+                guard !drawsDisabled else { return }
                 onRemove()
             } label: {
                 // Pointr's x-close at 12, as the web's (decision 253).
@@ -158,7 +162,7 @@ public struct KozmosChip<Icon: View>: View {
             Color.clear
                 .contentShape(Rectangle())
                 .onTapGesture {
-                    guard !disabled else { return }
+                    guard !drawsDisabled else { return }
                     action?()
                 }
                 .padding(.trailing, trailingPadding + Self.removeMark + KozmosDimensions.primitivesLayoutSpacing50)

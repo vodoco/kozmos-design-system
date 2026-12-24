@@ -58,20 +58,24 @@ struct KozmosTemporalField<Panel: View>: View {
     var onWidth: ((CGFloat) -> Void)? = nil
     @ViewBuilder let panel: () -> Panel
     @AccessibilityFocusState private var fieldAccessibilityFocused: Bool
+    @Environment(\.isEnabled) private var isEnabled
+
+    /// Drawn disabled: by its own argument, or from outside it.
+    private var drawsDisabled: Bool { disabled || !isEnabled }
 
     var body: some View {
         // The panel is shown only while the field takes a choice.
-        let shown = Binding(get: { isOpen && !disabled && !readOnly }, set: { isOpen = $0 })
-        let resets = KozmosMixedValue.showsReset(mixed: mixed, onReset: onResetMixed, disabled: disabled, readOnly: readOnly)
+        let shown = Binding(get: { isOpen && !drawsDisabled && !readOnly }, set: { isOpen = $0 })
+        let resets = KozmosMixedValue.showsReset(mixed: mixed, onReset: onResetMixed, disabled: drawsDisabled, readOnly: readOnly)
         VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing75) {
             if !label.isEmpty {
                 KozmosFieldLabel(text: label, required: required,
-                                 color: KozmosTemporalFieldColors.label(status: status, disabled: disabled))
+                                 color: KozmosTemporalFieldColors.label(status: status, disabled: drawsDisabled))
                     .accessibilityHidden(true)
             }
             KozmosTemporalFieldBox(
                 name: label.isEmpty ? unlabelledName : label, value: value, hint: helperText, status: status,
-                disabled: disabled, readOnly: readOnly, iconName: iconName, open: shown.wrappedValue,
+                disabled: drawsDisabled, readOnly: readOnly, iconName: iconName, open: shown.wrappedValue,
                 mixed: mixed, mixedLabel: mixedLabel, readOnlyLabel: readOnlyLabel,
                 required: required, requiredLabel: requiredLabel,
                 onOpen: { isOpen = true }
@@ -92,7 +96,7 @@ struct KozmosTemporalField<Panel: View>: View {
             if let helperText, !helperText.isEmpty {
                 Text(helperText)
                     .font(KozmosTypography.subheadline)
-                    .foregroundColor(KozmosTemporalFieldColors.helper(status: status, disabled: disabled))
+                    .foregroundColor(KozmosTemporalFieldColors.helper(status: status, disabled: drawsDisabled))
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityHidden(true)
             }
@@ -133,6 +137,10 @@ struct KozmosTemporalFieldBox: View {
     var required: Bool = false
     var requiredLabel: String = KozmosFieldState.requiredLabel
     let onOpen: () -> Void
+    @Environment(\.isEnabled) private var isEnabled
+
+    /// Drawn disabled: by its own argument, or from outside it.
+    private var drawsDisabled: Bool { disabled || !isEnabled }
 
     /// What VoiceOver hears after the field: "Required" (GAP-469), its
     /// helper, then "Read only" while read only.
@@ -142,7 +150,7 @@ struct KozmosTemporalFieldBox: View {
     }
 
     var body: some View {
-        if readOnly && !disabled && !mixed {
+        if readOnly && !drawsDisabled && !mixed {
             KozmosTemporalFieldFrame(iconName: iconName, status: status, disabled: false, filled: true, open: false) {
                 // Read only (decision 222): its value drawn at full strength,
                 // selectable, said with its name and "Read only".
@@ -160,11 +168,11 @@ struct KozmosTemporalFieldBox: View {
         } else {
             Button(action: onOpen) {
                 KozmosTemporalFieldFrame(
-                    iconName: iconName, status: status, disabled: disabled, filled: disabled || readOnly, open: open
+                    iconName: iconName, status: status, disabled: drawsDisabled, filled: drawsDisabled || readOnly, open: open
                 ) {
                     Text(mixed ? mixedLabel : value)
                         .font(KozmosTypography.subheadline)
-                        .foregroundColor(KozmosTemporalFieldColors.words(mixed: mixed, disabled: disabled))
+                        .foregroundColor(KozmosTemporalFieldColors.words(mixed: mixed, disabled: drawsDisabled))
                         .lineLimit(1)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }

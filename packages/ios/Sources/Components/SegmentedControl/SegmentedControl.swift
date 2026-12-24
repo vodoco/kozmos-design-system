@@ -46,6 +46,7 @@ public struct KozmosSegmentedControl: View {
     private let onResetMixed: (() -> Void)?
     private let resetMixedLabel: String
     @AccessibilityFocusState private var chosenFocused: Bool
+    @Environment(\.isEnabled) private var isEnabled
 
     public init(
         selection: Binding<Int>,
@@ -75,8 +76,11 @@ public struct KozmosSegmentedControl: View {
         self.resetMixedLabel = resetMixedLabel
     }
 
+    /// Drawn disabled: by its own argument, or from outside it.
+    private var drawsDisabled: Bool { disabled || !isEnabled }
+
     private var showsReset: Bool {
-        KozmosMixedValue.showsReset(mixed: mixed, onReset: onResetMixed, disabled: disabled)
+        KozmosMixedValue.showsReset(mixed: mixed, onReset: onResetMixed, disabled: drawsDisabled)
     }
 
     /// In error: the flag, or words (GAP-375).
@@ -145,7 +149,7 @@ public struct KozmosSegmentedControl: View {
         KozmosSegmentedLayout(minimum: fullWidth ? 0 : metrics.itemMinWidth, share: fullWidth) {
             ForEach(Array(items.enumerated()), id: \.offset) { index, item in
                 Button {
-                    guard !disabled else { return }
+                    guard !drawsDisabled else { return }
                     selection = index
                 } label: {
                     Text(item)
@@ -182,7 +186,7 @@ public struct KozmosSegmentedControl: View {
         // opacity is. Dimmed part by part, the selected segment moved half
         // way to the track under it and was all but lost on it.
         .compositingGroup()
-        .opacity(disabled ? 0.5 : 1)
+        .opacity(drawsDisabled ? 0.5 : 1)
         .accessibilityElement(children: .contain)
         .modifier(KozmosSegmentedName(label: shownLabel))
     }

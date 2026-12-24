@@ -97,6 +97,7 @@ public struct KozmosFloorSelector: View {
 
     @Environment(\.kozmosMapPopupRegion) private var popupRegion
     @Environment(\.layoutDirection) private var layoutDirection
+    @Environment(\.isEnabled) private var isEnabled
     @State private var anchorFrame: CGRect = .zero
     @State private var isExpanded = false
     /// The map control's own size, read off the tile: the column's levels take
@@ -329,6 +330,10 @@ public struct KozmosFloorSelector: View {
         }
     }
 
+    /// A level is drawn disabled when it is closed, and every level is when
+    /// the selector is disabled from outside: it has no argument of its own.
+    private func drawsDisabled(_ floor: KozmosFloorPresentation) -> Bool { floor.disabled || !isEnabled }
+
     private func floorButton(_ floor: KozmosFloorPresentation) -> some View {
         let isSelected = floor.id == selectedFloor
         let stepper = variant == .compactStepper
@@ -364,7 +369,7 @@ public struct KozmosFloorSelector: View {
             hoverShape: RoundedRectangle(cornerRadius: corner, style: .continuous)
         ))
         .disabled(floor.disabled)
-        .opacity(floor.disabled ? 0.4 : 1)
+        .opacity(drawsDisabled(floor) ? 0.4 : 1)
         // The button shows the short label; assistive technology gets the full
         // one, which is the only place the level is spelled out — and the
         // result count with it, where the button marks one.
@@ -580,12 +585,12 @@ public struct KozmosFloorSelector: View {
                 .foregroundColor(
                     isCurrent
                         ? KozmosColors.primitivesColorsTheme600
-                        : floor.disabled
+                        : drawsDisabled(floor)
                             ? KozmosColors.primitivesColorsForeground400
                             : KozmosInk.default
                 )
                 .frame(width: tileSize.width, height: tileSize.height)
-                .background(floor.disabled ? KozmosColors.primitivesColorsBackground100 : Color.clear, in: shape)
+                .background(drawsDisabled(floor) ? KozmosColors.primitivesColorsBackground100 : Color.clear, in: shape)
                 .overlay {
                     if isCurrent { shape.strokeBorder(KozmosColors.primitivesColorsTheme600, lineWidth: 1) }
                 }
@@ -719,7 +724,7 @@ public struct KozmosFloorSelector: View {
         // here: the plain style drew it at half again, to 0.2.
         .buttonStyle(KozmosPlainPressButtonStyle(hoverShape: Rectangle()))
         .disabled(target == nil)
-        .opacity(target == nil ? 0.4 : 1)
+        .opacity(target == nil || !isEnabled ? 0.4 : 1)
         .accessibilityLabel(stepperLabel(step: step))
     }
 }
@@ -781,6 +786,7 @@ struct KozmosFloorSwitcherElement: UIViewRepresentable {
         anchor.view = view
         view.accessibilityLabel = label
         view.accessibilityHint = isExpanded ? nil : hint
+        view.isEnabled = context.environment.isEnabled
         view.toggle = toggle
         view.escape = escape
         view.tappedOutside = tappedOutside
@@ -807,6 +813,11 @@ struct KozmosFloorSwitcherElement: UIViewRepresentable {
                 watchForTapsOutside()
             }
         }
+        /// Disabled from outside, it is heard dimmed and opens nothing, as the
+        /// map control under it takes no tap.
+        var isEnabled = true {
+            didSet { accessibilityTraits = isEnabled ? .button : [.button, .notEnabled] }
+        }
         private var watch: UITapGestureRecognizer?
 
         init(focusRequest: Int) {
@@ -822,6 +833,7 @@ struct KozmosFloorSwitcherElement: UIViewRepresentable {
         required init?(coder: NSCoder) { nil }
 
         override func accessibilityActivate() -> Bool {
+            guard isEnabled else { return false }
             toggle()
             return true
         }

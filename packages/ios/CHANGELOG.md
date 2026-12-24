@@ -27,7 +27,12 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   column now draw their disabled colours whole; a disabled option's tick takes its label's colour. A disabled
   `KozmosSegmentedControl`, a disabled selected `KozmosChip` and a disabled `KozmosCalendar` or `KozmosListbox` are drawn
   whole and then dimmed, as CSS's opacity is: their words and the selected segment had moved half way to the fill under
-  them, white on blue at 1.7:1.
+  them, white on blue at 1.7:1. Under SwiftUI's own `.disabled(true)`, set from outside, a field, a checkbox, a
+  switch, a radio, a list, a segmented control, a navigation item, a chip and the assistant's input bar look as they do
+  with their own `disabled: true`, the control in a disabled `KozmosSettingsRow` among them, and a result as an
+  unavailable one. Parts with no such argument have a disabled look too: `KozmosToggleButton`, a toast's action and
+  `KozmosPaginationPrevious` and `Next` are drawn at half, and `KozmosFloorSelector` draws every level as a closed one,
+  where VoiceOver hears its switcher's tile dimmed.
 - **A rule is 1 pt of the subtle border, as the web's is.** `KozmosSeparator` drew SwiftUI's `Divider` with
   the colour laid over it, a third of a point thick and in dark all but gone, and so did the rules in
   `KozmosAccordion`, `KozmosTable`, `KozmosPOIResultCard`, `KozmosPOIResultGroup`, the place's summary,

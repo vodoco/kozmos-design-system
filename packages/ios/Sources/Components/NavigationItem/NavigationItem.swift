@@ -40,6 +40,7 @@ public struct KozmosNavigationItem: View {
     let disabled: Bool
     let focusVisible: Bool
     let action: () -> Void
+    @Environment(\.isEnabled) private var isEnabled
     private let icon: AnyView?
     private let badge: AnyView?
     private let trailing: AnyView?
@@ -297,8 +298,9 @@ public struct KozmosNavigationItem: View {
         selected || state == .selected
     }
 
+    /// By its own argument or state, or from outside it.
     private var isDisabled: Bool {
-        disabled || state == .disabled
+        disabled || state == .disabled || !isEnabled
     }
 
     private var isFocusVisible: Bool {

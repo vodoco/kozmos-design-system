@@ -42,6 +42,7 @@ public struct KozmosToast: View {
     let autoDismissAfter: TimeInterval?
     let onAction: (() -> Void)?
     let tone: KozmosToastTone
+    @Environment(\.isEnabled) private var isEnabled
 
     public init(isPresented: Binding<Bool>, message: String) {
         self.init(isPresented: isPresented, title: message, autoDismissAfter: 3)
@@ -128,6 +129,9 @@ public struct KozmosToast: View {
                         .foregroundColor(KozmosColors.primitivesColorsTheme600)
                         .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing150)
                         .frame(minHeight: 44)
+                        // Disabled, at half, as the web's: the borderless
+                        // style leaves a coloured label as it is.
+                        .opacity(isEnabled ? 1 : 0.5)
                 }
                 .kozmosBorderlessButtonStyle()
             }

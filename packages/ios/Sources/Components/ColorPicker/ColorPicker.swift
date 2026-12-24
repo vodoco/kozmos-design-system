@@ -39,6 +39,7 @@ public struct KozmosColorPicker: View {
     @State private var isOpen: Bool
     @State private var currentFormat: KozmosColorPickerFormat
     @Environment(\.kozmosAnalytics) private var trackEvent
+    @Environment(\.isEnabled) private var isEnabled
 
     public init(
         value: Binding<String> = .constant("#135BEC"),
@@ -78,7 +79,7 @@ public struct KozmosColorPicker: View {
                 KozmosFieldLabel(text: label, required: required, color: labelColor)
             }
 
-            if readOnly && !disabled {
+            if readOnly && !drawsDisabled {
                 // Read only (decision 222): its swatch and value at full
                 // strength, the value selectable, said with "Read only", no
                 // button and nothing dimmed.
@@ -322,6 +323,9 @@ public struct KozmosColorPicker: View {
         .frame(maxWidth: .infinity)
     }
 
+    /// Drawn disabled: by its own argument, or from outside it.
+    private var drawsDisabled: Bool { disabled || !isEnabled }
+
     private var normalizedValue: String {
         normalizedHexColor(value)
     }
@@ -352,7 +356,7 @@ public struct KozmosColorPicker: View {
     }
 
     private var fieldBackgroundColor: Color {
-        (disabled || readOnly) ? KozmosColors.primitivesColorsBackground100 : KozmosColors.primitivesColorsBackground0
+        (drawsDisabled || readOnly) ? KozmosColors.primitivesColorsBackground100 : KozmosColors.primitivesColorsBackground0
     }
 
     private var fieldBorderColor: Color {
@@ -455,11 +459,11 @@ public struct KozmosColorPicker: View {
     }
 
     private var textColor: Color {
-        disabled ? KozmosColors.primitivesColorsForeground500 : KozmosInk.default
+        drawsDisabled ? KozmosColors.primitivesColorsForeground500 : KozmosInk.default
     }
 
     private func toggleOpen() {
-        guard !disabled, !readOnly else { return }
+        guard !drawsDisabled, !readOnly else { return }
         isOpen.toggle()
     }
 

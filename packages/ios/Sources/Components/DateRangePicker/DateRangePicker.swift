@@ -63,6 +63,7 @@ public struct KozmosDateRangePicker: View {
     @Environment(\.locale) private var locale
     @Environment(\.calendar) private var calendar
     @Environment(\.timeZone) private var timeZone
+    @Environment(\.isEnabled) private var isEnabled
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     #endif
@@ -155,6 +156,9 @@ public struct KozmosDateRangePicker: View {
         )
     }
 
+    /// Drawn disabled: by its own argument, or from outside it.
+    private var drawsDisabled: Bool { disabled || !isEnabled }
+
     private func written(_ date: Date) -> String {
         KozmosTemporalFormat.date(date, locale: calendarLocale ?? locale, timeZone: timeZone)
     }
@@ -162,9 +166,9 @@ public struct KozmosDateRangePicker: View {
     public var body: some View {
         let isOpen = self.isOpen
         // The panel is shown only while the fields take a choice.
-        let locked = disabled || readOnly
+        let locked = drawsDisabled || readOnly
         let shown = Binding(get: { isOpen.wrappedValue && !locked }, set: { isOpen.wrappedValue = $0 })
-        let resets = KozmosMixedValue.showsReset(mixed: mixed, onReset: onResetMixed, disabled: disabled, readOnly: readOnly)
+        let resets = KozmosMixedValue.showsReset(mixed: mixed, onReset: onResetMixed, disabled: drawsDisabled, readOnly: readOnly)
         VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing75) {
             if let label = label {
                 KozmosFieldLabel(text: label, required: required, color: labelColor)
@@ -213,10 +217,10 @@ public struct KozmosDateRangePicker: View {
         VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing75) {
             Text(name)
                 .font(.subheadline.weight(.semibold))
-                .foregroundColor(KozmosTemporalFieldColors.label(status: status, disabled: disabled))
+                .foregroundColor(KozmosTemporalFieldColors.label(status: status, disabled: drawsDisabled))
                 .accessibilityHidden(true)
             KozmosTemporalFieldBox(
-                name: name, value: value, hint: nil, status: status, disabled: disabled, readOnly: readOnly,
+                name: name, value: value, hint: nil, status: status, disabled: drawsDisabled, readOnly: readOnly,
                 iconName: "calendar", open: shown.wrappedValue && fromEnd == openedFromEnd, mixed: mixed, mixedLabel: mixedLabel,
                 readOnlyLabel: readOnlyLabel, required: required, requiredLabel: requiredLabel,
                 onOpen: {
@@ -273,7 +277,7 @@ public struct KozmosDateRangePicker: View {
         // Mixed, there is no one range to sum up.
         Text(mixed ? mixedLabel : summary)
             .font(.caption.weight(.semibold))
-            .foregroundColor(disabled ? KozmosColors.primitivesColorsForeground500 : KozmosInk.default)
+            .foregroundColor(drawsDisabled ? KozmosColors.primitivesColorsForeground500 : KozmosInk.default)
             .padding(KozmosDimensions.primitivesLayoutSpacing150)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(KozmosColors.primitivesColorsBackground0)

@@ -25,6 +25,7 @@ public struct KozmosRadioGroup<Content: View>: View {
     let required: Bool
     let requiredLabel: String
     @AccessibilityFocusState private var chosenFocused: Bool
+    @Environment(\.isEnabled) private var isEnabled
 
     public init(
         mixed: Bool = false,
@@ -47,7 +48,7 @@ public struct KozmosRadioGroup<Content: View>: View {
     }
 
     private var showsReset: Bool {
-        KozmosMixedValue.showsReset(mixed: mixed, onReset: onResetMixed, disabled: disabled)
+        KozmosMixedValue.showsReset(mixed: mixed, onReset: onResetMixed, disabled: disabled || !isEnabled)
     }
 
     public var body: some View {
@@ -147,9 +148,10 @@ public struct KozmosRadioGroupItem<Media: View>: View {
     @Environment(\.kozmosRadioGroupMixed) private var group
     @Environment(\.kozmosRadioGroupRequired) private var groupRequired
     @Environment(\.kozmosRadioGroupDisabled) private var groupDisabled
+    @Environment(\.isEnabled) private var isEnabled
 
-    /// Its own, or its group's.
-    var disabled: Bool { optionDisabled || groupDisabled }
+    /// Its own, its group's, or from outside either.
+    var disabled: Bool { optionDisabled || groupDisabled || !isEnabled }
 
     /// A card or tile with media: an image (a card's, drawn across its top)
     /// or an icon (a tile's, drawn over its title). The media is decoration:

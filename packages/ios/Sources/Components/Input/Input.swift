@@ -88,6 +88,7 @@ public struct KozmosInput: View {
     let onResetMixed: (() -> Void)?
     let resetMixedLabel: String
     @AccessibilityFocusState private var fieldAccessibilityFocused: Bool
+    @Environment(\.isEnabled) private var isEnabled
     
     public init(
         text: Binding<String>,
@@ -141,7 +142,7 @@ public struct KozmosInput: View {
                 Group {
                     // Read only (decision 222): drawn read only, not
                     // disabled: full strength, selectable, said read only.
-                    if readOnly && !disabled {
+                    if readOnly && !drawsDisabled {
                         KozmosReadOnlyValue(
                             text: mixed ? "" : text,
                             placeholder: mixed ? mixedLabel : placeholder,
@@ -154,7 +155,7 @@ public struct KozmosInput: View {
                     } else {
                         // At most `maxLength` characters (GAP-471).
                         KozmosLimitedText(text: shownText, limit: maxLength) { (shown: Binding<String>) in
-                            TextField("", text: shown, prompt: .kozmosHint(mixed ? mixedLabel : placeholder, disabled: disabled))
+                            TextField("", text: shown, prompt: .kozmosHint(mixed ? mixedLabel : placeholder, disabled: drawsDisabled))
                         }
                             .disabled(disabled || readOnly)
                             // Required, read only and in error, said on the
@@ -179,7 +180,7 @@ public struct KozmosInput: View {
                 .font(KozmosTypography.subheadline)
                 .foregroundColor(textColor)
 
-            if KozmosMixedValue.showsReset(mixed: mixed, onReset: onResetMixed, disabled: disabled, readOnly: readOnly) {
+            if KozmosMixedValue.showsReset(mixed: mixed, onReset: onResetMixed, disabled: drawsDisabled, readOnly: readOnly) {
                 KozmosMixedReset(label: resetMixedLabel) {
                     // The reset goes as the field turns mixed again: VoiceOver
                     // goes to the field, which says its several values.
@@ -195,6 +196,9 @@ public struct KozmosInput: View {
             }
         }
     }
+
+    /// Drawn disabled: by its own argument, or from outside it.
+    private var drawsDisabled: Bool { disabled || !isEnabled }
 
     /// Mixed, the field shows none of its own text; the visitor's typing
     /// still reaches the product, which clears `mixed`.
@@ -254,7 +258,7 @@ public struct KozmosInput: View {
                                   : Color.clear)
                             .padding(KozmosFieldAction.inset)
                     )
-                    .opacity(disabled && isPressed.wrappedValue ? 0.5 : 1)
+                    .opacity(drawsDisabled && isPressed.wrappedValue ? 0.5 : 1)
                     .contentShape(Rectangle())
             }
             .buttonStyle(KozmosFieldAction.style)
@@ -298,7 +302,7 @@ public struct KozmosInput: View {
     /// foreground on the pressed fill; dimmed when disabled.
     private func actionColor(pressed: Bool) -> Color {
         if pressed { return KozmosColors.componentsPrimaryButtonsThemedButtonForegroundContentIdle }
-        if disabled || (mixed && isCopy) { return KozmosColors.primitivesColorsForeground500 }
+        if drawsDisabled || (mixed && isCopy) { return KozmosColors.primitivesColorsForeground500 }
         return KozmosColors.primitivesColorsForeground400
     }
 
@@ -325,7 +329,7 @@ public struct KozmosInput: View {
     }
 
     private var fieldBackgroundColor: Color {
-        (disabled || readOnly) ? KozmosColors.primitivesColorsBackground100 : KozmosColors.primitivesColorsBackground0
+        (drawsDisabled || readOnly) ? KozmosColors.primitivesColorsBackground100 : KozmosColors.primitivesColorsBackground0
     }
 
     /// The edge in a status, as React's `border-destructive`,
@@ -380,6 +384,6 @@ public struct KozmosInput: View {
     /// The typed value: plain, as at rest, in every status (decision 255);
     /// the label and the message carry the status.
     var textColor: Color {
-        disabled ? KozmosColors.primitivesColorsForeground500 : KozmosInk.default
+        drawsDisabled ? KozmosColors.primitivesColorsForeground500 : KozmosInk.default
     }
 }

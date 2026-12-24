@@ -28,6 +28,10 @@ public struct KozmosPasswordInput: View {
     let maxLength: Int?
 
     @State private var internalVisible: Bool
+    @Environment(\.isEnabled) private var isEnabled
+
+    /// Drawn disabled: by its own argument, or from outside it.
+    private var drawsDisabled: Bool { disabled || !isEnabled }
 
     public init(
         text: Binding<String>,
@@ -90,7 +94,7 @@ public struct KozmosPasswordInput: View {
                 Group {
                     // Read only (decision 222): drawn read only, not
                     // disabled; hidden, its dots, never copied.
-                    if readOnly && !disabled {
+                    if readOnly && !drawsDisabled {
                         KozmosReadOnlyValue(
                             text: text,
                             placeholder: placeholder,
@@ -105,14 +109,14 @@ public struct KozmosPasswordInput: View {
                         // At most `maxLength` characters (GAP-471).
                         KozmosLimitedText(text: $text, limit: maxLength) { (typed: Binding<String>) in
                             if isVisible {
-                                TextField("", text: typed, prompt: .kozmosHint(placeholder, disabled: disabled))
+                                TextField("", text: typed, prompt: .kozmosHint(placeholder, disabled: drawsDisabled))
                             } else {
-                                SecureField("", text: typed, prompt: .kozmosHint(placeholder, disabled: disabled))
+                                SecureField("", text: typed, prompt: .kozmosHint(placeholder, disabled: drawsDisabled))
                             }
                         }
                     }
                 }
-                .disabled(disabled)
+                .disabled(drawsDisabled)
                 // Required, read only and in error, said on the field
                 // (GAP-235, GAP-236, GAP-469).
                 .accessibilityHint(fieldHint)
@@ -128,7 +132,7 @@ public struct KozmosPasswordInput: View {
                             .frame(width: 44, height: 44)
                     }
                     .kozmosBorderlessButtonStyle()
-                    .disabled(disabled || readOnly)
+                    .disabled(drawsDisabled || readOnly)
                     .foregroundColor(toggleColor)
                     .accessibilityLabel(isVisible ? hidePasswordLabel : showPasswordLabel)
                     .accessibilityAddTraits(isVisible ? .isSelected : [])
@@ -178,7 +182,7 @@ public struct KozmosPasswordInput: View {
     }
 
     private var fieldBackgroundColor: Color {
-        (disabled || readOnly) ? KozmosColors.primitivesColorsBackground100 : KozmosColors.primitivesColorsBackground0
+        (drawsDisabled || readOnly) ? KozmosColors.primitivesColorsBackground100 : KozmosColors.primitivesColorsBackground0
     }
 
     private var fieldBorderColor: Color {
@@ -227,12 +231,12 @@ public struct KozmosPasswordInput: View {
     /// The typed value: plain, as at rest, in every status (decision 255);
     /// the label and the message carry the status.
     var textColor: Color {
-        disabled ? KozmosColors.primitivesColorsForeground500 : KozmosInk.default
+        drawsDisabled ? KozmosColors.primitivesColorsForeground500 : KozmosInk.default
     }
 
     /// The show and hide toggle: foreground 400 in every status, an action
     /// icon, as React's is (decision 255).
     private var toggleColor: Color {
-        disabled || readOnly ? KozmosColors.primitivesColorsForeground500 : KozmosColors.primitivesColorsForeground400
+        drawsDisabled || readOnly ? KozmosColors.primitivesColorsForeground500 : KozmosColors.primitivesColorsForeground400
     }
 }

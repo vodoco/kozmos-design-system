@@ -69,6 +69,7 @@ public struct KozmosListboxOption: Identifiable, Hashable {
 
 public struct KozmosListbox: View {
     @State private var contentHeight: CGFloat?
+    @Environment(\.isEnabled) private var isEnabled
     public let options: [KozmosListboxOption]
     @Binding public var selectedValues: [String]
     public let multiple: Bool
@@ -113,6 +114,9 @@ public struct KozmosListbox: View {
         self.actions = actions; self.emptyText = emptyText
         self.embedded = embedded
     }
+
+    /// Drawn disabled: by its own argument, or from outside it.
+    private var drawsDisabled: Bool { disabled || !isEnabled }
 
     /// The panel's surface: the popover's background, or none embedded.
     var surface: Color { embedded ? Color.clear : KozmosColors.primitivesColorsBackground0 }
@@ -196,9 +200,9 @@ public struct KozmosListbox: View {
                     .accessibilityHint(Self.accessibilityHint(for: option))
                 }
                 ForEach(validPickerActions(actions)) { action in
-                    KozmosButton(action.label, variant: .ghost, isDisabled: disabled || action.disabled,
+                    KozmosButton(action.label, variant: .ghost, isDisabled: drawsDisabled || action.disabled,
                         fillsWidth: true) {
-                        guard !disabled, !action.disabled else { return }
+                        guard !drawsDisabled, !action.disabled else { return }
                         action.action()
                     }
                 }
@@ -219,11 +223,11 @@ public struct KozmosListbox: View {
         // Whole, then at 0.6, as CSS's opacity is: a row's words are not
         // dimmed towards its own fill.
         .compositingGroup()
-        .opacity(disabled ? 0.6 : 1)
+        .opacity(drawsDisabled ? 0.6 : 1)
     }
 
     private func commit(_ option: KozmosListboxOption) {
-        guard !disabled, !option.disabled else { return }
+        guard !drawsDisabled, !option.disabled else { return }
 
         let nextValues: [String]
         if multiple {
