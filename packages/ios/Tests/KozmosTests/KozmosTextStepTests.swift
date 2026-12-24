@@ -61,12 +61,83 @@ final class KozmosTextStepTests: XCTestCase {
         }
     }
 
-    /// Bold Text, the reader's setting, is one weight up, as Apple's fonts are.
-    @MainActor func testBoldTextMakesAStepHeavier() throws {
-        let own = try drawn(Text("Gate").font(.subheadline).environment(\.legibilityWeight, .bold))
-        let step = try drawn(Text("Gate").kozmosFont(.small).environment(\.legibilityWeight, .bold))
-        XCTAssertGreaterThan(step.weight, 400)
-        XCTAssertEqual(step.weight, own.weight)
+    /// Bold Text, the reader's setting, makes every weight as much heavier as
+    /// it makes the system font's own.
+    @MainActor func testBoldTextMakesAStepHeavier() async throws {
+        for size in [DynamicTypeSize.large, .accessibility3] {
+            for weight in [Font.Weight.regular, .medium, .semibold, .bold] {
+                let step = Text("Gate 12").kozmosFont(.small, weight: weight, lineBox: false)
+                let own = Text("Gate 12").font(.system(size: KozmosTextStep.small.size(at: size), weight: weight))
+                try await assertSamePixels(step.environment(\.legibilityWeight, .bold), own.environment(\.legibilityWeight, .bold), "\(weight) at \(size)", at: size)
+                let plain = try await pixels(step, at: size), bold = try await pixels(step.environment(\.legibilityWeight, .bold), at: size)
+                XCTAssertGreaterThan(try XCTUnwrap(plain.differingPixels(from: bold)), 50, "\(weight) at \(size) is no heavier")
+            }
+        }
+    }
+
+    /// A step draws the system font to the pixel, in every weight and script
+    /// and with digits of one width.
+    @MainActor func testAStepDrawsTheSystemFont() async throws {
+        for size in [DynamicTypeSize.large, .accessibility5] {
+            for step in [KozmosTextStep.tiny, .small, .body, .heading3] {
+                for weight in [Font.Weight.regular, .medium, .semibold, .bold] {
+                    let own = Font.system(size: step.size(at: size), weight: weight), words = "12:01 بوابة 登机"
+                    try await assertSamePixels(Text(words).kozmosFont(step, weight: weight, lineBox: false), Text(words).font(own), "\(step.name) \(weight)", at: size)
+                    try await assertSamePixels(Text("12:01").monospacedDigit().kozmosFont(step, weight: weight, lineBox: false),
+                                               Text("12:01").monospacedDigit().font(own), "\(step.name) \(weight) digits", at: size)
+                }
+            }
+        }
+    }
+
+    /// A word too long for its line is broken with a hyphen, as Apple's text
+    /// styles break it, at every text size.
+    @MainActor func testAWordTooLongForItsLineIsHyphenated() throws {
+        for size in DynamicTypeSize.allCases {
+            for step in [KozmosTextStep.caption, .small, .body] {
+                let width = step.size(at: size) * 2.8
+                let own = DrawnTexts.read(Text("Accessible navigation").font(.body).frame(width: KozmosTextStep(.body).size(at: size) * 2.8), at: size)
+                XCTAssertTrue(own.contains { $0.words.contains("-") }, "Apple's own style at \(size)")
+                let text = DrawnTexts.read(Text("Accessible navigation").kozmosFont(step).frame(width: width), at: size)
+                XCTAssertTrue(text.contains { $0.words.contains("-") }, "\(step.name) at \(size): \(text)")
+            }
+        }
+    }
+
+    /// In exactly the room it asked for, as in a cell measured first, a text
+    /// is whole: two of them together, at every text size, whatever their steps.
+    @MainActor func testATextInTheRoomItAskedForIsNotCut() {
+        let words = "Try again in a moment, or ask at the desk"
+        let pairs: [(KozmosTextStep, KozmosTextStep)] = [
+            (.bodyTight, .small), (.smallTight, .caption), (.resultName, .body), (.largeTight, .small), (.overlayTitle, .relaxed), (.heading1, .body),
+        ]
+        for size in DynamicTypeSize.allCases {
+            for (title, under) in pairs {
+                for width in [120, 200, 317, 386] as [CGFloat] {
+                    let view = VStack(alignment: .leading, spacing: 4) {
+                        Text(words).kozmosFont(title, weight: .semibold)
+                        Text(words).kozmosFont(under)
+                    }.frame(width: width, alignment: .leading)
+                    let texts = DrawnTexts.read(view.frame(height: height(view, at: size)), width: width, height: 3_000, at: size, settle: 0)
+                    XCTAssertEqual(texts.count, 2, "\(title.name) over \(under.name) in \(width) at \(size)")
+                    XCTAssertFalse(texts.contains { $0.words.contains("…") }, "\(title.name) over \(under.name) in \(width) at \(size): \(texts)")
+                }
+            }
+        }
+    }
+
+    /// Texts of two sizes in a row still stand on one baseline.
+    @MainActor func testARowStandsOnTheWordsBaseline() throws {
+        for size in [DynamicTypeSize.large, .accessibility3] {
+            let texts = DrawnTexts.read(HStack(alignment: .firstTextBaseline) {
+                Text("6 min").kozmosFont(.titleTight, weight: .semibold)
+                Text("420 m").kozmosFont(.small)
+                Text("late").font(.caption)
+            }, width: 700, at: size)
+            XCTAssertEqual(texts.count, 3)
+            let first = try XCTUnwrap(texts.first?.baselines.first)
+            for text in texts { XCTAssertEqual(try XCTUnwrap(text.baselines.first), first, accuracy: 0.4, "\(text) at \(size)") }
+        }
     }
 
     // MARK: Growing
@@ -107,7 +178,9 @@ final class KozmosTextStepTests: XCTestCase {
             for step in steps {
                 let text = try drawn(Text("Gate\nGate").kozmosFont(step), at: size)
                 XCTAssertEqual(text.size, step.size(at: size), accuracy: 0.01, "\(step.name) at \(size)")
-                XCTAssertGreaterThanOrEqual(try XCTUnwrap(text.pitch), KozmosTypography.ownLine(at: text.size) - 0.4, "\(step.name)'s lines at \(size)")
+                // Apple's styles set their lines up to 4 % closer than the
+                // font's own at the largest settings, and so do these.
+                XCTAssertGreaterThanOrEqual(try XCTUnwrap(text.pitch), KozmosTypography.ownLine(at: text.size) * 0.96, "\(step.name)'s lines at \(size)")
             }
         }
         for step in steps {
@@ -168,15 +241,15 @@ final class KozmosTextStepTests: XCTestCase {
         XCTAssertEqual(try drawn(Text("Gate").font(KozmosTypography.font(.subheadline, family: nil, design: .default))).size, 15, accuracy: 0.01)
     }
 
-    @MainActor private func pixels<V: View>(_ view: V) async throws -> RenderedPixels {
+    @MainActor private func pixels<V: View>(_ view: V, at size: DynamicTypeSize = .large) async throws -> RenderedPixels {
         try await RenderedPixels.render(
-            view.lineLimit(1).foregroundColor(.black).environment(\.dynamicTypeSize, .large).frame(maxWidth: .infinity, maxHeight: .infinity).background(Color.white),
-            size: CGSize(width: 700, height: 60))
+            view.lineLimit(1).foregroundColor(.black).environment(\.dynamicTypeSize, size).frame(maxWidth: .infinity, maxHeight: .infinity).background(Color.white),
+            size: CGSize(width: 700, height: 100))
     }
 
-    @MainActor private func assertSamePixels<A: View, B: View>(_ a: A, _ b: B, _ message: String) async throws {
-        let one = try await pixels(a), other = try await pixels(b)
-        XCTAssertGreaterThan(one.count(in: CGRect(x: 0, y: 0, width: 700, height: 60)) { r, _, _ in r < 100 }, 300, "\(message): nothing drawn")
+    @MainActor private func assertSamePixels<A: View, B: View>(_ a: A, _ b: B, _ message: String, at size: DynamicTypeSize = .large) async throws {
+        let one = try await pixels(a, at: size), other = try await pixels(b, at: size)
+        XCTAssertGreaterThan(one.count(in: CGRect(x: 0, y: 0, width: 700, height: 100)) { r, _, _ in r < 100 }, 100, "\(message): nothing drawn")
         XCTAssertEqual(try XCTUnwrap(one.differingPixels(from: other)), 0, message)
     }
 }

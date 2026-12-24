@@ -97,9 +97,9 @@ public enum KozmosTypography {
     public static let displaySize: CGFloat = KozmosDimensions.semanticsTypographyDisplaySize
 
     /// The display size's line on the web and Compose, 54. SwiftUI sets no
-    /// line tighter than the font's own, SF Pro's 57.3pt at 48pt bold (a
+    /// line tighter than the font's own, SF Pro's 56.7pt at 48pt bold (a
     /// negative line spacing is ignored, measured on iOS 26), so a wrapped
-    /// display headline's lines are 57.3pt apart there.
+    /// display headline's lines are 56.7pt apart there.
     public static let displayLineHeight: CGFloat = KozmosDimensions.semanticsTypographyDisplayLineheight
 
     /// The display size at the default text size, bold, for a caller drawing
@@ -138,6 +138,52 @@ public enum KozmosTypography {
         let font = monospaced ? NSFont.monospacedSystemFont(ofSize: size, weight: .regular) : NSFont.systemFont(ofSize: size)
         return font.ascender - font.descender + font.leading
         #endif
+    }
+
+    /// The system font at a size as one of Apple's text styles has it, and how
+    /// far apart it sets its lines; nil where there is none (macOS).
+    ///
+    /// Its letters are `Font.system(size:)`'s to the pixel. What it adds is a
+    /// hyphen in a word too long for its line, as Apple's text styles have:
+    /// at the largest text sizes "Cancel" is "Can-" and "cel" in a narrow
+    /// button, where the plain font breaks it "Canc" and "el".
+    static func hyphenatingFont(at size: CGFloat, _ dynamicTypeSize: DynamicTypeSize) -> (font: Font, ownLine: CGFloat)? {
+        #if canImport(UIKit)
+        guard let font = tightestStyles[dynamicTypeSize]?.withSize(size) else { return nil }
+        // Leading above nothing gives way to the line spacing set on the text;
+        // below nothing it pulls the lines together whatever that is.
+        return (Font(font), font.lineHeight + min(0, font.leading))
+        #else
+        return nil
+        #endif
+    }
+
+    #if canImport(UIKit)
+    /// At each text size, the Apple style with the least leading, under a
+    /// hundredth of its size at every one: the step's own line decides how far
+    /// apart the lines are.
+    private static let tightestStyles: [DynamicTypeSize: UIFont] = {
+        let styles: [UIFont.TextStyle] = [
+            .caption2, .caption1, .footnote, .subheadline, .callout, .body, .title3, .title2, .title1, .largeTitle,
+        ]
+        return Dictionary(uniqueKeysWithValues: DynamicTypeSize.allCases.compactMap { size in
+            let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(size))
+            return styles.map { UIFont.preferredFont(forTextStyle: $0, compatibleWith: traits) }
+                .min { $0.leading / $0.pointSize < $1.leading / $1.pointSize }
+                .map { (size, $0) }
+        })
+    }()
+    #endif
+
+    /// The weight Bold Text, the reader's setting, gives a weight. SwiftUI
+    /// does this to its own fonts, and not to one made of a `UIFont`.
+    static func boldText(_ weight: Font.Weight) -> Font.Weight {
+        switch weight {
+        case .regular: return .semibold
+        case .medium: return .bold
+        case .semibold: return .heavy
+        default: return .black
+        }
     }
 }
 
@@ -191,6 +237,8 @@ struct KozmosTextStep: Equatable {
     static let credit = KozmosTextStep("credit", 10, 12, .caption2)
     /// 10 on 16: a floor's count.
     static let floorCount = KozmosTextStep("floorCount", 10, 16, .caption2)
+    /// 11 on 16: a result card's tab.
+    static let tab = KozmosTextStep("tab", 11, 16, .caption2)
     /// 12 on 12: a tree section's count.
     static let sectionCount = KozmosTextStep("sectionCount", 12, 12, .caption)
     /// 12 on 15: the map status pill's words.
@@ -236,7 +284,7 @@ struct KozmosTextStep: Equatable {
 
     static let all: [KozmosTextStep] = [
         .tiny, .caption, .small, .body, .large, .title, .heading3, .heading2, .heading1, .display,
-        .credit, .floorCount, .sectionCount, .pill, .captionOnLabel, .placeChip, .footnote, .smallTight, .marker, .notice,
+        .credit, .floorCount, .tab, .sectionCount, .pill, .captionOnLabel, .placeChip, .footnote, .smallTight, .marker, .notice,
         .relaxed, .route, .bodyTight, .price, .manoeuvreDetail, .largeTight, .resultName, .overlayTitle, .titleTight,
         .compactInstruction, .heading3Tight, .instruction,
     ]
@@ -326,29 +374,44 @@ private struct KozmosFontModifier: ViewModifier {
     @ScaledMetric private var line: CGFloat
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.displayScale) private var displayScale
+    @Environment(\.legibilityWeight) private var legibilityWeight
     private let step: KozmosTextStep
     private let weight: Font.Weight
     private let monospaced: Bool
     private let lineBox: Bool
+    private let shrinksToFit: Bool
 
-    init(_ step: KozmosTextStep, weight: Font.Weight, monospaced: Bool, lineBox: Bool) {
+    init(_ step: KozmosTextStep, weight: Font.Weight, monospaced: Bool, lineBox: Bool, shrinksToFit: Bool) {
         self.step = step
         _line = ScaledMetric(wrappedValue: step.line, relativeTo: step.curve)
         self.weight = weight
         self.monospaced = monospaced
         self.lineBox = lineBox
+        self.shrinksToFit = shrinksToFit
     }
 
     func body(content: Content) -> some View {
         let size = step.size(at: dynamicTypeSize)
-        let own = KozmosTypography.ownLine(at: size, monospaced: monospaced)
+        let plain = KozmosTypography.ownLine(at: size, monospaced: monospaced)
         // SwiftUI rounds a text's height up to a pixel; the padding takes that
         // back, so that one line is the step's line and not a third more.
-        let drawn = (own * displayScale).rounded(.up) / displayScale
+        let drawn = (plain * displayScale).rounded(.up) / displayScale
+        let space = lineBox ? (line - drawn) / 2 : 0
+        let styled = monospaced ? nil : KozmosTypography.hyphenatingFont(at: size, dynamicTypeSize)
         content
-            .font(.system(size: size, weight: weight, design: monospaced ? .monospaced : .default))
-            .lineSpacing(max(0, line - own))
-            .padding(.vertical, lineBox ? (line - drawn) / 2 : 0)
+            .font(styled.map { $0.font.weight(legibilityWeight == .bold ? KozmosTypography.boldText(weight) : weight) }
+                ?? .system(size: size, weight: weight, design: monospaced ? .monospaced : .default))
+            .lineSpacing(max(0, line - (styled?.ownLine ?? plain)))
+            .transformEnvironment(\.minimumScaleFactor) { factor in
+                if shrinksToFit { factor = min(1, step.size / size) }
+            }
+            // A line shorter than the font's own, a title's, takes room off
+            // the text, and a stack then counts it as the one that can give
+            // way more than the taller text under it: it offered that one half
+            // the room and cut its last line, in a cell as tall as both. So a
+            // title keeps all its lines.
+            .fixedSize(horizontal: false, vertical: space < 0)
+            .padding(.vertical, space)
     }
 }
 
@@ -359,139 +422,34 @@ extension View {
     /// Put it on the text itself. On a row, the space above and below would go
     /// round everything in the row.
     ///
-    /// - Parameter lineBox: `false` leaves the box as tall as the font's own
-    ///   lines, for a text whose container gives it its height: a text field in
-    ///   its frame, a menu's row.
+    /// - Parameters:
+    ///   - lineBox: `false` leaves the box as tall as the font's own lines, for
+    ///     a text whose container gives it its height: a text field in its
+    ///     frame, a menu's row.
+    ///   - shrinksToFit: for a text in a room that does not grow with it, a
+    ///     circle or a segment of a bar: where the reader's size does not fit,
+    ///     it is drawn smaller rather than cut, and never smaller than at the
+    ///     default text size.
     func kozmosFont(
-        _ step: KozmosTextStep, weight: Font.Weight = .regular, monospaced: Bool = false, lineBox: Bool = true
+        _ step: KozmosTextStep, weight: Font.Weight = .regular, monospaced: Bool = false, lineBox: Bool = true,
+        shrinksToFit: Bool = false
     ) -> some View {
-        modifier(KozmosFontModifier(step, weight: weight, monospaced: monospaced, lineBox: lineBox))
+        modifier(KozmosFontModifier(step, weight: weight, monospaced: monospaced, lineBox: lineBox, shrinksToFit: shrinksToFit))
+    }
+    /// Keeps a text to a number of lines at the everyday text sizes, as the
+    /// web does, where a row's height counts more than its last words. At the
+    /// accessibility sizes it takes every line it needs: one line there holds
+    /// a word or two.
+    func kozmosLines(_ count: Int = 1) -> some View {
+        modifier(KozmosLines(count: count))
     }
 }
 
-// The line spacings the parts below used before they took a step.
-extension KozmosTypography {
-    /// What SwiftUI adds between lines of `caption2` to set them 14pt apart at
-    /// the default text size, as React's 11px labels sit on 14px lines: 14
-    /// less caption2's own line, 13.1pt of SF Pro at 11pt. From the next size
-    /// up caption2's own line is taller than 14 (18pt for its 13pt) and
-    /// SwiftUI sets the lines by it, so the line grows with the text without
-    /// this growing too. The rail's labels and BottomNavigation's use it.
-    static let caption2On14ptLineSpacing: CGFloat = {
-        #if canImport(UIKit)
-        let caption2 = UIFont.preferredFont(
-            forTextStyle: .caption2,
-            compatibleWith: UITraitCollection(preferredContentSizeCategory: .large)
-        )
-        return max(0, 14 - caption2.lineHeight)
-        #else
-        let caption2 = NSFont.preferredFont(forTextStyle: .caption2)
-        return max(0, 14 - (caption2.ascender - caption2.descender + caption2.leading))
-        #endif
-    }()
+private struct KozmosLines: ViewModifier {
+    let count: Int
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-    /// What SwiftUI adds between lines of `caption` to set them 15pt apart at
-    /// the default text size, as the map status pill's words are 12px on 15px
-    /// lines on the web and 12sp on 15sp in Compose (GAP-338): 15 less
-    /// caption's own line at 12pt. SwiftUI sets caption's lines 16pt apart,
-    /// its line and its own leading, so this is less than nothing and brings
-    /// them 1pt closer, within the leading it may take away. It is the same at
-    /// every text size, so the lines still grow with the text.
-    static let captionOn15ptLineSpacing: CGFloat = {
-        #if canImport(UIKit)
-        let caption = UIFont.preferredFont(
-            forTextStyle: .caption1,
-            compatibleWith: UITraitCollection(preferredContentSizeCategory: .large)
-        )
-        return 15 - (caption.lineHeight + caption.leading)
-        #else
-        let caption = NSFont.preferredFont(forTextStyle: .caption1)
-        return 15 - (caption.ascender - caption.descender + caption.leading)
-        #endif
-    }()
-
-    /// The manoeuvre card's large instruction (decision 235, 2 Dec 2026): 24
-    /// points at the default text size, medium, on a 30-point line, as the
-    /// web's 24px on 30px and Compose's 24sp on 30sp. Off the type scale,
-    /// between title 2's 22 and title 1's 28; the card scales it along title
-    /// 3's curve.
-    static let manoeuvreLargeInstructionSize: CGFloat = 24
-
-    /// The large instruction at the default text size, for a caller that
-    /// measures it.
-    static var manoeuvreLargeInstruction: Font { .system(size: manoeuvreLargeInstructionSize, weight: .medium) }
-
-    /// What SwiftUI adds between lines of the manoeuvre card's large
-    /// instruction to set them 30 points apart at the default text size: 29
-    /// less the system font's own line at 24 points medium, which has no
-    /// leading of its own. It is the same at every text size, so the lines
-    /// still grow with the text.
-    static let manoeuvreLargeInstructionLineSpacing: CGFloat = {
-        #if canImport(UIKit)
-        let font = UIFont.systemFont(ofSize: manoeuvreLargeInstructionSize, weight: .medium)
-        return 30 - (font.lineHeight + font.leading)
-        #else
-        let font = NSFont.systemFont(ofSize: manoeuvreLargeInstructionSize, weight: .medium)
-        return 30 - (font.ascender - font.descender + font.leading)
-        #endif
-    }()
-
-    /// The manoeuvre card's compact instruction (GAP-339), below 343 wide:
-    /// 20 points at the default text size, semibold, on a 25-point line, as
-    /// the web's 20px on 25px and Compose's 20sp on 25sp, the component
-    /// contract's `compact` block. Title 3's size; the card scales it along
-    /// title 3's curve, as it did when it was title 3.
-    static let manoeuvreCompactInstructionSize: CGFloat = 20
-
-    /// What SwiftUI adds between lines of the compact instruction to set them
-    /// 25 points apart at the default text size: 25 less the system font's
-    /// own line at 20 points semibold, which has no leading of its own. The
-    /// same at every text size, so the lines still grow with the text.
-    static let manoeuvreCompactInstructionLineSpacing: CGFloat = {
-        #if canImport(UIKit)
-        let font = UIFont.systemFont(ofSize: manoeuvreCompactInstructionSize, weight: .semibold)
-        return 25 - (font.lineHeight + font.leading)
-        #else
-        let font = NSFont.systemFont(ofSize: manoeuvreCompactInstructionSize, weight: .semibold)
-        return 25 - (font.ascender - font.descender + font.leading)
-        #endif
-    }()
-
-    /// The manoeuvre card's compact detail (GAP-339): 14 points on a
-    /// 20-point line, as the web's 14px on 20px and Compose's 14sp on 20sp.
-    /// Off the type scale, between the footnote's 13 and the subheadline's
-    /// 15; the card scales it along the subheadline's curve, as it did when
-    /// it was the subheadline.
-    static let manoeuvreCompactDetailSize: CGFloat = 14
-
-    /// What SwiftUI adds between lines of the compact detail to set them 20
-    /// points apart at the default text size: 20 less the system font's own
-    /// line at 14 points.
-    static let manoeuvreCompactDetailLineSpacing: CGFloat = {
-        #if canImport(UIKit)
-        let font = UIFont.systemFont(ofSize: manoeuvreCompactDetailSize, weight: .regular)
-        return 20 - (font.lineHeight + font.leading)
-        #else
-        let font = NSFont.systemFont(ofSize: manoeuvreCompactDetailSize, weight: .regular)
-        return 20 - (font.ascender - font.descender + font.leading)
-        #endif
-    }()
-
-    /// Half of what a 15pt line adds to caption's own line, the font's line
-    /// without its leading: CSS splits a line's extra height above and below
-    /// the words, and SwiftUI's text box starts and ends at the font's line,
-    /// so a box padded by this above and below is 15 tall per line, as the
-    /// web's and Compose's are.
-    static let captionOn15ptHalfLeading: CGFloat = {
-        #if canImport(UIKit)
-        let caption = UIFont.preferredFont(
-            forTextStyle: .caption1,
-            compatibleWith: UITraitCollection(preferredContentSizeCategory: .large)
-        )
-        return (15 - caption.lineHeight) / 2
-        #else
-        let caption = NSFont.preferredFont(forTextStyle: .caption1)
-        return (15 - (caption.ascender - caption.descender)) / 2
-        #endif
-    }()
+    func body(content: Content) -> some View {
+        content.lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : count)
+    }
 }
