@@ -85,9 +85,9 @@ final class KozmosCardHeaderActionsTests: XCTestCase {
     }
 
     @MainActor func testTheActionsAreCentredOnTheLineOfTheTitlesSize() throws {
-        // Each size's text style's line at the default text size: .title3
-        // 24, .headline 20, .subheadline 18, below the card's 24 padding.
-        for (size, line) in [(KozmosCardTitleSize?.none, CGFloat(24)), (.lg, 24), (.md, 20), (.sm, 18)] {
+        // Each size's own line at the default text size, as tall as its
+        // letters' size as the web's is, below the card's 24 padding.
+        for (size, line) in [(KozmosCardTitleSize?.none, CGFloat(24)), (.lg, 24), (.md, 18), (.sm, 14)] {
             let drawn = try DrawnPixels.draw(titled(size), scale: 1)
             let action = try XCTUnwrap(drawn.boundingBox(where: isRed), "\(String(describing: size)): no action drawn")
             XCTAssertEqual(action.midY, 24 + line / 2, accuracy: 0.5, "\(String(describing: size)): centred on its \(line) line")

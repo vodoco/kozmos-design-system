@@ -573,7 +573,10 @@ private struct KozmosColorFormatRowLayout: Layout {
             defer { x += widths[index] + spacing }
             return CGRect(x: x, y: (height - heights[index]) / 2, width: widths[index], height: heights[index])
         }
-        return Arrangement(size: CGSize(width: widths.reduce(0, +) + gaps, height: height), frames: frames)
+        // No wider than the offer by a rounding error, which the picker's own
+        // width would round up to a pixel.
+        let total = min(widths.reduce(0, +) + gaps, width ?? .infinity)
+        return Arrangement(size: CGSize(width: total, height: height), frames: frames)
     }
 
     /// The boxes in equal columns, as many to a line as fit.

@@ -6,7 +6,7 @@ import XCTest
 ///
 /// SwiftUI sets no line tighter than the font's own: a negative `lineSpacing`
 /// is ignored without a word, and the lines fall at the platform's limit, as a
-/// wrapped display headline's do (decision 203, #575: 57.3pt apart at 48pt
+/// wrapped display headline's do (decision 203, #575: 56.7pt apart at 48pt
 /// bold where the web's are 54). So every step is drawn on two lines here and
 /// measured, and the steps whose line is out of SwiftUI's reach are named: a
 /// new one is noticed as it lands, and nobody takes its line for drawn.

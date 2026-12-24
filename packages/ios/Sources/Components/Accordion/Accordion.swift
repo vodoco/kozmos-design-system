@@ -431,9 +431,10 @@ public struct KozmosAccordionContent<Content: View>: View {
     public var body: some View {
         if selection == value {
             if variant == .boxed {
-                // In the page's flow under its header, 8 below it.
+                // In the page's flow under its header, 8 below it. It holds
+                // a form as often as words, so no line's room is added.
                 content
-                    .kozmosFont(.small)
+                    .kozmosFont(.small, lineBox: false)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.top, KozmosDimensions.primitivesLayoutSpacing100)
             } else {

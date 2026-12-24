@@ -181,6 +181,7 @@ final class KozmosLinkExternalTests: XCTestCase {
         let plain = try await render(scene(external: false, .leftToRight), "gap-202-link-plain")
         let text = try await render(
             Text("Privacy Policy")
+                .kozmosFont(.body, weight: .medium)
                 .foregroundColor(KozmosColors.primitivesColorsTheme600)
                 .padding(.horizontal, 16)
                 .frame(width: size.width, height: size.height, alignment: .leading)
