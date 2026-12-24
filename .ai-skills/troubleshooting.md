@@ -505,9 +505,9 @@ for the colour scheme the view draws in.
 
 **Solutions:**
 
-Kozmos's text uses `KozmosTypography`, the platform's UI font at a Dynamic Type style
-(`.system(style)`), so it scales with the reader's text size. Text and sizes of your own should
-scale too:
+Kozmos's text is the platform's UI font at Kozmos's own sizes (body 16, subheadline 14), growing with
+the reader's text size. `KozmosTypography`'s fonts do the same for text of your own, and
+`KozmosText` sets the line height too. Sizes of your own should scale as well:
 
 ```swift
 import SwiftUI
