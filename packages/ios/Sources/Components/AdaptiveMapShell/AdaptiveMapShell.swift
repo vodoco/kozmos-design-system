@@ -1221,7 +1221,7 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
                 RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusPanel, style: .continuous),
                 style: panelSurface
             )
-            .shadow(color: KozmosColors.primitivesColorsForeground900.opacity(0.18), radius: 24, x: 0, y: 12)
+            .kozmosElevation(KozmosShadows.semanticsElevationOverlay)
             .padding(KozmosDimensions.primitivesLayoutSpacing200)
             .padding(EdgeInsets(top: safeArea.top, leading: safeArea.leading, bottom: safeArea.bottom, trailing: safeArea.trailing))
             .frame(
@@ -1324,7 +1324,7 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
                 KozmosPanelShape(radius: KozmosDimensions.semanticsRadiusPanel, roundsBottom: false),
                 style: panelSurface
             )
-            .shadow(color: KozmosColors.primitivesColorsForeground900.opacity(0.18), radius: 24, x: 0, y: -8)
+            .kozmosElevation(KozmosShadows.semanticsElevationOverlay)
             // The whole sheet drags, not only its handle: the prototype's
             // rule, with the content's scroll handed off by `KozmosPanelDragKind`.
             // On iOS a UIKit pan recogniser, which can fail for a drag the

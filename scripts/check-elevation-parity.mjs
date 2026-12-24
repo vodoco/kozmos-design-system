@@ -224,7 +224,7 @@ for (const mode of ["light", "dark"]) {
       "the handle's hard ring, which must stay visible on any colour beneath it",
     // Its classes live in its recipe, shared with Vue, since wave V4.
     "packages/react/src/recipes/floating-action-button.ts":
-      "FloatingActionButton's shadow, heavier than any step on purpose — the exemption Figma and iOS both record",
+      "FloatingActionButton's shadow, heavier than any step on purpose — the exemption Figma records too",
   };
   const sources = [];
   for (const entry of fs.readdirSync(path.join(ROOT, dir), {
@@ -309,20 +309,22 @@ for (const mode of ["light", "dark"]) {
     else fail(`${label}: KozmosShadows is missing ${missing.join(", ")}`);
   }
 
-  // A shadow that is genuinely not a step on the scale. Each names why; a new
-  // literal anywhere else fails, which is the whole point.
+  // A shadow that is genuinely not a step on the scale. Each names its file,
+  // how many it may write and why; a new literal anywhere else, or one more in
+  // the same file, fails, which is the whole point. iOS once excused the
+  // floating button and the map shell by name: the button kept SwiftUI's
+  // default black and the shell's panel and sheet two shadows of their own.
   const IOS_ALLOWED = {
-    FloatingActionButton:
-      "heavier than any step on purpose — the exemption Figma already records",
-    AdaptiveMapShell:
-      "the shell's paired chrome, one half of which casts upward",
-    ColorPicker:
-      "the handle's hard ring, which must stay visible on any colour beneath it",
-    TourStep:
-      "the arrow's soft 1px edge in the bevel's colour, React's drop-shadow on .kozmos-tour-step-arrow: an edge, not a step on the scale (the card itself reads Overlay)",
+    // The handle's hard ring, which must stay visible on any colour beneath it.
+    "Components/ColorPicker/ColorPicker.swift": 1,
+    // The arrow's soft 1px edge in the bevel's colour, React's drop-shadow on
+    // .kozmos-tour-step-arrow: an edge, not a step on the scale (the card
+    // itself reads Overlay).
+    "Components/TourStep/TourStep.swift": 1,
   };
   const ANDROID_ALLOWED = {
-    Card: "deliberately flat at 0.dp on Android",
+    // Deliberately flat: 0.dp.
+    "Card/Card.kt": 1,
   };
 
   const walk = (dir) => {
@@ -338,13 +340,7 @@ for (const mode of ["light", "dark"]) {
   };
 
   for (const [dir, ext, pattern, allowed, label] of [
-    [
-      "packages/ios/Sources/Components",
-      ".swift",
-      /\.shadow\(/g,
-      IOS_ALLOWED,
-      "iOS",
-    ],
+    ["packages/ios/Sources", ".swift", /\.shadow\s*\(/g, IOS_ALLOWED, "iOS"],
     [
       "packages/android/src/main/java/com/kozmos/components",
       ".kt",
@@ -358,11 +354,13 @@ for (const mode of ["light", "dark"]) {
     let literals = 0;
     for (const file of walk(dir)) {
       if (!file.endsWith(ext) || file.includes(".figma.")) continue;
+      // Where the roles are defined and applied.
+      if (file === IOS_TOKENS) continue;
       const hits = (read(file).match(pattern) || []).length;
       if (hits === 0) continue;
       literals += hits;
-      const component = file.split("/").slice(-2)[0];
-      if (!allowed[component]) offenders.push(`${component} (${hits})`);
+      const name = file.slice(dir.length + 1);
+      if (hits > (allowed[name] ?? 0)) offenders.push(`${name} (${hits})`);
     }
     if (offenders.length === 0)
       ok(
@@ -370,7 +368,7 @@ for (const mode of ["light", "dark"]) {
       );
     else
       fail(
-        `${label}: ${offenders.length} component(s) still write their own shadow — ${offenders.sort().join(", ")}`,
+        `${label}: ${offenders.length} file(s) still write their own shadow — ${offenders.sort().join(", ")}`,
       );
   }
 }
@@ -582,7 +580,9 @@ for (const mode of ["light", "dark"]) {
 
     const ios = read("packages/ios/Sources/KozmosShadows.swift");
     const block = ios.match(
-      new RegExp(`${NAME}: \\[KozmosShadowToken\\] = \\[([\\s\\S]*?)\\n    \\]`),
+      new RegExp(
+        `${NAME}: \\[KozmosShadowToken\\] = \\[([\\s\\S]*?)\\n    \\]`,
+      ),
     );
     const iosLayers = block
       ? [

@@ -10,7 +10,9 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   drawn, so words, fields and buttons smudged the card under them in every part that lifts itself; it now falls from the
   view's outline, as a CSS box-shadow does. And the raised, floating and overlay roles spread twice as far as the
   token's blur: `KozmosShadows`' three radii are 2, 4 and 8, where they were 4, 8 and 16, since SwiftUI draws a radius as
-  a blur twice its size. An app that reads `radius` for a shadow of its own sees the smaller number.
+  a blur twice its size. An app that reads `radius` for a shadow of its own sees the smaller number. The map
+  shell's side panel and sheet and `KozmosFloatingActionButton`, which wrote shadows of their own, cast the overlay
+  role, as React's do: the button's was SwiftUI's default black, a third of full strength.
 - **A part's edge is drawn inside its frame, as a CSS border is.** `.stroke` centres a line on the outline, so half of
   every 1 pt edge fell outside: a field, a card or a list stood half a point out of its frame on each side, and where the
   part clipped itself (Checkbox, ToggleButton, the tree's box) the line was half as thick. 56 lines in 43 parts are now

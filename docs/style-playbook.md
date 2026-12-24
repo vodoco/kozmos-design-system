@@ -84,10 +84,9 @@ differs between modes, because a native `KozmosShadowToken` holds one geometry.
 Named exceptions. Each is listed in `pnpm tokens:elevation:check`, and a literal
 anywhere else fails:
 
-- **FloatingActionButton** in Figma, on the web and on iOS: heavier than any
-  step on purpose. Android draws it with Material's own elevation.
+- **FloatingActionButton** in Figma and on the web: heavier than any step on
+  purpose. iOS reads `overlay`; Android draws it with Material's own elevation.
 - **BottomNavigation** in Figma: casts upward.
-- **AdaptiveMapShell** on iOS: a paired chrome, one half casting upward.
 - **The colour-picker handle**, web and iOS: a hard ring that must stay visible
   on any colour beneath it.
 - **Card** on Android: deliberately flat at 0.dp.
@@ -376,8 +375,7 @@ Recorded so nobody rediscovers them:
   POIMediaGallery, Listbox, Select and DynamicIsland. Each needs
   `elevationEffect(role)` in its painter, then a run.
 - **Card disagrees across platforms**: raised on the web and iOS, flat on
-  Android. **The iOS FloatingActionButton** uses a bare SwiftUI default where
-  Figma paints it heavier than any step.
+  Android.
 - **`KozmosColors` on macOS tests for dark with `appearance.name == .darkAqua`**,
   which misses the vibrant and high-contrast dark appearances. The shadow helper
   uses `bestMatch(from:)`; the colour file predates it.
