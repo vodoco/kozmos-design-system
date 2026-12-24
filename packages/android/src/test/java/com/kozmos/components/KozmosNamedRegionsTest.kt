@@ -82,7 +82,7 @@ class KozmosNamedRegionsTest {
         )
 
     @Test fun theMapControlsAreNamedMapControls() =
-        assertRegion(read { KozmosMapControlsGroup() }, "Map controls", "Zoom in")
+        assertRegion(read { KozmosMapControlsGroup(onZoomIn = {}) }, "Map controls", "Zoom in")
 
     @Test fun theMapIsNamedMap() =
         assertRegion(read { KozmosMapView(Modifier.size(300.dp)) { KozmosButton(onClick = {}) { Text("Floor 1") } } }, "Map", "Floor 1")

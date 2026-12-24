@@ -259,7 +259,11 @@ fun KozmosFloorSelector(
     val growth = with(LocalDensity.current) {
         if (labelStyle.fontSize.isSp) labelStyle.fontSize.toDp().value / labelStyle.fontSize.value else 1f
     }
-    val side = KozmosDimensions.primitivesLayoutSizing500 * growth
+    // The two lists' levels are 44 squares at the control corner, React's and
+    // Figma's; the stepper keeps its 40 rounds.
+    val listed = variant == KozmosFloorSelectorVariant.HorizontalList || variant == KozmosFloorSelectorVariant.VerticalList
+    val side = (if (listed) 44.dp else KozmosDimensions.primitivesLayoutSizing500) * growth
+    val levelCorner = if (listed) KozmosDimensions.semanticsRadiusControl else KozmosDimensions.semanticsRadiusPanel
 
     fun select(floor: KozmosFloorPresentation) {
         if (floor.disabled || floors.none { it.id == floor.id && !it.disabled }) return
@@ -313,7 +317,7 @@ fun KozmosFloorSelector(
             Box(
                 modifier = Modifier
                     .size(side)
-                    .clip(RoundedCornerShape(KozmosDimensions.semanticsRadiusPanel))
+                    .clip(RoundedCornerShape(levelCorner))
                     // Selected, the level is the theme fill with its label in
                     // the theme foreground, the same in both themes (decision
                     // 59): background/0 turned the label black on it in the dark.
@@ -371,12 +375,13 @@ fun KozmosFloorSelector(
         }
     }
 
+    // The lists' box is a container with an edge, as React's: with none, a
+    // dark map's box was the page's own black and its levels floated.
+    val boxShape = RoundedCornerShape(if (listed) KozmosDimensions.semanticsRadiusContainer else KozmosDimensions.semanticsRadiusPanel)
     val rootModifier = modifier
-        .shadow(KozmosShadows.semanticsElevationFloating, RoundedCornerShape(KozmosDimensions.semanticsRadiusPanel))
-        .background(
-            KozmosThemeTokens.primitivesColorsBackground0,
-            RoundedCornerShape(KozmosDimensions.semanticsRadiusPanel)
-        )
+        .shadow(KozmosShadows.semanticsElevationFloating, boxShape)
+        .background(KozmosThemeTokens.primitivesColorsBackground0, boxShape)
+        .then(if (listed) Modifier.border(1.dp, KozmosThemeTokens.semanticsBorderSubtle, boxShape) else Modifier)
         .padding(KozmosDimensions.primitivesLayoutSpacing50)
         .semantics { contentDescription = label }
 

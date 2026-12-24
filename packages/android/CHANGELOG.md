@@ -163,6 +163,11 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
 - **`KozmosMapInfoPanel`'s links stand side by side in the theme's colour, medium and underlined, its answers are muted,
   `KozmosMetaStrip` has its lines over and under the facts, and a `KozmosCategoryField`'s icon fills its 28 box,** as
   React's.
+- **`KozmosFloorSelector`'s two lists are React's box:** the subtle border, the container's corner, 4 inside it, and
+  levels of 44 at the control's corner, which were 40. The stepper and the collapsible one are as they were.
+- **`KozmosMapControlsGroup` draws a zoom button only for a handler it is given, as React's and SwiftUI's.** `onZoomIn`
+  and `onZoomOut` are `(() -> Unit)?` and default to null: they defaulted to a press that did nothing, and drew the pair
+  for a map that has no zoom. A call that passes them is as it was.
 
 ## 0.20.0 — repository snapshot
 
