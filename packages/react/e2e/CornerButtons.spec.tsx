@@ -149,11 +149,23 @@ for (const part of names)
       return count;
     });
     expect(dropped, "there was a @scope rule to drop").toBeGreaterThan(0);
-    const { button, radius, contents } = await drawn(page, SHORT, PARTS[part]);
+    const { button, radius, contents, middle } = await drawn(
+      page,
+      SHORT,
+      PARTS[part],
+    );
     expect.soft(radius, "the card's corner").toBe(24);
     expect.soft(button!.top, "over the button").toBeCloseTo(8, 0);
     expect.soft(button!.side, "beside the button").toBeCloseTo(8, 0);
     expect.soft(contents, "the contents are 16 in").toBeCloseTo(16, 0);
+    // These two set their words beside a mark, in a row only utilities draw.
+    if (part !== "summary-estimate" && part !== "saved-place")
+      expect
+        .soft(
+          Math.abs(middle - button!.middle),
+          "the title is level with the button",
+        )
+        .toBeLessThanOrEqual(1);
     expect(button!.whole, "nothing lies over the button").toBe(true);
   });
 

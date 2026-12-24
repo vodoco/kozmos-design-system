@@ -69,8 +69,11 @@
     margin-block-start: calc(var(--kozmos-corner-inset) - 1rem);
     margin-inline-end: calc(var(--kozmos-corner-inset) - 1rem);
   }
+  /* The lead is read from the title's own line, so the line is owned too: a
+     host without @scope would draw the heading's own, and the title lower. */
   .kozmos-corner-title {
     margin: 0;
+    line-height: 1.5rem;
     padding-block-start: var(--kozmos-corner-lead);
   }
   /* Words beside a close out of the flow wrap before it. */
