@@ -15,9 +15,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -29,6 +31,7 @@ import androidx.compose.ui.unit.offset
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
 import com.kozmos.components.button.KozmosButton
 import com.kozmos.components.button.KozmosButtonSize
 import com.kozmos.components.button.KozmosButtonVariant
@@ -120,6 +123,7 @@ fun KozmosDialog(
             onDismissRequest = onDismissRequest,
             properties = kozmosDialogProperties(dismissible)
         ) {
+            KozmosDialogScrim()
             Surface(
                 shape = shape,
                 color = KozmosThemeTokens.semanticsSurface0,
@@ -141,6 +145,7 @@ fun KozmosDialog(
         onDismissRequest = onDismissRequest,
         properties = kozmosDialogProperties(dismissible, usePlatformDefaultWidth = true)
     ) {
+        KozmosDialogScrim()
         Surface(
             shape = shape,
             color = KozmosThemeTokens.semanticsSurface0,
@@ -220,6 +225,7 @@ fun KozmosDialog(
         onDismissRequest = onDismissRequest,
         properties = kozmosDialogProperties(content.dismissible)
     ) {
+        KozmosDialogScrim()
         KozmosDialogPanel(
             onDismissRequest = onDismissRequest,
             content = content,
@@ -230,6 +236,18 @@ fun KozmosDialog(
             media = media
         )
     }
+}
+
+/**
+ * Dims the page behind the dialog by the scrim token, as React's overlay and
+ * SwiftUI's dialog do. The window dims it by its theme's amount, 60 % black
+ * where the token is 50 %; its dim is always black, as the token is.
+ */
+@Composable
+private fun KozmosDialogScrim() {
+    val window = (LocalView.current.parent as? DialogWindowProvider)?.window
+    val dim = KozmosThemeTokens.semanticsOverlayScrim.alpha
+    SideEffect { window?.setDimAmount(dim) }
 }
 
 /** Offers what it holds [side] less at each edge than its own room, and is as large as that is. */
