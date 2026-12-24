@@ -79,6 +79,7 @@ public struct KozmosSettingsRow<Control: View>: View {
 
     public var body: some View {
         var row = KozmosListItem(label, description: description)
+        row.titleMuted = disabled
         if let stateLabel {
             row = row.titleAddon {
                 KozmosTag(stateLabel, variant: state == .overridden ? .secondary : .outline)

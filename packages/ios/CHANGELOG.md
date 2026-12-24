@@ -37,6 +37,10 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
 - **A card's main button fills its row.** `KozmosFeedbackCard`'s Submit Feedback, `KozmosRoutePreviewPanel`'s
   Start and `KozmosRouteSummary`'s Start Navigation were as wide as their words, centred in a row that took no
   tap beside them.
+- **A row's words are level with what stands beside them.** `KozmosListItem` kept them at the top of the row, so
+  a one-line `KozmosSettingsRow`'s name was 13 above the centre of its switch. They are centred on a taller
+  control or mark; words taller than the mark keep it on the title's line, as before. A disabled setting's
+  name is in the muted grey.
 - **Every icon Kozmos draws is Kozmos's own (decision 299, GAP-552), as React's.** The parts and `KozmosIcon` drew SF
   Symbols. Each now draws the outline React draws in the same place, from the same path and at React's size: 16 beside
   words, in a field and in a row, 20 in a gallery's and a route preview's buttons, 24 on a map control, a floating
