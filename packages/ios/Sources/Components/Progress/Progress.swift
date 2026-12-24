@@ -449,9 +449,9 @@ public struct KozmosProgress: View {
             dial
             if labelPlacement == .end, let label {
                 label.multilineTextAlignment(.leading)
+                    .kozmosFont(.caption)
             }
         }
-        .font(KozmosTypography.caption)
         .accessibilityElement(children: .combine)
         .accessibilityValue(spokenValue)
         .accessibilityAddTraits(.updatesFrequently)
@@ -486,9 +486,13 @@ public struct KozmosProgress: View {
             if labelPlacement == .center, let label {
                 // Inside the square the hole holds, centred, in the reading
                 // direction's own order.
+                // Larger with the reader's text size as far as the hole, which
+                // does not grow, holds it.
+                let hole = (size.diameter - 2 * size.stroke) * 0.7071
                 label
                     .multilineTextAlignment(.center)
-                    .frame(maxWidth: (size.diameter - 2 * size.stroke) * 0.7071)
+                    .kozmosFont(.caption, shrinksToFit: true)
+                    .frame(maxWidth: hole, maxHeight: hole)
             }
             if drawsCheck {
                 KozmosPartMark("check", size: 24)

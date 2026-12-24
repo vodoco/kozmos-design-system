@@ -68,7 +68,7 @@ public struct KozmosChip<Icon: View>: View {
                 }
 
                 Text(text)
-                    .font(.system(size: fontSize, weight: .medium))
+                    .kozmosFont(size == .sm ? .caption : .small, weight: .medium, shrinksToFit: true)
                     .lineLimit(1)
             }
             .modifier(ChipSemantics(text: text, selected: selected, disabled: drawsDisabled, action: action,
@@ -206,15 +206,6 @@ public struct KozmosChip<Icon: View>: View {
 
     private var verticalPadding: CGFloat {
         return KozmosDimensions.primitivesLayoutSpacing0
-    }
-
-    private var fontSize: CGFloat {
-        switch size {
-        case .sm:
-            return 12
-        case .default, .lg:
-            return 14
-        }
     }
 
     private var minHeight: CGFloat {

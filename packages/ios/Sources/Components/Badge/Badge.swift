@@ -41,8 +41,7 @@ public struct KozmosBadge: View {
     public var body: some View {
         HStack(spacing: KozmosDimensions.primitivesLayoutSpacing50) {
             Text(text)
-                .font(KozmosTypography.subheadline)
-                .fontWeight(.medium)
+                .kozmosFont(.small, weight: .medium)
                 .underline(variant == .link)
 
             if hasCounter, let counter {

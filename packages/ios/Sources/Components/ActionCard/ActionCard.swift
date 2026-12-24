@@ -28,7 +28,7 @@ public struct KozmosActionCard<Content: View>: View {
             // Text would still take a line.
             if let title, !title.isEmpty {
                 Text(title)
-                    .font(KozmosTypography.caption.weight(.semibold))
+                    .kozmosFont(.caption, weight: .semibold)
                     .kozmosMutedText()
                     .fixedSize(horizontal: false, vertical: true)
             }

@@ -17,7 +17,7 @@ struct KozmosControlText: View {
         if label != nil || description != nil {
             VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing50) {
                 if let label = label {
-                    KozmosFieldLabel(text: label, required: required, color: labelColor, font: KozmosTypography.subheadline)
+                    KozmosFieldLabel(text: label, required: required, color: labelColor, weight: .medium)
                 }
                 if let description = description {
                     KozmosControlDescriptionText(description, disabled: disabled)
@@ -28,22 +28,25 @@ struct KozmosControlText: View {
     }
 }
 
-/// A control's description line: footnote, foreground/400, foreground/500
-/// when the control is disabled.
+/// A control's description line: foreground/400, foreground/500 when the
+/// control is disabled. 14 on 20 beside a control, and 12 on 16 inside a
+/// Radio tile, as the web's.
 struct KozmosControlDescriptionText: View {
     let text: String
     let disabled: Bool
-    var alignment: TextAlignment = .leading
+    let step: KozmosTextStep
+    let alignment: TextAlignment
 
-    init(_ text: String, disabled: Bool, alignment: TextAlignment = .leading) {
+    init(_ text: String, disabled: Bool, step: KozmosTextStep = .small, alignment: TextAlignment = .leading) {
         self.text = text
         self.disabled = disabled
+        self.step = step
         self.alignment = alignment
     }
 
     var body: some View {
         Text(text)
-            .font(KozmosTypography.footnote)
+            .kozmosFont(step)
             .foregroundColor(disabled ? KozmosColors.primitivesColorsForeground500 : KozmosColors.primitivesColorsForeground400)
             .multilineTextAlignment(alignment)
     }

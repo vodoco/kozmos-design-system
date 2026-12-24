@@ -40,7 +40,8 @@ public enum KozmosPageHeaderSize: Sendable, Hashable, CaseIterable {
 /// title (a heading), the info button, the description, then the actions.
 /// A slot left out draws nothing and takes no space.
 public struct KozmosPageHeader<Breadcrumb: View, Info: View, Actions: View>: View {
-    @ScaledMetric private var fontSize: CGFloat
+    /// The title's line at the reader's text size.
+    @ScaledMetric private var line: CGFloat
     let title: String
     let description: String?
     let tone: KozmosPageHeaderTone
@@ -69,7 +70,7 @@ public struct KozmosPageHeader<Breadcrumb: View, Info: View, Actions: View>: Vie
         self.breadcrumb = breadcrumb()
         self.info = info()
         self.actions = actions()
-        _fontSize = ScaledMetric(wrappedValue: size.level.fontSize, relativeTo: size.level.textStyle)
+        _line = ScaledMetric(wrappedValue: size.level.step.line, relativeTo: size.level.step.curve)
     }
 
     /// Beside the title, before the info button: a status `KozmosTag`, as
@@ -124,7 +125,7 @@ public struct KozmosPageHeader<Breadcrumb: View, Info: View, Actions: View>: Vie
             titleLine
             if let description {
                 Text(description)
-                    .font(KozmosTypography.subheadline)
+                    .kozmosFont(.small)
                     .foregroundColor(KozmosColors.primitivesColorsForeground400)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -133,16 +134,13 @@ public struct KozmosPageHeader<Breadcrumb: View, Info: View, Actions: View>: Vie
 
     @ViewBuilder private var titleLine: some View {
         let heading = Text(title)
-            .font(.system(size: fontSize, weight: .bold))
+            .kozmosFont(size.level.step, weight: .bold)
             .foregroundColor(KozmosInk.default)
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityAddTraits(.isHeader)
             .accessibilityHeading(.h1)
-            // The centre of the title's first line: its ascent and a
-            // descent of about a quarter of the size, halved.
-            .alignmentGuide(.kozmosPageHeaderTitleLine) { dimensions in
-                (dimensions[.firstTextBaseline] + fontSize * 0.24) / 2
-            }
+            // The centre of the title's first line.
+            .alignmentGuide(.kozmosPageHeaderTitleLine) { _ in line / 2 }
         if let titleAddonView {
             // Title, addon, info: the addon and the info button centred on
             // the title's first line, and the addon under the title where

@@ -21,18 +21,18 @@ public struct KozmosLabel: View {
     public var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 4) {
             Text(text)
-                .font(.subheadline.weight(.medium))
+                .kozmosFont(.small, weight: .medium)
                 .foregroundColor(disabled ? KozmosColors.primitivesColorsForeground500 : KozmosInk.default)
 
             if required {
                 Text("*")
-                    .font(.subheadline.weight(.semibold))
+                    .kozmosFont(.small, weight: .semibold)
                     .foregroundColor(KozmosColors.semanticsEmotionDangerText)
                     .accessibilityHidden(true)
             } else if let optionalText {
                 // Muted; disabled, the disabled label's colour, never darker than it.
                 Text(optionalText)
-                    .font(KozmosTypography.caption)
+                    .kozmosFont(.caption)
                     .foregroundColor(disabled ? KozmosColors.primitivesColorsForeground500 : KozmosColors.primitivesColorsForeground400)
             }
         }

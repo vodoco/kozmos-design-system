@@ -12,29 +12,16 @@ public enum KozmosHeadingLevel: Int, CaseIterable, Sendable {
     case h5 = 5
     case h6 = 6
 
-    /// Matches the React type scale (text-4xl … text-base).
-    var fontSize: CGFloat {
+    /// Matches the React type scale (text-4xl … text-base), and grows with
+    /// the reader's text size as React's rem and Compose's sp do.
+    var step: KozmosTextStep {
         switch self {
-        case .h1: return 36
-        case .h2: return 30
-        case .h3: return 24
-        case .h4: return 20
-        case .h5: return 18
-        case .h6: return 16
-        }
-    }
-
-    /// The Dynamic Type style nearest the level's size, whose curve the
-    /// level grows along with the reader's text size, as React's rem and
-    /// Compose's sp grow with theirs.
-    var textStyle: Font.TextStyle {
-        switch self {
-        case .h1: return .largeTitle
-        case .h2: return .title
-        case .h3: return .title2
-        case .h4: return .title3
-        case .h5: return .headline
-        case .h6: return .callout
+        case .h1: return .heading1
+        case .h2: return .heading2
+        case .h3: return .heading3
+        case .h4: return .title
+        case .h5: return .large
+        case .h6: return .body
         }
     }
 
@@ -68,10 +55,6 @@ public struct KozmosHeading: View {
     private let level: KozmosHeadingLevel
     private let size: KozmosHeadingSize?
     private let tone: KozmosTextTone
-    /// The level's size at the reader's text size: React's at the default.
-    /// It was a fixed `.system(size:)`, which Dynamic Type never touches,
-    /// until 2026-10-21.
-    @ScaledMetric private var fontSize: CGFloat
 
     /// - Parameter size: `.display` draws the heading at the display size,
     ///   keeping `level` as its rank. Left out, the level's own size.
@@ -90,14 +73,10 @@ public struct KozmosHeading: View {
         self.level = level
         self.size = size
         self.tone = tone
-        // The display size grows along the large title's curve, as h1 does.
-        _fontSize = size == .display
-            ? ScaledMetric(wrappedValue: KozmosTypography.displaySize, relativeTo: .largeTitle)
-            : ScaledMetric(wrappedValue: level.fontSize, relativeTo: level.textStyle)
     }
 
     public var body: some View {
-        toned(Text(text).font(.system(size: fontSize, weight: .bold)))
+        toned(Text(text).kozmosFont(size == .display ? .display : level.step, weight: .bold))
             .accessibilityAddTraits(.isHeader)
             .accessibilityHeading(level.accessibilityHeadingLevel)
     }
@@ -105,7 +84,7 @@ public struct KozmosHeading: View {
     /// The words in the heading's tone: muted reads the surface it sits on,
     /// as KozmosText's muted does (decision 48); every other tone its colour.
     @ViewBuilder
-    private func toned(_ drawn: Text) -> some View {
+    private func toned(_ drawn: some View) -> some View {
         if tone == .muted {
             drawn.kozmosMutedText()
         } else {

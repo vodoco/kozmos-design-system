@@ -92,11 +92,11 @@ public struct KozmosToggleButton: View {
         }) {
             HStack(spacing: KozmosDimensions.primitivesLayoutSpacing100) {
                 if let iconName = iconName {
-                    KozmosGivenMark(iconName, size: 16, growsWith: textStyle)
+                    KozmosGivenMark(iconName, size: 16, growsWith: .subheadline)
                 }
                 Text(label)
+                    .kozmosFont(.small, weight: .medium)
             }
-            .font(size == .sm ? .caption : (size == .lg ? .headline : .subheadline))
             .padding(.horizontal, size == .sm ? KozmosDimensions.primitivesLayoutSpacing150 : (size == .lg ? KozmosDimensions.primitivesLayoutSpacing400 : KozmosDimensions.primitivesLayoutSpacing200))
             .padding(.vertical, size == .sm ? KozmosDimensions.primitivesLayoutSpacing100 : (size == .lg ? KozmosDimensions.primitivesLayoutSpacing200 : KozmosDimensions.primitivesLayoutSpacing150))
             // Decision 59: on, the default variant is a prominent fill — the
@@ -145,11 +145,11 @@ public struct KozmosToggleButton: View {
             HStack(spacing: KozmosDimensions.primitivesLayoutSpacing100) {
                 KozmosMixedDash(color: KozmosInk.default)
                 if let iconName = iconName {
-                    KozmosGivenMark(iconName, size: 16, growsWith: textStyle)
+                    KozmosGivenMark(iconName, size: 16, growsWith: .subheadline)
                 }
                 Text(label)
+                    .kozmosFont(.small, weight: .medium)
             }
-            .font(size == .sm ? .caption : (size == .lg ? .headline : .subheadline))
             .padding(.horizontal, size == .sm ? KozmosDimensions.primitivesLayoutSpacing150 : (size == .lg ? KozmosDimensions.primitivesLayoutSpacing400 : KozmosDimensions.primitivesLayoutSpacing200))
             .padding(.vertical, size == .sm ? KozmosDimensions.primitivesLayoutSpacing100 : (size == .lg ? KozmosDimensions.primitivesLayoutSpacing200 : KozmosDimensions.primitivesLayoutSpacing150))
             .background(KozmosColors.primitivesColorsBackground100)
@@ -167,15 +167,6 @@ public struct KozmosToggleButton: View {
         // Never selected: said as "Multiple values", its value.
         .accessibilityValue(Text(mixedLabel))
         .kozmosResetFocus($toggleFocused, offered: onResetMixed != nil)
-    }
-
-    /// The words' text style, which the mark grows with.
-    private var textStyle: Font.TextStyle {
-        switch size {
-        case .sm: return .caption
-        case .lg: return .headline
-        default: return .subheadline
-        }
     }
 
     /// The mixed edge's dashes and gaps, 3 and 3, as a 1px CSS dashed border

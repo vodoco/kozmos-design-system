@@ -99,8 +99,7 @@ public struct KozmosSplitButton: View {
                 KozmosButtonInteractionReader { isPressed, isFocused in
                     // KozmosButton's words, padding and height.
                     Text(label)
-                        .font(KozmosTypography.subheadline)
-                        .fontWeight(.medium)
+                        .kozmosFont(.small, weight: .medium)
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing200)
