@@ -20,6 +20,8 @@
 @import "./styles/owned-tour-step.css";
 /* After the Button's rules, which a modal close's place outweighs by order. */
 @import "./styles/owned-overlays.css";
+/* After every part whose corner button it places. */
+@import "./styles/owned-corner.css";
 
 @tailwind base;
 @tailwind components;

@@ -1,0 +1,61 @@
+/* A button in a card's corner follows the card's curve (decision 313): the
+   same gap over it and beside it, and that gap is the card's corner less the
+   button's, the panel role's 24 less the control role's 16, so the two curves
+   run parallel. A card with such a button takes the panel corner, its
+   contents stand 16 in, and its title's first line is level with the button.
+
+   This is the one place that says it: a dialog, a drawer, a bottom sheet, a
+   tour's step, a place, a route's setup, its summary, a wayfinding card and a
+   saved place read it, in React and Vue. Owned, so a host without @scope
+   draws the same corner, and logical, so right to left mirrors it. */
+@kozmos-owned {
+  .kozmos-corner-close,
+  .kozmos-corner-end,
+  .kozmos-corner-title,
+  .kozmos-corner-room,
+  .kozmos-tour-step-header {
+    --kozmos-corner-gap: calc(
+      (var(--semantics-radius-panel) - var(--semantics-radius-control)) * 1px
+    );
+    /* The button's box from the card's top and its end. A compact one, 32,
+       keeps its middle where touch's 44 puts it (decision 82). */
+    --kozmos-corner-inset: calc(
+      var(--kozmos-corner-gap) +
+        (2.75rem - var(--density-icon-control-size-md, 2.75rem)) / 2
+    );
+    /* From the contents' end, 16 in: the button, and 12 before it. */
+    --kozmos-corner-room: calc(
+      var(--kozmos-corner-inset) +
+        var(--density-icon-control-size-md, 2.75rem) + 0.75rem - 1rem
+    );
+    /* Over a first line that starts 16 down, so its middle is the button's.
+       1lh is the line of whichever text reads this. */
+    --kozmos-corner-lead: max(
+      0px,
+      var(--kozmos-corner-gap) + (2.75rem - 1lh) / 2 - 1rem
+    );
+  }
+  /* A close out of the flow, in its card's corner. */
+  .kozmos-corner-close {
+    position: absolute;
+    inset-block-start: var(--kozmos-corner-inset);
+    inset-inline-end: var(--kozmos-corner-inset);
+  }
+  /* A bottom sheet's is 44 at any density. */
+  .kozmos-corner-close.kozmos-bottom-sheet-close {
+    --kozmos-corner-inset: var(--kozmos-corner-gap);
+  }
+  /* A button, or a row of them, in the flow at the end of the card's first
+     row: it reaches out of the card's 16. */
+  .kozmos-corner-end {
+    margin-block-start: calc(var(--kozmos-corner-inset) - 1rem);
+    margin-inline-end: calc(var(--kozmos-corner-inset) - 1rem);
+  }
+  .kozmos-corner-title {
+    padding-block-start: var(--kozmos-corner-lead);
+  }
+  /* Words beside a close out of the flow wrap before it. */
+  .kozmos-corner-room {
+    padding-inline-end: var(--kozmos-corner-room);
+  }
+}
