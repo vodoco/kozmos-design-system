@@ -511,13 +511,16 @@ public struct KozmosPOIResultCard: View {
                             // Secondary text, as the location line is, kept
                             // narrow so the name keeps the row: longer words
                             // wrap, at the end, as on the web (GAP-047).
-                            Text(breakdownText)
-                                .font(KozmosTypography.caption)
-                                .foregroundColor(KozmosColors.primitivesColorsForeground400)
-                                .multilineTextAlignment(.trailing)
-                                .fixedSize(horizontal: false, vertical: true)
-                                .frame(maxWidth: KozmosDimensions.primitivesLayoutSpacing1000, alignment: .trailing)
-                                .padding(.top, -KozmosDimensions.primitivesLayoutSpacing75)
+                            // As wide as its words up to that: a `maxWidth`
+                            // frame took all 128 for any words (GAP-554).
+                            KozmosCappedWidthLayout(cap: KozmosDimensions.primitivesLayoutSpacing1000) {
+                                Text(breakdownText)
+                                    .font(KozmosTypography.caption)
+                                    .foregroundColor(KozmosColors.primitivesColorsForeground400)
+                                    .multilineTextAlignment(.trailing)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                            .padding(.top, -KozmosDimensions.primitivesLayoutSpacing75)
                         }
                     }
                 }
