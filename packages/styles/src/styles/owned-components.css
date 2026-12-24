@@ -657,7 +657,7 @@
   .kozmos-list-item-slotted {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
-    grid-template-rows: 1fr auto 1fr;
+    grid-template-rows: minmax(0, 1fr) auto minmax(0, 1fr);
   }
   /* A ticked row: theme 0, CardHeader's subtle strip. */
   .kozmos-list-item-selected {
