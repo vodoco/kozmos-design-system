@@ -96,7 +96,8 @@ public struct KozmosNavbar: View {
         self.navigationAlign = navigationAlign
         self.logo = AnyView(logo())
         self.context = AnyView(context())
-        self.navigation = AnyView(navigation())
+        // None given: the bar's end slots keep to its end, not beside the logo.
+        self.navigation = Navigation.self == EmptyView.self ? nil : AnyView(navigation())
         self.navigationLabel = Navigation.self == EmptyView.self ? nil : navigationLabel
         self.primaryAction = AnyView(primaryAction())
         self.actions = AnyView(actions())

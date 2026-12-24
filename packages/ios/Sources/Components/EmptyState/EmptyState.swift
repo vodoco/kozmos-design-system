@@ -109,7 +109,7 @@ public struct KozmosEmptyState<Icon: View, Action: View>: View {
                 // The foreground, React's `text-foreground` and Figma's
                 // Colors/foreground/0: it was foreground/100.
                 Text(title)
-                    .font(.system(size: 16, weight: .medium))
+                    .font(.system(size: titleSize, weight: .medium))
                     .foregroundColor(tone?.onSurface ?? KozmosInk.default)
                     .multilineTextAlignment(.center)
                 
@@ -118,7 +118,8 @@ public struct KozmosEmptyState<Icon: View, Action: View>: View {
                     // At most 280 wide, as React's `max-w-[280px]` (GAP-555).
                     KozmosCappedWidthLayout(cap: 280) {
                         Text(description)
-                            .font(.system(size: 14))
+                            .font(.system(size: wordsSize))
+                            .lineSpacing(wordsLeading)
                             .foregroundColor(tone?.onSurface ?? KozmosColors.primitivesColorsForeground400)
                             .multilineTextAlignment(.center)
                     }
@@ -163,6 +164,12 @@ public struct KozmosEmptyState<Icon: View, Action: View>: View {
         .frame(maxWidth: .infinity)
         .modifier(KozmosEmptyStateToneCard(tone: tone))
     }
+
+    /// 16 and 14 at the default text size, growing with the reader's.
+    @ScaledMetric(relativeTo: .callout) private var titleSize: CGFloat = 16
+    @ScaledMetric(relativeTo: .subheadline) private var wordsSize: CGFloat = 14
+    /// What a line of 14, 16.7 tall, needs to be Figma's 20.
+    @ScaledMetric(relativeTo: .subheadline) private var wordsLeading: CGFloat = 3.3
 
     private var iconInk: Color { tone?.text ?? KozmosColors.primitivesColorsForeground400 }
     private var iconDisc: Color { tone == nil ? KozmosColors.primitivesColorsBackground100 : KozmosColors.primitivesColorsBackground0 }

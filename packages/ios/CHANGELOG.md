@@ -63,6 +63,15 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
 - **`KozmosDialog` is 16 from the window's sides at every size**, as the web's is; the default was 32.
 - **A `kozmosBottomSheet` is one surface.** Kozmos's background was a band behind its content, across the
   system's grey sheet.
+- **`KozmosAccordion`'s open answer belongs to its title.** It is level with the title and full width, in
+  `KozmosTypography.subheadline` unless the content sets its own font, 16 over the rule; it was inset 16 and
+  centred when short. The rule is under the whole `KozmosAccordionItem`, not between a title and its answer.
+- **`KozmosAlert` fills the width it is given**, as the web's does. For one as wide as its words, add
+  `.fixedSize(horizontal: true, vertical: false)`.
+- **`KozmosNavbar` with no navigation keeps its actions and account at the bar's end**; they sat by the logo.
+- **`KozmosStepper`'s circles are level**, whatever their labels take, with the line through their middles;
+  **`KozmosTree`'s leaves** keep the chevron's room, and a note beside a name is at the row's end; and
+  **`KozmosEmptyState`'s words** grow with the reader's text size.
 - **Every icon Kozmos draws is Kozmos's own (decision 299, GAP-552), as React's.** The parts and `KozmosIcon` drew SF
   Symbols. Each now draws the outline React draws in the same place, from the same path and at React's size: 16 beside
   words, in a field and in a row, 20 in a gallery's and a route preview's buttons, 24 on a map control, a floating
