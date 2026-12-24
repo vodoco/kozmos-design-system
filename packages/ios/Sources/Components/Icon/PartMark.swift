@@ -66,7 +66,9 @@ struct KozmosPartMark: View {
         _scaled = ScaledMetric(wrappedValue: size, relativeTo: style ?? .body)
     }
 
-    private var size: CGFloat { grows ? min(scaled, max(limit, fixed)) : fixed }
+    /// In whole points: a fraction made a row it stands in a pixel wider than
+    /// the width it was offered.
+    private var size: CGFloat { grows ? min(scaled.rounded(), max(limit, fixed)) : fixed }
 
     var body: some View {
         ZStack {
