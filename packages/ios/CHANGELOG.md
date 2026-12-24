@@ -108,6 +108,9 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
 - **`KozmosPOIDetailPanel` ends at its last row** in its `panel` and `inline` presentations, up to the room it is given,
   and scrolls past that, as the web's does; it was as tall as the room, empty under its rows. In a taller frame of your
   own the card is now in the middle: align that frame to `.top`. `sheet` is as it was.
+- **`KozmosAdaptiveMapShell`'s panel hides what is past its edge,** beside the map and as a sheet, as the web's does:
+  content taller than the panel and in no `KozmosPanelScrollView` was drawn over the map, and took its taps. A
+  `kozmosTooltip` that opens past the panel's edge is cut there too, as it was on glass.
 - **Every icon Kozmos draws is Kozmos's own (decision 299, GAP-552), as React's.** The parts and `KozmosIcon` drew SF
   Symbols. Each now draws the outline React draws in the same place, from the same path and at React's size: 16 beside
   words, in a field and in a row, 20 in a gallery's and a route preview's buttons, 24 on a map control, a floating

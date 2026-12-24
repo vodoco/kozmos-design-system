@@ -1217,11 +1217,10 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
             .background(GeometryReader { p in
                 Color.clear.preference(key: KozmosSidePanelHeightKey.self, value: p.size.height)
             })
-            .kozmosSurface(
-                RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusPanel, style: .continuous),
+            .modifier(KozmosShellPanelSurface(
+                shape: RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusPanel, style: .continuous),
                 style: panelSurface
-            )
-            .kozmosElevation(KozmosShadows.semanticsElevationOverlay)
+            ))
             .padding(KozmosDimensions.primitivesLayoutSpacing200)
             .padding(EdgeInsets(top: safeArea.top, leading: safeArea.leading, bottom: safeArea.bottom, trailing: safeArea.trailing))
             .frame(
@@ -1320,11 +1319,10 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
                 }
                 .allowsHitTesting(false)
             }
-            .kozmosSurface(
-                KozmosPanelShape(radius: KozmosDimensions.semanticsRadiusPanel, roundsBottom: false),
+            .modifier(KozmosShellPanelSurface(
+                shape: KozmosPanelShape(radius: KozmosDimensions.semanticsRadiusPanel, roundsBottom: false),
                 style: panelSurface
-            )
-            .kozmosElevation(KozmosShadows.semanticsElevationOverlay)
+            ))
             // The whole sheet drags, not only its handle: the prototype's
             // rule, with the content's scroll handed off by `KozmosPanelDragKind`.
             // On iOS a UIKit pan recogniser, which can fail for a drag the
@@ -1656,6 +1654,25 @@ where TopBar == EmptyView, MapStatusContent == EmptyView, Controls == EmptyView 
             panel: panel,
             panelHeader: panelHeader
         )
+    }
+}
+
+/// The panel's surface, beside the map or docked. What it holds is cut to the
+/// panel's shape, as the web's `overflow-hidden` cuts it, inside the edge and
+/// the shadow: content taller than the panel was drawn over the map. Clipping
+/// leaves the touches of what it hides, so the content shape bounds those too,
+/// or the map under the panel took none there. (A UIKit view in the content
+/// keeps its own.)
+private struct KozmosShellPanelSurface<S: InsettableShape>: ViewModifier {
+    let shape: S
+    let style: KozmosSurfaceStyle
+
+    func body(content: Content) -> some View {
+        content
+            .clipShape(shape)
+            .contentShape(shape)
+            .kozmosSurface(shape, style: style)
+            .kozmosElevation(KozmosShadows.semanticsElevationOverlay)
     }
 }
 

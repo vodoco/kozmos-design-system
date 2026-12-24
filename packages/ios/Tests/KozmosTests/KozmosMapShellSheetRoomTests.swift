@@ -5,7 +5,8 @@ import XCTest
 
 /// The docked sheet and the room it has to spare: fitted, it is as tall as
 /// what it holds, a scrolling part included; at a detent taller than its
-/// content, the content is at its top.
+/// content, the content is at its top. And neither it nor the side panel
+/// draws what it holds past its own shape.
 final class KozmosMapShellSheetRoomTests: XCTestCase {
     private let phone = CGSize(width: 390, height: 800)
     private static let magenta = Color(red: 1, green: 0, blue: 1)
@@ -51,6 +52,39 @@ final class KozmosMapShellSheetRoomTests: XCTestCase {
             let drawn = try await sheet(detent, [.collapsed, .medium, .large]) { Self.magenta.frame(height: 60) }
             let child = try XCTUnwrap(drawn.boundingBox(in: CGRect(origin: .zero, size: phone), where: Self.isMagenta), "no content")
             XCTAssertEqual(child.minY - (try top(drawn)), 16, accuracy: 1.5, "\(detent): in its middle, not under the grabber")
+        }
+    }
+
+    /// Plain content, in no scroll view, that is taller than the panel and
+    /// runs up under its top edge. The web's panel hides its overflow. What
+    /// is cut takes no touch either: `KozmosMapShellPanelTouchTests`.
+    @MainActor func testWhatIsTallerThanThePanelIsCutToItsShape() async throws {
+        for (name, size, sizeClass) in [("side panel", CGSize(width: 1000, height: 700), UserInterfaceSizeClass.regular), ("sheet", phone, .compact)] {
+            for surface in [KozmosSurfaceStyle.solid, .glass] {
+                let shell = KozmosAdaptiveMapShell(
+                    panelDetent: .constant(.medium), panelDetents: [.medium], panelSurface: surface, map: { Color.green },
+                    panel: { Self.magenta.frame(height: 2000).padding(.top, -16) })
+                    .environment(\.horizontalSizeClass, sizeClass).environment(\.colorScheme, .light)
+                    .frame(width: size.width, height: size.height).ignoresSafeArea()
+                let window = UIWindow(frame: CGRect(origin: .zero, size: size))
+                window.rootViewController = UIHostingController(rootView: shell)
+                window.makeKeyAndVisible()
+                defer { window.isHidden = true }
+                for _ in 0..<10 { try await Task.sleep(nanoseconds: 30_000_000) }
+                let pixels = try RenderedPixels(UIGraphicsImageRenderer(bounds: window.bounds).image { window.layer.render(in: $0.cgContext) },
+                                                pointWidth: size.width)
+                let what = "\(name), \(surface)"
+                let box = try XCTUnwrap(pixels.boundingBox(in: window.bounds, where: Self.isMagenta), "\(what): no content")
+                for x in [box.minX + 2, box.maxX - 2] {
+                    let corner = pixels.color(at: CGPoint(x: x, y: box.minY + 2))
+                    XCTAssertFalse(Self.isMagenta(corner.r, corner.g, corner.b), "\(what): it covers the panel's corner at \(x)")
+                }
+                guard name == "side panel" else { continue }
+                XCTAssertLessThanOrEqual(box.maxY, size.height - 16, "\(what): it is drawn over the map under the panel")
+                // The panel's shadow is on the map still.
+                let under = CGPoint(x: box.midX, y: box.maxY + 4), map = pixels.color(at: CGPoint(x: size.width - 40, y: size.height / 2))
+                XCTAssertLessThan(Int(pixels.color(at: under).g), Int(map.g) - 3, "\(what): no shadow under it")
+            }
         }
     }
 }
