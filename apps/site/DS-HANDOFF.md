@@ -24,7 +24,7 @@ first:
 | -------------- | ---------------------------------- | ------------------------------------------------------------------------- |
 | GAP-55 (fixed) | `Listbox`                          | One declaration: a column template.                                       |
 | GAP-56 (fixed) | `Button`                           | One declaration: a gap, and the loader's margin off.                      |
-| GAP-57         | `Button`                           | Two declarations: let a label that cannot fit wrap.                       |
+| GAP-57 (fixed) | `Button`                           | Two declarations: let a label that cannot fit wrap.                       |
 | GAP-58 (fixed) | `Toast`                            | One class: the root has no fill.                                          |
 | GAP-73 (fixed) | `SplitButton`                      | One utility: `border-e-…/20`, so the outline survives.                    |
 | GAP-75 (fixed) | `ToggleButton`                     | One declaration: a gap, with GAP-56.                                      |
@@ -98,7 +98,7 @@ pnpm --filter @kozmos-ds/site test:e2e                 # Chromium, Firefox, WebK
 | P0       | GAP-40 (fixed)                 | MapView, MapOverlay, Navbar                              | Map overlays draw over the sticky header: equal z-index, and MapView does not isolate.                    |
 | P1       | GAP-52                         | The provider's preflight                                 | A caller's `border` inside the provider never draws: one selector test in the CSS plugin.                 |
 | P1       | GAP-56 (fixed)                 | Button                                                   | No gap between an icon and its label: every header's "Theme ⌄" touched; 8 since 2026-09-22 (`7775c73`).   |
-| P1       | GAP-57                         | Button                                                   | Its label cannot wrap: the longest icon name scrolls the icons page sideways at 320px.                    |
+| P1       | GAP-57 (fixed)                 | Button                                                   | Its label could not wrap: the longest icon name scrolled the icons page sideways at 320px.                |
 | P1       | GAP-58 (fixed)                 | Toast                                                    | It drew no fill, so the page read through its words; it draws on the background since 0.10.0 (#266).      |
 | P1       | GAP-55 (fixed)                 | Listbox                                                  | Its column grows to the widest option: the site search scrolls sideways, and nothing truncates.           |
 | P1       | GAP-45 (fixed)                 | Tokens (brand variant 1)                                 | Variant 1's dark 600 is 4.20:1 on the dark page as text; fills are its 500 (decision 59).                 |
@@ -251,7 +251,7 @@ border-primary-foreground/20`.
   and words keeps them 8px apart" holds it on the site's own buttons; the
   check that read the Button page's demo went with the demos (2026-09-28).
 
-### GAP-57 · A `Button`'s label cannot wrap
+### GAP-57 · A `Button`'s label cannot wrap (fixed)
 
 - **Where:** `styles/owned-components.css:263` (`.kozmos-button`:
   `white-space: nowrap`), which everything inside the button inherits.
@@ -264,9 +264,9 @@ border-primary-foreground/20`.
 - **Change:** `white-space: normal` with `overflow-wrap: anywhere` on
   `.kozmos-button` (the short labels Kozmos draws today are unaffected: they
   fit on their line), or a `wrap` prop for the callers that need it.
-- **Proof:** "GAP-57: a Button's label cannot wrap" fails (the page no longer
-  scrolls sideways without the site's class); remove that expectation and the
-  site's `site-icon-name` class.
+- **Done** on 2026-12-24: the label wraps and the button grows for it.
+- **Proof:** "GAP-57 is fixed: a Button's label wraps inside it" holds it; it
+  read `nowrap` until then.
 
 ### GAP-58 · `Toast` draws no background of its own (fixed)
 

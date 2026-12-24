@@ -2396,20 +2396,29 @@ test.describe("design-system gaps, measured", () => {
     expect(new Set(lines)).toEqual(new Set(["none"]));
   });
 
-  test("GAP-57: a Button's label cannot wrap", async ({ page }) => {
+  test("GAP-57 is fixed: a Button's label wraps inside it", async ({
+    page,
+  }) => {
+    // Fixed in the design system on 2026-12-24: `.kozmos-button` set
+    // `white-space: nowrap`, so a label wider than its button ran past it.
+    // Measured on a plain Button, the home page's emotions tile's first,
+    // given less room than its words take.
     await page.goto("/");
     await scrolled(page);
-    // `.kozmos-button` sets `white-space: nowrap`, which everything inside
-    // inherits, so a label wider than the button cannot break. Measured on
-    // a plain Button, the home page's emotions tile's first: until
-    // 2026-09-24 through the icons page, where the longest name overflowed a
-    // phone, then on the Button page's demo until the demos left the site
-    // for Storybook (2026-09-28).
-    const wrapping = await page
-      .locator(".site-emotions button")
-      .first()
-      .evaluate((button) => getComputedStyle(button).whiteSpace);
-    expect(wrapping).toBe("nowrap");
+    const button = page.locator(".site-emotions button").first();
+    const measure = () =>
+      button.evaluate((element) => ({
+        spill: element.scrollWidth - element.clientWidth,
+        height: element.getBoundingClientRect().height,
+      }));
+    expect(await measure()).toEqual({ spill: 0, height: 44 });
+    await button.evaluate((element) => {
+      element.textContent = "Show every room that is free now";
+      element.style.width = "120px";
+    });
+    const wrapped = await measure();
+    expect(wrapped.spill).toBe(0);
+    expect(wrapped.height).toBeGreaterThan(44);
   });
 
   test("GAP-61: the breadcrumb's separator points along the trail right to left", async ({

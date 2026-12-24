@@ -26,8 +26,8 @@ export function avatarBox(
   ];
 }
 
-/** The image, filling the box. */
-export const AVATAR_IMAGE_CLASS = "aspect-square h-full w-full";
+/** The image, filling the box: cropped to it, never squashed into it. */
+export const AVATAR_IMAGE_CLASS = "aspect-square h-full w-full object-cover";
 
 /** The fallback, the initials centred on the muted fill. */
 export const AVATAR_FALLBACK_CLASS =

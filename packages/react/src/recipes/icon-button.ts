@@ -7,11 +7,13 @@
  */
 import type { ButtonSize } from "./button";
 
+// `min-h-0`: a labelled Button's height is its least, so its label can wrap,
+// and in compact an IconButton's square is smaller than that.
 export function iconButtonSizeClass(size: ButtonSize | null | undefined) {
-  if (size === "sm") return "h-icon-control-sm w-icon-control-sm px-0";
+  if (size === "sm") return "h-icon-control-sm w-icon-control-sm px-0 min-h-0";
   if (size === "lg")
-    return "h-icon-control-lg w-icon-control-lg px-0 [&>svg]:h-5 [&>svg]:w-5";
-  return "h-icon-control w-icon-control px-0";
+    return "h-icon-control-lg w-icon-control-lg px-0 min-h-0 [&>svg]:h-5 [&>svg]:w-5";
+  return "h-icon-control w-icon-control px-0 min-h-0";
 }
 
 /**

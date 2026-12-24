@@ -661,7 +661,7 @@ positively checks its styling in all three engines. Physical Safari/iOS
 acceptance and publication remain separate.
 
 **Design-system gaps, measured.** Twenty-one tests measure what Kozmos draws
-today. Eleven of them now measure a fix rather than a defect: the sheet
+today. Twelve of them now measure a fix rather than a defect: the sheet
 handle's 16px row and 40 × 4 grip (GAP-38), the spinner and the skeleton
 resting under the reduced-motion preference (GAP-50, in the states
 example's loading view), SearchBar hiding the browser's own clear (GAP-37),
@@ -669,14 +669,14 @@ an empty state centring its wrapped words (GAP-66), MapOverlay keeping
 the shadow of what floats in it (GAP-72) and the assistant's voice control
 drawing its own marks (GAP-86), SearchBar's styled field in WebKit
 (GAP-20), the button link with no underline (GAP-09), the `Listbox`'s
-options taking its width (GAP-55), MapView's isolation (GAP-40) and a
-muted `Text` following glass (GAP-94); a twelfth, the Button's 8px between
+options taking its width (GAP-55), MapView's isolation (GAP-40), a
+muted `Text` following glass (GAP-94) and a Button's label wrapping inside
+it (GAP-57); a thirteenth, the Button's 8px between
 icon and label (GAP-56), is held by the test of every button the site
 draws. Beside them, emotion text now reads on every neutral surface
 (GAP-31), whose four known-violation allowances are deleted. The rest still
 pin defects — the preflight zeroing a caller's border (GAP-52), the sheet's
-square corners on a rounded screen (GAP-53), the label that cannot wrap
-(GAP-57), the breadcrumb's separator pointing back up
+square corners on a rounded screen (GAP-53), the breadcrumb's separator pointing back up
 its own trail in right to left (GAP-61), CardTitle's 1.0 line height (GAP-42), where a touch 20px from the
 slider's thumb lands (GAP-43), the header's white first paint for a
 dark-mode visitor with the scripts blocked (GAP-03), the two-row header at
@@ -916,8 +916,8 @@ No site gap is closed here without its acceptance test.
   paints nothing; put a `Surface` inside it.
 - **A phone scrolls sideways** — a grid's implicit column grew to a wide
   child (`minmax(0, 1fr)`), or a frame with `aspect-ratio` also has a minimum
-  height, or a long word sits inside a `Button`, which keeps everything on
-  one line (GAP-57: the wrapping goes on the text inside, not on the button).
+  height, or a word longer than the phone sits inside a `Button`, which wraps
+  between words only (`overflow-wrap: anywhere` goes on the text inside).
   `pnpm --filter @kozmos-ds/site test:e2e` checks every page at 320px.
 - **An e2e test times out waiting for animations** — something on the page
   animates forever; `hydrated()` in `tests/site.spec.ts` ignores infinite

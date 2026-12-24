@@ -2255,7 +2255,7 @@
     animation-delay: 300ms;
   }
   .kozmos-button {
-    @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-control bg-transparent text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none active:scale-[0.98];
+    @apply inline-flex items-center justify-center gap-2 rounded-control bg-transparent text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none active:scale-[0.98];
     cursor: pointer;
     text-transform: none;
     -webkit-appearance: button;
@@ -2275,6 +2275,7 @@
      host without @scope; the press still scales and the focus ring stays. */
   .kozmos-button-default {
     @apply bg-[var(--components-primary-buttons-themed-button-background-idle)] text-[var(--components-primary-buttons-themed-button-foreground-content-idle)] hover:bg-[var(--components-primary-buttons-themed-button-background-hover)] focus-visible:bg-[var(--components-primary-buttons-themed-button-background-focus)] active:bg-[var(--components-primary-buttons-themed-button-background-pressed)];
+    text-align: center;
   }
   .kozmos-button-destructive {
     @apply bg-[var(--components-primary-buttons-danger-button-background-idle)] text-[var(--components-primary-buttons-danger-button-foreground-content-idle)] hover:bg-[var(--components-primary-buttons-danger-button-background-hover)] focus-visible:bg-[var(--components-primary-buttons-danger-button-background-focus)] active:bg-[var(--components-primary-buttons-danger-button-background-pressed)];
@@ -2352,15 +2353,47 @@
      element also carries kozmos-reset, or the scoped legacy preflight keeps
      its border reset over the edge. */
   /* The density's sizes (decision 82): 44 in touch; 40, 32 and 48 in
-     compact, and the icon size 32. */
+     compact, and the icon size 32. A size is the least a Button is tall: a
+     label with no room for one line wraps inside the button, its lines
+     centred, as SwiftUI's and Compose's do. It ran past both ends in the
+     button's own ink until 2026-12-24. `fit-content`, not `auto`, so a row
+     taller than the button still does not stretch it. */
   .kozmos-button-size-default {
-    @apply h-control px-4 py-2;
+    @apply px-4 py-2;
+    height: fit-content;
+    min-height: var(--density-control-height-md, 2.75rem);
   }
   .kozmos-button-size-sm {
-    @apply h-control-sm rounded-control px-3;
+    @apply rounded-control px-3 py-1;
+    height: fit-content;
+    min-height: var(--density-control-height-sm, 2.75rem);
   }
   .kozmos-button-size-lg {
-    @apply h-control-lg rounded-control px-8;
+    @apply rounded-control px-8 py-2;
+    height: fit-content;
+    min-height: var(--density-control-height-lg, 2.75rem);
+  }
+  /* In a row, what stands beside a Button gives way first, as it did while a
+     label could not wrap: the label keeps its one line until the button is as
+     wide as the row, and two that share a row (`flex-1`) are never narrower
+     than their words while both fit. A button its caller lets shrink
+     (`min-width: 0`, to cut its own words) still does. The icon keeps its
+     size beside a wrapped label. */
+  :is(
+    .kozmos-button-size-default,
+    .kozmos-button-size-sm,
+    .kozmos-button-size-lg
+  ) {
+    min-width: fit-content;
+    max-width: 100%;
+  }
+  :is(
+      .kozmos-button-size-default,
+      .kozmos-button-size-sm,
+      .kozmos-button-size-lg
+    )
+    > svg {
+    flex-shrink: 0;
   }
   .kozmos-button-size-icon {
     @apply h-icon-control w-icon-control;
