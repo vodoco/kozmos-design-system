@@ -2,7 +2,7 @@
 
 # TourStep
 
-One step of a product tour (GAP-188, decision 116), drawn as the MAP-64 design draws it (decision 136): a card beside the control the step points at, its arrow pointing at it, which Backdrop's cut-out lights while the rest of the page is dimmed. It carries the tour's name and its position ("Add users and assign permissions · 1 of 4"), Close, a title, a body, what to do now as a Notice ("Open Settings, then User Management, or select Next to go there."), any further content, the progress as a bar, and the footer: a dismiss link at the start, then Back, a secondary action and Next. It is Popover's surface with the Control corner (decision 118), 16 inside, 372 wide, and 432 with the dismiss link.
+One step of a product tour (GAP-188, decision 116), drawn as the MAP-64 design draws it (decision 136): a card beside the control the step points at, its arrow pointing at it, which Backdrop's cut-out lights while the rest of the page is dimmed. It carries the tour's name and its position ("Add users and assign permissions · 1 of 4"), Close, a title, a body, what to do now as a Notice ("Open Settings, then User Management, or select Next to go there."), any further content, the progress as a bar, and the footer: a dismiss link at the start, then Back, a secondary action and Next. It is Popover's surface with the panel's corner, 24, on the web (decision 313; SwiftUI and Compose keep decision 118's 16), 16 inside, 372 wide, and 432 with the dismiss link.
 
 - **Import:** `import { TourStep } from "@kozmos-ds/react";`
 - **Group:** Core
