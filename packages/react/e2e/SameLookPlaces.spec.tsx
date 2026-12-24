@@ -4,6 +4,7 @@ import { apart, boxOf, coloursAt, wordLines, type Rgb } from "./drawn";
 import {
   Credits,
   Facts,
+  FindingControl,
   LegacyCards,
   LocationControls,
   PlaceFacts,
@@ -147,3 +148,26 @@ test("a location control that waits draws the ring alone, where the arrow was", 
     await expect(still.locator(".kozmos-map-control-mark")).toBeVisible();
   }
 });
+
+// Its line is as tall as the type and hid what fell outside it, so a label's
+// g and y lost their tails. Drawn again with nothing hidden, it is the same.
+for (const placement of ["inline", "stacked"])
+  test(`${placement}: a labelled location control draws its letters whole`, async ({
+    mount,
+    page,
+  }) => {
+    await mount(<FindingControl />);
+    const control = page
+      .getByTestId(placement)
+      .locator('[data-presentation="labelled"]');
+    await expect(
+      control.locator(`.kozmos-map-control-words-${placement}`),
+    ).toContainText("Finding");
+    const drawn = await control.screenshot({ animations: "disabled" });
+    await page.addStyleTag({
+      content:
+        ".kozmos-map-control-words, .kozmos-map-control-line { overflow: visible !important; }",
+    });
+    const whole = await control.screenshot({ animations: "disabled" });
+    expect(drawn.equals(whole)).toBe(true);
+  });

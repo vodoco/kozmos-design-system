@@ -171,3 +171,25 @@ export function LocationControls() {
     </ThemeProvider>
   );
 }
+
+/** The location control named in two words, on one line and on two. */
+export function FindingControl() {
+  return (
+    <ThemeProvider theme="light">
+      <div style={{ display: "flex", gap: 24, padding: 24 }}>
+        {(["inline", "stacked"] as const).map((placement) => (
+          <MapControlsGroup
+            key={placement}
+            data-testid={placement}
+            onMyLocation={() => {}}
+            locationState="off"
+            locationLabel="Typing"
+            locationStateLabel="Finding"
+            locationPresentation="labelled"
+            locationLabelPlacement={placement}
+          />
+        ))}
+      </div>
+    </ThemeProvider>
+  );
+}

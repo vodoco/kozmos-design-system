@@ -15,16 +15,16 @@ import {
 
 // Until then a Button's label never wrapped, so one too long for its button
 // ran past both of its ends, in the button's own ink on the page.
-for (const density of ["default", "compact"] as const)
+for (const density of ["touch", "compact"] as const)
   test(`${density}: a Button's label too long for it wraps inside it`, async ({
     mount,
   }) => {
     const component = await mount(<ButtonWidths density={density} />);
     const column = await boxOf(component.getByTestId("column"));
     const least = {
-      default: { default: 44, compact: 40 },
-      sm: { default: 44, compact: 32 },
-      lg: { default: 44, compact: 48 },
+      default: { touch: 44, compact: 40 },
+      sm: { touch: 44, compact: 32 },
+      lg: { touch: 44, compact: 48 },
     };
     for (const size of ["default", "sm", "lg"] as const) {
       const long = component.getByTestId(`long-${size}`);

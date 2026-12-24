@@ -139,6 +139,8 @@
     display: flex;
     min-width: 0;
     max-width: 0;
+    padding-block: 4px;
+    margin-block: -4px;
     overflow: hidden;
     opacity: 0;
     text-align: start;
@@ -160,10 +162,14 @@
     align-items: flex-start;
   }
   /* One style for both lines, the SDK's "Focus⏎Off": bold, the type scale's
-     16, on a line as tall as the type. */
+     16, on a line as tall as the type. A letter's tail reaches past that line,
+     and both boxes hide what leaves them, so each has 4 of room above and
+     below that takes no space. */
   .kozmos-map-control-line {
     min-width: 0;
     max-width: 100%;
+    padding-block: 4px;
+    margin-block: -4px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;

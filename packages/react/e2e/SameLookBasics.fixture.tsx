@@ -12,7 +12,7 @@ import { SegmentedControl } from "../src/components/SegmentedControl/SegmentedCo
 const LONG = "Show every meeting room on this floor that is free now";
 
 /** A label longer than its button's room, at every size, and short ones. */
-export function ButtonWidths({ density }: { density?: "default" | "compact" }) {
+export function ButtonWidths({ density }: { density?: "touch" | "compact" }) {
   return (
     <ThemeProvider theme="light" density={density}>
       <div data-testid="column" style={{ width: 200, padding: 24 }}>
