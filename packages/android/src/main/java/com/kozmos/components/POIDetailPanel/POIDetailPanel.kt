@@ -699,26 +699,13 @@ private fun Header(
         // buttons at the header's whole width, as on iOS and the web: beside
         // three buttons a location would be cut to a few letters.
         Column(verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing50)) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(
-                    KozmosDimensions.primitivesLayoutSpacing50
-                )
-            ) {
-                Icon(
-                    imageVector = KozmosPointrIcons.MarkerPin01,
-                    contentDescription = null,
-                    tint = kozmosMutedForeground(),
-                    modifier = Modifier.size(16.dp)
-                )
-                Text(
-                    text = poi.locationLabel,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = kozmosMutedForeground(),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
+            Text(
+                text = poi.locationLabel,
+                style = MaterialTheme.typography.bodyMedium,
+                color = kozmosMutedForeground(),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
 
             poi.availabilityLabel?.let { availabilityLabel ->
                 Text(

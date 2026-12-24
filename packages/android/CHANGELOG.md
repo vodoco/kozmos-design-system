@@ -24,6 +24,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
 - **`KozmosSearchBar` is outlined (GAP-556), as React's,** in the input border's colour, 1 thick. On a dark sheet, where its
   shadow does not show, it had no edge.
 - **A `KozmosEmptyState`'s description is at most 280 wide (GAP-555), as React's.** It ran the whole width of its card.
+- **`KozmosPOIDetailPanel` draws no pin beside where a place is (decision 299), as React's and SwiftUI's:** the line starts
+  under the place's name.
 - **Breaking default: `KozmosAdaptiveMapShell`'s side panel opens at the start (decision 297), as React's.** The left in
   English, the right in a right-to-left app; it opened at the end. With no side named the `controls` column changes
   sides too, and on a phone as well: over a bottom sheet it moves from the top start to the top end, as it does beside
