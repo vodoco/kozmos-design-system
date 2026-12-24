@@ -1492,8 +1492,10 @@ try {
                   text: el.textContent.trim(),
                   font: [t.fontSize, t.lineHeight, t.fontWeight],
                   colour: t.color,
-                  top: r.top,
-                  bottom: r.bottom,
+                  // The line itself: its box has room above and below that
+                  // takes no space, for a letter's tail.
+                  top: r.top + parseFloat(t.paddingTop),
+                  bottom: r.bottom - parseFloat(t.paddingBottom),
                   left: r.left,
                   right: r.right,
                 };
