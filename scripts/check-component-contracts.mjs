@@ -2574,7 +2574,7 @@ for (const [folder, parts] of [
     files.androidCategoryField,
     source.androidCategoryField,
     new RegExp(
-      `fontSize = ${field.labelFontSize}\\.sp,\\s*fontWeight = FontWeight\\.SemiBold`,
+      `style = kozmosTextStyle\\(${field.labelFontSize}\\.sp\\),\\s*fontWeight = FontWeight\\.SemiBold`,
     ),
     `Android CategoryField label ${field.labelFontSize} semibold`,
   );
@@ -12852,13 +12852,13 @@ for (const [part, chevrons] of [
   assertContains(
     kotlin,
     bar,
-    "color = KozmosThemeTokens.primitivesColorsTheme600",
+    "val fill = KozmosThemeTokens.primitivesColorsTheme600",
     "Compose Progress drawing React's primary",
   );
   assertContains(
     kotlin,
     bar,
-    "trackColor = KozmosThemeTokens.primitivesColorsBackground200",
+    "val track = KozmosThemeTokens.primitivesColorsBackground200",
     "Compose Progress drawing React's track",
   );
 
