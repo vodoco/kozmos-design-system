@@ -194,7 +194,7 @@ public struct KozmosPOIResultGroup: View {
         .background(KozmosColors.primitivesColorsBackground0)
         .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl, style: .circular))
         .overlay(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl, style: .circular)
-            .stroke(KozmosColors.semanticsBorderSubtle, lineWidth: 1))
+            .strokeBorder(KozmosColors.semanticsBorderSubtle, lineWidth: 1))
         .kozmosGroupPlace(scroll)
         .onChange(of: open) { scroll.draw(open: $0, foldable: hiddenCount > 0, reduceMotion: reduceMotion) }
         .onChange(of: hiddenCount) { scroll.draw(open: open, foldable: $0 > 0, reduceMotion: reduceMotion) }

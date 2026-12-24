@@ -609,7 +609,7 @@ public struct KozmosPOIResultCard: View {
         .clipShape(RoundedRectangle(cornerRadius: appearance == .row ? 0 : KozmosDimensions.semanticsRadiusControl, style: sdk ? .circular : .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl, style: sdk ? .circular : .continuous)
-                .stroke(appearance == .row ? .clear : edgeColor, lineWidth: result.selected && !sdk ? 2 : 1)
+                .strokeBorder(appearance == .row ? .clear : edgeColor, lineWidth: result.selected && !sdk ? 2 : 1)
         )
         .accessibilityIdentifier(kozmosPOIResultIdentifier(poi.id))
         // A result is an opaque card of its own, in a list and as a group's
@@ -713,7 +713,7 @@ public struct KozmosPOIResultCard: View {
             )
             .overlay(
                 RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl, style: .continuous)
-                    .stroke(KozmosColors.semanticsBorderSubtle, lineWidth: 1)
+                    .strokeBorder(KozmosColors.semanticsBorderSubtle, lineWidth: 1)
             )
             .accessibilityLabel(logo.alt)
         }

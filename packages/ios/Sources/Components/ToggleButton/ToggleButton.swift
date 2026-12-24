@@ -117,7 +117,7 @@ public struct KozmosToggleButton: View {
             )
             .overlay(
                 RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
-                    .stroke(variant == .outline ? KozmosColors.primitivesColorsBackground400 : Color.clear, lineWidth: variant == .outline ? 1 : 0)
+                    .strokeBorder(variant == .outline ? KozmosColors.primitivesColorsBackground400 : Color.clear, lineWidth: variant == .outline ? 1 : 0)
             )
             .cornerRadius(KozmosDimensions.semanticsRadiusControl)
         }

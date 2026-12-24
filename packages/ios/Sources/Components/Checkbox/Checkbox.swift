@@ -143,7 +143,7 @@ public struct KozmosCheckbox: View {
             HStack(alignment: description == nil ? .center : .top, spacing: KozmosDimensions.primitivesLayoutSpacing100) {
                 ZStack {
                     RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusMarker)
-                        .stroke(borderColor, lineWidth: 1)
+                        .strokeBorder(borderColor, lineWidth: 1)
                         .background(filled ? fillColor : Color.clear)
                         .frame(width: 20, height: 20)
                         .cornerRadius(KozmosDimensions.semanticsRadiusMarker)

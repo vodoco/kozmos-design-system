@@ -91,7 +91,7 @@ public struct KozmosRouteOptionCard<Icon: View>: View {
             .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusPanel, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusPanel, style: .continuous)
-                    .stroke(
+                    .strokeBorder(
                         option.selected
                             ? KozmosColors.primitivesColorsTheme600
                             : KozmosColors.semanticsBorderSubtle,

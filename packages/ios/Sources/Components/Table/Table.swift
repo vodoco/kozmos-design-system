@@ -70,7 +70,7 @@ public struct KozmosTable<Data: RandomAccessCollection, RowContent: View>: View 
         .cornerRadius(KozmosDimensions.semanticsRadiusControl)
         .overlay(
             RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
-                .stroke(KozmosColors.primitivesColorsBackground300, lineWidth: 1)
+                .strokeBorder(KozmosColors.primitivesColorsBackground300, lineWidth: 1)
         )
     }
 

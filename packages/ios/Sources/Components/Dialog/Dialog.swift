@@ -205,7 +205,7 @@ public struct KozmosDialog<Content: View>: View {
         .cornerRadius(KozmosDimensions.semanticsRadiusContainer)
         .overlay(
             RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusContainer)
-                .stroke(KozmosColors.semanticsBorderSubtle, lineWidth: 1)
+                .strokeBorder(KozmosColors.semanticsBorderSubtle, lineWidth: 1)
         )
         .overlay(alignment: .topTrailing) {
             // Over media the close keeps the dialog's top corner, 24 in, on

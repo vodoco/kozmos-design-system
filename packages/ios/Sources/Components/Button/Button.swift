@@ -342,7 +342,7 @@ extension View {
         } else {
             background(fill)
                 .clipShape(shape)
-                .overlay(shape.stroke(stroke, lineWidth: strokeWidth))
+                .overlay(shape.strokeBorder(stroke, lineWidth: strokeWidth))
         }
     }
 }

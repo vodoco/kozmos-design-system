@@ -258,7 +258,7 @@ public struct KozmosNavigationItem: View {
                     .frame(minHeight: 20)
                     .background(KozmosColors.primitivesColorsBackground0)
                     .clipShape(Capsule())
-                    .overlay(Capsule().stroke(KozmosColors.primitivesColorsBackground200, lineWidth: 1))
+                    .overlay(Capsule().strokeBorder(KozmosColors.primitivesColorsBackground200, lineWidth: 1))
             }
 
             if shouldRenderTrailing, let trailing = trailing {

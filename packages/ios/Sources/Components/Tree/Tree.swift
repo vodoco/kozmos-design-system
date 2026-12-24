@@ -1179,7 +1179,7 @@ struct KozmosTreeCheckBox: View {
     var body: some View {
         ZStack {
             RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusMarker)
-                .stroke(checked ? KozmosColors.componentsPrimaryButtonsThemedButtonBackgroundIdle
+                .strokeBorder(checked ? KozmosColors.componentsPrimaryButtonsThemedButtonBackgroundIdle
                         : KozmosColors.semanticsBorderInput, lineWidth: 1)
                 .background(checked ? KozmosColors.componentsPrimaryButtonsThemedButtonBackgroundIdle : Color.clear)
                 .frame(width: 20, height: 20)

@@ -277,7 +277,7 @@ struct POIDetailExtendedContent: View {
                 }
                 .padding(12)
                 .overlay(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
-                    .stroke(KozmosColors.semanticsBorderSubtle, lineWidth: 1))
+                    .strokeBorder(KozmosColors.semanticsBorderSubtle, lineWidth: 1))
                 .accessibilityLabel(hours.label + ", " + hours.summary)
             }
             if let description = details.description {

@@ -280,7 +280,7 @@ public struct KozmosDateRangePicker: View {
             .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
             .overlay(
                 RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
-                    .stroke(KozmosColors.semanticsBorderInput, lineWidth: 1)
+                    .strokeBorder(KozmosColors.semanticsBorderInput, lineWidth: 1)
             )
     }
 

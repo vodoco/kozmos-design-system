@@ -503,7 +503,7 @@ public struct KozmosFileUpload: View {
                 // disabled outline wins over the status's.
                 .overlay(
                     RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
-                        .stroke(isEnabled ? statusEdge ?? .clear : .clear, lineWidth: 1)
+                        .strokeBorder(isEnabled ? statusEdge ?? .clear : .clear, lineWidth: 1)
                 )
                 .accessibilityLabel(Text(verbatim: triggerName))
                 .accessibilityHint(Text(verbatim: triggerHint))
@@ -593,7 +593,7 @@ public struct KozmosFileUpload: View {
         // In a status, edged in the status's colour, as React's preview row.
         .overlay(
             RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
-                .stroke(statusEdge ?? .clear, lineWidth: 1)
+                .strokeBorder(statusEdge ?? .clear, lineWidth: 1)
         )
     }
 }

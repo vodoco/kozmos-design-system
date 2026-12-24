@@ -179,7 +179,7 @@ public struct KozmosTextarea: View {
             .frame(height: boxHeight, alignment: .topLeading)
             .overlay(
                 RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
-                    .stroke(edgeColor, lineWidth: 1)
+                    .strokeBorder(edgeColor, lineWidth: 1)
             )
             // Disabled, the box at half, as React's `disabled:opacity-50`.
             .opacity(isEnabled ? 1 : 0.5)

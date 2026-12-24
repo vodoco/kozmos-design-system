@@ -174,7 +174,7 @@ public struct KozmosSearch: View {
         .cornerRadius(KozmosDimensions.semanticsRadiusControl)
         .overlay(
             RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
-                .stroke(edgeColor, lineWidth: 1)
+                .strokeBorder(edgeColor, lineWidth: 1)
         )
     }
 

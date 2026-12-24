@@ -67,7 +67,7 @@ public struct KozmosCategoryTile<Icon: View>: View {
                     .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl, style: .continuous))
                     .overlay(
                         RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl, style: .continuous)
-                            .stroke(
+                            .strokeBorder(
                                 category.selected ? (tint?.accent ?? KozmosColors.primitivesColorsTheme600) : KozmosColors.semanticsBorderSubtle,
                                 lineWidth: category.selected ? 2 : 1
                             )

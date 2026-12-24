@@ -178,7 +178,7 @@ public struct KozmosCombobox: View {
             .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
             .overlay(
                 RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
-                    .stroke(fieldBorderColor, lineWidth: 1)
+                    .strokeBorder(fieldBorderColor, lineWidth: 1)
             )
 
             if isOpen {
@@ -193,7 +193,7 @@ public struct KozmosCombobox: View {
                             .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
                             .overlay(
                                 RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
-                                    .stroke(KozmosColors.semanticsBorderInput, lineWidth: 1)
+                                    .strokeBorder(KozmosColors.semanticsBorderInput, lineWidth: 1)
                             )
                     }
                 } else {

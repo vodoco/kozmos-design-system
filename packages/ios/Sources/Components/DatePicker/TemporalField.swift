@@ -241,7 +241,7 @@ private struct KozmosTemporalFieldFrame<Words: View>: View {
         .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
         .overlay(
             RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
-                .stroke(KozmosTemporalFieldColors.border(status: status, open: open), lineWidth: 1)
+                .strokeBorder(KozmosTemporalFieldColors.border(status: status, open: open), lineWidth: 1)
         )
         .contentShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
     }

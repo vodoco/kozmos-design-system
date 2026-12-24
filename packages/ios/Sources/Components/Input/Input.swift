@@ -169,7 +169,7 @@ public struct KozmosInput: View {
                 .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
                 .overlay(
                     RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
-                        .stroke(fieldBorderColor, lineWidth: 1)
+                        .strokeBorder(fieldBorderColor, lineWidth: 1)
                 )
                 .font(KozmosTypography.subheadline)
                 .foregroundColor(textColor)

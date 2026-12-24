@@ -104,7 +104,7 @@ public struct KozmosSwitch: View {
                     Capsule()
                         .fill(trackColor)
                         .overlay(
-                            Capsule().stroke(trackStrokeColor, lineWidth: 2)
+                            Capsule().strokeBorder(trackStrokeColor, lineWidth: 2)
                         )
                         .frame(width: 44, height: 24)
 

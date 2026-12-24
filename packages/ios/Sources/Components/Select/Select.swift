@@ -279,7 +279,7 @@ public struct KozmosSelectField: View {
         .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
         .overlay(
             RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
-                .stroke(edgeColor, lineWidth: 1)
+                .strokeBorder(edgeColor, lineWidth: 1)
         )
         .fixedSize(horizontal: variant == .ghost, vertical: false)
     }

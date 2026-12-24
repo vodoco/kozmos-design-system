@@ -210,7 +210,7 @@ public struct KozmosRadioGroupItem<Media: View>: View {
     private var mark: some View {
         ZStack {
             Circle()
-                .stroke(controlColor, lineWidth: 1)
+                .strokeBorder(controlColor, lineWidth: 1)
                 .frame(width: 20, height: 20)
 
             if isSelected {

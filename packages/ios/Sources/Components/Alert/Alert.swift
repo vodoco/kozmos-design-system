@@ -80,7 +80,7 @@ public struct KozmosAlert<Content: View>: View {
         .cornerRadius(KozmosDimensions.semanticsRadiusContainer)
         .overlay(
             RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusContainer)
-                .stroke(variant.borderColor, lineWidth: 1)
+                .strokeBorder(variant.borderColor, lineWidth: 1)
         )
     }
 }

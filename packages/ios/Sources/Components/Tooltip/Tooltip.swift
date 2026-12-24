@@ -270,7 +270,7 @@ struct KozmosTooltipBubble: View {
             )
             .overlay(
                 RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
-                    .stroke(tone.edge, lineWidth: 1)
+                    .strokeBorder(tone.edge, lineWidth: 1)
             )
             .kozmosElevation(KozmosShadows.semanticsElevationOverlay)
     }

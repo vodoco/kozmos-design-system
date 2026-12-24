@@ -274,7 +274,7 @@ public struct KozmosPOIDetailPanel: View {
         // sheet's, as the browse panel does, with no border and no card.
         .background(presentation == .sheet ? Color.clear : KozmosColors.primitivesColorsBackground0)
         .clipShape(panelShape)
-        .overlay(panelShape.stroke(presentation == .sheet ? Color.clear : KozmosColors.semanticsBorderSubtle, lineWidth: 1))
+        .overlay(panelShape.strokeBorder(presentation == .sheet ? Color.clear : KozmosColors.semanticsBorderSubtle, lineWidth: 1))
         .accessibilityElement(children: .contain)
         .accessibilityLabel(poi.name)
     }
@@ -761,7 +761,9 @@ struct KozmosPanelShape: InsettableShape {
 
     func path(in outer: CGRect) -> Path {
         let rect = outer.insetBy(dx: insetAmount, dy: insetAmount)
-        let r = min(radius, min(rect.width, rect.height) / 2)
+        // An inset outline keeps the corners' centres, so its line is as thick
+        // round them as down the sides.
+        let r = max(0, min(radius - insetAmount, min(rect.width, rect.height) / 2))
         let bottomR = roundsBottom ? r : 0
 
         var path = Path()

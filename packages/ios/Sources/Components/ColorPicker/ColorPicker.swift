@@ -147,7 +147,7 @@ public struct KozmosColorPicker: View {
         .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
         .overlay(
             RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
-                .stroke(KozmosColors.semanticsBorderInput, lineWidth: 1)
+                .strokeBorder(KozmosColors.semanticsBorderInput, lineWidth: 1)
         )
         .kozmosElevation(KozmosShadows.semanticsElevationOverlay)
     }
@@ -188,7 +188,7 @@ public struct KozmosColorPicker: View {
         .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
         .overlay(
             RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
-                .stroke(KozmosColors.semanticsBorderSubtle, lineWidth: 1)
+                .strokeBorder(KozmosColors.semanticsBorderSubtle, lineWidth: 1)
         )
         // The square is drawn physically, as React draws it: white at the
         // left and the hue at the right in either reading direction. Laid
@@ -234,7 +234,7 @@ public struct KozmosColorPicker: View {
             .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
             .overlay(
                 RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
-                    .stroke(KozmosColors.semanticsBorderInput, lineWidth: 1)
+                    .strokeBorder(KozmosColors.semanticsBorderInput, lineWidth: 1)
             )
             .layoutValue(key: KozmosColorFormatBox.self, value: KozmosColorFormatBox(narrowest: 72))
 
@@ -250,7 +250,7 @@ public struct KozmosColorPicker: View {
                     .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
                     .overlay(
                         RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
-                            .stroke(KozmosColors.semanticsBorderInput, lineWidth: 1)
+                            .strokeBorder(KozmosColors.semanticsBorderInput, lineWidth: 1)
                     )
                     .layoutValue(
                         key: KozmosColorFormatBox.self,
@@ -268,7 +268,7 @@ public struct KozmosColorPicker: View {
                 .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
                 .overlay(
                     RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
-                        .stroke(KozmosColors.semanticsBorderInput, lineWidth: 1)
+                        .strokeBorder(KozmosColors.semanticsBorderInput, lineWidth: 1)
                 )
                 // It has no padding of its own: in a column it keeps 8pt
                 // either side of its text, as the other boxes do.
@@ -292,7 +292,7 @@ public struct KozmosColorPicker: View {
         .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
         .overlay(
             RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
-                .stroke(KozmosColors.semanticsBorderInput, lineWidth: 1)
+                .strokeBorder(KozmosColors.semanticsBorderInput, lineWidth: 1)
         )
     }
 
@@ -309,7 +309,7 @@ public struct KozmosColorPicker: View {
                         .aspectRatio(1, contentMode: .fit)
                         .overlay(
                             RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusMarker)
-                                .stroke(KozmosColors.semanticsBorderInput, lineWidth: preset == normalizedValue ? 2 : 1)
+                                .strokeBorder(KozmosColors.semanticsBorderInput, lineWidth: preset == normalizedValue ? 2 : 1)
                         )
                 }
                 .buttonStyle(.plain)
@@ -430,7 +430,7 @@ public struct KozmosColorPicker: View {
         .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
         .overlay(
             RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
-                .stroke(fieldBorderColor, lineWidth: 1)
+                .strokeBorder(fieldBorderColor, lineWidth: 1)
         )
     }
 

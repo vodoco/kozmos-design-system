@@ -11,6 +11,11 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   view's outline, as a CSS box-shadow does. And the raised, floating and overlay roles spread twice as far as the
   token's blur: `KozmosShadows`' three radii are 2, 4 and 8, where they were 4, 8 and 16, since SwiftUI draws a radius as
   a blur twice its size. An app that reads `radius` for a shadow of its own sees the smaller number.
+- **A part's edge is drawn inside its frame, as a CSS border is.** `.stroke` centres a line on the outline, so half of
+  every 1 pt edge fell outside: a field, a card or a list stood half a point out of its frame on each side, and where the
+  part clipped itself (Checkbox, ToggleButton, the tree's box) the line was half as thick. 56 lines in 43 parts are now
+  inside, whole: Radio's ring is 20, not 21, Switch's track 44 by 24, not 46 by 26, and Rating's chosen thumb 40, not 42.
+  Every part's own size is as it was. Focus rings stay outside the part.
 - **Every icon Kozmos draws is Kozmos's own (decision 299, GAP-552), as React's.** The parts and `KozmosIcon` drew SF
   Symbols. Each now draws the outline React draws in the same place, from the same path and at React's size: 16 beside
   words, in a field and in a row, 20 in a gallery's and a route preview's buttons, 24 on a map control, a floating

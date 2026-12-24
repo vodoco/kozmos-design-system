@@ -90,7 +90,7 @@ public struct KozmosChip<Icon: View>: View {
         .background(backgroundColor)
         .clipShape(Capsule())
         .overlay(
-            Capsule().stroke(borderColor, lineWidth: 1)
+            Capsule().strokeBorder(borderColor, lineWidth: 1)
         )
         .contentShape(Capsule())
         .onTapGesture {

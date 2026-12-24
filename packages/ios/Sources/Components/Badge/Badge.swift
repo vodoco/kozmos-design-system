@@ -58,7 +58,7 @@ public struct KozmosBadge: View {
             .cornerRadius(KozmosDimensions.semanticsRadiusMarker)
             .overlay(
                 RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusMarker)
-                    .stroke(borderColor, lineWidth: variant == .outline ? 1 : 0)
+                    .strokeBorder(borderColor, lineWidth: variant == .outline ? 1 : 0)
             )
     }
 

@@ -180,7 +180,7 @@ public struct KozmosSegmentedControl: View {
         .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .stroke(edgeColor.opacity(trackOpacity), lineWidth: edgeWidth)
+                .strokeBorder(edgeColor.opacity(trackOpacity), lineWidth: edgeWidth)
         )
         .accessibilityElement(children: .contain)
         .modifier(KozmosSegmentedName(label: shownLabel))

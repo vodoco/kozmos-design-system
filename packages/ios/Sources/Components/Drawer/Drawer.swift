@@ -261,7 +261,7 @@ public struct KozmosDrawer<Content: View>: View {
         .clipShape(outline)
         .overlay(
             outline
-                .stroke(KozmosColors.semanticsBorderSubtle, lineWidth: 1)
+                .strokeBorder(KozmosColors.semanticsBorderSubtle, lineWidth: 1)
         )
         .kozmosElevation(KozmosShadows.semanticsElevationOverlay)
         // A panel beside the page, named by its title, holding what it draws.
@@ -359,7 +359,7 @@ public struct KozmosDrawer<Content: View>: View {
         .clipShape(fixedOutline)
         .overlay(
             fixedOutline
-                .stroke(KozmosColors.semanticsBorderSubtle, lineWidth: 1)
+                .strokeBorder(KozmosColors.semanticsBorderSubtle, lineWidth: 1)
         )
         .kozmosElevation(KozmosShadows.semanticsElevationOverlay)
         .edgesIgnoringSafeArea(side.horizontal ? .vertical : .horizontal)

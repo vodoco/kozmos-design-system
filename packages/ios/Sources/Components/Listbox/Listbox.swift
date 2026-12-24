@@ -210,7 +210,7 @@ public struct KozmosListbox: View {
         .clipShape(RoundedRectangle(cornerRadius: cornerRadius))
         .overlay(
             RoundedRectangle(cornerRadius: cornerRadius)
-                .stroke(KozmosColors.semanticsBorderSubtle, lineWidth: edgeWidth)
+                .strokeBorder(KozmosColors.semanticsBorderSubtle, lineWidth: edgeWidth)
         )
         .opacity(disabled ? 0.6 : 1)
     }
