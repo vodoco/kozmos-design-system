@@ -30,6 +30,7 @@ The rest are small:
 - A linked map credit is underlined.
 - A MetaStrip with labels is 64 tall, not 68.
 - A POIDetailPanel that ends with its facts leaves 16 below them.
+- A link under text starts where the text does: POIDetailPanel's Read more, TourStep's dismiss link and OpeningHoursEditor's reset. Their words were 12 or 16 in. A short word still has a target 44 wide.
 - A selected POIResultCard in the legacy look, and a chosen RouteOptionCard, have an edge 2 wide in the theme's colour, with no pale ring round it.
 - MapControlsGroup's location control draws the spinner alone while it finds the visitor. The arrow stood beside it.
 - A DirectionStep's distance line is 12, not 14.

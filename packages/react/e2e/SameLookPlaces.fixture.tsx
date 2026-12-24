@@ -60,7 +60,7 @@ export function Facts() {
   );
 }
 
-const poi: POIPresentation = {
+export const poi: POIPresentation = {
   id: "burger-king",
   name: "Burger King",
   categoryLabel: "Dining",

@@ -239,6 +239,7 @@ export function POIDetailContent({
           {hasMore && (
             <Button
               variant="link"
+              className="kozmos-poi-description-more"
               aria-controls={descriptionId}
               aria-expanded={expanded}
               onClick={() => setExpanded(!expanded)}

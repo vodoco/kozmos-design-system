@@ -468,6 +468,16 @@
     margin: 0;
     white-space: pre-line;
   }
+  /* The description's link, under it: its words start where the text does,
+     so the button pads neither side. Two classes, over the size's padding.
+     Its least width keeps a short word ("Plus") a full target; a negative
+     margin would reach the panel's edge, which cuts the focus ring. */
+  .kozmos-poi-detail .kozmos-poi-description-more {
+    justify-content: flex-start;
+    min-inline-size: 2.75rem;
+    padding-inline: 0;
+    text-align: start;
+  }
   .kozmos-poi-restrictions {
     @apply rounded-control border border-border bg-muted;
     padding: 0.75rem;

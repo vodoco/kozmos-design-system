@@ -192,8 +192,14 @@
     justify-content: flex-end;
     gap: calc(var(--primitives-layout-spacing-100) * 1px);
   }
+  /* Its words start where the card's text does, so the link pads neither
+     side; its least width keeps a short word a full target. */
   .kozmos-tour-step .kozmos-tour-step-dismiss {
+    justify-content: flex-start;
     margin-inline-end: auto;
+    min-inline-size: 2.75rem;
+    padding-inline: 0;
+    text-align: start;
   }
   .kozmos-tour-step .kozmos-tour-step-actions {
     display: flex;
