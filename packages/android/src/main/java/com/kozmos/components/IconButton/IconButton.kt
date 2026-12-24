@@ -178,7 +178,9 @@ fun KozmosIconButton(
                     contentColor = KozmosThemeTokens.componentsSecondaryButtonsThemedButtonForegroundContentIdle,
                     disabledContentColor = if (disabled) disabledInk else themedInk
                 ),
-                border = if (disabled) BorderStroke(1.dp, disabledInk) else IconButtonDefaults.outlinedIconButtonBorder(enabled = true),
+                // The glyph's ink, as React's: Material's own takes the
+                // content colour round the button.
+                border = BorderStroke(1.dp, if (disabled) disabledInk else themedInk),
                 content = content
             )
         }

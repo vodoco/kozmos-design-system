@@ -113,6 +113,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
 - **`KozmosDialog`'s, `KozmosDrawer`'s and `KozmosPopover`'s words, `KozmosMenu`'s label, `KozmosTooltip`'s words and
   `KozmosAccordion`'s titles have Figma's size:** 14 on 20, a dialog's and a drawer's title 18 on 24 semibold, a
   popover's medium and a menu's label semibold. They named no style and drew as body text, 16 on 24.
+- **An outline `KozmosIconButton`'s edge is its icon's colour, as React's and Figma's.** It was the content colour round
+  the button: black, and nothing to see on a dark page.
 
 ## 0.20.0 — repository snapshot
 
