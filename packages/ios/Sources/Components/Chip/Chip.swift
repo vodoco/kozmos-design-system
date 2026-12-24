@@ -102,6 +102,9 @@ public struct KozmosChip<Icon: View>: View {
         .overlay(alignment: .trailing) { removeButton }
         // In front of the remove, so a tap on the words is never a remove.
         .overlay(alignment: .leading) { wordsTarget }
+        // Whole, then at half, as CSS's opacity is: the words of a selected
+        // chip are not dimmed towards its own fill, 1.7:1.
+        .compositingGroup()
         .opacity(disabled ? 0.5 : 1)
         .modifier(ChipSemantics(text: text, selected: selected, disabled: disabled, action: action,
                                 role: onRemove == nil ? .chip : .container))

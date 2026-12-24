@@ -162,7 +162,7 @@ public struct KozmosSegmentedControl: View {
                         // unselected segment took one only on its word.
                         .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(KozmosPlainPressButtonStyle(hoverShape: RoundedRectangle(cornerRadius: 12, style: .continuous)))
                 .disabled(disabled)
                 .accessibilityAddTraits(isSelected(index) ? .isSelected : [])
                 .accessibilityHint(optionHint)
@@ -172,16 +172,17 @@ public struct KozmosSegmentedControl: View {
         .padding(4)
         .frame(maxWidth: fullWidth ? .infinity : nil)
         .frame(minHeight: metrics.containerHeight)
-        // Disabled, each part of the control is drawn at half, as a disabled
-        // part is: the plain style draws each segment at half, and the track
-        // is drawn at half here. An opacity round the whole control dimmed
-        // the segments and their words twice, to a quarter.
-        .background(KozmosColors.primitivesColorsBackground100.opacity(trackOpacity))
+        .background(KozmosColors.primitivesColorsBackground100)
         .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .strokeBorder(edgeColor.opacity(trackOpacity), lineWidth: edgeWidth)
+                .strokeBorder(edgeColor, lineWidth: edgeWidth)
         )
+        // Disabled, the control is drawn whole and then at half, as CSS's
+        // opacity is. Dimmed part by part, the selected segment moved half
+        // way to the track under it and was all but lost on it.
+        .compositingGroup()
+        .opacity(disabled ? 0.5 : 1)
         .accessibilityElement(children: .contain)
         .modifier(KozmosSegmentedName(label: shownLabel))
     }
@@ -213,10 +214,6 @@ public struct KozmosSegmentedControl: View {
                 fontSize: 14
             )
         }
-    }
-
-    private var trackOpacity: Double {
-        disabled ? 0.5 : 1
     }
 
     private var selectedBackground: Color {

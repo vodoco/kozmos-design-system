@@ -220,9 +220,9 @@ public struct KozmosNavigationItem: View {
                     .stroke(focusRingColor, lineWidth: isFocusVisible ? 2 : 0)
             )
         }
-        // The plain style draws a disabled item at half, as React's
-        // `opacity-50`; a second opacity here dimmed it twice, to a quarter.
-        .buttonStyle(.plain)
+        // A disabled item draws its words in the disabled grey: the plain
+        // style drew that at half again.
+        .buttonStyle(KozmosPlainPressButtonStyle(hoverShape: shape))
         .disabled(isDisabled)
         .accessibilityLabel(label ?? "")
         // The selected item has the platform's selected state, which

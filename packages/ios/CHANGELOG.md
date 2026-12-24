@@ -20,6 +20,14 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   `.outline` drew blue words in a grey ring, foreground/300; the edge is now the themed secondary ink the words are. The
   parts that hold one follow: FileUpload's button, SaveLocationCard's, the route form's. A disabled one's edge, and an
   emotion's, are as they were.
+- **A disabled part is dimmed once.** The plain button style draws a disabled button's label at half, so a part that is a
+  button and picks its own disabled colours was dimmed twice: the date, time, range and colour fields' grey fill read as
+  white, and a disabled checkbox's box all but went. They, `KozmosSwitch`, `KozmosRadioGroupItem`, `KozmosListbox`'s
+  options, an Input's copy, edit and toggle, `KozmosNavigationItem` and a closed level in `KozmosFloorSelector`'s open
+  column now draw their disabled colours whole; a disabled option's tick takes its label's colour. A disabled
+  `KozmosSegmentedControl`, a disabled selected `KozmosChip` and a disabled `KozmosCalendar` or `KozmosListbox` are drawn
+  whole and then dimmed, as CSS's opacity is: their words and the selected segment had moved half way to the fill under
+  them, white on blue at 1.7:1.
 - **Every icon Kozmos draws is Kozmos's own (decision 299, GAP-552), as React's.** The parts and `KozmosIcon` drew SF
   Symbols. Each now draws the outline React draws in the same place, from the same path and at React's size: 16 beside
   words, in a field and in a row, 20 in a gallery's and a route preview's buttons, 24 on a map control, a floating

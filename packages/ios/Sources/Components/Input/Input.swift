@@ -51,6 +51,11 @@ enum KozmosFieldAction {
     static var fillCornerRadius: CGFloat { max(0, KozmosDimensions.semanticsRadiusControl - inset) }
     /// How long the copy's check stays, as the web's.
     static let copiedDuration: TimeInterval = 2
+    /// The plain style's press, and nothing for a disabled action, which is
+    /// drawn in the disabled colours: the plain style drew those at half again.
+    static var style: KozmosPlainPressButtonStyle<RoundedRectangle> {
+        KozmosPlainPressButtonStyle(hoverShape: RoundedRectangle(cornerRadius: fillCornerRadius))
+    }
 }
 
 public struct KozmosInput: View {
@@ -227,7 +232,7 @@ public struct KozmosInput: View {
                     .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(KozmosFieldAction.style)
             // Mixed (GAP-153), there is no value of its own to copy: the copy
             // is disabled, never "Copied" over nothing.
             .disabled(disabled || mixed)
@@ -252,7 +257,7 @@ public struct KozmosInput: View {
                     .opacity(disabled && isPressed.wrappedValue ? 0.5 : 1)
                     .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(KozmosFieldAction.style)
             .disabled(disabled)
             .accessibilityLabel(label)
             // Pressed is selected, as ToggleButton's and the reveal's are.
@@ -264,7 +269,7 @@ public struct KozmosInput: View {
                     .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(KozmosFieldAction.style)
             .disabled(disabled)
             .foregroundColor(actionColor(pressed: false))
             .accessibilityLabel(label)

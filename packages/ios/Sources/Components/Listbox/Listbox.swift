@@ -167,9 +167,10 @@ public struct KozmosListbox: View {
                             }
 
                             if selectedValues.contains(option.value) {
-                                // An icon on the row: theme 600 (decision 59).
+                                // An icon on the row: theme 600 (decision 59);
+                                // on a disabled option, its label's colour.
                                 KozmosPartMark("check", size: 16, growsWith: .subheadline)
-                                    .foregroundColor(KozmosColors.primitivesColorsTheme600)
+                                    .foregroundColor(option.disabled ? KozmosColors.primitivesColorsForeground500 : KozmosColors.primitivesColorsTheme600)
                                     .frame(minWidth: 20, minHeight: 20)
                             }
                         }
@@ -183,7 +184,10 @@ public struct KozmosListbox: View {
                         .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
                         .contentShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
                     }
-                    .buttonStyle(.plain)
+                    // A disabled option is drawn in the disabled colours, and
+                    // a disabled list at 0.6 below: the plain style drew
+                    // either at half again.
+                    .buttonStyle(KozmosPlainPressButtonStyle(hoverShape: RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)))
                     .disabled(disabled || option.disabled)
                     .accessibilityLabel(Self.accessibilityLabel(for: option))
                     .accessibilityAddTraits(selectedValues.contains(option.value) ? .isSelected : [])
@@ -212,6 +216,9 @@ public struct KozmosListbox: View {
             RoundedRectangle(cornerRadius: cornerRadius)
                 .strokeBorder(KozmosColors.semanticsBorderSubtle, lineWidth: edgeWidth)
         )
+        // Whole, then at 0.6, as CSS's opacity is: a row's words are not
+        // dimmed towards its own fill.
+        .compositingGroup()
         .opacity(disabled ? 0.6 : 1)
     }
 

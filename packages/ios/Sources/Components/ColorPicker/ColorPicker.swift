@@ -92,7 +92,9 @@ public struct KozmosColorPicker: View {
                 Button(action: toggleOpen) {
                     trigger(selectable: false)
                 }
-                .buttonStyle(.plain)
+                // Disabled, it draws itself in the disabled colours: the
+                // plain style drew those at half again.
+                .buttonStyle(KozmosPlainPressButtonStyle(hoverShape: RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)))
                 .disabled(disabled || readOnly)
                 .accessibilityLabel(label ?? "Color")
                 .accessibilityValue(normalizedValue)

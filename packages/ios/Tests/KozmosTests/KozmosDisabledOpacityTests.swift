@@ -118,11 +118,11 @@ final class KozmosDisabledOpacityTests: XCTestCase {
 
     // MARK: The segmented control
 
-    /// Disabled, the track is drawn at half on the page, and the selected
-    /// segment and its words at half on what is under them: each part at
-    /// half, as Compose draws the control at half. An opacity round the
-    /// whole control, over the plain style's half, drew the segment and its
-    /// words at a quarter.
+    /// Disabled, the control is drawn whole and then at half on the page, as
+    /// React's `opacity-50` and Compose's alpha are: its track, the selected
+    /// segment and its words each move half way to the page. Drawn at half
+    /// one by one, the selected segment moved half way to the track under
+    /// it, and was all but lost on it.
     @MainActor func testADisabledSegmentedControlIsDrawnAtHalfInLightAndDark() throws {
         var problems: [String] = []
         let make = { (disabled: Bool) in KozmosSegmentedControl(selection: .constant(0), items: ["One", "Two"], disabled: disabled) }
@@ -137,23 +137,43 @@ final class KozmosDisabledOpacityTests: XCTestCase {
             problems += [Self.problem("the track", scheme, at: trackPoint, enabled: enabled, disabled: disabled,
                                       under: page, expected: 0.5)].compactMap { $0 }
             problems += [Self.problem("the selected segment", scheme, at: segmentPoint, enabled: enabled, disabled: disabled,
-                                      under: disabled.pixel(at: trackPoint), expected: 0.5)].compactMap { $0 }
-            // The words, on the segment as it is drawn disabled.
+                                      under: page, expected: 0.5)].compactMap { $0 }
             let words = Self.inkPoint(in: enabled, region: segment.insetBy(dx: 8, dy: 8), awayFrom: enabled.pixel(at: segmentPoint))
             problems += [Self.problem("the selected segment's words", scheme, at: words, enabled: enabled, disabled: disabled,
-                                      under: disabled.pixel(at: segmentPoint), expected: 0.5)].compactMap { $0 }
+                                      under: page, expected: 0.5)].compactMap { $0 }
+        }
+        XCTAssertTrue(problems.isEmpty, problems.joined(separator: "\n"))
+    }
+
+    /// So are a selected chip and a calendar with a chosen day: the words on
+    /// the fill move half way to the page, not half way to the fill, where
+    /// white on the theme's fill read 1.7:1.
+    @MainActor func testWordsOnADisabledFillAreDrawnAtHalfWithTheFillInLightAndDark() throws {
+        var problems: [String] = []
+        let day = Calendar(identifier: .gregorian).date(from: DateComponents(year: 2026, month: 12, day: 15)) ?? Date()
+        let parts: [(name: String, fill: Color, make: (Bool) -> AnyView)] = [
+            ("a selected chip", KozmosColors.componentsPrimaryButtonsThemedButtonBackgroundIdle,
+             { AnyView(KozmosChip(text: "Cafés", selected: true, disabled: $0) {}) }),
+            ("a calendar's chosen day", KozmosColors.primitivesColorsTheme500,
+             { AnyView(KozmosCalendar(selection: .constant(day as Date?), disabled: $0).frame(width: 340)) }),
+        ]
+        for part in parts {
+            for scheme in [ColorScheme.light, .dark] {
+                let enabled = try draw(part.make(false), scheme), disabled = try draw(part.make(true), scheme)
+                let page = enabled.pixel(at: CGPoint(x: 2, y: 2))
+                let fill = try Self.box(of: part.fill, in: enabled, scheme)
+                let ground = CGPoint(x: fill.minX + 4, y: fill.midY)
+                let words = Self.inkPoint(in: enabled, region: fill.insetBy(dx: 6, dy: 6), awayFrom: enabled.pixel(at: ground))
+                for (what, point) in [("fill", ground), ("words", words)] {
+                    problems += [Self.problem("\(part.name)'s \(what)", scheme, at: point, enabled: enabled, disabled: disabled,
+                                              under: page, expected: 0.5)].compactMap { $0 }
+                }
+            }
         }
         XCTAssertTrue(problems.isEmpty, problems.joined(separator: "\n"))
     }
 
     // MARK: Parts the plain style already draws at half
-
-    @MainActor func testADisabledNavigationItemIsDrawnAtHalfInLightAndDark() throws {
-        let problems = try fillOnThePageProblems("a disabled selected item's fill", fill: KozmosColors.primitivesColorsBackground100) {
-            KozmosNavigationItem(label: "Home", selected: true, disabled: $0).frame(width: 200)
-        }
-        XCTAssertTrue(problems.isEmpty, problems.joined(separator: "\n"))
-    }
 
     @MainActor func testADisabledCategoryTileIsDrawnAtHalfInLightAndDark() throws {
         let problems = try fillOnThePageProblems("a disabled tile's square", fill: KozmosColors.primitivesColorsBackground0, inset: 6) {
@@ -200,7 +220,7 @@ final class KozmosDisabledOpacityTests: XCTestCase {
             let mark = Self.inkPoint(in: enabled, region: CGRect(x: centre.x - 5, y: centre.y - 5, width: 10, height: 10),
                                      awayFrom: enabled.pixel(at: beside))
             problems += [Self.problem("the remove mark", scheme, at: mark, enabled: enabled, disabled: disabled,
-                                      under: disabled.pixel(at: beside), expected: 0.5)].compactMap { $0 }
+                                      under: enabled.pixel(at: CGPoint(x: 2, y: 2)), expected: 0.5)].compactMap { $0 }
         }
         XCTAssertTrue(problems.isEmpty, problems.joined(separator: "\n"))
     }

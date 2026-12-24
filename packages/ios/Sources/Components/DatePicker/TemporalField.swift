@@ -169,7 +169,9 @@ struct KozmosTemporalFieldBox: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
-            .buttonStyle(.plain)
+            // Disabled, it draws itself in the disabled colours: the plain
+            // style drew those at half again.
+            .buttonStyle(KozmosPlainPressButtonStyle(hoverShape: RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)))
             // A mixed field that is read only shows its several values and
             // opens nothing, as a read-only one.
             .disabled(disabled || readOnly)

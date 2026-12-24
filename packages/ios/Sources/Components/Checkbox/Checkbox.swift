@@ -168,7 +168,9 @@ public struct KozmosCheckbox: View {
             .frame(minWidth: 44, minHeight: 44, alignment: .leading)
             .contentShape(Rectangle())
         }
-        .buttonStyle(PlainButtonStyle())
+        // Disabled, it draws itself in the disabled colours: the plain style
+        // drew those at half again.
+        .buttonStyle(KozmosPlainPressButtonStyle(hoverShape: Rectangle()))
         .kozmosControlDescription(label: label, description: description)
         // Its state, read by VoiceOver in the caller's words: it was a plain
         // button, heard as a name and nothing of checked. Mixed is said as

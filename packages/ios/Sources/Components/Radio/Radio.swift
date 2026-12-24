@@ -174,7 +174,9 @@ public struct KozmosRadioGroupItem<Media: View>: View {
             case .tile: tileBody
             }
         }
-        .buttonStyle(PlainButtonStyle())
+        // Disabled, it draws itself in the disabled colours: the plain style
+        // drew those at half again.
+        .buttonStyle(KozmosPlainPressButtonStyle(hoverShape: Rectangle()))
         // The chosen radio is selected, as React's `aria-checked`: VoiceOver
         // heard only the name, and the state only the dot showed.
         .accessibilityAddTraits(isSelected ? .isSelected : [])

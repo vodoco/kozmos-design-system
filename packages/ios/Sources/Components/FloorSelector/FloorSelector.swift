@@ -553,7 +553,7 @@ public struct KozmosFloorSelector: View {
     /// theme's primary, its label in the primary; a closed level on the muted
     /// surface in the muted ink. The visitor's dot at the top trailing corner,
     /// a result count at the bottom one, so neither covers the other.
-    private func columnLevel(_ floor: KozmosFloorPresentation) -> some View {
+    func columnLevel(_ floor: KozmosFloorPresentation) -> some View {
         let isCurrent = floor.id == selectedFloor
         let shape = RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl, style: .continuous)
         return Button {
@@ -582,7 +582,9 @@ public struct KozmosFloorSelector: View {
                 .overlay(alignment: .bottomTrailing) { resultMarker(for: floor) }
                 .contentShape(shape)
         }
-        .buttonStyle(.plain)
+        // A closed level is drawn in the muted colours above: the plain style
+        // drew those at half again.
+        .buttonStyle(KozmosPlainPressButtonStyle(hoverShape: shape))
         .disabled(floor.disabled)
         .accessibilityLabel(spokenLabel(floor))
         // The label starts with this name: as a hint too, VoiceOver read
