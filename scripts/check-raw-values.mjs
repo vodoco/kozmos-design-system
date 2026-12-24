@@ -50,7 +50,10 @@ const BASELINE = {
   // 10 across 4 since wave V5, when ColorPicker's colour-area thumb stopped
   // being a raw white ring with a raw black 45% outline and took the page's
   // surface and the input border role (recipes/color-picker.ts, GAP-317).
-  colour: { total: 10, components: 4 },
+  // 6 across 3 since decision 295, when SaveLocationCard's disc stopped being
+  // white and black with a black and white ring and took the background and
+  // the subtle border (recipes/save-location-card.ts, GAP-537).
+  colour: { total: 6, components: 3 },
   // 6 across 5 until 2026-09-22, when the four map cards took the panel role.
   // 2 across 1 since: SegmentedControl's rounded-[16px] track and
   // rounded-[12px] segment. #628 moved them into recipes/segmented-control.ts,
@@ -165,11 +168,9 @@ for (const [kind, pattern] of Object.entries(PATTERNS)) {
 
 console.log(
   `
-  These are a frozen backlog, not a clean result. The largest piece is a
-  missing surface: FeedbackCard, RoutingInputGroup and SaveLocationCard each
-  repeat "bg-white/70 dark:bg-black/70 backdrop-blur-3xl ring-1 ring-black/5"
-  because the system has no glass panel role for them to read. Naming that role
-  removes most of the colour count at a stroke.`,
+  These are a frozen backlog, not a clean result. The largest piece is
+  RoutingInputGroup's fields, whose washes at rest and in focus are black and
+  white at an alpha.`,
 );
 
 console.log(

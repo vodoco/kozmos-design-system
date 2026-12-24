@@ -143,17 +143,18 @@ const PROMISES = [
     fontSize: 18,
     lineHeight: 28,
   },
-  // The swatch, 32 square, sits over the text, which starts 48 in and keeps
-  // 48 at the end for the open button; the value reads in capitals. Its label
-  // holds its place (GAP-523): absolute, its start 8 in from the text field's
-  // start, its middle on the field's, and the swatch inside it.
+  // The swatch, 24 square (decision 294; check-color-swatch.mjs reads its
+  // pixels), sits over the text, which starts 48 in and keeps 48 at the end
+  // for the open button; the value reads in capitals. Its label holds its
+  // place (GAP-523): absolute, its start 10 in from the text field's start,
+  // its middle on the field's, and the swatch inside it.
   {
     part: "color-picker",
     field: 0,
-    width: 32,
-    height: 32,
+    width: 24,
+    height: 24,
     holderPosition: "absolute",
-    swatchInset: 8,
+    swatchInset: 10,
     swatchMiddle: 0,
     swatchOutsideHolder: 0,
   },

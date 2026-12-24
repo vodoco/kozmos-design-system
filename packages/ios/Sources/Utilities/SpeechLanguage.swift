@@ -26,6 +26,20 @@ struct KozmosSpokenAction {
   let perform: () -> Void
 }
 
+private struct KozmosPOIResultGroupHideKey: EnvironmentKey {
+  static let defaultValue: KozmosSpokenAction? = nil
+}
+
+extension EnvironmentValues {
+  /// Folds the open `KozmosPOIResultGroup` around a result, whose members are
+  /// many: each result takes it as an action, so VoiceOver does not pass every
+  /// one to reach Hide (decision 293). Set by the group; never a product's.
+  var kozmosPOIResultGroupHide: KozmosSpokenAction? {
+    get { self[KozmosPOIResultGroupHideKey.self] }
+    set { self[KozmosPOIResultGroupHideKey.self] = newValue }
+  }
+}
+
 /// The phrases as one label, ", " between them: what VoiceOver reads.
 func kozmosSpokenDescription(_ phrases: [KozmosSpokenPhrase]) -> String {
   phrases.map(\.text).joined(separator: ", ")

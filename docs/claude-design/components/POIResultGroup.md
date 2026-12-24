@@ -83,6 +83,11 @@ dividers: nine bordered cards inside one bordered box reads as a mistake.
 The members are ordinary POIResultCards, so a grouped result opens the same
 details and offers the same actions as an ungrouped one.
 
+Open, it is at most as tall as what its list scrolls in shows: its members
+scroll between its top and Hide, which Show turns into, so a group of 250
+is folded from anywhere in it (decision 293). It eases open and closed.
+Escape goes from any member to Hide.
+
 Nothing here is specific to a brand. A group is a list with a representative
 and a remainder, which is as true of "other floors" or "similar places" as
 it is of Starbucks.

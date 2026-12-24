@@ -1,7 +1,10 @@
+import { POI_RESULT_GROUP_MARK } from "./poi-result-scroll";
+
 /**
  * POIResultGroup's recipe: the box, the rows and the control that folds the
  * branches away, for every framework that draws one. React's
- * `POIResultGroup` and Vue's `KozmosPOIResultGroup` draw from it.
+ * `POIResultGroup` and Vue's `KozmosPOIResultGroup` draw from it. How it
+ * opens, scrolls inside itself and closes is `poi-result-scroll.ts`.
  * Framework-free (`recipes.framework-free.test.ts`).
  */
 
@@ -11,8 +14,8 @@ export const defaultPOIResultGroupShowMoreLabel = (hidden: number) =>
 
 /**
  * How many members are hidden, and which show: every member while it is
- * open, the first `collapsedCount` while it is not. The count is of what is
- * HIDDEN, not of the group.
+ * open, or still closing, the first `collapsedCount` while it is not. The
+ * count is of what is HIDDEN, not of the group.
  */
 export function poiResultGroupShown<Item>(
   items: readonly Item[],
@@ -26,8 +29,7 @@ export function poiResultGroupShown<Item>(
 }
 
 /** The box, before a caller's class: the group draws the border, its rows none. */
-export const POI_RESULT_GROUP_CLASS =
-  "kozmos-poi-result-group overflow-hidden rounded-control border border-border bg-card";
+export const POI_RESULT_GROUP_CLASS = `${POI_RESULT_GROUP_MARK} overflow-hidden rounded-control border border-border bg-card`;
 export const POI_RESULT_GROUP_LIST_CLASS = "m-0 flex list-none flex-col p-0";
 
 /** A member's row: a divider above every row but the first. */
@@ -40,8 +42,8 @@ export const POI_RESULT_GROUP_TOGGLE_CLASS =
 export const POI_RESULT_GROUP_TOGGLE_LABEL_CLASS =
   "inline-flex items-center gap-1.5";
 
-/** The chevron, turned over while the group is open. */
+/** The chevron, turned over while the group is open, as it opens (owned CSS). */
 export const poiResultGroupChevronClasses = (open: boolean) => [
-  "h-4 w-4 transition-transform",
+  "kozmos-poi-result-group-chevron h-4 w-4",
   open && "rotate-180",
 ];

@@ -5,6 +5,9 @@ import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ExpandMore
@@ -12,9 +15,34 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.IntrinsicMeasurable
+import androidx.compose.ui.layout.IntrinsicMeasureScope
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.MeasurePolicy
+import androidx.compose.ui.layout.MeasureResult
+import androidx.compose.ui.layout.MeasureScope
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.*
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+import com.kozmos.components.adaptivemapshell.KozmosPanelGroupEffect
+import com.kozmos.components.adaptivemapshell.LocalKozmosPanelRoom
+import com.kozmos.components.adaptivemapshell.LocalKozmosPanelScrollEnd
+import com.kozmos.components.motion.rememberKozmosAnimationsOn
 import com.kozmos.components.poiresultcard.*
 import com.kozmos.components.poiresultlist.KozmosPOIResultListItem
 import com.kozmos.contracts.KozmosPOIResultAction
@@ -22,7 +50,18 @@ import com.kozmos.contracts.KozmosTravelTimeBand
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
 
-/** Product-ordered branches with independent selection and expansion. Never renumbers or reorders. */
+/**
+ * Product-ordered branches with independent selection and expansion. Never
+ * renumbers or reorders.
+ *
+ * Open, it is at most as tall as what its list scrolls in shows: its members
+ * scroll between its top and Hide, which Show turns into (decision 293). It
+ * eases open and closed, once the value has changed when the product holds
+ * [expanded]. Its members are composed as they come into view, unless the list
+ * is too short for one of them and Hide. TalkBack folds it from any member, by
+ * the action named [hideLabel], and Escape on a keyboard goes from a member to
+ * Hide.
+ */
 @Composable
 fun KozmosPOIResultGroup(
     items: List<KozmosPOIResultListItem>,
@@ -62,27 +101,82 @@ fun KozmosPOIResultGroup(
     }
     val hoverSource = remember { MutableInteractionSource() }
     val hovered by hoverSource.collectIsHoveredAsState()
-    Surface(modifier = modifier.fillMaxWidth().semantics { if (label != null) contentDescription = label },
+
+    // Open, its members scroll between its top and Hide (decision 293).
+    val folds = open && hidden > 0
+    val animated = rememberKozmosAnimationsOn()
+    val list = rememberLazyListState()
+    val panel = LocalKozmosPanelRoom.current
+    val panelEnd = LocalKozmosPanelScrollEnd.current
+    val density = LocalDensity.current
+    val view = LocalView.current
+    val scroll = remember { KozmosPOIResultGroupScroll(folds, list) { view.rootView.height } }
+    scroll.panel = panel
+    scroll.panelEnd = { if (panelEnd != null && panelEnd.claims > 0) with(density) { panelEnd.inset.roundToPx() } else 0 }
+    LaunchedEffect(folds) { scroll.follow(folds, count, animated) }
+    KozmosPanelGroupEffect(scroll, folds || scroll.unfolded)
+    val seen = remember { arrayOf(selectedPoiId) }
+    LaunchedEffect(selectedPoiId) {
+        if (seen[0] == selectedPoiId) return@LaunchedEffect
+        seen[0] = selectedPoiId
+        val index = items.indexOfFirst { it.poi.id == selectedPoiId }
+        if (index >= 0) scroll.reveal(index, count, animated)
+    }
+
+    @Composable
+    fun Member(index: Int, item: KozmosPOIResultListItem) {
+        Column(Modifier.onSizeChanged { scroll.measured(index, it.height) }) {
+            if (index > 0) Divider(color = KozmosThemeTokens.semanticsBorderSubtle)
+            KozmosPOIResultCard(poi = item.poi, result = item.result.selecting(selectedPoiId),
+                onSelect = onSelect, onAction = onAction, numbered = numbered,
+                presentationStyle = presentationStyle, appearance = KozmosPOIResultAppearance.Row,
+                featuredLabel = featuredLabel, languageNotListedLabel = languageNotListedLabel,
+                actionsLabel = actionsLabel, currentFloorId = currentFloorId,
+                travelTimeBandLabels = travelTimeBandLabels, onOpen = onOpen, openLabel = openLabel,
+                onHostAction = onHostAction)
+        }
+    }
+
+    // A member is far from Hide in a group of 250: TalkBack folds the group
+    // from any of them, by an action with Hide's words, and Escape on a
+    // keyboard goes from one to Hide.
+    val press by rememberUpdatedState { toggle() }
+    val hide = remember(hideLabel) { CustomAccessibilityAction(hideLabel) { press() } }
+    val hideFocus = remember { FocusRequester() }
+    val lazy = (folds || (hidden > 0 && scroll.unfolded)) && scroll.capped
+    // A list may not hold the same key twice, and a product's items may.
+    val keyed = remember(items) { items.distinctBy { it.poi.id }.size == items.size }
+    Surface(
+        modifier = modifier.fillMaxWidth().onGloballyPositioned(scroll::placed)
+            .nestedScroll(NothingOfItsOwn, scroll.dispatcher)
+            .semantics { if (label != null) contentDescription = label },
         shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl),
         color = KozmosThemeTokens.primitivesColorsBackground0,
         border = BorderStroke(1.dp, KozmosThemeTokens.semanticsBorderSubtle)) {
-        Column {
-            (if (open) items else items.take(count)).forEachIndexed { index, item ->
-                key(item.poi.id) {
-                    if (index > 0) Divider(color = KozmosThemeTokens.semanticsBorderSubtle)
-                    KozmosPOIResultCard(poi = item.poi, result = item.result.selecting(selectedPoiId),
-                        onSelect = onSelect, onAction = onAction, numbered = numbered,
-                        presentationStyle = presentationStyle, appearance = KozmosPOIResultAppearance.Row,
-                        featuredLabel = featuredLabel, languageNotListedLabel = languageNotListedLabel,
-                        actionsLabel = actionsLabel, currentFloorId = currentFloorId,
-                        travelTimeBandLabels = travelTimeBandLabels, onOpen = onOpen, openLabel = openLabel,
-                        onHostAction = onHostAction)
+        Layout(content = {
+            Box(Modifier.onKeyEvent {
+                if (!folds || it.key != Key.Escape) return@onKeyEvent false
+                if (it.type == KeyEventType.KeyDown) hideFocus.requestFocus()
+                true
+            }) {
+                CompositionLocalProvider(LocalKozmosPOIResultGroupHide provides if (folds) hide else null) {
+                    if (lazy) {
+                        LazyColumn(state = list) {
+                            itemsIndexed(items, key = if (keyed) { _, item -> item.poi.id } else null) { index, item -> Member(index, item) }
+                        }
+                    } else {
+                        Column {
+                            (if (open || scroll.unfolded) items else items.take(count)).forEachIndexed { index, item ->
+                                key(item.poi.id) { Member(index, item) }
+                            }
+                        }
+                    }
                 }
             }
-            if (hidden > 0) {
+            if (hidden > 0) Column {
                 Divider(color = KozmosThemeTokens.semanticsBorderSubtle)
                 Surface(onClick = { toggle() },
-                    modifier = Modifier.fillMaxWidth().hoverable(hoverSource).semantics {
+                    modifier = Modifier.fillMaxWidth().focusRequester(hideFocus).hoverable(hoverSource).semantics {
                         if (open) collapse { toggle() } else expand { toggle() }
                     },
                     shape = RoundedCornerShape(0.dp),
@@ -92,13 +186,58 @@ fun KozmosPOIResultGroup(
                         verticalAlignment = Alignment.CenterVertically) {
                         Text(if (open) hideLabel else showMoreLabel(hidden), color = KozmosThemeTokens.primitivesColorsForeground400,
                             style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f, fill = false))
-                        Icon(Icons.Default.ExpandMore, contentDescription = null, modifier = Modifier.size(16.dp).rotate(if (open) 180f else 0f),
+                        Icon(Icons.Default.ExpandMore, contentDescription = null,
+                            modifier = Modifier.size(16.dp).graphicsLayer { rotationZ = 180f * scroll.turned },
                             tint = KozmosThemeTokens.primitivesColorsForeground400)
                     }
                 }
             }
+        }, measurePolicy = remember(scroll, folds, lazy) { KozmosPOIResultGroupLayout(scroll, folds, lazy) })
+    }
+}
+
+/** What the group's place in nested scrolling adds: only a way to ask its list to move. */
+private object NothingOfItsOwn : NestedScrollConnection
+
+/** The members, as tall as they are to be drawn, and Hide under them, over any that are still leaving. */
+private class KozmosPOIResultGroupLayout(
+    private val scroll: KozmosPOIResultGroupScroll,
+    private val folds: Boolean,
+    private val lazy: Boolean
+) : MeasurePolicy {
+    override fun MeasureScope.measure(measurables: List<Measurable>, constraints: Constraints): MeasureResult {
+        val loose = constraints.copy(minHeight = 0)
+        val foot = measurables.getOrNull(1)?.measure(loose)
+        val under = foot?.height ?: 0
+        // Asked while it is open and scrolls nothing inside itself, too: that
+        // may have come to fit.
+        val room = if (folds || lazy) scroll.room(under, constraints.maxHeight) else 0
+        val most = when {
+            lazy -> room
+            constraints.hasBoundedHeight -> (constraints.maxHeight - under).coerceAtLeast(0)
+            else -> Constraints.Infinity
+        }
+        val members = measurables[0].measure(loose.copy(maxHeight = most))
+        val shown = scroll.drawn(folds, members.height, under)
+        val width = maxOf(members.width, foot?.width ?: 0)
+        return layout(width.coerceIn(constraints.minWidth, constraints.maxWidth), (shown + under).coerceIn(constraints.minHeight, constraints.maxHeight)) {
+            members.place(0, 0)
+            foot?.place(0, shown)
         }
     }
+
+    // A lazy list cannot be asked: the last it was laid out as answers for it.
+    override fun IntrinsicMeasureScope.minIntrinsicHeight(measurables: List<IntrinsicMeasurable>, width: Int): Int =
+        (if (lazy) scroll.lastDrawn else measurables[0].minIntrinsicHeight(width)) + (measurables.getOrNull(1)?.minIntrinsicHeight(width) ?: 0)
+
+    override fun IntrinsicMeasureScope.maxIntrinsicHeight(measurables: List<IntrinsicMeasurable>, width: Int): Int =
+        (if (lazy) scroll.lastDrawn else measurables[0].maxIntrinsicHeight(width)) + (measurables.getOrNull(1)?.maxIntrinsicHeight(width) ?: 0)
+
+    override fun IntrinsicMeasureScope.minIntrinsicWidth(measurables: List<IntrinsicMeasurable>, height: Int): Int =
+        measurables.drop(if (lazy) 1 else 0).maxOfOrNull { it.minIntrinsicWidth(Constraints.Infinity) } ?: 0
+
+    override fun IntrinsicMeasureScope.maxIntrinsicWidth(measurables: List<IntrinsicMeasurable>, height: Int): Int =
+        measurables.drop(if (lazy) 1 else 0).maxOfOrNull { it.maxIntrinsicWidth(Constraints.Infinity) } ?: 0
 }
 
 /**

@@ -1,6 +1,7 @@
 package com.kozmos.components.otpinput
 
 import com.kozmos.components.fieldwrapper.kozmosFieldLabelColor
+import com.kozmos.components.fieldwrapper.kozmosFieldLabelStyle
 import com.kozmos.components.fieldwrapper.kozmosFieldMessageColor
 import com.kozmos.components.fieldwrapper.KozmosFieldState
 import com.kozmos.components.fieldwrapper.kozmosFieldState
@@ -142,7 +143,7 @@ fun KozmosOTPInput(
         if (label != null) {
             Text(
                 text = label,
-                style = MaterialTheme.typography.bodyMedium,
+                style = kozmosFieldLabelStyle,
                 // The status's text role, or the words' colour at rest,
                 // disabled or not, as React's label (decision 255).
                 color = kozmosFieldLabelColor(effectiveStatus),

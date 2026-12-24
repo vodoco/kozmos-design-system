@@ -41,7 +41,8 @@ class KozmosPOIResultGroupTest {
             assertEquals("1235, Alternative, Bakery 2", shown().single { it.selected == true }.words)
             read().merged.single { "Go" in it.texts }.click!!.invoke(); frames(3)
             assertEquals(listOf("navigate:2"), actions)
-            footer("Hide").collapse!!.invoke(); frames(3)
+            // Its members leave when the group has closed (decision 293).
+            footer("Hide").collapse!!.invoke(); frames(16)
             assertEquals(1, shown().size)
             footer("Show 2 more").click!!.invoke(); frames(3)
             assertEquals("1235, Alternative, Bakery 2", shown().single { it.selected == true }.words)

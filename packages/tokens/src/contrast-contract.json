@@ -784,6 +784,21 @@
       "contains": "data-[state=selected]:bg-hover-fill"
     },
     {
+      "name": "the quiet buttons' shared hover takes the hover fill under the foreground ink: SaveLocationCard's note button (decision 292)",
+      "file": "packages/styles/src/styles/owned-components.css",
+      "contains": ".kozmos-quiet-hover:enabled:hover { background-color: var(--semantics-hover-fill); color: var(--primitives-colors-foreground-0);"
+    },
+    {
+      "name": "AISearchButton's hover takes the hover fill on its disc, its theme 600 mark at 3:1 or more on it (decision 292)",
+      "file": "packages/styles/src/styles/owned-components.css",
+      "contains": ".kozmos-ai-search:enabled:hover > .kozmos-ai-search-disc { background-color: var(--semantics-hover-fill);"
+    },
+    {
+      "name": "CategoryTile's hover takes the hover fill on its icon's square, its theme 600 mark at 3:1 or more on it (decision 292)",
+      "file": "packages/styles/src/styles/owned-components.css",
+      "contains": ".kozmos-category-tile:enabled:hover > .kozmos-category-tile-square { background-color: var(--semantics-hover-fill);"
+    },
+    {
       "name": "SwiftUI NavigationItem's Hover state takes the hover fill (decision 173)",
       "file": "packages/ios/Sources/Components/NavigationItem/NavigationItem.swift",
       "contains": "if state == .hover { return KozmosColors.semanticsHoverFill }"

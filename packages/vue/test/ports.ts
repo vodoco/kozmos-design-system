@@ -2764,6 +2764,8 @@ export const PORTS: Port[] = [
     elsewhere: {
       QuickAccessNumberedRightToLeft: "parity/poi-result-list.parity.spec.ts",
       SelectionComesIntoView: "parity/poi-result-list.parity.spec.ts",
+      LongGroups: "parity/poi-result-list.parity.spec.ts",
+      LongGroupsOpen: "parity/poi-result-list.parity.spec.ts",
       Default: "parity/poi-result-list.parity.spec.ts",
       QuickAccessNumbered: "parity/poi-result-list.parity.spec.ts",
     },
@@ -3017,6 +3019,7 @@ export const PORTS: Port[] = [
       GlassSheetWithRoutePreview: "parity/adaptive-map-shell.parity.spec.ts",
       GlassSheetWithPlaceDetails: "parity/adaptive-map-shell.parity.spec.ts",
       GlassSheetWithResults: "parity/adaptive-map-shell.parity.spec.ts",
+      SheetWithOpenGroup: "parity/adaptive-map-shell.parity.spec.ts",
       RegisteredBottomCorners: "parity/adaptive-map-shell.parity.spec.ts",
       RegisteredAttribution: "parity/adaptive-map-shell.parity.spec.ts",
       AttributionWithSheet: "parity/adaptive-map-shell.parity.spec.ts",

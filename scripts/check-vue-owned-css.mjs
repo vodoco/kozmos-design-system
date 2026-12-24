@@ -78,19 +78,6 @@ const MARKERS = {
   // by it.
   "kozmos-settings-row-state":
     "SettingsRow's mark on its state Tag, drawn by .kozmos-tag's rules; SettingsRow.test.tsx and the settings-row interaction find the state by it",
-  // AISearchButton's and CategoryTile's (React's and Vue's, from
-  // recipes/ai-search-button.ts and recipes/category-tile.ts): marks on
-  // buttons drawn by utilities, the assistant's ring by
-  // .kozmos-ai-search-ring.
-  "kozmos-ai-search":
-    "AISearchButton's mark on its button, drawn by utilities, its ring by .kozmos-ai-search-ring; check-search-sheet.mjs and check-owned-css.mjs find it by it",
-  "kozmos-category-tile":
-    "CategoryTile's mark on its button, drawn by utilities; check-search-sheet.mjs and check-adaptive-edge-cases.mjs find it by it",
-  // AdaptiveMapShell's (React's and Vue's, from
-  // recipes/adaptive-map-shell.ts): its footers' class, which has two owned
-  // rules, both under media this suite does not match, so it reads neither.
-  "kozmos-map-footer":
-    "AdaptiveMapShell's footers, drawn by utilities; owned rules name it only while it settles (prefers-reduced-motion: no-preference) and under a finger (pointer: coarse)",
 };
 
 /**

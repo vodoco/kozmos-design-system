@@ -899,12 +899,31 @@ export function installVueProbes() {
     return out;
   }
 
-  /** Each `.kozmos-*` class drawn that no rule of any stylesheet names. */
+  /**
+   * Each `.kozmos-*` class drawn that no rule of any stylesheet names. A rule
+   * names it whatever media it is under: a hover's is under a fine pointer,
+   * which Firefox has none of on a machine with no mouse, as CI's.
+   */
   function unnamedOwnedClasses() {
     const named = new Set();
-    for (const rule of rulesNow())
-      for (const [, name] of rule.selector.matchAll(/\.(kozmos-[\w-]+)/g))
-        named.add(name);
+    const visit = (list) => {
+      for (const rule of list) {
+        for (const [, name] of (rule.selectorText ?? "").matchAll(
+          /\.(kozmos-[\w-]+)/g,
+        ))
+          named.add(name);
+        if (rule.cssRules?.length) visit(rule.cssRules);
+      }
+    };
+    for (const sheet of document.styleSheets) {
+      let list;
+      try {
+        list = sheet.cssRules;
+      } catch {
+        continue;
+      }
+      visit(list);
+    }
     const problems = [];
     for (const element of drawn())
       for (const name of element.classList)

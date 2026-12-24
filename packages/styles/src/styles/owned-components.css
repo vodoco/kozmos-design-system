@@ -1791,6 +1791,54 @@
     .kozmos-poi-result-tab {
     border-start-start-radius: 0;
   }
+  /* An open group scrolls inside itself, between its top and its Hide
+     (decision 293). recipes/poi-result-scroll.ts gives its list the height
+     there is and, with it, the scrollbar's mark. At its members' end the
+     scroll carries on to the list, as a browser's does unless told not to. */
+  .kozmos-poi-result-group > ul {
+    /* Holds what its rows position, or words hidden from sight, laid out past
+       the group's foot, would lengthen what is around it. */
+    position: relative;
+  }
+  .kozmos-poi-result-group > ul[data-kozmos-scrollbar] {
+    overflow-y: auto;
+  }
+  /* A stop only when none of its members takes focus. Its rows are drawn over
+     a ring of its own, so the ring is the group's, over them all, and inside
+     it: its rounded corners clip what is outside. */
+  .kozmos-poi-result-group {
+    position: relative;
+  }
+  .kozmos-poi-result-group > ul:focus-visible {
+    outline: none;
+  }
+  .kozmos-poi-result-group > ul:focus-visible + button::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: calc(var(--semantics-radius-control) * 1px - 1px);
+    outline: 2px solid var(--primitives-colors-theme-600);
+    outline-offset: -2px;
+    pointer-events: none;
+  }
+  /* The chevron turns with the group's height, on the standard motion. */
+  .kozmos-poi-result-group-chevron {
+    transition: transform
+      calc(
+        var(--semantics-motion-duration-standard) *
+          var(--semantics-motion-duration-scale, 1)
+      )
+      var(--semantics-motion-easing-standard);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .kozmos-poi-result-group-chevron {
+      transition: none;
+    }
+  }
+  [data-kozmos-motion="reduced"] .kozmos-poi-result-group-chevron {
+    transition: none;
+  }
   .kozmos-poi-result-card[data-presentation-style="sdk"][data-selected],
   .kozmos-poi-result-group[data-presentation-style="sdk"] > button {
     background-color: var(--semantics-result-selected-surface);
@@ -2073,6 +2121,37 @@
     width: 100%;
     min-width: 0;
     gap: calc(var(--primitives-layout-spacing-100) * 1px);
+  }
+  /* The quiet buttons' hover: the hover fill under the foreground ink, as a
+     modal's close and a map control take it (decision 173), for a button that
+     draws no fill of its own: a saved place's note (decision 292). The
+     assistant's button draws it on its disc, which covers it, and a
+     category's tile on its square. Under a fine pointer only: a finger leaves
+     its hover behind it. */
+  @media (hover: hover) and (pointer: fine) {
+    .kozmos-quiet-hover:enabled:hover {
+      background-color: var(--semantics-hover-fill);
+      color: var(--primitives-colors-foreground-0);
+    }
+    .kozmos-ai-search:enabled:hover > .kozmos-ai-search-disc {
+      background-color: var(--semantics-hover-fill);
+    }
+    /* CategoryTile draws it on its icon's square alone, wherever on the tile
+       the pointer is. A selected square keeps its edge and its ring, and its
+       5 % wash of the primary, or of the category's own tint, over the fill.
+       A tinted square sets that wash on the element, hence !important. */
+    .kozmos-category-tile:enabled:hover > .kozmos-category-tile-square {
+      background-color: var(--semantics-hover-fill);
+    }
+    .kozmos-category-tile[aria-pressed="true"]:enabled:hover
+      > .kozmos-category-tile-square {
+      background-color: color-mix(
+        in srgb,
+        var(--kozmos-category-tint, var(--primitives-colors-theme-600))
+          calc(var(--primitives-opacity-5) * 100%),
+        var(--semantics-hover-fill)
+      ) !important;
+    }
   }
   .kozmos-ai-search-ring {
     background: conic-gradient(

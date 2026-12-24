@@ -36,6 +36,46 @@ container's top-start rounding; interior rows are square while every tab retains
 rounded bottom-end. Selected and hovered rows use the same tokens as standalone cards.
 See POIResultCard for migration from the optional `legacy` presentation.
 
+## Open, it scrolls inside itself
+
+A search for "phone" can find 250 Phone Pods. Show more turns into Hide, in its
+place, and the members scroll between the group's top and it, so a group of 250
+is folded from anywhere in it (decision 293). There is nothing to turn on.
+
+- **As tall as there is room for.** An open group is at most as tall as what its
+  list scrolls in shows, inside that box's padding, or the window where the page
+  is what scrolls, and it follows that when it changes. A group that needs less
+  takes less. Where the room cannot hold one whole member and Hide, in enlarged
+  words or on a phone held sideways, the group is as tall as it needs and the
+  list alone scrolls.
+- **It opens and closes in one movement**, on Kozmos's standard motion: the
+  group's height, and the list bringing the group's top to its own. Closing goes
+  back to the first member and leaves the group and those below it in view.
+  Pressed again on the way, it turns back from where it is. Only the list's own
+  scroller moves, never the page behind it, and a scroll of the product's or the
+  visitor's on the way has the list. With reduced motion, or a duration scale of
+  0, it jumps. When the product holds `expanded`, it moves once the prop has
+  changed.
+- **At its last member the scroll goes on to the list**, so the next group is
+  reached without Hide.
+- **In the map shell's sheet** Hide stays in view at every detent, the peek
+  included where it shows that much of the content, and the same member stays at
+  the group's top as the sheet moves. Below the tallest detent a drag on the
+  group is the sheet's and the list cannot scroll, so there the members give way
+  to Hide, down to less than one. At the tallest a drag down scrolls the group
+  back, then the list, and only then pulls the sheet.
+- **Under a bar of your own.** Where a pinned bar covers an edge of what the
+  list scrolls in, say so with the platform's own `scroll-padding` on that box
+  (on the root element, for the page). The group stays clear of it, and so does
+  a selected result.
+- **By keyboard, Escape goes from any member to Hide**, which says so with
+  `aria-keyshortcuts`; Enter then folds the group. It folds nothing by itself. A
+  dialog around the list keeps its own Escape, and closes on it. Where every
+  member is unavailable, so none takes focus, the list of members is a Tab stop
+  named by `label`, and the arrow keys scroll it.
+
+`POIResultList`'s LongGroups story draws one in a panel.
+
 ## Native groups
 
 SwiftUI and Compose provide `KozmosPOIResultGroup` with product-ordered
@@ -47,6 +87,25 @@ native expand/collapse semantics. Collapsing does not clear selection or renumbe
 A single member has no disclosure button. Keep selection and controlled expansion in the
 host if they must survive unmounting. Native groups are directly composable; React's
 heterogeneous POIResultList entry adapter remains React-specific.
+
+An open group scrolls inside itself on iOS and Android too, on the same rules and the same
+motion, with nothing to turn on. What differs is each platform's own:
+
+- **At the last member**, a drag on iOS stays in the group, and the next one moves the list; on
+  Android the same drag goes on to the list.
+- **In the map shell's sheet**, an open group grows with the sheet and ends above the screen's edge,
+  with Hide in view. At the largest detent a drag down scrolls the group back, then the list, and
+  only then pulls the sheet. A sheet pulled down to its peek keeps the group as tall as the next
+  detent has it, and where it was scrolled to, so there Hide is under the screen's edge until the
+  sheet is pulled up.
+- **VoiceOver, Switch Control, Full Keyboard Access and TalkBack** fold the group from any member,
+  by an action with the words of `hideLabel`. On Android, Escape on a keyboard goes from a member
+  to Hide.
+- **Its members are built as they come into view.** Compose builds them all where the list cannot
+  hold one member and Hide, as nothing then scrolls inside the group.
+- **Padding you put inside the list's scroller** is not known to either: the group's top comes to
+  the top of what scrolls.
+- **In SwiftUI on a Mac** a group opens in full, at once.
 
 <Canvas of={Stories.Collapsed} />
 <Canvas of={Stories.Expanded} />

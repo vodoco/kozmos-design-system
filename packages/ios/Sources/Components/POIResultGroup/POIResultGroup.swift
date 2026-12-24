@@ -1,6 +1,13 @@
 import SwiftUI
 
 /// Product-ordered branches with independent selection and expansion. Never reorders or renumbers.
+///
+/// Open, it is at most as tall as what its list scrolls in shows: its members
+/// scroll between its top and Hide, which Show turns into (decision 293). It
+/// eases open and closed, once the value has changed when the product holds
+/// `expanded`. Its members are drawn as they come into view. VoiceOver and
+/// Full Keyboard Access fold it from any member, by the action named
+/// `hideLabel`.
 public struct KozmosPOIResultGroup: View {
     private let items: [KozmosPOIResultListItem]
     private let label: String?
@@ -28,6 +35,9 @@ public struct KozmosPOIResultGroup: View {
     private let onHostAction: ((String, String) -> Void)?
     @State private var uncontrolledExpanded: Bool
     @State private var hovered = false
+    @StateObject private var scroll: KozmosPOIResultGroupScroll
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.kozmosPanelScrollEnabled) private var scrollEnabled
 
     public init(items: [KozmosPOIResultListItem], label: String? = nil,
                 collapsedCount: Int = 1, defaultExpanded: Bool = false, expanded: Bool? = nil,
@@ -64,6 +74,7 @@ public struct KozmosPOIResultGroup: View {
         self.openLabel = openLabel
         self.onHostAction = onHostAction
         self._uncontrolledExpanded = State(initialValue: defaultExpanded)
+        self._scroll = StateObject(wrappedValue: KozmosPOIResultGroupScroll(open: expanded ?? defaultExpanded))
     }
 
     var open: Bool { expanded ?? uncontrolledExpanded }
@@ -84,36 +95,109 @@ public struct KozmosPOIResultGroup: View {
         onExpandedChange?(next)
     }
 
+    /// One member, with the line above it.
+    private func row(_ index: Int) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if index > 0 { Divider().overlay(KozmosColors.semanticsBorderSubtle) }
+            card(for: items[index])
+        }
+    }
+
+    /// The members it shows closed, which it keeps open or closed.
+    private var keptRows: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(Array(items.prefix(collapsedCount).enumerated()), id: \.element.id) { index, _ in
+                if index == 0 { row(index).kozmosGroupPart(.first, of: scroll) } else { row(index) }
+            }
+        }
+        .kozmosGroupPart(.kept, of: scroll)
+    }
+
+    /// Every member, each drawn as it comes into view.
+    private var allRows: some View {
+        LazyVStack(alignment: .leading, spacing: 0) {
+            keptRows
+            ForEach(Array(items.enumerated().dropFirst(collapsedCount)), id: \.element.id) { index, _ in
+                if index == 0 { row(index).kozmosGroupPart(.first, of: scroll) } else { row(index) }
+            }
+        }
+        .kozmosGroupPart(.all, of: scroll)
+    }
+
+    @ViewBuilder private var members: some View {
+        if hiddenCount > 0, open || scroll.unfolded {
+            if let box = scroll.box {
+                ScrollViewReader { proxy in
+                    ScrollView(.vertical) {
+                        allRows.kozmosGroupMembersPlace(scroll)
+                    }
+                    .frame(height: box)
+                    .scrollDisabled(!scroll.scrolls || !scrollEnabled)
+                    .onChange(of: selectedPoiId) { reveal($0, in: proxy) }
+                }
+                .transition(.identity)
+            } else {
+                allRows
+                    .onChange(of: selectedPoiId) { reveal($0, in: nil) }
+                    .transition(.identity)
+            }
+        } else {
+            keptRows
+                .onChange(of: selectedPoiId) { reveal($0, in: nil) }
+                .transition(.identity)
+        }
+    }
+
+    /// A member newly selected comes into view: in the group, and the group in
+    /// its list.
+    private func reveal(_ id: String?, in proxy: ScrollViewProxy?) {
+        guard let id, let index = items.firstIndex(where: { $0.id == id }) else { return }
+        // Once it is drawn selected, with the actions that makes room for.
+        DispatchQueue.main.async {
+            scroll.reveal(isKept: index < collapsedCount, reduceMotion: reduceMotion) {
+                withAnimation(reduceMotion ? nil : KozmosMotion.standard) { proxy?.scrollTo(id) }
+            }
+        }
+    }
+
+    private var foot: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Divider().overlay(KozmosColors.semanticsBorderSubtle)
+            Button(action: toggle) {
+                HStack(spacing: 6) {
+                    Text(open ? hideLabel : showMoreLabel(hiddenCount))
+                        .fixedSize(horizontal: false, vertical: true)
+                    KozmosPOIResultGroupChevron(movement: scroll.movement)
+                }
+                .font(KozmosTypography.subheadline)
+                .foregroundColor(KozmosColors.primitivesColorsForeground400)
+                .padding(.horizontal, 16).padding(.vertical, 12)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .background(hovered ? KozmosColors.semanticsResultHoverSurface : KozmosColors.semanticsResultSelectedSurface)
+            .onHover { hovered = $0 }
+            .accessibilityValue(open ? expandedLabel : collapsedLabel)
+        }
+        .kozmosGroupPart(.foot, of: scroll)
+    }
+
     public var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            ForEach(Array(shownItems.enumerated()), id: \.element.id) { index, item in
-                if index > 0 { Divider().overlay(KozmosColors.semanticsBorderSubtle) }
-                card(for: item)
-            }
-            if hiddenCount > 0 {
-                Divider().overlay(KozmosColors.semanticsBorderSubtle)
-                Button(action: toggle) {
-                    HStack(spacing: 6) {
-                        Text(open ? hideLabel : showMoreLabel(hiddenCount))
-                            .fixedSize(horizontal: false, vertical: true)
-                        Image(systemName: "chevron.down").rotationEffect(.degrees(open ? 180 : 0)).accessibilityHidden(true)
-                    }
-                    .font(KozmosTypography.subheadline)
-                    .foregroundColor(KozmosColors.primitivesColorsForeground400)
-                    .padding(.horizontal, 16).padding(.vertical, 12)
-                    .frame(maxWidth: .infinity, minHeight: 44)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .background(hovered ? KozmosColors.semanticsResultHoverSurface : KozmosColors.semanticsResultSelectedSurface)
-                .onHover { hovered = $0 }
-                .accessibilityValue(open ? expandedLabel : collapsedLabel)
-            }
+            members
+                .modifier(KozmosPOIResultGroupHeight(movement: scroll.movement))
+                .environment(\.kozmosPOIResultGroupHide, open && hiddenCount > 0
+                    ? KozmosSpokenAction(name: hideLabel, perform: toggle) : nil)
+            if hiddenCount > 0 { foot }
         }
         .background(KozmosColors.primitivesColorsBackground0)
         .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl, style: .circular))
         .overlay(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl, style: .circular)
             .stroke(KozmosColors.semanticsBorderSubtle, lineWidth: 1))
+        .kozmosGroupPlace(scroll)
+        .onChange(of: open) { scroll.draw(open: $0, foldable: hiddenCount > 0, reduceMotion: reduceMotion) }
+        .onChange(of: hiddenCount) { scroll.draw(open: open, foldable: $0 > 0, reduceMotion: reduceMotion) }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(label ?? "")
     }

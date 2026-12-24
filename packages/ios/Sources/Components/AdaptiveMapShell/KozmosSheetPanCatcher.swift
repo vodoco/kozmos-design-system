@@ -12,6 +12,9 @@ import UIKit
 /// untouched. SwiftUI's own gestures cannot fail on a rule or cancel a
 /// button's touch; this can.
 struct KozmosSheetPanCatcher: UIViewRepresentable {
+    /// What scrolls inside the sheet's own scroll view: it asks by a point in
+    /// this view's space, the sheet's.
+    let inner: KozmosPanelInnerScrolls
     /// Whether the sheet takes the drag: the start point in the sheet's
     /// space and the first translation.
     let shouldBegin: (CGPoint, CGSize) -> Bool
@@ -26,6 +29,7 @@ struct KozmosSheetPanCatcher: UIViewRepresentable {
         view.isUserInteractionEnabled = false
         view.backgroundColor = .clear
         view.coordinator = context.coordinator
+        inner.sheet = view
         return view
     }
 

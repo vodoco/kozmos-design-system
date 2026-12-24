@@ -6,7 +6,7 @@
  * filled later is lit; it writes only when the cut-out moves.
  */
 
-import { motionReduced } from "./reduced-motion";
+import { standardMotion } from "./standard-motion";
 
 /** A box in the viewport's coordinates, as `getBoundingClientRect()` gives one. */
 export interface BackdropRect {
@@ -193,31 +193,6 @@ function clipPath(width: number, height: number, { x, y, w, h, r }: Hole) {
   return `path("M0 0H${n(width)}V${n(height)}H0ZM${n(x + r)} ${n(y)}${arc(x, y + r)}V${n(y + h - r)}${arc(x + r, y + h)}H${n(x + w - r)}${arc(x + w, y + h - r)}V${n(y + r)}${arc(x + w - r, y)}Z")`;
 }
 
-/** A CSS `cubic-bezier()` as a function of progress; else the standard curve. */
-function easing(value: string): (t: number) => number {
-  const parts = value
-    .match(/cubic-bezier\(([^)]*)\)/)?.[1]
-    .split(",")
-    .map(Number);
-  const [x1, y1, x2, y2] =
-    parts?.length === 4 && parts.every(Number.isFinite)
-      ? parts
-      : [0.4, 0, 0.2, 1];
-  const at = (a: number, b: number, t: number) =>
-    3 * a * t * (1 - t) ** 2 + 3 * b * t ** 2 * (1 - t) + t ** 3;
-  return (progress) => {
-    // x is monotonic in t for a CSS easing: bisect for the t that gives it.
-    let lo = 0;
-    let hi = 1;
-    for (let i = 0; i < 24; i += 1) {
-      const t = (lo + hi) / 2;
-      if (at(x1, x2, t) < progress) lo = t;
-      else hi = t;
-    }
-    return at(y1, y2, (lo + hi) / 2);
-  };
-}
-
 const token = (style: CSSStyleDeclaration, name: string, fallback: number) => {
   const value = parseFloat(style.getPropertyValue(name));
   return Number.isFinite(value) ? value : fallback;
@@ -353,25 +328,12 @@ export function createCutout() {
       r: radius,
     };
     if (moved && drawn && frames - shown > 1) {
-      const style = win.getComputedStyle(root);
-      const time = style
-        .getPropertyValue("--semantics-motion-duration-standard")
-        .trim();
-      const ms =
-        (time ? parseFloat(time) * (time.endsWith("ms") ? 1 : 1000) : 280) *
-        token(style, "--semantics-motion-duration-scale", 1);
-      const reduced = motionReduced(root, win);
-      glide =
-        !reduced && ms > 0
-          ? {
-              from: drawn,
-              start: win.performance.now(),
-              ms,
-              ease: easing(
-                style.getPropertyValue("--semantics-motion-easing-standard"),
-              ),
-            }
-          : null;
+      const motion = standardMotion(root, win);
+      glide = motion && {
+        from: drawn,
+        start: win.performance.now(),
+        ...motion,
+      };
     }
     if (glide) {
       // From where the glide began to where the target is now.

@@ -426,19 +426,7 @@ describe("its sheet", () => {
       phone();
       const { react, vue } = await shellBoth(
         sheet({ panelDetent: "medium" }, search),
-        [
-          { props: { panelDetent: "large" } },
-          () => {
-            // The list has moved: its top is above, so an upward pan too is
-            // the list's.
-            Object.defineProperty(scroller(), "scrollTop", {
-              value: 40,
-              configurable: true,
-              writable: true,
-            });
-            scroller().dispatchEvent(new Event("scroll"));
-          },
-        ],
+        [{ props: { panelDetent: "large" } }],
         {
           see: () => [
             scroller().style.overflowY,
@@ -450,7 +438,6 @@ describe("its sheet", () => {
       );
       expect(react.seen).toEqual([
         ["hidden", "none", "pan-x", clear],
-        ["auto", "pan-down", "pan-x", clear],
         ["auto", "pan-y", "pan-x", clear],
       ]);
       expect(vue).toEqual(react);

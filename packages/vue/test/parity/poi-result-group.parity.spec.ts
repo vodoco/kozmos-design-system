@@ -283,6 +283,56 @@ describe("KozmosPOIResultGroup does what React's POIResultGroup does", () => {
   );
 
   it(
+    "goes from a member to Hide on Escape, and folds nothing (decision 293)",
+    { timeout: STEPS_TIMEOUT },
+    async () => {
+      const escape = () =>
+        document.activeElement!.dispatchEvent(
+          new KeyboardEvent("keydown", {
+            key: "Escape",
+            bubbles: true,
+            cancelable: true,
+          }),
+        );
+      const seen: unknown[] = [];
+      const see = () =>
+        seen.push([
+          articles(),
+          document.activeElement?.closest("article")?.dataset.poiId ??
+            document.activeElement?.textContent,
+          $("section > button").getAttribute("aria-keyshortcuts"),
+        ]);
+      const from = (id: string) => () => {
+        $<HTMLButtonElement>(`[data-poi-id="${id}"] button`).focus();
+        // Given back to the product where the group does not take it.
+        seen.push(escape());
+        see();
+      };
+      const { react, vue } = await run(
+        {
+          react: (on) => () =>
+            e(KozmosReact.POIResultGroup, {
+              items: nine,
+              onSelect: on("select"),
+              onExpandedChange: on("update:expanded"),
+            }),
+          vue: (on) => () =>
+            h(KozmosPOIResultGroup, {
+              items: nine,
+              onSelect: on("select"),
+              "onUpdate:expanded": on("update:expanded"),
+            }),
+        },
+        [from("a"), toggle, from("b5"), () => void seen.push(escape())],
+      );
+      const once = [true, [1, "a", null], false, [9, "Hide", "Escape"], true];
+      expect(seen).toEqual([...once, ...once]);
+      expect(react.calls).toEqual([["update:expanded", true]]);
+      expect(vue).toEqual(react);
+    },
+  );
+
+  it(
     "lets a product hold it: told of the press, it stays as the product says",
     { timeout: STEPS_TIMEOUT },
     async () => {

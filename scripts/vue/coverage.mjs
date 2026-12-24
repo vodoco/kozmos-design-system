@@ -1337,6 +1337,12 @@ export const VUE_STORIES = {
   "vue-sdk-search-and-browse-poiresultlist--selection-comes-into-view": {
     interaction: "poi-result-list-reveal",
   },
+  "vue-sdk-search-and-browse-poiresultlist--long-groups": {
+    interaction: "poi-result-group-open",
+  },
+  "vue-sdk-search-and-browse-poiresultlist--long-groups-open": {
+    interaction: "poi-result-group-open",
+  },
   "vue-sdk-search-and-browse-poiresultlist--default": {
     interaction: "poi-result-cards",
   },
@@ -1648,6 +1654,9 @@ export const VUE_STORIES = {
   },
   "vue-sdk-map-controls-adaptivemapshell--glass-sheet-with-results": {
     interaction: "map-shell",
+  },
+  "vue-sdk-map-controls-adaptivemapshell--sheet-with-open-group": {
+    interaction: "map-sheet-group",
   },
   "vue-sdk-map-controls-adaptivemapshell--registered-bottom-corners": {
     interaction: "map-shell",

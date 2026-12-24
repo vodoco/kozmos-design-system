@@ -309,6 +309,42 @@ describe("KozmosPOIResultList draws what React's POIResultList draws", () => {
     expect(react).toContain('"Gate B12"');
     expect(vue).toBe(react);
   });
+
+  for (const [name, counts, selectedPoiId] of [
+    ["LongGroups", [250, 238, 12], undefined],
+    ["LongGroupsOpen", [8, 8, 12], "Phone Room-4"],
+  ] as const)
+    it(`${name}: draws what React's story draws`, async () => {
+      let index = 0;
+      const items: KozmosPOIResultListEntry[] = [
+        "Phone Pod",
+        "Phone Room",
+        "Phone Room - Casual",
+      ].map((group, at) => ({
+        id: group,
+        label: `${group}, ${counts[at]} results`,
+        defaultExpanded: selectedPoiId && at < 2 ? true : undefined,
+        items: Array.from({ length: counts[at] }, (_, member) => {
+          const item = dining(`${group}-${member + 1}`, group, ++index, 2);
+          return {
+            ...item,
+            result: {
+              ...item.result,
+              actions: [{ action: "navigate", label: "Go", primary: true }],
+            },
+          };
+        }),
+      }));
+      const { react, vue } = await list({
+        ...metaArgs,
+        items,
+        numbered: true,
+        resultCountLabel: `${index} results`,
+        selectedPoiId,
+      });
+      expect(react.split('"Hide"')).toHaveLength(selectedPoiId ? 3 : 1);
+      expect(vue).toBe(react);
+    });
 });
 
 describe("KozmosPOIResultList draws each state as React's does", () => {

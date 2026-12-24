@@ -73,6 +73,75 @@ describe("POIResultGroup", () => {
     expect(screen.getAllByRole("article")).toHaveLength(1);
   });
 
+  it("turns Show into Hide, the same control, so focus stays on it (decision 293)", () => {
+    render(<POIResultGroup items={nine} onSelect={vi.fn()} />);
+    const control = screen.getByRole("button", { name: /Show 8 more/ });
+    control.focus();
+    fireEvent.click(control);
+    expect(control).toHaveTextContent("Hide");
+    expect(control).toHaveFocus();
+    fireEvent.click(control);
+    expect(control).toHaveTextContent("Show 8 more");
+    expect(control).toHaveFocus();
+  });
+
+  it("folds what comes after it closed with nothing to fold (decision 293)", () => {
+    const group = (count: number, expanded: boolean) => (
+      <POIResultGroup
+        expanded={expanded}
+        items={nine.slice(0, count)}
+        onSelect={vi.fn()}
+      />
+    );
+    const { rerender } = render(group(1, true));
+    rerender(group(1, false));
+    rerender(group(9, false));
+    expect(screen.getAllByRole("article")).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "Show 8 more" })).toBeVisible();
+  });
+
+  it("goes from a member to Hide on Escape, and folds nothing (decision 293)", () => {
+    const heard = vi.fn();
+    render(
+      <div onKeyDown={(event) => heard(event.key, event.defaultPrevented)}>
+        <POIResultGroup items={nine} onSelect={vi.fn()} />
+      </div>,
+    );
+    const control = screen.getByRole("button", { name: /Show 8 more/ });
+    const member = (at: number) =>
+      screen.getAllByRole("article")[at].querySelector("button")!;
+
+    // Closed, Escape is the product's.
+    expect(control).not.toHaveAttribute("aria-keyshortcuts");
+    member(0).focus();
+    fireEvent.keyDown(member(0), { key: "Escape" });
+    expect(member(0)).toHaveFocus();
+    expect(heard).toHaveBeenLastCalledWith("Escape", false);
+
+    fireEvent.click(control);
+    expect(control).toHaveAttribute("aria-keyshortcuts", "Escape");
+    member(6).focus();
+    fireEvent.keyDown(member(6), { key: "ArrowDown" });
+    expect(member(6)).toHaveFocus();
+    fireEvent.keyDown(member(6), { key: "Escape" });
+    expect(control).toHaveFocus();
+    expect(heard).toHaveBeenLastCalledWith("Escape", true);
+    expect(screen.getAllByRole("article")).toHaveLength(9);
+
+    // On Hide it is the product's again.
+    fireEvent.keyDown(control, { key: "Escape" });
+    expect(heard).toHaveBeenLastCalledWith("Escape", false);
+  });
+
+  it("leaves an Escape that something inside a member has taken (decision 293)", () => {
+    render(<POIResultGroup items={nine} onSelect={vi.fn()} defaultExpanded />);
+    const member = screen.getAllByRole("article")[3].querySelector("button")!;
+    member.addEventListener("keydown", (event) => event.preventDefault());
+    member.focus();
+    fireEvent.keyDown(member, { key: "Escape" });
+    expect(member).toHaveFocus();
+  });
+
   it("keeps each branch's summary in its own language, shown or unfolded (GAP-125)", () => {
     const [first, second] = nine;
     render(

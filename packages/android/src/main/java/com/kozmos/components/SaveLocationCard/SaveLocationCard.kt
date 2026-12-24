@@ -81,7 +81,8 @@ fun KozmosSaveLocationCard(
                     modifier = Modifier.size(48.dp),
                     shape = CircleShape,
                     color = if (isSaved) KozmosThemeTokens.componentsPrimaryButtonsThemedButtonBackgroundIdle else KozmosThemeTokens.primitivesColorsBackground0,
-                    border = BorderStroke(1.dp, KozmosThemeTokens.primitivesColorsForeground900.copy(alpha = 0.08f))
+                    // The subtle border, saved or not, as React's ring (decision 295).
+                    border = BorderStroke(1.dp, KozmosThemeTokens.semanticsBorderSubtle)
                 ) {
                     androidx.compose.foundation.layout.Box(contentAlignment = Alignment.Center) {
                         Icon(

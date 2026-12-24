@@ -22,10 +22,12 @@ export const AI_SEARCH_BUTTON_CLASS =
 /**
  * The disc, drawn first with the ring over it: the band is cut out of the
  * ring by a mask, and the disc is inset 2, inside the 2.5 band, so its own
- * edge is covered and never decides where the ring ends.
+ * edge is covered and never decides where the ring ends. It covers the
+ * button, so the button's quiet hover is drawn on it (owned CSS, decision
+ * 292).
  */
 export const AI_SEARCH_DISC_CLASS =
-  "absolute inset-[2px] rounded-pill bg-background group-disabled:bg-[var(--semantics-disabled-fill)]";
+  "kozmos-ai-search-disc absolute inset-[2px] rounded-pill bg-background transition-colors group-disabled:bg-[var(--semantics-disabled-fill)]";
 /** The ring, over the disc. */
 export const AI_SEARCH_RING_CLASS = "kozmos-ai-search-ring absolute inset-0";
 /** The 16 mark on the disc. */

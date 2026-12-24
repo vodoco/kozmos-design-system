@@ -728,6 +728,8 @@ public struct KozmosPOIResultCard: View {
 /// (SpeechLanguage.swift). Same words, same traits, same action, same
 /// identifier: only the voice changes.
 private struct SelectRowAccessibility: ViewModifier {
+    /// Folds the open group this result is a member of.
+    @Environment(\.kozmosPOIResultGroupHide) private var hide
     let phrases: [KozmosSpokenPhrase]
     let traits: AccessibilityTraits
     let available: Bool
@@ -757,7 +759,7 @@ private struct SelectRowAccessibility: ViewModifier {
                         available ? (selected ? .selected : []) : .notEnabled),
                     identifier: identifier,
                     activate: available ? select : nil,
-                    actions: open.map { [$0] } ?? [])
+                    actions: [open, hide].compactMap { $0 })
             } else {
                 plain(content)
             }
@@ -779,6 +781,9 @@ private struct SelectRowAccessibility: ViewModifier {
             .accessibilityActions {
                 if let open {
                     Button(open.name, action: open.perform)
+                }
+                if let hide {
+                    Button(hide.name, action: hide.perform)
                 }
             }
     }

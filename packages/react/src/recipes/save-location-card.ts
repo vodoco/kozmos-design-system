@@ -15,15 +15,16 @@ export const saveLocationCardClass = (surface?: SurfaceVariant): string =>
 /** The header: the disc, the titles and, when saved, the note's button. */
 export const SAVE_LOCATION_HEADER_CLASS = "flex items-center gap-4";
 /**
- * The disc. Saved, it is a prominent fill: the theme fill and the theme
- * foreground, the same in both themes (decision 59).
+ * The disc: the background, in the subtle border's ring (decision 295).
+ * Saved, it is a prominent fill in the same ring: the theme fill and the
+ * theme foreground, the same in both themes (decision 59).
  */
 export const saveLocationDiscClass = (isSaved: boolean): string =>
   cn(
-    "w-12 h-12 rounded-pill flex items-center justify-center shrink-0 shadow-raised ring-1 ring-black/5 dark:ring-white/10",
+    "w-12 h-12 rounded-pill flex items-center justify-center shrink-0 shadow-raised ring-1 ring-border",
     isSaved
       ? "bg-theme-fill text-theme-fill-foreground"
-      : "bg-white dark:bg-black/50 text-foreground",
+      : "bg-background text-foreground",
   );
 export const SAVE_LOCATION_DISC_ICON_CLASS = "w-6 h-6";
 export const SAVE_LOCATION_TITLES_CLASS = "min-w-0 flex flex-col flex-1";
@@ -31,7 +32,9 @@ export const SAVE_LOCATION_TITLE_CLASS =
   "font-semibold text-base text-foreground tracking-tight";
 /** Muted, and on glass the foreground colour (decision 48). */
 export const SAVE_LOCATION_DESCRIPTION_CLASS = "kozmos-muted-text text-sm";
-export const SAVE_LOCATION_EDIT_CLASS = "shrink-0 text-muted-foreground";
+/** The note's button: a ghost Button, muted, with the quiet hover (decision 292). */
+export const SAVE_LOCATION_EDIT_CLASS =
+  "kozmos-quiet-hover shrink-0 text-muted-foreground";
 
 /** The actions under the header, wrapping where they do not fit. */
 export const SAVE_LOCATION_ACTIONS_CLASS =

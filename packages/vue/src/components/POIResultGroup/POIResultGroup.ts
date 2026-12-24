@@ -2,8 +2,11 @@ import {
   defineComponent,
   h,
   normalizeClass,
+  onBeforeUnmount,
+  onMounted,
   ref,
   useId,
+  watch,
   type PropType,
   type SlotsType,
   type VNode,
@@ -16,13 +19,16 @@ import { ChevronDown } from "@kozmos-ds/icons/vue";
 import {
   cn,
   defaultPOIResultGroupShowMoreLabel,
+  leavePOIResultGroup,
   POI_RESULT_GROUP_CLASS,
   POI_RESULT_GROUP_LIST_CLASS,
   POI_RESULT_GROUP_TOGGLE_CLASS,
   POI_RESULT_GROUP_TOGGLE_LABEL_CLASS,
   poiResultGroupChevronClasses,
   poiResultGroupRowClasses,
+  poiResultGroupScroll,
   poiResultGroupShown,
+  scrollbarFor,
 } from "#kozmos-recipes";
 import { KozmosDensityScope } from "../DensityScope/DensityScope";
 import { useListens } from "../FieldWrapper/fieldModel";
@@ -31,6 +37,7 @@ import type {
   KozmosPOIResultHostActionIcons,
   KozmosPOIResultPresentationStyle,
 } from "../POIResultCard/types";
+import { injectMapShellPresentation } from "../shared/mapShell";
 import type { KozmosPOIResultGroupItem } from "./types";
 
 /**
@@ -50,6 +57,11 @@ import type { KozmosPOIResultGroupItem } from "./types";
  * `hostAction` listener only when the group has one, as React's passes its
  * callbacks on, so without one a double tap selects and the actions are
  * drawn disabled.
+ *
+ * Open, it is at most as tall as what its list scrolls in shows: its members
+ * scroll between its top and Hide, which Show turns into (decision 293). It
+ * eases open and closed, once the prop has changed when it is held. Escape
+ * goes from any member to Hide.
  *
  * React's `children` is never drawn, so the default slot is declared and
  * not drawn, as React's is. Attributes land on the `<section>`.
@@ -124,6 +136,53 @@ export const KozmosPOIResultGroup = defineComponent({
 
     const isControlled = () => props.expanded !== undefined;
     const open = () => (isControlled() ? !!props.expanded : uncontrolled.value);
+    // Its members stay drawn until it has closed.
+    const unfolded = ref(open());
+    watch(open, (now) => {
+      if (now) unfolded.value = true;
+    });
+    const drawn = () =>
+      poiResultGroupShown(
+        props.items,
+        props.collapsedCount,
+        open() || unfolded.value,
+      );
+
+    // How it is sized, scrolls and moves is recipes/poi-result-scroll.ts,
+    // shared with @kozmos-ds/react's POIResultGroup.
+    const list = ref<HTMLElement | null>(null);
+    let scroll: ReturnType<typeof poiResultGroupScroll> | undefined;
+    const presentation = injectMapShellPresentation();
+    const reachable = () =>
+      drawn().shown.some(({ result }) => result.available !== false);
+    const draw = () =>
+      scroll?.draw({
+        open: open(),
+        foldable: drawn().hidden > 0,
+        rows: props.collapsedCount,
+        reachable: reachable(),
+        scrollbar: scrollbarFor(presentation.value),
+        folded: () => (unfolded.value = false),
+      });
+    onMounted(() => {
+      scroll = poiResultGroupScroll(list.value!);
+      draw();
+    });
+    watch(
+      [
+        open,
+        () => drawn().hidden > 0,
+        () => props.collapsedCount,
+        reachable,
+        presentation,
+        () => drawn().shown.length,
+        unfolded,
+      ],
+      draw,
+      { flush: "post" },
+    );
+    onBeforeUnmount(() => scroll?.leave());
+
     // Told whether or not the prop holds it, as React's onExpandedChange.
     const toggle = () => {
       const next = !open();
@@ -156,11 +215,7 @@ export const KozmosPOIResultGroup = defineComponent({
             }
           : {}),
       };
-      const { hidden, shown } = poiResultGroupShown(
-        props.items,
-        props.collapsedCount,
-        expanded,
-      );
+      const { hidden, shown } = drawn();
       return h(
         KozmosDensityScope,
         { density: "touch", asChild: true },
@@ -178,7 +233,13 @@ export const KozmosPOIResultGroup = defineComponent({
               [
                 h(
                   "ul",
-                  { class: POI_RESULT_GROUP_LIST_CLASS, id: listId },
+                  {
+                    class: POI_RESULT_GROUP_LIST_CLASS,
+                    id: listId,
+                    onKeydown:
+                      expanded && hidden > 0 ? leavePOIResultGroup : undefined,
+                    ref: list,
+                  },
                   shown.map(({ poi, result }, index) =>
                     h(
                       "li",
@@ -212,6 +273,8 @@ export const KozmosPOIResultGroup = defineComponent({
                       {
                         "aria-controls": listId,
                         "aria-expanded": expanded,
+                        // What takes focus here from any of the members.
+                        "aria-keyshortcuts": expanded ? "Escape" : undefined,
                         class: POI_RESULT_GROUP_TOGGLE_CLASS,
                         onClick: toggle,
                         type: "button",

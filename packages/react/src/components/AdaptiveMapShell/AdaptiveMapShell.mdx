@@ -15,7 +15,9 @@ Auto presentation uses a side panel in a local region at least 720×160px, other
 a bottom panel. Override with `panelPresentation`; a bottom sheet rests at one of its `panelDetents` — collapsed (a fifth of the shell, or
 the content's peek anchor, marked with `panelPeekAnchorProps`), medium (54 %) and large
 (94 %) by default, resting at medium — dragged anywhere on it and snapping to the nearest;
-its content scrolls only at the largest detent. `panelFraction` and `panelSizing="content"`
+its content scrolls only at the largest detent. There a drag down scrolls back what is under the
+finger, a box of your own that scrolls inside the content or an open `POIResultGroup`, then the
+content, and only then pulls the sheet; the grip and the header pull it always. `panelFraction` and `panelSizing="content"`
 are single-detent shorthands. Read the resolved
 panel bounds from `onLayoutChange`. `panelPlacement` is logical and follows inherited RTL direction.
 
@@ -165,6 +167,7 @@ room is not drawn and stays in the accessibility tree, so `KozmosMapStatusPill` 
 <Canvas of={Stories.GriplessFittedPanel} />
 <Canvas of={Stories.SheetWithBrowseCategories} />
 <Canvas of={Stories.SheetWithRoutePreview} />
+<Canvas of={Stories.SheetWithOpenGroup} />
 
 The panel tells its content how much space it already leaves above it, so a part that brings its
 own top padding can top it up rather than add to it:

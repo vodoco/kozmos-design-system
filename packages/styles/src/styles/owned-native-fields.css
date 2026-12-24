@@ -209,20 +209,42 @@
   .kozmos-input.kozmos-otp-cell {
     @apply h-11 w-11 shrink-0 p-0 text-center text-lg;
   }
-  /* ColorPicker: the swatch over the field's start, 8 from its inline start
+  /* ColorPicker: the swatch over the field's start, 10 from its inline start
      (a physical left-2 left it at the end of a right-to-left field, over the
-     text); the text 48 in from both edges, clear of the swatch and of the
-     open button; the value in mono capitals, in the field and in the panel's
-     HEX. The swatch sits in a label of its own (GAP-523), which holds it
-     there and, on touch, its target; the open button 4 from the inline end. */
+     text); the text 48 in from both edges, clear of the swatch's 44 target
+     and of the open button; the value in mono capitals, in the field and in
+     the panel's HEX. The swatch sits in a label of its own (GAP-523), which
+     holds it there and, on touch, its target; the open button 4 from the
+     inline end. */
   .kozmos-color-picker-swatch-label {
-    @apply absolute start-2 z-10 flex;
+    @apply absolute start-2.5 z-10 flex;
   }
   .kozmos-color-picker-toggle {
     @apply absolute end-1;
   }
+  /* The swatch, Figma's (decision 294): a 24 square whose corners are the
+     field's less the 10 it stands in from the edge, so the two curves share a
+     centre. It is one ring round the colour. The browser draws the colour in
+     a well of its own inside the <input>, with a padding and an edge that
+     read as a second rectangle: both go, and the well's corners are the
+     ring's inner ones. Each pseudo-element has a rule of its own, because an
+     engine drops every selector listed beside one it does not know. */
   .kozmos-color-picker-swatch {
-    @apply h-8 w-8 cursor-pointer rounded-control border border-input bg-transparent p-0 ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50;
+    @apply cursor-pointer border border-input bg-transparent p-0 ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50;
+    width: calc(var(--primitives-layout-sizing-300) * 1rem / 16);
+    height: calc(var(--primitives-layout-sizing-300) * 1rem / 16);
+    border-radius: calc(var(--semantics-radius-control) * 1px - 10px);
+  }
+  .kozmos-color-picker-swatch::-webkit-color-swatch-wrapper {
+    padding: 0;
+  }
+  .kozmos-color-picker-swatch::-webkit-color-swatch {
+    border: 0;
+    border-radius: calc(var(--semantics-radius-control) * 1px - 11px);
+  }
+  .kozmos-color-picker-swatch::-moz-color-swatch {
+    border: 0;
+    border-radius: calc(var(--semantics-radius-control) * 1px - 11px);
   }
   .kozmos-input.kozmos-color-picker-input {
     @apply min-w-0;
@@ -263,7 +285,7 @@
      target, its look unchanged, as Calendar's days do (GAP-313): each keeps
      its drawn size, a 44 hit area centred on it. An <input> or a <select>
      draws no ::after, so the label that holds it draws the target, and a
-     press there is a press on it: the swatch's (32), each format, value and
+     press there is a press on it: the swatch's (24), each format, value and
      palette control's (36) and each slider's, whose words and range are 44
      tall in Chromium and 40 in WebKit, which gives a range no margin. The
      open button (36) and the presets (32 tall, 32 or more wide) draw their
@@ -293,6 +315,13 @@
     .kozmos-color-picker-target > input[type="range"] {
       position: relative;
       z-index: 1;
+    }
+    /* Every press on the swatch is its label's, which presses it. Where a
+       finger's circle met the <input>, Chromium measured the finger from that
+       box of 24, not from the label's 44, and gave the target's end to the
+       text. */
+    .kozmos-color-picker-swatch {
+      pointer-events: none;
     }
     .kozmos-color-picker-swatch-label::after,
     .kozmos-color-picker-toggle::after,

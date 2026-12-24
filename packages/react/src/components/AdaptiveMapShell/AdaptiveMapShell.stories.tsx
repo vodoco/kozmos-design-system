@@ -14,7 +14,11 @@ import { BrowseCategoriesPanel } from "../BrowseCategoriesPanel";
 import { MapControlButton } from "../MapControlButton";
 import { Input } from "../Input";
 import { POIDetailPanel } from "../POIDetailPanel";
-import { POIResultList, type POIResultListItem } from "../POIResultList";
+import {
+  POIResultList,
+  type POIResultListEntry,
+  type POIResultListItem,
+} from "../POIResultList";
 import { RoutePreviewPanel } from "../RoutePreviewPanel";
 import { Button } from "../Button";
 import { FloorSelector } from "../FloorSelector";
@@ -454,6 +458,62 @@ export const GlassSheetWithResults: Story = {
           items={glassResults}
           onSelect={() => undefined}
           resultCountLabel="3 results"
+        />
+      </div>
+    ),
+  },
+};
+
+/** Rooms of one name, as a search for "phone" finds them: one entry a name. */
+const rooms = (
+  name: string,
+  count: number,
+  open?: boolean,
+): POIResultListEntry => ({
+  id: name,
+  label: `${name}, ${count} results`,
+  defaultExpanded: open,
+  items: Array.from({ length: count }, (_, index) => ({
+    poi: {
+      id: `${name}-${index + 1}`,
+      name,
+      categoryLabel: "Phone booth",
+      floorId: "2",
+      floorLabel: "Level 2",
+      media: [],
+      actions: ["navigate" as const],
+    },
+    result: {
+      poiId: `${name}-${index + 1}`,
+      resultIndex: index + 1,
+      selected: false,
+      featured: false,
+      floorId: "2",
+    },
+  })),
+});
+
+/**
+ * A long group open in the sheet (decision 293). Its members scroll between
+ * its top and Hide, which every detent keeps in view. At the tallest detent a
+ * drag down scrolls the group back, then the list, and only then pulls the
+ * sheet; below it the sheet takes every drag. `pnpm test:map-sheet` drives it.
+ */
+export const SheetWithOpenGroup: Story = {
+  args: {
+    className: "h-[42rem] max-w-[402px]",
+    panelPresentation: "bottom",
+    panelLabel: "Results",
+    panel: (
+      <div className="px-4">
+        <POIResultList
+          items={[
+            rooms("Phone Pod", 40, true),
+            rooms("Phone Room", 12),
+            rooms("Phone Room - Casual", 12),
+          ]}
+          onSelect={() => undefined}
+          resultCountLabel="64 results"
         />
       </div>
     ),

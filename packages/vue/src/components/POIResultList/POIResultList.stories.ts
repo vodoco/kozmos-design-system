@@ -260,3 +260,85 @@ export const SelectionComesIntoView: Story = {
     },
   }),
 };
+
+/** Rooms of one name, as a search for "phone" finds them: one entry a name. */
+const rooms = (
+  name: string,
+  count: number,
+  // The number of the first one's pin; the rest follow it.
+  from: number,
+  open?: boolean,
+): KozmosPOIResultListEntry => ({
+  id: name,
+  label: `${name}, ${count} results`,
+  defaultExpanded: open,
+  items: Array.from({ length: count }, (_, index) => ({
+    poi: {
+      id: `${name}-${index + 1}`,
+      name,
+      categoryLabel: "Phone booth",
+      floorId: "2",
+      floorLabel: "Level 2",
+      media: [],
+      actions: ["navigate" as const],
+    },
+    result: {
+      poiId: `${name}-${index + 1}`,
+      resultIndex: from + index,
+      selected: false,
+      featured: false,
+      floorId: "2",
+      actions: [{ action: "navigate" as const, label: "Go", primary: true }],
+    },
+  })),
+});
+
+/** The list in a box that scrolls, as a results panel does. */
+const inAPanel = (args: Args) => ({
+  setup: () => () =>
+    h(
+      "div",
+      {
+        class: "w-full max-w-[26rem] rounded-container bg-muted p-3",
+        style: { height: "480px", overflowY: "auto" },
+      },
+      [list(args)],
+    ),
+});
+
+/**
+ * A search that finds the same few names hundreds of times. Open a group: its
+ * members scroll between its top and Hide, which Show has turned into, so a
+ * group of 250 is folded from anywhere in it, and at its end the scroll goes
+ * on to the next group (decision 293).
+ */
+export const LongGroups: Story = {
+  args: {
+    items: [
+      rooms("Phone Pod", 250, 1),
+      rooms("Phone Room", 238, 251),
+      rooms("Phone Room - Casual", 12, 489),
+    ],
+    numbered: true,
+    resultCountLabel: "500 results",
+  },
+  render: inAPanel,
+};
+
+/**
+ * Two groups open, each as tall as the panel. A selected result comes into
+ * view in its group, here the second one, and its group in the panel.
+ */
+export const LongGroupsOpen: Story = {
+  args: {
+    items: [
+      rooms("Phone Pod", 8, 1, true),
+      rooms("Phone Room", 8, 9, true),
+      rooms("Phone Room - Casual", 12, 17),
+    ],
+    numbered: true,
+    resultCountLabel: "28 results",
+    selectedPoiId: "Phone Room-4",
+  },
+  render: inAPanel,
+};

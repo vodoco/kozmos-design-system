@@ -6,6 +6,30 @@ Kozmos is consumed from this repository's `packages/android` source as an Androi
 
 Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is tagged yet.
 
+- **Every field's label is 14 semibold (decision 291, GAP-396), as React's and SwiftUI's,** from one shared style. It was
+  regular. That is Input, PasswordInput, NumberInput, OTPInput, Textarea, Search, Slider, SegmentedControl, FileUpload,
+  Combobox, MultiSelect, ChipInput, ColorPicker, the date, time and range pickers, and `KozmosFieldWrapper`, whose label
+  names Select; the required mark takes its weight from the label. A checkbox's, a radio's and a switch's label is not a
+  field's, and is as it was.
+- **`KozmosSaveLocationCard`'s disc is ringed in the subtle border (decision 295), as React's,** one dp inside its edge,
+  saved or not. It was foreground/900 at 8 %, which no theme names. The fills are as they were: the background, and the
+  theme fill once saved.
+- **`KozmosColorPicker`'s field swatch is Figma's (decision 294), as React's.** A 24 square with corners of 6, 10 from
+  the field's start edge, filled with the colour to its one ring; it was 32 with corners of 4, 12 in. The value starts
+  48 in, where React's does, and was 52. The whole field is still the button, 44 tall, and the panel and its presets are
+  drawn as they were.
+- **An open `KozmosPOIResultGroup` scrolls inside itself (decision 293), as React's.** Show more turns into Hide in its
+  place, and the members scroll between the group's top and it: at most as tall as what its list shows, less when it needs
+  less, and in full, as before, where one whole member and Hide do not fit. Opening brings its top to the list's, Hide
+  folds it back into view, and a result newly selected comes into view in the group, and the group in the list, a
+  `Column` in `verticalScroll` or a `LazyColumn` alike. Height and list go as one on `KozmosTransitions.standard()`, turn
+  back from where they are when pressed again, and are there at once with animations removed. A finger, or a product that
+  scrolls the list on the way, has it. At the members' end the same drag, or fling, goes on to the list, as Compose's
+  nested scrolling has it. The members are lazy: of 250, what comes into view is composed; where one member and Hide do
+  not fit nothing scrolls inside the group, and all of them are. TalkBack folds the group from any member, by an action
+  with `hideLabel`'s words, and on a keyboard Escape goes from a member to Hide. In the map shell's sheet Hide stays in
+  view at every detent, a drag down at the largest scrolls the group back before the list and the sheet, and a sheet
+  folded to its peek keeps where the group was scrolled to. There is no new parameter.
 - **Text and glyphs are drawn in foreground/0, as React's (decision 284, the owner's ruling of 20 Dec; GAP-520,
   GAP-396).** `KozmosInk.Default` (`com.kozmos.components.surface`), new, is the default ink, foreground/0: #000000
   in light and #ffffff in dark, where the parts drew foreground/100 (#17191c and #e8e6e3). `KozmosHeading` at

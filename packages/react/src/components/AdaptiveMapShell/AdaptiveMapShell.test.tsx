@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { createPortal } from "react-dom";
 import {
   afterEach,
   beforeEach,
@@ -342,6 +343,33 @@ describe("AdaptiveMapShell sheet detents", () => {
     expect(scroller.style.touchAction).toBe("none");
   });
 
+  it("leaves a drag in a menu its content draws outside the sheet to the menu", () => {
+    // React sends a portal's events to the part that drew it, here the sheet.
+    const outside = document.body.appendChild(document.createElement("div"));
+    const aside = sheet({
+      panel: (
+        <>
+          <p>Places</p>
+          {createPortal(<button type="button">Sort by name</button>, outside)}
+        </>
+      ),
+    });
+    const drag = (on: Element) => {
+      const at = { pointerId: 7, pointerType: "touch", clientX: 100 };
+      fireEvent.pointerDown(on, { ...at, clientY: 400 });
+      fireEvent.pointerMove(on, { ...at, clientY: 300 });
+      const { height } = aside.style;
+      fireEvent.pointerCancel(on, { ...at, clientY: 300 });
+      return height;
+    };
+    const resting = aside.style.height;
+    expect(drag(screen.getByRole("button", { name: "Sort by name" }))).toBe(
+      resting,
+    );
+    expect(drag(screen.getByText("Places"))).not.toBe(resting);
+    outside.remove();
+  });
+
   describe("a panel header (row 73)", () => {
     // The sheet scrolled as one piece, so the search field and the assistant
     // button scrolled away with the results they were searching.
@@ -449,7 +477,8 @@ describe("AdaptiveMapShell sheet detents", () => {
     const aside = sheet({ panelDetent: "large" });
     const scroller = aside.querySelector<HTMLElement>("p")!.parentElement!;
     expect(scroller.style.overflowY).toBe("auto");
-    expect(scroller.style.touchAction).toBe("pan-down");
+    // One value every browser knows: Safari kept `none` for `pan-down`.
+    expect(scroller.style.touchAction).toBe("pan-y");
   });
 });
 

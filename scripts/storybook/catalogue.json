@@ -140,6 +140,7 @@
         "GlassSheetWithRoutePreview",
         "GlassSheetWithPlaceDetails",
         "GlassSheetWithResults",
+        "SheetWithOpenGroup",
         "RegisteredBottomCorners",
         "RegisteredAttribution",
         "AttributionWithSheet",
@@ -988,7 +989,9 @@
         "Empty",
         "QuickAccessNumbered",
         "QuickAccessNumberedRightToLeft",
-        "SelectionComesIntoView"
+        "SelectionComesIntoView",
+        "LongGroups",
+        "LongGroupsOpen"
       ]
     },
     {

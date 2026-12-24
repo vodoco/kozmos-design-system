@@ -9,6 +9,10 @@ import { POIResultCard, type POIResultCardProps } from "../POIResultCard";
 import { cn } from "../../utils";
 import { DensityScope } from "../../theme/DensityScope";
 import {
+  MapShellPresentationContext,
+  scrollbarFor,
+} from "../AdaptiveMapShell/map-shell-presentation";
+import {
   defaultPOIResultGroupShowMoreLabel,
   POI_RESULT_GROUP_CLASS,
   POI_RESULT_GROUP_LIST_CLASS,
@@ -18,6 +22,14 @@ import {
   poiResultGroupRowClasses,
   poiResultGroupShown,
 } from "../../recipes/poi-result-group";
+import {
+  leavePOIResultGroup,
+  poiResultGroupScroll,
+} from "../../recipes/poi-result-scroll";
+
+// A server has no layout to read, and React warns of the effect there.
+const useLayoutEffect =
+  typeof window === "undefined" ? React.useEffect : React.useLayoutEffect;
 
 export interface POIResultGroupItem {
   poi: POIPresentation;
@@ -91,6 +103,11 @@ export interface POIResultGroupProps extends Omit<
  * The members are ordinary POIResultCards, so a grouped result opens the same
  * details and offers the same actions as an ungrouped one.
  *
+ * Open, it is at most as tall as what its list scrolls in shows: its members
+ * scroll between its top and Hide, which Show turns into, so a group of 250
+ * is folded from anywhere in it (decision 293). It eases open and closed.
+ * Escape goes from any member to Hide.
+ *
  * Nothing here is specific to a brand. A group is a list with a representative
  * and a remainder, which is as true of "other floors" or "similar places" as
  * it is of Starbucks.
@@ -129,7 +146,49 @@ const POIResultGroup = React.forwardRef<HTMLElement, POIResultGroupProps>(
     const open = isControlled ? expanded : uncontrolled;
     const listId = React.useId();
 
-    const { hidden, shown } = poiResultGroupShown(items, collapsedCount, open);
+    // Its members stay drawn until it has closed.
+    const [unfolded, setUnfolded] = React.useState(open);
+    if (open && !unfolded) setUnfolded(true);
+    const { hidden, shown } = poiResultGroupShown(
+      items,
+      collapsedCount,
+      open || unfolded,
+    );
+
+    // How it is sized, scrolls and moves is recipes/poi-result-scroll.ts,
+    // shared with @kozmos-ds/vue's KozmosPOIResultGroup.
+    const list = React.useRef<HTMLUListElement>(null);
+    const scroll = React.useRef<ReturnType<typeof poiResultGroupScroll> | null>(
+      null,
+    );
+    const scrollbar = scrollbarFor(
+      React.useContext(MapShellPresentationContext),
+    );
+    useLayoutEffect(() => {
+      const own = poiResultGroupScroll(list.current!);
+      scroll.current = own;
+      return own.leave;
+    }, []);
+    const foldable = hidden > 0;
+    const reachable = shown.some(({ result }) => result.available !== false);
+    useLayoutEffect(() => {
+      scroll.current!.draw({
+        open,
+        foldable,
+        rows: collapsedCount,
+        reachable,
+        scrollbar,
+        folded: () => setUnfolded(false),
+      });
+    }, [
+      open,
+      foldable,
+      collapsedCount,
+      reachable,
+      scrollbar,
+      shown.length,
+      unfolded,
+    ]);
 
     const toggle = () => {
       const next = !open;
@@ -148,7 +207,12 @@ const POIResultGroup = React.forwardRef<HTMLElement, POIResultGroupProps>(
           ref={ref}
           {...props}
         >
-          <ul className={POI_RESULT_GROUP_LIST_CLASS} id={listId}>
+          <ul
+            className={POI_RESULT_GROUP_LIST_CLASS}
+            id={listId}
+            onKeyDown={open && foldable ? leavePOIResultGroup : undefined}
+            ref={list}
+          >
             {shown.map(({ poi, result }, index) => (
               <li className={cn(poiResultGroupRowClasses(index))} key={poi.id}>
                 <POIResultCard
@@ -172,10 +236,12 @@ const POIResultGroup = React.forwardRef<HTMLElement, POIResultGroupProps>(
               </li>
             ))}
           </ul>
-          {hidden > 0 && (
+          {foldable && (
             <button
               aria-controls={listId}
               aria-expanded={open}
+              // What takes focus here from any of the members.
+              aria-keyshortcuts={open ? "Escape" : undefined}
               className={POI_RESULT_GROUP_TOGGLE_CLASS}
               onClick={toggle}
               type="button"

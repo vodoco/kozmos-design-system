@@ -40,6 +40,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -113,6 +114,13 @@ fun KozmosPOIResultCard(
     actionsLabel, travelTimeBandLabels, numbered, languageNotListedLabel,
     KozmosPOIResultPresentationStyle.Sdk, onAction = onAction
 )
+
+/**
+ * Folds the open `KozmosPOIResultGroup` around a result, whose members are
+ * many: each result takes it as an action, so TalkBack does not pass every one
+ * to reach Hide (decision 293). Set by the group; never a product's.
+ */
+internal val LocalKozmosPOIResultGroupHide = staticCompositionLocalOf<CustomAccessibilityAction?> { null }
 
 /** Characters `encodeURIComponent` leaves untouched. */
 private const val URI_COMPONENT_UNRESERVED =
@@ -197,6 +205,7 @@ fun KozmosPOIResultCard(
     onAction: ((KozmosPOIResultAction, String) -> Unit)? = null
 ) {
     val trackEvent = LocalKozmosAnalytics.current
+    val hideGroup = LocalKozmosPOIResultGroupHide.current
     val available = result.isAvailable
     val doubleTapTimeout = LocalViewConfiguration.current.doubleTapTimeoutMillis
     val tapGate = remember { KozmosResultTapGate() }
@@ -330,9 +339,8 @@ fun KozmosPOIResultCard(
                 selected = result.selected
                 // TalkBack's double tap is the row's one activation, a
                 // selection: opening is offered as an action of its own.
-                if (open != null) {
-                    customActions = listOf(CustomAccessibilityAction(openLabel) { open(); true })
-                }
+                val actions = listOfNotNull(open?.let { CustomAccessibilityAction(openLabel) { it(); true } }, hideGroup)
+                if (actions.isNotEmpty()) customActions = actions
             },
         enabled = available,
         shape = RoundedCornerShape(if (appearance == KozmosPOIResultAppearance.Card) KozmosDimensions.semanticsRadiusControl else 0.dp),
