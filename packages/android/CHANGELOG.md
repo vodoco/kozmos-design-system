@@ -143,6 +143,13 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   is 4 after its word, on its line,** as React's.
 - **A `KozmosAvatar` with no picture has React's fill and ink,** background/200 under the default ink, where its
   initials were grey on a paler grey.
+- **The fields' insides are React's.** `KozmosTextarea`'s words start 12 in, as every field's, and were 16;
+  `KozmosSearchBar`'s clear button stands inside its end, and its words before it; `KozmosOTPInput`'s next cell is
+  ringed only while the field has the focus, and in its status's colour when it has one. The panels of `KozmosCombobox`,
+  `KozmosMultiSelect` and `KozmosColorPicker` have the subtle border, `KozmosColorPicker`'s the overlay's shadow too,
+  and `KozmosLanguageSwitcher`'s placeholder a placeholder's grey.
+- **A `KozmosRadioGroup`'s options are 8 apart, as React's.** They touched, each 44 tall. A group in a room of its own
+  height is that much taller.
 
 ## 0.20.0 — repository snapshot
 

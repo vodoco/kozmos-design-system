@@ -102,6 +102,9 @@ internal data class KozmosLanguageSwitcherState(
     /** The trigger's words: the committed language's own name, else its tag, else the placeholder. */
     val display: String get() = selected?.label ?: selectedLocale.ifEmpty { placeholder }
 
+    /** Whether [display] is the placeholder: no language is chosen. */
+    val showsPlaceholder: Boolean get() = selected == null && selectedLocale.isEmpty()
+
     /**
      * Nothing to choose: disabled, or no enabled language but the committed
      * one. Pending is not unavailable: the trigger keeps focus while the host
@@ -308,7 +311,9 @@ internal fun ExposedDropdownMenuBoxScope.KozmosLanguageSwitcherTrigger(
             Text(
                 text = state.display,
                 style = MaterialTheme.typography.bodyMedium,
-                color = KozmosInk.Default,
+                // Nothing chosen, the placeholder's grey, as every field's: in
+                // full ink it read as a choice made.
+                color = if (state.showsPlaceholder) KozmosThemeTokens.primitivesColorsForeground400 else KozmosInk.Default,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )

@@ -94,7 +94,7 @@ fun KozmosRadioGroup(
     // Only a group with a line under it is drawn apart from its options:
     // without one, it is the column it always was.
     if (!mixed && !showsReset) {
-        Column(modifier = modifier.selectableGroup()) {
+        Column(modifier = modifier.selectableGroup(), verticalArrangement = optionsApart) {
             CompositionLocalProvider(
                 LocalKozmosRadioGroupRequired provides requiredLabel.takeIf { required },
                 LocalKozmosRadioGroupEnabled provides enabled
@@ -110,7 +110,7 @@ fun KozmosRadioGroup(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing75)
     ) {
-        Column(modifier = Modifier.selectableGroup()) {
+        Column(modifier = Modifier.selectableGroup(), verticalArrangement = optionsApart) {
             CompositionLocalProvider(
                 LocalKozmosRadioGroupState provides state,
                 LocalKozmosRadioGroupRequired provides requiredLabel.takeIf { required },
@@ -136,6 +136,9 @@ fun KozmosRadioGroup(
         }
     }
 }
+
+/** One option to the next, a row, a card or a tile: 8, as React's `gap-2`. Cards touched. */
+private val optionsApart = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing100)
 
 /** What a group with a mixed line tells its options. */
 internal class KozmosRadioGroupState(val mixed: Boolean, val chosenFocus: FocusRequester)

@@ -400,7 +400,7 @@ fun KozmosCombobox(
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(KozmosThemeTokens.primitivesColorsBackground0, fieldShape)
-                        .border(1.dp, KozmosThemeTokens.semanticsBorderInput, fieldShape)
+                        .border(1.dp, KozmosThemeTokens.semanticsBorderSubtle, fieldShape)
                         .padding(KozmosDimensions.primitivesLayoutSpacing150)
                 )
             } else {

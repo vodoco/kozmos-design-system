@@ -14,7 +14,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -156,7 +155,7 @@ fun KozmosSearchBar(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(44.dp)
-                .padding(start = KozmosDimensions.primitivesLayoutSpacing150),
+                .padding(horizontal = KozmosDimensions.primitivesLayoutSpacing150),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing100)
         ) {
@@ -239,8 +238,6 @@ fun KozmosSearchBar(
                         )
                     }
                 }
-            } else {
-                Spacer(modifier = Modifier.width(KozmosDimensions.primitivesLayoutSpacing150))
             }
         }
     }

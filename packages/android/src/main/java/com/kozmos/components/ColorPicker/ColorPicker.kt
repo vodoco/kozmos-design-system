@@ -33,6 +33,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.Layout
@@ -61,6 +62,7 @@ import com.kozmos.components.input.fieldWords
 import com.kozmos.components.slider.KozmosSlider
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosDimensions
+import com.kozmos.tokens.KozmosShadows
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.tokens.kozmosTextStyle
 
@@ -169,8 +171,10 @@ fun KozmosColorPicker(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    // A panel, not a field: every picker's subtle edge and shadow.
+                    .shadow(KozmosShadows.semanticsElevationOverlay, fieldShape)
                     .background(KozmosThemeTokens.primitivesColorsBackground0, fieldShape)
-                    .border(1.dp, KozmosThemeTokens.semanticsBorderInput, fieldShape)
+                    .border(1.dp, KozmosThemeTokens.semanticsBorderSubtle, fieldShape)
                     .padding(KozmosDimensions.primitivesLayoutSpacing150),
                 verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing150)
             ) {
