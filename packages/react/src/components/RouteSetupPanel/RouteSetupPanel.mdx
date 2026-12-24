@@ -14,7 +14,7 @@ Place RouteLocationField instances in the content slot. Set `ready` only after a
 
 `pending` disables Continue; close remains available so the host can cancel an in-flight request. The host should disable point editing during calculation or cancel/restart with a new request identity. Reject old calculation responses after close, a point change or a newer request. `onClose` is not End navigation or Done: it cancels setup and restores focus according to the host workflow.
 
-Hosted presentation adds no second surface, padding, safe-area or keyboard offset. Use `standalone` only when the component owns its surface. The containing sheet must scroll for long content and enlarged text. No automatic live announcement is emitted: retain one host-owned announcement path.
+Hosted presentation adds no second surface, padding, safe-area or keyboard offset. Use `standalone` only when the component owns its surface; its close is then in the surface's corner, 8 from the top and the side, on the web (decision 313). The containing sheet must scroll for long content and enlarged text. No automatic live announcement is emitted: retain one host-owned announcement path.
 
 <Canvas of={Stories.Pending} />
 

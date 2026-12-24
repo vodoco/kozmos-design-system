@@ -13,8 +13,8 @@ cut-out lights while the rest of the page is dimmed. It carries the tour's name 
 ("Add users and assign permissions · 1 of 4"), Close, a title, a body, what to do now as a Notice
 ("Open Settings, then User Management, or select Next to go there."), any further content, the
 progress as a bar, and the footer: a dismiss link at the start, then Back, a secondary action and
-Next. It is Popover's surface with the Control corner (decision 118), 16 inside, 372 wide, and 432
-with the dismiss link.
+Next. It is Popover's surface with the panel's corner, 24, on the web (decision 313; SwiftUI and Compose
+keep decision 118's 16), 16 inside, 372 wide, and 432 with the dismiss link.
 
 TourStep is one step, and it is controlled: which step shows, and pausing and resuming the tour,
 are the product's. On the docs page each example starts shut; its button opens it. The MAP-64
@@ -41,8 +41,8 @@ where the tour ends.
   writes the position: a template with `{step}` and `{count}` (`"{step} of {count}"` by default) or
   a function of them.
 - **Close**: a ghost icon button named by `closeLabel` ("Close"), out of the flow in the card's top
-  corner, so it takes no row: its icon sits on the eyebrow's line, or on the title's first line
-  when there is no eyebrow. The eyebrow and the title wrap before it. It keeps its place between
+  corner, so it takes no row: it is as far from the top as from the side, 8 on the web, and level
+  with the eyebrow, or with the title's first line when there is no eyebrow. The eyebrow and the title wrap before it. It keeps its place between
   them for the keyboard and for a reader, and it scrolls with the card's content in a short window.
   It is drawn only with `onClose`, which Escape calls too; without it there is no Close, Escape
   leaves the step open, and the eyebrow and the title take the whole width.
