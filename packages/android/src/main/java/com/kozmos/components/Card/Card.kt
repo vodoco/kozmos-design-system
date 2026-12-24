@@ -52,6 +52,7 @@ import com.kozmos.components.surface.KozmosInk
 import com.kozmos.components.surface.KozmosSurfaceStyle
 import com.kozmos.components.surface.LocalKozmosGuidanceForeground
 import com.kozmos.components.surface.LocalKozmosSurfaceStyle
+import com.kozmos.tokens.KozmosShadows
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.tokens.KozmosDimensions
 import kotlin.math.max
@@ -140,7 +141,7 @@ fun KozmosCard(
         colors = CardDefaults.cardColors(
             containerColor = KozmosThemeTokens.primitivesColorsBackground0,
         ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = KozmosShadows.semanticsElevationRaised),
         content = {
             CompositionLocalProvider(
                 LocalKozmosCardPadding provides padding,

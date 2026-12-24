@@ -1,6 +1,7 @@
 package com.kozmos.components.popover
 
 import com.kozmos.components.surface.KozmosInk
+import com.kozmos.tokens.KozmosShadows
 import com.kozmos.tokens.KozmosDimensions
 
 import androidx.compose.foundation.BorderStroke
@@ -114,7 +115,7 @@ private fun KozmosPopoverPopup(
         ) {
             Surface(
                 shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl),
-                shadowElevation = 4.dp,
+                shadowElevation = KozmosShadows.semanticsElevationOverlay,
                 color = KozmosThemeTokens.semanticsSurface0,
                 border = BorderStroke(1.dp, KozmosThemeTokens.semanticsBorderSubtle),
                 modifier = modifier
@@ -303,7 +304,7 @@ internal fun KozmosPickerPanel(modifier: Modifier = Modifier, surface: Boolean =
     if (surface) {
         Surface(
             shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl),
-            shadowElevation = 4.dp,
+            shadowElevation = KozmosShadows.semanticsElevationOverlay,
             color = KozmosThemeTokens.semanticsSurface0,
             border = BorderStroke(1.dp, KozmosThemeTokens.semanticsBorderSubtle),
             modifier = modifier

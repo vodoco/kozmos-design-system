@@ -321,9 +321,7 @@ for (const mode of ["light", "dark"]) {
     TourStep:
       "the arrow's soft 1px edge in the bevel's colour, React's drop-shadow on .kozmos-tour-step-arrow: an edge, not a step on the scale (the card itself reads Overlay)",
   };
-  const ANDROID_ALLOWED = {
-    Card: "deliberately flat at 0.dp on Android",
-  };
+  const ANDROID_ALLOWED = {};
 
   const walk = (dir) => {
     const out = [];
@@ -348,7 +346,10 @@ for (const mode of ["light", "dark"]) {
     [
       "packages/android/src/main/java/com/kozmos/components",
       ".kt",
-      /\.shadow\(\s*[0-9]|elevation = [0-9]|defaultElevation = [0-9]/g,
+      // `shadowElevation`, `defaultElevation` and `elevation`: the first was
+      // missed for its capital, and seventeen numbers stood behind it. A
+      // tonal elevation is a tint, not a shadow.
+      /\.shadow\(\s*[0-9]|(?<!tonal)[eE]levation = [0-9]/g,
       ANDROID_ALLOWED,
       "Android",
     ],

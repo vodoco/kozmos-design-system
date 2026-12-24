@@ -1,6 +1,7 @@
 package com.kozmos.components.searchbar
 
 import com.kozmos.components.surface.KozmosInk
+import com.kozmos.tokens.KozmosShadows
 import com.kozmos.tokens.KozmosDimensions
 
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -144,7 +145,7 @@ fun KozmosSearchBar(
     // Material's outlined one will not go below 56.
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shadowElevation = 8.dp,
+        shadowElevation = KozmosShadows.semanticsElevationFloating,
         shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl),
         color = KozmosThemeTokens.primitivesColorsBackground0,
         // React's `border-input`: on a dark sheet the shadow does not show, so

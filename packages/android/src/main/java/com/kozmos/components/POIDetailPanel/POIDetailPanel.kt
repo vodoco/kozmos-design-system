@@ -72,6 +72,7 @@ import com.kozmos.contracts.KozmosPOILogoPresentation
 import com.kozmos.contracts.KozmosPOIPresentation
 import com.kozmos.contracts.KozmosPOISupplementaryAction
 import com.kozmos.contracts.KozmosTravelEstimatePresentation
+import com.kozmos.tokens.KozmosShadows
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
 import kotlin.math.ceil
@@ -284,9 +285,9 @@ fun KozmosPOIDetailPanel(
             BorderStroke(1.dp, KozmosThemeTokens.semanticsBorderSubtle)
         },
         shadowElevation = when (presentation) {
-            KozmosPOIDetailPanelPresentation.Panel -> 16.dp
+            KozmosPOIDetailPanelPresentation.Panel -> KozmosShadows.semanticsElevationOverlay
             KozmosPOIDetailPanelPresentation.Sheet -> 0.dp
-            else -> 8.dp
+            else -> KozmosShadows.semanticsElevationFloating
         }
     ) {
         // What the card holds is on the panel's surface in the sheet

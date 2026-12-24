@@ -63,6 +63,7 @@ import com.kozmos.components.surface.KozmosSurfaceStyle
 import com.kozmos.components.surface.LocalKozmosSurfaceStyle
 import com.kozmos.components.surface.LocalKozmosGuidanceForeground
 import com.kozmos.components.surface.kozmosMutedForeground
+import com.kozmos.tokens.KozmosShadows
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.contracts.KozmosInstructionPart
@@ -315,7 +316,7 @@ fun KozmosManoeuvreCard(
         color = if (themed) KozmosThemeTokens.componentsPrimaryButtonsThemedButtonBackgroundIdle else KozmosSurfaceDefaults.tint(surface),
         contentColor = guidanceForeground ?: contentColorFor(KozmosSurfaceDefaults.tint(surface)),
         border = if (themed) null else KozmosSurfaceDefaults.border(surface),
-        shadowElevation = 8.dp
+        shadowElevation = KozmosShadows.semanticsElevationFloating
     ) {
         // What the card holds is drawn on its surface: its muted text, and
         // the itinerary's, reads it (decision 48).

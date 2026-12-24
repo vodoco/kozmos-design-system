@@ -32,6 +32,7 @@ import com.kozmos.components.input.KozmosWashedField
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.providers.KozmosAnalyticsEvent
 import com.kozmos.providers.LocalKozmosAnalytics
+import com.kozmos.tokens.KozmosShadows
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.components.surface.KozmosSurfaceDefaults
@@ -90,7 +91,7 @@ fun KozmosRoutingInputGroup(
         // under a near-black hairline at 8 % until 2026-09-22.
         color = KozmosSurfaceDefaults.tint(surface),
         tonalElevation = 6.dp,
-        shadowElevation = 12.dp,
+        shadowElevation = KozmosShadows.semanticsElevationOverlay,
         border = KozmosSurfaceDefaults.border(surface)
     ) {
         Row(

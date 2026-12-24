@@ -254,8 +254,8 @@ internal fun KozmosFixedDrawerLayer(
                     .semantics { if (label != null) paneTitle = label },
                 shape = drawerShape(side),
                 color = KozmosThemeTokens.semanticsSurface0,
-                border = BorderStroke(1.dp, KozmosThemeTokens.semanticsBorderSubtle),
-                shadowElevation = 20.dp
+                // Its shadow is the modifier's, one, from the role.
+                border = BorderStroke(1.dp, KozmosThemeTokens.semanticsBorderSubtle)
             ) {
                 Column(
                     modifier = Modifier.padding(KozmosDimensions.primitivesLayoutSpacing300),

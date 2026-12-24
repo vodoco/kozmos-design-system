@@ -94,6 +94,7 @@ import com.kozmos.components.motion.KozmosTransitions
 import com.kozmos.components.surface.KozmosSurfaceDefaults
 import com.kozmos.components.surface.KozmosSurfaceStyle
 import com.kozmos.components.surface.LocalKozmosSurfaceStyle
+import com.kozmos.tokens.KozmosShadows
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.tokens.KozmosDimensions
 
@@ -757,7 +758,7 @@ fun KozmosAdaptiveMapShell(
                     shape = RoundedCornerShape(radius),
                     color = KozmosSurfaceDefaults.tint(panelSurface),
                     border = KozmosSurfaceDefaults.border(panelSurface),
-                    shadowElevation = 24.dp
+                    shadowElevation = KozmosShadows.semanticsElevationOverlay
                 ) {
                     // Beside the map the header is the panel's first row, and
                     // the panel takes the rest at the size it always had.
@@ -1072,7 +1073,7 @@ private fun BottomSheet(
         shape = RoundedCornerShape(topStart = radius, topEnd = radius),
         color = KozmosSurfaceDefaults.tint(panelSurface),
         border = KozmosSurfaceDefaults.border(panelSurface),
-        shadowElevation = 24.dp
+        shadowElevation = KozmosShadows.semanticsElevationOverlay
     ) {
         // By the detents on offer, as the iOS shell decides, not by their
         // measured heights: those count the handle, so a handle that came and

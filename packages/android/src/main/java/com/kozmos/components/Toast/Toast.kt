@@ -29,6 +29,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.kozmos.components.surface.KozmosInk
+import com.kozmos.tokens.KozmosShadows
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.components.icon.KozmosPointrIcons
@@ -150,7 +151,7 @@ internal fun KozmosToastSurface(
         modifier = modifier.widthIn(min = 320.dp, max = 420.dp),
         shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl),
         color = KozmosThemeTokens.primitivesColorsBackground0,
-        shadowElevation = 8.dp,
+        shadowElevation = KozmosShadows.semanticsElevationFloating,
         border = BorderStroke(1.dp, KozmosThemeTokens.semanticsBorderSubtle)
     ) {
         Row(

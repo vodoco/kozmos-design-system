@@ -117,6 +117,10 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   the button: black, and nothing to see on a dark page.
 - **`KozmosToggleButton`'s line and a glass `KozmosIconButton`'s are on their own edge.** They ran round the 48 touch
   target, with the page showing between the line and the fill. The target is still 48.
+- **Every shadow is its role's (`KozmosShadows`), as React's.** `KozmosCard` casts the raised one, where it cast none,
+  and `KozmosFloatingActionButton` the overlay's. A dialog, a popover, a picker's panel, a drawer (which cast two), the
+  map shell's panel and sheet, `KozmosFeedbackCard`, `KozmosRouteSummary`, `KozmosRoutingInputGroup` and
+  `KozmosSaveLocationCard` cast the overlay's, 16, where each had a number of its own from 4 to 24.
 
 ## 0.20.0 — repository snapshot
 

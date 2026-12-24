@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import com.kozmos.components.KozmosFillStates
 import com.kozmos.components.KozmosFillSurface
 import com.kozmos.components.icon.KozmosPointrIcons
+import com.kozmos.tokens.KozmosShadows
 import com.kozmos.tokens.KozmosDimensions
 
 /**
@@ -84,8 +85,9 @@ fun KozmosFloatingActionButton(
     // Material's FloatingActionButton, drawn on Kozmos's own surface: pressed,
     // focused or hovered it is the tokens' own step with no ripple over it,
     // on any Material version, React's ring shows focus, and a quick tap is
-    // still drawn pressed. Material's resting elevation, 6dp. Round, as
-    // React's `rounded-pill` is: Material's 16 corner drew a rounded square.
+    // still drawn pressed. The overlay's shadow, the role nearest Figma's.
+    // Round, as React's `rounded-pill` is: Material's 16 corner drew a
+    // rounded square.
     KozmosFillSurface(
         onClick = onClick,
         // The name is the button's, not its icon's, as IconButton's is.
@@ -97,7 +99,7 @@ fun KozmosFloatingActionButton(
         shape = CircleShape,
         fill = if (variant == KozmosFloatingActionButtonVariant.Secondary) KozmosFillStates.neutral else KozmosFillStates.themed,
         interactionSource = source,
-        shadowElevation = 6.dp,
+        shadowElevation = KozmosShadows.semanticsElevationOverlay,
         tonalElevation = 6.dp
     ) {
         ProvideTextStyle(MaterialTheme.typography.labelLarge) {

@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import com.kozmos.components.icon.KozmosIcon
 import com.kozmos.components.icon.KozmosIconSize
 import com.kozmos.components.surface.KozmosInk
+import com.kozmos.tokens.KozmosShadows
 import com.kozmos.tokens.LocalKozmosUseDarkTokens
 
 enum class KozmosDynamicIslandState {
@@ -120,7 +121,7 @@ fun KozmosDynamicIsland(
             color = Color.Black,
             contentColor = KozmosInk.Default,
             tonalElevation = 8.dp,
-            shadowElevation = 16.dp
+            shadowElevation = KozmosShadows.semanticsElevationOverlay
         ) {
             // The surface wraps this box, whose size moves to each state's
             // (decision 240): compact's fixed one, minimal's and expanded's

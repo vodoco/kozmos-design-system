@@ -85,12 +85,11 @@ Named exceptions. Each is listed in `pnpm tokens:elevation:check`, and a literal
 anywhere else fails:
 
 - **FloatingActionButton** in Figma, on the web and on iOS: heavier than any
-  step on purpose. Android draws it with Material's own elevation.
+  step on purpose. Android draws it with the Overlay role, the nearest.
 - **BottomNavigation** in Figma: casts upward.
 - **AdaptiveMapShell** on iOS: a paired chrome, one half casting upward.
 - **The colour-picker handle**, web and iOS: a hard ring that must stay visible
   on any colour beneath it.
-- **Card** on Android: deliberately flat at 0.dp.
 
 Android is held to geometry only. Compose draws a shadow from one elevation in
 dp with the platform's own ambient and spot light, and Material answers dark

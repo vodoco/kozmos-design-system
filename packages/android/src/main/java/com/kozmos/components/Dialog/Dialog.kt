@@ -33,6 +33,7 @@ import com.kozmos.components.button.KozmosButtonSize
 import com.kozmos.components.button.KozmosButtonVariant
 import com.kozmos.components.drawer.KozmosModalCloseButton
 import com.kozmos.components.surface.KozmosInk
+import com.kozmos.tokens.KozmosShadows
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.tokens.kozmosTextStyle
@@ -120,7 +121,7 @@ fun KozmosDialog(
                 shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusContainer),
                 color = KozmosThemeTokens.semanticsSurface0,
                 border = BorderStroke(1.dp, KozmosThemeTokens.semanticsBorderSubtle),
-                shadowElevation = 20.dp,
+                shadowElevation = KozmosShadows.semanticsElevationOverlay,
                 modifier = Modifier
                     .padding(KozmosDimensions.primitivesLayoutSpacing200)
                     .then(modifier)
@@ -141,7 +142,7 @@ fun KozmosDialog(
             shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusContainer),
             color = KozmosThemeTokens.semanticsSurface0,
             border = BorderStroke(1.dp, KozmosThemeTokens.semanticsBorderSubtle),
-            shadowElevation = 20.dp,
+            shadowElevation = KozmosShadows.semanticsElevationOverlay,
             modifier = modifier
         ) {
             Box(modifier = Modifier.padding(KozmosDimensions.primitivesLayoutSpacing300)) {
@@ -255,7 +256,7 @@ internal fun KozmosDialogPanel(
         shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusContainer),
         color = KozmosThemeTokens.semanticsSurface0,
         border = BorderStroke(1.dp, KozmosThemeTokens.semanticsBorderSubtle),
-        shadowElevation = 20.dp
+        shadowElevation = KozmosShadows.semanticsElevationOverlay
     ) {
         Box(modifier = if (full) Modifier.fillMaxSize() else Modifier) {
             Column(
