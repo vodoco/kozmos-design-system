@@ -27,6 +27,13 @@
 // names, neither of which is a close drawn; and both natives' `KozmosIcon`
 // draws `x-close` from Pointr's artwork.
 //
+// And every other native icon is Kozmos's own (decision 299): the glyph the web
+// draws in the same place, from the same paths, not an SF Symbol or a Material
+// icon. So no SwiftUI or Compose source draws a system icon but those
+// SYSTEM_ICONS_ALLOWED names, each with its reason; the `iconName:` a part
+// passes is a name Kozmos draws; and a mark a part asks for by name exists, so
+// none is left out in silence.
+//
 // An alias spelled like a Pointr icon draws that icon (the owner, 13 Dec 2026):
 // `delete` stood for `trash-01` where Pointr's `delete` is a backspace key, so
 // code and Figma drew different artwork under one name. An alias whose name the
@@ -43,7 +50,6 @@ export const FILES = {
   registry: "packages/icons/src/registry.ts",
   pointrIcons: "packages/icons/src/pointr/icons.generated.ts",
   swiftIcon: "packages/ios/Sources/Components/Icon/Icon.swift",
-  swiftGlyph: "packages/ios/Sources/Components/Icon/PointrGlyph.swift",
   swiftGenerated:
     "packages/ios/Sources/Components/Icon/PointrIcons.generated.swift",
   kotlinIcon:
@@ -70,20 +76,94 @@ export const NATIVE_ROOTS = [
 ];
 
 /**
- * The SF Symbols crosses a SwiftUI source may still name, and why: neither is
+ * The SF Symbols crosses a SwiftUI source may still name, and why: it is not
  * a close that draws its cross. `spokenOnly` is a cross never drawn, only the
  * name VoiceOver says, on a line that hands it to `accessibilityRepresentation`.
  */
 export const NATIVE_CROSSES_ALLOWED = [
   {
-    file: "packages/ios/Sources/Components/Alert/Alert.swift",
-    symbol: "xmark.circle",
-    why: "the destructive alert's mark, not a close",
-  },
-  {
     file: "packages/ios/Sources/Components/POICard/POICard.swift",
     symbol: "xmark.circle.fill",
     why: "the name the system says for the close in the reader's language when a product passes none (GAP-182); the close draws x-close",
+    spokenOnly: true,
+  },
+];
+
+const IOS_PARTS = "packages/ios/Sources/Components";
+const ANDROID_PARTS = "packages/android/src/main/java/com/kozmos/components";
+
+/**
+ * The system icons a native source may still draw, and why (decision 299).
+ * `draws` is the call as the source spells it. `spokenOnly` is one never drawn,
+ * only the word VoiceOver says for it in the reader's language, on a line that
+ * hands it to `accessibilityRepresentation`.
+ */
+export const SYSTEM_ICONS_ALLOWED = [
+  {
+    file: `${IOS_PARTS}/Icon/Icon.swift`,
+    draws: 'Image(systemName: "questionmark.circle")',
+    why: "the stand-in for a name nobody knows, so a mistake is seen",
+  },
+  {
+    file: `${ANDROID_PARTS}/Icon/Icon.kt`,
+    draws: "Icons.Default.Info",
+    why: "the stand-in for a name nobody knows, so a mistake is seen",
+  },
+  {
+    file: `${IOS_PARTS}/Icon/PartMark.swift`,
+    draws: "Image(systemName: name)",
+    why: "the app's own symbol, by the name it gives a part's iconName",
+  },
+  {
+    file: `${IOS_PARTS}/Icon/PartMark.swift`,
+    draws: "UIImage(systemName: name)",
+    why: "asks whether the system has a word for the app's icon; draws nothing",
+  },
+  {
+    file: `${IOS_PARTS}/Icon/PartMark.swift`,
+    draws: "NSImage(systemSymbolName: name)",
+    why: "asks whether the system has a word for the app's icon; draws nothing",
+  },
+  {
+    file: `${IOS_PARTS}/MapControlButton/MapControlButton.swift`,
+    draws: "Image(systemName: systemImage)",
+    why: "the app's own symbol",
+  },
+  {
+    file: `${IOS_PARTS}/MetaStrip/MetaStrip.swift`,
+    draws: "Image(systemName: systemImage)",
+    why: "the app's own symbol",
+  },
+  {
+    file: `${IOS_PARTS}/POIDetailPanel/POIDetailContent.swift`,
+    draws: "Image(systemName: systemImage)",
+    why: "the app's own symbol, on a tag or a summary fact",
+  },
+  {
+    file: `${ANDROID_PARTS}/Dialog/Dialog.figma.kt`,
+    draws: "android.R.drawable.ic_menu_gallery",
+    why: "a stand-in for the app's own picture, not an icon",
+  },
+  {
+    file: `${ANDROID_PARTS}/ImageCropper/ImageCropper.figma.kt`,
+    draws: "android.R.drawable.ic_menu_gallery",
+    why: "a stand-in for the app's own picture, not an icon",
+  },
+  {
+    file: `${IOS_PARTS}/Select/Select.swift`,
+    draws: 'Image(systemName: "checkmark")',
+    why: "the tick beside a row of the system's own menu",
+  },
+  {
+    file: `${IOS_PARTS}/POICard/POICard.swift`,
+    draws: 'Image(systemName: "xmark.circle.fill")',
+    why: "the system's word for the close when a product passes none (GAP-182)",
+    spokenOnly: true,
+  },
+  {
+    file: `${IOS_PARTS}/Pagination/Pagination.swift`,
+    draws: 'Image(systemName: "ellipsis")',
+    why: "the system's word for the pages left out",
     spokenOnly: true,
   },
 ];
@@ -152,39 +232,14 @@ const duplicates = (list) => [
 ];
 const missing = (from, other) => from.filter((item) => !other.includes(item));
 
-/** The names a platform's lists draw, and its aliases. */
+/** The names a platform's generated file draws, and its aliases. */
 function readSwift(files) {
   const where = "SwiftUI";
-  const symbols = between(
-    files.swiftIcon,
-    "private static func knownSymbolName",
-    "default: return nil",
-    where,
-  );
-  const named = between(
-    files.swiftGlyph,
-    "static func named(_ name: String)",
-    "default:",
-    where,
-  );
-  const kinds = between(
-    files.swiftGlyph,
-    "static let wayfindingKinds: [String: String] = [",
-    "]\n",
-    where,
-  );
-  const data = between(
-    files.swiftGenerated,
-    "static func data(_ name: String)",
-    "default: return nil",
-    where,
-  );
-  const symbol = between(
-    files.swiftGenerated,
-    "static func symbol(_ name: String)",
-    "default: return nil",
-    where,
-  );
+  const block = (name, end) =>
+    between(files.swiftGenerated, `static func ${name}`, end, where);
+  const data = block("data(_ name: String)", "default: return nil");
+  const symbol = block("symbol(_ name: String)", "default: return nil");
+  const wayfinding = block("wayfinding(_ name: String)", "default: return nil");
   const aliasBlock = between(
     files.swiftGenerated,
     "enum KozmosIconAliases {",
@@ -194,13 +249,7 @@ function readSwift(files) {
   const cases = (source) =>
     [...source.matchAll(/case "([a-z0-9-]+)":/g)].map((match) => match[1]);
   return {
-    names: [
-      ...cases(symbols),
-      ...cases(named),
-      ...cases(data),
-      ...cases(symbol),
-      ...[...kinds.matchAll(/"([a-z0-9-]+)":/g)].map((match) => match[1]),
-    ],
+    names: [...cases(data), ...cases(symbol), ...cases(wayfinding)],
     aliases: [
       ...aliasBlock.matchAll(/case "([a-z0-9-]+)": return "([a-z0-9-]+)"/g),
     ].map((match) => [match[1], match[2]]),
@@ -209,12 +258,6 @@ function readSwift(files) {
 
 function readCompose(files) {
   const where = "Compose";
-  const known = between(
-    files.kotlinIcon,
-    "internal fun knownIconVector(rawName: String)",
-    "else -> KozmosPointrIcons.named(name)",
-    where,
-  );
   const named = between(
     files.kotlinGenerated,
     "fun named(name: String): ImageVector? = when (name) {",
@@ -230,7 +273,7 @@ function readCompose(files) {
   const arms = (source) =>
     [...source.matchAll(/^\s*"([a-z0-9-]+)" ->/gm)].map((match) => match[1]);
   return {
-    names: [...arms(known), ...arms(named)],
+    names: arms(named),
     aliases: [
       ...aliasBlock.matchAll(/^\s*"([a-z0-9-]+)" -> "([a-z0-9-]+)"/gm),
     ].map((match) => [match[1], match[2]]),
@@ -293,6 +336,120 @@ export function nativeClosesDrawingAPlatformCross(natives) {
           found.push(`${file} draws Material's ${cross}`);
     }
   }
+  return found;
+}
+
+/** A call's argument as the source spells it, to the comma or bracket after it. */
+function argument(line, from) {
+  let depth = 0;
+  for (let index = from; index < line.length; index++) {
+    const character = line[index];
+    if (character === "(") depth++;
+    else if (character === ")" && depth-- === 0)
+      return line.slice(from, index).trim();
+    else if (character === "," && depth === 0)
+      return line.slice(from, index).trim();
+  }
+  return line.slice(from).trim();
+}
+
+/**
+ * The system icons the native sources draw, each by its file and the call: an
+ * SF Symbol in SwiftUI, by name or through a `systemImage:`, and a Material or
+ * platform icon in Compose. A `systemName:` a part hands on under its own
+ * parameter counts where the part is told which symbol to draw, as
+ * `iconAction(systemName: "plus")` does.
+ */
+export function nativeSystemIcons(natives) {
+  const found = [];
+  const add = (file, draws, line) => found.push({ file, draws, line });
+  for (const [file, source] of Object.entries(natives))
+    for (const line of withoutComments(source).split("\n")) {
+      if (file.endsWith(".swift")) {
+        for (const match of line.matchAll(
+          /\b(?:(?:UI|NS)?Image\(\s*(systemName|systemSymbolName)|(?<!func )(\w+)\([^()]*\b(systemName|systemImage)|(systemName|systemImage))\s*:\s*/g,
+        )) {
+          const given = argument(line, match.index + match[0].length);
+          const image = match[0].match(/^(?:UI|NS)?Image\(/)?.[0];
+          if (image) add(file, `${image}${match[1]}: ${given})`, line);
+          // A part's own parameter: refused where it is a symbol by name.
+          else if (/"/.test(given))
+            add(file, `${match[3] ?? match[4]}: ${given}`, line);
+        }
+      } else if (file.endsWith(".kt")) {
+        for (const [icon] of line.matchAll(
+          /(?<!\.)\bIcons\.(?:AutoMirrored\.)?(?:Default|Filled|Outlined|Rounded|Sharp|TwoTone)\.\w+/g,
+        ))
+          add(file, icon, line);
+        for (const [icon] of line.matchAll(/\bandroid\.R\.drawable\.\w+/g))
+          add(file, icon, line);
+        const imported = line.match(
+          /^import (androidx\.compose\.material\.icons\.[\w.]+\.\w+)$/,
+        );
+        if (imported) add(file, imported[1], line);
+      }
+    }
+  return found;
+}
+
+/** The system icons no entry of SYSTEM_ICONS_ALLOWED names, and the entries that name none. */
+export function systemIconProblems(natives) {
+  const problems = [];
+  const used = new Set();
+  const imports = [];
+  for (const icon of nativeSystemIcons(natives)) {
+    if (icon.draws.startsWith("androidx.")) {
+      imports.push(icon);
+      continue;
+    }
+    const allowed = SYSTEM_ICONS_ALLOWED.find(
+      (entry) => entry.file === icon.file && entry.draws === icon.draws,
+    );
+    if (
+      allowed &&
+      (!allowed.spokenOnly || icon.line.includes("accessibilityRepresentation"))
+    )
+      used.add(allowed);
+    else problems.push(`${icon.file} draws the system's ${icon.draws}`);
+  }
+  // An import is an icon drawn under a name of its own, but for the ones an
+  // allowed icon needs.
+  for (const { file, draws } of imports) {
+    const needed = SYSTEM_ICONS_ALLOWED.some(
+      (entry) =>
+        entry.file === file &&
+        entry.draws.split(".").at(-1) === draws.split(".").at(-1),
+    );
+    if (!needed) problems.push(`${file} imports the system's ${draws}`);
+  }
+  for (const entry of SYSTEM_ICONS_ALLOWED)
+    if (entry.file in natives && !used.has(entry))
+      problems.push(
+        `${entry.file} no longer draws ${entry.draws}: take it out of SYSTEM_ICONS_ALLOWED in scripts/check-icon-names.mjs`,
+      );
+  return problems;
+}
+
+/**
+ * The marks a native source asks for by a name Kozmos draws nothing for: an
+ * `iconName:`, a `KozmosIcon` or a `KozmosPartMark` by a literal name, which
+ * would draw the app's symbol, the stand-in or nothing.
+ */
+export function unknownNativeMarks(natives, names, exports) {
+  const found = [];
+  for (const [file, source] of Object.entries(natives))
+    for (const line of withoutComments(source).split("\n")) {
+      for (const [, name] of line.matchAll(
+        /\b(?:iconName|leadingIconName|iconNames?|KozmosIcon(?:\.image)?\(|KozmosPartMark\(|KozmosGivenMark\(|kozmosIconVector\(|resolveIconVector\()\s*[:=]?\s*"([^"]*)"/g,
+      ))
+        if (name && !names.includes(name))
+          found.push(`${file} asks for ${name}`);
+      for (const [, component] of line.matchAll(
+        /\bKozmosPart(?:Mark\(|Glyph\.)part:?\(?\s*"([^"]+)"/g,
+      ))
+        if (!exports.includes(component))
+          found.push(`${file} asks for the part glyph ${component}`);
+    }
   return found;
 }
 
@@ -407,12 +564,32 @@ export function findProblems(files) {
     )
   )
     problems.push(
-      "SwiftUI's KozmosIcon does not draw x-close from Pointr's artwork (decision 253): add it to REGISTRY_NAMES in scripts/generate-native-icons.mjs",
+      "SwiftUI's KozmosIcon does not draw x-close from Pointr's artwork (decision 253): run pnpm icons:native:generate",
     );
   if (!/^\s*"x-close" -> XClose$/m.test(files.kotlinGenerated))
     problems.push(
-      "Compose's KozmosIcon does not draw x-close from Pointr's artwork (decision 253): add it to REGISTRY_NAMES in scripts/generate-native-icons.mjs",
+      "Compose's KozmosIcon does not draw x-close from Pointr's artwork (decision 253): run pnpm icons:native:generate",
     );
+
+  // Every other native icon is Kozmos's own (decision 299).
+  for (const problem of systemIconProblems(files.natives ?? {}))
+    problems.push(
+      `${problem}: a native part draws the glyph the web draws there, KozmosPartMark in SwiftUI and KozmosPointrIcons in Compose (decision 299)`,
+    );
+  const partExports = [
+    ...between(
+      files.swiftGenerated,
+      "static func part(_ component: String)",
+      "default: return nil",
+      "SwiftUI",
+    ).matchAll(/case "(\w+)":/g),
+  ].map((match) => match[1]);
+  for (const mark of unknownNativeMarks(
+    files.natives ?? {},
+    [...known, ...web.aliases.map(([alias]) => alias)],
+    partExports,
+  ))
+    problems.push(`${mark}, which Kozmos does not draw (decision 299)`);
 
   // The three platforms.
   for (const [platform, read] of [
@@ -499,6 +676,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     process.exit(1);
   }
   console.log(
-    `Icon names: ${web.names.length} in the registry, ${web.beyond.length} beyond it and ${web.aliases.length} aliases, on all three platforms; every close draws x-close, in ${Object.keys(files.parts).length} sources that import icons and ${Object.keys(files.natives).length} native sources (decision 253); no alias names another Pointr icon`,
+    `Icon names: ${web.names.length} in the registry, ${web.beyond.length} beyond it and ${web.aliases.length} aliases, on all three platforms; every close draws x-close, in ${Object.keys(files.parts).length} sources that import icons and ${Object.keys(files.natives).length} native sources (decision 253); no native source draws a system icon but the ${SYSTEM_ICONS_ALLOWED.length} allowed (decision 299); no alias names another Pointr icon`,
   );
 }
