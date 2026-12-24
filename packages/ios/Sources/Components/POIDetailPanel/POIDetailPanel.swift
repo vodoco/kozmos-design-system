@@ -429,7 +429,7 @@ public struct KozmosPOIDetailPanel: View {
         HStack(spacing: 6) {
             ForEach(quickActions, id: \.self) { action in
                 POIDetailActionButton(label: actionLabels[action] ?? action.rawValue,
-                                     iconName: action == .bookmark ? "bookmark" : "heart", iconSize: .md, iconOnly: true,
+                                     iconName: action == .bookmark ? "bookmark" : "heart", iconSize: .md, iconGrows: true, iconOnly: true,
                                      loadingLabel: loadingLabel,
                                      state: actionStates[action] ?? .init()) { onAction(action, poi.id) }
                     .modifier(POIDetailWaitAnnouncer(focus: $focusedAction, action: .core(action),
@@ -533,9 +533,11 @@ struct POIDetailActionButton: View {
     /// A name `KozmosIcon` draws, or none.
     var iconName: String? = nil
     /// The size `iconName` is drawn at: 24, and 20 for the header's favourite,
-    /// bookmark and close, as the web's. The header's three grow with the text
-    /// size, as their button does.
+    /// bookmark and close, as the web's.
     var iconSize: KozmosIconSize = .lg
+    /// The favourite and the bookmark grow with the text size, and their button
+    /// with them; the close keeps its size (decision 253).
+    var iconGrows = false
     var estimate: String? = nil
     /// Said after the estimate, not drawn in the button: what it includes
     /// (GAP-047), drawn under the strip.
@@ -598,7 +600,7 @@ struct POIDetailActionButton: View {
                     KozmosSpinner(size: .sm, color: foreground)
                         .accessibilityHidden(true)
                 } else if let iconName {
-                    KozmosPartMark(iconName, size: iconSize.pointSize, growsWith: iconOnly ? .body : nil)
+                    KozmosPartMark(iconName, size: iconSize.pointSize, growsWith: iconGrows ? .body : nil)
                 }
                 if !iconOnly {
                     VStack(alignment: .leading, spacing: 2) {
