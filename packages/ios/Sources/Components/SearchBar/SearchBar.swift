@@ -124,8 +124,10 @@ public struct KozmosSearchBar<Trailing: View>: View {
         // The clear circle comes and goes on the quick motion, not at once.
         .animation(KozmosMotion.quick, value: text.isEmpty)
         .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing150)
-        // 44 tall: a control's height, the prototype's field.
-        .frame(height: 44)
+        .kozmosFont(.small, lineBox: false)
+        // 44 tall: a control's height, the prototype's field. Taller where
+        // the reader's text is.
+        .frame(minHeight: 44)
         .background(KozmosColors.primitivesColorsBackground0)
         .cornerRadius(KozmosDimensions.semanticsRadiusControl)
         // React's `border-input`, inside the 44 as its border-box is: on a dark

@@ -111,7 +111,7 @@ public struct KozmosColorPicker: View {
 
             if let helperText = helperText, !helperText.isEmpty {
                 Text(helperText)
-                    .font(KozmosTypography.subheadline)
+                    .kozmosFont(.small)
                     .foregroundColor(helperTextColor)
             }
         }
@@ -210,7 +210,7 @@ public struct KozmosColorPicker: View {
     ) -> some View {
         VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing50) {
             Text(label)
-                .font(KozmosTypography.caption)
+                .kozmosFont(.small, weight: .semibold)
                 .foregroundColor(KozmosColors.primitivesColorsForeground400)
             KozmosSlider(value: value, range: range)
                 .disabled(disabled || readOnly)
@@ -245,7 +245,8 @@ public struct KozmosColorPicker: View {
             // #FF0000's green and blue do.
             ForEach(Array(channelLabels.enumerated()), id: \.offset) { _, channel in
                 Text(channel)
-                    .font(.subheadline.monospacedDigit())
+                    .monospacedDigit()
+                    .kozmosFont(.small)
                     .foregroundColor(KozmosInk.default)
                     .frame(maxWidth: .infinity, minHeight: 36)
                     .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing100)
@@ -264,7 +265,8 @@ public struct KozmosColorPicker: View {
             }
 
             Text("\(Int(alpha))%")
-                .font(.subheadline.monospacedDigit())
+                .monospacedDigit()
+                .kozmosFont(.small)
                 .foregroundColor(KozmosInk.default)
                 .frame(maxWidth: .infinity, minHeight: 36)
                 .background(KozmosColors.primitivesColorsBackground0)
@@ -282,7 +284,7 @@ public struct KozmosColorPicker: View {
     private var paletteSelector: some View {
         HStack {
             Text(paletteLabel)
-                .font(KozmosTypography.subheadline)
+                .kozmosFont(.small)
                 .foregroundColor(KozmosInk.default)
                 .lineLimit(1)
             Spacer(minLength: KozmosDimensions.primitivesLayoutSpacing100)
@@ -410,14 +412,14 @@ public struct KozmosColorPicker: View {
 
             if selectable {
                 Text(normalizedValue)
-                    .font(.subheadline.weight(.semibold))
+                    .kozmosFont(.small)
                     .foregroundColor(textColor)
                     .lineLimit(1)
                     .textSelection(.enabled)
                     .padding(.leading, valueInset)
             } else {
                 Text(normalizedValue)
-                    .font(.subheadline.weight(.semibold))
+                    .kozmosFont(.small)
                     .foregroundColor(textColor)
                     .lineLimit(1)
                     .padding(.leading, valueInset)
@@ -431,7 +433,8 @@ public struct KozmosColorPicker: View {
         }
         .padding(.leading, Self.swatchInset)
         .padding(.trailing, KozmosDimensions.primitivesLayoutSpacing150)
-        .frame(maxWidth: .infinity, minHeight: 44, maxHeight: 44)
+        // 44 tall, and taller where the reader's text is.
+        .frame(maxWidth: .infinity, minHeight: 44)
         .background(fieldBackgroundColor)
         .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
         .overlay(
@@ -739,7 +742,7 @@ struct KozmosColorFormatMenu: View {
     /// menu's once, outside its label, so it took a tap only on the word.
     static func label(_ format: KozmosColorPickerFormat) -> some View {
         Text(format.label)
-            .font(.subheadline.weight(.semibold))
+            .kozmosFont(.small)
             .frame(maxWidth: .infinity)
             .frame(minHeight: 36)
             .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing100)

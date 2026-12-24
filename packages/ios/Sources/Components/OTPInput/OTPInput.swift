@@ -87,7 +87,7 @@ public struct KozmosOTPInput: View {
         VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing75) {
             if let label = label {
                 Text(label)
-                    .font(.subheadline.weight(.semibold))
+                    .kozmosFont(.small, weight: .semibold)
                     .foregroundColor(labelColor)
                     // The field says it: it is the field's name. Replaced by
                     // nothing, not hidden, so XCUITest finds no second element.
@@ -105,7 +105,7 @@ public struct KozmosOTPInput: View {
 
             if let supportingText = supportingText, !supportingText.isEmpty {
                 Text(supportingText)
-                    .font(KozmosTypography.subheadline)
+                    .kozmosFont(.small)
                     .foregroundColor(supportingTextColor)
             }
         }
@@ -164,6 +164,9 @@ public struct KozmosOTPInput: View {
         return String(code[code.index(code.startIndex, offsetBy: index)])
     }
 
+    /// A digit's type, React's `text-lg`: 18 on 28.
+    private static let digitStep = KozmosTextStep.large
+
     private func cell(_ index: Int) -> some View {
         let active = isFocused && index == activeIndex && !disabled && !readOnly
         let digit = digit(at: index)
@@ -188,7 +191,7 @@ public struct KozmosOTPInput: View {
             RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
                 .strokeBorder(cellBorderColor(active: active), lineWidth: active ? 2 : 1)
         )
-        .font(.subheadline.weight(.semibold))
+        .kozmosFont(Self.digitStep, lineBox: false)
         .foregroundColor(textColor)
     }
 
@@ -214,17 +217,14 @@ public struct KozmosOTPInput: View {
         #if canImport(UIKit)
         return cellFont(for: size).lineHeight
         #else
-        return NSFont.preferredFont(forTextStyle: .subheadline).boundingRectForFont.height
+        return KozmosTypography.ownLine(at: digitStep.size(at: size))
         #endif
     }
 
     #if canImport(UIKit)
-    /// The cells' font as UIKit names it: the subheadline style, semibold, at
-    /// the view's Dynamic Type size.
+    /// The cells' font as UIKit names it, at the view's Dynamic Type size.
     static func cellFont(for size: DynamicTypeSize) -> UIFont {
-        let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(size))
-        let style = UIFont.preferredFont(forTextStyle: .subheadline, compatibleWith: traits)
-        return UIFont.systemFont(ofSize: style.pointSize, weight: .semibold)
+        UIFont.systemFont(ofSize: digitStep.size(at: size))
     }
     #endif
 

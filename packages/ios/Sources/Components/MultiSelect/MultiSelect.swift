@@ -123,8 +123,8 @@ public struct KozmosMultiSelect: View {
                             hint: fieldHint
                         )
                         .accessibilityFocused($fieldAccessibilityFocused)
-                        .font(KozmosTypography.subheadline)
-                        .frame(height: 36)
+                        .kozmosFont(.small, lineBox: false)
+                        .frame(minHeight: 36)
                     } else {
                         TextField("", text: $searchValue,
                                   prompt: .kozmosHint(mixed ? mixedLabel : (shownValues.isEmpty ? placeholder : ""), disabled: disabled))
@@ -133,9 +133,9 @@ public struct KozmosMultiSelect: View {
                             // Required, read only and in error, said on the
                             // field (GAP-235, GAP-236, GAP-469).
                             .accessibilityHint(fieldHint)
-                            .font(KozmosTypography.subheadline)
+                            .kozmosFont(.small, lineBox: false)
                             .foregroundColor(textColor)
-                            .frame(height: 36)
+                            .frame(minHeight: 36)
                             .onTapGesture {
                                 if !disabled && !readOnly { internalOpen = true }
                             }
@@ -195,7 +195,7 @@ public struct KozmosMultiSelect: View {
             if isOpen {
                 if filteredOptions.isEmpty {
                     Text(emptyText)
-                        .font(KozmosTypography.subheadline)
+                        .kozmosFont(.small)
                         .foregroundColor(KozmosColors.primitivesColorsForeground400)
                         .padding(KozmosDimensions.primitivesLayoutSpacing150)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -225,7 +225,7 @@ public struct KozmosMultiSelect: View {
 
             if let supportingText = supportingText, !supportingText.isEmpty {
                 Text(supportingText)
-                    .font(KozmosTypography.subheadline)
+                    .kozmosFont(.small)
                     .foregroundColor(supportingTextColor)
             }
         }

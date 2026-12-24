@@ -178,14 +178,15 @@ public struct KozmosNumberInput: View {
                     }
                 }
                 .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing150)
-                .frame(height: 44, alignment: .center)
+                // 44 tall, and taller where the reader's text is.
+                .frame(minHeight: 44, alignment: .center)
                 .background(fieldBackgroundColor)
                 // Between the field and each stepper, one line, the field's
                 // own edge, as React's input keeps its side borders there and
                 // its steppers drop theirs.
                 .overlay(alignment: .leading) { stepperLine }
                 .overlay(alignment: .trailing) { stepperLine }
-                .font(KozmosTypography.subheadline)
+                .kozmosFont(.small, lineBox: false)
 
                 if showSteppers {
                     stepButton("plus", accessibilityLabel: "Increase value") {
@@ -193,6 +194,7 @@ public struct KozmosNumberInput: View {
                     }
                 }
             }
+            .fixedSize(horizontal: false, vertical: true)
             .clipShape(outline)
             // One outline round the row, its corners drawn (GAP-558): each
             // part's own square edge was cut away with the corner.
@@ -207,7 +209,7 @@ public struct KozmosNumberInput: View {
 
             if let supportingText = supportingText, !supportingText.isEmpty {
                 Text(supportingText)
-                    .font(KozmosTypography.subheadline)
+                    .kozmosFont(.small)
                     .foregroundColor(supportingTextColor)
             }
         }
@@ -220,7 +222,8 @@ public struct KozmosNumberInput: View {
     ) -> some View {
         Button(action: action) {
             KozmosPartMark(mark, size: 16, growsWith: .subheadline, upTo: KozmosPartMark.boxLimit)
-                .frame(width: 44, height: 44)
+                // As tall as the field beside it.
+                .frame(minWidth: 44, minHeight: 44, maxHeight: .infinity)
         }
         .kozmosBorderlessButtonStyle()
         .disabled(steppersDisabled)

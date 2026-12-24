@@ -170,14 +170,15 @@ public struct KozmosInput: View {
                     actionButton(action)
                 }
             }
-                .frame(height: 44, alignment: .center)
+                // 44 tall, and taller where the reader's text is.
+                .frame(minHeight: 44, alignment: .center)
                 .background(fieldBackgroundColor)
                 .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
                 .overlay(
                     RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
                         .strokeBorder(fieldBorderColor, lineWidth: 1)
                 )
-                .font(KozmosTypography.subheadline)
+                .kozmosFont(.small, lineBox: false)
                 .foregroundColor(textColor)
 
             if KozmosMixedValue.showsReset(mixed: mixed, onReset: onResetMixed, disabled: drawsDisabled, readOnly: readOnly) {
@@ -191,7 +192,7 @@ public struct KozmosInput: View {
 
             if let messageLine {
                 Text(messageLine)
-                    .font(KozmosTypography.subheadline)
+                    .kozmosFont(.small)
                     .foregroundColor(supportingTextColor)
             }
         }

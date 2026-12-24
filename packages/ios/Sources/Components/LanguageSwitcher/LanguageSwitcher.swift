@@ -179,14 +179,14 @@ public struct KozmosLanguageSwitcher: View {
 
             if pending {
                 Text(pendingLabel)
-                    .font(KozmosTypography.subheadline)
+                    .kozmosFont(.small)
                     .foregroundColor(KozmosColors.primitivesColorsForeground400)
                     .fixedSize(horizontal: false, vertical: true)
             }
             if let error {
                 VStack(alignment: .leading, spacing: 0) {
                     Text(error)
-                        .font(KozmosTypography.subheadline)
+                        .kozmosFont(.small)
                         .foregroundColor(KozmosColors.semanticsEmotionDangerText)
                         .fixedSize(horizontal: false, vertical: true)
                     if let onRetry {
@@ -278,7 +278,7 @@ struct KozmosLanguageSwitcherTrigger: View {
         KozmosHugToRoom {
             HStack(spacing: KozmosDimensions.primitivesLayoutSpacing100) {
                 name
-                    .font(KozmosTypography.subheadline)
+                    .kozmosFont(.small)
                     // The placeholder is muted, as every field's is: in the
                     // ink it read as a language chosen.
                     .foregroundColor(state.showsPlaceholder ? KozmosColors.primitivesColorsForeground400 : KozmosInk.default)

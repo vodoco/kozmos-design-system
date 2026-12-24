@@ -2,8 +2,8 @@ import SwiftUI
 
 /// A part's own label over it and its message under it, drawn as
 /// `KozmosInput` draws its own (GAP-375, GAP-376, GAP-377, decision 255): the
-/// label subheadline semibold in the default ink, foreground/0 (decision
-/// 284), the message subheadline in
+/// label 14 semibold in the default ink, foreground/0 (decision
+/// 284), the message 14 in
 /// foreground 400, each the status's text role in a status, disabled or
 /// not, six above and below the part: React's FieldWrapper draws them from
 /// the status alone and never reads `disabled`, which dims the field
@@ -54,7 +54,7 @@ struct KozmosFieldFrame<Content: View>: View {
             content
             if let shownMessage {
                 Text(shownMessage)
-                    .font(KozmosTypography.subheadline)
+                    .kozmosFont(.small)
                     .foregroundColor(Self.messageColor(status: status))
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .fixedSize(horizontal: false, vertical: true)
