@@ -42,7 +42,6 @@ export type CornerPart =
   | "wayfinding"
   | "saved-place"
   | "summary"
-  | "summary-estimate"
   | "dialog"
   | "drawer-top"
   | "drawer-right"
@@ -123,15 +122,6 @@ function Part({
           durationText="6 min"
           onEndRoute={nothing}
           actions={<Button>Next</Button>}
-        />
-      );
-    case "summary-estimate":
-      return (
-        <RouteSummary
-          {...card}
-          etaText={title}
-          distanceText="420 m"
-          onEndRoute={nothing}
         />
       );
     case "dialog":
@@ -227,6 +217,34 @@ export function Corner({
     <ThemeProvider theme="light" dir={dir} density={density}>
       <div style={{ position: "relative", minHeight: 700, padding: 16 }}>
         <Part part={part} title={title} close={close} />
+      </div>
+    </ThemeProvider>
+  );
+}
+
+/** A route's estimate, whose button is in the middle of its card's height. */
+export function Estimate({
+  dir = "ltr",
+  mark = false,
+  end = true,
+  state = "active",
+}: {
+  dir?: "ltr" | "rtl";
+  mark?: boolean;
+  end?: boolean;
+  state?: "active" | "preview";
+}) {
+  return (
+    <ThemeProvider theme="light" dir={dir}>
+      <div style={{ padding: 16 }}>
+        <RouteSummary
+          data-testid="card"
+          etaText="6 min"
+          distanceText="420 m"
+          state={state}
+          transportModeIcon={mark ? <span data-testid="mark">A</span> : null}
+          onEndRoute={end ? nothing : undefined}
+        />
       </div>
     </ThemeProvider>
   );

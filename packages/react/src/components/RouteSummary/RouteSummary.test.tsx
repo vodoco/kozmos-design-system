@@ -111,6 +111,22 @@ describe("RouteSummary", () => {
     expect(onEndRoute).toHaveBeenCalledTimes(1);
   });
 
+  it("draws the estimate's End only for an active route with a handler", () => {
+    const { rerender } = render(
+      <RouteSummary etaText="12 min" distanceText="1.8 km remaining" />,
+    );
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    rerender(
+      <RouteSummary
+        etaText="12 min"
+        distanceText="1.8 km remaining"
+        state="preview"
+        onEndRoute={vi.fn()}
+      />,
+    );
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+
   it("renders preview action when navigation can start", () => {
     const onStartNavigation = vi.fn();
 

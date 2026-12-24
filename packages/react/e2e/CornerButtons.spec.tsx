@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/experimental-ct-react";
 import type { Page } from "@playwright/test";
 import React from "react";
 import { wordLines } from "./drawn";
-import { Corner, type CornerPart } from "./CornerButtons.fixture";
+import { Corner, Estimate, type CornerPart } from "./CornerButtons.fixture";
 
 // A button in a card's corner follows the card's curve (decision 313): the
 // same gap over it and beside it, and that gap is the card's corner less the
@@ -18,7 +18,6 @@ const PARTS: Record<CornerPart, string> = {
   wayfinding: "Close navigation",
   "saved-place": "Edit location note",
   summary: "End",
-  "summary-estimate": "End route",
   dialog: "Close dialog",
   "drawer-top": "Close drawer",
   "drawer-right": "Close drawer",
@@ -102,6 +101,7 @@ async function drawn(page: Page, title: string, name?: string) {
       button: at && {
         top: at.top - inner.top,
         side: end(at),
+        under: inner.bottom - at.bottom,
         radius: parseFloat(getComputedStyle(corner!).borderTopRightRadius),
         width: at.width,
         height: at.height,
@@ -130,6 +130,21 @@ test.beforeEach(async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
 });
 
+/** Draws the page as a browser or a build without @scope does. */
+async function dropScope(page: Page) {
+  const dropped = await page.evaluate(() => {
+    let count = 0;
+    for (const sheet of document.styleSheets)
+      for (let i = sheet.cssRules.length - 1; i >= 0; i--)
+        if (sheet.cssRules[i].cssText.startsWith("@scope")) {
+          sheet.deleteRule(i);
+          count += 1;
+        }
+    return count;
+  });
+  expect(dropped, "there was a @scope rule to drop").toBeGreaterThan(0);
+}
+
 // A host whose browser or build drops @scope drops every utility with it: the
 // owned rules alone keep the button in the corner, clear of the card's words.
 for (const part of names)
@@ -138,17 +153,7 @@ for (const part of names)
     page,
   }) => {
     await mount(<Corner dir="ltr" part={part} title={SHORT} />);
-    const dropped = await page.evaluate(() => {
-      let count = 0;
-      for (const sheet of document.styleSheets)
-        for (let i = sheet.cssRules.length - 1; i >= 0; i--)
-          if (sheet.cssRules[i].cssText.startsWith("@scope")) {
-            sheet.deleteRule(i);
-            count += 1;
-          }
-      return count;
-    });
-    expect(dropped, "there was a @scope rule to drop").toBeGreaterThan(0);
+    await dropScope(page);
     const { button, radius, contents, middle } = await drawn(
       page,
       SHORT,
@@ -158,8 +163,8 @@ for (const part of names)
     expect.soft(button!.top, "over the button").toBeCloseTo(8, 0);
     expect.soft(button!.side, "beside the button").toBeCloseTo(8, 0);
     expect.soft(contents, "the contents are 16 in").toBeCloseTo(16, 0);
-    // These two set their words beside a mark, in a row only utilities draw.
-    if (part !== "summary-estimate" && part !== "saved-place")
+    // It sets its words beside a mark, in a row only utilities draw.
+    if (part !== "saved-place")
       expect
         .soft(
           Math.abs(middle - button!.middle),
@@ -271,3 +276,75 @@ for (const dir of ["ltr", "rtl"] as const) {
       expect(Math.abs(middle - button!.middle)).toBeLessThanOrEqual(1);
     });
 }
+
+// A route's estimate is one row, so its End is not in the corner but in the
+// middle of the card's height (decision 314): the same 8 over it, under it and
+// beside it, and drawn only when the product gives it something to do.
+for (const [host, dir] of [
+  ["ltr", "ltr"],
+  ["rtl", "rtl"],
+  ["without @scope", "ltr"],
+] as const)
+  for (const mark of [false, true])
+    test(`${host}, an estimate${mark ? " with a mark" : ""}: End is 8 from the top, the foot and the side`, async ({
+      mount,
+      page,
+    }) => {
+      await mount(<Estimate dir={dir} mark={mark} />);
+      if (host === "without @scope") await dropScope(page);
+      const { button, radius, inner } = await drawn(page, "6 min", "End route");
+      expect.soft(radius, "the card's corner").toBe(24);
+      expect.soft(button!.radius, "the button's").toBe(16);
+      expect.soft([button!.width, button!.height]).toEqual([48, 48]);
+      expect.soft(button!.top, "over the button").toBeCloseTo(8, 1);
+      expect.soft(button!.under, "under the button").toBeCloseTo(8, 1);
+      expect.soft(button!.side, "beside the button").toBeCloseTo(8, 1);
+      expect.soft(inner.bottom - inner.top, "the card").toBeCloseTo(64, 1);
+      // The words start 16 in; a mark, a 40 circle, as far from the side as
+      // from the top.
+      const lead = await page
+        .getByTestId("card")
+        .locator("> div > div > *")
+        .first()
+        .boundingBox();
+      const start =
+        dir === "rtl"
+          ? inner.right - lead!.x - lead!.width
+          : lead!.x - inner.left;
+      expect.soft(start, "the contents").toBeCloseTo(mark ? 12 : 16, 1);
+      if (mark && host !== "without @scope")
+        expect.soft(lead!.y - inner.top, "over the mark").toBeCloseTo(12, 1);
+      expect(button!.whole, "nothing lies over the button").toBe(true);
+    });
+
+test("an estimate in larger words grows, and End stays 48 in its middle", async ({
+  mount,
+  page,
+}) => {
+  await mount(<Estimate mark />);
+  await page.addStyleTag({
+    content:
+      "[data-testid=card] span { font-size: 40px !important; line-height: 1.4 !important; }",
+  });
+  const { button, inner } = await drawn(page, "6 min", "End route");
+  expect(inner.bottom - inner.top).toBeGreaterThan(110);
+  expect.soft([button!.width, button!.height]).toEqual([48, 48]);
+  expect.soft(button!.top - button!.under, "the middle").toBeCloseTo(0, 1);
+  expect.soft(button!.side, "beside the button").toBeCloseTo(8, 1);
+});
+
+for (const [why, props] of [
+  ["with no handler", { end: false }],
+  ["in preview", { state: "preview" }],
+] as const)
+  test(`an estimate ${why} draws no End and is 16 in all round`, async ({
+    mount,
+    page,
+  }) => {
+    await mount(<Estimate {...props} />);
+    const { inner, contents } = await drawn(page, "6 min");
+    await expect(page.getByRole("button")).toHaveCount(0);
+    expect(contents).toBeCloseTo(16, 1);
+    // 16, the two lines' 28 and 20, and 16.
+    expect(inner.bottom - inner.top).toBeCloseTo(80, 1);
+  });

@@ -13,6 +13,7 @@
   .kozmos-corner-end,
   .kozmos-corner-title,
   .kozmos-corner-room,
+  .kozmos-corner-bar,
   .kozmos-tour-step-header {
     --kozmos-corner-gap: calc(
       (var(--semantics-radius-panel) - var(--semantics-radius-control)) * 1px
@@ -75,6 +76,32 @@
     margin: 0;
     line-height: 1.5rem;
     padding-block-start: var(--kozmos-corner-lead);
+  }
+  /* A card that is one row, its button in the middle of its height (decision
+     314): the same gap over it, under it and beside it. The button is 48, as
+     tall as the row's two lines, so the card is that and the two gaps. The
+     words start 16 in; a 40 mark before them 12, as far from the side as
+     from the top. */
+  .kozmos-corner-bar {
+    padding: var(--kozmos-corner-gap);
+    padding-inline-start: 1rem;
+  }
+  .kozmos-corner-bar-marked {
+    padding-inline-start: 0.75rem;
+  }
+  .kozmos-corner-bar-row,
+  .kozmos-corner-bar-words {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+  .kozmos-corner-bar-row {
+    justify-content: space-between;
+  }
+  .kozmos-corner-bar-end {
+    flex-shrink: 0;
+    width: var(--density-icon-control-size-lg, 3rem);
+    height: var(--density-icon-control-size-lg, 3rem);
   }
   /* Words beside a close out of the flow wrap before it. */
   .kozmos-corner-room {

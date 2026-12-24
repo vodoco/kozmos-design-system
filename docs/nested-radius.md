@@ -51,6 +51,10 @@ from the two radius roles; a part takes its classes (`kozmos-corner-close`,
 number of its own. `packages/react/e2e/CornerButtons.spec.tsx` measures every
 part that has one.
 
+A card that is one row, RouteSummary's estimate, has its button in the middle of
+its height instead (`kozmos-corner-bar`, decision 314): 48 in a row of 48, 8 from
+the top, the foot and the side.
+
 It is not for a button in the middle of a side (Toast's close), a row's end
 control (RoutingInputGroup's add), a card's footer, or a part hosted in a surface
 that is not its own (`presentation="hosted"` or `"sheet"`): there the corner is

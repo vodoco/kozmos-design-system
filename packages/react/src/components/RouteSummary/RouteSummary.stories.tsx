@@ -22,7 +22,6 @@ export const Active: Story = {
     distanceText: "1.8 km remaining",
     state: "active",
     transportModeIcon: <Bike className="h-5 w-5" />,
-    onEndRoute: () => console.log("end route"),
   },
   render: (args) => (
     <div className="relative min-h-[280px] bg-muted/40">
@@ -31,13 +30,24 @@ export const Active: Story = {
   ),
 };
 
+/**
+ * With `onEndRoute`, End is drawn in the middle of the card's height, 8 from
+ * the top, the foot and the side (decision 314).
+ */
+export const ActiveWithEnd: Story = {
+  args: {
+    ...Active.args,
+    onEndRoute: () => console.log("end route"),
+  },
+  render: Active.render,
+};
+
 export const Preview: Story = {
   args: {
     etaText: "18 min",
     distanceText: "2 stops",
     state: "preview",
     transportModeIcon: <Navigation className="h-5 w-5" />,
-    onEndRoute: () => console.log("end route"),
     onStartNavigation: () => console.log("start navigation"),
   },
   render: Active.render,
