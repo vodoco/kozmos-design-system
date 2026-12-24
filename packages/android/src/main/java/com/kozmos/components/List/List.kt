@@ -86,12 +86,34 @@ fun KozmosListItem(
     metaContent: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null
 ) {
+    KozmosListItemRow(
+        text, modifier, showDivider, description, meta, selected, leading, titleAddon, metaContent, trailing,
+        ink = KozmosInk.Default
+    )
+}
+
+/** [KozmosListItem]'s row with its title in [ink]: a disabled settings row's is muted, as React's. */
+@Composable
+internal fun KozmosListItemRow(
+    text: String,
+    modifier: Modifier,
+    showDivider: Boolean,
+    description: String?,
+    meta: String?,
+    selected: Boolean,
+    leading: (@Composable () -> Unit)?,
+    titleAddon: (@Composable () -> Unit)?,
+    metaContent: (@Composable () -> Unit)?,
+    trailing: (@Composable () -> Unit)?,
+    ink: Color
+) {
     val slotted = description != null || meta != null || selected || leading != null ||
         titleAddon != null || metaContent != null || trailing != null
     Column(modifier = modifier.fillMaxWidth()) {
         if (slotted) {
             KozmosListItemSlots(
                 text = text,
+                ink = ink,
                 description = description,
                 meta = meta,
                 selected = selected,
@@ -104,7 +126,7 @@ fun KozmosListItem(
             Text(
                 text = text,
                 style = MaterialTheme.typography.bodyLarge,
-                color = KozmosInk.Default,
+                color = ink,
                 modifier = Modifier.padding(KozmosDimensions.primitivesLayoutSpacing200)
             )
         }
@@ -150,6 +172,7 @@ private val metaStyle: TextStyle
 @Composable
 private fun KozmosListItemSlots(
     text: String,
+    ink: Color,
     description: String?,
     meta: String?,
     selected: Boolean,
@@ -198,7 +221,7 @@ private fun KozmosListItemSlots(
                     Text(
                         text = text,
                         style = titleStyle.copy(fontWeight = listItemTitleWeight(statusSink.running)),
-                        color = KozmosInk.Default,
+                        color = ink,
                         modifier = Modifier.weight(1f, fill = false)
                     )
                     if (titleAddon != null) titleAddon()

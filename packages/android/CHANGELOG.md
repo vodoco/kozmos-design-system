@@ -130,6 +130,13 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   taller row, 13 above a settings row's switch. A selectable `KozmosTable`'s rows and header hung their words 12 above
   the checkbox and were 77 tall: they are 53, as every other row, with 16 from the box to the first cell. The checkbox's
   touch target is still 44.
+- **A disabled part looks disabled, as React's.** `KozmosChip`, `KozmosCategoryTile`, `KozmosRouteOptionCard`, a
+  disabled `KozmosTree` row (at half) and an unavailable `KozmosPOIResultCard` (at 0.6) fade whole, once; they drew as
+  one that can be pressed, or faded some of their words. A disabled `KozmosAISearchButton` and `KozmosSlider` take the
+  disabled fill and ink, and a disabled option of `KozmosListbox`, a disabled `KozmosAccordionTrigger` and a disabled
+  `KozmosColorPicker` the disabled ink. `KozmosRadioGroup(enabled = false)` draws its options disabled, and a disabled
+  empty `KozmosCheckbox` keeps an empty one's edge, where it had a chosen one's.
+- **`KozmosChip`'s icon is 16,** as React's, and was 20 beside words of 14.
 
 ## 0.20.0 — repository snapshot
 

@@ -35,6 +35,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -68,7 +69,8 @@ import com.kozmos.tokens.KozmosThemeTokens
  * `onOptionSelected`, and the product clears `mixed`. [onResetMixed] offers
  * [resetMixedLabel] under the group once it is no longer mixed, never while
  * [enabled] is false; pressed, focus goes back to the chosen option, and the
- * product sets `mixed` again.
+ * product sets `mixed` again. Not [enabled], every option is drawn disabled
+ * and takes no choice, whatever its own `enabled`.
  *
  * [required] (decision 265, GAP-469): an answer is needed. The group has no
  * label of its own to mark, so each option says [requiredLabel] after its
@@ -93,7 +95,10 @@ fun KozmosRadioGroup(
     // without one, it is the column it always was.
     if (!mixed && !showsReset) {
         Column(modifier = modifier.selectableGroup()) {
-            CompositionLocalProvider(LocalKozmosRadioGroupRequired provides requiredLabel.takeIf { required }) {
+            CompositionLocalProvider(
+                LocalKozmosRadioGroupRequired provides requiredLabel.takeIf { required },
+                LocalKozmosRadioGroupEnabled provides enabled
+            ) {
                 content()
             }
         }
@@ -108,7 +113,8 @@ fun KozmosRadioGroup(
         Column(modifier = Modifier.selectableGroup()) {
             CompositionLocalProvider(
                 LocalKozmosRadioGroupState provides state,
-                LocalKozmosRadioGroupRequired provides requiredLabel.takeIf { required }
+                LocalKozmosRadioGroupRequired provides requiredLabel.takeIf { required },
+                LocalKozmosRadioGroupEnabled provides enabled
             ) {
                 content()
             }
@@ -139,6 +145,9 @@ internal val LocalKozmosRadioGroupState = staticCompositionLocalOf<KozmosRadioGr
 /** A required group's words for its options to say (GAP-469); null when it is not required. */
 internal val LocalKozmosRadioGroupRequired = staticCompositionLocalOf<String?> { null }
 
+/** Whether the group its options stand in takes a choice: false disables every one of them. */
+internal val LocalKozmosRadioGroupEnabled = compositionLocalOf { true }
+
 /**
  * One option of a [KozmosRadioGroup]. [required] says [requiredLabel] after
  * its name (decision 265, GAP-469), as every option of a required group does.
@@ -160,6 +169,9 @@ fun KozmosRadioGroupItem(
 ) {
     val trackEvent = com.kozmos.providers.LocalKozmosAnalytics.current
     val group = LocalKozmosRadioGroupState.current
+    // A disabled group disables its options, as React's does: they were drawn
+    // as usual and still took taps.
+    val takesChoice = enabled && LocalKozmosRadioGroupEnabled.current
     val requiredWords = requiredLabel.takeIf { required } ?: LocalKozmosRadioGroupRequired.current
     // A mixed group has no option selected (decision 191).
     val selected = value == selectedValue && group?.mixed != true
@@ -193,7 +205,7 @@ fun KozmosRadioGroupItem(
     val disabledColor = KozmosThemeTokens.primitivesColorsForeground500
     val labelColor = when {
         error -> KozmosThemeTokens.semanticsEmotionDangerText
-        !enabled -> disabledColor
+        !takesChoice -> disabledColor
         // Full ink from the theme's tokens, as a card's title is, not
         // Material's onSurface.
         else -> KozmosInk.Default
@@ -204,18 +216,18 @@ fun KozmosRadioGroupItem(
         onOptionSelected(value)
     }
     val ring = when {
-        !enabled -> disabledColor
+        !takesChoice -> disabledColor
         selected -> selectedColor
         else -> unselectedColor
     }
-    val dot = if (enabled) dotColor else disabledColor
+    val dot = if (takesChoice) dotColor else disabledColor
 
     if (variant != KozmosRadioGroupItemVariant.Default) {
         KozmosLogUntitledOption(variant, label)
         KozmosRadioBox(
             variant = variant,
             selected = selected,
-            enabled = enabled,
+            enabled = takesChoice,
             error = error,
             label = label,
             description = description,
@@ -236,7 +248,7 @@ fun KozmosRadioGroupItem(
             .heightIn(min = 44.dp)
             .selectable(
                 selected = selected,
-                enabled = enabled,
+                enabled = takesChoice,
                 onClick = onClick,
                 role = Role.RadioButton
             )

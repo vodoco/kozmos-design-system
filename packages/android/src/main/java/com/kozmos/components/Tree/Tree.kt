@@ -1,5 +1,6 @@
 package com.kozmos.components.tree
 
+import com.kozmos.components.KozmosInertAlpha
 import com.kozmos.components.icon.KozmosPartMarks
 import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.surface.KozmosInk
@@ -43,6 +44,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusRequester
@@ -1142,6 +1144,9 @@ private fun TreeRow(
                     onToggle()
                 }
             }
+            // A disabled row's name and marks, faded as React's and SwiftUI's
+            // are; what it sits on is not.
+            .then(if (node.disabled) Modifier.alpha(KozmosInertAlpha) else Modifier)
             .padding(vertical = verticalPadding, horizontal = KozmosDimensions.primitivesLayoutSpacing100)
     ) {
         Spacer(modifier = Modifier.width((depth * 16).dp))

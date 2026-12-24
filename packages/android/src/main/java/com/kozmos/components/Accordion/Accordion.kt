@@ -185,6 +185,8 @@ fun KozmosAccordionTrigger(
         return
     }
 
+    // A disabled row's ink, as Listbox's and NavigationItem's.
+    val ink = if (LocalAccordionItemDisabled.current) KozmosThemeTokens.primitivesColorsForeground500 else KozmosInk.Default
     Column(modifier = modifier) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -193,7 +195,7 @@ fun KozmosAccordionTrigger(
             Text(
                 text = title,
                 style = kozmosTextStyle(14.sp),
-                color = KozmosInk.Default,
+                color = ink,
                 modifier = Modifier.weight(1f)
             )
             if (loading) {
@@ -209,7 +211,7 @@ fun KozmosAccordionTrigger(
                 Icon(
                     imageVector = KozmosPointrIcons.ChevronDown,
                     contentDescription = null,
-                    tint = KozmosInk.Default,
+                    tint = ink,
                     modifier = Modifier.size(16.dp).rotate(rotation)
                 )
             }

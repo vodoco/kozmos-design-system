@@ -22,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.Layout
@@ -33,6 +34,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kozmos.components.KozmosEmotion
+import com.kozmos.components.KozmosInertAlpha
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.tokens.KozmosDimensions
@@ -157,7 +159,9 @@ private fun ChipBody(
     val metrics = chipMetrics(size)
 
     Surface(
-        modifier = modifier,
+        // Disabled, the whole chip at half, as SegmentedControl's is and as
+        // React's chip: `enabled` alone only stopped its click.
+        modifier = modifier.alpha(if (enabled) 1f else KozmosInertAlpha),
         shape = RoundedCornerShape(percent = 50),
         color = colors.container,
         contentColor = colors.content,

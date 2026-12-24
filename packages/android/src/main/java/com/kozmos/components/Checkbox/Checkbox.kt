@@ -142,7 +142,10 @@ fun KozmosCheckbox(
                     checkedColor = checkedColor,
                     uncheckedColor = uncheckedColor,
                     checkmarkColor = Color.Transparent,
-                    disabledCheckedColor = checkedColor,
+                    // Material draws every disabled line in this one colour,
+                    // so off it is the line's own, or an empty box is edged
+                    // blue as if it were chosen.
+                    disabledCheckedColor = if (state == ToggleableState.Off) uncheckedColor else checkedColor,
                     disabledUncheckedColor = uncheckedColor,
                     disabledIndeterminateColor = checkedColor
                 )

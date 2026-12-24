@@ -45,8 +45,8 @@ import com.kozmos.components.themeprovider.KozmosMaterialTheme
  * and its message, drawn under it, are the danger text role, and the readout
  * stays as at rest (decision 255). TalkBack hears the message on the slider,
  * as its error. Disabled, its label, its message and its ring keep the
- * status, as React's do; the track and the thumb are Material's disabled
- * slider.
+ * status, as React's do; the track and the thumb are Figma's disabled
+ * greys.
  *
  * The caller's [modifier] sizes the outermost layout, as Input's does: with
  * neither a label nor a message it sizes the slider, and its readout's row,
@@ -115,6 +115,11 @@ fun KozmosSlider(
                 thumbColor = range,
                 activeTrackColor = range,
                 inactiveTrackColor = KozmosThemeTokens.primitivesColorsBackground300,
+                // Figma's disabled slider, in Kozmos's greys: Material's were
+                // its own scheme's.
+                disabledThumbColor = KozmosThemeTokens.primitivesColorsForeground500,
+                disabledActiveTrackColor = KozmosThemeTokens.primitivesColorsForeground500,
+                disabledInactiveTrackColor = KozmosThemeTokens.primitivesColorsBackground200,
             )
         )
     }

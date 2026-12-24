@@ -40,6 +40,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Rect
@@ -233,6 +234,9 @@ fun KozmosPOIResultCard(
     val numberText = if (sdk && numbered) result.resultIndex.toString() else (tab as? KozmosPOIResultTab.Number)?.number
     // The tab and the name's clearance grow with the reader's font size.
     val tabHeight = with(LocalDensity.current) { 16.sp.toDp() }
+    // A result that cannot be chosen is drawn at 60 %, as React's and
+    // SwiftUI's are; the reason under it stays at full strength.
+    val strength = if (available) 1f else 0.6f
 
     // Shown only on the selected result: an action row on every card would be a
     // wall of buttons, and the tap that selects is the tap that asks.
@@ -364,11 +368,12 @@ fun KozmosPOIResultCard(
             Box {
                 Column(modifier = Modifier.fillMaxWidth()) {
                     if (sdk && tab != null) {
-                        KozmosPOIResultTabView(tab, result.selected, sdk = true, number = numberText)
+                        KozmosPOIResultTabView(tab, result.selected, modifier = Modifier.alpha(strength), sdk = true, number = numberText)
                     }
                     // 80 tall: the prototype's row.
                     Row(
                         modifier = Modifier
+                            .alpha(strength)
                             .fillMaxWidth()
                             .defaultMinSize(minHeight = KozmosDimensions.primitivesLayoutSizing1000)
                             .padding(

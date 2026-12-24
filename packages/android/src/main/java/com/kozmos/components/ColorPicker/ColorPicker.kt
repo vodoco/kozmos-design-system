@@ -1,5 +1,6 @@
 package com.kozmos.components.colorpicker
 
+import com.kozmos.components.KozmosInertAlpha
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -30,6 +31,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -142,18 +144,20 @@ fun KozmosColorPicker(
                 .padding(start = fieldSwatchInset, end = KozmosDimensions.primitivesLayoutSpacing150),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            FieldSwatch(color)
+            // Disabled, the swatch at half and the value and the arrow in the
+            // disabled words' grey, as Input's: only the fill had changed.
+            FieldSwatch(color, Modifier.alpha(if (enabled) 1f else KozmosInertAlpha))
             Spacer(modifier = Modifier.width(fieldValueInset - fieldSwatchInset - KozmosDimensions.primitivesLayoutSizing300))
             Text(
                 text = normalizedValue,
                 style = MaterialTheme.typography.bodyMedium,
-                color = KozmosInk.Default
+                color = if (enabled) KozmosInk.Default else KozmosThemeTokens.primitivesColorsForeground500
             )
             Spacer(modifier = Modifier.weight(1f))
             androidx.compose.material3.Icon(
                 imageVector = KozmosPointrIcons.ChevronDown,
                 contentDescription = if (isExpanded) "Close color picker" else "Open color picker",
-                tint = KozmosThemeTokens.primitivesColorsForeground400,
+                tint = if (enabled) KozmosThemeTokens.primitivesColorsForeground400 else KozmosThemeTokens.primitivesColorsForeground500,
                 modifier = Modifier
                     .padding(start = KozmosDimensions.primitivesLayoutSpacing200)
                     .size(16.dp)
@@ -229,10 +233,10 @@ private val fieldValueInset = 48.dp
  * a centre, filled with the colour to its one ring.
  */
 @Composable
-private fun FieldSwatch(color: Color) {
+private fun FieldSwatch(color: Color, modifier: Modifier = Modifier) {
     val corner = KozmosDimensions.semanticsRadiusControl - fieldSwatchInset
     Box(
-        modifier = Modifier
+        modifier = modifier
             .size(KozmosDimensions.primitivesLayoutSizing300)
             .background(KozmosThemeTokens.semanticsBorderInput, RoundedCornerShape(corner))
             .padding(1.dp)
