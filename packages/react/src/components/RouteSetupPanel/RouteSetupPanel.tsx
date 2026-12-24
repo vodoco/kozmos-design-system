@@ -71,7 +71,12 @@ export const RouteSetupPanel = React.forwardRef<
             </h2>
             <IconButton
               type="button"
-              className="shrink-0"
+              // On its own the panel is the card, and Close is in its corner
+              // (decision 313). Hosted, the corner is the host's.
+              className={cn(
+                "shrink-0",
+                presentation === "standalone" && "kozmos-corner-end",
+              )}
               variant="outline"
               aria-label={closeLabel}
               onClick={onClose}

@@ -111,9 +111,13 @@ const RouteSummaryNavigation = React.forwardRef<
       presentationProp ?? (inShellPanel ? "hosted" : "standalone");
     // A line under the name: the destination's live status, its place, or both.
     const underName = Boolean(locationText || destinationStatus?.label);
+    // On its own the summary is the card, and End is in its corner, level with
+    // the name (decision 313). Hosted, the corner is the host's.
+    const corner = Boolean(onEndRoute) && presentation !== "hosted";
     const heading = (
       <h2
         className={cn(
+          corner && "kozmos-corner-title",
           "kozmos-route-summary-destination m-0 text-xl font-semibold leading-tight text-foreground",
           !underName && "min-w-0 flex-1 basis-40",
         )}
@@ -136,7 +140,13 @@ const RouteSummaryNavigation = React.forwardRef<
           {...props}
           data-presentation={presentation}
         >
-          <div className="flex flex-wrap items-center justify-between gap-3">
+          <div
+            className={cn(
+              "flex flex-wrap justify-between gap-3",
+              // Wrapped under a long name, End keeps the row's 12 under it.
+              corner ? "items-start gap-y-5" : "items-center",
+            )}
+          >
             {destinationImage && (
               <DestinationImage key={destinationImage} src={destinationImage} />
             )}
@@ -166,7 +176,10 @@ const RouteSummaryNavigation = React.forwardRef<
                 variant="outline"
                 emotion="danger"
                 size="sm"
-                className="h-auto min-h-11 max-w-full shrink-0 whitespace-normal [overflow-wrap:anywhere]"
+                className={cn(
+                  corner && "kozmos-corner-end",
+                  "h-auto min-h-11 max-w-full shrink-0 whitespace-normal [overflow-wrap:anywhere]",
+                )}
                 onClick={onEndRoute}
               >
                 {endLabel}
@@ -222,7 +235,7 @@ const RouteSummary = React.forwardRef<HTMLDivElement, RouteSummaryProps>(
           {...rest}
         >
           {/* Information Row */}
-          <div className="flex justify-between items-center">
+          <div className="flex justify-between items-start">
             <div className="flex items-center gap-3">
               {transportModeIcon && (
                 <div className="w-10 h-10 rounded-pill bg-secondary text-primary flex items-center justify-center shrink-0">
@@ -240,11 +253,14 @@ const RouteSummary = React.forwardRef<HTMLDivElement, RouteSummaryProps>(
               </div>
             </div>
             {state === "active" && (
+              // In the card's corner (decision 313), at the Button's own
+              // corner, which the card's curve is parallel to: no longer a
+              // circle.
               <Button
                 type="button"
                 variant="destructive"
                 size="icon"
-                className="h-11 w-11 shrink-0 rounded-pill"
+                className="kozmos-corner-end h-11 w-11 shrink-0"
                 onClick={onEndRoute}
                 aria-label={endRouteLabel}
               >

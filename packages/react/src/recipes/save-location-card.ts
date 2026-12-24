@@ -10,10 +10,14 @@ import { surfaceClass, type SurfaceVariant } from "./surface";
 
 /** The card on its surface, before a caller's classes. */
 export const saveLocationCardClass = (surface?: SurfaceVariant): string =>
-  `${surfaceClass(surface)} shadow-overlay rounded-panel p-5 flex flex-col gap-4 transition-all duration-300`;
+  `${surfaceClass(surface)} shadow-overlay rounded-panel p-4 flex flex-col gap-4 transition-all duration-300`;
 
-/** The header: the disc, the titles and, when saved, the note's button. */
-export const SAVE_LOCATION_HEADER_CLASS = "flex items-center gap-4";
+/**
+ * The header: the disc, the titles and, when saved, the note's button in the
+ * card's corner (decision 313), level with the title. Saved or not, the title
+ * is at the same height.
+ */
+export const SAVE_LOCATION_HEADER_CLASS = "flex items-start gap-4";
 /**
  * The disc: the background, in the subtle border's ring (decision 295).
  * Saved, it is a prominent fill in the same ring: the theme fill and the
@@ -29,12 +33,12 @@ export const saveLocationDiscClass = (isSaved: boolean): string =>
 export const SAVE_LOCATION_DISC_ICON_CLASS = "w-6 h-6";
 export const SAVE_LOCATION_TITLES_CLASS = "min-w-0 flex flex-col flex-1";
 export const SAVE_LOCATION_TITLE_CLASS =
-  "font-semibold text-base text-foreground tracking-tight";
+  "kozmos-corner-title font-semibold text-base text-foreground tracking-tight";
 /** Muted, and on glass the foreground colour (decision 48). */
 export const SAVE_LOCATION_DESCRIPTION_CLASS = "kozmos-muted-text text-sm";
 /** The note's button: a ghost Button, muted, with the quiet hover (decision 292). */
 export const SAVE_LOCATION_EDIT_CLASS =
-  "kozmos-quiet-hover shrink-0 text-muted-foreground";
+  "kozmos-corner-end kozmos-quiet-hover shrink-0 text-muted-foreground";
 
 /** The actions under the header, wrapping where they do not fit. */
 export const SAVE_LOCATION_ACTIONS_CLASS =
