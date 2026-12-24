@@ -3,7 +3,7 @@ package com.kozmos.components.iconbutton
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.FilledIconButton
+import androidx.compose.material.ripple.rememberRipple
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -26,6 +26,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.sp
+import com.kozmos.components.KozmosClickableSurface
 import com.kozmos.components.KozmosFillStates
 import com.kozmos.components.KozmosFillSurface
 import com.kozmos.components.spinner.KozmosSpinner
@@ -34,7 +35,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.CircleShape
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.components.surface.KozmosSurfaceDefaults
@@ -225,22 +225,23 @@ fun KozmosIconButton(
                 }
             } else {
                 // The glass variant is the glass surface, composed from the
-                // token, and keeps Material's ripple.
-                val glass = KozmosSurfaceDefaults.tint(KozmosSurfaceStyle.Glass)
-                val ink = KozmosInk.Default
-                FilledIconButton(
+                // token, and keeps Material's ripple. Drawn on Kozmos's own
+                // surface so its line is on the 44 circle: on the modifier of
+                // Material's button it ran round the 48 touch target.
+                KozmosClickableSurface(
                     onClick = onClick,
-                    modifier = rootModifier.border(KozmosSurfaceDefaults.border(KozmosSurfaceStyle.Glass), CircleShape),
+                    modifier = rootModifier,
                     enabled = enabled && !isLoading,
+                    shape = CircleShape,
+                    color = KozmosSurfaceDefaults.tint(KozmosSurfaceStyle.Glass),
+                    contentColor = if (disabled) disabledInk else KozmosInk.Default,
                     interactionSource = source,
-                    colors = IconButtonDefaults.filledIconButtonColors(
-                        containerColor = glass,
-                        contentColor = ink,
-                        disabledContainerColor = glass,
-                        disabledContentColor = if (disabled) disabledInk else ink
-                    ),
-                    content = content
-                )
+                    indication = rememberRipple(),
+                    focusRing = false,
+                    border = KozmosSurfaceDefaults.border(KozmosSurfaceStyle.Glass)
+                ) {
+                    Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) { content() }
+                }
             }
         }
     }

@@ -115,6 +115,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   popover's medium and a menu's label semibold. They named no style and drew as body text, 16 on 24.
 - **An outline `KozmosIconButton`'s edge is its icon's colour, as React's and Figma's.** It was the content colour round
   the button: black, and nothing to see on a dark page.
+- **`KozmosToggleButton`'s line and a glass `KozmosIconButton`'s are on their own edge.** They ran round the 48 touch
+  target, with the page showing between the line and the fill. The target is still 48.
 
 ## 0.20.0 — repository snapshot
 
