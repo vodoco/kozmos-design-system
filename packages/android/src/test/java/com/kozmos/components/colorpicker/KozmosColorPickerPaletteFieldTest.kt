@@ -22,8 +22,9 @@ import kotlin.math.abs
  * and keeps it on one line, and SwiftUI's is at least 40pt with its label on
  * one line. Now the field is at least 40dp and 8dp taller than its label
  * above and below, the label stays on one line and ends in an ellipsis where
- * it does not fit, and the caret is laid out first, 20dp at the end, with
- * at least 8dp before it. Where the label fits, the field is laid out as it
+ * it does not fit, and the caret is laid out first, 16dp at the end as the
+ * web's chevrons are (decision 299; it was Material's, 20dp), with at least
+ * 8dp before it. Where the label fits, the field is laid out as it
  * was.
  *
  * Read off the laid-out tree (`PaletteFieldReading`): the field is the
@@ -52,7 +53,7 @@ class KozmosColorPickerPaletteFieldTest {
     private fun near(expected: Float, actual: Float, within: Float = 0.01f) = abs(expected - actual) <= within
 
     /** What the label may take: the field less its 12dp padding each side, the caret and the 8dp before it. */
-    private val PaletteField.room: Float get() = box.width - 2 * rounded(12f) - rounded(20f) - rounded(8f)
+    private val PaletteField.room: Float get() = box.width - 2 * rounded(12f) - rounded(16f) - rounded(8f)
 
     private fun assertNoProblems(problems: List<String>) =
         assertTrue("${problems.size} problems:\n" + problems.joinToString("\n"), problems.isEmpty())
@@ -61,7 +62,7 @@ class KozmosColorPickerPaletteFieldTest {
      * A guard, passing before the fix and after: at font scale 1 the field
      * is laid out as it was. It spans the panel's content, 40dp tall; the
      * label is on one line at its own width, 12dp in from the inline start,
-     * centred; the caret is 20dp, 12dp in from the inline end, centred.
+     * centred; the caret is 16dp, 12dp in from the inline end, centred.
      */
     @Test
     fun atFontScaleOneTheFieldIsLaidOutAsItWas() {
@@ -77,10 +78,10 @@ class KozmosColorPickerPaletteFieldTest {
                 "the label is ${field.text.top - box.top}dp under the field's top, not 10.55"
                     .takeUnless { near(10.55f, field.text.top - box.top) },
                 "the label shows \"${field.shown}\"".takeUnless { field.shown == label && field.lines == 1 && !field.cut },
-                "the caret is ${field.caret}, not 20dp at ${box.end - 32}, 10.18 under the field's top"
+                "the caret is ${field.caret}, not 16dp at ${box.end - 28}, 12 under the field's top"
                     .takeUnless {
-                        near(20f, field.caret.width) && near(20f, field.caret.height) &&
-                            near(box.end - 32f, field.caret.start) && near(10.18f, field.caret.top - box.top)
+                        near(16f, field.caret.width) && near(16f, field.caret.height) &&
+                            near(box.end - 28f, field.caret.start) && near(12f, field.caret.top - box.top)
                     }
             ).map { "$field: $it" }
         }
@@ -115,7 +116,7 @@ class KozmosColorPickerPaletteFieldTest {
     }
 
     /**
-     * At every font scale the caret keeps its 20dp at the field's inline
+     * At every font scale the caret keeps its 16dp at the field's inline
      * end, 12dp in, centred on the field, with at least 8dp between it and
      * the label.
      */
@@ -125,7 +126,7 @@ class KozmosColorPickerPaletteFieldTest {
             val box = field.box
             val caret = field.caret
             listOfNotNull(
-                "the caret is ${caret.width} × ${caret.height}dp".takeUnless { near(20f, caret.width) && near(20f, caret.height) },
+                "the caret is ${caret.width} × ${caret.height}dp".takeUnless { near(16f, caret.width) && near(16f, caret.height) },
                 "the caret ends at ${caret.end}, not ${box.end - 12}".takeUnless { near(box.end - 12f, caret.end) },
                 "the caret is not centred on the field".takeUnless { abs(caret.middle - box.middle) <= 1f / field.px + 0.01f },
                 "the label ends ${caret.start - field.text.end}dp before the caret"

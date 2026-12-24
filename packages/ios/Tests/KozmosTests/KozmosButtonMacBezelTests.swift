@@ -204,7 +204,11 @@ final class KozmosButtonMacBezelTests: XCTestCase {
         let groundColour = try DrawnPixels.resolved(ground, in: .light)
         let markColour = try DrawnPixels.resolved(mark, in: .light)
         var found: [String] = []
-        let marked = drawn.count(in: square, where: DrawnPixels.matches(markColour, tolerance: 8))
+        // At least half way from the ground to the mark's colour: at one pixel
+        // to the point a 1.33 line lies over two rows, two thirds of each, so
+        // no pixel need be the colour itself. The strays below hold the hue.
+        let (from, to) = (Int(groundColour.r), Int(markColour.r))
+        let marked = drawn.count(in: square) { r, _, _, a in a > 240 && 2 * abs(Int(r) - from) >= abs(to - from) }
         if marked < 4 { found.append("\(name): its mark is not drawn in its colour (\(marked) pixels)") }
         let strays = drawn.strays(in: square, ground: groundColour, inks: [markColour])
         if let first = strays.first {
