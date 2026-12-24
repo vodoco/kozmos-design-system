@@ -38,6 +38,7 @@ import {
   PANEL_DRAG_SLOP,
   type PanelDragKind,
 } from "./panel-detents";
+import { hiddenByPOIResultGroups } from "./poi-result-scroll";
 import { scrollbarFor } from "./scrollbar";
 import { surfaceClass, type SurfaceVariant } from "./surface";
 
@@ -285,6 +286,9 @@ function scrollersIn(fills: HTMLElement[]) {
  * height is the room it is given: from outside, a list made 256 tall reads
  * the same. Any other scroller is laid out whole, as it always was.
  *
+ * An open POIResultGroup is as tall as the view it is given too, and is read
+ * with what it hides (`hiddenByPOIResultGroups`).
+ *
  * It is all read in layout's pixels, which the sheet is given: a zoom or a
  * scale on an ancestor draws the panel at another size. How many it draws
  * for each is read off the panel, which hides its overflow and so never
@@ -299,7 +303,15 @@ function measurePanelContent(
 ): number {
   if (!content) return 0;
   const fills = [...fillRoots].filter((node) => content.contains(node));
-  if (fills.length === 0) return content.scrollHeight;
+  if (fills.length === 0) {
+    const hidden = hiddenByPOIResultGroups(content);
+    const holds = content.scrollHeight + hidden;
+    // A group that hides no more than the rounding of its room has the room
+    // it needs: a pixel more would let it be whole, a pixel less scroll again.
+    return hidden && Math.abs(holds - content.clientHeight) <= 2
+      ? content.clientHeight
+      : holds;
+  }
   const scrollTop = content.scrollTop;
   const flexible = fills
     .filter(isColumn)
