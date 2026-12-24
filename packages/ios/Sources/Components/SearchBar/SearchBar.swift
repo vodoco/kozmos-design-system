@@ -128,6 +128,13 @@ public struct KozmosSearchBar<Trailing: View>: View {
         .frame(height: 44)
         .background(KozmosColors.primitivesColorsBackground0)
         .cornerRadius(KozmosDimensions.semanticsRadiusControl)
+        // React's `border-input`, inside the 44 as its border-box is: on a dark
+        // sheet the shadow does not show, so this is the field's edge (GAP-556).
+        .overlay(
+            RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
+                .strokeBorder(KozmosColors.semanticsBorderInput, lineWidth: 1)
+                .allowsHitTesting(false)
+        )
         .kozmosElevation(KozmosShadows.semanticsElevationFloating)
         // No outer margins. A component that pads itself decides its caller's
         // layout for them, and here it meant the field could never sit the same
