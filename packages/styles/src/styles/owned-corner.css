@@ -54,6 +54,13 @@
     justify-content: space-between;
     gap: 0.75rem;
   }
+  /* The words before the button wrap, however long one of them is. */
+  .kozmos-corner-row > :not(:last-child) {
+    min-width: 0;
+  }
+  .kozmos-corner-row > .kozmos-corner-end {
+    flex-shrink: 0;
+  }
   /* A close out of the flow, in its card's corner. */
   .kozmos-corner-close {
     position: absolute;

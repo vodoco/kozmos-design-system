@@ -174,6 +174,26 @@ for (const part of names)
     expect(button!.whole, "nothing lies over the button").toBe(true);
   });
 
+for (const part of names)
+  test(`without @scope, ${part}: a long title leaves the corner button whole`, async ({
+    mount,
+    page,
+  }) => {
+    await mount(<Corner dir="ltr" part={part} title={LONG} />);
+    await dropScope(page);
+    const { button, lines } = await drawn(page, LONG, PARTS[part]);
+    expect(lines.length, "the title wraps").toBeGreaterThan(1);
+    expect.soft(button!.width).toBeGreaterThanOrEqual(44);
+    expect.soft(button!.height).toBeGreaterThanOrEqual(44);
+    expect.soft(button!.top, "over the button").toBeCloseTo(8, 0);
+    expect.soft(button!.side, "beside the button").toBeCloseTo(8, 0);
+    for (const line of lines.filter((l) => l.top < button!.bottom))
+      expect(
+        button!.start - line.right,
+        "a line beside the button ends before it",
+      ).toBeGreaterThanOrEqual(8);
+  });
+
 for (const dir of ["ltr", "rtl"] as const) {
   for (const part of names)
     test(`${dir}, ${part}: its corner button follows the card's corner`, async ({
