@@ -49,8 +49,7 @@ public struct KozmosBottomSheetModifier<SheetContent: View>: ViewModifier {
     public func body(content host: Content) -> some View {
         host.sheet(isPresented: $isPresented) {
             sheetContent
-                .frame(maxWidth: .infinity, alignment: .topLeading)
-                .background(KozmosColors.primitivesColorsBackground0)
+                .modifier(KozmosSheetSurface())
                 .presentationDetents(detents)
                 .presentationDragIndicator(dragIndicator)
                 .kozmosRefusesInteractiveDismiss(!dismissible)
@@ -154,5 +153,21 @@ public extension View {
             dismissible: !interactiveDismissDisabled,
             content: content
         )
+    }
+}
+
+/// The sheet's one surface, Kozmos's background from top to bottom. Behind
+/// what the sheet holds alone it was a band across the system's grey sheet.
+private struct KozmosSheetSurface: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 16.4, macOS 13.3, *) {
+            content
+                .frame(maxWidth: .infinity, alignment: .topLeading)
+                .presentationBackground(KozmosColors.primitivesColorsBackground0)
+        } else {
+            content
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .background(KozmosColors.primitivesColorsBackground0.ignoresSafeArea())
+        }
     }
 }

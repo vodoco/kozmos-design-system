@@ -127,10 +127,9 @@ public struct KozmosDialog<Content: View>: View {
                     .accessibilityAction(.escape) {
                         if dismissible { withAnimation { isPresented = false } }
                     }
-                    // Full is the window less 16 each side (decision 202).
-                    .padding(size == .full
-                        ? KozmosDimensions.primitivesLayoutSpacing200
-                        : KozmosDimensions.primitivesLayoutSpacing400)
+                    // The window less 16 each side, as the web's; full is
+                    // all of that (decision 202).
+                    .padding(KozmosDimensions.primitivesLayoutSpacing200)
             }
         }
         .animation(.easeInOut(duration: 0.2), value: isPresented)

@@ -57,6 +57,12 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
 - **A tour's card points at a target near the top of a phone.** `kozmosTourStep` took the safe area off a region
   that already excludes it, so a target under the clock's bar lost its card to the middle of the screen with no
   arrow, and a card with no target sat 14 low.
+- **A drawer keeps clear of the clock and reaches the screen's edge.** A side `KozmosDrawer`'s title was drawn
+  under the clock and the island. One from the top or the foot is as tall as what it holds, up to 80 % of the
+  room, where it was always 360 tall, and its surface runs to the screen's edge, where it floated.
+- **`KozmosDialog` is 16 from the window's sides at every size**, as the web's is; the default was 32.
+- **A `kozmosBottomSheet` is one surface.** Kozmos's background was a band behind its content, across the
+  system's grey sheet.
 - **Every icon Kozmos draws is Kozmos's own (decision 299, GAP-552), as React's.** The parts and `KozmosIcon` drew SF
   Symbols. Each now draws the outline React draws in the same place, from the same path and at React's size: 16 beside
   words, in a field and in a row, 20 in a gallery's and a route preview's buttons, 24 on a map control, a floating
