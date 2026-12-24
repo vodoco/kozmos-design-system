@@ -358,7 +358,7 @@ describe.each<Host>(["dialog", "drawer", "bottom sheet", "popover"])(
         host: 1,
         list: 1,
         popup: {
-          transform: "translate(100px, 446px)",
+          transform: "translate(100px, 444px)",
           side: "top",
           ...(host === "popover" ? {} : { layer: "auto", body: "none" }),
         },
@@ -383,7 +383,7 @@ describe.each<Host>(["dialog", "drawer", "bottom sheet", "popover"])(
         host: 1,
         list: 1,
         popup: {
-          transform: "translate(100px, 446px)",
+          transform: "translate(100px, 444px)",
           side: "top",
           ...(host === "popover" ? {} : { layer: "auto", body: "none" }),
         },

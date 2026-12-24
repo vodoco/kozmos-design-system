@@ -2710,7 +2710,7 @@ for (const [folder, parts] of [
     assertContains(
       files.reactIconButtonRecipe,
       source.reactIconButtonRecipe,
-      'return "h-icon-control w-icon-control px-0"',
+      'return "h-icon-control w-icon-control px-0 min-h-0"',
       "Core IconButton supplies CategoryField clear target at the density's size",
     );
     assertContains(
@@ -4317,13 +4317,13 @@ assertContains(
   "kozmos-reset kozmos-label",
   "React Label owned recipe",
 );
-// text-sm's size and leading-none's line height, written as the size alone
-// so no line height is set for another to overwrite.
+// text-sm's size and its 20 line height: two lines of a label stand 20 apart,
+// as Figma's and the phones' do.
 const labelRecipe = ownedCss.match(/\.kozmos-label\s*\{([^}]*)\}/)?.[1] ?? "";
 assertContains(
   ownedCssPath,
   labelRecipe,
-  /font-size:\s*theme\(fontSize\.sm\);[\s\S]*@apply font-medium leading-none\b/,
+  /@apply text-sm font-medium\b(?![^;]*\bleading-)/,
   "React Label typography",
 );
 assertContains(

@@ -47,7 +47,7 @@ export const RADIO_DOT_CLASS = "h-2.5 w-2.5 fill-current text-current";
 
 /** A default option's label alone, with no description under it. */
 export const RADIO_LABEL_CLASS =
-  "text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-50";
+  "text-sm font-medium peer-disabled:cursor-not-allowed peer-disabled:opacity-50";
 
 /** A default option's label in error. */
 export const RADIO_LABEL_ERROR_CLASS = "text-destructive-text";

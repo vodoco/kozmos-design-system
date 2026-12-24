@@ -354,6 +354,27 @@ describe(
       expect(asked.vue).toEqual(asked.react);
     });
 
+    it("shows as many months as the window has room for when drawn already open, or opened by its product", async () => {
+      engine("chromium");
+      const months = () =>
+        String(document.querySelectorAll('[role="grid"]').length);
+      for (const open of [{ defaultOpen: true }, { open: true }])
+        for (const [width, count] of [
+          [390, "1"],
+          [1280, "2"],
+        ] as const) {
+          setWidth(width);
+          const drawn: string[] = [];
+          const { react, vue } = await inBothRanges(
+            { defaultValue: RANGE, ...open },
+            [() => void drawn.push(months())],
+          );
+          expect(drawn).toEqual([count, count]);
+          expect(vue).toEqual(react);
+        }
+      setWidth(1024);
+    });
+
     it("opens on Alt+Down Arrow and F4 in either field", async () => {
       engine("chromium");
       const { react, vue } = await inBothRanges({ defaultValue: RANGE }, [

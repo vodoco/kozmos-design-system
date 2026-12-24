@@ -582,11 +582,10 @@
   .kozmos-textarea-error {
     @apply border-destructive focus-visible:ring-destructive;
   }
-  /* text-sm's size with leading-none's line height: `text-sm` would set a
-     line height of its own for leading-none to overwrite. */
+  /* Two lines of a label stand 20 apart, as Figma's and the phones' do; a
+     line height of 1 set them 14 apart, nearly touching. */
   .kozmos-label {
-    font-size: theme(fontSize.sm);
-    @apply font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-50;
+    @apply text-sm font-medium peer-disabled:cursor-not-allowed peer-disabled:opacity-50;
   }
   .kozmos-field {
     @apply relative flex w-full flex-col gap-1.5;
@@ -612,7 +611,7 @@
      trigger with data-placeholder, draws it in foreground/400, as every
      other field's placeholder is, at rest and in every status; mixed, its
      mixed label is in the placeholder's colour, as SwiftUI's is. Its
-     chevron keeps the trigger's colour. (`placeholder:` reaches an input's
+     chevron is in it always. (`placeholder:` reaches an input's
      placeholder only, so a Select's read foreground/0, as a chosen value.) */
   .kozmos-select-trigger[data-placeholder] > span {
     color: var(--primitives-colors-foreground-400);

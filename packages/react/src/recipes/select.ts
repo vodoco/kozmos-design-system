@@ -27,8 +27,8 @@ export const SELECT_TRIGGER_GHOST_CLASS =
  */
 export const SELECT_TRIGGER_ERROR_CLASS =
   "border-destructive focus:ring-destructive";
-/** The trigger's chevron. */
-export const SELECT_ICON_CLASS = "h-4 w-4 opacity-50";
+/** The trigger's chevron, in the muted foreground, as every other field's. */
+export const SELECT_ICON_CLASS = "h-4 w-4 text-muted-foreground";
 
 export const SELECT_SCROLL_BUTTON_CLASS =
   "flex cursor-default items-center justify-center py-1";

@@ -8,8 +8,10 @@
 import { cn } from "../utils";
 
 /**
- * The slider. With a readout, the caller's class sizes the row, and the
- * slider takes what the readout leaves; without one, it is the slider's.
+ * The slider, at half while it is disabled: Radix and Reka mark it, not its
+ * thumbs, which are spans that `disabled:` never matches. With a readout,
+ * the caller's class sizes the row, and the slider takes what the readout
+ * leaves; without one, it is the slider's.
  */
 export function sliderClass({
   hasError,
@@ -21,7 +23,7 @@ export function sliderClass({
   className?: string;
 }) {
   return cn(
-    "kozmos-slider relative flex w-full touch-none select-none items-center",
+    "kozmos-slider relative flex w-full touch-none select-none items-center data-[disabled]:opacity-50",
     hasError && "ring-1 ring-destructive rounded-pill",
     showValue ? "min-w-0 flex-1" : className,
   );
@@ -54,7 +56,7 @@ export function sliderRangeClass(hasError: boolean) {
 /** A thumb. */
 export function sliderThumbClass(hasError: boolean) {
   return cn(
-    "kozmos-tap-target relative block h-5 w-5 rounded-pill border-2 border-primary bg-background ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
+    "kozmos-tap-target relative block h-5 w-5 rounded-pill border-2 border-primary bg-background ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
     hasError && "border-destructive",
   );
 }
