@@ -20,8 +20,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.kozmos.components.button.KozmosButton
 import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.rating.KozmosRating
@@ -38,6 +40,7 @@ import com.kozmos.components.surface.KozmosSurfaceStyle
 import com.kozmos.components.surface.kozmosMutedForeground
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import com.kozmos.tokens.kozmosTextStyle
 
 /**
  * [surface] is what the card is made of, as React's `surface` prop:
@@ -81,7 +84,7 @@ fun KozmosFeedbackCard(
                 // A heading, as React's title is an h3 (decision 270).
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = kozmosTextStyle(18.sp, weight = FontWeight.SemiBold),
                     color = KozmosInk.Default,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.semantics { heading() }
@@ -131,7 +134,7 @@ internal fun KozmosFeedbackThanks(message: String) {
     KozmosFeedbackMark()
     Text(
         text = message,
-        style = MaterialTheme.typography.titleMedium,
+        style = kozmosTextStyle(18.sp, weight = FontWeight.SemiBold),
         color = KozmosInk.Default,
         textAlign = TextAlign.Center
     )

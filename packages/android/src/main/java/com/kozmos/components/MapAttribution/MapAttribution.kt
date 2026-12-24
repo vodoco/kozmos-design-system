@@ -7,9 +7,9 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.text.font.FontWeight
 import com.kozmos.components.adaptivemapshell.LocalKozmosMapAttributionCompact
 import com.kozmos.components.adaptivemapshell.LocalKozmosMapShellBottomSheet
 import androidx.compose.ui.Alignment
@@ -26,6 +26,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
+import com.kozmos.tokens.kozmosTextStyle
 import com.kozmos.utils.kozmosSafeLink
 
 enum class KozmosMapAttributionAppearance { Map, Surface }
@@ -151,6 +152,8 @@ fun KozmosMapAttribution(
             ) {
                 shownCredits.forEach { credit ->
                     val destination = credit.destination
+                    // React's 10 on 12, a link's medium.
+                    val words = kozmosTextStyle(10.sp, weight = if (destination == null) FontWeight.Normal else FontWeight.Medium)
                     Box(
                         modifier = Modifier
                             .then(if (destination != null) Modifier.clickable(role = Role.Button) { uriHandler.openUri(destination) } else Modifier),
@@ -165,7 +168,7 @@ fun KozmosMapAttribution(
                                 Text(
                                     text = credit.label,
                                     modifier = Modifier.matchParentSize().offset(width * x, width * y).clearAndSetSemantics {},
-                                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, lineHeight = 14.sp),
+                                    style = words,
                                     maxLines = 1, softWrap = false,
                                     color = KozmosThemeTokens.semanticsMapAttributionHalo,
                                     textAlign = TextAlign.Center,
@@ -175,7 +178,7 @@ fun KozmosMapAttribution(
                         }
                         Text(
                             text = credit.label,
-                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, lineHeight = 14.sp),
+                            style = words,
                             maxLines = 1, softWrap = false,
                             color = if (appearance == KozmosMapAttributionAppearance.Map) KozmosThemeTokens.semanticsMapAttributionText else KozmosThemeTokens.primitivesColorsForeground300,
                             textAlign = TextAlign.Center,

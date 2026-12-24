@@ -1,5 +1,6 @@
 package com.kozmos.components.routeoptioncard
 
+import androidx.compose.ui.unit.sp
 import com.kozmos.components.KozmosInertAlpha
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -33,6 +34,8 @@ import com.kozmos.contracts.KozmosRouteOptionPresentation
 import com.kozmos.contracts.KozmosRoutePreference
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
+import com.kozmos.tokens.kozmosTextStyle
+import com.kozmos.tokens.kozmosTightLine
 
 /**
  * A selectable route option.
@@ -135,8 +138,9 @@ fun KozmosRouteOptionCard(
             ) {
                 Text(
                     text = option.durationLabel,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.SemiBold,
+                    // As tall as it is large, React's `leading-none`.
+                    style = kozmosTextStyle(20.sp, line = 20.sp, weight = FontWeight.SemiBold),
+                    modifier = Modifier.kozmosTightLine(20.sp),
                     color = KozmosInk.Default
                 )
 

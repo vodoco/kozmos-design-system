@@ -29,6 +29,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.sp
 import com.kozmos.components.KozmosLiveStatusText
 import com.kozmos.components.button.KozmosButton
 import com.kozmos.components.iconbutton.KozmosIconButton
@@ -47,6 +48,7 @@ import com.kozmos.tokens.KozmosShadowRole
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.components.adaptivemapshell.LocalKozmosPanelSurface
+import com.kozmos.tokens.kozmosTextStyle
 import com.kozmos.utils.KozmosRoutePanelSurface
 import com.kozmos.utils.KozmosDestinationImage
 import com.kozmos.components.icon.KozmosPointrIcons
@@ -113,12 +115,13 @@ fun KozmosRouteSummary(
                     Text(
                         text = etaText,
                         style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
                         color = KozmosInk.Default
                     )
                     // Muted, and on glass the foreground colour (decision 48).
                     Text(
                         text = distanceText,
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.labelLarge,
                         color = kozmosMutedForeground(surface)
                     )
                 }
@@ -152,7 +155,7 @@ fun KozmosRouteSummary(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Icon(KozmosPointrIcons.NavigationPointer01, contentDescription = null, modifier = Modifier.size(20.dp))
-                    Text(startNavigationLabel)
+                    Text(startNavigationLabel, style = kozmosTextStyle(16.sp, weight = FontWeight.SemiBold))
                 }
             }
         }
@@ -270,13 +273,15 @@ fun KozmosRouteSummary(
                     .semantics(mergeDescendants = true) {}
             ) {
                 CompositionLocalProvider(LocalContentColor provides KozmosInk.Default) {
+                    // 15 on React's 1.5, all three.
+                    val estimates = kozmosTextStyle(15.sp, weight = FontWeight.Normal)
                     if (!durationText.isNullOrEmpty()) Text(
                         text = durationText,
-                        style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold)
+                        style = estimates.copy(fontWeight = FontWeight.SemiBold)
                     )
-                    if (!distanceText.isNullOrEmpty()) Text(text = distanceText, style = MaterialTheme.typography.bodyLarge)
+                    if (!distanceText.isNullOrEmpty()) Text(text = distanceText, style = estimates)
                     if (!arrivalText.isNullOrEmpty()) {
-                        Text(text = arrivalText, style = MaterialTheme.typography.bodyLarge,
+                        Text(text = arrivalText, style = estimates,
                             modifier = Modifier.weight(1f), textAlign = TextAlign.End)
                     }
                 }
@@ -291,7 +296,8 @@ fun KozmosRouteSummary(
 private fun RouteSummaryTitle(destination: String, modifier: Modifier = Modifier) {
     Text(
         text = destination,
-        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
+        // 20 on React's 25, closer than a title's 28.
+        style = kozmosTextStyle(20.sp, line = 25.sp, weight = FontWeight.SemiBold),
         color = KozmosInk.Default,
         modifier = modifier.semantics { heading() }
     )
