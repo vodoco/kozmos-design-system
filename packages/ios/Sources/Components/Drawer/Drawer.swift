@@ -345,7 +345,10 @@ public struct KozmosDrawer<Content: View>: View {
         Group {
             if side.horizontal {
                 VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing300) {
+                    // All its words first: sharing the height with the
+                    // content, large ones were cut over an empty panel.
                     drawerHeader
+                        .layoutPriority(1)
                     drawerContent
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 }
@@ -404,6 +407,7 @@ public struct KozmosDrawer<Content: View>: View {
                         isPresented = false
                     }
                 }
+                .kozmosOnFirstLine(of: title == nil ? nil : .overlayTitle)
             }
         }
     }
@@ -437,6 +441,30 @@ private struct KozmosDrawerHeightCap: Layout {
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
+    }
+}
+
+extension View {
+    /// A close beside a title of this step: its cross is on the middle of the
+    /// title's first line, at every text size. The row counts it as tall as
+    /// that line, and the rest of its 44 target reaches into the part's own
+    /// room above and below. With no title, nil, it keeps its 44.
+    func kozmosOnFirstLine(of step: KozmosTextStep?) -> some View {
+        modifier(KozmosOnFirstLine(step))
+    }
+}
+
+private struct KozmosOnFirstLine: ViewModifier {
+    private let besideTitle: Bool
+    @ScaledMetric private var line: CGFloat
+
+    init(_ step: KozmosTextStep?) {
+        besideTitle = step != nil
+        _line = ScaledMetric(wrappedValue: step?.line ?? 0, relativeTo: step?.curve ?? .body)
+    }
+
+    func body(content: Content) -> some View {
+        content.padding(.vertical, besideTitle ? (line - KozmosModalCloseButton.targetSize) / 2 : 0)
     }
 }
 

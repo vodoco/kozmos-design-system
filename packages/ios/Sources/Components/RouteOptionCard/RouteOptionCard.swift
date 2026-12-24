@@ -37,7 +37,10 @@ public struct KozmosRouteOptionCard<Icon: View>: View {
         Button {
             onSelect(option.id)
         } label: {
-            VStack(alignment: .leading, spacing: 0) {
+            // The name at the card's top, the time and the distance at its
+            // foot, as the web's `justify-between`.
+            KozmosHeadAndFoot(minHeight: 96 - 2 * KozmosDimensions.primitivesLayoutSpacing150,
+                              spacing: KozmosDimensions.primitivesLayoutSpacing150) {
                 HStack(spacing: KozmosDimensions.primitivesLayoutSpacing100) {
                     if let mark {
                         mark.foregroundColor(KozmosColors.primitivesColorsTheme600)
@@ -56,31 +59,31 @@ public struct KozmosRouteOptionCard<Icon: View>: View {
                         .truncationMode(.tail)
                 }
 
-                HStack(alignment: .bottom) {
-                    Text(option.durationLabel)
-                        .kozmosFont(.titleTight, weight: .semibold)
+                VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing100) {
+                    HStack(alignment: .bottom) {
+                        Text(option.durationLabel)
+                            .kozmosFont(.titleTight, weight: .semibold)
 
-                    Spacer(minLength: KozmosDimensions.primitivesLayoutSpacing150)
+                        Spacer(minLength: KozmosDimensions.primitivesLayoutSpacing150)
 
-                    Text(option.distanceLabel)
-                        .kozmosFont(.caption)
-                        .foregroundColor(KozmosColors.primitivesColorsForeground400)
-                }
-                .padding(.top, KozmosDimensions.primitivesLayoutSpacing150)
+                        Text(option.distanceLabel)
+                            .kozmosFont(.caption)
+                            .foregroundColor(KozmosColors.primitivesColorsForeground400)
+                    }
 
-                if let warning = option.warning {
-                    Text(warning)
-                        .kozmosFont(.caption)
-                        // The alert text role, as React's is (decision 250).
-                        .foregroundColor(KozmosColors.semanticsEmotionAlertText)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.top, KozmosDimensions.primitivesLayoutSpacing100)
+                    if let warning = option.warning {
+                        Text(warning)
+                            .kozmosFont(.caption)
+                            // The alert text role, as React's is (decision 250).
+                            .foregroundColor(KozmosColors.semanticsEmotionAlertText)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
             }
             .foregroundColor(KozmosInk.default)
-            .padding(KozmosDimensions.primitivesLayoutSpacing150)
             // 96 with its padding, as the web's; inside it, the card was 120.
-            .frame(maxWidth: .infinity, minHeight: 96, alignment: .leading)
+            .padding(KozmosDimensions.primitivesLayoutSpacing150)
+            .frame(maxWidth: .infinity, alignment: .leading)
             // A card of its own: the background colour, and the chosen one
             // the theme's 5% tint on it. The tint lay over nothing, so on a
             // glass sheet the map showed through the chosen option while the
@@ -126,5 +129,26 @@ public extension KozmosRouteOptionCard where Icon == Image {
         case .stepFree: mark = KozmosPartMark("accessibility", size: 16, growsWith: .subheadline)
         case .custom: mark = KozmosPartMark(part: "Sliders01", size: 16, growsWith: .subheadline)
         }
+    }
+}
+
+/// Two rows, one at the top and one at the foot of at least `minHeight`, with
+/// the room to spare between them; longer rows make it taller. Two rows round
+/// a `Spacer` would also take all the height a taller parent offers.
+private struct KozmosHeadAndFoot: Layout {
+    let minHeight: CGFloat
+    let spacing: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let rows = subviews.map { $0.sizeThatFits(ProposedViewSize(width: proposal.width, height: nil)) }
+        let tall = rows.map(\.height).reduce(0, +) + spacing * CGFloat(max(0, rows.count - 1))
+        return CGSize(width: rows.map(\.width).max() ?? 0, height: max(minHeight, tall))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let room = ProposedViewSize(width: bounds.width, height: nil)
+        subviews.first?.place(at: bounds.origin, anchor: .topLeading, proposal: room)
+        guard subviews.count > 1 else { return }
+        subviews[subviews.count - 1].place(at: CGPoint(x: bounds.minX, y: bounds.maxY), anchor: .bottomLeading, proposal: room)
     }
 }

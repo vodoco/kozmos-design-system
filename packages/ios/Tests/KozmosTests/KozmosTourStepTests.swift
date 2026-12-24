@@ -379,7 +379,6 @@ final class KozmosTourStepTests: XCTestCase {
         // this square's middle.
         let padding = KozmosDimensions.primitivesLayoutSpacing200
         XCTAssertEqual(padding + KozmosTourStep<EmptyView>.closeOutset, 2, "2 inside the card's end")
-        XCTAssertEqual(padding + KozmosTourStep<EmptyView>.closeTopBesideTitle, 8, "8 from the card's top")
         let close = CGRect(x: drawn.size.width - 2 - 44, y: 8, width: 44, height: 44)
         let mark = try XCTUnwrap(
             drawn.boundingBox(in: close) { r, g, b, a in a > 200 && Int(b) - Int(r) > 60 && Int(b) - Int(g) > 30 },

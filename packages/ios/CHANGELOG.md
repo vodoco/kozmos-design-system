@@ -36,6 +36,16 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
 - **Words that were cut at the accessibility text sizes wrap.** A list's options, a select's value, a navigation item, the
   bottom bar's labels, a client app banner's description and a place card's lines were held to one line, or two, at every
   text size, and ended in an ellipsis. `KozmosDateRangePicker`'s two dates stand one over the other there.
+- **`KozmosToast` looks as the web's does (decision 306).** It is 16 from the screen's sides, where it was 24, and 24 above
+  and below its words, where it was 16. Its action is the small outlined button, in the ink's words with a pale edge, where
+  it was blue words; its target is still 44 tall. Neither the action nor the close makes a short toast taller. At the
+  accessibility text sizes the action is under the words, where beside them it was broken in two.
+- **`KozmosRouteOptionCard`'s name is at its top and its time and distance at its foot,** as the web's; the two stood
+  together in the middle.
+- **A close stands on its title's first line.** `KozmosDialog`'s and `KozmosDrawer`'s cross was 10 below it and
+  `KozmosMapInfoPanel`'s 8; they, and `KozmosTourStep`'s, are level with it at every text size. A dialog's title is 10
+  lower, with a close or without, as the web's. A drawer whose header is a title alone is 20 shorter, and at the largest
+  text sizes a side drawer's title and description are whole, where they were cut over an empty panel.
 - **A card's shadow is the card's alone, and as soft as React's (GAP-544).** `kozmosElevation(_:)` cast one from each thing
   drawn, so words, fields and buttons smudged the card under them in every part that lifts itself; it now falls from the
   view's outline, as a CSS box-shadow does. And the raised, floating and overlay roles spread twice as far as the

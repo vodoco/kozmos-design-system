@@ -43,6 +43,7 @@ public struct KozmosToast: View {
     let onAction: (() -> Void)?
     let tone: KozmosToastTone
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     public init(isPresented: Binding<Bool>, message: String) {
         self.init(isPresented: isPresented, title: message, autoDismissAfter: 3)
@@ -82,7 +83,7 @@ public struct KozmosToast: View {
                 VStack {
                     Spacer()
                     toastSurface
-                        .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing300)
+                        .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing200)
                         .padding(.bottom, KozmosDimensions.primitivesLayoutSpacing600)
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                         .onAppear {
@@ -106,32 +107,23 @@ public struct KozmosToast: View {
                     .environment(\.kozmosIconHostInk, notice.ink)
                     .accessibilityHidden(true)
             }
-            VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing50) {
-                Text(title)
-                    .kozmosFont(.small, weight: .semibold)
-                    .foregroundColor(KozmosInk.default)
+            wordsAndAction {
+                VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing50) {
+                    Text(title)
+                        .kozmosFont(.small, weight: .semibold)
+                        .foregroundColor(KozmosInk.default)
 
-                if let description {
-                    Text(description)
-                        .kozmosFont(.small)
-                        .foregroundColor(KozmosColors.primitivesColorsForeground400)
+                    if let description {
+                        Text(description)
+                            .kozmosFont(.small)
+                            .foregroundColor(KozmosColors.primitivesColorsForeground400)
+                    }
                 }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
 
-            if let actionTitle, let onAction {
-                Button(action: onAction) {
-                    Text(actionTitle)
-                        .kozmosFont(.small, weight: .medium)
-                        // Theme-coloured words on a surface: 600 (decision 59).
-                        .foregroundColor(KozmosColors.primitivesColorsTheme600)
-                        .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing150)
-                        .frame(minHeight: 44)
-                        // Disabled, at half, as the web's: the borderless
-                        // style leaves a coloured label as it is.
-                        .opacity(isEnabled ? 1 : 0.5)
+                if let actionTitle, let onAction {
+                    actionButton(actionTitle, onAction)
                 }
-                .kozmosBorderlessButtonStyle()
             }
 
             if showsCloseButton {
@@ -147,11 +139,16 @@ public struct KozmosToast: View {
                 }
                 .kozmosBorderlessButtonStyle(hoverShape: Circle())
                 .accessibilityLabel(Text(verbatim: closeLabel))
+                // Its cross is 16 from what is before it, and its target, 14
+                // past the cross on every side, reaches into the toast's own
+                // room: a toast of one line is no taller for it.
+                .padding(.leading, -14)
+                .padding(.vertical, -14)
             }
         }
         .padding(.leading, KozmosDimensions.primitivesLayoutSpacing300)
         .padding(.trailing, showsCloseButton ? KozmosDimensions.primitivesLayoutSpacing100 : KozmosDimensions.primitivesLayoutSpacing300)
-        .padding(.vertical, KozmosDimensions.primitivesLayoutSpacing200)
+        .padding(.vertical, KozmosDimensions.primitivesLayoutSpacing300)
         .frame(maxWidth: 420)
         .background(KozmosColors.primitivesColorsBackground0)
         .cornerRadius(KozmosDimensions.semanticsRadiusControl)
@@ -160,6 +157,38 @@ public struct KozmosToast: View {
                 .strokeBorder(KozmosColors.semanticsBorderSubtle, lineWidth: 1)
         )
         .kozmosElevation(KozmosShadows.semanticsElevationFloating)
+    }
+
+    /// The words and the action, 16 apart; at the accessibility text sizes the
+    /// action is under them, where beside them both were broken mid-word.
+    private func wordsAndAction<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing150))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: KozmosDimensions.primitivesLayoutSpacing200))
+        return layout(content)
+    }
+
+    /// The web's small outlined button (decision 306): the ink's words, a pale
+    /// edge, 32 tall. Its target is 44, 6 past the edge above and below, in
+    /// the toast's own room.
+    private func actionButton(_ title: String, _ action: @escaping () -> Void) -> some View {
+        let shape = RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
+        return Button(action: action) {
+            Text(title)
+                .kozmosFont(.small, weight: .medium)
+                .foregroundColor(KozmosInk.default)
+                .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing150)
+                .padding(.vertical, 6)
+                .overlay(shape.strokeBorder(KozmosColors.semanticsBorderSubtle, lineWidth: 1))
+                // Disabled, at half, as the web's: the borderless style
+                // leaves a coloured label as it is.
+                .opacity(isEnabled ? 1 : 0.5)
+                .frame(minWidth: 44)
+                .padding(.vertical, 6)
+                .contentShape(Rectangle())
+        }
+        .kozmosBorderlessButtonStyle()
+        .padding(.vertical, -6)
     }
 
     /// What VoiceOver is told as the toast appears: its title and its

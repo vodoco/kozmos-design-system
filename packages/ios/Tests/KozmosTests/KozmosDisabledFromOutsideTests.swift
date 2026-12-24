@@ -268,16 +268,18 @@ final class KozmosDisabledFromOutsideTests: XCTestCase {
                 KozmosToast(isPresented: .constant(true), title: "Saved", actionTitle: action, showsCloseButton: false, onAction: action == nil ? nil : {})
             }
         }
+        // The toast's end, clear of its title, whose ink is the action's.
+        let action = CGRect(x: 200, y: 0, width: 140, height: 220)
         for scheme in [ColorScheme.light, .dark] {
-            let ink = try DrawnPixels.resolved(KozmosColors.primitivesColorsTheme600, in: scheme)
+            let ink = try DrawnPixels.resolved(KozmosInk.default, in: scheme)
             let under = try DrawnPixels.resolved(KozmosColors.primitivesColorsBackground0, in: scheme)
             func reds(_ drawn: RenderedPixels) -> Int {
-                drawn.count(in: CGRect(x: 0, y: 0, width: 340, height: 220)) { r, g, b in
+                drawn.count(in: action) { r, g, b in
                     abs(Int(r) - Int(ink.r)) <= 6 && abs(Int(g) - Int(ink.g)) <= 6 && abs(Int(b) - Int(ink.b)) <= 6
                 }
             }
             func halves(_ drawn: RenderedPixels) -> Int {
-                drawn.count(in: CGRect(x: 0, y: 0, width: 340, height: 220)) { r, g, b in
+                drawn.count(in: action) { r, g, b in
                     abs(Int(r) - (Int(ink.r) + Int(under.r)) / 2) <= 6 && abs(Int(g) - (Int(ink.g) + Int(under.g)) / 2) <= 6
                         && abs(Int(b) - (Int(ink.b) + Int(under.b)) / 2) <= 6
                 }

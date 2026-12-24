@@ -69,6 +69,9 @@ public struct KozmosMapInfoPanel: View {
                     .accessibilityLabel(Text(verbatim: closeLabel))
                     .accessibilityFocused($closeFocused)
                     .keyboardShortcut(.cancelAction)
+                    // On the title's line, as the web's; beside a brand it
+                    // starts with it.
+                    .kozmosOnFirstLine(of: brand == nil ? .title : nil)
             }
             if let introduction = content.introduction, !introduction.isEmpty {
                 Text(verbatim: introduction).kozmosFont(.small).foregroundColor(KozmosColors.primitivesColorsForeground400)
