@@ -11,10 +11,10 @@
  *
  * VUE_SUITES runs some of them, by name (`themes,owned-css`), and VUE_PART
  * runs the interaction suite over one part of the stories (`1/2`,
- * scripts/vue/part.mjs): CI splits each browser's suites across shards with
- * the two, so no shard nears its time limit as the stories grow. A name that
- * is not a suite fails the run, and so does a part given to a suite that
- * reads every story.
+ * scripts/vue/part.mjs): CI splits each browser's suites, and each phone's,
+ * across shards with the two, so no shard nears its time limit as the
+ * stories grow. A name that is not a suite fails the run, and so does a part
+ * given to a suite that reads every story.
  *
  * ADAPTIVE_DEVICE=phone runs them on a phone, an iPhone in WebKit and a
  * Pixel in Chromium (scripts/vue/stories.mjs): CI's phone lanes run the
