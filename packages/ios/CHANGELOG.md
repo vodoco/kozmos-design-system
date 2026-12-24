@@ -6,6 +6,25 @@ Kozmos is consumed from this repository's `packages/ios` source as the `Kozmos` 
 
 Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is tagged yet.
 
+- **Every icon Kozmos draws is Kozmos's own (decision 299, GAP-552), as React's.** The parts and `KozmosIcon` drew SF
+  Symbols. Each now draws the outline React draws in the same place, from the same path and at React's size: 16 beside
+  words, in a field and in a row, 20 in a gallery's and a route preview's buttons, 24 on a map control, a floating
+  action button, an alert and a star. The location control draws React's mark for each mode. Marks that grew with the
+  text size still do. Bold Text does not thicken them, as it thickened the symbols. The chevrons and arrows that mean
+  back or on turn round right to left, as they did. What the system draws is still the system's: a menu's and a picker's
+  ticks and the opening hours' chevron.
+- **An `iconName:` is a Kozmos icon's name first:** `home-line`, in `KozmosIconButton`, `KozmosFloatingActionButton`,
+  `KozmosToggleButton` and `KozmosBottomNavigation`'s items. A name Kozmos does not know still draws the SF Symbol of that
+  name, for an icon of the app's own. Where the two share a name, `plus`, `calendar`, `stairs` or `wifi`, Kozmos's is
+  drawn, and VoiceOver still says the system's word for it; `location` alone stays the symbol. A control named only by a
+  symbol Kozmos replaces with a name of its own, `house` with `home-line`, needs an `.accessibilityLabel`.
+- **`KozmosIcon.image(_:size:)`, new,** is a Kozmos icon as an `Image`, for what takes nothing else: a split button's
+  item, or the `icon` of `KozmosInputAction.toggle`.
+- **`KozmosSearchBar` is outlined (GAP-556), as React's,** in the input border's colour, 1 thick. On a dark sheet, where its
+  shadow does not show, it had no edge.
+- **The words under a `KozmosPOIResultCard`'s time are as wide as they are (GAP-554), as React's,** and at most 128. They took
+  all 128 whatever they said, so a long name wrapped or was cut with room beside it.
+- **A `KozmosEmptyState`'s description is at most 280 wide (GAP-555), as React's.** It ran the whole width of its card.
 - **Breaking default: `KozmosAdaptiveMapShell`'s side panel opens at the start (decision 297), as React's.** The left in
   English, the right in a right-to-left app; it opened at the end. With no side named the `controls` column changes
   sides too, and on a phone as well: over a bottom sheet it moves from the top start to the top end, as it does beside
