@@ -14,6 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.font.FontWeight
@@ -23,11 +24,13 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.kozmos.components.accordion.*
+import com.kozmos.components.drawer.takingNoHeight
 import com.kozmos.components.iconbutton.KozmosIconButton
 import com.kozmos.components.mapcontrolbutton.KozmosMapControlButton
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
+import com.kozmos.tokens.kozmosLineToPx
 import com.kozmos.utils.kozmosSafeLink
 import com.kozmos.components.icon.KozmosPointrIcons
 import androidx.compose.runtime.CompositionLocalProvider
@@ -59,7 +62,10 @@ fun KozmosMapInfoPanel(content: KozmosMapInfoContent, onClose: () -> Unit, modif
             }
             // Pointr's x-close at 24, as the web's (decision 253).
             CompositionLocalProvider(LocalKozmosIconButtonGlyphSize provides 24.dp) {
-                KozmosIconButton(KozmosPointrIcons.XClose, onClick = onClose, contentDescription = closeLabel)
+                // Level with the title's line, as React's; it hung 8 under it
+                // and held the row 44 tall.
+                val line = with(LocalDensity.current) { MaterialTheme.typography.titleLarge.run { kozmosLineToPx(fontSize, lineHeight) }.toDp() }
+                KozmosIconButton(KozmosPointrIcons.XClose, onClick = onClose, contentDescription = closeLabel, modifier = Modifier.takingNoHeight(line / 2))
             }
         }
         content.introduction?.takeIf { it.isNotEmpty() }?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = KozmosThemeTokens.primitivesColorsForeground400) }

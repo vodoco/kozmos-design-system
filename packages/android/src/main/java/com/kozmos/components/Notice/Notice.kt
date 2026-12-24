@@ -192,7 +192,7 @@ internal val KozmosNoticeTarget = 48.dp
  * lacks towards the start: More's, so it meets the close's target at More's
  * end and never reaches under it.
  */
-private fun Modifier.targetReaching(target: Dp, holdsEnd: Boolean = false): Modifier = layout { measurable, constraints ->
+internal fun Modifier.targetReaching(target: Dp, holdsEnd: Boolean = false): Modifier = layout { measurable, constraints ->
     val reach = target.roundToPx()
     val width = measurable.maxIntrinsicWidth(constraints.maxHeight)
         .coerceIn(constraints.minWidth, constraints.maxWidth)

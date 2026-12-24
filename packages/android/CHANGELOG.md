@@ -34,6 +34,15 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   category tile's icon stays clear of its count.
 - **A `KozmosListItem` that is only `selected` is the plain row, tinted, as React's.** It took the row with a title and a
   description's padding and medium title, so selecting a row moved its words.
+- **A Toast has React's room and its action is a small outlined button (decision 306).** 24 over the words and under them
+  (16), so a title alone is 68 tall (76) and a title with a description 92. The action's words are the ink colour in a
+  pale outline, 32 tall, where they were the theme's blue alone, and its target is 48 (44).
+- **A Dialog's title is level with its close, as React's.** The cross stood 12 under the title's line. The title now starts
+  10 lower, with a close and without, and the description runs the dialog's whole width under both; a dialog is 12
+  taller. The cross in `KozmosDrawerHeader` stood 12 under its title too, and `KozmosMapInfoPanel`'s 8: a drawer header's
+  is now where a fixed drawer's is, 2 under the line's middle, and the map information panel's level with it.
+- **A RouteOptionCard's name is at its top and its time at its foot, as React's.** Both stood at the top, over the room a
+  short card has left. A warning is 8 under the time (12).
 - **Pagination's parts are 4 apart, as React's.** They were 8, and its medium words would have sent Next to a second line on
   a 360 wide phone.
 - **Every icon Kozmos draws is Kozmos's own (decision 299, GAP-552), as React's.** The parts and `KozmosIcon` drew

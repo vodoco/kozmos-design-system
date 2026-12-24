@@ -1,15 +1,20 @@
 package com.kozmos.components.toast
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -18,17 +23,22 @@ import androidx.compose.material3.SnackbarData
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.kozmos.components.drawer.takingNoHeight
+import com.kozmos.components.notice.KozmosNoticeTarget
+import com.kozmos.components.notice.targetReaching
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.components.surface.kozmosShadow
 import com.kozmos.tokens.KozmosDimensions
@@ -159,16 +169,20 @@ internal fun KozmosToastSurface(
         color = KozmosThemeTokens.primitivesColorsBackground0,
         border = BorderStroke(1.dp, KozmosThemeTokens.semanticsBorderSubtle)
     ) {
+        val action = content.actionText.takeIf { onAction != null }
+        val close = content.showCloseButton && onDismiss != null
+        // 24 over the words and under them, as React's (decision 306): the
+        // action's and the close's targets reach past the row, into it.
         Row(
             modifier = Modifier.padding(
                 start = KozmosDimensions.primitivesLayoutSpacing300,
-                top = KozmosDimensions.primitivesLayoutSpacing200,
+                top = KozmosDimensions.primitivesLayoutSpacing300,
                 end = if (content.showCloseButton) {
                     KozmosDimensions.primitivesLayoutSpacing100
                 } else {
                     KozmosDimensions.primitivesLayoutSpacing300
                 },
-                bottom = KozmosDimensions.primitivesLayoutSpacing200
+                bottom = KozmosDimensions.primitivesLayoutSpacing300
             ),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -186,7 +200,13 @@ internal fun KozmosToastSurface(
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .padding(end = KozmosDimensions.primitivesLayoutSpacing200)
+                    .padding(
+                        end = when {
+                            action != null -> KozmosDimensions.primitivesLayoutSpacing200
+                            close -> ToastCloseGap
+                            else -> 0.dp
+                        }
+                    )
             ) {
                 Text(
                     text = content.title,
@@ -205,22 +225,13 @@ internal fun KozmosToastSurface(
                 }
             }
 
-            if (content.actionText != null && onAction != null) {
-                TextButton(
-                    modifier = Modifier.defaultMinSize(minHeight = 44.dp),
-                    onClick = onAction,
-                    colors = ButtonDefaults.textButtonColors(
-                        // Theme-coloured text on a surface: theme/600 (decision 59).
-                        contentColor = KozmosThemeTokens.primitivesColorsTheme600
-                    )
-                ) {
-                    Text(content.actionText)
-                }
+            if (action != null && onAction != null) {
+                KozmosToastAction(action, onAction, Modifier.padding(end = if (close) ToastCloseGap else 0.dp))
             }
 
-            if (content.showCloseButton && onDismiss != null) {
+            if (close && onDismiss != null) {
                 IconButton(
-                    modifier = Modifier.size(44.dp),
+                    modifier = Modifier.takingNoHeight().size(ToastCloseTarget),
                     onClick = onDismiss
                 ) {
                     // Pointr's x-close at 16, as the web's (decision 253).
@@ -228,10 +239,50 @@ internal fun KozmosToastSurface(
                         imageVector = KozmosPointrIcons.XClose,
                         contentDescription = content.closeLabel,
                         tint = KozmosThemeTokens.primitivesColorsForeground500,
-                        modifier = Modifier.size(16.dp)
+                        modifier = Modifier.size(ToastCloseMark)
                     )
                 }
             }
+        }
+    }
+}
+
+/** The close's target and the cross in it. */
+private val ToastCloseTarget = 44.dp
+private val ToastCloseMark = 16.dp
+
+/** What is before the close ends 16 from its cross, 14 of it the target's own. */
+private val ToastCloseGap = KozmosDimensions.primitivesLayoutSpacing200 - (ToastCloseTarget - ToastCloseMark) / 2
+
+/** The action as drawn, React's `h-8`; its target is Android's 48. */
+private val ToastActionHeight = 32.dp
+
+/**
+ * React's toast action (decision 306): a small outlined button, its words in
+ * the ink colour, its edge the pale one, 32 tall, growing with its words. It
+ * was words alone, in the theme's blue. A press anywhere in its target, 48
+ * tall, is its press.
+ */
+@Composable
+private fun KozmosToastAction(words: String, onClick: () -> Unit, modifier: Modifier) {
+    val source = remember { MutableInteractionSource() }
+    val shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl)
+    Box(
+        modifier = modifier
+            .targetReaching(KozmosNoticeTarget)
+            .clickable(source, indication = null, role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Box(
+            modifier = Modifier
+                .clip(shape)
+                .indication(source, LocalIndication.current)
+                .border(1.dp, KozmosThemeTokens.semanticsBorderSubtle, shape)
+                .heightIn(min = ToastActionHeight)
+                .padding(horizontal = KozmosDimensions.primitivesLayoutSpacing150 + 1.dp, vertical = 6.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(words, style = MaterialTheme.typography.labelLarge, color = KozmosInk.Default)
         }
     }
 }
