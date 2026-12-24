@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -136,6 +137,11 @@ fun KozmosButton(
  * React's `border-destructive` swaps the outline's colour (FileUpload's
  * button, GAP-376). Disabled, the edge is the disabled foreground, as
  * every outline's is. Internal: the public button keeps its own edge.
+ *
+ * [startsWithText] is a link a part places under its own text, as a place
+ * card's Read more and a tour step's dismiss: its words start where the
+ * text above them does, with no padding beside them, in the same 44 tall
+ * target. On a ghost or a link only; the others have an edge to keep.
  */
 @Composable
 internal fun KozmosButton(
@@ -148,6 +154,7 @@ internal fun KozmosButton(
     isLoading: Boolean = false,
     interactionSource: MutableInteractionSource? = null,
     outlineEdge: Color?,
+    startsWithText: Boolean = false,
     content: @Composable RowScope.() -> Unit
 ) {
     val source = interactionSource ?: remember { MutableInteractionSource() }
@@ -226,7 +233,7 @@ internal fun KozmosButton(
                 enabled = enabled && !isLoading,
                 shape = shape,
                 interactionSource = source,
-                contentPadding = contentPadding,
+                contentPadding = if (startsWithText) PaddingValues(vertical = KozmosDimensions.primitivesLayoutSpacing100) else contentPadding,
                 colors = ButtonDefaults.textButtonColors(
                     contentColor = textColor,
                     // A disabled ghost on the disabled fill; a link on none.
@@ -234,7 +241,16 @@ internal fun KozmosButton(
                     disabledContentColor = if (disabled) disabledInk else textColor
                 )
             ) {
-                ButtonContent(isLoading, content)
+                if (startsWithText) {
+                    // Material centres a label shorter than its least width,
+                    // so the row takes that width and starts its words.
+                    Row(
+                        modifier = Modifier.widthIn(min = ButtonDefaults.MinWidth),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) { ButtonContent(isLoading, content) }
+                } else {
+                    ButtonContent(isLoading, content)
+                }
             }
         }
         else -> {

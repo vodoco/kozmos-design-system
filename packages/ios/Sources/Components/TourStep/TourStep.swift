@@ -801,6 +801,7 @@ public struct KozmosTourStep<Content: View>: View {
     private var dismiss: some View {
         if let onDismiss {
             KozmosButton(dismissLabel, variant: .link, size: .sm, action: onDismiss)
+                .startsWithText()
                 .accessibilityFocused($focus, equals: .dismiss)
         }
     }

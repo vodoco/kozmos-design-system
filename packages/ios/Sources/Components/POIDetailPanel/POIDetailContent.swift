@@ -294,13 +294,8 @@ struct POIDetailExtendedContent: View {
                         .font(KozmosTypography.subheadline)
                         .fixedSize(horizontal: false, vertical: true)
                     if description.full != description.preview {
-                        Button { expanded.toggle() } label: {
-                            Text(expanded ? readLessLabel : readMoreLabel)
-                                .font(KozmosTypography.footnote)
-                                .frame(minHeight: 44)
-                                .contentShape(Rectangle())
-                        }
-                        .kozmosBorderlessButtonStyle()
+                        KozmosButton(expanded ? readLessLabel : readMoreLabel, variant: .link) { expanded.toggle() }
+                            .startsWithText()
                     }
                 }
             }

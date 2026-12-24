@@ -1146,7 +1146,13 @@ private fun KozmosTourStepCard(
             KozmosTourStepFooter(
                 dismiss = onDismiss?.let { dismiss ->
                     {
-                        KozmosButton(onClick = dismiss, variant = KozmosButtonVariant.Link, size = KozmosButtonSize.Sm) {
+                        KozmosButton(
+                            onClick = dismiss,
+                            variant = KozmosButtonVariant.Link,
+                            size = KozmosButtonSize.Sm,
+                            outlineEdge = null,
+                            startsWithText = true
+                        ) {
                             Text(dismissLabel)
                         }
                     }

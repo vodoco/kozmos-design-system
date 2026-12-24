@@ -186,6 +186,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   where it is, 12 semibold, and goes under it only where the two do not fit; a long level is read whole. The description
   is the default ink, 12 under that line, with no line across the card between the two: one shows only once the card has
   scrolled under its header. A fact's icon in the strip is the theme's, or its tone's.
+- **A link under text starts where the text starts.** `KozmosPOIDetailPanel`'s Read more stood 16 in from the description
+  and `KozmosTourStep`'s dismiss 12 in from the card's words, by a button's padding. Both keep their target.
 - **`KozmosPOIResultCard` draws and says a result's `unitLabel`, before its level, and the place's access restriction
   and services, as small chips under its summary, as React's.** It was given them and drew neither.
 - **`KozmosAccordion`'s answers are level with their titles, 14 on 20, 16 over the line that closes the item, as

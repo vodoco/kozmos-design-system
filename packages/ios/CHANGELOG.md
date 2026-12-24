@@ -108,6 +108,9 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
 - **`KozmosPOIDetailPanel` ends at its last row** in its `panel` and `inline` presentations, up to the room it is given,
   and scrolls past that, as the web's does; it was as tall as the room, empty under its rows. In a taller frame of your
   own the card is now in the middle: align that frame to `.top`. `sheet` is as it was.
+- **A link under text starts where the text starts.** `KozmosPOIDetailPanel`'s Read more is the link blue in a button's
+  words, where it was black, small and regular, and did not look like one; `KozmosTourStep`'s dismiss is level with the
+  card's words, where it stood 12 in. Both keep a target of 44 by 44.
 - **`KozmosAdaptiveMapShell`'s panel hides what is past its edge,** beside the map and as a sheet, as the web's does:
   content taller than the panel and in no `KozmosPanelScrollView` was drawn over the map, and took its taps. A
   `kozmosTooltip` that opens past the panel's edge is cut there too, as it was on glass.

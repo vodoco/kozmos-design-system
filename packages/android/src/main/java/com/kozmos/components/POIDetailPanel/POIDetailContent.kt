@@ -517,7 +517,9 @@ private fun Description(
                         expand { expanded = true; true }
                     }
                 },
-                variant = KozmosButtonVariant.Link
+                variant = KozmosButtonVariant.Link,
+                outlineEdge = null,
+                startsWithText = true
             ) {
                 Text(if (expanded) readLessLabel else readMoreLabel)
             }
