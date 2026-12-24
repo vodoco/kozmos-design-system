@@ -91,6 +91,7 @@ import kotlin.math.roundToInt
 import com.kozmos.contracts.KozmosMapCollisionInsets
 import com.kozmos.contracts.KozmosMapReadiness
 import com.kozmos.components.motion.KozmosTransitions
+import com.kozmos.components.surface.KozmosShadowedSurface
 import com.kozmos.components.surface.KozmosSurfaceDefaults
 import com.kozmos.components.surface.KozmosSurfaceStyle
 import com.kozmos.components.surface.LocalKozmosSurfaceStyle
@@ -739,7 +740,8 @@ fun KozmosAdaptiveMapShell(
                 // A part that fills the panel (the assistant) takes the whole
                 // cap, not its content's height (GAP-124).
                 val panelFill = remember { KozmosPanelFill() }
-                Surface(
+                KozmosShadowedSurface(
+                    style = panelSurface,
                     modifier = Modifier
                         .windowInsetsPadding(WindowInsets.safeDrawing)
                         .padding(KozmosDimensions.primitivesLayoutSpacing200)
@@ -756,8 +758,6 @@ fun KozmosAdaptiveMapShell(
                         )
                         .semantics { contentDescription = panelLabel },
                     shape = RoundedCornerShape(radius),
-                    color = KozmosSurfaceDefaults.tint(panelSurface),
-                    border = KozmosSurfaceDefaults.border(panelSurface),
                     shadowElevation = KozmosShadows.semanticsElevationOverlay
                 ) {
                     // Beside the map the header is the panel's first row, and
@@ -1059,7 +1059,8 @@ private fun BottomSheet(
         }
     }
 
-    Surface(
+    KozmosShadowedSurface(
+        style = panelSurface,
         modifier = modifier
             .fillMaxWidth()
             .nestedScroll(connection)
@@ -1071,8 +1072,6 @@ private fun BottomSheet(
             )
             .semantics { contentDescription = panelLabel },
         shape = RoundedCornerShape(topStart = radius, topEnd = radius),
-        color = KozmosSurfaceDefaults.tint(panelSurface),
-        border = KozmosSurfaceDefaults.border(panelSurface),
         shadowElevation = KozmosShadows.semanticsElevationOverlay
     ) {
         // By the detents on offer, as the iOS shell decides, not by their

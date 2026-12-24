@@ -56,6 +56,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
 import com.kozmos.components.surface.KozmosInk
+import com.kozmos.components.surface.KozmosShadowedSurface
 import com.kozmos.contracts.KozmosDirectionKind
 import com.kozmos.components.directionstep.icon
 import com.kozmos.components.surface.KozmosSurfaceDefaults
@@ -306,7 +307,8 @@ fun KozmosManoeuvreCard(
     val largeFromPx = with(LocalDensity.current) { ManoeuvreLargeFromWidth.roundToPx() }
     val screenGuess = manoeuvreCardIsLargeOnScreen(LocalConfiguration.current.screenWidthDp)
     var large by remember { mutableStateOf(screenGuess) }
-    Surface(
+    KozmosShadowedSurface(
+        style = if (themed) KozmosSurfaceStyle.Solid else surface,
         // Open, the card has no name of its own: the itinerary inside is the
         // named thing, and two nodes called the same would be read twice.
         modifier = modifier

@@ -150,6 +150,9 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   and `KozmosLanguageSwitcher`'s placeholder a placeholder's grey.
 - **A `KozmosRadioGroup`'s options are 8 apart, as React's.** They touched, each 44 tall. A group in a room of its own
   height is that much taller.
+- **A glass part's shadow is round it and no longer seen through it.** `KozmosRouteSummary`, `KozmosFeedbackCard`,
+  `KozmosSaveLocationCard`, `KozmosRoutingInputGroup`, `KozmosManoeuvreCard` and the map shell's panel and sheet had a
+  darker frame inside their edge on glass.
 
 ## 0.20.0 — repository snapshot
 

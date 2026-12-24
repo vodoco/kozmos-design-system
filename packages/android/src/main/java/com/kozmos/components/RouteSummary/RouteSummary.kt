@@ -35,6 +35,7 @@ import com.kozmos.components.iconbutton.KozmosIconButton
 import com.kozmos.components.iconbutton.KozmosIconButtonVariant
 import com.kozmos.components.iconbutton.LocalKozmosIconButtonGlyphSize
 import com.kozmos.components.surface.KozmosInk
+import com.kozmos.components.surface.KozmosShadowedSurface
 import com.kozmos.contracts.KozmosLiveStatusPresentation
 import com.kozmos.components.surface.KozmosSurfaceDefaults
 import com.kozmos.components.surface.KozmosSurfaceStyle
@@ -77,13 +78,12 @@ fun KozmosRouteSummary(
     startNavigationLabel: String = "Start Navigation",
     transportModeIcon: (@Composable () -> Unit)? = null
 ) {
-    Surface(
+    KozmosShadowedSurface(
+        style = surface,
         modifier = modifier,
         shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusPanel),
-        color = KozmosSurfaceDefaults.tint(surface),
         tonalElevation = 6.dp,
-        shadowElevation = KozmosShadows.semanticsElevationOverlay,
-        border = KozmosSurfaceDefaults.border(surface)
+        shadowElevation = KozmosShadows.semanticsElevationOverlay
     ) {
         Column(
             modifier = Modifier
