@@ -10983,11 +10983,12 @@ if (
     "color = if (presentation == KozmosPOIDetailPanelPresentation.Sheet) Color.Transparent else KozmosThemeTokens.primitivesColorsBackground0",
     "Android POIDetailPanel sheet surface none",
   );
-  assertContains(
+  // It casts none in a sheet or out of one, as React's and iOS's do not.
+  assertNotContains(
     files.androidPOIDetailPanel,
     source.androidPOIDetailPanel,
-    "KozmosPOIDetailPanelPresentation.Sheet -> 0.dp",
-    "Android POIDetailPanel sheet shadow none",
+    /kozmosShadow\(|\.shadow\(|shadowElevation/,
+    "shadow on the Android POIDetailPanel",
   );
 }
 
