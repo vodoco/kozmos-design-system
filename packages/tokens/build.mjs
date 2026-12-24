@@ -735,8 +735,13 @@ function elevationRoles(dictionary) {
     const name = toCamelCase(token.path);
     const role = token.path[token.path.length - 1];
     const lightValue = token.value || token.$value;
-    const darkValue =
-      (token.attributes && token.attributes.darkValue) || lightValue;
+    // Both themes, or none: a format given the light tokens alone wrote the
+    // light alphas as the dark ones.
+    const darkValue = token.attributes && token.attributes.darkValue;
+    if (!darkValue)
+      throw new Error(
+        `shadows: ${name} has no dark value; build it from the merged tokens`,
+      );
     const lightLayers = parseShadowLayers(lightValue, `${name} light`);
     const darkLayers = parseShadowLayers(darkValue, `${name} dark`);
     if (
@@ -789,7 +794,7 @@ StyleDictionary.registerFormat({
       ),
       "",
       ...wrapWords(
-        `Compose models a shadow as a single elevation in dp rather than as an offset, blur and alpha, so these carry the blur radius of each role: ${blurs}.`,
+        `Each is the blur of its role's shadow, ${blurs}, for a Material elevation, which is one number. The Kozmos parts cast the role itself, every layer in each theme's colour: \`KozmosShadowRole\`, below.`,
         76,
       ),
       ...(layered.length
@@ -801,7 +806,7 @@ StyleDictionary.registerFormat({
                   (r) =>
                     `${r.role} is ${r.lightLayers.map((l) => l.blur).join(" / ")} and carries ${r.light.blur}`,
                 )
-                .join("; ")}. Compose here has no layered shadow (Modifier.dropShadow arrived in Compose 1.9); Material's ambient light draws the soft wide part.`,
+                .join("; ")}.`,
               76,
             ),
           ]
@@ -818,9 +823,21 @@ StyleDictionary.registerFormat({
               .join("\n")} */`;
       return `${comment}\n    val ${r.name} = ${r.light.blur}.dp`;
     });
+    // Every layer, in both themes: what `Modifier.kozmosShadow` draws.
+    const colour = ({ r, g, b, a }) => `Color(${r}f, ${g}f, ${b}f, ${a}f)`;
+    const cast = roles.map((r) => {
+      const layers = r.lightLayers.map((light, i) => {
+        const dark = r.darkLayers[i];
+        return `        KozmosShadowLayer(light = ${colour(light)}, dark = ${colour(dark)}, x = ${light.x}.dp, y = ${light.y}.dp, blur = ${light.blur}.dp)`;
+      });
+      const role = r.role.replace(/\s/g, "");
+      return `    ${role}(\n        ${className}.${r.name},\n${layers.join(",\n")}\n    )`;
+    });
     return `// Do not edit directly, this file was auto-generated.
 package com.kozmos.tokens
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
@@ -828,6 +845,20 @@ ${header.map((l) => (l ? ` * ${l}` : " *")).join("\n")}
  */
 object ${className} {
 ${members.join("\n\n")}
+}
+
+/**
+ * One layer of a role's shadow, as the token writes it: its colour in each
+ * theme, its offset, and its blur in CSS's sense, a gaussian of half that.
+ */
+internal class KozmosShadowLayer(val light: Color, val dark: Color, val x: Dp, val y: Dp, val blur: Dp)
+
+/**
+ * An elevation role as the parts cast it, with \`Modifier.kozmosShadow\`: its
+ * layers, the first on top, and the Material [elevation] nearest to it.
+ */
+internal enum class KozmosShadowRole(val elevation: Dp, vararg val layers: KozmosShadowLayer) {
+${cast.join(",\n")}
 }
 `;
   },
@@ -855,6 +886,10 @@ StyleDictionary.registerFormat({
       doc(
         `Dark mode deepens the alpha — ${lightAlphas} becomes ${darkAlphas} — so a surface still reads as lifted against a dark page.`,
       ),
+      "///",
+      doc(
+        "Each radius is half its token's CSS blur: SwiftUI's radius draws as a blur twice its size.",
+      ),
     ].join("\n");
     const members = [
       `${doc(
@@ -865,16 +900,15 @@ StyleDictionary.registerFormat({
       ...roles.map((r) =>
         r.lightLayers.length === 1
           ? `${doc(r.doc, "    ")}
-    public static let ${r.name} = KozmosShadowToken(color: kozmosShadowColor(light: ${tuple(r.light)}, dark: ${tuple(r.dark)}), radius: ${r.light.blur}, x: ${r.light.x}, y: ${r.light.y})`
+    public static let ${r.name} = KozmosShadowToken(color: kozmosShadowColor(light: ${tuple(r.light)}, dark: ${tuple(r.dark)}), radius: ${r.light.blur / 2}, x: ${r.light.x}, y: ${r.light.y})`
           : // SwiftUI's radius draws as a CSS blur twice its size — radius 8
             // reached 18pt where a CSS blur of 8 reaches 11px (measured
-            // 2026-09-28 with ImageRenderer) — so a layer carries half its
-            // blur, and draws as the web and Figma do. The single-layer roles
-            // still carry the blur itself, as they always have.
+            // 2026-09-28 with ImageRenderer) — so every role carries half its
+            // blur, and draws as the web and Figma do.
             `${doc(r.doc, "    ")}
     ///
 ${doc(
-  "Apply it with `kozmosElevation(_:in:fill:)`. Each layer's radius is half its CSS blur: SwiftUI's radius draws as a blur twice its size.",
+  "Apply it with `kozmosElevation(_:in:fill:)`.",
   "    ",
 )}
     public static let ${r.name}: [KozmosShadowToken] = [
@@ -944,8 +978,13 @@ extension View {
     /// Apply an elevation role. Prefer this over a bare \`.shadow(...)\`: a
     /// literal is how the platform drifted to fifteen different shadows in the
     /// first place, and \`pnpm tokens:elevation:check\` counts what is left.
+    ///
+    /// The view is drawn whole first, so the shadow falls from its outline
+    /// alone, as a CSS box-shadow does. SwiftUI casts one from each thing
+    /// drawn: a card's words and buttons smudged the card under them.
     public func kozmosElevation(_ token: KozmosShadowToken) -> some View {
-        shadow(color: token.color, radius: token.radius, x: token.x, y: token.y)
+        compositingGroup()
+            .shadow(color: token.color, radius: token.radius, x: token.x, y: token.y)
     }
 
     /// Apply a layered elevation role to a surface of this shape and fill.
@@ -1554,11 +1593,6 @@ async function build() {
               options: { className: "KozmosDimensions" },
             },
             {
-              destination: "KozmosShadows.kt",
-              format: "android-compose/shadows",
-              options: { className: "KozmosShadows" },
-            },
-            {
               destination: "KozmosEffects.kt",
               format: "android-compose/effects",
               options: { className: "KozmosEffects" },
@@ -1573,6 +1607,28 @@ async function build() {
       },
     });
     await sdAndroidComposeDimensions.buildAllPlatforms();
+
+    // The shadows carry both themes, so they are built from the merged tokens,
+    // as iOS's are.
+    const readTokens = (mode) =>
+      JSON.parse(fs.readFileSync(`src/tokens-${mode}.json`, "utf8"));
+    const sdAndroidComposeShadows = new StyleDictionary({
+      tokens: mergeDarkTokens(readTokens("light"), readTokens("dark")),
+      platforms: {
+        androidCompose: {
+          transforms: ["attribute/cti", "name/camel"],
+          buildPath: "dist/android/src/main/java/com/kozmos/tokens/",
+          files: [
+            {
+              destination: "KozmosShadows.kt",
+              format: "android-compose/shadows",
+              options: { className: "KozmosShadows" },
+            },
+          ],
+        },
+      },
+    });
+    await sdAndroidComposeShadows.buildAllPlatforms();
 
     const sdAndroidComposeDark = new StyleDictionary({
       source: ["src/tokens-dark.json"],

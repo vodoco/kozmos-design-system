@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.sp
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
+import com.kozmos.tokens.kozmosTextStyle
 
 /** How a [KozmosDescriptionList]'s items sit (GAP-221). */
 enum class KozmosDescriptionListLayout {
@@ -119,8 +120,7 @@ fun KozmosDescriptionListItem(
         ) {
             Text(
                 text = label,
-                fontSize = 12.sp,
-                lineHeight = 16.sp,
+                style = kozmosTextStyle(12.sp),
                 color = KozmosThemeTokens.primitivesColorsForeground400
             )
             CompositionLocalProvider(

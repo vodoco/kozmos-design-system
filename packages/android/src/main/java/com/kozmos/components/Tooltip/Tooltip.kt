@@ -16,7 +16,6 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.zIndex
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -27,12 +26,15 @@ import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import com.kozmos.components.surface.KozmosInk
-import com.kozmos.tokens.KozmosShadows
+import com.kozmos.components.surface.kozmosShadow
 import com.kozmos.tokens.KozmosDimensions
+import com.kozmos.tokens.KozmosShadowRole
 import com.kozmos.tokens.KozmosThemeTokens
+import com.kozmos.tokens.kozmosTextStyle
 
 /**
  * Which side of its trigger a tooltip sits on. Top, Right, Bottom and Left
@@ -169,9 +171,10 @@ private fun TooltipSurface(text: String, colors: TooltipColors) {
     val shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl)
     Text(
         text = text,
+        style = kozmosTextStyle(14.sp),
         color = colors.words,
         modifier = Modifier
-            .shadow(elevation = KozmosShadows.semanticsElevationOverlay, shape = shape)
+            .kozmosShadow(KozmosShadowRole.Overlay, shape)
             .background(colors.surface, shape)
             .border(1.dp, colors.edge, shape)
             .padding(

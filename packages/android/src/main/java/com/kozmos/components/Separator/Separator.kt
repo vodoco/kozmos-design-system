@@ -19,13 +19,13 @@ fun KozmosSeparator(
     orientation: KozmosSeparatorOrientation = KozmosSeparatorOrientation.Horizontal
 ) {
     if (orientation == KozmosSeparatorOrientation.Horizontal) {
-        Divider(modifier = modifier, color = KozmosThemeTokens.primitivesColorsBackground300)
+        Divider(modifier = modifier, color = KozmosThemeTokens.semanticsBorderSubtle)
     } else {
         Divider(
             modifier = modifier
                 .fillMaxHeight()
                 .width(1.dp),
-            color = KozmosThemeTokens.primitivesColorsBackground300
+            color = KozmosThemeTokens.semanticsBorderSubtle
         )
     }
 }

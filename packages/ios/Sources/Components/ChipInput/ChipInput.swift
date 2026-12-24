@@ -163,7 +163,7 @@ public struct KozmosChipInput: View {
             .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
             .overlay(
                 RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
-                    .stroke(fieldBorderColor, lineWidth: 1)
+                    .strokeBorder(fieldBorderColor, lineWidth: 1)
             )
 
             if let supportingText, !supportingText.isEmpty {

@@ -4,8 +4,8 @@ import SwiftUI
 
 /// An unchecked switch's track is the muted colour, foreground/400, as React's
 /// is (`border-muted-foreground bg-muted-foreground`, Switch.tsx); it was
-/// foreground/500. Disabled, it is as it was: foreground/500, dimmed as the
-/// plain button style dims a disabled button (owner, 24 Oct).
+/// foreground/500. Disabled, it is foreground/500, whole: the plain button
+/// style dimmed that at half again until 24 Dec 2026.
 ///
 /// Each switch is drawn alone on the page, light and dark. The track and its
 /// edge are one colour and the thumb is the page's, so the commonest colour
@@ -36,22 +36,14 @@ final class KozmosSwitchTrackTests: XCTestCase {
 
     private func hex(_ c: Ink?) -> String { c.map { String(format: "#%02X%02X%02X", $0.r, $0.g, $0.b) } ?? "nothing" }
 
-    @MainActor func testAnUncheckedSwitchsTrackIsTheMutedColourAndADisabledOneIsAsItWas() throws {
+    @MainActor func testAnUncheckedSwitchsTrackIsTheMutedColourAndADisabledOnesTheDisabledGrey() throws {
         var wrong: [String] = []
         for scheme in [ColorScheme.light, .dark] {
             let enabled = try commonest(KozmosSwitch(checked: .constant(false)), scheme)
             let muted = try commonest(Capsule().fill(KozmosColors.primitivesColorsForeground400).frame(width: 44, height: 24), scheme)
             let disabled = try commonest(KozmosSwitch(checked: .constant(false), disabled: true), scheme)
-            // The plain style's disabled button, around a track in the colour
-            // a disabled switch has always had.
-            let asItWas = try commonest(
-                Button(action: {}) {
-                    Capsule().fill(KozmosColors.primitivesColorsForeground500).frame(width: 44, height: 24)
-                }
-                .buttonStyle(PlainButtonStyle())
-                .disabled(true),
-                scheme)
-            for (name, got, want) in [("enabled, foreground/400", enabled, muted), ("disabled, as it was", disabled, asItWas)] {
+            let grey = try commonest(Capsule().fill(KozmosColors.primitivesColorsForeground500).frame(width: 44, height: 24), scheme)
+            for (name, got, want) in [("enabled, foreground/400", enabled, muted), ("disabled, foreground/500", disabled, grey)] {
                 print("Switch track iOS, unchecked \(name), \(scheme): \(hex(got)), want \(hex(want))")
                 guard let got, let want,
                       abs(Int(got.r) - Int(want.r)) <= 3, abs(Int(got.g) - Int(want.g)) <= 3, abs(Int(got.b) - Int(want.b)) <= 3 else {

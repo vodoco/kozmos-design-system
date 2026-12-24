@@ -36,17 +36,19 @@ public struct KozmosAISearchButton: View {
         KozmosColors.semanticsDataRed,
     ]
 
+    @Environment(\.isEnabled) private var isEnabled
+
     public var body: some View {
         Button(action: action) {
             ZStack {
                 KozmosAISearchRing(angle: ringAngle)
                 Circle()
-                    .fill(KozmosColors.primitivesColorsBackground0)
+                    .fill(isEnabled ? KozmosColors.primitivesColorsBackground0 : KozmosColors.semanticsDisabledFill)
                     .frame(width: Self.disc, height: Self.disc)
                 // A theme-coloured icon on the white disc: theme 600, as
                 // React's (decision 59).
                 KozmosPartMark("stars-01", size: 16)
-                    .foregroundColor(KozmosColors.primitivesColorsTheme600)
+                    .foregroundColor(isEnabled ? KozmosColors.primitivesColorsTheme600 : KozmosColors.semanticsDisabledForeground)
             }
             .frame(width: Self.footprint, height: Self.footprint)
             .contentShape(Circle())
@@ -57,7 +59,10 @@ public struct KozmosAISearchButton: View {
                 ringAngle = 360
             }
         }
-        .buttonStyle(.plain)
+        // Off, it is the disabled fill and foreground, as an icon button's:
+        // the plain style drew each layer at half, and the ring's colours
+        // showed through the disc.
+        .buttonStyle(KozmosPlainPressButtonStyle(hoverShape: Circle()))
         .accessibilityLabel(label)
     }
 }

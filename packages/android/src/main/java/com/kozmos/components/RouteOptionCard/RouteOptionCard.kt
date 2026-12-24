@@ -1,5 +1,6 @@
 package com.kozmos.components.routeoptioncard
 
+import com.kozmos.components.KozmosInertAlpha
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -18,6 +19,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -57,6 +59,9 @@ fun KozmosRouteOptionCard(
     Surface(
         onClick = { onSelect(option.id) },
         modifier = modifier
+            // An option that cannot be chosen is drawn at half, as React's: a
+            // Surface's `enabled` changes nothing it draws.
+            .alpha(if (isEnabled) 1f else KozmosInertAlpha)
             .fillMaxWidth()
             .defaultMinSize(minHeight = 96.dp)
             .semantics {

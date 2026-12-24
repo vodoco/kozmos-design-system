@@ -39,6 +39,7 @@ public struct KozmosColorPicker: View {
     @State private var isOpen: Bool
     @State private var currentFormat: KozmosColorPickerFormat
     @Environment(\.kozmosAnalytics) private var trackEvent
+    @Environment(\.isEnabled) private var isEnabled
 
     public init(
         value: Binding<String> = .constant("#135BEC"),
@@ -78,7 +79,7 @@ public struct KozmosColorPicker: View {
                 KozmosFieldLabel(text: label, required: required, color: labelColor)
             }
 
-            if readOnly && !disabled {
+            if readOnly && !drawsDisabled {
                 // Read only (decision 222): its swatch and value at full
                 // strength, the value selectable, said with "Read only", no
                 // button and nothing dimmed.
@@ -92,7 +93,9 @@ public struct KozmosColorPicker: View {
                 Button(action: toggleOpen) {
                     trigger(selectable: false)
                 }
-                .buttonStyle(.plain)
+                // Disabled, it draws itself in the disabled colours: the
+                // plain style drew those at half again.
+                .buttonStyle(KozmosPlainPressButtonStyle(hoverShape: RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)))
                 .disabled(disabled || readOnly)
                 .accessibilityLabel(label ?? "Color")
                 .accessibilityValue(normalizedValue)
@@ -147,7 +150,7 @@ public struct KozmosColorPicker: View {
         .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
         .overlay(
             RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
-                .stroke(KozmosColors.semanticsBorderInput, lineWidth: 1)
+                .strokeBorder(KozmosColors.semanticsBorderSubtle, lineWidth: 1)
         )
         .kozmosElevation(KozmosShadows.semanticsElevationOverlay)
     }
@@ -188,7 +191,7 @@ public struct KozmosColorPicker: View {
         .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
         .overlay(
             RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
-                .stroke(KozmosColors.semanticsBorderSubtle, lineWidth: 1)
+                .strokeBorder(KozmosColors.semanticsBorderSubtle, lineWidth: 1)
         )
         // The square is drawn physically, as React draws it: white at the
         // left and the hue at the right in either reading direction. Laid
@@ -234,7 +237,7 @@ public struct KozmosColorPicker: View {
             .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
             .overlay(
                 RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
-                    .stroke(KozmosColors.semanticsBorderInput, lineWidth: 1)
+                    .strokeBorder(KozmosColors.semanticsBorderInput, lineWidth: 1)
             )
             .layoutValue(key: KozmosColorFormatBox.self, value: KozmosColorFormatBox(narrowest: 72))
 
@@ -250,7 +253,7 @@ public struct KozmosColorPicker: View {
                     .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
                     .overlay(
                         RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
-                            .stroke(KozmosColors.semanticsBorderInput, lineWidth: 1)
+                            .strokeBorder(KozmosColors.semanticsBorderInput, lineWidth: 1)
                     )
                     .layoutValue(
                         key: KozmosColorFormatBox.self,
@@ -268,7 +271,7 @@ public struct KozmosColorPicker: View {
                 .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
                 .overlay(
                     RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
-                        .stroke(KozmosColors.semanticsBorderInput, lineWidth: 1)
+                        .strokeBorder(KozmosColors.semanticsBorderInput, lineWidth: 1)
                 )
                 // It has no padding of its own: in a column it keeps 8pt
                 // either side of its text, as the other boxes do.
@@ -292,7 +295,7 @@ public struct KozmosColorPicker: View {
         .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
         .overlay(
             RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
-                .stroke(KozmosColors.semanticsBorderInput, lineWidth: 1)
+                .strokeBorder(KozmosColors.semanticsBorderInput, lineWidth: 1)
         )
     }
 
@@ -309,7 +312,7 @@ public struct KozmosColorPicker: View {
                         .aspectRatio(1, contentMode: .fit)
                         .overlay(
                             RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusMarker)
-                                .stroke(KozmosColors.semanticsBorderInput, lineWidth: preset == normalizedValue ? 2 : 1)
+                                .strokeBorder(KozmosColors.semanticsBorderInput, lineWidth: preset == normalizedValue ? 2 : 1)
                         )
                 }
                 .buttonStyle(.plain)
@@ -319,6 +322,9 @@ public struct KozmosColorPicker: View {
         }
         .frame(maxWidth: .infinity)
     }
+
+    /// Drawn disabled: by its own argument, or from outside it.
+    private var drawsDisabled: Bool { disabled || !isEnabled }
 
     private var normalizedValue: String {
         normalizedHexColor(value)
@@ -350,7 +356,7 @@ public struct KozmosColorPicker: View {
     }
 
     private var fieldBackgroundColor: Color {
-        (disabled || readOnly) ? KozmosColors.primitivesColorsBackground100 : KozmosColors.primitivesColorsBackground0
+        (drawsDisabled || readOnly) ? KozmosColors.primitivesColorsBackground100 : KozmosColors.primitivesColorsBackground0
     }
 
     private var fieldBorderColor: Color {
@@ -430,7 +436,7 @@ public struct KozmosColorPicker: View {
         .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
         .overlay(
             RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
-                .stroke(fieldBorderColor, lineWidth: 1)
+                .strokeBorder(fieldBorderColor, lineWidth: 1)
         )
     }
 
@@ -453,11 +459,11 @@ public struct KozmosColorPicker: View {
     }
 
     private var textColor: Color {
-        disabled ? KozmosColors.primitivesColorsForeground500 : KozmosInk.default
+        drawsDisabled ? KozmosColors.primitivesColorsForeground500 : KozmosInk.default
     }
 
     private func toggleOpen() {
-        guard !disabled, !readOnly else { return }
+        guard !drawsDisabled, !readOnly else { return }
         isOpen.toggle()
     }
 

@@ -269,7 +269,7 @@ struct KozmosTimeList: View {
         .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
         .overlay(
             RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
-                .stroke(KozmosColors.semanticsBorderSubtle, lineWidth: 1)
+                .strokeBorder(KozmosColors.semanticsBorderSubtle, lineWidth: 1)
         )
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text(verbatim: name))

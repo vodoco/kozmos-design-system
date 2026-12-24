@@ -18,6 +18,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,6 +47,7 @@ import com.kozmos.components.progress.KozmosProgress
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
+import com.kozmos.tokens.kozmosTextStyle
 import kotlin.math.roundToInt
 
 /**
@@ -59,6 +66,14 @@ enum class KozmosEmptyStateSize {
     val padding: Dp get() = if (this == Compact) 16.dp else 24.dp
     val gap: Dp get() = if (this == Compact) 8.dp else 16.dp
 }
+
+/** A part's own empty box, and whether what the caller put in it is a [KozmosEmptyState]. */
+@Stable
+internal class KozmosEmptyStateSlot {
+    var held by mutableStateOf(false)
+}
+
+internal val LocalKozmosEmptyStateSlot = staticCompositionLocalOf<KozmosEmptyStateSlot?> { null }
 
 /** The circle behind the icon: React's `w-16 h-16`, `h-10 w-10` compact, the sizing scale's 800 and 500. */
 private val KozmosEmptyStateSize.iconCircle: Dp
@@ -105,6 +120,16 @@ fun KozmosEmptyState(
     }
     val titleInk = tone?.onSurface ?: KozmosInk.Default
     val mutedInk = tone?.onSurface ?: KozmosThemeTokens.primitivesColorsForeground400
+    // In a part's empty slot, a result list's, it is the compact one, as
+    // React's EmptyStateDensity makes it, and tells the slot it pads itself.
+    val slot = LocalKozmosEmptyStateSlot.current
+    val size = if (slot != null) KozmosEmptyStateSize.Compact else size
+    if (slot != null) {
+        DisposableEffect(slot) {
+            slot.held = true
+            onDispose { slot.held = false }
+        }
+    }
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -142,7 +167,7 @@ fun KozmosEmptyState(
             // React's text-foreground and Figma's Colors/foreground/0; it was
             // foreground/100.
             color = titleInk,
-            fontSize = 16.sp,
+            style = kozmosTextStyle(16.sp),
             fontWeight = FontWeight.Medium,
             textAlign = TextAlign.Center
         )
@@ -154,7 +179,7 @@ fun KozmosEmptyState(
                 // The muted colour, as React's text-muted-foreground and
                 // Figma's foreground/400; it was foreground/300.
                 color = mutedInk,
-                fontSize = 14.sp,
+                style = kozmosTextStyle(14.sp),
                 textAlign = TextAlign.Center,
                 // As React's `max-w-[280px]` (GAP-555).
                 modifier = Modifier.widthIn(max = 280.dp)
@@ -185,7 +210,7 @@ fun KozmosEmptyState(
                         text = progress.label,
                         // React's text-foreground, as the title; it was foreground/100.
                         color = titleInk,
-                        fontSize = 14.sp,
+                        style = kozmosTextStyle(14.sp),
                         modifier = Modifier.weight(1f)
                     )
                     if (progress.valueText != null) {
@@ -194,7 +219,7 @@ fun KozmosEmptyState(
                             // Muted, as React's text-muted-foreground: foreground/400.
                             // It was foreground/300.
                             color = mutedInk,
-                            fontSize = 14.sp
+                            style = kozmosTextStyle(14.sp)
                         )
                     }
                 }
@@ -244,13 +269,13 @@ internal fun KozmosEmptyStateList(
                 Text(
                     text = "\u2022",
                     color = ink,
-                    fontSize = 14.sp,
+                    style = kozmosTextStyle(14.sp),
                     modifier = Modifier.clearAndSetSemantics { }
                 )
                 Text(
                     text = item,
                     color = ink,
-                    fontSize = 14.sp,
+                    style = kozmosTextStyle(14.sp),
                     modifier = Modifier.weight(1f)
                 )
             }

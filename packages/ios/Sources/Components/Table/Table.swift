@@ -61,7 +61,7 @@ public struct KozmosTable<Data: RandomAccessCollection, RowContent: View>: View 
                 } else {
                     VStack(spacing: KozmosDimensions.primitivesLayoutSpacing0) {
                         rowContent(item)
-                        Divider().overlay(KozmosColors.semanticsBorderSubtle)
+                        KozmosSeparator()
                     }
                 }
             }
@@ -70,7 +70,7 @@ public struct KozmosTable<Data: RandomAccessCollection, RowContent: View>: View 
         .cornerRadius(KozmosDimensions.semanticsRadiusControl)
         .overlay(
             RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
-                .stroke(KozmosColors.primitivesColorsBackground300, lineWidth: 1)
+                .strokeBorder(KozmosColors.semanticsBorderSubtle, lineWidth: 1)
         )
     }
 
@@ -98,7 +98,7 @@ public struct KozmosTable<Data: RandomAccessCollection, RowContent: View>: View 
                 Spacer(minLength: 0)
             }
             .padding(.horizontal)
-            Divider().overlay(KozmosColors.semanticsBorderSubtle)
+            KozmosSeparator()
         }
         .onChange(of: selection.wrappedValue.count) { _ in
             KozmosTableSelection.announce(selectionAnnouncement(selection.wrappedValue.count, ids.count))
@@ -126,8 +126,7 @@ public struct KozmosTable<Data: RandomAccessCollection, RowContent: View>: View 
                 rowContent(item)
             }
             .background(KozmosTableSelection.fill(selected: selected))
-            Divider()
-                .overlay(KozmosColors.semanticsBorderSubtle)
+            KozmosSeparator()
                 .opacity(KozmosTableSelection.dividerOpacity(selected: selected))
         }
     }

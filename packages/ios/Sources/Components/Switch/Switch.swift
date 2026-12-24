@@ -28,6 +28,7 @@ public struct KozmosSwitch: View {
     let required: Bool
     let requiredLabel: String
     @Environment(\.kozmosAnalytics) var trackEvent
+    @Environment(\.isEnabled) private var isEnabled
     @AccessibilityFocusState private var switchFocused: Bool
 
     public init(
@@ -62,12 +63,15 @@ public struct KozmosSwitch: View {
         self.resetMixedLabel = resetMixedLabel
     }
 
+    /// Drawn disabled: by its own argument, or from outside it.
+    private var drawsDisabled: Bool { disabled || !isEnabled }
+
     /// The reset is drawn under the switch only when it is offered: a stack
     /// of the switch alone draws it as it always was, and the switch keeps
     /// its identity as the reset comes and goes, so VoiceOver's focus can
     /// return to it.
     var showsReset: Bool {
-        KozmosMixedValue.showsReset(mixed: mixed, onReset: onResetMixed, disabled: disabled)
+        KozmosMixedValue.showsReset(mixed: mixed, onReset: onResetMixed, disabled: drawsDisabled)
     }
 
     /// What VoiceOver says as the switch's value, and the state label draws.
@@ -104,7 +108,7 @@ public struct KozmosSwitch: View {
                     Capsule()
                         .fill(trackColor)
                         .overlay(
-                            Capsule().stroke(trackStrokeColor, lineWidth: 2)
+                            Capsule().strokeBorder(trackStrokeColor, lineWidth: 2)
                         )
                         .frame(width: 44, height: 24)
 
@@ -127,12 +131,12 @@ public struct KozmosSwitch: View {
                 if showStateLabel {
                     Text(stateWords)
                         .font(KozmosTypography.subheadline)
-                        .foregroundColor(disabled ? KozmosColors.primitivesColorsForeground500 : KozmosColors.primitivesColorsForeground400)
+                        .foregroundColor(drawsDisabled ? KozmosColors.primitivesColorsForeground500 : KozmosColors.primitivesColorsForeground400)
                         .frame(minHeight: 24)
                         .accessibilityHidden(true)
                 }
 
-                KozmosControlText(label: label, description: description, labelColor: labelColor, disabled: disabled,
+                KozmosControlText(label: label, description: description, labelColor: labelColor, disabled: drawsDisabled,
                                   required: required)
                     .padding(.top, description == nil ? 0 : 2)
             }
@@ -144,7 +148,9 @@ public struct KozmosSwitch: View {
             .frame(minWidth: 44, minHeight: 44, alignment: .leading)
             .contentShape(Rectangle())
         }
-        .buttonStyle(PlainButtonStyle())
+        // Disabled, it draws itself in the disabled colours: the plain style
+        // drew those at half again.
+        .buttonStyle(KozmosPlainPressButtonStyle(hoverShape: Rectangle()))
         .kozmosControlDescription(label: label, description: description, nameFromLabel: showStateLabel)
         // Its state, read by VoiceOver in the caller's words (GAP-162): it
         // was a plain button, heard as a name and nothing of on or off.
@@ -166,12 +172,12 @@ public struct KozmosSwitch: View {
     /// foreground/500, which a disabled switch keeps.
     private var trackColor: Color {
         if error && filled { return KozmosColors.primitivesColorsEmotionalDanger600 }
-        if filled { return disabled ? KozmosColors.primitivesColorsForeground500 : KozmosColors.componentsPrimaryButtonsThemedButtonBackgroundIdle }
-        return disabled ? KozmosColors.primitivesColorsForeground500 : KozmosColors.primitivesColorsForeground400
+        if filled { return drawsDisabled ? KozmosColors.primitivesColorsForeground500 : KozmosColors.componentsPrimaryButtonsThemedButtonBackgroundIdle }
+        return drawsDisabled ? KozmosColors.primitivesColorsForeground500 : KozmosColors.primitivesColorsForeground400
     }
 
     /// Whether the track is the theme fill, which the thumb then sits on.
-    private var isThemeFilled: Bool { filled && !error && !disabled }
+    private var isThemeFilled: Bool { filled && !error && !drawsDisabled }
 
     private var trackStrokeColor: Color {
         if error { return KozmosColors.primitivesColorsEmotionalDanger600 }
@@ -189,6 +195,6 @@ public struct KozmosSwitch: View {
         if error { return KozmosColors.semanticsEmotionDangerText }
         // Full ink, foreground/0, as React's text-foreground label is: every
         // control's label is the same colour on every platform (11 Nov).
-        return disabled ? KozmosColors.primitivesColorsForeground500 : KozmosInk.default
+        return drawsDisabled ? KozmosColors.primitivesColorsForeground500 : KozmosInk.default
     }
 }

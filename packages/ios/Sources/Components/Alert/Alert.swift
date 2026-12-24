@@ -75,12 +75,14 @@ public struct KozmosAlert<Content: View>: View {
         .environment(\.kozmosAlertVariant, variant.shared)
         .environment(\.isInKozmosAlert, true)
         .padding()
+        // The width it is given, as the web's, so a column of alerts is level.
+        .frame(maxWidth: .infinity, alignment: .leading)
         .background(variant.backgroundColor)
         // A container's corner, 20, as React's rounded-container (decision 156).
         .cornerRadius(KozmosDimensions.semanticsRadiusContainer)
         .overlay(
             RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusContainer)
-                .stroke(variant.borderColor, lineWidth: 1)
+                .strokeBorder(variant.borderColor, lineWidth: 1)
         )
     }
 }

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
@@ -22,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosThemeTokens
+import com.kozmos.tokens.kozmosTextStyle
 
 /**
  * One fact in a [KozmosMetaStrip]: a label and the value it describes.
@@ -81,6 +83,7 @@ fun KozmosMetaStrip(
 private fun Divider(color: androidx.compose.ui.graphics.Color) {
     Box(
         Modifier
+            .fillMaxWidth()
             .height(1.dp)
             .background(color)
     )
@@ -99,14 +102,14 @@ private fun Tile(item: KozmosMetaStripItem) {
     ) {
         Text(
             text = item.value,
-            fontSize = 16.sp,
+            style = kozmosTextStyle(16.sp),
             fontWeight = FontWeight.Medium,
             color = KozmosInk.Default
         )
         if (item.showLabel) {
             Text(
                 text = item.label,
-                fontSize = 12.sp,
+                style = kozmosTextStyle(12.sp),
                 color = KozmosThemeTokens.primitivesColorsForeground400
             )
         }

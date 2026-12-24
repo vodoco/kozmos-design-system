@@ -30,6 +30,8 @@ import androidx.compose.ui.unit.dp
 import com.kozmos.components.icon.KozmosIcon
 import com.kozmos.components.icon.KozmosIconSize
 import com.kozmos.components.surface.KozmosInk
+import com.kozmos.components.surface.kozmosShadow
+import com.kozmos.tokens.KozmosShadowRole
 import com.kozmos.tokens.LocalKozmosUseDarkTokens
 
 enum class KozmosDynamicIslandState {
@@ -113,14 +115,16 @@ fun KozmosDynamicIsland(
     // dark palette, as SwiftUI scopes its island to the dark scheme. Until
     // 2026-09-22 its content took the page's theme: dark ink on black in light
     // mode.
+    // Its shadow falls on the page, so that is the page's theme's.
+    val shape = RoundedCornerShape(radius.dp)
+    val lifted = modifier.kozmosShadow(KozmosShadowRole.Overlay, shape)
     CompositionLocalProvider(LocalKozmosUseDarkTokens provides true) {
         Surface(
-            modifier = modifier,
-            shape = RoundedCornerShape(radius.dp),
+            modifier = lifted,
+            shape = shape,
             color = Color.Black,
             contentColor = KozmosInk.Default,
-            tonalElevation = 8.dp,
-            shadowElevation = 16.dp
+            tonalElevation = 8.dp
         ) {
             // The surface wraps this box, whose size moves to each state's
             // (decision 240): compact's fixed one, minimal's and expanded's

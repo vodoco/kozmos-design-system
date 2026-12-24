@@ -97,6 +97,114 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   `KozmosHeading` with a `tone`. `pnpm native:ink:check` fails on a part that names foreground/100 or
   foreground/0 past `KozmosInk`, or reads Material's `onSurface` or `onBackground`, unless `scripts/native-ink.json`
   says why. 79 goldens in 26 classes change, by the ink's step alone.
+- **`KozmosThemeProvider` gives the default ink, foreground/0, to words and icons that name no colour (decision 284).**
+  On a page with no Material `Surface` round it they were black in the dark too: a `KozmosIcon` in its default colour,
+  an app's own `Text`, and what an app puts in a part's slot. A colour the app set stands, round the provider and inside
+  it. An app that relied on black in the dark names it.
+- **The titles and chevrons of `KozmosAccordion` and `KozmosTree`, `KozmosTable`'s cells, the titles of `KozmosNavbar`,
+  `KozmosPOICard` and `KozmosWayfindingCard`, and `KozmosMapInfoPanel`'s questions and answers name that ink
+  themselves,** so they read in the dark in an app's own `MaterialTheme` too.
+- **Text sits on its own size's line, with no added tracking, as React's, SwiftUI's and Figma's.**
+  `KozmosThemeProvider`'s scale was Material's: up to 0.5 between letters, and 11 on 16 where Kozmos sets it on 14. A
+  part that named only a size kept the text round it, 16 on 24, so a wrapped `KozmosHeading` set its 36 on a 24 line,
+  one line over the next: its levels now sit on 40, 36, 32, 28, 28 and 24, and badges, chips, counters, segments, empty
+  states, trees, category fields, description lists and meta strips on their own. Words are a little narrower.
+  `KozmosTypography.typography(base)` with a scale of the app's own keeps that scale's lines and tracking.
+- **`KozmosDialog`'s, `KozmosDrawer`'s and `KozmosPopover`'s words, `KozmosMenu`'s label, `KozmosTooltip`'s words and
+  `KozmosAccordion`'s titles have Figma's size:** 14 on 20, a dialog's and a drawer's title 18 on 24 semibold, a
+  popover's medium and a menu's label semibold. They named no style and drew as body text, 16 on 24.
+- **An outline `KozmosIconButton`'s edge is its icon's colour, as React's and Figma's.** It was the content colour round
+  the button: black, and nothing to see on a dark page.
+- **`KozmosToggleButton`'s line and a glass `KozmosIconButton`'s are on their own edge.** They ran round the 48 touch
+  target, with the page showing between the line and the fill. The target is still 48.
+- **Every shadow is its role's, drawn from the tokens as React and SwiftUI draw it:** the token's colour, offset and
+  blur, all three layers under a map control, and the darker one in the dark theme. They were Material's elevation, a
+  tighter and darker rim that did not change with the theme. `KozmosCard` casts the raised one, where it cast none, and
+  `KozmosFloatingActionButton` the overlay's. A dialog, a popover, a picker's panel, a drawer (which cast two), the map
+  shell's panel and sheet, the route's panels, `KozmosFeedbackCard`, `KozmosRouteSummary`, `KozmosRoutingInputGroup` and
+  `KozmosSaveLocationCard` cast the overlay's too, where each had a number of its own from 4 to 24. On Android 8 (API 26
+  and 27), which cannot blur a shape's shadow on the GPU, a part keeps Material's elevation at its role's height, and a
+  glass one has none. `KozmosShadows`' heights are unchanged. A menu, a bottom sheet and the bottom bar are still
+  Material's.
+- **The popup of `KozmosPopover`, a picker and the level switcher's column has room for the shadow.** The window is
+  larger than the panel by the shadow's reach, up to the screen's size; the panel is where it was and the size it was,
+  and a press beside it closes it as before.
+- **`KozmosPOIDetailPanel` casts no shadow, as React's and SwiftUI's.** The panel or sheet it stands in casts one.
+- **A side `KozmosNavigationItem` that shows only its icon is a 44 square, as SwiftUI's,** so the next one stands beside
+  it: it filled its row and pushed the next out of view. An app that wants it as wide as its list says
+  `Modifier.fillMaxWidth()`.
+- **A fading or disabled part's shadow fades with it.** A disabled `KozmosLocationPin`'s was cut at its edge, and a toast
+  had none until it had faded in.
+- **`KozmosCheckbox`, a `KozmosRadioGroupItem`'s ring and `KozmosSwitch` start at their own edge, as React's and
+  SwiftUI's,** in line with the fields above and below them: they stood 6, 2 and 4 in. Their words are 8 after them. An
+  app that pulled one back with a negative offset takes it out.
+- **The lines of `KozmosNavbar`, `KozmosAccordion`, `KozmosList`, `KozmosTable`'s frame, `KozmosTimeline` and
+  `KozmosSeparator` are the subtle border, as React's and Figma's.** They were background/300, a step darker.
+- **A row's words stand level with what is beside them, as React's.** A `KozmosListItem`'s one line sat at the top of a
+  taller row, 13 above a settings row's switch. A selectable `KozmosTable`'s rows and header hung their words 12 above
+  the checkbox and were 77 tall: they are 53, as every other row, with 16 from the box to the first cell. The checkbox's
+  touch target is still 44.
+- **A disabled part looks disabled, as React's.** `KozmosChip`, `KozmosCategoryTile`, `KozmosRouteOptionCard`, a
+  disabled `KozmosTree` row (at half) and an unavailable `KozmosPOIResultCard` (at 0.6) fade whole, once; they drew as
+  one that can be pressed, or faded some of their words. A disabled `KozmosAISearchButton` and `KozmosSlider` take the
+  disabled fill and ink, and a disabled option of `KozmosListbox`, a disabled `KozmosAccordionTrigger` and a disabled
+  `KozmosColorPicker` the disabled ink. `KozmosRadioGroup(enabled = false)` draws its options disabled, and a disabled
+  empty `KozmosCheckbox` keeps an empty one's edge, where it had a chosen one's.
+- **`KozmosChip`'s icon is 16,** as React's, and was 20 beside words of 14.
+- **`KozmosProgress` is as wide as its room and 8 tall, as React's:** it was 240 by 4, whatever it stood in.
+  `KozmosProgressTrack` is 6 tall, was 10, and draws its fill inside its own box, not over what is beside it.
+- **A `KozmosButton`'s words are centred when they wrap, a `KozmosToggleButton`'s icon is 16, and a `KozmosLabel`'s star
+  is 4 after its word, on its line,** as React's.
+- **A `KozmosAvatar` with no picture has Figma's fill and ink,** background/200 under the default ink, where its
+  initials were grey on a paler grey.
+- **The fields' insides are React's.** `KozmosTextarea`'s words start 12 in, as every field's, and were 16;
+  `KozmosSearchBar`'s clear button stands inside its end, and its words before it; `KozmosOTPInput`'s next cell is
+  ringed only while the field has the focus, and in its status's colour when it has one. The panels of `KozmosCombobox`,
+  `KozmosMultiSelect` and `KozmosColorPicker` have the subtle border, `KozmosColorPicker`'s the overlay's shadow too,
+  and `KozmosLanguageSwitcher`'s placeholder a placeholder's grey.
+- **A `KozmosRadioGroup`'s options are 8 apart, as React's.** They touched, each 44 tall. A group in a room of its own
+  height is that much taller.
+- **A glass part's shadow is round it and no longer seen through it.** `KozmosRouteSummary`, `KozmosFeedbackCard`,
+  `KozmosSaveLocationCard`, `KozmosRoutingInputGroup`, `KozmosManoeuvreCard` and the map shell's panel and sheet had a
+  darker frame inside their edge on glass.
+- **`KozmosPOICard` fills the width it is given and has the container's corner, the subtle border and the raised shadow,
+  as React's.** It was 300 wide; an app that wants that says `Modifier.width(300.dp)`.
+- **A `KozmosPOIResultList`'s first result is at its top.** The announced count stood over it and pushed it 13 down.
+  Under a sheet's handle the list keeps the handle's clearance, 4. A `KozmosEmptyState` in its empty slot is the compact
+  one, with no second padding round it.
+- **`KozmosSaveLocationCard`'s two actions stand on one line, each as wide as its words need,** and wrap only where they
+  do not fit. They were halves, and "Remove Location" broke in two.
+- **`KozmosMapInfoPanel`'s links stand side by side in the theme's colour, medium and underlined, its answers are muted,
+  `KozmosMetaStrip` has its lines over and under the facts, and a `KozmosCategoryField`'s icon fills its 28 box,** as
+  React's.
+- **`KozmosFloorSelector`'s two lists are React's box:** the subtle border, the container's corner, 4 inside it, and
+  levels of 44 at the control's corner, which were 40. The stepper and the collapsible one are as they were.
+- **`KozmosMapControlsGroup` draws a zoom button only for a handler it is given, as React's and SwiftUI's.** `onZoomIn`
+  and `onZoomOut` are `(() -> Unit)?` and default to null: they defaulted to a press that did nothing, and drew the pair
+  for a map that has no zoom. A call that passes them is as it was.
+- **`KozmosPOIDetailPanel`'s header is React's.** Whether the place is open stands at the end of the line that says
+  where it is, 12 semibold, and goes under it only where the two do not fit; a long level is read whole. The description
+  is the default ink, 12 under that line, with no line across the card between the two: one shows only once the card has
+  scrolled under its header. A fact's icon in the strip is the theme's, or its tone's.
+- **A link under text starts where the text starts.** `KozmosPOIDetailPanel`'s Read more stood 16 in from the description
+  and `KozmosTourStep`'s dismiss 12 in from the card's words, by a button's padding. Both keep their target.
+- **`KozmosPOIResultCard` draws and says a result's `unitLabel`, before its level, and the place's access restriction
+  and services, as small chips under its summary, as React's.** It was given them and drew neither.
+- **`KozmosAccordion`'s answers are level with their titles, 14 on 20, 16 over the line that closes the item, as
+  React's.** Titles and answers stood 16 in from the lines, and an open item's line ran between its title and its
+  answer. A `KozmosAccordionTrigger` outside a `KozmosAccordionItem` still draws its own line.
+- **`KozmosDialog` stands 16 from each side of a narrow window, as React's,** and was 10. **A fixed `KozmosDrawer`'s close
+  is at its panel's top end on every side, and its title and description stop at it:** on a left and a bottom one it was
+  over the title.
+- **`KozmosMenu` keeps a column for marks only when it is a checkbox or a radio menu.** Every other menu's words now
+  start 12 in, and were 48. A `KozmosNavigationItem`'s badge sets its count 12 on 16, and an expanded `KozmosSidebar`
+  has the line at its edge that the rail has.
+- **`KozmosStepper`'s line runs through the middles of its circles, which stay level when a name wraps.**
+- **A `KozmosTree`'s rows are 44 tall by default, as React's and for a finger, and were 32;**
+  `KozmosTreeDensity.Compact`'s are 28 as before, and a page of rows is counted with the height drawn.
+- **`KozmosRoutePreviewPanel`'s notice is 14 on 20 with 8 above and 12 beside, `KozmosRouteProgressRail`'s arrow is 16
+  in its 34 disc, and `KozmosWayfindingCard` has the subtle border,** as React's: the arrow was 24, and in the dark the
+  card had no edge.
 
 ## 0.20.0 — repository snapshot
 

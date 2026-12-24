@@ -224,7 +224,7 @@ for (const mode of ["light", "dark"]) {
       "the handle's hard ring, which must stay visible on any colour beneath it",
     // Its classes live in its recipe, shared with Vue, since wave V4.
     "packages/react/src/recipes/floating-action-button.ts":
-      "FloatingActionButton's shadow, heavier than any step on purpose — the exemption Figma and iOS both record",
+      "FloatingActionButton's shadow-lg, Tailwind's own class: its value is overlay's",
   };
   const sources = [];
   for (const entry of fs.readdirSync(path.join(ROOT, dir), {
@@ -309,21 +309,25 @@ for (const mode of ["light", "dark"]) {
     else fail(`${label}: KozmosShadows is missing ${missing.join(", ")}`);
   }
 
-  // A shadow that is genuinely not a step on the scale. Each names why; a new
-  // literal anywhere else fails, which is the whole point.
+  // A shadow that is genuinely not a step on the scale. Each names its file,
+  // how many it may write and why; a new literal anywhere else, or one more in
+  // the same file, fails, which is the whole point. iOS once excused the
+  // floating button and the map shell by name: the button kept SwiftUI's
+  // default black and the shell's panel and sheet two shadows of their own.
   const IOS_ALLOWED = {
-    FloatingActionButton:
-      "heavier than any step on purpose — the exemption Figma already records",
-    AdaptiveMapShell:
-      "the shell's paired chrome, one half of which casts upward",
-    ColorPicker:
-      "the handle's hard ring, which must stay visible on any colour beneath it",
-    TourStep:
-      "the arrow's soft 1px edge in the bevel's colour, React's drop-shadow on .kozmos-tour-step-arrow: an edge, not a step on the scale (the card itself reads Overlay)",
+    // The handle's hard ring, which must stay visible on any colour beneath it.
+    "Components/ColorPicker/ColorPicker.swift": 1,
+    // The arrow's soft 1px edge in the bevel's colour, React's drop-shadow on
+    // .kozmos-tour-step-arrow: an edge, not a step on the scale (the card
+    // itself reads Overlay).
+    "Components/TourStep/TourStep.swift": 1,
   };
-  const ANDROID_ALLOWED = {
-    Card: "deliberately flat at 0.dp on Android",
-  };
+  // Compose's elevation is Material's: one shadow of the platform's own light,
+  // in the platform's own grey. A component casts its role's layers instead,
+  // with `Modifier.kozmosShadow(role, shape)`, so an elevation is a finding
+  // here even when it is read from `KozmosShadows`. A tonal elevation is a
+  // tint, not a shadow.
+  const ANDROID_ALLOWED = {};
 
   const walk = (dir) => {
     const out = [];
@@ -338,17 +342,13 @@ for (const mode of ["light", "dark"]) {
   };
 
   for (const [dir, ext, pattern, allowed, label] of [
+    ["packages/ios/Sources", ".swift", /\.shadow\s*\(/g, IOS_ALLOWED, "iOS"],
     [
-      "packages/ios/Sources/Components",
-      ".swift",
-      /\.shadow\(/g,
-      IOS_ALLOWED,
-      "iOS",
-    ],
-    [
-      "packages/android/src/main/java/com/kozmos/components",
+      // All but the tokens: the route panels' surface is under `utils`, and
+      // its bare 12 stood unseen while only `components` was read.
+      "packages/android/src/main/java/com/kozmos",
       ".kt",
-      /\.shadow\(\s*[0-9]|elevation = [0-9]|defaultElevation = [0-9]/g,
+      /\.shadow\(|\b(?:shadow|default|pressed|focused|hovered|dragged|disabled)Elevation = (?!0\.dp)|(?<![.\w])elevation = (?!0\.dp|CardDefaults)|cardElevation\(\s*(?!\)|(?:defaultElevation = )?0\.dp)|\bsemanticsElevation\w+/g,
       ANDROID_ALLOWED,
       "Android",
     ],
@@ -358,11 +358,17 @@ for (const mode of ["light", "dark"]) {
     let literals = 0;
     for (const file of walk(dir)) {
       if (!file.endsWith(ext) || file.includes(".figma.")) continue;
-      const hits = (read(file).match(pattern) || []).length;
+      // Where the roles are defined, and iOS's applied.
+      if (file === IOS_TOKENS || file.includes("/com/kozmos/tokens/")) continue;
+      // Comments may name an elevation; only code casts one.
+      const source = read(file)
+        .replace(/\/\*[\s\S]*?\*\//g, "")
+        .replace(/(^|\s)\/\/.*$/gm, "$1");
+      const hits = (source.match(pattern) || []).length;
       if (hits === 0) continue;
       literals += hits;
-      const component = file.split("/").slice(-2)[0];
-      if (!allowed[component]) offenders.push(`${component} (${hits})`);
+      const name = file.slice(dir.length + 1);
+      if (hits > (allowed[name] ?? 0)) offenders.push(`${name} (${hits})`);
     }
     if (offenders.length === 0)
       ok(
@@ -370,7 +376,7 @@ for (const mode of ["light", "dark"]) {
       );
     else
       fail(
-        `${label}: ${offenders.length} component(s) still write their own shadow — ${offenders.sort().join(", ")}`,
+        `${label}: ${offenders.length} file(s) still write their own shadow — ${offenders.sort().join(", ")}`,
       );
   }
 }
@@ -384,10 +390,76 @@ for (const mode of ["light", "dark"]) {
 // native shadow was close to invisible in dark mode while the web's followed
 // the theme. Compare the numbers, in both modes.
 //
-// Android is held to geometry only. Compose draws a shadow from a single
-// elevation in dp with the platform's own ambient and spot light, and Material
-// answers dark mode with tonal elevation rather than a deeper shadow, so a
-// dark alpha has nowhere to go there. That is a platform model, not a gap.
+// Android was held to geometry only until December 2026: Compose's elevation
+// has no colour of its own, so a dark alpha had nowhere to go. Its parts draw
+// the layers now (`KozmosShadowRole`), so every number is held, in both themes.
+// The public `Dp` values stay, the key layer's blur, for Material's own
+// elevation parameters.
+
+/** Compose's layers of a role: `[{ light, dark, x, y, blur }]`, colours as r, g, b, a. */
+function composeLayers(kotlin, role) {
+  const entry = new RegExp(
+    `\\n    ${role}\\(\\s*KozmosShadows\\.(\\w+),([\\s\\S]*?)\\n    \\)`,
+  ).exec(kotlin);
+  if (!entry) return null;
+  const numbers = (list) => list.split(",").map((n) => parseFloat(n));
+  return {
+    elevation: entry[1],
+    layers: [
+      ...entry[2].matchAll(
+        /KozmosShadowLayer\(light = Color\(([^)]*)\), dark = Color\(([^)]*)\), x = (-?[\d.]+)\.dp, y = (-?[\d.]+)\.dp, blur = ([\d.]+)\.dp\)/g,
+      ),
+    ].map((m) => ({
+      light: numbers(m[1]),
+      dark: numbers(m[2]),
+      x: Number(m[3]),
+      y: Number(m[4]),
+      blur: Number(m[5]),
+    })),
+  };
+}
+
+/** Fails, or passes, `role` of Compose against the token's layers in both themes. */
+function holdCompose(kotlin, name, light, dark) {
+  const role = name.replace(/\s/g, "");
+  const cast = composeLayers(kotlin, role);
+  if (!cast) {
+    fail(
+      `Android: KozmosShadowRole.${role} is missing, so nothing can cast it`,
+    );
+    return;
+  }
+  const wrong = [];
+  if (cast.elevation !== `semanticsElevation${role}`)
+    wrong.push(`its elevation is ${cast.elevation}`);
+  if (cast.layers.length !== light.length)
+    wrong.push(
+      `${cast.layers.length} layer(s) where the token has ${light.length}`,
+    );
+  cast.layers.forEach((layer, i) => {
+    if (!light[i]) return;
+    for (const [mode, token] of [
+      ["light", light[i]],
+      ["dark", dark[i]],
+    ]) {
+      const [r, g, b, a] = layer[mode];
+      if (r !== 0 || g !== 0 || b !== 0)
+        wrong.push(`layer ${i + 1} is not black in ${mode}`);
+      if (a !== token.a)
+        wrong.push(`layer ${i + 1} ${mode} alpha ${a}, token ${token.a}`);
+    }
+    for (const side of ["x", "y", "blur"])
+      if (layer[side] !== light[i][side])
+        wrong.push(
+          `layer ${i + 1} ${side} ${layer[side]}, token ${light[i][side]}`,
+        );
+  });
+  if (wrong.length === 0)
+    ok(
+      `Android: ${name} is the token's ${light.length} layer(s) in both themes — alpha ${light.map((l) => l.a).join("/")} light, ${dark.map((l) => l.a).join("/")} dark`,
+    );
+  else fail(`Android: ${name} disagrees with the tokens — ${wrong.join("; ")}`);
+}
 {
   const lookupToken = (tree, dotted) =>
     dotted
@@ -456,8 +528,13 @@ for (const mode of ["light", "dark"]) {
       wrong.push(`light alpha ${lightAlpha}, token ${e.light.a}`);
     if (darkAlpha !== e.dark.a)
       wrong.push(`dark alpha ${darkAlpha}, token ${e.dark.a}`);
-    if (Number(m[3]) !== e.light.blur)
-      wrong.push(`radius ${m[3]}, token blur ${e.light.blur}`);
+    // SwiftUI's radius draws as a CSS blur twice its size, so the radius that
+    // draws the token is half its blur. This asked for the blur itself until
+    // 24 Dec 2026, and every card's shadow spread twice as far as the web's.
+    if (Number(m[3]) !== e.light.blur / 2)
+      wrong.push(
+        `radius ${m[3]}, half the token's blur is ${e.light.blur / 2}`,
+      );
     if (Number(m[4]) !== e.light.x) wrong.push(`x ${m[4]}, token ${e.light.x}`);
     if (Number(m[5]) !== e.light.y) wrong.push(`y ${m[5]}, token ${e.light.y}`);
     if (wrong.length === 0)
@@ -481,6 +558,7 @@ for (const mode of ["light", "dark"]) {
       fail(
         `Android: semanticsElevation${role} is ${m ? `${m[1]}.dp` : "missing"}, the role's blur is ${want}`,
       );
+    holdCompose(android, role, [expected[role].light], [expected[role].dark]);
   }
 }
 
@@ -490,10 +568,10 @@ for (const mode of ["light", "dark"]) {
 // at 16%, 0 24 24 at 8% and 0 0 32 at 12% (Figma ce7phRJR1sCkH6zT8EMH8I,
 // 434:31572). The light token is pinned to those numbers, and every consumer to
 // the token: the web's class, iOS layer by layer (each radius half its blur,
-// which is how SwiftUI's radius draws a CSS blur), and Android's one elevation,
-// the key light's blur. The Figma importer does not paint this role yet: its
-// map controls are Olcay's to bring over with an Update, and this says so
-// rather than passing quietly.
+// which is how SwiftUI's radius draws a CSS blur), and Android's layer by layer
+// too. The Figma importer does not paint this role yet: its map controls are
+// Olcay's to bring over with an Update, and this says so rather than passing
+// quietly.
 {
   const ROLE = "Map Control";
   const NAME = "semanticsElevationMapControl";
@@ -577,7 +655,9 @@ for (const mode of ["light", "dark"]) {
 
     const ios = read("packages/ios/Sources/KozmosShadows.swift");
     const block = ios.match(
-      new RegExp(`${NAME}: \\[KozmosShadowToken\\] = \\[([\\s\\S]*?)\\n    \\]`),
+      new RegExp(
+        `${NAME}: \\[KozmosShadowToken\\] = \\[([\\s\\S]*?)\\n    \\]`,
+      ),
     );
     const iosLayers = block
       ? [
@@ -617,13 +697,12 @@ for (const mode of ["light", "dark"]) {
     );
     const dp = android.match(new RegExp(`${NAME} = ([\\d.]+)\\.dp`));
     if (dp && Number(dp[1]) === token.light[0].blur)
-      ok(
-        `Android: ${ROLE} is ${dp[1]}.dp, its key light's blur (Compose draws one elevation)`,
-      );
+      ok(`Android: ${ROLE}'s elevation is ${dp[1]}.dp, its key light's blur`);
     else
       fail(
         `Android: ${NAME} is ${dp ? `${dp[1]}.dp` : "missing"}, the key light's blur is ${token.light[0].blur}`,
       );
+    holdCompose(android, ROLE, token.light, token.dark);
 
     const plugin = read("figma/foundations-importer/code.js");
     const elevation = plugin.match(/const KOZMOS_ELEVATION = \{([\s\S]*?)\};/);

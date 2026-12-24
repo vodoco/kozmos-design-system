@@ -7,6 +7,25 @@ import SwiftUI
 /// system's own neutral grey; the roles are Input (116, 123, 139) and Subtle
 /// (199, 202, 209), a cool grey, in light.
 final class KozmosEdgeRoleTests: XCTestCase {
+    /// An outline button's edge is its words' colour, the themed secondary
+    /// ink, as React's and Figma's: it was foreground/300, a
+    /// grey ring round blue words (GAP-561).
+    @MainActor func testAnOutlineButtonsEdgeIsItsWordsColour() throws {
+        let parts: [(name: String, view: AnyView)] = [
+            ("Button", AnyView(KozmosButton("Directions", variant: .outline, action: {}))),
+            ("IconButton", AnyView(KozmosIconButton(iconName: "plus", variant: .outline, action: {}))),
+        ]
+        for part in parts {
+            for scheme in [ColorScheme.light, .dark] {
+                let drawn = try DrawnPixels.draw(part.view.environment(\.colorScheme, scheme))
+                let edge = drawn.pixel(at: CGPoint(x: 0.5, y: drawn.size.height / 2))
+                let ink = try DrawnPixels.resolved(KozmosColors.componentsSecondaryButtonsThemedButtonForegroundContentIdle, in: scheme)
+                XCTAssertTrue(DrawnPixels.matches(ink, tolerance: 3)(edge.r, edge.g, edge.b, edge.a),
+                              "\(part.name), \(scheme): the edge is \(edge), its words' ink \(ink)")
+            }
+        }
+    }
+
     #if os(iOS)
     /// The darkest pixel in `region`, which is the edge where nothing else is drawn.
     private func darkest(_ pixels: RenderedPixels, in region: CGRect) -> (r: UInt8, g: UInt8, b: UInt8) {

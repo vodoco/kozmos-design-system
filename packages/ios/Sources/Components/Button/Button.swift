@@ -52,6 +52,8 @@ public struct KozmosButton: View {
     /// at the part's size: FileUpload's upload-01 at 16, as React's.
     /// Internal: set by `leadingMark(_:size:)`.
     private var leadingMark: (glyph: KozmosPointrGlyph, size: CGFloat)?
+    /// Internal: set by `startsWithText()`.
+    private var linesUpWithText = false
     @Environment(\.kozmosButtonFillsCell) private var fillsCell
     /// False under a `.disabled` set round the button, as SwiftUI disables
     /// any control: drawn as `isDisabled` is.
@@ -109,9 +111,11 @@ public struct KozmosButton: View {
                     Text(label)
                         .font(KozmosTypography.subheadline)
                         .fontWeight(.medium)
+                        .multilineTextAlignment(linesUpWithText ? .leading : .center)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                .padding(padding)
+                .padding(linesUpWithText ? EdgeInsets() : padding)
+                .frame(minWidth: linesUpWithText ? 44 : nil, alignment: .leading)
                 .padding(.vertical, size == .icon ? 0 : KozmosDimensions.primitivesLayoutSpacing100)
                 .foregroundColor(foregroundColor)
                 .frame(
@@ -136,6 +140,15 @@ public struct KozmosButton: View {
         // Loading, it takes no touch but keeps its variant's look: it is
         // busy, not unavailable.
         .kozmosFillButtonStyle(fillEmotion, hoverShape: RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
+    }
+
+    /// A link a part places under its own text, as a place card's Read more
+    /// and a tour step's dismiss: its words start where the text above them
+    /// does, with no padding beside them, in a target of at least 44 by 44.
+    func startsWithText() -> Self {
+        var button = self
+        button.linesUpWithText = true
+        return button
     }
 
     /// The button with a part's Pointr glyph before its label, stroked at
@@ -304,7 +317,8 @@ public struct KozmosButton: View {
             return Self.emotionForeground(tier, emotion)
         }
         switch variant {
-        case .outline: return KozmosColors.primitivesColorsForeground300
+        // The words' own colour, as React's edge (GAP-561).
+        case .outline: return KozmosColors.componentsSecondaryButtonsThemedButtonForegroundContentIdle
         default: return Color.clear
         }
     }
@@ -342,7 +356,7 @@ extension View {
         } else {
             background(fill)
                 .clipShape(shape)
-                .overlay(shape.stroke(stroke, lineWidth: strokeWidth))
+                .overlay(shape.strokeBorder(stroke, lineWidth: strokeWidth))
         }
     }
 }

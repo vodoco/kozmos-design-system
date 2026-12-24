@@ -30,6 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.ClipboardManager
 import androidx.compose.ui.platform.LocalClipboardManager
@@ -90,6 +91,7 @@ fun KozmosOTPInput(
     readOnlyLabel: String = KozmosFieldState.READ_ONLY_LABEL
 ) {
     val cellCount = length.coerceAtLeast(1)
+    var focused by remember { mutableStateOf(false) }
     val effectiveStatus = if (error) KozmosInputStatus.Error else status
     val supportingText = errorMessage ?: helperText
     val displayValue = kozmosOtpCode(value, cellCount)
@@ -221,6 +223,7 @@ fun KozmosOTPInput(
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 modifier = Modifier
                     .fillMaxWidth()
+                    .onFocusChanged { focused = it.isFocused }
                     .semantics {
                         contentDescription = label ?: fieldLabel
                         // The digit count, then read only; in error, the
@@ -255,10 +258,12 @@ fun KozmosOTPInput(
                             repeat(cellCount) { index ->
                                 val char = if (index < displayValue.length) displayValue[index] else null
                                 val activeIndex = displayValue.length.coerceAtMost(cellCount - 1)
-                                val isActive = index == activeIndex && enabled && !readOnly
-                                // The active cell's ring is a focus ring: theme/600 (decision 59).
+                                val isActive = focused && index == activeIndex && enabled && !readOnly
+                                // The active cell's ring is a focus ring, drawn only with
+                                // focus: theme/600 (decision 59), or the status's edge,
+                                // which it must not cover.
                                 val borderColor = if (isActive) {
-                                    KozmosThemeTokens.primitivesColorsTheme600
+                                    effectiveStatus.fieldEdge ?: KozmosThemeTokens.primitivesColorsTheme600
                                 } else {
                                     inactiveBorderColor
                                 }

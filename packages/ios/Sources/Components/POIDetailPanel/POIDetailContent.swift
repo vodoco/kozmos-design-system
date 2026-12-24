@@ -9,6 +9,8 @@ struct POIDetailIcon: View {
     let url: String?
     let monochrome: Bool
     var size: KozmosIconSize = .sm
+    /// What to draw where nothing above does: a summary's kind's mark.
+    var mark: KozmosPartMark? = nil
 
     /// Whether the icon draws anything at all: an asset, a Kozmos icon it
     /// knows, or an SF Symbol. A chip with none starts with its words.
@@ -56,6 +58,8 @@ struct POIDetailIcon: View {
             Image(systemName: systemImage)
                 .font(.system(size: size.pointSize))
                 .frame(width: size.pointSize, height: size.pointSize)
+        } else if let mark {
+            mark
         }
     }
 }
@@ -102,7 +106,9 @@ struct POIDetailSummary: View {
         POISummaryLayout {
             ForEach(Array(items.prefix(3).enumerated()), id: \.element.id) { index, item in
                 Group {
-                    if item.systemImage != nil || item.iconUrl != nil {
+                    // An address that is not safe draws nothing, and is no
+                    // icon: a layout of two with one view in it crashed.
+                    if item.kind?.mark != nil || POIDetailIcon.draws(iconName: nil, systemImage: item.systemImage, url: item.iconUrl) {
                         POIFactLayout {
                             icon(item).frame(width: 20, height: 20)
                             text(item)
@@ -125,14 +131,16 @@ struct POIDetailSummary: View {
                 .accessibilityIdentifier("poi-summary-\(item.id)")
             }
         }
-        .overlay(alignment: .top) { Divider().overlay(KozmosColors.semanticsBorderSubtle) }
-        .overlay(alignment: .bottom) { Divider().overlay(KozmosColors.semanticsBorderSubtle) }
+        .overlay(alignment: .top) { KozmosSeparator() }
+        .overlay(alignment: .bottom) { KozmosSeparator() }
     }
 
     private func icon(_ item: KozmosPOIDetailSummary) -> some View {
-        POIDetailIcon(systemImage: item.systemImage, url: item.iconUrl,
-                      monochrome: item.iconMonochrome == true, size: .md)
-            .foregroundColor(Self.color(item.tone))
+        // The theme's text colour, as the web's, or the fact's tone.
+        let ink = item.tone == nil ? KozmosColors.primitivesColorsTheme600 : Self.color(item.tone)
+        return POIDetailIcon(systemImage: item.systemImage, url: item.iconUrl,
+                             monochrome: item.iconMonochrome == true, size: .md, mark: item.kind?.mark)
+            .foregroundColor(ink)
     }
 
     private func text(_ item: KozmosPOIDetailSummary) -> some View {
@@ -277,7 +285,7 @@ struct POIDetailExtendedContent: View {
                 }
                 .padding(12)
                 .overlay(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
-                    .stroke(KozmosColors.semanticsBorderSubtle, lineWidth: 1))
+                    .strokeBorder(KozmosColors.semanticsBorderSubtle, lineWidth: 1))
                 .accessibilityLabel(hours.label + ", " + hours.summary)
             }
             if let description = details.description {
@@ -286,13 +294,8 @@ struct POIDetailExtendedContent: View {
                         .font(KozmosTypography.subheadline)
                         .fixedSize(horizontal: false, vertical: true)
                     if description.full != description.preview {
-                        Button { expanded.toggle() } label: {
-                            Text(expanded ? readLessLabel : readMoreLabel)
-                                .font(KozmosTypography.footnote)
-                                .frame(minHeight: 44)
-                                .contentShape(Rectangle())
-                        }
-                        .kozmosBorderlessButtonStyle()
+                        KozmosButton(expanded ? readLessLabel : readMoreLabel, variant: .link) { expanded.toggle() }
+                            .startsWithText()
                     }
                 }
             }

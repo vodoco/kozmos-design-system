@@ -27,8 +27,10 @@ import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.rating.KozmosRating
 import com.kozmos.components.input.KozmosWashedField
 import com.kozmos.components.surface.KozmosInk
+import com.kozmos.components.surface.KozmosShadowedSurface
 import com.kozmos.providers.KozmosAnalyticsEvent
 import com.kozmos.providers.LocalKozmosAnalytics
+import com.kozmos.tokens.KozmosShadowRole
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.components.surface.KozmosSurfaceDefaults
@@ -57,16 +59,12 @@ fun KozmosFeedbackCard(
     var comment by remember { mutableStateOf("") }
     var submitted by remember { mutableStateOf(false) }
 
-    Surface(
+    KozmosShadowedSurface(
+        style = surface,
         modifier = modifier,
         shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusPanel),
-        // The solid surface React's card sits on by default, themed: the
-        // background with the subtle border. It was the background at 90 %
-        // under a near-black hairline at 8 % until 2026-09-22.
-        color = KozmosSurfaceDefaults.tint(surface),
         tonalElevation = 6.dp,
-        shadowElevation = 12.dp,
-        border = KozmosSurfaceDefaults.border(surface)
+        shadow = KozmosShadowRole.Overlay
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,

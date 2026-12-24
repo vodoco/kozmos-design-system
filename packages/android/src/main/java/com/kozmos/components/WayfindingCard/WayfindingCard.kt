@@ -1,7 +1,9 @@
 package com.kozmos.components.wayfindingcard
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.ui.draw.clip
 import com.kozmos.components.surface.KozmosInk
-import com.kozmos.tokens.KozmosShadows
+import com.kozmos.components.surface.kozmosShadow
 import com.kozmos.tokens.KozmosDimensions
 
 import androidx.compose.foundation.background
@@ -37,7 +39,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -48,6 +49,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.kozmos.providers.LocalKozmosAnalytics
+import com.kozmos.tokens.KozmosShadowRole
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.components.icon.KozmosPointrIcons
 
@@ -65,12 +67,14 @@ fun KozmosWayfindingCard(
     closeLabel: String = "Close navigation",
     content: @Composable () -> Unit
 ) {
+    // The container radius, 20, as React's Card and SwiftUI's card: given no
+    // shape, Material's Card took its medium shape, 12.
+    val shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusContainer)
     Card(
-        modifier = modifier.fillMaxWidth(),
-        // The container radius, 20, as React's Card and SwiftUI's card: given
-        // no shape, Material's Card took its medium shape, 12.
-        shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusContainer),
-        elevation = CardDefaults.cardElevation(defaultElevation = KozmosShadows.semanticsElevationFloating),
+        modifier = modifier.fillMaxWidth().kozmosShadow(KozmosShadowRole.Floating, shape),
+        shape = shape,
+        // Its edge, as React's: with none, a dark page and a dark card were one.
+        border = BorderStroke(1.dp, KozmosThemeTokens.semanticsBorderSubtle),
         colors = CardDefaults.cardColors(containerColor = KozmosThemeTokens.primitivesColorsBackground0)
     ) {
         Column(modifier = Modifier.padding(KozmosDimensions.primitivesLayoutSpacing200)) {
@@ -80,6 +84,7 @@ fun KozmosWayfindingCard(
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleMedium,
+                    color = KozmosInk.Default,
                     modifier = Modifier.weight(1f)
                 )
                 if (onClose != null) {
@@ -152,7 +157,8 @@ fun KozmosWayfindingInputRow(
                     .align(Alignment.CenterEnd)
                     .padding(end = 12.dp)
                     .size(48.dp)
-                    .shadow(KozmosShadows.semanticsElevationRaised, CircleShape)
+                    .kozmosShadow(KozmosShadowRole.Raised, CircleShape)
+                    .clip(CircleShape)
                     .background(KozmosThemeTokens.primitivesColorsBackground200, CircleShape)
                     .clickable(role = Role.Button, onClickLabel = swapLabel) {
                         trackEvent(com.kozmos.providers.KozmosAnalyticsEvent(
@@ -222,7 +228,8 @@ private fun WayfindingField(
                     )
                 }
             }
-            .shadow(KozmosShadows.semanticsElevationRaised, shape)
+            .kozmosShadow(KozmosShadowRole.Raised, shape)
+            .clip(shape)
             .background(KozmosThemeTokens.primitivesColorsBackground50, shape)
             .semantics { contentDescription = label },
         decorationBox = { inner ->

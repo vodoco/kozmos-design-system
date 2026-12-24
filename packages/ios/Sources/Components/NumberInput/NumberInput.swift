@@ -24,6 +24,7 @@ public struct KozmosNumberInput: View {
     let resetMixedLabel: String
     @AccessibilityFocusState private var fieldAccessibilityFocused: Bool
     @FocusState private var fieldFocused: Bool
+    @Environment(\.isEnabled) private var isEnabled
     /// What the visitor types into a mixed field, kept as typed until the
     /// field loses focus (GAP-153): formatted from the product's first value,
     /// a "-" or a "-0." still being typed would be dropped ("-5" became 5).
@@ -38,6 +39,9 @@ public struct KozmosNumberInput: View {
     /// (decision 265, GAP-469).
     let required: Bool
     let requiredLabel: String
+
+    /// Drawn disabled: by its own argument, or from outside it.
+    private var drawsDisabled: Bool { disabled || !isEnabled }
 
     public init(
         value: Binding<Double?>,
@@ -107,7 +111,7 @@ public struct KozmosNumberInput: View {
                     // Read only (decision 222): drawn read only, not
                     // disabled: full strength, selectable, said read only,
                     // with its unit.
-                    if readOnly && !disabled {
+                    if readOnly && !drawsDisabled {
                         KozmosReadOnlyValue(
                             text: mixed ? "" : formatValue(value),
                             placeholder: mixed ? mixedLabel : placeholder,
@@ -136,7 +140,7 @@ public struct KozmosNumberInput: View {
                                     }
                                 }
                             ),
-                            prompt: .kozmosHint(mixed ? mixedLabel : placeholder, disabled: disabled)
+                            prompt: .kozmosHint(mixed ? mixedLabel : placeholder, disabled: drawsDisabled)
                         )
                         .focused($fieldFocused)
                         #if os(iOS)
@@ -155,7 +159,7 @@ public struct KozmosNumberInput: View {
                             if nowMixed { draft = nil }
                         }
                         .accessibilityFocused($fieldAccessibilityFocused)
-                        .disabled(disabled || readOnly)
+                        .disabled(drawsDisabled || readOnly)
                         // Read only and in error, said on the field (GAP-235, GAP-236).
                         .accessibilityHint(fieldHint)
                         .multilineTextAlignment(showSteppers ? .center : .leading)
@@ -194,7 +198,7 @@ public struct KozmosNumberInput: View {
             // part's own square edge was cut away with the corner.
             .overlay(outline.strokeBorder(fieldBorderColor, lineWidth: 1).allowsHitTesting(false))
 
-            if KozmosMixedValue.showsReset(mixed: mixed, onReset: onResetMixed, disabled: disabled, readOnly: readOnly) {
+            if KozmosMixedValue.showsReset(mixed: mixed, onReset: onResetMixed, disabled: drawsDisabled, readOnly: readOnly) {
                 KozmosMixedReset(label: resetMixedLabel) {
                     fieldAccessibilityFocused = true
                     onResetMixed?()
@@ -233,7 +237,7 @@ public struct KozmosNumberInput: View {
 
     /// Mixed (GAP-153), a step would start from nothing and write that number
     /// over every selected feature's own: the steppers wait for a typed edit.
-    var steppersDisabled: Bool { disabled || readOnly || mixed || draft != nil }
+    var steppersDisabled: Bool { drawsDisabled || readOnly || mixed || draft != nil }
 
     /// While mixed, or while the text typed out of mixed is kept: `.some` of
     /// the number the text is, or `.some(nil)` for text that is no number
@@ -304,7 +308,7 @@ public struct KozmosNumberInput: View {
     #endif
 
     private var unitColor: Color {
-        disabled ? KozmosColors.primitivesColorsForeground500 : KozmosColors.primitivesColorsForeground400
+        drawsDisabled ? KozmosColors.primitivesColorsForeground500 : KozmosColors.primitivesColorsForeground400
     }
 
     private var effectiveStatus: KozmosInputStatus {
@@ -316,7 +320,7 @@ public struct KozmosNumberInput: View {
     }
 
     private var fieldBackgroundColor: Color {
-        (disabled || readOnly) ? KozmosColors.primitivesColorsBackground100 : KozmosColors.primitivesColorsBackground0
+        (drawsDisabled || readOnly) ? KozmosColors.primitivesColorsBackground100 : KozmosColors.primitivesColorsBackground0
     }
 
     private var fieldBorderColor: Color {
@@ -363,7 +367,7 @@ public struct KozmosNumberInput: View {
     }
 
     private var textColor: Color {
-        if disabled { return KozmosColors.primitivesColorsForeground500 }
+        if drawsDisabled { return KozmosColors.primitivesColorsForeground500 }
         return KozmosInk.default
     }
 

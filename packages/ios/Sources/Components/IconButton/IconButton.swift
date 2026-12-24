@@ -233,7 +233,8 @@ public struct KozmosIconButton: View {
     private var borderColor: Color {
         if drawsDisabled, variant == .outline { return KozmosColors.semanticsDisabledForeground }
         switch variant {
-        case .outline: return KozmosColors.primitivesColorsForeground300
+        // The words' own colour, as React's edge (GAP-561).
+        case .outline: return KozmosColors.componentsSecondaryButtonsThemedButtonForegroundContentIdle
         default: return Color.clear
         }
     }

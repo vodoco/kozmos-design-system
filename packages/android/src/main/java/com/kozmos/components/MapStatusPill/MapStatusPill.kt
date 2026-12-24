@@ -17,7 +17,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.liveRegion
@@ -30,8 +29,9 @@ import androidx.compose.ui.unit.sp
 import com.kozmos.components.icon.KozmosIcon
 import com.kozmos.components.icon.KozmosIconSize
 import com.kozmos.components.spinner.KozmosSpinner
+import com.kozmos.components.surface.kozmosShadow
 import com.kozmos.tokens.KozmosDimensions
-import com.kozmos.tokens.KozmosShadows
+import com.kozmos.tokens.KozmosShadowRole
 import com.kozmos.tokens.KozmosThemeTokens
 
 /**
@@ -224,9 +224,7 @@ private fun KozmosLogLongStatus(text: String) {
  * It wears the map controls' surface (decision 40): the page's own, opaque,
  * the Control corner, no edge in either theme (decision 47) and the map
  * controls' elevation, at least 48 tall, 12 at the sides and 8 above and
- * below, a 20 mark 8 from the words. Compose draws the elevation with
- * Material's light, not the SDK's three layers: see [KozmosShadows]. The words
- * are 12 on a 15 line (GAP-338), in foreground/300, and wrap at a map
+ * below, a 20 mark 8 from the words. The words are 12 on a 15 line (GAP-338), in foreground/300, and wrap at a map
  * control's longest, 256, to three lines at most, the last ending in "…".
  *
  * [icon] replaces the tone's own mark — "No Bluetooth" passes
@@ -267,7 +265,7 @@ fun KozmosMapStatusPill(
                     .widthIn(max = MapStatusPillMaxWidth)
                     .heightIn(min = KozmosDimensions.primitivesLayoutSizing600)
                     // No edge, and the map controls' one lift.
-                    .shadow(KozmosShadows.semanticsElevationMapControl, shape)
+                    .kozmosShadow(KozmosShadowRole.MapControl, shape)
                     .background(surface, shape)
                     .padding(
                         horizontal = KozmosDimensions.primitivesLayoutSpacing150,

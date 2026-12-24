@@ -15,24 +15,33 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.offset
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
 import com.kozmos.components.button.KozmosButton
 import com.kozmos.components.button.KozmosButtonSize
 import com.kozmos.components.button.KozmosButtonVariant
 import com.kozmos.components.drawer.KozmosModalCloseButton
 import com.kozmos.components.surface.KozmosInk
+import com.kozmos.components.surface.kozmosShadow
 import com.kozmos.tokens.KozmosDimensions
+import com.kozmos.tokens.KozmosShadowRole
 import com.kozmos.tokens.KozmosThemeTokens
+import com.kozmos.tokens.kozmosTextStyle
 
 /** How large a dialog is, as React's `DialogContent size`. */
 enum class KozmosDialogSize {
@@ -108,20 +117,22 @@ fun KozmosDialog(
     dismissible: Boolean = true,
     content: @Composable () -> Unit
 ) {
+    val shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusContainer)
     if (size == KozmosDialogSize.Full) {
         Dialog(
             onDismissRequest = onDismissRequest,
             properties = kozmosDialogProperties(dismissible)
         ) {
+            KozmosDialogScrim()
             Surface(
-                shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusContainer),
+                shape = shape,
                 color = KozmosThemeTokens.semanticsSurface0,
                 border = BorderStroke(1.dp, KozmosThemeTokens.semanticsBorderSubtle),
-                shadowElevation = 20.dp,
                 modifier = Modifier
                     .padding(KozmosDimensions.primitivesLayoutSpacing200)
                     .then(modifier)
                     .fillMaxSize()
+                    .kozmosShadow(KozmosShadowRole.Overlay, shape)
             ) {
                 Box(modifier = Modifier.padding(KozmosDimensions.primitivesLayoutSpacing300)) {
                     content()
@@ -134,12 +145,12 @@ fun KozmosDialog(
         onDismissRequest = onDismissRequest,
         properties = kozmosDialogProperties(dismissible, usePlatformDefaultWidth = true)
     ) {
+        KozmosDialogScrim()
         Surface(
-            shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusContainer),
+            shape = shape,
             color = KozmosThemeTokens.semanticsSurface0,
             border = BorderStroke(1.dp, KozmosThemeTokens.semanticsBorderSubtle),
-            shadowElevation = 20.dp,
-            modifier = modifier
+            modifier = modifier.kozmosShadow(KozmosShadowRole.Overlay, shape)
         ) {
             Box(modifier = Modifier.padding(KozmosDimensions.primitivesLayoutSpacing300)) {
                 content()
@@ -214,6 +225,7 @@ fun KozmosDialog(
         onDismissRequest = onDismissRequest,
         properties = kozmosDialogProperties(content.dismissible)
     ) {
+        KozmosDialogScrim()
         KozmosDialogPanel(
             onDismissRequest = onDismissRequest,
             content = content,
@@ -224,6 +236,25 @@ fun KozmosDialog(
             media = media
         )
     }
+}
+
+/**
+ * Dims the page behind the dialog by the scrim token, as React's overlay and
+ * SwiftUI's dialog do. The window dims it by its theme's amount, 60 % black
+ * where the token is 50 %; its dim is always black, as the token is.
+ */
+@Composable
+private fun KozmosDialogScrim() {
+    val window = (LocalView.current.parent as? DialogWindowProvider)?.window
+    val dim = KozmosThemeTokens.semanticsOverlayScrim.alpha
+    SideEffect { window?.setDimAmount(dim) }
+}
+
+/** Offers what it holds [side] less at each edge than its own room, and is as large as that is. */
+private fun Modifier.lessEachSide(side: Dp): Modifier = layout { measurable, constraints ->
+    val less = side.roundToPx() * 2
+    val placeable = measurable.measure(constraints.offset(horizontal = -less, vertical = -less))
+    layout(placeable.width, placeable.height) { placeable.place(0, 0) }
 }
 
 /**
@@ -242,17 +273,19 @@ internal fun KozmosDialogPanel(
 ) {
     val full = size == KozmosDialogSize.Full
     val padding = KozmosDimensions.primitivesLayoutSpacing300
+    val shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusContainer)
     Surface(
         modifier = if (full) {
             // The window less 16 each side (decision 202).
             Modifier.padding(KozmosDimensions.primitivesLayoutSpacing200).then(modifier).fillMaxSize()
         } else {
-            modifier.widthIn(min = 280.dp, max = 512.dp)
-        },
-        shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusContainer),
+            // The window less 16 each side too: narrower than the window, not
+            // padded in it, so a press beside the dialog is still outside it.
+            Modifier.lessEachSide(KozmosDimensions.primitivesLayoutSpacing200).then(modifier).widthIn(min = 280.dp, max = 512.dp)
+        }.kozmosShadow(KozmosShadowRole.Overlay, shape),
+        shape = shape,
         color = KozmosThemeTokens.semanticsSurface0,
-        border = BorderStroke(1.dp, KozmosThemeTokens.semanticsBorderSubtle),
-        shadowElevation = 20.dp
+        border = BorderStroke(1.dp, KozmosThemeTokens.semanticsBorderSubtle)
     ) {
         Box(modifier = if (full) Modifier.fillMaxSize() else Modifier) {
             Column(
@@ -263,6 +296,8 @@ internal fun KozmosDialogPanel(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = content.title,
+                            style = kozmosTextStyle(18.sp, line = 24.sp),
+                            fontWeight = FontWeight.SemiBold,
                             color = KozmosInk.Default
                         )
 
@@ -270,6 +305,7 @@ internal fun KozmosDialogPanel(
                             Spacer(modifier = Modifier.defaultMinSize(minHeight = KozmosDimensions.primitivesLayoutSpacing100))
                             Text(
                                 text = description,
+                                style = kozmosTextStyle(14.sp),
                                 color = KozmosThemeTokens.primitivesColorsForeground400
                             )
                         }
@@ -284,6 +320,7 @@ internal fun KozmosDialogPanel(
                     Spacer(modifier = Modifier.defaultMinSize(minHeight = KozmosDimensions.primitivesLayoutSpacing300))
                     Text(
                         text = bodyText,
+                        style = kozmosTextStyle(14.sp),
                         color = KozmosInk.Default
                     )
                 }

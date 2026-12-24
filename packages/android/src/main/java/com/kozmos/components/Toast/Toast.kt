@@ -29,7 +29,9 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.kozmos.components.surface.KozmosInk
+import com.kozmos.components.surface.kozmosShadow
 import com.kozmos.tokens.KozmosDimensions
+import com.kozmos.tokens.KozmosShadowRole
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.components.icon.KozmosPointrIcons
 
@@ -134,6 +136,9 @@ private fun toneIcon(tone: KozmosToastTone): Pair<ImageVector, Color>? = when (t
     KozmosToastTone.Critical -> KozmosPointrIcons.AlertCircle to KozmosThemeTokens.semanticsEmotionDangerText
 }
 
+/** A toast floats over content it does not belong to. */
+internal val ToastShadow = KozmosShadowRole.Floating
+
 /**
  * The toast as it is drawn. Through a host, Material's `SnackbarHost`
  * already makes each toast a live region, and `KozmosToaster` makes each of
@@ -146,11 +151,11 @@ internal fun KozmosToastSurface(
     onAction: (() -> Unit)?,
     onDismiss: (() -> Unit)?
 ) {
+    val shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl)
     Surface(
-        modifier = modifier.widthIn(min = 320.dp, max = 420.dp),
-        shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl),
+        modifier = modifier.widthIn(min = 320.dp, max = 420.dp).kozmosShadow(ToastShadow, shape),
+        shape = shape,
         color = KozmosThemeTokens.primitivesColorsBackground0,
-        shadowElevation = 8.dp,
         border = BorderStroke(1.dp, KozmosThemeTokens.semanticsBorderSubtle)
     ) {
         Row(

@@ -13,6 +13,7 @@ import androidx.compose.ui.unit.dp
 import com.kozmos.components.readSemantics
 import com.kozmos.components.semanticsPaparazzi
 import com.kozmos.components.mapcontrolbutton.KozmosMapControlSize
+import com.kozmos.components.surface.shadowPopupProperties
 import com.kozmos.components.themeprovider.KozmosMaterialTheme
 import com.kozmos.contracts.KozmosFloorPresentation
 import org.junit.Assert.assertEquals
@@ -190,9 +191,10 @@ class KozmosFloorSwitcherSemanticsTest {
     fun theColumnClosesOnBackAndOnATapOutside() {
         // The platform's popup does both, if it is asked to: focusable, so its
         // own window hears Back, and Escape, which Android falls back to Back.
-        assertTrue(FloorSwitcherPopupProperties.focusable)
-        assertTrue(FloorSwitcherPopupProperties.dismissOnBackPress)
-        assertTrue(FloorSwitcherPopupProperties.dismissOnClickOutside)
+        val popup = shadowPopupProperties(dismissible = true)
+        assertTrue(popup.focusable)
+        assertTrue(popup.dismissOnBackPress)
+        assertTrue(popup.dismissOnClickOutside)
     }
 
     @Test

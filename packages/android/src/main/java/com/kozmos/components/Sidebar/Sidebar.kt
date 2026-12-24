@@ -122,31 +122,26 @@ private fun KozmosSidebarLayout(
     footer: @Composable ColumnScope.() -> Unit
 ) {
     val isRail = variant == KozmosSidebarVariant.Rail
-    val railBorder = KozmosThemeTokens.semanticsBorderSubtle
+    val edgeLine = KozmosThemeTokens.semanticsBorderSubtle
     // The rail (decision 42) is 96dp on the surface, with a 1dp edge in the
     // border role at its end: the right, and the left right to left. The
     // edge is inside the 96, as a CSS border is, and the rail has no other
     // horizontal padding, so its KozmosNavigationItems fill it and end where
-    // the edge begins; they stack with no gap between them.
+    // the edge begins; they stack with no gap between them. Expanded, the
+    // sidebar has the same edge, inside its 256.
     PermanentDrawerSheet(
         modifier = modifier
             // Expanded, 256, as React's w-64 and SwiftUI draw it (decision 157).
             .width(if (isRail) KozmosRailWidth else KozmosSidebarWidth)
-            .then(
-                if (isRail) {
-                    Modifier.drawWithContent {
-                        drawContent()
-                        val edge = 1.dp.toPx()
-                        drawRect(
-                            color = railBorder,
-                            topLeft = Offset(if (layoutDirection == LayoutDirection.Ltr) size.width - edge else 0f, 0f),
-                            size = Size(edge, size.height)
-                        )
-                    }
-                } else {
-                    Modifier
-                }
-            ),
+            .drawWithContent {
+                drawContent()
+                val edge = 1.dp.toPx()
+                drawRect(
+                    color = edgeLine,
+                    topLeft = Offset(if (layoutDirection == LayoutDirection.Ltr) size.width - edge else 0f, 0f),
+                    size = Size(edge, size.height)
+                )
+            },
         drawerContainerColor = KozmosThemeTokens.semanticsSurface0,
         windowInsets = kozmosSidebarWindowInsets(inset, DrawerDefaults.windowInsets),
     ) {

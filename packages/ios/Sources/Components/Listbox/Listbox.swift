@@ -69,6 +69,7 @@ public struct KozmosListboxOption: Identifiable, Hashable {
 
 public struct KozmosListbox: View {
     @State private var contentHeight: CGFloat?
+    @Environment(\.isEnabled) private var isEnabled
     public let options: [KozmosListboxOption]
     @Binding public var selectedValues: [String]
     public let multiple: Bool
@@ -114,6 +115,9 @@ public struct KozmosListbox: View {
         self.embedded = embedded
     }
 
+    /// Drawn disabled: by its own argument, or from outside it.
+    private var drawsDisabled: Bool { disabled || !isEnabled }
+
     /// The panel's surface: the popover's background, or none embedded.
     var surface: Color { embedded ? Color.clear : KozmosColors.primitivesColorsBackground0 }
     /// The panel's edge: 1 in the subtle border role, or none embedded.
@@ -133,10 +137,10 @@ public struct KozmosListbox: View {
                 }
                 ForEach(options) { option in
                     Button(action: { commit(option) }) {
-                        // With an Avatar, the sm one, 24 (decision 221), so
-                        // the row keeps its height, the row's parts sit on
-                        // its middle line; without, as they always have.
-                        HStack(alignment: option.media == nil ? .top : .center, spacing: KozmosDimensions.primitivesLayoutSpacing100) {
+                        // The row's parts sit on its middle line, beside one
+                        // line of words or two. An Avatar is the sm one, 24
+                        // (decision 221), so the row keeps its height.
+                        HStack(spacing: KozmosDimensions.primitivesLayoutSpacing100) {
                             if let media = option.media {
                                 KozmosAvatar(imageURL: media.imageURL, fallbackText: media.initials ?? KozmosOptionMedia.initials(of: option.label), size: .sm)
                                     .accessibilityHidden(true)
@@ -167,9 +171,10 @@ public struct KozmosListbox: View {
                             }
 
                             if selectedValues.contains(option.value) {
-                                // An icon on the row: theme 600 (decision 59).
+                                // An icon on the row: theme 600 (decision 59);
+                                // on a disabled option, its label's colour.
                                 KozmosPartMark("check", size: 16, growsWith: .subheadline)
-                                    .foregroundColor(KozmosColors.primitivesColorsTheme600)
+                                    .foregroundColor(option.disabled ? KozmosColors.primitivesColorsForeground500 : KozmosColors.primitivesColorsTheme600)
                                     .frame(minWidth: 20, minHeight: 20)
                             }
                         }
@@ -183,7 +188,10 @@ public struct KozmosListbox: View {
                         .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
                         .contentShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
                     }
-                    .buttonStyle(.plain)
+                    // A disabled option is drawn in the disabled colours, and
+                    // a disabled list at 0.6 below: the plain style drew
+                    // either at half again.
+                    .buttonStyle(KozmosPlainPressButtonStyle(hoverShape: RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)))
                     .disabled(disabled || option.disabled)
                     .accessibilityLabel(Self.accessibilityLabel(for: option))
                     .accessibilityAddTraits(selectedValues.contains(option.value) ? .isSelected : [])
@@ -192,9 +200,9 @@ public struct KozmosListbox: View {
                     .accessibilityHint(Self.accessibilityHint(for: option))
                 }
                 ForEach(validPickerActions(actions)) { action in
-                    KozmosButton(action.label, variant: .ghost, isDisabled: disabled || action.disabled,
+                    KozmosButton(action.label, variant: .ghost, isDisabled: drawsDisabled || action.disabled,
                         fillsWidth: true) {
-                        guard !disabled, !action.disabled else { return }
+                        guard !drawsDisabled, !action.disabled else { return }
                         action.action()
                     }
                 }
@@ -210,13 +218,16 @@ public struct KozmosListbox: View {
         .clipShape(RoundedRectangle(cornerRadius: cornerRadius))
         .overlay(
             RoundedRectangle(cornerRadius: cornerRadius)
-                .stroke(KozmosColors.semanticsBorderSubtle, lineWidth: edgeWidth)
+                .strokeBorder(KozmosColors.semanticsBorderSubtle, lineWidth: edgeWidth)
         )
-        .opacity(disabled ? 0.6 : 1)
+        // Whole, then at 0.6, as CSS's opacity is: a row's words are not
+        // dimmed towards its own fill.
+        .compositingGroup()
+        .opacity(drawsDisabled ? 0.6 : 1)
     }
 
     private func commit(_ option: KozmosListboxOption) {
-        guard !disabled, !option.disabled else { return }
+        guard !drawsDisabled, !option.disabled else { return }
 
         let nextValues: [String]
         if multiple {

@@ -9,6 +9,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.kozmos.components.text.KozmosTextTone
 import com.kozmos.tokens.KozmosTypography
+import com.kozmos.tokens.kozmosTextStyle
 
 /**
  * Heading rank, mirroring the React `Heading.level` prop.
@@ -68,7 +69,7 @@ fun KozmosHeading(
         Text(
             text = text,
             modifier = modifier.semantics { heading() },
-            fontSize = level.fontSize.sp,
+            style = kozmosTextStyle(level.fontSize.sp),
             fontWeight = FontWeight.Bold,
             color = tone.color
         )

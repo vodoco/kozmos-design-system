@@ -52,7 +52,6 @@ import com.kozmos.components.manoeuvrecard.KozmosManoeuvreCard
 import com.kozmos.components.mapcontrolbutton.KozmosMapControlButton
 import com.kozmos.components.mapcontrolbutton.KozmosMapControlButtonEmphasis
 import com.kozmos.components.navigationitem.KozmosNavigationItem
-import com.kozmos.components.otpinput.KozmosOTPInput
 import com.kozmos.components.pagination.KozmosPaginationLink
 import com.kozmos.components.pixelsPaparazzi
 import com.kozmos.components.radio.KozmosRadioGroupItem
@@ -471,7 +470,6 @@ class KozmosThemeFillPixelsTest {
                 modifier = Modifier.width(180.dp)
             )
         },
-        "the OTP field's active cell" to { KozmosOTPInput(value = "1", onValueChange = {}, length = 3) },
         "the CategoryField's edge" to { KozmosCategoryField(label = "Gates", onClear = {}) },
         "a selected CategoryTile's edge" to {
             KozmosCategoryTile(category = KozmosCategoryPresentation(id = "gates", label = "Gates", selected = true), onSelect = {})

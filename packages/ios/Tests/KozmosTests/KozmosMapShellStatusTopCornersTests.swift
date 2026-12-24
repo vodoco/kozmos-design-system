@@ -160,11 +160,12 @@ final class KozmosMapShellStatusTopCornersTests: XCTestCase {
 
     /// Beside the map, a side panel the status does not reach
     /// keeps its height: with no credits, a narrow status centred on the map
-    /// is clear of a panel at the edge.
+    /// is clear of a panel at the edge. One that comes within 16 of it takes
+    /// its own height and 16 from the panel.
     @MainActor func testASidePanelTheStatusDoesNotReachKeepsItsHeight() async throws {
-        func shell(status: Bool) -> some View {
+        func shell(status width: CGFloat?) -> some View {
             KozmosAdaptiveMapShell(
-                status: { if status { Self.magenta.frame(width: 160, height: 32) } },
+                status: { if let width { Self.magenta.frame(width: width, height: 32) } },
                 map: { Color.red },
                 mapStatusContent: { EmptyView() },
                 controls: { EmptyView() },
@@ -174,13 +175,18 @@ final class KozmosMapShellStatusTopCornersTests: XCTestCase {
             .environment(\.layoutDirection, .leftToRight)
             .environment(\.colorScheme, .light)
         }
-        let with = try await render(shell(status: true), size: wide, "gap-123-side-status")
-        let without = try await render(shell(status: false), size: wide, "gap-123-side-none")
+        // The panel ends at 432 and the map's middle is 512: 120 wide, the
+        // status starts 20 from the panel; 160 wide, at its edge.
+        let with = try await render(shell(status: 120), size: wide, "gap-123-side-status")
+        let reaching = try await render(shell(status: 160), size: wide, "gap-123-side-status-reaching")
+        let without = try await render(shell(status: nil), size: wide, "gap-123-side-none")
         // The panel stands at the start, the left here.
         let column = CGRect(x: 100, y: 0, width: 1, height: wide.height)
         let a = try XCTUnwrap(with.boundingBox(in: column, where: Self.isLight)).maxY
         let b = try XCTUnwrap(without.boundingBox(in: column, where: Self.isLight)).maxY
         XCTAssertEqual(a, b, accuracy: 1, "a status the panel is clear of shortened it")
+        let c = try XCTUnwrap(reaching.boundingBox(in: column, where: Self.isLight)).maxY
+        XCTAssertEqual(c, b - 48, accuracy: 1, "a status at the panel's edge does not shorten it")
         XCTAssertNotNil(with.boundingBox(in: CGRect(origin: .zero, size: wide), where: Self.isMagenta), "the status is not drawn")
     }
 

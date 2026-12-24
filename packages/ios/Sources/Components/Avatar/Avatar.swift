@@ -28,11 +28,16 @@ public struct KozmosAvatar: View {
 
     private var fallbackFont: Font { size == .sm ? KozmosTypography.caption : KozmosTypography.headline }
     
+    /// The photo fills the circle, cropped where it is not square.
+    static func photo(_ image: Image) -> some View {
+        image.resizable().scaledToFill()
+    }
+
     public var body: some View {
         Group {
             if let imageURL = imageURL {
                 AsyncImage(url: imageURL) { image in
-                    image.resizable()
+                    Self.photo(image)
                 } placeholder: {
                     Text(fallbackText)
                         .font(fallbackFont)

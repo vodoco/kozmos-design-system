@@ -14,6 +14,8 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.sp
 import com.kozmos.components.fieldwrapper.KozmosMixedReset
 import com.kozmos.components.list.KozmosListItem
+import com.kozmos.components.list.KozmosListItemRow
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.components.tag.KozmosTag
 import com.kozmos.components.tag.KozmosTagVariant
 import com.kozmos.tokens.KozmosDimensions
@@ -77,11 +79,15 @@ fun KozmosSettingsRow(
     val showsReset = state == KozmosSettingsRowState.Overridden && onReset != null && enabled
     val spoken = kozmosSettingsRowControlDescription(label, description, stateLabel, shownReason)
 
-    KozmosListItem(
+    KozmosListItemRow(
         text = label,
+        ink = if (enabled) KozmosInk.Default else KozmosThemeTokens.primitivesColorsForeground400,
         modifier = modifier,
         showDivider = showDivider,
         description = description,
+        meta = null,
+        selected = false,
+        leading = null,
         titleAddon = stateLabel?.let { words ->
             {
                 KozmosTag(

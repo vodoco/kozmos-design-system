@@ -230,10 +230,10 @@ final class KozmosFloorSelectorTests: XCTestCase {
     }
 
     /// Where Level 2's square is in a list drawn with nothing selected: the
-    /// control's 6pt padding, then 40pt squares 8pt apart.
+    /// control's 4pt padding, then 44pt squares 8pt apart.
     private func secondSquare(_ variant: KozmosFloorSelectorVariant) -> CGRect {
-        let inset = KozmosDimensions.primitivesLayoutSpacing75
-        let side = KozmosDimensions.primitivesLayoutSizing500
+        let inset = KozmosDimensions.primitivesLayoutSpacing50
+        let side: CGFloat = 44
         let step = side + KozmosDimensions.primitivesLayoutSpacing100
         return variant == .verticalList
             ? CGRect(x: inset, y: inset + step, width: side, height: side)
@@ -1127,7 +1127,7 @@ final class KozmosFloorSelectorTests: XCTestCase {
         )
         let marker = try XCTUnwrap(drawn.boundingBox(where: DrawnPixels.matches(primary)), "no marker drawn")
         XCTAssertGreaterThan(marker.height, 20, "the marker kept its size at the largest text")
-        XCTAssertLessThanOrEqual(marker.maxX, drawn.size.width - KozmosDimensions.primitivesLayoutSpacing75,
+        XCTAssertLessThanOrEqual(marker.maxX, drawn.size.width - KozmosDimensions.primitivesLayoutSpacing50,
                                  "the marker grew out of its button")
     }
     #endif

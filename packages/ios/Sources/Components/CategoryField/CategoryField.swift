@@ -57,6 +57,9 @@ public struct KozmosCategoryField<Icon: View>: View {
                 // currentColor and Compose's follows LocalContentColor: it
                 // kept its own foreground/100.
                 .environment(\.kozmosIconHostInk, tint.accent)
+                // It fills the box, whatever size it was asked for: a
+                // `.md` icon stood 20 in the 28, on the web 28.
+                .environment(\.kozmosIconHostSize, Self.iconSize)
                 .foregroundColor(tint.accent)
                 .accessibilityHidden(true)
             Text(label)

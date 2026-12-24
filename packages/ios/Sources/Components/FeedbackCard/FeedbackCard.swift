@@ -67,13 +67,13 @@ public struct KozmosFeedbackCard: View {
 
                 KozmosButton(
                     isSubmitting ? "Submitting..." : "Submit Feedback",
-                    isDisabled: rating == 0 || isSubmitting
+                    isDisabled: rating == 0 || isSubmitting,
+                    fillsWidth: true
                 ) {
                     trackEvent(KozmosAnalyticsEvent(eventName: "feedback_submitted", component: "FeedbackCard", properties: ["rating": String(rating)]))
                     onSubmitFeedback?(rating, comment)
                     submitted = true
                 }
-                .frame(maxWidth: .infinity)
             }
         }
         .padding(KozmosDimensions.primitivesLayoutSpacing300)

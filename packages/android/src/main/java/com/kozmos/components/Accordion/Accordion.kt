@@ -25,6 +25,7 @@ import androidx.compose.material3.Divider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -53,6 +54,7 @@ import com.kozmos.components.spinner.KozmosSpinnerSize
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.tokens.KozmosDimensions
+import com.kozmos.tokens.kozmosTextStyle
 
 /**
  * How an accordion's sections are drawn, mirroring React's `variant`. Boxed
@@ -67,6 +69,9 @@ enum class KozmosAccordionVariant(val value: String) {
 
 private val LocalAccordionVariant = staticCompositionLocalOf { KozmosAccordionVariant.Default }
 private val LocalAccordionItemDisabled = staticCompositionLocalOf { false }
+
+/** Whether a trigger is in a [KozmosAccordionItem], which draws the rule under it and its content. */
+private val LocalAccordionInItem = staticCompositionLocalOf { false }
 
 @Composable
 fun KozmosAccordion(
@@ -99,9 +104,13 @@ fun KozmosAccordionItem(
     disabled: Boolean = false,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    CompositionLocalProvider(LocalAccordionItemDisabled provides disabled) {
+    CompositionLocalProvider(LocalAccordionItemDisabled provides disabled, LocalAccordionInItem provides true) {
         Column(modifier = modifier) {
             content()
+            // Under the title and its open answer, not between the two.
+            if (LocalAccordionVariant.current == KozmosAccordionVariant.Default) {
+                Divider(color = KozmosThemeTokens.semanticsBorderSubtle)
+            }
         }
     }
 }
@@ -184,20 +193,25 @@ fun KozmosAccordionTrigger(
         return
     }
 
+    // A disabled row's ink, as Listbox's and NavigationItem's.
+    val ink = if (LocalAccordionItemDisabled.current) KozmosThemeTokens.primitivesColorsForeground500 else KozmosInk.Default
     Column(modifier = modifier) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = trigger.padding(KozmosDimensions.primitivesLayoutSpacing200)
+            // The page's own edge at both ends, as React's `py-4`.
+            modifier = trigger.padding(vertical = KozmosDimensions.primitivesLayoutSpacing200)
         ) {
             Text(
                 text = title,
+                style = kozmosTextStyle(14.sp),
+                color = ink,
                 modifier = Modifier.weight(1f)
             )
             if (loading) {
                 KozmosSpinner(
                     modifier = Modifier.clearAndSetSemantics {},
                     size = KozmosSpinnerSize.Sm,
-                    color = LocalContentColor.current
+                    color = KozmosInk.Default
                 )
             } else {
                 // Decoration, as React's chevron: the state is the trigger's. It
@@ -206,11 +220,12 @@ fun KozmosAccordionTrigger(
                 Icon(
                     imageVector = KozmosPointrIcons.ChevronDown,
                     contentDescription = null,
+                    tint = ink,
                     modifier = Modifier.size(16.dp).rotate(rotation)
                 )
             }
         }
-        Divider(color = KozmosThemeTokens.primitivesColorsBackground300)
+        if (!LocalAccordionInItem.current) Divider(color = KozmosThemeTokens.semanticsBorderSubtle)
     }
 }
 
@@ -329,8 +344,9 @@ fun KozmosAccordionContent(
         return
     }
     AnimatedVisibility(visible = isExpanded) {
-        Column(modifier = modifier.padding(horizontal = KozmosDimensions.primitivesLayoutSpacing200, vertical = KozmosDimensions.primitivesLayoutSpacing100)) {
-            content()
+        // Level with the title and 16 over the rule, 14 on 20, as React's.
+        Column(modifier = modifier.fillMaxWidth().padding(bottom = KozmosDimensions.primitivesLayoutSpacing200)) {
+            ProvideTextStyle(kozmosTextStyle(14.sp)) { content() }
         }
     }
 }

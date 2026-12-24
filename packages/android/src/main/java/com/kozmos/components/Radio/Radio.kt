@@ -35,6 +35,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -68,7 +69,8 @@ import com.kozmos.tokens.KozmosThemeTokens
  * `onOptionSelected`, and the product clears `mixed`. [onResetMixed] offers
  * [resetMixedLabel] under the group once it is no longer mixed, never while
  * [enabled] is false; pressed, focus goes back to the chosen option, and the
- * product sets `mixed` again.
+ * product sets `mixed` again. Not [enabled], every option is drawn disabled
+ * and takes no choice, whatever its own `enabled`.
  *
  * [required] (decision 265, GAP-469): an answer is needed. The group has no
  * label of its own to mark, so each option says [requiredLabel] after its
@@ -92,8 +94,11 @@ fun KozmosRadioGroup(
     // Only a group with a line under it is drawn apart from its options:
     // without one, it is the column it always was.
     if (!mixed && !showsReset) {
-        Column(modifier = modifier.selectableGroup()) {
-            CompositionLocalProvider(LocalKozmosRadioGroupRequired provides requiredLabel.takeIf { required }) {
+        Column(modifier = modifier.selectableGroup(), verticalArrangement = optionsApart) {
+            CompositionLocalProvider(
+                LocalKozmosRadioGroupRequired provides requiredLabel.takeIf { required },
+                LocalKozmosRadioGroupEnabled provides enabled
+            ) {
                 content()
             }
         }
@@ -105,10 +110,11 @@ fun KozmosRadioGroup(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing75)
     ) {
-        Column(modifier = Modifier.selectableGroup()) {
+        Column(modifier = Modifier.selectableGroup(), verticalArrangement = optionsApart) {
             CompositionLocalProvider(
                 LocalKozmosRadioGroupState provides state,
-                LocalKozmosRadioGroupRequired provides requiredLabel.takeIf { required }
+                LocalKozmosRadioGroupRequired provides requiredLabel.takeIf { required },
+                LocalKozmosRadioGroupEnabled provides enabled
             ) {
                 content()
             }
@@ -131,6 +137,9 @@ fun KozmosRadioGroup(
     }
 }
 
+/** One option to the next, a row, a card or a tile: 8, as React's `gap-2`. Cards touched. */
+private val optionsApart = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing100)
+
 /** What a group with a mixed line tells its options. */
 internal class KozmosRadioGroupState(val mixed: Boolean, val chosenFocus: FocusRequester)
 
@@ -138,6 +147,9 @@ internal val LocalKozmosRadioGroupState = staticCompositionLocalOf<KozmosRadioGr
 
 /** A required group's words for its options to say (GAP-469); null when it is not required. */
 internal val LocalKozmosRadioGroupRequired = staticCompositionLocalOf<String?> { null }
+
+/** Whether the group its options stand in takes a choice: false disables every one of them. */
+internal val LocalKozmosRadioGroupEnabled = compositionLocalOf { true }
 
 /**
  * One option of a [KozmosRadioGroup]. [required] says [requiredLabel] after
@@ -160,6 +172,9 @@ fun KozmosRadioGroupItem(
 ) {
     val trackEvent = com.kozmos.providers.LocalKozmosAnalytics.current
     val group = LocalKozmosRadioGroupState.current
+    // A disabled group disables its options, as React's does: they were drawn
+    // as usual and still took taps.
+    val takesChoice = enabled && LocalKozmosRadioGroupEnabled.current
     val requiredWords = requiredLabel.takeIf { required } ?: LocalKozmosRadioGroupRequired.current
     // A mixed group has no option selected (decision 191).
     val selected = value == selectedValue && group?.mixed != true
@@ -193,7 +208,7 @@ fun KozmosRadioGroupItem(
     val disabledColor = KozmosThemeTokens.primitivesColorsForeground500
     val labelColor = when {
         error -> KozmosThemeTokens.semanticsEmotionDangerText
-        !enabled -> disabledColor
+        !takesChoice -> disabledColor
         // Full ink from the theme's tokens, as a card's title is, not
         // Material's onSurface.
         else -> KozmosInk.Default
@@ -204,18 +219,18 @@ fun KozmosRadioGroupItem(
         onOptionSelected(value)
     }
     val ring = when {
-        !enabled -> disabledColor
+        !takesChoice -> disabledColor
         selected -> selectedColor
         else -> unselectedColor
     }
-    val dot = if (enabled) dotColor else disabledColor
+    val dot = if (takesChoice) dotColor else disabledColor
 
     if (variant != KozmosRadioGroupItemVariant.Default) {
         KozmosLogUntitledOption(variant, label)
         KozmosRadioBox(
             variant = variant,
             selected = selected,
-            enabled = enabled,
+            enabled = takesChoice,
             error = error,
             label = label,
             description = description,
@@ -236,11 +251,10 @@ fun KozmosRadioGroupItem(
             .heightIn(min = 44.dp)
             .selectable(
                 selected = selected,
-                enabled = enabled,
+                enabled = takesChoice,
                 onClick = onClick,
                 role = Role.RadioButton
-            )
-            .padding(vertical = KozmosDimensions.primitivesLayoutSpacing100),
+            ),
         // With a description the mark sits on the label's first line; the
         // row is one node, its label read first, the description after it.
         verticalAlignment = if (description != null) Alignment.Top else Alignment.CenterVertically
@@ -405,7 +419,7 @@ private fun KozmosRadioBox(
 
 /**
  * The radio itself, drawn to Material's RadioButton measure — a 20dp ring of
- * 2dp in a 2dp pad, its 12dp dot growing in over 100ms — because Material's
+ * 2dp with 2dp above and below it, its 12dp dot growing in over 100ms — because Material's
  * draws its ring and its dot in one colour, and decision 59 tells them apart:
  * the ring is a border, the dot a fill. Like Material's with no `onClick`, it
  * has no semantics of its own: the row it sits in is the selectable.
@@ -415,7 +429,7 @@ private fun KozmosRadioMark(selected: Boolean, ring: Color, dot: Color) {
     val dotRadius by animateDpAsState(if (selected) 6.dp else 0.dp, tween(100), label = "kozmos-radio-dot")
     val ringColor by animateColorAsState(ring, tween(100), label = "kozmos-radio-ring")
     val dotColor by animateColorAsState(dot, tween(100), label = "kozmos-radio-dot-colour")
-    Canvas(Modifier.wrapContentSize(Alignment.Center).padding(2.dp).requiredSize(20.dp)) {
+    Canvas(Modifier.wrapContentSize(Alignment.Center).padding(vertical = 2.dp).requiredSize(20.dp)) {
         val stroke = 2.dp.toPx()
         drawCircle(ringColor, radius = 10.dp.toPx() - stroke / 2, style = Stroke(stroke))
         if (dotRadius > 0.dp) drawCircle(dotColor, radius = dotRadius.toPx() - stroke / 2)

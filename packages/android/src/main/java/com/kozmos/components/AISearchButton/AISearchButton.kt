@@ -85,13 +85,14 @@ fun KozmosAISearchButton(
         Surface(
             modifier = Modifier.size(43.dp),
             shape = CircleShape,
-            color = KozmosThemeTokens.primitivesColorsBackground0
+            // Disabled, the disabled pair, as React's disc and mark.
+            color = if (enabled) KozmosThemeTokens.primitivesColorsBackground0 else KozmosThemeTokens.semanticsDisabledFill
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(
                     imageVector = KozmosPointrIcons.Stars01,
                     contentDescription = null,
-                    tint = KozmosThemeTokens.primitivesColorsTheme600,
+                    tint = if (enabled) KozmosThemeTokens.primitivesColorsTheme600 else KozmosThemeTokens.semanticsDisabledForeground,
                     modifier = Modifier.size(16.dp)
                 )
             }

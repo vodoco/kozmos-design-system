@@ -2574,7 +2574,7 @@ for (const [folder, parts] of [
     files.androidCategoryField,
     source.androidCategoryField,
     new RegExp(
-      `fontSize = ${field.labelFontSize}\\.sp,\\s*fontWeight = FontWeight\\.SemiBold`,
+      `style = kozmosTextStyle\\(${field.labelFontSize}\\.sp\\),\\s*fontWeight = FontWeight\\.SemiBold`,
     ),
     `Android CategoryField label ${field.labelFontSize} semibold`,
   );
@@ -7574,14 +7574,15 @@ assertContains(
   files.iosPasswordInput,
   source.iosPasswordInput,
   // Through KozmosLimitedText, which hands the field its `maxLength`-held
-  // binding (GAP-471), its hint in Kozmos's colour (GAP-549).
-  'SecureField("", text: typed, prompt: .kozmosHint(placeholder, disabled: disabled))',
+  // binding (GAP-471), its hint in Kozmos's colour (GAP-549), disabled by its
+  // own argument or from outside.
+  'SecureField("", text: typed, prompt: .kozmosHint(placeholder, disabled: drawsDisabled))',
   "iOS PasswordInput uses native secure text entry",
 );
 assertContains(
   files.iosPasswordInput,
   source.iosPasswordInput,
-  'TextField("", text: typed, prompt: .kozmosHint(placeholder, disabled: disabled))',
+  'TextField("", text: typed, prompt: .kozmosHint(placeholder, disabled: drawsDisabled))',
   "iOS PasswordInput can reveal text when visible",
 );
 assertContains(
@@ -10983,11 +10984,12 @@ if (
     "color = if (presentation == KozmosPOIDetailPanelPresentation.Sheet) Color.Transparent else KozmosThemeTokens.primitivesColorsBackground0",
     "Android POIDetailPanel sheet surface none",
   );
-  assertContains(
+  // It casts none in a sheet or out of one, as React's and iOS's do not.
+  assertNotContains(
     files.androidPOIDetailPanel,
     source.androidPOIDetailPanel,
-    "KozmosPOIDetailPanelPresentation.Sheet -> 0.dp",
-    "Android POIDetailPanel sheet shadow none",
+    /kozmosShadow\(|\.shadow\(|shadowElevation/,
+    "shadow on the Android POIDetailPanel",
   );
 }
 
@@ -12852,13 +12854,13 @@ for (const [part, chevrons] of [
   assertContains(
     kotlin,
     bar,
-    "color = KozmosThemeTokens.primitivesColorsTheme600",
+    "val fill = KozmosThemeTokens.primitivesColorsTheme600",
     "Compose Progress drawing React's primary",
   );
   assertContains(
     kotlin,
     bar,
-    "trackColor = KozmosThemeTokens.primitivesColorsBackground200",
+    "val track = KozmosThemeTokens.primitivesColorsBackground200",
     "Compose Progress drawing React's track",
   );
 

@@ -40,6 +40,8 @@ public struct KozmosListItem: View {
     var titleAddonView: AnyView?
     var metaView: AnyView?
     var trailingView: AnyView?
+    /// The title in the muted grey: a disabled setting's name.
+    var titleMuted = false
     /// Whether the leading status is running: its title is semibold then
     /// (decision 244). The status says so through a preference.
     @State private var leadingRunning = false
@@ -108,46 +110,53 @@ public struct KozmosListItem: View {
     private var tint: Color { selected ? KozmosColors.primitivesColorsTheme0 : Color.clear }
 
     private var slotted: some View {
-        HStack(alignment: .top, spacing: KozmosDimensions.primitivesLayoutSpacing150) {
-            if let leadingView {
-                // Centred on the title's 20 line.
-                leadingView
-                    .frame(minHeight: 20)
-                    .onPreferenceChange(KozmosListItemStatusRunningKey.self) { running in
-                        leadingRunning = running
-                    }
-            }
-            VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing25) {
-                HStack(spacing: KozmosDimensions.primitivesLayoutSpacing100) {
-                    Text(text)
-                        .font(KozmosTypography.subheadline.weight(leadingRunning ? .semibold : .medium))
-                        .foregroundColor(KozmosInk.default)
-                        .fixedSize(horizontal: false, vertical: true)
-                    if let titleAddonView { titleAddonView }
+        HStack(spacing: KozmosDimensions.primitivesLayoutSpacing150) {
+            HStack(alignment: .top, spacing: KozmosDimensions.primitivesLayoutSpacing150) {
+                if let leadingView {
+                    // Centred on the title's 20 line.
+                    leadingView
+                        .frame(minHeight: 20)
+                        .onPreferenceChange(KozmosListItemStatusRunningKey.self) { running in
+                            leadingRunning = running
+                        }
                 }
-                if let descriptionText {
-                    Text(descriptionText)
-                        .font(KozmosTypography.subheadline)
-                        .foregroundColor(KozmosColors.primitivesColorsForeground400)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                if let metaView {
-                    metaView
-                        .font(KozmosTypography.caption)
-                        .foregroundColor(KozmosColors.primitivesColorsForeground400)
-                } else if let metaText {
-                    Text(metaText)
-                        .font(KozmosTypography.caption)
-                        .foregroundColor(KozmosColors.primitivesColorsForeground400)
-                }
+                words
+                    // As tall as the mark, and centred on it, where the mark
+                    // is the taller of the two.
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            if let trailingView {
-                trailingView.frame(maxHeight: .infinity, alignment: .center)
-            }
+            .fixedSize(horizontal: false, vertical: true)
+            if let trailingView { trailingView }
         }
         .background(tint)
         .listRowBackground(selected ? KozmosColors.primitivesColorsTheme0 : nil)
+    }
+
+    private var words: some View {
+        VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing25) {
+            HStack(spacing: KozmosDimensions.primitivesLayoutSpacing100) {
+                Text(text)
+                    .font(KozmosTypography.subheadline.weight(leadingRunning ? .semibold : .medium))
+                    .foregroundColor(titleMuted ? KozmosColors.primitivesColorsForeground400 : KozmosInk.default)
+                    .fixedSize(horizontal: false, vertical: true)
+                if let titleAddonView { titleAddonView }
+            }
+            if let descriptionText {
+                Text(descriptionText)
+                    .font(KozmosTypography.subheadline)
+                    .foregroundColor(KozmosColors.primitivesColorsForeground400)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if let metaView {
+                metaView
+                    .font(KozmosTypography.caption)
+                    .foregroundColor(KozmosColors.primitivesColorsForeground400)
+            } else if let metaText {
+                Text(metaText)
+                    .font(KozmosTypography.caption)
+                    .foregroundColor(KozmosColors.primitivesColorsForeground400)
+            }
+        }
     }
 }
 

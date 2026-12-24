@@ -1,6 +1,7 @@
 package com.kozmos.components.searchbar
 
 import com.kozmos.components.surface.KozmosInk
+import com.kozmos.components.surface.kozmosShadow
 import com.kozmos.tokens.KozmosDimensions
 
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,7 +14,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -30,6 +30,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.kozmos.tokens.KozmosShadowRole
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.providers.LocalKozmosAnalytics
 import androidx.compose.foundation.text.KeyboardActions
@@ -142,10 +143,10 @@ fun KozmosSearchBar(
 
     // 44 tall: a control's height, the prototype's field. A basic field, since
     // Material's outlined one will not go below 56.
+    val shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl)
     Surface(
-        modifier = modifier.fillMaxWidth(),
-        shadowElevation = 8.dp,
-        shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl),
+        modifier = modifier.fillMaxWidth().kozmosShadow(KozmosShadowRole.Floating, shape),
+        shape = shape,
         color = KozmosThemeTokens.primitivesColorsBackground0,
         // React's `border-input`: on a dark sheet the shadow does not show, so
         // this is the field's edge (GAP-556).
@@ -155,7 +156,7 @@ fun KozmosSearchBar(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(44.dp)
-                .padding(start = KozmosDimensions.primitivesLayoutSpacing150),
+                .padding(horizontal = KozmosDimensions.primitivesLayoutSpacing150),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing100)
         ) {
@@ -238,8 +239,6 @@ fun KozmosSearchBar(
                         )
                     }
                 }
-            } else {
-                Spacer(modifier = Modifier.width(KozmosDimensions.primitivesLayoutSpacing150))
             }
         }
     }

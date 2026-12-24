@@ -304,10 +304,9 @@ class KozmosAdaptiveMapShellHostedBrowseTest {
     // A result list
 
     /**
-     * A result list brings no top padding of its own, yet natively its first
-     * result already starts under the handle's row by its announcement's 1dp and
-     * the list's 12 — clear of the handle's circle: at least 20 from the top.
-     * The web's list started flush under the grip, and keeps its clearance now.
+     * A result list brings no top padding of its own. Under the handle it
+     * keeps the handle's clearance, as the web's does, so its first result is
+     * clear of the handle's circle: at least 20 from the top.
      */
     @Test
     fun underAHandleAHostedResultListKeepsItsFirstResultClear() {

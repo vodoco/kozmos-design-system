@@ -55,8 +55,32 @@ public struct KozmosPOIDetailsPresentation: Sendable, Hashable, Codable {
     public var visibleSummary: [KozmosPOIDetailSummary] { Array(summary.prefix(3)) }
 }
 
+/// What a summary fact is about, the contract's `kind`: it picks the icon
+/// the fact starts with, as on the web and in Compose. A price and any other
+/// property have none.
+public enum KozmosPOIDetailSummaryKind: String, Sendable, Hashable, CaseIterable, Codable {
+    case rating, price, accessibility, dietary, crowd, property
+
+    /// The Kozmos mark drawn for it. The star is a part's own mark, which no
+    /// icon name reaches.
+    var mark: KozmosPartMark? {
+        switch self {
+        case .rating: return KozmosPartMark(part: "Star01", size: 20)
+        case .accessibility: return KozmosPartMark("accessibility", size: 20)
+        case .dietary: return KozmosPartMark("feather", size: 20)
+        case .crowd: return KozmosPartMark("clock-plus", size: 20)
+        case .price, .property: return nil
+        }
+    }
+}
+
+/// One of a place's highlights. It starts with its `iconUrl` where that is a
+/// safe HTTPS URL; else with the product's own `systemImage`; else with its
+/// `kind`'s icon; else with its words.
 public struct KozmosPOIDetailSummary: Sendable, Hashable, Identifiable, Codable {
     public let id: String
+    /// Nil draws no icon of Kozmos's own.
+    public let kind: KozmosPOIDetailSummaryKind?
     public let label: String
     public let value: String
     public let detail: String?
@@ -66,13 +90,31 @@ public struct KozmosPOIDetailSummary: Sendable, Hashable, Identifiable, Codable 
     public let priceLevel: Int?
     public let tone: KozmosPOIDetailTone?
 
-    public init(id: String, label: String, value: String, detail: String? = nil,
+    public init(id: String, kind: KozmosPOIDetailSummaryKind? = nil,
+                label: String, value: String, detail: String? = nil,
                 systemImage: String? = nil, iconUrl: String? = nil,
                 iconMonochrome: Bool? = nil, priceLevel: Int? = nil,
                 tone: KozmosPOIDetailTone? = nil) {
-        self.id = id; self.label = label; self.value = value; self.detail = detail
+        self.id = id; self.kind = kind; self.label = label; self.value = value; self.detail = detail
         self.systemImage = systemImage; self.iconUrl = iconUrl
         self.iconMonochrome = iconMonochrome; self.priceLevel = priceLevel; self.tone = tone
+    }
+
+    /// A kind this version does not know draws no icon, and stops nothing.
+    public init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            id: try values.decode(String.self, forKey: .id),
+            kind: try values.decodeIfPresent(String.self, forKey: .kind).flatMap(KozmosPOIDetailSummaryKind.init),
+            label: try values.decode(String.self, forKey: .label),
+            value: try values.decode(String.self, forKey: .value),
+            detail: try values.decodeIfPresent(String.self, forKey: .detail),
+            systemImage: try values.decodeIfPresent(String.self, forKey: .systemImage),
+            iconUrl: try values.decodeIfPresent(String.self, forKey: .iconUrl),
+            iconMonochrome: try values.decodeIfPresent(Bool.self, forKey: .iconMonochrome),
+            priceLevel: try values.decodeIfPresent(Int.self, forKey: .priceLevel),
+            tone: try values.decodeIfPresent(KozmosPOIDetailTone.self, forKey: .tone)
+        )
     }
 }
 

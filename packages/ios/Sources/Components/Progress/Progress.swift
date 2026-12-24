@@ -73,20 +73,23 @@ public struct KozmosProgressTrack: View {
             let line: (Double, Double) -> KozmosProgressTrackLine = { start, end in
                 KozmosProgressTrackLine(start: x(start), end: x(end))
             }
+            let bar: (Double, Double) -> KozmosProgressTrackBar = { start, end in
+                KozmosProgressTrackBar(start: x(start), end: x(end), thickness: self.thickness)
+            }
             ZStack {
-                line(0, 1).stroke(KozmosColors.primitivesColorsBackground300, style: StrokeStyle(lineWidth: thickness, lineCap: .round))
+                bar(0, 1).fill(KozmosColors.primitivesColorsBackground300)
                 if let range = activeRange?.fill(value, mode: positionMode) {
                     let gradient = LinearGradient(colors: [KozmosColors.primitivesColorsTheme600,
                         appearance == .gradient ? KozmosColors.primitivesColorsEmotionalSuccess600 : KozmosColors.primitivesColorsTheme600],
                         startPoint: UnitPoint(x: direction == .rightToLeft ? 1 - range.start : range.start, y: 0.5),
                         endPoint: UnitPoint(x: direction == .rightToLeft ? 1 - range.end : range.end, y: 0.5))
-                    gradient.mask(line(range.start, range.end).stroke(style: StrokeStyle(lineWidth: thickness, lineCap: .round)))
+                    gradient.mask(bar(range.start, range.end))
                 }
                 if motion == .directional, let range = activeRange?.flow(value, mode: positionMode) {
                     line(range.start, range.end)
                         .stroke(positionMode == .static ? Color.white.opacity(0.65) : KozmosColors.primitivesColorsBackground600,
                                 style: StrokeStyle(lineWidth: 3, lineCap: .round, dash: [5, 15], dashPhase: -phase))
-                        .mask(line(range.start, range.end).stroke(style: StrokeStyle(lineWidth: thickness, lineCap: .butt)))
+                        .mask(bar(range.start, range.end))
                 }
             }
         }
@@ -105,6 +108,24 @@ private struct KozmosProgressTrackLine: Shape {
 
     func path(in rect: CGRect) -> Path {
         Path { path in path.move(to: CGPoint(x: start, y: 5)); path.addLine(to: CGPoint(x: end, y: 5)) }
+    }
+
+    @available(iOS 17.0, macOS 14.0, *)
+    var layoutDirectionBehavior: LayoutDirectionBehavior { .fixed }
+}
+
+/// A stretch of the track as a pill of its own, from one point to another
+/// and no further, as the web's is: a round cap on a line runs half its
+/// thickness past each end, out of the track's room, and drew grey before
+/// the fill's start. Never mirrored, as the line above.
+private struct KozmosProgressTrackBar: Shape {
+    let start: CGFloat
+    let end: CGFloat
+    let thickness: CGFloat
+
+    func path(in rect: CGRect) -> Path {
+        let bar = CGRect(x: min(start, end), y: 5 - thickness / 2, width: abs(end - start), height: thickness)
+        return Path(roundedRect: bar, cornerRadius: min(thickness, bar.width) / 2)
     }
 
     @available(iOS 17.0, macOS 14.0, *)

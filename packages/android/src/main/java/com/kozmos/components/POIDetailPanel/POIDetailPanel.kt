@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.ScrollState
@@ -33,6 +35,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
@@ -282,11 +286,6 @@ fun KozmosPOIDetailPanel(
             null
         } else {
             BorderStroke(1.dp, KozmosThemeTokens.semanticsBorderSubtle)
-        },
-        shadowElevation = when (presentation) {
-            KozmosPOIDetailPanelPresentation.Panel -> 16.dp
-            KozmosPOIDetailPanelPresentation.Sheet -> 0.dp
-            else -> 8.dp
         }
     ) {
         // What the card holds is on the panel's surface in the sheet
@@ -326,10 +325,9 @@ fun KozmosPOIDetailPanel(
                 loadingLabel = loadingLabel,
                 surface = insetSurface,
                 top = headerTop,
-                bottom = if (hasBody) KozmosDimensions.primitivesLayoutSpacing200 else bodyBottom
+                // The body's own top is the space under the header.
+                bottom = if (hasBody) 0.dp else bodyBottom
             )
-
-            if (hasBody) Divider(color = KozmosThemeTokens.semanticsBorderSubtle)
 
             if (hasBody) Column(
                 modifier = Modifier
@@ -338,6 +336,7 @@ fun KozmosPOIDetailPanel(
                         if (bodyScrolls) {
                             Modifier
                                 .weight(1f, fill = false)
+                                .lineOnceScrolled(bodyScrollState)
                                 .verticalScroll(bodyScrollState)
                         } else {
                             Modifier
@@ -345,7 +344,9 @@ fun KozmosPOIDetailPanel(
                     )
                     .padding(
                         start = KozmosDimensions.primitivesLayoutSpacing200,
-                        top = KozmosDimensions.primitivesLayoutSpacing200,
+                        // The description is the header's last line, 12 under
+                        // where the place is, as iOS's and the web's.
+                        top = if (poi.description != null) KozmosDimensions.primitivesLayoutSpacing150 else KozmosDimensions.primitivesLayoutSpacing200,
                         end = KozmosDimensions.primitivesLayoutSpacing200,
                         bottom = bodyBottom
                     ),
@@ -357,7 +358,7 @@ fun KozmosPOIDetailPanel(
                     Text(
                         text = description,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = kozmosMutedForeground()
+                        color = KozmosInk.Default
                     )
                 }
 
@@ -618,6 +619,25 @@ private fun actionIcon(action: KozmosPOIAction): ImageVector = when (action) {
     else -> error("Only icon-only toggle actions belong in the header")
 }
 
+/** Two on a line at its two ends, 8 apart or more. */
+private val SpacedAtBothEnds: Arrangement.Horizontal = object : Arrangement.Horizontal by Arrangement.SpaceBetween {
+    override val spacing = KozmosDimensions.primitivesLayoutSpacing100
+}
+
+/**
+ * The header stays while the body scrolls: once it has, a line parts them, or
+ * words slid out from under the header's own.
+ */
+@Composable
+private fun Modifier.lineOnceScrolled(scroll: ScrollState): Modifier {
+    val line = KozmosThemeTokens.semanticsBorderSubtle
+    return drawWithContent {
+        drawContent()
+        if (scroll.value > 0) drawRect(line, size = Size(size.width, 1.dp.toPx()))
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Header(
     poi: KozmosPOIPresentation,
@@ -697,20 +717,26 @@ private fun Header(
 
         // Where it is, and whether it is open, under the name and the
         // buttons at the header's whole width, as on iOS and the web: beside
-        // three buttons a location would be cut to a few letters.
-        Column(verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing50)) {
-            Text(
-                text = poi.locationLabel,
-                style = MaterialTheme.typography.bodyMedium,
-                color = kozmosMutedForeground(),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+        // three buttons a location would be cut to a few letters. Its opening
+        // is at the line's end, and under it where the two do not fit.
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = SpacedAtBothEnds,
+            verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing100)
+        ) {
+            if (poi.locationLabel.isNotEmpty()) {
+                Text(
+                    text = poi.locationLabel,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = kozmosMutedForeground(),
+                    modifier = Modifier.alignByBaseline()
+                )
+            }
 
             poi.availabilityLabel?.let { availabilityLabel ->
                 Text(
                     text = availabilityLabel,
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold,
                     // Open is the success text role, as React's
                     // `text-success-text` is: it was the success Button's
@@ -720,9 +746,9 @@ private fun Header(
                     } else {
                         kozmosMutedForeground()
                     },
-                    modifier = Modifier.semantics {
-                        contentDescription = "Availability: $availabilityLabel"
-                    }
+                    modifier = Modifier
+                        .alignByBaseline()
+                        .semantics { contentDescription = "Availability: $availabilityLabel" }
                 )
             }
         }

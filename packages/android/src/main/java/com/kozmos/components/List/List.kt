@@ -86,12 +86,34 @@ fun KozmosListItem(
     metaContent: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null
 ) {
+    KozmosListItemRow(
+        text, modifier, showDivider, description, meta, selected, leading, titleAddon, metaContent, trailing,
+        ink = KozmosInk.Default
+    )
+}
+
+/** [KozmosListItem]'s row with its title in [ink]: a disabled settings row's is muted, as React's. */
+@Composable
+internal fun KozmosListItemRow(
+    text: String,
+    modifier: Modifier,
+    showDivider: Boolean,
+    description: String?,
+    meta: String?,
+    selected: Boolean,
+    leading: (@Composable () -> Unit)?,
+    titleAddon: (@Composable () -> Unit)?,
+    metaContent: (@Composable () -> Unit)?,
+    trailing: (@Composable () -> Unit)?,
+    ink: Color
+) {
     val slotted = description != null || meta != null || selected || leading != null ||
         titleAddon != null || metaContent != null || trailing != null
     Column(modifier = modifier.fillMaxWidth()) {
         if (slotted) {
             KozmosListItemSlots(
                 text = text,
+                ink = ink,
                 description = description,
                 meta = meta,
                 selected = selected,
@@ -104,12 +126,12 @@ fun KozmosListItem(
             Text(
                 text = text,
                 style = MaterialTheme.typography.bodyLarge,
-                color = KozmosInk.Default,
+                color = ink,
                 modifier = Modifier.padding(KozmosDimensions.primitivesLayoutSpacing200)
             )
         }
         if (showDivider) {
-            Divider(color = KozmosThemeTokens.primitivesColorsBackground300)
+            Divider(color = KozmosThemeTokens.semanticsBorderSubtle)
         }
     }
 }
@@ -150,6 +172,7 @@ private val metaStyle: TextStyle
 @Composable
 private fun KozmosListItemSlots(
     text: String,
+    ink: Color,
     description: String?,
     meta: String?,
     selected: Boolean,
@@ -170,53 +193,59 @@ private fun KozmosListItemSlots(
                 horizontal = KozmosDimensions.primitivesLayoutSpacing200,
                 vertical = KozmosDimensions.primitivesLayoutSpacing150
             ),
-        horizontalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing150)
+        horizontalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing150),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        if (leading != null) {
-            // Centred on the title's 20 line.
-            Box(modifier = Modifier.heightIn(min = 20.dp), contentAlignment = Alignment.Center) {
-                CompositionLocalProvider(LocalKozmosListItemStatusSink provides statusSink) {
-                    leading()
+        // The words and the mark on their title's line, together: shorter than
+        // the row, or than the control at its end, they stand in its middle.
+        Row(
+            modifier = Modifier.weight(1f),
+            horizontalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing150)
+        ) {
+            if (leading != null) {
+                // Centred on the title's 20 line.
+                Box(modifier = Modifier.heightIn(min = 20.dp), contentAlignment = Alignment.Center) {
+                    CompositionLocalProvider(LocalKozmosListItemStatusSink provides statusSink) {
+                        leading()
+                    }
+                }
+            }
+            Column(
+                modifier = Modifier.weight(1f).align(Alignment.CenterVertically),
+                verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing25)
+            ) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing100),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = text,
+                        style = titleStyle.copy(fontWeight = listItemTitleWeight(statusSink.running)),
+                        color = ink,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
+                    if (titleAddon != null) titleAddon()
+                }
+                if (description != null) {
+                    Text(
+                        text = description,
+                        style = descriptionStyle,
+                        color = KozmosThemeTokens.primitivesColorsForeground400
+                    )
+                }
+                if (metaContent != null) {
+                    metaContent()
+                } else if (meta != null) {
+                    Text(
+                        text = meta,
+                        style = metaStyle,
+                        color = KozmosThemeTokens.primitivesColorsForeground400
+                    )
                 }
             }
         }
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing25)
-        ) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing100),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = text,
-                    style = titleStyle.copy(fontWeight = listItemTitleWeight(statusSink.running)),
-                    color = KozmosInk.Default,
-                    modifier = Modifier.weight(1f, fill = false)
-                )
-                if (titleAddon != null) titleAddon()
-            }
-            if (description != null) {
-                Text(
-                    text = description,
-                    style = descriptionStyle,
-                    color = KozmosThemeTokens.primitivesColorsForeground400
-                )
-            }
-            if (metaContent != null) {
-                metaContent()
-            } else if (meta != null) {
-                Text(
-                    text = meta,
-                    style = metaStyle,
-                    color = KozmosThemeTokens.primitivesColorsForeground400
-                )
-            }
-        }
         if (trailing != null) {
-            Box(modifier = Modifier.align(Alignment.CenterVertically)) {
-                trailing()
-            }
+            Box { trailing() }
         }
     }
 }

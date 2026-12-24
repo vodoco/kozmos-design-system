@@ -54,7 +54,6 @@ import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
@@ -131,12 +130,13 @@ import com.kozmos.components.notice.KozmosNoticeIcon
 import com.kozmos.components.notice.KozmosNoticeIconAlign
 import com.kozmos.components.notice.KozmosNoticeLive
 import com.kozmos.components.notice.KozmosNoticeTone
+import com.kozmos.components.surface.kozmosShadow
 import com.kozmos.components.text.KozmosText
 import com.kozmos.components.text.KozmosTextStyle
 import com.kozmos.components.themeprovider.KozmosMaterialTheme
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosMotion
-import com.kozmos.tokens.KozmosShadows
+import com.kozmos.tokens.KozmosShadowRole
 import com.kozmos.tokens.KozmosThemeTokens
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
@@ -1050,7 +1050,7 @@ private fun KozmosTourStepCard(
     val hasActions = onBack != null || onSecondary != null || onNext != null
     Column(
         modifier
-            .shadow(KozmosShadows.semanticsElevationOverlay, shape)
+            .kozmosShadow(KozmosShadowRole.Overlay, shape)
             .clip(shape)
             .background(KozmosThemeTokens.semanticsSurface0)
             .border(1.dp, KozmosThemeTokens.semanticsBorderSubtle, shape)
@@ -1146,7 +1146,13 @@ private fun KozmosTourStepCard(
             KozmosTourStepFooter(
                 dismiss = onDismiss?.let { dismiss ->
                     {
-                        KozmosButton(onClick = dismiss, variant = KozmosButtonVariant.Link, size = KozmosButtonSize.Sm) {
+                        KozmosButton(
+                            onClick = dismiss,
+                            variant = KozmosButtonVariant.Link,
+                            size = KozmosButtonSize.Sm,
+                            outlineEdge = null,
+                            startsWithText = true
+                        ) {
                             Text(dismissLabel)
                         }
                     }

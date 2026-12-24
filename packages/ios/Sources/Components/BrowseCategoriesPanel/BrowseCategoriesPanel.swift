@@ -130,7 +130,7 @@ public struct KozmosBrowseCategoriesPanel<Icon: View, Search: View, Actions: Vie
                 // as the prototype draws every rule (a light grey). It was
                 // foreground/300, a text colour, until 2026-09-22.
                 if presentation == .panel {
-                    Divider().overlay(KozmosColors.semanticsBorderSubtle)
+                    KozmosSeparator()
                 }
             }
 

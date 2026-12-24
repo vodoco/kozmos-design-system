@@ -2,6 +2,7 @@ package com.kozmos.components.poiresultcard
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
@@ -26,8 +27,11 @@ import com.kozmos.components.surface.KozmosInk
 import com.kozmos.components.surface.KozmosSurfaceStyle
 import com.kozmos.components.surface.LocalKozmosGuidanceForeground
 import com.kozmos.components.surface.LocalKozmosSurfaceStyle
+import com.kozmos.contracts.KozmosPOIAccessRestrictions
+import com.kozmos.contracts.KozmosPOIAttributeKind
 import com.kozmos.components.icon.KozmosIcon
 import com.kozmos.components.icon.knownIconVector
+import com.kozmos.components.poidetailpanel.POIDetailIcon
 import androidx.compose.material3.Divider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -40,6 +44,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Rect
@@ -74,12 +79,14 @@ import com.kozmos.contracts.KozmosPOIResultAction
 import com.kozmos.contracts.KozmosPOIResultActionPresentation
 import com.kozmos.contracts.KozmosPOIHostActionPresentation
 import com.kozmos.contracts.KozmosPOIResultPresentation
+import com.kozmos.contracts.KozmosPOIServicePresentation
 import com.kozmos.contracts.KozmosTravelTimeBand
 import com.kozmos.contracts.KozmosTravelTimeTone
 import com.kozmos.providers.KozmosAnalyticsEvent
 import com.kozmos.providers.LocalKozmosAnalytics
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
+import com.kozmos.tokens.kozmosTextStyle
 import com.kozmos.components.button.KozmosButton
 import com.kozmos.components.button.KozmosButtonEmotion
 import com.kozmos.components.button.KozmosButtonVariant
@@ -232,6 +239,9 @@ fun KozmosPOIResultCard(
     val numberText = if (sdk && numbered) result.resultIndex.toString() else (tab as? KozmosPOIResultTab.Number)?.number
     // The tab and the name's clearance grow with the reader's font size.
     val tabHeight = with(LocalDensity.current) { 16.sp.toDp() }
+    // A result that cannot be chosen is drawn at 60 %, as React's and
+    // SwiftUI's are; the reason under it stays at full strength.
+    val strength = if (available) 1f else 0.6f
 
     // Shown only on the selected result: an action row on every card would be a
     // wall of buttons, and the tap that selects is the tap that asks.
@@ -256,6 +266,11 @@ fun KozmosPOIResultCard(
     // the result's, else the place's.
     val liveStatus = result.liveStatus ?: poi.liveStatus
 
+    // A unit is narrower than a floor and a visitor is told both, so it leads
+    // the line: "Unit 214 · Level 2 · Terminal 2" (GAP-022).
+    val locationLabel = listOfNotNull(result.unitLabel, poi.locationLabel).filter { it.isNotEmpty() }.joinToString(" · ")
+    val attributes = kozmosPOIResultAttributes(poi)
+
     // What TalkBack says for the row, phrase by phrase, in the web's order.
     // The name is in the language it is authored in and the summary in the
     // query's, which may not be the interface's (GAP-004, GAP-125).
@@ -266,8 +281,9 @@ fun KozmosPOIResultCard(
         (if (sdk && tab !is KozmosPOIResultTab.Number) tab?.words else null)?.let(::KozmosSpokenPhrase),
         KozmosSpokenPhrase(poi.name, result.nameLanguage),
         poi.categoryLabel?.let(::KozmosSpokenPhrase),
-        KozmosSpokenPhrase(poi.locationLabel),
+        KozmosSpokenPhrase(locationLabel),
         summary?.let { KozmosSpokenPhrase(it, result.summaryLanguage) },
+        *attributes.map { KozmosSpokenPhrase(it.label) }.toTypedArray(),
         poi.availabilityLabel?.let(::KozmosSpokenPhrase),
         // Its words, and out of date its time with them (decision 241).
         liveStatus?.text?.let(::KozmosSpokenPhrase),
@@ -363,11 +379,12 @@ fun KozmosPOIResultCard(
             Box {
                 Column(modifier = Modifier.fillMaxWidth()) {
                     if (sdk && tab != null) {
-                        KozmosPOIResultTabView(tab, result.selected, sdk = true, number = numberText)
+                        KozmosPOIResultTabView(tab, result.selected, modifier = Modifier.alpha(strength), sdk = true, number = numberText)
                     }
                     // 80 tall: the prototype's row.
                     Row(
                         modifier = Modifier
+                            .alpha(strength)
                             .fillMaxWidth()
                             .defaultMinSize(minHeight = KozmosDimensions.primitivesLayoutSizing1000)
                             .padding(
@@ -427,7 +444,7 @@ fun KozmosPOIResultCard(
                                     )
                                 }
                                 Text(
-                                    text = poi.locationLabel,
+                                    text = locationLabel,
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = secondaryText,
                                     maxLines = 1,
@@ -449,6 +466,8 @@ fun KozmosPOIResultCard(
                                     modifier = Modifier.padding(top = KozmosDimensions.primitivesLayoutSpacing25)
                                 )
                             }
+
+                            if (attributes.isNotEmpty()) POIResultAttributes(attributes)
 
                             poi.availabilityLabel?.let { availabilityLabel ->
                                 Text(
@@ -761,7 +780,7 @@ private fun KozmosPOIResultTabView(tab: KozmosPOIResultTab, selected: Boolean, m
         horizontalArrangement = Arrangement.spacedBy(if (sdk) 7.dp else KozmosDimensions.primitivesLayoutSpacing50)
     ) {
         if (sdk && number != null && tab !is KozmosPOIResultTab.Number) {
-            Text(number, fontSize = 11.sp, lineHeight = 16.sp, color = paint.ink, maxLines = 1)
+            Text(number, style = kozmosTextStyle(11.sp, line = 16.sp), color = paint.ink, maxLines = 1)
         }
         if (tab is KozmosPOIResultTab.Featured) {
             Icon(
@@ -967,4 +986,64 @@ private fun POILogo(poi: KozmosPOIPresentation) {
             .size(KozmosDimensions.primitivesLayoutSizing600)
             .clip(RoundedCornerShape(KozmosDimensions.semanticsRadiusControl))
     )
+}
+
+/**
+ * What the card draws as chips: the place's services, its access restriction
+ * first, which arrives as its own labelled field and is marked as what it is.
+ */
+internal fun kozmosPOIResultAttributes(poi: KozmosPOIPresentation): List<KozmosPOIServicePresentation> {
+    val restriction = poi.accessRestrictionsLabel
+        ?.takeIf { it.isNotEmpty() && poi.accessRestrictions == KozmosPOIAccessRestrictions.Present }
+        ?.let { KozmosPOIServicePresentation(id = "${poi.id}-restriction", label = it, kind = KozmosPOIAttributeKind.Restriction) }
+    return listOfNotNull(restriction) + poi.services.orEmpty()
+}
+
+/**
+ * A place's attributes, small chips that wrap, as the web's. A restriction is
+ * the one drawn apart, in the warning colours: it is why a visitor cannot go,
+ * not something the place offers.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun POIResultAttributes(attributes: List<KozmosPOIServicePresentation>) {
+    FlowRow(
+        // 6 under the line above it: the column's 2 and these 4.
+        modifier = Modifier.padding(top = KozmosDimensions.primitivesLayoutSpacing50),
+        horizontalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing50),
+        verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing50)
+    ) {
+        attributes.forEach { attribute ->
+            val restricts = attribute.kind == KozmosPOIAttributeKind.Restriction
+            val warning = KozmosThemeTokens.primitivesColorsEmotionalAlert800
+            val ink = if (restricts) KozmosThemeTokens.semanticsEmotionAlertText else KozmosThemeTokens.primitivesColorsForeground400
+            Row(
+                modifier = Modifier
+                    .background(if (restricts) warning.copy(alpha = 0.1f) else KozmosThemeTokens.primitivesColorsBackground100, CircleShape)
+                    .border(1.dp, if (restricts) warning.copy(alpha = 0.5f) else KozmosThemeTokens.semanticsBorderSubtle, CircleShape)
+                    .padding(
+                        // The web's 8 and 2, inside its 1 edge.
+                        horizontal = KozmosDimensions.primitivesLayoutSpacing100 + 1.dp,
+                        vertical = KozmosDimensions.primitivesLayoutSpacing25 + 1.dp
+                    ),
+                horizontalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing50),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                POIDetailIcon(
+                    url = attribute.iconUrl,
+                    monochrome = attribute.iconMonochrome,
+                    size = KozmosDimensions.primitivesLayoutSpacing150,
+                    tint = ink,
+                    fallback = null
+                )
+                Text(
+                    text = attribute.label,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = ink,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+    }
 }

@@ -19,6 +19,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -229,9 +230,17 @@ fun KozmosRoutePreviewPanel(
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(KozmosDimensions.semanticsRadiusControl))
                         .background(KozmosThemeTokens.semanticsEmotionAlertSurface)
-                        .padding(KozmosDimensions.primitivesLayoutSpacing150)
+                        // React's `px-3 py-2 text-sm`: with no style, the
+                        // words were body text's 16.
+                        .padding(
+                            horizontal = KozmosDimensions.primitivesLayoutSpacing150,
+                            vertical = KozmosDimensions.primitivesLayoutSpacing100
+                        )
                 ) {
-                    CompositionLocalProvider(LocalContentColor provides KozmosThemeTokens.semanticsEmotionAlertOnsurface) {
+                    CompositionLocalProvider(
+                        LocalContentColor provides KozmosThemeTokens.semanticsEmotionAlertOnsurface,
+                        LocalTextStyle provides MaterialTheme.typography.bodyMedium
+                    ) {
                         alert()
                     }
                 }

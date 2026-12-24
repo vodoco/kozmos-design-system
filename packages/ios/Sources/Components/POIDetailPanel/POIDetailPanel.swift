@@ -63,7 +63,8 @@ public struct KozmosPOIActionState: Sendable, Hashable {
 /// points wide — its first row keeps the grabber's clearance
 /// (`kozmosPanelClearanceTop`) too, 20 and 16 (decision 51). The panel and
 /// inline presentations draw their own bordered card and keep their padding
-/// inside it.
+/// inside it. Those two are as tall as what they hold, up to the room they are
+/// given, and scroll past it.
 ///
 /// While Go waits after a tap, the SDK finding a position and then the
 /// route, Go says so on its second line (decision 248): set Go's state to
@@ -263,6 +264,11 @@ public struct KozmosPOIDetailPanel: View {
             }
             .padding(.bottom, hasBody ? 0 : bottomPadding - lastRowPadding)
         }
+        // A card that draws its own surface ends at its last row, up to the
+        // room it gets, and scrolls past that; in a sheet, the sheet decides.
+        .transformEnvironment(\.kozmosPanelFitsContent) { fits in
+            if presentation != .sheet { fits = true }
+        }
         // Reset scroll/disclosure state only when selecting a different place.
         .id(poi.id)
         // What the card holds is on the panel's surface in the sheet
@@ -274,7 +280,7 @@ public struct KozmosPOIDetailPanel: View {
         // sheet's, as the browse panel does, with no border and no card.
         .background(presentation == .sheet ? Color.clear : KozmosColors.primitivesColorsBackground0)
         .clipShape(panelShape)
-        .overlay(panelShape.stroke(presentation == .sheet ? Color.clear : KozmosColors.semanticsBorderSubtle, lineWidth: 1))
+        .overlay(panelShape.strokeBorder(presentation == .sheet ? Color.clear : KozmosColors.semanticsBorderSubtle, lineWidth: 1))
         .accessibilityElement(children: .contain)
         .accessibilityLabel(poi.name)
     }
@@ -761,7 +767,9 @@ struct KozmosPanelShape: InsettableShape {
 
     func path(in outer: CGRect) -> Path {
         let rect = outer.insetBy(dx: insetAmount, dy: insetAmount)
-        let r = min(radius, min(rect.width, rect.height) / 2)
+        // An inset outline keeps the corners' centres, so its line is as thick
+        // round them as down the sides.
+        let r = max(0, min(radius - insetAmount, min(rect.width, rect.height) / 2))
         let bottomR = roundsBottom ? r : 0
 
         var path = Path()
@@ -816,9 +824,12 @@ struct KozmosPanelShape: InsettableShape {
 /// clip when localized labels or Dynamic Type make them wide.
 struct FlowLayout: Layout {
     var spacing: CGFloat
+    /// Between two rows; `spacing` unless given.
+    var lineSpacing: CGFloat
 
-    init(spacing: CGFloat = 8) {
+    init(spacing: CGFloat = 8, lineSpacing: CGFloat? = nil) {
         self.spacing = spacing
+        self.lineSpacing = lineSpacing ?? spacing
     }
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
@@ -826,7 +837,7 @@ struct FlowLayout: Layout {
         let rows = layoutRows(maxWidth: maxWidth, subviews: subviews)
         let height = rows.reduce(into: CGFloat.zero) { total, row in
             total += row.height
-        } + spacing * CGFloat(max(rows.count - 1, 0))
+        } + lineSpacing * CGFloat(max(rows.count - 1, 0))
         let width = rows.map(\.width).max() ?? 0
         return CGSize(width: min(width, maxWidth), height: height)
     }
@@ -845,7 +856,7 @@ struct FlowLayout: Layout {
                 )
                 x += size.width + spacing
             }
-            y += row.height + spacing
+            y += row.height + lineSpacing
         }
     }
 

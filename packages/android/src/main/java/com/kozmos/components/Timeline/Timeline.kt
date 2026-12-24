@@ -101,7 +101,7 @@ fun KozmosTimelineItem(
                     modifier = Modifier
                         .width(KozmosDimensions.primitivesLayoutSpacing25)
                         .fillMaxHeight()
-                        .background(KozmosThemeTokens.primitivesColorsBackground300)
+                        .background(KozmosThemeTokens.semanticsBorderSubtle)
                         .padding(top = KozmosDimensions.primitivesLayoutSpacing50)
                 )
             }

@@ -1,5 +1,6 @@
 package com.kozmos.components.checkbox
 
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import com.kozmos.components.KozmosControlText
@@ -15,7 +16,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.TriStateCheckbox
@@ -123,15 +123,16 @@ fun KozmosCheckbox(
                     onCheckedChange(next)
                 }
             )
-            .padding(KozmosDimensions.primitivesLayoutSpacing50)
     ) {
         // Material's box, with React's marks at 16 over it in place of
         // Material's own: its `Check`, or, mixed, the one dash Switch and
-        // ToggleButton draw.
+        // ToggleButton draw. The 20 box starts where the row does, as a field
+        // above it does: Material's own 2 round it stands outside the row.
         val checkmarkColor = KozmosThemeTokens.componentsPrimaryButtonsThemedButtonForegroundContentIdle
         val mixed = state == ToggleableState.Indeterminate
-        Box(contentAlignment = Alignment.Center) {
+        Box(modifier = Modifier.size(width = 20.dp, height = 24.dp), contentAlignment = Alignment.Center) {
             TriStateCheckbox(
+                modifier = Modifier.requiredSize(24.dp),
                 state = state,
                 onClick = null, // Handled by Row clickable for better touch target
                 enabled = enabled,
@@ -139,7 +140,10 @@ fun KozmosCheckbox(
                     checkedColor = checkedColor,
                     uncheckedColor = uncheckedColor,
                     checkmarkColor = Color.Transparent,
-                    disabledCheckedColor = checkedColor,
+                    // Material draws every disabled line in this one colour,
+                    // so off it is the line's own, or an empty box is edged
+                    // blue as if it were chosen.
+                    disabledCheckedColor = if (state == ToggleableState.Off) uncheckedColor else checkedColor,
                     disabledUncheckedColor = uncheckedColor,
                     disabledIndeterminateColor = checkedColor
                 )

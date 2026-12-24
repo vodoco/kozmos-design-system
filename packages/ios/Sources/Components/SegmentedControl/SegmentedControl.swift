@@ -46,6 +46,7 @@ public struct KozmosSegmentedControl: View {
     private let onResetMixed: (() -> Void)?
     private let resetMixedLabel: String
     @AccessibilityFocusState private var chosenFocused: Bool
+    @Environment(\.isEnabled) private var isEnabled
 
     public init(
         selection: Binding<Int>,
@@ -75,8 +76,11 @@ public struct KozmosSegmentedControl: View {
         self.resetMixedLabel = resetMixedLabel
     }
 
+    /// Drawn disabled: by its own argument, or from outside it.
+    private var drawsDisabled: Bool { disabled || !isEnabled }
+
     private var showsReset: Bool {
-        KozmosMixedValue.showsReset(mixed: mixed, onReset: onResetMixed, disabled: disabled)
+        KozmosMixedValue.showsReset(mixed: mixed, onReset: onResetMixed, disabled: drawsDisabled)
     }
 
     /// In error: the flag, or words (GAP-375).
@@ -145,7 +149,7 @@ public struct KozmosSegmentedControl: View {
         KozmosSegmentedLayout(minimum: fullWidth ? 0 : metrics.itemMinWidth, share: fullWidth) {
             ForEach(Array(items.enumerated()), id: \.offset) { index, item in
                 Button {
-                    guard !disabled else { return }
+                    guard !drawsDisabled else { return }
                     selection = index
                 } label: {
                     Text(item)
@@ -162,7 +166,7 @@ public struct KozmosSegmentedControl: View {
                         // unselected segment took one only on its word.
                         .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(KozmosPlainPressButtonStyle(hoverShape: RoundedRectangle(cornerRadius: 12, style: .continuous)))
                 .disabled(disabled)
                 .accessibilityAddTraits(isSelected(index) ? .isSelected : [])
                 .accessibilityHint(optionHint)
@@ -172,16 +176,17 @@ public struct KozmosSegmentedControl: View {
         .padding(4)
         .frame(maxWidth: fullWidth ? .infinity : nil)
         .frame(minHeight: metrics.containerHeight)
-        // Disabled, each part of the control is drawn at half, as a disabled
-        // part is: the plain style draws each segment at half, and the track
-        // is drawn at half here. An opacity round the whole control dimmed
-        // the segments and their words twice, to a quarter.
-        .background(KozmosColors.primitivesColorsBackground100.opacity(trackOpacity))
+        .background(KozmosColors.primitivesColorsBackground100)
         .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .stroke(edgeColor.opacity(trackOpacity), lineWidth: edgeWidth)
+                .strokeBorder(edgeColor, lineWidth: edgeWidth)
         )
+        // Disabled, the control is drawn whole and then at half, as CSS's
+        // opacity is. Dimmed part by part, the selected segment moved half
+        // way to the track under it and was all but lost on it.
+        .compositingGroup()
+        .opacity(drawsDisabled ? 0.5 : 1)
         .accessibilityElement(children: .contain)
         .modifier(KozmosSegmentedName(label: shownLabel))
     }
@@ -213,10 +218,6 @@ public struct KozmosSegmentedControl: View {
                 fontSize: 14
             )
         }
-    }
-
-    private var trackOpacity: Double {
-        disabled ? 0.5 : 1
     }
 
     private var selectedBackground: Color {

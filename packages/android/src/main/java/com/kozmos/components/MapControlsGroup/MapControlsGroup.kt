@@ -20,6 +20,7 @@ import com.kozmos.components.icon.KozmosLayeredGlyph
 import com.kozmos.components.icon.KozmosLayeredMark
 import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.surface.KozmosInk
+import com.kozmos.components.surface.kozmosShadow
 import com.kozmos.providers.KozmosAnalyticsEvent
 import com.kozmos.providers.LocalKozmosAnalytics
 import com.kozmos.components.mapcontrolbutton.KozmosMapControlButton
@@ -27,7 +28,7 @@ import com.kozmos.components.mapcontrolbutton.KozmosMapControlButtonLabelPlaceme
 import com.kozmos.components.mapcontrolbutton.KozmosMapControlButtonPresentation
 import com.kozmos.contracts.KozmosUserLocationState
 import com.kozmos.tokens.KozmosDimensions
-import com.kozmos.tokens.KozmosShadows
+import com.kozmos.tokens.KozmosShadowRole
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.components.kozmosNamedRegion
 
@@ -79,13 +80,16 @@ import com.kozmos.components.kozmosNamedRegion
  * label placement, so the corner reads the same either way. Set [stepFree]
  * once the route it describes is the one on the map — a control that says
  * "On" over a route with stairs is worse than one that is a moment late.
+ *
+ * Every control is drawn only when the product passes what it does: a product
+ * without zoom passes neither [onZoomIn] nor [onZoomOut] and gets no pair.
  */
 @Composable
 fun KozmosMapControlsGroup(
     modifier: Modifier = Modifier,
     compassBearing: Float = 0f,
-    onZoomIn: () -> Unit = {},
-    onZoomOut: () -> Unit = {},
+    onZoomIn: (() -> Unit)? = null,
+    onZoomOut: (() -> Unit)? = null,
     onCompassReset: (() -> Unit)? = null,
     onMyLocation: (() -> Unit)? = null,
     locationPresentation: KozmosMapControlButtonPresentation =
@@ -115,6 +119,7 @@ fun KozmosMapControlsGroup(
     label: String = "Map controls"
 ) {
     val trackEvent = LocalKozmosAnalytics.current
+    val shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl)
 
     Column(
         modifier = modifier.kozmosNamedRegion(label),
@@ -122,45 +127,56 @@ fun KozmosMapControlsGroup(
     ) {
         // Zoom: one surface, its two controls its segments — the map controls'
         // surface, corner and elevation (decision 40), and no edge round it.
-        Surface(
-            shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl),
-            color = KozmosThemeTokens.primitivesColorsBackground0,
-            shadowElevation = KozmosShadows.semanticsElevationMapControl
-        ) {
-            Column {
-                MapControlIconButton(
-                    icon = KozmosPointrIcons.Plus,
-                    contentDescription = zoomInLabel,
-                    onClick = {
-                        trackEvent(KozmosAnalyticsEvent(component = "MapControlsGroup", eventName = "zoom_in"))
-                        onZoomIn()
+        // Each drawn only with something to do, as React's: a product that has
+        // no zoom drew two buttons that did nothing.
+        if (onZoomIn != null || onZoomOut != null) {
+            Surface(
+                modifier = Modifier.kozmosShadow(KozmosShadowRole.MapControl, shape),
+                shape = shape,
+                color = KozmosThemeTokens.primitivesColorsBackground0
+            ) {
+                Column {
+                    if (onZoomIn != null) {
+                        MapControlIconButton(
+                            icon = KozmosPointrIcons.Plus,
+                            contentDescription = zoomInLabel,
+                            onClick = {
+                                trackEvent(KozmosAnalyticsEvent(component = "MapControlsGroup", eventName = "zoom_in"))
+                                onZoomIn()
+                            }
+                        )
                     }
-                )
-                // As wide as a control, not the width on offer: a Divider
-                // fills it, and in the shell's corner it is offered the whole
-                // map. SwiftUI's rule is drawn to the control's width for the
-                // same reason.
-                Divider(
-                    modifier = Modifier.width(KozmosDimensions.primitivesLayoutSizing600),
-                    color = KozmosThemeTokens.semanticsBorderSubtle
-                )
-                MapControlIconButton(
-                    icon = KozmosPointrIcons.Minus,
-                    contentDescription = zoomOutLabel,
-                    onClick = {
-                        trackEvent(KozmosAnalyticsEvent(component = "MapControlsGroup", eventName = "zoom_out"))
-                        onZoomOut()
+                    // As wide as a control, not the width on offer: a Divider
+                    // fills it, and in the shell's corner it is offered the whole
+                    // map. SwiftUI's rule is drawn to the control's width for the
+                    // same reason.
+                    if (onZoomIn != null && onZoomOut != null) {
+                        Divider(
+                            modifier = Modifier.width(KozmosDimensions.primitivesLayoutSizing600),
+                            color = KozmosThemeTokens.semanticsBorderSubtle
+                        )
                     }
-                )
+                    if (onZoomOut != null) {
+                        MapControlIconButton(
+                            icon = KozmosPointrIcons.Minus,
+                            contentDescription = zoomOutLabel,
+                            onClick = {
+                                trackEvent(KozmosAnalyticsEvent(component = "MapControlsGroup", eventName = "zoom_out"))
+                                onZoomOut()
+                            }
+                        )
+                    }
+                }
             }
         }
 
         onCompassReset?.let { reset ->
             Surface(
-                modifier = Modifier.size(KozmosDimensions.primitivesLayoutSizing600),
-                shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl),
-                color = KozmosThemeTokens.primitivesColorsBackground0,
-                shadowElevation = KozmosShadows.semanticsElevationMapControl
+                modifier = Modifier
+                    .size(KozmosDimensions.primitivesLayoutSizing600)
+                    .kozmosShadow(KozmosShadowRole.MapControl, shape),
+                shape = shape,
+                color = KozmosThemeTokens.primitivesColorsBackground0
             ) {
                 MapControlIconButton(
                     modifier = Modifier.rotate(compassBearing),

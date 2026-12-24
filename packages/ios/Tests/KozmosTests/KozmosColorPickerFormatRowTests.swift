@@ -49,10 +49,13 @@ final class KozmosColorPickerFormatRowTests: XCTestCase {
         width: CGFloat, format: KozmosColorPickerFormat = .hsl, rtl: Bool = false,
         textSize: DynamicTypeSize = .large
     ) -> some View {
-        // The swatch at the top left is the border colour as drawn, for the
-        // boxes' outlines to be found by.
+        // The swatches at the top left are the boxes' border colour and the
+        // panel's as drawn, for their outlines to be found by.
         VStack(alignment: .leading, spacing: 0) {
-            KozmosColors.semanticsBorderInput.frame(width: 8, height: 8)
+            HStack(spacing: 0) {
+                KozmosColors.semanticsBorderInput.frame(width: 8, height: 8)
+                KozmosColors.semanticsBorderSubtle.frame(width: 8, height: 8)
+            }
             KozmosColorPicker(value: .constant("#FF0000"), presets: [], format: format, defaultOpen: true)
                 .frame(width: width)
                 .padding(.horizontal, margin)
@@ -67,20 +70,21 @@ final class KozmosColorPickerFormatRowTests: XCTestCase {
 
     /// Reads the panel's edges and the format row's boxes off the drawing:
     /// the boxes are the bands of pixel rows, above the palette field, that
-    /// cross more of the border's vertical lines than the panel's own two.
+    /// cross vertical lines in the boxes' border colour; the panel's own two
+    /// are in its own.
     @MainActor private func row(
         width: CGFloat, format: KozmosColorPickerFormat = .hsl, rtl: Bool = false,
         textSize: DynamicTypeSize = .large
     ) throws -> Row {
         let pixels = try DrawnPixels.draw(Self.picker(width: width, format: format, rtl: rtl, textSize: textSize), scale: Self.scale)
-        let swatch = pixels.pixel(at: CGPoint(x: 4, y: 4))
-        let border = (r: Int(swatch.r), g: Int(swatch.g), b: Int(swatch.b))
-        let isBorder: (Int, Int) -> Bool = { x, y in
+        let boxLine = pixels.pixel(at: CGPoint(x: 4, y: 4)), panelLine = pixels.pixel(at: CGPoint(x: 12, y: 4))
+        func matches(_ line: (r: UInt8, g: UInt8, b: UInt8, a: UInt8), _ x: Int, _ y: Int) -> Bool {
             let p = pixels.pixel(at: CGPoint(x: (CGFloat(x) + 0.5) / Self.scale, y: (CGFloat(y) + 0.5) / Self.scale))
-            return abs(Int(p.r) - border.r) <= 10 && abs(Int(p.g) - border.g) <= 10 && abs(Int(p.b) - border.b) <= 10
+            return abs(Int(p.r) - Int(line.r)) <= 10 && abs(Int(p.g) - Int(line.g)) <= 10 && abs(Int(p.b) - Int(line.b)) <= 10
         }
-        // Each pixel row's runs of border, as pixel columns.
-        func runs(_ y: Int) -> [ClosedRange<Int>] {
+        let isBorder: (Int, Int) -> Bool = { matches(boxLine, $0, $1) }
+        // Each pixel row's runs of a border, as pixel columns.
+        func runs(_ y: Int, _ isBorder: (Int, Int) -> Bool) -> [ClosedRange<Int>] {
             var found: [ClosedRange<Int>] = []
             var start: Int?
             for x in 0...pixels.width {
@@ -97,9 +101,9 @@ final class KozmosColorPickerFormatRowTests: XCTestCase {
             }
             return found
         }
-        let rowRuns = (0..<pixels.height).map(runs)
+        let rowRuns = (0..<pixels.height).map { runs($0, isBorder) }
         var bands: [ClosedRange<Int>] = []
-        for y in rowRuns.indices where rowRuns[y].count >= 4 {
+        for y in rowRuns.indices where rowRuns[y].count >= 2 {
             if let last = bands.last, last.upperBound == y - 1 { bands[bands.count - 1] = last.lowerBound...y } else { bands.append(y...y) }
         }
         // The palette field is the last band and the format row's last line
@@ -112,13 +116,16 @@ final class KozmosColorPickerFormatRowTests: XCTestCase {
             lineBands.insert(band, at: 0)
         }
         XCTAssertFalse(lineBands.isEmpty, "no format row above the palette field")
-        let middleOfPalette = rowRuns[(palette.lowerBound + palette.upperBound) / 2]
-        let centre: (ClosedRange<Int>) -> CGFloat = { CGFloat($0.lowerBound + $0.upperBound + 1) / 2 / Self.scale }
+        let middleOfPalette = runs((palette.lowerBound + palette.upperBound) / 2) { matches(panelLine, $0, $1) }
+        // A box's edge is drawn inside its frame, so the frame is where the
+        // line starts on one side and where it ends on the other.
+        let start: (ClosedRange<Int>) -> CGFloat = { CGFloat($0.lowerBound) / Self.scale }
+        let end: (ClosedRange<Int>) -> CGFloat = { CGFloat($0.upperBound + 1) / Self.scale }
         let lines: [[Box]] = lineBands.map { band in
             let middle = (band.lowerBound + band.upperBound) / 2
-            let sides = Array(rowRuns[middle].dropFirst().dropLast())
+            let sides = rowRuns[middle]
             return stride(from: 0, to: sides.count - 1, by: 2).map { i in
-                let minX = centre(sides[i]), maxX = centre(sides[i + 1])
+                let minX = start(sides[i]), maxX = end(sides[i + 1])
                 // The box's top and bottom borders, straight up and down from
                 // its middle. A line of one box starts its band below its top
                 // border, where its sides part, so look a little past it.
@@ -127,12 +134,15 @@ final class KozmosColorPickerFormatRowTests: XCTestCase {
                 var top = middle, bottom = middle
                 while top > band.lowerBound - reach, !isBorder(column, top) { top -= 1 }
                 while bottom < band.upperBound + reach, !isBorder(column, bottom) { bottom += 1 }
+                // Out through the line.
+                while top > 0, isBorder(column, top - 1) { top -= 1 }
+                while bottom < pixels.height - 1, isBorder(column, bottom + 1) { bottom += 1 }
                 return Box(minX: minX, maxX: maxX, minY: CGFloat(top) / Self.scale, maxY: CGFloat(bottom + 1) / Self.scale)
             }
         }
         return Row(
-            panelMinX: centre(try XCTUnwrap(middleOfPalette.first)),
-            panelMaxX: centre(try XCTUnwrap(middleOfPalette.last)),
+            panelMinX: start(try XCTUnwrap(middleOfPalette.first)),
+            panelMaxX: end(try XCTUnwrap(middleOfPalette.last)),
             lines: lines
         )
     }

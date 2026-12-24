@@ -181,7 +181,7 @@ public struct KozmosRating: View {
                     )
                 )
                 .overlay(
-                    Circle().stroke(
+                    Circle().strokeBorder(
                         filled(item) ? KozmosColors.primitivesColorsTheme600 : .clear,
                         lineWidth: 2
                     )

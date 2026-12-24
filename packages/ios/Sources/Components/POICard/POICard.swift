@@ -79,10 +79,17 @@ public struct KozmosPOICard<ImageContent: View, DescriptionContent: View, Action
             }
             .padding()
         }
+        // As wide as its room, as the web's: it was 300 whatever it was given.
+        .frame(maxWidth: .infinity, alignment: .leading)
         .background(KozmosColors.primitivesColorsBackground0)
-        .cornerRadius(KozmosDimensions.primitivesLayoutSpacing150)
-        .kozmosElevation(KozmosShadows.semanticsElevationFloating)
-        .frame(width: 300)
+        .clipShape(shape)
+        // The edge is all that shows of the card on a dark page.
+        .overlay(shape.strokeBorder(KozmosColors.semanticsBorderSubtle, lineWidth: 1))
+        .kozmosElevation(KozmosShadows.semanticsElevationRaised)
+    }
+
+    private var shape: RoundedRectangle {
+        RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusContainer, style: .continuous)
     }
 }
 

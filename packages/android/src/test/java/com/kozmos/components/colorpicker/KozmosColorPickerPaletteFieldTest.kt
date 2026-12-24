@@ -161,12 +161,13 @@ class KozmosColorPickerPaletteFieldTest {
             ).map { "$field: $it" }
         }
         // Both kinds are read: the label does not fit beside the caret at 1.5
-        // up to 343dp, and at 2 up to 390dp.
+        // at 320dp, and at 2 up to 359dp. With Material's letter spacing it
+        // did not at 343 and 390 either.
         val ellipsized = all.filter { it.textOneLineWidth > it.room + 0.01f }.map { it.fontScale to Math.round(it.width) }.toSet()
         assertNoProblems(
             problems + listOfNotNull(
                 "the label does not fit at $ellipsized".takeUnless {
-                    ellipsized == setOf(1.5f to 320, 1.5f to 343, 2f to 320, 2f to 343, 2f to 359, 2f to 390)
+                    ellipsized == setOf(1.5f to 320, 2f to 320, 2f to 343, 2f to 359)
                 }
             )
         )

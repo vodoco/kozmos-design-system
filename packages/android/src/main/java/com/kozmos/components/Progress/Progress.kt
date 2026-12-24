@@ -1,7 +1,6 @@
 package com.kozmos.components.progress
 
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
@@ -54,6 +53,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.animation.core.withInfiniteAnimationFrameNanos
@@ -67,6 +67,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.runtime.withFrameNanos
 import android.os.SystemClock
+import kotlin.math.abs
 import androidx.compose.ui.semantics.progressBarRangeInfo
 
 data class KozmosProgressRange(val start: Float, val end: Float) {
@@ -136,13 +137,19 @@ internal fun KozmosProgressTrack(activeRange: KozmosProgressRange?, value: Float
     val flowColor = if (positionMode == KozmosProgressPositionMode.Static) Color.White.copy(alpha = 0.65f) else KozmosThemeTokens.primitivesColorsBackground600
     val flow = if (motion == KozmosProgressMotion.Directional) activeRange?.flow(value, positionMode) else null
     val phase = if (flow != null) progressFlowPhase(true) else null
-    Canvas(modifier.fillMaxWidth().height(10.dp)) {
+    // As tall as its line and inside its room, ends and all, as React's: round
+    // caps past the line's ends stood 3 out of the track on each side.
+    Canvas(modifier.fillMaxWidth().height(thickness)) {
         fun point(fraction: Float) = Offset((if (rtl) 1f - fraction else fraction) * size.width, size.height / 2)
-        drawLine(neutral, point(0f), point(1f), thickness.toPx(), StrokeCap.Round)
+        fun bar(brush: Brush, from: Float, to: Float) {
+            val start = point(from).x
+            val end = point(to).x
+            drawRoundRect(brush, Offset(minOf(start, end), 0f), Size(abs(end - start), size.height), CornerRadius(size.height / 2))
+        }
+        bar(SolidColor(neutral), 0f, 1f)
         activeRange?.fill(value, positionMode)?.let { range ->
-            val brush = Brush.linearGradient(listOf(theme, if (appearance == KozmosProgressTrackAppearance.Gradient) success else theme),
-                start = point(range.start), end = point(range.end))
-            drawLine(brush, point(range.start), point(range.end), thickness.toPx(), StrokeCap.Round)
+            bar(Brush.linearGradient(listOf(theme, if (appearance == KozmosProgressTrackAppearance.Gradient) success else theme),
+                start = point(range.start), end = point(range.end)), range.start, range.end)
         }
         flow?.let { range ->
             val start = point(range.start); val end = point(range.end)
@@ -242,12 +249,25 @@ fun KozmosProgress(
     // React's colours: bg-primary (theme 600) on bg-secondary (background
     // 200), in light and dark. Theme 500 on background 300 read 2.56:1, and
     // 1.58:1 dark, under the 3:1 a bar needs against its track.
-    LinearProgressIndicator(
-        progress = progress,
-        modifier = modifier,
-        color = KozmosThemeTokens.primitivesColorsTheme600,
-        trackColor = KozmosThemeTokens.primitivesColorsBackground200,
-    )
+    // The waiting bar's own shape, 8 tall and round, as wide as its room:
+    // Material's was 240 by 4 and square wherever it was put. One node, a
+    // progress bar at its fraction, as Material's is.
+    val fraction = if (progress.isFinite()) progress.coerceIn(0f, 1f) else 0f
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val track = KozmosThemeTokens.primitivesColorsBackground200
+    val fill = KozmosThemeTokens.primitivesColorsTheme600
+    Canvas(
+        modifier
+            .fillMaxWidth()
+            .height(kozmosProgressBarHeight(KozmosProgressPlacement.Inline))
+            .progressSemantics(fraction)
+            .clip(RoundedCornerShape(percent = 50))
+    ) {
+        drawRect(track)
+        val bounds = this.size
+        val width = bounds.width * fraction
+        drawRect(fill, topLeft = Offset(if (rtl) bounds.width - width else 0f, 0f), size = Size(width, bounds.height))
+    }
 }
 
 /** The bar's height by placement: spacing 100 (8) in the flow, spacing 50 (4) at the top. */

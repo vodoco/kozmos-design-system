@@ -325,14 +325,17 @@ final class KozmosRouteSummaryActionsTests: XCTestCase {
             let themed = try XCTUnwrap(pixels.boundingBox(in: whole, where: isTheme),
                                        "\(name): no filled action")
             let y = themed.maxY - 6
-            let filled = stride(from: CGFloat(0), to: size.width, by: 1 / pixels.scale).filter {
-                let p = pixels.pixel(at: CGPoint(x: $0, y: y))
-                return isTheme(p.r, p.g, p.b, p.a)
+            // The longest run of it: the outline's edge beside it is themed too.
+            var filled = 0, run = 0
+            for x in stride(from: CGFloat(0), to: size.width, by: 1 / pixels.scale) {
+                let p = pixels.pixel(at: CGPoint(x: x, y: y))
+                run = isTheme(p.r, p.g, p.b, p.a) ? run + 1 : 0
+                filled = max(filled, run)
             }
             // 6 above the foot, the rounded corners take a little of each end.
             let r = KozmosDimensions.semanticsRadiusControl, rise = min(6, r)
             let corners = 2 * (r - (r * r - (r - rise) * (r - rise)).squareRoot())
-            XCTAssertEqual(CGFloat(filled.count) / pixels.scale, column - corners, accuracy: 2,
+            XCTAssertEqual(CGFloat(filled) / pixels.scale, column - corners, accuracy: 2,
                            "\(name): the filled action is not half the row")
             XCTAssertGreaterThanOrEqual(themed.maxY - themed.minY, 44 - 0.5, name)
         }
