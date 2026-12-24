@@ -190,6 +190,28 @@ export function revealWithin(target: HTMLElement) {
     scrollBy(scroller, target, distanceTo(scroller, target, REVEAL_MARGIN));
 }
 
+/**
+ * How much of themselves the open groups that `scroller` scrolls hide. Such a
+ * group is as tall as the view there is, so a sheet fitted to its content is
+ * to count what it hides: read as drawn, each is as tall as the other, and
+ * neither grows. None for one on its way, which the sheet follows.
+ */
+export function hiddenByPOIResultGroups(scroller: HTMLElement) {
+  let hidden = 0;
+  scroller
+    .querySelectorAll<HTMLElement>(`.${POI_RESULT_GROUP_MARK}`)
+    .forEach((box) => {
+      const group = groups.get(box);
+      if (
+        group?.scroller?.node === scroller &&
+        !group.moving &&
+        group.list.hasAttribute(SCROLLS)
+      )
+        hidden += group.list.scrollHeight - group.list.clientHeight;
+    });
+  return hidden;
+}
+
 /** A group as it has just been drawn. */
 export interface POIResultGroupDrawing {
   open: boolean;
@@ -245,6 +267,17 @@ export function poiResultGroupScroll(list: HTMLElement) {
    * holds, and scrolls once it has: its size is what says so.
    */
   let around: HTMLElement | undefined;
+  /**
+   * The map shell's panel, when that is what it scrolls in. Fitted to its
+   * content, the panel grows and the box inside it stays as tall as the group
+   * has made it, so the panel is what says that there is more room.
+   */
+  const panel = () => {
+    const node = group.scroller?.node;
+    return node?.hasAttribute("data-kozmos-scroller")
+      ? node.parentElement
+      : null;
+  };
 
   const control = () => list.nextElementSibling as HTMLElement | null;
   const heightOf = (element: Element) => element.getBoundingClientRect().height;
@@ -380,6 +413,7 @@ export function poiResultGroupScroll(list: HTMLElement) {
       group.scroller && roomIn(group.scroller),
       held(),
       around?.clientHeight,
+      panel()?.clientHeight,
     ].join();
   /** What it was last sized by, the room then, and how far its list was scrolled. */
   let seen = "";
@@ -455,6 +489,8 @@ export function poiResultGroupScroll(list: HTMLElement) {
       observer = new ResizeObserver(resized);
       // The page's own box is as tall as all it holds: the window says.
       if (around) observer.observe(around);
+      const sheet = panel();
+      if (sheet) observer.observe(sheet);
       const hide = control();
       if (hide) observer.observe(hide);
     }
