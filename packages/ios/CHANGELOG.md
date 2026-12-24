@@ -27,6 +27,10 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
 - **The words under a `KozmosPOIResultCard`'s time are as wide as they are (GAP-554), as React's,** and at most 128. They took
   all 128 whatever they said, so a long name wrapped or was cut with room beside it.
 - **A `KozmosEmptyState`'s description is at most 280 wide (GAP-555), as React's.** It ran the whole width of its card.
+- **`KozmosNumberInput`'s outline goes round its corners (GAP-558), as React's.** The field and its two buttons each drew a
+  square outline and the corners were cut off it, so all four stood open. One rounded outline goes round the three now,
+  1 thick where it was half that, with a line either side of the number. An error, a focus and a disabled field keep
+  their colours.
 - **`KozmosRouteSummary`'s Start has its arrow (decision 299), as React's and Compose's:** `navigation-pointer-01`, 20,
   before the word. The button is as much wider.
 - **VoiceOver says which rows of a `KozmosMenu` and a `KozmosContextMenu` are chosen (decision 299):** a checked item and the

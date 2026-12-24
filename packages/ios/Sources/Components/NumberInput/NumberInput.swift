@@ -176,10 +176,11 @@ public struct KozmosNumberInput: View {
                 .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing150)
                 .frame(height: 44, alignment: .center)
                 .background(fieldBackgroundColor)
-                .overlay(
-                    Rectangle()
-                        .stroke(fieldBorderColor, lineWidth: 1)
-                )
+                // Between the field and each stepper, one line, the field's
+                // own edge, as React's input keeps its side borders there and
+                // its steppers drop theirs.
+                .overlay(alignment: .leading) { stepperLine }
+                .overlay(alignment: .trailing) { stepperLine }
                 .font(KozmosTypography.subheadline)
 
                 if showSteppers {
@@ -188,7 +189,10 @@ public struct KozmosNumberInput: View {
                     }
                 }
             }
-            .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
+            .clipShape(outline)
+            // One outline round the row, its corners drawn (GAP-558): each
+            // part's own square edge was cut away with the corner.
+            .overlay(outline.strokeBorder(fieldBorderColor, lineWidth: 1).allowsHitTesting(false))
 
             if KozmosMixedValue.showsReset(mixed: mixed, onReset: onResetMixed, disabled: disabled, readOnly: readOnly) {
                 KozmosMixedReset(label: resetMixedLabel) {
@@ -218,11 +222,13 @@ public struct KozmosNumberInput: View {
         .disabled(steppersDisabled)
         .background(fieldBackgroundColor)
         .foregroundColor(stepperColor)
-        .overlay(
-            Rectangle()
-                .stroke(fieldBorderColor, lineWidth: 1)
-        )
         .accessibilityLabel(accessibilityLabel)
+    }
+
+    private var outline: RoundedRectangle { RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl) }
+
+    @ViewBuilder private var stepperLine: some View {
+        if showSteppers { fieldBorderColor.frame(width: 1).allowsHitTesting(false) }
     }
 
     /// Mixed (GAP-153), a step would start from nothing and write that number
