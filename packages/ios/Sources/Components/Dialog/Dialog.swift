@@ -145,14 +145,13 @@ public struct KozmosDialog<Content: View>: View {
                 VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing100) {
                     if let title {
                         Text(title)
-                            .font(KozmosTypography.title3)
-                            .fontWeight(.semibold)
+                            .kozmosFont(.overlayTitle, weight: .semibold)
                             .foregroundColor(KozmosInk.default)
                     }
 
                     if let description {
                         Text(description)
-                            .font(KozmosTypography.subheadline)
+                            .kozmosFont(.relaxed)
                             .foregroundColor(KozmosColors.primitivesColorsForeground400)
                     }
                 }
@@ -254,7 +253,7 @@ public struct KozmosDialog<Content: View>: View {
     private var dialogContent: some View {
         if let bodyText {
             Text(bodyText)
-                .font(KozmosTypography.body)
+                .kozmosFont(.body)
                 .foregroundColor(KozmosInk.default)
         } else {
             content()

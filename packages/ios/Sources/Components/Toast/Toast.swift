@@ -108,13 +108,12 @@ public struct KozmosToast: View {
             }
             VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing50) {
                 Text(title)
-                    .font(KozmosTypography.subheadline)
-                    .fontWeight(.semibold)
+                    .kozmosFont(.small, weight: .semibold)
                     .foregroundColor(KozmosInk.default)
 
                 if let description {
                     Text(description)
-                        .font(KozmosTypography.subheadline)
+                        .kozmosFont(.small)
                         .foregroundColor(KozmosColors.primitivesColorsForeground400)
                 }
             }
@@ -123,8 +122,7 @@ public struct KozmosToast: View {
             if let actionTitle, let onAction {
                 Button(action: onAction) {
                     Text(actionTitle)
-                        .font(KozmosTypography.subheadline)
-                        .fontWeight(.semibold)
+                        .kozmosFont(.small, weight: .medium)
                         // Theme-coloured words on a surface: 600 (decision 59).
                         .foregroundColor(KozmosColors.primitivesColorsTheme600)
                         .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing150)

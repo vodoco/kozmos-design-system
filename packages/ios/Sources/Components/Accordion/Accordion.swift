@@ -148,6 +148,17 @@ public struct KozmosAccordionTrigger: View {
         self.identifier = accessibilityIdentifier
     }
 
+    /// The default form's title: 16, or 14 where a part draws its questions
+    /// smaller, as the map info panel's.
+    private var titleStep: KozmosTextStep = .body
+
+    /// The trigger with its title at a part's own step.
+    func titled(_ step: KozmosTextStep) -> Self {
+        var trigger = self
+        trigger.titleStep = step
+        return trigger
+    }
+
     private var isExpanded: Bool { selection == value }
     private var isBoxed: Bool { variant == .boxed }
     private var isInert: Bool { loading || itemDisabled || !isEnabled }
@@ -182,7 +193,7 @@ public struct KozmosAccordionTrigger: View {
     private var defaultRow: some View {
         HStack {
             Text(title)
-                .font(KozmosTypography.subheadline)
+                .kozmosFont(titleStep, weight: .medium)
                 .foregroundColor(KozmosInk.default)
             Spacer()
             if loading {
@@ -233,13 +244,12 @@ public struct KozmosAccordionTrigger: View {
             VStack(alignment: .leading, spacing: 0) {
                 if let label {
                     Text(label)
-                        .font(KozmosTypography.caption2)
-                        .lineSpacing(KozmosTypography.caption2On14ptLineSpacing)
+                        .kozmosFont(.tiny)
                         .foregroundColor(labelInk)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Text(title)
-                    .font(KozmosTypography.footnote)
+                    .kozmosFont(.footnote)
                     .foregroundColor(ink)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -423,12 +433,13 @@ public struct KozmosAccordionContent<Content: View>: View {
             if variant == .boxed {
                 // In the page's flow under its header, 8 below it.
                 content
+                    .kozmosFont(.small)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.top, KozmosDimensions.primitivesLayoutSpacing100)
             } else {
                 // Level with the title and 16 over the rule, as the web's.
                 content
-                    .font(KozmosTypography.subheadline)
+                    .kozmosFont(.small)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.bottom, KozmosDimensions.primitivesLayoutSpacing200)
             }

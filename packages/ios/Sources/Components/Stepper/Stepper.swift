@@ -36,8 +36,11 @@ public struct KozmosStepper: View {
                                 .foregroundColor(KozmosColors.componentsPrimaryButtonsThemedButtonForegroundContentIdle)
                         } else {
                             Text("\(index + 1)")
-                                .font(KozmosTypography.caption)
+                                .kozmosFont(.small, weight: .medium, lineBox: false, shrinksToFit: true)
                                 .foregroundColor(index == currentStep ? KozmosInk.default : KozmosColors.primitivesColorsForeground400)
+                                .lineLimit(1)
+                                // Inside the circle, which does not grow.
+                                .frame(maxWidth: 24, maxHeight: 24)
                         }
                     }
                     
@@ -46,8 +49,7 @@ public struct KozmosStepper: View {
                     // (4.8:1 even on a sheet's grey). It was foreground/100 and /500
                     // until 2026-09-22.
                     Text(steps[index])
-                        .font(KozmosTypography.caption)
-                        .fontWeight(index == currentStep ? .medium : .regular)
+                        .kozmosFont(.caption, weight: index == currentStep ? .medium : .regular)
                         .foregroundColor(index == currentStep ? KozmosInk.default : KozmosColors.primitivesColorsForeground400)
                 }
                 // One element a step, its number and name together, and the

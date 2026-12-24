@@ -910,7 +910,7 @@ public enum KozmosTourStepWords {
 private struct KozmosTourStepEyebrow: ViewModifier {
     func body(content: Content) -> some View {
         content
-            .font(KozmosTypography.caption.weight(.semibold))
+            .kozmosFont(.caption, weight: .semibold)
             .foregroundColor(KozmosColors.primitivesColorsTheme600)
             .fixedSize(horizontal: false, vertical: true)
     }

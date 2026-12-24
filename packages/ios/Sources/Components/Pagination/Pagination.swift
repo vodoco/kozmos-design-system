@@ -127,7 +127,7 @@ public struct KozmosPaginationLink: View {
             // a content shape, and an inactive link took a tap only on its
             // digit.
             Text(text)
-                .font(KozmosTypography.subheadline)
+                .kozmosFont(.small, weight: .medium)
                 .frame(minWidth: 44, minHeight: 44)
                 // The active page's words, edge and tint are theme 600, as
                 // React's (decision 59).
@@ -162,7 +162,7 @@ public struct KozmosPaginationPrevious: View {
             HStack(spacing: KozmosDimensions.primitivesLayoutSpacing50) {
                 KozmosPartMark("chevron-left", size: 16, growsWith: .caption, mirrored: true)
                 Text(label)
-                    .font(KozmosTypography.subheadline)
+                    .kozmosFont(.small, weight: .medium)
             }
             .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing100)
             // As tall as the page links, 44pt, as React's are (decision 82).
@@ -194,7 +194,7 @@ public struct KozmosPaginationNext: View {
         Button(action: action) {
             HStack(spacing: KozmosDimensions.primitivesLayoutSpacing50) {
                 Text(label)
-                    .font(KozmosTypography.subheadline)
+                    .kozmosFont(.small, weight: .medium)
                 KozmosPartMark("chevron-right", size: 16, growsWith: .caption, mirrored: true)
             }
             .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing100)

@@ -843,8 +843,8 @@ struct KozmosTreeCount: View {
 
     var body: some View {
         Text(node.displayedCount(locale) ?? "")
-            .font(KozmosTypography.caption.weight(.medium))
             .monospacedDigit()
+            .kozmosFont(.sectionCount, weight: .medium)
             .lineLimit(1)
             .foregroundColor(KozmosInk.default)
             .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing75)
@@ -1000,13 +1000,14 @@ struct KozmosTreeDividedRow: View {
     private var text: some View {
         let name = HStack(spacing: KozmosDimensions.primitivesLayoutSpacing75) {
             Text(node.value)
+                .kozmosFont(.small)
                 .foregroundColor(KozmosInk.default)
                 .lineLimit(node.meta != nil && metaPlacement == .inline ? 1 : nil)
             if node.count != nil { KozmosTreeCount(node: node) }
         }
         if let meta = node.meta {
             let words = Text(meta)
-                .font(KozmosTypography.caption)
+                .kozmosFont(.caption)
                 .foregroundColor(KozmosColors.primitivesColorsForeground400)
             switch metaPlacement {
             case .inline:
@@ -1219,7 +1220,7 @@ struct KozmosTreeSectionRow: View {
     var body: some View {
         HStack(spacing: KozmosDimensions.primitivesLayoutSpacing75) {
             Text(node.value)
-                .font(KozmosTypography.caption2.weight(.medium))
+                .kozmosFont(.tiny, weight: .medium)
                 .foregroundColor(KozmosColors.primitivesColorsTheme600)
             if node.count != nil { KozmosTreeCount(node: node) }
             Spacer(minLength: 0)

@@ -126,7 +126,7 @@ public struct KozmosEmptyState<Icon: View, Action: View>: View, KozmosPadsItself
                 // The foreground, React's `text-foreground` and Figma's
                 // Colors/foreground/0: it was foreground/100.
                 Text(title)
-                    .font(.system(size: titleSize, weight: .medium))
+                    .kozmosFont(.body, weight: .medium)
                     .foregroundColor(tone?.onSurface ?? KozmosInk.default)
                     .multilineTextAlignment(.center)
                 
@@ -134,11 +134,8 @@ public struct KozmosEmptyState<Icon: View, Action: View>: View, KozmosPadsItself
                     // The muted foreground, React's `text-muted-foreground`.
                     // At most 280 wide, as React's `max-w-[280px]` (GAP-555).
                     KozmosCappedWidthLayout(cap: 280) {
-                        // 14 on a line of 20, Figma's: the spacing the
-                        // manoeuvre card's detail has for the same pair.
                         Text(description)
-                            .font(.system(size: wordsSize))
-                            .lineSpacing(KozmosTypography.manoeuvreCompactDetailLineSpacing)
+                            .kozmosFont(.small)
                             .foregroundColor(tone?.onSurface ?? KozmosColors.primitivesColorsForeground400)
                             .multilineTextAlignment(.center)
                     }
@@ -157,14 +154,15 @@ public struct KozmosEmptyState<Icon: View, Action: View>: View, KozmosPadsItself
                         // the muted foreground, as React's `text-foreground` and
                         // `text-muted-foreground`: they were foreground/100 and 300.
                         Text(progress.label)
+                            .kozmosFont(.small)
                             .foregroundColor(tone?.onSurface ?? KozmosInk.default)
                             .frame(maxWidth: .infinity, alignment: .leading)
                         if let valueText = progress.valueText {
                             Text(valueText)
+                                .kozmosFont(.small)
                                 .foregroundColor(tone?.onSurface ?? KozmosColors.primitivesColorsForeground400)
                         }
                     }
-                    .font(KozmosTypography.subheadline)
                     KozmosProgress(value: progress.clampedValue)
                 }
                 .frame(maxWidth: 280)
@@ -186,10 +184,6 @@ public struct KozmosEmptyState<Icon: View, Action: View>: View, KozmosPadsItself
 
     @Environment(\.kozmosEmptyStateCompact) private var slotIsCompact
     private var drawnSize: KozmosEmptyStateSize { slotIsCompact ? .compact : size }
-
-    /// 16 and 14 at the default text size, growing with the reader's.
-    @ScaledMetric(relativeTo: .callout) private var titleSize: CGFloat = 16
-    @ScaledMetric(relativeTo: .subheadline) private var wordsSize: CGFloat = 14
 
     private var iconInk: Color { tone?.text ?? KozmosColors.primitivesColorsForeground400 }
     private var iconDisc: Color { tone == nil ? KozmosColors.primitivesColorsBackground100 : KozmosColors.primitivesColorsBackground0 }
@@ -255,14 +249,15 @@ struct KozmosEmptyStateList: View {
             ForEach(Array(items.enumerated()), id: \.offset) { _, item in
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text("\u{2022}")
+                        .kozmosFont(.small)
                         .accessibilityHidden(true)
                     Text(item)
+                        .kozmosFont(.small)
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
         }
-        .font(KozmosTypography.subheadline)
         .foregroundColor(ink)
         .frame(maxWidth: 280, alignment: .leading)
     }

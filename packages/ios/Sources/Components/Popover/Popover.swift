@@ -104,20 +104,22 @@ public struct KozmosPopover<PopoverContent: View>: ViewModifier {
     }
 
     @ViewBuilder
-    private var popoverBody: some View {
+    var popoverBody: some View {
         if let title {
             VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing100) {
                 Text(title)
-                    .font(KozmosTypography.subheadline)
-                    .fontWeight(.semibold)
+                    .kozmosFont(.small, weight: .medium)
                     .foregroundColor(KozmosInk.default)
 
                 if let description {
                     Text(description)
-                        .font(KozmosTypography.footnote)
+                        .kozmosFont(.small)
                         .foregroundColor(KozmosColors.primitivesColorsForeground400)
                 }
             }
+            // As tall as its words: offered less, they were cut in a popover
+            // with room to spare.
+            .fixedSize(horizontal: false, vertical: true)
             .padding(KozmosDimensions.primitivesLayoutSpacing200)
             .frame(width: 288, alignment: .leading)
             .background(KozmosColors.semanticsSurface0)

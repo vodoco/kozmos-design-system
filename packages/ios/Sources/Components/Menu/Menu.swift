@@ -124,7 +124,7 @@ struct KozmosMenuRows: View {
     var body: some View {
         if let label = content.label {
             Text(label)
-                .font(KozmosTypography.caption)
+                .kozmosFont(.small, weight: .semibold, lineBox: false)
                 .foregroundColor(KozmosColors.primitivesColorsForeground500)
             Divider().overlay(KozmosColors.semanticsBorderSubtle)
         }

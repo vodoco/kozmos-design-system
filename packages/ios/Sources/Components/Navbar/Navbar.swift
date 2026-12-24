@@ -34,7 +34,7 @@ public struct KozmosNavbar: View {
     ) {
         self.logoInset = false
         self.navigationAlign = .center
-        self.logo = AnyView(Text(title).font(KozmosTypography.headline))
+        self.logo = AnyView(Text(title).kozmosFont(.title, weight: .bold))
         self.context = AnyView(leading())
         self.navigation = nil
         self.navigationLabel = nil
@@ -47,7 +47,7 @@ public struct KozmosNavbar: View {
     public init(title: String) {
         self.logoInset = false
         self.navigationAlign = .center
-        self.logo = AnyView(Text(title).font(KozmosTypography.headline))
+        self.logo = AnyView(Text(title).kozmosFont(.title, weight: .bold))
         self.context = nil
         self.navigation = nil
         self.navigationLabel = nil

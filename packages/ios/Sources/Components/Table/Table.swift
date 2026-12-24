@@ -252,6 +252,7 @@ public struct KozmosTableCell: View {
     
     public var body: some View {
         Text(text)
+            .kozmosFont(.small)
             .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
