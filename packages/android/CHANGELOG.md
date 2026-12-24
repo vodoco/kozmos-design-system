@@ -137,6 +137,12 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   `KozmosColorPicker` the disabled ink. `KozmosRadioGroup(enabled = false)` draws its options disabled, and a disabled
   empty `KozmosCheckbox` keeps an empty one's edge, where it had a chosen one's.
 - **`KozmosChip`'s icon is 16,** as React's, and was 20 beside words of 14.
+- **`KozmosProgress` is as wide as its room and 8 tall, as React's:** it was 240 by 4, whatever it stood in.
+  `KozmosProgressTrack` is 6 tall, was 10, and draws its fill inside its own box, not over what is beside it.
+- **A `KozmosButton`'s words are centred when they wrap, a `KozmosToggleButton`'s icon is 16, and a `KozmosLabel`'s star
+  is 4 after its word, on its line,** as React's.
+- **A `KozmosAvatar` with no picture has React's fill and ink,** background/200 under the default ink, where its
+  initials were grey on a paler grey.
 
 ## 0.20.0 — repository snapshot
 

@@ -12,6 +12,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -24,6 +25,8 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
 import com.kozmos.components.KozmosFillStates
 import com.kozmos.components.KozmosFillButton
 import com.kozmos.components.spinner.KozmosSpinner
@@ -318,6 +321,7 @@ private fun RowScope.ButtonContent(
                 color = LocalContentColor.current
             )
         }
-        content()
+        // A label that wraps keeps its lines centred, as the one line is.
+        ProvideTextStyle(TextStyle(textAlign = TextAlign.Center)) { this@Row.content() }
     }
 }

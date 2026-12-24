@@ -21,8 +21,10 @@ fun KozmosLabel(
     enabled: Boolean = true
 ) {
     Row(modifier = modifier) {
+        // The words and what follows them stand on one line, whatever their size.
         Text(
             text = text,
+            modifier = Modifier.alignByBaseline(),
             color = if (enabled) {
                 KozmosInk.Default
             } else {
@@ -32,9 +34,10 @@ fun KozmosLabel(
         )
 
         if (required) {
-            Spacer(modifier = Modifier.width(2.dp))
+            Spacer(modifier = Modifier.width(4.dp))
             Text(
                 text = "*",
+                modifier = Modifier.alignByBaseline(),
                 color = KozmosThemeTokens.semanticsEmotionDangerText,
                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
             )
@@ -43,6 +46,7 @@ fun KozmosLabel(
             // Muted; disabled, the disabled label's colour, never darker than it.
             Text(
                 text = optionalText,
+                modifier = Modifier.alignByBaseline(),
                 color = if (enabled) {
                     KozmosThemeTokens.primitivesColorsForeground400
                 } else {
