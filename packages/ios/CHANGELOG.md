@@ -105,6 +105,9 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
 - **`KozmosRouteOptionCard` is 96 tall,** where it was 120; `KozmosWayfindingCard` has the subtle edge, which is what
   shows of it in the dark; a notice in `KozmosRoutePreviewPanel` is 8 above and below its words, not 12; and the
   arrow in `KozmosRouteProgressRail`'s disc is 16.
+- **`KozmosPOIDetailPanel` ends at its last row** in its `panel` and `inline` presentations, up to the room it is given,
+  and scrolls past that, as the web's does; it was as tall as the room, empty under its rows. In a taller frame of your
+  own the card is now in the middle: align that frame to `.top`. `sheet` is as it was.
 - **Every icon Kozmos draws is Kozmos's own (decision 299, GAP-552), as React's.** The parts and `KozmosIcon` drew SF
   Symbols. Each now draws the outline React draws in the same place, from the same path and at React's size: 16 beside
   words, in a field and in a row, 20 in a gallery's and a route preview's buttons, 24 on a map control, a floating

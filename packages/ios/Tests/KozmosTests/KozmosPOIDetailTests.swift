@@ -348,7 +348,8 @@ final class KozmosPOIDetailTests: XCTestCase {
             let pixels = try await RenderedPixels.render(KozmosPOIDetailPanel(
                 poi: poi, actionLabels: [.navigate: "Go", .favourite: "Favourite", .bookmark: "Bookmark"],
                 onAction: { _, _ in }, actionStates: [.favourite: .init(pressed: true)], onClose: {},
-                details: .init(), onSupplementaryAction: { _, _ in }), size: CGSize(width: width, height: 600))
+                details: .init(), onSupplementaryAction: { _, _ in })
+                .frame(maxHeight: .infinity, alignment: .top), size: CGSize(width: width, height: 600))
             let attachment = XCTAttachment(image: pixels.image)
             attachment.name = "poi-card-name-\(name)"
             attachment.lifetime = .keepAlways

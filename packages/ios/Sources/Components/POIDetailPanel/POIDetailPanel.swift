@@ -63,7 +63,8 @@ public struct KozmosPOIActionState: Sendable, Hashable {
 /// points wide — its first row keeps the grabber's clearance
 /// (`kozmosPanelClearanceTop`) too, 20 and 16 (decision 51). The panel and
 /// inline presentations draw their own bordered card and keep their padding
-/// inside it.
+/// inside it. Those two are as tall as what they hold, up to the room they are
+/// given, and scroll past it.
 ///
 /// While Go waits after a tap, the SDK finding a position and then the
 /// route, Go says so on its second line (decision 248): set Go's state to
@@ -262,6 +263,11 @@ public struct KozmosPOIDetailPanel: View {
                 }
             }
             .padding(.bottom, hasBody ? 0 : bottomPadding - lastRowPadding)
+        }
+        // A card that draws its own surface ends at its last row, up to the
+        // room it gets, and scrolls past that; in a sheet, the sheet decides.
+        .transformEnvironment(\.kozmosPanelFitsContent) { fits in
+            if presentation != .sheet { fits = true }
         }
         // Reset scroll/disclosure state only when selecting a different place.
         .id(poi.id)
