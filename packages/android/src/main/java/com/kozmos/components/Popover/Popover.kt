@@ -1,7 +1,8 @@
 package com.kozmos.components.popover
 
 import com.kozmos.components.surface.KozmosInk
-import com.kozmos.tokens.KozmosShadows
+import com.kozmos.components.surface.KozmosShadowPopup
+import com.kozmos.components.surface.kozmosShadow
 import com.kozmos.tokens.KozmosDimensions
 
 import androidx.compose.foundation.BorderStroke
@@ -33,9 +34,8 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
-import androidx.compose.ui.window.PopupProperties
+import com.kozmos.tokens.KozmosShadowRole
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.tokens.kozmosTextStyle
 
@@ -104,21 +104,13 @@ private fun KozmosPopoverPopup(
 ) {
     if (isExpanded) {
         val gap = with(LocalDensity.current) { KozmosDimensions.primitivesLayoutSpacing50.roundToPx() }
-        Popup(
-            popupPositionProvider = KozmosPopoverPosition(side, gap),
-            onDismissRequest = onDismissRequest,
-            properties = PopupProperties(
-                focusable = true,
-                dismissOnBackPress = dismissible,
-                dismissOnClickOutside = dismissible
-            )
-        ) {
+        val shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl)
+        KozmosShadowPopup(KozmosShadowRole.Overlay, KozmosPopoverPosition(side, gap), onDismissRequest, dismissible) {
             Surface(
-                shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl),
-                shadowElevation = KozmosShadows.semanticsElevationOverlay,
+                shape = shape,
                 color = KozmosThemeTokens.semanticsSurface0,
                 border = BorderStroke(1.dp, KozmosThemeTokens.semanticsBorderSubtle),
-                modifier = modifier
+                modifier = modifier.kozmosShadow(KozmosShadowRole.Overlay, shape)
             ) {
                 Box(modifier = Modifier.padding(KozmosDimensions.primitivesLayoutSpacing200)) {
                     content()
@@ -259,11 +251,7 @@ internal fun KozmosPickerPopover(
     val direction = LocalLayoutDirection.current
     val gap = with(density) { 6.dp.roundToPx() }
     val margin = with(density) { KozmosDimensions.primitivesLayoutSpacing100.roundToPx() }
-    Popup(
-        popupPositionProvider = KozmosPickerPopoverPosition(gap, margin),
-        onDismissRequest = onDismissRequest,
-        properties = PopupProperties(focusable = true)
-    ) {
+    KozmosShadowPopup(KozmosShadowRole.Overlay, KozmosPickerPopoverPosition(gap, margin), onDismissRequest) {
         // The popup's window provides its own direction and density, from
         // its configuration: the field's, where a page set its own, are
         // the panel's too.
@@ -302,12 +290,12 @@ private fun KozmosPickerPopoverContent(
 @Composable
 internal fun KozmosPickerPanel(modifier: Modifier = Modifier, surface: Boolean = true, content: @Composable () -> Unit) {
     if (surface) {
+        val shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl)
         Surface(
-            shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl),
-            shadowElevation = KozmosShadows.semanticsElevationOverlay,
+            shape = shape,
             color = KozmosThemeTokens.semanticsSurface0,
             border = BorderStroke(1.dp, KozmosThemeTokens.semanticsBorderSubtle),
-            modifier = modifier
+            modifier = modifier.kozmosShadow(KozmosShadowRole.Overlay, shape)
         ) {
             Box(
                 Modifier

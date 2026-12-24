@@ -43,7 +43,7 @@ import com.kozmos.components.surface.kozmosMutedForeground
 import com.kozmos.components.button.KozmosButtonEmotion
 import com.kozmos.components.button.KozmosButtonSize
 import com.kozmos.components.button.KozmosButtonVariant
-import com.kozmos.tokens.KozmosShadows
+import com.kozmos.tokens.KozmosShadowRole
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.components.adaptivemapshell.LocalKozmosPanelSurface
@@ -83,7 +83,7 @@ fun KozmosRouteSummary(
         modifier = modifier,
         shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusPanel),
         tonalElevation = 6.dp,
-        shadowElevation = KozmosShadows.semanticsElevationOverlay
+        shadow = KozmosShadowRole.Overlay
     ) {
         Column(
             modifier = Modifier

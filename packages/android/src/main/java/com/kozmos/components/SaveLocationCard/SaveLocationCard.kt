@@ -30,7 +30,7 @@ import com.kozmos.components.surface.KozmosInk
 import com.kozmos.components.surface.KozmosShadowedSurface
 import com.kozmos.providers.KozmosAnalyticsEvent
 import com.kozmos.providers.LocalKozmosAnalytics
-import com.kozmos.tokens.KozmosShadows
+import com.kozmos.tokens.KozmosShadowRole
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.components.surface.KozmosSurfaceDefaults
@@ -60,7 +60,7 @@ fun KozmosSaveLocationCard(
         modifier = modifier,
         shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusPanel),
         tonalElevation = 6.dp,
-        shadowElevation = KozmosShadows.semanticsElevationOverlay
+        shadow = KozmosShadowRole.Overlay
     ) {
         Column(
             verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing200),

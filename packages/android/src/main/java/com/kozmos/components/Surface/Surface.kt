@@ -3,7 +3,6 @@ package com.kozmos.components.surface
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.Surface
 import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
@@ -12,21 +11,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.kozmos.tokens.KozmosEffects
+import com.kozmos.tokens.KozmosShadowRole
 import com.kozmos.tokens.KozmosThemeTokens
 
 /**
@@ -106,47 +101,27 @@ object KozmosSurfaceDefaults {
     }
 }
 
-/**
- * A panel's or a card's `Surface` in either style, its shadow round it and
- * none under it. An elevation is cast under the shape too: a solid fill hides
- * that, and glass showed it, a grey with a lighter middle behind the words.
- */
+/** A panel's or a card's `Surface` in either style, lifted by the role [shadow]. */
 @Composable
 internal fun KozmosShadowedSurface(
     style: KozmosSurfaceStyle,
     shape: Shape,
-    shadowElevation: Dp,
+    shadow: KozmosShadowRole,
     modifier: Modifier = Modifier,
     color: Color = KozmosSurfaceDefaults.tint(style),
     contentColor: Color = contentColorFor(color),
     tonalElevation: Dp = 0.dp,
     border: BorderStroke? = KozmosSurfaceDefaults.border(style),
     content: @Composable () -> Unit
-) {
-    val glass = style == KozmosSurfaceStyle.Glass
-    Box(modifier = modifier, propagateMinConstraints = true) {
-        if (glass) {
-            Box(
-                Modifier
-                    .matchParentSize()
-                    .drawWithContent {
-                        val inside = Path().apply { addOutline(shape.createOutline(size, layoutDirection, this@drawWithContent)) }
-                        clipPath(inside, clipOp = ClipOp.Difference) { this@drawWithContent.drawContent() }
-                    }
-                    .shadow(shadowElevation, shape, clip = false)
-            )
-        }
-        Surface(
-            shape = shape,
-            color = color,
-            contentColor = contentColor,
-            tonalElevation = tonalElevation,
-            shadowElevation = if (glass) 0.dp else shadowElevation,
-            border = border,
-            content = content
-        )
-    }
-}
+) = Surface(
+    modifier = modifier.kozmosShadow(shadow, shape, seeThrough = style == KozmosSurfaceStyle.Glass),
+    shape = shape,
+    color = color,
+    contentColor = contentColor,
+    tonalElevation = tonalElevation,
+    border = border,
+    content = content
+)
 
 /** A surface in `shape`, for a node that is not a `Surface`: solid by default, or glass. */
 fun Modifier.kozmosSurface(shape: Shape, style: KozmosSurfaceStyle = KozmosSurfaceStyle.Solid): Modifier = composed {

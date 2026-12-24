@@ -32,7 +32,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -70,17 +69,17 @@ import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
-import androidx.compose.ui.window.PopupProperties
 import com.kozmos.components.mapcontrolbutton.KozmosMapControlButton
 import com.kozmos.components.mapcontrolbutton.KozmosMapControlSize
+import com.kozmos.components.surface.KozmosShadowPopup
+import com.kozmos.components.surface.kozmosShadow
 import com.kozmos.components.tooltip.KozmosTooltip
 import com.kozmos.components.tooltip.KozmosTooltipSide
 import com.kozmos.contracts.KozmosFloorPresentation
 import com.kozmos.providers.KozmosAnalyticsEvent
 import com.kozmos.providers.LocalKozmosAnalytics
-import com.kozmos.tokens.KozmosShadows
+import com.kozmos.tokens.KozmosShadowRole
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.kozmosTextStyle
@@ -379,7 +378,8 @@ fun KozmosFloorSelector(
     // dark map's box was the page's own black and its levels floated.
     val boxShape = RoundedCornerShape(if (listed) KozmosDimensions.semanticsRadiusContainer else KozmosDimensions.semanticsRadiusPanel)
     val rootModifier = modifier
-        .shadow(KozmosShadows.semanticsElevationFloating, boxShape)
+        .kozmosShadow(KozmosShadowRole.Floating, boxShape)
+        .clip(boxShape)
         .background(KozmosThemeTokens.primitivesColorsBackground0, boxShape)
         .then(if (listed) Modifier.border(1.dp, KozmosThemeTokens.semanticsBorderSubtle, boxShape) else Modifier)
         .padding(KozmosDimensions.primitivesLayoutSpacing50)
@@ -474,7 +474,7 @@ internal val SwitcherInset = KozmosDimensions.primitivesLayoutSpacing50
  * own control, not a lookalike, and follows the shared map-control surface
  * wherever that goes: the current level's short label, and the visitor's dot
  * while it shows their level. Activated, it grows into a column of every
- * level in the platform's [Popup] — its own window, so a parent cannot clip
+ * level in a [KozmosShadowPopup] — its own window, so a parent cannot clip
  * it, and the platform's own Back and tap outside close it. The column lies
  * over the tile, its bottom level on the tile, and turns downwards from the
  * tile's top where the window has no room above.
@@ -586,10 +586,12 @@ internal fun KozmosFloorSwitcher(
             }
             if (expanded && available && maxPopupHeight >= tileSize.height + SwitcherInset * 2) {
                 val inset = with(density) { SwitcherInset.roundToPx() }
-                Popup(
-                    popupPositionProvider = remember(inset, popupBounds) { FloorSwitcherColumnPosition(inset, popupBounds) },
-                    onDismissRequest = { close() },
-                    properties = FloorSwitcherPopupProperties
+                // Focusable: its own Back — and Escape, which Android falls back
+                // to Back for — and a tap outside close the column.
+                KozmosShadowPopup(
+                    KozmosShadowRole.MapControl,
+                    position = remember(inset, popupBounds) { FloorSwitcherColumnPosition(inset, popupBounds) },
+                    onDismissRequest = { close() }
                 ) {
                     KozmosFloorSwitcherColumn(
                         floors = floors,
@@ -649,7 +651,8 @@ internal fun KozmosFloorSwitcherColumn(
         modifier = modifier
             // The map controls' elevation role, as KozmosMapControlButton casts
             // it, on the page's own surface, and no edge.
-            .shadow(KozmosShadows.semanticsElevationMapControl, edge)
+            .kozmosShadow(KozmosShadowRole.MapControl, edge)
+            .clip(edge)
             .background(KozmosThemeTokens.primitivesColorsBackground0, edge)
             .heightIn(max = maxHeight)
             .verticalScroll(scroll)
@@ -759,16 +762,6 @@ internal class FloorSwitcherColumnPosition(private val inset: Int, private val b
         )
     }
 }
-
-/**
- * The platform's popup, focusable: its own Back — and Escape, which Android
- * falls back to Back for — and a tap outside close the column.
- */
-internal val FloorSwitcherPopupProperties = PopupProperties(
-    focusable = true,
-    dismissOnBackPress = true,
-    dismissOnClickOutside = true
-)
 
 /**
  * The visitor's level (decision 38): a dot in the theme's primary with a halo

@@ -34,8 +34,9 @@ import com.kozmos.components.button.KozmosButtonSize
 import com.kozmos.components.button.KozmosButtonVariant
 import com.kozmos.components.drawer.KozmosModalCloseButton
 import com.kozmos.components.surface.KozmosInk
-import com.kozmos.tokens.KozmosShadows
+import com.kozmos.components.surface.kozmosShadow
 import com.kozmos.tokens.KozmosDimensions
+import com.kozmos.tokens.KozmosShadowRole
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.tokens.kozmosTextStyle
 
@@ -113,20 +114,21 @@ fun KozmosDialog(
     dismissible: Boolean = true,
     content: @Composable () -> Unit
 ) {
+    val shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusContainer)
     if (size == KozmosDialogSize.Full) {
         Dialog(
             onDismissRequest = onDismissRequest,
             properties = kozmosDialogProperties(dismissible)
         ) {
             Surface(
-                shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusContainer),
+                shape = shape,
                 color = KozmosThemeTokens.semanticsSurface0,
                 border = BorderStroke(1.dp, KozmosThemeTokens.semanticsBorderSubtle),
-                shadowElevation = KozmosShadows.semanticsElevationOverlay,
                 modifier = Modifier
                     .padding(KozmosDimensions.primitivesLayoutSpacing200)
                     .then(modifier)
                     .fillMaxSize()
+                    .kozmosShadow(KozmosShadowRole.Overlay, shape)
             ) {
                 Box(modifier = Modifier.padding(KozmosDimensions.primitivesLayoutSpacing300)) {
                     content()
@@ -140,11 +142,10 @@ fun KozmosDialog(
         properties = kozmosDialogProperties(dismissible, usePlatformDefaultWidth = true)
     ) {
         Surface(
-            shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusContainer),
+            shape = shape,
             color = KozmosThemeTokens.semanticsSurface0,
             border = BorderStroke(1.dp, KozmosThemeTokens.semanticsBorderSubtle),
-            shadowElevation = KozmosShadows.semanticsElevationOverlay,
-            modifier = modifier
+            modifier = modifier.kozmosShadow(KozmosShadowRole.Overlay, shape)
         ) {
             Box(modifier = Modifier.padding(KozmosDimensions.primitivesLayoutSpacing300)) {
                 content()
@@ -254,6 +255,7 @@ internal fun KozmosDialogPanel(
 ) {
     val full = size == KozmosDialogSize.Full
     val padding = KozmosDimensions.primitivesLayoutSpacing300
+    val shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusContainer)
     Surface(
         modifier = if (full) {
             // The window less 16 each side (decision 202).
@@ -262,11 +264,10 @@ internal fun KozmosDialogPanel(
             // The window less 16 each side too: narrower than the window, not
             // padded in it, so a press beside the dialog is still outside it.
             Modifier.lessEachSide(KozmosDimensions.primitivesLayoutSpacing200).then(modifier).widthIn(min = 280.dp, max = 512.dp)
-        },
-        shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusContainer),
+        }.kozmosShadow(KozmosShadowRole.Overlay, shape),
+        shape = shape,
         color = KozmosThemeTokens.semanticsSurface0,
-        border = BorderStroke(1.dp, KozmosThemeTokens.semanticsBorderSubtle),
-        shadowElevation = KozmosShadows.semanticsElevationOverlay
+        border = BorderStroke(1.dp, KozmosThemeTokens.semanticsBorderSubtle)
     ) {
         Box(modifier = if (full) Modifier.fillMaxSize() else Modifier) {
             Column(

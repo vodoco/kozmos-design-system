@@ -52,7 +52,8 @@ import com.kozmos.components.surface.KozmosInk
 import com.kozmos.components.surface.KozmosSurfaceStyle
 import com.kozmos.components.surface.LocalKozmosGuidanceForeground
 import com.kozmos.components.surface.LocalKozmosSurfaceStyle
-import com.kozmos.tokens.KozmosShadows
+import com.kozmos.components.surface.kozmosShadow
+import com.kozmos.tokens.KozmosShadowRole
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.tokens.KozmosDimensions
 import kotlin.math.max
@@ -131,17 +132,15 @@ fun KozmosCard(
     padding: KozmosCardPadding = KozmosCardPadding.Default,
     content: @Composable ColumnScope.() -> Unit
 ) {
+    val shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusContainer)
     Card(
-        modifier = modifier.border(
-            1.dp,
-            KozmosThemeTokens.primitivesColorsBackground200,
-            RoundedCornerShape(KozmosDimensions.semanticsRadiusContainer)
-        ),
-        shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusContainer),
+        modifier = modifier
+            .kozmosShadow(KozmosShadowRole.Raised, shape)
+            .border(1.dp, KozmosThemeTokens.primitivesColorsBackground200, shape),
+        shape = shape,
         colors = CardDefaults.cardColors(
             containerColor = KozmosThemeTokens.primitivesColorsBackground0,
         ),
-        elevation = CardDefaults.cardElevation(defaultElevation = KozmosShadows.semanticsElevationRaised),
         content = {
             CompositionLocalProvider(
                 LocalKozmosCardPadding provides padding,

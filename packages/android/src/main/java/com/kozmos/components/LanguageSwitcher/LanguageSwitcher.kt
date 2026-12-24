@@ -29,14 +29,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -49,21 +46,21 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.offset
 import com.kozmos.components.button.KozmosButton
 import com.kozmos.components.button.KozmosButtonVariant
 import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.select.KozmosSelect
 import com.kozmos.components.surface.KozmosInk
+import com.kozmos.components.surface.fadedWithShadow
+import com.kozmos.components.surface.kozmosShadow
 import com.kozmos.providers.KozmosAnalyticsEvent
 import com.kozmos.providers.LocalKozmosAnalytics
 import com.kozmos.components.themeprovider.KozmosMaterialTheme
 import com.kozmos.tokens.KozmosDimensions
-import com.kozmos.tokens.KozmosShadows
+import com.kozmos.tokens.KozmosShadowRole
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.utils.kozmosLocalizedText
 
@@ -289,8 +286,8 @@ internal fun ExposedDropdownMenuBoxScope.KozmosLanguageSwitcherTrigger(
             .then(if (state.canChange) Modifier.menuAnchor() else Modifier)
             .width(IntrinsicSize.Max)
             .defaultMinSize(minWidth = 128.dp, minHeight = 48.dp)
-            .halfWithItsLift(state.dimmed, LiftOutset)
-            .shadow(KozmosShadows.semanticsElevationMapControl, shape)
+            .fadedWithShadow(if (state.dimmed) 0.5f else 1f, KozmosShadowRole.MapControl)
+            .kozmosShadow(KozmosShadowRole.MapControl, shape)
             .background(KozmosThemeTokens.primitivesColorsBackground0, shape)
             .onKeyEvent { event ->
                 val opens = state.canChange && event.type == KeyEventType.KeyUp &&
@@ -396,27 +393,3 @@ private fun KozmosLanguageSwitcherDarkPreview() = KozmosMaterialTheme {
         KozmosLanguageSwitcher(previewLanguages, "tr-TR", onLocaleRequest = {})
     }
 }
-
-/** Room round the trigger for its lift's shadow, which the 8 elevation draws within. */
-private val LiftOutset = 24.dp
-
-/**
- * Drawn at half, [dimmed], with what is drawn [outset] round it: the shadow
- * after it as well as its fill. Alpha draws into a layer the node's size,
- * which would cut the shadow at the edge; here the layer is [outset] larger
- * all round, and the node keeps its size. The fill and the shadow are drawn
- * together, then halved, so the shadow never shows through the fill.
- */
-private fun Modifier.halfWithItsLift(dimmed: Boolean, outset: Dp): Modifier =
-    if (!dimmed) this else this
-        .layout { measurable, constraints ->
-            val e = outset.roundToPx()
-            val grown = measurable.measure(constraints.offset(2 * e, 2 * e))
-            layout(grown.width - 2 * e, grown.height - 2 * e) { grown.place(-e, -e) }
-        }
-        .alpha(0.5f)
-        .layout { measurable, constraints ->
-            val e = outset.roundToPx()
-            val own = measurable.measure(constraints.offset(-2 * e, -2 * e))
-            layout(own.width + 2 * e, own.height + 2 * e) { own.place(e, e) }
-        }

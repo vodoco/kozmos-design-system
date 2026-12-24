@@ -20,6 +20,7 @@ import com.kozmos.components.icon.KozmosLayeredGlyph
 import com.kozmos.components.icon.KozmosLayeredMark
 import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.surface.KozmosInk
+import com.kozmos.components.surface.kozmosShadow
 import com.kozmos.providers.KozmosAnalyticsEvent
 import com.kozmos.providers.LocalKozmosAnalytics
 import com.kozmos.components.mapcontrolbutton.KozmosMapControlButton
@@ -27,7 +28,7 @@ import com.kozmos.components.mapcontrolbutton.KozmosMapControlButtonLabelPlaceme
 import com.kozmos.components.mapcontrolbutton.KozmosMapControlButtonPresentation
 import com.kozmos.contracts.KozmosUserLocationState
 import com.kozmos.tokens.KozmosDimensions
-import com.kozmos.tokens.KozmosShadows
+import com.kozmos.tokens.KozmosShadowRole
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.components.kozmosNamedRegion
 
@@ -118,6 +119,7 @@ fun KozmosMapControlsGroup(
     label: String = "Map controls"
 ) {
     val trackEvent = LocalKozmosAnalytics.current
+    val shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl)
 
     Column(
         modifier = modifier.kozmosNamedRegion(label),
@@ -129,9 +131,9 @@ fun KozmosMapControlsGroup(
         // no zoom drew two buttons that did nothing.
         if (onZoomIn != null || onZoomOut != null) {
             Surface(
-                shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl),
-                color = KozmosThemeTokens.primitivesColorsBackground0,
-                shadowElevation = KozmosShadows.semanticsElevationMapControl
+                modifier = Modifier.kozmosShadow(KozmosShadowRole.MapControl, shape),
+                shape = shape,
+                color = KozmosThemeTokens.primitivesColorsBackground0
             ) {
                 Column {
                     if (onZoomIn != null) {
@@ -170,10 +172,11 @@ fun KozmosMapControlsGroup(
 
         onCompassReset?.let { reset ->
             Surface(
-                modifier = Modifier.size(KozmosDimensions.primitivesLayoutSizing600),
-                shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl),
-                color = KozmosThemeTokens.primitivesColorsBackground0,
-                shadowElevation = KozmosShadows.semanticsElevationMapControl
+                modifier = Modifier
+                    .size(KozmosDimensions.primitivesLayoutSizing600)
+                    .kozmosShadow(KozmosShadowRole.MapControl, shape),
+                shape = shape,
+                color = KozmosThemeTokens.primitivesColorsBackground0
             ) {
                 MapControlIconButton(
                     modifier = Modifier.rotate(compassBearing),

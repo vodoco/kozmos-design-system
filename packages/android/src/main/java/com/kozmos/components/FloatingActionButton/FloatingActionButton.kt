@@ -20,8 +20,8 @@ import androidx.compose.ui.unit.dp
 import com.kozmos.components.KozmosFillStates
 import com.kozmos.components.KozmosFillSurface
 import com.kozmos.components.icon.KozmosPointrIcons
-import com.kozmos.tokens.KozmosShadows
 import com.kozmos.tokens.KozmosDimensions
+import com.kozmos.tokens.KozmosShadowRole
 
 /**
  * React's FloatingActionButton variants that Compose draws: [Default], the
@@ -99,7 +99,7 @@ fun KozmosFloatingActionButton(
         shape = CircleShape,
         fill = if (variant == KozmosFloatingActionButtonVariant.Secondary) KozmosFillStates.neutral else KozmosFillStates.themed,
         interactionSource = source,
-        shadowElevation = KozmosShadows.semanticsElevationOverlay,
+        shadow = KozmosShadowRole.Overlay,
         tonalElevation = 6.dp
     ) {
         ProvideTextStyle(MaterialTheme.typography.labelLarge) {

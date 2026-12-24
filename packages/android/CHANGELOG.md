@@ -117,10 +117,21 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   the button: black, and nothing to see on a dark page.
 - **`KozmosToggleButton`'s line and a glass `KozmosIconButton`'s are on their own edge.** They ran round the 48 touch
   target, with the page showing between the line and the fill. The target is still 48.
-- **Every shadow is its role's (`KozmosShadows`), as React's.** `KozmosCard` casts the raised one, where it cast none,
-  and `KozmosFloatingActionButton` the overlay's. A dialog, a popover, a picker's panel, a drawer (which cast two), the
-  map shell's panel and sheet, `KozmosFeedbackCard`, `KozmosRouteSummary`, `KozmosRoutingInputGroup` and
-  `KozmosSaveLocationCard` cast the overlay's, 16, where each had a number of its own from 4 to 24.
+- **Every shadow is its role's, drawn from the tokens as React and SwiftUI draw it:** the token's colour, offset and
+  blur, all three layers under a map control, and the darker one in the dark theme. They were Material's elevation, a
+  tighter and darker rim that did not change with the theme. `KozmosCard` casts the raised one, where it cast none, and
+  `KozmosFloatingActionButton` the overlay's. A dialog, a popover, a picker's panel, a drawer (which cast two), the map
+  shell's panel and sheet, the route's panels, `KozmosFeedbackCard`, `KozmosRouteSummary`, `KozmosRoutingInputGroup` and
+  `KozmosSaveLocationCard` cast the overlay's too, where each had a number of its own from 4 to 24. On Android 8 (API 26
+  and 27), which cannot blur a shape's shadow on the GPU, a part keeps Material's elevation at its role's height, and a
+  glass one has none. `KozmosShadows`' heights are unchanged. A menu, a bottom sheet and the bottom bar are still
+  Material's.
+- **The popup of `KozmosPopover`, a picker and the level switcher's column has room for the shadow.** The window is
+  larger than the panel by the shadow's reach, up to the screen's size; the panel is where it was and the size it was,
+  and a press beside it closes it as before.
+- **`KozmosPOIDetailPanel` casts no shadow, as React's and SwiftUI's.** The panel or sheet it stands in casts one.
+- **A fading or disabled part's shadow fades with it.** A disabled `KozmosLocationPin`'s was cut at its edge, and a toast
+  had none until it had faded in.
 - **`KozmosCheckbox`, a `KozmosRadioGroupItem`'s ring and `KozmosSwitch` start at their own edge, as React's and
   SwiftUI's,** in line with the fields above and below them: they stood 6, 2 and 4 in. Their words are 8 after them. An
   app that pulled one back with a negative offset takes it out.

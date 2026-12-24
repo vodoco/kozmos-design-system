@@ -38,6 +38,9 @@ class PartDrawing internal constructor(
     /** The colour at a point. */
     fun at(x: Float, y: Float): Int = pixels.argb(pixel(x), pixel(y))
 
+    /** Where, in dp, the middle of the pixel [at] reads is: up to half a pixel off it. */
+    fun middle(x: Float): Float = dp(pixel(x)) + 0.5f / pixelsPerDp
+
     /** A node's box, in dp from the part's corner. */
     fun boxOf(node: ReadNode): Rect = node.frame.let {
         Rect(it.left / density - Margin, it.top / density - Margin, it.right / density - Margin, it.bottom / density - Margin)

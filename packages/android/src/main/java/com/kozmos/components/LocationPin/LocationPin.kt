@@ -18,9 +18,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.RoundRect
@@ -63,10 +61,12 @@ import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 import com.kozmos.components.poiresultcard.KozmosResultTapGate
 import com.kozmos.components.surface.KozmosInk
+import com.kozmos.components.surface.fadedWithShadow
+import com.kozmos.components.surface.kozmosShadow
 import com.kozmos.providers.KozmosAnalyticsEvent
 import com.kozmos.providers.LocalKozmosAnalytics
 import com.kozmos.tokens.KozmosDimensions
-import com.kozmos.tokens.KozmosShadows
+import com.kozmos.tokens.KozmosShadowRole
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.tokens.kozmosTextStyle
 import kotlin.math.roundToInt
@@ -161,7 +161,7 @@ fun Modifier.kozmosLocationPinAt(position: Density.() -> IntOffset): Modifier = 
  *   [number], and [selected] changes nothing.
  *
  * The body (the pill and its pointer, the tile, the teardrop) casts the md
- * shadow, `KozmosShadows.semanticsElevationFloating`; the dots cast none.
+ * shadow, the Floating role; the dots cast none.
  * Colours follow the theme through `KozmosThemeTokens`.
  *
  * Place the marker with [kozmosLocationPinAt], or read
@@ -376,8 +376,8 @@ fun KozmosLocationPin(
                 )
             }
         },
-        // Dimmed as a whole, once.
-        modifier = modifier.alpha(if (enabled) 1f else 0.5f)
+        // Dimmed as a whole, once, its shadow with it.
+        modifier = modifier.fadedWithShadow(if (enabled) 1f else 0.5f, KozmosShadowRole.Floating)
     ) { measurables, constraints ->
         // A marker keeps its size wherever it is put, as the sprite does:
         // squeezed, it overflows rather than squashing its geometry.
@@ -509,9 +509,10 @@ private class MarkerGeometry(
 private object ResultBodyShape : Shape {
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline = with(density) {
         val pill = RoundRect(0f, 0f, size.width, PILL_HEIGHT.toPx(), CornerRadius(PILL_HEIGHT.toPx() / 2))
-        // Before Android 10 an outline that is not convex casts no shadow,
-        // and the pill with its pointer is not: there the pill casts it alone.
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return Outline.Rounded(pill)
+        // Below Android 9 the shadow is an elevation, and there an outline that
+        // is not convex casts none, as the pill with its pointer is not: the
+        // pill casts it alone.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return Outline.Rounded(pill)
         Outline.Generic(Path.combine(PathOperation.Union, Path().apply { addRoundRect(pill) }, pointerPath(size.width / 2)))
     }
 }
@@ -555,7 +556,7 @@ private fun ResultMarker(pillWidth: Dp, selected: Boolean, number: TextLayoutRes
     Canvas(
         Modifier
             .size(pillWidth, POINTER_TIP)
-            .shadow(KozmosShadows.semanticsElevationFloating, ResultBodyShape, clip = false)
+            .kozmosShadow(KozmosShadowRole.Floating, ResultBodyShape)
     ) {
         val pillHeight = PILL_HEIGHT.toPx()
         val border = PILL_BORDER.toPx()
@@ -587,7 +588,7 @@ private fun FeaturedMarker(tile: Dp, logo: (@Composable () -> Unit)?) {
         Box(
             Modifier
                 .size(tile)
-                .shadow(KozmosShadows.semanticsElevationFloating, shape, clip = false)
+                .kozmosShadow(KozmosShadowRole.Floating, shape)
                 .background(KozmosThemeTokens.primitivesColorsBackground0, shape)
         ) {
             if (logo != null) {
@@ -627,7 +628,7 @@ private fun PlaceMarker() {
         Canvas(
             Modifier
                 .size(PLACE_CIRCLE, PLACE_CIRCLE / 2 * (1f + sqrt(2f)))
-                .shadow(KozmosShadows.semanticsElevationFloating, TeardropShape, clip = false)
+                .kozmosShadow(KozmosShadowRole.Floating, TeardropShape)
         ) {
             val radius = size.width / 2
             drawPath(teardropPath(radius), green)
