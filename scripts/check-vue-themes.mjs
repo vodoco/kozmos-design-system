@@ -98,7 +98,7 @@ const SIZED_OVER_DENSITY = [
 
 SIZED_OVER_DENSITY.push({
   selector: ".kozmos-poi-result-actions .kozmos-button",
-  property: "height",
+  property: "min-height",
   px: 44,
   atLeast: true,
   reason:
@@ -117,7 +117,7 @@ for (const property of ["height", "width"])
 // Vue SDK S2: the map's controls are the SDK's 48 square in every density.
 SIZED_OVER_DENSITY.push({
   selector: ".kozmos-map-control",
-  property: "height",
+  property: "min-height",
   px: 48,
   reason:
     "A map control (MapControlButton, and the controls MapControlsGroup and FloorSelector's tile draw with it) is the SDK's 48 square in every density, above the 44 every target keeps (decision 40): its owned rule (packages/styles/src/styles/owned-map-controls.css, `.kozmos-map-control`) sets min-height 48 over Button's --density-control-height-md, inside the map's touch DensityScope (decision 89), as React's is",
@@ -319,10 +319,22 @@ try {
             )
             .map((touch) => touch.key),
         );
+        // The same across a least size and an exact one: Button's height is
+        // its least, and IconButton, a Button, sets that aside for its own
+        // square (`min-h-0`). Drawn at the exact size's token in both
+        // densities, it is not held to the least one. Never the other way
+        // about: a least size met excuses no exact one.
+        const axisOf = ({ key }) => key.replace(" min-", " ");
+        const exact = new Set(
+          [...measured.touch.values()]
+            .filter((touch) => !touch.minimum && winners.has(touch.key))
+            .map(axisOf),
+        );
         for (const read of Object.values(measured))
           for (const [key, control] of read)
             if (
-              winners.has(control.key) &&
+              (winners.has(control.key) ||
+                (control.minimum && exact.has(axisOf(control)))) &&
               !(
                 control.atSize &&
                 (read === measured.touch
