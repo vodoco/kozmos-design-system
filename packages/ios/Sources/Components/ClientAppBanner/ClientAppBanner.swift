@@ -136,18 +136,18 @@ public struct KozmosClientAppBanner: View {
         VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing25) {
             if let promotionText, !promotionText.isEmpty {
                 Text(verbatim: promotionText)
-                    .font(KozmosTypography.caption.weight(.medium))
+                    .kozmosFont(.caption, weight: .medium)
                     .kozmosMutedText()
                     .fixedSize(horizontal: false, vertical: true)
             }
             Text(verbatim: appName)
-                .font(KozmosTypography.body.weight(.semibold))
+                .kozmosFont(.body, weight: .semibold)
                 .fixedSize(horizontal: false, vertical: true)
             if let description, !description.isEmpty {
                 Text(verbatim: description)
-                    .font(KozmosTypography.subheadline)
+                    .kozmosFont(.small)
                     .kozmosMutedText()
-                    .lineLimit(2)
+                    .kozmosLines(2)
             }
         }
         .multilineTextAlignment(.leading)
@@ -191,7 +191,7 @@ struct KozmosClientAppBannerIconFace: View {
             } else {
                 shape.fill(KozmosColors.primitivesColorsBackground100)
                 Text(verbatim: initial)
-                    .font(KozmosTypography.headline)
+                    .kozmosFont(.large, weight: .semibold, lineBox: false, shrinksToFit: true)
                     .foregroundColor(KozmosInk.default)
             }
         }

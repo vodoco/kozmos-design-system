@@ -199,7 +199,7 @@ public struct KozmosPOIDetailPanel: View {
                     .padding(.top, headerTopPadding)
                 if let description = poi.description, !description.isEmpty {
                     Text(description)
-                        .font(KozmosTypography.subheadline)
+                        .kozmosFont(.small)
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.horizontal, 16).padding(.bottom, 16)
                 }
@@ -214,7 +214,7 @@ public struct KozmosPOIDetailPanel: View {
                     // strip's padding above it, the strip's own below. Said
                     // with Go's time, so hidden here rather than heard twice.
                     Text(estimateBreakdown)
-                        .font(KozmosTypography.subheadline)
+                        .kozmosFont(.small)
                         .foregroundColor(kozmosMutedForeground(on: textSurface))
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -229,7 +229,7 @@ public struct KozmosPOIDetailPanel: View {
                 if hasBody {
                   VStack(alignment: .leading, spacing: 20) {
                     if let label = restrictionLabel {
-                        Text(label).font(KozmosTypography.subheadline)
+                        Text(label).kozmosFont(.small)
                             .padding(12).frame(maxWidth: .infinity, alignment: .leading)
                             .background(insetSurface)
                             .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
@@ -243,7 +243,7 @@ public struct KozmosPOIDetailPanel: View {
                         loadingLabel: loadingLabel, retryHint: mediaRetryHint)
                     if let services = poi.services, !services.isEmpty {
                         VStack(alignment: .leading, spacing: 8) {
-                            Text(servicesHeading).font(KozmosTypography.footnote)
+                            Text(servicesHeading).kozmosFont(.small)
                                 .foregroundColor(kozmosMutedForeground(on: textSurface))
                                 .accessibilityAddTraits(.isHeader)
                             POIDetailTags(items: services.map(KozmosPOIDetailTag.init(service:)))
@@ -386,7 +386,7 @@ public struct KozmosPOIDetailPanel: View {
                     if let image = phase.image {
                         image.resizable().scaledToFit()
                     } else {
-                        Text(poi.logoFallbackInitial).font(KozmosTypography.headline)
+                        Text(poi.logoFallbackInitial).kozmosFont(.body, weight: .semibold, lineBox: false, shrinksToFit: true)
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                             .background(insetSurface)
                     }
@@ -395,7 +395,7 @@ public struct KozmosPOIDetailPanel: View {
                 .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
                 .accessibilityLabel(logo.alt)
             }
-            Text(poi.name).font(KozmosTypography.title3.weight(.semibold))
+            Text(poi.name).kozmosFont(.title, weight: .semibold)
                 .lineLimit(3)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
@@ -405,7 +405,7 @@ public struct KozmosPOIDetailPanel: View {
     }
 
     private var location: some View {
-        Text(poi.locationLabel).font(KozmosTypography.subheadline)
+        Text(poi.locationLabel).kozmosFont(.small)
             .foregroundColor(kozmosMutedForeground(on: textSurface))
             .fixedSize(horizontal: false, vertical: true)
     }
@@ -425,7 +425,7 @@ public struct KozmosPOIDetailPanel: View {
 
     @ViewBuilder private var availability: some View {
         if let label = poi.availabilityLabel {
-            Text(label).font(KozmosTypography.caption.weight(.semibold))
+            Text(label).kozmosFont(.caption, weight: .semibold)
                 .foregroundColor(Self.availabilityTone(poi.availability) ?? kozmosMutedForeground(on: textSurface))
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -522,7 +522,7 @@ public struct KozmosPOIDetailPanel: View {
     private var messages: some View {
         ForEach(allMessages.filter { $0.1.message != nil }, id: \.0) { _, state in
             if let message = state.message {
-                Text(message).font(KozmosTypography.subheadline)
+                Text(message).kozmosFont(.small)
                     .foregroundColor(Self.messageColor(state.messageTone))
                     .padding(12).frame(maxWidth: .infinity, alignment: .leading)
                     .background(insetSurface)
@@ -610,8 +610,8 @@ struct POIDetailActionButton: View {
                 }
                 if !iconOnly {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(label).font(primary ? KozmosTypography.font(.callout).weight(.semibold) : KozmosTypography.subheadline)
-                        if let secondLine { Text(secondLine).font(KozmosTypography.caption2) }
+                        Text(label).kozmosFont(primary ? .body : .small, weight: primary ? .semibold : .medium)
+                        if let secondLine { Text(secondLine).kozmosFont(.tiny) }
                     }
                 }
             }

@@ -166,10 +166,10 @@ public struct KozmosPOIResultGroup: View {
             Button(action: toggle) {
                 HStack(spacing: 6) {
                     Text(open ? hideLabel : showMoreLabel(hiddenCount))
+                        .kozmosFont(.small, weight: .medium)
                         .fixedSize(horizontal: false, vertical: true)
                     KozmosPOIResultGroupChevron(movement: scroll.movement)
                 }
-                .font(KozmosTypography.subheadline)
                 .foregroundColor(KozmosColors.primitivesColorsForeground400)
                 .padding(.horizontal, 16).padding(.vertical, 12)
                 .frame(maxWidth: .infinity, minHeight: 44)

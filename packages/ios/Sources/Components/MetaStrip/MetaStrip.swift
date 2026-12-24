@@ -56,8 +56,11 @@ public struct KozmosMetaStrip: View {
                     tile(item)
                 }
             }
+            // As tall as the tallest tile, so that the rules between them
+            // reach from edge to edge when large text makes the strip taller.
+            .fixedSize(horizontal: false, vertical: true)
         }
-        .frame(height: Self.height)
+        .fixedSize(horizontal: false, vertical: true)
         .background(KozmosColors.primitivesColorsBackground0)
         .overlay(alignment: .top) { divider }
         .overlay(alignment: .bottom) { divider }
@@ -80,17 +83,17 @@ public struct KozmosMetaStrip: View {
                         .accessibilityHidden(true)
                 }
                 Text(item.value)
-                    .font(.system(size: 16, weight: .medium))
+                    .kozmosFont(.body, weight: .medium)
                     .foregroundColor(KozmosInk.default)
             }
             if item.showLabel {
                 Text(item.label)
-                    .font(.system(size: 12))
+                    .kozmosFont(.caption)
                     .foregroundColor(KozmosColors.primitivesColorsForeground400)
             }
         }
         .padding(.horizontal, 16)
-        .frame(minWidth: Self.minTileWidth, maxHeight: .infinity)
+        .frame(minWidth: Self.minTileWidth, minHeight: Self.height, maxHeight: .infinity)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(item.label)
         .accessibilityValue(item.value)

@@ -139,11 +139,11 @@ public struct KozmosMapStatusPill: View {
     /// 20 square, to sit with the 12/15 words (GAP-338; it was the icons' 24).
     /// A literal, as the web's and Compose's are: no size token is 20.
     static let markSize: CGFloat = 20
-    /// The words' size and line at the default text size, 12 on 15: literals,
-    /// as Counter's 12 is, smaller than the type scale's 13/16 so a route
-    /// notice fits between a phone's bottom corners.
-    static let fontSize: CGFloat = 12
-    static let lineHeight: CGFloat = 15
+    /// The words' size and line at the default text size, 12 on 15, tighter
+    /// than a caption's 16 so a route notice fits between a phone's bottom
+    /// corners.
+    static let fontSize: CGFloat = KozmosTextStep.pill.size
+    static let lineHeight: CGFloat = KozmosTextStep.pill.line
     /// The most lines the words take; the last ends in "…".
     static let lineLimit = 3
 
@@ -306,16 +306,10 @@ public struct KozmosMapStatusPill: View {
                         .accessibilityHidden(true)
                 }
                 Text(text)
-                    // The caption style, 12 at the default text size and
-                    // growing with the reader's, on 15 lines, as the web's
-                    // and Compose's words.
-                    .font(KozmosTypography.caption)
-                    .lineSpacing(KozmosTypography.captionOn15ptLineSpacing)
-                    // And half of what a 15 line adds to the font's own
-                    // above the first line and below the last, as CSS splits
-                    // it, so each line is 15 tall and three make the pill
-                    // 8 + 45 + 8.
-                    .padding(.vertical, KozmosTypography.captionOn15ptHalfLeading)
+                    // 12 on 15, growing with the reader's text size, as the
+                    // web's and Compose's words: each line is 15 tall, and
+                    // three make the pill 8 + 45 + 8.
+                    .kozmosFont(.pill)
                     .foregroundColor(color(appearance.words))
                     .multilineTextAlignment(.leading)
                     // Three lines at most, the last ending in "…": the

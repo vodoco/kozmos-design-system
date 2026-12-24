@@ -61,7 +61,7 @@ public struct KozmosMapInfoPanel: View {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing200) {
                     if let brand { brand.frame(maxWidth: 160, maxHeight: 48, alignment: .leading) }
-                    Text(verbatim: content.title).font(KozmosTypography.font(.title2).weight(.semibold)).accessibilityAddTraits(.isHeader)
+                    Text(verbatim: content.title).kozmosFont(.title, weight: .semibold).accessibilityAddTraits(.isHeader)
                 }
                 Spacer(minLength: 8)
                 // Pointr's x-close at 24, as the web's (decision 253).
@@ -71,14 +71,15 @@ public struct KozmosMapInfoPanel: View {
                     .keyboardShortcut(.cancelAction)
             }
             if let introduction = content.introduction, !introduction.isEmpty {
-                Text(verbatim: introduction).font(KozmosTypography.subheadline).foregroundColor(KozmosColors.primitivesColorsForeground400)
+                Text(verbatim: introduction).kozmosFont(.small).foregroundColor(KozmosColors.primitivesColorsForeground400)
             }
             if !content.faqs.isEmpty {
-                Text(verbatim: faqLabel).font(KozmosTypography.subheadline.weight(.semibold)).accessibilityAddTraits(.isHeader)
+                Text(verbatim: faqLabel).kozmosFont(.small, weight: .semibold).accessibilityAddTraits(.isHeader)
                 KozmosAccordion {
                     ForEach(content.faqs) { faq in
                         KozmosAccordionItem {
                             KozmosAccordionTrigger(value: faq.id, title: faq.question, selection: selection)
+                                .titled(.small)
                                 .accessibilityValue(Text(verbatim: selection.wrappedValue == faq.id ? expandedLabel : collapsedLabel))
                             KozmosAccordionContent(value: faq.id, selection: selection) {
                                 Text(verbatim: faq.answer)
@@ -93,7 +94,7 @@ public struct KozmosMapInfoPanel: View {
                 Spacer(minLength: KozmosDimensions.primitivesLayoutSpacing400)
                 VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing100) {
                     if !content.credits.isEmpty {
-                        Text(verbatim: copyrightLabel).font(KozmosTypography.subheadline.weight(.semibold)).accessibilityAddTraits(.isHeader)
+                        Text(verbatim: copyrightLabel).kozmosFont(.small, weight: .semibold).accessibilityAddTraits(.isHeader)
                         ForEach(content.credits) { entry in entryView(entry) }
                     }
                     if !content.links.isEmpty {
@@ -103,7 +104,7 @@ public struct KozmosMapInfoPanel: View {
                         }
                     }
                     ForEach(content.versions) { version in
-                        Text(verbatim: "\(version.label): \(version.value)").font(KozmosTypography.caption).foregroundColor(KozmosColors.primitivesColorsForeground400)
+                        Text(verbatim: "\(version.label): \(version.value)").kozmosFont(.caption).foregroundColor(KozmosColors.primitivesColorsForeground400)
                     }
                 }
             }
@@ -120,10 +121,12 @@ public struct KozmosMapInfoPanel: View {
         if let url = entry.destination {
             // The colour is on the words: the panel's own ink won over the
             // link's from outside.
-            Link(destination: url) { Text(verbatim: entry.label).underline().foregroundColor(KozmosColors.primitivesColorsTheme600) }
-                .font(KozmosTypography.subheadline.weight(.medium))
+            Link(destination: url) {
+                Text(verbatim: entry.label).underline().foregroundColor(KozmosColors.primitivesColorsTheme600)
+                    .kozmosFont(.small, weight: .medium)
+            }
                 .accessibilityAddTraits(.isLink).accessibilityRemoveTraits(.isButton)
-        } else { Text(verbatim: entry.label).font(KozmosTypography.subheadline) }
+        } else { Text(verbatim: entry.label).kozmosFont(.small) }
     }
 }
 
