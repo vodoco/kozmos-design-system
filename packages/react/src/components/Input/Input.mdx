@@ -146,8 +146,8 @@ SwiftUI's and Compose's `KozmosInput` take `action` from 0.16.0 (decision 134):
 Compose. The button is the field's 44 end, the pressed fill 36 across inside it with the control
 radius less 4, and only a disabled field disables it. A copy puts the value on the pasteboard or the
 clipboard and says "Copied": a VoiceOver announcement, a polite live region on Compose. A toggle's
-`icon` is the product's image (`Image(systemName:)`, an `ImageVector`); pressed, it is selected to
-VoiceOver and on to TalkBack. Neither platform has a pointer hover to draw.
+`icon` is the product's image, or a Kozmos icon by name: `KozmosIcon.image("eye")` on SwiftUI,
+`kozmosIconVector("eye")` on Compose. Pressed, it is selected to VoiceOver and on to TalkBack. Neither platform has a pointer hover to draw.
 
 <Canvas of={InputStories.Actions} />
 

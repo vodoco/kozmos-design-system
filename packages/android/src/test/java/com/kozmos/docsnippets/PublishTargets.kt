@@ -3,12 +3,11 @@
 // rather than in a reader's project. Change the two together.
 package com.kozmos.docsnippets
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Download
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import com.kozmos.components.icon.KozmosIcon
+import com.kozmos.components.icon.KozmosIconSize
 import com.kozmos.components.splitbutton.KozmosSplitButton
 import com.kozmos.components.splitbutton.KozmosSplitContextMenuItem
 import com.kozmos.components.splitbutton.KozmosSplitContextMenuSeparator
@@ -23,7 +22,7 @@ fun PublishTargets(publish: (String) -> Unit) {
         menuItems = listOf(
             KozmosSplitContextMenuItem(
                 label = "Publish to staging",
-                icon = { Icon(Icons.Default.Download, contentDescription = null) }
+                icon = { KozmosIcon("download-01", size = KozmosIconSize.Sm) }
             ) { publish("staging") },
             KozmosSplitContextMenuSeparator,
             KozmosSplitContextMenuItem(label = "Publish to production", enabled = false) {}

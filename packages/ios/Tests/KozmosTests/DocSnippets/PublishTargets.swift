@@ -14,7 +14,7 @@ struct PublishTargets: View {
             label: "Publish",
             mainAction: { publish("draft") },
             items: [
-                .action("Publish to staging", icon: Image(systemName: "arrow.down.circle"), action: { publish("staging") }),
+                .action("Publish to staging", icon: KozmosIcon.image("download-01"), action: { publish("staging") }),
                 .separator,
                 .action("Publish to production", disabled: true, action: {}),
             ]

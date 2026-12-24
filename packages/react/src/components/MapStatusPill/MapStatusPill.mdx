@@ -317,8 +317,8 @@ struct PositioningStatus: View {
     }
 }
 
-// A mark in place of the tone's. Kozmos names Bluetooth-off on every
-// platform; SF Symbols has no Bluetooth glyph, so iOS draws Pointr's outline.
+// A mark in place of the tone's, by the name Kozmos gives it on every
+// platform.
 struct BluetoothStatus: View {
     var body: some View {
         KozmosMapStatusPill(String(localized: "No Bluetooth"), tone: .danger) {
