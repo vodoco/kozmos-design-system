@@ -74,10 +74,11 @@ public struct KozmosRadioGroup<Content: View>: View {
     }
 
     private var options: some View {
-        VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing150) {
+        VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing100) {
             content
         }
         .environment(\.kozmosRadioGroupRequired, required ? requiredLabel : nil)
+        .environment(\.kozmosRadioGroupDisabled, disabled)
     }
 }
 
@@ -85,7 +86,17 @@ private struct KozmosRadioGroupRequiredKey: EnvironmentKey {
     static let defaultValue: String? = nil
 }
 
+private struct KozmosRadioGroupDisabledKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
 extension EnvironmentValues {
+    /// A disabled group's options are each disabled.
+    var kozmosRadioGroupDisabled: Bool {
+        get { self[KozmosRadioGroupDisabledKey.self] }
+        set { self[KozmosRadioGroupDisabledKey.self] = newValue }
+    }
+
     /// A required group's words for its options to say (GAP-469); nil when
     /// the group is not required.
     var kozmosRadioGroupRequired: String? {
@@ -125,7 +136,7 @@ public struct KozmosRadioGroupItem<Media: View>: View {
     let label: String?
     let description: String?
     let variant: KozmosRadioGroupItemVariant
-    let disabled: Bool
+    private let optionDisabled: Bool
     let error: Bool
     let media: Media?
     /// Said "Required" (GAP-469), as is every option of a required group.
@@ -135,6 +146,10 @@ public struct KozmosRadioGroupItem<Media: View>: View {
     @Environment(\.kozmosAnalytics) var trackEvent
     @Environment(\.kozmosRadioGroupMixed) private var group
     @Environment(\.kozmosRadioGroupRequired) private var groupRequired
+    @Environment(\.kozmosRadioGroupDisabled) private var groupDisabled
+
+    /// Its own, or its group's.
+    var disabled: Bool { optionDisabled || groupDisabled }
 
     /// A card or tile with media: an image (a card's, drawn across its top)
     /// or an icon (a tile's, drawn over its title). The media is decoration:
@@ -158,7 +173,7 @@ public struct KozmosRadioGroupItem<Media: View>: View {
         self.description = description
         self.variant = variant
         self._selection = selection
-        self.disabled = disabled
+        self.optionDisabled = disabled
         self.error = error
         self.media = media()
     }
@@ -389,7 +404,7 @@ public extension KozmosRadioGroupItem where Media == EmptyView {
         self.description = description
         self.variant = variant
         self._selection = selection
-        self.disabled = disabled
+        self.optionDisabled = disabled
         self.error = error
         self.required = required
         self.requiredLabel = requiredLabel

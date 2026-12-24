@@ -48,6 +48,12 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   showed grey before the fill's start.
 - **A wrapped `KozmosButton` label is centred**, and a `KozmosAvatar` photo that is not square is cropped to the
   circle, where it was squashed into it.
+- **`KozmosRadioGroup(disabled:)` disables its options.** Only its reset heard it: every option was drawn as
+  usable and took a tap. Options, and cards, are 8 apart, as the web's are; they were 12.
+- **Form parts line up with their neighbours.** A `KozmosTextarea`'s words start 12 in, under an Input's; a
+  selected `KozmosListbox` row's tick is on the row's middle beside a description too; the "No results" box of
+  `KozmosCombobox` and `KozmosMultiSelect` and `KozmosColorPicker`'s panel have the subtle border, as the list
+  they stand in for has; and `KozmosDateRangePicker` draws only the field pressed as open.
 - **Every icon Kozmos draws is Kozmos's own (decision 299, GAP-552), as React's.** The parts and `KozmosIcon` drew SF
   Symbols. Each now draws the outline React draws in the same place, from the same path and at React's size: 16 beside
   words, in a field and in a row, 20 in a gallery's and a route preview's buttons, 24 on a map control, a floating

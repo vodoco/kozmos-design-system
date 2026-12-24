@@ -217,7 +217,7 @@ public struct KozmosDateRangePicker: View {
                 .accessibilityHidden(true)
             KozmosTemporalFieldBox(
                 name: name, value: value, hint: nil, status: status, disabled: disabled, readOnly: readOnly,
-                iconName: "calendar", open: shown.wrappedValue, mixed: mixed, mixedLabel: mixedLabel,
+                iconName: "calendar", open: shown.wrappedValue && fromEnd == openedFromEnd, mixed: mixed, mixedLabel: mixedLabel,
                 readOnlyLabel: readOnlyLabel, required: required, requiredLabel: requiredLabel,
                 onOpen: {
                     openedFromEnd = fromEnd

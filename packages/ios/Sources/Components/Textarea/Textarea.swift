@@ -96,13 +96,17 @@ public struct KozmosTextarea: View {
         Self.height(rows: rows, line: scaledLine, inset: scaledInset, minimum: max(Self.minimumHeight, scaledMinimum))
     }
 
-    /// Where TextEditor writes its words: 4 of its own padding, then
-    /// UITextView's 5 of line padding across and 8 of inset down. The
-    /// placeholder and the read-only words are written there too.
-    static let textInset = EdgeInsets(top: KozmosDimensions.primitivesLayoutSpacing50 + 8,
-                                      leading: KozmosDimensions.primitivesLayoutSpacing50 + 5,
-                                      bottom: KozmosDimensions.primitivesLayoutSpacing50 + 8,
-                                      trailing: KozmosDimensions.primitivesLayoutSpacing50 + 5)
+    /// Where the words are written, the placeholder and the read-only words
+    /// too: 12 from the sides, as Input's are, and 12 from the top and foot.
+    static let textInset = EdgeInsets(top: KozmosDimensions.primitivesLayoutSpacing150,
+                                      leading: KozmosDimensions.primitivesLayoutSpacing150,
+                                      bottom: KozmosDimensions.primitivesLayoutSpacing150,
+                                      trailing: KozmosDimensions.primitivesLayoutSpacing150)
+
+    /// What is left of that to pad round TextEditor, whose words are already
+    /// UITextView's 5 of line padding in from its sides and 8 of inset down.
+    private static let editorInset = EdgeInsets(top: textInset.top - 8, leading: textInset.leading - 5,
+                                                bottom: textInset.bottom - 8, trailing: textInset.trailing - 5)
 
     /// The count read against the words (GAP-461).
     var counted: KozmosResolvedCharacterCount? { count?.resolve(text) }
@@ -169,7 +173,7 @@ public struct KozmosTextarea: View {
                     KozmosLimitedText(text: $text, limit: maxLength) { (words: Binding<String>) in
                         TextEditor(text: words)
                     }
-                        .padding(KozmosDimensions.primitivesLayoutSpacing50)
+                        .padding(Self.editorInset)
                         .modifier(KozmosFieldName(label: label))
                         .accessibilityHint(fieldHint)
                 }
