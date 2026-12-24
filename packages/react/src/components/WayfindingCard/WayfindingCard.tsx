@@ -43,6 +43,7 @@ const WayfindingCard = React.forwardRef<HTMLDivElement, WayfindingCardProps>(
       <DensityScope density="touch" asChild>
         <Card
           ref={ref}
+          padding="compact"
           className={cn("w-full max-w-sm shadow-floating", className)}
           {...props}
         >
@@ -155,8 +156,12 @@ export const WayfindingInputRow = React.forwardRef<
               <Button
                 aria-label={swapLabel}
                 size="icon"
-                variant="secondary"
-                className="absolute end-3 top-1/2 -translate-y-1/2 h-11 w-11 rounded-pill shadow-raised z-10"
+                variant="ghost"
+                // RoutingInputGroup's swap and the phones': the secondary
+                // Button's fill is a step lighter in the dark theme. Hovered,
+                // a step further from the page, and opaque, since it stands
+                // over the two fields' edges.
+                className="absolute end-3 top-1/2 -translate-y-1/2 h-11 w-11 rounded-pill bg-secondary text-foreground shadow-raised hover:bg-[var(--primitives-colors-background-300)] hover:text-foreground z-10"
                 onClick={() => {
                   trackEvent("WayfindingInputRow", "wayfinding_route_swapped");
                   onSwap?.();
