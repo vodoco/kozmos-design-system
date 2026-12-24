@@ -20,7 +20,7 @@ test("Android saved-location guidance uses the shared success action and pointer
     "utf8",
   );
   assert.match(source, /emotion = KozmosButtonEmotion\.Success/);
-  assert.match(source, /KozmosIcon\("navigation-pointer-01"/);
+  assert.match(source, /Icon\(KozmosPointrIcons\.NavigationPointer01/);
   assert.doesNotMatch(source, /Icons\.Default\.Navigation/);
 });
 
