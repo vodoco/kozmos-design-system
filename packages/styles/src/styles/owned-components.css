@@ -672,6 +672,25 @@
     min-block-size: 1.25rem;
     margin-inline-end: 0.75rem;
   }
+  /* What stands beside the title makes its line taller, a Tag 24 and a
+     button its target: the mark is centred on that line too. */
+  .kozmos-list-item-slotted:has(
+      > .kozmos-list-item-body
+        > .kozmos-list-item-heading
+        > .kozmos-list-item-title-addon
+    )
+    > .kozmos-list-item-leading {
+    min-block-size: 1.5rem;
+  }
+  .kozmos-list-item-slotted:has(
+      > .kozmos-list-item-body
+        > .kozmos-list-item-heading
+        > .kozmos-list-item-title-addon
+        :is(button, a)
+    )
+    > .kozmos-list-item-leading {
+    min-block-size: var(--density-icon-control-size-sm, 2.75rem);
+  }
   .kozmos-list-item-body {
     display: flex;
     grid-area: 2 / 2;

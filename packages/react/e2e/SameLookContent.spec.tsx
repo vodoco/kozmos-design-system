@@ -138,14 +138,22 @@ test("a ListItem's mark is level with its title, and short words with the row", 
     row: await boxOf(row),
     title: (await wordLines(row.locator('[data-slot="title"]')))[0],
   });
-  for (const id of ["two-lines", "one-line", "tall-end"]) {
+  for (const id of [
+    "two-lines",
+    "one-line",
+    "tall-end",
+    "tag-beside",
+    "help-beside",
+  ]) {
     const row = component.getByTestId(id);
     const { row: box, title } = await parts(row);
     const mark = await boxOf(
       row.locator('[data-slot="leading"] [data-status]'),
     );
-    expect(Math.abs(middle(mark) - middle(title)), id).toBeLessThanOrEqual(1);
-    if (id !== "two-lines")
+    expect
+      .soft(Math.abs(middle(mark) - middle(title)), id)
+      .toBeLessThanOrEqual(1);
+    if (id !== "two-lines" && id !== "tag-beside")
       expect(Math.abs(middle(title) - middle(box)), id).toBeLessThanOrEqual(1);
   }
   const end = await boxOf(

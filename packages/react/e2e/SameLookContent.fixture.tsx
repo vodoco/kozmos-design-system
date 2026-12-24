@@ -8,6 +8,7 @@ import {
 } from "../src/components/Accordion/Accordion";
 import { Button } from "../src/components/Button/Button";
 import { EmptyState } from "../src/components/EmptyState/EmptyState";
+import { IconButton } from "../src/components/IconButton/IconButton";
 import { List, ListItem, ListItemStatus } from "../src/components/List/List";
 import { Navbar } from "../src/components/Navbar/Navbar";
 import { NavigationItem } from "../src/components/NavigationItem/NavigationItem";
@@ -15,6 +16,7 @@ import { SettingsRow } from "../src/components/SettingsRow/SettingsRow";
 import { Sidebar } from "../src/components/Sidebar/Sidebar";
 import { Stepper } from "../src/components/Stepper/Stepper";
 import { Switch } from "../src/components/Switch/Switch";
+import { Tag } from "../src/components/Tag/Tag";
 import {
   Toast,
   ToastAction,
@@ -132,6 +134,23 @@ export function ListRows() {
             leading={<ListItemStatus status="todo" />}
             title="Explore the map"
             trailing={<Button>Start</Button>}
+          />
+          <ListItem
+            data-testid="tag-beside"
+            leading={<ListItemStatus status="done" />}
+            title="Explore the map"
+            titleAddon={<Tag variant="secondary">Viewer</Tag>}
+            description="Pan, zoom and change levels."
+          />
+          <ListItem
+            data-testid="help-beside"
+            leading={<ListItemStatus status="todo" />}
+            title="Visitor"
+            titleAddon={
+              <IconButton aria-label="About Visitor" size="sm" variant="ghost">
+                <svg aria-hidden="true" width="16" height="16" />
+              </IconButton>
+            }
           />
           <SettingsRow
             data-testid="setting"
