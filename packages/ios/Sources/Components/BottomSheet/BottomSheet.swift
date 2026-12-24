@@ -156,13 +156,14 @@ public extension View {
     }
 }
 
-/// The sheet's one surface, Kozmos's background from top to bottom. Behind
-/// what the sheet holds alone it was a band across the system's grey sheet.
+/// The sheet's one surface, Kozmos's background from top to bottom, with what
+/// it holds at the top. Behind that alone it was a band across the system's
+/// grey sheet.
 private struct KozmosSheetSurface: ViewModifier {
     func body(content: Content) -> some View {
         if #available(iOS 16.4, macOS 13.3, *) {
             content
-                .frame(maxWidth: .infinity, alignment: .topLeading)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 .presentationBackground(KozmosColors.primitivesColorsBackground0)
         } else {
             content

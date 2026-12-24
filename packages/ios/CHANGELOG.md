@@ -69,7 +69,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   room, where it was always 360 tall, and its surface runs to the screen's edge, where it floated.
 - **`KozmosDialog` is 16 from the window's sides at every size**, as the web's is; the default was 32.
 - **A `kozmosBottomSheet` is one surface.** Kozmos's background was a band behind its content, across the
-  system's grey sheet.
+  system's grey sheet. What it holds is at its top, and offered its whole width, as in React's: short content stood in
+  the middle.
 - **`KozmosAccordion`'s open answer belongs to its title.** It is level with the title and full width, in
   `KozmosTypography.subheadline` unless the content sets its own font, 16 over the rule; it was inset 16 and
   centred when short. The rule is under the whole `KozmosAccordionItem`, not between a title and its answer.

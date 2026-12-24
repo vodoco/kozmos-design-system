@@ -6,7 +6,7 @@ import XCTest
 /// Where an overlay stands on a phone, with its clock and home indicator: a
 /// drawer's words are clear of both while its surface reaches the screen's
 /// edge, one from the top or the foot is as tall as what it holds, and a
-/// sheet is one surface from top to bottom.
+/// sheet is one surface from top to bottom, what it holds at its top.
 final class KozmosOverlayRoomTests: XCTestCase {
     private static let screen = CGSize(width: 402, height: 874)
     private typealias Match = (UInt8, UInt8, UInt8) -> Bool
@@ -101,22 +101,56 @@ final class KozmosOverlayRoomTests: XCTestCase {
     /// what it holds.
     @MainActor func testABottomSheetIsOneSurface() async throws {
         for scheme in [ColorScheme.light, .dark] {
-            let window = try await window(Color.red.kozmosBottomSheet(isPresented: .constant(true)) { Text("Reception").padding() }, scheme)
-            defer { window.isHidden = true }
-            let deadline = Date().addingTimeInterval(5)
-            while window.rootViewController?.presentedViewController == nil, Date() < deadline { try await Task.sleep(nanoseconds: 50_000_000) }
-            let sheet = try XCTUnwrap(window.rootViewController?.presentedViewController?.view, "no sheet")
-            // A window with no scene does not run the sheet's arrival: put it on
-            // the screen by hand, with the room of a sheet at the middle.
-            window.addSubview(sheet)
-            sheet.frame = CGRect(x: 0, y: 0, width: Self.screen.width, height: 437)
-            sheet.layoutIfNeeded()
-            try await Task.sleep(nanoseconds: 300_000_000)
-            let drawn = try pixels(sheet), want = try DrawnPixels.resolved(KozmosColors.primitivesColorsBackground0, in: scheme)
-            for y in stride(from: 40.0, to: sheet.bounds.height - 2, by: 40) {
+            let drawn = try await sheet(scheme) { Text("Reception").padding() }
+            let want = try DrawnPixels.resolved(KozmosColors.primitivesColorsBackground0, in: scheme)
+            for y in stride(from: 40.0, to: Self.sheetHeight - 2, by: 40) {
                 let c = drawn.color(at: CGPoint(x: 6, y: y))
                 XCTAssertTrue(abs(Int(c.r) - Int(want.r)) <= 2 && abs(Int(c.g) - Int(want.g)) <= 2 && abs(Int(c.b) - Int(want.b)) <= 2,
-                              "\(scheme), \(y) of \(sheet.bounds.height) down: \(c), not \(want)")
+                              "\(scheme), \(y) of \(Self.sheetHeight) down: \(c), not \(want)")
+            }
+        }
+    }
+
+    /// The sheet's room, at its middle.
+    private static let sheetHeight = 437.0
+
+    @MainActor private func sheet<V: View>(_ scheme: ColorScheme = .light, @ViewBuilder _ content: @escaping () -> V) async throws -> RenderedPixels {
+        let window = try await window(Color.red.kozmosBottomSheet(isPresented: .constant(true), content: content), scheme)
+        defer { window.isHidden = true }
+        let deadline = Date().addingTimeInterval(5)
+        while window.rootViewController?.presentedViewController == nil, Date() < deadline { try await Task.sleep(nanoseconds: 50_000_000) }
+        let sheet = try XCTUnwrap(window.rootViewController?.presentedViewController?.view, "no sheet")
+        // A window with no scene does not run the sheet's arrival: put it on
+        // the screen by hand.
+        window.addSubview(sheet)
+        sheet.frame = CGRect(x: 0, y: 0, width: Self.screen.width, height: Self.sheetHeight)
+        sheet.layoutIfNeeded()
+        try await Task.sleep(nanoseconds: 300_000_000)
+        return try pixels(sheet)
+    }
+
+    /// Short content is at the sheet's top, offered its whole width, as in
+    /// React's and Compose's; it stood in the middle. Content that fills or
+    /// scrolls still has the whole sheet.
+    @MainActor func testWhatABottomSheetHoldsIsAtItsTop() async throws {
+        let blue: Match = { r, g, b in r < 20 && g < 20 && b > 235 }
+        let block = Color(.sRGB, red: 0, green: 0, blue: 1, opacity: 1)
+        let width = Self.screen.width, height = Self.sheetHeight
+        let whole = CGRect(x: 0, y: 0, width: width, height: height)
+        let states: [(name: String, view: AnyView, want: CGRect)] = [
+            ("a small block", AnyView(block.frame(width: 60, height: 40)), CGRect(x: 0, y: 0, width: 60, height: 40)),
+            ("a row of the sheet's width", AnyView(block.frame(height: 40)), CGRect(x: 0, y: 0, width: width, height: 40)),
+            ("a block its caller centres", AnyView(block.frame(width: 60, height: 40).frame(maxWidth: .infinity)),
+             CGRect(x: width / 2 - 30, y: 0, width: 60, height: 40)),
+            ("a fill", AnyView(block), whole),
+            ("a scroll view", AnyView(ScrollView { block.frame(height: 2000) }), whole),
+        ]
+        for state in states {
+            let drawn = try await sheet { state.view }
+            let box = try XCTUnwrap(drawn.boundingBox(in: whole, where: blue), "\(state.name) is not drawn")
+            for (edge, got, want) in [("start", box.minX, state.want.minX), ("top", box.minY, state.want.minY),
+                                      ("end", box.maxX, state.want.maxX), ("foot", box.maxY, state.want.maxY)] {
+                XCTAssertEqual(got, want, accuracy: 1, "\(state.name): its \(edge)")
             }
         }
     }
