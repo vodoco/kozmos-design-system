@@ -91,9 +91,12 @@ anywhere else fails:
 - **The colour-picker handle**, web and iOS: a hard ring that must stay visible
   on any colour beneath it.
 
-Android is held to geometry only. Compose draws a shadow from one elevation in
-dp with the platform's own ambient and spot light, and Material answers dark
-mode with tonal elevation rather than a deeper shadow.
+Android is held to the same layers. Compose draws a role with the internal
+`Modifier.kozmosShadow` (`components/Surface/Shadow.kt`), from the layers the
+token build writes, light and dark, and the check fails on an elevation of a
+component's own. Below API 28 Android cannot blur a shape's shadow on the GPU,
+so a part takes Material's elevation at its role's height there. Material's own
+menu, bottom sheet and bottom bar still cast Material's.
 
 ### Colour ramps — `Primitives.Colors`
 
@@ -150,9 +153,9 @@ pnpm tokens:build && pnpm tokens:elevation:check
 
 The check compares the tracked native files against both token files, so it
 names `packages/ios/Sources/KozmosShadows.swift` and the Android
-`KozmosShadows.kt` until they carry the new numbers. They are hand-maintained
-copies of what the generator writes to `packages/tokens/dist`; copy the values
-across rather than re-deriving them.
+`KozmosShadows.kt` until they carry the new numbers. Both are copies of what the
+generator writes to `packages/tokens/dist`: run `pnpm tokens:native:copy`, never
+edit them.
 
 ### Add a colour step
 
