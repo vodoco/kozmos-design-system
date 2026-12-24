@@ -32,8 +32,9 @@ import kotlin.math.abs
  * wraps SwiftUI's: each part keeps its own width, a part that would pass the
  * end of a line starts the next, each line is centred, each part sits on its
  * line's middle, and lines are 4dp apart. Compose's was a Row, which cannot
- * wrap: with 44dp links, Code Connect's Basic composition is wider than a
- * 360dp phone's 328dp line, and the Row squeezed Next from 74.3 to 56dp; at
+ * wrap: with 44dp links, Code Connect's Basic composition was wider than a
+ * 360dp phone's 328dp line, and the Row squeezed Next from 74.3 to 56dp (with
+ * the words' own tracking it fits there); at
  * 379dp the Ellipsis composition's Next was 3dp wide, its word broken over
  * four lines.
  *
@@ -119,7 +120,7 @@ class KozmosPaginationWrapTest {
     private fun words(lines: List<List<Pair<String, Rect>>>) = lines.joinToString(" | ") { line -> line.joinToString(" ") { it.first } }
 
     private val expectedLines = mapOf(
-        "Basic" to mapOf(328 to "Previous 1 2 3 | Next", 361 to "Previous 1 2 3 Next", 379 to "Previous 1 2 3 Next"),
+        "Basic" to mapOf(328 to "Previous 1 2 3 Next", 361 to "Previous 1 2 3 Next", 379 to "Previous 1 2 3 Next"),
         "Ellipsis" to mapOf(328 to "Previous 1 2 3 … | 10 Next", 361 to "Previous 1 2 3 … 10 | Next", 379 to "Previous 1 2 3 … 10 | Next"),
         "Compact" to mapOf(328 to "Previous 2/10 Next", 361 to "Previous 2/10 Next", 379 to "Previous 2/10 Next")
     )
