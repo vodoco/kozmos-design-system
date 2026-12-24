@@ -4,11 +4,20 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Kozmos Playwright CT</title>
-    <!-- No page styles here. Until 5 Nov 2026 a <style> here (system font, body padding 16, a dark
+    <!-- No page styles here that lay anything out. Until 5 Nov 2026 a <style> here (system font, body padding 16, a dark
          background) never applied: Vite ran it through React's PostCSS config, whose scope pass
          confined it to [data-kozmos-root]. With the stylesheet built by @kozmos-ds/styles that
          config is gone, so it would have applied for the first time, moving every mounted part
          8px and putting an opening Menu's first item under the click that opened it. -->
+    <style>
+      /* Chromium on a Mac bounces a page wheeled past its end. The tests of a
+         worker share one page, and the next one mounted before the bounce had
+         settled was drawn some pixels off its place from then on, so a test
+         that reads its own picture read the wrong ones. */
+      html {
+        overscroll-behavior: none;
+      }
+    </style>
   </head>
   <body>
     <div id="root"></div>
