@@ -21,6 +21,7 @@ public struct KozmosToggleButton: View {
     let resetMixedLabel: String
     @Environment(\.kozmosAnalytics) var trackEvent
     @AccessibilityFocusState private var toggleFocused: Bool
+    @Environment(\.isEnabled) private var isEnabled
     
     public enum Variant {
         case `default`, outline
@@ -56,12 +57,16 @@ public struct KozmosToggleButton: View {
     /// of the toggle alone draws it as it always was, and the toggle keeps
     /// its identity as the reset comes and goes.
     var showsReset: Bool {
-        KozmosMixedValue.showsReset(mixed: mixed, onReset: onResetMixed, disabled: false)
+        KozmosMixedValue.showsReset(mixed: mixed, onReset: onResetMixed, disabled: !isEnabled)
     }
 
     public var body: some View {
         VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing50) {
             control
+                // Disabled, the whole of it at half, as the web's: the
+                // borderless style leaves a coloured label as it is.
+                .compositingGroup()
+                .opacity(isEnabled ? 1 : 0.5)
             if showsReset {
                 KozmosMixedReset(label: resetMixedLabel) {
                     toggleFocused = true
@@ -117,7 +122,7 @@ public struct KozmosToggleButton: View {
             )
             .overlay(
                 RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
-                    .stroke(variant == .outline ? KozmosColors.primitivesColorsBackground400 : Color.clear, lineWidth: variant == .outline ? 1 : 0)
+                    .strokeBorder(variant == .outline ? KozmosColors.primitivesColorsBackground400 : Color.clear, lineWidth: variant == .outline ? 1 : 0)
             )
             .cornerRadius(KozmosDimensions.semanticsRadiusControl)
         }

@@ -125,7 +125,7 @@ public struct KozmosRoutePreviewPanel<StatusContent: View, AlertContent: View>: 
             .padding([.horizontal, .bottom], KozmosDimensions.primitivesLayoutSpacing200)
             .padding(.top, firstRowTopPadding)
 
-            Divider().overlay(KozmosColors.semanticsBorderSubtle)
+            KozmosSeparator()
 
             ScrollView {
                 VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing150) {
@@ -176,7 +176,7 @@ public struct KozmosRoutePreviewPanel<StatusContent: View, AlertContent: View>: 
                 .padding(KozmosDimensions.primitivesLayoutSpacing200)
             }
 
-            Divider().overlay(KozmosColors.semanticsBorderSubtle)
+            KozmosSeparator()
 
             HStack(spacing: KozmosDimensions.primitivesLayoutSpacing150) {
                 // Back points to the start edge: turned round right to left.
@@ -186,11 +186,11 @@ public struct KozmosRoutePreviewPanel<StatusContent: View, AlertContent: View>: 
                 KozmosButton(
                     continueLabel,
                     isDisabled: !ready || selectedOption == nil,
-                    isLoading: status == .calculating
+                    isLoading: status == .calculating,
+                    fillsWidth: true
                 ) {
                     if let selectedOption { onContinue(selectedOption.id) }
                 }
-                .frame(maxWidth: .infinity)
             }
             .padding([.horizontal, .top], KozmosDimensions.primitivesLayoutSpacing200)
             .padding(.bottom, lastRowBottomPadding)
@@ -289,7 +289,8 @@ struct KozmosRoutePreviewAlertSlot<Content: View>: View {
             .font(KozmosTypography.subheadline)
             .foregroundColor(KozmosColors.semanticsEmotionAlertOnsurface)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(KozmosDimensions.primitivesLayoutSpacing150)
+            .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing150)
+            .padding(.vertical, KozmosDimensions.primitivesLayoutSpacing100)
             .background(KozmosColors.semanticsEmotionAlertSurface)
             .clipShape(
                 RoundedRectangle(

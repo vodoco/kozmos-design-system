@@ -109,6 +109,7 @@ public struct KozmosButton: View {
                     Text(label)
                         .font(KozmosTypography.subheadline)
                         .fontWeight(.medium)
+                        .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .padding(padding)
@@ -304,7 +305,8 @@ public struct KozmosButton: View {
             return Self.emotionForeground(tier, emotion)
         }
         switch variant {
-        case .outline: return KozmosColors.primitivesColorsForeground300
+        // The words' own colour, as React's edge (GAP-561).
+        case .outline: return KozmosColors.componentsSecondaryButtonsThemedButtonForegroundContentIdle
         default: return Color.clear
         }
     }
@@ -342,7 +344,7 @@ extension View {
         } else {
             background(fill)
                 .clipShape(shape)
-                .overlay(shape.stroke(stroke, lineWidth: strokeWidth))
+                .overlay(shape.strokeBorder(stroke, lineWidth: strokeWidth))
         }
     }
 }

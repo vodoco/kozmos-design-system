@@ -81,7 +81,7 @@ public struct KozmosFloatingActionButton: View {
                         ? KozmosFillStates.background(fillEmotion, isPressed: isPressed, isFocused: isFocused)
                         : KozmosColors.semanticsDisabledFill)
                     .clipShape(Circle())
-                    .shadow(radius: 4, x: 0, y: 4)
+                    .kozmosElevation(KozmosShadows.semanticsElevationOverlay)
             }
         }
         .buttonStyle(KozmosFillButtonStyle(hoverShape: Circle()))

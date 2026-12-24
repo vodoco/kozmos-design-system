@@ -25,6 +25,7 @@ public struct KozmosRadioGroup<Content: View>: View {
     let required: Bool
     let requiredLabel: String
     @AccessibilityFocusState private var chosenFocused: Bool
+    @Environment(\.isEnabled) private var isEnabled
 
     public init(
         mixed: Bool = false,
@@ -47,7 +48,7 @@ public struct KozmosRadioGroup<Content: View>: View {
     }
 
     private var showsReset: Bool {
-        KozmosMixedValue.showsReset(mixed: mixed, onReset: onResetMixed, disabled: disabled)
+        KozmosMixedValue.showsReset(mixed: mixed, onReset: onResetMixed, disabled: disabled || !isEnabled)
     }
 
     public var body: some View {
@@ -74,10 +75,11 @@ public struct KozmosRadioGroup<Content: View>: View {
     }
 
     private var options: some View {
-        VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing150) {
+        VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing100) {
             content
         }
         .environment(\.kozmosRadioGroupRequired, required ? requiredLabel : nil)
+        .environment(\.kozmosRadioGroupDisabled, disabled)
     }
 }
 
@@ -85,7 +87,17 @@ private struct KozmosRadioGroupRequiredKey: EnvironmentKey {
     static let defaultValue: String? = nil
 }
 
+private struct KozmosRadioGroupDisabledKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
 extension EnvironmentValues {
+    /// A disabled group's options are each disabled.
+    var kozmosRadioGroupDisabled: Bool {
+        get { self[KozmosRadioGroupDisabledKey.self] }
+        set { self[KozmosRadioGroupDisabledKey.self] = newValue }
+    }
+
     /// A required group's words for its options to say (GAP-469); nil when
     /// the group is not required.
     var kozmosRadioGroupRequired: String? {
@@ -125,7 +137,7 @@ public struct KozmosRadioGroupItem<Media: View>: View {
     let label: String?
     let description: String?
     let variant: KozmosRadioGroupItemVariant
-    let disabled: Bool
+    private let optionDisabled: Bool
     let error: Bool
     let media: Media?
     /// Said "Required" (GAP-469), as is every option of a required group.
@@ -135,6 +147,11 @@ public struct KozmosRadioGroupItem<Media: View>: View {
     @Environment(\.kozmosAnalytics) var trackEvent
     @Environment(\.kozmosRadioGroupMixed) private var group
     @Environment(\.kozmosRadioGroupRequired) private var groupRequired
+    @Environment(\.kozmosRadioGroupDisabled) private var groupDisabled
+    @Environment(\.isEnabled) private var isEnabled
+
+    /// Its own, its group's, or from outside either.
+    var disabled: Bool { optionDisabled || groupDisabled || !isEnabled }
 
     /// A card or tile with media: an image (a card's, drawn across its top)
     /// or an icon (a tile's, drawn over its title). The media is decoration:
@@ -158,7 +175,7 @@ public struct KozmosRadioGroupItem<Media: View>: View {
         self.description = description
         self.variant = variant
         self._selection = selection
-        self.disabled = disabled
+        self.optionDisabled = disabled
         self.error = error
         self.media = media()
     }
@@ -174,7 +191,9 @@ public struct KozmosRadioGroupItem<Media: View>: View {
             case .tile: tileBody
             }
         }
-        .buttonStyle(PlainButtonStyle())
+        // Disabled, it draws itself in the disabled colours: the plain style
+        // drew those at half again.
+        .buttonStyle(KozmosPlainPressButtonStyle(hoverShape: Rectangle()))
         // The chosen radio is selected, as React's `aria-checked`: VoiceOver
         // heard only the name, and the state only the dot showed.
         .accessibilityAddTraits(isSelected ? .isSelected : [])
@@ -210,7 +229,7 @@ public struct KozmosRadioGroupItem<Media: View>: View {
     private var mark: some View {
         ZStack {
             Circle()
-                .stroke(controlColor, lineWidth: 1)
+                .strokeBorder(controlColor, lineWidth: 1)
                 .frame(width: 20, height: 20)
 
             if isSelected {
@@ -387,7 +406,7 @@ public extension KozmosRadioGroupItem where Media == EmptyView {
         self.description = description
         self.variant = variant
         self._selection = selection
-        self.disabled = disabled
+        self.optionDisabled = disabled
         self.error = error
         self.required = required
         self.requiredLabel = requiredLabel

@@ -14,6 +14,9 @@ import AppKit
 /// Dark mode deepens the alpha — 0.05 / 0.1 / 0.1 / 0.16+0.08+0.12 becomes 0.3
 /// / 0.4 / 0.5 / 0.4+0.2+0.3 — so a surface still reads as lifted against a
 /// dark page.
+///
+/// Each radius is half its token's CSS blur: SwiftUI's radius draws as a blur
+/// twice its size.
 public struct KozmosShadowToken {
     public let color: Color
     public let radius: CGFloat
@@ -62,24 +65,23 @@ public struct KozmosShadows {
 
     /// A surface lifted just off the page: cards, list rows. Barely there on
     /// purpose — the surface and its border do the work.
-    public static let semanticsElevationRaised = KozmosShadowToken(color: kozmosShadowColor(light: (0, 0, 0, 0.05), dark: (0, 0, 0, 0.3)), radius: 4, x: 0, y: 2)
+    public static let semanticsElevationRaised = KozmosShadowToken(color: kozmosShadowColor(light: (0, 0, 0, 0.05), dark: (0, 0, 0, 0.3)), radius: 2, x: 0, y: 2)
 
     /// A control floating over content it does not belong to: map chrome, a
     /// search bar over a map, a content card presented on top of the map, a
     /// status message.
-    public static let semanticsElevationFloating = KozmosShadowToken(color: kozmosShadowColor(light: (0, 0, 0, 0.1), dark: (0, 0, 0, 0.4)), radius: 8, x: 0, y: 4)
+    public static let semanticsElevationFloating = KozmosShadowToken(color: kozmosShadowColor(light: (0, 0, 0, 0.1), dark: (0, 0, 0, 0.4)), radius: 4, x: 0, y: 4)
 
     /// Above everything, with what is behind it dimmed or ignored: dialogs,
     /// drawers, tooltips, popovers, detail panels, and the map panels that take
     /// focus.
-    public static let semanticsElevationOverlay = KozmosShadowToken(color: kozmosShadowColor(light: (0, 0, 0, 0.1), dark: (0, 0, 0, 0.5)), radius: 16, x: 0, y: 8)
+    public static let semanticsElevationOverlay = KozmosShadowToken(color: kozmosShadowColor(light: (0, 0, 0, 0.1), dark: (0, 0, 0, 0.5)), radius: 8, x: 0, y: 8)
 
     /// A control over a map: zoom, compass, the location and step-free control,
     /// the floor tile. The SDK's own map controls cast it (decision 40): three
     /// layers, the key light first.
     ///
-    /// Apply it with `kozmosElevation(_:in:fill:)`. Each layer's radius is half
-    /// its CSS blur: SwiftUI's radius draws as a blur twice its size.
+    /// Apply it with `kozmosElevation(_:in:fill:)`.
     public static let semanticsElevationMapControl: [KozmosShadowToken] = [
         KozmosShadowToken(color: kozmosShadowColor(light: (0, 0, 0, 0.16), dark: (0, 0, 0, 0.4)), radius: 4, x: 0, y: 8),
         KozmosShadowToken(color: kozmosShadowColor(light: (0, 0, 0, 0.08), dark: (0, 0, 0, 0.2)), radius: 12, x: 0, y: 24),
@@ -91,8 +93,13 @@ extension View {
     /// Apply an elevation role. Prefer this over a bare `.shadow(...)`: a
     /// literal is how the platform drifted to fifteen different shadows in the
     /// first place, and `pnpm tokens:elevation:check` counts what is left.
+    ///
+    /// The view is drawn whole first, so the shadow falls from its outline
+    /// alone, as a CSS box-shadow does. SwiftUI casts one from each thing
+    /// drawn: a card's words and buttons smudged the card under them.
     public func kozmosElevation(_ token: KozmosShadowToken) -> some View {
-        shadow(color: token.color, radius: token.radius, x: token.x, y: token.y)
+        compositingGroup()
+            .shadow(color: token.color, radius: token.radius, x: token.x, y: token.y)
     }
 
     /// Apply a layered elevation role to a surface of this shape and fill.

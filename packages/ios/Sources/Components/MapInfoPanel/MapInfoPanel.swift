@@ -81,7 +81,9 @@ public struct KozmosMapInfoPanel: View {
                             KozmosAccordionTrigger(value: faq.id, title: faq.question, selection: selection)
                                 .accessibilityValue(Text(verbatim: selection.wrappedValue == faq.id ? expandedLabel : collapsedLabel))
                             KozmosAccordionContent(value: faq.id, selection: selection) {
-                                Text(verbatim: faq.answer).font(KozmosTypography.subheadline).frame(maxWidth: .infinity, alignment: .leading)
+                                Text(verbatim: faq.answer)
+                                    .foregroundColor(KozmosColors.primitivesColorsForeground400)
+                                    .fixedSize(horizontal: false, vertical: true)
                             }
                         }
                     }
@@ -94,7 +96,12 @@ public struct KozmosMapInfoPanel: View {
                         Text(verbatim: copyrightLabel).font(KozmosTypography.subheadline.weight(.semibold)).accessibilityAddTraits(.isHeader)
                         ForEach(content.credits) { entry in entryView(entry) }
                     }
-                    ForEach(content.links) { entry in entryView(entry) }
+                    if !content.links.isEmpty {
+                        // Side by side where they fit, as the web's.
+                        FlowLayout(spacing: KozmosDimensions.primitivesLayoutSpacing200, lineSpacing: KozmosDimensions.primitivesLayoutSpacing100) {
+                            ForEach(content.links) { entry in entryView(entry) }
+                        }
+                    }
                     ForEach(content.versions) { version in
                         Text(verbatim: "\(version.label): \(version.value)").font(KozmosTypography.caption).foregroundColor(KozmosColors.primitivesColorsForeground400)
                     }
@@ -111,8 +118,10 @@ public struct KozmosMapInfoPanel: View {
     }
     @ViewBuilder private func entryView(_ entry: KozmosMapInfoEntry) -> some View {
         if let url = entry.destination {
-            Link(destination: url) { Text(verbatim: entry.label).underline() }
-                .font(KozmosTypography.subheadline)
+            // The colour is on the words: the panel's own ink won over the
+            // link's from outside.
+            Link(destination: url) { Text(verbatim: entry.label).underline().foregroundColor(KozmosColors.primitivesColorsTheme600) }
+                .font(KozmosTypography.subheadline.weight(.medium))
                 .accessibilityAddTraits(.isLink).accessibilityRemoveTraits(.isButton)
         } else { Text(verbatim: entry.label).font(KozmosTypography.subheadline) }
     }

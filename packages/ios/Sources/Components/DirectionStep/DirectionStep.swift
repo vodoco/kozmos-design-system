@@ -104,7 +104,7 @@ public struct KozmosDirectionStep: View {
         .cornerRadius(KozmosDimensions.primitivesLayoutSpacing150)
         .overlay(
             RoundedRectangle(cornerRadius: KozmosDimensions.primitivesLayoutSpacing150)
-                .stroke(KozmosColors.primitivesColorsBackground300, lineWidth: 1)
+                .strokeBorder(KozmosColors.primitivesColorsBackground300, lineWidth: 1)
         )
         .kozmosInstructionAccessibility(instructionParts, suffix: [distance, duration].compactMap { $0 })
     }

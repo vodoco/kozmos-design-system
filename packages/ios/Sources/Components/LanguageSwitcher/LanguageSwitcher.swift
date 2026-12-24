@@ -53,6 +53,9 @@ struct KozmosLanguageSwitcherState: Equatable {
         return selectedLocale.isEmpty ? placeholder : selectedLocale
     }
 
+    /// Nothing is chosen, and the trigger's words are the placeholder.
+    var showsPlaceholder: Bool { selected == nil && selectedLocale.isEmpty }
+
     /// Nothing to choose: disabled, or no enabled language but the committed
     /// one. Pending is not unavailable: the trigger keeps VoiceOver's focus
     /// while the host applies the choice.
@@ -276,7 +279,9 @@ struct KozmosLanguageSwitcherTrigger: View {
             HStack(spacing: KozmosDimensions.primitivesLayoutSpacing100) {
                 name
                     .font(KozmosTypography.subheadline)
-                    .foregroundColor(KozmosInk.default)
+                    // The placeholder is muted, as every field's is: in the
+                    // ink it read as a language chosen.
+                    .foregroundColor(state.showsPlaceholder ? KozmosColors.primitivesColorsForeground400 : KozmosInk.default)
                     .lineLimit(1)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 KozmosPartMark("chevron-down", size: 16, growsWith: .footnote)

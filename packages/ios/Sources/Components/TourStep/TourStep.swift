@@ -1152,11 +1152,8 @@ private struct KozmosTourStepModifier<Card: View>: ViewModifier {
         let lit = KozmosTourTargets.box(marked.map { proxy[$0] })
         // The card sits by its anchor, else by what is lit (GAP-220).
         let placedBy = anchor.flatMap { anchors[$0] }.flatMap { KozmosTourTargets.box($0.map { proxy[$0] }) } ?? lit
-        let insets = proxy.safeAreaInsets
-        let bounds = CGRect(
-            x: insets.leading, y: insets.top,
-            width: max(0, proxy.size.width - insets.leading - insets.trailing),
-            height: max(0, proxy.size.height - insets.top - insets.bottom))
+        // The region, which a reader measures clear of the safe area already.
+        let bounds = CGRect(origin: .zero, size: proxy.size)
         // Beside what it points at 372, with the dismiss link 432; with
         // nothing to point at, or no room to point at it, 420.
         let width = card.isWide ? wideWidth : stepWidth

@@ -147,6 +147,7 @@ public struct KozmosPaginationLink: View {
 public struct KozmosPaginationPrevious: View {
     let label: String
     let action: () -> Void
+    @Environment(\.isEnabled) private var isEnabled
     
     /// `label` is the word drawn beside the chevron, and what VoiceOver says:
     /// "Previous" by default, as React's; a product that translates passes
@@ -168,6 +169,9 @@ public struct KozmosPaginationPrevious: View {
             // The borderless style takes a tap across the whole label.
             .frame(minHeight: 44)
             .foregroundColor(KozmosColors.primitivesColorsForeground100)
+            // Disabled, at half, as the page links beside it: the borderless
+            // style leaves a coloured label as it is.
+            .opacity(isEnabled ? 1 : 0.5)
         }
         .kozmosBorderlessButtonStyle()
     }
@@ -176,6 +180,7 @@ public struct KozmosPaginationPrevious: View {
 public struct KozmosPaginationNext: View {
     let label: String
     let action: () -> Void
+    @Environment(\.isEnabled) private var isEnabled
     
     /// `label` is the word drawn beside the chevron, and what VoiceOver says:
     /// "Next" by default, as React's; a product that translates passes its
@@ -195,6 +200,9 @@ public struct KozmosPaginationNext: View {
             .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing100)
             .frame(minHeight: 44)
             .foregroundColor(KozmosColors.primitivesColorsForeground100)
+            // Disabled, at half, as the page links beside it: the borderless
+            // style leaves a coloured label as it is.
+            .opacity(isEnabled ? 1 : 0.5)
         }
         .kozmosBorderlessButtonStyle()
     }

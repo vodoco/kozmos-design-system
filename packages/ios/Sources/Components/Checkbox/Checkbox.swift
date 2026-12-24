@@ -34,6 +34,7 @@ public struct KozmosCheckbox: View {
     /// GAP-469).
     let required: Bool
     let requiredLabel: String
+    @Environment(\.isEnabled) private var isEnabled
     @Environment(\.kozmosAnalytics) var trackEvent
 
     /// A two-state checkbox, checked or not.
@@ -119,6 +120,9 @@ public struct KozmosCheckbox: View {
         self.mixedLabel = mixedLabel
     }
 
+    /// Drawn disabled: by its own argument, or from outside it.
+    private var drawsDisabled: Bool { disabled || !isEnabled }
+
     /// Checked or mixed: both are painted the same, the theme fill.
     private var filled: Bool { state != .unchecked }
 
@@ -143,7 +147,7 @@ public struct KozmosCheckbox: View {
             HStack(alignment: description == nil ? .center : .top, spacing: KozmosDimensions.primitivesLayoutSpacing100) {
                 ZStack {
                     RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusMarker)
-                        .stroke(borderColor, lineWidth: 1)
+                        .strokeBorder(borderColor, lineWidth: 1)
                         .background(filled ? fillColor : Color.clear)
                         .frame(width: 20, height: 20)
                         .cornerRadius(KozmosDimensions.semanticsRadiusMarker)
@@ -157,7 +161,7 @@ public struct KozmosCheckbox: View {
                     }
                 }
                 
-                KozmosControlText(label: label, description: description, labelColor: labelColor, disabled: disabled,
+                KozmosControlText(label: label, description: description, labelColor: labelColor, disabled: drawsDisabled,
                                   required: required)
             }
             // A 44pt target, all of it hittable, with a label or without
@@ -168,7 +172,9 @@ public struct KozmosCheckbox: View {
             .frame(minWidth: 44, minHeight: 44, alignment: .leading)
             .contentShape(Rectangle())
         }
-        .buttonStyle(PlainButtonStyle())
+        // Disabled, it draws itself in the disabled colours: the plain style
+        // drew those at half again.
+        .buttonStyle(KozmosPlainPressButtonStyle(hoverShape: Rectangle()))
         .kozmosControlDescription(label: label, description: description)
         // Its state, read by VoiceOver in the caller's words: it was a plain
         // button, heard as a name and nothing of checked. Mixed is said as
@@ -188,22 +194,22 @@ public struct KozmosCheckbox: View {
     // checked fill and edge win over it (decision 256).
     private var borderColor: Color {
         if error && !filled { return KozmosColors.primitivesColorsEmotionalDanger600 }
-        if filled { return disabled ? KozmosColors.primitivesColorsForeground500 : KozmosColors.componentsPrimaryButtonsThemedButtonBackgroundIdle }
+        if filled { return drawsDisabled ? KozmosColors.primitivesColorsForeground500 : KozmosColors.componentsPrimaryButtonsThemedButtonBackgroundIdle }
         return KozmosColors.primitivesColorsForeground500
     }
 
     private var fillColor: Color {
-        disabled ? KozmosColors.primitivesColorsBackground200 : KozmosColors.componentsPrimaryButtonsThemedButtonBackgroundIdle
+        drawsDisabled ? KozmosColors.primitivesColorsBackground200 : KozmosColors.componentsPrimaryButtonsThemedButtonBackgroundIdle
     }
 
     private var markColor: Color {
-        disabled ? KozmosColors.primitivesColorsForeground500 : KozmosColors.componentsPrimaryButtonsThemedButtonForegroundContentIdle
+        drawsDisabled ? KozmosColors.primitivesColorsForeground500 : KozmosColors.componentsPrimaryButtonsThemedButtonForegroundContentIdle
     }
 
     private var labelColor: Color {
         if error { return KozmosColors.semanticsEmotionDangerText }
         // Full ink, foreground/0, as React's text-foreground label is: every
         // control's label is the same colour on every platform (11 Nov).
-        return disabled ? KozmosColors.primitivesColorsForeground500 : KozmosInk.default
+        return drawsDisabled ? KozmosColors.primitivesColorsForeground500 : KozmosInk.default
     }
 }

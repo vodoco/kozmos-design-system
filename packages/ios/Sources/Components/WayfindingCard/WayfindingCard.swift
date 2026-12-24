@@ -38,8 +38,14 @@ public struct KozmosWayfindingCard<Content: View>: View {
                 .padding(.bottom)
         }
         .background(KozmosColors.primitivesColorsBackground0)
-        .cornerRadius(KozmosDimensions.semanticsRadiusContainer)
+        .clipShape(shape)
+        // The edge is all that shows of the card on a dark map.
+        .overlay(shape.strokeBorder(KozmosColors.semanticsBorderSubtle, lineWidth: 1))
         .kozmosElevation(KozmosShadows.semanticsElevationFloating)
+    }
+
+    private var shape: RoundedRectangle {
+        RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusContainer, style: .continuous)
     }
 }
 

@@ -42,9 +42,7 @@ public struct KozmosBottomNavigation: View {
         .padding(.bottom, KozmosDimensions.primitivesLayoutSpacing50)
         .background(KozmosColors.primitivesColorsBackground0)
         .overlay(
-            Rectangle()
-                .frame(height: 1)
-                .foregroundColor(KozmosColors.primitivesColorsBackground300),
+            KozmosSeparator(),
             alignment: .top
         )
     }

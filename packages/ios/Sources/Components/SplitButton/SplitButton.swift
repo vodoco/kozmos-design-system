@@ -88,7 +88,7 @@ public struct KozmosSplitButton: View {
     }
 
     public var body: some View {
-        HStack(spacing: KozmosDimensions.primitivesLayoutSpacing25) {
+        KozmosSplitHalvesLayout(spacing: KozmosDimensions.primitivesLayoutSpacing25) {
             Button(action: mainAction) {
                 // Pressed and focused, the themed button's tokens. The menu
                 // half is a `Menu`, whose press is the system's on iOS and
@@ -97,8 +97,15 @@ public struct KozmosSplitButton: View {
                 // deliberate platform difference (decision 64; Olcay,
                 // 2026-10-08).
                 KozmosButtonInteractionReader { isPressed, isFocused in
+                    // KozmosButton's words, padding and height.
                     Text(label)
-                        .padding()
+                        .font(KozmosTypography.subheadline)
+                        .fontWeight(.medium)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing200)
+                        .padding(.vertical, KozmosDimensions.primitivesLayoutSpacing100)
+                        .frame(minHeight: 44)
                         .background(fill(isPressed: isPressed, isFocused: isFocused))
                         .foregroundColor(ink(isPressed: isPressed, isFocused: isFocused))
                 }
@@ -110,16 +117,47 @@ public struct KozmosSplitButton: View {
                 menuRows
             } label: {
                 KozmosPartMark("chevron-down", size: 16, growsWith: .body)
-                    .padding()
-                    .background(fill(isPressed: false, isFocused: false))
+                    .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing100)
+                    .frame(minWidth: 44, minHeight: 44)
                     .foregroundColor(ink(isPressed: false, isFocused: false))
             }
             // Its own half, as iOS draws it: a Mac drew AppKit's pull-down
             // button inside it, 24 tall with its own chevron.
             .kozmosMenuTriggerStyle(hoverShape: menuShape)
+            // The fill is round the menu, not in its label: a `Menu` sizes
+            // its label itself, and the half is as tall as the action.
+            .frame(maxHeight: .infinity)
+            .background(fill(isPressed: false, isFocused: false))
             .clipShape(menuShape)
             .accessibilityLabel(Text(verbatim: menuLabel))
         }
+    }
+}
+
+/// The two halves side by side, each as tall as the taller: the words wrap
+/// and grow with the text size, and the menu's mark does not grow as much.
+private struct KozmosSplitHalvesLayout: Layout {
+    let spacing: CGFloat
+
+    private func sizes(_ proposal: ProposedViewSize, _ halves: Subviews) -> (action: CGSize, menu: CGSize, height: CGFloat) {
+        let menu = halves[1].sizeThatFits(.unspecified)
+        let room = proposal.width.map { max(0, $0 - spacing - menu.width) }
+        // The height is passed on: with none, a Mac window made to fit the
+        // button asked how tall it is at no width, a letter a line.
+        let action = halves[0].sizeThatFits(ProposedViewSize(width: room, height: proposal.height))
+        return (action, menu, max(action.height, menu.height))
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let sizes = sizes(proposal, subviews)
+        return CGSize(width: sizes.action.width + spacing + sizes.menu.width, height: sizes.height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let sizes = sizes(ProposedViewSize(width: bounds.width, height: nil), subviews)
+        subviews[0].place(at: bounds.origin, proposal: ProposedViewSize(width: sizes.action.width, height: sizes.height))
+        subviews[1].place(at: CGPoint(x: bounds.minX + sizes.action.width + spacing, y: bounds.minY),
+                          proposal: ProposedViewSize(width: sizes.menu.width, height: sizes.height))
     }
 }
 

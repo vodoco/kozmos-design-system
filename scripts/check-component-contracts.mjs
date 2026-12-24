@@ -7574,14 +7574,15 @@ assertContains(
   files.iosPasswordInput,
   source.iosPasswordInput,
   // Through KozmosLimitedText, which hands the field its `maxLength`-held
-  // binding (GAP-471), its hint in Kozmos's colour (GAP-549).
-  'SecureField("", text: typed, prompt: .kozmosHint(placeholder, disabled: disabled))',
+  // binding (GAP-471), its hint in Kozmos's colour (GAP-549), disabled by its
+  // own argument or from outside.
+  'SecureField("", text: typed, prompt: .kozmosHint(placeholder, disabled: drawsDisabled))',
   "iOS PasswordInput uses native secure text entry",
 );
 assertContains(
   files.iosPasswordInput,
   source.iosPasswordInput,
-  'TextField("", text: typed, prompt: .kozmosHint(placeholder, disabled: disabled))',
+  'TextField("", text: typed, prompt: .kozmosHint(placeholder, disabled: drawsDisabled))',
   "iOS PasswordInput can reveal text when visible",
 );
 assertContains(

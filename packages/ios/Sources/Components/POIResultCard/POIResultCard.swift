@@ -62,6 +62,7 @@ public func kozmosPOIResultIdentifier(_ poiId: String) -> String {
 public struct KozmosPOIResultCard: View {
     @Environment(\.kozmosAnalytics) private var trackEvent
     @Environment(\.layoutDirection) private var layoutDirection
+    @Environment(\.isEnabled) private var isEnabled
     @ScaledMetric(relativeTo: .caption2) private var tabHeight = KozmosDimensions.primitivesLayoutSizing200
     @State private var hovered = false
 
@@ -343,6 +344,43 @@ public struct KozmosPOIResultCard: View {
         return summary
     }
 
+    /// A unit is narrower than a floor and a visitor is told both, so it
+    /// leads the line: "Unit 214 · Level 2 · Terminal 2" (GAP-022).
+    var locationText: String {
+        [result.unitLabel, poi.locationLabel].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
+    }
+
+    /// The place's restriction and services. The restriction arrives as its
+    /// own labelled field, so it is put first here and marked as what it is.
+    var attributes: [KozmosPOIServicePresentation] {
+        var all = poi.services ?? []
+        if poi.accessRestrictions == .present, let label = poi.accessRestrictionsLabel, !label.isEmpty {
+            all.insert(.init(id: "\(poi.id)-restriction", label: label, kind: .restriction), at: 0)
+        }
+        return all
+    }
+
+    /// One attribute's pill: muted, or the alert emotion's for a restriction,
+    /// which is a reason not to go. Said with the row, not on its own.
+    private func attributeChip(_ attribute: KozmosPOIServicePresentation) -> some View {
+        let restricts = attribute.kind == .restriction
+        let alert = KozmosColors.primitivesColorsEmotionalAlert800
+        return HStack(spacing: KozmosDimensions.primitivesLayoutSpacing50) {
+            if attribute.iconUrl != nil {
+                POIDetailIcon(systemImage: nil, url: attribute.iconUrl, monochrome: attribute.iconMonochrome, size: .xs)
+            }
+            Text(attribute.label)
+                .font(KozmosTypography.caption.weight(.medium))
+                .lineLimit(1)
+        }
+        .foregroundColor(restricts ? KozmosColors.semanticsEmotionAlertText : KozmosColors.primitivesColorsForeground400)
+        // 8 and 2 inside the edge.
+        .padding(.horizontal, 9)
+        .padding(.vertical, 3)
+        .background(Capsule().fill(restricts ? alert.opacity(0.1) : KozmosColors.primitivesColorsBackground100))
+        .overlay(Capsule().strokeBorder(restricts ? alert.opacity(0.5) : KozmosColors.semanticsBorderSubtle, lineWidth: 1))
+    }
+
     /// What VoiceOver says for the select row, phrase by phrase, in the web's
     /// order. The name is in the language it is authored in and the summary
     /// in the query's, which may not be the interface's (GAP-004, GAP-125).
@@ -351,7 +389,7 @@ public struct KozmosPOIResultCard: View {
             return [selectionLabel, languageDisclosure].compactMap { $0 }.map { KozmosSpokenPhrase($0) }
         }
         let plain: (String?) -> KozmosSpokenPhrase? = { $0.map { KozmosSpokenPhrase($0) } }
-        return [
+        var phrases = [
             plain(!sdk && result.featured ? featuredLabel : nil),
             // The number leads the name, "2, Burger King": the tab that draws
             // it is hidden from VoiceOver, so it is heard once.
@@ -360,8 +398,11 @@ public struct KozmosPOIResultCard: View {
             plain(sdk && !result.featured ? result.badge?.label : nil),
             KozmosSpokenPhrase(poi.name, lang: result.nameLanguage),
             plain(poi.categoryLabel),
-            plain(poi.locationLabel),
-            summaryText.map { KozmosSpokenPhrase($0, lang: result.summaryLanguage) },
+            plain(locationText),
+            summaryText.map { KozmosSpokenPhrase($0, lang: result.summaryLanguage) }
+        ]
+        phrases += attributes.map { plain($0.label) }
+        phrases += [
             plain(poi.availabilityLabel),
             // Its words, and out of date its time with them (decision 241).
             plain(liveStatus?.text),
@@ -370,7 +411,7 @@ public struct KozmosPOIResultCard: View {
             plain(available ? nil : result.unavailableReason),
             plain(languageDisclosure)
         ]
-        .compactMap { $0 }.filter { !$0.text.isEmpty }
+        return phrases.compactMap { $0 }.filter { !$0.text.isEmpty }
     }
 
     var accessibilityDescription: String {
@@ -466,7 +507,7 @@ public struct KozmosPOIResultCard: View {
                                     .frame(width: KozmosDimensions.primitivesLayoutSpacing75, height: KozmosDimensions.primitivesLayoutSpacing75)
                                     .accessibilityHidden(true)
                             }
-                            Text(poi.locationLabel)
+                            Text(locationText)
                                 .font(KozmosTypography.subheadline)
                                 .lineLimit(1)
                         }
@@ -482,6 +523,14 @@ public struct KozmosPOIResultCard: View {
                                 .lineLimit(2)
                                 .fixedSize(horizontal: false, vertical: true)
                                 .padding(.top, KozmosDimensions.primitivesLayoutSpacing25)
+                        }
+
+                        if !attributes.isEmpty {
+                            FlowLayout(spacing: KozmosDimensions.primitivesLayoutSpacing50) {
+                                ForEach(attributes) { attributeChip($0) }
+                            }
+                            // 6 under the line above, with the column's 2.
+                            .padding(.top, KozmosDimensions.primitivesLayoutSpacing50)
                         }
 
                         if let availabilityLabel = poi.availabilityLabel {
@@ -537,9 +586,10 @@ public struct KozmosPOIResultCard: View {
             }
             // An unavailable result is drawn at 0.6, as React's
             // `disabled:opacity-60`, and only here: the plain style drew it
-            // at half again, to 0.3.
+            // at half again, to 0.3. One disabled from outside the card is
+            // drawn, and heard, the same.
             .buttonStyle(KozmosPlainPressButtonStyle(hoverShape: Rectangle()))
-            .opacity(available ? 1 : 0.6)
+            .opacity(available && isEnabled ? 1 : 0.6)
             // The collapse belongs to the SELECT ROW, not the card.
             //
             // It used to sit on the outer VStack, which flattened everything
@@ -549,7 +599,7 @@ public struct KozmosPOIResultCard: View {
             // screen and unreachable to VoiceOver.
             .modifier(SelectRowAccessibility(
                 phrases: accessibilityPhrases, traits: accessibilityTraits,
-                available: available, selected: result.selected,
+                available: available && isEnabled, selected: result.selected,
                 identifier: kozmosPOIResultIdentifier(poi.id), select: handleSelect,
                 open: onOpen != nil && available ? KozmosSpokenAction(name: openLabel, perform: handleOpen) : nil))
             // Outside the row's element, so that element is the one heard as
@@ -570,7 +620,7 @@ public struct KozmosPOIResultCard: View {
             }
 
             if !visibleActions.isEmpty || !visibleHostActions.isEmpty {
-                Divider().overlay(KozmosColors.semanticsBorderSubtle)
+                KozmosSeparator()
 
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: KozmosDimensions.primitivesLayoutSpacing100) {
@@ -589,7 +639,7 @@ public struct KozmosPOIResultCard: View {
             }
 
             if !available, let unavailableReason = result.unavailableReason {
-                Divider().overlay(KozmosColors.semanticsBorderSubtle)
+                KozmosSeparator()
 
                 Text(unavailableReason)
                     .font(KozmosTypography.caption)
@@ -609,7 +659,7 @@ public struct KozmosPOIResultCard: View {
         .clipShape(RoundedRectangle(cornerRadius: appearance == .row ? 0 : KozmosDimensions.semanticsRadiusControl, style: sdk ? .circular : .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl, style: sdk ? .circular : .continuous)
-                .stroke(appearance == .row ? .clear : edgeColor, lineWidth: result.selected && !sdk ? 2 : 1)
+                .strokeBorder(appearance == .row ? .clear : edgeColor, lineWidth: result.selected && !sdk ? 2 : 1)
         )
         .accessibilityIdentifier(kozmosPOIResultIdentifier(poi.id))
         // A result is an opaque card of its own, in a list and as a group's
@@ -637,7 +687,7 @@ public struct KozmosPOIResultCard: View {
     var surfaceColor: Color {
         guard sdk else { return KozmosColors.primitivesColorsBackground0 }
         if result.selected { return KozmosColors.semanticsResultSelectedSurface }
-        if hovered && available { return KozmosColors.semanticsResultHoverSurface }
+        if hovered && available && isEnabled { return KozmosColors.semanticsResultHoverSurface }
         return KozmosColors.primitivesColorsBackground0
     }
 
@@ -713,7 +763,7 @@ public struct KozmosPOIResultCard: View {
             )
             .overlay(
                 RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl, style: .continuous)
-                    .stroke(KozmosColors.semanticsBorderSubtle, lineWidth: 1)
+                    .strokeBorder(KozmosColors.semanticsBorderSubtle, lineWidth: 1)
             )
             .accessibilityLabel(logo.alt)
         }

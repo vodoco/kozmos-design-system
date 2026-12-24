@@ -102,7 +102,7 @@ final class KozmosButtonMacBezelTests: XCTestCase {
         found += try await problems("a link IconButton", KozmosIconButton(iconName: "plus", variant: .link, action: {}),
                                     size: side, height: 44)
         found += try await problems("an outline IconButton", KozmosIconButton(iconName: "plus", variant: .outline, action: {}),
-                                    size: side, height: 44, edge: KozmosColors.primitivesColorsForeground300,
+                                    size: side, height: 44, edge: KozmosColors.componentsSecondaryButtonsThemedButtonForegroundContentIdle,
                                     onEdge: Self.onTheCircle)
         found += try await problems("a close IconButton", KozmosIconButton(closeMarkSize: 16, variant: .ghost, action: {}),
                                     size: side, height: 44)
@@ -114,7 +114,7 @@ final class KozmosButtonMacBezelTests: XCTestCase {
         found += try await problems("a ghost Button", KozmosButton("Skip", variant: .ghost, action: {}), size: nil, height: 44)
         found += try await problems("a link Button", KozmosButton("Skip", variant: .link, action: {}), size: nil, height: 44)
         found += try await problems("an outline Button", KozmosButton("Skip", variant: .outline, action: {}), size: nil, height: 44,
-                                    edge: KozmosColors.primitivesColorsForeground300)
+                                    edge: KozmosColors.componentsSecondaryButtonsThemedButtonForegroundContentIdle)
         found += try await problems("a ghost Button with an icon",
                                     KozmosButton("Share", variant: .ghost, leadingIconName: "share-07", action: {}),
                                     size: nil, height: 44)

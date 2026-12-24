@@ -19,6 +19,23 @@ public enum KozmosEmptyStateSize: Sendable, Hashable, CaseIterable {
     var iconCircle: CGFloat { self == .compact ? 40 : 64 }
 }
 
+/// A part that brings its own room, so a slot that pads what it holds does
+/// not add more.
+protocol KozmosPadsItself {}
+
+private struct KozmosEmptyStateCompactKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
+extension EnvironmentValues {
+    /// Set by a slot that draws the box itself: the empty state in it is
+    /// compact, React's `EmptyStateDensity`.
+    var kozmosEmptyStateCompact: Bool {
+        get { self[KozmosEmptyStateCompactKey.self] }
+        set { self[KozmosEmptyStateCompactKey.self] = newValue }
+    }
+}
+
 /// A long wait the empty state is explaining, such as a download, and how
 /// far it has got (GAP-115).
 public struct KozmosEmptyStateProgress: Hashable, Sendable {
@@ -47,7 +64,7 @@ public struct KozmosEmptyStateProgress: Hashable, Sendable {
     }
 }
 
-public struct KozmosEmptyState<Icon: View, Action: View>: View {
+public struct KozmosEmptyState<Icon: View, Action: View>: View, KozmosPadsItself {
     public let title: String
     public let description: String?
     public let icon: Icon?
@@ -89,7 +106,7 @@ public struct KozmosEmptyState<Icon: View, Action: View>: View {
     }
 
     public var body: some View {
-        VStack(spacing: size.stackSpacing) {
+        VStack(spacing: drawnSize.stackSpacing) {
             if let icon = icon {
                 // In the muted foreground on a muted circle, as React's
                 // `text-muted-foreground` on `bg-muted` and Figma's are: it was
@@ -101,7 +118,7 @@ public struct KozmosEmptyState<Icon: View, Action: View>: View {
                 icon
                     .foregroundColor(iconInk)
                     .environment(\.kozmosIconHostInk, iconInk)
-                    .frame(width: size.iconCircle, height: size.iconCircle)
+                    .frame(width: drawnSize.iconCircle, height: drawnSize.iconCircle)
                     .background(Circle().fill(iconDisc))
             }
             
@@ -109,7 +126,7 @@ public struct KozmosEmptyState<Icon: View, Action: View>: View {
                 // The foreground, React's `text-foreground` and Figma's
                 // Colors/foreground/0: it was foreground/100.
                 Text(title)
-                    .font(.system(size: 16, weight: .medium))
+                    .font(.system(size: titleSize, weight: .medium))
                     .foregroundColor(tone?.onSurface ?? KozmosInk.default)
                     .multilineTextAlignment(.center)
                 
@@ -118,7 +135,8 @@ public struct KozmosEmptyState<Icon: View, Action: View>: View {
                     // At most 280 wide, as React's `max-w-[280px]` (GAP-555).
                     KozmosCappedWidthLayout(cap: 280) {
                         Text(description)
-                            .font(.system(size: 14))
+                            .font(.system(size: wordsSize))
+                            .lineSpacing(wordsLeading)
                             .foregroundColor(tone?.onSurface ?? KozmosColors.primitivesColorsForeground400)
                             .multilineTextAlignment(.center)
                     }
@@ -159,10 +177,19 @@ public struct KozmosEmptyState<Icon: View, Action: View>: View {
                 action
             }
         }
-        .padding(size.padding)
+        .padding(drawnSize.padding)
         .frame(maxWidth: .infinity)
         .modifier(KozmosEmptyStateToneCard(tone: tone))
     }
+
+    @Environment(\.kozmosEmptyStateCompact) private var slotIsCompact
+    private var drawnSize: KozmosEmptyStateSize { slotIsCompact ? .compact : size }
+
+    /// 16 and 14 at the default text size, growing with the reader's.
+    @ScaledMetric(relativeTo: .callout) private var titleSize: CGFloat = 16
+    @ScaledMetric(relativeTo: .subheadline) private var wordsSize: CGFloat = 14
+    /// What a line of 14, 16.7 tall, needs to be Figma's 20.
+    @ScaledMetric(relativeTo: .subheadline) private var wordsLeading: CGFloat = 3.3
 
     private var iconInk: Color { tone?.text ?? KozmosColors.primitivesColorsForeground400 }
     private var iconDisc: Color { tone == nil ? KozmosColors.primitivesColorsBackground100 : KozmosColors.primitivesColorsBackground0 }
