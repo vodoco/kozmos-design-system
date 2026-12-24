@@ -115,14 +115,14 @@ public struct KozmosButton: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .padding(linesUpWithText ? EdgeInsets() : padding)
+                .frame(minWidth: linesUpWithText ? 44 : nil, alignment: .leading)
                 .padding(.vertical, size == .icon ? 0 : KozmosDimensions.primitivesLayoutSpacing100)
                 .foregroundColor(foregroundColor)
                 .frame(
-                    minWidth: size == .icon || linesUpWithText ? 44 : nil,
+                    minWidth: size == .icon ? 44 : nil,
                     maxWidth: fillsWidth || fillsCell && size != .icon ? .infinity : nil,
                     minHeight: 44,
-                    maxHeight: fillsCell && size != .icon ? .infinity : nil,
-                    alignment: linesUpWithText ? .leading : .center
+                    maxHeight: fillsCell && size != .icon ? .infinity : nil
                 )
                 .kozmosButtonSurface(
                     variant == .glass ? .glass : nil,
