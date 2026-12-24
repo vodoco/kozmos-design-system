@@ -55,6 +55,7 @@ public struct KozmosPOIResultList<EmptyStateContent: View>: View {
     /// its `id` and the POI's ID: the card's `onHostAction`, given to every card.
     private let onHostAction: ((String, String) -> Void)?
     private let emptyState: EmptyStateContent
+    @Environment(\.kozmosPanelClearanceTop) private var panelClearanceTop
 
     public init(
         items: [KozmosPOIResultListItem],
@@ -117,7 +118,9 @@ public struct KozmosPOIResultList<EmptyStateContent: View>: View {
     }
 
     public var body: some View {
-        VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing150) {
+        // No spacing: the announcement takes no room of its own, and a gap
+        // under it started every list 12 lower.
+        VStack(alignment: .leading, spacing: 0) {
             // Announced by VoiceOver without occupying layout space, matching the
             // web implementation's visually hidden live region.
             Color.clear
@@ -127,9 +130,12 @@ public struct KozmosPOIResultList<EmptyStateContent: View>: View {
                 .accessibilityAddTraits(.updatesFrequently)
 
             if items.isEmpty {
+                // The box gives words alone their room; a `KozmosEmptyState`
+                // brings its own, and is compact here, as the web's.
                 emptyState
+                    .environment(\.kozmosEmptyStateCompact, true)
                     .frame(maxWidth: .infinity)
-                    .padding(KozmosDimensions.primitivesLayoutSpacing300)
+                    .padding(emptyState is KozmosPadsItself ? 0 : KozmosDimensions.primitivesLayoutSpacing300)
                     .background(KozmosColors.primitivesColorsBackground100.opacity(0.4))
                     .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusPanel, style: .continuous))
                     .overlay(
@@ -147,6 +153,9 @@ public struct KozmosPOIResultList<EmptyStateContent: View>: View {
                 }
             }
         }
+        // Under a sheet's grabber the first result keeps clear of its circle,
+        // as every part at the panel's top does; 0 everywhere else.
+        .padding(.top, panelClearanceTop)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(label)
     }

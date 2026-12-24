@@ -144,33 +144,42 @@ public struct KozmosMapControlsGroup: View {
     public var body: some View {
         VStack(spacing: KozmosDimensions.primitivesLayoutSpacing100) {
             // Zoom: one surface, its two controls its segments — the map
-            // controls' surface, corner and shadows, and no edge round it.
-            VStack(spacing: 0) {
-                controlButton(
-                    mark: "plus",
-                    accessibilityLabel: zoomInLabel,
-                    actionName: "zoom_in",
-                    action: onZoomIn
-                )
+            // controls' surface, corner and shadows, and no edge round it. A
+            // control with nothing to call is not drawn, as on the web.
+            if onZoomIn != nil || onZoomOut != nil {
+                VStack(spacing: 0) {
+                    if let onZoomIn {
+                        controlButton(
+                            mark: "plus",
+                            accessibilityLabel: zoomInLabel,
+                            actionName: "zoom_in",
+                            action: onZoomIn
+                        )
+                    }
 
-                // A `Divider` here would stretch the whole group across the
-                // map: it is horizontally greedy, and nothing else in the
-                // stack constrains the width. The hairline is the container
-                // edge's role, as React's and Compose's are.
-                Rectangle()
-                    .fill(KozmosColors.semanticsBorderSubtle)
-                    .frame(width: Self.controlSize, height: 1)
+                    // A `Divider` here would stretch the whole group across the
+                    // map: it is horizontally greedy, and nothing else in the
+                    // stack constrains the width. The hairline is the container
+                    // edge's role, as React's and Compose's are.
+                    if onZoomIn != nil, onZoomOut != nil {
+                        Rectangle()
+                            .fill(KozmosColors.semanticsBorderSubtle)
+                            .frame(width: Self.controlSize, height: 1)
+                    }
 
-                controlButton(
-                    mark: "minus",
-                    accessibilityLabel: zoomOutLabel,
-                    actionName: "zoom_out",
-                    action: onZoomOut
-                )
+                    if let onZoomOut {
+                        controlButton(
+                            mark: "minus",
+                            accessibilityLabel: zoomOutLabel,
+                            actionName: "zoom_out",
+                            action: onZoomOut
+                        )
+                    }
+                }
+                .background(surfaceColor)
+                .clipShape(controlShape)
+                .kozmosElevation(KozmosShadows.semanticsElevationMapControl, in: controlShape, fill: surfaceColor)
             }
-            .background(surfaceColor)
-            .clipShape(controlShape)
-            .kozmosElevation(KozmosShadows.semanticsElevationMapControl, in: controlShape, fill: surfaceColor)
 
             if let onCompassReset {
                 controlButton(

@@ -81,6 +81,9 @@ public struct KozmosFloorSelector: View {
     /// target scales with the type it has to hold.
     @ScaledMetric(relativeTo: .subheadline)
     private var controlSize: CGFloat = KozmosDimensions.primitivesLayoutSizing500
+    /// A list's level: a target of 44, as the web's.
+    @ScaledMetric(relativeTo: .subheadline)
+    private var levelSize: CGFloat = 44
 
     /// The result marker, React's 16 with a 10pt count and 4 either side of
     /// it, scaling with the button it sits in so that it keeps its share of
@@ -272,6 +275,18 @@ public struct KozmosFloorSelector: View {
     public var body: some View {
         if variant == .collapsible {
             switcher
+        } else if variant != .compactStepper {
+            // The box: an edge, which is all that shows of it on a dark map,
+            // and a corner concentric with its levels', 16 and the 4 between.
+            let shape = RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusContainer, style: .continuous)
+            container
+                .padding(KozmosDimensions.primitivesLayoutSpacing50)
+                .background(KozmosColors.primitivesColorsBackground0)
+                .clipShape(shape)
+                .overlay(shape.strokeBorder(KozmosColors.semanticsBorderSubtle, lineWidth: 1))
+                .kozmosElevation(KozmosShadows.semanticsElevationFloating)
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel(label)
         } else {
             container
                 .padding(KozmosDimensions.primitivesLayoutSpacing75)
@@ -316,6 +331,9 @@ public struct KozmosFloorSelector: View {
 
     private func floorButton(_ floor: KozmosFloorPresentation) -> some View {
         let isSelected = floor.id == selectedFloor
+        let stepper = variant == .compactStepper
+        let side = stepper ? controlSize : levelSize
+        let corner = stepper ? KozmosDimensions.semanticsRadiusPanel : KozmosDimensions.semanticsRadiusControl
         return Button {
             select(floor)
         } label: {
@@ -324,7 +342,7 @@ public struct KozmosFloorSelector: View {
                 .bold()
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
-                .frame(width: controlSize, height: controlSize)
+                .frame(width: side, height: side)
                 // Decision 59: the selected level is a prominent fill — the
                 // theme fill, with the theme foreground on it, white in both
                 // themes (background/0 turned black on it in the dark).
@@ -334,21 +352,16 @@ public struct KozmosFloorSelector: View {
                         ? KozmosColors.componentsPrimaryButtonsThemedButtonForegroundContentIdle
                         : KozmosInk.default
                 )
-                .cornerRadius(KozmosDimensions.semanticsRadiusPanel)
+                .clipShape(RoundedRectangle(cornerRadius: corner, style: .continuous))
                 .overlay(alignment: .topTrailing) { resultMarker(for: floor, onFill: isSelected) }
                 // An unselected button is transparent, so without an explicit
                 // hit shape only the glyph itself would accept a tap.
-                .contentShape(
-                    RoundedRectangle(
-                        cornerRadius: KozmosDimensions.semanticsRadiusPanel,
-                        style: .continuous
-                    )
-                )
+                .contentShape(RoundedRectangle(cornerRadius: corner, style: .continuous))
         }
         // A disabled level is drawn at 0.4, as Compose's is, and only here:
         // the plain style drew it at half again, to 0.2.
         .buttonStyle(KozmosPlainPressButtonStyle(
-            hoverShape: RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusPanel, style: .continuous)
+            hoverShape: RoundedRectangle(cornerRadius: corner, style: .continuous)
         ))
         .disabled(floor.disabled)
         .opacity(floor.disabled ? 0.4 : 1)

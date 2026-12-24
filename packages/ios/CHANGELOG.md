@@ -72,6 +72,26 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
 - **`KozmosStepper`'s circles are level**, whatever their labels take, with the line through their middles;
   **`KozmosTree`'s leaves** keep the chevron's room, and a note beside a name is at the row's end; and
   **`KozmosEmptyState`'s words** grow with the reader's text size.
+- **A place opened in a fitted sheet no longer covers the map.** With `KozmosAdaptiveMapShell` at `.content`, a
+  scrolling part such as `KozmosPOIDetailPanel` took the large sheet's height whatever it held. Content shorter
+  than a sheet at any other detent is at its top; it stood in the middle.
+- **`KozmosPOIResultCard` draws what the web's does:** the unit before the level (`unitLabel`), and the place's
+  restriction and services as pills, all said with the row. Neither was read.
+- **A summary fact's icon comes from its `kind`,** new and optional on `KozmosPOIDetailSummary` and read from the
+  contract's JSON: a star, the access mark, a feather, a clock. A product's own `systemImage` still wins. **A fact
+  whose `iconUrl` is not HTTPS crashed the panel;** it draws its words.
+- **`KozmosPOICard` fills the width it is given,** with the subtle edge and a container's corner, where it was 300
+  wide with no edge. For the old width, add `.frame(width: 300)`.
+- **`KozmosMapControlsGroup` draws the zoom buttons it has a handler for,** and none without; they were always
+  drawn, and did nothing.
+- **`KozmosFloorSelector`'s lists** have the subtle edge, which is what shows of the box in the dark, 4 of padding
+  and levels 44 square, up from 40 round. The stepper is unchanged.
+- **`KozmosPOIResultList` starts with its first result,** not 12 under a count nobody sees, and its empty box is as
+  tall as its message: a `KozmosEmptyState` in it is compact and brings its own padding.
+- **`KozmosSaveLocationCard`'s two buttons** keep their words on one line and share the row, or stack where they
+  cannot. **`KozmosMapInfoPanel`'s links** are in the theme's colour and side by side, and its answers are muted
+  and wrap. A `KozmosCategoryField`'s icon fills its 28, a language placeholder is muted, and a linked credit in
+  `KozmosMapAttribution` is medium.
 - **Every icon Kozmos draws is Kozmos's own (decision 299, GAP-552), as React's.** The parts and `KozmosIcon` drew SF
   Symbols. Each now draws the outline React draws in the same place, from the same path and at React's size: 16 beside
   words, in a field and in a row, 20 in a gallery's and a route preview's buttons, 24 on a map control, a floating

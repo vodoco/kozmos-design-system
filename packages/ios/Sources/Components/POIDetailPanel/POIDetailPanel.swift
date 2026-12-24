@@ -818,9 +818,12 @@ struct KozmosPanelShape: InsettableShape {
 /// clip when localized labels or Dynamic Type make them wide.
 struct FlowLayout: Layout {
     var spacing: CGFloat
+    /// Between two rows; `spacing` unless given.
+    var lineSpacing: CGFloat
 
-    init(spacing: CGFloat = 8) {
+    init(spacing: CGFloat = 8, lineSpacing: CGFloat? = nil) {
         self.spacing = spacing
+        self.lineSpacing = lineSpacing ?? spacing
     }
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
@@ -828,7 +831,7 @@ struct FlowLayout: Layout {
         let rows = layoutRows(maxWidth: maxWidth, subviews: subviews)
         let height = rows.reduce(into: CGFloat.zero) { total, row in
             total += row.height
-        } + spacing * CGFloat(max(rows.count - 1, 0))
+        } + lineSpacing * CGFloat(max(rows.count - 1, 0))
         let width = rows.map(\.width).max() ?? 0
         return CGSize(width: min(width, maxWidth), height: height)
     }
@@ -847,7 +850,7 @@ struct FlowLayout: Layout {
                 )
                 x += size.width + spacing
             }
-            y += row.height + spacing
+            y += row.height + lineSpacing
         }
     }
 

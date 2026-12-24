@@ -1246,6 +1246,9 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
                             }
                             sheetHeader(safeArea: safeArea)
                             hostedPanel
+                                // A scrolling part takes what it holds, as in
+                                // the side panel, not all the room there is.
+                                .environment(\.kozmosPanelFitsContent, true)
                                 .environment(\.kozmosPanelScrollEnabled, panelScrollEnabled(in: geometry.size.height, docked: true, safeArea: safeArea))
                                 // Fitted content never scrolls, so the safe
                                 // areas are plain padding here: a safe-area
@@ -1666,6 +1669,9 @@ private struct KozmosSheetSafeArea: ViewModifier {
 
     func body(content: Content) -> some View {
         content
+            // Content shorter than the sheet is at its top: the insets below
+            // centre what does not fill them.
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .modifier(KozmosPanelBottomInset(height: safeArea.bottom + contentBottom))
             .safeAreaInset(edge: .leading, spacing: 0) { Color.clear.frame(width: safeArea.leading) }
             .safeAreaInset(edge: .trailing, spacing: 0) { Color.clear.frame(width: safeArea.trailing) }
