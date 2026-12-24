@@ -115,10 +115,13 @@ public struct KozmosEmptyState<Icon: View, Action: View>: View {
                 
                 if let description = description {
                     // The muted foreground, React's `text-muted-foreground`.
-                    Text(description)
-                        .font(.system(size: 14))
-                        .foregroundColor(tone?.onSurface ?? KozmosColors.primitivesColorsForeground400)
-                        .multilineTextAlignment(.center)
+                    // At most 280 wide, as React's `max-w-[280px]` (GAP-555).
+                    KozmosCappedWidthLayout(cap: 280) {
+                        Text(description)
+                            .font(.system(size: 14))
+                            .foregroundColor(tone?.onSurface ?? KozmosColors.primitivesColorsForeground400)
+                            .multilineTextAlignment(.center)
+                    }
                 }
             }
             

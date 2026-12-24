@@ -155,7 +155,9 @@ fun KozmosEmptyState(
                 // Figma's foreground/400; it was foreground/300.
                 color = mutedInk,
                 fontSize = 14.sp,
-                textAlign = TextAlign.Center
+                textAlign = TextAlign.Center,
+                // As React's `max-w-[280px]` (GAP-555).
+                modifier = Modifier.widthIn(max = 280.dp)
             )
         }
         
