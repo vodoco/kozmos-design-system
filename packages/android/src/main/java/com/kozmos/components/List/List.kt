@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Divider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -42,6 +41,7 @@ import androidx.compose.ui.unit.sp
 import com.kozmos.components.spinner.KozmosSpinner
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.tokens.KozmosTypography
+import com.kozmos.tokens.onItsLine
 
 @Composable
 fun KozmosList(
@@ -107,7 +107,8 @@ internal fun KozmosListItemRow(
     trailing: (@Composable () -> Unit)?,
     ink: Color
 ) {
-    val slotted = description != null || meta != null || selected || leading != null ||
+    // Selected with nothing beside its words, a row is the plain one, tinted, as React's.
+    val slotted = description != null || meta != null || leading != null ||
         titleAddon != null || metaContent != null || trailing != null
     Column(modifier = modifier.fillMaxWidth()) {
         if (slotted) {
@@ -125,9 +126,12 @@ internal fun KozmosListItemRow(
         } else {
             Text(
                 text = text,
-                style = MaterialTheme.typography.bodyLarge,
+                style = descriptionStyle,
                 color = ink,
-                modifier = Modifier.padding(KozmosDimensions.primitivesLayoutSpacing200)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(listItemTint(selected))
+                    .padding(KozmosDimensions.primitivesLayoutSpacing200)
             )
         }
         if (showDivider) {
@@ -136,6 +140,11 @@ internal fun KozmosListItemRow(
     }
 }
 
+/** A selected row's, React's: theme 0, CardHeader's subtle strip. */
+@Composable
+private fun listItemTint(selected: Boolean): Color =
+    if (selected) KozmosThemeTokens.primitivesColorsTheme0 else Color.Transparent
+
 // React's text-sm and text-xs, in the platform's font.
 private val titleStyle: TextStyle
     get() = TextStyle(
@@ -143,7 +152,7 @@ private val titleStyle: TextStyle
         fontSize = 14.sp,
         lineHeight = 20.sp,
         fontWeight = FontWeight.Medium
-    )
+    ).onItsLine()
 
 /**
  * The title's weight: medium, and semibold while the row's leading status is
@@ -165,9 +174,9 @@ internal class KozmosListItemStatusSink {
 internal val LocalKozmosListItemStatusSink =
     staticCompositionLocalOf<KozmosListItemStatusSink?> { null }
 private val descriptionStyle: TextStyle
-    get() = TextStyle(fontFamily = KozmosTypography.family, fontSize = 14.sp, lineHeight = 20.sp)
+    get() = TextStyle(fontFamily = KozmosTypography.family, fontSize = 14.sp, lineHeight = 20.sp).onItsLine()
 private val metaStyle: TextStyle
-    get() = TextStyle(fontFamily = KozmosTypography.family, fontSize = 12.sp, lineHeight = 16.sp)
+    get() = TextStyle(fontFamily = KozmosTypography.family, fontSize = 12.sp, lineHeight = 16.sp).onItsLine()
 
 @Composable
 private fun KozmosListItemSlots(
@@ -181,13 +190,11 @@ private fun KozmosListItemSlots(
     metaContent: (@Composable () -> Unit)?,
     trailing: (@Composable () -> Unit)?
 ) {
-    // React's tint: theme 0, CardHeader's subtle strip.
-    val tint = if (selected) KozmosThemeTokens.primitivesColorsTheme0 else Color.Transparent
     val statusSink = remember { KozmosListItemStatusSink() }
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(tint)
+            .background(listItemTint(selected))
             .heightIn(min = 48.dp)
             .padding(
                 horizontal = KozmosDimensions.primitivesLayoutSpacing200,

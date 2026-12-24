@@ -21,6 +21,7 @@ import com.kozmos.components.tag.KozmosTagVariant
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.tokens.KozmosTypography
+import com.kozmos.tokens.onItsLine
 
 /**
  * Where a setting's value comes from (GAP-040, decision 135): the system's,
@@ -110,7 +111,7 @@ fun KozmosSettingsRow(
                                 fontFamily = KozmosTypography.family,
                                 fontSize = 12.sp,
                                 lineHeight = 16.sp
-                            ),
+                            ).onItsLine(),
                             color = KozmosThemeTokens.primitivesColorsForeground400
                         )
                     }

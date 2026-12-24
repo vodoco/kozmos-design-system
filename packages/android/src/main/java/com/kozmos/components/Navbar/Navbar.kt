@@ -16,6 +16,7 @@ import androidx.compose.material3.Divider
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.kozmos.components.sidebar.KozmosRailWidth
 import com.kozmos.components.surface.KozmosInk
@@ -47,7 +48,7 @@ fun KozmosNavbar(
 ) {
     KozmosNavbar(
         modifier = modifier,
-        logo = { Text(title, style = MaterialTheme.typography.titleMedium, color = KozmosInk.Default) },
+        logo = { Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = KozmosInk.Default) },
         context = { navigationIcon() },
         actions = actions
     )

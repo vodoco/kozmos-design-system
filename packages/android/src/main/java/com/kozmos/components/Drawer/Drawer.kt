@@ -386,7 +386,7 @@ internal fun KozmosDrawerWords(content: KozmosDrawerContent, onDismissRequest: (
     content.bodyText?.let { bodyText ->
         Text(
             text = bodyText,
-            style = kozmosTextStyle(14.sp),
+            style = kozmosTextStyle(16.sp, weight = FontWeight.Normal),
             color = KozmosInk.Default
         )
     }

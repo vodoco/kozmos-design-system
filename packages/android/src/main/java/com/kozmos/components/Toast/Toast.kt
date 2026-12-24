@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.components.surface.kozmosShadow
@@ -190,6 +191,7 @@ internal fun KozmosToastSurface(
                 Text(
                     text = content.title,
                     style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
                     color = KozmosInk.Default
                 )
 

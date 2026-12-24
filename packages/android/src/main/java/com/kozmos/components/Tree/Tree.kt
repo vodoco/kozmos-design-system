@@ -15,9 +15,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -106,6 +104,7 @@ import androidx.compose.ui.unit.sp
 import com.kozmos.components.contextmenu.KozmosContextMenuArea
 import com.kozmos.components.contextmenu.KozmosContextMenuState
 import com.kozmos.components.contextmenu.kozmosContextMenuTarget
+import com.kozmos.components.counter.kozmosCountPill
 import com.kozmos.components.menu.KozmosMenuContent
 import com.kozmos.components.menu.KozmosMenuItem
 import com.kozmos.tokens.KozmosThemeTokens
@@ -1008,8 +1007,7 @@ internal fun TreeCount(count: Int, modifier: Modifier = Modifier) {
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
-            .height(20.dp)
-            .defaultMinSize(minWidth = 20.dp)
+            .kozmosCountPill(20.dp)
             .background(KozmosThemeTokens.primitivesColorsBackground100, shape)
             .border(1.dp, KozmosThemeTokens.semanticsBorderSubtle, shape)
             .padding(horizontal = KozmosDimensions.primitivesLayoutSpacing75)

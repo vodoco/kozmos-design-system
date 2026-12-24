@@ -42,8 +42,10 @@ import com.kozmos.components.kozmosNamedRegion
  * a part that would pass the end of a line starts the next one, each line is
  * centred, and each part sits on its line's middle, lines 4dp apart. A part
  * wider than the whole line is given the line's width. Placement is relative,
- * so right to left mirrors it. The parts keep their own 4dp each side, so
- * they sit 8dp apart along a line, as they did in the Row this replaces.
+ * so right to left mirrors it. The parts keep their own 2dp each side, so
+ * they sit 4dp apart along a line, React's `gap-1`. They sat 8 apart, and
+ * the medium words (decision 300) would have sent Next to a second line on a
+ * 360dp phone.
  *
  * It was a Row, which cannot wrap: with 44dp links, Code Connect's Basic
  * composition, 346dp, is wider than a 360dp phone's 328dp line, and the Row
@@ -126,7 +128,7 @@ fun KozmosPaginationLink(
     val trackEvent = com.kozmos.providers.LocalKozmosAnalytics.current
     Box(
         modifier = modifier
-            .padding(horizontal = KozmosDimensions.primitivesLayoutSpacing50)
+            .padding(horizontal = PaginationGap / 2)
             // A 44dp square, as React's link is Button's icon size in touch
             // (`h-icon-control w-icon-control`), and all of it takes a press.
             // It was 36.
@@ -148,7 +150,7 @@ fun KozmosPaginationLink(
         Text(
             text = text,
             color = if (isActive) KozmosThemeTokens.primitivesColorsTheme600 else KozmosThemeTokens.primitivesColorsForeground100,
-            style = MaterialTheme.typography.bodyMedium
+            style = MaterialTheme.typography.labelLarge
         )
     }
 }
@@ -165,7 +167,7 @@ fun KozmosPaginationPrevious(
 ) {
     Box(
         modifier = modifier
-            .padding(horizontal = KozmosDimensions.primitivesLayoutSpacing50)
+            .padding(horizontal = PaginationGap / 2)
             // As tall as the page links, as React's is (decision 82). It was 36.
             .defaultMinSize(minHeight = PaginationTarget)
             .clip(RoundedCornerShape(KozmosDimensions.semanticsRadiusControl))
@@ -178,7 +180,7 @@ fun KozmosPaginationPrevious(
             // control. Described as "Previous" too, TalkBack said it twice.
             Icon(KozmosPartMarks.ChevronBack, contentDescription = null, tint = KozmosThemeTokens.primitivesColorsForeground100, modifier = Modifier.size(16.dp))
             Spacer(modifier = Modifier.width(KozmosDimensions.primitivesLayoutSpacing50))
-            Text(label, color = KozmosThemeTokens.primitivesColorsForeground100, style = MaterialTheme.typography.bodyMedium)
+            Text(label, color = KozmosThemeTokens.primitivesColorsForeground100, style = MaterialTheme.typography.labelLarge)
         }
     }
 }
@@ -195,7 +197,7 @@ fun KozmosPaginationNext(
 ) {
     Box(
         modifier = modifier
-            .padding(horizontal = KozmosDimensions.primitivesLayoutSpacing50)
+            .padding(horizontal = PaginationGap / 2)
             // As tall as the page links, as React's is (decision 82). It was 36.
             .defaultMinSize(minHeight = PaginationTarget)
             .clip(RoundedCornerShape(KozmosDimensions.semanticsRadiusControl))
@@ -204,7 +206,7 @@ fun KozmosPaginationNext(
         contentAlignment = Alignment.Center
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(label, color = KozmosThemeTokens.primitivesColorsForeground100, style = MaterialTheme.typography.bodyMedium)
+            Text(label, color = KozmosThemeTokens.primitivesColorsForeground100, style = MaterialTheme.typography.labelLarge)
             Spacer(modifier = Modifier.width(KozmosDimensions.primitivesLayoutSpacing50))
             // Decoration, as React's hidden chevron: the word names the
             // control. Described as "Next" too, TalkBack said it twice.
@@ -215,6 +217,9 @@ fun KozmosPaginationNext(
 
 /** A page link's side, and Previous's and Next's height: React's touch size, 44. */
 private val PaginationTarget = 44.dp
+
+/** Between two parts, React's `gap-1`. */
+private val PaginationGap = KozmosDimensions.primitivesLayoutSpacing50
 
 @Composable
 fun KozmosPaginationEllipsis(modifier: Modifier = Modifier) {

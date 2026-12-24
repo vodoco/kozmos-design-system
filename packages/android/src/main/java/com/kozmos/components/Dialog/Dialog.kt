@@ -305,7 +305,8 @@ internal fun KozmosDialogPanel(
                             Spacer(modifier = Modifier.defaultMinSize(minHeight = KozmosDimensions.primitivesLayoutSpacing100))
                             Text(
                                 text = description,
-                                style = kozmosTextStyle(14.sp),
+                                // 14 on React's `leading-relaxed`.
+                                style = kozmosTextStyle(14.sp, line = 22.75.sp, weight = FontWeight.Normal),
                                 color = KozmosThemeTokens.primitivesColorsForeground400
                             )
                         }
@@ -320,7 +321,7 @@ internal fun KozmosDialogPanel(
                     Spacer(modifier = Modifier.defaultMinSize(minHeight = KozmosDimensions.primitivesLayoutSpacing300))
                     Text(
                         text = bodyText,
-                        style = kozmosTextStyle(14.sp),
+                        style = kozmosTextStyle(16.sp, weight = FontWeight.Normal),
                         color = KozmosInk.Default
                     )
                 }

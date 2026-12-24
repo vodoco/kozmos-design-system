@@ -1,5 +1,6 @@
 package com.kozmos.components.alert
 
+import androidx.compose.ui.unit.sp
 import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosDimensions
@@ -31,6 +32,8 @@ import com.kozmos.tokens.KozmosThemeTokens
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import com.kozmos.components.heading.KozmosHeadingLevel
+import com.kozmos.tokens.kozmosTextStyle
+import com.kozmos.tokens.kozmosTightLine
 
 enum class KozmosAlertStatus {
     Default, Info, Success, Warning, Error
@@ -144,10 +147,13 @@ fun KozmosAlertTitle(
 ) {
     Text(
         text = title,
-        style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.Bold,
+        // As tall as it is large, React's `leading-none`.
+        style = kozmosTextStyle(16.sp, line = 16.sp, weight = FontWeight.Medium),
         color = color.takeOrElse { alertForegroundColor(LocalKozmosAlertStatus.current) },
-        modifier = if (level != null) modifier.semantics { heading() } else modifier
+        modifier = (if (level != null) modifier.semantics { heading() } else modifier)
+            // React's 4 under the title, which the 24 line held before.
+            .padding(bottom = KozmosDimensions.primitivesLayoutSpacing50)
+            .kozmosTightLine(16.sp)
     )
 }
 

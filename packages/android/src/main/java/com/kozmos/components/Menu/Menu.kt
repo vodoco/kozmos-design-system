@@ -126,7 +126,7 @@ internal fun ColumnScope.KozmosMenuItems(
             onDismissRequest()
         }
         DropdownMenuItem(
-            text = { Text(item.text) },
+            text = { Text(item.text, style = kozmosTextStyle(14.sp, weight = FontWeight.Normal)) },
             onClick = pick,
             // An external item labels its click, as KozmosLink's does.
             modifier = if (item.external && item.externalLabel.isNotEmpty()) {
@@ -174,13 +174,14 @@ internal fun ColumnScope.KozmosMenuItems(
                             horizontalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing100)
                         ) {
                             item.shortcut?.let {
-                                Text(text = it, color = KozmosThemeTokens.primitivesColorsForeground500)
+                                Text(text = it, style = kozmosTextStyle(12.sp, weight = FontWeight.Normal), color = KozmosThemeTokens.primitivesColorsForeground500)
                             }
                             KozmosMenuNewTabIcon()
                         }
                     item.shortcut != null ->
                         Text(
                             text = item.shortcut,
+                            style = kozmosTextStyle(12.sp, weight = FontWeight.Normal),
                             color = KozmosThemeTokens.primitivesColorsForeground500
                         )
                 }

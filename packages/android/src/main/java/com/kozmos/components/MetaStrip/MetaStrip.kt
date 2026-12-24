@@ -5,10 +5,12 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -22,6 +24,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kozmos.components.surface.KozmosInk
+import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.tokens.kozmosTextStyle
 
@@ -59,7 +62,10 @@ fun KozmosMetaStrip(
         Divider(border)
         Row(
             modifier = Modifier
-                .height(STRIP_HEIGHT.dp)
+                // Taller than the board's 64 only where the reader's font
+                // size needs it: at the largest a drawn label was cut.
+                .heightIn(min = STRIP_HEIGHT.dp)
+                .height(IntrinsicSize.Min)
                 .horizontalScroll(rememberScrollState()),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -95,7 +101,7 @@ private fun Tile(item: KozmosMetaStripItem) {
         modifier = Modifier
             .widthIn(min = MIN_TILE_WIDTH.dp)
             .fillMaxHeight()
-            .padding(horizontal = 16.dp)
+            .padding(horizontal = 16.dp, vertical = KozmosDimensions.primitivesLayoutSpacing50)
             .clearAndSetSemantics { contentDescription = "${item.label}: ${item.value}" },
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
