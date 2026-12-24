@@ -16,6 +16,10 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   part clipped itself (Checkbox, ToggleButton, the tree's box) the line was half as thick. 56 lines in 43 parts are now
   inside, whole: Radio's ring is 20, not 21, Switch's track 44 by 24, not 46 by 26, and Rating's chosen thumb 40, not 42.
   Every part's own size is as it was. Focus rings stay outside the part.
+- **An outline button's edge is its words' colour (GAP-561), as React's.** `KozmosButton` and `KozmosIconButton` at
+  `.outline` drew blue words in a grey ring, foreground/300; the edge is now the themed secondary ink the words are. The
+  parts that hold one follow: FileUpload's button, SaveLocationCard's, the route form's. A disabled one's edge, and an
+  emotion's, are as they were.
 - **Every icon Kozmos draws is Kozmos's own (decision 299, GAP-552), as React's.** The parts and `KozmosIcon` drew SF
   Symbols. Each now draws the outline React draws in the same place, from the same path and at React's size: 16 beside
   words, in a field and in a row, 20 in a gallery's and a route preview's buttons, 24 on a map control, a floating
