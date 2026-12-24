@@ -524,7 +524,7 @@
      draws a disabled field at 0.4 (Safari 26.5, measured 20 Dec 2026), which
      the Mac's does not. */
   .kozmos-searchbar-input {
-    @apply min-w-0 flex-1 bg-transparent border-none outline-none text-[15px] placeholder:text-muted-foreground disabled:text-muted-foreground disabled:opacity-100;
+    @apply min-w-0 flex-1 bg-transparent border-none outline-none text-sm placeholder:text-muted-foreground disabled:text-muted-foreground disabled:opacity-100;
     -webkit-appearance: textfield;
     /* The bar's full height, its 1px edges too (GAP-313): a tap anywhere
        across the 44 bar's line reaches the field, whose words stay centred

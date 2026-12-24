@@ -61,13 +61,14 @@ export const dialogFooterLayoutClass = (layout: string | undefined) =>
     : DIALOG_FOOTER_LAYOUT_CLASSES.responsive;
 
 /**
- * The title. GAP-275: 8 over the words, so the first line centres on the
- * close, and none under them, so a description sits 8 under a one-line
- * title; 36 tall at least, so the description starts where the close's 44
- * target ends (24 + 44 = 68 = 24 + 36 + the header's 8).
+ * The title, 18 on 24 semibold as Drawer's and Figma's (decision 300).
+ * GAP-275: 10 over the words, so the first line centres on the close, and
+ * none under them; 36 tall at least, so a description under a one-line title
+ * starts where the close's 44 target ends (24 + 44 = 68 = 24 + 36 + the
+ * header's 8), 10 under the line.
  */
 export const DIALOG_TITLE_CLASS =
-  "min-h-9 min-w-0 pt-2 text-xl font-semibold leading-snug tracking-tight [overflow-wrap:anywhere]";
+  "min-h-9 min-w-0 pt-2.5 text-lg font-semibold leading-6 [overflow-wrap:anywhere]";
 
 /**
  * Room for the close at the title's end, the icon button's size and 12

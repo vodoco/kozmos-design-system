@@ -28,6 +28,7 @@ The rest are small:
 - A Navbar has no shadow under its line, and a Sidebar's footer no line over it.
 - A Stepper's lines run through the middle of its circles.
 - A linked map credit is underlined.
+- A DialogTitle is 18, as DrawerTitle is, not 20, and SearchBar's words are 14, as every field's are, not 15.
 - A MetaStrip with labels is 64 tall, not 68.
 - A POIDetailPanel that ends with its facts leaves 16 below them.
 - A link under text starts where the text does: POIDetailPanel's Read more, TourStep's dismiss link and OpeningHoursEditor's reset. Their words were 12 or 16 in. A short word still has a target 44 wide.

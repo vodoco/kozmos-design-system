@@ -16,8 +16,8 @@
  * - Text and Heading's display size (decision 203, GAP-272): 48 on 54 lines,
  *   bold, no added tracking, in rem (60 on 67.5 at a 20px root); a weight
  *   given beside it wins.
- * - DialogTitle's spacing (GAP-275): 8 over a one-line title and none under
- *   it, 36 tall at least, so its description sits 8 under the title's line
+ * - DialogTitle's spacing (GAP-275): 10 over a one-line title and none under
+ *   it, 36 tall at least, so its description sits 10 under the title's line
  *   and starts where the close's 44 target ends. The title's box is
  *   utilities, which a host without @scope drops, so this holds with style.css
  *   as built.
@@ -395,7 +395,7 @@ for (const mode of ["full", "without-scope"]) {
 
   if (mode === "full")
     await scenario(
-      "DialogTitle: a one-line title's description 8 under it, where the close's 44 ends",
+      "DialogTitle: a one-line title's description 10 under it, where the close's 44 ends",
       { mode },
       async (page) => {
         await mount(page, "title");
@@ -427,8 +427,8 @@ for (const mode of ["full", "without-scope"]) {
         assert.equal(read.lines, 1, "the title is one line");
         near(
           read.descriptionTop - read.lineBottom,
-          8,
-          "the description 8 under the title's line",
+          10,
+          "the description 10 under the title's line",
           1,
         );
         near(read.close.width, 44, "the close's 44 target, wide");
@@ -488,7 +488,11 @@ for (const mode of ["full", "without-scope"]) {
       near(dialog.width, 44, "its 44 target, wide");
       near(dialog.height, 44, "and tall");
       assert.deepEqual(dialog.glyph, [16, 16], "a 16 glyph");
-      assert.equal(dialog.name, "Close dialog", "named as Drawer's is, by its words");
+      assert.equal(
+        dialog.name,
+        "Close dialog",
+        "named as Drawer's is, by its words",
+      );
 
       await mount(page, "no-close");
       const none = await page.evaluate(() => ({
