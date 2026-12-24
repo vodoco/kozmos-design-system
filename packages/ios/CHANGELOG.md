@@ -41,6 +41,13 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   a one-line `KozmosSettingsRow`'s name was 13 above the centre of its switch. They are centred on a taller
   control or mark; words taller than the mark keep it on the title's line, as before. A disabled setting's
   name is in the muted grey.
+- **`KozmosSplitButton` is `KozmosButton`'s size.** Its halves were 53 and 48 tall with 17-point words; both are
+  44 at the default text size, the words `KozmosButton`'s, and as tall as each other at any size.
+- **`KozmosBadge` is a pill.** Its corner is the control's 16, as the web's is; it was 4.
+- **`KozmosProgressTrack` stays in its room.** The line's round ends ran half its thickness past each end, and
+  showed grey before the fill's start.
+- **A wrapped `KozmosButton` label is centred**, and a `KozmosAvatar` photo that is not square is cropped to the
+  circle, where it was squashed into it.
 - **Every icon Kozmos draws is Kozmos's own (decision 299, GAP-552), as React's.** The parts and `KozmosIcon` drew SF
   Symbols. Each now draws the outline React draws in the same place, from the same path and at React's size: 16 beside
   words, in a field and in a row, 20 in a gallery's and a route preview's buttons, 24 on a map control, a floating

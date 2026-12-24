@@ -109,6 +109,7 @@ public struct KozmosButton: View {
                     Text(label)
                         .font(KozmosTypography.subheadline)
                         .fontWeight(.medium)
+                        .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .padding(padding)
