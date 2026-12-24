@@ -18,8 +18,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.tokens.KozmosMotion
@@ -33,7 +36,6 @@ import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.graphics.Color
 import kotlinx.coroutines.delay
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.size
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -151,13 +153,17 @@ fun KozmosTableRow(
                 .fillMaxWidth()
                 .then(if (selected) Modifier.background(tableRowFill(selected = true)) else Modifier)
                 .then(if (highlight != null) Modifier.background(tint) else Modifier)
-                .padding(KozmosDimensions.primitivesLayoutSpacing200)
+                .padding(KozmosDimensions.primitivesLayoutSpacing200),
+            // Every cell in the row's middle, as React's `align-middle`.
+            verticalAlignment = Alignment.CenterVertically
         ) {
             if (onSelectedChange != null) {
                 KozmosCheckbox(
                     checked = selected,
                     onCheckedChange = onSelectedChange,
-                    modifier = Modifier.semantics { contentDescription = selectLabel }
+                    modifier = Modifier
+                        .tableCheckboxCell()
+                        .semantics { contentDescription = selectLabel }
                 )
             }
             content()
@@ -168,6 +174,19 @@ fun KozmosTableRow(
         if (!inHeader) Divider(color = tableRowDivider(selected))
     }
 }
+
+/**
+ * A selection checkbox's cell: the 20 box, and 16 to the next cell, as React's.
+ * Its 44 touch target stands out of the cell above and below, into the row's
+ * padding, so it makes no row taller.
+ */
+private fun Modifier.tableCheckboxCell(): Modifier = this
+    .padding(end = KozmosDimensions.primitivesLayoutSpacing200)
+    .layout { measurable, constraints ->
+        val box = measurable.measure(constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity))
+        val height = 20.dp.roundToPx()
+        layout(box.width, height) { box.place(0, (height - box.height) / 2) }
+    }
 
 /** A row's fill: the hover fill while selected, as React's `bg-hover-fill`. */
 @Composable
@@ -221,12 +240,18 @@ fun RowScope.KozmosTableSelectAllCell(
         state = kozmosTableSelectAllState(selectedCount, rowCount),
         onCheckedChange = onSelectAllChange,
         enabled = rowCount > 0,
-        modifier = modifier.semantics { contentDescription = label }
+        modifier = modifier
+            .tableCheckboxCell()
+            .semantics { contentDescription = label }
     )
     // The count, in a polite live region there from the start, so each
-    // change is read, as React's status.
+    // change is read, as React's status. It takes no room, or the header's
+    // words stood 1 after the rows'.
     val said = announcement(selectedCount, rowCount)
-    Box(Modifier.size(1.dp).clearAndSetSemantics {
+    Box(Modifier.layout { measurable, _ ->
+        val region = measurable.measure(Constraints.fixed(1.dp.roundToPx(), 1.dp.roundToPx()))
+        layout(0, 0) { region.place(0, 0) }
+    }.clearAndSetSemantics {
         liveRegion = LiveRegionMode.Polite
         contentDescription = said
     })

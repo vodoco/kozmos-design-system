@@ -126,6 +126,10 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   app that pulled one back with a negative offset takes it out.
 - **The lines of `KozmosNavbar`, `KozmosAccordion`, `KozmosList`, `KozmosTable`'s frame, `KozmosTimeline` and
   `KozmosSeparator` are the subtle border, as React's and Figma's.** They were background/300, a step darker.
+- **A row's words stand level with what is beside them, as React's.** A `KozmosListItem`'s one line sat at the top of a
+  taller row, 13 above a settings row's switch. A selectable `KozmosTable`'s rows and header hung their words 12 above
+  the checkbox and were 77 tall: they are 53, as every other row, with 16 from the box to the first cell. The checkbox's
+  touch target is still 44.
 
 ## 0.20.0 — repository snapshot
 

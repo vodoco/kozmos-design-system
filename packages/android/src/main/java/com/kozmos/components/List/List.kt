@@ -170,53 +170,59 @@ private fun KozmosListItemSlots(
                 horizontal = KozmosDimensions.primitivesLayoutSpacing200,
                 vertical = KozmosDimensions.primitivesLayoutSpacing150
             ),
-        horizontalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing150)
+        horizontalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing150),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        if (leading != null) {
-            // Centred on the title's 20 line.
-            Box(modifier = Modifier.heightIn(min = 20.dp), contentAlignment = Alignment.Center) {
-                CompositionLocalProvider(LocalKozmosListItemStatusSink provides statusSink) {
-                    leading()
+        // The words and the mark on their title's line, together: shorter than
+        // the row, or than the control at its end, they stand in its middle.
+        Row(
+            modifier = Modifier.weight(1f),
+            horizontalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing150)
+        ) {
+            if (leading != null) {
+                // Centred on the title's 20 line.
+                Box(modifier = Modifier.heightIn(min = 20.dp), contentAlignment = Alignment.Center) {
+                    CompositionLocalProvider(LocalKozmosListItemStatusSink provides statusSink) {
+                        leading()
+                    }
+                }
+            }
+            Column(
+                modifier = Modifier.weight(1f).align(Alignment.CenterVertically),
+                verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing25)
+            ) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing100),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = text,
+                        style = titleStyle.copy(fontWeight = listItemTitleWeight(statusSink.running)),
+                        color = KozmosInk.Default,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
+                    if (titleAddon != null) titleAddon()
+                }
+                if (description != null) {
+                    Text(
+                        text = description,
+                        style = descriptionStyle,
+                        color = KozmosThemeTokens.primitivesColorsForeground400
+                    )
+                }
+                if (metaContent != null) {
+                    metaContent()
+                } else if (meta != null) {
+                    Text(
+                        text = meta,
+                        style = metaStyle,
+                        color = KozmosThemeTokens.primitivesColorsForeground400
+                    )
                 }
             }
         }
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing25)
-        ) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing100),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = text,
-                    style = titleStyle.copy(fontWeight = listItemTitleWeight(statusSink.running)),
-                    color = KozmosInk.Default,
-                    modifier = Modifier.weight(1f, fill = false)
-                )
-                if (titleAddon != null) titleAddon()
-            }
-            if (description != null) {
-                Text(
-                    text = description,
-                    style = descriptionStyle,
-                    color = KozmosThemeTokens.primitivesColorsForeground400
-                )
-            }
-            if (metaContent != null) {
-                metaContent()
-            } else if (meta != null) {
-                Text(
-                    text = meta,
-                    style = metaStyle,
-                    color = KozmosThemeTokens.primitivesColorsForeground400
-                )
-            }
-        }
         if (trailing != null) {
-            Box(modifier = Modifier.align(Alignment.CenterVertically)) {
-                trailing()
-            }
+            Box { trailing() }
         }
     }
 }
