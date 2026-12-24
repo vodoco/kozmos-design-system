@@ -35,6 +35,24 @@
       var(--kozmos-corner-gap) + (2.75rem - 1lh) / 2 - 1rem
     );
   }
+  /* The card, its 16 inside and its first row, for a card drawn with
+     utilities, which a host without @scope drops: its button reaches out of
+     that 16, so all three hold together. */
+  .kozmos-corner-card {
+    border-radius: calc(var(--semantics-radius-panel) * 1px);
+  }
+  .kozmos-corner-pad {
+    padding: 1rem;
+  }
+  .kozmos-corner-pad + .kozmos-corner-pad {
+    padding-block-start: 0;
+  }
+  .kozmos-corner-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
   /* A close out of the flow, in its card's corner. */
   .kozmos-corner-close {
     position: absolute;
@@ -52,6 +70,7 @@
     margin-inline-end: calc(var(--kozmos-corner-inset) - 1rem);
   }
   .kozmos-corner-title {
+    margin: 0;
     padding-block-start: var(--kozmos-corner-lead);
   }
   /* Words beside a close out of the flow wrap before it. */

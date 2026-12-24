@@ -80,7 +80,7 @@ export type RouteSummaryProps =
   | RouteSummaryNavigationProps;
 
 const LAYOUT =
-  "flex w-full flex-col rounded-panel p-4 text-foreground shadow-overlay transition-all duration-300";
+  "kozmos-corner-card kozmos-corner-pad flex w-full flex-col rounded-panel p-4 text-foreground shadow-overlay transition-all duration-300";
 
 const RouteSummaryNavigation = React.forwardRef<
   HTMLDivElement,
@@ -144,7 +144,7 @@ const RouteSummaryNavigation = React.forwardRef<
             className={cn(
               "flex flex-wrap justify-between gap-3",
               // Wrapped under a long name, End keeps the row's 12 under it.
-              corner ? "items-start gap-y-5" : "items-center",
+              corner ? "kozmos-corner-row items-start gap-y-5" : "items-center",
             )}
           >
             {destinationImage && (
@@ -235,7 +235,7 @@ const RouteSummary = React.forwardRef<HTMLDivElement, RouteSummaryProps>(
           {...rest}
         >
           {/* Information Row */}
-          <div className="flex justify-between items-start">
+          <div className="kozmos-corner-row flex justify-between items-start">
             <div className="flex items-center gap-3">
               {transportModeIcon && (
                 <div className="w-10 h-10 rounded-pill bg-secondary text-primary flex items-center justify-center shrink-0">

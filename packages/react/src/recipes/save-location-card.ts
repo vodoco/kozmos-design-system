@@ -10,14 +10,15 @@ import { surfaceClass, type SurfaceVariant } from "./surface";
 
 /** The card on its surface, before a caller's classes. */
 export const saveLocationCardClass = (surface?: SurfaceVariant): string =>
-  `${surfaceClass(surface)} shadow-overlay rounded-panel p-4 flex flex-col gap-4 transition-all duration-300`;
+  `${surfaceClass(surface)} kozmos-corner-card kozmos-corner-pad shadow-overlay rounded-panel p-4 flex flex-col gap-4 transition-all duration-300`;
 
 /**
  * The header: the disc, the titles and, when saved, the note's button in the
  * card's corner (decision 313), level with the title. Saved or not, the title
  * is at the same height.
  */
-export const SAVE_LOCATION_HEADER_CLASS = "flex items-start gap-4";
+export const SAVE_LOCATION_HEADER_CLASS =
+  "kozmos-corner-row flex items-start gap-4";
 /**
  * The disc: the background, in the subtle border's ring (decision 295).
  * Saved, it is a prominent fill in the same ring: the theme fill and the

@@ -130,6 +130,33 @@ test.beforeEach(async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
 });
 
+// A host whose browser or build drops @scope drops every utility with it: the
+// owned rules alone keep the button in the corner, clear of the card's words.
+for (const part of names)
+  test(`without @scope, ${part}: its corner button follows the card's corner`, async ({
+    mount,
+    page,
+  }) => {
+    await mount(<Corner dir="ltr" part={part} title={SHORT} />);
+    const dropped = await page.evaluate(() => {
+      let count = 0;
+      for (const sheet of document.styleSheets)
+        for (let i = sheet.cssRules.length - 1; i >= 0; i--)
+          if (sheet.cssRules[i].cssText.startsWith("@scope")) {
+            sheet.deleteRule(i);
+            count += 1;
+          }
+      return count;
+    });
+    expect(dropped, "there was a @scope rule to drop").toBeGreaterThan(0);
+    const { button, radius, contents } = await drawn(page, SHORT, PARTS[part]);
+    expect.soft(radius, "the card's corner").toBe(24);
+    expect.soft(button!.top, "over the button").toBeCloseTo(8, 0);
+    expect.soft(button!.side, "beside the button").toBeCloseTo(8, 0);
+    expect.soft(contents, "the contents are 16 in").toBeCloseTo(16, 0);
+    expect(button!.whole, "nothing lies over the button").toBe(true);
+  });
+
 for (const dir of ["ltr", "rtl"] as const) {
   for (const part of names)
     test(`${dir}, ${part}: its corner button follows the card's corner`, async ({

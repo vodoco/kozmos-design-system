@@ -57,15 +57,26 @@ export const RouteSetupPanel = React.forwardRef<
           className={cn(
             "flex w-full min-w-0 flex-col gap-4 text-foreground",
             presentation === "standalone"
-              ? cn(surfaceClass(surface), "rounded-panel p-4 shadow-overlay")
+              ? cn(
+                  surfaceClass(surface),
+                  "kozmos-corner-card kozmos-corner-pad rounded-panel p-4 shadow-overlay",
+                )
               : "kozmos-reset",
             className,
           )}
         >
-          <header className="flex min-w-0 items-start justify-between gap-3">
+          <header
+            className={cn(
+              presentation === "standalone" && "kozmos-corner-row",
+              "flex min-w-0 items-start justify-between gap-3",
+            )}
+          >
             <h2
               id={titleId}
-              className="m-0 min-w-0 text-xl font-semibold [overflow-wrap:anywhere]"
+              className={cn(
+                presentation === "standalone" && "kozmos-corner-title",
+                "m-0 min-w-0 text-xl font-semibold [overflow-wrap:anywhere]",
+              )}
             >
               {title}
             </h2>

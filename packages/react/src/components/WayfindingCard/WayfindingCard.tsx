@@ -47,7 +47,7 @@ const WayfindingCard = React.forwardRef<HTMLDivElement, WayfindingCardProps>(
           // Close sits in the card's corner, which is the panel's so that the
           // two curves run parallel (decision 313).
           className={cn(
-            "w-full max-w-sm rounded-panel shadow-floating",
+            "kozmos-corner-card w-full max-w-sm rounded-panel shadow-floating",
             className,
           )}
           {...props}
@@ -55,7 +55,9 @@ const WayfindingCard = React.forwardRef<HTMLDivElement, WayfindingCardProps>(
           <CardHeader
             className={cn(
               "flex flex-row justify-between gap-3 space-y-0 pb-2",
-              onClose ? "items-start" : "items-center",
+              onClose
+                ? "kozmos-corner-pad kozmos-corner-row items-start"
+                : "items-center",
             )}
           >
             <CardTitle
@@ -85,7 +87,7 @@ const WayfindingCard = React.forwardRef<HTMLDivElement, WayfindingCardProps>(
               </div>
             )}
           </CardHeader>
-          <CardContent>
+          <CardContent className={onClose ? "kozmos-corner-pad" : undefined}>
             <div className="space-y-4">{children}</div>
           </CardContent>
         </Card>
