@@ -106,6 +106,16 @@
     min-width: calc(var(--primitives-layout-sizing-300) * 1px);
     min-height: calc(var(--primitives-layout-sizing-300) * 1px);
   }
+  /* Waiting, the ring turns where the mark was (GAP-559), as SwiftUI's and
+     Compose's does: 16 in the middle of the mark's 24, which it takes no room
+     beside, so neither the control nor its words move. */
+  .kozmos-map-control > .kozmos-button-loader {
+    flex-shrink: 0;
+    margin-inline: 4px -20px;
+  }
+  .kozmos-map-control > .kozmos-button-loader + .kozmos-map-control-mark {
+    visibility: hidden;
+  }
   /* A symbol drawn around its pointer — the revamp's cone and arc — keeps the
      24 square and overflows it, centred, as Figma's absolutely placed cone
      does, so the words sit 8 from the pointer whatever the mark. */

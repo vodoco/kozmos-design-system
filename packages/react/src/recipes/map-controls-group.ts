@@ -44,8 +44,8 @@ export const mapCompassTransform = (bearing: number): string =>
  * the pointer struck through (`no-position`) when there is no position to
  * show.
  *
- * `locating` keeps the outline, as it always has, and the Button's spinner
- * says the rest. `stale` keeps it too: the revamp has no stale mark, and a
+ * `locating` holds the outline's place, unseen, for the Button's spinner to
+ * turn in (GAP-559). `stale` draws it: the revamp has no stale mark, and a
  * last-known fix is not following anything. `heading-paused` is the revamp's
  * rotational Off (434:31576): the upright pointer in outline
  * (`heading-paused`), heading remembered while the map has been moved away

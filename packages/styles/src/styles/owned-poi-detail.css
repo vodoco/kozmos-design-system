@@ -276,6 +276,11 @@
     grid-auto-columns: minmax(0, 1fr);
     overflow: visible;
   }
+  /* A card that ends with its facts leaves the 16 the others end with
+     (GAP-546): the strip's line stood on the card's own edge. */
+  .kozmos-poi-summary:not(:has(~ .kozmos-poi-body:not(:empty))) {
+    margin-bottom: 1rem;
+  }
   .kozmos-poi-summary-item {
     container: poi-summary-item / inline-size;
     min-inline-size: 0;
