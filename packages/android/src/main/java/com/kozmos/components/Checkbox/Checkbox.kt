@@ -1,5 +1,6 @@
 package com.kozmos.components.checkbox
 
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import com.kozmos.components.KozmosControlText
@@ -123,15 +124,17 @@ fun KozmosCheckbox(
                     onCheckedChange(next)
                 }
             )
-            .padding(KozmosDimensions.primitivesLayoutSpacing50)
+            .padding(vertical = KozmosDimensions.primitivesLayoutSpacing50)
     ) {
         // Material's box, with React's marks at 16 over it in place of
         // Material's own: its `Check`, or, mixed, the one dash Switch and
-        // ToggleButton draw.
+        // ToggleButton draw. The 20 box starts where the row does, as a field
+        // above it does: Material's own 2 round it stands outside the row.
         val checkmarkColor = KozmosThemeTokens.componentsPrimaryButtonsThemedButtonForegroundContentIdle
         val mixed = state == ToggleableState.Indeterminate
-        Box(contentAlignment = Alignment.Center) {
+        Box(modifier = Modifier.size(width = 20.dp, height = 24.dp), contentAlignment = Alignment.Center) {
             TriStateCheckbox(
+                modifier = Modifier.requiredSize(24.dp),
                 state = state,
                 onClick = null, // Handled by Row clickable for better touch target
                 enabled = enabled,

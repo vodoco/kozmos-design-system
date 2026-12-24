@@ -204,7 +204,9 @@ private fun KozmosSwitchRow(
                     )
                 }
             )
-            .padding(KozmosDimensions.primitivesLayoutSpacing50)
+            // Up and down only: the track starts where the row does, as a
+            // field above it does.
+            .padding(vertical = KozmosDimensions.primitivesLayoutSpacing50)
     ) {
         Box(
             modifier = Modifier

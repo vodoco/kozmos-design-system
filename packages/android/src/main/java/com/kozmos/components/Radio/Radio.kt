@@ -405,7 +405,7 @@ private fun KozmosRadioBox(
 
 /**
  * The radio itself, drawn to Material's RadioButton measure — a 20dp ring of
- * 2dp in a 2dp pad, its 12dp dot growing in over 100ms — because Material's
+ * 2dp with 2dp above and below it, its 12dp dot growing in over 100ms — because Material's
  * draws its ring and its dot in one colour, and decision 59 tells them apart:
  * the ring is a border, the dot a fill. Like Material's with no `onClick`, it
  * has no semantics of its own: the row it sits in is the selectable.
@@ -415,7 +415,7 @@ private fun KozmosRadioMark(selected: Boolean, ring: Color, dot: Color) {
     val dotRadius by animateDpAsState(if (selected) 6.dp else 0.dp, tween(100), label = "kozmos-radio-dot")
     val ringColor by animateColorAsState(ring, tween(100), label = "kozmos-radio-ring")
     val dotColor by animateColorAsState(dot, tween(100), label = "kozmos-radio-dot-colour")
-    Canvas(Modifier.wrapContentSize(Alignment.Center).padding(2.dp).requiredSize(20.dp)) {
+    Canvas(Modifier.wrapContentSize(Alignment.Center).padding(vertical = 2.dp).requiredSize(20.dp)) {
         val stroke = 2.dp.toPx()
         drawCircle(ringColor, radius = 10.dp.toPx() - stroke / 2, style = Stroke(stroke))
         if (dotRadius > 0.dp) drawCircle(dotColor, radius = dotRadius.toPx() - stroke / 2)

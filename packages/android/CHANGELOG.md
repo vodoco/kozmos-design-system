@@ -121,6 +121,9 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   and `KozmosFloatingActionButton` the overlay's. A dialog, a popover, a picker's panel, a drawer (which cast two), the
   map shell's panel and sheet, `KozmosFeedbackCard`, `KozmosRouteSummary`, `KozmosRoutingInputGroup` and
   `KozmosSaveLocationCard` cast the overlay's, 16, where each had a number of its own from 4 to 24.
+- **`KozmosCheckbox`, a `KozmosRadioGroupItem`'s ring and `KozmosSwitch` start at their own edge, as React's and
+  SwiftUI's,** in line with the fields above and below them: they stood 6, 2 and 4 in. Their words are 8 after them. An
+  app that pulled one back with a negative offset takes it out.
 
 ## 0.20.0 — repository snapshot
 
