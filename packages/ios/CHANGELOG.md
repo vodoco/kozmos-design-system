@@ -54,6 +54,9 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   selected `KozmosListbox` row's tick is on the row's middle beside a description too; the "No results" box of
   `KozmosCombobox` and `KozmosMultiSelect` and `KozmosColorPicker`'s panel have the subtle border, as the list
   they stand in for has; and `KozmosDateRangePicker` draws only the field pressed as open.
+- **A tour's card points at a target near the top of a phone.** `kozmosTourStep` took the safe area off a region
+  that already excludes it, so a target under the clock's bar lost its card to the middle of the screen with no
+  arrow, and a card with no target sat 14 low.
 - **Every icon Kozmos draws is Kozmos's own (decision 299, GAP-552), as React's.** The parts and `KozmosIcon` drew SF
   Symbols. Each now draws the outline React draws in the same place, from the same path and at React's size: 16 beside
   words, in a field and in a row, 20 in a gallery's and a route preview's buttons, 24 on a map control, a floating
