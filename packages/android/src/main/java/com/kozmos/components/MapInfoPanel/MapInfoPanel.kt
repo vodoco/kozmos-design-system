@@ -62,7 +62,7 @@ fun KozmosMapInfoPanel(content: KozmosMapInfoContent, onClose: () -> Unit, modif
         }
         content.introduction?.takeIf { it.isNotEmpty() }?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = KozmosThemeTokens.primitivesColorsForeground400) }
         if (content.faqs.isNotEmpty()) {
-            Text(faqLabel, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+            Text(faqLabel, style = MaterialTheme.typography.bodyMedium, color = KozmosInk.Default, fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
             KozmosAccordion {
                 content.faqs.forEach { faq ->
                     key(faq.id) {
@@ -74,7 +74,7 @@ fun KozmosMapInfoPanel(content: KozmosMapInfoContent, onClose: () -> Unit, modif
                                     onClick { selectFAQ(if (selectedFAQ == faq.id) null else faq.id); true }
                                     if (selectedFAQ == faq.id) collapse { selectFAQ(null); true } else expand { selectFAQ(faq.id); true }
                                 })
-                            KozmosAccordionContent(value = faq.id, selectedValue = selectedFAQ) { Text(faq.answer, style = MaterialTheme.typography.bodyMedium) }
+                            KozmosAccordionContent(value = faq.id, selectedValue = selectedFAQ) { Text(faq.answer, style = MaterialTheme.typography.bodyMedium, color = KozmosInk.Default) }
                         }
                     }
                 }
@@ -84,7 +84,7 @@ fun KozmosMapInfoPanel(content: KozmosMapInfoContent, onClose: () -> Unit, modif
             Spacer(Modifier.height(KozmosDimensions.primitivesLayoutSpacing400).weight(1f))
             Column(verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing100)) {
                 if (content.credits.isNotEmpty()) {
-                    Text(copyrightLabel, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+                    Text(copyrightLabel, style = MaterialTheme.typography.bodyMedium, color = KozmosInk.Default, fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
                     content.credits.forEach { InfoEntry(it) }
                 }
                 content.links.forEach { InfoEntry(it) }

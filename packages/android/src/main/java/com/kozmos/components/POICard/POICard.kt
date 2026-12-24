@@ -1,5 +1,6 @@
 package com.kozmos.components.poicard
 
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosShadows
 import com.kozmos.tokens.KozmosDimensions
 
@@ -65,7 +66,8 @@ fun KozmosPOICard(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = title,
-                            style = MaterialTheme.typography.titleLarge
+                            style = MaterialTheme.typography.titleLarge,
+                            color = KozmosInk.Default
                         )
                         if (category != null) {
                             Text(

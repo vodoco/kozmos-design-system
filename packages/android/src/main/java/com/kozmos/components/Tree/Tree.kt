@@ -2,6 +2,7 @@ package com.kozmos.components.tree
 
 import com.kozmos.components.icon.KozmosPartMarks
 import com.kozmos.components.icon.KozmosPointrIcons
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosDimensions
 
 import androidx.compose.animation.AnimatedVisibility
@@ -1151,6 +1152,7 @@ private fun TreeRow(
                     imageVector = KozmosPartMarks.ChevronForward,
                     // The row says Expanded or Collapsed: the chevron is drawing.
                     contentDescription = null,
+                    tint = KozmosInk.Default,
                     modifier = Modifier
                         .size(KozmosDimensions.primitivesLayoutSizing300)
                         .then(
@@ -1185,13 +1187,14 @@ private fun TreeRow(
                     .weight(1f)
                     .padding(start = KozmosDimensions.primitivesLayoutSpacing100)
             ) {
-                Text(text = node.name, style = MaterialTheme.typography.bodyMedium)
+                Text(text = node.name, style = MaterialTheme.typography.bodyMedium, color = KozmosInk.Default)
                 TreeMeta(meta, Modifier)
             }
         } else {
             Text(
                 text = node.name,
                 style = MaterialTheme.typography.bodyMedium,
+                color = KozmosInk.Default,
                 modifier = Modifier
                     .weight(1f)
                     .padding(start = KozmosDimensions.primitivesLayoutSpacing100)

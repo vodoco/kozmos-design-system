@@ -18,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.kozmos.components.sidebar.KozmosRailWidth
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.components.kozmosNamedRegion
@@ -46,7 +47,7 @@ fun KozmosNavbar(
 ) {
     KozmosNavbar(
         modifier = modifier,
-        logo = { Text(title, style = MaterialTheme.typography.titleMedium) },
+        logo = { Text(title, style = MaterialTheme.typography.titleMedium, color = KozmosInk.Default) },
         context = { navigationIcon() },
         actions = actions
     )

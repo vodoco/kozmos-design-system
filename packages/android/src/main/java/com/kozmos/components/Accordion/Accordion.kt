@@ -191,13 +191,14 @@ fun KozmosAccordionTrigger(
         ) {
             Text(
                 text = title,
+                color = KozmosInk.Default,
                 modifier = Modifier.weight(1f)
             )
             if (loading) {
                 KozmosSpinner(
                     modifier = Modifier.clearAndSetSemantics {},
                     size = KozmosSpinnerSize.Sm,
-                    color = LocalContentColor.current
+                    color = KozmosInk.Default
                 )
             } else {
                 // Decoration, as React's chevron: the state is the trigger's. It
@@ -206,6 +207,7 @@ fun KozmosAccordionTrigger(
                 Icon(
                     imageVector = KozmosPointrIcons.ChevronDown,
                     contentDescription = null,
+                    tint = KozmosInk.Default,
                     modifier = Modifier.size(16.dp).rotate(rotation)
                 )
             }

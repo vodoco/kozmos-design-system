@@ -97,6 +97,13 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   `KozmosHeading` with a `tone`. `pnpm native:ink:check` fails on a part that names foreground/100 or
   foreground/0 past `KozmosInk`, or reads Material's `onSurface` or `onBackground`, unless `scripts/native-ink.json`
   says why. 79 goldens in 26 classes change, by the ink's step alone.
+- **`KozmosThemeProvider` gives the default ink, foreground/0, to words and icons that name no colour (decision 284).**
+  On a page with no Material `Surface` round it they were black in the dark too: a `KozmosIcon` in its default colour,
+  an app's own `Text`, and what an app puts in a part's slot. A colour the app set stands, round the provider and inside
+  it. An app that relied on black in the dark names it.
+- **The titles and chevrons of `KozmosAccordion` and `KozmosTree`, `KozmosTable`'s cells, the titles of `KozmosNavbar`,
+  `KozmosPOICard` and `KozmosWayfindingCard`, and `KozmosMapInfoPanel`'s questions and answers name that ink
+  themselves,** so they read in the dark in an app's own `MaterialTheme` too.
 
 ## 0.20.0 — repository snapshot
 

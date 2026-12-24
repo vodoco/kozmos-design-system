@@ -1,5 +1,6 @@
 package com.kozmos.components.table
 
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosDimensions
 
 import androidx.compose.foundation.background
@@ -240,6 +241,7 @@ fun RowScope.KozmosTableCell(
     Text(
         text = text,
         style = MaterialTheme.typography.bodyMedium,
+        color = KozmosInk.Default,
         modifier = modifier.weight(weight)
     )
 }
