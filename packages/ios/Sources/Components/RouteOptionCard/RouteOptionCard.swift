@@ -77,9 +77,10 @@ public struct KozmosRouteOptionCard<Icon: View>: View {
                         .padding(.top, KozmosDimensions.primitivesLayoutSpacing100)
                 }
             }
-            .frame(maxWidth: .infinity, minHeight: 96, alignment: .leading)
             .foregroundColor(KozmosInk.default)
             .padding(KozmosDimensions.primitivesLayoutSpacing150)
+            // 96 with its padding, as the web's; inside it, the card was 120.
+            .frame(maxWidth: .infinity, minHeight: 96, alignment: .leading)
             // A card of its own: the background colour, and the chosen one
             // the theme's 5% tint on it. The tint lay over nothing, so on a
             // glass sheet the map showed through the chosen option while the

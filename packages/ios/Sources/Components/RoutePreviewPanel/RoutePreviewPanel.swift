@@ -289,7 +289,8 @@ struct KozmosRoutePreviewAlertSlot<Content: View>: View {
             .font(KozmosTypography.subheadline)
             .foregroundColor(KozmosColors.semanticsEmotionAlertOnsurface)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(KozmosDimensions.primitivesLayoutSpacing150)
+            .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing150)
+            .padding(.vertical, KozmosDimensions.primitivesLayoutSpacing100)
             .background(KozmosColors.semanticsEmotionAlertSurface)
             .clipShape(
                 RoundedRectangle(

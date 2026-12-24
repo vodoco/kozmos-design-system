@@ -239,7 +239,7 @@ public struct KozmosRouteProgressRail: View {
                     .fill(KozmosColors.primitivesColorsTheme600)
                     .frame(width: disc, height: disc)
                     .overlay(
-                        KozmosDirectionGlyph(type: type, size: min(15, disc * 0.47))
+                        KozmosDirectionGlyph(type: type, size: disc * 16 / Self.disc)
                             .foregroundColor(KozmosColors.primitivesColorsBackground0)
                     )
                     .offset(x: Self.discLeading(progress: clamped, width: width))
