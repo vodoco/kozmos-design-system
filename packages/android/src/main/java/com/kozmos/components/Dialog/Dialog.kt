@@ -22,8 +22,10 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.kozmos.components.button.KozmosButton
@@ -33,6 +35,7 @@ import com.kozmos.components.drawer.KozmosModalCloseButton
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
+import com.kozmos.tokens.kozmosTextStyle
 
 /** How large a dialog is, as React's `DialogContent size`. */
 enum class KozmosDialogSize {
@@ -263,6 +266,8 @@ internal fun KozmosDialogPanel(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = content.title,
+                            style = kozmosTextStyle(18.sp, line = 24.sp),
+                            fontWeight = FontWeight.SemiBold,
                             color = KozmosInk.Default
                         )
 
@@ -270,6 +275,7 @@ internal fun KozmosDialogPanel(
                             Spacer(modifier = Modifier.defaultMinSize(minHeight = KozmosDimensions.primitivesLayoutSpacing100))
                             Text(
                                 text = description,
+                                style = kozmosTextStyle(14.sp),
                                 color = KozmosThemeTokens.primitivesColorsForeground400
                             )
                         }
@@ -284,6 +290,7 @@ internal fun KozmosDialogPanel(
                     Spacer(modifier = Modifier.defaultMinSize(minHeight = KozmosDimensions.primitivesLayoutSpacing300))
                     Text(
                         text = bodyText,
+                        style = kozmosTextStyle(14.sp),
                         color = KozmosInk.Default
                     )
                 }

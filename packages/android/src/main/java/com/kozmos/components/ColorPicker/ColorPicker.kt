@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.input.KozmosInputStatus
 import com.kozmos.components.fieldwrapper.KozmosFieldLabel
@@ -59,6 +60,7 @@ import com.kozmos.components.slider.KozmosSlider
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
+import com.kozmos.tokens.kozmosTextStyle
 
 enum class KozmosColorPickerFormat {
     Hex,
@@ -352,6 +354,7 @@ private fun FormatControls(
         CompactValueBox(text = alpha.coerceIn(0f, 100f).toInt().toString())
         Text(
             text = "%",
+            style = kozmosTextStyle(14.sp),
             color = KozmosThemeTokens.primitivesColorsForeground400,
             modifier = Modifier.layoutId(FormatRowUnit)
         )

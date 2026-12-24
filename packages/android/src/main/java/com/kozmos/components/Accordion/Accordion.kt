@@ -53,6 +53,7 @@ import com.kozmos.components.spinner.KozmosSpinnerSize
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.tokens.KozmosDimensions
+import com.kozmos.tokens.kozmosTextStyle
 
 /**
  * How an accordion's sections are drawn, mirroring React's `variant`. Boxed
@@ -191,6 +192,7 @@ fun KozmosAccordionTrigger(
         ) {
             Text(
                 text = title,
+                style = kozmosTextStyle(14.sp),
                 color = KozmosInk.Default,
                 modifier = Modifier.weight(1f)
             )

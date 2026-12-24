@@ -68,6 +68,7 @@ import com.kozmos.providers.LocalKozmosAnalytics
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosShadows
 import com.kozmos.tokens.KozmosThemeTokens
+import com.kozmos.tokens.kozmosTextStyle
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
@@ -366,7 +367,7 @@ fun KozmosLocationPin(
             if (externalLabel != null) {
                 Text(
                     text = externalLabel,
-                    fontSize = 12.sp,
+                    style = kozmosTextStyle(12.sp),
                     fontWeight = FontWeight.SemiBold,
                     color = KozmosInk.Default,
                     maxLines = 1,

@@ -83,6 +83,7 @@ import com.kozmos.providers.LocalKozmosAnalytics
 import com.kozmos.tokens.KozmosShadows
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.tokens.KozmosDimensions
+import com.kozmos.tokens.kozmosTextStyle
 
 /** Layout of the floor selector, mirroring the React `FloorSelector.variant`. */
 enum class KozmosFloorSelectorVariant(val value: String) {
@@ -832,7 +833,8 @@ private fun ResultMarker(count: Int, growth: Float, modifier: Modifier = Modifie
         Text(
             text = count.toString(),
             color = if (onFill) fill else ink,
-            fontSize = textSize,
+            // React's `leading-4` on its 10.
+            style = kozmosTextStyle(textSize, line = textSize * 1.6),
             fontWeight = FontWeight.SemiBold,
             maxLines = 1
         )

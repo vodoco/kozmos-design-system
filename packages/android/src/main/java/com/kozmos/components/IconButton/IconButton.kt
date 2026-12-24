@@ -17,12 +17,10 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.material3.LocalTextStyle
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -42,6 +40,7 @@ import com.kozmos.components.surface.KozmosInk
 import com.kozmos.components.surface.KozmosSurfaceDefaults
 import com.kozmos.components.surface.KozmosSurfaceStyle
 import com.kozmos.tokens.KozmosThemeTokens
+import com.kozmos.tokens.kozmosTextStyle
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.unit.Dp
 
@@ -262,9 +261,7 @@ private fun Modifier.iconButtonCounter(count: Int, disabled: Boolean): Modifier 
         else KozmosThemeTokens.componentsPrimaryButtonsThemedButtonBackgroundIdle
     val ink = if (disabled) KozmosThemeTokens.semanticsDisabledFill
         else KozmosThemeTokens.componentsPrimaryButtonsThemedButtonForegroundContentIdle
-    val style = LocalTextStyle.current.merge(
-        TextStyle(fontSize = 11.sp, fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum")
-    )
+    val style = kozmosTextStyle(11.sp).copy(fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum")
     val number = remember(count, style) {
         measurer.measure(text = count.toString(), style = style, maxLines = 1, softWrap = false)
     }

@@ -107,6 +107,7 @@ import com.kozmos.components.contextmenu.kozmosContextMenuTarget
 import com.kozmos.components.menu.KozmosMenuContent
 import com.kozmos.components.menu.KozmosMenuItem
 import com.kozmos.tokens.KozmosThemeTokens
+import com.kozmos.tokens.kozmosTextStyle
 import kotlinx.coroutines.launch
 import java.text.NumberFormat
 import java.util.Locale
@@ -975,7 +976,7 @@ fun KozmosTreeSectionRow(
         Spacer(modifier = Modifier.width((depth * 16).dp))
         Text(
             text = name,
-            fontSize = 11.sp,
+            style = kozmosTextStyle(11.sp),
             fontWeight = FontWeight.Medium,
             color = KozmosThemeTokens.primitivesColorsTheme600,
             modifier = Modifier.weight(1f, fill = false)
@@ -1013,7 +1014,7 @@ internal fun TreeCount(count: Int, modifier: Modifier = Modifier) {
     ) {
         Text(
             text = format.format(count),
-            fontSize = 12.sp,
+            style = kozmosTextStyle(12.sp),
             fontWeight = FontWeight.Medium,
             color = KozmosThemeTokens.primitivesColorsForeground500,
             maxLines = 1
@@ -1251,7 +1252,7 @@ internal fun TreeCheckBox(state: ToggleableState, modifier: Modifier = Modifier)
 private fun TreeMeta(meta: String, modifier: Modifier) {
     Text(
         text = meta,
-        fontSize = 12.sp,
+        style = kozmosTextStyle(12.sp),
         color = KozmosThemeTokens.primitivesColorsForeground400,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,

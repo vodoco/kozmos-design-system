@@ -36,6 +36,7 @@ import com.kozmos.components.KozmosEmotion
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.tokens.KozmosDimensions
+import com.kozmos.tokens.kozmosTextStyle
 import com.kozmos.components.icon.KozmosPointrIcons
 
 enum class KozmosChipVariant {
@@ -211,7 +212,7 @@ private fun ChipBody(
                 text = text,
                 modifier = Modifier.layoutId(ChipLabel),
                 color = colors.content,
-                fontSize = metrics.fontSize,
+                style = kozmosTextStyle(metrics.fontSize),
                 fontWeight = FontWeight.Medium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis

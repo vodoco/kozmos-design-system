@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosThemeTokens
+import com.kozmos.tokens.kozmosTextStyle
 
 /**
  * One fact in a [KozmosMetaStrip]: a label and the value it describes.
@@ -99,14 +100,14 @@ private fun Tile(item: KozmosMetaStripItem) {
     ) {
         Text(
             text = item.value,
-            fontSize = 16.sp,
+            style = kozmosTextStyle(16.sp),
             fontWeight = FontWeight.Medium,
             color = KozmosInk.Default
         )
         if (item.showLabel) {
             Text(
                 text = item.label,
-                fontSize = 12.sp,
+                style = kozmosTextStyle(12.sp),
                 color = KozmosThemeTokens.primitivesColorsForeground400
             )
         }

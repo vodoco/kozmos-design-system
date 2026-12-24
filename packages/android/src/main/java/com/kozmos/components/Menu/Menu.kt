@@ -17,11 +17,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.kozmos.components.icon.KozmosPartMarks
 import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
+import com.kozmos.tokens.kozmosTextStyle
 
 enum class KozmosMenuContentType {
     Basic,
@@ -107,6 +110,8 @@ internal fun ColumnScope.KozmosMenuItems(
             text = {
                 Text(
                     text = label,
+                    style = kozmosTextStyle(14.sp),
+                    fontWeight = FontWeight.SemiBold,
                     color = KozmosThemeTokens.primitivesColorsForeground500
                 )
             },

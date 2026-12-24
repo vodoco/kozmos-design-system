@@ -41,6 +41,7 @@ import com.kozmos.components.progress.KozmosProgress
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
+import com.kozmos.tokens.kozmosTextStyle
 import kotlin.math.roundToInt
 
 /**
@@ -142,7 +143,7 @@ fun KozmosEmptyState(
             // React's text-foreground and Figma's Colors/foreground/0; it was
             // foreground/100.
             color = titleInk,
-            fontSize = 16.sp,
+            style = kozmosTextStyle(16.sp),
             fontWeight = FontWeight.Medium,
             textAlign = TextAlign.Center
         )
@@ -154,7 +155,7 @@ fun KozmosEmptyState(
                 // The muted colour, as React's text-muted-foreground and
                 // Figma's foreground/400; it was foreground/300.
                 color = mutedInk,
-                fontSize = 14.sp,
+                style = kozmosTextStyle(14.sp),
                 textAlign = TextAlign.Center,
                 // As React's `max-w-[280px]` (GAP-555).
                 modifier = Modifier.widthIn(max = 280.dp)
@@ -185,7 +186,7 @@ fun KozmosEmptyState(
                         text = progress.label,
                         // React's text-foreground, as the title; it was foreground/100.
                         color = titleInk,
-                        fontSize = 14.sp,
+                        style = kozmosTextStyle(14.sp),
                         modifier = Modifier.weight(1f)
                     )
                     if (progress.valueText != null) {
@@ -194,7 +195,7 @@ fun KozmosEmptyState(
                             // Muted, as React's text-muted-foreground: foreground/400.
                             // It was foreground/300.
                             color = mutedInk,
-                            fontSize = 14.sp
+                            style = kozmosTextStyle(14.sp)
                         )
                     }
                 }
@@ -244,13 +245,13 @@ internal fun KozmosEmptyStateList(
                 Text(
                     text = "\u2022",
                     color = ink,
-                    fontSize = 14.sp,
+                    style = kozmosTextStyle(14.sp),
                     modifier = Modifier.clearAndSetSemantics { }
                 )
                 Text(
                     text = item,
                     color = ink,
-                    fontSize = 14.sp,
+                    style = kozmosTextStyle(14.sp),
                     modifier = Modifier.weight(1f)
                 )
             }

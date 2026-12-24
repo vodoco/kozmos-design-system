@@ -80,6 +80,7 @@ import com.kozmos.providers.KozmosAnalyticsEvent
 import com.kozmos.providers.LocalKozmosAnalytics
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
+import com.kozmos.tokens.kozmosTextStyle
 import com.kozmos.components.button.KozmosButton
 import com.kozmos.components.button.KozmosButtonEmotion
 import com.kozmos.components.button.KozmosButtonVariant
@@ -761,7 +762,7 @@ private fun KozmosPOIResultTabView(tab: KozmosPOIResultTab, selected: Boolean, m
         horizontalArrangement = Arrangement.spacedBy(if (sdk) 7.dp else KozmosDimensions.primitivesLayoutSpacing50)
     ) {
         if (sdk && number != null && tab !is KozmosPOIResultTab.Number) {
-            Text(number, fontSize = 11.sp, lineHeight = 16.sp, color = paint.ink, maxLines = 1)
+            Text(number, style = kozmosTextStyle(11.sp, line = 16.sp), color = paint.ink, maxLines = 1)
         }
         if (tab is KozmosPOIResultTab.Featured) {
             Icon(

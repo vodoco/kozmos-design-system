@@ -46,7 +46,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
@@ -55,6 +57,7 @@ import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosShadows
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
+import com.kozmos.tokens.kozmosTextStyle
 
 enum class KozmosDrawerSide {
     Left,
@@ -337,6 +340,7 @@ fun KozmosDrawer(
             content.bodyText?.let { bodyText ->
                 Text(
                     text = bodyText,
+                    style = kozmosTextStyle(14.sp),
                     color = KozmosInk.Default
                 )
             }
@@ -525,6 +529,8 @@ fun KozmosDrawerHeader(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
+                style = kozmosTextStyle(18.sp, line = 24.sp),
+                fontWeight = FontWeight.SemiBold,
                 color = KozmosInk.Default
             )
 
@@ -532,6 +538,7 @@ fun KozmosDrawerHeader(
                 Spacer(modifier = Modifier.defaultMinSize(minHeight = KozmosDimensions.primitivesLayoutSpacing100))
                 Text(
                     text = it,
+                    style = kozmosTextStyle(14.sp),
                     color = KozmosThemeTokens.primitivesColorsForeground400
                 )
             }

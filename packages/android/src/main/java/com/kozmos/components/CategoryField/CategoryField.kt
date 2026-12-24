@@ -38,6 +38,7 @@ import com.kozmos.components.counter.KozmosInkedFill
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
+import com.kozmos.tokens.kozmosTextStyle
 import com.kozmos.components.icon.KozmosPointrIcons
 
 /**
@@ -104,7 +105,7 @@ fun KozmosCategoryField(
                 Text(
                     text = label,
                     color = KozmosInk.Default,
-                    fontSize = 15.sp,
+                    style = kozmosTextStyle(15.sp),
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -121,7 +122,7 @@ fun KozmosCategoryField(
                             .semantics { contentDescription = countLabel(count) },
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(text = count.toString(), color = categoryTint.fill.ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        Text(text = count.toString(), color = categoryTint.fill.ink, style = kozmosTextStyle(12.sp), fontWeight = FontWeight.SemiBold)
                     }
                 }
             }

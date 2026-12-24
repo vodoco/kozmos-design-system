@@ -104,6 +104,15 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
 - **The titles and chevrons of `KozmosAccordion` and `KozmosTree`, `KozmosTable`'s cells, the titles of `KozmosNavbar`,
   `KozmosPOICard` and `KozmosWayfindingCard`, and `KozmosMapInfoPanel`'s questions and answers name that ink
   themselves,** so they read in the dark in an app's own `MaterialTheme` too.
+- **Text sits on its own size's line, with no added tracking, as React's, SwiftUI's and Figma's.**
+  `KozmosThemeProvider`'s scale was Material's: up to 0.5 between letters, and 11 on 16 where Kozmos sets it on 14. A
+  part that named only a size kept the text round it, 16 on 24, so a wrapped `KozmosHeading` set its 36 on a 24 line,
+  one line over the next: its levels now sit on 40, 36, 32, 28, 28 and 24, and badges, chips, counters, segments, empty
+  states, trees, category fields, description lists and meta strips on their own. Words are a little narrower.
+  `KozmosTypography.typography(base)` with a scale of the app's own keeps that scale's lines and tracking.
+- **`KozmosDialog`'s, `KozmosDrawer`'s and `KozmosPopover`'s words, `KozmosMenu`'s label, `KozmosTooltip`'s words and
+  `KozmosAccordion`'s titles have Figma's size:** 14 on 20, a dialog's and a drawer's title 18 on 24 semibold, a
+  popover's medium and a menu's label semibold. They named no style and drew as body text, 16 on 24.
 
 ## 0.20.0 — repository snapshot
 

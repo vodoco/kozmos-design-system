@@ -92,7 +92,7 @@ fun KozmosThemeProvider(
  */
 @Composable
 internal fun KozmosMaterialTheme(
-    typography: Typography = MaterialTheme.typography,
+    typography: Typography = KozmosTypography.typography(),
     content: @Composable () -> Unit
 ) {
     val handle = KozmosThemeTokens.primitivesColorsTheme600
