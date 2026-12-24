@@ -659,7 +659,8 @@ try {
         rowTops.every((top) => Math.abs(top - rowTops[0]) < 1),
         "single metadata row without scope",
       );
-      assert.equal((await measure(poi)).borderRadius, "16px");
+      // A card of its own takes the panel's corner (decision 313).
+      assert.equal((await measure(poi)).borderRadius, "24px");
       for (const selector of [
         ".kozmos-poi-header-actions button",
         ".kozmos-poi-chips li",
