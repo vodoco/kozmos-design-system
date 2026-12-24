@@ -17,8 +17,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import com.kozmos.components.button.KozmosButton
 import com.kozmos.components.button.KozmosButtonVariant
@@ -103,17 +105,13 @@ fun KozmosSaveLocationCard(
                 }
             }
 
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing150),
-                modifier = Modifier.fillMaxWidth()
-            ) {
+            SaveLocationActions {
                 if (isSaved) {
                     KozmosButton(
                         onClick = {
                             trackEvent(KozmosAnalyticsEvent(component = "SaveLocationCard", eventName = "save_toggled", properties = mapOf("isSaved" to (!isSaved).toString())))
                             onSaveToggle?.invoke()
                         },
-                        modifier = Modifier.weight(1f),
                         variant = KozmosButtonVariant.Outline
                     ) {
                         Icon(KozmosPointrIcons.MarkerPin01, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -124,8 +122,7 @@ fun KozmosSaveLocationCard(
                         onClick = {
                             trackEvent(KozmosAnalyticsEvent(component = "SaveLocationCard", eventName = "save_toggled", properties = mapOf("isSaved" to (!isSaved).toString())))
                             onSaveToggle?.invoke()
-                        },
-                        modifier = Modifier.weight(1f)
+                        }
                     ) {
                         Icon(KozmosPointrIcons.MarkerPin01, contentDescription = null, modifier = Modifier.size(16.dp))
                         Text("Save Location")
@@ -138,7 +135,6 @@ fun KozmosSaveLocationCard(
                             trackEvent(KozmosAnalyticsEvent(component = "SaveLocationCard", eventName = "route_requested"))
                             onRouteToLocation()
                         },
-                        modifier = Modifier.weight(1f),
                         emotion = KozmosButtonEmotion.Success
                     ) {
                         Icon(KozmosPointrIcons.NavigationPointer01, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -147,5 +143,61 @@ fun KozmosSaveLocationCard(
                 }
             }
         }
+    }
+}
+
+/**
+ * The card's buttons, 12 apart, as React's `flex-wrap` of `flex-1`: each at
+ * least as wide as its words, the room shared evenly past that, and one under
+ * the other only where they do not fit side by side. Halves of the row broke
+ * "Remove Location" in two beside a short "Guide Me".
+ */
+@Composable
+private fun SaveLocationActions(content: @Composable () -> Unit) {
+    Layout(content = content, modifier = Modifier.fillMaxWidth()) { buttons, constraints ->
+        val gap = KozmosDimensions.primitivesLayoutSpacing150.roundToPx()
+        val room = constraints.maxWidth
+        val own = buttons.map { it.maxIntrinsicWidth(Constraints.Infinity) }
+        val sideBySide = own.sum() + gap * (own.size - 1) <= room
+        val widths = if (sideBySide) sharedWidths(own, room - gap * (own.size - 1)) else own.map { room }
+        val placed = buttons.mapIndexed { index, button ->
+            button.measure(Constraints.fixedWidth(widths[index]))
+        }
+        val height = if (sideBySide) placed.maxOfOrNull { it.height } ?: 0 else placed.sumOf { it.height } + gap * (placed.size - 1)
+        layout(room, height) {
+            var along = 0
+            placed.forEach { button ->
+                if (sideBySide) {
+                    button.placeRelative(along, (height - button.height) / 2)
+                    along += button.width + gap
+                } else {
+                    button.placeRelative(0, along)
+                    along += button.height + gap
+                }
+            }
+        }
+    }
+}
+
+/** [room] shared evenly, but no part narrower than its [own] width: the rest share what those leave. */
+internal fun sharedWidths(own: List<Int>, room: Int): List<Int> {
+    val kept = mutableSetOf<Int>()
+    while (true) {
+        val sharing = own.indices - kept
+        if (sharing.isEmpty()) return own
+        val left = room - kept.sumOf { own[it] }
+        val share = left / sharing.size
+        val wide = sharing.filter { own[it] > share }
+        if (wide.isEmpty()) {
+            val last = sharing.last()
+            return own.indices.map { index ->
+                when (index) {
+                    in kept -> own[index]
+                    last -> left - share * (sharing.size - 1)
+                    else -> share
+                }
+            }
+        }
+        kept += wide
     }
 }

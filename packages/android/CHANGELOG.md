@@ -153,6 +153,16 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
 - **A glass part's shadow is round it and no longer seen through it.** `KozmosRouteSummary`, `KozmosFeedbackCard`,
   `KozmosSaveLocationCard`, `KozmosRoutingInputGroup`, `KozmosManoeuvreCard` and the map shell's panel and sheet had a
   darker frame inside their edge on glass.
+- **`KozmosPOICard` fills the width it is given and has the container's corner, the subtle border and the raised shadow,
+  as React's.** It was 300 wide; an app that wants that says `Modifier.width(300.dp)`.
+- **A `KozmosPOIResultList`'s first result is at its top.** The announced count stood over it and pushed it 13 down.
+  Under a sheet's handle the list keeps the handle's clearance, 4. A `KozmosEmptyState` in its empty slot is the compact
+  one, with no second padding round it.
+- **`KozmosSaveLocationCard`'s two actions stand on one line, each as wide as its words need,** and wrap only where they
+  do not fit. They were halves, and "Remove Location" broke in two.
+- **`KozmosMapInfoPanel`'s links stand side by side in the theme's colour, medium and underlined, its answers are muted,
+  `KozmosMetaStrip` has its lines over and under the facts, and a `KozmosCategoryField`'s icon fills its 28 box,** as
+  React's.
 
 ## 0.20.0 — repository snapshot
 

@@ -1,5 +1,6 @@
 package com.kozmos.components.poicard
 
+import androidx.compose.foundation.BorderStroke
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosShadows
 import com.kozmos.tokens.KozmosDimensions
@@ -13,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -50,8 +50,12 @@ fun KozmosPOICard(
     closeLabel: String = "Close"
 ) {
     Card(
-        modifier = modifier.width(300.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = KozmosShadows.semanticsElevationFloating),
+        // As wide as its room, or as the caller's modifier says: it was 300
+        // wherever it stood. The container's corner and edge, as KozmosCard's.
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusContainer),
+        elevation = CardDefaults.cardElevation(defaultElevation = KozmosShadows.semanticsElevationRaised),
+        border = BorderStroke(1.dp, KozmosThemeTokens.semanticsBorderSubtle),
         colors = CardDefaults.cardColors(containerColor = KozmosThemeTokens.primitivesColorsBackground0)
     ) {
         Column {
