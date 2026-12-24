@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.offset
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -230,6 +231,13 @@ fun KozmosDialog(
     }
 }
 
+/** Offers what it holds [side] less at each edge than its own room, and is as large as that is. */
+private fun Modifier.lessEachSide(side: Dp): Modifier = layout { measurable, constraints ->
+    val less = side.roundToPx() * 2
+    val placeable = measurable.measure(constraints.offset(horizontal = -less, vertical = -less))
+    layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+}
+
 /**
  * The dialog's surface, as the Dialog window holds it: drawn apart from the
  * window so its layout can be read on its own.
@@ -251,7 +259,9 @@ internal fun KozmosDialogPanel(
             // The window less 16 each side (decision 202).
             Modifier.padding(KozmosDimensions.primitivesLayoutSpacing200).then(modifier).fillMaxSize()
         } else {
-            modifier.widthIn(min = 280.dp, max = 512.dp)
+            // The window less 16 each side too: narrower than the window, not
+            // padded in it, so a press beside the dialog is still outside it.
+            Modifier.lessEachSide(KozmosDimensions.primitivesLayoutSpacing200).then(modifier).widthIn(min = 280.dp, max = 512.dp)
         },
         shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusContainer),
         color = KozmosThemeTokens.semanticsSurface0,

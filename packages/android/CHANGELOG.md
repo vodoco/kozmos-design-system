@@ -174,6 +174,17 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   scrolled under its header. A fact's icon in the strip is the theme's, or its tone's.
 - **`KozmosPOIResultCard` draws and says a result's `unitLabel`, before its level, and the place's access restriction
   and services, as small chips under its summary, as React's.** It was given them and drew neither.
+- **`KozmosAccordion`'s answers are level with their titles, 14 on 20, 16 over the line that closes the item, as
+  React's.** Titles and answers stood 16 in from the lines, and an open item's line ran between its title and its
+  answer. A `KozmosAccordionTrigger` outside a `KozmosAccordionItem` still draws its own line.
+- **`KozmosDialog` stands 16 from each side of a narrow window, as React's,** and was 10. **`KozmosDrawer`'s close is at
+  its title's end on every side:** on a left and a bottom one it was over the title.
+- **`KozmosMenu` keeps a column for marks only when it is a checkbox or a radio menu.** Every other menu's words now
+  start 12 in, and were 48. A `KozmosNavigationItem`'s badge sets its count 12 on 16, and an expanded `KozmosSidebar`
+  has the line at its edge that the rail has.
+- **`KozmosStepper`'s line runs through the middles of its circles, which stay level when a name wraps.**
+- **A `KozmosTree`'s rows are 44 tall by default, as React's and for a finger, and were 32;**
+  `KozmosTreeDensity.Compact`'s are 28 as before, and a page of rows is counted with the height drawn.
 
 ## 0.20.0 — repository snapshot
 

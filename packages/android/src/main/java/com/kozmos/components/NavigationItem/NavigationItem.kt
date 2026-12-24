@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -245,7 +246,11 @@ private fun RowNavigationItemContent(
                     .padding(horizontal = 6.dp),
                 contentAlignment = Alignment.Center
             ) {
-                CompositionLocalProvider(LocalContentColor provides KozmosInk.Default) {
+                // 12/16 medium, as React's badge slot.
+                CompositionLocalProvider(
+                    LocalContentColor provides KozmosInk.Default,
+                    LocalTextStyle provides MaterialTheme.typography.labelMedium
+                ) {
                     badge()
                 }
             }

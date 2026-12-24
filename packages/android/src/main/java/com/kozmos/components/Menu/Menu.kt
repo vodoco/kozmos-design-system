@@ -139,24 +139,30 @@ internal fun ColumnScope.KozmosMenuItems(
             } else {
                 Modifier
             },
-            leadingIcon = {
-                when (content.contentType) {
-                    KozmosMenuContentType.Checkbox ->
+            // The column is a checkbox or a radio menu's alone: every other
+            // menu's words stood 36 in from an empty one.
+            leadingIcon = when (content.contentType) {
+                KozmosMenuContentType.Checkbox -> {
+                    {
                         if (item.checked) {
                             // The web's 16, in the 24 the row keeps for it.
                             Icon(KozmosPointrIcons.Check, contentDescription = null, modifier = Modifier.size(24.dp).padding(4.dp))
                         } else {
                             Spacer(modifier = Modifier.width(24.dp))
                         }
-                    KozmosMenuContentType.Radio ->
+                    }
+                }
+                KozmosMenuContentType.Radio -> {
+                    {
                         if (item.selected) {
                             // The web's 8 dot, in the same place.
                             Icon(KozmosPartMarks.CircleFilled, contentDescription = null, modifier = Modifier.size(24.dp).padding(8.dp))
                         } else {
                             Spacer(modifier = Modifier.width(24.dp))
                         }
-                    else -> Unit
+                    }
                 }
+                else -> null
             },
             trailingIcon = {
                 when {

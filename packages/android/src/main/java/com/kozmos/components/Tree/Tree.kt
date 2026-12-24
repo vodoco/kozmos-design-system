@@ -398,17 +398,17 @@ internal fun KozmosTree(
 }
 
 /**
- * A row's height for [density]: the chevron's 24 and the row's padding above
- * and below, and the 1dp stroke under it when [divided]. A page of PageUp and
+ * A row's height for [density], and the 1dp stroke under it when [divided]. A page of PageUp and
  * PageDown is the rows of this height that fit the list, less one.
  */
-internal fun kozmosTreeRowHeight(density: KozmosTreeDensity, divided: Boolean): Dp {
-    val padding = if (density == KozmosTreeDensity.Compact) {
-        KozmosDimensions.primitivesLayoutSpacing25
-    } else {
-        KozmosDimensions.primitivesLayoutSpacing50
-    }
-    return KozmosDimensions.primitivesLayoutSizing300 + padding * 2 + if (divided) 1.dp else 0.dp
+internal fun kozmosTreeRowHeight(density: KozmosTreeDensity, divided: Boolean): Dp =
+    treeRowMinHeight(density) + if (divided) 1.dp else 0.dp
+
+/** 44 for a finger, as React's row at touch and SwiftUI's (GAP-313); compact, the chevron's 24 and 2 above and below. */
+private fun treeRowMinHeight(density: KozmosTreeDensity): Dp = if (density == KozmosTreeDensity.Compact) {
+    KozmosDimensions.primitivesLayoutSizing300 + KozmosDimensions.primitivesLayoutSpacing25 * 2
+} else {
+    44.dp
 }
 
 /** What TalkBack says of a checkable row's check, as it says a checkbox's. */
@@ -1144,6 +1144,7 @@ private fun TreeRow(
                     onToggle()
                 }
             }
+            .heightIn(min = treeRowMinHeight(density))
             // A disabled row's name and marks, faded as React's and SwiftUI's
             // are; what it sits on is not.
             .then(if (node.disabled) Modifier.alpha(KozmosInertAlpha) else Modifier)

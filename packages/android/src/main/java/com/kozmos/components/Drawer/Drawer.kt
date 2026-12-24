@@ -267,7 +267,15 @@ internal fun KozmosFixedDrawerLayer(
             }
 
             if (showCloseButton) {
-                KozmosModalCloseButton(onDismissRequest, closeLabel, closeButtonModifier(side))
+                KozmosModalCloseButton(
+                    onDismissRequest,
+                    closeLabel,
+                    // At the title's end on every side, as the inline drawer's
+                    // and React's: a left drawer's lay over its title, and a
+                    // bottom one's over its last words. The 48 target's
+                    // centre where a 44 one 16 in put it (decision 251).
+                    Modifier.align(Alignment.TopEnd).padding(KozmosDrawerCloseInset)
+                )
             }
         }
     }
@@ -720,16 +728,6 @@ private fun Modifier.kozmosFixedDrawerWidth(): Modifier = layout { measurable, c
     val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
     layout(placeable.width, placeable.height) { placeable.placeRelative(0, 0) }
 }
-
-private fun androidx.compose.foundation.layout.BoxScope.closeButtonModifier(side: KozmosDrawerSide): Modifier =
-    when (side) {
-        KozmosDrawerSide.Left -> Modifier.align(Alignment.TopStart)
-        KozmosDrawerSide.Right -> Modifier.align(Alignment.TopEnd)
-        KozmosDrawerSide.Top -> Modifier.align(Alignment.TopEnd)
-        KozmosDrawerSide.Bottom -> Modifier.align(Alignment.BottomEnd)
-    }
-        // The 48 target's centre where a 44 one 16 in put it (decision 251).
-        .padding(KozmosDrawerCloseInset)
 
 // A container's corner, 20, on the two corners that face the page, as React's
 // rounded-*-container (decision 156).
