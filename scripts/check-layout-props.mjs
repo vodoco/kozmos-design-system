@@ -11,7 +11,8 @@
  *   top edge, and its focus ring, drawn inside it, whole there (read as
  *   pixels); with a header, the header at the edge and the item 16 under it;
  *   an expanded sidebar's first item 16 under the edge, its outer ring drawn
- *   above it, not cut by the scrolling navigation.
+ *   above it, not cut by the scrolling navigation. By default, a rail's
+ *   first item 24 under the edge, as on SwiftUI and Compose.
  * - Navbar `logoInset` (GAP-208): the logo in a column as wide as the rail
  *   under it, from the bar's edge, its tile over the rail's, and a 424 site
  *   block ending where the 440 panel beside the rail does; mirrored right to
@@ -399,16 +400,20 @@ for (const m of MATRIX) {
       );
     },
   );
-  await scenario({ ...m, part: "sidebar" }, async (page, read) => {
-    await read(
-      "guard: sidebar default, the first item 40 under the edge",
-      async () => {
-        const sidebar = await box(page, "#sidebar");
-        const first = await box(page, "#item-Home");
-        near(first.top - sidebar.top, 40, "first item", 0.5);
-      },
-    );
-  });
+  for (const [variant, top] of [
+    ["rail", 24],
+    ["expanded", 40],
+  ])
+    await scenario({ ...m, part: "sidebar", variant }, async (page, read) => {
+      await read(
+        `sidebar default ${variant}: the first item ${top} under the edge`,
+        async () => {
+          const sidebar = await box(page, "#sidebar");
+          const first = await box(page, "#item-Home");
+          near(first.top - sidebar.top, top, "first item", 0.5);
+        },
+      );
+    });
 }
 
 // --- Drawer: placement="inline" (GAP-198) -----------------------------------
