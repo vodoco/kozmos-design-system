@@ -6,6 +6,11 @@ Kozmos is consumed from this repository's `packages/ios` source as the `Kozmos` 
 
 Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is tagged yet.
 
+- **A card's shadow is the card's alone, and as soft as React's (GAP-544).** `kozmosElevation(_:)` cast one from each thing
+  drawn, so words, fields and buttons smudged the card under them in every part that lifts itself; it now falls from the
+  view's outline, as a CSS box-shadow does. And the raised, floating and overlay roles spread twice as far as the
+  token's blur: `KozmosShadows`' three radii are 2, 4 and 8, where they were 4, 8 and 16, since SwiftUI draws a radius as
+  a blur twice its size. An app that reads `radius` for a shadow of its own sees the smaller number.
 - **Every icon Kozmos draws is Kozmos's own (decision 299, GAP-552), as React's.** The parts and `KozmosIcon` drew SF
   Symbols. Each now draws the outline React draws in the same place, from the same path and at React's size: 16 beside
   words, in a field and in a row, 20 in a gallery's and a route preview's buttons, 24 on a map control, a floating

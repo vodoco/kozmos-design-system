@@ -272,27 +272,7 @@ struct KozmosTooltipBubble: View {
                 RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
                     .stroke(tone.edge, lineWidth: 1)
             )
-            .modifier(KozmosTooltipShadow(tone: tone))
-    }
-}
-
-/// The overlay's lift. SwiftUI's shadow falls from each thing drawn, the
-/// words as well as the bubble, so it darkens the bubble round the words: on
-/// the default's light bubble in light, by a level or two, and on its black
-/// one in dark not at all. On the inverse bubble, light in dark under a
-/// shadow at 50%, the words were smudged, so the bubble is drawn whole first
-/// and casts the one shadow. The default draws as it always has.
-private struct KozmosTooltipShadow: ViewModifier {
-    let tone: KozmosTooltipTone
-
-    @ViewBuilder
-    func body(content: Content) -> some View {
-        switch tone {
-        case .default:
-            content.kozmosElevation(KozmosShadows.semanticsElevationOverlay)
-        case .inverse:
-            content.compositingGroup().kozmosElevation(KozmosShadows.semanticsElevationOverlay)
-        }
+            .kozmosElevation(KozmosShadows.semanticsElevationOverlay)
     }
 }
 

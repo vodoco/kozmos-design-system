@@ -456,8 +456,13 @@ for (const mode of ["light", "dark"]) {
       wrong.push(`light alpha ${lightAlpha}, token ${e.light.a}`);
     if (darkAlpha !== e.dark.a)
       wrong.push(`dark alpha ${darkAlpha}, token ${e.dark.a}`);
-    if (Number(m[3]) !== e.light.blur)
-      wrong.push(`radius ${m[3]}, token blur ${e.light.blur}`);
+    // SwiftUI's radius draws as a CSS blur twice its size, so the radius that
+    // draws the token is half its blur. This asked for the blur itself until
+    // 24 Dec 2026, and every card's shadow spread twice as far as the web's.
+    if (Number(m[3]) !== e.light.blur / 2)
+      wrong.push(
+        `radius ${m[3]}, half the token's blur is ${e.light.blur / 2}`,
+      );
     if (Number(m[4]) !== e.light.x) wrong.push(`x ${m[4]}, token ${e.light.x}`);
     if (Number(m[5]) !== e.light.y) wrong.push(`y ${m[5]}, token ${e.light.y}`);
     if (wrong.length === 0)

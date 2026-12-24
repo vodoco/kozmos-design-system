@@ -855,6 +855,10 @@ StyleDictionary.registerFormat({
       doc(
         `Dark mode deepens the alpha — ${lightAlphas} becomes ${darkAlphas} — so a surface still reads as lifted against a dark page.`,
       ),
+      "///",
+      doc(
+        "Each radius is half its token's CSS blur: SwiftUI's radius draws as a blur twice its size.",
+      ),
     ].join("\n");
     const members = [
       `${doc(
@@ -865,16 +869,15 @@ StyleDictionary.registerFormat({
       ...roles.map((r) =>
         r.lightLayers.length === 1
           ? `${doc(r.doc, "    ")}
-    public static let ${r.name} = KozmosShadowToken(color: kozmosShadowColor(light: ${tuple(r.light)}, dark: ${tuple(r.dark)}), radius: ${r.light.blur}, x: ${r.light.x}, y: ${r.light.y})`
+    public static let ${r.name} = KozmosShadowToken(color: kozmosShadowColor(light: ${tuple(r.light)}, dark: ${tuple(r.dark)}), radius: ${r.light.blur / 2}, x: ${r.light.x}, y: ${r.light.y})`
           : // SwiftUI's radius draws as a CSS blur twice its size — radius 8
             // reached 18pt where a CSS blur of 8 reaches 11px (measured
-            // 2026-09-28 with ImageRenderer) — so a layer carries half its
-            // blur, and draws as the web and Figma do. The single-layer roles
-            // still carry the blur itself, as they always have.
+            // 2026-09-28 with ImageRenderer) — so every role carries half its
+            // blur, and draws as the web and Figma do.
             `${doc(r.doc, "    ")}
     ///
 ${doc(
-  "Apply it with `kozmosElevation(_:in:fill:)`. Each layer's radius is half its CSS blur: SwiftUI's radius draws as a blur twice its size.",
+  "Apply it with `kozmosElevation(_:in:fill:)`.",
   "    ",
 )}
     public static let ${r.name}: [KozmosShadowToken] = [
@@ -944,8 +947,13 @@ extension View {
     /// Apply an elevation role. Prefer this over a bare \`.shadow(...)\`: a
     /// literal is how the platform drifted to fifteen different shadows in the
     /// first place, and \`pnpm tokens:elevation:check\` counts what is left.
+    ///
+    /// The view is drawn whole first, so the shadow falls from its outline
+    /// alone, as a CSS box-shadow does. SwiftUI casts one from each thing
+    /// drawn: a card's words and buttons smudged the card under them.
     public func kozmosElevation(_ token: KozmosShadowToken) -> some View {
-        shadow(color: token.color, radius: token.radius, x: token.x, y: token.y)
+        compositingGroup()
+            .shadow(color: token.color, radius: token.radius, x: token.x, y: token.y)
     }
 
     /// Apply a layered elevation role to a surface of this shape and fill.
