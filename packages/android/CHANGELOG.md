@@ -177,8 +177,9 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
 - **`KozmosAccordion`'s answers are level with their titles, 14 on 20, 16 over the line that closes the item, as
   React's.** Titles and answers stood 16 in from the lines, and an open item's line ran between its title and its
   answer. A `KozmosAccordionTrigger` outside a `KozmosAccordionItem` still draws its own line.
-- **`KozmosDialog` stands 16 from each side of a narrow window, as React's,** and was 10. **`KozmosDrawer`'s close is at
-  its title's end on every side:** on a left and a bottom one it was over the title.
+- **`KozmosDialog` stands 16 from each side of a narrow window, as React's,** and was 10. **A fixed `KozmosDrawer`'s close
+  is at its panel's top end on every side, and its title and description stop at it:** on a left and a bottom one it was
+  over the title.
 - **`KozmosMenu` keeps a column for marks only when it is a checkbox or a radio menu.** Every other menu's words now
   start 12 in, and were 48. A `KozmosNavigationItem`'s badge sets its count 12 on 16, and an expanded `KozmosSidebar`
   has the line at its edge that the rail has.

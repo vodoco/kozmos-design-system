@@ -257,25 +257,39 @@ internal fun KozmosFixedDrawerLayer(
                 // Its shadow is the modifier's, one, from the role.
                 border = BorderStroke(1.dp, KozmosThemeTokens.semanticsBorderSubtle)
             ) {
-                Column(
-                    modifier = Modifier.padding(KozmosDimensions.primitivesLayoutSpacing300),
-                    verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing300),
-                    content = {
-                        drawerContent()
-                    }
-                )
-            }
+                Box {
+                    Column(
+                        // As wide as the panel, and a side one's as tall: the
+                        // box beside the close leaves both to it.
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .then(
+                                if (side == KozmosDrawerSide.Left || side == KozmosDrawerSide.Right) {
+                                    Modifier.fillMaxHeight()
+                                } else {
+                                    Modifier
+                                }
+                            )
+                            .padding(KozmosDimensions.primitivesLayoutSpacing300),
+                        verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing300),
+                        content = {
+                            drawerContent()
+                        }
+                    )
 
-            if (showCloseButton) {
-                KozmosModalCloseButton(
-                    onDismissRequest,
-                    closeLabel,
-                    // At the title's end on every side, as the inline drawer's
-                    // and React's: a left drawer's lay over its title, and a
-                    // bottom one's over its last words. The 48 target's
-                    // centre where a 44 one 16 in put it (decision 251).
-                    Modifier.align(Alignment.TopEnd).padding(KozmosDrawerCloseInset)
-                )
+                    if (showCloseButton) {
+                        KozmosModalCloseButton(
+                            onDismissRequest,
+                            closeLabel,
+                            // At the panel's top end on every side, as the
+                            // inline drawer's and React's: a left drawer's lay
+                            // over its title, and a bottom one's over its last
+                            // words. The 48 target's centre where a 44 one 16
+                            // in put it (decision 251).
+                            Modifier.align(Alignment.TopEnd).padding(KozmosDrawerCloseInset)
+                        )
+                    }
+                }
             }
         }
     }
@@ -337,24 +351,45 @@ fun KozmosDrawer(
         closeLabel = content.closeLabel,
         dismissible = content.dismissible,
         drawerContent = {
-            KozmosDrawerHeader(
-                title = content.title,
-                description = content.description,
-                showCloseButton = content.showCloseButton && content.placement == KozmosDrawerPlacement.Inline,
-                onDismissRequest = onDismissRequest,
-                closeLabel = content.closeLabel
-            )
-
-            content.bodyText?.let { bodyText ->
-                Text(
-                    text = bodyText,
-                    style = kozmosTextStyle(14.sp),
-                    color = KozmosInk.Default
-                )
-            }
+            KozmosDrawerWords(content, onDismissRequest)
         },
         content = screenContent
     )
+}
+
+/**
+ * A drawer's title, description and body. A fixed drawer's close is laid over
+ * the panel's corner, so the title and description end where it starts, as
+ * React's do; an inline one's is in their row.
+ */
+@Composable
+internal fun KozmosDrawerWords(content: KozmosDrawerContent, onDismissRequest: () -> Unit) {
+    val inline = content.placement == KozmosDrawerPlacement.Inline
+    Box(
+        Modifier.padding(
+            end = if (content.showCloseButton && !inline) {
+                KozmosDrawerCloseInset + KozmosModalCloseTarget - KozmosDimensions.primitivesLayoutSpacing300
+            } else {
+                0.dp
+            }
+        )
+    ) {
+        KozmosDrawerHeader(
+            title = content.title,
+            description = content.description,
+            showCloseButton = content.showCloseButton && inline,
+            onDismissRequest = onDismissRequest,
+            closeLabel = content.closeLabel
+        )
+    }
+
+    content.bodyText?.let { bodyText ->
+        Text(
+            text = bodyText,
+            style = kozmosTextStyle(14.sp),
+            color = KozmosInk.Default
+        )
+    }
 }
 
 /**

@@ -20,8 +20,9 @@ import com.kozmos.components.accordion.KozmosAccordionTrigger
 import com.kozmos.components.dialog.KozmosDialogContent
 import com.kozmos.components.dialog.KozmosDialogPanel
 import com.kozmos.components.drawPart
-import com.kozmos.components.drawer.KozmosDrawerHeader
+import com.kozmos.components.drawer.KozmosDrawerContent
 import com.kozmos.components.drawer.KozmosDrawerSide
+import com.kozmos.components.drawer.KozmosDrawerWords
 import com.kozmos.components.drawer.KozmosFixedDrawerLayer
 import com.kozmos.components.menu.KozmosMenuContent
 import com.kozmos.components.menu.KozmosMenuContentType
@@ -81,16 +82,26 @@ class KozmosContentLooksTest {
         assertEquals("in a tablet's 640", 512f, width(640), 1f)
     }
 
-    /** Every side's close is at the title's end. */
+    /** Every side's close is on the panel, its centre 38 from the panel's top and end, and its words stop at it. */
     @Test fun aDrawersCloseIsAtItsTitlesEnd() {
         val wrong = mutableListOf<String>()
         for (side in KozmosDrawerSide.values()) {
             val drawn = paparazzi.drawPart(frames, zoom = 1f) {
-                Box(Modifier.height(500.dp)) { KozmosFixedDrawerLayer(side, true, "Layers", "Close drawer", {}) { KozmosDrawerHeader("Layers", showCloseButton = false); Box(Modifier.height(120.dp)) } }
+                Box(Modifier.height(500.dp)) {
+                    KozmosFixedDrawerLayer(side, true, "Layers", "Close drawer", {}) {
+                        KozmosDrawerWords(KozmosDrawerContent("Layers", "Review visibility, routing and publishing for every one of the layers of this map.", side = side)) {}
+                    }
+                }
             }
-            val title = drawn.words("Layers")
+            val window = drawn.boxOf(drawn.tree.merged.first { it.description == "Close drawer" && it.bounds.width > 300f })
             val close = drawn.boxOf(drawn.tree.merged.first { it.description == "Close drawer" && it.click != null && it.bounds.width < 200f })
-            if (close.left < title.right || close.top > title.bottom) wrong += "$side: the close is at $close, the title at $title"
+            val words = drawn.boxOf(drawn.tree.unmerged.first { node -> node.texts.any { it.startsWith("Review") } })
+            // The panel starts 24 before its title, and a left one ends short of the window.
+            val top = drawn.words("Layers").top - 24f
+            val end = if (side == KozmosDrawerSide.Left) window.left + minOf(window.width * 0.88f, 384f) else window.right
+            val off = listOf(end - close.center.x, close.center.y - top).map { Math.round(it) }
+            if (off != listOf(38, 38)) wrong += "$side: the close's centre is $off from the panel's end and top"
+            if (words.right > close.left + 0.6f) wrong += "$side: the words end at ${words.right}, under the close at ${close.left}"
         }
         assertEquals(emptyList<String>(), wrong)
     }
