@@ -59,7 +59,7 @@ fun KozmosTable(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(KozmosDimensions.semanticsRadiusControl))
-            .border(1.dp, KozmosThemeTokens.primitivesColorsBackground300, RoundedCornerShape(KozmosDimensions.semanticsRadiusControl))
+            .border(1.dp, KozmosThemeTokens.semanticsBorderSubtle, RoundedCornerShape(KozmosDimensions.semanticsRadiusControl))
     ) {
         if (header != null) {
             CompositionLocalProvider(LocalKozmosTableHeader provides true) { header() }

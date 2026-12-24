@@ -124,6 +124,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
 - **`KozmosCheckbox`, a `KozmosRadioGroupItem`'s ring and `KozmosSwitch` start at their own edge, as React's and
   SwiftUI's,** in line with the fields above and below them: they stood 6, 2 and 4 in. Their words are 8 after them. An
   app that pulled one back with a negative offset takes it out.
+- **The lines of `KozmosNavbar`, `KozmosAccordion`, `KozmosList`, `KozmosTable`'s frame, `KozmosTimeline` and
+  `KozmosSeparator` are the subtle border, as React's and Figma's.** They were background/300, a step darker.
 
 ## 0.20.0 — repository snapshot
 

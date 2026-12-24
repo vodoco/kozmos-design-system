@@ -214,7 +214,7 @@ fun KozmosAccordionTrigger(
                 )
             }
         }
-        Divider(color = KozmosThemeTokens.primitivesColorsBackground300)
+        Divider(color = KozmosThemeTokens.semanticsBorderSubtle)
     }
 }
 

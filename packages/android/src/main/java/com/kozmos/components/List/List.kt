@@ -109,7 +109,7 @@ fun KozmosListItem(
             )
         }
         if (showDivider) {
-            Divider(color = KozmosThemeTokens.primitivesColorsBackground300)
+            Divider(color = KozmosThemeTokens.semanticsBorderSubtle)
         }
     }
 }

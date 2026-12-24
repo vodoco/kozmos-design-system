@@ -237,6 +237,6 @@ private fun KozmosNavbarLayout(
                 account()
             }
         }
-        Divider(color = KozmosThemeTokens.primitivesColorsBackground300)
+        Divider(color = KozmosThemeTokens.semanticsBorderSubtle)
     }
 }
