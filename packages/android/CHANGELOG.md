@@ -130,6 +130,9 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   larger than the panel by the shadow's reach, up to the screen's size; the panel is where it was and the size it was,
   and a press beside it closes it as before.
 - **`KozmosPOIDetailPanel` casts no shadow, as React's and SwiftUI's.** The panel or sheet it stands in casts one.
+- **A side `KozmosNavigationItem` that shows only its icon is a 44 square, as SwiftUI's,** so the next one stands beside
+  it: it filled its row and pushed the next out of view. An app that wants it as wide as its list says
+  `Modifier.fillMaxWidth()`.
 - **A fading or disabled part's shadow fades with it.** A disabled `KozmosLocationPin`'s was cut at its edge, and a toast
   had none until it had faded in.
 - **`KozmosCheckbox`, a `KozmosRadioGroupItem`'s ring and `KozmosSwitch` start at their own edge, as React's and

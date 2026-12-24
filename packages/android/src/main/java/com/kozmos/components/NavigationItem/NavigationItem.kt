@@ -99,10 +99,12 @@ fun KozmosNavigationItem(
     // no compact size (density sizes top and side items only). It is square,
     // so its selected bar runs the whole height of its end edge.
     val shape = if (isRail) RectangleShape else RoundedCornerShape(KozmosDimensions.semanticsRadiusControl)
+    // A side item fills its list, but one that shows only its icon is a 44
+    // square, as iOS's is: filling, it pushed the next one out of a row.
+    val isSideIcon = placement == KozmosNavigationItemPlacement.Side && content == KozmosNavigationItemContent.IconOnly
     val sizeModifier = when (placement) {
-        KozmosNavigationItemPlacement.Side -> Modifier
-            .fillMaxWidth()
-            .defaultMinSize(minHeight = 44.dp)
+        KozmosNavigationItemPlacement.Side ->
+            if (isSideIcon) Modifier.defaultMinSize(44.dp, 44.dp) else Modifier.fillMaxWidth().defaultMinSize(minHeight = 44.dp)
         KozmosNavigationItemPlacement.Rail -> Modifier.fillMaxWidth()
         KozmosNavigationItemPlacement.Top -> Modifier.defaultMinSize(minHeight = 44.dp)
     }
@@ -133,6 +135,8 @@ fun KozmosNavigationItem(
     }
     val horizontalPadding = when {
         isRail -> 8.dp
+        // Half of what 44 leaves round a 20 icon, in either density.
+        isSideIcon -> 12.dp
         density == KozmosNavigationItemDensity.Compact -> 10.dp
         else -> 12.dp
     }
