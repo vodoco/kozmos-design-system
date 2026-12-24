@@ -1,0 +1,495 @@
+{
+  "about": "The size, line and weight of each part's texts, in CSS pixels, points and sp at the reader's default text size (decision 300): the same on the web, iPhone and Android. Read from what the web draws, except SearchBar's value and Dialog's title, where the web is to change. `line` is the height of one line of the text; a number in a counter or a pin sits in a box of its own height, whatever its line. SwiftUI's and Compose's tests each draw their parts and hold them to it.",
+  "parts": {
+    "Button": {
+      "label": { "size": 14, "line": 20, "weight": 500 }
+    },
+    "IconButton": {
+      "counter": { "size": 11, "line": 20, "weight": 600 }
+    },
+    "SplitButton": {
+      "label": { "size": 14, "line": 20, "weight": 500 }
+    },
+    "ToggleButton": {
+      "label": { "size": 14, "line": 20, "weight": 500 }
+    },
+    "SegmentedControl": {
+      "label": { "size": 14, "line": 20, "weight": 600 },
+      "segment": { "size": 14, "line": 20, "weight": 500 },
+      "segment small": { "size": 12, "line": 16, "weight": 500 },
+      "message": { "size": 14, "line": 20, "weight": 400 }
+    },
+    "Chip": {
+      "label": { "size": 14, "line": 20, "weight": 500 },
+      "label small": { "size": 12, "line": 16, "weight": 500 }
+    },
+    "Tag": {
+      "label": { "size": 12, "line": 16, "weight": 600 }
+    },
+    "Badge": {
+      "label": { "size": 14, "line": 20, "weight": 500 },
+      "counter": { "size": 12, "line": 16, "weight": 600 }
+    },
+    "Counter": {
+      "number": { "size": 12, "line": 16, "weight": 600 },
+      "number small": { "size": 11, "line": 16.5, "weight": 600 }
+    },
+    "Kbd": {
+      "key": { "size": 12, "line": 16, "weight": 500 },
+      "plus": { "size": 12, "line": 16, "weight": 400 }
+    },
+    "Link": {
+      "label": { "size": 16, "line": 24, "weight": 500 }
+    },
+    "Avatar": {
+      "initials": { "size": 16, "line": 24, "weight": 400 },
+      "initials small": { "size": 12, "line": 16, "weight": 400 }
+    },
+    "Progress": {
+      "ring label": { "size": 12, "line": 16, "weight": 400 }
+    },
+    "Heading": {
+      "1": { "size": 36, "line": 40, "weight": 700 },
+      "2": { "size": 30, "line": 36, "weight": 700 },
+      "3": { "size": 24, "line": 32, "weight": 700 },
+      "4": { "size": 20, "line": 28, "weight": 700 },
+      "5": { "size": 18, "line": 28, "weight": 700 },
+      "6": { "size": 16, "line": 24, "weight": 700 },
+      "display": { "size": 48, "line": 54, "weight": 700 }
+    },
+    "Text": {
+      "2xl": { "size": 24, "line": 32, "weight": 400 },
+      "xl": { "size": 20, "line": 28, "weight": 400 },
+      "base": { "size": 16, "line": 24, "weight": 400 },
+      "sm": { "size": 14, "line": 20, "weight": 400 },
+      "xs": { "size": 12, "line": 16, "weight": 400 }
+    },
+    "Label": {
+      "label": { "size": 14, "line": 20, "weight": 500 }
+    },
+    "Card": {
+      "title": { "size": 24, "line": 24, "weight": 600 },
+      "title medium": { "size": 18, "line": 18, "weight": 600 },
+      "title small": { "size": 14, "line": 14, "weight": 600 },
+      "description": { "size": 14, "line": 20, "weight": 400 }
+    },
+    "ActionCard": {
+      "title": { "size": 12, "line": 16, "weight": 600 }
+    },
+    "FieldWrapper": {
+      "label": { "size": 14, "line": 20, "weight": 600 },
+      "optional": { "size": 12, "line": 20, "weight": 400 },
+      "description": { "size": 14, "line": 20, "weight": 400 },
+      "message": { "size": 14, "line": 20, "weight": 400 },
+      "count": { "size": 14, "line": 20, "weight": 400 }
+    },
+    "Input": {
+      "value": { "size": 14, "line": 20, "weight": 400 },
+      "placeholder": { "size": 14, "line": 20, "weight": 400 },
+      "mixed reset": { "size": 14, "line": 20, "weight": 500 }
+    },
+    "PasswordInput": {
+      "value": { "size": 14, "line": 20, "weight": 400 }
+    },
+    "Textarea": {
+      "value": { "size": 14, "line": 20, "weight": 400 }
+    },
+    "NumberInput": {
+      "value": { "size": 14, "line": 20, "weight": 400 },
+      "unit": { "size": 14, "line": 20, "weight": 400 }
+    },
+    "OTPInput": {
+      "label": { "size": 14, "line": 20, "weight": 600 },
+      "digit": { "size": 18, "line": 28, "weight": 400 },
+      "message": { "size": 14, "line": 20, "weight": 400 }
+    },
+    "Search": {
+      "label": { "size": 14, "line": 20, "weight": 600 },
+      "value": { "size": 14, "line": 20, "weight": 400 },
+      "message": { "size": 14, "line": 20, "weight": 400 }
+    },
+    "SearchBar": {
+      "value": { "size": 14, "line": 20, "weight": 400 }
+    },
+    "Select": {
+      "value": { "size": 14, "line": 20, "weight": 400 },
+      "label": { "size": 14, "line": 20, "weight": 600 }
+    },
+    "Combobox": {
+      "value": { "size": 14, "line": 20, "weight": 400 }
+    },
+    "MultiSelect": {
+      "chip": { "size": 12, "line": 16, "weight": 500 },
+      "placeholder": { "size": 14, "line": 20, "weight": 400 }
+    },
+    "Listbox": {
+      "option": { "size": 14, "line": 20, "weight": 400 },
+      "option description": { "size": 12, "line": 16, "weight": 400 },
+      "trailing": { "size": 12, "line": 16, "weight": 400 },
+      "initials": { "size": 12, "line": 16, "weight": 400 }
+    },
+    "Checkbox": {
+      "label": { "size": 14, "line": 20, "weight": 500 },
+      "description": { "size": 14, "line": 20, "weight": 400 }
+    },
+    "Radio": {
+      "label": { "size": 14, "line": 20, "weight": 500 },
+      "description": { "size": 14, "line": 20, "weight": 400 },
+      "tile description": { "size": 12, "line": 16, "weight": 400 }
+    },
+    "Switch": {
+      "label": { "size": 14, "line": 20, "weight": 500 },
+      "description": { "size": 14, "line": 20, "weight": 400 },
+      "state": { "size": 14, "line": 20, "weight": 400 }
+    },
+    "Slider": {
+      "value": { "size": 14, "line": 20, "weight": 400 }
+    },
+    "ColorPicker": {
+      "value": { "size": 14, "line": 20, "weight": 400 },
+      "channel label": { "size": 14, "line": 20, "weight": 600 },
+      "channel value": { "size": 14, "line": 20, "weight": 400 }
+    },
+    "DatePicker": {
+      "value": { "size": 14, "line": 20, "weight": 400 }
+    },
+    "TimePicker": {
+      "value": { "size": 14, "line": 20, "weight": 400 },
+      "time": { "size": 14, "line": 20, "weight": 400 }
+    },
+    "DateRangePicker": {
+      "label": { "size": 14, "line": 20, "weight": 600 },
+      "date label": { "size": 14, "line": 20, "weight": 500 },
+      "value": { "size": 14, "line": 20, "weight": 400 },
+      "message": { "size": 14, "line": 20, "weight": 400 }
+    },
+    "Calendar": {
+      "month": { "size": 14, "line": 20, "weight": 500 },
+      "weekday": { "size": 12, "line": 16, "weight": 400 },
+      "day": { "size": 14, "line": 20, "weight": 400 }
+    },
+    "FileUpload": {
+      "action": { "size": 14, "line": 20, "weight": 600 },
+      "instruction": { "size": 14, "line": 20, "weight": 400 },
+      "limits": { "size": 12, "line": 20, "weight": 400 },
+      "button": { "size": 14, "line": 20, "weight": 500 },
+      "file name": { "size": 14, "line": 20, "weight": 500 },
+      "file size": { "size": 12, "line": 16, "weight": 400 }
+    },
+    "ChipInput": {
+      "chip": { "size": 12, "line": 16, "weight": 500 },
+      "placeholder": { "size": 14, "line": 20, "weight": 400 },
+      "message": { "size": 14, "line": 20, "weight": 400 }
+    },
+    "Alert": {
+      "title": { "size": 16, "line": 16, "weight": 500 },
+      "description": { "size": 14, "line": 20, "weight": 400 }
+    },
+    "Notice": {
+      "summary": { "size": 14, "line": 19.25, "weight": 600 },
+      "more": { "size": 12, "line": 16, "weight": 600 },
+      "detail": { "size": 14, "line": 19.25, "weight": 400 }
+    },
+    "EmptyState": {
+      "title": { "size": 16, "line": 24, "weight": 500 },
+      "description": { "size": 14, "line": 20, "weight": 400 },
+      "list item": { "size": 14, "line": 20, "weight": 400 },
+      "progress label": { "size": 14, "line": 20, "weight": 400 }
+    },
+    "Accordion": {
+      "title": { "size": 16, "line": 24, "weight": 500 },
+      "answer": { "size": 14, "line": 20, "weight": 400 },
+      "boxed label": { "size": 11, "line": 14, "weight": 400 },
+      "boxed title": { "size": 13, "line": 17.5, "weight": 400 }
+    },
+    "Tabs": {
+      "label": { "size": 14, "line": 20, "weight": 500 }
+    },
+    "Breadcrumb": {
+      "item": { "size": 14, "line": 20, "weight": 400 }
+    },
+    "Pagination": {
+      "page": { "size": 14, "line": 20, "weight": 500 }
+    },
+    "Navbar": {
+      "title": { "size": 20, "line": 28, "weight": 700 }
+    },
+    "NavigationItem": {
+      "label": { "size": 14, "line": 20, "weight": 500 },
+      "count": { "size": 12, "line": 20, "weight": 500 },
+      "rail label": { "size": 11, "line": 14, "weight": 400 }
+    },
+    "BottomNavigation": {
+      "label": { "size": 11, "line": 14, "weight": 500 }
+    },
+    "PageHeader": {
+      "title": { "size": 24, "line": 32, "weight": 700 },
+      "title large": { "size": 30, "line": 36, "weight": 700 },
+      "description": { "size": 14, "line": 20, "weight": 400 }
+    },
+    "Stepper": {
+      "number": { "size": 14, "line": 20, "weight": 500 },
+      "label": { "size": 12, "line": 16, "weight": 400 },
+      "current label": { "size": 12, "line": 16, "weight": 500 }
+    },
+    "Timeline": {
+      "time": { "size": 14, "line": 14, "weight": 400 },
+      "title": { "size": 18, "line": 28, "weight": 600 },
+      "description": { "size": 16, "line": 24, "weight": 400 },
+      "compact title": { "size": 16, "line": 24, "weight": 600 },
+      "compact description": { "size": 14, "line": 20, "weight": 400 }
+    },
+    "Table": {
+      "header": { "size": 12, "line": 16, "weight": 500 },
+      "cell": { "size": 14, "line": 20, "weight": 400 }
+    },
+    "DescriptionList": {
+      "label": { "size": 12, "line": 16, "weight": 400 },
+      "value": { "size": 14, "line": 20, "weight": 400 }
+    },
+    "List": {
+      "row": { "size": 14, "line": 20, "weight": 400 },
+      "title": { "size": 14, "line": 20, "weight": 500 },
+      "running title": { "size": 14, "line": 20, "weight": 600 },
+      "description": { "size": 14, "line": 20, "weight": 400 },
+      "meta": { "size": 12, "line": 16, "weight": 400 }
+    },
+    "Tree": {
+      "name": { "size": 14, "line": 20, "weight": 400 },
+      "meta": { "size": 12, "line": 16, "weight": 400 },
+      "section": { "size": 11, "line": 14, "weight": 500 },
+      "section count": { "size": 12, "line": 12, "weight": 500 }
+    },
+    "SettingsRow": {
+      "label": { "size": 14, "line": 20, "weight": 500 },
+      "description": { "size": 14, "line": 20, "weight": 400 },
+      "reason": { "size": 12, "line": 16, "weight": 400 }
+    },
+    "CodeBlock": {
+      "code": { "size": 14, "line": 20, "weight": 400 }
+    },
+    "Dialog": {
+      "title": { "size": 18, "line": 24, "weight": 600 },
+      "description": { "size": 14, "line": 22.75, "weight": 400 },
+      "body": { "size": 16, "line": 24, "weight": 400 }
+    },
+    "Drawer": {
+      "title": { "size": 18, "line": 24, "weight": 600 },
+      "description": { "size": 14, "line": 20, "weight": 400 },
+      "body": { "size": 16, "line": 24, "weight": 400 }
+    },
+    "BottomSheet": {
+      "title": { "size": 18, "line": 24, "weight": 600 },
+      "description": { "size": 14, "line": 20, "weight": 400 }
+    },
+    "Popover": {
+      "title": { "size": 14, "line": 20, "weight": 500 },
+      "description": { "size": 14, "line": 20, "weight": 400 }
+    },
+    "Menu": {
+      "label": { "size": 14, "line": 20, "weight": 600 },
+      "item": { "size": 14, "line": 20, "weight": 400 },
+      "shortcut": { "size": 12, "line": 16, "weight": 400 }
+    },
+    "Tooltip": {
+      "label": { "size": 14, "line": 20, "weight": 400 }
+    },
+    "TourStep": {
+      "tour label": { "size": 12, "line": 16, "weight": 600 },
+      "title": { "size": 20, "line": 28, "weight": 700 },
+      "body": { "size": 14, "line": 20, "weight": 400 },
+      "progress": { "size": 12, "line": 16, "weight": 400 },
+      "instruction": { "size": 14, "line": 19.25, "weight": 600 }
+    },
+    "Toast": {
+      "title": { "size": 14, "line": 20, "weight": 600 },
+      "description": { "size": 14, "line": 20, "weight": 400 },
+      "action": { "size": 14, "line": 20, "weight": 500 }
+    },
+    "CategoryTile": {
+      "label": { "size": 11, "line": 14, "weight": 400 },
+      "count": { "size": 12, "line": 16, "weight": 600 }
+    },
+    "CategoryField": {
+      "label": { "size": 15, "line": 22.5, "weight": 600 },
+      "count": { "size": 12, "line": 16, "weight": 600 }
+    },
+    "ClientAppBanner": {
+      "initial": { "size": 18, "line": 28, "weight": 600 },
+      "eyebrow": { "size": 12, "line": 16, "weight": 500 },
+      "name": { "size": 16, "line": 24, "weight": 600 },
+      "description": { "size": 14, "line": 20, "weight": 400 }
+    },
+    "FloorSelector": {
+      "level": { "size": 14, "line": 20, "weight": 500 },
+      "count": { "size": 10, "line": 16, "weight": 600 },
+      "stepper level": { "size": 14, "line": 20, "weight": 600 },
+      "marker": { "size": 14, "line": 16, "weight": 600 },
+      "list level": { "size": 14, "line": 20, "weight": 600 }
+    },
+    "LanguageSwitcher": {
+      "language": { "size": 14, "line": 20, "weight": 400 },
+      "message": { "size": 14, "line": 20, "weight": 400 }
+    },
+    "LocationPin": {
+      "number": { "size": 14, "line": 14, "weight": 600 },
+      "name": { "size": 12, "line": 16, "weight": 600 }
+    },
+    "MapAttribution": {
+      "credit": { "size": 10, "line": 12, "weight": 400 },
+      "linked credit": { "size": 10, "line": 12, "weight": 500 }
+    },
+    "MapControlButton": {
+      "label": { "size": 16, "line": 16, "weight": 700 }
+    },
+    "MapInfoPanel": {
+      "title": { "size": 20, "line": 28, "weight": 600 },
+      "introduction": { "size": 14, "line": 20, "weight": 400 },
+      "heading": { "size": 14, "line": 20, "weight": 600 },
+      "question": { "size": 14, "line": 20, "weight": 500 },
+      "answer": { "size": 14, "line": 20, "weight": 400 },
+      "credit": { "size": 14, "line": 20, "weight": 400 },
+      "link": { "size": 14, "line": 20, "weight": 500 },
+      "version": { "size": 12, "line": 16, "weight": 400 }
+    },
+    "MapStatusPill": {
+      "words": { "size": 12, "line": 15, "weight": 400 }
+    },
+    "MetaStrip": {
+      "label": { "size": 12, "line": 16, "weight": 400 },
+      "value": { "size": 16, "line": 24, "weight": 500 }
+    },
+    "POICard": {
+      "title": { "size": 20, "line": 28, "weight": 700 },
+      "location": { "size": 14, "line": 20, "weight": 500 },
+      "description": { "size": 14, "line": 22.75, "weight": 400 }
+    },
+    "POIMediaGallery": {
+      "counter": { "size": 12, "line": 16, "weight": 400 },
+      "unavailable": { "size": 14, "line": 20, "weight": 400 }
+    },
+    "POIResultCard": {
+      "name": { "size": 18, "line": 22.5, "weight": 400 },
+      "category": { "size": 14, "line": 20, "weight": 400 },
+      "location": { "size": 14, "line": 20, "weight": 400 },
+      "description": { "size": 14, "line": 20, "weight": 400 },
+      "travel time": { "size": 14, "line": 20, "weight": 400 },
+      "status": { "size": 12, "line": 16, "weight": 600 },
+      "reason": { "size": 12, "line": 16, "weight": 400 },
+      "service": { "size": 12, "line": 16, "weight": 500 },
+      "tab": { "size": 11, "line": 16, "weight": 400 }
+    },
+    "POIResultGroup": {
+      "show more": { "size": 14, "line": 20, "weight": 500 }
+    },
+    "SaveLocationCard": {
+      "title": { "size": 16, "line": 24, "weight": 600 },
+      "detail": { "size": 14, "line": 20, "weight": 400 }
+    },
+    "POIDetailPanel": {
+      "name": { "size": 20, "line": 28, "weight": 600 },
+      "location": { "size": 14, "line": 20, "weight": 400 },
+      "status": { "size": 12, "line": 16, "weight": 600 },
+      "main action": { "size": 16, "line": 24, "weight": 600 },
+      "main action detail": { "size": 11, "line": 14, "weight": 400 },
+      "action": { "size": 14, "line": 20, "weight": 500 },
+      "message": { "size": 14, "line": 20, "weight": 400 },
+      "description": { "size": 14, "line": 20, "weight": 400 },
+      "read more": { "size": 14, "line": 20, "weight": 500 },
+      "heading": { "size": 14, "line": 20, "weight": 400 },
+      "chip": { "size": 13, "line": 16, "weight": 400 },
+      "fact label": { "size": 12, "line": 16, "weight": 400 },
+      "fact value": { "size": 14, "line": 20, "weight": 400 },
+      "fact detail": { "size": 12, "line": 16, "weight": 400 },
+      "price": { "size": 16, "line": 20, "weight": 600 },
+      "hours": { "size": 14, "line": 20, "weight": 400 }
+    },
+    "ArrivalPanel": {
+      "title": { "size": 20, "line": 28, "weight": 600 },
+      "destination": { "size": 16, "line": 24, "weight": 600 },
+      "location": { "size": 14, "line": 20, "weight": 400 },
+      "message": { "size": 16, "line": 24, "weight": 400 },
+      "fact label": { "size": 14, "line": 20, "weight": 400 },
+      "fact value": { "size": 16, "line": 24, "weight": 600 }
+    },
+    "DirectionStep": {
+      "instruction": { "size": 16, "line": 24, "weight": 500 },
+      "secondary words": { "size": 16, "line": 24, "weight": 400 },
+      "distance": { "size": 12, "line": 16, "weight": 400 }
+    },
+    "FeedbackCard": {
+      "title": { "size": 18, "line": 28, "weight": 600 },
+      "question": { "size": 14, "line": 20, "weight": 400 }
+    },
+    "Itinerary": {
+      "caption": { "size": 12, "line": 16, "weight": 400 },
+      "origin": { "size": 15, "line": 22.5, "weight": 400 },
+      "destination": { "size": 15, "line": 22.5, "weight": 600 },
+      "step": { "size": 15, "line": 22.5, "weight": 400 },
+      "current step": { "size": 15, "line": 22.5, "weight": 600 },
+      "distance": { "size": 14, "line": 20, "weight": 400 }
+    },
+    "ManoeuvreCard": {
+      "instruction": { "size": 24, "line": 30, "weight": 500 },
+      "detail": { "size": 17, "line": 22, "weight": 400 },
+      "compact instruction": { "size": 20, "line": 25, "weight": 600 },
+      "compact detail": { "size": 14, "line": 20, "weight": 400 }
+    },
+    "RouteLocationField": {
+      "label": { "size": 14, "line": 20, "weight": 400 },
+      "place": { "size": 16, "line": 24, "weight": 600 },
+      "place description": { "size": 14, "line": 20, "weight": 400 },
+      "query": { "size": 14, "line": 20, "weight": 400 },
+      "message": { "size": 14, "line": 20, "weight": 400 },
+      "option": { "size": 14, "line": 20, "weight": 400 },
+      "option description": { "size": 12, "line": 16, "weight": 400 },
+      "action": { "size": 14, "line": 20, "weight": 500 }
+    },
+    "RouteOptionCard": {
+      "label": { "size": 14, "line": 20, "weight": 600 },
+      "duration": { "size": 20, "line": 20, "weight": 600 },
+      "distance": { "size": 12, "line": 16, "weight": 400 },
+      "warning": { "size": 12, "line": 16, "weight": 400 }
+    },
+    "RoutePreviewPanel": {
+      "caption": { "size": 12, "line": 16, "weight": 600 },
+      "destination": { "size": 20, "line": 28, "weight": 600 },
+      "options count": { "size": 12, "line": 16, "weight": 400 },
+      "alert": { "size": 14, "line": 20, "weight": 400 },
+      "status": { "size": 14, "line": 20, "weight": 400 }
+    },
+    "RouteSetupPanel": {
+      "title": { "size": 20, "line": 28, "weight": 600 },
+      "description": { "size": 14, "line": 20, "weight": 400 }
+    },
+    "RouteSummary": {
+      "time": { "size": 20, "line": 28, "weight": 700 },
+      "distance": { "size": 14, "line": 20, "weight": 500 },
+      "destination": { "size": 20, "line": 25, "weight": 600 },
+      "location": { "size": 14, "line": 20, "weight": 400 },
+      "destination status": { "size": 14, "line": 20, "weight": 600 },
+      "duration": { "size": 15, "line": 22.5, "weight": 600 },
+      "distance and arrival": { "size": 15, "line": 22.5, "weight": 400 },
+      "start": { "size": 16, "line": 24, "weight": 600 }
+    },
+    "RoutingInputGroup": {
+      "point": { "size": 14, "line": 20, "weight": 400 }
+    },
+    "WayfindingCard": {
+      "title": { "size": 14, "line": 20, "weight": 500 },
+      "place": { "size": 14, "line": 20, "weight": 400 }
+    },
+    "AICompanionPanel": {
+      "title": { "size": 16, "line": 24, "weight": 600 }
+    },
+    "AIInputBar": {
+      "words": { "size": 14, "line": 20, "weight": 400 }
+    },
+    "AIMessage": {
+      "words": { "size": 14, "line": 20, "weight": 400 }
+    },
+    "UserMessage": {
+      "words": { "size": 14, "line": 20, "weight": 400 }
+    }
+  }
+}
