@@ -113,12 +113,15 @@ final class KozmosColorPickerFormatRowTests: XCTestCase {
         }
         XCTAssertFalse(lineBands.isEmpty, "no format row above the palette field")
         let middleOfPalette = rowRuns[(palette.lowerBound + palette.upperBound) / 2]
-        let centre: (ClosedRange<Int>) -> CGFloat = { CGFloat($0.lowerBound + $0.upperBound + 1) / 2 / Self.scale }
+        // A box's edge is drawn inside its frame, so the frame is where the
+        // line starts on one side and where it ends on the other.
+        let start: (ClosedRange<Int>) -> CGFloat = { CGFloat($0.lowerBound) / Self.scale }
+        let end: (ClosedRange<Int>) -> CGFloat = { CGFloat($0.upperBound + 1) / Self.scale }
         let lines: [[Box]] = lineBands.map { band in
             let middle = (band.lowerBound + band.upperBound) / 2
             let sides = Array(rowRuns[middle].dropFirst().dropLast())
             return stride(from: 0, to: sides.count - 1, by: 2).map { i in
-                let minX = centre(sides[i]), maxX = centre(sides[i + 1])
+                let minX = start(sides[i]), maxX = end(sides[i + 1])
                 // The box's top and bottom borders, straight up and down from
                 // its middle. A line of one box starts its band below its top
                 // border, where its sides part, so look a little past it.
@@ -127,12 +130,15 @@ final class KozmosColorPickerFormatRowTests: XCTestCase {
                 var top = middle, bottom = middle
                 while top > band.lowerBound - reach, !isBorder(column, top) { top -= 1 }
                 while bottom < band.upperBound + reach, !isBorder(column, bottom) { bottom += 1 }
+                // Out through the line.
+                while top > 0, isBorder(column, top - 1) { top -= 1 }
+                while bottom < pixels.height - 1, isBorder(column, bottom + 1) { bottom += 1 }
                 return Box(minX: minX, maxX: maxX, minY: CGFloat(top) / Self.scale, maxY: CGFloat(bottom + 1) / Self.scale)
             }
         }
         return Row(
-            panelMinX: centre(try XCTUnwrap(middleOfPalette.first)),
-            panelMaxX: centre(try XCTUnwrap(middleOfPalette.last)),
+            panelMinX: start(try XCTUnwrap(middleOfPalette.first)),
+            panelMaxX: end(try XCTUnwrap(middleOfPalette.last)),
             lines: lines
         )
     }
