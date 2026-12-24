@@ -185,6 +185,9 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
 - **`KozmosStepper`'s line runs through the middles of its circles, which stay level when a name wraps.**
 - **A `KozmosTree`'s rows are 44 tall by default, as React's and for a finger, and were 32;**
   `KozmosTreeDensity.Compact`'s are 28 as before, and a page of rows is counted with the height drawn.
+- **`KozmosRoutePreviewPanel`'s notice is 14 on 20 with 8 above and 12 beside, `KozmosRouteProgressRail`'s arrow is 16
+  in its 34 disc, and `KozmosWayfindingCard` has the subtle border,** as React's: the arrow was 24, and in the dark the
+  card had no edge.
 
 ## 0.20.0 — repository snapshot
 

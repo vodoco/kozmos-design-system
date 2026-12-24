@@ -1,5 +1,6 @@
 package com.kozmos.components.wayfindingcard
 
+import androidx.compose.foundation.BorderStroke
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosShadows
 import com.kozmos.tokens.KozmosDimensions
@@ -71,6 +72,8 @@ fun KozmosWayfindingCard(
         // no shape, Material's Card took its medium shape, 12.
         shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusContainer),
         elevation = CardDefaults.cardElevation(defaultElevation = KozmosShadows.semanticsElevationFloating),
+        // Its edge, as React's: with none, a dark page and a dark card were one.
+        border = BorderStroke(1.dp, KozmosThemeTokens.semanticsBorderSubtle),
         colors = CardDefaults.cardColors(containerColor = KozmosThemeTokens.primitivesColorsBackground0)
     ) {
         Column(modifier = Modifier.padding(KozmosDimensions.primitivesLayoutSpacing200)) {

@@ -308,7 +308,9 @@ fun KozmosRouteProgressRail(
                 imageVector = type.icon(),
                 contentDescription = null,
                 tint = KozmosThemeTokens.primitivesColorsBackground0,
-                modifier = Modifier.size(minOf(KozmosDimensions.primitivesLayoutSizing300, disc * (24f / 34f)))
+                // 16, as the web's and Figma's; a rail too narrow for its
+                // disc keeps the two in step.
+                modifier = Modifier.size(minOf(16.dp, disc * (16f / 34f)))
             )
         }
     }
